@@ -20,6 +20,7 @@ pub use lamps::{Lamp, LampFeatures, LampShape, lamp};
 pub use sun_shadows::SunPart;
 
 pub mod brightness;
+pub mod extra;
 pub mod focus;
 mod lamps;
 pub mod reach;

@@ -1,3 +1,7 @@
+//! What a camera sees, and how shaders know it.
+
+pub mod extra;
+
 use f4_core::maths::{Frustum, Plane, Side, Sphere, Transform};
 use glam::{Mat4, Vec3, Vec4};
 

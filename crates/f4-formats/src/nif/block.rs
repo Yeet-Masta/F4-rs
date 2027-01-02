@@ -247,6 +247,19 @@ impl Block {
         }
     }
 
+    /// The same to change it.
+    pub fn placed_mut(&mut self) -> Option<&mut Placed> {
+        match self {
+            Self::NiCamera(camera) => Some(&mut camera.placed),
+            Self::NiPointLight(light) => Some(&mut light.placed),
+            Self::NiParticleSystem(system) => Some(&mut system.geometry.placed),
+            Self::BSTriShape(_) | Self::BSMeshLODTriShape(_) | Self::BSSubIndexTriShape(_) => {
+                Some(&mut self.shape_mut()?.geometry.placed)
+            }
+            _ => Some(&mut self.node_mut()?.placed),
+        }
+    }
+
     /// The children, if it can have any.
     pub fn node(&self) -> Option<&Node> {
         match self {
@@ -263,12 +276,38 @@ impl Block {
         }
     }
 
+    /// The same to change it.
+    pub fn node_mut(&mut self) -> Option<&mut Node> {
+        match self {
+            Self::NiNode(node) | Self::BSLeafAnimNode(node) => Some(node),
+            Self::BSTreeNode(tree) => Some(&mut tree.node),
+            Self::BSValueNode(value) => Some(&mut value.node),
+            Self::BSOrderedNode(ordered) => Some(&mut ordered.node),
+            Self::BSMultiBoundNode(bounded) => Some(&mut bounded.node),
+            Self::BSBlastNode(range) | Self::BSDamageStage(range) => Some(&mut range.node),
+            Self::BSMasterParticleSystem(master) => Some(&mut master.node),
+            Self::NiBillboardNode(billboard) => Some(&mut billboard.node),
+            Self::NiSwitchNode(switch) => Some(&mut switch.node),
+            _ => None,
+        }
+    }
+
     /// The triangles, if it has any.
     pub fn shape(&self) -> Option<&TriShape> {
         match self {
             Self::BSTriShape(shape) => Some(shape),
             Self::BSMeshLODTriShape(levels) => Some(&levels.shape),
             Self::BSSubIndexTriShape(segmented) => Some(&segmented.shape),
+            _ => None,
+        }
+    }
+
+    /// The same to change it.
+    pub fn shape_mut(&mut self) -> Option<&mut TriShape> {
+        match self {
+            Self::BSTriShape(shape) => Some(shape),
+            Self::BSMeshLODTriShape(levels) => Some(&mut levels.shape),
+            Self::BSSubIndexTriShape(segmented) => Some(&mut segmented.shape),
             _ => None,
         }
     }

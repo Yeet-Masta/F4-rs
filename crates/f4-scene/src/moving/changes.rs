@@ -1,7 +1,7 @@
 //! What moving meshes change.
 
 use f4_core::name::Name;
-use f4_formats::nif::{Block, Nif, object::Placed};
+use f4_formats::nif::{Block, Nif};
 use glam::{Mat3, Vec3};
 
 /// A new value of something in a mesh.
@@ -314,7 +314,7 @@ impl Change {
     /// All other values are left out.
     pub fn place(&self, mesh: &mut Nif) {
         const HIDDEN: u32 = 1;
-        let Some(placed) = mesh.blocks.get_mut(self.block).and_then(placed_mut) else { return };
+        let Some(placed) = mesh.blocks.get_mut(self.block).and_then(Block::placed_mut) else { return };
         match self.value {
             Value::Translation(translation) => placed.transform.translation = translation,
             Value::Rotation(rotation) => placed.transform.rotation = rotation,
@@ -323,29 +323,6 @@ impl Change {
             Value::Active(_) | Value::Number(..) | Value::Color(..) | Value::Births(_) => {}
         }
     }
-}
-
-/// The place of a block in the scene, if it has one.
-fn placed_mut(block: &mut Block) -> Option<&mut Placed> {
-    let node = match block {
-        Block::NiCamera(camera) => return Some(&mut camera.placed),
-        Block::NiPointLight(light) => return Some(&mut light.placed),
-        Block::NiParticleSystem(system) => return Some(&mut system.geometry.placed),
-        Block::BSTriShape(shape) => return Some(&mut shape.geometry.placed),
-        Block::BSMeshLODTriShape(levels) => return Some(&mut levels.shape.geometry.placed),
-        Block::BSSubIndexTriShape(segmented) => return Some(&mut segmented.shape.geometry.placed),
-        Block::NiNode(node) | Block::BSLeafAnimNode(node) => node,
-        Block::BSTreeNode(tree) => &mut tree.node,
-        Block::BSValueNode(value) => &mut value.node,
-        Block::BSOrderedNode(ordered) => &mut ordered.node,
-        Block::BSMultiBoundNode(bounded) => &mut bounded.node,
-        Block::BSBlastNode(range) | Block::BSDamageStage(range) => &mut range.node,
-        Block::BSMasterParticleSystem(master) => &mut master.node,
-        Block::NiBillboardNode(billboard) => &mut billboard.node,
-        Block::NiSwitchNode(switch) => &mut switch.node,
-        _ => return None,
-    };
-    Some(&mut node.placed)
 }
 
 #[cfg(test)]

@@ -384,7 +384,7 @@ address,status,rust_path,note
 0x141c937f0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x141c93810,ported,f4_platform::settings::split,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x141c93870,ported,f4_platform::settings::split,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
-0x141c938f0,todo,,
+0x141c938f0,ported,f4_scene::mesh::extra::draw_always,crates/f4-oracle/tests/plugin_scene/meshes.rs::objects_change_as_in_the_game
 0x141c93980,todo,,
 0x141c93ad0,todo,,
 0x141c93b60,todo,,
@@ -400,11 +400,11 @@ address,status,rust_path,note
 0x141c94530,todo,,
 0x141c945f0,todo,,
 0x141c946d0,todo,,
-0x141c94bc0,todo,,
+0x141c94bc0,ported,f4_render::camera::extra::to_thing,crates/f4-oracle/tests/plugin_scene/looks.rs::lamps_and_matrices_are_those_of_the_game
 0x141c94e00,todo,,
 0x141c94fb0,todo,,
 0x141c94ff0,todo,,
-0x141c95150,todo,,
+0x141c95150,ported,f4_scene::mesh::extra::points_at,crates/f4-oracle/tests/plugin_scene/meshes.rs::levels_layouts_and_points_are_those_of_the_game
 0x141c952f0,todo,,
 0x141c95310,todo,,
 0x141c95330,dropped,,nothing in the executable refers to it

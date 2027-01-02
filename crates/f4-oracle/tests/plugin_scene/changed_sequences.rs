@@ -140,6 +140,7 @@ fn theirs<'a>(game: &'a Game, mesh: &mut Nif, root: SceneObject<'a>) -> Option<(
 }
 
 /// Changes both at random.
+#[expect(clippy::too_many_lines, reason = "one arm for each kind of change")]
 fn change(
     mesh: &mut Nif,
     theirs: &mut Theirs,

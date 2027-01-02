@@ -1,5 +1,7 @@
 //! Which part of a body belongs to which bone (`.ssf`), and how clothes change its size (`.sclp`).
 
+mod extra;
+
 use std::collections::BTreeMap;
 
 use f4_core::name::Name;

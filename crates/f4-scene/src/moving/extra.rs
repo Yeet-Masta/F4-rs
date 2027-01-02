@@ -10,6 +10,8 @@ use f4_formats::nif::{
 };
 use glam::Quat;
 
+use crate::mesh::extra::find;
+
 use super::{
     Blend, Change, Controller, Effect, Input, Moving, Number, Sequence, Start, State, Value, build,
     changes::LightningNumber,
@@ -462,10 +464,13 @@ fn priority_of(mesh: &Nif, object: Name, root: usize) -> Option<i32> {
     /// Where the rest of a name begins that says that it has no properties of its own.
     const AFTER_BIPED: usize = "Bip01 ".len();
     const TAG: &str = "BSPriority#";
-    let (number, parent) = find(mesh, root, object)?;
+    let number = find(mesh, root, object)?;
+    let is_in =
+        |block: &Block| block.node().is_some_and(|node| node.children.iter().any(|child| child.0 == Some(number)));
+    let parent = || mesh.blocks.iter().position(is_in);
     let is_part = mesh.blocks[number].shape().is_some()
         || object.get(AFTER_BIPED..).is_some_and(|rest| rest.eq_ignore_ascii_case("NonAccum"));
-    let properties = properties(mesh, number).or_else(|| properties(mesh, parent.filter(|_| is_part)?))?;
+    let properties = properties(mesh, number).or_else(|| properties(mesh, parent().filter(|_| is_part)?))?;
     let (_, number) = properties.split_once(TAG)?;
     Some(leading_number(number))
 }
@@ -492,20 +497,4 @@ fn properties(mesh: &Nif, object: usize) -> Option<Name> {
         Block::NiStringExtraData(data) if &*data.name == "UPB" => Some(data.text),
         _ => None,
     })
-}
-
-/// The first object with a name from a root down, and what it is in.
-fn find(mesh: &Nif, root: usize, name: Name) -> Option<(usize, Option<usize>)> {
-    let mut left = vec![(root, None)];
-    // A file with a circle of nodes must not stop the program.
-    for _ in 0..=mesh.blocks.len() {
-        let (number, parent) = left.pop()?;
-        let Some(block) = mesh.blocks.get(number) else { continue };
-        if block.placed().is_some_and(|placed| placed.object.name == name) {
-            return Some((number, parent));
-        }
-        let children = block.node().into_iter().flat_map(|node| node.children.iter().rev());
-        left.extend(children.filter_map(|child| Some((child.0?, Some(number)))));
-    }
-    None
 }

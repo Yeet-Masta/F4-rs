@@ -322,7 +322,7 @@ address,status,rust_path,note
 0x140261980,dropped,,nothing in the executable refers to it
 0x1402619c0,dropped,,nothing in the executable refers to it
 0x140261a00,dropped,,nothing in the executable refers to it
-0x140261a40,todo,,
+0x140261a40,ported,f4_formats::nif::shape::extra::VertexLayout::has_same_bits,crates/f4-oracle/tests/plugin_scene/meshes.rs::levels_layouts_and_points_are_those_of_the_game
 0x140261a80,dropped,,nothing in the executable refers to it
 0x140261ab0,dropped,,nothing in the executable refers to it
 0x140261ae0,dropped,,nothing in the executable refers to it

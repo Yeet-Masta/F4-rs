@@ -3,6 +3,10 @@
 
 mod plugin_scene {
     mod changed_sequences;
+    mod looks;
+    mod meshes;
     mod original;
+    mod people;
     mod sequences;
+    mod texts;
 }

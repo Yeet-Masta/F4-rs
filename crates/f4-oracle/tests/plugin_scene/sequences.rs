@@ -14,6 +14,7 @@ use f4_oracle::{
     scenes::{SceneObject, leave_out},
     shading::Memory,
 };
+use f4_scene::mesh::extra::remove_root;
 use f4_scene::moving::{
     Blend, Change, Moving, Start, State, Value,
     extra::{Morph, POSE, sequence_at, sequences_of},
@@ -175,9 +176,32 @@ impl<'a> Both<'a> {
     fn update(&mut self, now: f32) {
         let sequences = self.ours.sequences().iter().zip(&self.sequences);
         self.have_run.extend(sequences.filter(|(ours, _)| ours.state() != State::Stopped).map(|(_, &theirs)| theirs));
-        self.nodes[0].1.update(Some(now));
+        self.let_time_go_on(now);
         for change in self.ours.update(now) {
             change.place(&mut self.mesh);
+        }
+    }
+
+    /// Updates the scene of the game as a whole, or only the controllers of one object after the other.
+    fn let_time_go_on(&self, now: f32) {
+        #[repr(C, align(16))]
+        struct Update {
+            time: f32,
+            camera: usize,
+            flags: u32,
+            rest: [u32; 3],
+        }
+        if now.to_bits() & 1 == 0 {
+            return self.nodes[0].1.update(Some(now));
+        }
+        for (_, object) in &self.nodes {
+            let mut update = Update { time: now, camera: 0, flags: 1, rest: [0; 3] };
+            // SAFETY: the signature of `NiAVObject::UpdateObjectControllers`.
+            unsafe {
+                let update_controllers: unsafe extern "win64" fn(usize, *mut Update) =
+                    self.game.function(0x1_41b9_a580);
+                update_controllers(object.address(), &raw mut update);
+            }
         }
     }
 
@@ -266,6 +290,7 @@ type Manager = usize;
 type Text<'a> = &'a usize;
 
 /// Does the same to both, if it can be done. Says what it was.
+#[expect(clippy::too_many_lines, reason = "one arm for each kind of change")]
 fn disturb(both: &mut Both, random: &mut Random) -> Result<&'static str, String> {
     let count = both.sequences.len() as u32;
     let [from, other, third] = [(); 3].map(|()| random.below(count) as usize);
@@ -592,6 +617,7 @@ fn add_from_files(game: &Game) {
         }
         both.sequences.clear();
         both.find_poses();
+        remove_roots(game, &both.file);
         let found: Vec<_> = ours.0.sequences().iter().map(|one| one.name.to_string()).collect();
         assert_eq!(found, names(&both.sequences), "{path}");
 
@@ -616,4 +642,27 @@ fn add_from_files(game: &Game) {
         count += 1;
     }
     assert!(count > 15, "{count} meshes");
+}
+
+/// Takes the roots out of a file one by one, from the middle on.
+fn remove_roots(game: &Game, contents: &[u8]) {
+    let mut file = Nif::read(contents).unwrap();
+    let stream = game.load_stream(contents.to_vec(), is_in_file);
+    let blocks: Vec<_> = file.roots.iter().filter_map(|root| root.0).collect();
+    // SAFETY: a stream has a list of its roots here, in which there can be gaps.
+    let roots = || unsafe {
+        let (list, count) = (stream.get::<*const usize>(0x360), blocks.len());
+        (0..count).map(|root| *list.add(root)).filter(|&root| root != 0).collect::<Vec<_>>()
+    };
+    let all = roots();
+    for number in (blocks.len() / 2..blocks.len()).chain(0..blocks.len() / 2) {
+        // SAFETY: the signature of `NiStream::RemoveObject`.
+        unsafe {
+            game.function::<unsafe extern "win64" fn(*const Memory, usize)>(0x1_41bb_93c0)(stream, all[number]);
+        }
+        remove_root(&mut file, blocks[number]);
+        let left = blocks.iter().zip(&all).filter(|(block, _)| file.roots.iter().any(|root| root.0 == Some(**block)));
+        let left: Vec<_> = left.map(|(_, &address)| address).collect();
+        assert_eq!(left, roots());
+    }
 }

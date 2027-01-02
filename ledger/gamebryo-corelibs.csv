@@ -93,12 +93,12 @@ address,status,rust_path,note
 0x141b3ea30,todo,,
 0x141b3eb20,todo,,
 0x141b3ec10,todo,,
-0x141b3ec60,todo,,
+0x141b3ec60,crate,,std: Seek::stream_position
 0x141b3eca0,todo,,
 0x141b3ed00,todo,,
 0x141b3ed80,todo,,
-0x141b3edc0,todo,,
-0x141b3ede0,todo,,
+0x141b3edc0,crate,,std: fs::create_dir
+0x141b3ede0,crate,,std: Path::exists
 0x141b3ee20,todo,,
 0x141b3eea0,todo,,
 0x141b3ef10,todo,,
@@ -421,7 +421,7 @@ address,status,rust_path,note
 0x141b998d0,todo,,
 0x141b99a20,todo,,
 0x141b99a90,todo,,
-0x141b99b10,todo,,
+0x141b99b10,ported,f4_scene::mesh::extra::has_same_structure,crates/f4-oracle/tests/plugin_scene/meshes.rs::objects_change_as_in_the_game
 0x141b99c00,todo,,
 0x141b99d30,todo,,
 0x141b99df0,todo,,
@@ -439,11 +439,11 @@ address,status,rust_path,note
 0x141b9a390,generated,,
 0x141b9a460,todo,,
 0x141b9a530,dropped,,nothing in the executable refers to it
-0x141b9a580,todo,,
+0x141b9a580,ported,f4_scene::moving::Moving::update,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_go_over_into_others_as_in_the_game
 0x141b9a610,dropped,,nothing in the executable refers to it
 0x141b9a670,todo,,
 0x141b9a770,ported,f4_formats::body::SegmentBones::of,
-0x141b9a840,todo,,
+0x141b9a840,ported,f4_formats::body::extra::SegmentBones::all_are_enabled,crates/f4-oracle/tests/plugin_scene/meshes.rs::segments_answer_as_in_the_game
 0x141b9a900,todo,,
 0x141b9a9c0,todo,,
 0x141b9aa00,ported,f4_formats::body::SegmentBones::new,
@@ -464,10 +464,10 @@ address,status,rust_path,note
 0x141b9c620,generated,,
 0x141b9c710,todo,,
 0x141b9c940,todo,,
-0x141b9cba0,todo,,
+0x141b9cba0,ported,f4_formats::nif::shape::extra::Segments::is_valid,crates/f4-oracle/tests/plugin_scene/meshes.rs::segments_answer_as_in_the_game
 0x141b9cd00,ported,f4_scene::limbs::segments::ShownSegments::show_all,crates/f4-oracle/tests/limbs/worn.rs::the_same_is_covered
 0x141b9cd40,todo,,
-0x141b9cd80,todo,,
+0x141b9cd80,ported,f4_formats::nif::shape::extra::Segments::parts_of_bone,crates/f4-oracle/tests/plugin_scene/meshes.rs::segments_answer_as_in_the_game
 0x141b9ce60,ported,f4_scene::limbs::cut::Shape::closest_cut,crates/f4-oracle/tests/limbs/cuts.rs::cuts_are_the_same
 0x141b9d0a0,todo,,
 0x141b9d130,todo,,
@@ -483,8 +483,8 @@ address,status,rust_path,note
 0x141b9d860,ported,f4_scene::limbs::segments::ShownSegments::slots,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
 0x141b9d8c0,ported,f4_scene::limbs::worn::Outfit::dress,crates/f4-oracle/tests/limbs/worn.rs::the_same_is_covered
 0x141b9d950,ported,f4_scene::limbs::cut::sides,crates/f4-oracle/tests/limbs/cuts.rs::cuts_are_the_same
-0x141b9d9a0,todo,,
-0x141b9dae0,todo,,
+0x141b9d9a0,ported,f4_formats::nif::shape::extra::Segments::group_of_triangle,crates/f4-oracle/tests/plugin_scene/meshes.rs::segments_answer_as_in_the_game
+0x141b9dae0,ported,f4_formats::nif::shape::extra::Segments::total_triangles,crates/f4-oracle/tests/plugin_scene/meshes.rs::segments_answer_as_in_the_game
 0x141b9db40,todo,,
 0x141b9dbc0,dropped,,nothing in the executable refers to it
 0x141b9dc40,ported,f4_scene::limbs::cut::Shape::closest_cut,crates/f4-oracle/tests/limbs/cuts.rs::cuts_are_the_same
@@ -1186,7 +1186,7 @@ address,status,rust_path,note
 0x141bb8f90,todo,,
 0x141bb91c0,todo,,
 0x141bb92f0,todo,,
-0x141bb93c0,todo,,
+0x141bb93c0,ported,f4_scene::mesh::extra::remove_root,crates/f4-oracle/tests/plugin_scene/sequences.rs::sequences_come_from_files_and_go
 0x141bb94c0,todo,,
 0x141bb9540,ported,f4_formats::nif::Nif::read,
 0x141bb9640,todo,,
@@ -1223,7 +1223,7 @@ address,status,rust_path,note
 0x141bba480,todo,,
 0x141bba5b0,todo,,
 0x141bba5f0,ported,f4_formats::nif::Nif::read,
-0x141bba680,todo,,
+0x141bba680,generated,,
 0x141bba6e0,dropped,,nothing in the executable refers to it
 0x141bba730,ported,f4_formats::nif::Nif::read,
 0x141bbab10,todo,,
@@ -1238,7 +1238,7 @@ address,status,rust_path,note
 0x141bbb7a0,ported,f4_formats::nif::Nif::read,
 0x141bbb870,ported,f4_formats::nif::Nif::read,
 0x141bbb8c0,todo,,
-0x141bbb8d0,todo,,
+0x141bbb8d0,ported,f4_scene::mesh::extra::update_always,crates/f4-oracle/tests/plugin_scene/meshes.rs::objects_change_as_in_the_game
 0x141bbb960,ported,f4_formats::nif::Nif::read,
 0x141bbb9d0,ported,f4_formats::nif::Nif::read,
 0x141bbbd20,todo,,
@@ -1584,8 +1584,8 @@ address,status,rust_path,note
 0x141bc7a00,todo,,
 0x141bc7a60,todo,,
 0x141bc7ac0,todo,,
-0x141bc8530,todo,,
-0x141bc85e0,todo,,
+0x141bc8530,ported,f4_scene::mesh::extra::points_at,crates/f4-oracle/tests/plugin_scene/meshes.rs::levels_layouts_and_points_are_those_of_the_game
+0x141bc85e0,ported,f4_scene::mesh::extra::normals_at,crates/f4-oracle/tests/plugin_scene/meshes.rs::levels_layouts_and_points_are_those_of_the_game
 0x141bc8690,todo,,
 0x141bc8730,dropped,,nothing that the game calls leads to it
 0x141bc87e0,todo,,
@@ -1687,7 +1687,7 @@ address,status,rust_path,note
 0x141bcbde0,dropped,,nothing in the executable refers to it
 0x141bcbf00,dropped,,nothing in the executable refers to it
 0x141bcbfd0,dropped,,nothing in the executable refers to it
-0x141bcc080,todo,,
+0x141bcc080,generated,,
 0x141bcc150,dropped,,nothing in the executable refers to it
 0x141bcc3b0,dropped,,nothing in the executable refers to it
 0x141bcc450,dropped,,nothing in the executable refers to it
@@ -1707,7 +1707,7 @@ address,status,rust_path,note
 0x141bccb40,todo,,
 0x141bcccb0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141bccdf0,generated,,
-0x141bccea0,todo,,
+0x141bccea0,generated,,
 0x141bcced0,todo,,
 0x141bccfe0,todo,,
 0x141bcd180,todo,,
@@ -2113,7 +2113,7 @@ address,status,rust_path,note
 0x141bd8a10,generated,,
 0x141bd8ac0,dropped,,nothing in the executable refers to it
 0x141bd8b10,dropped,,nothing in the executable refers to it
-0x141bd8b40,todo,,
+0x141bd8b40,ported,f4_formats::nif::shape::extra::LevelsTriShape::first_index_of,crates/f4-oracle/tests/plugin_scene/meshes.rs::levels_layouts_and_points_are_those_of_the_game
 0x141bd8bd0,todo,,
 0x141bd8be0,dropped,,nothing in the executable refers to it
 0x141bd8cc0,todo,,
@@ -2926,7 +2926,7 @@ address,status,rust_path,note
 0x141c1b820,generated,,
 0x141c1b850,generated,,
 0x141c1b8c0,generated,,
-0x141c1b8d0,todo,,
+0x141c1b8d0,ported,f4_formats::nif::shape::Geometry,crates/f4-oracle/tests/plugin_scene/meshes.rs::objects_change_as_in_the_game
 0x141c1b8e0,todo,,
 0x141c1baa0,todo,,
 0x141c1bb80,todo,,
@@ -6233,46 +6233,46 @@ address,status,rust_path,note
 0x142972430,todo,,
 0x142972490,dropped,,nothing in the executable refers to it
 0x1429724e0,generated,,
-0x142972530,todo,,
+0x142972530,crate,,std: str::len
 0x142972550,dropped,,nothing in the executable refers to it
 0x142972580,dropped,,nothing in the executable refers to it
 0x1429725f0,dropped,,nothing in the executable refers to it
 0x142972770,dropped,,nothing in the executable refers to it
-0x1429727f0,todo,,
+0x1429727f0,ported,f4_core::text::extra::between,crates/f4-oracle/tests/plugin_scene/texts.rs::parts_of_texts_are_those_of_the_game
 0x1429728f0,dropped,,nothing in the executable refers to it
 0x142972990,dropped,,nothing in the executable refers to it
 0x1429729e0,dropped,,nothing in the executable refers to it
 0x142972a40,dropped,,nothing in the executable refers to it
-0x142972aa0,todo,,
+0x142972aa0,ported,f4_core::text::extra::contains_in_any_case,crates/f4-oracle/tests/plugin_scene/texts.rs::parts_of_texts_are_those_of_the_game
 0x142972b70,dropped,,nothing in the executable refers to it
 0x142972bd0,dropped,,nothing in the executable refers to it
-0x142972c20,todo,,
-0x142972d40,todo,,
-0x142972e60,todo,,
-0x142972f90,todo,,
+0x142972c20,ported,f4_core::text::extra::middle,crates/f4-oracle/tests/plugin_scene/texts.rs::parts_of_texts_are_those_of_the_game
+0x142972d40,ported,f4_core::text::extra::left,crates/f4-oracle/tests/plugin_scene/texts.rs::parts_of_texts_are_those_of_the_game
+0x142972e60,ported,f4_core::text::extra::right,crates/f4-oracle/tests/plugin_scene/texts.rs::parts_of_texts_are_those_of_the_game
+0x142972f90,crate,,std: str::replace
 0x142973170,dropped,,nothing in the executable refers to it
 0x142973200,dropped,,nothing in the executable refers to it
 0x142973290,dropped,,nothing in the executable refers to it
 0x142973320,dropped,,nothing in the executable refers to it
-0x1429733d0,todo,,
-0x1429734d0,todo,,
-0x1429735b0,todo,,
+0x1429733d0,crate,,std: str::trim_start_matches
+0x1429734d0,crate,,std: str::trim_end_matches
+0x1429735b0,crate,,std: String::push_str
 0x142973700,dropped,,nothing in the executable refers to it
 0x1429737b0,dropped,,nothing in the executable refers to it
 0x142973890,todo,,
 0x142973910,dropped,,nothing in the executable refers to it
-0x142973980,todo,,
-0x142973c40,todo,,
-0x142973fd0,todo,,
-0x142974410,todo,,
+0x142973980,ported,f4_core::text::extra::point,crates/f4-oracle/tests/plugin_scene/texts.rs::numbers_in_texts_are_those_of_the_game
+0x142973c40,ported,f4_core::text::extra::color,crates/f4-oracle/tests/plugin_scene/texts.rs::numbers_in_texts_are_those_of_the_game
+0x142973fd0,ported,f4_core::text::extra::clear_color,crates/f4-oracle/tests/plugin_scene/texts.rs::numbers_in_texts_are_those_of_the_game
+0x142974410,ported,f4_core::text::extra::of_bool,crates/f4-oracle/tests/plugin_scene/texts.rs::parts_of_texts_are_those_of_the_game
 0x1429744f0,dropped,,nothing in the executable refers to it
 0x1429745c0,dropped,,nothing in the executable refers to it
 0x142974670,dropped,,nothing in the executable refers to it
 0x142974740,dropped,,nothing in the executable refers to it
 0x142974810,dropped,,nothing in the executable refers to it
 0x142974900,dropped,,nothing in the executable refers to it
-0x142974930,todo,,
-0x142974a10,todo,,
+0x142974930,generated,,
+0x142974a10,generated,,
 0x142974af0,dropped,,nothing in the executable refers to it
 0x142974b80,dropped,,nothing in the executable refers to it
 0x142974c30,dropped,,nothing in the executable refers to it
@@ -6290,13 +6290,13 @@ address,status,rust_path,note
 0x142974f00,dropped,,nothing in the executable refers to it
 0x142974f60,todo,,
 0x142974ff0,todo,,
-0x142975070,todo,,
+0x142975070,generated,,
 0x1429750e0,dropped,,nothing in the executable refers to it
-0x142975130,todo,,
-0x1429752d0,todo,,
+0x142975130,generated,,
+0x1429752d0,generated,,
 0x1429753d0,dropped,,nothing in the executable refers to it
 0x142975470,dropped,,nothing in the executable refers to it
-0x1429754d0,todo,,
+0x1429754d0,generated,,
 0x142975590,dropped,,nothing in the executable refers to it
 0x1429757c0,dropped,,nothing in the executable refers to it
 0x142975970,dropped,,nothing in the executable refers to it

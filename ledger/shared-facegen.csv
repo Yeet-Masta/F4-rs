@@ -48,7 +48,7 @@ address,status,rust_path,note
 0x1406683c0,ported,f4_ai::faces::blinking::BlinkSettings::strength,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668430,ported,f4_ai::faces::Face::new,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x1406685f0,todo,,
-0x140668690,todo,,
+0x140668690,generated,,
 0x1406686f0,dropped,,"settings are read when they are needed, so nothing is worked out when one changes"
 0x140668760,dropped,,empty
 0x140668770,todo,,
@@ -682,7 +682,7 @@ address,status,rust_path,note
 0x140683be0,todo,,
 0x140683c90,todo,,
 0x140683e40,dropped,,nothing in the executable refers to it
-0x140683ec0,todo,,
+0x140683ec0,ported,f4_scene::head::extra::names_of_changes,crates/f4-oracle/tests/plugin_scene/people.rs::changes_of_faces_have_the_same_names
 0x140683f70,dropped,,nothing in the executable refers to it
 0x140684010,todo,,
 0x1406840d0,todo,,
@@ -829,10 +829,10 @@ address,status,rust_path,note
 0x140689040,dropped,,nothing in the executable refers to it
 0x140689110,dropped,,nothing in the executable refers to it
 0x140689260,dropped,,nothing in the executable refers to it
-0x140689380,todo,,
-0x140689440,todo,,
+0x140689380,generated,f4_forms::person::Tint,
+0x140689440,ported,f4_formats::texture::extra::Texture::add_levels,crates/f4-oracle/tests/plugin_scene/looks.rs::levels_of_textures_are_those_of_the_game
 0x1406896f0,todo,,
-0x140689710,todo,,
+0x140689710,ported,f4_scene::mesh::extra::take_off_bones,untested: the original copies buffers on the graphics card
 0x1406899a0,todo,,
 0x140689ba0,todo,,
 0x140689bb0,ported,f4_scene::head::tints::layers,"untested: which layers there are was only read, as the game makes no list that a test could take"
@@ -841,7 +841,7 @@ address,status,rust_path,note
 0x14068ad20,dropped,,nothing in the executable refers to it
 0x14068adb0,dropped,,nothing in the executable refers to it
 0x14068ae40,dropped,,nothing in the executable refers to it
-0x14068aed0,todo,,
+0x14068aed0,ported,f4_scene::head::extra::mesh_of,crates/f4-oracle/tests/plugin_scene/people.rs::files_of_heads_need_the_same_meshes
 0x14068afc0,todo,,
 0x14068b3b0,todo,,
 0x14068b6e0,ported,f4_scene::head::HeadMaker::shaped,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
@@ -884,7 +884,7 @@ address,status,rust_path,note
 0x14068f050,dropped,,nothing in the executable refers to it
 0x14068f0d0,dropped,,nothing that the game calls leads to it
 0x14068f1b0,ported,f4_scene::head::tints::tint_layer,untested: as for the function that calls it
-0x14068f480,todo,,
+0x14068f480,ported,f4_scene::head::extra::is_bone_or_its_skin,crates/f4-oracle/tests/plugin_scene/people.rs::bones_go_with_their_skin_as_in_the_game
 0x14068f4f0,dropped,,nothing in the executable refers to it
 0x14068f550,todo,,
 0x14068f620,dropped,,nothing in the executable refers to it
@@ -979,7 +979,7 @@ address,status,rust_path,note
 0x140693780,dropped,,nothing in the executable refers to it
 0x140693810,dropped,,nothing in the executable refers to it
 0x1406938a0,todo,,
-0x140693c30,todo,,
+0x140693c30,ported,f4_formats::nif::material::extra::LightingShader::dye,crates/f4-oracle/tests/plugin_scene/people.rs::only_hair_gets_another_color
 0x140693d10,dropped,,nothing in the executable refers to it
 0x140693e20,dropped,,nothing in the executable refers to it
 0x140693e90,todo,,
