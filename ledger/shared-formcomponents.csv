@@ -970,8 +970,8 @@ address,status,rust_path,note
 0x14014bd30,dropped,,nothing in the executable refers to it
 0x14014bd90,dropped,,nothing in the executable refers to it
 0x14014be10,dropped,,only functions and tables that nothing uses refer to it
-0x14014bf00,todo,,
-0x14014bf10,todo,,
+0x14014bf00,ported,f4_gameplay::people::asking::Engine::is_invulnerable,untested: it only looks at a flag of the record
+0x14014bf10,ported,f4_gameplay::people::asking::Engine::is_ghost,untested: it only looks at a flag of the record
 0x14014bf20,dropped,,only functions and tables that nothing uses refer to it
 0x14014bf30,generated,,
 0x14014bfc0,dropped,,nothing in the executable refers to it

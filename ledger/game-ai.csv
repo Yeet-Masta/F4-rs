@@ -7457,7 +7457,7 @@ address,status,rust_path,note
 0x140d79c90,todo,,
 0x140d79d30,todo,,
 0x140d79d70,todo,,
-0x140d79e90,todo,,
+0x140d79e90,ported,f4_gameplay::people::asking::Engine::level,"untested: it only hands on the level of the record, which has a test of its own"
 0x140d79eb0,ported,f4_ai::life::harm::ActorLife::harm,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d7a080,todo,,
 0x140d7a100,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
@@ -7886,7 +7886,7 @@ address,status,rust_path,note
 0x140da7530,todo,,
 0x140da75a0,todo,,
 0x140da75d0,todo,,
-0x140da7660,todo,,
+0x140da7660,ported,f4_gameplay::people::asking::Engine::is_child,untested: it only looks at a flag of the race
 0x140da7680,todo,,
 0x140da76c0,ported,f4_ai::life::protection::Immunity::holds,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140da7720,todo,,
@@ -9688,7 +9688,7 @@ address,status,rust_path,note
 0x140df74d0,ported,f4_ai::values::stored::StoredValues::forget_changes,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7510,ported,f4_ai::values::actor::ActorValues::forget_bases,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140df7560,todo,,
-0x140df76a0,todo,,
+0x140df76a0,ported,f4_gameplay::people::changing::Engine::set_player_level,crates/f4-gameplay/src/people/tests.rs::others_follow_the_level_of_the_player
 0x140df76c0,todo,,
 0x140df7770,dropped,,f4_ai::values::Known has the numbers of the values
 0x140df7790,ported,f4_ai::values::actor::ActorValues::is_any_crippled,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
@@ -12698,7 +12698,7 @@ address,status,rust_path,note
 0x140ea19d0,ported,f4_gameplay::progress::level::Progress::span,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140ea1a10,dropped,,nothing in the executable refers to it
 0x140ea1a70,ported,f4_gameplay::progress::level::Progress::rise,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
-0x140ea1b30,todo,,
+0x140ea1b30,ported,f4_gameplay::people::changing::Engine::set_player_level,crates/f4-gameplay/src/people/tests.rs::others_follow_the_level_of_the_player
 0x140ea1b80,todo,,
 0x140ea1ca0,ported,f4_gameplay::progress::level::Progress::rise,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ea1d60,ported,f4_gameplay::progress::level::Progress::experience_for,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player

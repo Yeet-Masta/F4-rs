@@ -82,7 +82,10 @@ All others still wait for what `notes/2-commands-people.md` names: fights, packa
 
 `F4_ALL_PEOPLE=1` takes all people in the second test.
 
-PLANTED
+### Planted errors
+
+24, one at a time. 15 were found at once. Of the nine others, one was a line that did nothing, and it is gone. Seven showed what the tests did not look at, and are found since: who thinks after they are gone, dice that are not put back, health of exactly 0, things after coming back to life, health and skills after a new level of the player (two), who lives in a save, and owners of things that are all taken. 
+**One is still missed:** parts of somebody who is put together after templates were chosen (robots). The made-up people have no parts, and the comparison with the game leaves those with parts out.
 
 ## Not tested, and not done
 
@@ -120,4 +123,24 @@ None.
 
 ## Ledger
 
-LEDGER
+`C` is `crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way`, and `P` is `f4_gameplay::commands::people`.
+
+```text
+ported | P::values::change_value C | 0x1404f0f90 0x1404f1180 0x1404f2b90 0x1404f15c0
+ported | P::values::update_level C | 0x1405017b0
+ported | P::values::set_class C | 0x140500f30
+ported | P::values::copy_class_and_level C | 0x140503ba0
+ported | P::life::set_essential C | 0x1404f2ec0
+ported | P::things::add_to_list C | 0x140511880
+ported | P::things::revert_list C | 0x140511ab0
+ported | P::magic::add_perk C | 0x140504af0
+ported | P::magic::carry_out C | 0x140504c10
+ported | f4_forms::inheritance::CompletePeople::take_vitals (as before, it moved) | 0x1405b8d30
+ported | f4_gameplay::people::asking::Engine::level untested | 0x140d79e90
+ported | f4_gameplay::people::asking::Engine::is_child untested | 0x140da7660
+ported | f4_gameplay::people::asking::Engine::is_invulnerable untested | 0x14014bf00
+ported | f4_gameplay::people::asking::Engine::is_ghost untested | 0x14014bf10
+ported | f4_gameplay::people::changing::Engine::set_player_level crates/f4-gameplay/src/people/tests.rs::others_follow_the_level_of_the_player | 0x140ea1b30 0x140df76a0
+```
+
+Still `todo`, as only a part is here: `CalcTemplateForRef` (`0x140148c40`: scripts, race of the body, guards and mounts), `InitInventoryIfRequired` (`0x1403fd7c0`: power armor), `Actor::ResetInventory` (`0x140d79120`), `RemoveAllItems` (`0x1403fe6d0`), `AddSpell` and `ForEachSpell` of actors (`0x140e10890`, `0x140e14500`: magic that begins, leveled spells).

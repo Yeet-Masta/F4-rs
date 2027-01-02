@@ -140,7 +140,9 @@ impl Engine {
         whose: ReferenceKey,
         change: impl FnOnce(&mut Inventory, &Holder, Source<'_>, &mut Exchange<'_>) -> T,
     ) -> Option<T> {
-        let level = self.level_of_place(whose);
+        // Somebody has a level of their own.
+        let is_actor = self.references.actor(whose).is_some();
+        let level = if is_actor { 0 } else { self.level_of_place(whose) };
         self.with_things_at(whose, level, change)
     }
 
