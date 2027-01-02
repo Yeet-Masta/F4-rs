@@ -212,8 +212,8 @@ pub struct Director {
     shows_event: bool,
     /// For how long the dialogue goes on.
     time: f32,
-    /// When to stop waiting for the next scene. 0 is not waiting.
-    patience: f32,
+    /// When to stop waiting for the next scene, while it does wait.
+    patience: Option<f32>,
     last_scene: Option<(FormId, Option<FormId>)>,
     line: Option<u64>,
     short_lines: f32,
@@ -301,7 +301,7 @@ impl Director {
             event: None,
             shows_event: false,
             time: 0.0,
-            patience: 0.0,
+            patience: None,
             last_scene: None,
             line: None,
             short_lines: 0.0,
@@ -445,7 +445,7 @@ impl Director {
                     self.turn += Vec2::new(talk.look.x, -talk.look.y) * settings.turn_speed * talk.seconds;
                 }
                 if talk.scene.is_some() {
-                    self.patience = 0.0;
+                    self.patience = None;
                 } else if self.speaker.is_some_and(|speaker| speaker != talk.player) {
                     stops = self.runs_out_of_patience(settings);
                 }
@@ -498,11 +498,7 @@ impl Director {
 
     /// Waits for the next scene. Gives whether that took too long.
     fn runs_out_of_patience(&mut self, settings: &DialogueSettings) -> bool {
-        if self.patience == 0.0 {
-            self.patience = settings.scene_delay + self.time;
-            return false;
-        }
-        self.patience < self.time
+        *self.patience.get_or_insert(settings.scene_delay + self.time) < self.time
     }
 
     /// Finds out who speaks to whom, and which shots that needs.
@@ -519,21 +515,8 @@ impl Director {
         if settings.skips_others && speaker != player && listener.is_some() {
             listener = Some(player);
         }
-        let mut listener = match listener {
-            Some(listener) => {
-                if self.listener != Some(listener) && listener != speaker {
-                    is_new = true;
-                    self.listener = Some(listener);
-                }
-                listener
-            }
-            None => {
-                let before = self.listener.filter(|&before| before != speaker);
-                let listener = before.unwrap_or(player);
-                self.listener = Some(listener);
-                listener
-            }
-        };
+        let (mut listener, is_another) = self.settle_listener(listener, speaker, player);
+        is_new |= is_another;
 
         let mut is_swapped = false;
         let waits =
@@ -565,6 +548,39 @@ impl Director {
             return;
         }
 
+        self.settle_cast(settings, scene, [speaker, listener], player);
+        if !is_swapped && self.action == self.next_action && !self.plays_opening {
+            self.has_new_people = true;
+        }
+    }
+
+    /// Who listens, and whether that is somebody else than before.
+    fn settle_listener(
+        &mut self,
+        listener: Option<ReferenceKey>,
+        speaker: ReferenceKey,
+        player: ReferenceKey,
+    ) -> (ReferenceKey, bool) {
+        let Some(listener) = listener else {
+            let listener = self.listener.filter(|&before| before != speaker).unwrap_or(player);
+            self.listener = Some(listener);
+            return (listener, false);
+        };
+        let is_another = self.listener != Some(listener) && listener != speaker;
+        if is_another {
+            self.listener = Some(listener);
+        }
+        (listener, is_another)
+    }
+
+    /// Chooses who counts as the attacker in the shots, and so which of them come next.
+    fn settle_cast(
+        &mut self,
+        settings: &DialogueSettings,
+        scene: &Scene<'_>,
+        [speaker, listener]: [ReferenceKey; 2],
+        player: ReferenceKey,
+    ) {
         let are_others = speaker != player && listener != player;
         if are_others {
             if let Some(&first) = scene.actors.iter().find(|actor| [speaker, listener].contains(actor))
@@ -586,9 +602,6 @@ impl Director {
         } else if !self.plays_opening {
             let is_first = are_others && self.cast.attacker == Some(speaker);
             self.next_action = if is_first { SPEAKER } else { LISTENER };
-        }
-        if !is_swapped && self.action == self.next_action && !self.plays_opening {
-            self.has_new_people = true;
         }
     }
 
