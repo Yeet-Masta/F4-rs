@@ -467,6 +467,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Places of corners of ropes | 16-bit floats | 32-bit floats | Those who look at long cables from near by | `ropes_are_packed_the_same` |
 | Normals of ropes, and the wind in trees | From a table, and by an approximation of sines | Exact | Nobody | `ropes_have_the_same_corners`, `wind_has_the_same_waves` |
 | How fast groups of triangles fade on plants with leaves | Twice as fast | As on all else | Those who compare plants side by side | None |
+| Plugins that ask whether a person's templates go round in a circle | A template that is there twice counts as a circle, and of several templates for parts only the last one counts | Only real circles count | Plugins of F4SE | `templates_lead_to_the_same` |
+| Plugins that ask whether a person is a copy of another, if the templates go round in a circle | The search never ends | It ends | Plugins of F4SE | `templates_lead_to_the_same` |
+| Plugins that set a part or a texture of a head beyond the end of the list | The gap is filled with what was in memory | It goes behind all others | Plugins of F4SE | `races_get_parts_the_same`, `races_get_textures_the_same` |
+| Plugins that ask for the best armor | It can be a weapon, if that is worn and cannot be taken off | Only armor counts | Plugins of F4SE | `the_same_armor_is_the_best` |
+| Plugins that ask for the magic of worn things | Looks at the first stack only | Looks at the stack that is worn | Plugins of F4SE | `all_things_together_say_the_same` |
+| The file of a thing seen from afar | Names its base without regard to the order of plugins | The order counts | Mods that bring such files | `far_things_are_read_the_same` |
 
 ## Found, and not changed yet
 
@@ -590,3 +596,4 @@ Mistakes that mods may rely on:
 - **Commands about scripts and quests** (`2-commands-state`): `ShowQuestLog` shows all entries of each quest but the newest one. It looks as if it was meant to show only the newest. If an argument of a called function is wrong, only the last one decides whether the function runs. It then gets nothing in the place of the wrong one, although the console says that it failed.
 - **Commands about people** (`2-commands-people`): `EquipSpell` gives the spell to the player, whoever is selected. `DualCast` loses its target. `MatchRace` gives nobody the race of somebody else. `KillActor` adds to the condition of the torso what it should take. `SetActorRefraction` divides a strength between 0 and 1 by 100.
 - Whether the lamps of a cell are sorted for plugins only depends on the last two (`2-plugin-scene`).
+- **Questions of plugins about people and places** (`2-plugin-world`): taking away rare layers of land skips the one behind each that goes. Armor that cannot be taken off is looked for by its first stack only. The total damage of worn weapons has lines for each weapon. A border without an area makes a world reach to its middle. The time since somebody was looked after is given as seconds, but is hours times 6000. Somebody without a file for the limits of bones loses them if there are no sizes either.
