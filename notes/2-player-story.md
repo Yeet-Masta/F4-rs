@@ -109,7 +109,7 @@ Left open on purpose, all `todo`:
 
 ## Review against the skill
 
-Checked over the whole diff: `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `trait-`, `conv-`, `doc-`, `num-`, `coll-`, `closure-`, `macro-`, `mem-`, `test-`, `unsafe-`, `lint-` and `anti-`. Repaired: a struct for two distances that nobody needed, a name for a sound that borrowed from the light for no reason, and the comparison with a share of health that is no number. Left aside:
+Checked over the whole diff: `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `trait-`, `conv-`, `doc-`, `num-`, `coll-`, `closure-`, `macro-`, `mem-`, `test-`, `unsafe-`, `lint-` and `anti-`. Repaired: a struct for two distances that nobody needed, a comment that named the wrong menus for the radar, and comparisons with a share of health that is no number. Left aside:
 
 - `macro-prefer-functions`: `stored!` declares structs with their order in the file and their start values, so that reading, writing and the default cannot differ.
 - `api-newtype-safety`: times and distances are plain numbers with their unit in the documentation, as everywhere here.
