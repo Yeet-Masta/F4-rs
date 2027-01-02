@@ -9,11 +9,12 @@
 //! - [`saved`]: what a save has of all of them
 //!
 //! [`Effects`] has all that stick to somebody. Nothing here loads, moves or draws a mesh: effects say what has to be
-//! done, and whoever has the meshes does it.
+//! done, and whoever has the meshes does it, with the help of [`draw`].
 
 pub mod attach;
 pub mod burst;
 pub mod cover;
+pub mod draw;
 pub mod falling;
 pub mod ground;
 pub mod lead;
