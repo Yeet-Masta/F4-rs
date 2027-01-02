@@ -9785,39 +9785,39 @@ address,status,rust_path,note
 0x140b8d1a0,merged,,0x140a02c50
 0x140b8d4f0,dropped,,nothing in the executable refers to it
 0x140b8d540,dropped,,nothing in the executable refers to it
-0x140b8d590,todo,,
-0x140b8d5c0,todo,,
-0x140b8e200,todo,,
-0x140b8e390,todo,,
-0x140b8e470,todo,,
-0x140b8e4b0,todo,,
-0x140b8e5e0,todo,,
-0x140b8e890,todo,,
-0x140b8e920,todo,,
-0x140b8e950,todo,,
-0x140b8e980,todo,,
-0x140b8e9b0,todo,,
-0x140b8e9e0,todo,,
-0x140b8eb00,todo,,
-0x140b8eb40,todo,,
-0x140b8eda0,todo,,
-0x140b8eed0,todo,,
-0x140b8ef30,todo,,
-0x140b8f140,todo,,
-0x140b8f180,todo,,
-0x140b8f220,todo,,
-0x140b8f370,todo,,
-0x140b8f520,todo,,
-0x140b8f5b0,todo,,
-0x140b90690,todo,,
-0x140b907d0,todo,,
-0x140b90970,todo,,
-0x140b90b60,todo,,
+0x140b8d590,generated,f4_ui::pipboy::items::page::ItemPage,
+0x140b8d5c0,ported,f4_ui::pipboy::items::view::show,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e200,ported,f4_ui::pipboy::items::page::ItemPage::choose,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e390,ported,f4_ui::pipboy::items::page::ItemPage::show_model,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e470,ported,f4_ui::pipboy::items::page::ItemPage::select,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e4b0,ported,f4_ui::pipboy::items::page::ItemPage::inspect,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e5e0,ported,f4_ui::pipboy::items::page::ItemPage::drop_some,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e890,ported,f4_ui::pipboy::items::view::show_tab,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e920,ported,f4_ui::pipboy::items::page::ItemPage::hear,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e950,ported,f4_ui::pipboy::items::page::ItemPage::hear,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e980,ported,f4_ui::pipboy::items::page::ItemPage::call,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8e9b0,dropped,,"menus only ask for the tab of holotapes, which is a constant"
+0x140b8e9e0,ported,f4_ui::pipboy::items::view::show_tab,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8eb00,ported,f4_ui::pipboy::items::Choices::begin_game,crates/f4-ui/src/pipboy/items.rs::another_game_has_other_lines_but_the_same_sorting
+0x140b8eb40,ported,f4_ui::pipboy::items::page::ItemPage::sort_next,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8eda0,ported,f4_ui::pipboy::items::page::ItemPage::sort,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8eed0,ported,f4_ui::pipboy::items::page::ItemPage::hear,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8ef30,ported,f4_ui::pipboy::items::page::ItemPage::set_key,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8f140,ported,f4_ui::pipboy::items::page::ItemPage::tag,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8f180,ported,f4_ui::pipboy::items::view::pick,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8f220,ported,f4_ui::pipboy::items::page::use_thing,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8f370,ported,f4_ui::pipboy::items::page::ItemPage::drop_some,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8f520,ported,f4_ui::pipboy::items::page::ItemPage::sort_next,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b8f5b0,ported,f4_ui::pipboy::items::view::show_card,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b90690,ported,f4_ui::pipboy::items::view::show_figure,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b907d0,ported,f4_ui::pipboy::items::page::ItemPage::select,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b90970,ported,f4_ui::pipboy::items::page::use_thing,crates/f4-oracle/tests/pipboy_items/page.rs::books_that_teach_are_used_up
+0x140b90b60,ported,f4_ui::pipboy::items::page::play,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
 0x140b90c20,dropped,,nothing in the executable refers to it
-0x140b90c80,todo,,
+0x140b90c80,ported,f4_ui::pipboy::items::page::ItemPage::show_model,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
 0x140b90ea0,dropped,,nothing in the executable refers to it
 0x140b90ed0,dropped,,nothing in the executable refers to it
-0x140b90f10,todo,,
+0x140b90f10,ported,f4_ui::pipboy::items::view::show,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
 0x140b91e50,dropped,,nothing in the executable refers to it
 0x140b91e80,dropped,,nothing in the executable refers to it
 0x140b91f00,dropped,,nothing in the executable refers to it
@@ -9839,20 +9839,20 @@ address,status,rust_path,note
 0x140b92460,dropped,,nothing in the executable refers to it
 0x140b92490,dropped,,nothing in the executable refers to it
 0x140b92520,dropped,,nothing in the executable refers to it
-0x140b92590,todo,,
+0x140b92590,dropped,,"loops over a list, whose body is ported"
 0x140b92660,dropped,,nothing in the executable refers to it
 0x140b926e0,merged,,0x140b85640
 0x140b92770,merged,,0x140b85640
-0x140b92800,todo,,
+0x140b92800,ported,f4_ui::pipboy::items::view::pick,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
 0x140b92890,dropped,,nothing in the executable refers to it
-0x140b92920,todo,,
+0x140b92920,ported,f4_ui::pipboy::items::view::pick,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
 0x140b929b0,dropped,,nothing in the executable refers to it
 0x140b92a40,dropped,,nothing in the executable refers to it
 0x140b92ad0,dropped,,nothing in the executable refers to it
 0x140b92b70,dropped,,nothing in the executable refers to it
 0x140b92c10,generated,,
-0x140b92cf0,todo,,
-0x140b92dd0,todo,,
+0x140b92cf0,ported,f4_ui::pipboy::items::view::pick,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140b92dd0,ported,f4_ui::pipboy::items::view::pick,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
 0x140b92f20,dropped,,nothing in the executable refers to it
 0x140b92f70,dropped,,nothing in the executable refers to it
 0x140b92fc0,dropped,,nothing in the executable refers to it
@@ -12024,92 +12024,92 @@ address,status,rust_path,note
 0x140c0a6c0,dropped,,nothing in the executable refers to it
 0x140c0a730,dropped,,nothing in the executable refers to it
 0x140c0a790,dropped,,nothing in the executable refers to it
-0x140c0a7d0,todo,,
-0x140c0a960,todo,,
-0x140c0aae0,todo,,
-0x140c0ab30,todo,,
+0x140c0a7d0,ported,f4_ui::pipboy::items::body::figure,crates/f4-oracle/tests/pipboy_items/tree.rs::all_armor_is_worn_in_the_same_places
+0x140c0a960,ported,f4_ui::pipboy::items::body::covered_places,crates/f4-oracle/tests/pipboy_items/tree.rs::all_armor_is_worn_in_the_same_places
+0x140c0aae0,ported,f4_ui::items::card::overlaps,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
+0x140c0ab30,ported,f4_ui::items::Object::is_underwear,crates/f4-oracle/tests/item_cards/lists.rs::lists_have_the_same_entries
 0x140c0ab70,dropped,,nothing in the executable refers to it
-0x140c0abb0,todo,,
-0x140c0ac70,todo,,
-0x140c0b0d0,todo,,
-0x140c0b4a0,todo,,
-0x140c0b610,todo,,
-0x140c0b750,todo,,
-0x140c0b7d0,todo,,
-0x140c0b920,todo,,
-0x140c0bf80,todo,,
-0x140c0bfb0,todo,,
-0x140c0c0f0,todo,,
-0x140c0c100,todo,,
-0x140c0c260,todo,,
-0x140c0c330,todo,,
-0x140c0c3d0,todo,,
-0x140c0c4a0,todo,,
-0x140c0ce10,todo,,
-0x140c0cf10,todo,,
-0x140c0d000,todo,,
-0x140c0d0e0,todo,,
-0x140c0d150,todo,,
-0x140c0d1b0,todo,,
-0x140c0d200,todo,,
-0x140c0d2f0,todo,,
-0x140c0d3d0,todo,,
-0x140c0d460,todo,,
-0x140c0d760,todo,,
-0x140c0d7b0,todo,,
-0x140c0d900,todo,,
-0x140c0de10,todo,,
-0x140c0deb0,todo,,
-0x140c0df50,todo,,
-0x140c0e500,todo,,
-0x140c0e590,todo,,
-0x140c0f460,todo,,
-0x140c0f590,todo,,
-0x140c0f690,todo,,
-0x140c0f7c0,todo,,
-0x140c0f900,todo,,
-0x140c0f980,todo,,
-0x140c0fcb0,todo,,
-0x140c0fd40,todo,,
-0x140c0fef0,todo,,
-0x140c10240,todo,,
-0x140c10370,todo,,
-0x140c10500,todo,,
-0x140c105b0,todo,,
-0x140c10b60,todo,,
-0x140c10fa0,todo,,
-0x140c11040,todo,,
-0x140c110e0,todo,,
-0x140c111d0,todo,,
-0x140c11300,todo,,
-0x140c11880,todo,,
-0x140c11df0,todo,,
-0x140c11f00,todo,,
-0x140c11fb0,todo,,
-0x140c120f0,todo,,
-0x140c12200,todo,,
-0x140c12330,todo,,
+0x140c0abb0,ported,f4_ui::pipboy::items::body::Underwear::of,crates/f4-oracle/tests/pipboy_items/tree.rs::all_armor_is_worn_in_the_same_places
+0x140c0ac70,ported,f4_ui::items::figures::Figures::damage,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
+0x140c0b0d0,ported,f4_ui::items::figures::Figures::add_resistance,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
+0x140c0b4a0,ported,f4_ui::pipboy::items::source::Items::describe,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0b610,ported,f4_ui::items::shown::Pages::of,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0b750,ported,f4_ui::items::card::Ratings::rate,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
+0x140c0b7d0,generated,f4_ui::pipboy::items::source::Items,
+0x140c0b920,ported,f4_ui::pipboy::items::source::Items::fill,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0bf80,generated,f4_ui::pipboy::items::source::Items,
+0x140c0bfb0,dropped,,nothing listens: Stock::changes says what happened
+0x140c0c0f0,ported,f4_ui::pipboy::items::line::sorting,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0c100,ported,f4_ui::pipboy::items::order::sort,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0c260,ported,f4_ui::pipboy::items::page::ItemPage::sort_next,crates/f4-oracle/tests/pipboy_items/page.rs::the_page_does_the_same
+0x140c0c330,dropped,,only the app on a phone asks for the version
+0x140c0c3d0,ported,f4_ui::pipboy::items::source::Items::update,crates/f4-oracle/tests/pipboy_items/tree.rs::actor_values_make_the_same_cards_outdated
+0x140c0c4a0,ported,f4_ui::pipboy::items::icon::Icons::of,crates/f4-oracle/tests/pipboy_items/tree.rs::pictures_follow_from_the_labels
+0x140c0ce10,ported,f4_ui::items::card::Writer::effect_name,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0cf10,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d000,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d0e0,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d150,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d1b0,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d200,ported,f4_ui::pipboy::items::source::Items::update,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d2f0,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d3d0,ported,f4_ui::pipboy::items::source::Items::note_value,crates/f4-oracle/tests/pipboy_items/tree.rs::actor_values_make_the_same_cards_outdated
+0x140c0d460,ported,f4_ui::pipboy::items::source::tag,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d760,ported,f4_ui::pipboy::items::source::Items::take,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d7b0,ported,f4_ui::pipboy::items::source::Items::add,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0d900,ported,f4_ui::pipboy::items::source::Items::create,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0de10,ported,f4_ui::pipboy::items::components::add,crates/f4-oracle/tests/pipboy_items/tree.rs::the_game_counts_components_wrong
+0x140c0deb0,ported,f4_ui::pipboy::items::components::remove,crates/f4-oracle/tests/pipboy_items/tree.rs::the_game_counts_components_wrong
+0x140c0df50,ported,f4_ui::pipboy::items::source::Items::describe,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0e500,ported,f4_ui::pipboy::items::source::join,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0e590,ported,f4_ui::pipboy::items::card::write,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0f460,ported,f4_ui::pipboy::items::card::write_row,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0f590,ported,f4_ui::pipboy::items::card::write_row,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0f690,ported,f4_ui::pipboy::items::card::write_row,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0f7c0,ported,f4_ui::pipboy::items::card::write_row,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c0f900,ported,f4_ui::pipboy::items::body::figure,crates/f4-oracle/tests/pipboy_items/tree.rs::all_armor_is_worn_in_the_same_places
+0x140c0f980,ported,f4_ui::pipboy::items::source::Items::compare,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0fcb0,ported,f4_ui::pipboy::items::source::Items::compare,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0fd40,ported,f4_ui::pipboy::items::source::Items::compare,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c0fef0,ported,f4_ui::pipboy::items::card::compare,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c10240,ported,f4_ui::pipboy::items::source::Items::create,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c10370,ported,f4_ui::pipboy::items::source::Items::line_of,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c10500,ported,f4_ui::pipboy::items::source::Items::line_of,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c105b0,ported,f4_ui::pipboy::items::source::Items::rewrite,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c10b60,ported,f4_ui::pipboy::items::source::Items::renew,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c10fa0,generated,f4_ui::pipboy::items::source::Outdated,
+0x140c11040,ported,f4_ui::pipboy::items::source::next_version,untested: only the app on a phone asked for it
+0x140c110e0,ported,f4_ui::pipboy::items::order::sort,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c111d0,ported,f4_ui::pipboy::items::order::remove,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c11300,ported,f4_ui::pipboy::items::source::Items::remove,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c11880,ported,f4_ui::pipboy::items::source::empty,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c11df0,ported,f4_ui::pipboy::items::source::empty,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c11f00,ported,f4_ui::pipboy::items::body::Underwear::of,crates/f4-oracle/tests/pipboy_items/tree.rs::all_armor_is_worn_in_the_same_places
+0x140c11fb0,ported,f4_ui::items::figures::Figures::damage,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
+0x140c120f0,ported,f4_ui::items::figures::Figures::add_enchantment,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
+0x140c12200,ported,f4_ui::items::figures::Figures::add_enchantment,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
+0x140c12330,ported,f4_ui::items::figures::Figures::add_resistance,crates/f4-oracle/tests/item_cards/cards.rs::cards_say_the_same
 0x140c12430,dropped,,nothing that the game calls leads to it
 0x140c124d0,dropped,,nothing in the executable refers to it
-0x140c12560,todo,,
-0x140c129f0,todo,,
-0x140c12d70,todo,,
-0x140c12e60,todo,,
-0x140c12fd0,todo,,
-0x140c130e0,todo,,
-0x140c133a0,todo,,
-0x140c135b0,todo,,
+0x140c12560,ported,f4_ui::pipboy::items::components::add,crates/f4-oracle/tests/pipboy_items/tree.rs::the_game_counts_components_wrong
+0x140c129f0,ported,f4_ui::pipboy::items::components::remove,crates/f4-oracle/tests/pipboy_items/tree.rs::the_game_counts_components_wrong
+0x140c12d70,ported,f4_ui::pipboy::items::source::Items::compare,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c12e60,ported,f4_ui::pipboy::items::line::Line::row,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c12fd0,ported,f4_ui::pipboy::items::line::Line::damage_row,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c130e0,ported,f4_ui::pipboy::items::card::compare_weapon,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c133a0,ported,f4_ui::pipboy::items::card::compare_armor,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c135b0,ported,f4_ui::pipboy::items::card::compare_armor,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c13880,dropped,,nothing in the executable refers to it
 0x140c13930,dropped,,nothing that the game calls leads to it
-0x140c139d0,todo,,
-0x140c13b70,todo,,
+0x140c139d0,ported,f4_ui::pipboy::items::card::write_components,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x140c13b70,ported,f4_ui::items::card::Writer::effect,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
 0x140c14000,dropped,,nothing in the executable refers to it
-0x140c140a0,todo,,
+0x140c140a0,ported,f4_ui::items::card::Writer::add_enchantment,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c141b0,dropped,,nothing in the executable refers to it
 0x140c14250,dropped,,nothing in the executable refers to it
 0x140c142b0,dropped,,nothing in the executable refers to it
-0x140c142f0,todo,,
-0x140c146a0,todo,,
+0x140c142f0,ported,f4_ui::pipboy::items::source::tag,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c146a0,ported,f4_ui::pipboy::items::source::Items::note_value,crates/f4-oracle/tests/pipboy_items/tree.rs::actor_values_make_the_same_cards_outdated
 0x140c14780,dropped,,nothing in the executable refers to it
 0x140c147b0,dropped,,nothing in the executable refers to it
 0x140c14830,dropped,,nothing in the executable refers to it
@@ -12121,7 +12121,7 @@ address,status,rust_path,note
 0x140c14a80,dropped,,nothing in the executable refers to it
 0x140c14ad0,merged,,0x1409ede60
 0x140c14b90,dropped,,nothing in the executable refers to it
-0x140c14d10,todo,,
+0x140c14d10,dropped,,"the standard library sorts, and keeps the order of lines that are the same"
 0x140c14e00,merged,,0x140a31860
 0x140c14e90,dropped,,nothing in the executable refers to it
 0x140c14eb0,dropped,,nothing in the executable refers to it
@@ -12151,11 +12151,11 @@ address,status,rust_path,note
 0x140c15b30,merged,,0x140af5320
 0x140c15bf0,merged,,0x140a3d370
 0x140c15c60,merged,,0x140a3d370
-0x140c15cd0,todo,,
+0x140c15cd0,ported,f4_ui::pipboy::items::source::Items::add,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c15d80,dropped,,nothing in the executable refers to it
-0x140c15dd0,todo,,
-0x140c15e70,todo,,
-0x140c15f60,todo,,
+0x140c15dd0,dropped,,"loops over a list, whose body is ported"
+0x140c15e70,ported,f4_ui::pipboy::items::order::sort,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c15f60,dropped,,"loops over a list, whose body is ported"
 0x140c16040,dropped,,nothing in the executable refers to it
 0x140c160b0,dropped,,nothing in the executable refers to it
 0x140c16100,dropped,,nothing in the executable refers to it
@@ -12165,7 +12165,7 @@ address,status,rust_path,note
 0x140c162c0,dropped,,nothing in the executable refers to it
 0x140c16350,merged,,0x1409efda0
 0x140c16420,merged,,0x140b004b0
-0x140c164b0,todo,,
+0x140c164b0,dropped,,"things come from Stock::things, whether the player has any of their own or not"
 0x140c16620,dropped,,nothing in the executable refers to it
 0x140c166d0,dropped,,nothing in the executable refers to it
 0x140c16780,merged,,0x140af6060
@@ -12175,7 +12175,7 @@ address,status,rust_path,note
 0x140c16a40,merged,,0x140af6380
 0x140c16ab0,merged,,0x140af6380
 0x140c16b20,merged,,0x140af6380
-0x140c16b90,todo,,
+0x140c16b90,ported,f4_ui::pipboy::items::card::rewrite,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c16c50,merged,,0x140af6380
 0x140c16cc0,merged,,0x140af6380
 0x140c16d30,dropped,,nothing in the executable refers to it
@@ -12202,13 +12202,13 @@ address,status,rust_path,note
 0x140c17660,generated,,
 0x140c177d0,generated,,
 0x140c17940,merged,,0x1409f1360
-0x140c17a70,todo,,
+0x140c17a70,generated,f4_ui::pipboy::items::source::Outdated,
 0x140c17bc0,dropped,,nothing in the executable refers to it
 0x140c17c60,dropped,,nothing in the executable refers to it
 0x140c17cf0,dropped,,nothing in the executable refers to it
 0x140c17d80,dropped,,nothing in the executable refers to it
-0x140c17e10,todo,,
-0x140c17f10,todo,,
+0x140c17e10,ported,f4_ui::pipboy::items::card::compare_weapon,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c17f10,ported,f4_ui::pipboy::items::card::compare_weapon,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c18010,dropped,,nothing in the executable refers to it
 0x140c18050,generated,,
 0x140c18080,dropped,,nothing in the executable refers to it
@@ -12231,7 +12231,7 @@ address,status,rust_path,note
 0x140c18b80,dropped,,nothing in the executable refers to it
 0x140c18bc0,dropped,,nothing in the executable refers to it
 0x140c18db0,dropped,,nothing in the executable refers to it
-0x140c18df0,todo,,
+0x140c18df0,ported,f4_ui::pipboy::items::order::compare,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c19210,dropped,,nothing in the executable refers to it
 0x140c19260,generated,,
 0x140c192c0,generated,,
@@ -12274,21 +12274,21 @@ address,status,rust_path,note
 0x140c1a540,generated,,
 0x140c1a590,dropped,,nothing in the executable refers to it
 0x140c1a5b0,dropped,,nothing in the executable refers to it
-0x140c1a5d0,todo,,
-0x140c1a5e0,todo,,
-0x140c1a5f0,todo,,
-0x140c1a600,todo,,
-0x140c1a610,todo,,
+0x140c1a5d0,generated,f4_ui::pipboy::data::Value,
+0x140c1a5e0,generated,f4_ui::pipboy::data::Value,
+0x140c1a5f0,generated,f4_ui::pipboy::data::Value,
+0x140c1a600,generated,f4_ui::pipboy::data::Value,
+0x140c1a610,generated,f4_ui::pipboy::data::Value,
 0x140c1a620,dropped,,nothing in the executable refers to it
 0x140c1a640,dropped,,nothing in the executable refers to it
 0x140c1a660,dropped,,nothing in the executable refers to it
 0x140c1a680,dropped,,nothing in the executable refers to it
 0x140c1a6a0,dropped,,nothing in the executable refers to it
-0x140c1a7e0,todo,,
+0x140c1a7e0,ported,f4_ui::pipboy::items::order::compare_things,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c1a900,dropped,,nothing in the executable refers to it
 0x140c1a970,dropped,,nothing in the executable refers to it
-0x140c1a9b0,todo,,
-0x140c1ab10,todo,,
+0x140c1a9b0,ported,f4_ui::pipboy::items::order::compare_rows,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
+0x140c1ab10,dropped,,Particulars::looks_like also compares things without anything of their own
 0x140c1ab50,dropped,,nothing in the executable refers to it
 0x140c1ab80,dropped,,nothing in the executable refers to it
 0x140c1abb0,dropped,,nothing in the executable refers to it
@@ -12325,17 +12325,17 @@ address,status,rust_path,note
 0x140c1c000,dropped,,nothing in the executable refers to it
 0x140c1c050,dropped,,nothing in the executable refers to it
 0x140c1c0a0,dropped,,nothing in the executable refers to it
-0x140c1c100,todo,,
+0x140c1c100,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x140c1c150,merged,,0x140c1c100
-0x140c1c1a0,todo,,
+0x140c1c1a0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x140c1c1d0,dropped,,nothing in the executable refers to it
-0x140c1c220,todo,,
-0x140c1c280,todo,,
-0x140c1c2b0,todo,,
+0x140c1c220,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x140c1c280,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x140c1c2b0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x140c1c2f0,merged,,0x140c1c2b0
 0x140c1c330,merged,,0x140c1c2b0
-0x140c1c370,todo,,
-0x140c1c3c0,todo,,
+0x140c1c370,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x140c1c3c0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x140c1c420,generated,,
 0x140c1c570,generated,,
 0x140c1c6c0,generated,,
@@ -12344,7 +12344,7 @@ address,status,rust_path,note
 0x140c1ca90,generated,,
 0x140c1cb20,generated,,
 0x140c1cbb0,generated,,
-0x140c1cce0,todo,,
+0x140c1cce0,ported,f4_ui::pipboy::items::order::compare_things,crates/f4-oracle/tests/pipboy_items/tree.rs::the_list_is_the_same_whatever_happens
 0x140c1cd80,merged,,0x140a02c50
 0x140c1cf20,merged,,0x140a02c50
 0x140c1d0c0,merged,,0x140a02c50

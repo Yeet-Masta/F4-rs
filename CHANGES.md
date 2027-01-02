@@ -359,6 +359,15 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A timer of a script that is late | Runs for 49 more days | Nothing is left of it | The same | The same |
 | A book that stops teaching a thing | Remembers it, and teaches it again when the flag is set again | Forgets it | The same | The same |
 | Texts of scripts with more than 65,535 bytes in the field `VMAD` | Are written with a wrong length | Are cut off | The same | The same |
+| Several lines of the Pip-Boy are made of the same component, or there are more or fewer of a thing | The list of components counts wrong: 8 and 11 in a case where 6 and 8 are right | Each line adds what it is made of, and takes the same away | Everybody who looks at components | `the_game_counts_components_wrong` in `crates/f4-oracle/tests/pipboy_items/tree.rs` |
+| The last shot of a weapon is gone, and its card is shown | The card keeps the number from before | It says 0 | Everybody who shoots until nothing is left | `the_game_keeps_shots_that_are_gone` in `crates/f4-oracle/tests/pipboy_items/tree.rs` |
+| All lines of a kind of thing go at once | Every other one stays in the list by sections | All go | Nobody: only the app for the phone showed that list | `the_list_is_the_same_whatever_happens` in `crates/f4-oracle/tests/pipboy_items/tree.rs` |
+| Another game is loaded after the list was sorted in another way | It is sorted by name, while the button says something else | The button says how the list is sorted | Who sorts and then loads | None: it was read |
+| Food that does not heal any more | Keeps the health that it gave before on its card | The number goes | Nobody, as far as known | None: it was read |
+| A row of a card whose ammunition changes from a dash to a number | Writes one over the other | The value is replaced with its kind | Nobody, as far as known | None: it was read |
+| The movie asks for a line or a place of the list that does not exist | The game crashes | Nothing happens | Mods of the Pip-Boy | `places_without_a_line_have_none` in `crates/f4-ui/src/pipboy/items/line.rs` |
+| Lines of the Pip-Boy that are the same in everything | Change places when the list is sorted again | Stay as they are | Who looks closely | `the_list_is_the_same_whatever_happens` in `crates/f4-oracle/tests/pipboy_items/tree.rs` asks only for equal keys in the order |
+| Something was dropped from the Pip-Boy | The next model is shown while the list is still the old one | It is shown when the list is right | Who looks closely | `the_page_does_the_same` in `crates/f4-oracle/tests/pipboy_items/page.rs` |
 
 ## Found, and not changed yet
 
@@ -422,6 +431,7 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | The warning about the battery of power armor is not shown in all modes in which one sees the cockpit, a lamp of a piece above 100 percent is off as if it were broken, and a part of the HUD that begins to fade in during a frame of no length stays invisible | The same. More is in `notes/2-ui-hud.md` |
 | Of more than two points at which bodies touch, not always the one that pushed comes first, although that is meant (`Surface::put_loaded_first`) | It changes how things fall and come to rest |
 | A marker that the player puts on the local map of a world that is moved on the map is not where they pointed, and the number of people in a settlement can jump with the next event | It changes what players see |
+| The Pip-Boy does not sort its list again when only numbers on cards change, such as the damage of weapons after the player gets stronger, and it shows the model of the next ammunition when one shot is left and not when none is | It changes what players see |
 
 ## Kept for good
 
