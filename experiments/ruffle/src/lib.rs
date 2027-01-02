@@ -3,9 +3,9 @@
 //! [`Movie`] runs a movie in Ruffle and answers the same questions as `f4_oracle::scaleform::Movie` does for the game's
 //! own player, with the same types, so that [`compare`] can tell where the two differ.
 //!
-//! What Scaleform has beyond Flash, and the part that answers the questions, is ActionScript of our own (`actionscript`),
-//! which is put into each movie before Ruffle gets it. Where Scaleform does something else than Flash, Ruffle is changed:
-//! `ruffle.patch` and `patches`, which `get-ruffle.sh` applies.
+//! What Scaleform has beyond Flash, and the part that answers the questions, is ActionScript of our own (`actionscript`
+//! here and in `f4-flash`), which is put into each movie before Ruffle gets it. Where Scaleform does something else than
+//! Flash, Ruffle is changed, in a repository of ours that `Cargo.toml` names.
 
 mod additions;
 pub mod both;

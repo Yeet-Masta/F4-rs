@@ -1,5 +1,7 @@
 //! What the game counts as white space.
 
+pub mod extra;
+
 /// Whether the game skips `letter` at the ends of a text. Fewer letters than `char::is_whitespace` accepts.
 pub fn is_whitespace(letter: char) -> bool {
     matches!(letter, ' ' | '\t' | '\r' | '\n')

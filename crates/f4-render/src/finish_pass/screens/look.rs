@@ -165,7 +165,7 @@ impl Look {
 }
 
 /// The whole number before the point, as the game gets it: 0 for what is too large, and for what is no number.
-fn whole(number: f32) -> u32 {
+pub(in crate::finish_pass) fn whole(number: f32) -> u32 {
     /// From here on, numbers do not fit into 64 bits with a sign.
     const END: f32 = 9_223_372_036_854_775_808.0;
     if number.abs() < END { number as i64 as u32 } else { 0 }

@@ -13,6 +13,7 @@
 //! Cells are read by other threads, but nothing of that shows: whoever needs a cell waits for it.
 
 pub mod contents;
+mod extra;
 pub mod grid;
 pub mod kept;
 pub mod nearby;

@@ -6,6 +6,7 @@ use f4_core::random::Random;
 use f4_forms::{FormId, Forms, alias::Fill, quest::Quest};
 use f4_gameplay::quests::{
     Quests, Surroundings,
+    describe::Names,
     event::{Event, KINDS, Member, Told},
     flags::AliasFlags,
     world::{PLAYER, Status},
@@ -173,6 +174,49 @@ pub fn same_filling(ours: &Quests, world: &Ours, quest: FormId, originals: &Orig
     let places: BTreeMap<u32, FormId> =
         record.aliases.iter().filter_map(|alias| Some((alias.number, state.place(alias.number)?))).collect();
     assert_eq!(places, originals.places(theirs), "{quest}:\n{}", shown(record, ours, quest));
+    same_description(ours, world, quest, originals);
+}
+
+/// What the game calls things in its console.
+struct GameNames<'a> {
+    world: &'a Ours,
+    originals: &'a Originals,
+}
+
+impl Names for GameNames<'_> {
+    fn form(&self, form: FormId) -> Option<String> {
+        if self.world.creation(form).is_some() {
+            return Some(String::new());
+        }
+        Some(object(form)).filter(|&object| object != 0).map(|object| self.originals.editor_name(object))
+    }
+
+    fn kind(&self, _: [u8; 4]) -> String {
+        String::new()
+    }
+
+    fn event(&self, _: &Event) -> String {
+        String::new()
+    }
+}
+
+/// Compares what the console says about the aliases of a quest.
+fn same_description(ours: &Quests, world: &Ours, quest: FormId, originals: &Originals) {
+    let names = GameNames { world, originals };
+    let mut lines = ours.describe_aliases(quest, originals.forms, &names).unwrap();
+    // What is not made yet has no number in the game.
+    let record = &originals.forms.quests.get(quest).unwrap().data;
+    let state = ours.get(quest).unwrap();
+    let references = record.aliases.iter().flat_map(|alias| state.references(record, alias.number));
+    for made in references.filter(|&&reference| world.creation(reference).is_some()) {
+        let number = format!("({:08X})", made.0);
+        lines.iter_mut().for_each(|line| *line = line.replace(&number, "(00000000)"));
+    }
+    // Names are spelled as the game saw them first, in any form.
+    let small = |lines: Vec<String>| lines.iter().map(|line| line.to_lowercase()).collect::<Vec<_>>();
+    // For an alias without a name, the original prints what C says about nothing.
+    let theirs = originals.describe_aliases(object(quest)).iter().map(|line| line.replace("'(null)'", "''")).collect();
+    assert_eq!(small(lines), small(theirs));
 }
 
 #[test]

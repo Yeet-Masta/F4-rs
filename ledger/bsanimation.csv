@@ -1907,7 +1907,7 @@ address,status,rust_path,note
 0x1416ada80,generated,,
 0x1416adbd0,generated,,
 0x1416adcf0,generated,,
-0x1416adec0,todo,,
+0x1416adec0,ported,f4_animation::speeds::stances::build::Joint::at_end_of,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
 0x1416ae0d0,dropped,,nothing in the executable refers to it
 0x1416ae1d0,ported,f4_animation::speeds::stances::Joint::point,crates/f4-oracle/tests/clips/stances.rs::heads_and_weapons_are_in_the_same_places
 0x1416ae350,generated,,
@@ -1962,13 +1962,13 @@ address,status,rust_path,note
 0x1416b04a0,dropped,,nothing in the executable refers to it
 0x1416b04f0,generated,,
 0x1416b0540,generated,,
-0x1416b0590,todo,,
-0x1416b0650,todo,,
-0x1416b0680,todo,,
-0x1416b0740,todo,,
+0x1416b0590,ported,f4_animation::speeds::stances::build::Stances::add_shot,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
+0x1416b0650,ported,f4_animation::speeds::stances::build::Stances::add_shot,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
+0x1416b0680,ported,f4_animation::speeds::stances::build::Stances::add_shot,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
+0x1416b0740,ported,f4_animation::speeds::stances::build::Stances::set_direction,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
 0x1416b07e0,dropped,,nothing in the executable refers to it
-0x1416b0840,todo,,
-0x1416b0890,todo,,
+0x1416b0840,ported,f4_animation::speeds::stances::build::Stances::add_body,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
+0x1416b0890,ported,f4_animation::speeds::stances::build::Stances::add_body,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
 0x1416b08e0,dropped,,nothing in the executable refers to it
 0x1416b0920,dropped,,nothing in the executable refers to it
 0x1416b0960,dropped,,nothing in the executable refers to it
@@ -1992,10 +1992,10 @@ address,status,rust_path,note
 0x1416b1740,generated,,
 0x1416b1750,generated,,
 0x1416b1760,dropped,,nothing in the executable refers to it
-0x1416b1780,todo,,
-0x1416b1850,todo,,
-0x1416b1940,todo,,
-0x1416b1b90,todo,,
+0x1416b1780,ported,f4_animation::speeds::stances::build::Stances::add_shot,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
+0x1416b1850,ported,f4_animation::speeds::stances::build::Stances::add_shot,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
+0x1416b1940,ported,f4_animation::speeds::stances::build::Stances::add_body,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
+0x1416b1b90,ported,f4_animation::speeds::stances::build::Stances::add_body,crates/f4-oracle/tests/dev_tools/editor.rs::stances_are_made_the_same
 0x1416b1c20,ported,f4_animation::speeds::stances::Stances::read,crates/f4-oracle/tests/clips/stances.rs::heads_and_weapons_are_in_the_same_places
 0x1416b1e30,ported,f4_animation::speeds::stances::Stances::read,crates/f4-oracle/tests/clips/stances.rs::made_up_stances_are_the_same
 0x1416b2040,ported,f4_animation::speeds::stances::read_grid,crates/f4-oracle/tests/clips/stances.rs::heads_and_weapons_are_in_the_same_places
@@ -2755,7 +2755,7 @@ address,status,rust_path,note
 0x14170e460,dropped,,nothing in the executable refers to it
 0x14170e470,dropped,,nothing in the executable refers to it
 0x14170e480,dropped,,nothing in the executable refers to it
-0x14170e490,todo,,
+0x14170e490,ported,f4_scene::mesh::extra::has_no_animation_sync_y,crates/f4-oracle/tests/plugin_scene/meshes.rs::objects_change_as_in_the_game
 0x14170e4a0,dropped,,nothing in the executable refers to it
 0x14170e4b0,dropped,,nothing in the executable refers to it
 0x14170e4c0,dropped,,nothing in the executable refers to it

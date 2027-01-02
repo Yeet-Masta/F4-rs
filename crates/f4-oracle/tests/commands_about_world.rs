@@ -22,6 +22,7 @@ mod conditions_world {
 
 #[path = "commands"]
 mod commands {
+    #[expect(dead_code, reason = "commands that do something are in other programs")]
     mod asking;
     #[expect(dead_code, reason = "no command here asks for more than conditions do")]
     mod keys;

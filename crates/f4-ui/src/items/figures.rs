@@ -135,6 +135,11 @@ impl Figures {
         self.0.iter().fold(0.0, |sum, amount| sum + amount)
     }
 
+    /// This and other figures together.
+    pub(super) fn and(self, other: Self) -> Self {
+        Self(std::array::from_fn(|place| self.0[place] + other.0[place]))
+    }
+
     fn add(&mut self, kind: Kind, amount: f32) {
         if let Some((_, sum)) = Kind::ALL.into_iter().zip(&mut self.0).find(|(other, _)| *other == kind) {
             *sum += amount;

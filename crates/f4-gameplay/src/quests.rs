@@ -17,6 +17,7 @@
 //! wait, once in each frame.
 
 mod aliases;
+pub mod describe;
 pub mod event;
 mod fill;
 pub mod flags;
@@ -34,6 +35,7 @@ pub mod world;
 use std::collections::BTreeMap;
 
 pub use aliases::AliasId;
+use describe::StoryLog;
 use f4_forms::{Form, FormId, Forms, quest::Quest};
 pub use journal::Journal;
 pub use request::Request;
@@ -59,6 +61,8 @@ pub struct Quests {
     roles: BTreeMap<FormId, Vec<AliasId>>,
     running: Running,
     story: Story,
+    /// Why quests begin or do not, for who looks for an error.
+    pub story_log: StoryLog,
 }
 
 impl Quests {

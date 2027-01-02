@@ -1,5 +1,7 @@
 //! Triangles, and the bones that move them.
 
+pub mod extra;
+
 use f4_core::maths::{Sphere, Transform};
 use f4_core::name::Name;
 use glam::Vec3;

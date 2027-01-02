@@ -120,12 +120,6 @@ struct Actors {
     calls: Vec<Call>,
 }
 
-impl Actors {
-    fn place(plan: &Plan, action: &Action) -> usize {
-        plan.actions.iter().position(|other| std::ptr::eq(other, action)).unwrap()
-    }
-}
-
 impl Circumstances for Actors {
     fn is_true(&mut self, condition: &Condition, _: Talk, _: Option<Link<Quest>>) -> bool {
         self.world.ask(condition)
@@ -145,7 +139,7 @@ impl Circumstances for Actors {
 }
 
 impl Cast for Actors {
-    fn presence(&self, _: Link<Quest>, actor: u32) -> Presence {
+    fn presence(&self, _: &Plan, actor: u32) -> Presence {
         self.script.presence(actor)
     }
 
@@ -157,38 +151,53 @@ impl Cast for Actors {
         self.script.is_out_of_reach()
     }
 
-    fn can_begin(&mut self, _: &Plan) -> bool {
+    fn is_optional(&self, plan: &Plan, actor: u32) -> bool {
+        plan.is_optional(actor)
+    }
+
+    fn can_begin(&mut self, _: &mut Performance, _: &mut Random) -> bool {
         self.calls.push(Call::CanBegin);
         self.script.can_begin()
     }
 
-    fn gather(&mut self, _: &Plan) {
+    fn gather(&mut self, _: &mut Performance) {
         self.calls.push(Call::Gather);
     }
 
-    fn dismiss(&mut self, _: &Plan) {
+    fn note_begin(&mut self, _: &Performance) {}
+
+    fn dismiss(&mut self, _: &mut Performance) {
         self.calls.push(Call::Dismiss);
     }
 
-    fn start(&mut self, plan: &Plan, action: &Action) -> Doing {
-        let place = Self::place(plan, action);
+    fn start(&mut self, _: &mut Performance, place: usize, _: &mut Random) -> Doing {
         self.calls.push(Call::Start(place));
         self.script.start(place)
     }
 
-    fn update(&mut self, plan: &Plan, action: &Action) -> Doing {
-        let place = Self::place(plan, action);
+    fn update(&mut self, scene: &mut Performance, place: usize, _: &mut Random) -> Doing {
         self.calls.push(Call::Update(place));
-        self.script.update(place, matches!(action.kind, ActionKind::Packages(_)))
+        self.script.update(place, matches!(scene.plan().actions[place].kind, ActionKind::Packages(_)))
     }
 
-    fn end(&mut self, plan: &Plan, action: &Action) {
-        self.calls.push(Call::End(Self::place(plan, action)));
+    fn end(&mut self, _: &mut Performance, place: usize, _: &mut Random) -> bool {
+        self.calls.push(Call::End(place));
+        true
     }
 
-    fn leave(&mut self, plan: &Plan, action: &Action) {
-        self.calls.push(Call::Leave(Self::place(plan, action)));
+    fn forget(&mut self, _: &mut Performance, _: usize) {}
+
+    fn is_talking(&self, _: &Performance, _: usize) -> bool {
+        true
     }
+
+    fn leave(&mut self, _: &mut Performance, place: usize) {
+        self.calls.push(Call::Leave(place));
+    }
+
+    fn heed_player(&mut self, _: &Performance) {}
+
+    fn lose_player(&mut self, _: &Performance) {}
 
     fn is_disturbed(&self, _: &Plan, by: Disturbance) -> bool {
         self.script.is_disturbed(by)
@@ -294,7 +303,7 @@ mod stand_ins {
         let place = place(action);
         call(Call::Update(place));
         match script().update(place, false) {
-            Doing::GoesOn | Doing::BeginsAgain => {}
+            Doing::GoesOn | Doing::BeginsAgain | Doing::IsImpossible | Doing::IsComplete => {}
             Doing::IsOver => finish(action),
             // SAFETY: the flags of a scene.
             Doing::BeginsSceneAnew => unsafe { change::<u32>(scene, SCENE_STATE, |state| state | 0x400) },
@@ -326,7 +335,7 @@ mod stand_ins {
         let place = place(action);
         call(Call::Update(place));
         match script().update(place, true) {
-            Doing::GoesOn => {}
+            Doing::GoesOn | Doing::IsImpossible | Doing::IsComplete => {}
             Doing::IsOver => end_package(action, scene),
             // SAFETY: the flags of a scene.
             Doing::BeginsSceneAnew => unsafe { change::<u32>(scene, SCENE_STATE, |state| state | 0x400) },
@@ -563,6 +572,12 @@ impl Both {
         let form = load_scene(stage, plugins, scene);
         // SAFETY: the signature is that of `BGSScene::CopyInheritedPhasesAndActions`.
         unsafe { stage.game.function::<OnScene>(0x1_4058_ca40)(form.address) };
+        if plan.is_small_talk {
+            // The game does this when it links quests for small talk.
+            const IS_SMALL_TALK: u32 = 1 << 5;
+            // SAFETY: the place and type are those of the flags of a scene.
+            unsafe { put(&form, SCENE_STATE, form.get::<u32>(SCENE_STATE) | IS_SMALL_TALK) };
+        }
         world.number(&plan.conditions, form.address + CONDITIONS);
         // SAFETY: as in `actions`.
         let phases = unsafe { form.array::<usize>(PHASES) };
@@ -786,7 +801,11 @@ fn interfere(both: &mut Both, stage: &Stage, plugins: &Plugins) {
                 stage,
                 plugins,
                 |ours, director| {
-                    if is_over { ours.calm(director, actor, by) } else { ours.disturb(actor, by) }
+                    if is_over {
+                        ours.calm(director, actor, by);
+                    } else {
+                        ours.disturb(actor, by);
+                    }
                 },
                 // SAFETY: those of `GetSceneProgressionType` and `EvaluateProgressionFlag`.
                 |game, form| unsafe {

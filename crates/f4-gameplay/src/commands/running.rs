@@ -27,7 +27,7 @@ use f4_script::console::{self, Answer, Call, Forms, Found};
 use f4_world::{ActorKey, Reference, ReferenceKey, cells::Place};
 use glam::Vec3;
 
-use super::{answers, object_types};
+use super::{answers, object_types, state::Lent};
 use crate::{
     Engine,
     conditions::{
@@ -47,8 +47,14 @@ pub struct Running<'g> {
     pub engine: &'g mut Engine,
     /// What is outside of the world.
     pub files: &'g mut dyn Files,
+    /// Parts of the game that only commands about people need, as far as they are there.
+    pub people_parts: super::people::Parts<'g>,
     /// Whether a menu is open that stops the game. The console itself does not count.
     pub is_in_menu: bool,
+    /// Parts of the game that [`Engine`] does not have yet, as far as somebody has them.
+    pub lent: Lent<'g>,
+    /// What else commands about the world work on.
+    pub world_parts: super::world::Parts<'g>,
     /// What was printed, line by line.
     pub lines: Vec<String>,
     /// Whether somebody asked for what nobody knows yet.
@@ -65,6 +71,23 @@ pub trait Files {
 
     /// The text of a batch file with this path from the folder of the game, if there is one.
     fn batch_file(&mut self, path: &str) -> Option<String>;
+
+    /// Adds lines to the end of a file with this name that is for the player to read. Gives whether it is written: without
+    /// a folder for such files, it is not.
+    fn add_to_file(&mut self, _name: &str, _lines: &str) -> bool {
+        false
+    }
+
+    /// The command `RefreshINI`: reads the files with settings again. Gives back why that did not work, or nothing at all
+    /// if nobody can do it yet.
+    fn refresh_settings(&mut self) -> Option<Result<(), String>> {
+        None
+    }
+
+    /// The command `SaveIniFiles`: writes the settings into their files. Gives back the same.
+    fn save_settings(&mut self) -> Option<Result<(), String>> {
+        None
+    }
 }
 
 /// Methods for what nobody knows yet, by their name, what they are asked with, and the type of their answer.
@@ -79,11 +102,20 @@ use unknown;
 
 impl<'g> Running<'g> {
     /// The number of the player in the world.
-    const PLAYER: FormId = FormId(0x14);
+    pub(super) const PLAYER: FormId = FormId(0x14);
 
     /// Lends the game to the console.
     pub fn new(engine: &'g mut Engine, files: &'g mut dyn Files) -> Self {
-        Self { engine, files, is_in_menu: false, lines: Vec::new(), is_unknown: Cell::new(false) }
+        Self {
+            engine,
+            files,
+            people_parts: super::people::Parts::default(),
+            world_parts: super::world::Parts::default(),
+            is_in_menu: false,
+            lent: Lent::default(),
+            lines: Vec::new(),
+            is_unknown: Cell::new(false),
+        }
     }
 
     /// Says that a command does nothing yet, and fails.
@@ -135,7 +167,7 @@ impl<'g> Running<'g> {
         (reach.counts_other_spaces || are_together).then(|| other.position - one.position)
     }
 
-    fn function(id: u16) -> Option<Function<Self>> {
+    pub(super) fn function(id: u16) -> Option<Function<Self>> {
         about_people::function(id).or_else(|| about_world::function(id))
     }
 }
@@ -276,6 +308,10 @@ impl console::World for Running<'_> {
 
     fn change_display(&mut self, call: &Call<'_>) -> Option<f32> {
         super::display::carry_out(self, call)
+    }
+
+    fn carry_out_empty(&mut self, call: &Call<'_>) -> Option<f32> {
+        super::anew::carry_out(self, call)
     }
 
     fn references_around(&self) -> Vec<FormId> {

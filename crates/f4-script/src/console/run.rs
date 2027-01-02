@@ -267,9 +267,11 @@ impl<W: World + ?Sized> Runner<'_, W> {
         if command.needs_reference && about.is_none() {
             return None;
         }
-        // What does nothing does not mind arguments that are wrong.
-        if command.grammar == Grammar::Nothing || command.group == Group::Silent {
+        if command.grammar == Grammar::Nothing {
             return Some(Vec::new());
+        }
+        if command.group == Group::Silent {
+            return Some(self.right_arguments(command, about, code));
         }
         let count = code.short()?;
         let first = match command.parameters.first() {
@@ -284,6 +286,18 @@ impl<W: World + ?Sized> Runner<'_, W> {
             return Some(first);
         }
         self.rest_of_message(command.grammar, first, about, code)
+    }
+
+    /// Reads what stands behind a command that is empty in the original, up to the first argument that is wrong. The
+    /// original does not mind those.
+    fn right_arguments(&mut self, command: &Command, about: Option<FormId>, code: &mut Reader<'_>) -> Vec<Argument> {
+        let count = code.short().unwrap_or_default();
+        let parameters = command.parameters.iter().take(count.into());
+        let first: Vec<_> = parameters.map_while(|parameter| self.argument(parameter, about, code)).collect();
+        if command.grammar == Grammar::Parameters || first.is_empty() {
+            return first;
+        }
+        self.rest_of_message(command.grammar, first.clone(), about, code).unwrap_or(first)
     }
 
     /// The numbers in the text of a message, and then its buttons or for how long it is shown.

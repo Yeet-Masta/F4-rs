@@ -23,6 +23,7 @@ use crate::{
     Event, Handle, Natives, Request, Surroundings, Value,
     class::{BASE, ClassId, Element, Type},
     heap::{Array, ObjectId, Variable},
+    profile::{Order, Watched},
 };
 
 /// Why somebody cannot listen to events.
@@ -210,6 +211,9 @@ impl Machine {
             self.stop_listening(object);
         }
         self.unbind_all(handle);
+        if let Some(profiler) = &mut self.profiler {
+            profiler.obey(Order::End(Watched::Thing(handle)));
+        }
     }
 
     /// Tells those who listen that a script made an event up.

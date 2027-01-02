@@ -1,6 +1,6 @@
 //! Parts of meshes that turn towards the camera, such as the glow around a lamp.
 
-use f4_core::maths::Transform;
+use f4_core::maths::{Sphere, Transform};
 use f4_render::View;
 use glam::{Mat3, Vec3};
 
@@ -56,6 +56,11 @@ impl Facing {
                 .map_or(Mat3::IDENTITY, |y| Mat3::from_cols(Vec3::Z.cross(y), y, Vec3::Z)),
         }
     }
+}
+
+/// The sphere that covers something at a place however it turns. `bound` is the one around it as it is turned now.
+pub fn bound_of_all_turns(place: Vec3, bound: Sphere) -> Sphere {
+    Sphere { center: place, radius: bound.radius + bound.center.distance(place) }
 }
 
 /// The direction to the camera in one plane, if there is one.
