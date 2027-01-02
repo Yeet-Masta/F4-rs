@@ -302,6 +302,9 @@ impl Class {
         const ANGLE_OF_FLAMES: usize = 0x274;
         /// The place of `RunTargetPick` among the functions of a projectile.
         const PICK: usize = 0x6d8;
+        /// What `Projectile::Launch` calls if a shot only feeds flames or a beam.
+        const FEED_FLAMES: usize = 0x140fb6f20;
+        const FEED_BEAM: usize = 0x140fa4f60;
         const IS_INITIALIZED: u32 = 1 << 3;
 
         let mut game = game();
@@ -444,6 +447,21 @@ impl Class {
                     let position = origin + place(&mut random, 50.0);
                     around.muzzle = around.muzzle.map(|_| Muzzle { position, heading: angles[0], pitch: angles[1] });
                     stage::STAGE.with_borrow_mut(|stage| stage.muzzle = Some((position, angles)));
+                }
+                let is_continuous = pair.record.flags & Record::IS_UPDATED_ALWAYS != 0;
+                let fed = match self.motion {
+                    Record::FLAMES => Some(FEED_FLAMES),
+                    Record::BEAM if is_continuous => Some(FEED_BEAM),
+                    _ => None,
+                };
+                if let Some(feed) = fed.filter(|_| random.below(5) == 0) {
+                    // SAFETY: both only get the projectile.
+                    unsafe { game.function::<unsafe extern "win64" fn(usize)>(feed)(theirs) };
+                    if self.motion == Record::BEAM {
+                        // `Launch` does this itself.
+                        put(theirs, at::AGE, 0.0_f32);
+                    }
+                    ours.feed(&shot, &mut own_random);
                 }
                 let case = format!(
                     "flight {flight}, frame {frame}, flags {:x}, {shooter:?} at {target:?} of {is_person:?}, {state:?}",
