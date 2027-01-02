@@ -290,7 +290,7 @@ impl Duty {
 impl GuardDuty {
     fn save(&self, world: &impl Surroundings, writer: &mut Writer<'_>) {
         writer.bytes(u32::from(self.is_waiting).to_le_bytes());
-        save_numbers(&[self.until_warning], writer);
+        save_numbers(&[self.since_warning], writer);
         writer.bytes(self.warnings.to_le_bytes());
         save_reference(self.warned, world, writer);
         let Guard { warned_area, guarded_area, attacked_area, warning_place } = &self.areas;
@@ -311,7 +311,7 @@ impl GuardDuty {
             1 => true,
             other => return Err(invalid(format!("guards do nothing called {other}"))),
         };
-        let (until_warning, warnings) = (reader.read()?, reader.read()?);
+        let (since_warning, warnings) = (reader.read()?, reader.read()?);
         let warned = load_reference(world, reader)?;
         let guarded_area = Area::load(world, reader)?;
         let warned_area = Area::load(world, reader)?;
@@ -323,7 +323,7 @@ impl GuardDuty {
             is_waiting,
             warned,
             warnings,
-            until_warning,
+            since_warning,
             areas: Guard { warned_area, guarded_area, attacked_area, warning_place },
             suspects,
             interrupts,

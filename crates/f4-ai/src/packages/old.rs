@@ -5,6 +5,7 @@
 
 pub mod aside;
 pub mod deeds;
+pub mod guard;
 pub mod steps;
 pub mod warn;
 pub mod watch_fight;

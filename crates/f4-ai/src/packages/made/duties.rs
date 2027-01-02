@@ -34,8 +34,8 @@ pub struct GuardDuty {
     pub warned: Option<ReferenceKey>,
     /// How many warnings there were.
     pub warnings: i32,
-    /// How many seconds it takes until the next one.
-    pub until_warning: f32,
+    /// How many seconds ago the last one was. A guard warns at once at the beginning, as if it was long ago.
+    pub since_warning: f32,
     /// What they guard.
     pub areas: Guard,
     /// Whom they suspect, if not everybody.
@@ -81,7 +81,7 @@ impl Duty {
 impl GuardDuty {
     /// Somebody begins to guard something, and warns nobody yet.
     pub fn new(watch: &Watch) -> Self {
-        Self { until_warning: watch.pause, ..Self::default() }
+        Self { since_warning: watch.pause, ..Self::default() }
     }
 }
 

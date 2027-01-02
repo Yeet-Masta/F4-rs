@@ -28,55 +28,63 @@ use super::{
 };
 
 /// Functions of a made-up class. Their numbers stand for no address.
-mod own {
+pub mod own {
     pub const GET_UP: usize = 1;
     pub const SET_WEAPON_STATE: usize = 2;
     pub const IS_THERE: usize = 3;
     pub const POSTURE: usize = 4;
     pub const FIND_WARPER: usize = 5;
     pub const WARP: usize = 6;
+    pub const DRAW_WEAPON: usize = 7;
+    pub const IS_DEAD: usize = 8;
 }
 
-const GO_ON: usize = 0x1_40e2_a800;
-const END_INTERRUPTION: usize = 0x1_40d8_92e0;
-const END_SHORT_INTERRUPTION: usize = 0x1_40e7_2c50;
-const FIND_TARGET: usize = 0x1_40e6_fe70;
-const TAKE_TARGET: usize = 0x1_40e2_a2a0;
-const RUNNING_PACKAGE: usize = 0x1_40e2_a710;
-const IS_ON_WAY: usize = 0x1_40da_f800;
-const IS_WAY_DONE: usize = 0x1_40da_f7c0;
-const HAS_WAY_FAILED: usize = 0x1_40da_f860;
-const HALT: usize = 0x1_40da_eda0;
-const SAY: usize = 0x1_40e3_a4d0;
-const SET_PACE: usize = 0x1_40e2_2fe0;
-const RETREAT: usize = 0x1_40da_e680;
-const WALK: usize = 0x1_40da_e310;
-const BUILD_WALK: usize = 0x1_40da_f050;
-const WATCH: usize = 0x1_40e4_5250;
-const STOP_WATCHING: usize = 0x1_40e4_54a0;
-const PLAY_ACTION: usize = 0x1_40f9_21f0;
-const IS_BUSY_WITH_OTHER: usize = 0x1_4081_1870;
-const STOP_IDLE: usize = 0x1_40e3_58c0;
-const TAKE: usize = 0x1_40e3_52d0;
-const TURN: usize = 0x1_40da_e940;
-const TRAVEL: usize = 0x1_40e2_ad80;
-const FOLLOW: usize = 0x1_40e2_a9e0;
-const FIGHT: usize = 0x1_40df_ed60;
-const USES_FURNITURE: usize = 0x1_40d7_9b00;
-const IS_MOVING: usize = 0x1_424c_bac0;
-const HAS_TAKEN: usize = 0x1_40e2_a210;
-const FACES_PLAYER: usize = 0x1_40d7_3430;
-const THEFTS: usize = 0x1_4008_b7d0;
-const PACKAGE_BEFORE: usize = 0x1_4008_b6a0;
-const HOLD_LOOK: usize = 0x1_40da_fb70;
-const RELEASE_LOOK: usize = 0x1_40da_fed0;
-const CURRENT_WAY: usize = 0x1_40da_e8e0;
-const MARK_PACKAGE: usize = 0x1_4071_7d00;
-const MOVER: usize = 0x1_40da_dbf0;
-const CAN_BREATHE: usize = 0x1_40d7_18d0;
-const ARMOR_STATE: usize = 0x1_4009_9c90;
-const FOLLOWS: usize = 0x1_40da_6f10;
-const LEAVE_ARMOR: usize = 0x1_409c_ee60;
+pub const GO_ON: usize = 0x1_40e2_a800;
+pub const END_INTERRUPTION: usize = 0x1_40d8_92e0;
+pub const END_SHORT_INTERRUPTION: usize = 0x1_40e7_2c50;
+pub const FIND_TARGET: usize = 0x1_40e6_fe70;
+pub const TAKE_TARGET: usize = 0x1_40e2_a2a0;
+pub const RUNNING_PACKAGE: usize = 0x1_40e2_a710;
+pub const IS_ON_WAY: usize = 0x1_40da_f800;
+pub const IS_WAY_DONE: usize = 0x1_40da_f7c0;
+pub const HAS_WAY_FAILED: usize = 0x1_40da_f860;
+pub const HALT: usize = 0x1_40da_eda0;
+pub const SAY: usize = 0x1_40e3_a4d0;
+pub const SET_PACE: usize = 0x1_40e2_2fe0;
+pub const RETREAT: usize = 0x1_40da_e680;
+pub const WALK: usize = 0x1_40da_e310;
+pub const BUILD_WALK: usize = 0x1_40da_f050;
+pub const WATCH: usize = 0x1_40e4_5250;
+pub const STOP_WATCHING: usize = 0x1_40e4_54a0;
+pub const PLAY_ACTION: usize = 0x1_40f9_21f0;
+pub const IS_BUSY_WITH_OTHER: usize = 0x1_4081_1870;
+pub const STOP_IDLE: usize = 0x1_40e3_58c0;
+pub const TAKE: usize = 0x1_40e3_52d0;
+pub const TURN: usize = 0x1_40da_e940;
+pub const TRAVEL: usize = 0x1_40e2_ad80;
+pub const FOLLOW: usize = 0x1_40e2_a9e0;
+pub const FIGHT: usize = 0x1_40df_ed60;
+pub const USES_FURNITURE: usize = 0x1_40d7_9b00;
+pub const IS_MOVING: usize = 0x1_424c_bac0;
+pub const HAS_TAKEN: usize = 0x1_40e2_a210;
+pub const FACES_PLAYER: usize = 0x1_40d7_3430;
+pub const THEFTS: usize = 0x1_4008_b7d0;
+pub const PACKAGE_BEFORE: usize = 0x1_4008_b6a0;
+pub const HOLD_LOOK: usize = 0x1_40da_fb70;
+pub const RELEASE_LOOK: usize = 0x1_40da_fed0;
+pub const CURRENT_WAY: usize = 0x1_40da_e8e0;
+pub const MARK_PACKAGE: usize = 0x1_4071_7d00;
+pub const MOVER: usize = 0x1_40da_dbf0;
+pub const CAN_BREATHE: usize = 0x1_40d7_18d0;
+pub const ARMOR_STATE: usize = 0x1_4009_9c90;
+pub const FOLLOWS: usize = 0x1_40da_6f10;
+pub const LOOK_AT: usize = 0x1_40e6_2ec0;
+pub const STOP_LOOKING: usize = 0x1_40e4_5650;
+pub const KEEP_TALKING: usize = 0x1_40e2_aaa0;
+pub const AIM: usize = 0x1_40e4_6aa0;
+pub const NOTICE: usize = 0x1_40da_a730;
+pub const GUARD_THING: usize = 0x1_4009_75b0;
+pub const LEAVE_ARMOR: usize = 0x1_409c_ee60;
 
 /// Who takes the place of others in these tests.
 const OTHERS: &[(usize, *const c_void)] = stubs! {
@@ -90,7 +98,7 @@ const OTHERS: &[(usize, *const c_void)] = stubs! {
 };
 
 /// The stand-ins that need more than to write down their arguments.
-mod instead {
+pub mod instead {
     use std::sync::Mutex;
 
     use super::*;
@@ -149,6 +157,11 @@ mod instead {
     pub extern "win64" fn rotation(_: Object, angles: &mut [f32; 3]) {
         *angles = *lock(&FOUND);
     }
+    /// Where the person looks.
+    pub static HEADING: Mutex<f32> = Mutex::new(0.0);
+    pub extern "win64" fn heading(_: Object) -> f32 {
+        *lock(&HEADING)
+    }
     pub extern "win64" fn nothing() -> usize {
         0
     }
@@ -165,7 +178,7 @@ mod instead {
     }
 }
 
-fn all_stubs() -> Vec<(usize, *const c_void)> {
+pub fn all_stubs() -> Vec<(usize, *const c_void)> {
     use instead as it;
     let special = [
         (RETREAT, it::set_out::<RETREAT> as *const c_void),
@@ -189,22 +202,30 @@ fn all_stubs() -> Vec<(usize, *const c_void)> {
 }
 
 /// The parts of the person that the game looks at closely.
-struct Me {
-    object: Object,
-    process: Object,
-    high: Object,
+pub struct Me {
+    pub object: Object,
+    pub process: Object,
+    pub high: Object,
 }
 
 /// Lets the person have a made-up class and process for a test, as these functions call others through it.
-fn as_made_up(action: impl FnOnce(&Me)) {
+pub fn as_made_up(action: impl FnOnce(&Me)) {
+    /// What changes in the person, besides what each test sets.
+    const CHANGED: [usize; 5] = [0, 0x58, 0x128, 0x300, 0x418];
+
     let object = things().objects[ME];
-    let functions = [(0x7c8, stub::<{ own::GET_UP }> as *const c_void), (0x7d0, instead::nothing as *const c_void)];
+    let functions = [
+        (0x7c8, stub::<{ own::GET_UP }> as *const c_void),
+        (0x7d0, instead::nothing as *const c_void),
+        (0x600, stub::<{ own::IS_DEAD }> as *const c_void),
+        (0x638, instead::heading as *const c_void),
+        (0x648, stub::<{ own::DRAW_WEAPON }> as *const c_void),
+    ];
     let state = [
         (0x110, stub::<{ own::SET_WEAPON_STATE }> as *const c_void),
         (0x120, stub::<{ own::POSTURE }> as *const c_void),
     ];
-    let old: (Object, Object, Object, Object) =
-        (read(object, 0), read(object, 0x128), read(object, 0x300), read(object, 0x418));
+    let old = CHANGED.map(|at| read::<Object>(object, at));
     let (class, state_class): (Object, Object) = (read(fake(1, &functions), 0), read(fake(1, &state), 0));
     let (process, high) = (room(0x40), room(0xb8));
     write(process, 0, [room(1), room(0x98), high]);
@@ -213,18 +234,17 @@ fn as_made_up(action: impl FnOnce(&Me)) {
     write(object, 0x300, process);
     write(object, 0x418, room(0x80));
     action(&Me { object, process, high });
-    write(object, 0, old.0);
-    write(object, 0x128, old.1);
-    write(object, 0x300, old.2);
-    write(object, 0x418, old.3);
+    for (at, value) in CHANGED.into_iter().zip(old) {
+        write(object, at, value);
+    }
 }
 
-fn vector(position: [f32; 3]) -> Vec3 {
+pub fn vector(position: [f32; 3]) -> Vec3 {
     Vec3::from_array(position)
 }
 
 /// What a call of the game means, if it is something that somebody does.
-fn deed(call: &Call) -> Option<Deed> {
+pub fn deed(call: &Call) -> Option<Deed> {
     let [_, second, third, fourth, fifth, ..] = call.arguments;
     let person = |object: Object| key(things().place_of(object));
     Some(match call.function {
@@ -235,6 +255,14 @@ fn deed(call: &Call) -> Option<Deed> {
         FIND_TARGET => Deed::FindTarget,
         TAKE_TARGET => Deed::TakeTarget(things().key_of_handle(call.pointed).unwrap()),
         WATCH => Deed::Watch(person(third)),
+        LOOK_AT if fifth == 0 => Deed::StopLooking,
+        LOOK_AT => Deed::LookAt(person(fifth)),
+        STOP_LOOKING => Deed::StopLooking,
+        KEEP_TALKING => Deed::KeepTalking((second != 0).then(|| person(second))),
+        AIM => Deed::AimAt(person(third)),
+        NOTICE => Deed::Notice(person(second)),
+        own::DRAW_WEAPON if second as u8 != 0 => Deed::DrawWeapon,
+        own::DRAW_WEAPON => Deed::LowerWeapon,
         STOP_WATCHING => Deed::StopWatching,
         HOLD_LOOK => Deed::HoldLook,
         RELEASE_LOOK => Deed::ReleaseLook,
@@ -269,7 +297,7 @@ fn things_position(place: usize) -> Vec3 {
 }
 
 /// What the game wants to do, without what only reads something.
-fn deeds(calls: &[Call]) -> Vec<Deed> {
+pub fn deeds(calls: &[Call]) -> Vec<Deed> {
     calls.iter().filter_map(deed).collect()
 }
 

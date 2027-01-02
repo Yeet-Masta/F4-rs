@@ -7,6 +7,7 @@
 mod doings;
 mod duties;
 mod escape;
+mod guards;
 mod saving;
 mod spectacle;
 mod stage;

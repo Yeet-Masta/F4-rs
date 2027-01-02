@@ -23,6 +23,10 @@ pub enum Deed {
     Watch(ReferenceKey),
     /// Look at nobody in particular.
     StopWatching,
+    /// Look at somebody, if nothing matters more.
+    LookAt(ReferenceKey),
+    /// Do not [look](Self::LookAt) at them any more.
+    StopLooking,
     /// Look where they look now, without turning the body.
     HoldLook,
     /// Look wherever they go again.
@@ -31,6 +35,8 @@ pub enum Deed {
     TurnTo(Vec3),
     /// Say something to somebody.
     Say(Remark, ReferenceKey),
+    /// Say what is left of what they say, or something else that fits, to somebody or to nobody in particular.
+    KeepTalking(Option<ReferenceKey>),
     /// Play the animation with which somebody warns others.
     Gesture,
     /// Play the animation with which somebody takes something from another one.
@@ -39,6 +45,13 @@ pub enum Deed {
     StopIdle,
     /// Run from now on.
     Run,
+    /// Walk or run, by how far it still is. Who walks begins to run `far` away. Who runs goes on until they are `near`.
+    Hurry {
+        /// In game units.
+        near: f32,
+        /// In game units.
+        far: f32,
+    },
     /// Get up from furniture.
     GetUp,
     /// Come to a halt.
@@ -47,6 +60,10 @@ pub enum Deed {
     Walk(Walk),
     /// Keep away from something.
     Retreat(Retreat),
+    /// Go to somebody, until they are so near, in game units.
+    Approach(ReferenceKey, f32),
+    /// Go to where they guard something.
+    TakePost(Post),
     /// Go to the place of the package.
     Travel {
         /// Whether they run.
@@ -58,6 +75,18 @@ pub enum Deed {
     Appear(Vec3),
     /// Get out of their power armor.
     LeavePowerArmor,
+    /// Draw their weapon.
+    DrawWeapon,
+    /// Put their weapon away.
+    LowerWeapon,
+    /// Hold their weapon ready from now on, or not any more.
+    StayAlert(bool),
+    /// Aim at somebody.
+    AimAt(ReferenceKey),
+    /// Notice somebody, whether they can or not.
+    Notice(ReferenceKey),
+    /// Count as one who guards a thing.
+    GuardThing(ReferenceKey),
     /// Put their weapon away at once.
     PutWeaponAway,
     /// Fight somebody.
@@ -86,6 +115,26 @@ pub struct Walk {
     pub radius: Option<f32>,
     /// Whether they walk, whatever is usual for the package.
     pub walks: bool,
+}
+
+/// Where somebody stands who guards something.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Post {
+    /// What it is near to.
+    pub goal: PostGoal,
+    /// How near is near enough, in game units.
+    pub radius: f32,
+}
+
+/// What a [`Post`] is near to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PostGoal {
+    /// The place from where they warn others.
+    WarningPlace,
+    /// Where they were put in the editor.
+    Start,
+    /// Somebody or something.
+    Reference(ReferenceKey),
 }
 
 /// How somebody keeps away from something, wherever that leads.

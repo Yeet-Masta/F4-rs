@@ -189,7 +189,7 @@ fn any_duty(world: &World, random: &mut Random) -> Duty {
         is_waiting: chance(random, 2),
         warned: anybody(world, random),
         warnings: random.integer_between(0, 9),
-        until_warning: random.between(-1.0, 9.0),
+        since_warning: random.between(-1.0, 9.0),
         areas: Guard {
             warned_area: any_area(world, random),
             guarded_area: any_area(world, random),
@@ -255,5 +255,5 @@ fn duties_have_the_same_bytes_in_saves() {
             Guard { warned_area: guarded_area, guarded_area: attacked_area, attacked_area: warned_area, warning_place };
         assert_eq!(save_duty(&game, theirs, kind), bytes(&Duty::Guard(changed)), "seed {seed}");
     }
-    assert_eq!(GuardDuty::new(&Watch::default()).until_warning, 5.0);
+    assert_eq!(GuardDuty::new(&Watch::default()).since_warning, 5.0);
 }
