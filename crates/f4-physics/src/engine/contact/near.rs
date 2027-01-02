@@ -55,22 +55,18 @@ impl<'a> Seekers<'a> {
         let to_second = first.body.place.seen_from(&second.body.place);
         let to_local = second.body.place.rotation.transpose();
         // How far the second one moves where the first one is.
-        let way = motions[1].zip(motions[0]).map(|(motion, first)| {
-            let velocity = to_local * motion.velocity_at(first.center) * engine.seconds;
-            (velocity, motion.is_keyframed())
-        });
+        let way = motions[1].zip(motions[0]);
+        let way = way.map(|(motion, first)| to_local * motion.velocity_at(first.center) * engine.seconds);
         let search = if is_solid(first.form.shape()) {
             let place = Place { rotation: to_local, position: to_local * -second.body.place.position };
             let around = at_place(&engine.grid.bounds(&first.body.bounds), &place);
-            // The original leaves out what moves without being pushed.
-            let way = way.filter(|(_, is_keyframed)| !is_keyframed).map_or(Vec3::ZERO, |(way, _)| way);
-            Around::Body(along(around, &Bounds::around([Vec3::ZERO, -way])))
+            Around::Body(along(around, &Bounds::around([Vec3::ZERO, -way.unwrap_or_default()])))
         } else {
             let ways = motions[0].map(|motion| {
                 let velocities = [motion.velocity, motion.expected_velocity];
                 let ways = velocities.map(|velocity| to_local * velocity * engine.seconds);
                 let by_turning = way_by_turning(first.body, motion, engine.seconds, TOLERANCE * 0.25);
-                first.ways(ways, way.map(|(way, _)| way)).grown(by_turning)
+                first.ways(ways, way).grown(by_turning)
             });
             Around::Pieces(ways.unwrap_or(Bounds { min: Vec3::ZERO, max: Vec3::ZERO }))
         };

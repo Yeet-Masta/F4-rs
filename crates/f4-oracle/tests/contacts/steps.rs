@@ -311,8 +311,6 @@ fn compare(both: &Both, ours: &[Found], theirs: &[theirs::Contact], counts: &mut
             }
             counts.only_theirs += 1;
             counts.only_theirs_new += usize::from(contact.is_new);
-            if contact.is_new && counts.only_theirs_new < 5 { println!("NEW step {} {contact:?}", counts.steps);
-            }
             if counts.only_theirs < 0 {
                 println!("step {}: only theirs {contact:?}", counts.steps);
             }

@@ -229,16 +229,13 @@ impl Engine {
         let (one, other) = (one.min(other), one.max(other));
         let shape = |key: BodyKey| Some(&**self.world.form(key)?.0.shape());
         let (one_shape, other_shape) = (shape(one)?, shape(other)?);
-        let moves_freely = |key: BodyKey| {
-            let motion = self.bodies.get(key).and_then(|body| self.motions.get(body.motion?));
-            motion.is_some_and(|motion| !motion.is_keyframed())
-        };
+        let has_motion = |key: BodyKey| self.bodies.get(key).is_some_and(|body| body.motion.is_some());
         let is_swapped = match (is_solid(one_shape), is_solid(other_shape)) {
             (true, _) => false,
             (false, true) => true,
             // Of two with several pieces, each piece of the first one looks for those of the second.
-            (false, false) => match [one, other].map(moves_freely) {
-                [false, true] => self.bodies.get(one)?.motion.is_none(),
+            (false, false) => match [one, other].map(has_motion) {
+                [false, true] => true,
                 [true, true] => match (one_shape, other_shape) {
                     (Shape::Compound(_), Shape::Compound(_)) => digits(other_shape) <= digits(one_shape),
                     (Shape::Compound(_), _) => false,
