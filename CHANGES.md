@@ -387,6 +387,9 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Who cuts the last corner of a path, and is behind the last point that they could go to | Looks for the point with the number -1, and the game crashes | The shortcut ends, and they stop or turn as at any end | Nobody wants the crash | See `notes/2-path-follow.md` |
 | An arc of a path that is measured at one place only, or on which something is before the beginning | Reads beyond the list | Gives the first point | Nobody: it takes other settings | None |
 | Somebody who does nothing at all (no process) talks in a scene | Reads at address 0, and crashes | The action is over | Nobody, as far as known | None, as the original crashes |
+| Magic that has a price, but nothing that it is paid from, when a fighter chooses | Takes the price from whatever somebody chose before, and crashes if there is nothing | Is free | Nobody: the game has no such magic | None: there is nothing to compare |
+| A save of a fighter who holds magic that does not exist any more, after a mod is gone | The game crashes | Is written | Who removes a mod in the middle of a fight | None: there is nothing to compare |
+| Bullets and weapons in the save of a fight that do not exist any more | Keeps empty places for them until somebody looks at their things again | Leaves them out | Nobody | `both_choose_the_same_at_the_same_moment` in `crates/f4-oracle/tests/combat_weapons/whole.rs` |
 
 ## Found, and not changed yet
 
@@ -456,6 +459,8 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | Bodies in a save of a thing that is then also turned before it is loaded: the original turns them around the middle of the world, so that they end up far away, and then drops them where the thing is | It changes what players see, if scripts do that |
 | How people follow paths: "halfway" to the next thing to do is a fifth of the sum of both places; the animation that starts a path nearly always counts as too fast for a short one; one for the end that is longer than the path makes somebody stop right away, and its way to stop follows from how fast they get faster; who travels unseen with more than one stop ahead counts the way behind them; who will be exactly at a point is said to be at the end; a corrected animation turns the direction of the walk further, and not back; what flies to a goal goes at a tenth of its slowest speed for the last 400 units | It changes how people walk, and nobody has compared it on a screen |
 | Scenes and talk: scripts hear twice of the end of a line that was said by order and interrupted, and once per response that a line begins; a scene asks whether it can go on without somebody who is not there, and not without the thing that talks; when a package is done, the first active package action of its actor ends, which can be another one; a scene that was forgotten still goes to the phase that was about to come; a line with a challenge can take longer than a day until it can be tried again | Scripts of mods may rely on it, and it changes what players see |
+| Whoever fights forgets what they can throw when a save is loaded, as it has no bullets and counts as broken, and finds it again once something in their inventory changes. A fix is one line, `Item::is_whole` | Enemies throw fewer grenades after loading, and would throw more |
+| A weapon to throw that has bullets in its record is never used by fighters | Mods only: the game has none |
 
 ## Kept for good
 

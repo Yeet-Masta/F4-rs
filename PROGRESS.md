@@ -367,6 +367,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Things with bodies** (`2-objects`): which objects of a mesh have which bodies, one following the other, joining, taking apart and holding them, limbs that come off, sizes, and bodies in saves.
 - **Following a path** (`2-path-follow`): corners, shortcuts, arcs, arriving, flying, and travelling unseen.
 - **Scenes** (`2-scenes`): people who talk, lines and choices, and scenes with their phases and actions. The menu for it, and who chats with whom, come next.
+- **Choosing a weapon** (`2-combat-weapons`): what fighters have, how good each is at a distance, and when they change it.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
