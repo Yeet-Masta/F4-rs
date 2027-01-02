@@ -29,6 +29,13 @@ impl<'a> Appearance<'a> {
         Some(Self { path, swap: swap.map(|swap| &swap.data), color })
     }
 
+    /// What a model looks like by itself, such as a part of a body. Nothing if it has no file.
+    pub fn of_model(look: &'a SwappedModel, forms: &'a Forms) -> Option<Self> {
+        let path = look.model.path.as_deref().filter(|path| !path.is_empty())?;
+        let swap = look.swap.and_then(|swap| forms.get(swap));
+        Some(Self { path, swap: swap.map(|swap| &swap.data), color: look.color })
+    }
+
     /// What takes the place of a material, or nothing if it stays. Neither name has the folder `Materials`.
     pub fn material(&self, material: &str) -> Option<String> {
         self.swap?.material(material).filter(|new| !new.is_empty())

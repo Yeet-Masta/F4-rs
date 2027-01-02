@@ -7,6 +7,8 @@ use f4_formats::plugin::Tag;
 
 use crate::{
     Any, FormId, FormType, Forms, Link,
+    added::AddedEntries,
+    cast::{lowest_bytes, whole},
     global::Global,
     item::Ownership,
     keyword::Keyword,
@@ -133,6 +135,8 @@ pub struct Taken<'a> {
 pub struct Draw<'a> {
     /// All forms.
     pub forms: &'a Forms,
+    /// What scripts added to the lists.
+    pub added: &'a AddedEntries,
     /// Gives the value that a global has now.
     pub globals: &'a dyn Fn(Link<Global>) -> Option<f32>,
     /// The settings.
@@ -150,7 +154,16 @@ pub struct Draw<'a> {
 // A function cannot be shown, so this cannot be derived.
 impl fmt::Debug for Draw<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self { forms: _, globals: _, settings, special_keyword, player_level, is_limited_to_player, levels } = self;
+        let Self {
+            forms: _,
+            added: _,
+            globals: _,
+            settings,
+            special_keyword,
+            player_level,
+            is_limited_to_player,
+            levels,
+        } = self;
         f.debug_struct("Draw")
             .field("settings", settings)
             .field("special_keyword", special_keyword)
@@ -176,7 +189,7 @@ impl DrawSettings {
             + self.special_max_per_level * level;
         let level = random.unit().powf(self.special_rarity) * (max - min) + min;
         // Odd settings can make it infinite. In the original, that is the lowest level, so that there is nothing.
-        if level.abs() < -(i32::MIN as f32) { level as i32 } else { i32::MIN }
+        whole(level)
     }
 }
 
@@ -198,12 +211,6 @@ impl Conditions {
             self.keywords.push((keyword, chance));
         }
     }
-}
-
-/// The lowest bytes of a whole number with 64 bits. Like in the original, they are 0 if the number does not fit.
-fn lowest_bytes(number: f32) -> u32 {
-    const LIMIT: f32 = (1_u64 << 63) as f32;
-    if number.abs() < LIMIT { number as i64 as u32 } else { 0 }
 }
 
 /// Belongs to nobody and is whole.
@@ -289,13 +296,8 @@ impl<'a> Draw<'a> {
         }
     }
 
-    /// The entries whose forms exist. The original throws the others away before the game starts.
     fn entries(&self, list: List<'a>) -> impl Iterator<Item = (FormId, &'a LeveledEntry)> + use<'a> {
-        let forms = self.forms;
-        list.leveled.entries.iter().filter_map(move |entry| {
-            let id = entry.form?.id;
-            forms.type_of(id).is_some().then_some((id, entry))
-        })
+        entries(self.forms, self.added, list.id, list.leveled)
     }
 
     /// How likely nothing is taken, in percent.
@@ -564,6 +566,27 @@ fn add<'a>(
     true
 }
 
+/// The entries of a list whose forms exist, also those that scripts added, in the order of their levels.
+///
+/// For the same level, those that scripts added come last. The original throws the ones without a form away before the
+/// game starts.
+pub(crate) fn entries<'a>(
+    forms: &'a Forms,
+    added: &'a AddedEntries,
+    list: FormId,
+    leveled: &'a Leveled,
+) -> impl Iterator<Item = (FormId, &'a LeveledEntry)> + use<'a> {
+    let (mut own, mut added) = (leveled.entries.iter().peekable(), added.of(list).iter().peekable());
+    let in_order = std::iter::from_fn(move || match own.peek() {
+        Some(next) => added.next_if(|added| added.level < next.level).or_else(|| own.next()),
+        None => added.next(),
+    });
+    in_order.filter_map(|entry| {
+        let id = entry.form?.id;
+        forms.type_of(id).is_some().then_some((id, entry))
+    })
+}
+
 /// Whether forms of a type can stand in the world or be carried. Leveled lists give nothing else.
 fn is_object(tag: Tag) -> bool {
     matches!(
@@ -646,9 +669,12 @@ mod tests {
         forms(&[items.concat(), lists.concat()])
     }
 
+    static NOTHING_ADDED: AddedEntries = AddedEntries::new();
+
     fn draw<'a>(forms: &'a Forms, levels: Levels) -> Draw<'a> {
         Draw {
             forms,
+            added: &NOTHING_ADDED,
             globals: &|_| Some(100.0),
             settings: DrawSettings::default(),
             special_keyword: None,
@@ -724,6 +750,24 @@ mod tests {
     }
 
     #[test]
+    fn scripts_can_add_entries() {
+        let forms = with_items(&[list(LIST, Leveled::ALL, 0, &[(1, SCREW, 1), (5, SCREW, 2)])]);
+        let mut added = AddedEntries::new();
+        for (level, form) in [(9, PISTOL), (1, GEAR)] {
+            added.add(&forms, FormId(LIST), FormId(form), level, 3).unwrap();
+        }
+        let forms_at = |added: &AddedEntries, level| {
+            let draw = Draw { added, ..draw(&forms, Levels::OfList) };
+            let taken = draw.take(FormId(LIST), level, 1, &mut Random::new(1));
+            taken.iter().map(|taken| (taken.form.0, taken.count)).collect::<Vec<_>>()
+        };
+        assert_eq!(forms_at(&added, 1), [(SCREW, 1), (GEAR, 3)]);
+        assert_eq!(forms_at(&added, 9), [(SCREW, 3), (GEAR, 3), (PISTOL, 3)]);
+        added.clear(FormId(LIST));
+        assert_eq!(forms_at(&added, 9), [(SCREW, 3)]);
+    }
+
+    #[test]
     fn lists_in_a_circle_end() {
         let lists = [(LIST, OTHER), (OTHER, LIST)];
         let lists = lists.map(|(id, other)| list(id, Leveled::ALL, 0, &[(1, SCREW, 1), (1, other, 1)]));
@@ -785,12 +829,6 @@ mod tests {
         assert_eq!(challenge(30, Some(2)), (22, Levels::Highest));
         assert_eq!(challenge(30, Some(3)), (30, Levels::NextAbove));
         assert_eq!(challenge(1, Some(0)), (1, Levels::AllBelow));
-    }
-
-    #[test]
-    fn numbers_that_do_not_fit_are_0() {
-        let numbers = [2.9, -1.0, 300.0, 4_294_967_296.0 * 2.0 + 1024.0, 1e30, -1e30, f32::INFINITY, f32::NAN];
-        assert_eq!(numbers.map(lowest_bytes), [2, u32::MAX, 300, 1024, 0, 0, 0, 0]);
     }
 
     #[test]

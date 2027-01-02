@@ -124,6 +124,15 @@ impl Look {
 }
 
 impl Look {
+    /// The same while only an amount of it is there. What disappears leaves out the pixels that an equal amount of what
+    /// appears in its place has.
+    #[must_use]
+    pub fn faded(&self, amount: f32, is_appearing: bool) -> Self {
+        let mut look = Self { alpha: amount, ..self.clone() };
+        look.features.set(Features::INVERTED_FADE, !is_appearing);
+        look
+    }
+
     /// How land looks. `grounds` are its sorts of ground when they are wet, the lowest first. -1 is for the game's usual
     /// numbers.
     pub fn land(grounds: [Wetness; 4]) -> Self {
@@ -206,7 +215,9 @@ pub fn pixel_geometry(shader: &Shader, technique: Technique, look: &Look, world_
 
     let Look { features, wetness: wet, .. } = look;
     let mut constants = Constants::new(shader, group::GEOMETRY);
-    let specular_scale = if features.contains(Features::SPECULAR) { look.specular_scale } else { 0.0 };
+    // Distant land shines whatever its features say.
+    let shines = features.contains(Features::SPECULAR) || technique.contains(Technique::DISTANT_LAND);
+    let specular_scale = if shines { look.specular_scale } else { 0.0 };
     constants.set(LIGHTING, &[look.smoothness, specular_scale, look.back_light_power, look.subsurface_rolloff]);
     constants.set(EMISSIVE, &linear(look.emissive).to_array());
     if look.blend.is_some() || technique.contains(Technique::ALPHA_TEST) {

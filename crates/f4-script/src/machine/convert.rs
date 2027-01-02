@@ -4,7 +4,7 @@ use f4_core::name::Name;
 
 use super::Machine;
 use crate::{
-    Surroundings, Value, ValueType,
+    Carried, Handle, Surroundings, Value, ValueType,
     class::{Type, class_of_struct},
     heap::{Array, Variable},
 };
@@ -59,8 +59,17 @@ impl Machine {
             (Value::Integer(number), Type::Integer) => Variable::Integer(number),
             (Value::Number(number), Type::Number) => Variable::Number(number),
             (Value::Bool(yes), Type::Bool) => Variable::Bool(yes),
-            (Value::Object { handle, .. }, Type::Object(class)) => {
-                Variable::Object(class, self.object_on(engine, handle, class))
+            (Value::Object { handle, class: own }, Type::Object(class)) => {
+                let handle = match handle {
+                    Handle::Form(form) => engine.item_of(form).map_or(handle, Carried::handle),
+                    Handle::Alias { .. } | Handle::Item { .. } | Handle::Effect { .. } | Handle::InputLayer(_) => {
+                        handle
+                    }
+                };
+                // Which one of the scripts on a thing is meant matters for functions that give a `ScriptObject`.
+                let own = if own == self.classes.class(class).name { None } else { self.find_class(engine, own) };
+                let own = own.filter(|&own| self.classes.extends(own, class)).unwrap_or(class);
+                Variable::Object(class, self.object_on(engine, handle, own))
             }
             (Value::Struct { name, members }, Type::Struct(id)) if self.classes.structure(id).name == name => {
                 let record = self.heap.add_record(&self.classes, id);
@@ -105,16 +114,6 @@ impl Machine {
 
     /// What functions of the game call a type.
     pub(super) fn value_type(&self, kind: Type) -> ValueType {
-        match kind {
-            Type::None => ValueType::None,
-            Type::Object(class) => ValueType::Object(self.classes.class(class).name),
-            Type::Text => ValueType::Text,
-            Type::Integer => ValueType::Integer,
-            Type::Number => ValueType::Number,
-            Type::Bool => ValueType::Bool,
-            Type::Any => ValueType::Any,
-            Type::Struct(id) => ValueType::Struct(self.classes.structure(id).name),
-            Type::Array(element) => ValueType::List(Box::new(self.value_type(Type::from(element)))),
-        }
+        self.classes.value_type(kind)
     }
 }

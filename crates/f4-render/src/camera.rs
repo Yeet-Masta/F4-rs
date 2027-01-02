@@ -45,6 +45,18 @@ impl View {
             Plane::at(normal * scale, self.position - normal * scale * (plane.w * scale))
         })
     }
+
+    /// The same planes, with the last one so far away from the camera.
+    pub(crate) fn planes_until(&self, end: f32) -> [Plane; 6] {
+        let forward = self.view.row(2).truncate();
+        let [left, right, lower, upper, near, _] = self.planes();
+        [left, right, lower, upper, near, Plane::at(-forward, self.position + forward * end)]
+    }
+}
+
+/// Whether nothing of a box is completely behind one of the planes around what a camera sees.
+pub(crate) fn sees_box(planes: &[Plane; 6], middle: Vec3, half_size: Vec3) -> bool {
+    planes.iter().all(|plane| plane.distance_to(middle) + plane.normal.abs().dot(half_size) >= 0.0)
 }
 
 /// Whether nothing of a sphere is behind one of the planes around what a camera sees.

@@ -7,11 +7,13 @@
 
 mod arithmetic;
 mod arrays;
+mod binding;
 mod calls;
 mod cast;
 mod cleanup;
 mod convert;
 mod crowd;
+mod events;
 mod memory;
 mod queue;
 mod schedule;
@@ -30,15 +32,21 @@ use std::{
 use f4_core::name::Name;
 
 use self::{
+    binding::Nursery,
     crowd::Crowd,
+    events::Listeners,
     memory::Memory,
     queue::Queue,
     stack::{Errand, Execution, Stack},
 };
+pub use self::{
+    binding::{BindProblem, Given, Place, Refusal, Skip, add_scripts},
+    events::{Deaf, happening},
+};
 use crate::{
-    Finished, Handle, StackId, Value,
-    class::{ClassId, Classes, Property, Type},
-    heap::{Heap, Object, ObjectId, Variable},
+    Finished, Handle, Native, StackId, Value,
+    class::{About, AboutStruct, ClassId, Classes, Property, Type},
+    heap::{Heap, ObjectId, Variable},
     report::Report,
     surroundings::Surroundings,
     time::Limits,
@@ -73,6 +81,8 @@ pub struct Machine {
     depth: usize,
     memory: Memory,
     crowd: Crowd,
+    nursery: Nursery,
+    listeners: Listeners,
 }
 
 impl Default for Machine {
@@ -149,6 +159,8 @@ impl Machine {
             depth: limits.depth.clamp(50, 500).unsigned_abs() as usize,
             memory: Memory::new(limits),
             crowd: Crowd::default(),
+            nursery: Nursery::default(),
+            listeners: Listeners::default(),
         }
     }
 
@@ -160,6 +172,24 @@ impl Machine {
         self.find_class(surroundings, class).is_some()
     }
 
+    /// Says that the game has a function, before its class is linked. The log then says if the script of the class does not
+    /// have it, or declares something else.
+    pub fn expect_native<E>(&mut self, class: Name, function: Name, native: &Native<E>) {
+        let mut problems = Vec::new();
+        self.classes.expect_native(class, function, native, &mut problems);
+        self.log.extend(problems.into_iter().map(Report::Link));
+    }
+
+    /// What a class has, if it was linked and can be used.
+    pub fn about(&self, class: Name) -> Option<About<'_>> {
+        self.classes.about(class)
+    }
+
+    /// What a struct has, by its name as `Class#Struct`, if its class was linked and it can be used.
+    pub fn about_struct(&self, name: Name) -> Option<AboutStruct<'_>> {
+        self.classes.about_struct(name)
+    }
+
     /// What was wrong since the last time, in order.
     pub fn take_log(&mut self) -> Vec<Report> {
         mem::take(&mut self.log)
@@ -167,22 +197,15 @@ impl Machine {
 
     /// Makes an object of a class, which is on nothing yet. Returns nothing if the class cannot be used.
     ///
-    /// Its variables have what the script says, and its state is the one that the script begins in.
+    /// Its variables have what the script says, and its state is the one that the script begins in. It can be used at
+    /// once: its `OnInit` does not run, as for an object from a save. [`attach`](Self::attach) makes those of forms.
     pub fn create(&mut self, surroundings: &mut impl Surroundings, class: Name) -> Option<ObjectId> {
         let class = self.find_class(surroundings, class)?;
-        let variables = self.classes.variables(class);
-        let variables = variables.iter().map(|field| Variable::start(field.kind, field.start.as_ref())).collect();
-        let is_valid = self.classes.family(class).all(|(id, _)| self.classes.is_linked(id));
-        let state = self.classes.start_state(class);
-        Some(self.heap.objects.insert(Object {
-            class,
-            handle: None,
-            state,
-            variables,
-            is_valid,
-            inside: None,
-            is_dropped: false,
-        }))
+        let object = self.make(class);
+        if let Some(object) = self.heap.objects.get_mut(object) {
+            object.is_ready = true;
+        }
+        Some(object)
     }
 
     /// Puts an object on a thing of the game. Other scripts there can then find it by a cast.
@@ -204,12 +227,16 @@ impl Machine {
         }
     }
 
-    /// Takes all objects off a thing that is gone.
+    /// Takes all objects off a thing that is gone. They forget all other objects, arrays and structs. What still runs in
+    /// one goes on, and it goes on saying what it was on.
     pub fn unbind_all(&mut self, handle: Handle) {
         for object in self.attached.remove(&handle).unwrap_or_default() {
-            if let Some(object) = self.heap.objects.get_mut(object) {
-                object.handle = None;
-                object.is_dropped = true;
+            let Some(object) = self.heap.objects.get_mut(object) else { continue };
+            object.is_dropped = true;
+            for variable in &mut object.variables {
+                if let Variable::Object(..) | Variable::Struct(..) | Variable::Array(..) = variable {
+                    *variable = Variable::empty(variable.kind());
+                }
             }
         }
     }

@@ -212,7 +212,7 @@ impl Awareness {
             place.to_array().iter().for_each(|number| writer.bytes(number.to_le_bytes()));
         }
         for time in [self.unobstructed_at, self.noticed_at, self.looked_at] {
-            time.save(writer, clock);
+            writer.bytes(time.saved(clock).to_le_bytes());
         }
     }
 
@@ -239,19 +239,22 @@ impl Awareness {
             _ => Cause::Target,
         };
         let mut place = || reader.read::<[f32; 3]>().map(Vec3::from_array);
+        let places = [place()?, place()?, place()?, place()?];
+        let [unobstructed_place, visible_place, noticed_place, suspicious_place] = places;
+        let mut time = || reader.read().map(|seconds| TimeStamp::from_saved(seconds, clock));
         Ok(Self {
             levels,
             cause,
             in_sight: in_sight != 0,
             unobstructed: unobstructed != 0,
             visible_part,
-            unobstructed_place: place()?,
-            visible_place: place()?,
-            noticed_place: place()?,
-            suspicious_place: place()?,
-            unobstructed_at: TimeStamp::load(reader, clock)?,
-            noticed_at: TimeStamp::load(reader, clock)?,
-            looked_at: TimeStamp::load(reader, clock)?,
+            unobstructed_place,
+            visible_place,
+            noticed_place,
+            suspicious_place,
+            unobstructed_at: time()?,
+            noticed_at: time()?,
+            looked_at: time()?,
         })
     }
 }

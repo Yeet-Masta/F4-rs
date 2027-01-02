@@ -136,6 +136,11 @@ fn leave_out(file: &mut [u8], is_unwanted: impl Fn(&str) -> bool) {
 }
 
 impl SceneObject<'_> {
+    /// Where it is, for functions of the game.
+    pub fn address(self) -> usize {
+        self.address
+    }
+
     /// The field at an offset.
     ///
     /// # Safety
