@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod assembly;
+pub mod body;
 pub mod calendar;
 pub mod cell;
 pub mod cells;

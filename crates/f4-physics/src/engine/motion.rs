@@ -190,6 +190,13 @@ impl Motion {
         (self.center + velocity * seconds, (self.axes * turn).normalize())
     }
 
+    /// Goes on for some seconds as if nothing was in its way, and nothing pulled at it.
+    pub fn go(&mut self, seconds: f32) {
+        (self.center, self.axes) = self.after(seconds, self.velocity, self.spin);
+        (self.last_velocity, self.last_spin) = (self.velocity, self.spin);
+        self.gone = 1.0;
+    }
+
     /// Takes back all of the last step but a part, as if it had met something on its way.
     ///
     /// The step took `seconds`.

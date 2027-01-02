@@ -6,9 +6,9 @@ address,status,rust_path,note
 0x140c4c840,dropped,,nothing in the executable refers to it
 0x140c4c890,dropped,,nothing in the executable refers to it
 0x140c4c8c0,todo,,
-0x140c4c980,todo,,
-0x140c4ca20,todo,,
-0x140c4cad0,todo,,
+0x140c4c980,ported,f4_gameplay::magic::active::values::Affected::change_at_once,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4ca20,ported,f4_gameplay::magic::active::values::Affected::go_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4cad0,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4cb40,dropped,,nothing in the executable refers to it
 0x140c4cbc0,dropped,,nothing in the executable refers to it
 0x140c4cc40,dropped,,nothing in the executable refers to it
@@ -30,17 +30,17 @@ address,status,rust_path,note
 0x140c4d020,dropped,,nothing in the executable refers to it
 0x140c4d030,dropped,,nothing in the executable refers to it
 0x140c4d080,dropped,,nothing in the executable refers to it
-0x140c4d0d0,todo,,
-0x140c4d180,todo,,
-0x140c4d240,todo,,
-0x140c4d300,todo,,
+0x140c4d0d0,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d180,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d240,ported,f4_gameplay::magic::active::saved::ActiveEffects::saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d300,ported,f4_gameplay::magic::active::saved::ActiveEffects::from_saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4d370,todo,,
-0x140c4d390,todo,,
-0x140c4d4b0,todo,,
-0x140c4d6d0,todo,,
-0x140c4d710,todo,,
-0x140c4d750,todo,,
-0x140c4d870,todo,,
+0x140c4d390,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d4b0,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d6d0,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d710,ported,f4_gameplay::magic::active::values::Affected::goes_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d750,ported,f4_gameplay::magic::active::values::Affected::go_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4d870,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4d8d0,dropped,,nothing in the executable refers to it
 0x140c4d950,dropped,,nothing in the executable refers to it
 0x140c4d9d0,dropped,,nothing in the executable refers to it
@@ -61,57 +61,57 @@ address,status,rust_path,note
 0x140c4e040,generated,,
 0x140c4e190,dropped,,nothing in the executable refers to it
 0x140c4e1e0,dropped,,nothing in the executable refers to it
-0x140c4e230,todo,,
-0x140c4e360,todo,,
-0x140c4e550,todo,,
+0x140c4e230,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4e360,ported,f4_gameplay::magic::active::target::ActiveEffect::new,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4e550,dropped,,"frees memory, which Rust does by itself"
 0x140c4e610,todo,,
-0x140c4e750,todo,,
-0x140c4e780,todo,,
-0x140c4e860,todo,,
-0x140c4ea50,todo,,
+0x140c4e750,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4e780,ported,f4_gameplay::magic::active::target::Affected::adjust,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4e860,ported,f4_gameplay::magic::active::target::Affected::ask_perks_about,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4ea50,ported,f4_gameplay::magic::active::updating::Affected::join,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4eb60,todo,,
-0x140c4eb80,todo,,
-0x140c4eb90,todo,,
-0x140c4ec30,todo,,
-0x140c4ed30,todo,,
-0x140c4ed60,todo,,
-0x140c4ede0,todo,,
-0x140c4ee40,todo,,
-0x140c4f010,todo,,
-0x140c4f0f0,todo,,
+0x140c4eb80,dropped,,only reads or writes a field
+0x140c4eb90,ported,f4_gameplay::magic::active::ActiveEffect::strength,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4ec30,ported,f4_gameplay::magic::active::target::Affected::begin_anew,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4ed30,ported,f4_gameplay::magic::active::target::Affected::make,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4ed60,ported,f4_gameplay::magic::active::updating::Affected::is_displaced,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4ede0,ported,f4_gameplay::magic::active::dispel::Affected::end,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4ee40,ported,f4_gameplay::magic::active::updating::Affected::ask_conditions,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4f010,ported,f4_gameplay::magic::active::updating::Affected::turn_by_conditions,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4f0f0,ported,f4_gameplay::magic::active::updating::Affected::needs_update,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4f1b0,todo,,
-0x140c4f2c0,todo,,
+0x140c4f2c0,ported,f4_gameplay::magic::active::updating::Affected::has_expired,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4f340,todo,,
-0x140c4f380,todo,,
-0x140c4f3b0,todo,,
-0x140c4f3c0,todo,,
-0x140c4f3d0,todo,,
-0x140c4f660,todo,,
-0x140c4fa00,todo,,
-0x140c4fa80,todo,,
-0x140c4faa0,todo,,
-0x140c4fb60,todo,,
-0x140c4fcb0,todo,,
-0x140c4fd20,todo,,
+0x140c4f380,ported,f4_gameplay::magic::active::target::ActiveEffect::take_cast,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4f3b0,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4f3c0,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4f3d0,ported,f4_gameplay::magic::active::saved::ActiveEffects::saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4f660,ported,f4_gameplay::magic::active::saved::ActiveEffects::from_saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4fa00,ported,f4_gameplay::magic::active::saved::Affected::finish_loading,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4fa80,dropped,,only reads or writes a field
+0x140c4faa0,ported,f4_gameplay::magic::active::saved::SavedEffect::write_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4fb60,ported,f4_gameplay::magic::active::saved::ActiveEffects::from_saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4fcb0,dropped,,compares two keys
+0x140c4fd20,ported,f4_gameplay::magic::active::order::ActiveEffects::compare,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4fe80,todo,,
-0x140c4fee0,todo,,
+0x140c4fee0,ported,f4_gameplay::magic::active::updating::Affected::is_in_range,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4ffd0,todo,,
-0x140c4fff0,todo,,
+0x140c4fff0,ported,f4_gameplay::magic::active::target::keeps_sources_apart,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c50000,todo,,
 0x140c50020,todo,,
-0x140c50070,todo,,
+0x140c50070,dropped,,does nothing in the original
 0x140c50080,dropped,,nothing in the executable refers to it
-0x140c50150,todo,,
-0x140c50190,todo,,
+0x140c50150,ported,f4_gameplay::magic::active::updating::Affected::step,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c50190,ported,f4_gameplay::magic::active::updating::Affected::step,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c50830,todo,,
 0x140c50990,todo,,
-0x140c50a00,todo,,
-0x140c50b30,todo,,
-0x140c50c20,todo,,
-0x140c50c30,todo,,
-0x140c50c40,todo,,
+0x140c50a00,ported,f4_gameplay::magic::active::updating::Affected::teach,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c50b30,ported,f4_gameplay::magic::active::updating::Affected::teach,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c50c20,ported,f4_gameplay::magic::active::updating::Affected::is_of_use,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c50c30,ported,f4_gameplay::magic::active::updating::Affected::teach,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c50c40,ported,f4_gameplay::magic::active::ActiveEffects::free_number,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c50d70,dropped,,nothing in the executable refers to it
-0x140c50da0,todo,,
+0x140c50da0,ported,f4_gameplay::magic::active::target::Affected::work_out_again,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c50e80,dropped,,nothing in the executable refers to it
 0x140c50f00,dropped,,nothing in the executable refers to it
 0x140c50f80,dropped,,nothing in the executable refers to it
@@ -121,9 +121,9 @@ address,status,rust_path,note
 0x140c51100,dropped,,nothing in the executable refers to it
 0x140c51130,dropped,,nothing in the executable refers to it
 0x140c51180,dropped,,nothing in the executable refers to it
-0x140c51200,todo,,
+0x140c51200,ported,f4_gameplay::magic::active::updating::Affected::is_displaced,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c512d0,dropped,,nothing in the executable refers to it
-0x140c512f0,todo,,
+0x140c512f0,ported,f4_gameplay::magic::active::ActiveEffects::free_number,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c513c0,dropped,,nothing in the executable refers to it
 0x140c513e0,dropped,,nothing in the executable refers to it
 0x140c51420,dropped,,nothing in the executable refers to it
@@ -143,38 +143,38 @@ address,status,rust_path,note
 0x140c51f20,generated,,
 0x140c51f70,dropped,,nothing in the executable refers to it
 0x140c51fd0,dropped,,nothing in the executable refers to it
-0x140c52070,todo,,
+0x140c52070,dropped,,does nothing in the original
 0x140c52080,dropped,,nothing in the executable refers to it
 0x140c52090,dropped,,nothing in the executable refers to it
 0x140c520b0,dropped,,nothing in the executable refers to it
 0x140c520d0,dropped,,nothing in the executable refers to it
 0x140c520e0,dropped,,nothing in the executable refers to it
 0x140c52170,dropped,,nothing in the executable refers to it
-0x140c522f0,todo,,
-0x140c52300,todo,,
+0x140c522f0,dropped,,does nothing in the original
+0x140c52300,dropped,,does nothing in the original
 0x140c52310,dropped,,nothing in the executable refers to it
 0x140c52330,dropped,,nothing in the executable refers to it
 0x140c52370,dropped,,nothing in the executable refers to it
 0x140c52380,dropped,,nothing in the executable refers to it
 0x140c523d0,dropped,,nothing in the executable refers to it
-0x140c52420,todo,,
-0x140c52520,todo,,
-0x140c526a0,todo,,
-0x140c52780,todo,,
-0x140c52850,todo,,
-0x140c528f0,todo,,
-0x140c52a00,todo,,
-0x140c52b10,todo,,
-0x140c52b60,todo,,
+0x140c52420,ported,f4_gameplay::magic::cast::Channel::new,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c52520,dropped,,"frees memory, which Rust does by itself"
+0x140c526a0,ported,f4_gameplay::magic::cast::steps::AtWork::request,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c52780,ported,f4_gameplay::magic::cast::steps::AtWork::charge_with_body,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c52850,ported,f4_gameplay::magic::cast::steps::AtWork::get_ready,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c528f0,ported,f4_gameplay::magic::cast::steps::AtWork::start,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c52a00,ported,f4_gameplay::magic::cast::steps::AtWork::break_off,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c52b10,ported,f4_gameplay::magic::cast::steps::AtWork::finish,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c52b60,dropped,,only reads or writes a field
 0x140c52b70,todo,,
 0x140c52c40,todo,,
-0x140c52c60,todo,,
-0x140c53110,todo,,
-0x140c53360,todo,,
+0x140c52c60,ported,f4_gameplay::magic::cast::steps::AtWork::update,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c53110,ported,f4_gameplay::magic::cast::steps::AtWork::was_cast,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c53360,ported,f4_gameplay::magic::cast::resource::AtWork::check,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c537d0,dropped,,nothing in the executable refers to it
-0x140c53840,todo,,
-0x140c53850,todo,,
-0x140c53860,todo,,
+0x140c53840,ported,f4_gameplay::magic::cast::Who::hand,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c53850,ported,f4_gameplay::magic::cast::Channel::is_with_both_hands,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c53860,ported,f4_gameplay::magic::cast::Channel::use_both_hands,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c53880,todo,,
 0x140c538b0,todo,,
 0x140c53940,todo,,
@@ -184,12 +184,12 @@ address,status,rust_path,note
 0x140c53d50,todo,,
 0x140c53e60,todo,,
 0x140c53ec0,todo,,
-0x140c53f30,todo,,
-0x140c54010,todo,,
+0x140c53f30,ported,f4_gameplay::magic::cast::steps::AtWork::choose,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c54010,ported,f4_gameplay::magic::cast::Channel::skip_checks,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c54020,todo,,
 0x140c54070,todo,,
-0x140c540e0,todo,,
-0x140c54210,todo,,
+0x140c540e0,ported,f4_gameplay::magic::cast::Channel::saved_flags,crates/f4-gameplay/src/magic/cast.rs::a_save_keeps_what_is_cast
+0x140c54210,ported,f4_gameplay::magic::cast::Channel::from_saved,crates/f4-gameplay/src/magic/cast.rs::a_save_keeps_what_is_cast
 0x140c54350,todo,,
 0x140c543c0,todo,,
 0x140c543e0,todo,,
@@ -199,8 +199,8 @@ address,status,rust_path,note
 0x140c544a0,dropped,,nothing in the executable refers to it
 0x140c54510,todo,,
 0x140c54620,todo,,
-0x140c54690,todo,,
-0x140c54720,todo,,
+0x140c54690,ported,f4_gameplay::magic::cast::reach::AtWork::both_hands_strength,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c54720,dropped,,only reads or writes a field
 0x140c54730,dropped,,nothing in the executable refers to it
 0x140c547c0,todo,,
 0x140c54850,todo,,
@@ -371,8 +371,8 @@ address,status,rust_path,note
 0x140c59b00,dropped,,nothing in the executable refers to it
 0x140c59b60,dropped,,nothing in the executable refers to it
 0x140c59be0,generated,,
-0x140c59c40,todo,,
-0x140c59e60,todo,,
+0x140c59c40,ported,f4_gameplay::magic::active::target::Affected::ask_perks_about,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c59e60,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c59fc0,dropped,,nothing in the executable refers to it
 0x140c5a010,dropped,,nothing in the executable refers to it
 0x140c5a060,dropped,,nothing in the executable refers to it
@@ -476,17 +476,17 @@ address,status,rust_path,note
 0x140c5c8d0,generated,,
 0x140c5c9a0,dropped,,nothing in the executable refers to it
 0x140c5c9f0,dropped,,nothing in the executable refers to it
-0x140c5ca40,todo,,
-0x140c5cac0,todo,,
-0x140c5cba0,todo,,
-0x140c5cc00,todo,,
-0x140c5cc80,todo,,
-0x140c5cd40,todo,,
+0x140c5ca40,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c5cac0,ported,f4_gameplay::magic::active::target::Affected::ask_perks_about,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c5cba0,ported,f4_gameplay::magic::active::saved::ActiveEffects::saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c5cc00,ported,f4_gameplay::magic::active::saved::ActiveEffects::from_saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c5cc80,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c5cd40,ported,f4_gameplay::magic::active::values::Affected::change_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c5cd50,dropped,,nothing in the executable refers to it
 0x140c5cdb0,todo,,
-0x140c5cdc0,todo,,
-0x140c5ce90,todo,,
-0x140c5cf60,todo,,
+0x140c5cdc0,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c5ce90,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c5cf60,ported,f4_gameplay::magic::active::values::Affected::change_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c5cff0,dropped,,nothing in the executable refers to it
 0x140c5d070,dropped,,nothing in the executable refers to it
 0x140c5d0f0,dropped,,nothing in the executable refers to it
@@ -657,70 +657,70 @@ address,status,rust_path,note
 0x140c62c00,generated,,
 0x140c62cf0,dropped,,nothing in the executable refers to it
 0x140c62d40,dropped,,nothing in the executable refers to it
-0x140c62d90,todo,,
-0x140c62e60,todo,,
-0x140c62ef0,todo,,
-0x140c63050,todo,,
+0x140c62d90,ported,f4_gameplay::magic::cast::Channel::new,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c62e60,dropped,,"frees memory, which Rust does by itself"
+0x140c62ef0,ported,f4_gameplay::magic::cast::steps::AtWork::update,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c63050,ported,f4_gameplay::magic::cast::steps::AtWork::cast,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c63250,todo,,
-0x140c632f0,todo,,
-0x140c63390,todo,,
-0x140c63450,todo,,
-0x140c634e0,todo,,
-0x140c63700,todo,,
-0x140c63910,todo,,
-0x140c63980,todo,,
-0x140c63ac0,todo,,
+0x140c632f0,ported,f4_gameplay::magic::active::target::Affected::give,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c63390,ported,f4_gameplay::magic::cast::steps::AtWork::cast_at_once,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c63450,ported,f4_gameplay::magic::cast::steps::AtWork::cast_worn,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c634e0,ported,f4_gameplay::magic::cast::reach::AtWork::find_goal,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c63700,ported,f4_gameplay::magic::cast::steps::AtWork::release,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c63910,ported,f4_gameplay::magic::cast::steps::AtWork::interrupt,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c63980,ported,f4_gameplay::magic::cast::steps::AtWork::quick_release,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c63ac0,ported,f4_gameplay::magic::cast::reach::AtWork::hit_targets,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c64a20,todo,,
-0x140c64a80,todo,,
+0x140c64a80,ported,f4_gameplay::magic::cast::reach::AtWork::land,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c650e0,todo,,
-0x140c65870,todo,,
+0x140c65870,ported,f4_gameplay::magic::cast::reach::AtWork::push,"untested: magic never says in advance that it kills, so the game does not get here"
 0x140c65ca0,todo,,
-0x140c65f00,todo,,
-0x140c66130,todo,,
-0x140c66160,todo,,
-0x140c66170,todo,,
+0x140c65f00,ported,f4_gameplay::magic::active::questions::Affected::will_die_of,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c66130,ported,f4_gameplay::magic::cast::resource::AtWork::check,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c66160,dropped,,does nothing in the original
+0x140c66170,dropped,,only reads or writes a field
 0x140c661e0,dropped,,nothing in the executable refers to it
 0x140c66210,dropped,,nothing in the executable refers to it
-0x140c66260,todo,,
-0x140c662c0,todo,,
-0x140c662d0,todo,,
-0x140c66310,todo,,
+0x140c66260,ported,f4_gameplay::magic::cast::steps::AtWork::choose,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c662c0,dropped,,does nothing in the original
+0x140c662d0,ported,f4_gameplay::magic::cast::resource::AtWork::cost_of,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c66310,ported,f4_gameplay::magic::cast::steps::AtWork::cast,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c66390,todo,,
-0x140c663a0,todo,,
+0x140c663a0,dropped,,does nothing in the original
 0x140c663b0,todo,,
-0x140c66430,todo,,
-0x140c66440,todo,,
-0x140c664b0,todo,,
-0x140c664f0,todo,,
-0x140c66500,todo,,
-0x140c66630,todo,,
-0x140c66700,todo,,
-0x140c66750,todo,,
+0x140c66430,dropped,,does nothing in the original
+0x140c66440,ported,f4_gameplay::magic::cast::steps::AtWork::charge,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c664b0,ported,f4_gameplay::magic::cast::steps::AtWork::hold,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c664f0,ported,f4_gameplay::magic::cast::Who::hand,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c66500,ported,f4_gameplay::magic::cast::Channel::saved,crates/f4-gameplay/src/magic/cast.rs::a_save_keeps_what_is_cast
+0x140c66630,ported,f4_gameplay::magic::cast::Channel::from_saved,crates/f4-gameplay/src/magic/cast.rs::a_save_keeps_what_is_cast
+0x140c66700,ported,f4_gameplay::magic::cast::Channel::from_saved,crates/f4-gameplay/src/magic/cast.rs::a_save_keeps_what_is_cast
+0x140c66750,ported,f4_gameplay::magic::cast::steps::AtWork::finish,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c668d0,todo,,
 0x140c668f0,todo,,
 0x140c66940,dropped,,nothing in the executable refers to it
 0x140c66980,todo,,
 0x140c66a70,todo,,
 0x140c66b20,dropped,,nothing in the executable refers to it
-0x140c66b90,todo,,
-0x140c66bd0,todo,,
-0x140c66c10,todo,,
+0x140c66b90,ported,f4_gameplay::magic::cast::steps::AtWork::charge,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c66bd0,ported,f4_gameplay::magic::cast::steps::AtWork::be_ready,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c66c10,ported,f4_gameplay::magic::cast::steps::AtWork::start,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c66c50,todo,,
 0x140c66dd0,todo,,
 0x140c66e70,todo,,
-0x140c66f60,todo,,
-0x140c67670,todo,,
+0x140c66f60,ported,f4_gameplay::magic::cast::reach::AtWork::launch,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c67670,ported,f4_gameplay::magic::cast::reach::AtWork::hit_targets,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c677a0,todo,,
 0x140c67c60,todo,,
-0x140c67cd0,todo,,
+0x140c67cd0,dropped,,only calls one function
 0x140c67cf0,todo,,
 0x140c67d60,todo,,
 0x140c684e0,todo,,
 0x140c68620,dropped,,nothing in the executable refers to it
 0x140c686b0,dropped,,nothing in the executable refers to it
-0x140c68790,todo,,
+0x140c68790,ported,f4_gameplay::magic::cast::reach::AtWork::hit_near,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c68a80,dropped,,nothing in the executable refers to it
-0x140c68b00,todo,,
+0x140c68b00,ported,f4_gameplay::magic::active::target::ActiveEffect::take_cast,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c68c20,todo,,
 0x140c68ca0,todo,,
 0x140c68d30,dropped,,nothing in the executable refers to it
@@ -759,7 +759,7 @@ address,status,rust_path,note
 0x140c69b30,dropped,,nothing in the executable refers to it
 0x140c69b80,merged,,0x140c5f0e0
 0x140c69cd0,todo,,
-0x140c69ed0,todo,,
+0x140c69ed0,dropped,,a container of the original
 0x140c6a020,dropped,,nothing in the executable refers to it
 0x140c6a130,dropped,,nothing in the executable refers to it
 0x140c6a1d0,dropped,,nothing in the executable refers to it
@@ -777,74 +777,74 @@ address,status,rust_path,note
 0x140c6aa80,dropped,,nothing in the executable refers to it
 0x140c6ab60,dropped,,nothing in the executable refers to it
 0x140c6abb0,dropped,,nothing in the executable refers to it
-0x140c6ac00,todo,,
-0x140c6ac60,todo,,
-0x140c6ad80,todo,,
-0x140c6add0,todo,,
-0x140c6ae50,todo,,
-0x140c6aef0,todo,,
-0x140c6afb0,todo,,
-0x140c6b080,todo,,
+0x140c6ac00,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6ac60,ported,f4_gameplay::magic::active::order::ActiveEffects::sort_in,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6ad80,ported,f4_gameplay::magic::active::updating::Affected::remove,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6add0,ported,f4_gameplay::magic::active::saved::SavedEffect::write_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6ae50,ported,f4_gameplay::magic::active::saved::SavedEffect::read_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6aef0,ported,f4_gameplay::magic::active::saved::Affected::finish_loading,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6afb0,dropped,,"a loaded game gets new people and new MadeMagic, so nothing has to be emptied"
+0x140c6b080,dropped,,"fills a table of functions, for which there is a match"
 0x140c6b0c0,todo,,
-0x140c6b110,todo,,
-0x140c6b230,todo,,
-0x140c6b2c0,todo,,
-0x140c6b370,todo,,
-0x140c6b4c0,todo,,
-0x140c6b580,todo,,
-0x140c6b5f0,todo,,
-0x140c6b6f0,todo,,
+0x140c6b110,ported,f4_gameplay::magic::active::target::Affected::make,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b230,dropped,,"frees memory, which Rust does by itself"
+0x140c6b2c0,ported,f4_gameplay::magic::active::dispel::Affected::dispel_object,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b370,ported,f4_gameplay::magic::active::dispel::Affected::dispel,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b4c0,ported,f4_gameplay::magic::active::dispel::Affected::dispel,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b580,ported,f4_gameplay::magic::active::dispel::Affected::dispel_place,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b5f0,ported,f4_gameplay::magic::active::dispel::Affected::dispel_kind,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b6f0,ported,f4_gameplay::magic::active::dispel::Affected::dispel_effect,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6b750,dropped,,nothing in the executable refers to it
-0x140c6b820,todo,,
-0x140c6b880,todo,,
-0x140c6b910,todo,,
-0x140c6b9b0,todo,,
-0x140c6ba60,todo,,
-0x140c6bab0,todo,,
+0x140c6b820,ported,f4_gameplay::magic::active::dispel::Affected::dispel_archetype,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b880,ported,f4_gameplay::magic::active::dispel::Affected::end_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b910,ported,f4_gameplay::magic::active::dispel::Affected::dispel_spells,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6b9b0,ported,f4_gameplay::magic::active::questions::ActiveEffects::has_magic,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6ba60,ported,f4_gameplay::magic::active::questions::ActiveEffects::has_kind,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6bab0,ported,f4_gameplay::magic::active::questions::Affected::is_last_of_magic,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6bb30,dropped,,nothing in the executable refers to it
-0x140c6bd20,todo,,
-0x140c6bdd0,todo,,
+0x140c6bd20,ported,f4_gameplay::magic::active::questions::ActiveEffects::has_effect,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6bdd0,ported,f4_gameplay::magic::active::questions::ActiveEffects::magic_with_keyword,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6be60,dropped,,nothing in the executable refers to it
-0x140c6bec0,todo,,
-0x140c6bf70,todo,,
+0x140c6bec0,ported,f4_gameplay::magic::active::values::Affected::is_losing_health,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6bf70,ported,f4_gameplay::magic::active::values::Affected::is_getting_radiation,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6c020,dropped,,nothing in the executable refers to it
-0x140c6c0c0,todo,,
-0x140c6c1a0,todo,,
-0x140c6c230,todo,,
+0x140c6c0c0,ported,f4_gameplay::magic::active::questions::ActiveEffects::uses_of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6c1a0,ported,f4_gameplay::magic::active::updating::Affected::insert,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6c230,ported,f4_gameplay::magic::active::updating::Affected::remove,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6c290,todo,,
 0x140c6c310,generated,,
 0x140c6c330,todo,,
-0x140c6c470,todo,,
-0x140c6c5e0,todo,,
-0x140c6c7d0,todo,,
-0x140c6c9c0,todo,,
-0x140c6cc60,todo,,
-0x140c6cc90,todo,,
-0x140c6cd10,todo,,
-0x140c6cff0,todo,,
-0x140c6d090,todo,,
+0x140c6c470,ported,f4_gameplay::magic::active::target::Affected::find_refusal,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6c5e0,ported,f4_gameplay::magic::active::target::Affected::receive,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6c7d0,ported,f4_gameplay::magic::active::updating::Affected::update,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6c9c0,ported,f4_gameplay::magic::active::updating::Affected::start_now,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6cc60,dropped,,"the same for everything that is no person, which `World` answers"
+0x140c6cc90,ported,f4_gameplay::magic::active::updating::Affected::ask_all_conditions,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6cd10,ported,f4_gameplay::magic::active::addiction::Affected::risk_addiction,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6cff0,ported,f4_gameplay::magic::active::addiction::Affected::displace,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6d090,ported,f4_gameplay::magic::active::questions::Affected::is_addicted_to,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6d130,todo,,
-0x140c6d150,todo,,
-0x140c6d1f0,todo,,
+0x140c6d150,ported,f4_gameplay::magic::active::questions::ActiveEffects::of_archetype,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6d1f0,ported,f4_gameplay::magic::active::questions::ActiveEffects::of_archetype,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6d260,todo,,
 0x140c6d2a0,todo,,
-0x140c6d2e0,todo,,
+0x140c6d2e0,dropped,,"the same for everything that is no person, which `World` answers"
 0x140c6d2f0,dropped,,nothing in the executable refers to it
 0x140c6d370,todo,,
-0x140c6d380,todo,,
-0x140c6d3c0,todo,,
-0x140c6d3d0,todo,,
-0x140c6d3e0,todo,,
-0x140c6d3f0,todo,,
+0x140c6d380,ported,f4_gameplay::magic::active::values::Affected::resist_anew,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6d3c0,dropped,,"the same for everything that is no person, which `World` answers"
+0x140c6d3d0,dropped,,"the same for everything that is no person, which `World` answers"
+0x140c6d3e0,dropped,,"the same for everything that is no person, which `World` answers"
+0x140c6d3f0,dropped,,"the same for everything that is no person, which `World` answers"
 0x140c6d400,dropped,,nothing in the executable refers to it
-0x140c6d4f0,todo,,
+0x140c6d4f0,ported,f4_gameplay::magic::active::target::Affected::hit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6da30,dropped,,nothing in the executable refers to it
-0x140c6daa0,todo,,
+0x140c6daa0,dropped,,"effects are taken away and dispelled in `Affected::update`, so the main thread gets no task"
 0x140c6db10,todo,,
 0x140c6dbc0,dropped,,nothing in the executable refers to it
 0x140c6dc70,dropped,,nothing in the executable refers to it
-0x140c6dd50,todo,,
-0x140c6de60,todo,,
+0x140c6dd50,dropped,,"effects are taken away and dispelled in `Affected::update`, so the main thread gets no task"
+0x140c6de60,ported,f4_gameplay::magic::active::updating::Affected::update,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6df40,todo,,
 0x140c6e050,dropped,,nothing in the executable refers to it
 0x140c6e0e0,dropped,,nothing in the executable refers to it
@@ -853,9 +853,9 @@ address,status,rust_path,note
 0x140c6e3a0,dropped,,nothing in the executable refers to it
 0x140c6e430,dropped,,nothing in the executable refers to it
 0x140c6e4b0,dropped,,nothing in the executable refers to it
-0x140c6e4f0,todo,,
-0x140c6e5e0,todo,,
-0x140c6e7e0,todo,,
+0x140c6e4f0,ported,f4_gameplay::magic::active::target::Affected::count_use,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6e5e0,ported,f4_gameplay::magic::active::updating::Affected::update,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6e7e0,ported,f4_gameplay::magic::active::dispel::Affected::dispel,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6e910,dropped,,nothing in the executable refers to it
 0x140c6e9b0,dropped,,nothing that the game calls leads to it
 0x140c6ea80,dropped,,nothing in the executable refers to it
@@ -863,7 +863,7 @@ address,status,rust_path,note
 0x140c6ebc0,dropped,,nothing in the executable refers to it
 0x140c6ec80,dropped,,nothing in the executable refers to it
 0x140c6ece0,dropped,,nothing in the executable refers to it
-0x140c6ed20,todo,,
+0x140c6ed20,ported,f4_gameplay::magic::active::dispel::Affected::dispel_spells,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6edf0,dropped,,nothing in the executable refers to it
 0x140c6eeb0,dropped,,nothing in the executable refers to it
 0x140c6ef00,dropped,,nothing in the executable refers to it
@@ -890,13 +890,13 @@ address,status,rust_path,note
 0x140c6f950,dropped,,nothing in the executable refers to it
 0x140c6fa00,dropped,,nothing in the executable refers to it
 0x140c6fa70,dropped,,nothing in the executable refers to it
-0x140c6fa90,todo,,
+0x140c6fa90,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c6fb50,dropped,,nothing in the executable refers to it
 0x140c6fb70,dropped,,nothing in the executable refers to it
 0x140c6fbe0,dropped,,nothing in the executable refers to it
 0x140c6fc00,dropped,,nothing that the game calls leads to it
 0x140c6fc80,dropped,,nothing in the executable refers to it
-0x140c6fca0,todo,,
+0x140c6fca0,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c6fd60,dropped,,nothing in the executable refers to it
 0x140c6fd80,dropped,,nothing in the executable refers to it
 0x140c6fdf0,dropped,,nothing in the executable refers to it
@@ -906,13 +906,13 @@ address,status,rust_path,note
 0x140c6ff50,dropped,,nothing in the executable refers to it
 0x140c6ff70,dropped,,nothing in the executable refers to it
 0x140c6fff0,dropped,,nothing in the executable refers to it
-0x140c70010,todo,,
+0x140c70010,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c700c0,dropped,,nothing in the executable refers to it
 0x140c700e0,dropped,,nothing that the game calls leads to it
 0x140c70170,dropped,,nothing in the executable refers to it
 0x140c70190,dropped,,nothing in the executable refers to it
 0x140c70200,dropped,,nothing in the executable refers to it
-0x140c70220,todo,,
+0x140c70220,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c70300,dropped,,nothing in the executable refers to it
 0x140c70320,dropped,,nothing in the executable refers to it
 0x140c70390,dropped,,nothing in the executable refers to it
@@ -924,7 +924,7 @@ address,status,rust_path,note
 0x140c705c0,dropped,,nothing in the executable refers to it
 0x140c70640,dropped,,nothing in the executable refers to it
 0x140c706b0,dropped,,nothing in the executable refers to it
-0x140c70720,todo,,
+0x140c70720,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c707f0,dropped,,nothing in the executable refers to it
 0x140c70810,dropped,,nothing in the executable refers to it
 0x140c70890,dropped,,nothing in the executable refers to it
@@ -936,25 +936,25 @@ address,status,rust_path,note
 0x140c70ac0,dropped,,nothing in the executable refers to it
 0x140c70ae0,dropped,,nothing that the game calls leads to it
 0x140c70b50,dropped,,nothing in the executable refers to it
-0x140c70b70,todo,,
+0x140c70b70,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c70c40,dropped,,nothing in the executable refers to it
 0x140c70c60,dropped,,nothing in the executable refers to it
 0x140c70d10,dropped,,nothing in the executable refers to it
-0x140c70d30,todo,,
+0x140c70d30,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c70df0,dropped,,nothing in the executable refers to it
 0x140c70e10,dropped,,nothing in the executable refers to it
 0x140c70e90,dropped,,nothing in the executable refers to it
-0x140c70eb0,todo,,
+0x140c70eb0,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c70f90,dropped,,nothing in the executable refers to it
 0x140c70fb0,dropped,,nothing in the executable refers to it
 0x140c71070,dropped,,nothing in the executable refers to it
-0x140c71090,todo,,
+0x140c71090,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c71150,dropped,,nothing in the executable refers to it
 0x140c71170,dropped,,nothing in the executable refers to it
 0x140c71210,dropped,,nothing in the executable refers to it
-0x140c71230,todo,,
+0x140c71230,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c712e0,dropped,,nothing in the executable refers to it
-0x140c71300,todo,,
+0x140c71300,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c713a0,dropped,,nothing in the executable refers to it
 0x140c713c0,dropped,,nothing in the executable refers to it
 0x140c71440,dropped,,nothing in the executable refers to it
@@ -994,7 +994,7 @@ address,status,rust_path,note
 0x140c71cc0,dropped,,nothing in the executable refers to it
 0x140c71d00,dropped,,nothing in the executable refers to it
 0x140c71d40,dropped,,nothing in the executable refers to it
-0x140c71df0,todo,,
+0x140c71df0,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c71ee0,dropped,,nothing in the executable refers to it
 0x140c71f50,dropped,,nothing in the executable refers to it
 0x140c71fc0,dropped,,nothing in the executable refers to it
@@ -1017,7 +1017,7 @@ address,status,rust_path,note
 0x140c72710,dropped,,nothing in the executable refers to it
 0x140c72780,dropped,,nothing in the executable refers to it
 0x140c727f0,dropped,,nothing in the executable refers to it
-0x140c72860,todo,,
+0x140c72860,dropped,,goes through a list; what it does with each effect is in the function that asks for it
 0x140c72940,dropped,,nothing in the executable refers to it
 0x140c72970,dropped,,nothing in the executable refers to it
 0x140c729e0,generated,,
@@ -1029,39 +1029,39 @@ address,status,rust_path,note
 0x140c72c30,dropped,,nothing in the executable refers to it
 0x140c72c70,dropped,,nothing in the executable refers to it
 0x140c72ca0,dropped,,nothing in the executable refers to it
-0x140c72d60,todo,,
-0x140c72dc0,todo,,
+0x140c72d60,dropped,,"frees memory, which Rust does by itself"
+0x140c72dc0,dropped,,"the same for everything that is no person, which `World` answers"
 0x140c72dd0,dropped,,nothing in the executable refers to it
 0x140c72de0,dropped,,nothing in the executable refers to it
 0x140c72e20,dropped,,nothing in the executable refers to it
 0x140c72ea0,dropped,,nothing in the executable refers to it
 0x140c72ee0,dropped,,nothing in the executable refers to it
 0x140c72f00,dropped,,nothing in the executable refers to it
-0x140c72f50,todo,,
-0x140c72f60,todo,,
+0x140c72f50,dropped,,"the same for everything that is no person, which `World` answers"
+0x140c72f60,dropped,,"the same for everything that is no person, which `World` answers"
 0x140c72f70,dropped,,nothing in the executable refers to it
-0x140c73040,todo,,
+0x140c73040,dropped,,a container of the original
 0x140c73130,dropped,,nothing in the executable refers to it
 0x140c731a0,dropped,,nothing in the executable refers to it
 0x140c73210,dropped,,nothing that the game calls leads to it
 0x140c732d0,dropped,,nothing in the executable refers to it
-0x140c733a0,todo,,
+0x140c733a0,dropped,,a container of the original
 0x140c735b0,dropped,,nothing in the executable refers to it
 0x140c73600,dropped,,nothing in the executable refers to it
-0x140c73650,todo,,
-0x140c736e0,todo,,
-0x140c73730,todo,,
-0x140c737e0,todo,,
-0x140c73880,todo,,
+0x140c73650,ported,f4_gameplay::magic::cast::resource::resource,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c736e0,ported,f4_gameplay::magic::cast::resource::AtWork::check,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c73730,ported,f4_gameplay::magic::cast::resource::Payment::of,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c737e0,ported,f4_gameplay::magic::cast::resource::Payment::of,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c73880,ported,f4_gameplay::magic::cast::resource::Payment::of,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c73930,todo,,
 0x140c73a00,dropped,,nothing in the executable refers to it
 0x140c73a80,todo,,
 0x140c73b00,todo,,
-0x140c73be0,todo,,
+0x140c73be0,ported,f4_gameplay::magic::cast::powers::Powers::rest_of,crates/f4-oracle/tests/casting/made.rs::powers_rest_as_long
 0x140c73c40,todo,,
-0x140c73c50,todo,,
-0x140c73c90,todo,,
-0x140c73d10,todo,,
+0x140c73c50,ported,f4_gameplay::magic::active::target::Affected::part_that_hits,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c73c90,ported,f4_gameplay::magic::cast::choice::Choice::of,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c73d10,ported,f4_gameplay::magic::cast::choice::Choice::of,crates/f4-oracle/tests/casting.rs::people_cast_the_same
 0x140c73e50,dropped,,nothing in the executable refers to it
 0x140c73f10,dropped,,nothing that the game calls leads to it
 0x140c73ff0,dropped,,nothing in the executable refers to it
@@ -1149,10 +1149,10 @@ address,status,rust_path,note
 0x140c771e0,generated,,
 0x140c772b0,dropped,,nothing in the executable refers to it
 0x140c77300,dropped,,nothing in the executable refers to it
-0x140c77350,todo,,
-0x140c773a0,todo,,
-0x140c774c0,todo,,
-0x140c77510,todo,,
+0x140c77350,dropped,,"frees memory, which Rust does by itself"
+0x140c773a0,ported,f4_gameplay::magic::cast::steps::AtWork::cast_at_once,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c774c0,ported,f4_gameplay::magic::cast::Who::person,crates/f4-oracle/tests/casting.rs::people_cast_the_same
+0x140c77510,dropped,,only reads or writes a field
 0x140c77520,todo,,
 0x140c775b0,todo,,
 0x140c77680,todo,,
@@ -1160,7 +1160,7 @@ address,status,rust_path,note
 0x140c77730,todo,,
 0x140c777e0,todo,,
 0x140c77900,todo,,
-0x140c77ad0,todo,,
+0x140c77ad0,dropped,,only reads or writes a field
 0x140c77ae0,todo,,
 0x140c77b10,dropped,,nothing in the executable refers to it
 0x140c77b50,todo,,
@@ -1178,11 +1178,11 @@ address,status,rust_path,note
 0x140c78150,dropped,,nothing in the executable refers to it
 0x140c782e0,todo,,
 0x140c78350,todo,,
-0x140c783d0,todo,,
+0x140c783d0,dropped,,only reads or writes a field
 0x140c783e0,dropped,,nothing in the executable refers to it
 0x140c783f0,todo,,
 0x140c78430,todo,,
-0x140c78440,todo,,
+0x140c78440,dropped,,only reads or writes a field
 0x140c78450,dropped,,nothing in the executable refers to it
 0x140c78460,dropped,,nothing in the executable refers to it
 0x140c784e0,dropped,,nothing in the executable refers to it
@@ -1193,7 +1193,7 @@ address,status,rust_path,note
 0x140c78690,dropped,,nothing in the executable refers to it
 0x140c786e0,dropped,,nothing in the executable refers to it
 0x140c78700,dropped,,nothing in the executable refers to it
-0x140c78750,todo,,
+0x140c78750,dropped,,"frees memory, which Rust does by itself"
 0x140c78850,dropped,,nothing in the executable refers to it
 0x140c788a0,dropped,,nothing in the executable refers to it
 0x140c788f0,dropped,,nothing in the executable refers to it
@@ -1235,17 +1235,17 @@ address,status,rust_path,note
 0x140c79740,generated,,
 0x140c79800,dropped,,nothing in the executable refers to it
 0x140c79840,dropped,,nothing in the executable refers to it
-0x140c79890,todo,,
-0x140c799b0,todo,,
-0x140c79a80,todo,,
-0x140c79ab0,todo,,
-0x140c79be0,todo,,
-0x140c79c10,todo,,
-0x140c79c90,todo,,
+0x140c79890,ported,f4_gameplay::magic::active::peaks::Affected::leave_row,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c799b0,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c79a80,ported,f4_gameplay::magic::active::updating::Affected::join,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c79ab0,ported,f4_gameplay::magic::active::peaks::Affected::leave_row,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c79be0,ported,f4_gameplay::magic::active::saved::Affected::finish_loading,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c79c10,ported,f4_gameplay::magic::active::order::ActiveEffects::compare,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c79c90,ported,f4_gameplay::magic::active::peaks::Affected::turn_in_row,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c79d90,dropped,,nothing in the executable refers to it
 0x140c79db0,dropped,,nothing in the executable refers to it
-0x140c79e10,todo,,
-0x140c79ea0,todo,,
+0x140c79e10,ported,f4_gameplay::magic::active::peaks::ActiveEffects::compete,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c79ea0,ported,f4_gameplay::magic::active::peaks::Affected::join_row,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c7a120,dropped,,nothing in the executable refers to it
 0x140c7a1f0,dropped,,nothing that the game calls leads to it
 0x140c7a2d0,dropped,,nothing in the executable refers to it
@@ -1267,7 +1267,7 @@ address,status,rust_path,note
 0x140c7a920,dropped,,nothing in the executable refers to it
 0x140c7a960,dropped,,nothing in the executable refers to it
 0x140c7a9a0,dropped,,nothing in the executable refers to it
-0x140c7a9e0,todo,,
+0x140c7a9e0,dropped,,"frees memory, which Rust does by itself"
 0x140c7ab00,dropped,,nothing in the executable refers to it
 0x140c7ab50,dropped,,nothing in the executable refers to it
 0x140c7abb0,dropped,,nothing in the executable refers to it
@@ -1630,13 +1630,13 @@ address,status,rust_path,note
 0x140c84b70,dropped,,nothing in the executable refers to it
 0x140c84c10,dropped,,nothing in the executable refers to it
 0x140c84c60,generated,,
-0x140c84cc0,todo,,
+0x140c84cc0,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c84cd0,todo,,
-0x140c84cf0,todo,,
-0x140c84dd0,todo,,
-0x140c84e20,todo,,
-0x140c84f10,todo,,
-0x140c84f70,todo,,
+0x140c84cf0,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c84dd0,ported,f4_gameplay::magic::active::saved::ActiveEffects::from_saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c84e20,ported,f4_gameplay::magic::active::values::Affected::change_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c84f10,ported,f4_gameplay::magic::active::saved::ActiveEffects::saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c84f70,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c85120,dropped,,nothing in the executable refers to it
 0x140c85170,dropped,,nothing in the executable refers to it
 0x140c851c0,todo,,
@@ -1704,8 +1704,8 @@ address,status,rust_path,note
 0x140c87e10,dropped,,nothing in the executable refers to it
 0x140c87e60,dropped,,nothing in the executable refers to it
 0x140c87eb0,todo,,
-0x140c880d0,todo,,
-0x140c88150,todo,,
+0x140c880d0,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c88150,ported,f4_gameplay::magic::active::target::keeps_sources_apart,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c88160,todo,,
 0x140c88220,todo,,
 0x140c88230,todo,,
@@ -1777,30 +1777,30 @@ address,status,rust_path,note
 0x140c8a470,todo,,
 0x140c8a780,dropped,,nothing in the executable refers to it
 0x140c8a7d0,dropped,,nothing in the executable refers to it
-0x140c8a820,todo,,
-0x140c8a890,todo,,
+0x140c8a820,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8a890,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8a900,todo,,
-0x140c8a960,todo,,
-0x140c8aa70,todo,,
-0x140c8aab0,todo,,
-0x140c8ab10,todo,,
-0x140c8ab70,todo,,
-0x140c8abe0,todo,,
-0x140c8ac40,todo,,
+0x140c8a960,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8aa70,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8aab0,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8ab10,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8ab70,ported,f4_gameplay::magic::active::updating::Affected::join,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8abe0,ported,f4_gameplay::magic::active::values::needs_no_duration,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8ac40,ported,f4_gameplay::magic::active::target::keeps_sources_apart,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8ac50,todo,,
-0x140c8ac70,todo,,
+0x140c8ac70,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8acd0,todo,,
-0x140c8ade0,todo,,
-0x140c8ae20,todo,,
-0x140c8ae70,todo,,
-0x140c8aee0,todo,,
-0x140c8af30,todo,,
-0x140c8af50,todo,,
-0x140c8b0d0,todo,,
-0x140c8b180,todo,,
-0x140c8b5e0,todo,,
-0x140c8b680,todo,,
-0x140c8b740,todo,,
+0x140c8ade0,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8ae20,ported,f4_gameplay::magic::active::values::Affected::goes_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8ae70,ported,f4_gameplay::magic::active::values::Affected::go_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8aee0,ported,f4_gameplay::magic::active::values::Affected::go_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8af30,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8af50,ported,f4_gameplay::magic::active::values::Affected::give_back,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8b0d0,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8b180,ported,f4_gameplay::magic::active::values::Affected::change_one,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8b5e0,ported,f4_gameplay::magic::active::updating::Affected::is_of_use,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8b680,ported,f4_gameplay::magic::active::updating::Affected::teach,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8b740,ported,f4_gameplay::magic::active::values::Affected::not_below_nothing,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8b800,dropped,,nothing in the executable refers to it
 0x140c8b830,dropped,,nothing in the executable refers to it
 0x140c8b860,dropped,,nothing in the executable refers to it
@@ -1954,7 +1954,7 @@ address,status,rust_path,note
 0x142a94670,generated,,
 0x142a94690,generated,,
 0x142a946b0,generated,,
-0x142a946e0,todo,,
+0x142a946e0,dropped,,fills a constant when the program starts
 0x142a94710,generated,,
 0x142a94740,dropped,,nothing in the executable refers to it
 0x142a94770,dropped,,nothing in the executable refers to it

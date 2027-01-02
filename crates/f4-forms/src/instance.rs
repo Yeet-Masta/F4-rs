@@ -7,6 +7,8 @@
 mod armor;
 mod change;
 mod choice;
+pub mod extra;
+pub mod extra_filter;
 mod person;
 mod weapon;
 

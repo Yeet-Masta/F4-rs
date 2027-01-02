@@ -2,6 +2,7 @@
 //!
 //! Time is an argument. Whoever runs the frame knows it, and calls [`Timers::update`] before the machine's own update.
 
+pub mod extra;
 mod queue;
 
 use self::queue::Queue;

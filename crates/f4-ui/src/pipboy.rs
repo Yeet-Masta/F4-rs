@@ -2,18 +2,29 @@
 //!
 //! - [`data`]: what it shows, as a tree of named values.
 //! - [`arm`]: the arm that carries it, which opens and closes it.
+//! - [`items`]: the player's things.
+//! - [`map`]: both maps.
 //! - [`menu`]: its menu, and what the movie of the menu can call.
 //! - [`pages`]: which page is shown.
+//! - [`person`]: the player's health, effects, attributes and what they wear.
+//! - [`perks`]: the player's perks.
 //! - [`screen`]: how the picture flickers.
+//! - [`status`]: whether there is anything to show.
 //!
 //! In a frame, [`Arm::update`](arm::Arm::update) and [`Arm::move_on`](arm::Arm::move_on) let the arm move, each
 //! [`Source`](data::Source) takes over what changed in the game, and the menu hands that to its movie.
 
 pub mod arm;
 pub mod data;
+pub mod extra;
+pub mod items;
+pub mod map;
 pub mod menu;
 pub mod pages;
+pub mod perks;
+pub mod person;
 pub mod screen;
+pub mod status;
 
 /// What the game keeps of the Pip-Boy, whether it is open or not.
 #[derive(Debug, Default)]
@@ -26,6 +37,8 @@ pub struct Pipboy {
     pub pages: pages::Pages,
     /// How its picture is disturbed.
     pub screen: screen::Settings,
+    /// What was chosen last among the player's things.
+    pub items: items::Choices,
 }
 
 impl Pipboy {
@@ -33,6 +46,7 @@ impl Pipboy {
     pub fn begin_game<E>(&mut self, sources: &mut [Box<dyn data::Source<E>>], engine: &E, is_new_game: bool) {
         data::refill(sources, &mut self.tree, engine, is_new_game);
         self.pages = pages::Pages::default();
+        self.items.begin_game();
     }
 }
 

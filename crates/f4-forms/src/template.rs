@@ -1,5 +1,7 @@
 //! Object templates: ways to put an object together from parts, such as the kinds of a weapon.
 
+pub mod extra;
+
 use crate::{Any, Link, keyword::Keyword, part::Part, record::Field};
 
 /// One way to put an object together.

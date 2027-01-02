@@ -2767,23 +2767,23 @@ address,status,rust_path,note
 0x1401dc780,dropped,,nothing in the executable refers to it
 0x1401dc790,dropped,,nothing in the executable refers to it
 0x1401dc7e0,dropped,,only functions and tables that nothing uses refer to it
-0x1401dc830,todo,,
+0x1401dc830,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
 0x1401dcab0,dropped,,nothing in the executable refers to it
-0x1401dcb10,todo,,
-0x1401dcb30,todo,,
+0x1401dcb10,ported,f4_scene::local_map::Camera::new,"untested: a new camera begins with the same zoom, and the map is made once for each opening"
+0x1401dcb30,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
 0x1401dcb60,dropped,,nothing in the executable refers to it
-0x1401dcba0,todo,,
-0x1401dcd60,todo,,
-0x1401dcda0,todo,,
+0x1401dcba0,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
+0x1401dcd60,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
+0x1401dcda0,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
 0x1401dcdd0,dropped,,nothing in the executable refers to it
-0x1401dcde0,todo,,
+0x1401dcde0,ported,f4_scene::local_map::picture::PicturePass::new,crates/f4-oracle/tests/pipboy_map/picture.rs::pictures_look_as_computed
 0x1401dcf80,generated,,
-0x1401dd040,todo,,
-0x1401ddc10,todo,,
-0x1401ddeb0,todo,,
-0x1401ddf10,todo,,
-0x1401de6c0,todo,,
-0x1401de700,todo,,
+0x1401dd040,ported,f4_scene::local_map::picture::PicturePass::draw,crates/f4-oracle/tests/pipboy_map/picture.rs::pictures_look_as_computed
+0x1401ddc10,ported,f4_scene::local_map::picture::PicturePass::draw,crates/f4-oracle/tests/pipboy_map/picture.rs::pictures_look_as_computed
+0x1401ddeb0,dropped,,"only the app on a phone, which is left out"
+0x1401ddf10,ported,f4_scene::local_map::Camera::change,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
+0x1401de6c0,ported,f4_scene::local_map::Camera::new,"untested: a new camera begins with the same zoom, and the map is made once for each opening"
+0x1401de700,ported,f4_scene::local_map::picture::PicturePass::draw,crates/f4-oracle/tests/pipboy_map/picture.rs::pictures_look_as_computed
 0x1401de9e0,dropped,,nothing in the executable refers to it
 0x1401deac0,dropped,,nothing in the executable refers to it
 0x1401deb40,dropped,,nothing in the executable refers to it
@@ -2791,13 +2791,13 @@ address,status,rust_path,note
 0x1401debf0,merged,,0x140001590
 0x1401dec40,dropped,,nothing in the executable refers to it
 0x1401dec90,dropped,,only functions and tables that nothing uses refer to it
-0x1401ded50,todo,,
+0x1401ded50,dropped,,"only the app on a phone, which is left out"
 0x1401dee40,merged,,0x14001c170
 0x1401def00,dropped,,nothing in the executable refers to it
-0x1401def90,todo,,
+0x1401def90,dropped,,"only the app on a phone, which is left out"
 0x1401df080,dropped,,nothing that the game calls leads to it
 0x1401df130,merged,,0x1401df080
-0x1401df1e0,todo,,
+0x1401df1e0,ported,f4_scene::local_map::Camera::squares,"untested: goes through what is loaded of them, which the caller does"
 0x1401df270,merged,,0x1401df1e0
 0x1401df300,merged,,0x14001df00
 0x1401df380,dropped,,nothing in the executable refers to it
@@ -2814,21 +2814,21 @@ address,status,rust_path,note
 0x1401df910,dropped,,nothing in the executable refers to it
 0x1401df920,dropped,,nothing in the executable refers to it
 0x1401df930,generated,,
-0x1401df940,todo,,
-0x1401dfa20,todo,,
+0x1401df940,ported,f4_scene::local_map::parts_of_cell,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_same_parts_of_cells_are_drawn
+0x1401dfa20,ported,f4_scene::local_map::Darkness::over,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_same_places_are_dark
 0x1401e00b0,generated,,
 0x1401e0100,generated,,
 0x1401e0150,generated,,
 0x1401e01f0,dropped,,only functions and tables that nothing uses refer to it
 0x1401e0280,dropped,,nothing in the executable refers to it
 0x1401e02e0,dropped,,nothing in the executable refers to it
-0x1401e0320,todo,,
+0x1401e0320,dropped,,a pipeline of wgpu has these states itself
 0x1401e0370,dropped,,only functions and tables that nothing uses refer to it
 0x1401e0380,generated,,
 0x1401e04d0,generated,,
-0x1401e05d0,todo,,
+0x1401e05d0,dropped,,a pipeline of wgpu has these states itself
 0x1401e0620,dropped,,nothing in the executable refers to it
-0x1401e0630,todo,,
+0x1401e0630,dropped,,"returns at once, and does nothing"
 0x1401e0640,dropped,,nothing in the executable refers to it
 0x1401e0650,dropped,,nothing in the executable refers to it
 0x1401e0660,dropped,,nothing in the executable refers to it
@@ -2837,22 +2837,22 @@ address,status,rust_path,note
 0x1401e0690,dropped,,nothing in the executable refers to it
 0x1401e06c0,todo,,
 0x1401e06f0,todo,,
-0x1401e0720,todo,,
-0x1401e0730,todo,,
-0x1401e0740,todo,,
-0x1401e0750,todo,,
-0x1401e0760,todo,,
-0x1401e0770,todo,,
-0x1401e0780,todo,,
+0x1401e0720,dropped,,"returns at once, and does nothing"
+0x1401e0730,dropped,,"returns at once, and does nothing"
+0x1401e0740,dropped,,"returns at once, and does nothing"
+0x1401e0750,dropped,,"returns at once, and does nothing"
+0x1401e0760,dropped,,"returns at once, and does nothing"
+0x1401e0770,dropped,,"returns at once, and does nothing"
+0x1401e0780,dropped,,"returns at once, and does nothing"
 0x1401e0790,dropped,,nothing in the executable refers to it
 0x1401e07d0,dropped,,nothing in the executable refers to it
-0x1401e0840,todo,,
+0x1401e0840,dropped,,"returns at once, and does nothing"
 0x1401e0850,dropped,,nothing in the executable refers to it
 0x1401e09a0,todo,,
 0x1401e0c00,dropped,,nothing in the executable refers to it
 0x1401e0c80,dropped,,"the numbers for a shader are an array that a function gives back, and f4_render::resources::Constants puts them where it wants them"
-0x1401e0e00,todo,,
-0x1401e0e10,todo,,
+0x1401e0e00,dropped,,"returns at once, and does nothing"
+0x1401e0e10,dropped,,"returns at once, and does nothing"
 0x1401e0e20,dropped,,nothing in the executable refers to it
 0x1401e0e40,dropped,,nothing in the executable refers to it
 0x1401e0e50,dropped,,nothing in the executable refers to it
@@ -2875,7 +2875,7 @@ address,status,rust_path,note
 0x1401e0ff0,dropped,,nothing in the executable refers to it
 0x1401e1010,dropped,,nothing in the executable refers to it
 0x1401e1020,dropped,,nothing in the executable refers to it
-0x1401e1030,todo,,
+0x1401e1030,dropped,,"returns at once, and does nothing"
 0x1401e1040,dropped,,nothing in the executable refers to it
 0x1401e1060,dropped,,nothing in the executable refers to it
 0x1401e1070,dropped,,only functions and tables that nothing uses refer to it
@@ -5434,13 +5434,13 @@ address,status,rust_path,note
 0x1429b2910,generated,f4_core::settings::Settings,
 0x1429b2980,generated,f4_core::settings::Settings,
 0x1429b29f0,generated,f4_core::settings::Settings,
-0x1429b2b40,todo,,
+0x1429b2b40,dropped,,no picture has this color: both images are cleared with another one before
 0x1429b2b80,generated,,
 0x1429b2ba0,generated,,
 0x1429b2bc0,generated,,
 0x1429b2bd0,generated,f4_core::settings::Settings,
 0x1429b2c30,generated,,
-0x1429b2c50,todo,,
+0x1429b2c50,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
 0x1429b2c70,generated,f4_core::settings::Settings,
 0x1429b2ce0,generated,,
 0x1429b2d00,generated,,

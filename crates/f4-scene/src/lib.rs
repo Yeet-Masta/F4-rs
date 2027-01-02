@@ -16,6 +16,7 @@ pub mod image;
 pub mod land;
 pub mod light;
 pub mod limbs;
+pub mod local_map;
 pub mod mesh;
 pub mod model;
 pub mod moving;

@@ -10,7 +10,7 @@ address,status,rust_path,note
 0x1420422c0,ported,f4_ui::stack::open::Stack::freezes_world,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
 0x1420422e0,ported,f4_ui::stack::open::Stack::keeps_picture,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
 0x142042300,ported,f4_ui::stack::open::Stack::allows_saving,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
-0x142042320,todo,,
+0x142042320,generated,,
 0x142042340,ported,f4_ui::stack::open::Stack::top,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
 0x142042430,ported,f4_ui::stack::Stack::process,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
 0x142043530,ported,f4_ui::stack::Stack::advance,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
@@ -575,7 +575,7 @@ address,status,rust_path,note
 0x142110f30,dropped,,nothing in the executable refers to it
 0x142111000,dropped,,sets up and takes down Scaleform; the Flash player behind f4_ui::Movie does it
 0x1421110a0,ported,f4_ui::movie::screen::files,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_opened_the_same
-0x142111190,todo,,
+0x142111190,todo,,needs movies that are loaded and not shown yet
 0x142111210,ported,f4_ui::movie::screen::Screen::view,crates/f4-oracle/tests/scaleform/objects.rs::movies_are_on_the_same_part_of_the_screen
 0x1421113e0,ported,f4_ui::movie::fonts::FontConfig::read,crates/f4-oracle/tests/translations.rs::made_up_files_of_fonts_say_the_same
 0x142111960,todo,,

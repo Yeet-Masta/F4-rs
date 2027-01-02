@@ -141,9 +141,19 @@ pub fn text(bytes: &[u8]) -> Cow<'_, str> {
     str::from_utf8(bytes).map_or_else(|_| WINDOWS_1252.decode_without_bom_handling(bytes).0, Cow::Borrowed)
 }
 
+/// The bytes of a text, from which [`text`] makes the same text again if there is no zero in it.
+///
+/// They are in the encoding of western Windows if that has all of its letters.
+pub fn text_bytes(text: &str) -> Cow<'_, [u8]> {
+    match WINDOWS_1252.encode(text) {
+        (bytes, _, false) if str::from_utf8(&bytes).is_err() => bytes,
+        _ => Cow::Borrowed(text.as_bytes()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Reader, text};
+    use super::{Reader, text, text_bytes};
     use crate::Error;
 
     #[test]
@@ -170,6 +180,16 @@ mod tests {
         assert_eq!(text(b"Mar\xeda\0rest"), "María");
         assert_eq!(text("Шлем".as_bytes()), "Шлем");
         assert_eq!(text(b""), "");
+    }
+
+    #[test]
+    fn bytes_of_text_give_it_back() {
+        assert_eq!(*text_bytes("María"), *b"Mar\xeda");
+        assert_eq!(*text_bytes("Шлем"), *"Шлем".as_bytes());
+        // In western Windows, these letters are the bytes of "é" in UTF-8.
+        for name in ["María", "Шлем", "Ã©", "plain", ""] {
+            assert_eq!(text(&text_bytes(name)), name);
+        }
     }
 
     #[test]

@@ -1,5 +1,7 @@
 //! Doors that lead to other places.
 
+pub mod extra;
+
 use f4_forms::{Any, Link, cell::Cell, placed::Teleport};
 use f4_save::ObjectChanges;
 use glam::Vec3;
