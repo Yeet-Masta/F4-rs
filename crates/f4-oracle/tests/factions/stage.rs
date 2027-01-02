@@ -14,7 +14,7 @@ use f4_gameplay::{
         law::{Happening, Message, Rules, Scene},
         people::{Cause, Condition, Warning},
     },
-    factions::{Factions, Member},
+    factions::{Factions, Member, relationships::Level},
 };
 use f4_oracle::{
     game::{Game, text},
@@ -63,6 +63,7 @@ struct Answers {
     /// How well each notices each other.
     detection: Vec<Vec<i32>>,
     fights_guard: bool,
+    favor_cost: f32,
     attacks: Vec<Vec<bool>>,
     helps: Vec<Vec<bool>>,
     combatants: Vec<bool>,
@@ -108,6 +109,11 @@ extern "win64" fn would_help(who: Object, whom: Object) -> bool {
 
 extern "win64" fn is_combatant(who: Object) -> bool {
     with(|answers| place(answers, who).is_some_and(|who| answers.combatants[who]))
+}
+
+/// What it costs in favors to use a thing, for all things.
+extern "win64" fn favor_cost(_: Object) -> f32 {
+    with(|answers| answers.favor_cost)
 }
 
 /// Whom the player fights who is a guard, or nobody.
@@ -342,8 +348,9 @@ const STATE: usize = 0x130;
 const PROCESS: usize = 0x300;
 
 fn replace_all(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 38] = [
+    let stand_ins: [(usize, *const c_void); 39] = [
         (0x1_40da_a580, detection as *const c_void),
+        (0x1_4009_7bf0, favor_cost as *const c_void),
         (0x1_40df_e470, guard_in_combat as *const c_void),
         (0x1_40d9_06e0, would_attack as *const c_void),
         (0x1_40d9_0cc0, would_help as *const c_void),
@@ -478,6 +485,11 @@ impl Stage {
             conditions: vec![Condition::default(); count],
         };
         stage.prepare(random);
+        for who in 1..count {
+            if random.below(3) == 0 {
+                stage.town.relate([0, who], Level::ALL[random.below(5) as usize]);
+            }
+        }
         stage
     }
 
@@ -505,6 +517,7 @@ impl Stage {
         let levels = sees.iter().map(|row| row.iter().map(|&sees| if sees { 30 } else { -20 }).collect());
         let detection = levels.collect();
         let game_faction = |faction: Option<Link<Faction>>| faction.map_or(0, |link| self.town.game_faction(link));
+        let favor_cost = [0.0, 0.0, 1.5][random.below(3) as usize];
         let of_place = (random.below(2) == 0).then(|| super::town::any_faction(random));
         self.conditions = (0..count).map(|place| make_up_condition(place, random)).collect();
         let people: Vec<_> = self.town.people.iter().map(|somebody| somebody.address).collect();
@@ -517,6 +530,7 @@ impl Stage {
                 people: people.clone(),
                 detection,
                 fights_guard: false,
+                favor_cost,
                 attacks,
                 helps,
                 combatants,
@@ -1187,7 +1201,7 @@ impl People for Stage {
     }
 
     fn favor_cost(&self, _: ReferenceKey) -> f32 {
-        0.0
+        with(|answers| answers.favor_cost)
     }
 
     fn faction_of_place(&self) -> Option<Link<Faction>> {

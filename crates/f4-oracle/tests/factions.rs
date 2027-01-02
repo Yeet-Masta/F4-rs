@@ -288,7 +288,14 @@ fn murder(stage: &mut Stage, random: &mut Random) {
 
 /// A thing that somebody can take, here and in the game.
 fn loot(stage: &Stage, random: &mut Random) -> (Loot, [usize; 2]) {
-    let (value, weight) = (random.integer_between(0, 120), random.below(20) as f32);
+    let value = match random.below(4) {
+        // Friends only forgive what is worth next to nothing.
+        0 => random.integer_between(0, 5),
+        // Owners fight from 100 caps on.
+        1 => 50,
+        _ => random.integer_between(0, 120),
+    };
+    let weight = random.below(20) as f32;
     let data = [&b"DATA\x08\0"[..], &value.to_le_bytes(), &weight.to_le_bytes()].concat();
     let form = stage.town.game.load_form(MiscItem::TAG, 131, &data).address;
     let loot = Loot { base: Link::new(FormId(0x900)), value, weight, is_person: false };
@@ -395,7 +402,7 @@ fn react(stage: &mut Stage, random: &mut Random) {
     } else {
         witnesses[random.below(witnesses.len() as u32) as usize]
     };
-    if random.below(3) == 0 {
+    if random.below(2) == 0 {
         stage.hide_player_from(who);
     }
     let witness = stage.keys[who];
@@ -411,8 +418,12 @@ fn react(stage: &mut Stage, random: &mut Random) {
 /// It is never more than a day. After that, the original can forget a crime while it still works on it, and goes on with
 /// memory that is free.
 fn wait(stage: &mut Stage, random: &mut Random) {
-    if random.below(3) == 0 {
-        stage.kill(1 + random.below(stage.keys.len() as u32 - 1) as usize);
+    let others = 1..stage.keys.len();
+    match random.below(12) {
+        0..4 => stage.kill(1 + random.below(others.len() as u32) as usize),
+        // Then no witness is left, but some did not react yet.
+        4 | 5 => others.for_each(|who| stage.kill(who)),
+        _ => {}
     }
     let mut now = stage.now;
     now.seconds += [0.5, 2.0, 10.0, 40.0][random.below(4) as usize];
