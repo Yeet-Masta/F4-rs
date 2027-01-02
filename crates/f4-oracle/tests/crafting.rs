@@ -13,6 +13,7 @@ use f4_core::{formulas::items::Scrapping, random::Random};
 use f4_formats::plugin::{self, Fields, Header, Item, Items, Tag};
 use f4_forms::{
     Any, FormId, FormType, Forms, Link,
+    added::AddedEntries,
     camera::Zoom,
     component::Component,
     condition::Condition,
@@ -1137,6 +1138,7 @@ fn the_same_parts_can_be_put_on() {
         let globals = |global: Link<Global>| forms.get(global).map(|global| global.data.value);
         let draw = Draw {
             forms,
+            added: &AddedEntries::default(),
             globals: &globals,
             settings: game.settings(0),
             special_keyword: None,
