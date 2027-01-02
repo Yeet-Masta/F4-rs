@@ -203,7 +203,7 @@ impl HitPointers {
         for ((clip, arc), hit) in self.pointers.iter().zip(hits) {
             clip.place(movie, |placement| {
                 placement.is_visible = true;
-                placement.rotation = DEGREES * hit.angle + QUARTER;
+                placement.rotation = DEGREES * hit.angle;
             });
             if let Some(arc) = arc.as_ref().filter(|_| hit.is_new) {
                 arc.play_from(movie, 0_u32, game);

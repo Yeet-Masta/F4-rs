@@ -1,10 +1,7 @@
 //! The HUD in its movie: two movies of the same file run side by side in the game's player. The game's own `HUDMenu`
 //! works on one, with its parts, and ours on the other.
 
-use std::{
-    ffi::{CString, c_char, c_void},
-    sync::Arc,
-};
+use std::ffi::{CString, c_char, c_void};
 
 use f4_core::name::Name;
 use f4_forms::FormId;
@@ -108,6 +105,8 @@ pub struct Engine {
     times_told: u64,
     watch: hud::values::Watch<Vec<Mode>>,
     life: (f32, f32),
+    /// What is new beside the meter. The length of the text says the rest.
+    label: Option<&'static str>,
     stealth: Fact<Stealth>,
     condition: Fact<Condition>,
     light: Fact<LightIsOn>,
@@ -139,6 +138,7 @@ impl Default for Engine {
             times_told: 0,
             watch: hud::values::Watch::default(),
             life: (0.0, 0.0),
+            label: None,
             stealth: Fact::default(),
             condition: Fact::default(),
             light: Fact::default(),
@@ -347,23 +347,19 @@ impl Widget<Engine> for Life {
     }
 
     fn update(&mut self, scene: &mut Scene<'_, '_, Engine>) {
-        let percent = Self::percent(scene);
-        self.0.meter.update(scene.reach.movie, percent, &scene.now);
-    }
-
-    fn take(&mut self, order: &Order, scene: &mut Scene<'_, '_, Engine>) -> bool {
-        // The label comes this way, as nothing else here has one.
-        if let Order::ShowLocation(text) = order
-            && let Some(label) = text.strip_prefix("label ")
-        {
+        if let Some(label) = scene.reach.engine.label.take() {
             let bar = &mut self.0.meter.bar;
             scene.with_movie(|movie, game| {
                 bar.set_label(movie, label, label.len() > 3, game);
                 bar.fill_second(movie, label.len() as f32);
                 bar.set_flashing(movie, label.len() > 3, game);
             });
-            return true;
         }
+        let percent = Self::percent(scene);
+        self.0.meter.update(scene.reach.movie, percent, &scene.now);
+    }
+
+    fn take(&mut self, order: &Order, scene: &mut Scene<'_, '_, Engine>) -> bool {
         let (percent, now) = (Self::percent(scene), scene.now);
         let taken = scene.with_movie(|movie, game| self.0.take(movie, order, percent, &now, game));
         scene.play(taken.sound);
@@ -650,10 +646,27 @@ impl Both {
         let theirs = Theirs::new(their_movie, &mut world);
         // `HUDMenu::InitializeHUD`
         call!(0x1_4127_9470, (Address), theirs.menu);
-        Self { ours, our_movie, theirs, world }
+        let mut both = Self { ours, our_movie, theirs, world };
+        // In the game, whoever knows a value is there first, and answers at once that there is none yet.
+        for step in [Step::Condition(None), Step::Light(None), Step::Explosives(None), Step::Hits(None)] {
+            both.tell(&step);
+        }
+        both
     }
 
     fn step(&mut self, step: &Step) {
+        if let Step::Wait(count, each) = step {
+            for _ in 0..*count {
+                self.frame(*each);
+            }
+        } else {
+            self.tell(step);
+            self.frame(33);
+        }
+    }
+
+    /// Lets both know what is new, before the next frame.
+    fn tell(&mut self, step: &Step) {
         let Self { ours, our_movie, theirs, world } = self;
         let engine = &mut ours.engine;
         match step {
@@ -749,20 +762,14 @@ impl Both {
                 set_colors(colors);
             }
             Step::Label(label) => {
-                ours.take(our_movie, &Order::ShowLocation(Arc::from(format!("label {label}"))).message());
+                engine.label = Some(label);
                 let (text, is_long) = (CString::new(*label).unwrap(), label.len() > 3);
                 call!(0x1_40a4_e550, (Address, *const c_char, bool), theirs.meter, text.as_ptr(), is_long);
                 call!(0x1_40a4_e520, (Address, f32), theirs.meter, label.len() as f32);
                 call!(0x1_40a4_e600, (Address, bool), theirs.meter, is_long);
             }
-            Step::Wait(count, each) => {
-                for _ in 1..*count {
-                    self.frame(*each);
-                }
-            }
+            Step::Wait(..) => {}
         }
-        let last = if let Step::Wait(_, each) = step { *each } else { 33 };
-        self.frame(last);
     }
 
     fn frame(&mut self, milliseconds: u32) {
@@ -808,7 +815,8 @@ fn is_same(ours: &Reading, theirs: &Reading) -> bool {
         "x" | "y" | "width" | "height" => (ours.3.number() - theirs.3.number()).abs() <= TWO_TWIPS,
         // The game has the percent, and scripts the share of 1.
         "alpha" => (ours.3.number() - theirs.3.number()).abs() <= 2e-7,
-        _ => ours == theirs,
+        // Meters without a value have none, and that is not equal to itself.
+        _ => ours == theirs || [ours, theirs].iter().all(|reading| matches!(reading.3, Value::Number(x) if x.is_nan())),
     }
 }
 
