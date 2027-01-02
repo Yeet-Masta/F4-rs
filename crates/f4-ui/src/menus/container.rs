@@ -3,6 +3,7 @@
 //! The same menu is for pockets, companions, power armor, and for loading what shoots things.
 
 mod access;
+pub mod colors;
 mod host;
 mod line;
 mod menu;

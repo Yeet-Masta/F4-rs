@@ -7512,8 +7512,8 @@ address,status,rust_path,note
 0x140d7ecf0,todo,,
 0x140d7ed10,ported,f4_gameplay::factions::Member::crime_faction,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140d7eda0,todo,,
-0x140d7ee00,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
-0x140d7ef90,todo,,
+0x140d7ee00,ported,f4_gameplay::factions::vendors::trades,crates/f4-oracle/tests/merchants/owners.rs::the_owners_merchants_trade_the_same
+0x140d7ef90,ported,f4_gameplay::factions::vendors::Selling::update,crates/f4-oracle/tests/merchants/vendors.rs::the_same_faction_is_found
 0x140d7f140,todo,,
 0x140d7f1f0,todo,,
 0x140d7f2b0,dropped,,nothing in the executable refers to it
@@ -7729,7 +7729,7 @@ address,status,rust_path,note
 0x140d96a70,todo,,
 0x140d96c70,ported,f4_ai::packages::choose::interruptions::Errands::put,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140d96eb0,dropped,,nothing in the executable refers to it
-0x140d96f20,todo,,
+0x140d96f20,ported,f4_gameplay::factions::vendors::offers_services,crates/f4-oracle/tests/merchants/vendors.rs::the_same_faction_is_found
 0x140d96f70,dropped,,nothing in the executable refers to it
 0x140d96fc0,ported,f4_ai::life::fading::Visibility::appear,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
 0x140d96ff0,ported,f4_ai::life::fading::Visibility::vanish,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
@@ -8439,7 +8439,7 @@ address,status,rust_path,note
 0x140dcd0d0,dropped,,nothing that the game calls leads to it
 0x140dcd1a0,dropped,,nothing in the executable refers to it
 0x140dcd220,dropped,,nothing in the executable refers to it
-0x140dcd290,ported,f4_gameplay::factions::vendors::is_open,crates/f4-oracle/tests/factions/possessions.rs::vendors_trade_the_same
+0x140dcd290,ported,f4_gameplay::factions::vendors::sells_now,crates/f4-oracle/tests/merchants/vendors.rs::the_same_faction_is_found
 0x140dcd370,todo,,
 0x140dcd3c0,todo,,
 0x140dcd490,ported,f4_ai::life::state::LifeState::silences,crates/f4-oracle/tests/life/states.rs::the_same_count_as_dead
@@ -8762,13 +8762,13 @@ address,status,rust_path,note
 0x140dd93c0,dropped,,nothing in the executable refers to it
 0x140dd9450,dropped,,nothing in the executable refers to it
 0x140dd94e0,dropped,,nothing in the executable refers to it
-0x140dd9570,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
+0x140dd9570,ported,f4_gameplay::factions::vendors::trades,crates/f4-oracle/tests/merchants/owners.rs::the_owners_merchants_trade_the_same
 0x140dd9640,dropped,,nothing in the executable refers to it
 0x140dd96c0,dropped,,nothing in the executable refers to it
 0x140dd9700,dropped,,nothing in the executable refers to it
 0x140dd9750,ported,f4_ai::lists::effects::EffectLists::uncover_for,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140dd97d0,todo,,
-0x140dd9880,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
+0x140dd9880,ported,f4_gameplay::factions::vendors::trades,crates/f4-oracle/tests/merchants/owners.rs::the_owners_merchants_trade_the_same
 0x140dd9930,ported,f4_gameplay::equipment::putting_on::Dressing::change_values,crates/f4-oracle/tests/equipment/changes.rs::the_same_things_are_put_on_and_off
 0x140dd99f0,merged,,0x140dd9930
 0x140dd9ab0,dropped,,nothing in the executable refers to it

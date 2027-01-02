@@ -14152,7 +14152,7 @@ address,status,rust_path,note
 0x1405003d0,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
 0x1405003e0,todo,,
 0x140500480,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
-0x140500490,todo,,
+0x140500490,ported,f4_gameplay::inventory::trade::opening::open_by_command,crates/f4-oracle/tests/merchants/vendors.rs::the_same_people_trade
 0x140500540,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
 0x140500550,todo,,
 0x140500680,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -18431,7 +18431,7 @@ address,status,rust_path,note
 0x1405a4700,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
 0x1405a47c0,ported,f4_forms::faction::Faction::read,
 0x1405a4f10,ported,f4_forms::faction::Faction::read,
-0x1405a5260,todo,,
+0x1405a5260,ported,f4_gameplay::factions::vendors::Restocking::is_due,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
 0x1405a5370,ported,f4_forms::faction::extra_ranks::Rank::title,crates/f4-oracle/tests/plugin_world/people.rs::ranks_change_the_same
 0x1405a53f0,dropped,,nothing in the executable refers to it
 0x1405a5470,ported,f4_forms::faction::extra_ranks::Faction::set_insignia,crates/f4-oracle/tests/plugin_world/people.rs::ranks_change_the_same

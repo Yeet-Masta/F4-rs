@@ -9,6 +9,7 @@ use super::View;
 use crate::{
     items::list::Entry,
     menus::container::{Purse, Side},
+    objects::color::GameColors,
 };
 
 /// Something that a deal does. Places of stacks are those from before the deal.
@@ -119,7 +120,11 @@ pub trait Host {
     /// Plays the sound of something that is picked up or put down.
     fn play_for(&mut self, object: FormId, is_taken: bool);
 
-    /// Switches the HUD to its mode `ContainerMode`, or back.
+    /// The colors that are set now.
+    fn colors(&self) -> GameColors;
+
+    /// Switches the HUD to its mode `ContainerMode`, or back. What is out of focus is blurred in the plain way
+    /// meanwhile, without bokeh.
     fn set_shown(&mut self, is_shown: bool);
 
     /// The kinds of things of which somebody has more or less since this was last asked, or nothing if all is the same. An

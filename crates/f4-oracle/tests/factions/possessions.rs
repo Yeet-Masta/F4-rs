@@ -309,7 +309,9 @@ proptest! {
                 places.iter().map(|&place| link(place)).collect::<Vec<_>>()
             });
             let keyword_of_kind = of_kind.map(link);
-            let ware = Ware { tag, keywords: Some(&keywords), keyword_of_kind, components: &components };
+            let ware = Ware {
+                tag, keywords: Some(keywords.as_slice().into()), keyword_of_kind, components: components.as_slice().into(),
+            };
             for (trade, buys, is_stolen, asks_all) in [
                 (Trade::Any, false, false, false),
                 (Trade::Any, true, true, true),

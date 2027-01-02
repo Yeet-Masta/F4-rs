@@ -4598,7 +4598,7 @@ address,status,rust_path,note
 0x14138b500,todo,,
 0x14138b600,todo,,
 0x14138b640,todo,,
-0x14138b680,todo,,
+0x14138b680,ported,f4_gameplay::inventory::trade::opening::show_barter_menu,crates/f4-oracle/tests/merchants/vendors.rs::the_same_people_trade
 0x14138b690,todo,,
 0x14138b760,todo,,
 0x14138b8a0,todo,,

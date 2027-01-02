@@ -289,6 +289,10 @@ impl Host for Engine {
 
     fn set_shown(&mut self, _: bool) {}
 
+    fn colors(&self) -> crate::objects::color::GameColors {
+        Default::default()
+    }
+
     fn set_warning(&mut self, _: bool) {}
 
     fn show_dropped(&mut self) {}

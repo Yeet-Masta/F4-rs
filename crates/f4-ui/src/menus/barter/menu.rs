@@ -13,9 +13,13 @@ use crate::{
         shown::Shown,
     },
     menu::{Action, Menu, MenuKind, Reach, Reaction},
-    menus::container::{self, EXAMINE, Inspecting, Purse, ROOT, Side, SortedList, VIGNETTE, message, tab},
+    menus::container::{
+        self, EXAMINE, Inspecting, Purse, ROOT, Side, SortedList, VIGNETTE,
+        colors::{Colors, Look, Part, SHARED},
+        message, tab,
+    },
     movie::{Object as MovieObject, Value},
-    objects::clear,
+    objects::{clear, color::Colored},
 };
 
 /// The name of the menu, and of its movie.
@@ -38,7 +42,17 @@ pub struct BarterMenu {
     /// Whether the movie still shows how the menu opens.
     is_appearing: bool,
     inspecting: Inspecting,
+    colors: Colors,
 }
+
+/// Behind the caps that the player would pay or get.
+const BEHIND_CAPS: &str = "CapsTransferInfo_mc.Background_mc";
+
+/// What only this menu shows in colors of the game, besides what [all menus with two lists](SHARED) have.
+pub const COLORED: [Part; 2] = [
+    Part { path: BEHIND_CAPS, look: Look::Shaded, parts: &[] },
+    Part { path: "CapsTransferInfo_mc", look: Look::Hud, parts: &[] },
+];
 
 /// How the menu is registered.
 pub fn kind<E: Host + 'static>() -> MenuKind<E> {
@@ -56,6 +70,7 @@ impl Default for BarterMenu {
             last_handle: 0,
             is_appearing: true,
             inspecting: Inspecting::No,
+            colors: Colors::default(),
         }
     }
 }
@@ -106,6 +121,17 @@ impl BarterMenu {
     /// What the player wants, and has not agreed to yet.
     pub fn basket(&self) -> &Basket {
         &self.basket
+    }
+
+    /// What the movie shows in colors of the game, for whoever draws it.
+    pub fn colored(&self) -> &[Colored] {
+        self.colors.colored()
+    }
+
+    /// Hides the menu while a single thing is shown, or shows it again.
+    fn set_hidden<E: Host>(&mut self, is_hidden: bool, reach: &mut Reach<'_, E>) {
+        self.set(reach, "visible", (!is_hidden).into());
+        self.colors.set_shaded(!is_hidden, &[BEHIND_CAPS]);
     }
 
     /// Calls a function of the movie.
@@ -290,6 +316,10 @@ impl BarterMenu {
 impl BarterMenu {
     fn open<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         self.root = reach.movie.variable(ROOT).object().cloned();
+        if let Some(root) = &self.root {
+            let game_colors = reach.engine.colors();
+            self.colors = Colors::paint(SHARED.iter().chain(&COLORED), root, reach.movie, &game_colors);
+        }
         reach.engine.set_shown(true);
         reach.engine.send(message(VIGNETTE, MessageKind::Show));
 
@@ -453,7 +483,7 @@ impl BarterMenu {
         let place = reach.movie.member(&root, "selectedIndex").integer();
         let Some((owner, _, entry)) = self.entry(side, place) else { return };
         reach.engine.inspect(owner, entry);
-        self.set(reach, "visible", false.into());
+        self.set_hidden(true, reach);
         self.inspecting = Inspecting::Soon;
     }
 }
@@ -566,7 +596,7 @@ impl<E: Host> Menu<E> for BarterMenu {
             Inspecting::Soon if is_open => self.inspecting = Inspecting::Now,
             Inspecting::Now if !is_open => {
                 self.inspecting = Inspecting::No;
-                self.set(reach, "visible", true.into());
+                self.set_hidden(false, reach);
                 self.tell(reach, "onEndInspect", &[]);
             }
             Inspecting::No | Inspecting::Soon | Inspecting::Now => {}

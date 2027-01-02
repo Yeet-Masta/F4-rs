@@ -5,7 +5,10 @@ use f4_forms::FormId;
 use f4_platform::input::controls::Context;
 use f4_world::{Message, MessageKind, Payload};
 
-use super::{Deed, Ending, EquipCheck, Exchange, Host, Load, Mode, Purse, Side, Transfer, View, Visit, Wish};
+use super::{
+    Deed, Ending, EquipCheck, Exchange, Host, Load, Mode, Purse, Side, Transfer, View, Visit, Wish,
+    colors::{Colors, OWN, SHARED},
+};
 use crate::{
     items::{
         Object, Thing,
@@ -15,7 +18,7 @@ use crate::{
     },
     menu::{Action, Depth, Features, Menu, MenuKind, Reach, Reaction, Surface},
     movie::{Object as MovieObject, Value},
-    objects::clear,
+    objects::{clear, color::Colored},
 };
 
 /// The name of the menu, and of its movie.
@@ -44,6 +47,7 @@ pub struct ContainerMenu {
     /// Whether the movie still shows how the menu opens.
     is_appearing: bool,
     inspecting: Inspecting,
+    colors: Colors,
 }
 
 /// A list, and how the player wants it.
@@ -130,6 +134,7 @@ impl Default for ContainerMenu {
             waits_for_lid: false,
             is_appearing: true,
             inspecting: Inspecting::No,
+            colors: Colors::default(),
         }
     }
 }
@@ -223,6 +228,11 @@ impl ContainerMenu {
         }
     }
 
+    /// What the movie shows in colors of the game, for whoever draws it.
+    pub fn colored(&self) -> &[Colored] {
+        self.colors.colored()
+    }
+
     /// Calls a function of the movie.
     fn tell<E: Host>(&mut self, reach: &mut Reach<'_, E>, function: &str, arguments: &[Value]) {
         if let Some(root) = self.root.clone() {
@@ -265,7 +275,15 @@ impl ContainerMenu {
             host.teach("PickpocketingEntered");
             host.show_core();
         }
-        host.set_warning(matches!(self.mode, Mode::Steal | Mode::Pickpocket));
+        let warns = matches!(self.mode, Mode::Steal | Mode::Pickpocket);
+        host.set_warning(warns);
+        if let Some(root) = &self.root {
+            let game_colors = reach.engine.colors();
+            self.colors = Colors::paint(SHARED.iter().chain(&OWN), root, reach.movie, &game_colors);
+            if warns {
+                self.colors.warn(reach.movie, &game_colors);
+            }
+        }
         self.refresh_all(reach);
         self.show_junk(reach);
     }
@@ -549,6 +567,7 @@ impl ContainerMenu {
         let place = reach.movie.member(&root, "selectedIndex").integer();
         let Some(entry) = self.entry(side, place).cloned() else { return };
         self.set(reach, "visible", false.into());
+        self.colors.set_shaded(false, &[]);
         self.inspecting = Inspecting::Soon;
         reach.engine.inspect(side, &entry);
     }
@@ -557,6 +576,7 @@ impl ContainerMenu {
     fn end_inspecting<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         self.inspecting = Inspecting::No;
         self.set(reach, "visible", true.into());
+        self.colors.set_shaded(true, &[]);
         self.tell(reach, "onEndInspect", &[]);
     }
 }

@@ -31,11 +31,11 @@ use f4_forms::{
     load_order::{Found, LoadOrder},
     magic::{Enchantment, Ingestible, Ingredient},
 };
+use f4_gameplay::factions::vendors::{Trade, Ware, trades};
 use f4_gameplay::inventory::{
     Inventory, Particulars, Stack,
     filling::{HourFactors, Refilling, Source},
     moving::{Dice, Exchange, Holder, HolderKind},
-    trade::{self, Wish},
     worth::{self, Carried, Perceived, PriceRules, WeightRules},
 };
 use f4_oracle::{
@@ -400,11 +400,9 @@ fn merchants_trade_the_same() {
             write(faction, BUYS_STOLEN, [buys_stolen, list_is_exceptions, buys_owned]);
             write(faction, 0xc8, id.map_or(0, |id| find_form(id.0)));
             for object in (0..32 * 4).map(|place| FormId(GOODS + place)) {
-                for wish in [Wish::Buy, Wish::Sell { is_stolen: false }, Wish::Sell { is_stolen: true }] {
-                    let (is_buying, is_stolen) = match wish {
-                        Wish::Buy => (false, false),
-                        Wish::Sell { is_stolen } => (true, is_stolen),
-                    };
+                for (trade, is_buying, is_stolen) in
+                    [(Trade::Any, false, false), (Trade::BuysOwned, true, false), (Trade::BuysStolen, true, true)]
+                {
                     let theirs = call!(
                         game,
                         0x1_40d7_ee00,
@@ -416,8 +414,9 @@ fn merchants_trade_the_same() {
                         false,
                         false
                     );
-                    let ours = trade::will_trade(&vendor, object, wish, &forms);
-                    assert_eq!(ours, theirs, "{vendor:?} {object} {wish:?} {:?}", Carried::find(&forms, object));
+                    let ours =
+                        Ware::find(object, &forms).is_some_and(|ware| trades(&vendor, &ware, trade, false, &forms));
+                    assert_eq!(ours, theirs, "{vendor:?} {object} {trade:?} {:?}", Carried::find(&forms, object));
                     traded += u32::from(ours);
                 }
             }
