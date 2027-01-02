@@ -11,5 +11,6 @@ workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
 f4-forms.workspace = true
+f4-save.workspace = true
 slotmap.workspace = true
 thiserror.workspace = true

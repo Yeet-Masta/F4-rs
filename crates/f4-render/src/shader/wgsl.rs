@@ -64,7 +64,7 @@ pub enum BindingKind {
 
 impl BindingKind {
     /// What is added to a register for the number of its binding.
-    fn first(self) -> u32 {
+    pub(crate) fn first(self) -> u32 {
         match self {
             Self::Constants(_) => 0,
             // Direct3D has 14 buffers with constants, 128 textures and buffers, 16 samplers and 8 to write.

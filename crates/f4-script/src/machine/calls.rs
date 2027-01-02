@@ -86,8 +86,8 @@ pub(super) enum Arguments {
 }
 
 /// A function that was found.
-struct Found {
-    function: Arc<Function>,
+pub(super) struct Found {
+    pub function: Arc<Function>,
     receiver: Variable,
     /// The class in which the search began.
     class: ClassId,
@@ -295,6 +295,9 @@ impl<E: Surroundings> Execution<'_, E> {
             Some(Asker::Caller) => self.machine.result = Some(value),
             None => {}
         }
+        if let Some(object) = self.stack.unbinds.take() {
+            self.machine.end_loan(object);
+        }
     }
 
     /// Lets the script go on that waits for a function of the game, with what the function gives.
@@ -319,7 +322,7 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     /// Gets into an object, unless another stack is in it or it is about to begin anew. Who is in it stays there.
-    fn enter(&mut self, object: ObjectId) -> bool {
+    pub fn enter(&mut self, object: ObjectId) -> bool {
         let Some(object) = self.machine.heap.objects.get_mut(object) else { return true };
         if object.awaits_reset {
             return object.inside == Some(self.id);
@@ -354,7 +357,7 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     /// What is to be called, and with what. Returns nothing if that is not clear.
-    fn wanted(&mut self) -> Option<(Called, Arguments)> {
+    pub fn wanted(&mut self) -> Option<(Called, Arguments)> {
         if let Some(request) = &self.stack.request {
             return Some((request.called, request.arguments.clone()));
         }
@@ -364,6 +367,21 @@ impl<E: Surroundings> Execution<'_, E> {
         let Step::Call { callee, arguments, .. } = code.steps.get(frame.step)? else { return None };
         let (called, arguments) = self.prepare(callee, arguments)?;
         Some((called, Arguments::Inside(arguments)))
+    }
+
+    /// The variable with the object that the step of the innermost function calls something on.
+    pub fn called_variable(&mut self) -> Option<Variable> {
+        let frame = self.stack.frames.last()?;
+        let (function, receiver) = (Arc::clone(&frame.function), frame.receiver.clone());
+        let Body::Script(code) = &function.body else { return None };
+        let Step::Call { callee, .. } = code.steps.get(frame.step)? else { return None };
+        match callee {
+            Callee::Method { receiver, .. } | Callee::Get { receiver, .. } | Callee::Set { receiver, .. } => {
+                self.value(receiver)
+            }
+            Callee::Parent { .. } => Some(receiver),
+            Callee::Global { .. } => None,
+        }
     }
 
     /// Finds out what a step calls, and with what. Returns nothing if that is not clear.
@@ -437,7 +455,7 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     /// Finds the function that is meant. It depends on the class of the object, and on its state.
-    fn find(&mut self, called: Called) -> Result<Found, CallProblem> {
+    pub fn find(&mut self, called: Called) -> Result<Found, CallProblem> {
         let name = called.name();
         if let Called::Global { class: class_name, .. } = called {
             let class = self.machine.find_class(self.engine, class_name).ok_or(CallProblem::Unknown)?;

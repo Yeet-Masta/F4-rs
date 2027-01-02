@@ -1,9 +1,9 @@
 address,status,rust_path,note
 0x14016a880,generated,,
-0x14016a8f0,todo,,
-0x14016a940,todo,,
-0x14016a990,todo,,
-0x14016a9e0,todo,,
+0x14016a8f0,generated,,
+0x14016a940,generated,,
+0x14016a990,generated,,
+0x14016a9e0,generated,,
 0x14016aaa0,dropped,,nothing in the executable refers to it
 0x14016ab20,dropped,,nothing in the executable refers to it
 0x14016abb0,dropped,,nothing in the executable refers to it
@@ -11,11 +11,11 @@ address,status,rust_path,note
 0x14016ac80,dropped,,nothing in the executable refers to it
 0x14016aca0,dropped,,only functions and tables that nothing uses refer to it
 0x14016acd0,generated,,
-0x14016adf0,todo,,
-0x14016ae90,todo,,
-0x14016af20,todo,,
+0x14016adf0,generated,,
+0x14016ae90,ported,f4_animation::idles::waiting::Follows::after,crates/f4-oracle/tests/idles/things.rs::the_same_steps_wait
+0x14016af20,ported,f4_animation::idles::waiting::Waiting::take,crates/f4-oracle/tests/idles/things.rs::the_same_steps_wait
 0x14016b0a0,dropped,,nothing in the executable refers to it
-0x14016b150,todo,,
+0x14016b150,ported,f4_animation::idles::waiting::Waiting::add,crates/f4-oracle/tests/idles/things.rs::the_same_steps_wait
 0x14016b200,dropped,,nothing in the executable refers to it
 0x14016b230,dropped,,nothing that the game calls leads to it
 0x14016b2d0,dropped,,nothing in the executable refers to it
@@ -24,14 +24,14 @@ address,status,rust_path,note
 0x14016b430,dropped,,only functions and tables that nothing uses refer to it
 0x14016b4b0,dropped,,nothing in the executable refers to it
 0x14016b4d0,dropped,,only functions and tables that nothing uses refer to it
-0x14016b520,todo,,
+0x14016b520,generated,,
 0x14016b630,generated,,
 0x14016b700,generated,,
 0x14016b870,dropped,,nothing in the executable refers to it
 0x14016b900,dropped,,nothing in the executable refers to it
 0x14016b930,dropped,,nothing in the executable refers to it
 0x14016b9c0,dropped,,nothing in the executable refers to it
-0x14016ba10,todo,,
+0x14016ba10,generated,,
 0x14016bab0,generated,,
 0x14016bb00,generated,,
 0x14016bbe0,generated,,
@@ -285,44 +285,44 @@ address,status,rust_path,note
 0x140176230,todo,,
 0x140176400,merged,,0x140008400
 0x140176450,dropped,,nothing in the executable refers to it
-0x1401764d0,todo,,
-0x140176560,todo,,
+0x1401764d0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140176560,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401766b0,dropped,,nothing in the executable refers to it
-0x1401766e0,todo,,
-0x1401768e0,todo,,
+0x1401766e0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401768e0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140176aa0,dropped,,nothing in the executable refers to it
-0x140176ad0,todo,,
-0x140176c80,todo,,
+0x140176ad0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140176c80,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140176e70,dropped,,nothing in the executable refers to it
-0x140176ea0,todo,,
-0x1401770f0,todo,,
-0x140177370,todo,,
+0x140176ea0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401770f0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177370,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401773e0,dropped,,nothing in the executable refers to it
-0x140177410,todo,,
-0x1401775c0,todo,,
+0x140177410,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401775c0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401777a0,generated,,
-0x140177890,todo,,
-0x140177c30,todo,,
-0x140177d80,todo,,
-0x140177e50,todo,,
+0x140177890,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177c30,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177d80,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140177e50,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140178a80,dropped,,nothing in the executable refers to it
 0x140178ad0,dropped,,nothing in the executable refers to it
 0x140178b50,dropped,,only functions and tables that nothing uses refer to it
-0x140178be0,todo,,
-0x140178c50,todo,,
-0x140178cd0,todo,,
-0x140178db0,todo,,
-0x140178fd0,todo,,
-0x1401791d0,todo,,
+0x140178be0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178c50,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178cd0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178db0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140178fd0,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x1401791d0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x1401793e0,dropped,,nothing in the executable refers to it
-0x140179470,todo,,
-0x140179590,todo,,
-0x140179780,todo,,
+0x140179470,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140179590,dropped,,loading a save does not read records again: what a save changes is beside the record
+0x140179780,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140179840,dropped,,nothing in the executable refers to it
 0x140179870,dropped,,nothing in the executable refers to it
 0x140179890,dropped,,nothing in the executable refers to it
 0x1401798f0,dropped,,only functions and tables that nothing uses refer to it
-0x140179910,todo,,
+0x140179910,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x140179950,dropped,,nothing in the executable refers to it
 0x1401799d0,dropped,,nothing in the executable refers to it
 0x140179a60,dropped,,nothing in the executable refers to it
@@ -338,12 +338,12 @@ address,status,rust_path,note
 0x140179d30,dropped,,nothing in the executable refers to it
 0x140179ef0,dropped,,nothing in the executable refers to it
 0x140179f60,dropped,,nothing in the executable refers to it
-0x140179fd0,todo,,
+0x140179fd0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x14017a0a0,dropped,,nothing in the executable refers to it
 0x14017a100,dropped,,nothing in the executable refers to it
-0x14017a190,todo,,
-0x14017a240,todo,,
-0x14017a2f0,todo,,
+0x14017a190,generated,,
+0x14017a240,generated,,
+0x14017a2f0,generated,,
 0x14017a420,dropped,,only functions and tables that nothing uses refer to it
 0x14017a4b0,dropped,,nothing in the executable refers to it
 0x14017a520,dropped,,nothing in the executable refers to it
@@ -494,7 +494,7 @@ address,status,rust_path,note
 0x14017f450,generated,,
 0x14017f560,generated,,
 0x14017f670,dropped,,nothing in the executable refers to it
-0x14017f6b0,todo,,
+0x14017f6b0,dropped,,loading a save does not read records again: what a save changes is beside the record
 0x14017f7b0,generated,,
 0x14017f900,generated,,
 0x14017fa50,generated,,
@@ -538,7 +538,7 @@ address,status,rust_path,note
 0x1401829a0,dropped,,nothing in the executable refers to it
 0x140182a40,ported,f4_scene::decals::marks::Marks::remove,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x140182b50,ported,f4_scene::decals::marks::Marks::remove,untested: read only
-0x140182c10,todo,,
+0x140182c10,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_stay_on_what_moves
 0x140182d90,ported,f4_scene::decals::spray::Spray::new,untested: read only
 0x140182dc0,dropped,,nothing in the executable refers to it
 0x140182e10,ported,f4_scene::decals::spray::Spray::throw,crates/f4-oracle/tests/impacts/spray.rs::drops_match
@@ -548,8 +548,8 @@ address,status,rust_path,note
 0x1401838f0,dropped,,nothing in the executable refers to it
 0x140183950,dropped,,only functions and tables that nothing uses refer to it
 0x1401839e0,dropped,,nothing in the executable refers to it
-0x140183ac0,todo,,
-0x140183b50,todo,,
+0x140183ac0,dropped,,the numbers of things in the stencil are given anew for each picture
+0x140183b50,dropped,,the numbers of things in the stencil are given anew for each picture
 0x140183be0,todo,,
 0x140183d80,dropped,,nothing in the executable refers to it
 0x140183e00,dropped,,nothing in the executable refers to it
@@ -1147,46 +1147,46 @@ address,status,rust_path,note
 0x140198d70,dropped,,nothing in the executable refers to it
 0x140198dd0,dropped,,nothing in the executable refers to it
 0x140198e10,dropped,,nothing in the executable refers to it
-0x140198e80,todo,,
-0x140199140,todo,,
-0x140199410,todo,,
-0x1401995e0,todo,,
-0x140199b60,todo,,
+0x140198e80,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x140199140,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x140199410,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::running_graphs_can_play_the_same
+0x1401995e0,dropped,,only says which animations to read early
+0x140199b60,ported,f4_animation::idles::interactions::interaction,crates/f4-oracle/tests/idles/ways.rs::running_graphs_can_play_the_same
 0x140199d70,dropped,,nothing in the executable refers to it
-0x140199dc0,todo,,
-0x140199fd0,todo,,
-0x14019a200,todo,,
-0x14019a8e0,todo,,
-0x14019b1c0,todo,,
-0x14019b2d0,todo,,
-0x14019b3e0,todo,,
-0x14019b3f0,todo,,
-0x14019b650,todo,,
-0x14019b7b0,todo,,
-0x14019bb20,todo,,
-0x14019bd80,todo,,
-0x14019bee0,todo,,
-0x14019bef0,todo,,
+0x140199dc0,ported,f4_animation::idles::interactions::attacks,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x140199fd0,ported,f4_animation::idles::interactions::attacks,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x14019a200,ported,f4_world::furniture::Use::sweep,crates/f4-oracle/tests/idles/seats.rs::the_same_things_are_in_the_way
+0x14019a8e0,ported,f4_world::furniture::Site::way_up,crates/f4-oracle/tests/idles/seats.rs::people_get_up_with_the_same_idle
+0x14019b1c0,ported,f4_world::furniture::Site::entries,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
+0x14019b2d0,ported,f4_world::furniture::Site::exits,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
+0x14019b3e0,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x14019b3f0,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019b650,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019b7b0,ported,f4_world::furniture::nearest_exit,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
+0x14019bb20,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019bd80,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019bee0,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bef0,dropped,,gives one of the default objects; whoever needs the label gets it
 0x14019bf00,dropped,,nothing in the executable refers to it
-0x14019bf10,todo,,
-0x14019bf20,todo,,
+0x14019bf10,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bf20,dropped,,gives one of the default objects; whoever needs the label gets it
 0x14019bf30,dropped,,nothing in the executable refers to it
-0x14019bf50,todo,,
-0x14019bf60,todo,,
-0x14019bf80,todo,,
-0x14019bf90,todo,,
+0x14019bf50,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bf60,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bf80,ported,f4_world::furniture::Use::upright_cosine,crates/f4-oracle/tests/idles/seats.rs::the_same_things_are_in_the_way
+0x14019bf90,ported,f4_world::furniture::Use::upright_cosine,crates/f4-oracle/tests/idles/seats.rs::the_same_things_are_in_the_way
 0x14019bfd0,dropped,,it does nothing: it only returns
 0x14019bfe0,dropped,,nothing in the executable refers to it
-0x14019c020,todo,,
-0x14019c030,todo,,
-0x14019c110,todo,,
-0x14019c380,todo,,
-0x14019c530,todo,,
-0x14019c9d0,todo,,
-0x14019cba0,todo,,
-0x14019ccf0,todo,,
+0x14019c020,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c030,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x14019c110,ported,f4_animation::idles::interactions::own_graphs,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c380,ported,f4_animation::idles::interactions::Graph::of_set,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c530,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c9d0,ported,f4_animation::idles::interactions::interaction,crates/f4-oracle/tests/idles/ways.rs::running_graphs_can_play_the_same
+0x14019cba0,dropped,,only says which animations to read early
+0x14019ccf0,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x14019ced0,dropped,,only functions and tables that nothing uses refer to it
-0x14019cf10,todo,,
+0x14019cf10,ported,f4_world::furniture::Site::places,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
 0x14019dcd0,dropped,,nothing in the executable refers to it
 0x14019dd50,dropped,,nothing in the executable refers to it
 0x14019dde0,dropped,,nothing in the executable refers to it
@@ -1194,7 +1194,7 @@ address,status,rust_path,note
 0x14019de50,dropped,,nothing in the executable refers to it
 0x14019dea0,dropped,,only functions and tables that nothing uses refer to it
 0x14019df60,dropped,,nothing in the executable refers to it
-0x14019df80,todo,,
+0x14019df80,generated,,
 0x14019e090,generated,,
 0x14019e140,generated,,
 0x14019e200,dropped,,nothing in the executable refers to it
@@ -1205,7 +1205,7 @@ address,status,rust_path,note
 0x14019e560,dropped,,nothing in the executable refers to it
 0x14019e5d0,dropped,,nothing in the executable refers to it
 0x14019e650,merged,,0x1409d7410
-0x14019e700,todo,,
+0x14019e700,generated,,
 0x14019e760,dropped,,nothing in the executable refers to it
 0x14019e7a0,dropped,,nothing in the executable refers to it
 0x14019e7e0,dropped,,nothing in the executable refers to it
@@ -1222,7 +1222,7 @@ address,status,rust_path,note
 0x14019f0a0,dropped,,nothing in the executable refers to it
 0x14019f110,dropped,,nothing in the executable refers to it
 0x14019f160,dropped,,nothing in the executable refers to it
-0x14019f1b0,todo,,
+0x14019f1b0,generated,,
 0x14019f290,dropped,,nothing in the executable refers to it
 0x14019f310,dropped,,nothing in the executable refers to it
 0x14019f860,dropped,,nothing in the executable refers to it
@@ -1245,7 +1245,7 @@ address,status,rust_path,note
 0x14019fe10,dropped,,nothing in the executable refers to it
 0x14019ffd0,dropped,,nothing in the executable refers to it
 0x1401a0070,dropped,,nothing in the executable refers to it
-0x1401a00d0,todo,,
+0x1401a00d0,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x1401a01a0,dropped,,nothing in the executable refers to it
 0x1401a0220,dropped,,only functions and tables that nothing uses refer to it
 0x1401a0280,dropped,,nothing in the executable refers to it
@@ -1258,7 +1258,7 @@ address,status,rust_path,note
 0x1401a0580,dropped,,nothing in the executable refers to it
 0x1401a05b0,generated,,
 0x1401a0620,generated,,
-0x1401a06a0,todo,,
+0x1401a06a0,generated,,
 0x1401a0720,dropped,,nothing in the executable refers to it
 0x1401a0750,dropped,,nothing in the executable refers to it
 0x1401a0770,dropped,,nothing that the game calls leads to it
@@ -1272,7 +1272,7 @@ address,status,rust_path,note
 0x1401a0aa0,dropped,,nothing in the executable refers to it
 0x1401a0af0,dropped,,nothing in the executable refers to it
 0x1401a0b40,dropped,,nothing in the executable refers to it
-0x1401a0d00,todo,,
+0x1401a0d00,ported,f4_core::maths::transform::Transform::mul,crates/f4-oracle/tests/idles/seats.rs::places_in_places_are_the_same
 0x1401a0ef0,dropped,,nothing in the executable refers to it
 0x1401a0f60,dropped,,nothing in the executable refers to it
 0x1401a0fd0,dropped,,nothing in the executable refers to it
@@ -1280,9 +1280,9 @@ address,status,rust_path,note
 0x1401a10a0,dropped,,nothing in the executable refers to it
 0x1401a1100,dropped,,nothing in the executable refers to it
 0x1401a1180,dropped,,nothing in the executable refers to it
-0x1401a11e0,todo,,
-0x1401a1240,todo,,
-0x1401a12a0,todo,,
+0x1401a11e0,generated,,
+0x1401a1240,generated,,
+0x1401a12a0,generated,,
 0x1401a1310,dropped,,nothing in the executable refers to it
 0x1401a1370,generated,,
 0x1401a13d0,dropped,,only functions and tables that nothing uses refer to it
@@ -1298,7 +1298,7 @@ address,status,rust_path,note
 0x1401a1700,dropped,,nothing in the executable refers to it
 0x1401a1740,dropped,,nothing in the executable refers to it
 0x1401a1780,dropped,,nothing in the executable refers to it
-0x1401a17c0,todo,,
+0x1401a17c0,ported,f4_animation::idles::interactions::attacks,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
 0x1401a1880,dropped,,nothing in the executable refers to it
 0x1401a18b0,dropped,,nothing in the executable refers to it
 0x1401a18e0,generated,,
@@ -1316,7 +1316,7 @@ address,status,rust_path,note
 0x1401a1e60,generated,,
 0x1401a1f00,generated,,
 0x1401a1f70,generated,,
-0x1401a1fb0,todo,,
+0x1401a1fb0,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x1401a2130,dropped,,nothing in the executable refers to it
 0x1401a2170,dropped,,nothing in the executable refers to it
 0x1401a21b0,dropped,,nothing in the executable refers to it
@@ -1343,8 +1343,8 @@ address,status,rust_path,note
 0x1401a2d50,dropped,,nothing in the executable refers to it
 0x1401a2d80,todo,,
 0x1401a2d90,todo,,
-0x1401a30d0,todo,,
-0x1401a30e0,todo,,
+0x1401a30d0,dropped,,the class of a shape is a variant of f4_physics::Shape
+0x1401a30e0,dropped,,the class of a shape is a variant of f4_physics::Shape
 0x1401a30f0,dropped,,nothing in the executable refers to it
 0x1401a3100,dropped,,nothing in the executable refers to it
 0x1401a3130,dropped,,nothing in the executable refers to it
@@ -1354,7 +1354,7 @@ address,status,rust_path,note
 0x1401a3200,dropped,,nothing in the executable refers to it
 0x1401a3210,dropped,,nothing in the executable refers to it
 0x1401a3230,dropped,,nothing in the executable refers to it
-0x1401a3260,todo,,
+0x1401a3260,generated,,
 0x1401a3290,dropped,,nothing in the executable refers to it
 0x1401a32f0,dropped,,nothing in the executable refers to it
 0x1401a3350,dropped,,nothing in the executable refers to it
@@ -1753,13 +1753,13 @@ address,status,rust_path,note
 0x1401b1220,dropped,,nothing in the executable refers to it
 0x1401b1240,dropped,,nothing in the executable refers to it
 0x1401b1270,dropped,,nothing in the executable refers to it
-0x1401b1290,todo,,
+0x1401b1290,ported,f4_forms::keyword::call::ModelCall::of,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_do_the_same_with_models
 0x1401b14f0,todo,,
 0x1401b15e0,dropped,,nothing in the executable refers to it
-0x1401b17f0,todo,,
+0x1401b17f0,dropped,,names for functions of keywords; they are an enum here
 0x1401b18d0,dropped,,nothing in the executable refers to it
 0x1401b1940,generated,,
-0x1401b1a00,todo,,
+0x1401b1a00,generated,,
 0x1401b1b70,dropped,,only functions and tables that nothing uses refer to it
 0x1401b1c00,todo,,
 0x1401b1e70,dropped,,nothing in the executable refers to it
@@ -1781,7 +1781,7 @@ address,status,rust_path,note
 0x1401b25b0,dropped,,nothing in the executable refers to it
 0x1401b2660,dropped,,nothing in the executable refers to it
 0x1401b26c0,dropped,,only functions and tables that nothing uses refer to it
-0x1401b2770,todo,,
+0x1401b2770,generated,,
 0x1401b27d0,todo,,
 0x1401b27e0,dropped,,nothing in the executable refers to it
 0x1401b2800,dropped,,nothing in the executable refers to it
@@ -1797,35 +1797,35 @@ address,status,rust_path,note
 0x1401b28c0,dropped,,nothing in the executable refers to it
 0x1401b28d0,generated,,
 0x1401b29e0,dropped,,nothing in the executable refers to it
-0x1401b2a70,todo,,
+0x1401b2a70,generated,,
 0x1401b2bc0,dropped,,only functions and tables that nothing uses refer to it
 0x1401b2c50,todo,,
-0x1401b2cf0,todo,,
-0x1401b2d50,todo,,
-0x1401b2e10,todo,,
-0x1401b2e60,todo,,
-0x1401b2eb0,todo,,
-0x1401b2f10,todo,,
-0x1401b2f70,todo,,
-0x1401b3030,todo,,
+0x1401b2cf0,generated,,
+0x1401b2d50,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2e10,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2e60,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2eb0,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2f10,dropped,,texts are plain: a text does not begin with its number here
+0x1401b2f70,dropped,,texts are plain: a text does not begin with its number here
+0x1401b3030,dropped,,texts are plain: a text does not begin with its number here
 0x1401b30b0,ported,f4_forms::record::Field::translated,
-0x1401b3370,todo,,
+0x1401b3370,generated,,
 0x1401b3380,ported,f4_forms::record::Field::description,
-0x1401b3400,todo,,
-0x1401b3520,todo,,
+0x1401b3400,ported,f4_forms::record::Field::description,untested: needs the files of texts of a plugin inside the game
+0x1401b3520,ported,f4_forms::record::Field::description,untested: needs the files of texts of a plugin inside the game
 0x1401b37a0,ported,f4_forms::record::Field::speech,
-0x1401b3880,todo,,
+0x1401b3880,dropped,,texts are plain: a text does not begin with its number here
 0x1401b38d0,dropped,,nothing in the executable refers to it
-0x1401b3930,todo,,
-0x1401b3ba0,todo,,
-0x1401b3bb0,todo,,
+0x1401b3930,ported,f4_forms::record::Field::translated,untested: needs the files of texts of a plugin inside the game
+0x1401b3ba0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
+0x1401b3bb0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x1401b3db0,ported,f4::view::load::Installed::texts,crates/f4/src/view/load.rs::texts_are_in_the_language_or_else_english
-0x1401b4270,todo,,
+0x1401b4270,dropped,,texts are plain: a text does not begin with its number here
 0x1401b42e0,dropped,,nothing in the executable refers to it
-0x1401b4330,todo,,
-0x1401b4490,todo,,
+0x1401b4330,ported,f4_forms::record::Field::translated,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
+0x1401b4490,ported,f4_forms::record::Field::translated,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x1401b45e0,dropped,,nothing in the executable refers to it
-0x1401b46b0,todo,,
+0x1401b46b0,ported,f4_forms::record::Field::description,untested: needs the files of texts of a plugin inside the game
 0x1401b47c0,dropped,,nothing in the executable refers to it
 0x1401b4830,dropped,,nothing in the executable refers to it
 0x1401b48a0,dropped,,nothing in the executable refers to it
@@ -1855,7 +1855,7 @@ address,status,rust_path,note
 0x1401b6350,merged,,0x14088b570
 0x1401b6420,merged,,0x14088b570
 0x1401b65c0,dropped,,only functions and tables that nothing uses refer to it
-0x1401b65e0,todo,,
+0x1401b65e0,generated,,
 0x1401b66d0,generated,,
 0x1401b67a0,dropped,,nothing in the executable refers to it
 0x1401b6800,dropped,,nothing in the executable refers to it
@@ -1873,7 +1873,7 @@ address,status,rust_path,note
 0x1401b6c30,dropped,,nothing in the executable refers to it
 0x1401b6c70,dropped,,only functions and tables that nothing uses refer to it
 0x1401b6cb0,dropped,,nothing in the executable refers to it
-0x1401b6d30,todo,,
+0x1401b6d30,dropped,,texts are plain: a text does not begin with its number here
 0x1401b6de0,dropped,,nothing in the executable refers to it
 0x1401b6e40,dropped,,nothing in the executable refers to it
 0x1401b6ea0,dropped,,nothing in the executable refers to it
@@ -1893,7 +1893,7 @@ address,status,rust_path,note
 0x1401b7650,generated,,
 0x1401b7760,generated,,
 0x1401b7880,generated,,
-0x1401b7940,todo,,
+0x1401b7940,ported,f4_forms::record::Field::translated,untested: needs the files of texts of a plugin inside the game
 0x1401b79d0,ported,f4_formats::strings::StringTable::get,
 0x1401b7e70,ported,f4_formats::strings::StringTable::get,
 0x1401b81a0,generated,,
@@ -2367,19 +2367,19 @@ address,status,rust_path,note
 0x1401ce1b0,dropped,,nothing in the executable refers to it
 0x1401ce2e0,todo,,
 0x1401ce2f0,dropped,,nothing in the executable refers to it
-0x1401ce310,todo,,
+0x1401ce310,ported,f4_world::calendar::date::Date::new,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce380,dropped,,nothing in the executable refers to it
 0x1401ce3a0,generated,,
 0x1401ce3b0,dropped,,nothing in the executable refers to it
-0x1401ce3c0,todo,,
+0x1401ce3c0,dropped,,gives out a field
 0x1401ce3d0,dropped,,nothing in the executable refers to it
 0x1401ce400,dropped,,nothing in the executable refers to it
-0x1401ce440,todo,,
-0x1401ce460,todo,,
-0x1401ce470,todo,,
+0x1401ce440,ported,f4_world::calendar::date::Date::day_and_month,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x1401ce460,ported,f4_world::calendar::date::Date::day_and_month,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
+0x1401ce470,ported,f4_world::calendar::date::Date::weekday,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce4a0,dropped,,nothing in the executable refers to it
 0x1401ce610,todo,,
-0x1401ce630,todo,,
+0x1401ce630,ported,f4_world::calendar::date::Date::after,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce680,dropped,,nothing in the executable refers to it
 0x1401ce6c0,dropped,,nothing in the executable refers to it
 0x1401ce6e0,dropped,,nothing in the executable refers to it
@@ -2387,13 +2387,13 @@ address,status,rust_path,note
 0x1401ce730,dropped,,nothing in the executable refers to it
 0x1401ce760,dropped,,nothing in the executable refers to it
 0x1401ce790,dropped,,nothing in the executable refers to it
-0x1401ce7c0,todo,,
+0x1401ce7c0,ported,f4_world::calendar::date::days_in_month,crates/f4-oracle/tests/sky/calendar.rs::time_goes_by_as_in_the_game
 0x1401ce7f0,dropped,,only functions and tables that nothing uses refer to it
 0x1401ce820,dropped,,nothing in the executable refers to it
 0x1401ce860,dropped,,nothing in the executable refers to it
 0x1401ce870,dropped,,nothing in the executable refers to it
 0x1401ce8c0,dropped,,nothing in the executable refers to it
-0x1401ce920,todo,,
+0x1401ce920,ported,f4_world::calendar::date::Date::day_and_month,crates/f4-oracle/tests/sky/calendar.rs::times_are_written_as_in_the_game
 0x1401ce9d0,dropped,,nothing in the executable refers to it
 0x1401ce9f0,dropped,,nothing in the executable refers to it
 0x1401cea10,dropped,,nothing in the executable refers to it
@@ -2616,7 +2616,7 @@ address,status,rust_path,note
 0x1401d4a10,dropped,,nothing in the executable refers to it
 0x1401d4a40,crate,,std
 0x1401d4aa0,crate,,std
-0x1401d4bf0,todo,,
+0x1401d4bf0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x1401d4c00,dropped,,nothing in the executable refers to it
 0x1401d4c80,dropped,,nothing in the executable refers to it
 0x1401d4d00,dropped,,nothing in the executable refers to it
@@ -2624,22 +2624,22 @@ address,status,rust_path,note
 0x1401d4de0,dropped,,only functions and tables that nothing uses refer to it
 0x1401d4e60,dropped,,nothing in the executable refers to it
 0x1401d4e80,dropped,,only functions and tables that nothing uses refer to it
-0x1401d4ed0,todo,,
+0x1401d4ed0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
 0x1401d4fe0,dropped,,nothing in the executable refers to it
 0x1401d5040,dropped,,nothing in the executable refers to it
 0x1401d5080,todo,,
 0x1401d5090,todo,,
 0x1401d50b0,todo,,
 0x1401d50d0,dropped,,nothing in the executable refers to it
-0x1401d5180,todo,,
-0x1401d51f0,todo,,
-0x1401d5260,todo,,
+0x1401d5180,ported,f4_ai::faces::lips::pronunciation::Pronunciation::new,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d51f0,ported,f4_ai::faces::lips::pronunciation::Pronunciation::new,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d5260,dropped,,"the numbers of a file stay in one list, without pointers to each frame"
 0x1401d5480,generated,,
 0x1401d55b0,dropped,,nothing in the executable refers to it
 0x1401d5600,ported,f4_formats::voice::Lips::read,
 0x1401d5ab0,dropped,,nothing in the executable refers to it
-0x1401d5b80,todo,,
-0x1401d5ba0,todo,,
+0x1401d5b80,ported,f4_ai::faces::lips::Origin::of,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d5ba0,ported,f4_ai::faces::lips::show,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x1401d6300,dropped,,nothing that the game calls leads to it
 0x1401d6480,ported,f4_formats::voice::Lips::read,
 0x1401d66f0,dropped,,nothing that the game calls leads to it
@@ -2657,8 +2657,8 @@ address,status,rust_path,note
 0x1401d7270,todo,,
 0x1401d7330,todo,,
 0x1401d7340,dropped,,nothing in the executable refers to it
-0x1401d7370,todo,,
-0x1401d74d0,todo,,
+0x1401d7370,ported,f4_ai::faces::lips::pronunciation::Pronunciation::add_sounds,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d74d0,ported,f4_ai::faces::lips::pronunciation::Pronunciation::add_gestures,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x1401d7620,todo,,
 0x1401d76f0,merged,,0x1401936c0
 0x1401d7a80,merged,,0x140193a50
@@ -2916,10 +2916,10 @@ address,status,rust_path,note
 0x1401e1e80,dropped,,nothing in the executable refers to it
 0x1401e1ec0,crate,,std
 0x1401e1f40,crate,,std
-0x1401e1fd0,todo,,
+0x1401e1fd0,dropped,,a plain Vec does its work
 0x1401e20f0,dropped,,nothing in the executable refers to it
-0x1401e21a0,todo,,
-0x1401e21e0,todo,,
+0x1401e21a0,dropped,,a plain Vec does its work
+0x1401e21e0,dropped,,gives out a field
 0x1401e2200,dropped,,nothing in the executable refers to it
 0x1401e2210,generated,,
 0x1401e2380,dropped,,nothing in the executable refers to it

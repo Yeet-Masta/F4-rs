@@ -9,7 +9,7 @@ use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_forms::FormId;
 use f4_oracle::game::Game;
-use f4_script::{Carried, Handle, Surroundings};
+use f4_script::{Carried, Handle, NoScript, Surroundings};
 
 use super::original::{Files, Original, get, make_text};
 
@@ -371,8 +371,9 @@ impl World {
 }
 
 impl Surroundings for World {
-    fn script(&mut self, class: Name) -> Option<Script> {
-        self.files.get(&class.to_lowercase()).map(|data| Script::read(data).unwrap())
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        let data = self.files.get(&class.to_lowercase()).ok_or(NoScript::Missing)?;
+        Ok(Script::read(data).unwrap())
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

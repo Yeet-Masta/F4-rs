@@ -3,7 +3,8 @@
 use std::{fs, sync::OnceLock};
 
 use ruffle_core::swf::{
-    self, DoAbc2, DoAbc2Flag, FileAttributes, PlaceObject, PlaceObjectAction, Sprite, SwfStr, SymbolClassLink, Tag,
+    self, Compression, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Header, PlaceObject, PlaceObjectAction, Rectangle,
+    Sprite, SwfStr, SymbolClassLink, Tag, Twips,
     avm2::{
         read::Reader,
         types::{Index, Multiname},
@@ -16,9 +17,9 @@ use ruffle_core::swf::{
 const SCALEFORM: [(&str, &str); 6] = [
     ("scaleform/gfx/DisplayObjectEx.as", include_str!("../actionscript/scaleform/gfx/DisplayObjectEx.as")),
     ("scaleform/gfx/InteractiveObjectEx.as", include_str!("../actionscript/scaleform/gfx/InteractiveObjectEx.as")),
+    ("scaleform/gfx/Extensions.as", include_str!("../actionscript/scaleform/gfx/Extensions.as")),
     ("scaleform/gfx/TextFieldEx.as", include_str!("../actionscript/scaleform/gfx/TextFieldEx.as")),
     ("scaleform/gfx/FocusManager.as", include_str!("../actionscript/scaleform/gfx/FocusManager.as")),
-    ("scaleform/gfx/Extensions.as", include_str!("../actionscript/scaleform/gfx/Extensions.as")),
     ("Questions.as", include_str!("../actionscript/Questions.as")),
 ];
 
@@ -33,6 +34,7 @@ struct Thing {
 
 const QUESTIONS: Thing = Thing { number: u16::MAX - 1, depth: 16_001 };
 const INJECTOR: Thing = Thing { number: u16::MAX - 2, depth: 16_000 };
+const TRIALS: Thing = Thing { number: u16::MAX - 3, depth: 15_999 };
 
 /// Compiles classes, each of which comes after those that it needs. Ruffle brings the compiler, which needs Java.
 fn compile(sources: &[(&str, &str)]) -> Vec<u8> {
@@ -58,11 +60,57 @@ pub fn with_questions(movie: &[u8]) -> Result<Vec<u8>, Error> {
     with_class(movie, CLASSES.get_or_init(|| compile(&SCALEFORM)), "Questions", QUESTIONS)
 }
 
+/// Adds `Trials.as` to a movie, as `root1.Trials`.
+pub fn with_trials(movie: &[u8]) -> Result<Vec<u8>, Error> {
+    static CLASSES: OnceLock<Vec<u8>> = OnceLock::new();
+    let classes = CLASSES.get_or_init(|| compile(&[("Trials.as", include_str!("../actionscript/Trials.as"))]));
+    with_class(movie, classes, "Trials", TRIALS)
+}
+
 /// Changes the movie of the HUD so that it loads HUDFramework.
 pub fn with_injector(movie: &[u8]) -> Result<Vec<u8>, Error> {
     static CLASSES: OnceLock<Vec<u8>> = OnceLock::new();
     let classes = CLASSES.get_or_init(|| compile(&[("Injector.as", include_str!("../actionscript/Injector.as"))]));
     with_class(&opened(movie, b"HUDMenu")?, classes, "Injector", INJECTOR)
+}
+
+/// A movie of our own that HUDFramework can load into the HUD.
+pub fn widget() -> Result<Vec<u8>, Error> {
+    /// The thing that is the movie itself.
+    const MOVIE: u16 = 0;
+    const MARK: u16 = 1;
+    let classes = compile(&[
+        ("hudframework/IHUDWidget.as", include_str!("../actionscript/hudframework/IHUDWidget.as")),
+        ("Mark.as", include_str!("../actionscript/Mark.as")),
+        ("Widget.as", include_str!("../actionscript/Widget.as")),
+    ]);
+    let name = SwfStr::from_utf8_str("Widget");
+    let tags = [
+        Tag::FileAttributes(FileAttributes::IS_ACTION_SCRIPT_3),
+        Tag::DoAbc2(DoAbc2 { flags: DoAbc2Flag::empty(), name, data: &classes }),
+        Tag::DefineSprite(Sprite { id: MARK, num_frames: 2, tags: vec![Tag::ShowFrame, Tag::ShowFrame] }),
+        // The class is `Mark`. Mods rely on Scaleform finding it.
+        Tag::SymbolClass(vec![
+            SymbolClassLink { id: MARK, class_name: SwfStr::from_utf8_str("mark") },
+            SymbolClassLink { id: MOVIE, class_name: name },
+        ]),
+        Tag::ShowFrame,
+    ];
+    let header = Header {
+        compression: Compression::None,
+        version: 15,
+        stage_size: Rectangle {
+            x_min: Twips::ZERO,
+            x_max: Twips::from_pixels(100.0),
+            y_min: Twips::ZERO,
+            y_max: Twips::from_pixels(100.0),
+        },
+        frame_rate: Fixed8::from_f32(30.0),
+        num_frames: 1,
+    };
+    let mut movie = Vec::new();
+    swf::write_swf(&header, &tags, &mut movie)?;
+    Ok(movie)
 }
 
 /// Lets scripts add variables to objects of a class, which a movie otherwise forbids.
@@ -134,7 +182,7 @@ fn with_class(movie: &[u8], classes: &[u8], name: &str, thing: Thing) -> Result<
             matrix: None,
             color_transform: None,
             ratio: None,
-            name: None,
+            name: Some(name),
             clip_depth: None,
             class_name: None,
             filters: None,

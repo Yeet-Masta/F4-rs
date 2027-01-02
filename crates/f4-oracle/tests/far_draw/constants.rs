@@ -2,9 +2,16 @@
 
 use std::{ffi::c_void, ptr};
 
-use f4_core::maths::{Frustum, Transform};
-use f4_formats::shader::Shader;
-use f4_forms::weather::WeatherNumbers;
+use f4_core::{
+    maths::{Frustum, Transform},
+    random::Random,
+};
+use f4_formats::{plugin::Header, shader::Shader};
+use f4_forms::{
+    FormId, Forms, Link,
+    load_order::{Plugin, Slot},
+    weather::WeatherNumbers,
+};
 use f4_oracle::{
     game::{Game, game},
     shading::{Level, MAP, Memory, SIZE, constants, is_close, map, nothing},
@@ -15,7 +22,7 @@ use f4_render::{
     geometry_pass::Technique,
     grass::{Breeze, Walker, Wind, vertex_geometry},
 };
-use f4_scene::grass::Gusts;
+use f4_world::weather::{self, Course, Gusts, WindSettings};
 use glam::{Mat3, Quat, Vec2, Vec3};
 use proptest::prelude::*;
 
@@ -186,6 +193,34 @@ fn original_land(surroundings: &Surroundings, shaders: [&Shader<'_>; 2]) -> [Vec
     numbers
 }
 
+/// The wind of a weather in a plugin that has nothing else.
+fn our_wind(weather: &WeatherNumbers) -> Wind {
+    const WEATHER: FormId = FormId(0x800);
+    const SIZE: usize = 20;
+    let part = |tag: &[u8; 4], size: usize, id: u32| {
+        let numbers = [size as u32, 0, id, 0, 131].map(u32::to_le_bytes);
+        [tag, numbers.as_flattened()].concat()
+    };
+    let mut numbers = [0; SIZE];
+    numbers[0] = weather.wind_speed;
+    numbers[SIZE - 3..].copy_from_slice(&[weather.wind_direction, 0, weather.wind_turbulence]);
+    let field = [&b"DATA"[..], &(SIZE as u16).to_le_bytes(), &numbers].concat();
+    let record = [part(b"WTHR", field.len(), WEATHER.0), field].concat();
+    let label = u32::from_le_bytes(*b"WTHR");
+    let head = [record.len() as u32 + 24, label, 0, 0, 0].map(u32::to_le_bytes);
+    let contents = [part(b"TES4", 0, 0), b"GRUP".to_vec(), head.as_flattened().to_vec(), record].concat();
+    let plugin =
+        Plugin { name: "a.esm".to_owned(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
+    let mut forms = Forms::default();
+    forms.load(&plugin, &contents, None).unwrap();
+
+    let course = Course { weather: Some(Link::new(WEATHER)), is_new: true, ..Course::default() };
+    let mut wind = weather::Wind::default();
+    wind.go_on(&course, &forms, &mut Random::new(1));
+    let Gusts { frequency, weakest, strongest } = wind.gusts(&WindSettings::default());
+    Wind { angle: wind.angle, speeds: [weakest, strongest], frequency }
+}
+
 /// What `Sky::UpdateWind` makes of a weather whose wind always has the same direction.
 fn original_wind(weather: &WeatherNumbers) -> Wind {
     const UPDATE: usize = 0x140650190;
@@ -269,7 +304,7 @@ proptest! {
     #[ignore = "needs the game's executable"]
     fn weather_has_the_same_gusts(wind_speed: u8, wind_direction: u8, wind_turbulence: u8) {
         let weather = WeatherNumbers { wind_speed, wind_direction, wind_turbulence, ..WeatherNumbers::default() };
-        let [ours, theirs] = [Gusts::default().wind(&weather), original_wind(&weather)];
+        let [ours, theirs] = [our_wind(&weather), original_wind(&weather)];
         let numbers = |wind: Wind| [wind.angle, wind.speeds[0], wind.speeds[1], wind.frequency];
         check(&numbers(ours), &numbers(theirs))?;
     }

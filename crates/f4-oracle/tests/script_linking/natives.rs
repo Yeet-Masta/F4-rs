@@ -224,3 +224,38 @@ fn classes_that_cannot_be_used_say_what_is_missing() {
         assert!(linked.log.contains(&missing.to_string().to_lowercase()));
     }
 }
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn functions_are_compared_in_the_same_order() {
+    let declared = |name, shape: Shape, is_global| Function {
+        is_native: true,
+        is_global,
+        ..Function::new(&shape.declare(name), "", "")
+    };
+    let functions = vec![declared("One", Plain, false), declared("Two", Plain, true), declared("Three", Plain, false)];
+    let classes = [
+        Class { name: "ScriptObject", ..Class::default() },
+        Class { name: "Actor", states: vec![("", functions)], ..Class::default() },
+    ];
+    let mut game = game();
+    // Three that do not fit, and two that the script does not have, in two orders.
+    let added = [
+        ("One", false, GivesText),
+        ("Four", true, Plain),
+        ("Two", true, TakesInteger),
+        ("Five", false, Plain),
+        ("Three", false, TakesNumber),
+    ];
+    for is_reversed in [false, true] {
+        let mut pair = Pair::new(&mut game, classes.clone().map(|class| (class.name.to_owned(), class.file())));
+        let mut added = added;
+        if is_reversed {
+            added.reverse();
+        }
+        added.into_iter().for_each(|added| add(&mut pair, added));
+        let [theirs, ours] = pair.link_in_order("Actor");
+        assert_eq!(ours, theirs, "reversed {is_reversed}");
+        assert_eq!(ours.len(), 5, "{ours:#?}");
+    }
+}
