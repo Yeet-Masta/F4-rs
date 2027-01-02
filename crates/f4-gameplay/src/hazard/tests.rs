@@ -164,6 +164,18 @@ fn models_can_take_a_while_to_stop() {
 }
 
 #[test]
+fn animations_say_when_they_have_stopped() {
+    let (forms, mut hazards) = (forms(0), Hazards::default());
+    let key = spawn(&mut hazards, Spawn::new(Link::new(FIRE), Vec3::ZERO), 1.0, &forms).unwrap();
+    let mut room = Room { stops_slowly: true, ..Room::default() };
+    live(&mut hazards, &forms, &mut room, 1);
+    hazards.end(key);
+    live(&mut hazards, &forms, &mut room, 1);
+    hazards.finish(key);
+    assert_eq!(live(&mut hazards, &forms, &mut room, 1), [Event::Ended]);
+}
+
+#[test]
 fn some_fall_to_the_ground() {
     let (forms, mut hazards) = (forms(Record::FALLS), Hazards::default());
     let ground = Vec3::Z * -50.0;

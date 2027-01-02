@@ -1,5 +1,7 @@
 //! Hits of all kinds between two people who are in any situation.
 
+use std::ffi::c_void;
+
 use f4_ai::values::Known;
 use f4_core::{formulas::difficulty::Difficulty, random::Random};
 use f4_forms::{Any, Link, explosion::Explosion, person::Attack};
@@ -841,4 +843,44 @@ fn weapons_are_as_strong() {
         );
     }
     assert!(with_explosion > 20 && with_magic > 20, "{with_explosion} {with_magic}");
+}
+
+/// How much of each kind of damage the weapons of the owner do to things that can break.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn weapons_damage_things_the_same() {
+    thread_local!(static QUEUED: std::cell::RefCell<Vec<(f32, u32)>> = const { std::cell::RefCell::new(Vec::new()) });
+
+    extern "win64" fn can_break(_: Address) -> bool {
+        true
+    }
+    extern "win64" fn damage(_: Address, _: Address, amount: f32, resistance: Address) {
+        let resistance = people::id(resistance).map_or(0, |id| id.0);
+        QUEUED.with_borrow_mut(|queued| queued.push((amount, resistance)));
+    }
+
+    let mut game = game();
+    let situation = Situation::new(&mut game);
+    let mut changes = Changes::default();
+    // SAFETY: each has as many arguments as it looks at, in the places of the original's.
+    unsafe {
+        changes.replace(
+            &mut game,
+            &[(0x1_4013_a360, can_break as *const c_void), (0x1_40d5_92a0, damage as *const c_void)],
+        );
+    }
+    let forms = &situation.arsenal.loaded.forms;
+    let (mut dice, mut count) = (Dice(Random::new(9)), 0);
+    for weapon in &situation.arsenal.weapons {
+        let factor = dice.number();
+        write(situation.hit, at::WEAPON, [weapon.form, weapon.instance]);
+        call!(game, 0x1_40fb_fc00, fn(Address, Address, f32), situation.hit, zeros(0x100), factor);
+        let hit = Hit { weapon: Some(weapon.ours), ..Hit::default() };
+        let ours = hit.damage_to_thing(factor, forms);
+        let ours: Vec<_> = ours.iter().map(|(amount, value)| (*amount, value.map_or(0, |value| value.id.0))).collect();
+        assert_eq!(ours, QUEUED.take(), "{:?}", weapon.ours.form.id);
+        count += ours.len();
+    }
+    write(situation.hit, at::WEAPON, [0_usize; 2]);
+    assert!(count > 100, "{count}");
 }

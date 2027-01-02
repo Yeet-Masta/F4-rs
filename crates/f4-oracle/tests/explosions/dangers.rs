@@ -750,6 +750,18 @@ impl<'a> Show<'a> {
         let number = self.numbers[&key];
         let hazard = scene(|scene| scene.hazards[&number]);
         self.write_presences();
+        if dice.is(4) {
+            // An animation says that it has ended, or something else.
+            const LISTENS: usize = 0x38;
+            const END: Address = 0x1_458d_5150;
+            let (event, is_end) = (zeros(0x20), dice.is(2));
+            write(event, 0x8, read::<Address>(END, 0) + usize::from(!is_end));
+            call!(self.game, 0x1_40fb_bea0, fn(Address, Address) -> u32, hazard + LISTENS, event);
+            if is_end {
+                self.ours.finish(key);
+            }
+            return;
+        }
         if dice.is(2) {
             call!(self.game, 0x1_40fb_c0c0, fn(Address), hazard);
             self.ours.expire(key);

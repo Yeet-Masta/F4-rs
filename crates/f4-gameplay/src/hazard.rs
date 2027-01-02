@@ -188,6 +188,13 @@ impl Hazards {
         events.into_iter().flatten().for_each(|event| handle(key, event));
     }
 
+    /// The model of one has stopped, as its animation says. Otherwise it is over after a [time](Rules).
+    pub fn finish(&mut self, key: HazardKey) {
+        if let Some(hazard) = self.hazards.get_mut(key) {
+            hazard.state |= State::IS_OVER;
+        }
+    }
+
     /// Ends one whose cell is reset, if the game made it and it does not stay for good.
     pub fn expire(&mut self, key: HazardKey) {
         if self.hazards.get(key).is_some_and(|hazard| hazard.lifetime >= 0.0) {
