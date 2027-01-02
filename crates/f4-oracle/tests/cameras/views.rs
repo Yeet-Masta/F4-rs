@@ -10,6 +10,10 @@ fn out_of_ones_own_eyes() {
         walk.animate_arms(&mut both.now);
         shake(both, walk);
         both.now.holds_pitch ^= walk.chance(2);
+        if walk.chance(5) {
+            // Faster than the arms can follow.
+            both.now.people[0].pitch = walk.random.between(LOOKING[0], LOOKING[1]);
+        }
         if walk.chance(3) {
             let is_led = walk.chance(50);
             both.both(change::LEAD, [usize::from(is_led), 0], |ours, _, _| ours.lead_first_person(is_led));
@@ -251,6 +255,20 @@ fn from_behind_with_all_that_one_does() {
     compare(60, 300, 1e-4, |both, walk, frame| {
         if frame == 3 {
             both.show_third_person();
+        }
+        walk.act(&mut both.now);
+    });
+}
+
+/// The player can also look at somebody else, if a script wants it.
+#[test]
+#[ignore = "needs the game's executable"]
+fn from_behind_somebody_else() {
+    compare(60, 300, 1e-4, |both, walk, frame| {
+        if frame == 3 {
+            both.show_third_person();
+            both.now.follows_other = true;
+            both.theirs.set(0x64, MOUNT);
         }
         walk.act(&mut both.now);
     });

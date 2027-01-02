@@ -45,7 +45,7 @@ pub fn press(both: &mut Both<'_>, press: Press) {
     event.set(0x38, [if button.is_down { 1.0 } else { 0.0 }, button.held]);
     both.show();
     both.changes.push(function);
-    let index = usize::from(both.ours.follows_mount());
+    let index = both.index();
     both.with_ours_for(index, |ours, settings, around| ours.press(settings, around, press));
     // SAFETY: the signatures of the constructor of a string and of `HandleEvent`.
     unsafe {

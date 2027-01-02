@@ -90,7 +90,8 @@ pub struct Doing {
     pub is_seated: bool,
     /// Whether they may look around.
     pub may_look: bool,
-    /// How far to the side their seat lets them look, in radians, if it says so.
+    /// The global variable that says how far to the side they may look in a seat, in radians. Above 0, it counts more than
+    /// the setting.
     pub seat_limit: Option<f32>,
     /// Whether they walk by themselves on solid ground: not on a lift, not on a mount and not moved by an animation.
     pub walks_freely: bool,

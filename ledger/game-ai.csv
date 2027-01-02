@@ -36713,7 +36713,7 @@ address,status,rust_path,note
 0x1412443f0,todo,,
 0x141244460,ported,f4_gameplay::camera::first_person::FirstPerson::weapon_offset,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
 0x141244610,ported,f4_gameplay::camera::first_person::FirstPerson::sit,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
-0x1412447c0,ported,f4_gameplay::camera::first_person::FirstPerson::update,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x1412447c0,ported,f4_gameplay::camera::changes::Camera::sit_in_third_person,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
 0x141244860,ported,f4_gameplay::camera::first_person::FirstPerson::share_pitch,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
 0x141244940,ported,f4_gameplay::camera::first_person::FirstPerson::part_of_animation,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
 0x141244a60,ported,f4_gameplay::camera::first_person::FirstPerson::pitch_arms,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
@@ -36836,7 +36836,7 @@ address,status,rust_path,note
 0x14124a300,dropped,,"Only reads or sets one value, or calls one function"
 0x14124a320,dropped,,nothing in the executable refers to it
 0x14124a340,todo,,
-0x14124a360,todo,,
+0x14124a360,ported,f4_gameplay::camera::changes::Camera::sit_in_third_person,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
 0x14124a3d0,ported,f4_gameplay::camera::changes::Camera::hold,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
 0x14124a440,ported,f4_gameplay::camera::changes::Camera::hold,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
 0x14124a480,ported,f4_gameplay::camera::changes::Camera::show_third_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another

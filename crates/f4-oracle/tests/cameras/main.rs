@@ -538,6 +538,8 @@ mod place {
     pub const REAL_SECONDS: usize = 0x1_45b5_b6d4;
     pub const CLOCK: usize = 0x1_45b5_b6d8;
     pub const SPECIAL_SEAT: usize = 0x1_45a0_1530;
+    /// Which of the default objects is the global variable for looking around in a seat.
+    pub const SEAT_LIMIT: usize = 0x1_458c_f1e0 + 0x28;
     pub const MAIN: usize = 0x1_45aa_4278;
     pub const WORLD_ROOT: usize = 0x1_45aa_4358;
 }
@@ -570,6 +572,8 @@ struct Now {
     is_knocked_down: bool,
     holds_pitch: bool,
     seat: Option<Seat>,
+    /// Whether the camera follows somebody else than the player, who is not their mount. That is at the same index.
+    follows_other: bool,
     free: FreeInput,
     doing: Doing,
     uses_gamepad: bool,
@@ -628,6 +632,7 @@ impl Now {
             is_knocked_down: false,
             holds_pitch: false,
             seat: None,
+            follows_other: false,
             free: FreeInput::default(),
             doing: Doing { walks_freely: true, may_look: true, ..Doing::default() },
             uses_gamepad: false,
@@ -654,6 +659,8 @@ struct Both<'a> {
     vats: &'static mut Memory,
     weapon: [&'static mut Memory; 4],
     root: &'static mut Memory,
+    /// The global variable for looking around in a seat.
+    seat_limit: &'static mut Memory,
     /// Nodes for bones: the base of the target, its parent, the target, the head, the control, the bone of an
     /// animation, the camera of the arms, the middle of the body, and the control of the arms.
     nodes: [&'static mut Memory; 9],
@@ -830,6 +837,7 @@ impl<'a> Both<'a> {
             vats,
             weapon,
             root,
+            seat_limit: kept(Memory::new()),
             nodes,
             now: Now::quiet(),
             changes: Vec::new(),
@@ -970,6 +978,8 @@ impl<'a> Both<'a> {
             *self.game.global(place::CLOCK) = now.clock;
             *self.game.global(place::SHAKE_TIME) = now.shake_time;
             *self.game.global(place::SPECIAL_SEAT) = usize::from(followed.has_special_seat);
+            self.seat_limit.set(0x30, now.doing.seat_limit.unwrap_or_default());
+            *self.game.global(place::SEAT_LIMIT) = now.doing.seat_limit.map_or(0, |_| self.seat_limit.address());
         }
         for person in [PLAYER, MOUNT] {
             let process = self.people[person as usize].get::<*mut Memory>(0x300);
@@ -1017,7 +1027,12 @@ impl<'a> Both<'a> {
 
     /// The one whom the camera follows.
     fn followed(&self) -> Followed {
-        self.now.people[usize::from(self.ours.follows_mount())]
+        self.now.people[self.index()]
+    }
+
+    /// Whom of the two the camera follows.
+    fn index(&self) -> usize {
+        usize::from(self.ours.follows_mount() || self.now.follows_other)
     }
 
     /// The numbers of the views that the game comes back to.
@@ -1045,7 +1060,7 @@ impl<'a> Both<'a> {
 
     /// Calls something of our camera with all that is around it.
     fn with_ours<R>(&mut self, action: impl FnOnce(&mut Camera, &CameraSettings, &mut Surroundings<'_>) -> R) -> R {
-        self.with_ours_for(usize::from(self.ours.follows_mount()), action)
+        self.with_ours_for(self.index(), action)
     }
 
     /// The same for the person at an index, whom the camera is about to follow.
@@ -1123,7 +1138,7 @@ impl<'a> Both<'a> {
         let index = match address {
             change::MOUNT | change::START_VANITY | change::TO_THIRD if self.now.riding.is_some() => 1,
             change::DISMOUNT | change::STOP_VANITY | change::TO_FIRST => 0,
-            _ => usize::from(self.ours.follows_mount()),
+            _ => self.index(),
         };
         self.changes.push(address);
         self.with_ours_for(index, ours);
@@ -1175,6 +1190,7 @@ impl<'a> Both<'a> {
         if lets_turn != self.ours.lets_player_turn(self.now.is_toggle_held, self.followed().is_screen_space) {
             wrong.push(format!("whether the player can turn is {lets_turn} in the game"));
         }
+        let third_person = self.ours.third_person();
         let mut compare = |what: &str, ours: f32, theirs: f32, tolerance: f32| {
             if (ours - theirs).abs() > tolerance || ours.is_nan() != theirs.is_nan() {
                 wrong.push(format!("{what} is {ours} here, {theirs} in the game"));
@@ -1196,7 +1212,23 @@ impl<'a> Both<'a> {
             compare("how far somebody looks down", person.pitch, memory.get(ANGLES), 1e-4);
             compare("a heading", person.heading, memory.get(own::HEADING), 1e-4);
         }
-        let shift = self.ours.third_person().body_shift();
+        if self.ours.view() == View::FirstPerson && self.now.arms.is_some() {
+            let theirs = stage(|stage| stage.arms_pitch);
+            compare("how far the arms turn from the camera", self.ours.first_person().arms_pitch(), theirs, 1e-2);
+        }
+        if matches!(self.ours.view(), View::ThirdPerson | View::Seated) {
+            for (is_beside, ours) in [(false, third_person.shoulder()), (true, third_person.shoulder_beside())] {
+                let mut theirs = Vec3::ZERO;
+                // SAFETY: the signature of `ThirdPersonState::GetShoulderOffset`.
+                unsafe {
+                    let shoulder: unsafe extern "win64" fn(*const Memory, &mut Vec3, bool) =
+                        self.game.function(0x1_4125_1f20);
+                    shoulder(self.state(self.ours.view() as usize), &mut theirs, is_beside);
+                }
+                compare("how far the camera is from the head", (ours - theirs).length(), 0.0, tolerance * size);
+            }
+        }
+        let shift = third_person.body_shift();
         let theirs: Vec3 = self.state(8).get(0x90);
         compare("how far the body is moved", (shift - theirs).length(), 0.0, tolerance * size);
 
@@ -1390,6 +1422,9 @@ impl Walk {
         }
         if self.chance(2) {
             now.can_change_view = !now.can_change_view;
+        }
+        if self.chance(2) {
+            now.doing.seat_limit = [None, Some(0.0), Some(0.3)][self.random.below(3) as usize];
         }
         if self.chance(2) {
             now.is_vanity_allowed = !now.is_vanity_allowed;
