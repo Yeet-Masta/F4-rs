@@ -13,8 +13,8 @@ use std::{
 
 use f4_ai::packages::{
     choose::{
-        Before, Candidates, Chosen, Closeness, CommandKind, CommandMode, Content, Date, DoneToday, Errand, Errands,
-        MadePackage, Marks, Moment, Occasion, Posture, Priority, Request, Surroundings, Timing, missed,
+        Asked, Before, Candidates, Chosen, Closeness, CommandKind, CommandMode, Content, Date, DoneToday, Errand,
+        Errands, MadePackage, Marks, Moment, Occasion, Posture, Priority, Request, Surroundings, Timing, missed,
     },
     inputs::{Inputs, made::wait_for_dialogue, older::Older},
     places::{self, Presence, Space, Spot},
@@ -101,6 +101,7 @@ struct Facts {
     takes_commands: bool,
     is_at_goal: bool,
     is_player_in_fight: bool,
+    is_menu_open: bool,
     position: [f32; 3],
     seconds: f32,
 }
@@ -292,6 +293,9 @@ mod stand_ins {
     pub extern "win64" fn number_at_place(_: Object, place: u32) -> u32 {
         if place == 0 { 0 } else { SAVED.with_borrow(|saved| saved[place as usize - 1]) }
     }
+    pub extern "win64" fn is_menu_open(_: Object, _: usize) -> bool {
+        facts().is_menu_open
+    }
     /// A number for a form that the game makes while it loads.
     pub extern "win64" fn new_number(_: Object) -> u32 {
         0xff10_0000
@@ -411,6 +415,9 @@ fn made_up_game() -> MutexGuard<'static, Game> {
         (0x1_40e6_fbc0, it::nothing as *const c_void),
         (0x1_4058_d890, it::nothing as *const c_void),
         (0x1_4089_e260, it::nothing as *const c_void),
+        (0x1_4204_2160, it::is_menu_open as *const c_void),
+        (0x1_4204_baf0, it::nothing as *const c_void),
+        (0x1_40da_eda0, it::nothing as *const c_void),
         (0x1_40cd_9da0, it::nothing as *const c_void),
         (0x1_40cd_e190, it::nothing as *const c_void),
     ];
@@ -725,6 +732,20 @@ fn written(action: impl FnOnce(Object)) -> Vec<u8> {
 }
 
 impl Both<'_> {
+    /// Checks that they do something in this frame, or that they do not.
+    fn goes_on(&self) {
+        const CAN_GO_ON: usize = 0x1_40e2_cc80;
+        const RUNNING: usize = 0x1_40e2_a710;
+        let package = call!(self.game, RUNNING, fn(Object) -> Object, self.process);
+        let running = self.errands.running().map(|errand| errand.package.id()).unwrap_or_default();
+        assert_eq!(running, id_of(package));
+        if package != 0 {
+            let (process, actor) = (self.process, self.actor());
+            let theirs = call!(self.game, CAN_GO_ON, fn(Object, Object, Object) -> bool, process, actor, package);
+            assert_eq!(self.errands.goes_on(facts().is_menu_open, &self.world()), theirs, "{running} {:?}", facts());
+        }
+    }
+
     /// Checks that the packages that somebody has are the same in a save, and that both read them again. Returns how
     /// many these were.
     fn save(&self) -> u32 {
@@ -1055,7 +1076,7 @@ struct State {
     is_mounting: bool,
     timers: [u32; 2],
     checked_hour: Option<i32>,
-    is_asked: Option<bool>,
+    asked: Option<Asked>,
     /// The number, the package, whether they listen, whether they are in the workshop, and how long they stay.
     command: (u32, FormId, bool, bool, u32),
 }
@@ -1100,7 +1121,7 @@ impl Both<'_> {
             timers: if is_high { [self.errands.until_check, self.errands.until_step] } else { [0.0; 2] }
                 .map(f32::to_bits),
             checked_hour: self.errands.checked_hour,
-            is_asked: self.errands.is_asked_to_look(),
+            asked: self.errands.asked(),
             command: (
                 command.kind.map_or(0, CommandKind::number),
                 waits,
@@ -1170,7 +1191,11 @@ impl Both<'_> {
                 [0; 2]
             },
             checked_hour: (hours != 0).then(|| read::<i32>(hours, 0)).filter(|&hour| hour >= 0),
-            is_asked: (asked & 1 << 16 != 0).then_some(asked & 1 << 17 != 0),
+            asked: (asked & 1 << 16 != 0).then_some(if asked & 1 << 17 != 0 {
+                Asked::ToBeginAnew
+            } else {
+                Asked::ToLook
+            }),
             command: (
                 read(nearest, field::COMMAND),
                 id_of(read(nearest, field::COMMAND_PACKAGE)),
@@ -1324,6 +1349,7 @@ fn any_facts(random: &mut Random, now: schedule::Moment, closeness: Closeness, h
         takes_commands: one_in(2),
         is_at_goal: one_in(2) && has_target,
         is_player_in_fight: one_in(3),
+        is_menu_open: one_in(2),
         opponent: FormId(if has_fight { THINGS[2] } else { 0 }),
         // Conditions stay the same for a while, or people would change all the time.
         seed: now.hour as u32 / 3 + u32::from(now.day) * 31,
@@ -1490,7 +1516,8 @@ impl Both<'_> {
             }
             5 => {
                 let begins_anew = random.below(3) == 0;
-                self.evaluate("ask", false, begins_anew, |errands, world| errands.ask_to_look(begins_anew, world));
+                let asked = if begins_anew { Asked::ToBeginAnew } else { Asked::ToLook };
+                self.evaluate("ask", false, begins_anew, |errands, world| errands.ask(asked, world));
                 "ask"
             }
             6 | 7 => self.give(random),
@@ -1725,6 +1752,7 @@ fn people_have_the_same_packages() {
                 both.begin_steps();
             }
             *happened.entry(both.act(random)).or_default() += 1;
+            both.goes_on();
             if random.below(3) == 0 {
                 saved += both.save();
             }

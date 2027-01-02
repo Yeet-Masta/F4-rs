@@ -18747,12 +18747,12 @@ address,status,rust_path,note
 0x1405b36e0,todo,,
 0x1405b3770,ported,f4_scene::head::finished::face_owner,crates/f4-scene/src/head/finished.rs::circles_of_faces_end
 0x1405b37a0,dropped,,nothing in the executable refers to it
-0x1405b37d0,todo,,
-0x1405b3830,todo,,
-0x1405b3890,todo,,
-0x1405b38f0,todo,,
-0x1405b3950,todo,,
-0x1405b3970,todo,,
+0x1405b37d0,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1405b3830,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1405b3890,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1405b38f0,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1405b3950,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
+0x1405b3970,ported,f4_ai::packages::choose::Candidates::special,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
 0x1405b3990,todo,,
 0x1405b3a30,dropped,,nothing in the executable refers to it
 0x1405b3ac0,todo,,
@@ -18779,7 +18779,7 @@ address,status,rust_path,note
 0x1405b4e40,todo,,
 0x1405b4ec0,todo,,
 0x1405b4ee0,todo,,
-0x1405b4f00,todo,,
+0x1405b4f00,ported,f4_ai::packages::choose::Candidates::everyday,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x1405b4f30,todo,,
 0x1405b4f50,todo,,
 0x1405b4f80,dropped,,nothing in the executable refers to it
@@ -18850,7 +18850,7 @@ address,status,rust_path,note
 0x1405bd020,dropped,,nothing that the game calls leads to it
 0x1405bda10,todo,,
 0x1405bda90,todo,,
-0x1405bdac0,todo,,
+0x1405bdac0,ported,f4_ai::packages::choose::Candidates::everyday,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x1405bdb50,todo,,
 0x1405bdd00,todo,,
 0x1405bde40,todo,,

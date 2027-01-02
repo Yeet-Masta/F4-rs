@@ -4,31 +4,33 @@ use super::{
     chosen::Chosen,
     commands::{CommandKind, CommandMode},
     errand::{Terms, record},
-    errands::{Closeness, Errands, Marks, Moment, Posture, Request, Surroundings, flags_of, kind_of},
+    errands::{Asked, Closeness, Errands, Marks, Moment, Posture, Request, Surroundings, flags_of, kind_of},
 };
-use crate::packages::rules::{flags::Flags, kind::Kind};
+use crate::packages::rules::{
+    flags::{Flags, Interruption},
+    kind::Kind,
+};
 
 impl<S> Errands<S> {
-    /// Asks them to look for a package in their next frame, or even to [begin anew](Self::restart). Who asks last decides
-    /// which of both they do.
+    /// Asks them to do something in their next frame. Whoever asks last decides what it is.
     ///
     /// Others, such as scripts, ask this way most of the time. The game also takes an hour off the time when it dealt
     /// with them last, so that somebody far away has a turn soon.
-    pub fn ask_to_look<W: Surroundings<State = S>>(&mut self, begins_anew: bool, world: &W) {
-        if self.can_look(begins_anew, world) {
-            self.is_asked = Some(begins_anew);
+    pub fn ask<W: Surroundings<State = S>>(&mut self, asked: Asked, world: &W) {
+        if asked == Asked::ToBeginAnew || self.can_look(world) {
+            self.asked = Some(asked);
         }
     }
 
-    /// Whether somebody asked them to look, and whether they have to begin anew. Whoever gives them their turn then
-    /// calls [`reconsider`](Self::reconsider) or [`restart`](Self::restart).
-    pub fn is_asked_to_look(&self) -> Option<bool> {
-        self.is_asked
+    /// What somebody asked them to do in this frame. Whoever gives them their turn then calls
+    /// [`reconsider`](Self::reconsider) or [`restart`](Self::restart).
+    pub fn asked(&self) -> Option<Asked> {
+        self.asked
     }
 
     /// Lets them look for another package at once, if nothing keeps them from it.
     pub fn reconsider<W: Surroundings<State = S>>(&mut self, world: &mut W) {
-        if !self.can_look(false, world) || world.posture() == Posture::Changes {
+        if !self.can_look(world) || world.posture() == Posture::Changes {
             return;
         }
         let interrupts =
@@ -43,7 +45,7 @@ impl<S> Errands<S> {
         if !self.look_now(true, world) && world.closeness() == Closeness::High {
             self.until_step = 0.0;
         }
-        self.is_asked = None;
+        self.asked = None;
     }
 
     /// Lets them forget all commands, fights and interruptions, and begin anew with what fits now.
@@ -80,7 +82,7 @@ impl<S> Errands<S> {
         if world.posture() == Posture::Changes {
             world.request(Request::LeaveFurniture);
         }
-        self.is_asked = None;
+        self.asked = None;
     }
 
     /// The package that they have for themselves: the one before, while they have none or do one that the game made.
@@ -91,9 +93,23 @@ impl<S> Errands<S> {
         current.filter(is_own).or_else(|| self.before.as_ref().map(|before| &before.package))
     }
 
-    fn can_look<W: Surroundings<State = S>>(&self, begins_anew: bool, world: &W) -> bool {
+    fn can_look<W: Surroundings<State = S>>(&self, world: &W) -> bool {
         let is_kept = |kind: CommandKind| !(kind.ends_by_itself() && self.is_done());
-        begins_anew || !world.waits_for_player() && !self.command.kind.is_some_and(is_kept)
+        !world.waits_for_player() && !self.command.kind.is_some_and(is_kept)
+    }
+
+    /// Whether they go on with what they do now in this frame.
+    ///
+    /// In a fight, they only do packages for fights, and get up or off somebody first. While they listen to the player
+    /// and the menu with the commands is open, they stand still.
+    pub fn goes_on<W: Surroundings<State = S>>(&self, is_menu_open: bool, world: &W) -> bool {
+        let Some(package) = self.running().and_then(|errand| Terms::of(&errand.package, world.forms())) else {
+            return false;
+        };
+        let is_for_fights = Interruption::from_number(package.package.interrupt) == Some(Interruption::Combat)
+            || matches!(package.kind, Some(Kind::GetUp | Kind::Dismount));
+        !(self.command.mode.is_some() && is_menu_open)
+            && (is_for_fights || !world.is_in_fight() || world.ignores_fights())
     }
 
     /// Whether they look at the conditions of steps again in this frame, for [`Turn`](crate::packages::tree::Turn).
@@ -155,7 +171,7 @@ impl<S> Errands<S> {
             self.command.clear();
         } else if self.command.mode == Some(CommandMode::Workshop) {
             self.command.clear();
-            self.ask_to_look(false, world);
+            self.ask(Asked::ToLook, world);
         } else {
             world.request(Request::Obey);
         }

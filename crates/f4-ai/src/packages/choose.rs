@@ -23,7 +23,7 @@ pub use self::{
     commands::{Command, CommandKind, CommandMode},
     daily::{Date, DoneToday, missed},
     errand::{Doing, Errand},
-    errands::{Closeness, Errands, Marks, Moment, Posture, Request, Surroundings, Timing},
+    errands::{Asked, Closeness, Errands, Marks, Moment, Posture, Request, Surroundings, Timing},
     interruptions::{Before, Priority},
 };
 use super::rules;

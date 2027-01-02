@@ -4855,7 +4855,7 @@ address,status,rust_path,note
 0x140717cc0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140717cd0,dropped,,nothing in the executable refers to it
 0x140717cf0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
-0x140717d00,todo,,
+0x140717d00,ported,f4_ai::packages::choose::chosen::MadePackage::set_created,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140717d60,ported,f4_ai::packages::rules::flags::Manner,untested: the function that sets this flag was compared
 0x140717d80,dropped,,nothing in the executable refers to it
 0x140717da0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
@@ -4934,11 +4934,11 @@ address,status,rust_path,note
 0x14071d660,ported,f4_ai::packages::rules::kind::Action::reserves_target,crates/f4-oracle/tests/package_rules.rs::actions_want_the_same_targets
 0x14071d690,todo,,
 0x14071d7f0,ported,f4_ai::packages::rules::schedule::Weekday::is_in,crates/f4-oracle/tests/package_rules.rs::made_up_schedules_mean_the_same
-0x14071d990,todo,,
-0x14071dab0,todo,,
+0x14071d990,ported,f4_ai::packages::choose::saves::MadePackage::save,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
+0x14071dab0,ported,f4_ai::packages::choose::saves::MadePackage::load,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x14071dc40,todo,,
 0x14071dca0,ported,f4_ai::packages::rules::can_run,crates/f4-oracle/tests/package_rules.rs::the_same_things_keep_a_package_from_running
-0x14071dfa0,todo,,
+0x14071dfa0,ported,f4_ai::packages::choose::errands::Errands::announce_change,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x14071e0c0,ported,f4_ai::packages::rules::objects::ObjectKind::has,crates/f4-oracle/tests/package_rules.rs::objects_are_of_the_same_kinds
 0x14071e420,ported,f4_ai::packages::rules::objects::ObjectKind::of,crates/f4-oracle/tests/package_rules.rs::objects_are_of_the_same_kinds
 0x14071e670,dropped,,only names the kind of a package; nothing calls it directly

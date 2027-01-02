@@ -1,6 +1,6 @@
 //! What the player tells companions to do.
 
-use f4_forms::{Link, package::Package};
+use f4_forms::{FormId, Link, package::Package};
 use f4_world::ReferenceKey;
 
 use super::{
@@ -126,23 +126,23 @@ impl<S> Errands<S> {
         self.command.mode = mode;
     }
 
-    /// Sends them somewhere, with the game's package for that. Its place is `goal`, whose number is `id`.
+    /// Sends them somewhere, with the game's package for that. The goal comes with its number.
     pub fn go_for_command<W: Surroundings<State = S>>(
         &mut self,
         package: Link<Package>,
         kind: CommandKind,
-        goal: (ReferenceKey, f4_forms::FormId),
+        goal: (ReferenceKey, FormId),
         world: &mut W,
     ) {
         self.begin_command(package, kind, goal, Subject::Destination, world);
     }
 
-    /// Lets them use something, with the game's package for that.
+    /// Lets them use something, with the game's package for that. The target comes with its number.
     pub fn use_for_command<W: Surroundings<State = S>>(
         &mut self,
         package: Link<Package>,
         kind: CommandKind,
-        target: (ReferenceKey, f4_forms::FormId),
+        target: (ReferenceKey, FormId),
         world: &mut W,
     ) {
         self.begin_command(package, kind, target, Subject::Commanded, world);
@@ -152,7 +152,7 @@ impl<S> Errands<S> {
         &mut self,
         package: Link<Package>,
         kind: CommandKind,
-        (target, id): (ReferenceKey, f4_forms::FormId),
+        (target, id): (ReferenceKey, FormId),
         subject: Subject,
         world: &mut W,
     ) {

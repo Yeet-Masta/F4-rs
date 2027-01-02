@@ -8,7 +8,7 @@ use super::{
     chosen::Chosen,
     commands::Command,
     daily::DoneToday,
-    errand::{Errand, Terms, record},
+    errand::{Errand, Terms, record, steps_of},
     interruptions::Before,
 };
 use crate::packages::{
@@ -237,6 +237,15 @@ bitflags::bitflags! {
     }
 }
 
+/// What others can ask somebody to do in their next frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Asked {
+    /// To [look](Errands::reconsider) for another package.
+    ToLook,
+    /// To [begin anew](Errands::restart).
+    ToBeginAnew,
+}
+
 /// What somebody has to do.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Errands<S> {
@@ -273,8 +282,8 @@ pub struct Errands<S> {
     pub until_step: f32,
     /// The hour in which they looked last.
     pub checked_hour: Option<i32>,
-    /// Whether somebody asked them to look, and whether they have to begin anew. They do so in their next frame.
-    pub(super) is_asked: Option<bool>,
+    /// What somebody asked them to do in their next frame.
+    pub(super) asked: Option<Asked>,
 }
 
 impl<S> Default for Errands<S> {
@@ -296,7 +305,7 @@ impl<S> Default for Errands<S> {
             until_check: 0.0,
             until_step: 0.0,
             checked_hour: None,
-            is_asked: None,
+            asked: None,
         }
     }
 }
@@ -484,8 +493,9 @@ impl<S> Errands<S> {
     /// Whether the package that they have may end, as far as only its own record, the time and its steps say.
     fn verdict<W: Surroundings<State = S>>(&mut self, old: &Chosen, is_forced: bool, world: &W) -> Verdict {
         let Some(terms) = Terms::of(old, world.forms()) else { return Verdict::Ends };
-        let is_step_done = self.marks.contains(Marks::IS_STEP_DONE)
-            || self.running().is_some_and(|errand| errand.step == super::errand::steps_of(old));
+        // The original takes the step of what they do now, also if that is another package.
+        let did_all = self.running().is_some_and(|errand| errand.step == steps_of(old));
+        let is_step_done = did_all || self.marks.contains(Marks::IS_STEP_DONE);
         let now = world.now();
         if terms.flags.contains(Flags::MUST_COMPLETE) && terms.package.schedule.minutes != 0 {
             let takes_all_its_time =
@@ -505,8 +515,7 @@ impl<S> Errands<S> {
             self.note_done(old, terms.flags, now.day);
             Verdict::Ends
         } else {
-            let has_steps_done = self.running().is_some_and(|errand| errand.step == super::errand::steps_of(old));
-            if terms.flags.contains(Flags::MUST_REACH_PLACE) && self.is_asked.is_none() && has_steps_done {
+            if terms.flags.contains(Flags::MUST_REACH_PLACE) && self.asked.is_none() && did_all {
                 self.note_done(old, terms.flags, now.day);
             }
             Verdict::Ends
