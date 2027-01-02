@@ -78,13 +78,14 @@ impl Shelf<'_> {
         })
     }
 
-    /// Whether a list leads to anything that can be built. Its own label, `own`, does not count.
-    fn leads_on(&self, list: &FormList, own: Option<Link<Keyword>>, depth: usize) -> bool {
+    /// Whether a list leads to anything that can be built. The label of the place above, `above`, does
+    /// not count.
+    fn leads_on(&self, list: &FormList, above: Option<Link<Keyword>>, depth: usize) -> bool {
         list.forms.iter().flatten().any(|form| {
             let label = self.forms.keywords.get(form.id).map(|label| Link::new(label.id));
             match (label, self.forms.lists.get(form.id)) {
-                (Some(label), _) => Some(label) != own && self.recipes_of(label).next().is_some(),
-                (None, Some(list)) => depth > 0 && self.leads_on(&list.data, own, depth - 1),
+                (Some(label), _) => Some(label) != above && self.recipes_of(label).next().is_some(),
+                (None, Some(list)) => depth > 0 && self.leads_on(&list.data, above, depth - 1),
                 (None, None) => false,
             }
         })

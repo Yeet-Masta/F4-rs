@@ -22,6 +22,8 @@ mod questions;
 mod removal;
 #[path = "settlement_rules/repairs.rs"]
 mod repairs;
+#[path = "settlement_rules/requests.rs"]
+mod requests;
 #[path = "settlement_rules/saved.rs"]
 mod saved;
 #[path = "settlement_rules/session.rs"]

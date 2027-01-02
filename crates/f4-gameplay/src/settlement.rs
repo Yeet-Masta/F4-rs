@@ -10,6 +10,7 @@ pub mod power;
 pub mod questions;
 pub mod recipes;
 pub mod removal;
+pub mod requests;
 pub mod resources;
 pub mod saved;
 pub mod scrapping;

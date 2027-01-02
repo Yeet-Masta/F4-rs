@@ -11,7 +11,7 @@ use f4_formats::plugin::Tag;
 use f4_forms::{FormId, FormType, item::MiscItem};
 use f4_gameplay::settlement::{
     handling::Life,
-    removal::{Holder, Leaving, Manner, Parting, Step, Tie, Workbench, part, scrap, store},
+    removal::{Belonging, Holder, Leaving, Manner, Parting, Step, Tie, Workbench, part, scrap, set_belonging, store},
 };
 use f4_oracle::game::Game;
 
@@ -373,4 +373,39 @@ fn the_same_ties_are_undone() {
         seen.extend(ours);
     }
     assert_eq!(seen.len(), 11, "{seen:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn things_join_by_the_same_steps() {
+    /// `SetIsWorkshopItem`.
+    const SET: usize = 0x1_401f_5770;
+    static ROLE: Mutex<Object> = Mutex::new(0);
+    extern "win64" fn link_to(_: Object, workbench: Object, _: Object) {
+        note(if workbench == 0 { Belonging::Unlink } else { Belonging::Link });
+    }
+    extern "win64" fn role(_: Object) -> Object {
+        *ROLE.lock().unwrap()
+    }
+    extern "win64" fn set_role(_: Object, _: Object, role: Object) {
+        note(if role == 0 { Belonging::LoseRole } else { Belonging::GiveRole });
+    }
+    let functions: [(usize, *const c_void); 4] = [
+        // `SetLinkedRef`, `GetBaseLocationRefType`, `GetCurrentLocation` and `AddNewSpecialRef`.
+        (0x1_4048_1020, link_to as _),
+        (0x1_4048_0c40, role as _),
+        (0x1_4040_eff0, nothing as _),
+        (0x1_4038_0450, set_role as _),
+    ];
+    let mut game = alone();
+    for case in 0..8 {
+        let [joins, has_workbench, has_role] = [1, 2, 4].map(|bit| case & bit != 0);
+        *ROLE.lock().unwrap() = if has_role { room(8) } else { 0 };
+        let thing = make_thing(&game, THING, 0);
+        let workbench = if has_workbench { make_thing(&game, WORKSHOP, 0) } else { 0 };
+        with_all(&mut game, &functions, |game| call!(game, SET, fn(Object, bool, Object), thing, joins, workbench));
+        let ours: Vec<_> =
+            set_belonging(joins, has_workbench, has_role).iter().map(|step| format!("{step:?}")).collect();
+        assert_eq!(ours, take_deeds(), "case {case}");
+    }
 }

@@ -377,7 +377,8 @@ fn records() -> (Vec<Plugin>, Vec<Raw>) {
 }
 
 /// Adds what the official plugins do not have: deleted recipes, and things with a recipe that builds them and another one
-/// that says what they give. The building menu gets a list with nothing but its own label.
+/// that says what they give. The building menu gets a list for a label, which
+/// has another list with nothing but the same label.
 fn add_rare_recipes(records: &mut Vec<Raw>) {
     const IS_DELETED: u32 = 0x20;
     /// How many of the recipes between two such ones are left as they are.
@@ -385,6 +386,7 @@ fn add_rare_recipes(records: &mut Vec<Raw>) {
     /// The numbers of the new recipes in the main plugin.
     const NEW: u32 = 0x00f0_0000;
     const NEW_LIST: u32 = 0x00f1_0000;
+    const INNER_LIST: u32 = 0x00f1_0001;
     /// The fields with the name, the form, the product and the categories.
     const NAME: Tag = Tag(*b"EDID");
     const FORM: Tag = Tag(*b"DATA");
@@ -419,16 +421,19 @@ fn add_rare_recipes(records: &mut Vec<Raw>) {
     }
     let label = recipes.iter().filter_map(|recipe| value(recipe, CATEGORIES)).map(|labels| labels[..4].to_vec());
     let label = label.max_by_key(|label| recipes.iter().filter(|recipe| has_label(recipe, label)).count());
-    let list = Raw {
-        tag: FormList::TAG,
-        id: FormId(NEW_LIST),
-        local: NEW_LIST,
-        flags: 0,
-        version: 131,
-        data: field(LISTED, &label.expect("a label")),
-        plugin: 0,
-    };
-    added.push(list);
+    let label = field(LISTED, &label.expect("a label"));
+    let outer = [label.clone(), field(LISTED, &INNER_LIST.to_le_bytes())].concat();
+    for (number, data) in [(NEW_LIST, outer), (INNER_LIST, label)] {
+        added.push(Raw {
+            tag: FormList::TAG,
+            id: FormId(number),
+            local: number,
+            flags: 0,
+            version: 131,
+            data,
+            plugin: 0,
+        });
+    }
     for record in records.iter_mut().filter(|record| record.local.to_le_bytes() == menu[..]) {
         record.data.extend(field(LISTED, &NEW_LIST.to_le_bytes()));
     }

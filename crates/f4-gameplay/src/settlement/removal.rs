@@ -259,3 +259,26 @@ pub fn part(thing: &Parting) -> Vec<Tie> {
     }
     ties
 }
+
+/// What is done when a script or a plugin makes something a part of a settlement, or takes it out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Belonging {
+    /// Link it to the workbench.
+    Link,
+    /// Undo its link to any workbench.
+    Unlink,
+    /// Give it the role of its base in the location of the workbench.
+    GiveRole,
+    /// Take that role from it.
+    LoseRole,
+}
+
+/// Makes something a part of a settlement, or no part of it. Without a workbench it can only leave. `has_role` is whether
+/// its base has a role in locations.
+pub fn set_belonging(joins: bool, has_workbench: bool, has_role: bool) -> Vec<Belonging> {
+    let mut steps = vec![if joins && has_workbench { Belonging::Link } else { Belonging::Unlink }];
+    if has_workbench && has_role {
+        steps.push(if joins { Belonging::GiveRole } else { Belonging::LoseRole });
+    }
+    steps
+}

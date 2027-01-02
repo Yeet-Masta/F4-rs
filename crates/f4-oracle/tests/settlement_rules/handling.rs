@@ -78,7 +78,7 @@ pub fn open_workbench(game: &Game, labels: &[Link<Keyword>], stored: &[(FormId, 
     workbench
 }
 
-fn some_life(random: &mut Random) -> Life {
+pub fn some_life(random: &mut Random) -> Life {
     match random.below(5) {
         0 | 1 => Life::Alive,
         2 => Life::Dead,
@@ -326,7 +326,7 @@ fn clearing_in_game(game: &mut Game, thing: Object, is_in_area: bool) -> Option<
 const ROUNDS: u32 = 10_000;
 
 /// A reference of the game that is the same as `item`.
-fn make_item(game: &Game, item: &Item, workbench: Object, loaded: &Loaded) -> Object {
+pub fn make_item(game: &Game, item: &Item, workbench: Object, loaded: &Loaded) -> Object {
     const IS_PROJECTILE: usize = 0x5a8 / 8;
     /// The actor value `Health`.
     const HEALTH: usize = 0xd8;
