@@ -275,7 +275,7 @@ pub const PASTIMES: [Pastime; 7] = [
 ];
 
 /// Whether people need furniture for it.
-fn needs_furniture(pastime: Pastime) -> bool {
+pub(super) fn needs_furniture(pastime: Pastime) -> bool {
     match pastime {
         Pastime::Sitting | Pastime::Sleeping | Pastime::EatSitting | Pastime::Furniture => true,
         Pastime::EatStanding | Pastime::Wandering | Pastime::IdleMarker => false,
@@ -368,6 +368,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
     /// The place that they have stays reserved. The original wants to free it, but asks for that in the name of nobody,
     /// and only who has reserved a place can free it.
     pub fn stop(&self, person: &mut impl Resident<Path = P>) {
+        person.act(Deed::StopFillingScene);
         self.stop_doing(person);
         if self.doing.is_some() {
             person.act(Deed::LeaveArea);

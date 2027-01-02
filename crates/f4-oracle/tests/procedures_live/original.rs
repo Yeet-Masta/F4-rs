@@ -27,7 +27,7 @@ use f4_oracle::game::{Game, game};
 use f4_world::furniture::{Entry, Steps};
 use glam::Vec3;
 
-use super::world::{Event, ME, OTHER, OUTDOORS, PLACES, PLAYER, ROOMS, WORLDS, World};
+use super::world::{Event, FIRST_ID, ME, OTHER, OUTDOORS, PLACES, PLAYER, ROOMS, WORLDS, World};
 
 /// The address of something in the game's memory.
 pub type Object = usize;
@@ -89,7 +89,7 @@ fn stop(what: std::fmt::Arguments<'_>) -> ! {
 
 /// The handle of a thing.
 const FIRST_HANDLE: u32 = 100;
-fn handle(number: Option<usize>) -> u32 {
+pub fn handle(number: Option<usize>) -> u32 {
     number.map_or(0, |number| FIRST_HANDLE + number as u32)
 }
 pub fn by_handle(handle: u32) -> Option<usize> {
@@ -142,7 +142,7 @@ extern "win64" fn unknown<const SLOT: usize>(object: Object) -> usize {
 }
 
 /// A table of functions, with others that end the process.
-fn table(functions: &[(usize, *const c_void)]) -> Object {
+pub fn table(functions: &[(usize, *const c_void)]) -> Object {
     const SLOTS: usize = 0x108;
     let table = room(SLOTS * 8);
     macro_rules! fill {
@@ -169,25 +169,30 @@ thread_local! {
         (0x08, copy_area as _), (0x28, is_in_area as _), (0x30, area_heading as _), (0x38, area_position as _),
         (0x40, area_cell as _), (0x48, area_world as _), (0x50, area_outer_radius as _), (0x58, area_radius as _),
         (0x68, area_turns as _), (0x88, area_is_round as _), (0x90, area_reference as _),
-        (0x98, is_area_valid as _), (0xb8, no_name as _),
+        (0x98, is_area_valid as _), (0xb8, area_name as _), (0xc0, save_area as _), (0xd0, finish_area as _),
     ]);
     static BASE_TABLE: Object = table(&[(0x170, is_object as _)]);
     static CELLS: [Object; 4] = std::array::from_fn(|number| {
         let cell = room(0x100);
+        put(cell, 0x14, [ROOMS, OUTDOORS].concat()[number]);
         put(cell, 0x40, number < 2);
         put(cell, 0xc8, if number < 2 { 0 } else { worldspace(number - 2) });
         cell
     });
-    static WORLDSPACES: [Object; 2] = std::array::from_fn(|_| room(0x300));
+    static WORLDSPACES: [Object; 2] = std::array::from_fn(|number| {
+        let world = room(0x300);
+        put(world, 0x14, WORLDS[number]);
+        world
+    });
     /// The request that the game has for the two special kinds of ways.
     static SPECIAL_WAYS: RefCell<HashMap<u32, Object>> = RefCell::default();
 }
 
-fn worldspace(number: usize) -> Object {
+pub fn worldspace(number: usize) -> Object {
     WORLDSPACES.with(|worlds| worlds[number])
 }
 
-fn cell_object(cell: Option<Link<f4_forms::cell::Cell>>) -> Object {
+pub fn cell_object(cell: Option<Link<f4_forms::cell::Cell>>) -> Object {
     let number = cell.map(|cell| match cell.id.0 {
         id if ROOMS.contains(&id) => (id - ROOMS[0]) as usize,
         id => (id - OUTDOORS[0]) as usize + 2,
@@ -251,9 +256,11 @@ pub fn update() {
     with(|stage| {
         for (number, thing) in stage.world.things.iter().enumerate() {
             let (object, base) = (stage.things[number], stage.bases[number]);
-            let flags =
-                u32::from(thing.is_deleted) << 5 | u32::from(thing.is_disabled) << 11 | u32::from(thing.is_ignored) << 14;
+            let flags = u32::from(thing.is_deleted) << 5
+                | u32::from(thing.is_disabled) << 11
+                | u32::from(thing.is_ignored) << 14;
             put(object, 0x10, flags);
+            put(object, 0x14, FIRST_ID + number as u32);
             // The number of its handle, and a count of users, which the game leaves as it was.
             put(object, 0x28, (FIRST_HANDLE + number as u32) << 11 | 0x200);
             put(object, 0x1a, if number <= OTHER { 0x41_u8 } else { 0x40 });
@@ -680,10 +687,25 @@ extern "win64" fn area_reference(area: Object, out: &mut u32) -> *const u32 {
 extern "win64" fn is_area_valid(area: Object) -> bool {
     ask_area(area, |area, world| area.is_valid(world))
 }
-extern "win64" fn no_name(_: Object) -> *const usize {
-    // The game knows nothing with this name, so it frees nothing.
-    &0
+/// The game's own name for an area of this kind.
+extern "win64" fn area_name(area: Object) -> Object {
+    let function: Object = match area_of(area).unwrap() {
+        Area::Around(_) => 0x1_4000_c480,
+        Area::Fixed(_) => 0x1_4000_88b0,
+        Area::Cell { .. } => 0x1_4000_7c20,
+        Area::Trigger(_) => 0x1_4000_b070,
+    };
+    // SAFETY: the game is there, as it has called this. These functions only give a pointer.
+    unsafe {
+        let function: *const c_void = std::ptr::with_exposed_provenance(function);
+        std::mem::transmute::<*const c_void, unsafe extern "win64" fn() -> Object>(function)()
+    }
 }
+extern "win64" fn save_area(area: Object, buffer: Object) {
+    let bytes = ask_area(area, |area, world| super::saving::area_bytes(area, world));
+    super::saving::append(buffer, &bytes);
+}
+extern "win64" fn finish_area(_: Object, _: Object) {}
 /// Stands for `BGSAIWorldLocationRefRadius::Allocate`.
 extern "win64" fn area_around(thing: &Object, radius: f32) -> Object {
     let around = with(|stage| {
@@ -990,6 +1012,9 @@ thread_local! {
 extern "win64" fn power_armor_label() -> Object {
     POWER_ARMOR.with(|&label| label)
 }
+extern "win64" fn fill_scene_no_more(_: Object, _: Object) {
+    with(|stage| stage.act(Deed::StopFillingScene));
+}
 extern "win64" fn give_up_path(_: Object) {
     with(|stage| stage.act(Deed::GiveUpPath));
 }
@@ -1226,7 +1251,7 @@ extern "win64" fn defaults() -> Object {
 // What other procedures do.
 
 /// The places of the fields of `BGSProcedureActivateExecState`.
-mod usage {
+pub mod usage {
     pub const TARGET: usize = 0x30;
     pub const PATH: usize = 0x48;
 }
@@ -1294,6 +1319,9 @@ extern "win64" fn day(_: Object) -> u32 {
 
 /// The targets that the game has: inputs of the package, which begin with this table.
 pub fn target_of(target: Object) -> Target {
+    if target == 0 {
+        return Target::Chosen(None);
+    }
     if INPUT_TABLE.with(|&table| get::<Object>(target, 0) == table) {
         return Target::Input(0);
     }
@@ -1361,6 +1389,15 @@ pub fn path_number(request: Object) -> Option<u32> {
     with(|stage| stage.path_number(request))
 }
 
+/// The request with this number, for somebody who holds on to it.
+pub fn held_request(path: Option<u32>) -> Object {
+    let request = with(|stage| stage.request(path));
+    if request != 0 {
+        keep(request);
+    }
+    request
+}
+
 /// What a thing is one of.
 pub fn base(number: usize) -> Object {
     with(|stage| stage.bases[number])
@@ -1425,6 +1462,7 @@ pub fn made_up_world() -> MutexGuard<'static, Game> {
     /// Tells the game's classes of what packages consist of. The game does it when it starts.
     const REGISTER_CLASSES: Object = 0x1_406b_2eb0;
     const REPLACED: &[(Object, *const c_void)] = &[
+        (0x1_4002_a010, fill_scene_no_more as _),
         (0x1_4000_7ff0, area_at as _),
         (0x1_4000_be80, area_around as _),
         (0x1_4006_b2a0, defaults as _),

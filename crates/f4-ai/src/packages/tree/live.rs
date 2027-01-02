@@ -6,10 +6,10 @@
 //! procedures only keep what those remember, as the types `P`, `U` and `S` of their parameters.
 
 pub mod idle_marker;
-
 pub mod meal;
 pub mod rest;
 pub mod sandbox;
+pub mod saves;
 
 use f4_core::{
     formulas::activities::{DailyRoutine, Pastimes},
@@ -228,6 +228,8 @@ pub trait Resident: Person + Surroundings {
     fn path_of_use(&self, usage: &Self::Use) -> Option<Self::Path>;
     /// Lets them take this way to the object.
     fn follow_in_use(&mut self, usage: &mut Self::Use, path: Self::Path);
+    /// Tells what the object is, after loading.
+    fn aim_use(&mut self, usage: &mut Self::Use, target: Target);
     /// Begins to stroll around in an area.
     fn begin_stroll(&mut self, stroll: Stroll) -> Self::Stroll;
     /// Goes on with it for a frame.
@@ -424,6 +426,8 @@ pub enum Deed<P> {
     StayIn(Area),
     /// They do not spend time anywhere.
     LeaveArea,
+    /// They do not fill a scene any more, if they did.
+    StopFillingScene,
     /// They close their eyes.
     CloseEyes,
 

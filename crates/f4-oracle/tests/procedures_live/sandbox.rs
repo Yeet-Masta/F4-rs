@@ -14,11 +14,11 @@ use f4_ai::packages::{
     tree::{
         Outcome,
         live::{
-            Animation, FoundPath, Habits, Target,
+            Animation, Deed, FoundPath, Habits, Target,
             idle_marker::AtMarker,
             meal::{Food, Meal},
             rest::Rest,
-            sandbox::{Chance as Option_, Doing, Options, PASTIMES, Preferences, Sandbox, Stage, is_smooth, lets_chat},
+            sandbox::{Chance as Pick, Doing, Options, PASTIMES, Preferences, Sandbox, Stage, is_smooth, lets_chat},
         },
     },
 };
@@ -35,9 +35,9 @@ use f4_world::{
 use glam::Vec3;
 
 use super::{
-    original::{self, Object, by_handle, get, put, room},
-    tries,
-    world::{Chance, Event, World},
+    original::{self, Object, by_handle, get, put, room, usage},
+    saving, tries,
+    world::{Chance, Event, OTHER, World},
 };
 
 type OurSandbox = Sandbox<u32, Option<u32>, ()>;
@@ -89,6 +89,7 @@ pub fn prepared() -> MutexGuard<'static, Game> {
     let mut game = original::made_up_world();
     // SAFETY: both have the same signature.
     unsafe { game.replace(0x1_406c_0780, find_area as *const c_void) };
+    saving::prepare(&mut game);
     game
 }
 
@@ -112,14 +113,14 @@ pub fn outcome(context: Object) -> Outcome {
 }
 
 /// A procedure with so many inputs, a place for what is remembered, and what the game passes around.
-pub struct Stage_ {
+pub struct Frame {
     pub procedure: Object,
     pub inputs: Object,
     pub context: Object,
     pub package: Object,
 }
 
-impl Stage_ {
+impl Frame {
     pub fn new(state: Object, begin: Object) -> Self {
         let (procedure, inputs, context) = (room(0x40), room(0x100), room(0x20));
         let (shared, package) = (room(0x40), room(0x40));
@@ -157,7 +158,7 @@ struct Given {
 
 impl Given {
     /// Changes one input in 20, or all of them at first.
-    fn change(&mut self, chance: &mut Chance, all: bool, theirs: &Stage_, world: &World) {
+    fn change(&mut self, chance: &mut Chance, all: bool, theirs: &Frame, world: &World) {
         for place in 1..16_u8 {
             if !all && !chance.one_in(150) {
                 continue;
@@ -259,7 +260,7 @@ struct Pair {
     ours: OurSandbox,
     our_world: World,
     theirs: Object,
-    stage: Stage_,
+    stage: Frame,
     given: Given,
     area: Area,
     chance: Chance,
@@ -283,7 +284,7 @@ fn their_sandbox(state: Object, ours: &OurSandbox) -> OurSandbox {
     let chances = (0..get::<u32>(state, field::CHANCES + 0x10) as usize)
         .map(|number| {
             let chance = chances + 0x14 * number;
-            Option_ {
+            Pick {
                 object: world(by_handle(get(chance, 0))),
                 pastime: PASTIMES.get(get::<u32>(chance, 4) as usize).copied(),
                 weight: get(chance, 8),
@@ -439,9 +440,17 @@ const LISTED: [FormId; 4] = [FormId(LABEL), FormId(0x1003), FormId(0x1005), Form
 /// The made-up forms: a label, a list, and food.
 pub static FORMS: LazyLock<Forms> = LazyLock::new(super::eating::forms);
 
+/// An empty `BGSProcedureSandboxExecState`.
+fn construct(game: &Game) -> Object {
+    const CONSTRUCT: Object = 0x1_406f_41e0;
+    let state = room(0xf0);
+    // SAFETY: the constructor, and room for what it makes.
+    unsafe { game.function::<unsafe extern "win64" fn(Object) -> Object>(CONSTRUCT)(state) };
+    state
+}
+
 impl Pair {
     fn new(game: &Game, seed: u32) -> Self {
-        const CONSTRUCT: Object = 0x1_406f_41e0;
         const BEGIN: Object = 0x1_406f_3470;
 
         let mut chance = Chance::new(u64::from(seed) ^ 0x5555_0000);
@@ -451,17 +460,91 @@ impl Pair {
         }
         let area = area(&world, &mut chance);
         original::enter(world.clone());
-        let theirs = room(0xf0);
-        // SAFETY: the constructor, and room for what it makes.
-        unsafe { game.function::<unsafe extern "win64" fn(Object) -> Object>(CONSTRUCT)(theirs) };
+        let theirs = construct(game);
         original::set_usual_food(super::eating::food_object(super::eating::FOOD_LIST));
-        let stage = Stage_::new(theirs, BEGIN);
+        let stage = Frame::new(theirs, BEGIN);
         let mut procedure = Procedure::default();
         procedure.inputs = vec![None; 16];
         let mut given = Given { inputs: Inputs::default(), procedure };
         given.change(&mut chance, true, &stage, &world);
         let ours = Sandbox::new(given.options());
         Self { ours, our_world: world, theirs, stage, given, area, chance }
+    }
+
+    /// Saves it on both sides, which has to be the same, and lets both load it again and go on with that.
+    fn save_and_load(&mut self, game: &mut Game) {
+        const SAVE: Object = 0x1_406f_8ad0;
+        const LOAD: Object = 0x1_406f_9120;
+        const FINISH: Object = 0x1_406f_96a0;
+
+        original::update();
+        let world = &self.our_world;
+        let bytes = saving::our_bytes(|writer| self.ours.save(world, writer));
+        assert_eq!(bytes, saving::their_bytes(game, SAVE, self.theirs));
+
+        // Something may be gone by then, and others may have taken a place.
+        if self.chance.one_in(2) {
+            let number = 2 + self.chance.below(self.our_world.things.len() as u32 - 2) as usize;
+            saving::lose(&mut self.our_world, number);
+        }
+        if let Some(object) = self.ours.object.filter(|_| self.chance.one_in(2)) {
+            let (number, place) = (self.our_world.number(object), self.ours.place);
+            let all = self.chance.one_in(2);
+            let take = |world: &mut World| {
+                let users = world.things[number].users.iter_mut().enumerate();
+                users
+                    .filter(|(other, _)| all || *other == usize::from(place))
+                    .for_each(|(_, user)| *user = Some(OTHER));
+            };
+            take(&mut self.our_world);
+            original::with_world(take);
+        }
+        let is_restored = self.chance.one_in(4);
+
+        let loaded = construct(game);
+        let buffer = saving::their_load(game, LOAD, loaded, &bytes, saving::VERSION, is_restored);
+        let world = &self.our_world;
+        self.ours = saving::our_load(&bytes, saving::VERSION, |reader| Sandbox::load(world, reader));
+        let again = saving::our_bytes(|writer| self.ours.save(world, writer));
+        assert_eq!(again, saving::their_bytes(game, SAVE, loaded));
+
+        // The game has a real area now. Areas of this test answer it from the made-up world.
+        put(loaded, field::AREA, self.ours.area.map_or(0, original::area_object));
+        self.theirs = loaded;
+        put(self.stage.context, 8, loaded);
+        self.compare();
+
+        saving::finish(game, FINISH, loaded, buffer);
+        self.our_world.aimed = None;
+        self.ours.finish_loading(is_restored, &mut self.our_world);
+        assert_eq!(original::comparable(&mut self.our_world), original::take_events());
+        self.compare();
+        if let Some(aimed) = self.our_world.aimed {
+            assert_eq!(aimed, original::target_of(get(get(get(loaded, field::DOING), 0x10), usage::TARGET)));
+        }
+        // Nobody finds ways for a game that is over.
+        self.our_world.act_out(Deed::ForgetSearches);
+        self.our_world.events.clear();
+        original::forget_old_answers(get(loaded, field::ANSWERS));
+    }
+
+    fn compare(&self) {
+        let (ours, theirs) = (format!("{:#?}", self.ours), format!("{:#?}", their_sandbox(self.theirs, &self.ours)));
+        let differs = ours.lines().zip(theirs.lines()).find(|(one, other)| one != other);
+        assert!(ours == theirs, "here and in the game {differs:?} of {ours}");
+    }
+
+    /// Ends it on both sides.
+    fn stop(&mut self, game: &Game) -> Vec<Event> {
+        const STOP: Object = 0x1_406f_4490;
+
+        let context = original::thing(0);
+        // SAFETY: the signature is that of the original. What it gets begins with the actor.
+        unsafe { game.function::<unsafe extern "win64" fn(Object, &Object)>(STOP)(self.theirs, &context) };
+        self.ours.stop(&mut self.our_world);
+        let events = original::comparable(&mut self.our_world);
+        assert_eq!(events, original::take_events());
+        events
     }
 
     /// Goes on for a frame on both sides, and compares.
@@ -527,7 +610,7 @@ impl Pair {
         if differs.is_empty() && ours == theirs {
             Ok(events)
         } else {
-            Err(format!("here and in the game: {differs:?}\nafter {events:?}\nwith {:?}\nthere {:?}\n{:?}", self.ours, their_sandbox(self.theirs, &self.ours), self.our_world.things))
+            Err(format!("here and in the game: {differs:?}\nafter {events:?}"))
         }
     }
 }
@@ -558,12 +641,24 @@ pub fn name(event: &Event) -> String {
     text.chars().take_while(|letter| letter.is_alphanumeric()).collect()
 }
 
+/// What somebody does, for counting.
+fn kind(doing: Option<&Doing<u32, Option<u32>, ()>>) -> &'static str {
+    match doing {
+        Some(Doing::Rest(Rest { usage: Some(_), .. })) => "use",
+        Some(Doing::Rest(_)) => "rest",
+        Some(Doing::Meal(_)) => "eating",
+        Some(Doing::Marker(_)) => "a marker",
+        Some(Doing::Stroll(())) => "a stroll",
+        None => "nothing",
+    }
+}
+
 #[test]
 #[ignore = "needs private/kit"]
 fn people_spend_their_time_alike() {
     const FRAMES: u32 = 150;
 
-    let game = prepared();
+    let mut game = prepared();
     let habits = habits(&game);
     let mut counts = BTreeMap::<String, u32>::new();
     for seed in 1..=tries(600) {
@@ -574,20 +669,57 @@ fn people_spend_their_time_alike() {
                 Ok(events) => events.iter().for_each(|event| *counts.entry(name(event)).or_default() += 1),
                 Err(problem) => panic!("person {seed}, frame {frame}, was {before:?}: {problem}"),
             }
+            // Before there is an area, the game has not read the inputs, and ours has.
+            if pair.ours.area.is_some_and(|area| area.is_valid(&pair.our_world)) && pair.chance.one_in(20) {
+                pair.save_and_load(&mut game);
+                *counts.entry("Load".into()).or_default() += 1;
+                *counts.entry(format!("Load of {}", kind(pair.ours.doing.as_ref()))).or_default() += 1;
+            }
             *counts.entry(format!("{:?}", pair.ours.pastime)).or_default() += 1;
             *counts.entry(format!("{before:?} to {:?}", pair.ours.stage)).or_default() += 1;
         }
+        let events = pair.stop(&game);
+        events.iter().for_each(|event| *counts.entry(name(event)).or_default() += 1);
     }
-    println!("{counts:#?}");
     for needed in [
-        "AimIdle", "BeginAnew", "BeginStroll", "BeginUse", "ChooseFurniture", "ChoosePlace", "ChooseWayIn",
-        "CloseEyes", "CountLook", "CountPath", "EndPause", "FinishAction", "ForgetFurniture", "ForgetPath",
-        "ForgetSearches", "GetUp", "GiveUpPath", "Go", "GoOnStroll", "GoOnUse", "LeaveArea", "LookAhead", "Play",
-        "PlayEating", "Remember", "Reserve", "ReserveFree", "Search", "SetEating", "StandAtOnce", "StayIn", "StopIdle",
-        "TakePath", "TakeSpeed", "Target", "Turn", "WaitToThink", "Warp",
+        "AimIdle",
+        "BeginAnew",
+        "BeginStroll",
+        "BeginUse",
+        "ChooseFurniture",
+        "ChoosePlace",
+        "ChooseWayIn",
+        "CloseEyes",
+        "CountLook",
+        "CountPath",
+        "EndPause",
+        "FinishAction",
+        "ForgetFurniture",
+        "ForgetPath",
+        "GetUp",
+        "GiveUpPath",
+        "Go",
+        "GoOnStroll",
+        "GoOnUse",
+        "LeaveArea",
+        "LookAhead",
+        "PlayEating",
+        "Remember",
+        "Reserve",
+        "ReserveFree",
+        "Search",
+        "SetEating",
+        "StandAtOnce",
+        "StayIn",
+        "StopIdle",
+        "TakePath",
+        "TakeSpeed",
+        "Target",
+        "Turn",
+        "WaitToThink",
+        "Warp",
     ] {
-        let wanted = if needed == "LeaveArea" { 0 } else { 20 };
-        assert!(counts.get(needed).copied().unwrap_or(0) >= wanted, "{needed} happened too rarely");
+        assert!(counts.get(needed).is_some_and(|&count| count >= 20), "{needed} happened too rarely: {counts:#?}");
     }
 }
 

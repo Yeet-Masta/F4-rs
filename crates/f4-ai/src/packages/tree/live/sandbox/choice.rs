@@ -90,8 +90,7 @@ impl<P: Clone + PartialEq, U, S> Sandbox<P, U, S> {
         let chosen = self.pick(person, habits)?;
         let chance = self.chances.get(chosen as usize)?;
         let (pastime, new) = (chance.pastime, chance.object.filter(|&object| person.presence(object).is_some()));
-        if self.object_there(person) != new && pastime.is_some_and(needs_furniture)
-        {
+        if self.object_there(person) != new && pastime.is_some_and(needs_furniture) {
             self.stage = Stage::SeekingWays;
         }
         Some(chosen)

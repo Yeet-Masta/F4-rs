@@ -13,7 +13,8 @@ use f4_ai::{
             Outcome,
             behavior::{Person, Request},
             live::{
-                Animation, Answer, Deed, FoundPath, PathKind, Posture, Purpose, Resident, Stroll, UseOrder, Walk,
+                Animation, Answer, Deed, FoundPath, PathKind, Posture, Purpose, Resident, Stroll, Target, UseOrder,
+                Walk,
             },
         },
     },
@@ -45,6 +46,8 @@ pub const OTHER: usize = 2;
 /// How many places each piece of furniture has.
 pub const PLACES: usize = 3;
 /// The numbers of two rooms and two worlds. The second world has the land of the first one.
+/// The number of the first thing. The others come after it.
+pub const FIRST_ID: u32 = 0x2000;
 pub const ROOMS: [u32; 2] = [0x100, 0x101];
 pub const WORLDS: [u32; 2] = [0x200, 0x201];
 /// A cell in each world.
@@ -198,6 +201,10 @@ pub struct World {
     pub target: Option<usize>,
     /// The things that an input stands for, one after the other.
     pub targets: VecDeque<usize>,
+    /// What they use, as they were told after loading.
+    pub aimed: Option<Target>,
+    /// Whether the package still has its input when it is loaded.
+    pub has_input: bool,
 }
 
 fn link<T>(id: u32) -> Link<T> {
@@ -254,6 +261,8 @@ impl World {
             has_area: false,
             target: None,
             targets: VecDeque::new(),
+            aimed: None,
+            has_input: true,
             chance,
         };
         let home = world.chance.below(4);
@@ -483,7 +492,11 @@ impl World {
         let to = if self.stands_still { self.things[ME].presence.position } else { to };
         let me = &mut self.things[ME].presence;
         me.position = to;
-        me.angle.z = if chance.one_in(2) { heading + chance.one_of(&[0.0, 0.016, -0.019, 0.1]) } else { chance.between(-3.0, 9.0) };
+        me.angle.z = if chance.one_in(2) {
+            heading + chance.one_of(&[0.0, 0.016, -0.019, 0.1])
+        } else {
+            chance.between(-3.0, 9.0)
+        };
         if chance.one_in(10) {
             (me.space, me.cell) = (middle.space, middle.cell);
         }
@@ -713,11 +726,12 @@ fn ways_into(position: Vec3, chance: &mut Chance) -> Vec<Place<Animation>> {
 }
 
 impl Surroundings for World {
-    fn reference(&self, _: FormId) -> Option<ReferenceKey> {
-        None
+    fn reference(&self, id: FormId) -> Option<ReferenceKey> {
+        Some(self.here(id.0.checked_sub(FIRST_ID)? as usize)?.key)
     }
-    fn id(&self, _: ReferenceKey) -> Option<FormId> {
-        None
+    fn id(&self, reference: ReferenceKey) -> Option<FormId> {
+        let number = self.by_key(reference)?;
+        self.here(number).map(|_| FormId(FIRST_ID + number as u32))
     }
     fn presence(&self, reference: ReferenceKey) -> Option<Presence> {
         Some(self.here(self.by_key(reference)?)?.presence)
@@ -1039,6 +1053,9 @@ impl Resident for World {
     fn follow_in_use(&mut self, usage: &mut Option<u32>, path: u32) {
         *usage = Some(path);
         self.log(Event::FollowInUse(path));
+    }
+    fn aim_use(&mut self, _: &mut Option<u32>, target: Target) {
+        self.aimed = Some(target);
     }
     fn begin_stroll(&mut self, stroll: Stroll) {
         self.log(Event::BeginStroll(stroll));

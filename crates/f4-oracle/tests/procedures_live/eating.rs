@@ -17,8 +17,8 @@ use f4_forms::{
 use super::{
     original::{self, Object, get, put, room},
     resting::LEVELS,
-    sandbox::{FORMS, Stage_, prepared, their_meal},
-    tries,
+    sandbox::{FORMS, Frame, prepared, their_meal},
+    saving, tries,
     world::{Chance, World},
 };
 
@@ -138,17 +138,19 @@ fn give(who: Object, carried: &[u32], is_inventory: bool) {
 #[ignore = "needs private/kit"]
 fn people_eat_alike() {
     const PROCESS: Object = 0x1_406c_bc20;
+    const SAVE: Object = 0x1_406c_c010;
+    const LOAD: Object = 0x1_406c_c0c0;
 
-    let game = prepared();
+    let mut game = prepared();
     let (mut eaten, mut pretended) = (0, 0);
     for seed in 1..=tries(10_000) {
         let mut chance = Chance::new(u64::from(seed) ^ 0x3333_0000);
         let mut world = World::new(seed, game.random(seed));
         world.closeness = chance.one_of(&LEVELS);
         original::enter(world.clone());
-        let state = room(0x18);
+        let mut state = room(0x18);
         // `BGSProcedureEatExecState`, whose constructor has nothing else to do.
-        let stage = Stage_::new(state, 0);
+        let stage = Frame::new(state, 0);
 
         let carried: Vec<u32> = (0..chance.below(6)).map(|_| chance.one_of(&THINGS).1).collect();
         give(original::thing(0), &carried, chance.one_in(2));
@@ -206,8 +208,7 @@ fn people_eat_alike() {
             let their_events = original::take_events();
             let form = |id: Option<u32>| id.map(|id| Link::<Any>::new(FormId(id)));
             let is_here = world.here(meant).is_some();
-            let wanted =
-                || Wanted { target, base: form(base.filter(|_| is_here)), best: form(best) };
+            let wanted = || Wanted { target, base: form(base.filter(|_| is_here)), best: form(best) };
             let food = Food { forms: &FORMS, usual: form(usual) };
             let inventory = || carried.iter().map(|&id| FormId(id)).collect();
             let outcome = ours.go_on(wanted, pretends, food, &mut world, inventory);
@@ -217,6 +218,16 @@ fn people_eat_alike() {
             assert_eq!(get::<Object>(original::process(), 0xa8), 0, "the item that they use is as before");
             eaten += u32::from(ours.has_eaten);
             pretended += u32::from(world.is_eating() && ours.pretends);
+
+            if chance.one_in(20) {
+                let bytes = saving::our_bytes(|writer| ours.save(writer));
+                assert_eq!(bytes, saving::their_bytes(&game, SAVE, state), "{seed}, {frame}");
+                state = room(0x18);
+                saving::their_load(&mut game, LOAD, state, &bytes, saving::VERSION, false);
+                ours = saving::our_load(&bytes, saving::VERSION, Meal::load);
+                assert_eq!(ours, their_meal(state), "{seed}, {frame}");
+                put(stage.context, 8, state);
+            }
         }
     }
     assert!(eaten > 1000 && pretended > 1000, "{eaten} {pretended}");

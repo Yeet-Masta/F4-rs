@@ -9,6 +9,7 @@ mod eating;
 mod original;
 mod resting;
 mod sandbox;
+mod saving;
 mod world;
 
 /// How many of something are tried: many more if `F4_ALL_PROCEDURES` is set.
