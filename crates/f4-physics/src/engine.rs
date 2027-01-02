@@ -79,7 +79,7 @@ use self::{
     touches::Touches,
 };
 use crate::{
-    BodyKey, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
+    BodyKey, CharacterKey, Drive, Filter, Layers, METER, Physics, SystemKey, World,
     body::{self as description, BodyState, Change, Pose, System},
     character::{Character, CharacterState, Steering},
     event::Event,
@@ -255,6 +255,11 @@ impl Engine {
     /// Shapes, materials and places, for questions.
     pub fn world(&self) -> &World {
         &self.world
+    }
+
+    /// See [`World::group_for`].
+    pub fn group_for(&mut self, first: Filter) -> u16 {
+        self.world.group_for(first)
     }
 
     /// What is known of a body, if it is not gone.

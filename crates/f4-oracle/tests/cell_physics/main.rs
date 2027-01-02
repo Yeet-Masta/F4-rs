@@ -16,6 +16,7 @@ mod frames;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
 mod original;
+mod picks;
 mod rules;
 #[path = "../contacts/sides.rs"]
 mod sides;

@@ -20,21 +20,21 @@ use crate::{
 };
 
 /// A world of the game and one of ours, with the same bodies.
-struct Worlds<'a> {
-    stage: Stage<'a>,
-    ours: CellPhysics,
-    bodies: Vec<(BodyKey, Number)>,
+pub struct Worlds<'a> {
+    pub stage: Stage<'a>,
+    pub ours: CellPhysics,
+    pub bodies: Vec<(BodyKey, Number)>,
 }
 
 impl<'a> Worlds<'a> {
-    fn new(game: &'a Game, is_room: bool, center: Vec3) -> Self {
+    pub fn new(game: &'a Game, is_room: bool, center: Vec3) -> Self {
         let make = if is_room { CellPhysics::of_room } else { CellPhysics::outside };
         let stage = Stage::new(game, is_room, center);
         stage.forget_time();
         Self { stage, ours: make(layers(), center), bodies: Vec::new() }
     }
 
-    fn add(&mut self, sample: &Sample, pose: Pose) {
+    pub fn add(&mut self, sample: &Sample, pose: Pose) {
         let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
         let system = self.ours.engine.add(&sample.ours, &place);
         let ours = self.ours.engine.bodies(system)[0];

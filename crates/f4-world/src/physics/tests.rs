@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use f4_core::{maths::Transform, random::Random};
+use f4_core::{maths::Transform, name::Name, random::Random};
 use f4_forms::FormId;
 use f4_physics::{
     Body, BodyKey, Change, Engine, Filter, Layers, METER, Motion, Physics, Pose, Shape, System, SystemKey, Velocity,
     body::{Damping, Mass, TopSpeed},
     engine::{
-        Waking,
+        Start, Waking,
         carry::{Pull, Spring},
     },
     shape::Material,
@@ -18,7 +18,10 @@ use super::{
     CellPhysics, Command, Commands, Listener, Moment, Pace, PhysicsWindSettings, Steps, Stir, Winds,
     rest::{self, Branch, Kind, Task, Thing},
 };
-use crate::weather::Gusts;
+use crate::{
+    body::{Blueprint, Bodies, Leader, Node, Tie, TieFlags},
+    weather::Gusts,
+};
 
 const FRAME: f32 = 1.0 / 60.0;
 
@@ -34,11 +37,16 @@ fn ball(physics: &mut CellPhysics, place: Vec3) -> BodyKey {
 
 /// Adds such a ball, or something flat and a meter thick that never moves.
 fn add(physics: &mut CellPhysics, place: Vec3, motion: Motion) -> SystemKey {
+    let place = Transform { translation: place, ..Transform::IDENTITY };
+    physics.engine.add(&System { bodies: vec![body(motion)], joints: Vec::new() }, &place)
+}
+
+fn body(motion: Motion) -> Body {
     let shape = match motion {
         Motion::Fixed => Shape::block(Vec3::new(5.0, 5.0, 0.5) * METER),
         _ => Shape::Sphere { center: Vec3::ZERO, radius: 0.5 * METER },
     };
-    let body = Body {
+    Body {
         shape: Arc::new(shape),
         materials: vec![Material::default()],
         pose: Pose::default(),
@@ -51,9 +59,7 @@ fn add(physics: &mut CellPhysics, place: Vec3, motion: Motion) -> SystemKey {
         is_trigger: false,
         reports_hits: false,
         starts_held: false,
-    };
-    let place = Transform { translation: place, ..Transform::IDENTITY };
-    physics.engine.add(&System { bodies: vec![body], joints: Vec::new() }, &place)
+    }
 }
 
 /// One frame of 1/60 second at the usual speed of time, which has a step sooner or later.
@@ -305,6 +311,57 @@ fn winds_blow_one_after_the_other_and_not_in_rooms() {
     let mut dice = Random::new(1);
     let chosen: std::collections::BTreeSet<_> = (0..200).map(|_| Winds::choose(&mut dice)).collect();
     assert_eq!(chosen.len(), Winds::COUNT);
+}
+
+/// A thing of two parts, which are 100 units apart and were made one by one.
+fn pair(layer: u8) -> Bodies {
+    let node = |name: &str, parent, system| Node {
+        name: Name::new(name),
+        block: 0,
+        parent,
+        place: Transform { translation: Vec3::X * 100.0, ..Transform::IDENTITY },
+        tie: Some(Tie { system, body: 0, flags: TieFlags::FOLLOWS }),
+    };
+    let system = || {
+        let mut body = body(Motion::Dynamic);
+        body.filter.layer = layer;
+        Arc::new(System { bodies: vec![body], joints: Vec::new() })
+    };
+    let nodes = vec![node("Lid", None, 0), node("Pot", Some(0), 1)];
+    Bodies::new(&Blueprint { nodes, systems: vec![system(), system()] }, 1.0)
+}
+
+#[test]
+fn a_thing_comes_wakes_and_goes_as_a_whole() {
+    let mut physics = outside();
+    let mut things = [pair(4), pair(4), pair(Layers::TREES), pair(Layers::TREES)];
+    things.iter_mut().for_each(|thing| physics.enter(thing, Start::Resting, Leader::Place));
+    let groups = |physics: &CellPhysics, thing: &Bodies| {
+        let bodies = thing.bodies_below(&physics.engine, 0);
+        assert_eq!(bodies.len(), 2);
+        [0, 1].map(|at| physics.engine.world().filter(bodies[at]).unwrap().group)
+    };
+    let [[a, b], [c, d], tree, other_tree] = [0, 1, 2, 3].map(|at| groups(&physics, &things[at]));
+    // Each thing has one of its own, and all trees share one.
+    assert!(a == b && c == d && a != c && a != 0, "{a} {b} {c} {d}");
+    assert_eq!((tree, tree), (other_tree, [tree[0]; 2]));
+
+    let [thing, ..] = &mut things;
+    assert!(!physics.is_awake(thing, 0));
+    physics.stir(thing, 1, Stir::Woke);
+    assert!(physics.is_awake(thing, 0) && physics.is_awake(thing, 1));
+    physics.set_group(thing, 1, 77);
+    physics.set_solid(thing, 0, false);
+    let filters = [0, 1].map(|part| thing.filter(&physics.engine, part).unwrap());
+    assert!(filters.iter().all(|filter| filter.is_off) && [filters[0].group, filters[1].group] == [a, 77]);
+    physics.set_solid(thing, 0, true);
+    assert!(!thing.filter(&physics.engine, 0).unwrap().is_off);
+
+    let body = thing.body(&physics.engine, 1).unwrap();
+    hold(&mut physics, body);
+    physics.throw_by_player(body);
+    physics.leave(thing);
+    assert!(physics.springs.is_empty() && physics.engine.body(body).is_none());
 }
 
 const CUP: Thing = Thing {
