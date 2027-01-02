@@ -13,7 +13,10 @@ use f4_forms::{
 use f4_world::{ActorKey, events::Event};
 
 use super::{ActiveEffect, Affected, Death, EffectKey, Hurt, Marks, Rules, Work, World};
-use crate::magic::{Effect, EffectFlags, MagicItem};
+use crate::magic::{
+    Effect, EffectFlags, MagicItem,
+    effects::{Growth, Jetpack},
+};
 
 /// The value that protects from radiation in food and water.
 const EATEN_RADIATION: FormId = FormId(0x2e9);
@@ -57,6 +60,17 @@ pub enum ValueKind {
         /// Whether it only brought a companion back to their feet, and heals no more.
         helped_up: bool,
     },
+    /// It grows while it lasts.
+    Grows(Growth),
+    /// It is used up for flying.
+    Jetpack(Jetpack),
+    /// It enchants the weapons in somebody's hands, and makes them faster.
+    Enchants {
+        /// The speed of the other weapon, once the effect has begun and if somebody holds two.
+        second: Option<Link<ActorValue>>,
+        /// This is in saves and nothing else: the second weapon always gets as fast as the first.
+        weight: f32,
+    },
 }
 
 /// Whether effects of an archetype change a value in the way of this module, even if they do something else as well.
@@ -83,7 +97,7 @@ pub(super) fn is_about_a_value(archetype: Archetype) -> bool {
 }
 
 /// Whether effects of an archetype set how brave or aggressive somebody is to a certain value.
-pub(super) fn steers_a_feeling(archetype: Archetype) -> bool {
+pub(in crate::magic) fn steers_a_feeling(archetype: Archetype) -> bool {
     matches!(
         archetype,
         Archetype::Calm
@@ -119,6 +133,15 @@ impl ValueWork {
                 let damage = damage().and_then(|damage| rules.forms.get(damage));
                 (damage.map_or(value, |damage| damage.data.resistance), ValueKind::Plain)
             }
+            Archetype::AccumulatingMagnitude => {
+                (value, ValueKind::Grows(Growth { most: effect.magnitude(), ..Growth::default() }))
+            }
+            Archetype::Jetpack => (value, ValueKind::Jetpack(Jetpack::default())),
+            Archetype::EnhanceWeapon => {
+                let weight = if effect.second_value.is_some() { data.second_value_weight } else { 0.0 };
+                (value, ValueKind::Enchants { second: None, weight })
+            }
+            archetype if is_about_a_value(archetype) => (value, ValueKind::Plain),
             _ => return None,
         };
         Some(Self { value, last_change: 0.0, kind })
@@ -159,9 +182,21 @@ impl Step<'_> {
         self.effect.flags().contains(EffectFlags::RECOVERS)
     }
 
+    /// Whether it grows bit by bit although it gives everything back at the end.
+    fn grows_first(&self) -> bool {
+        const GROWS_FIRST: u32 = 1 << 30;
+        matches!(self.work.kind, ValueKind::Grows(_)) && self.effect.base.data.flags & GROWS_FIRST != 0
+    }
+
     /// Whether it changes values as time goes by, and not only once.
     fn goes_on(&self, active: &ActiveEffect) -> bool {
-        !self.recovers() && (active.duration != 0.0 || needs_no_duration(self.item, active))
+        !self.recovers() && (active.duration != 0.0 || needs_no_duration(self.item, active)) || self.grows_first()
+    }
+
+    /// Whether it changes values when it starts.
+    fn is_at_once(&self, active: &ActiveEffect) -> bool {
+        let has_no_time = self.effect.duration() == 0 && !needs_no_duration(self.item, active);
+        (self.recovers() || has_no_time) && !self.grows_first()
     }
 
     /// Whether it may not take more of a value than there is. Effects with conditions may.
@@ -185,7 +220,7 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// An effect on values starts.
-    pub(super) fn start_values(&mut self, key: EffectKey) {
+    pub(in crate::magic) fn start_values(&mut self, key: EffectKey) {
         let Some(mut step) = self.value_step(key) else { return };
         if let (ValueKind::Stimpak { .. }, Some(target)) = (step.work.kind, step.target) {
             if self.world.help_up(target) {
@@ -204,10 +239,14 @@ impl<'a, W: World> Affected<'a, W> {
             let Some(changed) = self.value_step(key) else { return };
             step = changed;
         }
-        let Some(active) = self.effects.get(key) else { return };
-        if step.recovers() || step.effect.duration() == 0 && !needs_no_duration(step.item, active) {
+        if self.effects.get(key).is_some_and(|active| step.is_at_once(active)) {
             self.change_at_once(&step);
         }
+    }
+
+    /// Whether an effect changes its value when it starts, and not bit by bit.
+    pub(in crate::magic) fn changes_at_once(&self, key: EffectKey) -> bool {
+        self.effects.get(key).zip(self.value_step(key)).is_some_and(|(active, step)| step.is_at_once(active))
     }
 
     /// Whether an effect changes values as time goes by, and not only once.
@@ -217,13 +256,19 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// Time goes by for an effect on values.
-    pub(super) fn go_on_with_values(&mut self, key: EffectKey, seconds: f32) {
+    pub(in crate::magic) fn go_on_with_values(&mut self, key: EffectKey, seconds: f32) {
         let Some(step) = self.value_step(key) else { return };
         let Some(active) = self.effects.get(key) else { return };
         if !step.goes_on(active) {
             return;
         }
         let amount = active.strength(step.effect) * seconds;
+        if matches!(step.work.kind, ValueKind::Grows(_)) {
+            if let Some(amount) = self.grow(key, step.target, seconds) {
+                self.change_all(&step, step.target, amount);
+            }
+            return;
+        }
         self.change_all(&step, step.target, amount);
         if step.work.kind == ValueKind::Absorbs {
             self.change_all(&step, step.caster, -amount);
@@ -231,13 +276,17 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// An effect on values ends, and gives back what it changed if it is one of those that do.
-    pub(super) fn finish_values(&mut self, key: EffectKey) {
+    pub(in crate::magic) fn finish_values(&mut self, key: EffectKey) {
         let Some(step) = self.value_step(key) else { return };
-        let Some(active) = self.effects.get(key) else { return };
         if !step.recovers() || matches!(step.work.kind, ValueKind::Stimpak { helped_up: true, .. }) {
             return;
         }
-        let amount = active.strength(step.effect);
+        if let ValueKind::Grows(growth) = step.work.kind
+            && let Some(active) = self.effects.get_mut(key)
+        {
+            active.magnitude = growth.gathered;
+        }
+        let amount = self.effects.get(key).map_or(0.0, |active| active.strength(step.effect));
         self.give_back(&step, step.caster, step.target, amount);
         if step.work.kind == ValueKind::Absorbs {
             self.give_back(&step, step.target, step.caster, -amount);
@@ -271,7 +320,7 @@ impl<'a, W: World> Affected<'a, W> {
             return amount;
         }
         let left = self.world.value(who, value) + amount;
-        if left < 0.0 { amount - left } else { amount }
+        if left >= 0.0 { amount } else { amount - left }
     }
 
     /// Undoes what an effect did to a value. Nobody dies because a bonus to health ends.
@@ -333,9 +382,18 @@ impl<'a, W: World> Affected<'a, W> {
                     self.change_one(step, who, weight * amount, second);
                 }
             }
-            ValueKind::Plain | ValueKind::Strongest { .. } | ValueKind::Absorbs | ValueKind::Damage(_) => {
+            ValueKind::Enchants { second, .. } => {
                 self.change_one(step, who, amount, value);
+                if let Some(second) = second {
+                    self.change_one(step, who, amount, second);
+                }
             }
+            ValueKind::Plain
+            | ValueKind::Strongest { .. }
+            | ValueKind::Absorbs
+            | ValueKind::Damage(_)
+            | ValueKind::Grows(_)
+            | ValueKind::Jetpack(_) => self.change_one(step, who, amount, value),
         }
     }
 
@@ -392,7 +450,7 @@ impl<'a, W: World> Affected<'a, W> {
     }
 
     /// Changes what an effect on values remembers.
-    pub(super) fn change_work(&mut self, key: EffectKey, change: impl FnOnce(&mut ValueWork)) {
+    pub(in crate::magic) fn change_work(&mut self, key: EffectKey, change: impl FnOnce(&mut ValueWork)) {
         if let Some(ActiveEffect { work: Work::Values(work), .. }) = self.effects.get_mut(key) {
             change(work);
         }
@@ -414,20 +472,19 @@ impl<'a, W: World> Affected<'a, W> {
     /// Whether an effect takes health or gives radiation bit by bit.
     fn harms(&self, active: &ActiveEffect, harmed: Known) -> bool {
         let Some((item, effect)) = self.rules.parts(active) else { return false };
-        let data = &effect.base.data;
         let link = |value: Option<&Form<ActorValue>>| value.map(|value| Link::new(value.id));
         // The second value that some change, and by what part of the first.
         let (value, second) = match &active.work {
             Work::Values(work) => match work.kind {
                 ValueKind::Dual { second, weight } => (work.value, Some((second, weight))),
                 ValueKind::Stimpak { weight, .. } => (work.value, Some((link(effect.second_value), weight))),
+                ValueKind::Enchants { second, .. } => (work.value, Some((second, 1.0))),
                 _ => (work.value, None),
             },
-            Work::Other if data.archetype.is_some_and(is_about_a_value) => (link(effect.value), None),
-            Work::Other => return false,
+            Work::Deed(_) => return false,
         };
         let harmed_value = Some(harmed.link());
-        let is_harm = |amount: f32| if harmed == Known::Rads { amount > 0.0 } else { amount < 0.0 };
+        let is_harm = |amount: f32| if harmed == Known::Rads { amount > 0.0 } else { amount < 0.0 || amount.is_nan() };
         let strength = active.strength(effect);
         let first = value == harmed_value && is_harm(strength);
         let second = second.is_some_and(|(second, weight)| {
