@@ -45,10 +45,9 @@ use self::center::Roaming;
 pub struct CellPhysics {
     /// The bodies.
     pub engine: Engine,
-    /// Whether it goes on. What was left of a room that the player went out of stands still, and a command of the console
-    /// stops everything.
+    /// Whether it goes on. A room that the player has left stands still, and a command of the console stops everything.
     pub is_on: bool,
-    /// What the player and magic hold, in the order in which they took it.
+    /// What the player and magic hold, in the order in which they took it. [`hold`](Self::hold) adds to it.
     pub springs: Vec<Spring>,
     /// How its middle follows the player, if it does.
     roaming: Option<Roaming>,
