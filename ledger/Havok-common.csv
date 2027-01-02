@@ -3364,7 +3364,7 @@ address,status,rust_path,note
 0x141891bb0,dropped,,nothing in the executable refers to it
 0x141891be0,dropped,,nothing in the executable refers to it
 0x141891c30,todo,,
-0x141891cc0,todo,,
+0x141891cc0,ported,f4_animation::graph::random::Dice::part,crates/f4-oracle/tests/graph_rules/main.rs::made_up_expressions_have_the_same_value_as_in_the_game
 0x141891cf0,dropped,,nothing in the executable refers to it
 0x141891df0,dropped,,nothing in the executable refers to it
 0x141891ee0,dropped,,nothing in the executable refers to it
@@ -5258,7 +5258,7 @@ address,status,rust_path,note
 0x1419cf220,dropped,,only functions that nothing reaches refer to it
 0x1419cf280,dropped,,nothing in the executable refers to it
 0x1419cf3a0,dropped,,nothing in the executable refers to it
-0x1419cf560,todo,,
+0x1419cf560,ported,f4_animation::graph::random::Dice::between,crates/f4-oracle/tests/graph_rules/main.rs::made_up_expressions_have_the_same_value_as_in_the_game
 0x1419cf5d0,dropped,,only functions that nothing reaches refer to it
 0x1419cf680,dropped,,only functions that nothing reaches refer to it
 0x1419cf6e0,dropped,,only functions that nothing reaches refer to it
@@ -7762,9 +7762,9 @@ address,status,rust_path,note
 0x141f63a30,dropped,,nothing in the executable refers to it
 0x141f63a80,dropped,,nothing in the executable refers to it
 0x141f63b20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fd4c20,todo,,
+0x141fd4c20,dropped,,"starts random numbers for hkUuid, which nothing draws"
 0x141fd4c40,generated,,
-0x141fd4c90,todo,,
+0x141fd4c90,dropped,,"starts random numbers for hkUuid, which nothing draws"
 0x141fd4d30,dropped,,nothing that the game calls leads to it
 0x141fd4db0,dropped,,nothing that the game calls leads to it
 0x141ffc450,dropped,,nothing in the executable refers to it
