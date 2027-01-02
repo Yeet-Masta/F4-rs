@@ -91,13 +91,13 @@ Left aside: `coll-map-choice`, as the two `HashMap`s in `seen.rs` and those in `
 ## Not done: slices that should follow
 
 1. **Doors and arrival** (about 15 rows): doors that lead away from a cell, those near a place and those of the local map, a random one, and where one comes out with `coc` (`DetermineCOCPlacement`). They need only `References` and `Cells::contents`. Also the markers on the map: `Worldspace::on_same_map` says in which worlds they are.
-2. **The local map** (41 rows): its camera, its picture, and the dark parts, for which `SeenCells::brightness` is there. It needs the renderer and the Pip-Boy.
+2. **The local map** (39 rows): its camera, its picture, and the dark parts, for which `SeenCells::brightness` is there. It needs the renderer and the Pip-Boy.
 3. **The height of water at a place** (`GetWaterHeight`): `CellNow::water_height` is there, and what is missing are placed waters, which need shapes.
 4. **The cell of the sky** (9 rows), which large references go into, with its number in saves. `LargeReferences::hold` and `let_go` say when.
 5. **Turned maps**: read the marker for north of a room (`0x3`), for `SeenCells::look`, the compass and the local map.
 6. **Light and fog of rooms that scripts change** (`Cell.SetFogColor`, `SetFogPlanes`, `SetFogPower`). `CellState` has no light yet.
 7. **Grass that comes and goes, trees and plants that one picks** (`BGSGrassManager`, `TESFlora`, `TESObjectTREE`; 85 rows). `f4::view::far` does a part of the first.
-8. **Portals and multibounds of a world, landing places for vertibirds, and land with ground that does not exist.**
+8. **Portals and multibounds of a world, landing places (`FindClosestLandingZone`), and land with ground that does not exist.**
 
 Large references in the running game also need `HandleCellAttachDetach`, `PromoteLargeRefsForCell` and `DemoteLargeRefsForCell`, which show and hide models. They were read, and stay open.
 
