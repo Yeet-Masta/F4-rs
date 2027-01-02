@@ -113,9 +113,9 @@ impl<'a> Lines<'a> {
         text
     }
 
-    /// A line with this command, whose arguments fit.
+    /// A line with this command about somebody, whose arguments fit.
     pub fn fitting(&mut self, command: &Command) -> String {
-        let about = if command.needs_reference { "TestACHR." } else { "" };
+        let about = "TestACHR.";
         let mut line = format!("{about}{}", command.name);
         for parameter in &command.parameters {
             line += " ";
@@ -167,7 +167,7 @@ impl<'a> Lines<'a> {
             return if self.once_in(2) { self.one_of(VALUES).to_owned() } else { quoted(form(self)) };
         }
         match kind {
-            Kind::Text => self.one_of(&["word", "\"two words\"", "100%", "\"100%\"", "1.5"]).to_owned(),
+            Kind::Text => self.one_of(&["word", "\"two words\"", "\"100%\"", "1.5"]).to_owned(),
             Kind::Whole | Kind::Number | Kind::Unreadable => self.one_of(&VALUES[..17]).to_owned(),
             // Some form with the right type, which is found by looking for one that the port takes.
             Kind::Form(kind) => {
@@ -276,6 +276,91 @@ impl<'a> Lines<'a> {
                 _ => lines.push(self.command_line()),
             }
         }
+    }
+
+    /// A batch file.
+    pub fn batch(&mut self) -> String {
+        let lines: Vec<_> = (0..1 + self.below(6))
+            .map(|_| match self.below(6) {
+                0 => String::new(),
+                1 => self.one_of(&["x", "; words", "  ", "if 1", "endif", "show 1 ; words"]).to_owned(),
+                // Longer than the game reads at once.
+                2 => format!("show 1{}show 2", " ".repeat(240 + self.below(30))),
+                _ => self.text().replace('\n', " "),
+            })
+            .collect();
+        lines.join(self.one_of(&["\n", "\r\n", "\n\n"]))
+    }
+
+    /// Lines that make macros and use them.
+    pub fn with_macros(&mut self) -> Vec<String> {
+        const NAMES: &[&str] = &["m", "N", "!bang", "show", "two", "player", "gl"];
+        const TEXTS: &[&str] = &[
+            "show 5",
+            "show %1",
+            "show %2=(7)",
+            "show 1;show %1=( 3)",
+            "getlocked;getdistance %1",
+            "m",
+            "n %1 %2",
+            "testrefr",
+            "ForEachRef[getlocked]show 2",
+            "1",
+            "show 100%",
+            "show %9%1",
+            "%1=(show) %2=(4",
+            "player.getav testavif",
+        ];
+        const USES: &[&str] = &[
+            "m",
+            "n 5",
+            "N 5 6 7",
+            "bang",
+            "show 3;bang",
+            "testachr.m 4",
+            "testachr.two testrefr;show 1",
+            "m;m 2;gl",
+            "  m",
+            "help m",
+            "find m",
+            "show   4",
+            "\"m\" 3",
+            "ForEachRef[m]show 9",
+            "ForEachRef[]show 8",
+            "show (m)",
+            "gl 1;;2",
+            "foreachref[getdistance testrefr]show 3#;show 4",
+            "ForEachRef[getdistance testrefr > 2]getlocked",
+            "m#5",
+            "ForEachRef[bogus]show 1",
+            "show 1 ForEachRef[getlocked]show 2",
+            "player.show 1",
+            "testachr.bang",
+            "ForEachRef",
+            "ForEachRef[getlocked",
+            "set TestGLOB to m;show TestGLOB",
+            "ForEachRef[show 1",
+            "",
+            "sof",
+            ";",
+            "m.n",
+        ];
+
+        (0..3 + self.below(8))
+            .map(|_| match self.below(7) {
+                0..3 => format!("macro {} {}", self.one_of(NAMES), self.one_of(TEXTS)),
+                3 => self
+                    .one_of(&["macro", "MACRO m", "macro  n ", "macro none", "macros", "macro\tm show 1"])
+                    .to_owned(),
+                _ => {
+                    let mut line = self.one_of(USES).to_owned();
+                    if self.once_in(5) {
+                        line += self.one_of(&[" ", ";", " 7", ".show 1", "#"]);
+                    }
+                    line
+                }
+            })
+            .collect()
     }
 
     fn break_something(&mut self, text: &mut String) {

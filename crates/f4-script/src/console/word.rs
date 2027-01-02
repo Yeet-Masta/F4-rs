@@ -65,11 +65,13 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
     /// The word of `line` at `position`, which moves behind it. Nothing means that the line has ended, or that the word
     /// is wrong. Then there is a message about it.
     pub(super) fn word(&mut self, line: &str, position: &mut usize, place: Place) -> Option<Word> {
-        self.rest_of_word(line, position, place, Word::default())
+        let mut word = Word::default();
+        self.read_word(line, position, place, &mut word).then_some(word)
     }
 
-    /// The same for what comes behind the point, if `word` is about a reference.
-    fn rest_of_word(&mut self, line: &str, position: &mut usize, place: Place, mut word: Word) -> Option<Word> {
+    /// Reads a word, or what comes behind the point if `word` is about a reference already. What was read of a wrong word
+    /// stays in it.
+    pub(super) fn read_word(&mut self, line: &str, position: &mut usize, place: Place, word: &mut Word) -> bool {
         let bytes = line.as_bytes();
         while matches!(bytes.get(*position), Some(b' ' | b'\t' | b',')) {
             *position += 1;
@@ -79,7 +81,7 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
             let rest = &line[*position..];
             if !rest.matches('"').count().is_multiple_of(2) {
                 self.complain("Syntax Error.  Mismatched quotes.");
-                return None;
+                return false;
             }
             word.text = rest.split('"').nth(1).unwrap_or_default().to_owned();
             *position += word.text.len() + 2;
@@ -106,8 +108,8 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
                 let can_be_form = before.starts_with(|letter: char| letter.is_ascii_digit());
                 if can_be_form && !is_number && place != Place::Plain && word.reference == 0 {
                     word.text = before.to_owned();
-                    if self.refer(&mut word, place == Place::Statement) {
-                        return self.rest_of_word(line, position, place, word);
+                    if self.refer(word, place == Place::Statement) {
+                        return self.read_word(line, position, place, word);
                     }
                 }
             }
@@ -118,38 +120,38 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
             }
         }
         if place != Place::Plain {
-            self.find_meaning(&mut word, place)?;
+            return self.find_meaning(word, place) && !is_empty;
         }
-        (!is_empty).then_some(word)
+        !is_empty
     }
 
     /// Goes on with a word once its first part is known to be a reference.
-    fn behind_point(&mut self, line: &str, position: &mut usize, place: Place, mut word: Word) -> Option<Word> {
+    fn behind_point(&mut self, line: &str, position: &mut usize, place: Place, word: &mut Word) -> bool {
         if place == Place::Plain {
             self.complain("Syntax Error.  Reference not allowed in this context.");
         } else if word.reference > 0 {
             self.complain("Syntax Error.  Invalid reference syntax.");
-        } else if !self.refer(&mut word, place == Place::Statement) {
+        } else if !self.refer(word, place == Place::Statement) {
             self.complain(format!("Unknown object '{}'.", word.shown()));
         } else {
-            return self.rest_of_word(line, position, place, word);
+            return self.read_word(line, position, place, word);
         }
-        None
+        false
     }
 
-    /// Finds the variable, global or command that a word is.
-    fn find_meaning(&mut self, word: &mut Word, place: Place) -> Option<()> {
+    /// Finds the variable, global or command that a word is. If nothing is right, there is a message.
+    fn find_meaning(&mut self, word: &mut Word, place: Place) -> bool {
         if word.reference == 0 {
             if !self.find_value(word) {
                 word.meaning = self.named_command(&word.text).unwrap_or_default();
             }
-            return Some(());
+            return true;
         }
         // Scripts cannot reach the variables of others any more, so this has to be a command.
         word.variable = 0;
         let Some(command) = self.named_command(&word.text) else {
             self.complain(format!("Unknown variable or function '{}'.", word.shown()));
-            return None;
+            return false;
         };
         word.meaning = command;
         let form = self.reference(word.reference).and_then(|reference| reference.form);
@@ -162,13 +164,13 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
                      context)."
                 ));
             }
-            return None;
+            return false;
         }
         if is_quest {
             self.complain("Syntax error.  Functions may not be called on quests.");
-            return None;
+            return false;
         }
-        Some(())
+        true
     }
 
     /// Whether a word is a variable or a global. Variables come first.

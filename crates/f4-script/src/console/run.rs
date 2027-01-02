@@ -4,7 +4,7 @@ use f4_forms::FormId;
 
 use super::{
     compile::Origin,
-    expression::{ExpressionError, evaluate},
+    expression::evaluate,
     forms::Found,
     kind::{Kind, is_reference},
     own::Session,
@@ -18,12 +18,14 @@ use super::{
 pub struct Memory {
     /// The value of each variable. Those for references hold the bits of a form's number.
     pub(super) variables: Vec<f32>,
+    /// Whether an expression had no value, or a reference was none. The script then never runs again.
+    is_broken: bool,
 }
 
 impl Memory {
     /// Nothing but zeros.
     pub fn new(script: &Script) -> Self {
-        Self { variables: vec![0.0; script.variables.len()] }
+        Self { variables: vec![0.0; script.variables.len()], is_broken: false }
     }
 
     fn get(&self, number: u16) -> Option<&f32> {
@@ -61,6 +63,9 @@ pub fn run(
     session: &mut Session,
     world: &mut (impl World + ?Sized),
 ) {
+    if memory.is_broken {
+        return;
+    }
     let references = script.references.iter().map(|reference| reference.form).collect();
     Runner { commands, script, memory, origin, session, world, references, conditions: Vec::new() }.run();
 }
@@ -105,6 +110,7 @@ impl<W: World + ?Sized> Runner<'_, W> {
                         about = is_reference(form.kind).then_some(form.id);
                     }
                     if about.is_none() && !is_variable {
+                        self.memory.is_broken = true;
                         return None;
                     }
                 }
@@ -163,7 +169,7 @@ impl<W: World + ?Sized> Runner<'_, W> {
                 let size = code.short()?;
                 let condition = code.bytes(size.into())?;
                 let has_run = self.conditions.last().copied().unwrap_or_default();
-                if has_run || self.evaluate(condition, about).ok()? == 0.0 {
+                if has_run || self.evaluate(condition, about)? == 0.0 {
                     return Some(Next::Skip(count));
                 }
                 self.mark_condition();
@@ -199,7 +205,7 @@ impl<W: World + ?Sized> Runner<'_, W> {
         let [letter] = code.array()?;
         let number = code.short()?;
         let size = code.short()?;
-        let result = self.evaluate(code.bytes(size.into())?, about).ok()?;
+        let result = self.evaluate(code.bytes(size.into())?, about)?;
         if letter == letter::GLOBAL {
             let (global, _) = self.reference(number)?;
             self.world.set_global(global?.id, result);
@@ -211,8 +217,10 @@ impl<W: World + ?Sized> Runner<'_, W> {
         Some(())
     }
 
-    fn evaluate(&mut self, postfix: &[u8], about: Option<FormId>) -> Result<f32, ExpressionError> {
-        evaluate(postfix, |bytes| self.value(&mut Reader(bytes), about))
+    fn evaluate(&mut self, postfix: &[u8], about: Option<FormId>) -> Option<f32> {
+        let result = evaluate(postfix, |bytes| self.value(&mut Reader(bytes), about));
+        self.memory.is_broken |= result.is_err();
+        result.ok()
     }
 
     /// Reads a value: a number, a variable, a global, or what a command answers.

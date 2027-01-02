@@ -12,6 +12,8 @@ use f4_script::console::{self, Call, Forms, Found};
 
 pub const PLAYER: u32 = 0x14;
 pub const MAP_MARKER: u32 = 0x10;
+/// The global with the name `TestGLOB`.
+pub const TEST_GLOBAL: u32 = 0x1007;
 /// The only statistic that there is.
 pub const STATISTIC: &str = "Locks Picked";
 /// What all messages say.
@@ -68,7 +70,7 @@ pub static FORMS: LazyLock<Vec<MadeUp>> = LazyLock::new(|| {
         form(0xacf, "GMST", "fSetting", false),
         // Names of a command, of an instruction, and with more than letters.
         form(0x801, "GLOB", "GetAV", false),
-        form(0x802, "GLOB", "set", false),
+        form(0x802, "GLOB", "Return", false),
         form(0x803, "GLOB", "My_Global-1", false),
         form(0x804, "GLOB", "1Global", false),
         form(0x805, "ACHR", "Some Body", false),
@@ -113,13 +115,17 @@ pub struct Log {
 #[derive(Debug)]
 pub struct World {
     pub log: Log,
+    /// The references around the player.
+    pub around: Vec<u32>,
+    /// What every batch file has.
+    pub batch: Option<String>,
 }
 
 impl World {
     pub fn new() -> Self {
         let globals = FORMS.iter().filter(|form| form.kind == Tag(*b"GLOB"));
         let globals = globals.map(|form| (form.id, (form.id % 7) as f32 - 2.5)).collect();
-        Self { log: Log { globals, ..Log::default() } }
+        Self { log: Log { globals, ..Log::default() }, around: Vec::new(), batch: None }
     }
 
     /// What a command answers, or nothing if it fails.
@@ -226,11 +232,11 @@ impl console::World for Ours<'_> {
     }
 
     fn references_around(&self) -> Vec<FormId> {
-        Vec::new()
+        self.0.around.iter().map(|id| FormId(*id)).collect()
     }
 
     fn batch_file(&mut self, _: &str) -> Option<String> {
-        None
+        self.0.batch.take()
     }
 
     fn is_time_for(&mut self, block: &Call<'_>) -> bool {

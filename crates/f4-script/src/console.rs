@@ -82,6 +82,9 @@ impl Console {
         /// How lines begin in which nothing is a macro.
         const AS_TYPED: [&str; 3] = [" ", "help ", "find "];
 
+        if line.is_empty() {
+            return None;
+        }
         world.print(line);
         let is_as_typed = AS_TYPED.iter().any(|start| macros::starts_with(line, start));
         if !is_as_typed && macros::starts_with(line, "reload console") {

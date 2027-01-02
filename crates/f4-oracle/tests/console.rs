@@ -11,12 +11,12 @@ mod world;
 use std::{fs, path::Path, sync::LazyLock};
 
 use f4_forms::FormId;
-use f4_script::console::{self, Command, Commands, Memory, Origin, Session};
+use f4_script::console::{self, Command, Commands, Console, Group, Memory, Origin, Session};
 
 use self::{
     lines::Lines,
-    original::{Original, original},
-    world::{Log, Ours, World},
+    original::{Original, original, same},
+    world::{Argument, Log, Ours, World},
 };
 
 /// The commands of the owner's executable, as the port finds them.
@@ -66,6 +66,12 @@ fn run(text: &str, selected: u32) -> Log {
     world.log
 }
 
+/// The port does not begin with a command that cannot read its arguments, and has nothing to say about that.
+fn tidy(theirs: &mut Log) {
+    theirs.commands.retain(|(_, _, arguments)| arguments.is_some());
+    theirs.lines.retain(|line| !line.ends_with("unimplemented in Script::ParseParameters."));
+}
+
 /// Compares what becomes of a text. Says whether a command in it was carried out.
 fn check(original: &Original, text: &str) -> bool {
     for origin in [Origin::Console, Origin::Script] {
@@ -80,9 +86,7 @@ fn check(original: &Original, text: &str) -> bool {
     let mut is_good = false;
     for selected in [0, 0x103a] {
         let mut theirs = original.run(text, selected, World::new());
-        // The port does not begin with a command that cannot read its arguments, and has nothing to say about that.
-        theirs.commands.retain(|(_, _, arguments)| arguments.is_some());
-        theirs.lines.retain(|line| !line.ends_with("unimplemented in Script::ParseParameters."));
+        tidy(&mut theirs);
         is_good = !theirs.commands.is_empty();
         let ours = run(text, selected);
         assert_eq!(ours, theirs, "selected {selected:x}: {text:?}");
@@ -130,4 +134,145 @@ fn lines_become_the_same() {
     let more = more.as_ref().and_then(|range| range.split_once('-'));
     let range = more.map(|(first, last)| first.parse().unwrap()..last.parse().unwrap());
     compare(range.unwrap_or(0..20_000));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn every_command_takes_what_fits() {
+    let original = original();
+    let mut carried_out = 0;
+    for (index, command) in COMMANDS.iter().enumerate().filter(|(_, command)| !is_left_out(command)) {
+        for seed in 0..4 {
+            let text = Lines::new(&COMMANDS, index as u64 * 4 + seed).fitting(command);
+            carried_out += usize::from(check(&original, &text));
+        }
+    }
+    println!("{carried_out} lines did something");
+    assert!(carried_out > 3000, "{carried_out}");
+}
+
+/// Commands that ask something else than the condition with their name.
+const OTHER_QUESTIONS: [&str; 5] =
+    ["SameFactionAsPC", "SameRaceAsPC", "SameSexAsPC", "IsActorRefOwner", "HasActorRefOwner"];
+
+/// Commands that lose what one types behind them. Two cut the place of a form in half, three ask about nothing, and one
+/// leaves out what is behind the point of a distance.
+const LOSING: [&str; 6] = [
+    "IsWeaponSkillType",
+    "IsWarningAbout",
+    "IsCurrentSpell",
+    "GetWithinDistance",
+    "HasValidRumorTopic",
+    "IsSeatOccupied",
+];
+
+/// Commands that hand over the side of furniture as conditions have it, 16 bits higher.
+const SHIFTING: [&str; 2] = ["IsFurnitureEntryType", "IsFurnitureExitType"];
+
+/// Commands that always fail, before they ask anything.
+const FAILING: [&str; 8] = [
+    "GetStolenItemValueNoCrime",
+    "GetStolenItemValue",
+    "GetConcussed",
+    "IsCloserToAThanB",
+    "IsInScene",
+    "GetPathingTargetSpeed",
+    "GetMovementSpeed",
+    "GetPathingCurrentSpeed",
+];
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn questions_reach_the_function_for_conditions() {
+    let mut original = original();
+    let mut asked = 0;
+    let (mut losing, mut shifting, mut failing) = (Vec::new(), Vec::new(), Vec::new());
+    let questions = COMMANDS.iter().filter(|command| command.group == Group::Answers);
+    for command in questions.filter(|command| !OTHER_QUESTIONS.contains(&&*command.name)) {
+        // Some words that fit in general are still wrong, so there are several tries.
+        let tries = (0..40).map(|seed| format!("set TestGLOB to {}", Lines::new(&COMMANDS, seed).fitting(command)));
+        let good =
+            tries.map(|text| (run(&text, 0), text)).find_map(|(mut log, text)| Some((log.commands.pop()?, text)));
+        // Nobody can type an alias.
+        let Some(((_, about, Some(arguments)), text)) = good else { continue };
+        let Some((question, log)) = original.question(command.id.0, &text) else { continue };
+        let name = &*command.name;
+        let Some((their_subject, parameters)) = question else {
+            failing.push(name);
+            continue;
+        };
+        assert!(their_subject == about || their_subject == 0 && !command.needs_reference, "{text}");
+        assert_eq!(log.globals[&world::TEST_GLOBAL], original::ANSWER, "{text}");
+        // The game passes whatever it has for parameters that there are not.
+        if arguments.iter().zip(parameters).all(|(ours, theirs)| same(ours, theirs)) {
+            asked += 1;
+            println!("same: {} {:#x}", name, command.id.0);
+        } else if matches!(arguments[..], [Argument::Whole(number)] if parameters[0] == (number as usize) << 16) {
+            shifting.push(name);
+        } else {
+            losing.push(name);
+        }
+    }
+    println!("{asked} commands ask what conditions ask");
+    assert_eq!(losing, LOSING);
+    assert_eq!(shifting, SHIFTING);
+    assert_eq!(failing, FAILING);
+}
+
+/// Types lines into the port's console.
+fn enter(lines: &[String], mut world: World) -> Log {
+    let mut console = Console::new(COMMANDS.clone());
+    for line in lines {
+        console.enter(line, &mut Ours(&mut world));
+    }
+    world.log.lines.retain(|line| !line.contains(" >> "));
+    world.log
+}
+
+/// Whether this is what was typed to change a macro, and not the answer to that.
+fn starts_with_macro(line: &str) -> bool {
+    line.get(..5).is_some_and(|start| start.eq_ignore_ascii_case("macro")) && !line.starts_with("Macro '")
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn batch_files_do_the_same() {
+    let original = original();
+    for seed in 0..2_000 {
+        let file = Lines::new(&COMMANDS, seed).batch();
+        if is_dangerous(&file) || file.contains('%') {
+            continue;
+        }
+        let mut ours = enter(&["bat x".to_owned()], World { batch: Some(file.clone()), ..World::new() });
+        ours.lines.remove(0);
+        // The original writes longer messages behind the end of its memory for them.
+        if ours.lines.iter().any(|line| line.len() > 200 && !line.starts_with("> ")) {
+            continue;
+        }
+        let mut theirs = original.batch(&file);
+        tidy(&mut theirs);
+        assert_eq!(ours, theirs, "{file:?}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn macros_and_loops_do_the_same() {
+    const AROUND: [u32; 3] = [0x103a, 0x103b, 0x807];
+    let original = original();
+    for seed in 0..4_000 {
+        let lines = Lines::new(&COMMANDS, seed).with_macros();
+        let mut ours = enter(&lines, World { around: AROUND.to_vec(), ..World::new() });
+        // Macros that have each other in their texts grow, and the original ends with an error if there is no more room.
+        if ours.lines.iter().any(|line| line.len() > 200) {
+            continue;
+        }
+        let mut theirs = original.enter(&lines, &AROUND);
+        tidy(&mut theirs);
+        // What was typed is a format for the original. It prints something else where `%1` was.
+        for log in [&mut ours, &mut theirs] {
+            log.lines.retain(|line| !starts_with_macro(line));
+        }
+        assert_eq!(ours, theirs, "{lines:#?}");
+    }
 }

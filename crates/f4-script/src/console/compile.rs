@@ -283,9 +283,10 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
         if matches!(word.meaning, Meaning::Unknown | Meaning::Command(_)) {
             return Err(self.complain(format!("Unknown variable '{}'.", word.shown())));
         }
-        // Every word with this beginning will do.
-        let to = self.word(rest, &mut position, Place::Plain);
-        if !to.is_some_and(|to| to.text.get(..2).is_some_and(|start| start.eq_ignore_ascii_case("to"))) {
+        // Every word with this beginning will do, even one that is wrong behind it.
+        let mut to = Word::default();
+        self.read_word(rest, &mut position, Place::Plain, &mut to);
+        if !to.text.get(..2).is_some_and(|start| start.eq_ignore_ascii_case("to")) {
             return Err(self.complain("Syntax Error.  Missing \"to\" in set command."));
         }
         let expression = rest[position..].trim_start_matches([' ', '\t', ',']);

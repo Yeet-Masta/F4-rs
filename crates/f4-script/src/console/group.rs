@@ -17,7 +17,7 @@ pub enum Group {
     Display,
     /// It does nothing in the released game.
     Silent,
-    /// Nothing is left of it but the name. Conditions may still know it.
+    /// Nothing is left of it but the name, and it always fails. Conditions may still know it.
     Gone,
 }
 

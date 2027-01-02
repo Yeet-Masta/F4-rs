@@ -160,6 +160,8 @@ impl Commands {
 fn command(program: &Program<'_>, place: u64, id: u16) -> Option<Command> {
     /// What the code of a command begins with that only says that it is done.
     const DOES_NOTHING: [u8; 3] = [0xb0, 0x01, 0xc3];
+    /// And of one that only says that it failed.
+    const FAILS: [u8; 3] = [0x32, 0xc0, 0xc3];
 
     let pointer = |at| program.bytes(place + at).map(u64::from_le_bytes);
     let text = |at| program.text(pointer(at)?);
@@ -170,7 +172,7 @@ fn command(program: &Program<'_>, place: u64, id: u16) -> Option<Command> {
     let parameters = pointer(entry::PARAMETERS)?;
     let count = if parameters == 0 { 0 } else { u16::from_le_bytes(program.bytes(place + entry::PARAMETER_COUNT)?) };
     let code = pointer(entry::CODE)?;
-    let group = if code == 0 {
+    let group = if code == 0 || program.bytes(code) == Some(FAILS) {
         Group::Gone
     } else if program.bytes(code) == Some(DOES_NOTHING) {
         Group::Silent

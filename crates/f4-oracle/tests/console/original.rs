@@ -27,8 +27,8 @@ const CONSOLE_COMMANDS: (usize, usize) = (0x1_4370_6dc0, 521);
 /// The size of one of them, and where it has the function that carries it out.
 const COMMAND_SIZE: usize = 0x50;
 const CARRY_OUT: usize = 0x30;
-/// The code of commands that do nothing.
-const DOES_NOTHING: [u8; 3] = [0xb0, 0x01, 0xc3];
+/// The code of commands that do nothing, and of those that only fail.
+const EMPTY: [[u8; 3]; 2] = [[0xb0, 0x01, 0xc3], [0x32, 0xc0, 0xc3]];
 /// Commands of the console that are not replaced, by their place in its table: `Show`, `PickRefByID` and
 /// `GetSelectedRef`.
 const OWN: [usize; 3] = [0, 32, 37];
@@ -50,18 +50,26 @@ pub struct Original {
 }
 
 /// What the functions below answer with, as the game cannot hand anything to them.
-static STATE: Mutex<State> = Mutex::new(State { forms: BTreeMap::new(), world: None, lines: Vec::new() });
+static STATE: Mutex<State> =
+    Mutex::new(State { forms: BTreeMap::new(), world: None, lines: Vec::new(), code: BTreeMap::new(), question: None });
 
 struct State {
     /// The made-up forms, by their number.
     forms: BTreeMap<u32, usize>,
     world: Option<World>,
     lines: Vec<String>,
+    /// The functions of commands that are replaced, by where the table has them.
+    code: BTreeMap<usize, usize>,
+    /// What a condition was asked last: about which reference, and with what.
+    question: Option<(u32, [usize; 2])>,
 }
 
 fn state() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(PoisonError::into_inner)
 }
+
+/// Compiles a script and runs it.
+const COMPILE_AND_RUN: usize = 0x1_404e_29b0;
 
 /// What the game's compiler makes of a text.
 #[derive(Debug, PartialEq)]
@@ -90,6 +98,7 @@ fn prepare(game: &mut Game) {
     const ATOL: usize = 0x1_42c1_7a58;
     const STRTOUI64: usize = 0x1_42c1_7970;
     const STRPBRK: usize = 0x1_42c1_7ab0;
+    const STRNCAT_S: usize = 0x1_42c1_7ac8;
     const FORM_BY_NAME: usize = 0x1_4015_2eb0;
     const FORM_BY_NUMBER: usize = 0x1_4015_2c90;
     const HAS_CONTAINER: usize = 0x1_4040_11f0;
@@ -100,6 +109,11 @@ fn prepare(game: &mut Game) {
     const SELECT: usize = 0x1_4125_bb30;
     const LOG: usize = 0x1_458e_0ae0;
     const PLAYER: usize = 0x1_45aa_4388;
+    const IS_MENU_OPEN: usize = 0x1_4204_2160;
+    const MENU_NAME: usize = 0x1_4204_aad0;
+    const WRITE_MACROS: usize = 0x1_4125_e210;
+    const IS_LOADED: usize = 0x1_45aa_425d;
+    const COMPILER: usize = 0x1_45ad_b420;
     const MAP_MARKER: usize = 0x1_459d_6f30;
 
     // SAFETY: these are entries of the table of imports that are still without a function, and globals of the game. All
@@ -108,6 +122,7 @@ fn prepare(game: &mut Game) {
         game.global::<*const c_void>(ATOL).write(atol as *const c_void);
         game.global::<*const c_void>(STRTOUI64).write(strtoui64 as *const c_void);
         game.global::<*const c_void>(STRPBRK).write(strpbrk as *const c_void);
+        game.global::<*const c_void>(STRNCAT_S).write(strncat_s as *const c_void);
         game.replace(FORM_BY_NAME, form_by_name as *const c_void);
         game.replace(FORM_BY_NUMBER, form_by_number as *const c_void);
         game.replace(HAS_CONTAINER, has_container as *const c_void);
@@ -115,6 +130,12 @@ fn prepare(game: &mut Game) {
         game.replace(DESCRIPTION, description as *const c_void);
         game.replace(SELECT, select as *const c_void);
         game.replace(ADD_TO_LOG, add_to_log as *const c_void);
+        // The console is open, and has nothing to write its macros into.
+        game.replace(IS_MENU_OPEN, is_open as *const c_void);
+        game.replace(MENU_NAME, menu_name as *const c_void);
+        game.replace(WRITE_MACROS, write_macros as *const c_void);
+        game.global::<bool>(IS_LOADED).write(true);
+        game.global::<usize>(COMPILER).write(Box::leak(Box::new(0_u64)) as *mut u64 as usize);
         game.global::<usize>(LOG).write(Box::leak(Box::new([0_u64; 8])).as_ptr().addr());
         for (start, count) in [SCRIPT_COMMANDS, CONSOLE_COMMANDS, BLOCKS] {
             // A block has its size between its number and its parameters, a command only that of them.
@@ -122,8 +143,9 @@ fn prepare(game: &mut Game) {
             let is_replaced = |command: &usize| start != CONSOLE_COMMANDS.0 || !OWN.contains(command);
             for command in (0..count).filter(is_replaced) {
                 let function = game.global::<usize>(start + command * COMMAND_SIZE + CARRY_OUT);
-                // Those that only say that they are done stay as they are.
-                if *function != 0 && *(*function as *const [u8; 3]) != DOES_NOTHING {
+                // Those that only say that they are done, or have failed, stay as they are.
+                if *function != 0 && !EMPTY.contains(&*(*function as *const [u8; 3])) {
+                    state().code.insert(function.addr(), *function);
                     *function = stand_in as *const () as usize;
                 }
             }
@@ -182,6 +204,16 @@ unsafe extern "win64" fn strpbrk(text: *const c_char, letters: *const c_char) ->
     unsafe { libc::strpbrk(text, letters) }
 }
 
+unsafe extern "win64" fn strncat_s(to: *mut c_char, room: usize, from: *const c_char, count: usize) -> c_int {
+    // SAFETY: the game passes texts that end with a zero, and how much room there is.
+    unsafe {
+        let needed = libc::strlen(to) + libc::strnlen(from, count) + 1;
+        assert!(needed <= room, "no test has texts that are so long");
+        libc::strncat(to, from, count);
+    }
+    0
+}
+
 unsafe extern "win64" fn form_by_name(name: *const u8) -> usize {
     // SAFETY: as above.
     let name = unsafe { text(name) };
@@ -236,6 +268,16 @@ unsafe extern "win64" fn description(_: usize, to: *mut c_void, _: usize) {
     // SAFETY: the game passes one of its texts.
     unsafe { set_text(to, world::MESSAGE_ENDED.as_ptr()) };
 }
+
+unsafe extern "win64" fn is_open(_: usize, _: usize) -> bool {
+    true
+}
+
+unsafe extern "win64" fn menu_name() -> usize {
+    0
+}
+
+unsafe extern "win64" fn write_macros(_: *const u8) {}
 
 unsafe extern "win64" fn select(_: *const u32) {}
 
@@ -462,7 +504,6 @@ impl Original {
 
     /// Runs a text as the console does, with this reference selected, and gives back what happened.
     pub fn run(&self, text: &str, selected: u32, world: World) -> Log {
-        const COMPILE_AND_RUN: usize = 0x1_404e_29b0;
         /// The game remembers the last variable and the last reference that it has looked for by the place of what has
         /// them. Scripts come and go at the same places, so it can find what is long gone.
         const FORGET_VARIABLE: usize = 0x1_404e_1630;
@@ -470,11 +511,7 @@ impl Original {
         call!(self.game, FORGET_VARIABLE, fn());
         call!(self.game, FORGET_REFERENCE, fn());
         let address = self.script(text);
-        for (global, value) in &world.log.globals {
-            // SAFETY: this is a global.
-            unsafe { ((self::address(*global) + VALUE) as *mut f32).write(*value) };
-        }
-        state().world = Some(world);
+        self.begin(world);
         let mut compiler = 0_u64;
         call!(
             self.game,
@@ -485,6 +522,20 @@ impl Original {
             1,
             self::address(selected)
         );
+        self.finish()
+    }
+
+    /// Gives the globals their values, and the commands a world.
+    fn begin(&self, world: World) {
+        for (global, value) in &world.log.globals {
+            // SAFETY: this is a global.
+            unsafe { ((self::address(*global) + VALUE) as *mut f32).write(*value) };
+        }
+        state().world = Some(world);
+    }
+
+    /// What happened since a world was there.
+    fn finish(&self) -> Log {
         let mut state = state();
         let mut log = state.world.take().expect("nobody else takes it").log;
         log.lines = std::mem::take(&mut state.lines);
@@ -520,4 +571,162 @@ fn object_types(game: &Game) -> Vec<(String, u8)> {
         }
     };
     (0..COUNT).filter_map(object_type).collect()
+}
+
+/// A file of the game in memory, as far as it is read line by line.
+#[repr(C)]
+struct File<'a> {
+    functions: *const [*const c_void; 6],
+    position: usize,
+    rest: &'a [u8],
+}
+
+unsafe extern "win64" fn read(file: *mut File<'_>, to: *mut u8, count: usize) -> usize {
+    // SAFETY: the game passes the file that it has from `batch`, and a place for so many bytes.
+    unsafe {
+        let file = &mut *file;
+        let (bytes, rest) = file.rest.split_at(file.rest.len().min(count));
+        to.copy_from_nonoverlapping(bytes.as_ptr(), bytes.len());
+        file.rest = rest;
+        bytes.len()
+    }
+}
+
+/// Stands in for what writes each line of a batch file into the console.
+#[repr(C)]
+struct Printer {
+    functions: *const [*const c_void; 2],
+}
+
+unsafe extern "win64" fn forward(_: *const Printer, line: *const u8) {
+    // SAFETY: the game passes text that ends with a zero.
+    let line = unsafe { text(line) };
+    state().lines.push(format!("> {line}"));
+}
+
+impl Original {
+    /// Runs a batch file.
+    pub fn batch(&self, file: &str) -> Log {
+        const RUN: usize = 0x1_404e_2b60;
+
+        let functions = [ptr::null(), ptr::null(), ptr::null(), ptr::null(), ptr::null(), read as *const c_void];
+        let mut file = File { functions: &raw const functions, position: 0, rest: file.as_bytes() };
+        // Which of the two is called does not matter here.
+        let functions = [forward as *const c_void; 2];
+        let printer = Printer { functions: &raw const functions };
+        let (mut compiler, mut nothing_selected) = (0_u64, 0_u32);
+        self.begin(World::new());
+        call!(
+            self.game,
+            RUN,
+            fn(*mut File<'_>, *mut u64, *mut u32, *const Printer),
+            &raw mut file,
+            &raw mut compiler,
+            &raw mut nothing_selected,
+            &raw const printer,
+        );
+        self.finish()
+    }
+
+    /// Types some lines into the console, which begins without macros, with these references around the player.
+    pub fn enter(&self, lines: &[String], around: &[u32]) -> Log {
+        const ENTER: usize = 0x1_4125_b4a0;
+        const NEXT_FRAME: usize = 0x1_4125_b780;
+        /// How many macros there are.
+        const MACRO_COUNT: usize = 0x1_45ad_b460;
+        /// What knows the loaded cells, and where it has the one that is inside.
+        const CELLS: usize = 0x1_45aa_4288;
+        const INSIDE: usize = 0x58 / 8;
+        /// Where a cell has its references, and how many.
+        const REFERENCES: usize = 0x70 / 8;
+        const REFERENCE_COUNT: usize = 0x80 / 8;
+
+        // The game goes from the last to the first.
+        let references: Vec<_> = around.iter().rev().map(|id| address(*id)).collect();
+        let mut cell = [0_usize; 0x20];
+        cell[REFERENCES] = references.as_ptr().addr();
+        cell[REFERENCE_COUNT] = references.len();
+        let mut cells = [0_usize; 0x20];
+        cells[INSIDE] = cell.as_ptr().addr();
+        // SAFETY: globals of the game.
+        unsafe {
+            self.game.global::<u32>(MACRO_COUNT).write(0);
+            self.game.global::<usize>(CELLS).write(cells.as_ptr().addr());
+        }
+        self.begin(World::new());
+        for line in lines {
+            let line = std::ffi::CString::new(line.as_str()).unwrap();
+            call!(self.game, ENTER, fn(*const c_char), line.as_ptr());
+            call!(self.game, NEXT_FRAME, fn());
+        }
+        self.finish()
+    }
+}
+
+/// What the function of a condition answers in the test.
+pub const ANSWER: f32 = 12.25;
+
+/// Stands in for the function that conditions have for a command.
+unsafe extern "win64" fn answer(scope: *const usize, first: usize, second: usize, result: *mut f32) -> bool {
+    // SAFETY: the game passes what the condition is about, and a place for the answer.
+    unsafe {
+        state().question = Some((number(*scope), [first, second]));
+        result.write(ANSWER);
+    }
+    true
+}
+
+impl Original {
+    /// Runs a text in which a command does what it does in the game, but for the function that conditions have for the
+    /// same question. Gives back what that is asked: the reference, and the parameters as the command passes them.
+    pub fn question(&mut self, command: u16, text: &str) -> Option<(Option<(u32, [usize; 2])>, Log)> {
+        /// Where the table has the function for conditions.
+        const CONDITION: usize = 0x40;
+
+        // Conditions only have functions for commands that scripts can have too.
+        let place = SCRIPT_COMMANDS.0 + usize::from(command.checked_sub(0x1000)?) * COMMAND_SIZE;
+        let code = state().code[&(place + CARRY_OUT)];
+        let function = self.game.global::<usize>(place + CARRY_OUT);
+        // SAFETY: a function or nothing.
+        let condition = unsafe { *self.game.global::<usize>(place + CONDITION) };
+        if condition == 0 {
+            return None;
+        }
+        // SAFETY: both are in the table, and the function for conditions has the signature of the stand-in.
+        let stand_in = unsafe { function.replace(code) };
+        state().question = None;
+        let address = self.script(text);
+        self.begin(World::new());
+        let mut compiler = 0_u64;
+        // SAFETY: as above.
+        unsafe {
+            self.game.with_replaced(condition, answer as *const c_void, |game| {
+                call!(
+                    game,
+                    COMPILE_AND_RUN,
+                    fn(usize, *mut u64, c_int, usize) -> bool,
+                    address,
+                    &raw mut compiler,
+                    1,
+                    0
+                )
+            });
+            function.write(stand_in);
+        }
+        let log = self.finish();
+        Some((state().question.take(), log))
+    }
+}
+
+/// What the stand-in for conditions got, in the words of [`world::Argument`].
+pub fn same(ours: &world::Argument, theirs: usize) -> bool {
+    match ours {
+        world::Argument::Nothing => theirs == 0,
+        // SAFETY: the game passes a text for it, which is gone by now: only whether there is one can be told.
+        world::Argument::Text(_) => theirs != 0,
+        world::Argument::Whole(number) => theirs as i32 == *number,
+        world::Argument::Number(number) => theirs as u32 == number.to_bits(),
+        // One passes the number of the form, and the others the form.
+        world::Argument::Form(form) => address(*form) == theirs || theirs == *form as usize,
+    }
 }

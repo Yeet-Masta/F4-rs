@@ -231,19 +231,22 @@ impl Macro {
         let from = words.position.saturating_sub(1);
         let end = words.line.get(from..).and_then(|rest| rest.find(';')).map(|length| from + length);
         let arguments: Vec<_> = (0..count).map(|_| words.next(&[' ', ';'], end).unwrap_or_default()).collect();
-        let mut parts = text.split('%');
-        let mut filled = parts.next().unwrap_or_default().to_owned();
-        for part in parts {
-            let mut letters = part.chars();
+        let mut filled = String::new();
+        let mut text = &*text;
+        while let Some((before, number)) = text.split_once('%') {
+            filled += before;
+            let mut letters = number.chars();
             let number = letters.next().and_then(|digit| digit.to_digit(10)).unwrap_or_default() as usize;
-            let (default, behind) = match letters.as_str().strip_prefix("=(").map(|text| text.split_once(')')) {
-                Some(Some((default, behind))) => (&default[space_before(default)..], behind),
-                _ => ("", letters.as_str()),
-            };
+            text = letters.as_str();
+            let mut default = "";
+            if let Some(rest) = text.strip_prefix("=(") {
+                let rest = &rest[space_before(rest)..];
+                (default, text) = rest.split_once(')').unwrap_or((rest, ""));
+            }
             let typed = number.checked_sub(1).and_then(|index| arguments.get(index)).filter(|word| !word.is_empty());
             filled += typed.copied().unwrap_or(default);
-            filled += behind;
         }
+        filled += text;
         filled
     }
 }
