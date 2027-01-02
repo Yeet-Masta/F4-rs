@@ -197,8 +197,8 @@ impl RoomSettings {
         while let Some(nearest) = nearest_of(&walls) {
             let (wall, distance_squared) = walls.swap_remove(nearest);
             let step = Step { wall, distance: radius - distance_squared.sqrt() + self.margin };
-            let (next, heading, turn) = self.step_away(&step, position, place.position, radius, &course)?;
-            position = next;
+            let moved = self.step_away(&step, position, place.position, radius, &course)?;
+            position = moved.position;
             let mut least = f32::MAX;
             for (wall, distance_squared) in &mut walls {
                 *distance_squared = wall.map_distance_squared_to(position);
@@ -207,8 +207,8 @@ impl RoomSettings {
             if walls.is_empty() || least >= radius * radius {
                 break;
             }
-            if course.heading != Some(heading) {
-                course = course.after(heading, turn);
+            if course.heading != Some(moved.heading) {
+                course = course.after(moved.heading, moved.turn);
                 if course.freedom <= 0.0 {
                     return None;
                 }
@@ -222,16 +222,8 @@ impl RoomSettings {
         Some(Location { at, position: position.with_z(height) })
     }
 
-    /// Goes away from a wall, if possible without a turn that is too sharp. Gives the new position, the heading, and how
-    /// far one had to turn for that.
-    fn step_away(
-        &self,
-        step: &Step,
-        position: Vec3,
-        start: Vec3,
-        radius: f32,
-        course: &Course,
-    ) -> Option<(Vec3, f32, f32)> {
+    /// Goes away from a wall, if possible without a turn that is too sharp.
+    fn step_away(&self, step: &Step, position: Vec3, start: Vec3, radius: f32, course: &Course) -> Option<Moved> {
         let Step { wall, distance } = step;
         let part = wall.map_place_of(position);
         let offset = (position - (wall.start() + wall.vector() * part)).with_z(0.0);
@@ -241,7 +233,7 @@ impl RoomSettings {
         let turn = course.heading.map_or(0.0, |before| cones::turn(before, heading));
         let most = course.freedom * 0.5;
         if turn.abs() <= most {
-            return Some((position + away * *distance, heading, turn));
+            return Some(Moved { position: position + away * *distance, heading, turn });
         }
 
         // Instead, as sharp as is allowed, until the wall is far enough away.
@@ -259,7 +251,11 @@ impl RoomSettings {
         let position = way.start() + way.vector() * crossing;
         let farthest = self.most + radius;
         // The heading stays as it was, so the next wall is judged by that.
-        ((position - start).length_squared() <= farthest * farthest).then_some((position, before, turn))
+        ((position - start).length_squared() <= farthest * farthest).then_some(Moved {
+            position,
+            heading: before,
+            turn,
+        })
     }
 }
 
@@ -267,6 +263,15 @@ impl RoomSettings {
 struct Step {
     wall: Segment,
     distance: f32,
+}
+
+/// What a step away from a wall leads to.
+struct Moved {
+    position: Vec3,
+    /// The compass heading that counts for the next step.
+    heading: f32,
+    /// How far one had to turn for this one.
+    turn: f32,
 }
 
 /// Where one has gone so far to get away from walls.

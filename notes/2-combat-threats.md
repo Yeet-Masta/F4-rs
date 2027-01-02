@@ -46,7 +46,7 @@ Nothing here knows an actor, a physics engine or an animation. These come in:
 
 ## Proof
 
-`crates/f4-oracle/tests/combat_threats/`: 27 tests against the game's own code (C1), and one without it. They need `exe`, and those of `ground` also `plugins`. All together take about 9 s in debug.
+`crates/f4-oracle/tests/combat_threats/`: 28 tests against the game's own code (C1), and one without it. They need `exe`, and those of `ground` also `plugins`. All together take about 9 s in debug.
 
 - **`dangers`:** shots, explosions and blows come, move and go in made-up fights. After each step a save has the same in it, and so have the shape of each threat, who is in danger, and how much. Both programs read what the other one wrote.
 - **`places`, `motion`, `flying`, `hands`:** each question with places, people and things that chance makes up. Most answers are the same to the last bit; where the game has a sine from a table, the test says how far off they can be.
@@ -55,7 +55,12 @@ Nothing here knows an actor, a physics engine or an animation. These come in:
 - **`people`, `tactics`:** who fights whom; who is asked to help, in which order, and what is said aloud; the saves of covering fire; partners; and things to shoot at.
 - **44 tests without the game** are in the modules and run in CI.
 
-PLANTED
+### Planted errors
+
+78 were planted in the shipped code, one at a time and chosen by chance: another comparison, sign, constant or answer. One did not compile. The tests with the game found 70 of the other 77, one of them only after things very near to somebody came into `flying`. The seven that are left:
+
+- **Four are exact limits** that random numbers do not hit: a turn of exactly half a circle, the slowest speed that goes in a circle, the longest way away from a wall, and being exactly as far from the next one as needed.
+- **Three change nothing:** whether flags that nobody knows are kept, what a number is limited to that is exactly the limit, and the heading away from a wall without a length.
 
 ## What was not tested
 
@@ -84,9 +89,7 @@ PLANTED
 
 ## The ledger
 
-219 of the 220 rows are closed with `cargo xtask mark -`: 193 `ported`, 19 `generated`, 7 `dropped`. Two of the ported ones have only a test by hand, and one is `untested:` with its reason.
-
-One stays `todo`: `0x1410b1da0`, `CombatUtilities::IsActorUsingUnarmed`. It asks for the slot of somebody's bare hands, which is for who has their equipment. Its answer comes in as `reach::Hands::uses_bare`.
+All 220 rows are closed with `cargo xtask mark -`: 194 `ported`, 19 `generated`, 7 `dropped`. Two of the ported ones have only a test by hand, and one is `untested:` with its reason. The list for the command was made by a script from the table of rows, one line for each Rust function with its test.
 
 ## For others
 
