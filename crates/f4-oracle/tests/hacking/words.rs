@@ -43,17 +43,17 @@ const MENU: u64 = 7;
 
 /// What the game is told about the terminal and the player.
 #[derive(Clone, Copy, Debug, Default)]
-struct Case {
-    level: u32,
-    words: u32,
-    allowed: f32,
+pub struct Case {
+    pub level: u32,
+    pub words: u32,
+    pub allowed: f32,
 }
 
 thread_local! {
-    static CASE: Cell<Case> = const { Cell::new(Case { level: 0, words: 0, allowed: 0.0 }) };
+    pub static CASE: Cell<Case> = const { Cell::new(Case { level: 0, words: 0, allowed: 0.0 }) };
 }
 
-mod instead {
+pub mod instead {
     use super::*;
 
     pub extern "win64" fn level(_: Address, _: Address) -> u32 {
@@ -142,14 +142,14 @@ fn replacements() -> [Replacement; 23] {
 }
 
 /// The game's `HackingGame`, which is one for the whole program.
-struct Theirs<'a> {
+pub struct Theirs<'a> {
     game: &'a Game,
-    terminal: Box<[u64; 0x40]>,
+    pub terminal: Box<[u64; 0x40]>,
     _player: Box<[usize; 0x40]>,
 }
 
 impl<'a> Theirs<'a> {
-    fn new(game: &'a Game) -> Self {
+    pub fn new(game: &'a Game) -> Self {
         let values: &'static [usize; 2] =
             Box::leak(Box::new([nothing as *const () as usize, instead::intelligence as *const () as usize]));
         let mut player = Box::new([0; 0x40]);
@@ -163,7 +163,7 @@ impl<'a> Theirs<'a> {
     }
 
     /// Lets the game read a file with words, and gives them in the order that the game has them in.
-    fn read(&self, file: &[u8]) -> Vec<Box<[u8]>> {
+    pub fn read(&self, file: &[u8]) -> Vec<Box<[u8]>> {
         // Functions of a stream. Only two are called.
         let functions: &'static mut [usize; 12] = Box::leak(Box::new([nothing as *const () as usize; 12]));
         functions[1] = instead::open as *const () as usize;
@@ -278,7 +278,7 @@ fn say_answer(answer: Answer, game: &Hacking, allowed: f32) {
             say("response \"Password Accepted.\" 5000");
             say("sound UITerminalPasswordGood");
             say("unlock");
-            say("light -1 no text -1 no text");
+            say("light -1 null -1 null");
             say("mode 3");
         }
         Answer::Denied { .. } | Answer::LockedOut => {
@@ -318,7 +318,7 @@ fn heard_from_game() -> Vec<String> {
         // What is lit up may have commas and brackets itself, and the rest of a word has none.
         let (text, rest) = light[parts[0].len() + 2..light.len() - 1].rsplit_once(", ").expect("four arguments");
         let (text, rest_start) = text.rsplit_once(", ").expect("four arguments");
-        let rest = if rest_start == "-1" && rest != "no text" { "\"\"" } else { rest };
+        let rest = if rest_start == "-1" && rest != "null" { "\"\"" } else { rest };
         format!("light {} {text} {rest_start} {rest}", parts[0])
     };
     heard().into_iter().map(tidy).collect()
@@ -478,7 +478,7 @@ fn play_games(file: &[u8], seeds: std::ops::Range<u32>) -> Seen {
 }
 
 /// Words that have little in common, and so few of some lengths that demands have to get lower.
-fn made_up_words() -> Vec<u8> {
+pub fn made_up_words() -> Vec<u8> {
     let mut random = Random::new(77);
     let mut file = Vec::new();
     for length in 4..=12 {

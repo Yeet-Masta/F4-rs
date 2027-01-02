@@ -8,5 +8,7 @@
 mod border;
 #[path = "hacking/lock.rs"]
 mod lock;
+#[path = "hacking/terminal.rs"]
+mod terminal;
 #[path = "hacking/words.rs"]
 mod words;

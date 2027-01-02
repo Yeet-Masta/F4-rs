@@ -132,13 +132,37 @@ pub mod value {
     /// How large one is.
     pub const SIZE: usize = 0x20;
     const TYPE: usize = 8;
-    const CONTENT: usize = 0x10;
+    pub const CONTENT: usize = 0x10;
     const OBJECT: u32 = 8;
 
     /// Makes an object of the movie out of a value.
     pub fn set_object(value: Address, number: u64) {
         set_field(value, TYPE, OBJECT);
         set_field(value, CONTENT, number);
+    }
+
+    /// Makes a truth value.
+    pub fn set_bool(value: Address, truth: bool) {
+        set_field(value, TYPE, 2_u32);
+        set_field(value, CONTENT, truth);
+    }
+
+    /// Makes a whole number.
+    pub fn set_integer(value: Address, number: i32) {
+        set_field(value, TYPE, 3_u32);
+        set_field(value, CONTENT, number);
+    }
+
+    /// Makes a whole number that is not negative.
+    pub fn set_unsigned(value: Address, number: u32) {
+        set_field(value, TYPE, 4_u32);
+        set_field(value, CONTENT, number);
+    }
+
+    /// Makes a text, which has to live as long as the value.
+    pub fn set_text(value: Address, text: Address) {
+        set_field(value, TYPE, 6_u32);
+        set_field(value, CONTENT, text);
     }
 
     /// Describes a value.
@@ -151,7 +175,7 @@ pub mod value {
             4 => field::<u32>(value, CONTENT).to_string(),
             5 => field::<f64>(value, CONTENT).to_string(),
             6 => match field::<Address>(value, CONTENT) {
-                0 => "no text".into(),
+                0 => "null".into(),
                 text => format!("{:?}", text_at(text)),
             },
             OBJECT => format!("#{}", field::<u64>(value, CONTENT)),
@@ -160,16 +184,107 @@ pub mod value {
     }
 }
 
-/// `GFx::Value::ObjectInterface::Invoke`, without a result.
+/// What a movie answers, which is the same for both sides.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Shown {
+    /// The entry of the list that is chosen.
+    pub selected: i32,
+    /// Whether letters still appear.
+    pub is_writing: bool,
+    /// Whether all of a text was shown.
+    pub is_done: bool,
+}
+
+thread_local! {
+    /// The movie as it is now.
+    pub static SHOWN: Cell<Shown> = const { Cell::new(Shown { selected: 0, is_writing: false, is_done: false }) };
+}
+
+/// The function with which the movie of a terminal says which parts it has, and the numbers of these parts.
+pub const REGISTER: &str = "RegisterTerminalElements";
+pub const PARTS: std::ops::Range<usize> = 20..26;
+
+/// The list of entries that the movie has, and a new line for it.
+const ENTRIES: u64 = 30;
+const LINE: u64 = 31;
+
+/// The answer of the movie to a question, which is not written down as it changes nothing.
+fn answer(function: &str) -> Option<bool> {
+    match function {
+        "IsTextAnimating" => Some(SHOWN.get().is_writing),
+        "IsDisplayTextDone" => Some(SHOWN.get().is_done),
+        _ => None,
+    }
+}
+
+/// Notices that the game chose another entry.
+fn select(name: &str, value: i32) {
+    if name == "selectedIndex" {
+        SHOWN.set(Shown { selected: value, ..SHOWN.get() });
+    }
+}
+
+/// `GFx::Value::ObjectInterface::GetMember`, for the list of entries.
+pub extern "win64" fn member(_: Address, _object: u64, name: Address, value: Address, _: bool) -> bool {
+    match &*text_at(name) {
+        "selectedIndex" => value::set_integer(value, SHOWN.get().selected),
+        "entryList" => value::set_object(value, ENTRIES),
+        other => say(format!("asks for {other}")),
+    }
+    true
+}
+
+/// `GFx::Value::ObjectInterface::SetMember`.
+pub extern "win64" fn set_member(_: Address, object: u64, name: Address, value: Address, _: bool) -> bool {
+    let name = text_at(name);
+    say(format!("#{object} {name} = {}", value::describe(value)));
+    select(&name, field(value, value::CONTENT));
+    true
+}
+
+/// `GFx::Value::ObjectInterface::SetDisplayInfo`, of which only whether something is seen is used.
+pub extern "win64" fn set_display(_: Address, object: u64, display: Address) -> bool {
+    const IS_VISIBLE: usize = 0xd6;
+    say(format!("#{object} visible = {}", field::<bool>(display, IS_VISIBLE)));
+    true
+}
+
+/// `GFx::Movie::CreateObject`.
+pub extern "win64" fn create_object(_: Address, value: Address) {
+    value::set_object(value, LINE);
+}
+
+/// `GFx::Value::ObjectInterface::PushBack`.
+pub extern "win64" fn push(_: Address, object: u64, value: Address) -> bool {
+    say(format!("#{object} push({})", value::describe(value)));
+    true
+}
+
+/// `GFx::Value::ObjectInterface::RemoveElements`, for a whole list.
+pub extern "win64" fn clear(_: Address, object: u64) -> bool {
+    say(format!("#{object} splice(0, 1)"));
+    true
+}
+
+/// `UIUtils::CreateManagedString`. The text lives as long as it is needed.
+pub extern "win64" fn managed_text(_: Address, value: Address, text: Address) {
+    value::set_text(value, text);
+}
+
+/// `GFx::Value::ObjectInterface::Invoke`.
 pub extern "win64" fn invoke(
     _: Address,
     object: u64,
-    _result: Address,
+    result: Address,
     name: Address,
     arguments: Address,
     number: u64,
     _: bool,
 ) -> bool {
+    if let Some(answer) = answer(&text_at(name)) {
+        value::set_bool(result, answer);
+        return true;
+    }
     let arguments: Vec<_> =
         (0..number as usize).map(|index| value::describe(arguments + index * value::SIZE)).collect();
     say(format!("#{object} {}({})", text_at(name), arguments.join(", ")));
@@ -214,7 +329,7 @@ pub fn behavior(menu: Address, flags: usize, depth: usize, keys: usize) -> Behav
 #[derive(Debug, Default)]
 pub struct Movie;
 
-fn describe(value: &Value) -> String {
+pub fn describe(value: &Value) -> String {
     match value {
         Value::Undefined => "undefined".into(),
         Value::Null => "null".into(),
@@ -231,14 +346,21 @@ impl movie::Movie for Movie {
     fn variable(&mut self, _: &str) -> Value {
         Value::Object(Object::new(MENU_OBJECT))
     }
-    fn member(&mut self, _: &Object, _: &str) -> Value {
-        Value::Undefined
+    fn member(&mut self, _: &Object, name: &str) -> Value {
+        match name {
+            "selectedIndex" => SHOWN.get().selected.into(),
+            "entryList" => Object::new(ENTRIES).into(),
+            // So that taking everything out of a list is seen.
+            "length" => 1.into(),
+            _ => Value::Undefined,
+        }
     }
     fn set_member(&mut self, object: &Object, name: &str, value: Value) {
+        select(name, value.integer());
         say(format!("#{} {name} = {}", object.number(), describe(&value)));
     }
     fn create_object(&mut self, _: Option<&str>) -> Value {
-        Value::Undefined
+        Object::new(LINE).into()
     }
     fn create_array(&mut self, _: &[Value]) -> Value {
         Value::Undefined
@@ -249,9 +371,16 @@ impl movie::Movie for Movie {
     fn elements(&mut self, _: &Object) -> Vec<Value> {
         Vec::new()
     }
-    fn invoke(&mut self, object: &Object, function: &str, arguments: &[Value], _: &mut dyn Calls) -> Value {
+    fn invoke(&mut self, object: &Object, function: &str, arguments: &[Value], game: &mut dyn Calls) -> Value {
+        if let Some(answer) = answer(function) {
+            return answer.into();
+        }
         let arguments: Vec<_> = arguments.iter().map(describe).collect();
         say(format!("#{} {function}({})", object.number(), arguments.join(", ")));
+        if function == REGISTER {
+            let parts: Vec<_> = PARTS.map(|part| Object::new(part as u64).into()).collect();
+            game.call(self, function, &parts);
+        }
         Value::Undefined
     }
     fn input(&mut self, _: Input, _: &mut dyn Calls) {}

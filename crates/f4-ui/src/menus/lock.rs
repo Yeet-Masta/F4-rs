@@ -458,9 +458,7 @@ impl<E: Host> Menu<E> for LockMenu {
             MessageKind::Custom => {
                 // The number of a button that was clicked in the bar above all menus.
                 let Payload::Unsigned(button) = message.payload else { return Reaction::PassOn };
-                let bar = std::mem::take(&mut self.bar);
-                bar.click(button, self, reach);
-                self.bar = bar;
+                Bar::click(button, self, |menu| &mut menu.bar, reach);
             }
             _ => return Reaction::PassOn,
         }
