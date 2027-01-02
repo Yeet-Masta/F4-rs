@@ -158,10 +158,8 @@ impl PathBuilder<'_> {
             };
             self.go(place, from, side + end).is_ok()
         });
-        let way = next.position - first.position;
-        let cosine = maths::direction(way).dot(heading);
-        let turns_around = cosine < BACKWARD || cosine < 0.0 && way.length() < SHORTEST;
-        if is_open && !turns_around { end - first.position } else { Vec3::ZERO }
+        let cosine = maths::direction(next.position - first.position).dot(heading);
+        if is_open && cosine >= BACKWARD { end - first.position } else { Vec3::ZERO }
     }
 
     /// The tangent at the goal.

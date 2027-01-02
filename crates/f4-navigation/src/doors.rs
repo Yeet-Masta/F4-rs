@@ -93,4 +93,14 @@ mod tests {
         }
         assert!(!meshes.surface(at).contains(Surface::CLOSED_DOOR));
     }
+
+    #[test]
+    fn doors_go_away_with_their_mesh() {
+        let mut meshes = Meshes::default();
+        let mesh = Floor::new(1, 1).add(&mut meshes, 0x800);
+        let at = meshes.triangle_at(mesh, 0).unwrap();
+        meshes.close_door(door(1), [at]);
+        meshes.remove(crate::test_world::mesh(0x800));
+        assert!(meshes.doors_on(at).is_empty());
+    }
 }

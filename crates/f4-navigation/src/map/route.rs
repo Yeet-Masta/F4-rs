@@ -97,16 +97,14 @@ impl MapSearch<'_> {
             return from_road;
         }
         if first_road == last_road {
-            let shared = to_road.shared_with(&from_road, usize::MAX);
+            let shared = to_road.shared_with(&from_road);
             return to_road.joined_with(from_road, shared);
         }
         let Some(road) = self.map.roads.way(first_road, last_road) else { return incomplete };
         let road = MapRoute { meshes: road.to_vec(), doors: vec![None; road.len() - 1], is_complete: true };
-        let shared = to_road.shared_with(&road, usize::MAX);
-        let left = (road.meshes.len() + 1).saturating_sub(shared);
+        let shared = to_road.shared_with(&road);
         let on_road = to_road.joined_with(road, shared);
-        // The other end cuts off only what is left of the road, and nothing of the way to it.
-        let shared = on_road.shared_with(&from_road, left);
+        let shared = on_road.shared_with(&from_road);
         on_road.joined_with(from_road, shared)
     }
 
@@ -194,10 +192,10 @@ impl MapSearch<'_> {
 }
 
 impl MapRoute {
-    /// How many meshes at the end of this way the next one goes back over, but at most this many. The next one begins
-    /// where this one ends, so there is at least one.
-    fn shared_with(&self, next: &Self, most: usize) -> usize {
-        let back = self.meshes.iter().rev().take(most);
+    /// How many meshes at the end of this way the next one goes back over. The next one begins where this one ends, so
+    /// there is at least one.
+    fn shared_with(&self, next: &Self) -> usize {
+        let back = self.meshes.iter().rev();
         back.zip(&next.meshes).take_while(|(before, after)| before == after).count()
     }
 

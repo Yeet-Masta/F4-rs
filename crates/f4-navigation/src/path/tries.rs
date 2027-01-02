@@ -33,7 +33,7 @@ impl Job<'_> {
         }
         found?;
         self.finish_stretch(last);
-        if is_incomplete || self.path.points.len() < 2 { Err(Gap::EndsEarly) } else { Ok(()) }
+        if is_incomplete { Err(Gap::EndsEarly) } else { Ok(()) }
     }
 
     /// Looks from one stop toward another one that is close, if a large walker found no way between them.

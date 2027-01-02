@@ -311,7 +311,10 @@ mod tests {
     use f4_forms::navigation::Border;
 
     use super::*;
-    use crate::test_world::{info, inside, map, mesh, outside};
+    use crate::{
+        test_floor::Floor,
+        test_world::{info, inside, map, mesh, outside},
+    };
 
     #[test]
     fn rough_shapes_say_who_stands_where_far_away() {
@@ -334,6 +337,31 @@ mod tests {
         // A hundred beside the second one, and too far from both.
         assert_eq!(stand(1350.0, 50.0), Some((mesh(0x801), None)));
         assert_eq!(stand(625.0, 50.0), None);
+    }
+
+    #[test]
+    fn without_any_shape_it_is_the_last_mesh_that_counts() {
+        let first = info(0x800, outside(), 0.0, &[0x801]);
+        let mut second = info(0x801, outside(), 0.0, &[0x800]);
+        let stand = |map: &Map| {
+            let stand = map.stand(&Meshes::default(), Vec3::ZERO, outside(), Presence::Away, &Reach::USUAL);
+            stand.map(|stand| stand.mesh)
+        };
+        assert_eq!(stand(&map([first.clone(), second.clone()])), Some(mesh(0x801)));
+        second.1.flags |= Map::IS_LEFT_OUT;
+        assert_eq!(stand(&map([first, second])), Some(mesh(0x800)));
+    }
+
+    #[test]
+    fn meshes_near_a_border_of_cells_are_found_on_both_sides() {
+        // One floor in each of two cells, which meet at y = 0.
+        let Place::World { world, .. } = outside() else { panic!("a world") };
+        let south = Place::World { world, x: 0, y: -1 };
+        let mut meshes = Meshes::default();
+        let keys = [0x800, 0x801].map(|number| Floor::new(1, 1).add(&mut meshes, number));
+        let map = map([info(0x800, outside(), 0.0, &[0x900]), info(0x801, south, 0.0, &[0x900])]);
+        let near = |y| map.meshes_near(&meshes, Vec3::new(50.0, y, 0.0), outside(), 20.0);
+        assert_eq!((near(10.0).len(), near(50.0)), (2, vec![keys[0]]));
     }
 
     #[test]

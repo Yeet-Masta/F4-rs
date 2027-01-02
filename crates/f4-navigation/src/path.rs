@@ -176,7 +176,7 @@ type Found = Result<(), Gap>;
 enum Gap {
     /// There is nothing to walk there.
     NoWay,
-    /// The path ends before the goal. What there is of it counts if it has more than one point.
+    /// The path ends before the goal. There is something of it, with two points at least.
     EndsEarly,
     /// No try came to an end. What an earlier step said of the path still counts.
     Undecided,
@@ -299,7 +299,7 @@ impl Job<'_> {
                 };
                 self.ends_early = match found {
                     Ok(()) | Err(Gap::Undecided) => self.ends_early,
-                    Err(Gap::EndsEarly) => self.path.points.len() > 1,
+                    Err(Gap::EndsEarly) => true,
                     Err(Gap::NoWay) => false,
                 };
                 match found {

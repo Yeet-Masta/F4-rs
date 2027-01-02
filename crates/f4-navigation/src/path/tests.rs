@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     Action, HazardKind,
     map::place_around,
-    test_floor::Floor,
+    test_floor::{Floor, at},
     test_world::{TestWorld, door, info, inside, map, mesh, outside},
 };
 
@@ -194,4 +194,27 @@ fn goals_beside_the_meshes_can_be_moved_to_them() {
         path.outcome == Outcome::Complete && (290.0..300.0).contains(&end.y) && (end.x - 150.0).abs() < 10.0,
         "{end}"
     );
+}
+
+#[test]
+fn a_start_beside_everything_keeps_the_mesh_of_one_before() {
+    // The first start is close to the meshes, and the other one in a cell without any.
+    let mut request = request([50.0, 2000.0], [250.0, 150.0]);
+    request.other_starts = vec![Start { position: Vec3::ZERO, place: inside(), heading: None }];
+    request.allowance |= Allowance::GAPS;
+    let path = Setting::open().build(&request);
+    assert_eq!((path.stops[0].mesh, path.stops.last().unwrap().mesh), (None, Some(mesh(FIRST))));
+    request.start.place = inside();
+    assert!(Setting::open().build(&request).stops.is_empty());
+}
+
+#[test]
+fn meshes_above_each_other_are_not_mixed_up() {
+    let mut meshes = Meshes::default();
+    let [lower, upper] = [FIRST, SECOND].map(|number| Floor::new(3, 3).add(&mut meshes, number));
+    let (settings, walker) = (PathSettings::default(), Walker::default());
+    let search = crate::Search::new(&meshes, &settings, &walker);
+    let start = at(&meshes, lower, 40.0, 150.0);
+    let straight = |goal| search.straight(start, at(&meshes, goal, 240.0, 150.0)).is_some();
+    assert_eq!([lower, upper].map(straight), [true, false]);
 }
