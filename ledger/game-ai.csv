@@ -2722,7 +2722,7 @@ address,status,rust_path,note
 0x14089ef90,dropped,,"gives one field, sets it, or passes the call on"
 0x14089efb0,ported,f4_ai::combat::controller::save::Fighter::save,crates/f4-oracle/tests/combat_frame/objects.rs::fighters_in_saves
 0x14089f5c0,ported,f4_ai::combat::controller::save::Fighter::load,crates/f4-oracle/tests/combat_frame/objects.rs::fighters_in_saves
-0x14089fd00,ported,f4_ai::combat::controller::fights::Fights::rejoin,untested: the original needs actors with their groups; what it calls is compared
+0x14089fd00,ported,f4_ai::combat::controller::fights::Fights::rejoin,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
 0x14089fe70,todo,,
 0x14089ff80,ported,f4_ai::combat::controller::frame::Fighter::pause,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089ffb0,ported,f4_ai::combat::controller::frame::Fighter::resume,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
@@ -24161,14 +24161,14 @@ address,status,rust_path,note
 0x141084ca0,ported,f4_ai::combat::controller::fights::Fights::join,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x141084db0,dropped,,does nothing
 0x141084dc0,ported,f4_ai::combat::controller::fights::Fights::make_peace_with,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
-0x141084e20,ported,f4_ai::combat::controller::fights::Fights::rejoin,untested: the original looks for a group by its address; here it is found by number
+0x141084e20,ported,f4_ai::combat::controller::fights::Fights::rejoin,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
 0x141084ef0,ported,f4_ai::combat::controller::fights::Fights::count_against,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x141084f90,ported,f4_ai::combat::controller::fights::SearchSettings::lost_part,crates/f4-oracle/tests/combat_frame/fights.rs::hiding_from_everybody
 0x141085040,ported,f4_ai::combat::controller::fights::SearchSettings::points,crates/f4-oracle/tests/combat_frame/fights.rs::hiding_from_everybody
 0x1410850c0,todo,,
 0x141085150,ported,f4_ai::combat::controller::fights::Fights::wants_to_help,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
-0x141085320,ported,f4_ai::combat::controller::fights::Fights::has_target,untested: the original needs actors with their targets; it asks `wants_to_help` for each
-0x141085440,ported,f4_ai::combat::controller::fights::Fights::has_target,untested: the original needs actors with their targets; what is left asks each target one question
+0x141085320,ported,f4_ai::combat::controller::fights::Fights::has_target,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
+0x141085440,ported,f4_ai::combat::controller::fights::Fights::has_target,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
 0x141085560,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
 0x141085580,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
 0x1410855a0,dropped,,"keeps a list of local actors and of who fights them, which nothing reads"
@@ -24186,7 +24186,7 @@ address,status,rust_path,note
 0x141086c80,todo,,
 0x141086d90,todo,,
 0x141086db0,ported,f4_ai::combat::controller::music::Music::reset,untested: the music part is what starting and stopping compares; the rest begins with `Fights::default`
-0x141086e90,ported,f4_ai::combat::controller::fights::Fights::group,untested: finds a group by its number; saves of fights compare the numbers
+0x141086e90,ported,f4_ai::combat::controller::fights::Fights::group,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
 0x141086f10,ported,f4_ai::combat::controller::fights::Fights::create,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x141086ff0,ported,f4_ai::combat::controller::fights::Fights::split,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x1410871c0,dropped,,nothing in the executable refers to it
