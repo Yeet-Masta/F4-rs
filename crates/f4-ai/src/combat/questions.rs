@@ -7,6 +7,8 @@
 pub mod directions;
 pub mod distances;
 pub mod flight;
+pub mod ground;
 pub mod motion;
 pub mod reach;
+pub mod straight;
 pub mod strikes;
