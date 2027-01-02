@@ -95,7 +95,8 @@ pub struct Parts {
 impl View {
     const ALL: [Self; 2] = [Self::Outside, Self::Own];
 
-    fn index(self) -> usize {
+    /// The place of its graph among those of somebody.
+    pub(super) fn index(self) -> usize {
         match self {
             Self::Outside => 0,
             Self::Own => 1,
@@ -193,7 +194,8 @@ impl Parts {
         self.clear(bodies);
         for kind in [Kind::Movement, Kind::Weapon] {
             let found = look.find(kind, bodies);
-            self.place_mut(kind).now = self.roots.ask_for(found);
+            let (place, roots) = self.place_mut(kind);
+            place.now = roots.ask_for(found);
         }
         if let Some(labels) = furniture {
             self.furniture.now = self.roots.ask_for(bodies.find(look, Role::Furniture, labels));
@@ -208,17 +210,15 @@ impl Parts {
 
     /// Takes away everything.
     pub fn clear(&mut self, bodies: &mut Bodies) {
-        let Self { movement, weapon, furniture, pip_boy, roots } = self;
-        let places = [movement, weapon, furniture].into_iter().flat_map(|place| [&mut place.now, &mut place.next]);
-        places.chain([pip_boy]).for_each(|held| roots.release(held, bodies));
+        let (all, roots) = self.all_mut();
+        all.for_each(|held| roots.release(held, bodies));
     }
 
     /// Lets what has been read become a part of the graphs, and looks at which parts play. This belongs in front of each
     /// step.
     pub fn update(&mut self, bodies: &mut Bodies) {
-        let Self { movement, weapon, furniture, pip_boy, roots } = self;
-        let places = [movement, weapon, furniture].into_iter().flat_map(|place| [&mut place.now, &mut place.next]);
-        for held in places.chain([pip_boy]).flatten().filter(|held| held.behavior.is_none()) {
+        let (all, roots) = self.all_mut();
+        for held in all.flatten().filter(|held| held.behavior.is_none()) {
             let Some(graph) = bodies.graphs.get_mut(held.view.index()) else { continue };
             if let Some(behavior) = bodies.library.behavior(&held.set) {
                 graph.add(&behavior);
@@ -234,11 +234,7 @@ impl Parts {
     /// there is no graph for this.
     pub fn change(&mut self, kind: Kind, look: &Look, bodies: &mut Bodies) -> bool {
         let wanted = look.find(kind, bodies);
-        let Self { movement, weapon, roots, .. } = self;
-        let place = match kind {
-            Kind::Movement => movement,
-            Kind::Weapon => weapon,
-        };
+        let (place, roots) = self.place_mut(kind);
         if are_same(&place.now, &wanted) {
             return false;
         }
@@ -275,11 +271,7 @@ impl Parts {
     /// has changed again meanwhile, the new one goes instead.
     pub fn exchange(&mut self, kind: Kind, look: &Look, bodies: &mut Bodies) {
         let wanted = look.find(kind, bodies);
-        let Self { movement, weapon, roots, .. } = self;
-        let place = match kind {
-            Kind::Movement => movement,
-            Kind::Weapon => weapon,
-        };
+        let (place, roots) = self.place_mut(kind);
         if place.next.is_empty() {
             return;
         }
@@ -346,10 +338,18 @@ impl Parts {
         }
     }
 
-    fn place_mut(&mut self, kind: Kind) -> &mut Place {
-        match kind {
+    fn place_mut(&mut self, kind: Kind) -> (&mut Place, &mut Roots) {
+        let place = match kind {
             Kind::Movement => &mut self.movement,
             Kind::Weapon => &mut self.weapon,
-        }
+        };
+        (place, &mut self.roots)
+    }
+
+    /// Everything that somebody has or waits for, and the list of it.
+    fn all_mut(&mut self) -> (impl Iterator<Item = &mut Vec<Held>>, &mut Roots) {
+        let Self { movement, weapon, furniture, pip_boy, roots } = self;
+        let places = [movement, weapon, furniture].into_iter().flat_map(|place| [&mut place.now, &mut place.next]);
+        (places.chain([pip_boy]), roots)
     }
 }

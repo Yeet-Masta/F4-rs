@@ -114,7 +114,7 @@ impl Body {
     ) -> Option<Moved> {
         let (parts, mut bodies) = self.with_bodies(races, library);
         parts.update(&mut bodies);
-        let graph = self.graphs.get_mut(self.view as usize)?;
+        let graph = self.graphs.get_mut(self.view.index())?;
         let told = self.channels.tell(moving, graph, &Frame { last_changes: &self.last_changes, ..*frame });
         // What was told in the last frame already is not told again, or its events would come all the time.
         for change in told.changes.iter().filter(|change| !self.last_changes.contains(change)) {
@@ -138,7 +138,7 @@ impl Body {
 
     /// Changes through whose eyes one sees somebody. Gives `false` if there is no graph for it.
     pub fn look_from(&mut self, view: View) -> bool {
-        let has_graph = (view as usize) < self.graphs.len();
+        let has_graph = view.index() < self.graphs.len();
         if has_graph {
             self.view = view;
         }
@@ -148,7 +148,7 @@ impl Body {
     /// The graph that runs.
     #[must_use]
     pub fn graph(&self) -> Option<&Graph> {
-        self.graphs.get(self.view as usize)
+        self.graphs.get(self.view.index())
     }
 
     /// The parts that somebody has beside their own graphs.
@@ -167,7 +167,7 @@ impl Body {
     }
 
     fn running(&mut self) -> Option<&mut Graph> {
-        self.graphs.get_mut(self.view as usize)
+        self.graphs.get_mut(self.view.index())
     }
 
     fn set_integer(&mut self, variable: &str, value: i32) {
