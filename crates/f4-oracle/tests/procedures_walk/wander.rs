@@ -175,11 +175,12 @@ fn people_wander_in_the_same_way() {
     const NEW: usize = 0x1_4071_5090;
     const BEGIN: usize = 0x1_4071_4e90;
     const GO_ON: usize = 0x1_4071_4d30;
+    const END_PAUSE: usize = 0x1_4071_50c0;
     let game = made_up_world();
     crate::warp::prepare(&game);
     let (settings, pauses) = (WanderSettings::default(), Wandering::default());
     let mut seen = [0; 4];
-    for seed in 1..1200 {
+    for seed in crate::seeds(1200) {
         crate::memory::forget();
         ways::forget();
         let mut random = Random::new(seed);
@@ -272,6 +273,13 @@ fn people_wander_in_the_same_way() {
             );
             assert_eq!(Wander { pause: read.pause, ..ours.clone() }, read, "{context}");
             assert_eq!(get::<Address>(state, 8) != 0, ours.area.is_some(), "{context}");
+            if random.below(10) == 0 {
+                let seconds = random.between(0.0, 5.0);
+                ours.end_pause_in(seconds, now);
+                // SAFETY: the signature is that of the original.
+                unsafe { game.function::<unsafe extern "win64" fn(Address, f32)>(END_PAUSE)(state, seconds) };
+                assert!(events::is_close(ours.pause.seconds_left(0.0), get(state, 0x10)), "{context}");
+            }
         }
     }
     assert!(seen.iter().all(|&count| count > 1000), "{seen:?}");

@@ -432,7 +432,7 @@ fn saves_have_the_same_followers() {
     const AFTER_LOADING: usize = 0x1_406d_bf10;
     let game = made_up_world();
     follow::IS_STOPPING.set(true);
-    for seed in 1..1000 {
+    for seed in crate::seeds(1000) {
         let mut random = Random::new(seed);
         let (people, mut us) = any_people(&mut random);
         let world = People(people.clone());
@@ -465,7 +465,7 @@ fn saves_have_the_same_wanderers() {
     const NEW: usize = 0x1_4071_5090;
     const LOAD_AND_SAVE: [usize; 2] = [0x1_4071_5460, 0x1_4071_5310];
     let game = made_up_world();
-    for seed in 1..1000 {
+    for seed in crate::seeds(1000) {
         let mut random = Random::new(seed);
         let (people, _) = any_people(&mut random);
         let now = random.between(0.0, 100.0);
@@ -499,7 +499,7 @@ fn saves_have_the_same_escorts() {
     const AFTER_LOADING: usize = 0x1_406d_08c0;
     const PLAYER_HANDLE: usize = 0x1_45aa_4390;
     let game = made_up_world();
-    for seed in 1..1000 {
+    for seed in crate::seeds(1000) {
         let mut random = Random::new(seed);
         let random = &mut random;
         let (people, mut us) = any_people(random);
@@ -577,7 +577,7 @@ fn saves_have_the_same_patrols() {
     const AFTER_LOADING: usize = 0x1_406f_0e00;
     let game = made_up_world();
     patrol::IS_RUNNING.set(true);
-    for seed in 1..1500 {
+    for seed in crate::seeds(1500) {
         let mut random = Random::new(seed);
         let random = &mut random;
         // The points are those of a made-up patrol.

@@ -719,7 +719,7 @@ fn people_escort_in_the_same_way() {
     let game = made_up_world();
     let mut seen = std::collections::BTreeMap::<String, u32>::new();
     IS_MEASURING.set(true);
-    for seed in 1..3000 {
+    for seed in crate::seeds(3000) {
         crate::memory::forget();
         ways::forget();
         let mut random = Random::new(seed);

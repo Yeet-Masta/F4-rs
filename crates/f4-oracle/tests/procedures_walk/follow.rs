@@ -781,7 +781,7 @@ fn people_follow_in_the_same_way() {
     crate::warp::prepare(&game);
     let settings = FollowSettings::default();
     let mut seen = std::collections::BTreeMap::<String, u32>::new();
-    for seed in 1..4000 {
+    for seed in crate::seeds(4000) {
         crate::memory::forget();
         ways::forget();
         let mut random = Random::new(seed);

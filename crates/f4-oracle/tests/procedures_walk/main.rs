@@ -84,6 +84,12 @@ unsafe extern "win64" fn make_handle(handle: *mut u32, thing: Address) -> *mut u
     unsafe { give_handle(thing, handle) }
 }
 
+/// The seeds of made-up worlds. With `F4_ALL_WALKS`, there are ten times as many.
+fn seeds(count: u32) -> std::ops::Range<u32> {
+    let times = if std::env::var_os("F4_ALL_WALKS").is_some() { 10 } else { 1 };
+    1..count * times
+}
+
 /// The game with stand-ins for its world, which stay for the rest of the process.
 fn made_up_world() -> MutexGuard<'static, Game> {
     static ONCE: Once = Once::new();

@@ -968,7 +968,7 @@ fn people_patrol_in_the_same_way() {
     let game = made_up_world();
     let mut seen = std::collections::BTreeMap::<String, u32>::new();
     IS_RUNNING.set(true);
-    for seed in 1..4000 {
+    for seed in crate::seeds(4000) {
         crate::memory::forget();
         ways::forget();
         REQUESTS.with_borrow_mut(Vec::clear);

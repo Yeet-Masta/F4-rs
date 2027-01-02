@@ -248,7 +248,7 @@ fn patrols_have_the_same_points() {
     type Begin = unsafe extern "win64" fn(Address, Address, *const u32, bool, bool, bool) -> bool;
     let game = made_up_world();
     let (mut rings, mut waits_in_vain, mut started_later) = (0, 0, 0);
-    for seed in 1..6000 {
+    for seed in crate::seeds(6000) {
         let mut random = Random::new(seed);
         let mut ours_made = made_up(&mut random);
         let position = Vec3::from_array([(); 3].map(|()| random.between(-500.0, 500.0)));

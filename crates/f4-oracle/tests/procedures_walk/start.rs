@@ -109,7 +109,7 @@ fn people_on_patrol_appear_in_the_same_way() {
     let game = made_up_world();
     let mut seen = std::collections::BTreeMap::<String, u32>::new();
     patrol::IS_RUNNING.set(true);
-    for seed in 1..3000 {
+    for seed in crate::seeds(3000) {
         crate::memory::forget();
         ways::forget();
         let mut random = Random::new(seed);
@@ -166,7 +166,7 @@ fn escorts_and_wanderers_appear_in_the_same_area() {
     const NEW_WANDERING: usize = 0x1_4071_5090;
     const BEGIN_WANDERING: usize = 0x1_4071_4e90;
     let game = made_up_world();
-    for seed in 1..1000 {
+    for seed in crate::seeds(1000) {
         crate::memory::forget();
         ways::forget();
         let mut random = Random::new(seed);

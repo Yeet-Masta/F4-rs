@@ -159,6 +159,13 @@ impl Wander {
         }
     }
 
+    /// Lets a pause that goes on now end in so many seconds. If there is none, nothing changes.
+    pub fn end_pause_in(&mut self, seconds: f32, now: f32) {
+        if self.pause.seconds_left(now) > 0.0 {
+            self.pause = Moment::after(now, seconds);
+        }
+    }
+
     /// Finds the area if it is not known, and says whether there is one.
     pub(super) fn begin<W: Surroundings>(&mut self, scene: &Scene<'_, W>, area: impl FnOnce() -> Option<Area>) -> bool {
         if !self.has_area(scene.world) {

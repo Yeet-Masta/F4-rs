@@ -351,7 +351,7 @@ fn companions_are_put_to_the_same_places() {
     prepare(&game);
     let settings = WarpSettings::default();
     let mut seen = [0; 4];
-    for seed in 1..20_000 {
+    for seed in crate::seeds(20_000) {
         crate::memory::forget();
         let mut random = Random::new(seed);
         let random = &mut random;
