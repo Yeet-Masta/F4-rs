@@ -48,15 +48,23 @@ In each picture: if `looks_to_choose`, `look` with `Choose`, `look_at` and `Layi
 
 C1, in `crates/f4-oracle/tests/menu_workshop`. 24 meshes of the owner stand in the game's Havok and in `f4_physics::Engine`, as in `settlement_placing`, whose stage is used. It needs the profile `meshes` besides those of the brief.
 
-LOOKS
+- `the_player_looks_at_the_same_things`: 7,200 looks in 300 places, in all three ways, past markers, areas, plants with parts that move, joined meshes, and things in seven layers. The same thing each time. In 17 looks a ball that meets an edge meets it at another spot of the same thing, and 2 that begin inside of something are left out.
+- `wires_touch_the_same_things`: 4,666 places where a wire is 0.05 to 3 units deep in something, in ten layers. 6 differ, each with something that it only touches or where several triangles meet.
 
-- `wires_are_laid_the_same`: 250 settlements, 5,000 pictures of the game's whole `Workshop::Update` with a wire, with the choice of its end before and the click after: place, length, sag, sparks, reason, ends, sides, and when the menu is told. **All the same.** Every reason that a wire can have comes more than 350 times.
+- `wires_are_laid_the_same`: 250 settlements, 4,363 pictures of the game's whole `Workshop::Update` with a wire, with the choice of its end before and the click after: place, length, sag, sparks, reason, ends, sides, and when the menu is told. **All the same.** Every reason that a wire can have comes more than 280 times.
 - `a_look_finds_the_same_side`, `wires_can_lead_to_the_same_things`, `the_same_things_can_be_chosen`: all the same, the last two for every combination.
 - `wishes_change_the_same`: 120 players with 25 wishes each, in the order of chance. After each one: what is made, deleted, taken up, moved, built, begun and refused, in this order; what is held; whether the player builds or moves; both ends of the wire; and what they look for next.
 
 What is made up: points are called as those for wires are, who has power, which wires are there, and the thing that stands for the body of the wire.
 
-PLANTS
+### Found by it
+
+- A wire may not even touch a thing: reading alone gave a depth of 2 cm for all, which goes for soft ground only.
+- After a wire is taken up, it still leads to what the last one led to, until the player looks at something.
+
+### Planted errors
+
+27 were planted one by one, and 26 are found: how far one looks, how large the ball is, which layers hide something, what is found twice, which sides are free, sparks, double wires, depth, layers of wires, what a wire may touch, and in `Hands` what is made, deleted and counted. Nine of them were missed at first. The tests then got things in other layers, gates with one side, other wires, joined meshes of soft ground at small depths, and clicks without a picture between them. The last one showed a line that changes nothing, which is gone.
 
 ## Not tested
 
@@ -83,7 +91,22 @@ Found and not changed:
 
 ## Ledger
 
-MARKS
+13 rows of `shared-misc`, by `cargo xtask mark -`, with tabs between the columns:
+
+```text
+ported	f4_gameplay::settlement::placing::looking::look crates/f4-oracle/tests/menu_workshop/looking.rs::the_player_looks_at_the_same_things	0x14022b970 0x14022bfd0
+ported	f4_gameplay::settlement::placing::looking::Choice::is_open crates/f4-oracle/tests/menu_workshop/looking.rs::the_same_things_can_be_chosen	0x140244ce0
+ported	f4_gameplay::settlement::placing::wire::Laying::can_lead_to crates/f4-oracle/tests/menu_workshop/wires.rs::wires_can_lead_to_the_same_things	0x140244aa0
+ported	f4_gameplay::settlement::placing::wire::Laying::aim crates/f4-oracle/tests/menu_workshop/wires.rs::wires_are_laid_the_same	0x14023c8e0
+ported	f4_gameplay::settlement::placing::wire::Laying::glance crates/f4-oracle/tests/menu_workshop/wires.rs::a_look_finds_the_same_side	0x14023c9f0
+ported	f4_gameplay::settlement::snapping::closest_side crates/f4-oracle/tests/menu_workshop/wires.rs::a_look_finds_the_same_side	0x1402003e0
+ported	f4_gameplay::settlement::placing::wire::goes_through_things crates/f4-oracle/tests/menu_workshop/wires.rs::wires_touch_the_same_things	0x1401fb870
+ported	f4_gameplay::settlement::placing::hands::Hands::looks_to_connect crates/f4-oracle/tests/menu_workshop/hands.rs::wishes_change_the_same	0x1401f2c20
+ported	f4_gameplay::settlement::placing::hands::Hands::toggle_building crates/f4-oracle/tests/menu_workshop/hands.rs::wishes_change_the_same	0x14020b0a0
+ported	f4_gameplay::settlement::placing::hands::Hands::hold_next crates/f4-oracle/tests/menu_workshop/hands.rs::wishes_change_the_same	0x1402071b0
+ported	f4_gameplay::settlement::placing::hands::Hands::discard crates/f4-oracle/tests/menu_workshop/hands.rs::wishes_change_the_same	0x14020cce0
+ported	f4_gameplay::settlement::placing::hands::Hands::begin_wire crates/f4-oracle/tests/menu_workshop/hands.rs::wishes_change_the_same	0x140207a20
+```
 
 `Workshop::Update` stays `todo`: `session`, `placing::Placing::frame` and `placing::wire::Laying::frame` have its parts now, and nothing joins them yet. `FindMagnetismRefrenceAlongLook::IsValid` stays `todo`, as `judge` has to say that.
 
