@@ -156,6 +156,24 @@ fn groups_remember_what_was_said() {
 }
 
 #[test]
+fn groups_in_a_circle_have_no_end() {
+    let in_group = |id| (b"GNAM", numbers(&[id]));
+    let forms = forms(
+        topic(0),
+        &[
+            record(*b"INFO", GROUP, 0x810, &[flags(0x100, 0), in_group(0x811)]),
+            record(*b"INFO", GROUP, 0x811, &[flags(0x100, 0), in_group(0x810)]),
+            record(*b"INFO", 0, 0x812, &[flags(0, 0), in_group(0x811)]),
+        ],
+    );
+    let mut memory = Memory::default();
+    memory.finish(&forms, link(0x812), Date::default());
+    assert!([0x810, 0x811, 0x812].iter().all(|&answer| memory.is_said(link(answer))));
+    // None of them can be reached from the topic.
+    assert_eq!(talk(&forms, &mut memory, 1), [0]);
+}
+
+#[test]
 fn groups_of_other_topics_are_left_out() {
     let forms = forms(topic(0), &[record(*b"INFO", 0, 0x811, &[flags(0, 0), (b"GNAM", numbers(&[0x900]))])]);
     assert_eq!(talk(&forms, &mut Memory::default(), 1), [0]);

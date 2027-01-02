@@ -45,17 +45,19 @@ impl Speaks {
         let line = match &action.kind {
             ActionKind::Speech(speech) => speech.line,
             ActionKind::Radio(radio) => radio.line,
-            _ => return None,
+            ActionKind::PlayerChoice { .. }
+            | ActionKind::Replies(_)
+            | ActionKind::Packages(_)
+            | ActionKind::Timer(_)
+            | ActionKind::StartScenes { .. } => return None,
         };
         Some(Self { line, asks_quests: action.flags & ASKS_QUESTS != 0, repeats_rumors: false })
     }
 
     /// What the player says if they choose this.
     pub fn player(action: &Action, choice: Choice) -> Option<Self> {
-        match &action.kind {
-            ActionKind::PlayerChoice { player, .. } => Some(Self::choice(action, player, choice, true)),
-            _ => None,
-        }
+        let ActionKind::PlayerChoice { player, .. } = &action.kind else { return None };
+        Some(Self::choice(action, player, choice, true))
     }
 
     /// What the actor says after the player has chosen this.
@@ -69,7 +71,11 @@ impl Speaks {
                 repeats_rumors: true,
             }),
             ActionKind::Replies(conversation) => Some(Self::choice(action, conversation, choice, false)),
-            _ => None,
+            ActionKind::Speech(_)
+            | ActionKind::Radio(_)
+            | ActionKind::Packages(_)
+            | ActionKind::Timer(_)
+            | ActionKind::StartScenes { .. } => None,
         }
     }
 

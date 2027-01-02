@@ -112,7 +112,8 @@ impl Plan {
         self.actors.clone_from(&template.actors);
         self.is_with_player = template.is_with_player;
         for (number, phase) in (0_u16..).zip(&template.phases).filter(|(_, phase)| phase.flags & BOTH == BOTH) {
-            let new = self.phases.len() as u16;
+            // Actions cannot name a phase behind this.
+            let Ok(new) = u16::try_from(self.phases.len()) else { return };
             self.phases.push(phase.clone());
             let in_phase = template.actions.iter().filter(|action| is_in_phase(action, usize::from(number)));
             // They have no numbers of their own.

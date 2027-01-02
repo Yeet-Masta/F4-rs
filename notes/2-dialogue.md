@@ -41,7 +41,7 @@ The face, sound and idles of a response are fields of `f4_forms::answer::Respons
 
 @TIMES@
 
-14 tests in `f4-gameplay` work without the game, with values worked out by hand.
+16 tests of this in `f4-gameplay` work without the game, with values worked out by hand.
 
 @PLANTED@
 
@@ -66,6 +66,7 @@ The face, sound and idles of a response are fields of `f4_forms::answer::Respons
 | What | Original | Here | Who notices | Test |
 |---|---|---|---|---|
 | Answers that have the responses of each other in a circle | Never ends | Takes those of the last one before the circle closes | Mods with such answers | `answers_in_a_circle_have_no_end` in `crates/f4-gameplay/src/dialogue/tests.rs` |
+| Groups of answers that are in each other | Never ends | Notes each one once | Mods with such groups | `groups_in_a_circle_have_no_end` in `crates/f4-gameplay/src/dialogue/tests.rs` |
 | Scenes that are templates of each other in a circle | Never ends | Takes each one once | Mods with such scenes | `templates_give_phases_for_walking_away` in `crates/f4-gameplay/src/scenes/tests.rs` |
 | An answer in a group of another topic | Reads behind the end of a list | Is never said | Mods with such answers | `groups_of_other_topics_are_left_out` in `crates/f4-gameplay/src/dialogue/tests.rs` |
 

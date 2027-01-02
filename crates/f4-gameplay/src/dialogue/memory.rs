@@ -56,6 +56,8 @@ impl Memory {
     pub fn finish(&mut self, forms: &Forms, answer: Link<Answer>, now: Date) {
         self.heard.insert(answer);
         let mut next = Some(answer);
+        // The original never ends if groups are in each other.
+        let mut seen = Vec::new();
         while let Some((answer, form)) = next.take().and_then(|answer| Some((answer, forms.get(answer)?))) {
             let topic = form.data.topic.and_then(|topic| forms.get(topic));
             if topic.is_some_and(|topic| flags::says_all_first(&topic.data)) {
@@ -75,7 +77,8 @@ impl Memory {
                     said.push(answer);
                 }
             }
-            if group_form.data.flags & IS_SAID_WITH_MEMBERS != 0 {
+            seen.push(answer);
+            if group_form.data.flags & IS_SAID_WITH_MEMBERS != 0 && !seen.contains(&group) {
                 next = Some(group);
             }
         }
