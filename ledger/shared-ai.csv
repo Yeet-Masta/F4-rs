@@ -452,15 +452,15 @@ address,status,rust_path,note
 0x14000f410,dropped,,nothing in the executable refers to it
 0x14000f460,dropped,,nothing in the executable refers to it
 0x14000f4b0,ported,f4_forms::package::Procedure,
-0x14000f4c0,todo,,
-0x14000f870,todo,,
-0x14000f9a0,todo,,
+0x14000f4c0,ported,f4_ai::packages::tree::use_object::attention::Gaze::go_on,crates/f4-oracle/tests/procedures_use/attention.rs::people_look_at_the_same
+0x14000f870,dropped,,registers the class or its names for a factory; enums take their place
+0x14000f9a0,ported,f4_ai::packages::tree::use_object::attention::Gaze::default,crates/f4-oracle/tests/procedures_use/attention.rs::people_look_at_the_same
 0x14000f9c0,dropped,,nothing in the executable refers to it
-0x14000f9e0,todo,,
-0x14000f9f0,todo,,
-0x14000fa30,todo,,
-0x14000fa90,todo,,
-0x14000fad0,todo,,
+0x14000f9e0,generated,,
+0x14000f9f0,ported,f4_ai::packages::tree::use_object::attention::Gaze::stop,crates/f4-oracle/tests/procedures_use/attention.rs::people_look_at_the_same
+0x14000fa30,ported,f4_ai::packages::tree::use_object::attention::Gaze::save,crates/f4-oracle/tests/procedures_use/attention.rs::saves_have_the_same_gaze
+0x14000fa90,ported,f4_ai::packages::tree::use_object::attention::Gaze::load,crates/f4-oracle/tests/procedures_use/attention.rs::saves_have_the_same_gaze
+0x14000fad0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x14000fae0,dropped,,nothing in the executable refers to it
 0x14000faf0,dropped,,nothing in the executable refers to it
 0x14000fb20,dropped,,nothing in the executable refers to it
@@ -480,7 +480,7 @@ address,status,rust_path,note
 0x1400100d0,dropped,,nothing in the executable refers to it
 0x140010110,dropped,,nothing in the executable refers to it
 0x140010160,dropped,,nothing in the executable refers to it
-0x140010200,todo,,
+0x140010200,generated,,
 0x140010370,dropped,,nothing in the executable refers to it
 0x140010410,todo,,
 0x140010530,dropped,,nothing in the executable refers to it
@@ -501,7 +501,7 @@ address,status,rust_path,note
 0x140010b40,dropped,,nothing in the executable refers to it
 0x140010b50,dropped,,nothing in the executable refers to it
 0x140010b60,dropped,,nothing in the executable refers to it
-0x140010b70,todo,,
+0x140010b70,generated,,
 0x140010cf0,generated,,
 0x140010d90,dropped,,nothing in the executable refers to it
 0x140010e20,dropped,,nothing in the executable refers to it
@@ -528,23 +528,23 @@ address,status,rust_path,note
 0x1400115b0,generated,,
 0x140011660,dropped,,nothing in the executable refers to it
 0x1400116a0,dropped,,nothing in the executable refers to it
-0x1400116e0,todo,,
+0x1400116e0,generated,,
 0x1400116f0,dropped,,nothing in the executable refers to it
 0x140011700,dropped,,nothing in the executable refers to it
 0x140011710,dropped,,nothing in the executable refers to it
 0x140011720,todo,,
 0x140011730,todo,,
-0x140011740,todo,,
+0x140011740,dropped,,does nothing for most procedures; here only those have such a function that do something in it
 0x140011750,dropped,,nothing in the executable refers to it
-0x140011780,todo,,
-0x140011790,todo,,
-0x1400117e0,todo,,
+0x140011780,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140011790,generated,,
+0x1400117e0,dropped,,does nothing for most procedures; here only those have such a function that do something in it
 0x1400117f0,dropped,,nothing in the executable refers to it
 0x140011830,generated,,
-0x1400118d0,todo,,
+0x1400118d0,generated,,
 0x1400118e0,dropped,,nothing in the executable refers to it
 0x1400118f0,dropped,,nothing in the executable refers to it
-0x140011910,todo,,
+0x140011910,dropped,,there are no factories and pools of objects; enums and Drop take their place
 0x140011930,dropped,,nothing in the executable refers to it
 0x1400119a0,todo,,
 0x1400119b0,dropped,,nothing in the executable refers to it
@@ -555,66 +555,66 @@ address,status,rust_path,note
 0x140011b40,todo,,
 0x140011b50,todo,,
 0x140011b60,dropped,,nothing in the executable refers to it
-0x140011b70,todo,,
-0x140011b80,todo,,
-0x140011b90,todo,,
+0x140011b70,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140011b80,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140011b90,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x140011ba0,todo,,
 0x140011bb0,todo,,
-0x140011bc0,todo,,
+0x140011bc0,generated,,
 0x140011c50,todo,,
 0x140011c60,todo,,
 0x140011c70,todo,,
 0x140011c80,todo,,
 0x140011c90,todo,,
-0x140011ca0,todo,,
-0x140011d00,todo,,
+0x140011ca0,generated,,
+0x140011d00,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x140011d20,todo,,
 0x140011d30,todo,,
-0x140011d40,todo,,
-0x140011d50,todo,,
-0x140011d60,todo,,
+0x140011d40,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140011d50,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140011d60,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x140011dc0,todo,,
 0x140011dd0,dropped,,nothing in the executable refers to it
 0x140011df0,dropped,,nothing in the executable refers to it
 0x140011e10,dropped,,nothing in the executable refers to it
-0x140011e20,todo,,
-0x140011e30,todo,,
-0x140011e40,todo,,
-0x140011e50,todo,,
-0x140011e60,todo,,
+0x140011e20,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140011e30,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140011e40,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140011e50,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140011e60,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x140011e70,dropped,,nothing in the executable refers to it
 0x140011e90,todo,,
-0x140011ea0,todo,,
-0x140011eb0,todo,,
+0x140011ea0,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140011eb0,dropped,,does nothing for most procedures; here only those have such a function that do something in it
 0x140011ec0,merged,,0x140004eb0
 0x140011ed0,merged,,0x140005140
-0x140011fe0,todo,,
+0x140011fe0,generated,,
 0x140011ff0,dropped,,nothing in the executable refers to it
 0x140012000,dropped,,nothing in the executable refers to it
-0x140012010,todo,,
-0x140012020,todo,,
-0x140012040,todo,,
-0x140012060,todo,,
-0x140012080,todo,,
+0x140012010,generated,,
+0x140012020,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140012040,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140012060,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140012080,dropped,,there are no factories and pools of objects; enums and Drop take their place
 0x140012160,dropped,,nothing in the executable refers to it
 0x1400121a0,dropped,,nothing in the executable refers to it
 0x1400121e0,dropped,,nothing in the executable refers to it
-0x1400122b0,todo,,
-0x1400122d0,todo,,
+0x1400122b0,dropped,,the time on the clock of the AI is a parameter
+0x1400122d0,dropped,,registers the class or its names for a factory; enums take their place
 0x1400122e0,merged,,0x140007c20
 0x1400122f0,dropped,,nothing in the executable refers to it
 0x140012300,dropped,,nothing in the executable refers to it
 0x140012310,dropped,,nothing in the executable refers to it
 0x140012320,dropped,,nothing in the executable refers to it
 0x140012330,dropped,,nothing in the executable refers to it
-0x1400123d0,todo,,
+0x1400123d0,generated,,
 0x1400123e0,dropped,,nothing in the executable refers to it
 0x140012400,generated,,
 0x1400124f0,todo,,
-0x1400126a0,todo,,
-0x1400126b0,todo,,
+0x1400126a0,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x1400126b0,dropped,,does nothing for most procedures; here only those have such a function that do something in it
 0x1400126c0,dropped,,nothing in the executable refers to it
-0x1400126d0,todo,,
+0x1400126d0,generated,,
 0x140012820,generated,,
 0x140012920,todo,,
 0x140012930,dropped,,nothing in the executable refers to it
@@ -628,19 +628,19 @@ address,status,rust_path,note
 0x1400129f0,dropped,,nothing in the executable refers to it
 0x140012a40,dropped,,nothing in the executable refers to it
 0x140012a90,ported,f4_forms::package::Procedure,
-0x140012aa0,todo,,
-0x140012ab0,todo,,
-0x140012ac0,todo,,
-0x140012b40,todo,,
-0x140012c70,todo,,
-0x140013170,todo,,
+0x140012aa0,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140012ab0,dropped,,does nothing for most procedures; here only those have such a function that do something in it
+0x140012ac0,ported,f4_ai::packages::tree::use_object::idles::Performance::go_on,crates/f4-oracle/tests/procedures_use/idles.rs::idles_are_played_alike
+0x140012b40,dropped,,registers the class or its names for a factory; enums take their place
+0x140012c70,ported,f4_ai::packages::tree::use_object::idles::Performance::go_on,crates/f4-oracle/tests/procedures_use/idles.rs::idles_are_played_alike
+0x140013170,ported,f4_ai::packages::tree::use_object::idles::Performance,crates/f4-oracle/tests/procedures_use/idles.rs::idles_are_played_alike
 0x1400131c0,dropped,,nothing in the executable refers to it
-0x140013220,todo,,
-0x140013250,todo,,
-0x140013260,todo,,
-0x1400132d0,todo,,
-0x140013370,todo,,
-0x1400133f0,todo,,
+0x140013220,ported,f4_ai::packages::tree::use_object::idles::Performance::stop,crates/f4-oracle/tests/procedures_use/idles.rs::idles_are_played_alike
+0x140013250,generated,,
+0x140013260,ported,f4_ai::packages::tree::use_object::idles::Performance::end_idle,crates/f4-oracle/tests/procedures_use/idles.rs::idles_are_played_alike
+0x1400132d0,ported,f4_ai::packages::tree::use_object::idles::Performance::save,crates/f4-oracle/tests/procedures_use/idles.rs::saves_have_the_same_performance
+0x140013370,ported,f4_ai::packages::tree::use_object::idles::Performance::load,crates/f4-oracle/tests/procedures_use/idles.rs::saves_have_the_same_performance
+0x1400133f0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x140013400,dropped,,nothing in the executable refers to it
 0x140013410,dropped,,nothing in the executable refers to it
 0x140013440,dropped,,nothing in the executable refers to it
@@ -662,10 +662,10 @@ address,status,rust_path,note
 0x140013ad0,dropped,,nothing in the executable refers to it
 0x140013af0,dropped,,nothing in the executable refers to it
 0x140013bc0,dropped,,nothing in the executable refers to it
-0x140013bf0,todo,,
+0x140013bf0,dropped,,"an action is an enum or a link, and who does it knows the rest"
 0x140013c70,dropped,,nothing in the executable refers to it
 0x140013ce0,dropped,,nothing in the executable refers to it
-0x140013d50,todo,,
+0x140013d50,dropped,,"an action is an enum or a link, and who does it knows the rest"
 0x140013e10,dropped,,nothing in the executable refers to it
 0x140013e40,dropped,,nothing in the executable refers to it
 0x140013eb0,dropped,,nothing in the executable refers to it
@@ -680,32 +680,32 @@ address,status,rust_path,note
 0x1400141c0,generated,,
 0x140014210,generated,,
 0x140014290,generated,,
-0x1400142f0,todo,,
+0x1400142f0,generated,,
 0x140014380,generated,,
 0x140014410,dropped,,nothing in the executable refers to it
 0x140014450,dropped,,nothing in the executable refers to it
 0x140014490,dropped,,nothing in the executable refers to it
 0x1400144e0,generated,,
-0x140014580,todo,,
+0x140014580,dropped,,"an action is an enum or a link, and who does it knows the rest"
 0x140014630,merged,,0x140011910
 0x140014650,dropped,,nothing in the executable refers to it
-0x140014660,todo,,
-0x140014670,todo,,
-0x140014680,todo,,
-0x140014690,todo,,
+0x140014660,dropped,,"an action is an enum or a link, and who does it knows the rest"
+0x140014670,dropped,,"an action is an enum or a link, and who does it knows the rest"
+0x140014680,dropped,,"an action is an enum or a link, and who does it knows the rest"
+0x140014690,dropped,,"an action is an enum or a link, and who does it knows the rest"
 0x1400146a0,dropped,,nothing in the executable refers to it
 0x1400146b0,dropped,,nothing in the executable refers to it
-0x1400146c0,todo,,
-0x1400146d0,todo,,
+0x1400146c0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1400146d0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1400146f0,dropped,,nothing in the executable refers to it
-0x140014700,todo,,
+0x140014700,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x140014710,dropped,,nothing in the executable refers to it
 0x140014720,dropped,,nothing in the executable refers to it
 0x140014730,dropped,,nothing in the executable refers to it
 0x140014770,dropped,,nothing in the executable refers to it
-0x140014820,todo,,
-0x140014840,todo,,
-0x140014860,todo,,
+0x140014820,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140014840,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140014860,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x140014880,dropped,,nothing in the executable refers to it
 0x140014900,merged,,0x1400122d0
 0x140014910,merged,,0x140007c20
@@ -2769,21 +2769,21 @@ address,status,rust_path,note
 0x1406c1b00,dropped,,nothing in the executable refers to it
 0x1406c1b30,dropped,,nothing in the executable refers to it
 0x1406c1b50,ported,f4_forms::package::Procedure,
-0x1406c1b60,todo,,
-0x1406c1d80,todo,,
-0x1406c1df0,todo,,
-0x1406c1f20,todo,,
-0x1406c2130,todo,,
-0x1406c2340,todo,,
-0x1406c23e0,todo,,
-0x1406c24f0,todo,,
+0x1406c1b60,ported,f4_ai::packages::tree::use_object::taking::Taking::choose,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c1d80,ported,f4_ai::packages::tree::use_object::taking::Taking::go_on,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c1df0,dropped,,registers the class or its names for a factory; enums take their place
+0x1406c1f20,ported,f4_ai::packages::tree::use_object::taking::Taking::take,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c2130,ported,f4_ai::packages::tree::use_object::taking::Taking::use_it,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c2340,ported,f4_ai::packages::tree::use_object::taking::Taking::sneak_and_use,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c23e0,ported,f4_ai::packages::tree::use_object::taking::Taking::finish_one,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c24f0,ported,f4_ai::packages::tree::use_object::taking::Taking::default,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
 0x1406c2560,dropped,,nothing in the executable refers to it
-0x1406c25a0,todo,,
-0x1406c25c0,todo,,
-0x1406c2650,todo,,
-0x1406c2a60,todo,,
-0x1406c2b90,todo,,
-0x1406c2cf0,todo,,
+0x1406c25a0,ported,f4_ai::packages::tree::use_object::taking::Taking::stop,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c25c0,generated,,
+0x1406c2650,ported,f4_ai::packages::tree::use_object::taking::Taking::choose_if_allowed,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
+0x1406c2a60,ported,f4_ai::packages::tree::use_object::taking::Taking::save,crates/f4-oracle/tests/procedures_use/taking.rs::saves_have_the_same_taking
+0x1406c2b90,ported,f4_ai::packages::tree::use_object::taking::Taking::load,crates/f4-oracle/tests/procedures_use/taking.rs::saves_have_the_same_taking
+0x1406c2cf0,ported,f4_ai::packages::tree::use_object::taking::Taking::load,crates/f4-oracle/tests/procedures_use/taking.rs::saves_have_the_same_taking
 0x1406c2d50,dropped,,nothing in the executable refers to it
 0x1406c2e10,dropped,,nothing in the executable refers to it
 0x1406c2e90,dropped,,nothing in the executable refers to it
@@ -2807,14 +2807,14 @@ address,status,rust_path,note
 0x1406c3540,generated,,
 0x1406c3590,generated,,
 0x1406c35e0,generated,,
-0x1406c3640,todo,,
+0x1406c3640,generated,,
 0x1406c36c0,generated,,
 0x1406c3760,merged,,0x140011910
-0x1406c3780,todo,,
+0x1406c3780,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406c37a0,dropped,,nothing in the executable refers to it
-0x1406c37e0,todo,,
-0x1406c3800,todo,,
-0x1406c3820,todo,,
+0x1406c37e0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406c3800,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406c3820,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x1406c3840,dropped,,nothing in the executable refers to it
 0x1406c3850,dropped,,nothing in the executable refers to it
 0x1406c3860,merged,,0x1400122d0
@@ -2827,36 +2827,36 @@ address,status,rust_path,note
 0x1406c3910,dropped,,nothing in the executable refers to it
 0x1406c3960,dropped,,nothing in the executable refers to it
 0x1406c39b0,ported,f4_forms::package::Procedure,
-0x1406c39c0,todo,,
-0x1406c3aa0,todo,,
-0x1406c3b20,todo,,
-0x1406c3b90,todo,,
-0x1406c3cc0,todo,,
-0x1406c3d20,todo,,
+0x1406c39c0,ported,f4_ai::packages::tree::use_object::activation::Activation::begin,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c3aa0,ported,f4_ai::packages::tree::use_object::activation::Activation::first_area,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c3b20,ported,f4_ai::packages::tree::use_object::activation::Activation::go_on,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c3b90,dropped,,registers the class or its names for a factory; enums take their place
+0x1406c3cc0,ported,f4_ai::packages::tree::use_object::activation::Activation::new,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c3d20,ported,f4_ai::packages::tree::use_object::activation::Activation::with,crates/f4-oracle/tests/procedures_use/taking.rs::objects_are_taken_alike
 0x1406c3d50,dropped,,nothing in the executable refers to it
-0x1406c3d80,todo,,
-0x1406c3e30,todo,,
-0x1406c3f40,todo,,
-0x1406c3fd0,todo,,
-0x1406c3fe0,todo,,
-0x1406c4020,todo,,
-0x1406c4060,todo,,
-0x1406c42d0,todo,,
-0x1406c4610,todo,,
-0x1406c4630,todo,,
-0x1406c62d0,todo,,
-0x1406c66b0,todo,,
-0x1406c6880,todo,,
-0x1406c69b0,todo,,
-0x1406c6b90,todo,,
-0x1406c6cf0,todo,,
+0x1406c3d80,generated,,
+0x1406c3e30,generated,,
+0x1406c3f40,ported,f4_ai::packages::tree::use_object::activation::Activation::go_on_as_ordered,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c3fd0,ported,f4_ai::packages::tree::use_object::activation::saves::Activation::load,crates/f4-oracle/tests/procedures_use/activation.rs::saves_have_the_same_use
+0x1406c3fe0,generated,,
+0x1406c4020,generated,,
+0x1406c4060,ported,f4_ai::packages::tree::use_object::activation::saves::Activation::save,crates/f4-oracle/tests/procedures_use/activation.rs::saves_have_the_same_use
+0x1406c42d0,ported,f4_ai::packages::tree::use_object::activation::saves::Activation::load,crates/f4-oracle/tests/procedures_use/activation.rs::saves_have_the_same_use
+0x1406c4610,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x1406c4630,ported,f4_ai::packages::tree::use_object::activation::near::Activation::go_on_near,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c62d0,ported,f4_ai::packages::tree::use_object::activation::far::Activation::go_on_far,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c66b0,ported,f4_ai::packages::tree::use_object::activation::Activation::choose_area,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c6880,ported,f4_ai::packages::tree::use_object::activation::Activation::finish_one,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c69b0,ported,f4_ai::packages::tree::use_object::activation::Activation::note_fetched,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c6b90,ported,f4_ai::packages::tree::use_object::activation::Activation::note_entered,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c6cf0,ported,f4_ai::packages::tree::use_object::activation::saves::Activation::save,crates/f4-oracle/tests/procedures_use/activation.rs::saves_have_the_same_use
 0x1406c6de0,dropped,,nothing in the executable refers to it
 0x1406c6e40,dropped,,nothing in the executable refers to it
 0x1406c6e70,dropped,,nothing in the executable refers to it
-0x1406c6e90,todo,,
-0x1406c6ed0,todo,,
-0x1406c7010,todo,,
-0x1406c7250,todo,,
+0x1406c6e90,ported,f4_ai::packages::tree::use_object::activation::available,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c6ed0,ported,f4_ai::packages::tree::use_object::activation::near::Activation::fetches,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c7010,ported,f4_ai::packages::tree::use_object::activation::has_to_leave_armor,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c7250,ported,f4_ai::packages::tree::use_object::activation::ends_in_armor,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
 0x1406c7320,dropped,,nothing in the executable refers to it
 0x1406c73e0,dropped,,nothing in the executable refers to it
 0x1406c7460,dropped,,nothing in the executable refers to it
@@ -2883,24 +2883,24 @@ address,status,rust_path,note
 0x1406c7c70,generated,,
 0x1406c7cd0,generated,,
 0x1406c7d70,merged,,0x140011910
-0x1406c7d90,todo,,
-0x1406c7e10,todo,,
+0x1406c7d90,ported,f4_ai::packages::tree::use_object::apart,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
+0x1406c7e10,dropped,,who has a way knows its last points
 0x1406c7e30,dropped,,nothing in the executable refers to it
-0x1406c7e40,todo,,
+0x1406c7e40,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406c7e60,dropped,,nothing in the executable refers to it
-0x1406c7e70,todo,,
+0x1406c7e70,ported,f4_navigation::spline::Spline::point,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
 0x1406c7f30,dropped,,nothing in the executable refers to it
 0x1406c7f50,dropped,,nothing in the executable refers to it
-0x1406c7fb0,todo,,
-0x1406c7fd0,todo,,
-0x1406c7ff0,todo,,
+0x1406c7fb0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406c7fd0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406c7ff0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x1406c8010,dropped,,nothing in the executable refers to it
 0x1406c8020,dropped,,nothing in the executable refers to it
 0x1406c8030,merged,,0x1400122d0
 0x1406c8040,merged,,0x140007c20
 0x1406c8050,dropped,,nothing in the executable refers to it
 0x1406c8060,dropped,,nothing in the executable refers to it
-0x1406c8120,todo,,
+0x1406c8120,ported,f4_ai::packages::tree::use_object::activation::Facing,crates/f4-oracle/tests/procedures_use/activation.rs::objects_are_used_alike
 0x1406c8150,dropped,,nothing in the executable refers to it
 0x1406c8170,dropped,,nothing in the executable refers to it
 0x1406c8180,dropped,,nothing in the executable refers to it
@@ -3161,23 +3161,23 @@ address,status,rust_path,note
 0x1406d1ac0,dropped,,nothing in the executable refers to it
 0x1406d1b10,dropped,,nothing in the executable refers to it
 0x1406d1b60,ported,f4_forms::package::Procedure,
-0x1406d1b70,todo,,
-0x1406d1b90,todo,,
-0x1406d1c10,todo,,
-0x1406d1c60,todo,,
-0x1406d2260,todo,,
+0x1406d1b70,ported,f4_ai::packages::tree::use_object::search::Search::go_on,crates/f4-oracle/tests/procedures_use/search.rs::the_same_objects_are_found
+0x1406d1b90,ported,f4_ai::packages::tree::use_object::search::Search::go_on,"untested: it is one frame of `go_on` with `is_urgent`, and both have their test"
+0x1406d1c10,ported,f4_ai::packages::tree::use_object::search::Search::go_on,"untested: it is one frame of `go_on` with `is_urgent`, and both have their test"
+0x1406d1c60,ported,f4_ai::packages::tree::use_object::search::Search::go_on,crates/f4-oracle/tests/procedures_use/search.rs::the_same_objects_are_found
+0x1406d2260,dropped,,registers the class or its names for a factory; enums take their place
 0x1406d2390,todo,,
-0x1406d2820,todo,,
-0x1406d2850,todo,,
-0x1406d28d0,todo,,
-0x1406d29b0,todo,,
-0x1406d2ad0,todo,,
+0x1406d2820,generated,,
+0x1406d2850,generated,,
+0x1406d28d0,ported,f4_ai::packages::tree::use_object::search::Search::save,crates/f4-oracle/tests/procedures_use/search.rs::saves_have_the_same_search
+0x1406d29b0,ported,f4_ai::packages::tree::use_object::search::Search::load,crates/f4-oracle/tests/procedures_use/search.rs::saves_have_the_same_search
+0x1406d2ad0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406d2af0,dropped,,nothing in the executable refers to it
 0x1406d2b00,dropped,,nothing in the executable refers to it
 0x1406d2b30,dropped,,nothing in the executable refers to it
 0x1406d2b50,dropped,,nothing in the executable refers to it
 0x1406d2b80,merged,,0x1406a27d0
-0x1406d2bb0,todo,,
+0x1406d2bb0,ported,f4_ai::packages::tree::use_object::search::Wanted::consider,crates/f4-oracle/tests/procedures_use/search.rs::the_same_objects_are_found
 0x1406d2df0,dropped,,nothing in the executable refers to it
 0x1406d2eb0,dropped,,nothing in the executable refers to it
 0x1406d2f30,dropped,,nothing in the executable refers to it
@@ -3191,7 +3191,7 @@ address,status,rust_path,note
 0x1406d32a0,dropped,,nothing in the executable refers to it
 0x1406d32f0,dropped,,nothing that the game calls leads to it
 0x1406d33a0,dropped,,nothing in the executable refers to it
-0x1406d33f0,todo,,
+0x1406d33f0,generated,,
 0x1406d34c0,dropped,,nothing in the executable refers to it
 0x1406d3550,dropped,,nothing in the executable refers to it
 0x1406d35a0,dropped,,nothing in the executable refers to it
@@ -3208,11 +3208,11 @@ address,status,rust_path,note
 0x1406d3a90,merged,,0x140011910
 0x1406d3ab0,merged,,0x1400299b0
 0x1406d3ac0,todo,,
-0x1406d3ad0,todo,,
-0x1406d3af0,todo,,
-0x1406d3b00,todo,,
-0x1406d3b20,todo,,
-0x1406d3b40,todo,,
+0x1406d3ad0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
+0x1406d3af0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406d3b00,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406d3b20,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406d3b40,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x1406d3b60,dropped,,nothing in the executable refers to it
 0x1406d3bc0,merged,,0x1400122d0
 0x1406d3bd0,dropped,,nothing in the executable refers to it
@@ -3764,23 +3764,23 @@ address,status,rust_path,note
 0x1406e82c0,dropped,,nothing in the executable refers to it
 0x1406e8310,dropped,,nothing in the executable refers to it
 0x1406e8360,ported,f4_forms::package::Procedure,
-0x1406e8370,todo,,
-0x1406e8400,todo,,
-0x1406e8480,todo,,
-0x1406e8500,todo,,
-0x1406e85a0,todo,,
+0x1406e8370,ported,f4_ai::packages::tree::use_object::doors::DoorRound::first_area,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e8400,ported,f4_ai::packages::tree::use_object::doors::DoorRound::first_area,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e8480,ported,f4_ai::packages::tree::use_object::doors::DoorRound::go_on,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e8500,ported,f4_ai::packages::tree::use_object::doors::DoorRound::default,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e85a0,dropped,,registers the class or its names for a factory; enums take their place
 0x1406e86d0,ported,f4_forms::package::Procedure,
-0x1406e86e0,todo,,
-0x1406e8710,todo,,
-0x1406e8790,todo,,
-0x1406e8830,todo,,
-0x1406e8960,todo,,
+0x1406e86e0,ported,f4_ai::packages::tree::use_object::doors::DoorRound::first_area,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e8710,ported,f4_ai::packages::tree::use_object::doors::DoorRound::go_on,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e8790,ported,f4_ai::packages::tree::use_object::doors::DoorRound::default,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e8830,dropped,,registers the class or its names for a factory; enums take their place
+0x1406e8960,ported,f4_ai::packages::tree::use_object::doors::DoorRound::default,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
 0x1406e8990,dropped,,nothing in the executable refers to it
-0x1406e89c0,todo,,
-0x1406e8a40,todo,,
-0x1406e8c80,todo,,
-0x1406e8d70,todo,,
-0x1406e8ea0,todo,,
+0x1406e89c0,generated,,
+0x1406e8a40,ported,f4_ai::packages::tree::use_object::doors::DoorRound::lock_or_unlock,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
+0x1406e8c80,ported,f4_ai::packages::tree::use_object::doors::DoorRound::save,crates/f4-oracle/tests/procedures_use/doors.rs::saves_have_the_same_doors
+0x1406e8d70,ported,f4_ai::packages::tree::use_object::doors::DoorRound::load,crates/f4-oracle/tests/procedures_use/doors.rs::saves_have_the_same_doors
+0x1406e8ea0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406e8ec0,dropped,,nothing in the executable refers to it
 0x1406e8ed0,dropped,,nothing in the executable refers to it
 0x1406e8f00,dropped,,nothing in the executable refers to it
@@ -3804,7 +3804,7 @@ address,status,rust_path,note
 0x1406e9620,dropped,,nothing in the executable refers to it
 0x1406e96a0,dropped,,nothing in the executable refers to it
 0x1406e96f0,dropped,,nothing in the executable refers to it
-0x1406e9810,todo,,
+0x1406e9810,ported,f4_ai::packages::tree::use_object::doors::last_guest,crates/f4-oracle/tests/procedures_use/doors.rs::doors_are_locked_alike
 0x1406e99c0,generated,,
 0x1406e9a10,generated,,
 0x1406e9a60,generated,,
@@ -3815,7 +3815,7 @@ address,status,rust_path,note
 0x1406e9c10,generated,,
 0x1406e9c60,generated,,
 0x1406e9cb0,generated,,
-0x1406e9d10,todo,,
+0x1406e9d10,generated,,
 0x1406e9d80,generated,,
 0x1406e9de0,generated,,
 0x1406e9e80,generated,,
@@ -3823,15 +3823,15 @@ address,status,rust_path,note
 0x1406e9f40,merged,,0x140011910
 0x1406e9f60,todo,,
 0x1406e9f70,todo,,
-0x1406e9f80,todo,,
-0x1406e9fa0,todo,,
+0x1406e9f80,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
+0x1406e9fa0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406e9fc0,dropped,,nothing in the executable refers to it
-0x1406e9fd0,todo,,
-0x1406e9ff0,todo,,
-0x1406ea010,todo,,
-0x1406ea030,todo,,
-0x1406ea050,todo,,
-0x1406ea070,todo,,
+0x1406e9fd0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406e9ff0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406ea010,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406ea030,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406ea050,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x1406ea070,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x1406ea090,dropped,,nothing in the executable refers to it
 0x1406ea0a0,merged,,0x1400122d0
 0x1406ea0b0,merged,,0x1400122d0
@@ -4557,25 +4557,25 @@ address,status,rust_path,note
 0x14070b890,dropped,,nothing in the executable refers to it
 0x14070b8e0,dropped,,nothing in the executable refers to it
 0x14070b930,ported,f4_forms::package::Procedure,
-0x14070b940,todo,,
-0x14070ba70,todo,,
-0x14070baf0,todo,,
-0x14070bb60,todo,,
-0x14070bc90,todo,,
-0x14070cc60,todo,,
-0x14070cdd0,todo,,
+0x14070b940,ported,f4_ai::packages::tree::use_object::magic::Casting::first_area,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
+0x14070ba70,ported,f4_ai::packages::tree::use_object::magic::Casting::first_area,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
+0x14070baf0,ported,f4_ai::packages::tree::use_object::magic::Casting::go_on,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
+0x14070bb60,dropped,,registers the class or its names for a factory; enums take their place
+0x14070bc90,ported,f4_ai::packages::tree::use_object::magic::Casting::go_on_near,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
+0x14070cc60,ported,f4_ai::packages::tree::use_object::magic::Casting::go_on_far,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
+0x14070cdd0,ported,f4_ai::packages::tree::use_object::magic::Casting::default,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
 0x14070ce50,dropped,,nothing in the executable refers to it
-0x14070ceb0,todo,,
-0x14070cf40,todo,,
-0x14070d000,todo,,
-0x14070d0f0,todo,,
-0x14070d3e0,todo,,
-0x14070d740,todo,,
+0x14070ceb0,ported,f4_ai::packages::tree::use_object::magic::Casting::note_spell,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
+0x14070cf40,ported,f4_ai::packages::tree::use_object::magic::Casting::stop,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
+0x14070d000,generated,,
+0x14070d0f0,ported,f4_ai::packages::tree::use_object::magic::saves::Casting::save,crates/f4-oracle/tests/procedures_use/magic.rs::saves_have_the_same_casting
+0x14070d3e0,ported,f4_ai::packages::tree::use_object::magic::saves::Casting::load,crates/f4-oracle/tests/procedures_use/magic.rs::saves_have_the_same_casting
+0x14070d740,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x14070d7a0,dropped,,nothing in the executable refers to it
 0x14070d7d0,dropped,,nothing in the executable refers to it
 0x14070d820,dropped,,nothing in the executable refers to it
 0x14070d850,merged,,0x1406a27d0
-0x14070d8a0,todo,,
+0x14070d8a0,ported,f4_ai::packages::tree::use_object::aiming::in_the_way,crates/f4-oracle/tests/procedures_use/magic.rs::spells_are_cast_alike
 0x14070da50,dropped,,nothing in the executable refers to it
 0x14070db10,dropped,,nothing in the executable refers to it
 0x14070db90,dropped,,nothing in the executable refers to it
@@ -4594,8 +4594,8 @@ address,status,rust_path,note
 0x14070e1b0,dropped,,nothing in the executable refers to it
 0x14070e220,dropped,,nothing in the executable refers to it
 0x14070e270,merged,,0x1406a5190
-0x14070e340,todo,,
-0x14070e3d0,todo,,
+0x14070e340,generated,,
+0x14070e3d0,generated,,
 0x14070e4c0,dropped,,nothing in the executable refers to it
 0x14070e550,dropped,,nothing in the executable refers to it
 0x14070e590,dropped,,nothing in the executable refers to it
@@ -4610,14 +4610,14 @@ address,status,rust_path,note
 0x14070e940,generated,,
 0x14070e990,generated,,
 0x14070e9e0,generated,,
-0x14070ea40,todo,,
+0x14070ea40,generated,,
 0x14070eae0,generated,,
 0x14070eb80,merged,,0x140011910
-0x14070eba0,todo,,
-0x14070ebd0,todo,,
-0x14070ebf0,todo,,
-0x14070ec10,todo,,
-0x14070ec30,todo,,
+0x14070eba0,dropped,,"a hand that casts has a name, and who casts knows what belongs to it"
+0x14070ebd0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
+0x14070ebf0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x14070ec10,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x14070ec30,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x14070ec50,dropped,,nothing in the executable refers to it
 0x14070ec60,dropped,,nothing in the executable refers to it
 0x14070ec70,dropped,,nothing in the executable refers to it
@@ -4631,26 +4631,26 @@ address,status,rust_path,note
 0x14070ed30,dropped,,nothing in the executable refers to it
 0x14070ed80,dropped,,nothing in the executable refers to it
 0x14070edd0,ported,f4_forms::package::Procedure,
-0x14070ede0,todo,,
-0x14070f110,todo,,
-0x14070f160,todo,,
-0x14070f1d0,todo,,
-0x14070f300,todo,,
-0x140711460,todo,,
-0x1407115c0,todo,,
+0x14070ede0,ported,f4_ai::packages::tree::use_object::weapon::Armed::begin,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x14070f110,ported,f4_ai::packages::tree::use_object::weapon::Armed::first_area,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x14070f160,ported,f4_ai::packages::tree::use_object::weapon::Armed::go_on,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x14070f1d0,dropped,,registers the class or its names for a factory; enums take their place
+0x14070f300,ported,f4_ai::packages::tree::use_object::weapon::near::Armed::go_on_near,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x140711460,ported,f4_ai::packages::tree::use_object::weapon::Armed::go_on,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x1407115c0,ported,f4_ai::packages::tree::use_object::weapon::Armed::default,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
 0x140711630,dropped,,nothing in the executable refers to it
-0x140711690,todo,,
-0x140711700,todo,,
-0x140711a40,todo,,
-0x140711b50,todo,,
-0x140711e60,todo,,
-0x1407121d0,todo,,
+0x140711690,ported,f4_ai::packages::tree::use_object::weapon::Armed::note_shot,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x140711700,ported,f4_ai::packages::tree::use_object::weapon::Armed::stop,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x140711a40,generated,,
+0x140711b50,ported,f4_ai::packages::tree::use_object::weapon::saves::Armed::save,crates/f4-oracle/tests/procedures_use/weapon.rs::saves_have_the_same_weapon
+0x140711e60,ported,f4_ai::packages::tree::use_object::weapon::saves::Armed::load,crates/f4-oracle/tests/procedures_use/weapon.rs::saves_have_the_same_weapon
+0x1407121d0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x140712230,dropped,,nothing in the executable refers to it
 0x140712260,dropped,,nothing in the executable refers to it
 0x140712280,dropped,,nothing in the executable refers to it
 0x1407122b0,merged,,0x1406a27d0
-0x140712330,todo,,
-0x1407124b0,todo,,
+0x140712330,ported,f4_ai::packages::tree::use_object::weapon::near::Armed::find_equipped,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
+0x1407124b0,ported,f4_ai::packages::tree::use_object::aiming::in_the_way,crates/f4-oracle/tests/procedures_use/weapon.rs::weapons_are_used_alike
 0x1407126f0,dropped,,nothing in the executable refers to it
 0x1407127b0,dropped,,nothing in the executable refers to it
 0x140712830,dropped,,nothing in the executable refers to it
@@ -4666,9 +4666,9 @@ address,status,rust_path,note
 0x140712d70,dropped,,nothing in the executable refers to it
 0x140712dd0,dropped,,nothing in the executable refers to it
 0x140712e70,merged,,0x14070e340
-0x140712f00,todo,,
+0x140712f00,generated,,
 0x140712ff0,dropped,,nothing in the executable refers to it
-0x140713010,todo,,
+0x140713010,generated,,
 0x140713100,dropped,,nothing in the executable refers to it
 0x140713140,dropped,,nothing in the executable refers to it
 0x140713190,dropped,,nothing in the executable refers to it
@@ -4691,19 +4691,19 @@ address,status,rust_path,note
 0x140713860,generated,,
 0x1407138b0,dropped,,nothing in the executable refers to it
 0x140713920,generated,,
-0x140713980,todo,,
+0x140713980,generated,,
 0x140713a20,dropped,,nothing in the executable refers to it
 0x140713a60,generated,,
 0x140713ae0,generated,,
 0x140713b80,merged,,0x140011910
 0x140713ba0,generated,,
 0x140713bf0,todo,,
-0x140713ce0,todo,,
+0x140713ce0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x140713d00,dropped,,nothing in the executable refers to it
 0x140713d40,dropped,,nothing in the executable refers to it
-0x140713d70,todo,,
-0x140713d90,todo,,
-0x140713db0,todo,,
+0x140713d70,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140713d90,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
+0x140713db0,dropped,,nothing that was found asks a procedure for the names and types of its inputs; it looks like something for the Creation Kit
 0x140713dd0,dropped,,nothing in the executable refers to it
 0x140713df0,merged,,0x1400122d0
 0x140713e00,merged,,0x140007c20
@@ -5524,7 +5524,7 @@ address,status,rust_path,note
 0x1429a0460,generated,,
 0x1429a0480,generated,,
 0x1429a04a0,generated,,
-0x1429a04c0,todo,,
+0x1429a04c0,dropped,,registers the class or its names for a factory; enums take their place
 0x1429a0660,generated,,
 0x1429a0690,generated,,
 0x1429a06c0,merged,,0x14299ff80
@@ -5533,12 +5533,12 @@ address,status,rust_path,note
 0x1429a0710,dropped,,nothing in the executable refers to it
 0x1429a0720,generated,,
 0x1429a0730,dropped,,nothing in the executable refers to it
-0x1429a0740,todo,,
+0x1429a0740,dropped,,registers the class or its names for a factory; enums take their place
 0x1429a0760,generated,,
 0x1429a0780,dropped,,nothing in the executable refers to it
 0x1429a07a0,generated,,
 0x1429a07c0,dropped,,nothing in the executable refers to it
-0x1429a07e0,todo,,
+0x1429a07e0,dropped,,registers the class or its names for a factory; enums take their place
 0x1429a0800,dropped,,nothing in the executable refers to it
 0x1429a0820,dropped,,nothing in the executable refers to it
 0x1429a0840,dropped,,nothing in the executable refers to it
@@ -5554,7 +5554,7 @@ address,status,rust_path,note
 0x1429a0970,generated,,
 0x1429a0990,generated,,
 0x1429a09b0,generated,,
-0x1429a09d0,todo,,
+0x1429a09d0,dropped,,registers the class or its names for a factory; enums take their place
 0x1429a0a20,generated,,
 0x1429a0a50,generated,,
 0x1429a0a80,dropped,,nothing in the executable refers to it
@@ -5967,7 +5967,7 @@ address,status,rust_path,note
 0x142a58020,generated,,
 0x142a58040,generated,,
 0x142a58060,generated,,
-0x142a58080,todo,,
+0x142a58080,dropped,,registers the class or its names for a factory; enums take their place
 0x142a58200,generated,,
 0x142a58230,generated,,
 0x142a58260,dropped,,nothing in the executable refers to it
@@ -5999,7 +5999,7 @@ address,status,rust_path,note
 0x142a58550,generated,,
 0x142a58570,generated,,
 0x142a58590,generated,,
-0x142a585b0,todo,,
+0x142a585b0,dropped,,registers the class or its names for a factory; enums take their place
 0x142a58650,generated,,
 0x142a58680,generated,,
 0x142a586b0,dropped,,nothing in the executable refers to it
@@ -6162,7 +6162,7 @@ address,status,rust_path,note
 0x142a5a0c0,generated,,
 0x142a5a0e0,generated,,
 0x142a5a100,generated,,
-0x142a5a120,todo,,
+0x142a5a120,dropped,,registers the class or its names for a factory; enums take their place
 0x142a5a2f0,generated,,
 0x142a5a320,generated,,
 0x142a5a350,dropped,,nothing in the executable refers to it
@@ -6468,8 +6468,8 @@ address,status,rust_path,note
 0x142a5d730,generated,,
 0x142a5d750,generated,,
 0x142a5d770,generated,,
-0x142a5d790,todo,,
-0x142a5d830,todo,,
+0x142a5d790,dropped,,registers the class or its names for a factory; enums take their place
+0x142a5d830,dropped,,registers the class or its names for a factory; enums take their place
 0x142a5d880,generated,,
 0x142a5d8b0,generated,,
 0x142a5d8e0,dropped,,nothing in the executable refers to it
@@ -6810,7 +6810,7 @@ address,status,rust_path,note
 0x142a60e10,generated,,
 0x142a60e30,generated,,
 0x142a60e50,generated,,
-0x142a60e70,todo,,
+0x142a60e70,dropped,,registers the class or its names for a factory; enums take their place
 0x142a611c0,generated,,
 0x142a611f0,generated,,
 0x142a61220,dropped,,nothing in the executable refers to it
@@ -6843,7 +6843,7 @@ address,status,rust_path,note
 0x142a61530,generated,,
 0x142a61550,generated,,
 0x142a61570,generated,,
-0x142a61590,todo,,
+0x142a61590,dropped,,registers the class or its names for a factory; enums take their place
 0x142a61b50,generated,,
 0x142a61b80,generated,,
 0x142a61bb0,dropped,,nothing in the executable refers to it
