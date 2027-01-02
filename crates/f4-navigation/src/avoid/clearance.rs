@@ -284,7 +284,7 @@ impl Clearance {
         stop.flatten().map_or(0.0, |stop| stop.distance)
     }
 
-    /// Opens a door, if somebody can. They do not open the same one twice in a row.
+    /// Opens a door, if somebody can.
     fn open(&mut self, door: Link<Any>, ahead: Option<&Ahead<'_>>, doors: &dyn Doors) -> Option<Advice> {
         let may_open = match self.closed_doors {
             ClosedDoors::Avoid => false,
@@ -292,7 +292,7 @@ impl Clearance {
             ClosedDoors::IfAllowed => doors.passage(door) == Passage::Open,
         };
         let is_on_way = || doors.other_side(door).is_none() || ahead.is_some_and(|ahead| goes_through(ahead, door));
-        let opens = doors.state(door) == DoorState::Closed && self.door != Some(door) && may_open && is_on_way();
+        let opens = doors.state(door) == DoorState::Closed && may_open && is_on_way();
         opens.then(|| self.wait_for(door))
     }
 

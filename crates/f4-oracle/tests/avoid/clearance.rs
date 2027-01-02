@@ -212,6 +212,7 @@ fn walk(game: &Game, walks: u32) -> Counts {
             }
             change(choices, &mut person, &mut yard);
             let street = any_street(choices, person.body.position);
+            put_door_beside_path(choices, &mut yard, &street);
             let (is_attached, mesh) = (!choices.one_in(15), choices.0.below(4) as usize);
             let cell = cubes::cell(!choices.one_in(20), is_attached);
             (person.cell, person.mesh) = (cell as usize, mesh);
@@ -297,6 +298,15 @@ fn change(choices: &mut Choices, person: &mut Person, yard: &mut Yard) {
         if choices.one_in(10) {
             door.state = choices.one_of(&STATES);
         }
+    }
+}
+
+/// Puts a door nearly at a point of the path, where a small step decides whether somebody has passed it.
+fn put_door_beside_path(choices: &mut Choices, yard: &mut Yard, street: &Street) {
+    let place = choices.0.below(8) as usize;
+    if let Some((point, _, mesh)) = street.ahead.get(place).filter(|(_, _, mesh)| *mesh > 0) {
+        let door = &mut yard.doors[place % 5];
+        (door.position, door.mesh) = (point.position + choices.vector(6.0), *mesh);
     }
 }
 
