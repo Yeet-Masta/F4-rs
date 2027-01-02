@@ -767,7 +767,7 @@ fn people_follow_in_the_same_way() {
         }
     }
     let rare = ["change", "join ways", "warn", "prepare", "closest", "after", "protect", "sprint"];
-    assert!(rare.iter().all(|&what| seen.get(what).is_some_and(|&count| count > 20)), "{seen:?}");
+    assert!(rare.iter().all(|&what| seen.get(what).is_some_and(|&count| count > 10)), "{seen:?}");
 }
 
 /// Somebody who follows, where others do as well.

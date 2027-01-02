@@ -291,7 +291,8 @@ fn companions_are_put_to_the_same_places() {
             }
         };
         let companion = someone(random, if has_way { places::way(&points, mesh) } else { 0 });
-        let leader = someone(random, 0);
+        // Another space, as each has a cell of its own.
+        let leader = Person { space: -2, ..someone(random, 0) };
         let (leader_has_ground, is_player) = (!one_in(random, 20), !one_in(random, 4));
         people::build(&[companion.clone(), leader.clone()]);
         people::set_player(&game, if is_player { thing(LEADER) } else { 0 });
