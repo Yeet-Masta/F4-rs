@@ -26,6 +26,7 @@ use super::{
 
 const INIT: usize = 0x1_406c_1b60;
 const PROCESS: usize = 0x1_406c_1d80;
+const STOP: usize = 0x1_406c_25a0;
 const NEW: usize = 0x1_406c_24f0;
 const SAVE: usize = 0x1_406c_2a60;
 const LOAD: usize = 0x1_406c_2b90;
@@ -326,6 +327,13 @@ fn objects_are_taken_alike() {
                 break;
             }
         }
+        // SAFETY: the signature is that of the original, which takes what packages share, and the switch is there.
+        let their_state: u32 = unsafe {
+            game.function::<unsafe extern "win64" fn(usize, usize)>(STOP)(state, their_side.shared);
+            read(object(ME), part::STATE)
+        };
+        taking.stop(&mut ours);
+        assert_eq!(ours.stage.taking.sneaks, their_state & ALWAYS_SNEAKS != 0, "seed {seed}");
     }
     let seen = format!("{finished} {failed} {attacks} {uses} {sneaks} {second}");
     assert!(finished > seeds / 10 && failed > seeds / 10 && attacks > 100 && uses > 1000, "{seen}");

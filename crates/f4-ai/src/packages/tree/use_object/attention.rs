@@ -30,6 +30,8 @@ pub trait Onlooker: User {
     fn look_at(&mut self, reference: ReferenceKey);
     /// Lets their body follow their head while they are in a scene.
     fn follow_head(&mut self);
+    /// Ends both. They may look at somebody else at once.
+    fn look_away(&mut self);
     /// Turns their body to a position, until no more than `tolerance` is missing, in radians.
     fn turn_to(&mut self, position: Vec3, tolerance: f32);
 }
@@ -101,6 +103,11 @@ impl Gaze {
             person.follow_head();
         }
         Outcome::Continues
+    }
+
+    /// Ends it, as they do something else now.
+    pub fn stop(self, person: &mut impl Onlooker) {
+        person.look_away();
     }
 
     /// Writes what is remembered. `now` is the time on the clock of the AI.

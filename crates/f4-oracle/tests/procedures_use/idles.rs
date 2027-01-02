@@ -22,8 +22,8 @@ use f4_forms::{
 use glam::{Mat3, Vec3};
 
 use super::stage::{
-    Choose, LAST, ME, Ours, Stage, Theirs, Thing, game_with_stage, key, link, number, object, package_target, read,
-    room, same_bytes, take_theirs, theirs, write,
+    Choose, LAST, ME, Ours, Stage, Theirs, Thing, frame_room, game_with_stage, key, link, number, object,
+    package_target, read, room, same_bytes, take_theirs, theirs, write,
 };
 use f4_oracle::game::Game;
 
@@ -62,7 +62,7 @@ unsafe extern "win64" fn watched(_: usize, found: *mut u32) -> *mut u32 {
 /// Gives a node with the head's place in the world.
 unsafe extern "win64" fn head(_: usize) -> usize {
     let Some((position, rotation, _)) = theirs(|stage| stage.head) else { return 0 };
-    let node = room(0x100);
+    let node = frame_room(0x100);
     // SAFETY: a node has both there.
     unsafe {
         write(node, 0x70, rows(rotation));

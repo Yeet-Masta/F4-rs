@@ -27,8 +27,9 @@ use super::{
     activation::{OBJECTS, forget_all, make_up, next_frame, our_area},
     aiming::{prepare_actions, travel_number, visit_people},
     stage::{
-        Choose, Did, LAST, ME, Ours, Stage, TestTarget, Theirs, class, form, game_with_stage, given, inputs, key, link,
-        number, number_of, object, read, room, same_bytes, show as show_stage, take_theirs, theirs, write,
+        Choose, Did, LAST, ME, Ours, Stage, TestTarget, Theirs, class, form, frame_room, game_with_stage, given,
+        inputs, key, link, number, number_of, object, read, room, same_bytes, show as show_stage, take_theirs, theirs,
+        write,
     },
 };
 
@@ -318,7 +319,7 @@ unsafe extern "win64" fn slots_of(part: usize) -> usize {
     let Magic { is_left, hands, .. } = theirs(|stage| stage.magic_of(magic));
     // A slot that stands for several has a list of them.
     let slot = if is_left { form(SLOTS[0]) } else { form(0x1210 + magic) };
-    let list = room(0x20);
+    let list = frame_room(0x20);
     // SAFETY: there is so much room.
     unsafe {
         write(list, 0, [form(SLOTS[0]), form(SLOTS[1]), form(SLOTS[0])]);

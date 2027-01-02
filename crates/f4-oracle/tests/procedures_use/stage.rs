@@ -73,6 +73,7 @@ pub mod part {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Did {
     FollowHead,
+    LookAway,
     TurnTo(Vec3, f32),
     Act(u32),
     StopIdle,
@@ -471,6 +472,15 @@ pub unsafe fn read<T: Copy>(address: usize, offset: usize) -> T {
 pub fn room(bytes: usize) -> usize {
     Box::leak(vec![0_u128; bytes.div_ceil(16)].into_boxed_slice()).as_mut_ptr().expose_provenance()
 }
+
+/// Room for one frame, like [`room`]. It is freed once the next frame is [shown](show).
+pub fn frame_room(bytes: usize) -> usize {
+    let mut room = vec![0_u128; bytes.div_ceil(16)].into_boxed_slice();
+    let address = room.as_mut_ptr().expose_provenance();
+    FRAME_ROOMS.with_borrow_mut(|rooms| rooms.push(room));
+    address
+}
+thread_local!(static FRAME_ROOMS: RefCell<Vec<Box<[u128]>>> = RefCell::default());
 
 /// A table of functions, each at its distance from the start. All others do nothing and say 0.
 pub fn class(functions: &[(usize, *const c_void)]) -> usize {
@@ -925,6 +935,7 @@ impl Theirs {
 
 /// Puts the facts into the objects of the game, for what it reads without asking anybody.
 pub fn show(game: &Game, stage: &Stage) {
+    FRAME_ROOMS.take();
     let rooms = OBJECTS.with(|objects| objects.rooms);
     // SAFETY: the objects have these places, and the clock is there.
     unsafe {

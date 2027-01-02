@@ -196,9 +196,9 @@ unsafe extern "win64" fn watch(_: usize, _: usize, who: usize) {
     prepare(Step::Watch((who != 0).then(|| key(number_of(who)))));
 }
 
-unsafe extern "win64" fn watch_nobody(_: usize, _: usize, is_done: bool) {
-    assert!(is_done);
-    prepare(Step::Watch(None));
+/// Lets the head turn back at once, or only as soon as it has.
+unsafe extern "win64" fn watch_nobody(_: usize, _: usize, at_once: bool) {
+    theirs(|stage| stage.did.push(if at_once { Did::Prepare(Step::Watch(None)) } else { Did::LookAway }));
 }
 
 unsafe extern "win64" fn look_level(_: usize, pitch: f32) {

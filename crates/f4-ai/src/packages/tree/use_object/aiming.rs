@@ -74,7 +74,7 @@ pub enum Step {
     },
     /// Their body does not turn to anything.
     FaceNothing,
-    /// Their head turns to somebody, or to nobody.
+    /// Their head turns to somebody, or to nobody for a while.
     Watch(Option<ReferenceKey>),
     /// They look neither up nor down.
     LookLevel,

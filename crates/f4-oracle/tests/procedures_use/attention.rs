@@ -23,6 +23,7 @@ use super::stage::{
 };
 
 const PROCESS: usize = 0x1_4000_f4c0;
+const STOP: usize = 0x1_4000_f9f0;
 const LOAD: usize = 0x1_4000_fa90;
 const SAVE: usize = 0x1_4000_fa30;
 
@@ -50,6 +51,9 @@ impl Onlooker for Ours {
     }
     fn follow_head(&mut self) {
         self.did(Did::FollowHead);
+    }
+    fn look_away(&mut self) {
+        self.did(Did::LookAway);
     }
     fn turn_to(&mut self, position: Vec3, tolerance: f32) {
         self.did(Did::TurnTo(position, tolerance));
@@ -133,6 +137,14 @@ fn people_look_at_the_same() {
             turned += did.iter().filter(|did| matches!(did, Did::TurnTo(..))).count() as u32;
             followed += u32::from(follows);
         }
+        // SAFETY: the signature is that of the original, which takes what packages share, and the switches are there.
+        let switches: u32 = unsafe {
+            write(object(ME), part::SWITCHES, FOLLOWS_HEAD);
+            game.function::<unsafe extern "win64" fn(usize, usize)>(STOP)(state, theirs.shared);
+            read(object(ME), part::SWITCHES)
+        };
+        gaze.stop(&mut ours);
+        assert_eq!((std::mem::take(&mut ours.stage.did), switches), (take_theirs(), 0), "seed {seed}");
     }
     assert!(finished > 1000 && turned > 1000 && followed > 1000, "{finished} {turned} {followed}");
 }

@@ -36,8 +36,8 @@ use super::{
     aiming::{prepare_actions, travel_number, visit_people},
     magic::{make_up_area, make_up_targets, next_hands},
     stage::{
-        Choose, Did, LAST, ME, Ours, Stage, Theirs, class, form, game_with_stage, given, inputs, key, link, number,
-        number_of, object, part, read, room, same_bytes, show as show_stage, take_theirs, theirs, write,
+        Choose, Did, LAST, ME, Ours, Stage, Theirs, class, form, frame_room, game_with_stage, given, inputs, key, link,
+        number, number_of, object, part, read, room, same_bytes, show as show_stage, take_theirs, theirs, write,
     },
 };
 
@@ -344,7 +344,7 @@ unsafe extern "win64" fn for_each_equipped(_: usize, form_type: u8, visitor: *co
     const LOOK: usize = 0x1_4071_2330;
     assert_eq!(form_type, WEAPON);
     for (slot, _) in theirs(|stage| stage.weapon.slots.clone()) {
-        let item = room(0x20);
+        let item = frame_room(0x20);
         // SAFETY: the signature is that of the original, and the game passes a pointer to what it takes.
         let goes_on = unsafe {
             write(item, 0x18, slot);
@@ -470,9 +470,9 @@ fn blow_at(address: usize) -> usize {
 unsafe extern "win64" fn attacks(_: usize) -> usize {
     let facts = theirs(|stage| stage.weapon.clone());
     let blows = &facts.blows;
-    let (list, holder, entries) = (room(0x80), room(0x10), room(0x18 * blows.len().max(1)));
+    let (list, holder, entries) = (frame_room(0x80), frame_room(0x10), frame_room(0x18 * blows.len().max(1)));
     for (number, &(blow, [_, fits], ..)) in blows.iter().enumerate() {
-        let data = room(0x90);
+        let data = frame_room(0x90);
         // SAFETY: there is so much room, and an attack has all this at these places.
         unsafe {
             write(data, attack::HOLDERS, 0x100_u32);
@@ -500,7 +500,7 @@ unsafe extern "win64" fn attacks(_: usize) -> usize {
 unsafe extern "win64" fn animations(_: usize, found: usize) -> bool {
     let blows = theirs(|stage| stage.weapon.blows.clone());
     let known: Vec<usize> = (0..blows.len()).filter(|&number| blows[number].1[0]).collect();
-    let entries = room(0x28 * known.len().max(1));
+    let entries = frame_room(0x28 * known.len().max(1));
     for (place, &number) in known.iter().enumerate() {
         // SAFETY: there is so much room.
         unsafe { write(entries, place * 0x28 + 0x18, event(number)) };
