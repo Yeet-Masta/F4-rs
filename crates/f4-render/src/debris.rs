@@ -1,8 +1,9 @@
 //! Debris: many small pieces of a few models, each model drawn in one call.
 //!
-//! [`parts`] says what there is to draw of a model. [`Pieces`] are all that share a mesh and a look. They stay ready, and only where they are is written anew for each
-//! picture. They throw no shadows: the game asks for shaders for that which its package does not have, so that it leaves
-//! them out.
+//! [`parts`] says what there is to draw of a model. [`Pieces`] are all that share a mesh and a look. They stay ready, and
+//! only where they are is written anew for each picture.
+//!
+//! They throw no shadows: the game asks for shaders for that which its package does not have, so that it leaves them out.
 
 mod part;
 

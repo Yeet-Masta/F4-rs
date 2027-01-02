@@ -36,7 +36,7 @@ const OTHERS: Technique = Technique::SKINNED
 
 /// Whether this pass draws the depth of things with a technique.
 pub fn is_first(technique: Technique) -> bool {
-    // Things that were combined into one, and debris, of which there are many copies. Both at once is distant.
+    // Things that were combined into one do it themselves, and so do many copies. Copies of combined things do not.
     let is_either = technique.contains(Technique::COMBINED) != technique.contains(Technique::INSTANCED);
     !technique.intersects(OTHERS | Technique::BLEND) && !is_either
 }
