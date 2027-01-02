@@ -13,6 +13,8 @@
 
 mod change;
 mod deeds;
+#[cfg(test)]
+mod tests;
 mod turns;
 mod whereabouts;
 
@@ -83,6 +85,20 @@ impl Mind {
         self.made_up_hours = 0.0;
     }
 
+    /// How many seconds of play ago somebody thought last. It counts at most one midnight.
+    pub fn seconds_since_thought(&self, now: &Now) -> f32 {
+        const DAY: f32 = 24.0;
+        const HOUR: f32 = 3600.0;
+        let hour = if now.hour < self.last.hour { now.hour + DAY } else { now.hour };
+        HOUR / now.time_scale * (hour - self.last.hour)
+    }
+
+    /// The day, the month and the year in which somebody thought last, as [`Calendar`] counts them.
+    pub fn last_date(&self) -> [u32; 3] {
+        let day = self.last.day;
+        [day & 0x1ff, day >> 9 & 0xf, day >> 13 & 0x3fff]
+    }
+
     /// Lets it count as if somebody had thought last an hour before now, so that it is their turn at once.
     ///
     /// The day stays as it was, and so does [`made_up_hours`](Self::made_up_hours) but for what this changes.
@@ -136,6 +152,11 @@ impl Levels {
             self.minds.insert(actor, Mind::new());
             self.lists.add(actor, Attention::Low);
         }
+    }
+
+    /// Nobody has to find out any more how closely the game looks at somebody, as it was just changed.
+    pub fn stop_waiting(&mut self, actor: ActorKey) {
+        self.lists.stop_waiting(actor);
     }
 
     /// Somebody does not think any more, or is gone.

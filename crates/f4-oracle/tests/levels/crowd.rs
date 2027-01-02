@@ -1,6 +1,6 @@
 //! A crowd walks through cells for thousands of frames, here and in the game.
 
-use f4_ai::levels::{Levels, Now, Parts, Resting, Turn};
+use f4_ai::levels::{Levels, Now, Parts, People, Resting, Turn};
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
 use f4_save::actor::Attention;
@@ -56,6 +56,10 @@ impl Both<'_> {
             let key = self.ours.keys[who];
             assert_eq!(self.levels.mind(key).map(mind_of), self.original.mind(who), "{step}: {who}, {ours:?}");
             assert_eq!(self.levels.lists().is_waiting(key), self.original.is_waiting(who), "{step}: {who}");
+            let (actor, person) = (self.original.actor(who), self.ours.person(key).expect("somebody"));
+            // SAFETY: the function gets an actor.
+            let thinks = unsafe { self.game.function::<unsafe extern "win64" fn(usize) -> bool>(0x1_40e6_e3d0)(actor) };
+            assert_eq!(self.levels.can_think(key, &person), thinks, "{step}: {who}");
             let marks = |it: &Somebody| (it.parts, it.flags, it.more_flags, it.seen, it.has_furniture);
             assert_eq!(marks(ours), marks(theirs), "{step}: {who}");
         }
@@ -87,6 +91,12 @@ impl Both<'_> {
         call!(self, 0x1_40f0_97d0(self.original.actor(who) => usize));
         self.levels.ask_for_change(self.ours.keys[who]);
         self.compare(&format!("{who} waits"));
+    }
+
+    fn stop_waiting(&mut self, who: usize) {
+        call!(self, 0x1_40f0_9940(self.original.actor(who) => usize));
+        self.levels.stop_waiting(self.ours.keys[who]);
+        self.compare(&format!("{who} waits no longer"));
     }
 
     fn change_waiting(&mut self) {
@@ -320,6 +330,9 @@ fn the_same_crowd_walks_through_cells() {
                 }
                 if !chance(&mut random, 4) {
                     both.ask_for_change(who);
+                }
+                if chance(&mut random, 20) {
+                    both.stop_waiting(who);
                 }
             }
             let world = [chance(&mut random, 30), chance(&mut random, 30), chance(&mut random, 10)];

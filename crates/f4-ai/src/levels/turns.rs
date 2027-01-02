@@ -230,8 +230,8 @@ impl Levels {
         }
     }
 
-    /// Whether somebody may think at all.
-    fn can_think(&self, actor: ActorKey, person: &Person) -> bool {
+    /// Whether somebody may think at all: not while it is being found out how closely the game looks at them.
+    pub fn can_think(&self, actor: ActorKey, person: &Person) -> bool {
         !self.lists.is_waiting(actor) && !person.is_being_read && person.has_ai && self.minds.contains_key(actor)
     }
 

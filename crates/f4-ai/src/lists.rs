@@ -8,6 +8,8 @@
 
 mod effects;
 mod nearby;
+#[cfg(test)]
+mod tests;
 
 pub use self::{
     effects::{EffectKind, EffectLists, Effects},
@@ -80,7 +82,7 @@ impl Lists {
     }
 
     /// Nobody has to find out anew any more how closely the game looks at somebody.
-    pub fn stop_waiting(&mut self, actor: ActorKey) {
+    pub(crate) fn stop_waiting(&mut self, actor: ActorKey) {
         self.waiting.retain(|other| *other != actor);
     }
 }

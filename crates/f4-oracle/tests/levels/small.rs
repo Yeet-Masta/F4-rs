@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 
 use f4_ai::{
-    levels::{FrameTimes, Now, SkyRange},
+    levels::{FrameTimes, Levels, Now, SkyRange},
     lists::{Nearby, closest, within},
 };
 use f4_core::random::Random;
@@ -243,4 +243,51 @@ fn the_same_people_are_near() {
     }
     forget_handles(1..=MOST as u32);
     assert!(most == Nearby::MOST && counts > 10_000, "{most}, {counts}");
+}
+
+/// The form of the game that says how much faster the calendar goes than play.
+static TIME_SCALE: [std::sync::atomic::AtomicU32; 16] = [const { std::sync::atomic::AtomicU32::new(0) }; 16];
+
+extern "win64" fn time_scale(number: u32) -> usize {
+    assert_eq!(number, 0x3a);
+    TIME_SCALE.as_ptr().expose_provenance()
+}
+
+thread_local!(static HOUR: Cell<f32> = const { Cell::new(0.0) });
+
+extern "win64" fn hour(_: usize) -> f32 {
+    HOUR.get()
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_last_thought_was_as_long_ago() {
+    let mut game = game();
+    let process = zeros(0x100);
+    let _replaced =
+        Replaced::new(&mut game, &[(0x1_4015_2c90, time_scale as _), (0x1_40d1_dae0, hour as _)], &[(CALENDAR, 0)]);
+    let mut random = Random::new(17);
+    let mut actors = SlotMap::<ActorKey, ()>::with_key();
+    let actor = actors.insert(());
+    let mut levels = Levels::default();
+    levels.begin(actor);
+    for case in 0..20_000 {
+        let scale = random.between(0.5, 100.0);
+        TIME_SCALE[0x30 / 4].store(scale.to_bits(), std::sync::atomic::Ordering::Relaxed);
+        let mind = levels.mind_mut(actor).expect("somebody who thinks");
+        let before = Now { hour: random.between(0.0, 24.0), day: random.number() >> 5, ..Now::default() };
+        mind.note_thought(&before);
+        let now = Now { hour: random.between(0.0, 24.0), time_scale: scale, ..Now::default() };
+        HOUR.set(now.hour);
+        write(process + 0x48, mind.last.hour);
+        write(process + 0x50, mind.last.day);
+        // SAFETY: the functions get what is kept of somebody's thinking.
+        unsafe {
+            let seconds = game.function::<unsafe extern "win64" fn(usize) -> f32>(0x1_40e2_90b0)(process);
+            assert_eq!(mind.seconds_since_thought(&now).to_bits(), seconds.to_bits(), "case {case}: {now:?}, {mind:?}");
+            let date = [0x1_40e2_9200, 0x1_40e2_9210, 0x1_40e2_9220]
+                .map(|part| game.function::<unsafe extern "win64" fn(usize) -> u32>(part)(process));
+            assert_eq!(mind.last_date(), date, "case {case}");
+        }
+    }
 }
