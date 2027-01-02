@@ -23,6 +23,7 @@ pub mod hacking;
 pub mod impact;
 pub mod inventory;
 pub mod magic;
+pub mod people;
 pub mod player;
 pub mod progress;
 pub mod projectile;

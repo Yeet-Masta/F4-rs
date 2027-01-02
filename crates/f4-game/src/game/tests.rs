@@ -623,6 +623,7 @@ fn save(x: f32, gone: &[u32]) -> SavedGame {
         references: references.collect(),
         cells: Vec::new(),
         zones: Vec::new(),
+        people: Vec::new(),
     }
 }
 

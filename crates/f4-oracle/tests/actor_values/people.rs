@@ -19,6 +19,8 @@ use crate::{
     plugins::{self, PLUGINS},
 };
 
+mod in_engine;
+
 /// Somebody with real records in a made-up world.
 struct Somebody<'a> {
     world: World,

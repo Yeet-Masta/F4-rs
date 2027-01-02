@@ -35,7 +35,7 @@ pub struct Vitals {
 }
 
 /// The actor values that the game itself knows by name here.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct KnownValues {
     health: Option<Link<ActorValue>>,
     action_points: Option<Link<ActorValue>>,

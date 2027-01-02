@@ -432,6 +432,10 @@ impl Default for PersonStats {
 impl PersonStats {
     /// The flag of a woman, or of a female creature.
     pub const IS_FEMALE: u32 = 1;
+    /// The flag of people through whom everything passes.
+    pub const IS_GHOST: u32 = 1 << 29;
+    /// The flag of people whom nothing harms.
+    pub const IS_INVULNERABLE: u32 = 1 << 31;
     /// The flag of a person who cannot die.
     pub const IS_ESSENTIAL: u32 = 1 << 1;
     /// The flag of a person who is there again some time after dying.

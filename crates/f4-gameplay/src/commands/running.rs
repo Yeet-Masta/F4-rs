@@ -144,16 +144,12 @@ impl<'g> Running<'g> {
         self.engine.cells.place(reference).or_else(|| self.unknown())
     }
 
-    /// Something about a person from their record. What is no person has nothing of it.
-    ///
-    /// Who has parts of other people, or is one of a list, is somebody that is not chosen yet.
+    /// Something about a person, with what they take from others. What is no person has nothing of it.
     fn of_person<T>(&self, whose: ReferenceKey, part: impl FnOnce(&Person) -> Option<T>) -> Option<T> {
-        let base = self.thing(whose)?.base?;
-        match self.engine.forms.people.get(base.id) {
-            Some(person) if person.data.stats.from_templates == 0 => part(&person.data),
-            Some(_) => self.unknown(),
-            None if self.engine.forms.type_of(base.id) == Some(LeveledCharacter::TAG) => self.unknown(),
-            None => None,
+        let who = self.actor(whose)?;
+        match self.engine.person(who) {
+            Some(person) => part(&person.data),
+            None => self.unknown(),
         }
     }
 

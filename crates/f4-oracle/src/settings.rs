@@ -32,12 +32,7 @@ impl Game {
         let mut random = Random::new(seed);
         let mut group = T::default();
         group.visit(&mut |source, name, value| {
-            let bits = match &value {
-                Value::Bool(value) => u32::from(**value),
-                Value::Integer(value) => **value as u32,
-                Value::Unsigned(value) => **value,
-                Value::Float(value) => value.to_bits(),
-            };
+            let bits = bits_of(&value);
             let letter = match &value {
                 Value::Bool(_) => 'b',
                 Value::Integer(_) => 'i',
@@ -65,6 +60,25 @@ impl Game {
         group
     }
 
+    /// Gives the game the values of a group of settings, such as those that the plugins want.
+    ///
+    /// Panics if the game does not have a setting of that kind and name with the same default.
+    pub fn set_settings<T: Settings>(&self, mut group: T) {
+        let mut wanted = Vec::new();
+        group.visit(&mut |_, _, value| wanted.push(bits_of(&value)));
+        let mut wanted = wanted.into_iter();
+        T::default().visit(&mut |source, name, value| {
+            let default = bits_of(&value);
+            let originals = self.originals().get(&(source, name.to_owned())).map_or(&[][..], Vec::as_slice);
+            let original = originals.iter().find(|original| original.default == default);
+            let original = original.unwrap_or_else(|| panic!("the game has no setting {name} like that"));
+            let bits = wanted.next().expect("both groups have the same settings");
+            let size = if matches!(value, Value::Bool(_)) { 1 } else { 4 };
+            // SAFETY: the setting's value, which has 8 bytes. Nothing else runs in the game.
+            unsafe { self.global::<u8>(original.address).copy_from((&raw const bits).cast(), size) };
+        });
+    }
+
     fn originals(&self) -> &'static HashMap<(Source, String), Vec<Original>> {
         static ORIGINALS: OnceLock<HashMap<(Source, String), Vec<Original>>> = OnceLock::new();
         ORIGINALS.get_or_init(|| {
@@ -84,6 +98,16 @@ impl Game {
             }
             originals
         })
+    }
+}
+
+/// The bits of a value, as the game has them.
+fn bits_of(value: &Value<'_>) -> u32 {
+    match value {
+        Value::Bool(value) => u32::from(**value),
+        Value::Integer(value) => **value as u32,
+        Value::Unsigned(value) => **value,
+        Value::Float(value) => value.to_bits(),
     }
 }
 

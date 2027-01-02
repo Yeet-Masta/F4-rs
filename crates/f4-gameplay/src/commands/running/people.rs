@@ -5,7 +5,9 @@
 
 use f4_ai::{
     conditions::{Question, Surroundings},
+    life,
     packages::{inputs::Inputs, rules::kind::Kind},
+    values::Known,
 };
 use f4_forms::{
     Any, Link,
@@ -28,29 +30,52 @@ use f4_world::{ActorKey, Reference, ReferenceKey, lock::Lock};
 use glam::Vec3;
 
 use super::{Running, unknown};
-use crate::conditions::{
-    people::{
-        combat::{AttackStage, Combat, CombatGroup, CombatState},
-        crime::{Bounty, Crime, CrimeKind, StolenWorth},
-        detection::{BusyActors, Detection, Noticed},
-        dialogue::{Conversation, Dialogue, PlayersAnswer},
-        equipment::{DrawState, Equipment, EquippedWeapon, GunState, WeaponNow},
-        factions::{Factions, Grudges},
-        furniture::{FurnitureUse, RestState},
-        identity::{Identity, Sex},
-        idles::Idles,
-        life::{FallState, Life, LifeState, Stagger},
-        magic::{Hand, Magic, MagicInWorld},
-        movement::{FlightState, InteractionState, Movement, Path, Stance},
-        packages::{PackageNow, Packages},
-        player::{CameraAfterVats, PlayerState},
-        relationships::{Bond, Relationships},
-        things::{QuestState, Things},
-        values::Values,
-        vats::{Shot, Vats},
+use crate::{
+    conditions::{
+        people::{
+            combat::{AttackStage, Combat, CombatGroup, CombatState},
+            crime::{Bounty, Crime, CrimeKind, StolenWorth},
+            detection::{BusyActors, Detection, Noticed},
+            dialogue::{Conversation, Dialogue, PlayersAnswer},
+            equipment::{DrawState, Equipment, EquippedWeapon, GunState, WeaponNow},
+            factions::{Factions, Grudges},
+            furniture::{FurnitureUse, RestState},
+            identity::{Identity, Sex},
+            idles::Idles,
+            life::{FallState, Life, LifeState, Stagger},
+            magic::{Hand, Magic, MagicInWorld},
+            movement::{FlightState, InteractionState, Movement, Path, Stance},
+            packages::{PackageNow, Packages},
+            player::{CameraAfterVats, PlayerState},
+            relationships::{Bond, Relationships},
+            things::{QuestState, Things},
+            values::Values,
+            vats::{Shot, Vats},
+        },
+        world::objects::Objects,
     },
-    world::objects::Objects,
+    factions,
 };
+
+const HOURS_IN_DAY: f32 = 24.0;
+
+impl Running<'_> {
+    /// What is known, or a note that nobody knows it yet.
+    fn known<T>(&self, answer: Option<T>) -> Option<T> {
+        if answer.is_none() {
+            self.unknown::<()>();
+        }
+        answer
+    }
+
+    /// The factions that the base of somebody has, with the ranks there.
+    fn ranks_of_base(&self, actor: ActorKey) -> Vec<(Link<Faction>, i8)> {
+        let Some(person) = self.known(self.engine.person(actor)) else { return Vec::new() };
+        // Without an actor, only the base counts, also if the game changed it.
+        let member = self.engine.people.factions.member(person, None);
+        member.factions().into_iter().filter_map(|faction| Some((faction, member.rank(faction)?))).collect()
+    }
+}
 
 impl Combat for Running<'_> {
     unknown! {
@@ -159,14 +184,37 @@ impl Equipment for Running<'_> {
 }
 
 impl Factions for Running<'_> {
+    fn is_in(&self, actor: ActorKey, faction: Link<Faction>) -> bool {
+        self.known(self.engine.member(actor)).is_some_and(|member| member.is_in(faction))
+    }
+
+    fn crime_faction(&self, actor: ActorKey) -> Option<Link<Faction>> {
+        self.known(self.engine.member(actor))?.crime_faction()
+    }
+
+    fn rank(&self, actor: ActorKey, faction: Link<Faction>) -> Option<i8> {
+        let member = self.known(self.engine.member(actor))?;
+        if self.engine.player() == Some(actor) {
+            member.rank_of_player(faction, &self.engine.forms)
+        } else {
+            member.rank(faction)
+        }
+    }
+
+    fn factions_of_base(&self, actor: ActorKey) -> Vec<Link<Faction>> {
+        self.ranks_of_base(actor).into_iter().map(|(faction, _)| faction).collect()
+    }
+
+    fn rank_of_base(&self, actor: ActorKey, faction: Link<Faction>) -> Option<i8> {
+        self.ranks_of_base(actor).into_iter().find(|(other, _)| *other == faction).map(|(_, rank)| rank)
+    }
+
+    fn fight_reaction_of(&self, faction: Link<Faction>, other: Link<Faction>) -> u8 {
+        factions::attitude_of_faction(faction, other, &self.engine.forms) as u8
+    }
+
     unknown! {
-        is_in(ActorKey, Link<Faction>) -> bool;
-        crime_faction(ActorKey) -> Option<Link<Faction>>;
-        rank(ActorKey, Link<Faction>) -> Option<i8>;
-        factions_of_base(ActorKey) -> Vec<Link<Faction>>;
-        rank_of_base(ActorKey, Link<Faction>) -> Option<i8>;
         fight_reaction(ActorKey, ActorKey) -> u8;
-        fight_reaction_of(Link<Faction>, Link<Faction>) -> u8;
         grudges(Link<Faction>) -> Grudges;
     }
 }
@@ -200,9 +248,16 @@ impl Identity for Running<'_> {
         self.of_person(whose, |person| person.class)
     }
 
+    fn is_playable(&self, race: Link<Race>) -> bool {
+        self.engine.forms.get(race).is_some_and(|race| race.data.is_playable())
+    }
+
+    fn is_child(&self, whose: ReferenceKey) -> bool {
+        let Some(who) = self.engine.references.actor(whose) else { return false };
+        self.known(self.engine.is_child(who)).unwrap_or_default()
+    }
+
     unknown! {
-        is_playable(Link<Race>) -> bool;
-        is_child(ReferenceKey) -> bool;
         suggested_class() -> Option<Link<Class>>;
         is_guard(ActorKey) -> bool;
     }
@@ -217,18 +272,55 @@ impl Idles for Running<'_> {
 }
 
 impl Life for Running<'_> {
+    fn life(&self, actor: ActorKey) -> LifeState {
+        self.known(self.engine.person(actor));
+        match self.engine.life(actor) {
+            life::LifeState::Alive => LifeState::Alive,
+            life::LifeState::Dying => LifeState::Dying,
+            life::LifeState::Dead => LifeState::Dead,
+            life::LifeState::Unconscious => LifeState::Unconscious,
+            life::LifeState::Reanimated => LifeState::Reanimating,
+            life::LifeState::Recycled => LifeState::Recycling,
+            life::LifeState::Restrained => LifeState::Restrained,
+            life::LifeState::EssentialDown => LifeState::EssentialDown,
+            life::LifeState::BleedingOut => LifeState::BleedingOut,
+        }
+    }
+
+    fn is_dead(&self, actor: ActorKey) -> bool {
+        self.known(self.engine.person(actor)).is_some() && self.engine.is_dead(actor)
+    }
+
+    fn is_bleeding_to_death(&self, actor: ActorKey) -> bool {
+        self.known(self.engine.person(actor));
+        self.engine.life(actor) == life::LifeState::BleedingOut
+    }
+
+    fn stays_down(&self, actor: ActorKey) -> bool {
+        self.known(self.engine.person(actor));
+        self.engine.people.lives.get(actor).is_some_and(|life| life.needs_help)
+    }
+
+    fn is_essential(&self, actor: ActorKey) -> bool {
+        self.known(self.engine.protection(actor)).is_some_and(|protection| protection.is_essential)
+    }
+
+    fn is_ghost(&self, actor: ActorKey) -> bool {
+        self.known(self.engine.is_ghost(actor)).unwrap_or_default()
+    }
+
+    fn is_protected(&self, actor: ActorKey) -> bool {
+        self.known(self.engine.protection(actor)).is_some_and(|protection| protection.is_protected)
+    }
+
+    fn hours_passed(&self) -> f32 {
+        self.engine.calendar.days_passed * HOURS_IN_DAY
+    }
+
     unknown! {
-        life(ActorKey) -> LifeState;
-        is_dead(ActorKey) -> bool;
-        is_bleeding_to_death(ActorKey) -> bool;
-        stays_down(ActorKey) -> bool;
         died_at(ActorKey) -> Option<f32>;
-        hours_passed() -> f32;
         last_hit_limb(ActorKey) -> i32;
         has_lost_limb(ActorKey, u32) -> bool;
-        is_essential(ActorKey) -> bool;
-        is_protected(ActorKey) -> bool;
-        is_ghost(ActorKey) -> bool;
         is_undead(ActorKey) -> bool;
         fall(ActorKey) -> FallState;
         is_staggered(ActorKey) -> bool;
@@ -241,16 +333,25 @@ impl Life for Running<'_> {
 }
 
 impl Magic for Running<'_> {
+    fn kind_of_spell(&self, spell: Link<Any>) -> Option<SpellKind> {
+        self.known(self.engine.forms.spells.get(spell.id))?.data.kind
+    }
+
+    fn casting(&self, spell: Link<Any>) -> Option<Casting> {
+        self.known(self.engine.forms.spells.get(spell.id))?.data.casting
+    }
+
+    fn has_spell(&self, actor: ActorKey, spell: Link<Any>) -> bool {
+        self.known(self.engine.person(actor)).is_some() && self.engine.knows_spell(actor, spell)
+    }
+
     unknown! {
         chosen_spell(ActorKey, Hand) -> Option<Link<Any>>;
         cast_spell(ActorKey, Hand) -> Option<Link<Any>>;
-        kind_of_spell(Link<Any>) -> Option<SpellKind>;
-        casting(Link<Any>) -> Option<Casting>;
         spell_has_keyword(Link<Any>, Link<Keyword>) -> bool;
         skill_of_spell(Link<Any>) -> Option<Link<ActorValue>>;
         perk_of_spell(Link<Any>) -> Option<Link<Perk>>;
         magic_in_world(ReferenceKey) -> Option<MagicInWorld>;
-        has_spell(ActorKey, Link<Any>) -> bool;
         has_effect(ActorKey, Link<MagicEffect>) -> bool;
         has_effect_with(ReferenceKey, Link<Keyword>) -> bool;
         is_target_of(ActorKey, Link<Any>) -> bool;
@@ -371,18 +472,49 @@ impl Values for Running<'_> {
         self.thing(reference).is_some_and(Reference::is_disabled)
     }
 
+    fn value(&self, whose: ReferenceKey, value: Link<ActorValue>) -> f32 {
+        // Things have values too, and nobody keeps those yet.
+        let who = self.engine.references.actor(whose);
+        self.known(who.and_then(|who| self.engine.value(who, value))).unwrap_or_default()
+    }
+
+    fn base_value(&self, whose: ReferenceKey, value: Link<ActorValue>) -> f32 {
+        let who = self.engine.references.actor(whose);
+        self.known(who.and_then(|who| self.engine.base_value(who, value))).unwrap_or_default()
+    }
+
+    fn permanent_value(&self, whose: ReferenceKey, value: Link<ActorValue>) -> f32 {
+        let who = self.engine.references.actor(whose);
+        self.known(who.and_then(|who| self.engine.permanent_value(who, value))).unwrap_or_default()
+    }
+
+    fn permanent_value_of_base(&self, actor: ActorKey, value: Link<ActorValue>) -> f32 {
+        self.known(self.engine.value_of_base(actor, value)).unwrap_or_default()
+    }
+
+    fn part_left(&self, actor: ActorKey, value: Link<ActorValue>) -> f32 {
+        self.known(self.engine.part_left(actor, value)).unwrap_or_default()
+    }
+
+    fn health_left(&self, actor: ActorKey) -> f32 {
+        self.part_left(actor, Known::Health.link())
+    }
+
+    fn level(&self, actor: ActorKey) -> u16 {
+        self.known(self.engine.level(actor)).unwrap_or_default()
+    }
+
+    fn level_of_object(&self, reference: ReferenceKey) -> u16 {
+        self.engine.level_of_place(reference)
+    }
+
+    fn perk_rank(&self, actor: ActorKey, perk: Link<Perk>) -> u8 {
+        self.known(self.engine.person(actor)).map_or(0, |_| self.engine.perk_rank(actor, perk))
+    }
+
     unknown! {
-        value(ReferenceKey, Link<ActorValue>) -> f32;
-        base_value(ReferenceKey, Link<ActorValue>) -> f32;
-        permanent_value(ReferenceKey, Link<ActorValue>) -> f32;
-        permanent_value_of_base(ActorKey, Link<ActorValue>) -> f32;
-        part_left(ActorKey, Link<ActorValue>) -> f32;
-        health_left(ActorKey) -> f32;
         last_crippled(ActorKey) -> Option<Link<ActorValue>>;
-        level(ActorKey) -> u16;
-        level_of_object(ReferenceKey) -> u16;
         level_of_zone(ReferenceKey) -> Option<u16>;
-        perk_rank(ActorKey, Link<Perk>) -> u8;
     }
 }
 
