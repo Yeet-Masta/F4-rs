@@ -153,7 +153,7 @@ proptest! {
     fn things_fade_the_same(
         kind in prop::sample::select(&KINDS[..]), (near, more) in (0.0_f32..2000.0, 1.0_f32..3000.0), always in prop::bool::weighted(0.1),
         radius in prop_oneof![1.0_f32..600.0, 600.0_f32..3000.0], build in build(), factor in 0.25_f32..2.0,
-        stretches in prop::collection::vec((frame(), 1_usize..12), 1..12), seed in 0_u32..30, draws: bool,
+        stretches in prop::collection::vec((frame(), 1_usize..12), 1..12), seed in 0_u32..30, draws: bool, is_mirrored: bool,
     ) {
         // What draws leaves out decals, and ours waits for these before it leaves something alone that is always there.
         let always = always && !draws;
@@ -190,7 +190,6 @@ proptest! {
             look.seconds = seconds;
             ours.vanishes = vanishes;
             let bound = Sphere { center: Vec3::Y * distance, radius };
-            ours.update(&bound, opacity, build, &look, &settings, &details);
             theirs.set(BOUND, bound.center.extend(radius));
             let flags = theirs.get::<u64>(FLAGS) & !VANISHES;
             theirs.set(FLAGS, if vanishes { flags | VANISHES } else { flags });
@@ -203,6 +202,12 @@ proptest! {
                 game.global::<u32>(FRAME).write(look.frame);
                 game.global::<f32>(SECONDS).write(seconds);
             }
+            if is_mirrored {
+                // SAFETY: the signature of `BSFadeNode::OnVisibleFadeInOnly`.
+                unsafe { game.function::<unsafe extern "win64" fn(*const Memory)>(0x1_427d_1310)(&raw const *theirs) };
+                ours.show_if_forgotten(look.frame);
+            }
+            ours.update(&bound, opacity, build, &look, &settings, &details);
             if draws { draw(&game, &theirs, &look) } else { look_at(&game, &theirs, &look) }
             check(&ours, &theirs, !draws)?;
             prop_assert_eq!(ours.is_visible() || always, always || theirs.get::<f32>(SOLIDITY) > 0.0);
