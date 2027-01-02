@@ -23,7 +23,7 @@ use proptest::prelude::*;
 use super::{
     border::{
         Address, Changed, WORLD, World, call, check, get, global, heard, instead::nothing, instead::something, lock,
-        memory, name, name_at, rounds, say, set, text_at, with_border_and,
+        memory, name, name_at, object_with, rounds, say, set, text_at, with_border_and,
     },
     ours::{Ours, note, surroundings},
     player::Raw,
@@ -678,6 +678,73 @@ fn programs_are_answered_the_same() {
                 &mut reach,
             );
             prop_assert_eq!(heard(), their_log);
+            Ok(())
+        });
+    });
+}
+
+/// What a save has for [`load_number`] and [`load_text`]: how many pairs there are, and then their texts.
+static SAVE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// `BGSLoadGameBuffer::LoadDataEndian`
+extern "win64" fn load_number(_: Address, number: *mut u32, size: u32) {
+    assert_eq!(size, 4);
+    // SAFETY: the game gives a place for a number.
+    unsafe { number.write(lock(&SAVE).len() as u32 / 2) };
+}
+
+/// `BGSLoadGameBuffer::LoadStringA`
+extern "win64" fn load_text(_: Address, text: *mut usize) {
+    let next = lock(&SAVE).remove(0);
+    // SAFETY: the game gives a `BSFixedString`, which is empty or never freed.
+    unsafe { text.write(name(&next)) };
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn what_programs_saved_is_kept_the_same() {
+    const LOAD: usize = 0x1_40b8_2070;
+    const SET: usize = 0x1_40b8_1e90;
+    const REVERT: usize = 0x1_40b8_2230;
+    /// Where the manager has its list, and how many pairs are in it.
+    const LIST: usize = 0x10;
+    const NUMBER: usize = 0x20;
+
+    extern "win64" fn version() -> u32 {
+        68
+    }
+    let functions = [(0x1_40d0_6e20, load_number as *const c_void), (0x1_40d0_6d40, load_text as *const c_void)];
+    with_border_and([], functions, || {
+        let names = prop::sample::select(vec!["Score", "SCORE", "Level", "x", "Other"]);
+        // The game spells a text as it was first, so that no two here differ only in that.
+        let texts = prop::sample::select(vec!["", "1;2;3", "abc", "Ünïcode"]);
+        let pairs = || prop::collection::vec((names.clone(), texts.clone()), 0..6);
+        check(rounds(300), &(pairs(), pairs(), pairs()), |(before, save, behind)| {
+            let manager = call!(0x1_40b8_1da0, (Address) -> Address, memory(0x40));
+            let buffer = object_with(&[(8, version as *const c_void)]);
+            let mut ours = Saved::default();
+            let theirs = || {
+                let list: Address = get(manager, LIST);
+                let pairs = (0..get::<u32>(manager, NUMBER) as usize).map(|index| list + index * 0x10);
+                pairs.map(|pair| (Name::new(&name_at(pair)), name_at(pair + 8))).collect::<Vec<_>>()
+            };
+            let set_both = |pairs: &[(&str, &str)], ours: &mut Saved| {
+                for (key, value) in pairs {
+                    call!(SET, (Address, *const usize, *const usize), manager, &name(key), &name(value));
+                    ours.set(Name::new(key), (*value).into());
+                }
+            };
+            set_both(&before, &mut ours);
+            *lock(&SAVE) = save.iter().flat_map(|(key, value)| [(*key).to_owned(), (*value).to_owned()]).collect();
+            call!(LOAD, (Address, Address), manager, buffer);
+            save.iter().for_each(|(key, value)| ours.set(Name::new(key), (*value).into()));
+            set_both(&behind, &mut ours);
+            prop_assert_eq!(ours.iter().map(|(key, value)| (key, value.to_owned())).collect::<Vec<_>>(), theirs());
+            for (key, _) in &save {
+                prop_assert!(ours.get(Name::new(key)).is_some());
+            }
+            call!(REVERT, (Address), manager);
+            prop_assert_eq!(theirs(), vec![]);
             Ok(())
         });
     });
