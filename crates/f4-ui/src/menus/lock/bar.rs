@@ -37,12 +37,23 @@ impl Bar {
 
     /// Finds the bar, when the menu opens. `owner` answers what the movie calls meanwhile.
     pub fn open<E: BarHost>(menu: &str, root: &Object, owner: &mut dyn Menu<E>, reach: &mut Reach<'_, E>) -> Self {
+        Self::open_in(Tint::Hud, menu, root, owner, reach)
+    }
+
+    /// The same for a bar that has another color than the HUD.
+    pub fn open_in<E: BarHost>(
+        tint: Tint,
+        menu: &str,
+        root: &Object,
+        owner: &mut dyn Menu<E>,
+        reach: &mut Reach<'_, E>,
+    ) -> Self {
         let colors = reach.engine.colors();
         let Some(clip) = Clip::new(reach.movie, root.clone()).part(reach.movie, Self::NAME) else {
             return Self::default();
         };
         let mut colored = Colored::new(reach.movie, clip, &colors);
-        colored.paint(reach.movie, Tint::Hud, 1.0, &colors);
+        colored.paint(reach.movie, tint, 1.0, &colors);
         let menu = Name::new(menu);
         let bar = reach.with_movie(owner, |movie, answers| MenuBar::new(movie, colored, menu, answers));
         Self { bar: Some(bar), missed: None }
@@ -80,6 +91,13 @@ impl Bar {
             this.call(&function, &arguments, reach);
         }
         *bar_of(menu) = this;
+    }
+
+    /// Takes over new colors of the game.
+    pub fn recolor<E: BarHost>(&mut self, reach: &mut Reach<'_, E>) {
+        if let Some(bar) = &mut self.bar {
+            bar.colored.recolor(reach.movie, &reach.engine.colors());
+        }
     }
 
     /// Gives the movie its bar back, when the menu closes.
