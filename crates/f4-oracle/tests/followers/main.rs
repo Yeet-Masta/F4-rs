@@ -6,6 +6,7 @@
 mod crimes;
 mod going;
 mod in_sight;
+mod landing;
 mod lists;
 #[expect(dead_code, reason = "the tests of packages that the game makes need more of it")]
 #[path = "../made_packages/stage.rs"]

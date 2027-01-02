@@ -376,6 +376,7 @@ impl Journey<'_> {
         way.landing = lands.then(|| Landing {
             at: self.goal.map(|goal| goal.key),
             crashes: self.goal.is_some_and(|goal| goal.kind == GoalKind::CrashMarker),
+            ..Landing::default()
         });
         ask(way, them)
     }

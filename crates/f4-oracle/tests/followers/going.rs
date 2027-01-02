@@ -11,7 +11,7 @@ use f4_ai::{
     packages::{
         old::{
             deeds::Deed,
-            going::{Arrival, Avoids, Goer, Landing, MeshPlace, Move, Pace, Way},
+            going::{Arrival, Avoids, Goer, HeightOffset, Landing, MeshPlace, Move, Pace, Search, Way},
             trail::{Footing, OnMesh},
             travel::TravelDeed,
         },
@@ -244,6 +244,10 @@ pub mod request {
     pub const MORE_BITS: usize = 0xd8;
     pub const LANDING_PLACE: usize = 0x160;
     pub const LANDING_KIND: usize = 0x170;
+    pub const HEIGHTS: usize = 0x154;
+    pub const SEARCH: usize = 0x174;
+    /// The size of one for landing, in words of eight bytes.
+    pub const LANDING_SIZE: usize = 0x30;
 }
 
 /// Where the parameters of a request say how fast somebody goes, and, for stand-ins only, that they run.
@@ -335,6 +339,7 @@ pub mod instead {
         request
     }
     pub extern "win64" fn new_landing(request: Object) -> Object {
+        (0..request::LANDING_SIZE).for_each(|word| write(request, word * 8, 0_u64));
         new_flight(request);
         write(request, request::LANDS, true);
         request
@@ -492,9 +497,20 @@ pub fn way_there(request: Object) -> Way {
         way.landing = Some(Landing {
             at: things().key_of_handle(read(request, request::LANDING_PLACE)),
             crashes: read::<u32>(request, request::LANDING_KIND) == 2,
+            search: search_there(request),
+            height: (read::<f32>(request, request::HEIGHTS) != 0.0).then(|| HeightOffset {
+                range: read(request, request::HEIGHTS),
+                is_used: read(request, request::HEIGHTS + 8),
+            }),
         });
     }
     way
+}
+
+/// How somebody looks for room to land, if they do.
+pub fn search_there(request: Object) -> Option<Search> {
+    let (distance, radius): (f32, f32) = (read(request, request::SEARCH), read(request, request::SEARCH + 4));
+    (distance == f32::MAX).then(|| Search { radius, attempts: read(request, request::SEARCH + 8) })
 }
 
 /// What stands for a tolerance that was not given.

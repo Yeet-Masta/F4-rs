@@ -20,9 +20,7 @@ use f4_forms::FormId;
 use glam::Vec3;
 
 use super::{
-    going::{
-        self, Did, Mind, POSITION, Scene, act, apply_bodies, footing, go, place_of, space, theirs, who, with_minds,
-    },
+    going::{self, Did, Mind, POSITION, Scene, act, apply_bodies, footing, go, space, theirs, who, with_minds},
     stage::{
         ME, Object, PEOPLE, PLAYER, World, apply, call, chance, key, lock, one_of, read, room, seeds, stage, things,
         write,
@@ -43,13 +41,11 @@ struct More {
     tempo: Option<Tempo>,
     /// The speed before and after it was made that of the leader.
     speeds: [f32; 2],
-    is_made: bool,
 }
 
 static MORE: Mutex<Option<More>> = Mutex::new(None);
 /// The object in which the game remembers the trail.
 static TRAIL: Mutex<Object> = Mutex::new(0);
-static ME_ON_MESH: Mutex<[u32; 2]> = Mutex::new([0; 2]);
 
 mod instead {
     use super::*;
@@ -448,8 +444,7 @@ fn people_follow_the_same_in_sight() {
                     let knows = found.is_some() && !chance(random, 6);
                     write(mind.process, TARGET, if knows { things().handles[place] } else { 0 });
                     let speeds = [random.between(50.0, 300.0), random.between(50.0, 300.0)];
-                    let is_made = me.package.is_made;
-                    *lock(&MORE) = Some(More { me, target: found, tempo: None, speeds, is_made });
+                    *lock(&MORE) = Some(More { me, target: found, tempo: None, speeds });
                     *lock(&going::THEIRS) = Some(scene.clone());
                     let seconds = one_of(random, &[0.016, 0.5, 16.0]);
                     write(FRAME_SECONDS, 0, seconds);
@@ -520,5 +515,4 @@ fn trails_turn_around_in_saves() {
     assert_eq!(loaded.next(), Some(&second));
     loaded.advance();
     assert_eq!(loaded.next(), Some(&first));
-    let _ = place_of;
 }

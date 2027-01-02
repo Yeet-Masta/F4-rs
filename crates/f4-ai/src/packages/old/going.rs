@@ -50,12 +50,39 @@ pub enum Avoids {
 }
 
 /// How somebody lands.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Landing {
     /// What they land at, if it is not just a place.
     pub at: Option<ReferenceKey>,
     /// Whether they crash there.
     pub crashes: bool,
+    /// How they look for room around the goal. Nothing if they land right there.
+    pub search: Option<Search>,
+    /// How much higher or lower they can fly. Nothing if it is as usual.
+    pub height: Option<HeightOffset>,
+}
+
+/// How somebody looks for room to land.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Search {
+    /// How large the circle is at first, in game units.
+    pub radius: f32,
+    /// How often they try.
+    pub attempts: u16,
+}
+
+/// How much higher or lower somebody can fly on the way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeightOffset {
+    /// At least and at most, in game units.
+    pub range: [f32; 2],
+    /// Whether that counts at all.
+    pub is_used: bool,
+}
+
+impl HeightOffset {
+    /// That of everybody who lands.
+    pub const USUAL: Self = Self { range: [200.0, 400.0], is_used: false };
 }
 
 /// How fast somebody moves from now on.
@@ -120,6 +147,17 @@ pub enum Move {
     Go(Way),
     /// Go there, as near as the package says, where nobody sees it.
     GoNear(Where),
+    /// Land somewhere around this place, and go on with the way that they have already in all other things.
+    LandAround {
+        /// The place.
+        goal: Where,
+        /// How they look for room there.
+        search: Search,
+    },
+    /// Do not hover any more.
+    StopHovering,
+    /// Die now, if that was only put off.
+    Die,
     /// Move like this, and play the animation for it.
     Move {
         /// How.
