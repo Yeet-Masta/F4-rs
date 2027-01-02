@@ -27,7 +27,7 @@ package {
          * The classes of the menus that have the function for setting a variable before the one for reading it. Nothing
          * here tells their order.
          */
-        private static const SET_FIRST:Array = ["ListInfoObject", "Members"];
+        private static const SET_FIRST:Array = ["ListInfoObject"];
 
         /** Stands for a child that the player does not give out. */
         private static const MISSING:Array = ["(missing)", "", false, [0, 0, 0, 0, 0, 0], null, -1, []];

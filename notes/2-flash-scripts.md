@@ -148,10 +148,10 @@ index 682d9ebb5..4603bc3d9 100644
  
      Ok(Value::Undefined)
 diff --git a/core/src/avm2/globals/flash/display/loader.rs b/core/src/avm2/globals/flash/display/loader.rs
-index d9f22f161..ff3757990 100644
+index d9f22f161..7d767ad5d 100644
 --- a/core/src/avm2/globals/flash/display/loader.rs
 +++ b/core/src/avm2/globals/flash/display/loader.rs
-@@ -84,16 +84,8 @@ pub fn load<'gc>(
+@@ -84,17 +84,6 @@ pub fn load<'gc>(
          return Err(make_error_2146(activation, "Loader.load"));
      }
  
@@ -165,12 +165,11 @@ index d9f22f161..ff3757990 100644
 -            "reusing a Loader"
 -        );
 -    }
-+    // The first load is cancelled if it has not got anything yet.
-+    activation.context.load_manager.close(loader_info);
- 
+-
      // Unload the loader, in case something was already loaded.
      loader_info.unload(activation.context);
-@@ -319,6 +311,26 @@ pub fn load_bytes<'gc>(
+ 
+@@ -319,6 +308,26 @@ pub fn load_bytes<'gc>(
      Ok(Value::Undefined)
  }
  
@@ -520,7 +519,7 @@ index 3583c3852..89cb87221 100644
      /// is raised. This defaults to 15 seconds but can be changed.
      pub max_execution_duration: Duration,
 diff --git a/core/src/display_object.rs b/core/src/display_object.rs
-index f87acee4e..ffea17c2c 100644
+index f87acee4e..901e5c2f5 100644
 --- a/core/src/display_object.rs
 +++ b/core/src/display_object.rs
 @@ -532,6 +532,12 @@ impl<'gc> DisplayObjectBase<'gc> {
@@ -536,7 +535,7 @@ index f87acee4e..ffea17c2c 100644
      fn rotation(&self) -> Degrees {
          self.cache_scale_rotation();
          // Normalize into the range of [-180, 180].
-@@ -1298,6 +1304,56 @@ pub fn apply_standard_mask_and_scroll<'gc, F>(
+@@ -1298,6 +1304,67 @@ pub fn apply_standard_mask_and_scroll<'gc, F>(
      }
  }
  
@@ -577,6 +576,17 @@ index f87acee4e..ffea17c2c 100644
 +        ]
 +    }
 +
++    /// What `apply` makes the given place of.
++    fn apply_inverse(&self, [x, y]: [f64; 2]) -> Option<[f64; 2]> {
++        let determinant = self.a * self.d - self.b * self.c;
++        if determinant == 0.0 {
++            return None;
++        }
++        let [x, y] = [x - self.tx, y - self.ty];
++        let place = [self.d * x - self.c * y, self.a * y - self.b * x];
++        Some(place.map(|value| value / determinant))
++    }
++
 +    /// The matrix of something in what this one is the matrix of.
 +    fn then(&self, inner: &Self) -> Self {
 +        Self {
@@ -593,7 +603,7 @@ index f87acee4e..ffea17c2c 100644
  #[enum_trait_object(
      #[derive(Clone, Collect, Debug, Copy)]
      #[collect(no_drop)]
-@@ -1438,6 +1494,70 @@ pub trait TDisplayObject<'gc>:
+@@ -1438,6 +1505,69 @@ pub trait TDisplayObject<'gc>:
          bounds
      }
  
@@ -610,9 +620,8 @@ index f87acee4e..ffea17c2c 100644
 +    fn scaled_size(self) -> [f64; 2] {
 +        let edges = self.edges(self.base().matrix()).unwrap_or_default();
 +        let [x_min, y_min, x_max, y_max] = edges;
-+        [x_max - x_min, y_max - y_min].map(|size| {
-+            Twips::new(size.round_ties_even() as i32).to_pixels()
-+        })
++        [x_max - x_min, y_max - y_min]
++            .map(|size| Twips::new(size.round_ties_even() as i32).to_pixels())
 +    }
 +
 +    /// The edges from the left, the top, the right and the bottom, in twips, or nothing if there is nothing in it.
@@ -664,7 +673,7 @@ index f87acee4e..ffea17c2c 100644
      /// Gets the **render bounds** of this object and all its children.
      /// This differs from the bounds that are exposed to Flash, in two main ways:
      /// - It may be larger if filters are applied which will increase the size of what's shown
-@@ -1577,26 +1697,18 @@ pub trait TDisplayObject<'gc>:
+@@ -1577,26 +1707,52 @@ pub trait TDisplayObject<'gc>:
      /// This matches Flash's behavior for `mouseX`/`mouseY` on an object with zero scale.
      #[no_dynamic]
      fn local_mouse_position(self, context: &UpdateContext<'gc>) -> Point<Twips> {
@@ -676,7 +685,13 @@ index f87acee4e..ffea17c2c 100644
 -        let global_twips = *context.mouse_position;
 -        let global_device_twips = virtual_to_device * global_twips;
 -        let global_device_pixels = Matrix::TWIPS_TO_PIXELS * global_device_twips;
--
++        // Only the result is in whole twips.
++        let Some([x, y]) = self.exact_local_mouse(context) else {
++            return Matrix::TWIPS_TO_PIXELS * *context.mouse_position;
++        };
++        Point::new(Twips::new(x.round() as i32), Twips::new(y.round() as i32))
++    }
+ 
 -        // Make transformation matrix
 -        let local_twips_to_global_twips = self.local_to_global_matrix();
 -        let twips_to_device_pixels = virtual_to_device * Matrix::TWIPS_TO_PIXELS;
@@ -685,25 +700,51 @@ index f87acee4e..ffea17c2c 100644
 -        let global_device_pixels_to_local_twips = local_twips_to_global_device_pixels
 -            .inverse()
 -            .unwrap_or(Matrix::IDENTITY);
--
++    /// The mouse in twips of this object, which can be between two of them, or nothing if the object has no size.
++    #[no_dynamic]
++    fn exact_local_mouse(self, context: &UpdateContext<'gc>) -> Option<[f64; 2]> {
++        let mut matrix = ExactMatrix::from(self.base().matrix());
++        let mut node = self.parent().filter(|_| self.scroll_rect().is_none());
++        while let Some(parent) = node
++            && parent.as_stage().is_none()
++        {
++            if parent.scroll_rect().is_some() {
++                node = None;
++                break;
++            }
++            matrix = ExactMatrix::from(parent.base().matrix()).then(&matrix);
++            node = parent.parent();
++        }
++        if node.is_none() {
++            // Something is scrolled, or not shown.
++            matrix = ExactMatrix::from(self.local_to_global_matrix());
++        }
++        matrix.apply_inverse(context.exact_mouse_position)
++    }
+ 
 -        // Get local mouse position in twips
 -        global_device_pixels_to_local_twips * global_device_pixels
-+        // Only the result is in whole twips.
-+        let [x, y] = context.exact_mouse_position;
-+        let matrix = self.local_to_global_matrix();
-+        let [a, b, c, d] = [matrix.a, matrix.b, matrix.c, matrix.d].map(f64::from);
-+        let determinant = a * d - b * c;
-+        if determinant == 0.0 {
-+            return Matrix::TWIPS_TO_PIXELS * *context.mouse_position;
++    /// A place on the stage in whole twips of this object, for finding out whether the object is there. Everything in the
++    /// object lies at whole twips. So if it is the place of the mouse, the next one to the left and above is taken, and
++    /// what ends or begins at a twip does so for a mouse between two of them as well.
++    #[no_dynamic]
++    fn place_to_hit(
++        self,
++        context: &UpdateContext<'gc>,
++        global: Point<Twips>,
++    ) -> Option<Point<Twips>> {
++        if global != *context.mouse_position || !self.movie().is_action_script_3() {
++            return self.global_to_local(global);
 +        }
-+        let x = x - f64::from(matrix.tx.get());
-+        let y = y - f64::from(matrix.ty.get());
-+        let twips = |value: f64| Twips::new((value / determinant).round() as i32);
-+        Point::new(twips(d * x - c * y), twips(a * y - b * x))
++        let [x, y] = self.exact_local_mouse(context)?;
++        Some(Point::new(
++            Twips::new(x.floor() as i32),
++            Twips::new(y.floor() as i32),
++        ))
      }
  
      /// The `x` position in pixels of this display object in local space.
-@@ -1656,6 +1768,16 @@ pub trait TDisplayObject<'gc>:
+@@ -1656,6 +1812,16 @@ pub trait TDisplayObject<'gc>:
          }
      }
  
@@ -720,7 +761,7 @@ index f87acee4e..ffea17c2c 100644
      /// The rotation in degrees this display object in local space.
      /// Returned by the `_rotation`/`rotation` ActionScript properties.
      #[no_dynamic]
-@@ -1731,7 +1853,7 @@ pub trait TDisplayObject<'gc>:
+@@ -1731,7 +1897,7 @@ pub trait TDisplayObject<'gc>:
      /// Gets the pixel width of the AABB containing this display object in local space.
      /// Returned by the ActionScript `_width`/`width` properties.
      fn width(self) -> f64 {
@@ -729,7 +770,7 @@ index f87acee4e..ffea17c2c 100644
      }
  
      /// Sets the pixel width of this display object in local space.
-@@ -1739,9 +1861,7 @@ pub trait TDisplayObject<'gc>:
+@@ -1739,9 +1905,7 @@ pub trait TDisplayObject<'gc>:
      /// Set by the ActionScript `_width`/`width` properties.
      /// This does odd things on rotated clips to match the behavior of Flash.
      fn set_width(self, _context: &mut UpdateContext<'gc>, value: f64) {
@@ -740,7 +781,7 @@ index f87acee4e..ffea17c2c 100644
          let aspect_ratio = object_height / object_width;
  
          let (target_scale_x, target_scale_y) = if object_width != 0.0 {
-@@ -1779,16 +1899,14 @@ pub trait TDisplayObject<'gc>:
+@@ -1779,16 +1943,14 @@ pub trait TDisplayObject<'gc>:
      /// Gets the pixel height of the AABB containing this display object in local space.
      /// Returned by the ActionScript `_height`/`height` properties.
      fn height(self) -> f64 {
@@ -759,7 +800,7 @@ index f87acee4e..ffea17c2c 100644
          let aspect_ratio = object_width / object_height;
  
          let (target_scale_x, target_scale_y) = if object_height != 0.0 {
-@@ -1954,7 +2072,10 @@ pub trait TDisplayObject<'gc>:
+@@ -1954,7 +2116,10 @@ pub trait TDisplayObject<'gc>:
          let parent_removed = had_parent && parent.is_none();
  
          if parent_removed {
@@ -771,7 +812,7 @@ index f87acee4e..ffea17c2c 100644
                  int.drop_focus(context);
              }
  
-@@ -2211,8 +2332,11 @@ pub trait TDisplayObject<'gc>:
+@@ -2211,8 +2376,11 @@ pub trait TDisplayObject<'gc>:
              parent.invalidate_cached_bitmap();
          }
  
@@ -786,7 +827,7 @@ index f87acee4e..ffea17c2c 100644
          }
      }
 diff --git a/core/src/display_object/edit_text.rs b/core/src/display_object/edit_text.rs
-index b1d1366f8..745ac5651 100644
+index b1d1366f8..148636d76 100644
 --- a/core/src/display_object/edit_text.rs
 +++ b/core/src/display_object/edit_text.rs
 @@ -322,7 +322,9 @@ impl<'gc> EditText<'gc> {
@@ -903,7 +944,36 @@ index b1d1366f8..745ac5651 100644
      }
  
      fn execute_avm1_asfunction(
-@@ -3327,8 +3342,7 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
+@@ -2778,6 +2793,28 @@ impl<'gc> TDisplayObject<'gc> for EditText<'gc> {
+         self.set_object(Some(to.into()), context.gc());
+     }
+ 
++    fn hit_test_shape(
++        self,
++        context: &mut UpdateContext<'gc>,
++        point: Point<Twips>,
++        options: HitTestOptions,
++    ) -> bool {
++        if options.contains(HitTestOptions::SKIP_INVISIBLE) && !self.visible() {
++            return false;
++        }
++        if point != *context.mouse_position || !self.movie().is_action_script_3() {
++            return self.hit_test_bounds(point);
++        }
++        // The mouse can be between two twips.
++        let bounds = self.self_bounds(BoundsMode::Engine);
++        let is_within = |place: f64, min: Twips, max: Twips| {
++            (f64::from(min.get())..=f64::from(max.get())).contains(&place)
++        };
++        self.exact_local_mouse(context).is_some_and(|[x, y]| {
++            is_within(x, bounds.x_min, bounds.x_max) && is_within(y, bounds.y_min, bounds.y_max)
++        })
++    }
++
+     fn self_bounds(self, _mode: BoundsMode) -> Rectangle<Twips> {
+         self.apply_autosize_bounds();
+ 
+@@ -3327,8 +3364,7 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
      }
  
      fn is_focusable_by_mouse(self, _context: &mut UpdateContext<'gc>) -> bool {
@@ -914,7 +984,7 @@ index b1d1366f8..745ac5651 100644
  
      fn is_highlightable(self, _context: &mut UpdateContext<'gc>) -> bool {
 diff --git a/core/src/display_object/graphic.rs b/core/src/display_object/graphic.rs
-index 63694f877..9f5313745 100644
+index 63694f877..e9d2bff05 100644
 --- a/core/src/display_object/graphic.rs
 +++ b/core/src/display_object/graphic.rs
 @@ -4,7 +4,9 @@ use crate::avm2::{
@@ -928,9 +998,28 @@ index 63694f877..9f5313745 100644
  use crate::drawing::Drawing;
  use crate::library::MovieLibrarySource;
  use crate::tag_utils::SwfMovie;
-@@ -279,12 +281,19 @@ impl<'gc> TDisplayObject<'gc> for Graphic<'gc> {
+@@ -266,25 +268,34 @@ impl<'gc> TDisplayObject<'gc> for Graphic<'gc> {
+ 
+     fn hit_test_shape(
+         self,
+-        _context: &mut UpdateContext<'gc>,
++        context: &mut UpdateContext<'gc>,
+         point: Point<Twips>,
+         options: HitTestOptions,
+     ) -> bool {
++        if options.contains(HitTestOptions::SKIP_INVISIBLE) && !self.visible() {
++            return false;
++        }
+         // Transform point to local coordinates and test.
+-        if (!options.contains(HitTestOptions::SKIP_INVISIBLE) || self.visible())
+-            && self.world_bounds(BoundsMode::Engine).contains(point)
++        if let Some(point) = self.place_to_hit(context, point)
++            && self.self_bounds(BoundsMode::Engine).contains(point)
+         {
+             let Some(local_matrix) = self.global_to_local_matrix() else {
+                 return false;
              };
-             let point = local_matrix * point;
+-            let point = local_matrix * point;
              if let Some(drawing) = self.0.drawing.get() {
 -                if drawing.borrow().hit_test(point, &local_matrix) {
 +                if drawing
@@ -1007,6 +1096,23 @@ index edd918d60..504c6da8f 100644
                  let string_roll_over = istr!("rollOver");
                  let mut handled = dispatch_roll_events(
                      &mut activation,
+diff --git a/core/src/display_object/loader_display.rs b/core/src/display_object/loader_display.rs
+index 449bed8a7..d602b26a2 100644
+--- a/core/src/display_object/loader_display.rs
++++ b/core/src/display_object/loader_display.rs
+@@ -173,6 +173,12 @@ impl<'gc> TInteractiveObject<'gc> for LoaderDisplay<'gc> {
+         options.set(HitTestOptions::SKIP_MASK, self.maskee().is_none());
+ 
+         if self.visible() {
++            if let Some(masker) = self.masker()
++                && !masker.hit_test_shape(context, point, HitTestOptions::empty())
++            {
++                return Avm2MousePick::Miss;
++            }
++
+             if !self.global_in_scroll_rect(point) {
+                 return Avm2MousePick::Miss;
+             }
 diff --git a/core/src/display_object/morph_shape.rs b/core/src/display_object/morph_shape.rs
 index 9b0920f7f..ba49fc81a 100644
 --- a/core/src/display_object/morph_shape.rs
@@ -1032,7 +1138,7 @@ index 9b0920f7f..ba49fc81a 100644
              } else {
                  tracing::warn!("Missing ratio for morph shape");
 diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
-index 9966c9a9f..7a9433b1f 100644
+index 9966c9a9f..e31fde172 100644
 --- a/core/src/display_object/movie_clip.rs
 +++ b/core/src/display_object/movie_clip.rs
 @@ -28,7 +28,7 @@ use crate::display_object::interactive::{
@@ -1093,11 +1199,15 @@ index 9966c9a9f..7a9433b1f 100644
              // Check for frame-scripts before starting the frame-script phase,
              // to differentiate the pre-existing scripts from those introduced during frame-script phase.
              self.check_has_pending_script();
-@@ -2764,7 +2782,7 @@ impl<'gc> TDisplayObject<'gc> for MovieClip<'gc> {
+@@ -2762,9 +2780,9 @@ impl<'gc> TDisplayObject<'gc> for MovieClip<'gc> {
+                 }
+             }
  
-             let point = local_matrix * point;
-             if let Some(drawing) = self.drawing()
+-            let point = local_matrix * point;
+-            if let Some(drawing) = self.drawing()
 -                && drawing.hit_test(point, &local_matrix)
++            if let Some(point) = self.place_to_hit(context, point)
++                && let Some(drawing) = self.drawing()
 +                && drawing.hit_test(point, lines_to_hit(self.into(), &local_matrix))
              {
                  return true;
@@ -1156,19 +1266,16 @@ index 9966c9a9f..7a9433b1f 100644
  
              for child in interactive.into_iter().chain(non_interactive) {
                  // Mask children are not clickable
-@@ -3296,9 +3334,13 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
+@@ -3296,9 +3334,10 @@ impl<'gc> TInteractiveObject<'gc> for MovieClip<'gc> {
              }
  
              // Check drawing, because this selects the current clip, it must have mouse enabled
 -            if self.world_bounds(BoundsMode::Engine).contains(point)
 +            if !has_hit_area
-+                && self.world_bounds(BoundsMode::Engine).contains(point)
++                && let Some(point) = self.place_to_hit(context, point)
                  && let Some(drawing) = self.drawing()
 -                && drawing.hit_test(local_matrix * point, &local_matrix)
-+                && drawing.hit_test(
-+                    local_matrix * point,
-+                    lines_to_hit(self.into(), &local_matrix),
-+                )
++                && drawing.hit_test(point, lines_to_hit(self.into(), &local_matrix))
              {
                  return if self.mouse_enabled() {
                      Avm2MousePick::Hit(self.into())
@@ -1503,7 +1610,7 @@ index 80fc363ec..8218fc006 100644
          Ok(())
      }
 diff --git a/core/src/player.rs b/core/src/player.rs
-index 19d0abfa8..2a78d3fee 100644
+index 19d0abfa8..886302918 100644
 --- a/core/src/player.rs
 +++ b/core/src/player.rs
 @@ -341,6 +341,9 @@ pub struct Player {
@@ -1552,7 +1659,7 @@ index 19d0abfa8..2a78d3fee 100644
              TickMode::ConstantRate => {
                  FloatDuration::from_millis((dt.min(frame_duration).as_millis() / 2.0).max(0.0))
              }
-@@ -617,25 +633,81 @@ impl Player {
+@@ -617,25 +633,83 @@ impl Player {
              self.frame_accumulator = FloatDuration::ZERO;
          }
  
@@ -1599,6 +1706,8 @@ index 19d0abfa8..2a78d3fee 100644
 +        for event in std::mem::take(&mut self.waiting_events) {
 +            self.handle_event(event);
 +        }
++        // Something else can have come under a mouse that did not move.
++        self.update_mouse_state(EnumSet::empty(), false, &mut false);
 +
 +        // Scaleform adds up time with 32 bits. Where the end of a step is the end of a frame, such as
 +        // for each fourth of 24 frames a second, its errors decide whether the frame still runs.
@@ -1641,7 +1750,7 @@ index 19d0abfa8..2a78d3fee 100644
      pub fn time_til_next_timer(&self) -> Option<f64> {
          self.time_til_next_timer
      }
-@@ -1068,6 +1140,12 @@ impl Player {
+@@ -1068,6 +1142,12 @@ impl Player {
          })
      }
  
@@ -1654,7 +1763,7 @@ index 19d0abfa8..2a78d3fee 100644
      /// Handle an event sent into the player from the external windowing system
      /// or an HTML element.
      pub fn handle_event(&mut self, event: PlayerEvent) -> bool {
-@@ -1358,6 +1436,13 @@ impl Player {
+@@ -1358,6 +1438,13 @@ impl Player {
                  self.mutate_with_update_context(|context| context.stage.inverse_view_matrix());
              let prev_mouse_position = self.mouse_position;
              self.mouse_position = inverse_view_matrix * Point::from_pixels(x, y);
@@ -1668,7 +1777,18 @@ index 19d0abfa8..2a78d3fee 100644
  
              // Update the dragged object here to keep it constantly in sync with the mouse position.
              self.mutate_with_update_context(|context| {
-@@ -1523,7 +1608,9 @@ impl Player {
+@@ -1377,6 +1464,10 @@ impl Player {
+         }
+ 
+         if let InputEvent::MouseWheel { delta } = &event {
++            // What was under the mouse in the last step can be gone.
++            if self.tick_mode == TickMode::Pictures {
++                self.update_mouse_state(EnumSet::empty(), false, &mut player_event_handled);
++            }
+             self.mutate_with_update_context(|context| {
+                 let target = if let Some(over_object) = context.mouse_data.hovered {
+                     if over_object.as_displayobject().movie().is_action_script_3()
+@@ -1523,7 +1614,9 @@ impl Player {
          let needs_render = self.mutate_with_update_context(|context| {
              // Objects may be hovered using Tab,
              // skip mouse hover when it's not necessary.
@@ -1679,7 +1799,7 @@ index 19d0abfa8..2a78d3fee 100644
                  && changed_mouse_buttons.is_empty()
                  && context.mouse_data.hovered.is_some();
  
-@@ -1828,12 +1915,15 @@ impl Player {
+@@ -1828,12 +1921,15 @@ impl Player {
                              // The new object is rolled over immediately.
                              if let Some(over_object) = context.mouse_data.hovered {
                                  new_cursor = over_object.mouse_cursor(context);
@@ -1701,7 +1821,7 @@ index 19d0abfa8..2a78d3fee 100644
                              } else {
                                  new_cursor = MouseCursor::Arrow;
                              }
-@@ -2009,6 +2099,14 @@ impl Player {
+@@ -2009,6 +2105,14 @@ impl Player {
  
      #[instrument(level = "debug", skip_all)]
      pub fn run_frame(&mut self) {
@@ -1716,7 +1836,7 @@ index 19d0abfa8..2a78d3fee 100644
          let frame_time = self.frame_time(750_000_000.0);
          let frame_time = Duration::from_nanos(frame_time as u64);
          let (mut execution_limit, may_execute_while_streaming) = match self.load_behavior {
-@@ -2022,12 +2120,11 @@ impl Player {
+@@ -2022,12 +2126,11 @@ impl Player {
              ),
              LoadBehavior::Blocking => (ExecutionLimit::none(), false),
          };
@@ -1733,7 +1853,7 @@ index 19d0abfa8..2a78d3fee 100644
          self.update(|context| {
              // TODO: Is this order correct?
              run_all_phases_avm2(context);
-@@ -2318,6 +2415,7 @@ impl Player {
+@@ -2318,6 +2421,7 @@ impl Player {
                  mouse_data,
                  input: &this.input,
                  mouse_position: &this.mouse_position,
@@ -1741,7 +1861,7 @@ index 19d0abfa8..2a78d3fee 100644
                  drag_object,
                  player: this.self_reference.clone(),
                  load_manager,
-@@ -2338,6 +2436,7 @@ impl Player {
+@@ -2338,6 +2442,7 @@ impl Player {
                  avm2,
                  external_interface,
                  update_start: Instant::now(),
@@ -1749,7 +1869,19 @@ index 19d0abfa8..2a78d3fee 100644
                  max_execution_duration: this.max_execution_duration,
                  focus_tracker: stage.focus_tracker(),
                  times_get_time_called: 0,
-@@ -3124,6 +3223,7 @@ impl PlayerBuilder {
+@@ -2420,7 +2525,10 @@ impl Player {
+         self.mutate_with_update_context(|context| {
+             Self::update_drag(context);
+         });
+-        self.update_mouse_state(EnumSet::empty(), false, &mut false);
++        // Scaleform does it once in each of its steps, see `tick_for_picture`.
++        if self.tick_mode != TickMode::Pictures {
++            self.update_mouse_state(EnumSet::empty(), false, &mut false);
++        }
+ 
+         // GC
+         self.gc_arena.borrow_mut().collect_debt();
+@@ -3124,6 +3232,7 @@ impl PlayerBuilder {
                  input: InputManager::new(self.gamepad_button_mapping),
                  mouse_in_stage: true,
                  mouse_position: Point::ZERO,
@@ -1757,7 +1889,7 @@ index 19d0abfa8..2a78d3fee 100644
                  mouse_cursor: MouseCursor::Arrow,
                  mouse_cursor_needs_check: false,
  
-@@ -3140,6 +3240,7 @@ impl PlayerBuilder {
+@@ -3140,6 +3249,7 @@ impl PlayerBuilder {
                  player_mode: self.player_mode,
                  platform: self.platform,
                  tick_mode: self.tick_mode,
@@ -1765,7 +1897,7 @@ index 19d0abfa8..2a78d3fee 100644
                  run_state: if self.autoplay {
                      RunState::Playing
                  } else {
-@@ -3381,6 +3482,12 @@ pub enum TickMode {
+@@ -3381,6 +3491,12 @@ pub enum TickMode {
  
      /// The frontend ticks at a constant rate, e.g. on every display refresh.
      ConstantRate,

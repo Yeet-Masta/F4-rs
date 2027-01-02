@@ -1,10 +1,12 @@
 //! The menus of the game and of mods do the same in Ruffle as in the game's own player.
 
+mod clips;
 mod conversations;
 mod extender;
 mod fallui;
 mod menus;
 mod mods;
+mod mouse;
 mod movies;
 mod pictures;
 mod scripts;

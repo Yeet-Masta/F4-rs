@@ -1,0 +1,251 @@
+//! Clips, timers and loaders: what scripts do with them, and when it happens. `Trials.as` does the same in both players.
+
+use f4_oracle::player::Data;
+use ruffle_experiment::both::Both;
+
+use super::trials::{ask, both_give, call, items, with_trials};
+
+/// The frame of a clip that `Trials.as` has made, and those of the clips in it.
+#[derive(Debug, PartialEq)]
+struct Frames(f64, Vec<Frames>);
+
+impl Frames {
+    fn of(data: &Data) -> Self {
+        let Data::List(data) = data else { panic!("{data:?} is no clip") };
+        let Some((Data::Number(own), others)) = data.split_first() else { panic!("a clip has a frame") };
+        Self(*own, others.iter().map(Self::of).collect())
+    }
+}
+
+/// The frames of a film after so many steps, or nothing as long as it is not made.
+fn film(both: &mut Both) -> Option<f64> {
+    let [game, ruffle] = call(both, "framesMade");
+    assert_eq!(game, ruffle);
+    items(&game).first().map(|film| Frames::of(film).0)
+}
+
+/// Which frame a new clip has in which step depends on what made it, and menus count on it: two clips that run together
+/// are made by different events.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn new_clips_begin_to_run_in_the_same_step() {
+    // The frames of a film in the game, one step after the other. Steps are shorter than frames, so that one frame comes
+    // twice now and then. At which step that is depends on those before.
+    const MOMENTS: [&str; 7] = ["now", "timer", "script", "render", "enterFrame", "frameConstructed", "exitFrame"];
+    with_trials(|both| {
+        let mut starts = Vec::new();
+        for moment in MOMENTS {
+            ask(both, "makeAt", &[moment.into()]);
+            let mut films = Vec::new();
+            for _ in 0..8 {
+                films.push(film(both));
+                both.run(1);
+            }
+            let missing = films.iter().filter(|film| film.is_none()).count();
+            assert!(films.contains(&Some(4.0)), "{moment}: {films:?} does not run");
+            starts.push(missing);
+        }
+        // The third frame of a film is the one with the script.
+        assert_eq!(starts, [0, 1, 3, 1, 1, 1, 1]);
+    });
+}
+
+/// Films that go to a frame before or after they are shown, stop themselves, or have another clip in them that goes on.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn clips_that_go_somewhere_at_once_run_on_in_the_same_way() {
+    with_trials(|both| {
+        for steps in
+            ["n", "na", "nap", "npa", "nsa", "npsa", "nspa", "napq", "ra", "rpa", "rap", "rac", "rad", "racp", "rapc"]
+        {
+            ask(both, "makeAndGo", &[steps.into()]);
+            for step in 0..6 {
+                let [game, ruffle] = call(both, "framesMade");
+                assert_eq!(game, ruffle, "{steps}, step {step}");
+                assert_eq!(items(&game).len(), 3, "{steps}");
+                both.run(1);
+            }
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn clips_go_to_places_that_they_do_not_have() {
+    // A film has twelve frames and no names for them. To which frame the game goes by a name that is not there is up to
+    // what was in its memory before, so that this is not asked here.
+    let trials: [(Data, f64); 9] = [
+        (5.0.into(), 5.0),
+        ("5".into(), 5.0),
+        (0.0.into(), 1.0),
+        (99.0.into(), 12.0),
+        ((-3.0).into(), 1.0),
+        (2.7.into(), 2.0),
+        (Data::Null, 1.0),
+        (f64::NAN.into(), 1.0),
+        (true.into(), 1.0),
+    ];
+    with_trials(|both| {
+        for (place, frame) in trials {
+            for way in ["gotoAndStop", "gotoAndPlay"] {
+                let answers = ask(both, "goNowhere", &[way.into(), place.clone()]);
+                assert_eq!(answers, [(); 2].map(|()| Data::from(frame)), "{way} {place:?}");
+            }
+        }
+    });
+}
+
+/// Once a script has set the place of a clip, the timeline does not move it any more. That is so for filters too, which
+/// the perks of the game get when a menu begins, but not for a grid that is taken away.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn what_scripts_set_is_not_moved_by_the_timeline() {
+    const STOP: [&str; 9] = ["alpha", "rotation", "scaleX", "scaleY", "x", "y", "width", "height", "filters"];
+    with_trials(|both| {
+        for row in items(&both_give(both, "setAndMove")) {
+            let [Data::Text(what), places @ ..] = items(row) else { panic!("it begins with a name") };
+            let stops = STOP.contains(&&**what) || what == "colorTransform";
+            let expected = if stops { [0.0, 0.0] } else { [20.0, 30.0] };
+            assert_eq!(places, expected.map(Data::from), "{what}");
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn turns_come_back_as_they_were_set() {
+    with_trials(|both| {
+        for row in items(&both_give(both, "turnsBack")) {
+            let [set, back, later] = items(row) else { panic!("a turn is set once and read twice") };
+            assert_eq!([back, later], [set; 2]);
+        }
+    });
+}
+
+/// Menus write heights back that they have read, and compare them to see whether something has changed.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn sizes_come_back_as_they_were_set() {
+    /// A twentieth of a pixel is the smallest step, and the game counts with 32 bits.
+    const ROUNDED: f64 = 1e-3;
+    with_trials(|both| {
+        let game = both_nearly_give(both, "sizesBack", ROUNDED);
+        // Three places inside, five sizes, three places outside and six heights
+        assert_eq!(game.len(), 3 * 5 * 3 * 6);
+        for row in &game {
+            assert!((row[3] - row[4]).abs() < ROUNDED, "{} comes back as {}", row[3], row[4]);
+        }
+
+        // A size that is less than nothing is as good as one that is more, and nothing is mirrored any more then.
+        for [start, size, across, down] in
+            both_nearly_give(both, "sizes", ROUNDED).iter().map(|row| [row[0], row[1], row[2], row[3]])
+        {
+            if size.is_nan() {
+                assert_eq!([across, down], [start; 2]);
+            } else {
+                let expected = if size.is_finite() { size.abs() / 100.0 } else { 0.0 };
+                assert!(
+                    [across, down] == [1.0, expected] || [across, down] == [expected, 1.0],
+                    "{size}: {across} {down}"
+                );
+            }
+        }
+    });
+}
+
+/// What both players give for a function that gives rows of numbers, which are allowed to differ by so much.
+fn both_nearly_give(both: &mut Both, function: &str, allowed: f64) -> Vec<Vec<f64>> {
+    let [game, ruffle] = call(both, function).map(|rows| {
+        let numbers = |row: &Data| items(row).iter().map(number).collect::<Vec<_>>();
+        items(&rows).iter().map(numbers).collect::<Vec<_>>()
+    });
+    for (game, ruffle) in game.iter().zip(&ruffle) {
+        for (left, right) in game.iter().zip(ruffle) {
+            let is_same = (left - right).abs() <= allowed || (left.is_nan() && right.is_nan()) || left == right;
+            assert!(is_same, "{function}: {game:?} in the game and {ruffle:?} in Ruffle");
+        }
+    }
+    game
+}
+
+fn number(data: &Data) -> f64 {
+    match data {
+        Data::Number(number) => *number,
+        Data::Bool(is_it) => f64::from(*is_it),
+        Data::NotANumber => f64::NAN,
+        other => panic!("{other:?} is no number"),
+    }
+}
+
+/// Things lie at the twip to the left and above, also below zero, and texts at the nearest.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn places_are_rounded_to_twentieths() {
+    with_trials(|both| {
+        for row in both_nearly_give(both, "put", 1e-3) {
+            let [is_box, set, x, y] = row[..] else { panic!("four numbers") };
+            let twips = set * 20.0;
+            let expected = if is_box == 1.0 { twips.floor() } else { twips.round() } / 20.0;
+            assert!((x - expected).abs() < 1e-3, "{set} becomes {x}");
+            assert_eq!(x, y);
+        }
+    });
+}
+
+/// The menu of a trader has a private function of the same name as the class that it extends, and is itself called.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn private_functions_of_one_name_replace_each_other() {
+    with_trials(|both| {
+        let who = both_give(both, "privateNames");
+        let [from_parent, from_child, parent] = items(&who) else { panic!("three are asked") };
+        let [parent_name, one, child_name] = [Data::from("parent"), 1.0.into(), "child".into()];
+        // The class that is extended sees its own variables and constants, but the functions of the other.
+        let [c, p] = [child_name, parent_name];
+        let expected = [&p, &one, &c, &c, &c, &c, &p, &p].map(Clone::clone);
+        assert_eq!(items(from_parent), expected);
+        assert_eq!(items(from_child), vec![c; 6]);
+        assert_eq!(items(parent), [&p, &one, &p, &p, &p, &p, &p, &p].map(Clone::clone));
+    });
+}
+
+/// A timer comes once in each step at most, however often it is due.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn timers_come_once_in_a_step() {
+    with_trials(|both| {
+        ask(both, "startTicking", &[1.0.into()]);
+        both.run(10);
+        assert_eq!(both_give(both, "countTicks"), 10.0.into());
+    });
+}
+
+/// Menus close a loader before they ask it for the next picture, and do not want to hear of the one before. If they do
+/// not close it, they hear of both.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn closed_loaders_say_nothing() {
+    with_trials(|both| {
+        ask(both, "loadAndLeave", &[true.into()]);
+        both.run(5);
+        assert_eq!(both_give(both, "countFailed"), 0.0.into());
+        ask(both, "loadAndLeave", &[false.into()]);
+        both.run(5);
+        assert_eq!(both_give(both, "countFailed"), 2.0.into());
+    });
+}
+
+/// The program lists the variables of objects. Those with a function for setting that comes before the one for reading
+/// are missing in the game. Ruffle does not know their order, and `Questions.as` has the names of such classes.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn objects_of_a_class_list_their_variables() {
+    with_trials(|both| {
+        let [game, ruffle] = call(both, "members").map(|members| {
+            let Data::Object(members) = members else { panic!("it is an object") };
+            members.into_iter().map(|(name, _)| name).collect::<Vec<_>>()
+        });
+        assert_eq!(game, ["fixed", "onlyRead", "plain", "readAnything", "readFirst"]);
+        assert_eq!(ruffle, ["fixed", "onlyRead", "plain", "readAnything", "readFirst", "setAnything", "setFirst"]);
+    });
+}

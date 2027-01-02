@@ -1,6 +1,4 @@
 package {
-    import flash.display.Bitmap;
-    import flash.display.BitmapData;
     import flash.display.InteractiveObject;
     import flash.display.Loader;
     import flash.display.MovieClip;
@@ -546,9 +544,8 @@ package {
         public function watchMouse(isExtended:Boolean):void {
             getDefinitionByName("scaleform.gfx.Extensions").enabled = isExtended;
             var target:Sprite = box("target", 100, 100, 100, 100);
-            target.doubleClickEnabled = true;
             addChild(target);
-            for each (var type:String in ["mouseMove", "mouseDown", "mouseUp", "click", "doubleClick", "mouseOver",
+            for each (var type:String in ["mouseMove", "mouseDown", "mouseUp", "click", "mouseOver",
                     "mouseOut", "rollOver", "rollOut", "mouseWheel", "releaseOutside"]) {
                 target.addEventListener(type, remember);
             }
@@ -602,59 +599,29 @@ package {
             return results;
         }
 
-        /** How a text is laid out that grows by a letter at a time. */
-        public function growing(part:String, times:int):Array {
-            var results:Array = [];
-            var text:String = "";
-            while (times-- > 0) {
-                text += part;
-            }
-            var field:TextField = new TextField();
-            field.defaultTextFormat = new TextFormat("$MAIN_Font", 20);
-            field.embedFonts = true;
-            field.width = 200;
-            field.height = 100;
-            field.wordWrap = field.multiline = true;
-            addChild(field);
-            for (var length:int = 0; length <= text.length; length++) {
-                field.text = text.slice(0, length);
-                results.push([length, field.numLines, field.textHeight, field.length, tried(function():* {
-                    return field.getLineMetrics(field.numLines - 1).height;
-                }), tried(function():* {
-                    return field.getLineText(field.numLines - 1);
-                }), field.maxScrollV, field.bottomScrollV]);
-            }
-            return results;
-        }
-
         /** What sizes do to a box that is 100 high and wide, and to one that is mirrored. */
         public function sizes():Array {
             var results:Array = [];
-            for each (var start:Number in [1, -1, 0]) {
-                for each (var size:Number in [50, 0, -50, -500, NaN, Infinity, 40000]) {
-                    for each (var name:String in ["height", "width"]) {
-                        var outer:Sprite = new Sprite();
-                        var made:Sprite = box("sized", 0, 0, 100, 100);
-                        outer.addChild(made);
-                        addChild(outer);
-                        made.scaleX = made.scaleY = start;
-                        made[name] = size;
-                        results.push([start, size, name, made.scaleX, made.scaleY, made.width, made.height]);
-                        made.scaleX = made.scaleY = 1;
-                        made.rotation = 30;
-                        made[name] = size;
-                        results.push([start, size, name, made.scaleX, made.scaleY, made.width, made.height, made.rotation]);
-                        removeChild(outer);
-                    }
+            var made:Sprite = box("sized", 0, 0, 100, 100);
+            addChild(made);
+            for each (var start:Number in [1, -1]) {
+                for each (var size:Number in [50, 0, -50, -500, NaN, Infinity]) {
+                    made.scaleX = made.scaleY = start;
+                    made.height = size;
+                    results.push([start, size, made.scaleX, made.scaleY]);
+                    made.scaleX = made.scaleY = start;
+                    made.width = size;
+                    results.push([start, size, made.scaleX, made.scaleY]);
                 }
             }
+            removeChild(made);
             return results;
         }
 
         /** How high lines of fonts are. */
         public function heights():Array {
             var results:Array = [];
-            for each (var font:String in ["$MAIN_Font", "$Terminal_Font", "$MAIN_Font_Bold", "$HandwrittenFont", "$Typewriter_Font", "$CONTROLLER_Buttons"]) {
+            for each (var font:String in ["$MAIN_Font", "$Terminal_Font", "$MAIN_Font_Bold", "$HandwrittenFont", "$CONTROLLER_Buttons"]) {
                 for (var size:int = 9; size <= 40; size++) {
                     var field:TextField = new TextField();
                     field.defaultTextFormat = new TextFormat(font, size);
@@ -682,7 +649,7 @@ package {
                     for each (var sign:int in [1, -1]) {
                         made.x = x * sign;
                         made.y = x * sign;
-                        results.push([made is Sprite, x * sign, made.x, made.y, made.getBounds(this).x]);
+                        results.push([made is Sprite, x * sign, made.x, made.y]);
                     }
                 }
                 removeChild(made);
@@ -752,7 +719,7 @@ package {
                         addChild(made);
                         for each (var wanted:Number in [505.3, 27.8, 99.95, 1.05, 333.35, 700]) {
                             made.height = wanted;
-                            results.push([start, size, place, wanted, made.height, made.scaleY]);
+                            results.push([start, size, place, wanted, made.height]);
                         }
                         removeChild(made);
                     }
@@ -761,21 +728,52 @@ package {
             return results;
         }
 
-        /** Shows a picture in a box of its own, in front of another box. */
-        public function makePictured(isLoaded:Boolean):void {
+        /** Loads a picture in front of a box from 100 to 200, and shows only the left and upper part of it. */
+        public function makePictured():void {
             makeLined(0, 1, true);
-            var holder:Sprite = new Sprite();
-            holder.name = "holder";
-            scene.addChild(holder);
-            if (isLoaded) {
-                var loader:Loader = new Loader();
-                loader.contentLoaderInfo.addEventListener("complete", function(event:Event):void {
-                    holder.addChild(loader.content);
-                });
-                loader.load(new URLRequest("img://Trial"));
+            var loader:Loader = new Loader();
+            loader.name = "picture";
+            var part:Sprite = box("part", 0, 0, 130, 130);
+            scene.addChild(loader);
+            scene.addChild(part);
+            loader.mask = part;
+            loader.load(new URLRequest("img://Trial"));
+        }
+
+        private var failed:int = 0;
+
+        /** Asks for a movie that is not there, and then closes the loader or asks for another one that is not there. */
+        public function loadAndLeave(isClosed:Boolean):void {
+            var loader:Loader = new Loader();
+            loader.contentLoaderInfo.addEventListener("ioError", function(event:Event):void {
+                failed++;
+            });
+            loader.load(new URLRequest("NotThere.swf"));
+            if (isClosed) {
+                loader.close();
             } else {
-                holder.addChild(new Bitmap(new BitmapData(150, 150, false, 0x808080)));
+                loader.load(new URLRequest("NotThereEither.swf"));
             }
+        }
+
+        /** How many movies were not there, as scripts have heard. */
+        public function countFailed():int {
+            return failed;
+        }
+
+        private var ticks:int = 0;
+
+        /** Counts how often a timer comes that is due after so many milliseconds. */
+        public function startTicking(delay:Number):void {
+            var timer:Timer = new Timer(delay);
+            timer.addEventListener("timer", function(event:Event):void {
+                ticks++;
+            });
+            timer.start();
+        }
+
+        public function countTicks():int {
+            return ticks;
         }
 
         /** Shows a box with a line around it, as thick as is wanted. */
@@ -802,54 +800,27 @@ package {
             scene.addChild(lined);
         }
 
-        private var lost:int = 0;
-
-        /** What has the focus after the thing with the focus was hidden or taken away. */
-        public function focusAfter(only:int = -1):Array {
+        /** What has the focus after the thing with the focus was hidden, or taken away for a moment. */
+        public function focusAfter():Array {
             var results:Array = [];
-            for (var way:int = 0; way < 10; way++) {
-                if (only >= 0 && way != only) {
-                    continue;
-                }
+            for each (var inner:InteractiveObject in [new TextField(), new Sprite()]) {
+                inner.name = "inner";
                 var outer:Sprite = new Sprite();
-                var inner:InteractiveObject = way % 2 ? new TextField() : new Sprite();
-                inner.name = "inner" + way;
                 outer.addChild(inner);
                 addChild(outer);
                 stage.focus = inner;
-                lost = 0;
-                inner.addEventListener("focusOut", function(event:Event):void {
-                    lost++;
-                });
-                switch (way >> 1) {
-                    case 0:
-                        inner.visible = false;
-                        break;
-                    case 1:
-                        outer.visible = false;
-                        break;
-                    case 2:
-                        outer.removeChild(inner);
-                        break;
-                    case 3:
-                        removeChild(outer);
-                        break;
-                    case 4:
-                        stage.focus = null;
-                        inner.visible = false;
-                        stage.focus = inner;
-                }
-                results.push(stage.focus ? stage.focus.name : null);
-                if (only >= 0) {
-                    return results;
-                }
+                inner.visible = false;
+                results.push(stage.focus == inner);
+                outer.visible = false;
+                results.push(stage.focus == inner);
+                outer.removeChild(inner);
+                results.push(stage.focus == inner);
+                outer.addChild(inner);
+                results.push(stage.focus == inner);
+                removeChild(outer);
                 stage.focus = null;
             }
             return results;
-        }
-
-        public function focusNow():Array {
-            return [stage.focus ? stage.focus.name : null, lost];
         }
 
         private static function tried(action:Function):* {

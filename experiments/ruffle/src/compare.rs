@@ -160,6 +160,14 @@ pub fn calls<'a>(game: &'a [Call], ruffle: &'a [Call]) -> [Vec<&'a Call>; 2] {
 }
 
 fn same_call(left: &Call, right: &Call) -> bool {
+    /// Where somebody puts a marker is counted from the mouse, on a map that is scaled. A 20th of a pixel is 0.41 there,
+    /// and one of the players can have rounded twice.
+    const ON_THE_MAP: f64 = 0.85;
+    let call = left.name.as_str();
+    let same = |left: &Data, right: &Data| match (left, right) {
+        (Data::Number(left), Data::Number(right)) if call == "SetPlayerMarker" => (left - right).abs() <= ON_THE_MAP,
+        _ => same(left, right),
+    };
     left.name == right.name
         && left.arguments.len() == right.arguments.len()
         && left.arguments.iter().zip(&right.arguments).all(|(left, right)| same(left, right))
@@ -169,13 +177,7 @@ fn same_call(left: &Call, right: &Call) -> bool {
 pub fn same(left: &Data, right: &Data) -> bool {
     match (left, right) {
         (Data::Shown(left), Data::Shown(right)) => left == right || (is_made_up(left) && is_made_up(right)),
-        (Data::Number(left), Data::Number(right)) => {
-            /// Places on the map come from a mouse in 20ths of a pixel, of which two are 0.83 there.
-            const TWO_TWENTIETHS: f64 = 0.85;
-            let is_whole = left.fract() == 0.0 || right.fract() == 0.0;
-            let allowed = if is_whole { 1e-6 * left.abs().max(1.0) } else { TWO_TWENTIETHS };
-            (left - right).abs() <= allowed
-        }
+        (Data::Number(left), Data::Number(right)) => (left - right).abs() <= 1e-6 * left.abs().max(1.0),
         (Data::List(left), Data::List(right)) => {
             left.len() == right.len() && left.iter().zip(right).all(|(left, right)| same(left, right))
         }

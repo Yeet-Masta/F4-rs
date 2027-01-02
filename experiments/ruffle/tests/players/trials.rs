@@ -2,22 +2,47 @@
 
 use std::{mem, ops::RangeInclusive};
 
-use f4_oracle::{player::Data, scaleform::MENUS};
+use f4_oracle::{
+    player::{Data, Opening},
+    scaleform::MENUS,
+};
 use ruffle_experiment::{
     both::{Both, with_scaleform},
     mods::Mods,
 };
 
 /// Calls a function of `Trials.as` in both players.
-fn call(both: &mut Both, name: &str) -> [Data; 2] {
-    both.call(&format!("root1.Trials.{name}"), &[]).map(|answer| answer.unwrap_or_else(|| panic!("{name} ends badly")))
+pub fn call(both: &mut Both, name: &str) -> [Data; 2] {
+    ask(both, name, &[])
 }
 
-fn with_trials(action: impl FnOnce(&mut Both)) {
+/// The same with arguments.
+pub fn ask(both: &mut Both, name: &str, arguments: &[Data]) -> [Data; 2] {
+    let answers = both.call(&format!("root1.Trials.{name}"), arguments);
+    answers.map(|answer| answer.unwrap_or_else(|| panic!("{name} ends badly")))
+}
+
+/// What a function of `Trials.as` gives in both players.
+pub fn both_give(both: &mut Both, name: &str) -> Data {
+    let [game, ruffle] = call(both, name);
+    assert_eq!(game, ruffle, "{name}");
+    game
+}
+
+pub fn items(list: &Data) -> &[Data] {
+    if let Data::List(items) = list { items } else { panic!("{list:?} is no list") }
+}
+
+pub fn with_trials(action: impl FnOnce(&mut Both)) {
+    with_trials_in(&Opening::default(), action);
+}
+
+/// The same with answers and pictures of the game.
+pub fn with_trials_in(opening: &Opening, action: impl FnOnce(&mut Both)) {
     let mods = Mods::trials();
     with_scaleform(&mods.files, |scaleform| {
         let menu = MENUS.iter().find(|menu| menu.name == "CursorMenu").unwrap();
-        let mut both = Both::open_menu(scaleform, &mods.files, menu).unwrap();
+        let mut both = Both::open_menu_with(scaleform, &mods.files, menu, opening).unwrap();
         both.run(3);
         action(&mut both);
     });
@@ -180,5 +205,84 @@ fn the_clock_goes_on_in_both() {
         assert_eq!(later, in_ruffle);
         let [Data::Number(game), Data::Number(later)] = [game, later] else { panic!("the time is a number") };
         assert!((later - game - 1000.0).abs() <= 1.0, "{game} and {later}");
+    });
+}
+
+/// Each end of a line is one letter, and always the same one. The pages of a terminal are cut by it.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn lines_end_with_the_same_letter() {
+    with_trials(|both| {
+        let rows = both_give(both, "linesBack");
+        // Seven texts that are set, added, set as HTML and put in, and one with tags
+        assert_eq!(items(&rows).len(), 7 * 4 + 1);
+        // "a\nb" comes back as "a\rb".
+        let numbers = |numbers: &[f64]| Data::List(numbers.iter().copied().map(Data::from).collect());
+        let expected = ["text".into(), numbers(&[97.0, 13.0, 98.0]), 3.0.into(), 2.0.into(), numbers(&[97.0, 13.0])];
+        assert_eq!(items(&items(&rows)[0]), expected);
+    });
+}
+
+/// Flash knows no place for letters above what can be seen. The cursor of a terminal is put behind the last letter.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn letters_have_places_whether_they_are_seen_or_not() {
+    with_trials(|both| {
+        let rows = both_give(both, "boundaries");
+        let find = |text: &str, way: f64, index: f64| {
+            let start = [text.into(), way.into(), index.into()];
+            items(&rows).iter().find(|row| items(row).starts_with(&start)).map(|row| items(row)[3].clone())
+        };
+        let places = |places: [f64; 4]| Some(Data::List(places.map(Data::from).into()));
+        // Scrolled by a line or not
+        for way in [0.0, 2.0] {
+            assert_eq!(find("one\ntw", way, 0.0), places([2.0, 2.0, 9.0, 22.0]));
+            assert_eq!(find("one\ntw", way, 4.0), places([2.0, 30.0, 6.0, 22.0]));
+            // No letter, and the end of a line
+            for index in [-1.0, 3.0, 27.0] {
+                assert_eq!(find("one\ntw", way, index), Some(Data::Null), "{index}");
+            }
+        }
+    });
+}
+
+/// By half of a 20th of a pixel for each line, a page of a terminal would have another length.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn lines_are_as_high_in_all_fonts() {
+    /// Where the height of one line and of ten are in a row.
+    const HEIGHTS: [usize; 2] = [2, 3];
+    with_trials(|both| {
+        let [game, ruffle] = call(both, "heights");
+        // Five fonts, in 32 sizes
+        assert_eq!(items(&game).len(), 5 * 32);
+        for (game, ruffle) in items(&game).iter().zip(items(&ruffle)) {
+            for index in HEIGHTS {
+                let (Data::Number(left), Data::Number(right)) = (&items(game)[index], &items(ruffle)[index]) else {
+                    panic!("heights are numbers")
+                };
+                assert!((left - right).abs() < 0.001, "{game:?} in the game and {ruffle:?} in Ruffle");
+            }
+        }
+        // The font of terminals in the size 9, and nine lines with what is between them
+        let expected = ["$Terminal_Font".into(), 9.0.into()];
+        let small = items(&game).iter().find(|row| items(row).starts_with(&expected)).expect("it is among them");
+        let Data::Number(ten) = items(small)[3] else { panic!("a height is a number") };
+        assert!((ten - 99.5).abs() < 0.001, "{ten}");
+    });
+}
+
+/// The game of words in a terminal asks for the letter under the mouse, and goes on with its line.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_letters_are_under_a_point() {
+    with_trials(|both| {
+        for (font, size) in [("$Terminal_Font", 20.0), ("$Terminal_Font", 23.0), ("$MAIN_Font", 20.0)] {
+            let [game, ruffle] = ask(both, "lettersAt", &[font.into(), size.into()]);
+            assert_eq!(items(&game).len(), 120 * 16);
+            for (game, ruffle) in items(&game).iter().zip(items(&ruffle)) {
+                assert_eq!(game, ruffle, "{font} {size}");
+            }
+        }
     });
 }
