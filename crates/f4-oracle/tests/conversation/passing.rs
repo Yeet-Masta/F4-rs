@@ -87,10 +87,10 @@ fn people_on_the_street_say_the_same() {
 pub struct Both<'a, 'b> {
     pub stage: &'a mut Stage,
     pub theirs: &'a Original,
-    talks: &'a mut Talks,
+    pub talks: &'a mut Talks,
     pub ours: &'a mut Street<'static>,
     settings: TalkSettings,
-    around: Around,
+    pub around: Around,
     seen: &'a mut BTreeMap<String, u32>,
     plugins: &'b Plugins,
     pub choices: &'b Choices,
@@ -238,6 +238,9 @@ fn one_street(
             ignores_detection: once_in(&mut random, 10),
         };
         original::write(original.lists + 0x30, !both.around.ignores_detection);
+        let is_important = once_in(&mut random, 40);
+        both.talks.set_important_talk(is_important);
+        original::write(original::body(0).actor + 0xa00, is_important);
         one_step(&mut both, &mut random, &choices.answers, seed * 1000 + step);
     }
     (ours.words.world, ours.words.memory)

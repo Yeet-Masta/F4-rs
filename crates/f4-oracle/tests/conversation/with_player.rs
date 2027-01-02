@@ -59,6 +59,9 @@ pub struct Moment {
     line: Option<Link<Answer>>,
     response: Response,
     is_fading: bool,
+    /// Whether a package has sent them, and whether the menu is open meanwhile.
+    is_sent: bool,
+    is_menu_open: bool,
     /// Whether the line of before is over, if nothing is left of it.
     is_line_over: bool,
     has_waiting: bool,
@@ -86,6 +89,8 @@ impl Moment {
             line: (!once_in(random, 4)).then(|| pick(random, &choices.answers)),
             response: pick(random, &RESPONSES),
             is_fading: once_in(random, 10),
+            is_sent: once_in(random, 3),
+            is_menu_open: once_in(random, 2),
             is_line_over: !once_in(random, 4),
             has_waiting: once_in(random, 6),
             wants_gesture: once_in(random, 2),
@@ -212,6 +217,7 @@ mod places {
     pub const UNTIL_SHOWN: usize = 0x2c;
     pub const HEEDING: usize = 0x30;
     pub const MIDDLE: usize = 0x3c;
+    pub const IS_OPEN: usize = 0x4c;
     pub const IS_CLOSING: usize = 0x4d;
     pub const MENU_CAN_SKIP: usize = 0x4e;
     pub const IS_SLOW: usize = 0x50;
@@ -221,6 +227,7 @@ mod places {
 }
 
 const IS_LINE_OVER: u32 = 1 << 8;
+const IS_SENT: u32 = 1 << 12;
 const IS_FADING: u32 = 1 << 7;
 const MAY_GO_ON: u8 = 1 << 5;
 
@@ -231,6 +238,10 @@ pub fn go_on(both: &mut Both<'_, '_>, seed: u32) {
     let (key, it, player) = (both.ours.keys[who], original::body(who), original::body(0));
     let menu = both.theirs.menu;
     let line = put(both, &moment, menu);
+    both.talks.get_mut(key).unwrap().is_sent_to_player = moment.is_sent;
+    set_bits(it.actor + places::FLAGS, IS_SENT, moment.is_sent);
+    let was_open = std::mem::replace(&mut both.around.is_menu_open, moment.is_menu_open);
+    write(menu + places::IS_OPEN, moment.is_menu_open);
     let voice = moment.voice();
     let shown = both.ours.crowd[who].clone();
     both.compare(
@@ -260,6 +271,8 @@ pub fn go_on(both: &mut Both<'_, '_>, seed: u32) {
         },
     );
     // Others look at these, too, and are compared without them.
+    both.around.is_menu_open = was_open;
+    write(menu + places::IS_OPEN, was_open);
     write(it.near + places::LINE, 0usize);
     write(it.near + places::WAITING, 0u32);
     set_bits(it.actor + places::FLAGS, IS_LINE_OVER, false);
