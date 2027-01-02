@@ -69,7 +69,10 @@ impl Cards {
         Self {
             corners,
             triangles: triangles.collect(),
-            shifts: std::array::from_fn(|_| Vec3::from_array(std::array::from_fn(|_| random.unit() * shape.box_size))),
+            shifts: std::array::from_fn(|_| {
+                let [z, y, x] = std::array::from_fn(|_| random.unit() * shape.box_size);
+                Vec3::new(x, y, z)
+            }),
         }
     }
 
@@ -99,14 +102,14 @@ fn corners(shape: &Shape, place: [u16; 3], random: &mut Random) -> impl Iterator
     let angle = ((random.unit() - 0.5) * start_turn).to_radians();
     let turn = Mat2::from_angle(-angle);
     let middle = turn * (Vec2::X * (random.unit() * (far - near)));
-    let picture = random.below(columns * rows);
+    let picture = random.index_between(0, columns * rows);
     let size = Vec2::new(1.0 / columns as f32, 1.0 / rows as f32);
     let start = Vec2::new((picture % columns) as f32, (picture / columns) as f32) * size;
     let corners = SQUARE.map(|corner| {
         let texture = start + (corner + 1.0) * 0.5 * size;
         let Vec2 { x: right, y: up } = turn * (corner * half_size);
         let [x, y, z] = position;
-        [x, y, z, 1.0, texture.x, texture.y, right, up, middle.x, middle.y].map(f16::from_f32)
+        [x, y, z, 0.0, texture.x, texture.y, right, up, middle.x, middle.y].map(f16::from_f32)
     });
     corners.into_iter().flatten()
 }
