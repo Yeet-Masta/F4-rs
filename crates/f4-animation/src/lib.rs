@@ -16,6 +16,7 @@
 pub mod animation;
 pub mod feet;
 pub mod graph;
+pub mod idles;
 pub mod library;
 pub mod mapping;
 pub mod mirror;
