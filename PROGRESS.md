@@ -441,6 +441,8 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Merchants** (`2-trade`): who sells what and when, what they offer from chests, shop and pockets, prices in both directions, and deals that really move things and caps. All 121 factions of the owner that sell trade the same.
 - **Ragdolls** (`2-ragdolls`): poses into bodies and back, bodies that are held, pulled or pushed towards an animation, finding how somebody lies, and getting up, for all 26 creatures of the base game that have one. Putting them into the world, and limbs that are stuck in a wall, are still missing.
 - **What one looks at, as facts of the HUD** (`2-prompt-facts`): the prompt, the small list of a container and the choices are in `hud::facts::Facts` with everything else, so all 30 parts of the HUD do the same as in the game. An engine has to implement `facts::Senses`.
+- **Debris that is drawn** (`2-debris-draw`): all pieces of a model in one call, with the game's own shaders, and `f4_game::debris::Debris`, which makes what a surface is made of fly off where a bullet hits. Off until the viewer joins it.
+- **The menus for building a settlement** (`2-menu-build`): the tree with its rows of models, what a thing needs, the bar about the settlement, all keys, and choosing a settlement for a supply line.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
