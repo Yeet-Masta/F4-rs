@@ -118,6 +118,7 @@ Group 4 compiled as it was joined. Group 5 did not. Each repair has a commit of 
 | Calling a function of the game needs `Surroundings` since `2-script-linking`, and the test of statistics had none | Say what there is around scripts in the test of statistics |
 | `main` and the branches for ground, weather and grass had three functions twice: what ground is made of, which world another one takes something from, and which region is somewhere. One of each is left | Have one function for what ground is made of, and one for parents of worlds |
 | The tests of marks load the game, which limits the memory of their program to 6 GB, and the drawing tests beside them need as much. Together they ended with "memory allocation failed", and each alone did not | Test what the game says about marks in a program of its own |
+| The same with `2-cut-limbs`: two of its tests in `drawing` load the game, so that no test there ended | Test what the game says about cut limbs in a program of its own |
 | `World::add` gives bodies a group since `2-ground`, as `bhkWorld` does, and the test of the engine from `2-bodies` gave the original bodies that had not been through `bhkWorld`. Only the test was wrong | Give the original's bodies their group too where its engine is compared |
 
 **A worktree inside of the checkout cannot be built as it is.** Cargo joins the lists of `.cargo/config.toml` of both folders, so the linker gets `libudev` twice and refuses. `private/work/wire/c.sh` starts Cargo from a folder outside of both, with `--config`.
@@ -145,7 +146,7 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 
 ## Planted errors
 
-111, one after the other. 13 were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, things without a known box that are left out, the wheel, a camera that does not know who flies, and a player without head, without suit, with an open neck or in front of their own eyes. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
+111, one after the other. 14 were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, things without a known box that are left out, the wheel, a camera that does not know who flies, and a player without head, without suit, with an open neck or in front of their own eyes, and a player who walks in place of running after they stood. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
 
 | Where | Found | Missed |
 |---|---|---|
@@ -154,13 +155,12 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 | Weather, hits, saves, what stands open, what walls hide | 30 | |
 | Ground | 14 | |
 | Camera, steering, and which side of a triangle was met | 18 | |
-| Body and its drawing | 11 | 1 |
+| Body and its drawing | 12 | |
 | Cells of the viewer, with the real game | 3: cells that are gone are kept, cells that are too far away stay in the picture, the first picture does not wait | 2 |
 
 Missed are:
 
 - **What an earlier visit to a cell brings is taken for the newest one.** One would have to leave a cell and come back within half a second. Nothing shows it, as both have nearly the same in them.
-- **The graph is not told whether the player walks, jogs or runs** (`iSyncLocomotionSpeed`). Its events say the same, and nothing in the tests needs both.
 - **No cell comes after the 60th visit.** The walk of the test only has about 45, so the error never happened in it. A lost cell would let the test wait for ever.
 
 What the same code does wrong at a start and after a walk is not found by comparing both. That is what the pictures before and after are for.
