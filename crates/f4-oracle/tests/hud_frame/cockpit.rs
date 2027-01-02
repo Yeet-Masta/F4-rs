@@ -253,7 +253,9 @@ struct Frame {
 
 fn any_frame() -> impl Strategy<Value = Frame> {
     let often = |weight| prop::bool::weighted(weight);
-    let situation = (often(0.95), often(0.95), often(0.8), often(0.9), 0..700_u64);
+    // The red light blinks each second.
+    let milliseconds = prop_oneof![3 => 0..700_u64, 1 => prop::sample::select(vec![500, 1000])];
+    let situation = (often(0.95), often(0.95), often(0.8), often(0.9), milliseconds);
     let count = || prop_oneof![0..30_u32, 90..110_u32, 990..1010_u32, Just(u32::MAX)];
     let news = (
         prop::option::weighted(0.2, prop::option::weighted(0.8, any::<bool>())),

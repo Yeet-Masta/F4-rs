@@ -890,8 +890,9 @@ fn compare(given: &Given, colors: &GameColors, steps: &[Step]) -> Result<(), Tes
 }
 
 /// Series for what is rare by chance.
-fn chosen_steps() -> [Vec<Step>; 3] {
+fn chosen_steps() -> [Vec<Step>; 4] {
     let flash = || Step::Order(Order::FlashMeter(LIFE));
+    let arrive = |place: &str| Step::Order(Order::ShowLocation(place.into()));
     let hits = Step::Hits(Some(Hits(vec![Hit { angle: 1.0, is_new: true }])));
     [
         // A bar blinks until it is done, and then once more.
@@ -900,6 +901,17 @@ fn chosen_steps() -> [Vec<Step>; 3] {
         vec![Step::Life(50.0, -50.0), hits, Step::Die(true), Step::Wait(9, 33), Step::Die(false), Step::Wait(9, 33)],
         // A meter goes in just the frame in which its time is over.
         vec![Step::Life(50.0, -50.0), Step::Wait(4, 1250), Step::Wait(1, 0), Step::Wait(3, 33)],
+        // The same place does not come twice in a row, also if its pause is over.
+        vec![
+            arrive("Concord"),
+            Step::Wait(1, 40_000),
+            arrive("Concord"),
+            Step::Wait(3, 33),
+            arrive("Red Rocket"),
+            Step::Wait(1, 40_000),
+            arrive("Concord"),
+            Step::Wait(3, 33),
+        ],
     ]
 }
 
