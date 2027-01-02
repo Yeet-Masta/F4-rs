@@ -6,10 +6,7 @@ use f4_formats::{
     nif::{Block, Nif},
 };
 use f4_oracle::data;
-use f4_physics::{
-    METER, Shape,
-    engine::contact::solid::{Corners, Solid},
-};
+use f4_physics::{METER, Shape, engine::contact::solid::Solid, shape::Corners};
 use glam::Vec3;
 
 /// A solid shape of a file: our shape, and the corners and spread of each side.
@@ -47,7 +44,7 @@ pub fn known(shape: Object) -> Known {
     let sides = vectors("planes")
         .take(faces.len())
         .map(|plane| f4_core::maths::Plane { normal: plane.truncate(), distance: -plane.w * METER });
-    Known { shape: Shape::Convex { points, sides: sides.collect(), radius: 0.0 }, sides: faces }
+    Known { shape: Shape::Convex { points, sides: sides.collect(), corners: Vec::new(), radius: 0.0 }, sides: faces }
 }
 
 #[test]
