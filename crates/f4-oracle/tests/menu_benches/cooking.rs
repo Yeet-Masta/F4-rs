@@ -109,7 +109,11 @@ fn the_same_is_cooked() {
     let names: BTreeSet<_> = functions.iter().map(|(name, _)| &**name).collect();
     assert_eq!(names, make().kind.functions.iter().map(|name| &**name).collect());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
+    let only: Option<u32> = std::env::var("ONLY").ok().map(|round| round.parse().unwrap());
     for start in (0..rounds(40)).step_by(AT_ONCE as usize) {
+        if only.is_some_and(|round| !(start..start + AT_ONCE).contains(&round)) {
+            continue;
+        }
         let mut movies = open_pairs(FILE, AT_ONCE);
         with_room(|room| {
             set_colors(room.game, &some_colors());

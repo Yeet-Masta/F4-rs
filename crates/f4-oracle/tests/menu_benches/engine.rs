@@ -5,9 +5,15 @@ use std::sync::{Arc, atomic::Ordering::Relaxed};
 use f4_core::formulas::items::Scrapping;
 use f4_forms::{
     Any, Form, FormId, Forms, Link,
+    actor_value::ActorValue,
+    combat::DamageType,
+    component::Component,
     draw::{Conditions, Taken},
+    equipment::Ammo,
     instance::Assembly,
+    instance::{MadeArmor, MadeWeapon},
     keyword::Keyword,
+    magic::{AppliedEffect, Enchantment, MagicEffect},
     perk::Perk,
 };
 use f4_gameplay::{
@@ -22,7 +28,7 @@ use f4_gameplay::{
 use f4_ui::{
     buttons::Request,
     items::{
-        KnownForms, Thing,
+        Judge, KnownForms, Thing,
         card::{Numbers, Ratings},
     },
     menus::{
@@ -63,6 +69,86 @@ pub struct Engine {
     is_heard: bool,
     pub question: Option<Question>,
     pub log: Vec<String>,
+}
+
+/// The player of `item_cards`, but for what they look for, which these tests change.
+struct Seeker<'a> {
+    player: Player<'a>,
+    tags: &'a Tags,
+}
+
+impl Judge for Seeker<'_> {
+    fn damage(&self, weapon: &MadeWeapon<'_>, health: Option<f32>) -> f32 {
+        self.player.damage(weapon, health)
+    }
+
+    fn rate(&self, weapon: &MadeWeapon<'_>) -> f32 {
+        self.player.rate(weapon)
+    }
+
+    fn range(&self, weapon: &MadeWeapon<'_>) -> f32 {
+        self.player.range(weapon)
+    }
+
+    fn accuracy(&self, weapon: &MadeWeapon<'_>) -> f32 {
+        self.player.accuracy(weapon)
+    }
+
+    fn added_damage_factor(&self, weapon: &MadeWeapon<'_>) -> f32 {
+        self.player.added_damage_factor(weapon)
+    }
+
+    fn damage_type_factor(&self, weapon: &MadeWeapon<'_>, kind: Link<DamageType>) -> f32 {
+        self.player.damage_type_factor(weapon, kind)
+    }
+
+    fn enchantment_strength(&self, enchantment: Link<Enchantment>, magnitude: f32) -> f32 {
+        self.player.enchantment_strength(enchantment, magnitude)
+    }
+
+    fn armor_factor(&self) -> f32 {
+        self.player.armor_factor()
+    }
+
+    fn armor_bonus(&self, armor: &MadeArmor<'_>, health: f32) -> f32 {
+        self.player.armor_bonus(armor, health)
+    }
+
+    fn armor_rating(&self, armor: &MadeArmor<'_>, rating: f32) -> f32 {
+        self.player.armor_rating(armor, rating)
+    }
+
+    fn is_in_power_armor(&self) -> bool {
+        self.player.is_in_power_armor()
+    }
+
+    fn shots(&self, ammo: Link<Ammo>) -> u32 {
+        self.player.shots(ammo)
+    }
+
+    fn has_loaded_things(&self) -> bool {
+        self.player.has_loaded_things()
+    }
+
+    fn is_affected(&self, effect: &AppliedEffect, base: &MagicEffect) -> bool {
+        self.player.is_affected(effect, base)
+    }
+
+    fn changed_value(&self, effect: &AppliedEffect) -> Option<Link<ActorValue>> {
+        self.player.changed_value(effect)
+    }
+
+    fn effect(&self, magic: FormId, effect: &AppliedEffect, base: &MagicEffect) -> [f32; 2] {
+        self.player.effect(magic, effect, base)
+    }
+
+    fn description(&self, effect: &AppliedEffect, strength: [f32; 2]) -> String {
+        self.player.description(effect, strength)
+    }
+
+    fn is_tagged(&self, component: Link<Component>) -> bool {
+        self.tags.has(component.id)
+    }
 }
 
 /// No recipe here takes or makes anything by chance.
@@ -391,7 +477,7 @@ impl cooking::Host for Engine {
         let one = Both { ours: one, theirs: 0 };
         let things = one.things(forms);
         let view = View {
-            judge: &Player { forms, own: &self.stocks.player.ours },
+            judge: &Seeker { player: Player { forms, own: &self.stocks.player.ours }, tags: &self.tags },
             forms,
             known: &self.known,
             ratings: &Ratings::default(),

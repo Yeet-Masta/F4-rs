@@ -85,6 +85,16 @@ impl<M: Menu<Engine>> Calls for Ours<M> {
     }
 }
 
+/// What a movie called while nobody could answer.
+struct Later(Vec<(String, Vec<Value>)>);
+
+impl Calls for Later {
+    fn call(&mut self, _: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
+        self.0.push((function.to_owned(), arguments.to_vec()));
+        Value::Undefined
+    }
+}
+
 /// Which menu it is, and how the game makes it.
 pub struct Make<M> {
     pub name: &'static str,
@@ -195,9 +205,21 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         self.tell_ours(kind, Payload::None);
     }
 
+    /// Lets our menu do something. When it sets a value, the movie can call functions of the game. Nobody can answer them
+    /// while the menu is at work, so they come afterwards.
+    fn here<R>(&mut self, action: impl FnOnce(&mut M, &mut Reach<'_, Engine>) -> R) -> R {
+        let mut later = Later(Vec::new());
+        let ours = &mut self.ours;
+        let result = self.our_movie.answering(&mut later, |movie| ours.with(movie, action));
+        for (function, arguments) in later.0 {
+            self.ours.call(&mut self.our_movie, &function, &arguments);
+        }
+        result
+    }
+
     fn tell_ours(&mut self, kind: MessageKind, payload: Payload) {
         let message = Message { menu: Name::new(self.name), kind, payload };
-        self.ours.with(&mut self.our_movie, |menu, reach| menu.receive(&message, reach));
+        self.here(|menu, reach| menu.receive(&message, reach));
     }
 
     /// Lets time go on, as the game does it: first a message, then the movie, then the menu.
@@ -223,7 +245,7 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
                 game.function::<unsafe extern "win64" fn(Address, f32, u64)>(read(table, 0x20))(menu, seconds, 0);
             }
         });
-        self.ours.with(&mut self.our_movie, |menu, reach| menu.update(seconds, reach));
+        self.here(|menu, reach| menu.update(seconds, reach));
     }
 
     /// Answers the question of both. Whether there was one.
@@ -287,7 +309,7 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         }
         let stick = self.stick;
         let signal = Signal::Stick { side, position, before, now };
-        match self.ours.with(&mut self.our_movie, |menu, reach| stick(menu, &signal, reach)) {
+        match self.here(|menu, reach| stick(menu, &signal, reach)) {
             None => {}
             Some(Grip::Turn) => self.ours.engine.log("turn"),
             Some(Grip::Pan(by)) => self.ours.engine.log(format!("pan {by}")),
@@ -313,8 +335,10 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
 
     /// Puts last what the host does in one go with making something, and the game between sounds and tutorials.
     fn sorted(deeds: Vec<String>) -> Vec<String> {
-        let is_last = |deed: &String| deed.starts_with("learn ") || deed.starts_with("made ");
-        let (last, mut deeds): (Vec<_>, Vec<_>) = deeds.into_iter().partition(is_last);
+        let is_last =
+            |deed: &String| deed.starts_with("learn ") || deed.starts_with("made ") || deed.ends_with("Success");
+        let (mut last, mut deeds): (Vec<_>, Vec<_>) = deeds.into_iter().partition(is_last);
+        last.sort();
         deeds.extend(last);
         deeds
     }
@@ -324,10 +348,13 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
     pub fn compare(&mut self, about: &str) {
         let theirs = Self::sorted(self.take_theirs());
         let ours = Self::sorted(std::mem::take(&mut self.ours.engine.log));
+        if ours != theirs && std::env::var_os("LISTS").is_some() {
+            println!("{:#?}", self.lists("InventoryBase_mc.InventoryList_mc"));
+        }
         assert_eq!(ours, theirs, "{about}");
         if std::env::var_os("LISTS").is_some() {
-            let mode = self.our_movie.member(&self.roots[0], "_eMode");
-            let can = self.our_movie.variable("root1.BaseInstance.AutoBuild.ButtonEnabled");
+            let [mode, can] = [&mut self.our_movie, &mut self.their_movie]
+                .map(|movie| movie.variable("root1.BaseInstance.InventoryBase_mc.InventoryList_mc.selectedIndex"));
             println!("{about} {mode:?} {can:?} {theirs:?}");
         }
         for deed in &theirs {

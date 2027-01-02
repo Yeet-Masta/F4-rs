@@ -117,6 +117,7 @@ impl<E: Host> Station<E> for CookingMenu {
             }
             reach.movie.set_member(&clips.places, "entryList", list.into());
             reach.movie.set_member(&clips.places, "selectedIndex", 0_i32.into());
+            reach.invoke(self, &clips.places, "InvalidateData", &[]);
         }
     }
 
@@ -135,6 +136,7 @@ impl<E: Host> Station<E> for CookingMenu {
                 push(reach.movie, &list, entry);
             }
             reach.movie.set_member(&clips.choices, "entryList", list.into());
+            reach.invoke(self, &clips.choices, "InvalidateData", &[]);
         }
         reach.movie.set_member(&clips.choices, "selectedIndex", (self.recipe as i32).into());
         self.bench.waits_for_model = true;
