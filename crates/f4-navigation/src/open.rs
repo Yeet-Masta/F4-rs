@@ -81,7 +81,7 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
     /// start.
     pub(crate) fn find(
         mut self,
-        is_goal: impl Fn(&P) -> bool,
+        mut is_goal: impl FnMut(&P) -> bool,
         mut steps: impl FnMut(&Self, usize, &mut Vec<Step<K, P, L>>),
     ) -> Option<Found<P, L>> {
         let mut current = self.queue.pop()?;

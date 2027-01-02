@@ -28,6 +28,7 @@ mod path;
 mod plane;
 mod queue;
 mod ray;
+pub mod requests;
 mod search;
 mod spline;
 mod surroundings;

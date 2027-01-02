@@ -57,7 +57,7 @@ const IN_WATER: Moves = Moves::SWIM.union(Moves::FLY).union(Moves::FLOAT);
 ///
 /// The original has only 16 bits for the mesh. So two meshes whose forms have the same last four digits are the same
 /// to a search that gets to both, and it may not find a way through the second one.
-fn number(meshes: &Meshes, at: TriangleAt) -> u32 {
+pub(crate) fn number(meshes: &Meshes, at: TriangleAt) -> u32 {
     meshes.id(at.mesh).0 << 16 | u32::from(at.triangle)
 }
 
@@ -120,7 +120,7 @@ impl<'a> Search<'a> {
     }
 
     /// Whether the walker can go through an edge to the triangle behind it.
-    fn can_go(&self, edge: EdgeAt, to: Location) -> bool {
+    pub(crate) fn can_go(&self, edge: EdgeAt, to: Location) -> bool {
         let Self { meshes, settings, walker, .. } = *self;
         let is_allowed = to.at.mesh == edge.at.mesh || self.allowed.is_none_or(|allowed| allowed.contains(&to.at.mesh));
         let is_inside = self
@@ -135,9 +135,24 @@ impl<'a> Search<'a> {
         is_allowed && is_inside && is_open && walker.moves.intersects(needed) && is_wide && is_ground
     }
 
+    /// Whether water costs more. Those who cannot walk, or never get into water, have no choice. For them it does not.
+    fn minds_water(&self) -> bool {
+        self.walker.moves.contains(Moves::WALK) && self.walker.moves.intersects(IN_WATER)
+    }
+
+    /// What a step costs with the water on its way, if it costs so much on land.
+    pub(crate) fn cost_with_water(&self, cost: f32, from: TriangleAt, to: TriangleAt) -> f32 {
+        if !self.minds_water() {
+            return cost;
+        }
+        let [before, after] = [from, to].map(|at| self.meshes.surface(at).contains(Surface::WATER));
+        let cost = if before == after { cost } else { cost * self.settings.water_crossing };
+        if after { cost * self.settings.water } else { cost }
+    }
+
     /// What it costs to go through an edge to the triangle behind it, where the walker has to pay a toll for doors.
     fn cost(&self, from: Location, edge: EdgeAt, to: Location, toll: f32) -> f32 {
-        let Self { meshes, settings, walker, .. } = *self;
+        let Self { meshes, settings, .. } = *self;
         let (surface, before) = (meshes.surface(to.at), meshes.surface(from.at));
         let mut cost = (to.position - from.position).xy().length();
         let mut count = |flag, factor, crossing| {
@@ -152,11 +167,7 @@ impl<'a> Search<'a> {
             Preference::Seek => count(Surface::PREFERRED, settings.preferred, 1.0),
             Preference::Avoid => count(Surface::PREFERRED, settings.avoided, settings.avoided_crossing),
         }
-        // Those who cannot walk, or never get into water, have no choice. For them it costs nothing more.
-        if walker.moves.contains(Moves::WALK) && walker.moves.intersects(IN_WATER) {
-            count(Surface::WATER, settings.water, settings.water_crossing);
-        }
-        cost += toll;
+        cost = self.cost_with_water(cost, from.at, to.at) + toll;
         if self.narrow.contains(&edge) {
             cost *= settings.narrow;
         }

@@ -191,7 +191,7 @@ fn is_one_inside(first: &Sphere, second: &Sphere) -> bool {
 }
 
 /// Whether a sphere is around some place of a segment.
-fn is_on_way(sphere: &Sphere, [start, end]: [Vec3; 2]) -> bool {
+pub(crate) fn is_on_way(sphere: &Sphere, [start, end]: [Vec3; 2]) -> bool {
     let way = end - start;
     let (along, length_squared) = ((sphere.center - start).dot(way), way.length_squared());
     let closest = if along <= 0.0 {

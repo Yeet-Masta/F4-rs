@@ -86,7 +86,7 @@ impl PathBuilder<'_> {
     }
 
     /// Moves a stop to the closest place on a mesh that the walker can stand on, if there is one in its cell.
-    pub(super) fn move_to_mesh(&self, stop: &mut Stop) {
+    pub(crate) fn move_to_mesh(&self, stop: &mut Stop) {
         let keys: Vec<_> = self.map.meshes_in(stop.place).iter().filter_map(|&mesh| self.meshes.key(mesh)).collect();
         if let Some(place) = self.meshes.closest_place(&keys, stop.position, &self.reach()) {
             stop.position = place.position;

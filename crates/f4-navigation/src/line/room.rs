@@ -58,7 +58,8 @@ fn place_of<T>(distance: f32, sorted: &[(f32, T, Vec3)]) -> usize {
     low
 }
 
-fn is_open(meshes: &Meshes, edge: EdgeAt, moves: Moves) -> bool {
+/// Whether nothing that somebody can walk on lies behind an edge.
+pub(crate) fn is_open(meshes: &Meshes, edge: EdgeAt, moves: Moves) -> bool {
     meshes.triangle(edge.at).neighbors[edge.edge] == NO_TRIANGLE
         || meshes.other_side(edge).is_none_or(|other| !moves.can_be_on(meshes.surface(other.at)))
 }
