@@ -98,15 +98,18 @@ const AIM: usize = 0x4c;
 
 /// A projectile that the game holds on to. It costs a round unless it has a flag.
 fn projectile(number: u32) -> usize {
-    static PROJECTILE: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| scene::leaked(0x400));
+    static PROJECTILES: std::sync::LazyLock<[usize; 2]> =
+        std::sync::LazyLock::new(|| [0; 2].map(|_| scene::leaked(0x400)));
     const FLAGS: usize = 0x260;
     const IS_FREE: u32 = 1 << 20;
-    // SAFETY: the object is never freed, and has these two numbers.
+    let costs = costs(number);
+    let projectile = PROJECTILES[usize::from(costs)];
+    // SAFETY: the objects are never freed, and have these two numbers.
     unsafe {
-        ((*PROJECTILE + 0x28) as *mut u32).write(0x200);
-        ((*PROJECTILE + FLAGS) as *mut u32).write(if costs(number) { 0 } else { IS_FREE });
+        ((projectile + 0x28) as *mut u32).write(0x200);
+        ((projectile + FLAGS) as *mut u32).write(if costs { 0 } else { IS_FREE });
     }
-    *PROJECTILE
+    projectile
 }
 
 answers! {
