@@ -94,7 +94,7 @@ address,status,rust_path,note
 0x1412c89e0,ported,f4_script::native::Native::call,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x1412c8a40,ported,f4_script::native::Native::call,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x1412c8ae0,dropped,,nothing in the executable refers to it
-0x1412c8bb0,dropped,,nothing in the executable refers to it
+0x1412c8bb0,todo,,
 0x1412c8c60,todo,,
 0x1412c8d80,todo,,
 0x1412c8e20,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
@@ -309,7 +309,7 @@ address,status,rust_path,note
 0x1412d2cf0,generated,,
 0x1412d2d00,dropped,,nothing in the executable refers to it
 0x1412d2d10,dropped,,nothing in the executable refers to it
-0x1412d2d20,dropped,,nothing in the executable refers to it
+0x1412d2d20,todo,,
 0x1412d2d30,dropped,,nothing in the executable refers to it
 0x1412d2d50,dropped,,nothing in the executable refers to it
 0x1412d2d60,dropped,,nothing in the executable refers to it
@@ -392,7 +392,7 @@ address,status,rust_path,note
 0x1412d49d0,dropped,,nothing in the executable refers to it
 0x1412d4a40,generated,,
 0x1412d4a90,generated,,
-0x1412d4af0,dropped,,nothing in the executable refers to it
+0x1412d4af0,todo,,
 0x1412d4b40,todo,,
 0x1412d4f20,todo,,
 0x1412d5280,todo,,
@@ -877,7 +877,7 @@ address,status,rust_path,note
 0x1412ecff0,dropped,,nothing in the executable refers to it
 0x1412ed080,dropped,,nothing in the executable refers to it
 0x1412ed110,todo,,
-0x1412ed1f0,dropped,,nothing that the game calls leads to it
+0x1412ed1f0,todo,,
 0x1412ed270,todo,,
 0x1412ed410,ported,f4_script::registrations::filtered::Filtered::retain_filters,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ed650,dropped,,nothing in the executable refers to it
@@ -890,14 +890,14 @@ address,status,rust_path,note
 0x1412edb50,ported,f4_script::registrations::violence::MagicEffects::unregister,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412edc80,ported,f4_script::registrations::violence::MagicEffects::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412eddb0,todo,,
-0x1412ede80,dropped,,nothing that the game calls leads to it
+0x1412ede80,todo,,
 0x1412edf00,todo,,
 0x1412ee0c0,ported,f4_script::registrations::filtered::Filtered::retain_filters,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412ee260,dropped,,nothing in the executable refers to it
 0x1412ee2d0,dropped,,nothing in the executable refers to it
-0x1412ee380,dropped,,nothing that the game calls leads to it
+0x1412ee380,todo,,
 0x1412ee440,todo,,
-0x1412ee540,dropped,,nothing in the executable refers to it
+0x1412ee540,todo,,
 0x1412ee5b0,dropped,,nothing in the executable refers to it
 0x1412ee620,dropped,,nothing in the executable refers to it
 0x1412ee6d0,dropped,,nothing in the executable refers to it
@@ -2806,7 +2806,7 @@ address,status,rust_path,note
 0x14133f9f0,dropped,,nothing in the executable refers to it
 0x14133fa40,dropped,,nothing in the executable refers to it
 0x14133fa90,dropped,,nothing in the executable refers to it
-0x14133fb80,dropped,,nothing in the executable refers to it
+0x14133fb80,todo,,
 0x14133fc10,todo,,
 0x14133fcd0,dropped,,nothing in the executable refers to it
 0x14133fd50,generated,f4_script::registrations::Registrations,
@@ -2828,7 +2828,7 @@ address,status,rust_path,note
 0x141340e10,dropped,,nothing in the executable refers to it
 0x1413410e0,generated,,
 0x141341290,dropped,,nothing in the executable refers to it
-0x141341380,dropped,,nothing that the game calls leads to it
+0x141341380,todo,,
 0x141341440,generated,,
 0x141341490,dropped,,nothing in the executable refers to it
 0x141341510,generated,f4_script::registrations::Registrations,
@@ -2865,38 +2865,38 @@ address,status,rust_path,note
 0x141341ea0,crate,,std: Vec and HashMap
 0x141342030,merged,,0x1412d3f20
 0x141342150,merged,,0x14133f050
-0x1413422f0,dropped,,"measures how long scripts take, which the port leaves out"
-0x1413423b0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141342630,dropped,,"measures how long scripts take, which the port leaves out"
-0x141342760,dropped,,"measures how long scripts take, which the port leaves out"
-0x1413427d0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141342ad0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141342cf0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141342e30,dropped,,"measures how long scripts take, which the port leaves out"
-0x141342f60,dropped,,"measures how long scripts take, which the port leaves out"
-0x1413431d0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141343300,dropped,,"measures how long scripts take, which the port leaves out"
-0x141343680,dropped,,"measures how long scripts take, which the port leaves out"
-0x141343830,dropped,,"measures how long scripts take, which the port leaves out"
-0x141343a10,dropped,,"measures how long scripts take, which the port leaves out"
-0x141343c50,dropped,,"measures how long scripts take, which the port leaves out"
-0x141343db0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141343ef0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141344010,dropped,,"measures how long scripts take, which the port leaves out"
-0x141344270,dropped,,"measures how long scripts take, which the port leaves out"
-0x141344490,dropped,,"measures how long scripts take, which the port leaves out"
-0x1413447f0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141344ab0,dropped,,nothing in the executable refers to it
-0x141344b90,dropped,,"measures how long scripts take, which the port leaves out"
+0x1413422f0,todo,,
+0x1413423b0,todo,,
+0x141342630,todo,,
+0x141342760,todo,,
+0x1413427d0,todo,,
+0x141342ad0,todo,,
+0x141342cf0,todo,,
+0x141342e30,todo,,
+0x141342f60,todo,,
+0x1413431d0,todo,,
+0x141343300,todo,,
+0x141343680,todo,,
+0x141343830,todo,,
+0x141343a10,todo,,
+0x141343c50,todo,,
+0x141343db0,todo,,
+0x141343ef0,todo,,
+0x141344010,todo,,
+0x141344270,todo,,
+0x141344490,todo,,
+0x1413447f0,todo,,
+0x141344ab0,todo,,
+0x141344b90,todo,,
 0x141344ca0,dropped,,nothing in the executable refers to it
 0x141344ce0,dropped,,nothing in the executable refers to it
 0x141344d20,dropped,,nothing in the executable refers to it
 0x141344d50,dropped,,nothing in the executable refers to it
-0x141344e20,dropped,,"measures how long scripts take, which the port leaves out"
+0x141344e20,todo,,
 0x141344f30,dropped,,nothing in the executable refers to it
 0x141345000,dropped,,nothing in the executable refers to it
 0x141345190,dropped,,nothing that the game calls leads to it
-0x141345260,dropped,,"measures how long scripts take, which the port leaves out"
+0x141345260,todo,,
 0x141345360,merged,,0x1412e57a0
 0x141345430,generated,,
 0x141345490,dropped,,nothing in the executable refers to it
@@ -2913,9 +2913,9 @@ address,status,rust_path,note
 0x141345b60,generated,,
 0x141345c60,generated,,
 0x141345d60,generated,,
-0x141345e60,dropped,,"measures how long scripts take, which the port leaves out"
-0x141345fd0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141346140,dropped,,"measures how long scripts take, which the port leaves out"
+0x141345e60,todo,,
+0x141345fd0,todo,,
+0x141346140,todo,,
 0x1413462b0,dropped,,nothing in the executable refers to it
 0x141346340,dropped,,nothing in the executable refers to it
 0x1413463d0,dropped,,nothing in the executable refers to it
@@ -2945,7 +2945,7 @@ address,status,rust_path,note
 0x141347360,dropped,,nothing in the executable refers to it
 0x1413473b0,dropped,,nothing in the executable refers to it
 0x1413474e0,dropped,,nothing in the executable refers to it
-0x141347520,dropped,,"measures how long scripts take, which the port leaves out"
+0x141347520,todo,,
 0x141347630,generated,,
 0x1413476c0,generated,,
 0x1413477b0,dropped,,nothing in the executable refers to it
@@ -2958,18 +2958,18 @@ address,status,rust_path,note
 0x141347af0,generated,,
 0x141347b80,generated,,
 0x141347c20,generated,,
-0x141347cc0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141347ce0,dropped,,"measures how long scripts take, which the port leaves out"
+0x141347cc0,todo,,
+0x141347ce0,todo,,
 0x141347cf0,dropped,,nothing in the executable refers to it
 0x141347d30,generated,,
 0x141347d90,generated,,
 0x141347df0,generated,,
-0x141347eb0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141347ed0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141347ee0,dropped,,"measures how long scripts take, which the port leaves out"
-0x141347f10,dropped,,"measures how long scripts take, which the port leaves out"
-0x141347f20,dropped,,"measures how long scripts take, which the port leaves out"
-0x141347f40,dropped,,"measures how long scripts take, which the port leaves out"
+0x141347eb0,todo,,
+0x141347ed0,todo,,
+0x141347ee0,todo,,
+0x141347f10,todo,,
+0x141347f20,todo,,
+0x141347f40,todo,,
 0x141347f50,dropped,,nothing in the executable refers to it
 0x141347f70,dropped,,nothing in the executable refers to it
 0x141347f90,dropped,,nothing in the executable refers to it
@@ -3024,7 +3024,7 @@ address,status,rust_path,note
 0x141348970,dropped,,nothing in the executable refers to it
 0x1413489c0,dropped,,nothing in the executable refers to it
 0x141348a10,dropped,,nothing in the executable refers to it
-0x141348a60,dropped,,"measures how long scripts take, which the port leaves out"
+0x141348a60,todo,,
 0x141348a90,merged,,0x141348a60
 0x141348ac0,dropped,,nothing in the executable refers to it
 0x141348bc0,dropped,,nothing in the executable refers to it
@@ -3034,8 +3034,8 @@ address,status,rust_path,note
 0x1413490e0,merged,,0x1412d3f20
 0x141349170,merged,,0x1412d3fb0
 0x141349200,merged,,0x1412d3fb0
-0x1413493a0,dropped,,"measures how long scripts take, which the port leaves out"
-0x1413494c0,dropped,,"measures how long scripts take, which the port leaves out"
+0x1413493a0,todo,,
+0x1413494c0,todo,,
 0x1413496c0,dropped,,nothing in the executable refers to it
 0x1413496f0,merged,,0x1412e1d90
 0x141349720,generated,f4_script::registrations::Registrations,
@@ -3345,7 +3345,7 @@ address,status,rust_path,note
 0x141356f40,dropped,,nothing in the executable refers to it
 0x141356ff0,dropped,,nothing in the executable refers to it
 0x141357090,generated,,
-0x1413571c0,dropped,,nothing that the game calls leads to it
+0x1413571c0,todo,,
 0x141357280,generated,,
 0x141357330,generated,f4_script::registrations::Registrations,
 0x1413573b0,dropped,,nothing in the executable refers to it
@@ -3408,7 +3408,7 @@ address,status,rust_path,note
 0x141359110,todo,,
 0x1413591a0,todo,,
 0x141359260,todo,,
-0x1413592b0,dropped,,nothing in the executable refers to it
+0x1413592b0,todo,,
 0x141359350,todo,,
 0x1413593e0,todo,,
 0x141359470,todo,,
@@ -4018,7 +4018,7 @@ address,status,rust_path,note
 0x141374170,todo,,
 0x141374210,todo,,
 0x1413745c0,ported,f4_gameplay::scripts::debug::dump_registrations,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
-0x141374820,dropped,,"measures how long scripts take, which the port leaves out"
+0x141374820,todo,,
 0x141374840,todo,,
 0x141374da0,dropped,,nothing in the executable refers to it
 0x141374e60,ported,f4_gameplay::scripts::frame::Scripts::clocks,crates/f4-oracle/tests/script_frame/frames.rs::any_frames_do_the_same
@@ -4193,7 +4193,7 @@ address,status,rust_path,note
 0x14137db60,todo,,
 0x14137dbf0,dropped,,nothing in the executable refers to it
 0x14137dc70,todo,,
-0x14137dd60,dropped,,"measures how long scripts take, which the port leaves out"
+0x14137dd60,todo,,
 0x14137de90,dropped,,nothing in the executable refers to it
 0x14137def0,dropped,,nothing in the executable refers to it
 0x14137df50,generated,,
@@ -4332,7 +4332,7 @@ address,status,rust_path,note
 0x141381ff0,generated,,
 0x141382070,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/stacks.rs::too_many_stacks
 0x141382140,generated,,
-0x1413821c0,dropped,,"belongs to what the editor writes into plugins, and gives 0 or does nothing"
+0x1413821c0,todo,,
 0x1413821d0,generated,,
 0x141382250,dropped,,nothing in the executable refers to it
 0x1413822b0,todo,,
@@ -4416,7 +4416,7 @@ address,status,rust_path,note
 0x141383e10,dropped,,nothing in the executable refers to it
 0x141383ef0,crate,,std: VecDeque
 0x141383f50,crate,,std: VecDeque
-0x141383fc0,dropped,,"belongs to what the editor writes into plugins, and gives 0 or does nothing"
+0x141383fc0,todo,,
 0x141383fd0,generated,,
 0x141384050,generated,,
 0x1413840e0,dropped,,nothing in the executable refers to it
@@ -5899,8 +5899,8 @@ address,status,rust_path,note
 0x1413bda40,ported,f4_script::native::Native::call,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x1413bdaf0,dropped,,nothing in the executable refers to it
 0x1413bdb10,ported,f4_script::value::thing::Object::find,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
-0x1413bdbd0,dropped,,"measures how long scripts take, which the port leaves out"
-0x1413bdca0,dropped,,"measures how long scripts take, which the port leaves out"
+0x1413bdbd0,todo,,
+0x1413bdca0,todo,,
 0x1413bdd70,dropped,,nothing in the executable refers to it
 0x1413bddb0,dropped,,nothing in the executable refers to it
 0x1413bddf0,generated,,
@@ -7394,7 +7394,7 @@ address,status,rust_path,note
 0x1413fb7e0,todo,,
 0x1413fb990,todo,,
 0x1413fba60,dropped,,nothing in the executable refers to it
-0x1413fbad0,todo,,
+0x1413fbad0,ported,f4_gameplay::scripts::reference::values::complain,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1413fbbe0,todo,,
 0x1413fbf20,dropped,,nothing in the executable refers to it
 0x1413fbf90,dropped,,nothing in the executable refers to it
@@ -7412,7 +7412,7 @@ address,status,rust_path,note
 0x1413fd9f0,todo,,
 0x1413fdd10,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1413fde20,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
-0x1413fdf10,todo,,
+0x1413fdf10,ported,f4_gameplay::scripts::reference::links::is_activate_child,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1413fe0a0,todo,,
 0x1413fe100,todo,,
 0x1413fe430,todo,,
@@ -7473,14 +7473,14 @@ address,status,rust_path,note
 0x141402770,todo,,
 0x1414028b0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x1414028d0,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
-0x141402950,todo,,
+0x141402950,ported,f4_gameplay::scripts::reference::usage::activate,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141402a10,todo,,
 0x141402b40,todo,,
-0x141402d40,todo,,
+0x141402d40,ported,f4_gameplay::scripts::reference::keywords::add_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141402f00,dropped,,nothing in the executable refers to it
-0x141402f40,todo,,
+0x141402f40,ported,f4_gameplay::scripts::reference::keywords::add_text_replacement_data,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414030e0,dropped,,nothing in the executable refers to it
-0x141403110,todo,,
+0x141403110,ported,f4_gameplay::scripts::reference::keywords::add_text_replacement_data,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414031d0,todo,,
 0x141403320,todo,,
 0x1414035c0,todo,,
@@ -7498,20 +7498,20 @@ address,status,rust_path,note
 0x141403bf0,todo,,
 0x141403c20,todo,,
 0x141403d70,todo,,
-0x141403e00,todo,,
+0x141403e00,ported,f4_gameplay::scripts::reference::usage::block_activation,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141403ea0,todo,,
 0x141403f20,todo,,
 0x141403f90,todo,,
 0x141403fa0,todo,,
 0x141404090,todo,,
-0x141404100,todo,,
+0x141404100,ported,f4_gameplay::scripts::reference::links::count_actors_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141404170,dropped,,nothing in the executable refers to it
-0x1414041b0,todo,,
-0x141404240,todo,,
+0x1414041b0,ported,f4_gameplay::scripts::reference::links::count_refs_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141404240,ported,f4_gameplay::scripts::reference::links::count_linked_ref_chain,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414043f0,dropped,,nothing in the executable refers to it
 0x141404440,todo,,
 0x141404520,todo,,
-0x141404620,todo,,
+0x141404620,ported,f4_gameplay::scripts::reference::values::damage,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141404960,todo,,
 0x141404b00,todo,,
 0x141404d40,todo,,
@@ -7526,9 +7526,9 @@ address,status,rust_path,note
 0x141405530,todo,,
 0x1414055e0,todo,,
 0x141405740,todo,,
-0x141405770,todo,,
+0x141405770,ported,f4_gameplay::scripts::reference::links::find_all_references_of_type,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141405ab0,dropped,,nothing in the executable refers to it
-0x141405b00,todo,,
+0x141405b00,ported,f4_gameplay::scripts::reference::links::find_all_references_with_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141405e30,dropped,,nothing in the executable refers to it
 0x141405e70,todo,,
 0x141405f60,todo,,
@@ -7536,19 +7536,19 @@ address,status,rust_path,note
 0x1414060e0,dropped,,nothing in the executable refers to it
 0x141406110,todo,,
 0x141406160,dropped,,nothing in the executable refers to it
-0x141406190,todo,,
-0x1414062c0,todo,,
-0x141406360,todo,,
-0x141406490,todo,,
+0x141406190,ported,f4_gameplay::scripts::reference::links::actors_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x1414062c0,ported,f4_gameplay::scripts::reference::links::actors_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141406360,ported,f4_gameplay::scripts::reference::links::refs_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141406490,ported,f4_gameplay::scripts::reference::links::refs_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141406510,todo,,
 0x141406530,todo,,
 0x141406550,todo,,
 0x141406570,todo,,
 0x141406620,todo,,
 0x1414066d0,todo,,
-0x141406780,todo,,
+0x141406780,ported,f4_gameplay::scripts::reference::keywords::base_object,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141406800,dropped,,nothing in the executable refers to it
-0x141406840,todo,,
+0x141406840,ported,f4_gameplay::scripts::reference::values::base,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414068e0,todo,,
 0x1414068f0,todo,,
 0x1414069a0,todo,,
@@ -7560,15 +7560,15 @@ address,status,rust_path,note
 0x141406c60,todo,,
 0x141406c70,todo,,
 0x141406ca0,todo,,
-0x141406cf0,todo,,
+0x141406cf0,ported,f4_gameplay::scripts::reference::links::linked_ref_chain,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141406ef0,dropped,,nothing in the executable refers to it
-0x141406f40,todo,,
+0x141406f40,ported,f4_gameplay::scripts::reference::links::linked_ref_children,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141407020,dropped,,nothing in the executable refers to it
-0x1414070b0,todo,,
-0x1414070f0,todo,,
-0x141407250,todo,,
-0x141407280,todo,,
-0x1414072f0,todo,,
+0x1414070b0,ported,f4_gameplay::scripts::reference::usage::lock_level,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x1414070f0,ported,f4_gameplay::scripts::reference::keywords::location_ref_types,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141407250,ported,f4_gameplay::scripts::reference::activity::mass,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141407280,ported,f4_gameplay::scripts::reference::links::nth_linked_ref,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x1414072f0,ported,f4_gameplay::scripts::reference::usage::open_state,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141407300,todo,,
 0x141407310,todo,,
 0x141407320,todo,,
@@ -7577,8 +7577,8 @@ address,status,rust_path,note
 0x141407470,todo,,
 0x141407580,todo,,
 0x1414075f0,todo,,
-0x141407880,todo,,
-0x141407970,todo,,
+0x141407880,ported,f4_gameplay::scripts::reference::values::now,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141407970,ported,f4_gameplay::scripts::reference::values::part,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141407a50,todo,,
 0x141407af0,todo,,
 0x141407cc0,todo,,
@@ -7590,25 +7590,25 @@ address,status,rust_path,note
 0x141408160,todo,,
 0x1414081a0,dropped,,nothing in the executable refers to it
 0x1414081d0,todo,,
-0x141408290,todo,,
-0x141408480,todo,,
-0x1414085f0,todo,,
-0x141408740,todo,,
+0x141408290,ported,f4_gameplay::scripts::reference::keywords::has_any,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141408480,ported,f4_gameplay::scripts::reference::keywords::has_any,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x1414085f0,ported,f4_gameplay::scripts::reference::keywords::has_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141408740,ported,f4_gameplay::scripts::reference::keywords::has_keyword_in_form_list,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141408880,dropped,,nothing in the executable refers to it
 0x1414088c0,todo,,
-0x141408990,todo,,
+0x141408990,ported,f4_gameplay::scripts::reference::keywords::has_location_ref_type,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141408a30,todo,,
-0x141408ad0,todo,,
+0x141408ad0,ported,f4_gameplay::scripts::reference::activity::ignore_friendly_hits,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141408b00,todo,,
 0x141408b90,todo,,
-0x141408bc0,todo,,
-0x141408be0,todo,,
+0x141408bc0,ported,f4_gameplay::scripts::reference::links::is_activate_child,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141408be0,ported,f4_gameplay::scripts::reference::usage::is_activation_blocked,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141408bf0,dropped,,nothing in the executable refers to it
-0x141408ca0,todo,,
-0x141408d80,todo,,
-0x141408dd0,todo,,
-0x141408e40,todo,,
-0x141408e70,todo,,
+0x141408ca0,ported,f4_gameplay::scripts::reference::activity::is_furniture_in_use,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141408d80,ported,f4_gameplay::scripts::reference::activity::is_furniture_marker_in_use,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141408dd0,ported,f4_gameplay::scripts::reference::activity::is_in_dialogue_with_player,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141408e40,ported,f4_gameplay::scripts::reference::usage::is_lock_broken,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141408e70,ported,f4_gameplay::scripts::reference::usage::is_locked,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141408ea0,todo,,
 0x141408f10,todo,,
 0x141408f30,todo,,
@@ -7620,9 +7620,9 @@ address,status,rust_path,note
 0x141409330,dropped,,nothing in the executable refers to it
 0x1414093e0,todo,,
 0x1414094b0,todo,,
-0x1414094d0,todo,,
+0x1414094d0,ported,f4_gameplay::scripts::reference::usage::lock,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141409580,todo,,
-0x141409690,todo,,
+0x141409690,ported,f4_gameplay::scripts::reference::values::change,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141409760,dropped,,nothing in the executable refers to it
 0x1414097a0,todo,,
 0x141409a60,todo,,
@@ -7652,7 +7652,7 @@ address,status,rust_path,note
 0x14140d0d0,todo,,
 0x14140d1f0,todo,,
 0x14140d410,todo,,
-0x14140d630,todo,,
+0x14140d630,ported,f4_gameplay::scripts::reference::keywords::remove_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140d7f0,dropped,,nothing in the executable refers to it
 0x14140d830,todo,,
 0x14140d900,todo,,
@@ -7661,14 +7661,14 @@ address,status,rust_path,note
 0x14140db60,todo,,
 0x14140db90,todo,,
 0x14140dbb0,todo,,
-0x14140dce0,todo,,
+0x14140dce0,ported,f4_gameplay::scripts::reference::keywords::reset_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140dea0,dropped,,nothing in the executable refers to it
-0x14140dee0,todo,,
+0x14140dee0,ported,f4_gameplay::scripts::reference::values::restore,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140dfb0,todo,,
 0x14140e300,todo,,
 0x14140e360,todo,,
 0x14140e410,todo,,
-0x14140e4f0,todo,,
+0x14140e4f0,ported,f4_gameplay::scripts::reference::keywords::set_activate_text_override,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140e530,todo,,
 0x14140e5b0,todo,,
 0x14140e750,todo,,
@@ -7676,19 +7676,19 @@ address,status,rust_path,note
 0x14140eb30,todo,,
 0x14140ebd0,todo,,
 0x14140ec70,todo,,
-0x14140ed10,todo,,
+0x14140ed10,ported,f4_gameplay::scripts::reference::keywords::set_attraction_active,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140ed50,todo,,
 0x14140edc0,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x14140ee70,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x14140ef10,todo,,
 0x14140f010,todo,,
 0x14140f1a0,todo,,
-0x14140f200,todo,,
-0x14140f280,todo,,
+0x14140f200,ported,f4_gameplay::scripts::reference::usage::set_lock_level,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x14140f280,ported,f4_gameplay::scripts::reference::keywords::set_location_ref_type,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140f330,ported,f4_save::scripts::deed::DelayedDeed::write,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x14140f430,ported,f4_save::scripts::deed::DelayedDeed::read,crates/f4-save/src/scripts/tests.rs::deeds_have_their_lengths
 0x14140f510,todo,,
-0x14140f760,todo,,
+0x14140f760,ported,f4_gameplay::scripts::reference::usage::set_open,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140f810,todo,,
 0x14140f8a0,todo,,
 0x14140f9f0,dropped,,nothing in the executable refers to it
@@ -7696,7 +7696,7 @@ address,status,rust_path,note
 0x14140fc70,todo,,
 0x14140fcf0,todo,,
 0x14140fd50,todo,,
-0x14140fdb0,todo,,
+0x14140fdb0,ported,f4_gameplay::scripts::reference::values::set,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140ff30,todo,,
 0x1414101d0,todo,,
 0x1414104e0,todo,,
@@ -7709,28 +7709,28 @@ address,status,rust_path,note
 0x141410e20,todo,,
 0x141410e40,todo,,
 0x141416250,todo,,
-0x141416260,todo,,
+0x141416260,ported,f4_gameplay::scripts::reference::activity::current_scene,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141416280,todo,,
 0x1414162a0,todo,,
 0x1414162b0,todo,,
 0x1414162c0,todo,,
-0x1414162d0,todo,,
+0x1414162d0,ported,f4_gameplay::scripts::reference::links::linked_ref,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414162f0,todo,,
 0x141416300,todo,,
-0x141416310,todo,,
-0x141416320,todo,,
+0x141416310,ported,f4_gameplay::scripts::reference::activity::trigger_object_count,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x141416320,ported,f4_gameplay::scripts::reference::activity::voice_type,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141416330,todo,,
-0x141416340,todo,,
+0x141416340,ported,f4_gameplay::scripts::reference::activity::has_effect_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141416360,todo,,
 0x141416370,todo,,
 0x141416380,todo,,
 0x141416390,todo,,
-0x1414163a0,todo,,
+0x1414163a0,ported,f4_gameplay::scripts::reference::activity::is_ignoring_friendly_hits,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414163b0,todo,,
 0x1414163e0,todo,,
 0x141416400,todo,,
 0x141416420,todo,,
-0x141416440,todo,,
+0x141416440,ported,f4_gameplay::scripts::reference::links::set_linked_ref,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141416460,todo,,
 0x141416480,todo,,
 0x1414164f0,todo,,
@@ -7761,10 +7761,10 @@ address,status,rust_path,note
 0x141418790,dropped,,nothing in the executable refers to it
 0x1414188a0,dropped,,nothing in the executable refers to it
 0x1414188e0,dropped,,nothing in the executable refers to it
-0x141418930,todo,,
+0x141418930,ported,f4_gameplay::scripts::reference::keywords::find_item,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414189e0,dropped,,nothing in the executable refers to it
 0x141418ae0,dropped,,nothing in the executable refers to it
-0x141418b30,todo,,
+0x141418b30,ported,f4_gameplay::scripts::reference::keywords::find_item,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141418bd0,dropped,,nothing in the executable refers to it
 0x141418c00,merged,,0x1412c6160
 0x141418cd0,merged,,0x1412c70b0
@@ -7838,7 +7838,7 @@ address,status,rust_path,note
 0x14141c210,dropped,,nothing in the executable refers to it
 0x14141c2a0,dropped,,nothing in the executable refers to it
 0x14141c330,dropped,,nothing in the executable refers to it
-0x14141c3c0,todo,,
+0x14141c3c0,generated,,
 0x14141c4d0,dropped,,nothing in the executable refers to it
 0x14141c540,dropped,,nothing in the executable refers to it
 0x14141c590,dropped,,nothing in the executable refers to it
@@ -7850,7 +7850,7 @@ address,status,rust_path,note
 0x14141c8b0,dropped,,nothing in the executable refers to it
 0x14141c900,todo,,
 0x14141ca10,dropped,,nothing in the executable refers to it
-0x14141ca60,todo,,
+0x14141ca60,ported,f4_gameplay::scripts::reference::keywords::find_item,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14141cb60,dropped,,nothing in the executable refers to it
 0x14141cbb0,todo,,
 0x14141ccc0,dropped,,nothing in the executable refers to it
@@ -7861,19 +7861,19 @@ address,status,rust_path,note
 0x14141cfe0,todo,,
 0x14141d0e0,todo,,
 0x14141d170,todo,,
-0x14141d200,todo,,
+0x14141d200,dropped,,"only looks for items without a number, which scripts cannot name"
 0x14141d290,todo,,
 0x14141d320,todo,,
 0x14141d3b0,todo,,
 0x14141d440,todo,,
-0x14141d4d0,todo,,
+0x14141d4d0,dropped,,"only looks for items without a number, which scripts cannot name"
 0x14141d560,todo,,
-0x14141d5f0,todo,,
+0x14141d5f0,ported,f4_gameplay::scripts::reference::activity::is_furniture_in_use,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14141d6e0,dropped,,nothing in the executable refers to it
 0x14141d770,dropped,,nothing in the executable refers to it
 0x14141d800,merged,,0x1413eeb60
-0x14141d8c0,todo,,
-0x14141d9d0,todo,,
+0x14141d8c0,ported,f4_gameplay::scripts::reference::links::wanted_forms,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x14141d9d0,ported,f4_gameplay::scripts::reference::links::wanted_forms,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14141daf0,todo,,
 0x14141db90,dropped,,nothing in the executable refers to it
 0x14141dbf0,dropped,,nothing in the executable refers to it
@@ -7886,7 +7886,7 @@ address,status,rust_path,note
 0x14141dfe0,dropped,,nothing in the executable refers to it
 0x14141e070,todo,,
 0x14141e140,todo,,
-0x14141e210,todo,,
+0x14141e210,ported,f4_gameplay::scripts::reference::links::children,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14141e3e0,dropped,,nothing in the executable refers to it
 0x14141e450,dropped,,nothing in the executable refers to it
 0x14141e490,dropped,,nothing in the executable refers to it
@@ -7923,7 +7923,7 @@ address,status,rust_path,note
 0x14141f540,dropped,,nothing in the executable refers to it
 0x14141f5a0,todo,,
 0x14141f720,dropped,,nothing in the executable refers to it
-0x14141f7b0,todo,,
+0x14141f7b0,ported,f4_gameplay::scripts::reference::keywords::find_item,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14141f930,dropped,,nothing in the executable refers to it
 0x14141f9c0,dropped,,nothing in the executable refers to it
 0x14141fa50,todo,,
@@ -7933,7 +7933,7 @@ address,status,rust_path,note
 0x14141ff50,ported,f4_script::value::Answer::into_value,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x1414200b0,ported,f4_script::value::Answer::into_value,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x141420210,todo,,
-0x1414202f0,todo,,
+0x1414202f0,generated,f4_save::buffer::Writer,
 0x141420370,dropped,,nothing in the executable refers to it
 0x1414203e0,dropped,,nothing that the game calls leads to it
 0x141420460,dropped,,nothing in the executable refers to it
@@ -8204,10 +8204,10 @@ address,status,rust_path,note
 0x14142cbf0,dropped,,nothing in the executable refers to it
 0x14142cc20,dropped,,nothing in the executable refers to it
 0x14142cc50,dropped,,nothing in the executable refers to it
-0x14142cd30,todo,,
-0x14142cda0,todo,,
-0x14142ce20,todo,,
-0x14142ce80,todo,,
+0x14142cd30,ported,f4_gameplay::scripts::reference::links::actors_linked_to,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x14142cda0,ported,f4_gameplay::scripts::reference::links::count_actors_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x14142ce20,ported,f4_gameplay::scripts::reference::links::count_refs_linked_to_me,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x14142ce80,ported,f4_gameplay::scripts::reference::links::linked_to,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14142cef0,dropped,,nothing in the executable refers to it
 0x14142cf10,todo,,
 0x14142cfa0,todo,,
@@ -8215,29 +8215,29 @@ address,status,rust_path,note
 0x14142d3f0,todo,,
 0x14142d530,generated,,
 0x14142d5a0,generated,,
-0x14142d610,todo,,
-0x14142d680,todo,,
-0x14142d6f0,todo,,
-0x14142d760,todo,,
-0x14142d7d0,todo,,
-0x14142d840,todo,,
-0x14142d8b0,todo,,
-0x14142d920,todo,,
-0x14142d990,todo,,
-0x14142da00,todo,,
-0x14142da70,todo,,
-0x14142dae0,todo,,
-0x14142db50,todo,,
-0x14142dbc0,todo,,
-0x14142dc30,todo,,
-0x14142dca0,todo,,
-0x14142dd10,todo,,
-0x14142dd80,todo,,
-0x14142ddf0,todo,,
-0x14142de60,todo,,
-0x14142ded0,todo,,
-0x14142df40,todo,,
-0x14142dfb0,todo,,
+0x14142d610,generated,,
+0x14142d680,generated,,
+0x14142d6f0,generated,,
+0x14142d760,generated,,
+0x14142d7d0,generated,,
+0x14142d840,generated,,
+0x14142d8b0,generated,,
+0x14142d920,generated,,
+0x14142d990,generated,,
+0x14142da00,generated,,
+0x14142da70,generated,,
+0x14142dae0,generated,,
+0x14142db50,generated,,
+0x14142dbc0,generated,,
+0x14142dc30,generated,,
+0x14142dca0,generated,,
+0x14142dd10,generated,,
+0x14142dd80,generated,,
+0x14142ddf0,generated,,
+0x14142de60,generated,,
+0x14142ded0,generated,,
+0x14142df40,generated,,
+0x14142dfb0,generated,,
 0x14142e020,generated,,
 0x14142e070,generated,,
 0x14142e0c0,generated,,
@@ -8538,16 +8538,16 @@ address,status,rust_path,note
 0x141439f60,dropped,,nothing in the executable refers to it
 0x141439f90,dropped,,nothing in the executable refers to it
 0x141439fc0,dropped,,nothing in the executable refers to it
-0x14143a020,todo,,
+0x14143a020,ported,f4_gameplay::scripts::reference::keywords::find_item,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14143a0c0,generated,,
 0x14143a170,generated,,
 0x14143a210,generated,,
 0x14143a2b0,generated,,
 0x14143a350,generated,,
-0x14143a3f0,todo,,
+0x14143a3f0,generated,,
 0x14143a490,generated,,
 0x14143a530,generated,,
-0x14143a5d0,todo,,
+0x14143a5d0,generated,,
 0x14143a680,generated,,
 0x14143a720,generated,,
 0x14143a7e0,generated,,
@@ -8557,10 +8557,10 @@ address,status,rust_path,note
 0x14143aa60,generated,,
 0x14143ab00,generated,,
 0x14143aba0,generated,,
-0x14143ac50,todo,,
+0x14143ac50,generated,,
 0x14143ad00,generated,,
-0x14143adb0,todo,,
-0x14143ae50,todo,,
+0x14143adb0,generated,,
+0x14143ae50,generated,,
 0x14143aef0,merged,,0x14143ae50
 0x14143af90,dropped,,nothing in the executable refers to it
 0x14143afb0,dropped,,nothing in the executable refers to it
@@ -8583,8 +8583,8 @@ address,status,rust_path,note
 0x14143b610,ported,f4_script::value::thing::Object::find,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x14143b6d0,ported,f4_script::value::thing::FormOrItem::find,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x14143b780,ported,f4_script::value::thing::ReferenceOrItem::find,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
-0x14143b840,todo,,
-0x14143b8f0,todo,,
+0x14143b840,ported,f4_gameplay::scripts::reference::links::chain,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
+0x14143b8f0,ported,f4_gameplay::scripts::reference::links::chain,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14143b9c0,dropped,,nothing in the executable refers to it
 0x14143ba00,dropped,,nothing in the executable refers to it
 0x14143ba40,dropped,,nothing in the executable refers to it
@@ -8947,7 +8947,7 @@ address,status,rust_path,note
 0x1414451c0,todo,,
 0x1414451d0,todo,,
 0x1414451e0,todo,,
-0x1414451f0,todo,,
+0x1414451f0,ported,f4_gameplay::scripts::reference::keywords::change_keywords,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141445220,generated,,
 0x1414452a0,generated,,
 0x141445320,generated,,
@@ -8965,12 +8965,12 @@ address,status,rust_path,note
 0x141445880,generated,,
 0x1414458e0,generated,,
 0x141445940,todo,,
-0x141445960,todo,,
+0x141445960,ported,f4_gameplay::scripts::reference::keywords::reset_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x1414459a0,merged,,0x141445940
 0x1414459c0,merged,,0x141445940
-0x1414459e0,todo,,
+0x1414459e0,ported,f4_gameplay::scripts::reference::keywords::add_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141445a20,todo,,
-0x141445a70,todo,,
+0x141445a70,ported,f4_gameplay::scripts::reference::keywords::remove_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x141445ab0,generated,,
 0x141445ac0,dropped,,nothing in the executable refers to it
 0x141445ad0,dropped,,nothing in the executable refers to it
@@ -9061,7 +9061,7 @@ address,status,rust_path,note
 0x141447830,dropped,,nothing in the executable refers to it
 0x141447870,generated,,
 0x141447880,generated,,
-0x141447890,dropped,,nothing in the executable refers to it
+0x141447890,todo,,
 0x1414478a0,merged,,0x1412c89e0
 0x141447900,merged,,0x1413a3020
 0x1414479e0,dropped,,nothing in the executable refers to it
@@ -9961,7 +9961,7 @@ address,status,rust_path,note
 0x14146e7c0,todo,,
 0x14146e990,todo,,
 0x14146ebf0,todo,,
-0x14146ef50,dropped,,nothing that the game calls leads to it
+0x14146ef50,todo,,
 0x14146f030,ported,f4_script::timers::Timers::update,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14146f1c0,ported,f4_script::timers::ScriptTimers::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x14146f490,todo,,
@@ -11335,35 +11335,35 @@ address,status,rust_path,note
 0x142adbe10,generated,,
 0x142adbe30,generated,,
 0x142adbe40,generated,,
-0x142adbe70,todo,,
-0x142adbea0,todo,,
+0x142adbe70,generated,,
+0x142adbea0,generated,,
 0x142adbed0,generated,,
-0x142adbf00,todo,,
-0x142adbf30,todo,,
-0x142adbf60,todo,,
-0x142adbf90,todo,,
-0x142adbfc0,todo,,
-0x142adbff0,todo,,
+0x142adbf00,generated,,
+0x142adbf30,generated,,
+0x142adbf60,generated,,
+0x142adbf90,generated,,
+0x142adbfc0,generated,,
+0x142adbff0,generated,,
 0x142adc020,generated,,
-0x142adc050,todo,,
-0x142adc080,todo,,
-0x142adc0b0,todo,,
-0x142adc0e0,todo,,
-0x142adc110,todo,,
-0x142adc140,todo,,
-0x142adc170,todo,,
-0x142adc1a0,todo,,
-0x142adc1d0,todo,,
+0x142adc050,generated,,
+0x142adc080,generated,,
+0x142adc0b0,generated,,
+0x142adc0e0,generated,,
+0x142adc110,generated,,
+0x142adc140,generated,,
+0x142adc170,generated,,
+0x142adc1a0,generated,,
+0x142adc1d0,generated,,
 0x142adc200,generated,,
-0x142adc230,todo,,
+0x142adc230,generated,,
 0x142adc260,todo,,
-0x142adc290,todo,,
+0x142adc290,generated,,
 0x142adc2c0,todo,,
 0x142adc2f0,generated,,
 0x142adc320,generated,,
 0x142adc350,generated,,
-0x142adc380,todo,,
-0x142adc3b0,todo,,
+0x142adc380,generated,,
+0x142adc3b0,generated,,
 0x142adc3e0,generated,,
 0x142adc410,generated,,
 0x142adc440,generated,,
@@ -12323,7 +12323,7 @@ address,status,rust_path,note
 0x142bfa6e0,generated,,
 0x142bfa6f0,generated,,
 0x142bfa7b0,generated,f4_core::settings::Settings,
-0x142bfa7f0,todo,,
+0x142bfa7f0,generated,,
 0x142bfa850,generated,,
 0x142bfa880,generated,,
 0x142bfa8b0,generated,,

@@ -11,3 +11,4 @@ workspace = true
 bitflags.workspace = true
 f4-formats.workspace = true
 f4-forms.workspace = true
+thiserror.workspace = true

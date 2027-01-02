@@ -46,8 +46,8 @@ struct Placed {
     filter: Filter,
     /// The box around it.
     bounds: Bounds,
-    /// Where it is in the tree.
-    leaf: Leaf,
+    /// Where it is in the tree. Questions do not find what is not in it.
+    leaf: Option<Leaf>,
 }
 
 /// Which of the things that a question finds are wanted.
@@ -77,7 +77,7 @@ impl World {
             let bounds = form.bounds_at(&place);
             let (materials, filter) = (body.materials.clone(), body.filter);
             self.bodies.insert_with_key(|key| {
-                let leaf = self.tree.add(bounds, key);
+                let leaf = Some(self.tree.add(bounds, key));
                 Placed { form, place, materials, filter, bounds, leaf }
             })
         });
@@ -87,12 +87,45 @@ impl World {
 
     /// Takes a system with all its bodies out of the world.
     pub fn remove(&mut self, system: SystemKey) {
-        for body in self.systems.remove(system).unwrap_or_default() {
-            if let Some(body) = self.bodies.remove(body) {
-                self.tree.remove(body.leaf);
-            }
+        for body in self.take_out(system) {
+            self.forget(body);
         }
+        self.clean();
+    }
+
+    /// Lets go of what was worked out for shapes that no body has any more.
+    pub(crate) fn clean(&mut self) {
         self.forms.clean();
+    }
+
+    /// Takes a system out, but keeps the keys of its bodies, so that no other body gets them before they are
+    /// [forgotten](Self::forget).
+    pub(crate) fn take_out(&mut self, system: SystemKey) -> Vec<BodyKey> {
+        let bodies = self.systems.remove(system).unwrap_or_default();
+        for &body in &bodies {
+            self.hide(body);
+        }
+        bodies
+    }
+
+    /// Lets another body have the key of one that was taken out.
+    pub(crate) fn forget(&mut self, body: BodyKey) {
+        self.hide(body);
+        self.bodies.remove(body);
+    }
+
+    /// Lets no question find a body until it is [shown](Self::show) again.
+    pub(crate) fn hide(&mut self, body: BodyKey) {
+        if let Some(leaf) = self.bodies.get_mut(body).and_then(|body| body.leaf.take()) {
+            self.tree.remove(leaf);
+        }
+    }
+
+    /// Lets questions find a body again.
+    pub(crate) fn show(&mut self, body: BodyKey) {
+        if let Some(placed) = self.bodies.get_mut(body).filter(|placed| placed.leaf.is_none()) {
+            placed.leaf = Some(self.tree.add(placed.bounds, body));
+        }
     }
 
     /// The bodies of a system, in the order of [`System::bodies`].
@@ -105,13 +138,62 @@ impl World {
         self.bodies.get(body).map(|body| body.bounds)
     }
 
+    /// What collides with what here.
+    pub fn layers(&self) -> &Layers {
+        &self.layers
+    }
+
+    /// What a body collides with.
+    pub fn filter(&self, body: BodyKey) -> Option<Filter> {
+        self.bodies.get(body).map(|body| body.filter)
+    }
+
+    /// Lets a body collide with other things.
+    pub(crate) fn set_filter(&mut self, body: BodyKey, filter: Filter) {
+        if let Some(placed) = self.bodies.get_mut(body) {
+            placed.filter = filter;
+        }
+    }
+
+    /// The materials of a body.
+    pub fn materials(&self, body: BodyKey) -> &[Material] {
+        self.bodies.get(body).map_or(&[], |body| &body.materials)
+    }
+
+    /// Changes one of the materials of a body, if it has that many.
+    pub(crate) fn set_material(&mut self, body: BodyKey, index: usize, material: Material) {
+        if let Some(known) = self.bodies.get_mut(body).and_then(|body| body.materials.get_mut(index)) {
+            *known = material;
+        }
+    }
+
+    /// The box that would be around a body if it was somewhere else, in the size that it has.
+    pub(crate) fn bounds_at(&self, body: BodyKey, pose: Pose) -> Bounds {
+        let bounds = |body: &Placed| body.form.bounds_at(&Transform { scale: body.place.scale, ..transform(pose) });
+        self.bodies.get(body).map_or(Bounds::EMPTY, bounds)
+    }
+
     /// Puts a body somewhere else, in the size that it has.
     pub fn put(&mut self, body: BodyKey, pose: Pose) {
+        let scale = self.bodies.get(body).map_or(1.0, |body| body.place.scale);
+        self.place(body, Transform { scale, ..transform(pose) });
+    }
+
+    /// Gives a body another size.
+    pub(crate) fn set_scale(&mut self, body: BodyKey, scale: f32) {
+        if let Some(place) = self.bodies.get(body).map(|body| body.place) {
+            self.place(body, Transform { scale, ..place });
+        }
+    }
+
+    fn place(&mut self, body: BodyKey, place: Transform) {
         let Some(placed) = self.bodies.get_mut(body) else { return };
-        placed.place = Transform { scale: placed.place.scale, ..transform(pose) };
-        placed.bounds = placed.form.bounds_at(&placed.place);
-        self.tree.remove(placed.leaf);
-        placed.leaf = self.tree.add(placed.bounds, body);
+        placed.place = place;
+        placed.bounds = placed.form.bounds_at(&place);
+        if let Some(leaf) = placed.leaf.take() {
+            self.tree.remove(leaf);
+            placed.leaf = Some(self.tree.add(placed.bounds, body));
+        }
     }
 
     /// The first thing that a ray meets.
