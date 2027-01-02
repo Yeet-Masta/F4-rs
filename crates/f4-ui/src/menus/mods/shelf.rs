@@ -205,6 +205,11 @@ impl Shelf {
         (!sentences.is_empty()).then(|| sentences.join("\n"))
     }
 
+    /// Whether a plugin can be read, but not what it needs.
+    pub fn lacks_others(&self, name: &str) -> bool {
+        self.entry(name).is_some_and(|plugin| matches!(plugin.state, State::Needs(_)))
+    }
+
     fn is_found(&self, name: &str) -> bool {
         self.found.iter().any(|plugin| plugin.name.eq_ignore_ascii_case(name))
     }

@@ -212,25 +212,11 @@ pub(in crate::menus) trait HasMods<E: PagesHost>: Menu<E> + Sized {
         }
     }
 
-    /// Reads the folder again. What cannot be read is told to the player, and counts as empty.
+    /// Reads the folder again. If that does not work, the player is told, and there is no list. So nothing can be written
+    /// from one that is not whole.
     fn read_shelf(&mut self, reach: &mut Reach<'_, E>) {
-        let folder = reach.engine.mod_folder();
-        let (plugins, creations, chosen) = (folder.plugins(), folder.creations(), folder.chosen());
-        let mut problems = Vec::new();
-        let plugins = plugins.map_err(|error| problems.push(format!("The mods cannot be read: {error}"))).ok();
-        let creations = creations.map_err(|error| problems.push(format!("Fallout4.ccc cannot be read: {error}"))).ok();
-        let is_readable = problems.is_empty();
-        let chosen = chosen.map_err(|error| problems.push(format!("Plugins.txt cannot be read: {error}"))).ok();
-        // Nothing may be written from a list that is not whole.
-        self.mods().shelf = match (is_readable, chosen) {
-            (true, Some(chosen)) => {
-                Some(Shelf::new(plugins.unwrap_or_default(), creations.unwrap_or_default(), &chosen))
-            }
-            _ => None,
-        };
-        for text in problems {
-            reach.engine.ask_about_mods(Question { about: About::Notice, text });
-        }
+        let shelf = read(reach.engine.mod_folder());
+        self.mods().shelf = shelf.map_err(|text| tell(reach.engine, text)).ok();
     }
 
     /// Fills the list in the movie, which puts it in order itself.
@@ -272,15 +258,18 @@ pub(in crate::menus) trait HasMods<E: PagesHost>: Menu<E> + Sized {
             Err(Refusal::Unusable) => shelf.obstacle(name).unwrap_or_default(),
             Err(Refusal::TooMany) => format!("{name} cannot be turned on. {}", shelf.room()),
         };
-        reach.engine.ask_about_mods(Question { about: About::Notice, text });
+        tell(reach.engine, text);
     }
 
     /// Says why the chosen plugin cannot be turned on.
     fn explain_obstacle(&mut self, reach: &mut Reach<'_, E>) {
         let Some(name) = self.chosen_plugin(reach) else { return };
-        let Some(obstacle) = self.mods().shelf.as_ref().and_then(|shelf| shelf.obstacle(&name)) else { return };
-        let text = format!("$$CantInstallMod_Dependency\n\n{obstacle}");
-        reach.engine.ask_about_mods(Question { about: About::Notice, text });
+        let Some(shelf) = &self.mods().shelf else { return };
+        let Some(obstacle) = shelf.obstacle(&name) else { return };
+        // The original only knows one reason.
+        let lacks_others = shelf.lacks_others(&name);
+        let text = if lacks_others { format!("$$CantInstallMod_Dependency\n\n{obstacle}") } else { obstacle };
+        tell(reach.engine, text);
     }
 
     /// Changes the plugins, writes that down, and shows what came of it.
@@ -293,7 +282,7 @@ pub(in crate::menus) trait HasMods<E: PagesHost>: Menu<E> + Sized {
             Ok(()) => page.has_changes = true,
             Err(error) => {
                 let text = format!("Plugins.txt cannot be written: {error}");
-                reach.engine.ask_about_mods(Question { about: About::Notice, text });
+                tell(reach.engine, text);
             }
         }
         self.read_shelf(reach);
@@ -313,7 +302,7 @@ pub(in crate::menus) trait HasMods<E: PagesHost>: Menu<E> + Sized {
                 Ok(more) => files.extend(more.into_iter().filter(|file| seen.insert(file.clone()))),
                 Err(error) => {
                     let text = format!("The files of {plugin} cannot be found: {error}");
-                    return reach.engine.ask_about_mods(Question { about: About::Notice, text });
+                    return tell(reach.engine, text);
                 }
             }
         }
@@ -357,7 +346,7 @@ pub(in crate::menus) trait HasMods<E: PagesHost>: Menu<E> + Sized {
         if let Err(errors) = reach.engine.mod_folder().delete(&deletion.files) {
             let errors: Vec<_> = errors.iter().map(DeleteError::to_string).collect();
             let text = format!("Not everything could be deleted:\n{}", errors.join("\n"));
-            reach.engine.ask_about_mods(Question { about: About::Notice, text });
+            tell(reach.engine, text);
         }
         self.mods().has_changes = true;
         // First the order that the player sees, which can be another one than in the file, and then without what is gone.
@@ -419,4 +408,17 @@ pub(in crate::menus) trait HasMods<E: PagesHost>: Menu<E> + Sized {
 /// The plugin of a line in the movie.
 fn name_of<E>(entry: &Value, reach: &mut Reach<'_, E>) -> String {
     entry.object().map_or_else(String::new, |entry| reach.movie.member(entry, "filename").text().to_string())
+}
+
+/// Tells the player something.
+fn tell(host: &mut impl Host, text: String) {
+    host.ask_about_mods(Question { about: About::Notice, text });
+}
+
+/// Reads what is in the folder, or says what is wrong with it.
+fn read(folder: &ModFolder) -> Result<Shelf, String> {
+    let plugins = folder.plugins().map_err(|error| format!("The mods cannot be read: {error}"))?;
+    let creations = folder.creations().map_err(|error| format!("Fallout4.ccc cannot be read: {error}"))?;
+    let chosen = folder.chosen().map_err(|error| format!("Plugins.txt cannot be read: {error}"))?;
+    Ok(Shelf::new(plugins, creations, &chosen))
 }
