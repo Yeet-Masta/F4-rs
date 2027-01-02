@@ -5,13 +5,13 @@ mod bodies;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/both.rs"]
 mod both;
+mod carried;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/files.rs"]
 mod files;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../solver/floors.rs"]
 mod floors;
-mod carried;
 mod frames;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
@@ -23,6 +23,7 @@ mod stage;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/theirs.rs"]
 mod theirs;
+mod things;
 #[path = "../contacts/triangles.rs"]
 mod triangles;
 #[expect(dead_code, reason = "it can do more than these tests need")]

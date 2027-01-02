@@ -326,13 +326,8 @@ fn a_cup_that_is_kicked_goes_to_what_moves_and_back() {
         [Task::Save(physics), Task::LeaveRooms, Task::MoveTo(Branch::Moving), Task::UpdateAlways(true), Task::LeaveBox];
     assert_eq!(rest::wake(&CUP), woke);
     let moving = Thing { branch: Some(Branch::Moving), ..CUP };
-    let rested = [
-        Task::Calm,
-        Task::NoteMoving(false),
-        Task::MoveTo(Branch::Still),
-        Task::Settle,
-        Task::UpdateAlways(false),
-    ];
+    let rested =
+        [Task::Calm, Task::NoteMoving(false), Task::MoveTo(Branch::Still), Task::Settle, Task::UpdateAlways(false)];
     assert_eq!(rest::rest(Some(&moving), false, 4), rested);
     // Large debris stays where it lies then, also without a thing.
     assert_eq!(rest::rest(None, true, 20), [Task::Calm, Task::Hold]);

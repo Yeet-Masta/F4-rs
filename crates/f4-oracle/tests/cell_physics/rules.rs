@@ -152,9 +152,10 @@ fn limp_bodies_in_furniture_touch_everything_as_in_the_game() {
         }
         [0.5, 0.95].map(|part| below(&mut differences, part))
     });
-    println!("meters a second below which 50 and 95 of 100 are, as in the game and the other way round: {velocities:?}");
+    println!(
+        "meters a second below which 50 and 95 of 100 are, as in the game and the other way round: {velocities:?}"
+    );
     let [as_in_the_game, other_way_round] = velocities;
     assert!(as_in_the_game[1] < 1e-3, "{velocities:?}");
     assert!(other_way_round[1] > 0.05, "the rule does not work here at all: {velocities:?}");
 }
-

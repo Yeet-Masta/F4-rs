@@ -141,7 +141,8 @@ fn the_middle_follows_as_in_the_game() {
             let before = ours.engine.center();
             // Most ways are short, and some lead to another end of the world, or out of it.
             let reach = if random.below(10) == 0 { 400_000.0 } else { 40_000.0 };
-            somebody = (somebody + any_vector(&mut random) * reach).clamp(Vec3::splat(-400_000.0), Vec3::splat(400_000.0));
+            somebody =
+                (somebody + any_vector(&mut random) * reach).clamp(Vec3::splat(-400_000.0), Vec3::splat(400_000.0));
             ours.follow(somebody);
             // SAFETY: `TESObjectCELL`'s own way to call `bhkWorldM::CheckForMove`, and its signature.
             unsafe {

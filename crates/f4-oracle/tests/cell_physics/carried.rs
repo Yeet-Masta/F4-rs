@@ -183,8 +183,7 @@ fn springs_pull_as_in_the_game() {
         }
         theirs.leave(&mut both.theirs);
     }
-    let [velocity, spin] =
-        [&mut velocities, &mut spins].map(|all| [0.5, 0.98, 1.0].map(|part| below(all, part)));
+    let [velocity, spin] = [&mut velocities, &mut spins].map(|all| [0.5, 0.98, 1.0].map(|part| below(all, part)));
     assert!(moving * 10 > velocities.len() * 9, "only {moving} move");
     println!("{} pulls: {velocity:?} meters a second and {spin:?} radians a second", velocities.len());
     // The original divides with fast instructions, which are right to 23 bits only. A rotation by less than 0.0001 is an
@@ -203,15 +202,13 @@ fn carried_things_end_where_they_do_in_the_game() {
     let samples = samples(&game, 61, Kind::Solid);
     let (mut apart, mut farthest, mut without_step) = (Vec::new(), 0.0_f32, 0);
     for round in 0..40 {
-        let (sample, start) = (&samples[random.below(samples.len() as u32) as usize], any_vector(&mut random) * 10_000.0);
+        let (sample, start) =
+            (&samples[random.below(samples.len() as u32) as usize], any_vector(&mut random) * 10_000.0);
         let mut stage = Stage::new(&game, round % 2 == 0, start);
         stage.forget_time();
         let mut pace = Pace::default();
-        let mut ours = if round % 2 == 0 {
-            CellPhysics::of_room(layers(), start)
-        } else {
-            CellPhysics::outside(layers(), start)
-        };
+        let mut ours =
+            if round % 2 == 0 { CellPhysics::of_room(layers(), start) } else { CellPhysics::outside(layers(), start) };
         let pose = Pose { position: start, rotation: any_turn(&mut random) };
         let system = ours.engine.add(&sample.ours, &place(pose));
         let key: BodyKey = ours.engine.bodies(system)[0];

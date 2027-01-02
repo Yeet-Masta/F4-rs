@@ -91,19 +91,14 @@ impl Spring {
         let spin = engine.speed_to(self.body, &Place::new(place), seconds)?.angular;
         let point = body.place.point(self.point);
         let behind = point - self.target / METER;
-        if body.is_resting()
-            && behind.abs_diff_eq(self.behind, SAME_WAY)
-            && spin.abs_diff_eq(Vec3::ZERO, f32::EPSILON)
+        if body.is_resting() && behind.abs_diff_eq(self.behind, SAME_WAY) && spin.abs_diff_eq(Vec3::ZERO, f32::EPSILON)
         {
             return None;
         }
 
         let speed = engine.motion(self.body)?.speed();
         let Velocity { linear, angular } = speed;
-        engine.set_speed(
-            self.body,
-            Velocity { linear: linear * self.pull.kept, angular: angular * self.pull.kept },
-        );
+        engine.set_speed(self.body, Velocity { linear: linear * self.pull.kept, angular: angular * self.pull.kept });
         let motion = engine.motion(self.body)?;
         let missing = behind * (self.pull.elasticity / seconds) + motion.velocity_at(point) * self.pull.damping;
         let impulse = -motion.impulse_for(missing.as_dvec3(), point).as_vec3();

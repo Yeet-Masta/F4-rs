@@ -3,13 +3,7 @@
 //! `TESObjectCELL::CreateWorld` makes it with all that belongs to one. Only these are not the game's: threads, whose jobs run
 //! as soon as they are handed out, and who looks for bodies that are in the way of people.
 
-use std::{
-    cell::RefCell,
-    ffi::c_void,
-    mem::ManuallyDrop,
-    ptr,
-    sync::Once,
-};
+use std::{cell::RefCell, ffi::c_void, mem::ManuallyDrop, ptr, sync::Once};
 
 use f4_oracle::{
     game::Game,
