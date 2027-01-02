@@ -99,6 +99,9 @@ mod tests {
         let (near, far) = (depth(100.0, false), depth(101.0, false));
         assert!(near > far && far > NOTHING);
         assert_eq!(NEARER_OR_SAME, CompareFunction::GreaterEqual);
-        assert!(DECAL_LEAD > 0.0 && DECAL_BIAS.slope_scale > 0.0);
+        // 3 / 2^24 brings something at 10,000 units closer by 10,000 * 10,000 * 3 / 2^24 / 15.
+        let (at, before) = (10_000.0, 1.192);
+        let lead = DECAL_LEAD * at * at / 15.0;
+        assert!((lead - before).abs() < 0.001, "{lead}");
     }
 }
