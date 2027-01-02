@@ -4,7 +4,7 @@ use std::{cell::Cell, ffi::c_void};
 
 use f4_core::maths::rotation;
 use f4_forms::{FormId, Link};
-use f4_gameplay::explosion::{Event, Fade, Mark, Model, Push, Scorch, State, Thing};
+use f4_gameplay::explosion::{Event, Fade, Mark, Model, Push, Scorch, Sending, State, Thing};
 use f4_oracle::game::Game;
 use glam::{Mat3, Vec3};
 
@@ -50,6 +50,15 @@ pub mod at {
     pub const DAMAGE: usize = 0x5f0;
     pub const SCALE: usize = 0x5f4;
     pub const STATE: usize = 0x5f8;
+    /// Of chains only.
+    pub const EVENTS: usize = 0x600;
+    pub const FROM: usize = 0x608;
+    pub const PAST: usize = 0x618;
+    pub const CURRENT: usize = 0x630;
+    pub const TIMER: usize = 0x65c;
+    pub const EFFECTIVENESS: usize = 0x660;
+    pub const POWER: usize = 0x664;
+    pub const WAITS: usize = 0x668;
 }
 
 /// The flag of a reference that is taken away.
@@ -74,9 +83,13 @@ pub struct Stage {
     caster: Address,
     splash: Address,
     extra: Address,
+    /// A projectile that a chain has sent.
+    pub flying: Address,
     under_water: Address,
 }
 
+/// The handle of what a chain has sent.
+const FLYING: u32 = 90;
 const BODIES: usize = 48;
 const PARTS: usize = 9;
 const PERSONS: usize = 6;
@@ -197,9 +210,102 @@ mod answers {
     pub extern "win64" fn launch(place: Address, data: Address) -> Address {
         let angles: [f32; 2] = read(data, 0x4c);
         let projectile = id(read(data, 0x18));
-        room(|room| room.ask(Done::Threw { projectile, origin: vector(data, 0), angles }));
+        let target = id(read(data, 0x58));
         write(place, 0, 0_u32);
+        if target == 0 {
+            room(|room| room.ask(Done::Threw { projectile, origin: vector(data, 0), angles }));
+            return place;
+        }
+        // Only chains aim at somebody.
+        const HITS_ONLY_TARGET: u8 = 1;
+        assert_eq!(read::<u8>(data, 0x98), HITS_ONLY_TARGET);
+        let spell = id(read(data, 0x68));
+        let sent = Sending {
+            projectile: Link::new(FormId(projectile)),
+            from: vector(data, 0),
+            to: key(target),
+            angles,
+            power: read(data, 0x84),
+            spell: (spell != 0).then(|| Link::new(FormId(spell))),
+            source: Some(read(data, 0x70)),
+        };
+        room(|room| room.event(Event::Sent(sent)));
+        write(stage().flying, 0x180, projectile);
+        write(place, 0, FLYING);
         place
+    }
+
+    // How a chain goes on.
+
+    pub extern "win64" fn person_of(handle: &u32, place: &mut Address) -> Address {
+        if PEOPLE.contains(handle) && !room(|room| room.is_there(*handle)) {
+            *place = 0;
+            return 0;
+        }
+        object_of(handle, place)
+    }
+
+    pub extern "win64" fn flying_of(handle: &u32, place: &mut Address) -> Address {
+        *place = if *handle == FLYING { stage().flying } else { 0 };
+        *place
+    }
+
+    pub extern "win64" fn is_beam(flying: Address) -> bool {
+        let projectile = read(flying, 0x180);
+        room(|room| room.beams.contains(&projectile))
+    }
+
+    pub extern "win64" fn height(who: Address) -> f32 {
+        room(|room| room.height(id(who)))
+    }
+
+    pub extern "win64" fn aim(place: Address, from: Address, target: Address, _: u32, _: f32, _: u32) -> Address {
+        let from = vector(from, 0);
+        let [heading, pitch] = room(|room| room.aim(from, id(target)));
+        write(place, 0, [pitch, 0.0, heading]);
+        place
+    }
+
+    pub extern "win64" fn is_open(from: Address, who: Address) -> bool {
+        let from = vector(from, 0);
+        room(|room| {
+            room.lines.push((id(who), from));
+            room.is_open(id(who))
+        })
+    }
+
+    pub extern "win64" fn can_attack(owner: Address, who: Address) -> bool {
+        room(|room| room.is_enemy(id(who), id(owner)))
+    }
+
+    /// Adds everybody near a place to a list of the game, if its filter wants them.
+    pub extern "win64" fn people_near(_: Address, place: Address, distance: f32, list: Address, filter: Address) {
+        const IS_WANTED: usize = 0x1_40d2_1e00;
+        const ADD: usize = 0x1_41b1_0d80;
+        const ALLOCATOR: usize = 0x1_42c4_9db8;
+        type Add = extern "win64" fn(Address, &[Address; 2], u32, u32) -> i32;
+        // SAFETY: the game is where it was built for, as it calls this.
+        let is_wanted: extern "win64" fn(Address, Address) -> bool = unsafe { std::mem::transmute(IS_WANTED) };
+        // SAFETY: as above.
+        let add: Add = unsafe { std::mem::transmute(ADD) };
+        let middle = vector(place, 0);
+        for who in room(|room| room.people_near(middle, distance)) {
+            let person = address_of(who);
+            if is_wanted(filter, person) {
+                let index = add(list + 0x18, &[ALLOCATOR, list], read(list, 0x10), 8);
+                write(read(list, 8), index as usize * 8, person);
+                write(person, at::COUNT, read::<u32>(person, at::COUNT) + 1);
+            }
+        }
+    }
+
+    /// Notes whose turn it is.
+    pub extern "win64" fn go_on(chain: Address, seconds: f32) {
+        const UPDATE: usize = 0x1_40d2_04c0;
+        room(|room| room.current = room.explosions.iter().position(|shown| shown.address == chain));
+        // SAFETY: the game is where it was built for, as it calls this.
+        unsafe { std::mem::transmute::<usize, extern "win64" fn(Address, f32)>(UPDATE)(chain, seconds) };
+        room(|room| room.current = None);
     }
 
     pub extern "win64" fn leave(_: Address, place: Address, data: Address) -> Address {
@@ -801,7 +907,7 @@ thread_local! {
 }
 
 const ANSWERED: [(usize, *const c_void); 92] = [
-    (0x1_4002_3870, answers::object_of as *const c_void),
+    (0x1_4002_3870, answers::person_of as *const c_void),
     (0x1_4000_ac90, answers::object_of as *const c_void),
     (0x1_4000_ab60, answers::object_of as *const c_void),
     (0x1_40c7_fbc0, answers::object_of as *const c_void),
@@ -895,7 +1001,17 @@ const ANSWERED: [(usize, *const c_void); 92] = [
     (0x1_41d7_f930, answers::set_velocity as *const c_void),
 ];
 
-const ANSWERED_TOO: [(usize, *const c_void); 29] = [
+const ANSWERED_TOO: [(usize, *const c_void); 39] = [
+    (0x1_4002_29c0, answers::make_handle as *const c_void),
+    (0x1_40c6_9b80, answers::flying_of as *const c_void),
+    (0x1_40d8_66a0, answers::height as *const c_void),
+    (0x1_410a_eed0, answers::aim as *const c_void),
+    (0x1_40c6_6c50, answers::is_open as *const c_void),
+    (0x1_40d9_0600, answers::can_attack as *const c_void),
+    (0x1_40f1_08a0, answers::people_near as *const c_void),
+    (0x1_40d2_20b0, answers::nothing as *const c_void), // says when a beam arrives
+    (0x1_40d2_2300, answers::nothing as *const c_void),
+    (0x1_40fc_b6d0, answers::nothing as *const c_void), // lets a beam begin
     (0x1_40d8_9690, answers::handle_of as *const c_void),
     (0x1_40fa_a0b0, answers::let_fade as *const c_void),
     (0x1_41d7_fe90, answers::spin as *const c_void),
@@ -1041,12 +1157,15 @@ pub fn prepare(game: &mut Game) -> Stage {
         *game.global::<Address>(FUNCTIONS + 0x430) = answers::nothing as *const () as usize;
         *game.global::<Address>(FUNCTIONS + 0x140) = answers::take_away as *const () as usize;
         *game.global::<Address>(FUNCTIONS + 0x638) = answers::update as *const () as usize;
+        *game.global::<Address>(CHAIN_FUNCTIONS + 0x638) = answers::go_on as *const () as usize;
+        *game.global::<Address>(CHAIN_FUNCTIONS + 0x140) = answers::take_away as *const () as usize;
     }
     stage
 }
 
 /// The functions of an explosion.
 const FUNCTIONS: Address = 0x1_42d5_4968;
+const CHAIN_FUNCTIONS: Address = 0x1_42d3_a798;
 
 fn make_stage() -> Stage {
     let node = |number: usize| {
@@ -1110,6 +1229,7 @@ fn make_stage() -> Stage {
         caster: object(0x100, &[]),
         splash,
         extra: zeros(0x100),
+        flying: object(0x400, &[(0x648, answers::is_beam as *const c_void)]),
         under_water,
     }
 }
@@ -1150,6 +1270,7 @@ impl Stage {
                 write_vector(address, at::PLACE, room.places[&number]);
                 write(address, at::CELL, self.cell);
                 write(address, 0x378, u32::from(room.is_melting(number)));
+                write(address, 0x2d0, u32::from(room.is_with_player(number)) << 26);
             }
         });
     }
@@ -1170,7 +1291,12 @@ pub struct Kept {
     pub surface: [Vec3; 2],
     /// Whom it reaches: who, whether they move, whether their limbs are known, the distance and the limbs.
     pub targets: Vec<(u32, bool, bool, f32, Vec<(u32, u32, f32)>)>,
+    pub chain: Option<Links>,
 }
+
+/// What the game keeps of a chain: where the next one begins, how strong it and the first one are, for how long it still
+/// waits, whether it does, who was the last one and who the others were.
+pub type Links = (Vec3, [f32; 3], bool, u32, Vec<u32>);
 
 impl Kept {
     /// What the game has of it.
@@ -1206,6 +1332,13 @@ impl Kept {
             state: State::from_bits_retain(read(explosion, at::STATE)),
             surface: [at::SURFACE, at::NORMAL].map(|place| vector(explosion, place)),
             targets,
+            chain: (read::<Address>(explosion, 0) == CHAIN_FUNCTIONS).then(|| {
+                let past: Address = read(explosion, at::PAST);
+                let past = (0..read::<u32>(explosion, at::PAST + 0x10) as usize).map(|index| read(past, index * 4));
+                let numbers = [at::EFFECTIVENESS, at::POWER, at::TIMER].map(|place| read(explosion, place));
+                let (waits, current) = (read(explosion, at::WAITS), read(explosion, at::CURRENT));
+                (vector(explosion, at::FROM), numbers, waits, current, past.collect())
+            }),
         }
     }
 
@@ -1234,6 +1367,11 @@ impl Kept {
             surface: explosion.surface,
             // The original has the last one first.
             targets: explosion.targets.iter().rev().map(target).collect(),
+            chain: explosion.chain.as_ref().map(|chain| {
+                let past = chain.past.iter().copied().map(number_of).collect();
+                let numbers = [chain.effectiveness, chain.carried.power, chain.timer];
+                (chain.from, numbers, chain.waits, chain.current.map_or(0, number_of), past)
+            }),
         }
     }
 }

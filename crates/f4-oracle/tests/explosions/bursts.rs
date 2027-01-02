@@ -1,9 +1,10 @@
 //! The owner's explosions in a made-up room, over many frames, in ours and in the game.
 
 use f4_core::random::Random;
-use f4_forms::{FormId, Link, explosion::Explosion as Record};
+use f4_forms::{Any, FormId, Link, explosion::Explosion as Record, projectile::Projectile};
 use f4_gameplay::explosion::{
-    Design, Event, ExplosionKey, Explosions, FadeStep, Frame, MagicArea, Mark, Moment, Owner, Push, Rules, Spawn,
+    Carried, Design, Event, ExplosionKey, Explosions, FadeStep, Frame, MagicArea, Mark, Moment, Owner, Push, Rules,
+    Spawn,
 };
 use f4_oracle::{
     game::{Game, game},
@@ -50,12 +51,15 @@ struct Theater {
     stage: Stage,
     materials: Vec<FormId>,
     records: Vec<FormId>,
+    projectiles: Vec<Link<Any>>,
+    /// Whether many explosions are chains.
+    has_chains: bool,
     things: Vec<(u32, Address)>,
     to_game: f32,
 }
 
 impl Theater {
-    fn new(game: &mut Game) -> Self {
+    fn new(game: &mut Game, has_chains: bool) -> Self {
         let both = Both::get(game);
         // The game's own forms have the numbers of their plugins.
         both.theirs.iter().for_each(|(id, &address)| write(address, at::ID, id.0));
@@ -67,13 +71,18 @@ impl Theater {
         MATERIALS.set(both.theirs.iter().map(|(id, &address)| (id.0, address)).collect());
         let materials = both.ours.material_types.iter().map(|form| form.id).collect();
         let records = both.ours.explosions.iter().map(|form| form.id).collect();
-        Self { both, stage, materials, records, things, to_game: read(TO_GAME, 0) }
+        let projectiles = both.ours.projectiles.iter().map(|form| Link::new(form.id)).collect();
+        Self { both, stage, materials, records, projectiles, has_chains, things, to_game: read(TO_GAME, 0) }
     }
 
     /// Another room, with the same settings for both.
     fn room(&self, game: &Game, seed: u32) -> Rules {
         let rules = game.settings(if seed.is_multiple_of(4) { 0 } else { seed });
         ROOM.set(Room::new(seed, &self.materials, self.to_game, self.things.iter().copied().collect()));
+        ROOM.with_borrow_mut(|room| {
+            let beams = self.both.ours.projectiles.iter().filter(|form| form.data.flags & Projectile::BEAM != 0);
+            room.beams = beams.map(|form| form.id.0).collect();
+        });
         self.stage.furnish();
         rules
     }
@@ -125,9 +134,16 @@ impl Theater {
         let link = Link::<Record>::new(id);
         let record = &self.both.ours.get(link).unwrap().data;
         let mut design = Design::new(link, record);
-        design.flags &= !Record::CHAIN;
         if dice.is(3) {
             design.flags ^= dice.0.number() & 0x77e;
+        }
+        let is_chain = design.is(Record::CHAIN) || self.has_chains && dice.is(2);
+        design.flags &= !Record::CHAIN;
+        if is_chain {
+            design.flags |= Record::CHAIN;
+            design.projectile = (!dice.is(8)).then(|| dice.of(&self.projectiles));
+            design.throw.count = 0;
+            design.outer_radius = dice.of(&[400.0, 800.0, 2000.0]);
         }
         if dice.is(3) {
             design.force = dice.of(&[0.0, 100.0, 2000.0]);
@@ -165,7 +181,13 @@ impl Theater {
             origin: weapon.then(origin),
             effect,
             is_distant: false,
-            chain: None,
+            chain: is_chain.then(|| Carried {
+                projectile: shot.then(|| Link::new(dice.of(&self.projectiles).id)),
+                spell: dice.is(2).then(|| Link::new(FormId(form::SPELL))),
+                source: Some(if shot { dice.0.below(5) } else { NO_SOURCE }),
+                power: if shot { dice.0.between(0.0, 2.0) } else { 1.0 },
+                first: exploded.filter(|who| PEOPLE.contains(who)).map(key),
+            }),
         };
         let data = self.spawn_data(&design, &spawn, shot);
         Planned { design, spawn, data }
@@ -195,6 +217,12 @@ impl Theater {
             item
         });
         write(data, 0x30, effect);
+        if let Some(chain) = spawn.chain {
+            write(data, 0x28, chain.spell.map_or(0, |spell| blasting::thing(spell.id.0, 0x40)));
+            write(address_of(SHOT), 0x1d0, chain.source.unwrap_or(NO_SOURCE));
+            write(address_of(SHOT), 0x218, chain.power);
+            write(address_of(SHOT), at::BASE, chain.projectile.map_or(0, |link| blasting::thing(link.id.0, 0x200)));
+        }
         blasting::write_vector(data, 0x40, spawn.place);
         for (row, axis) in spawn.rotation.to_cols_array_2d().into_iter().enumerate() {
             write(data, 0x50 + row * 0x10, [axis[0], axis[1], axis[2], 0.0]);
@@ -204,6 +232,8 @@ impl Theater {
     }
 }
 
+/// Where a spell comes from that nobody cast.
+const NO_SOURCE: u32 = 4;
 /// How bright the light of each explosion is in the game.
 const LIGHT: f32 = 2.5;
 
@@ -334,7 +364,11 @@ fn is_same_kept(ours: &Kept, theirs: &Kept) -> bool {
                 && a.4.len() == b.4.len()
                 && a.4.iter().zip(&b.4).all(|(a, b)| (a.0, a.1) == (b.0, b.1) && near(a.2, b.2))
         });
-    numbers && surface && targets && (ours.frames, ours.state) == (theirs.frames, theirs.state)
+    numbers
+        && surface
+        && targets
+        && ours.chain == theirs.chain
+        && (ours.frames, ours.state) == (theirs.frames, theirs.state)
 }
 
 /// Who explodes in ours and in the game.
@@ -447,10 +481,29 @@ impl Show<'_> {
         }
     }
 
+    /// Lets some of the beams arrive that chains wait for.
+    fn arrive(&mut self, dice: &mut Dice) {
+        for pair in self.pairs.clone() {
+            let Some(explosion) = self.ours.get_mut(pair.key) else { continue };
+            let Some(chain) = explosion.chain.as_mut().filter(|chain| chain.waits) else { continue };
+            if dice.is(8) {
+                let (place, event) = (dice.vector(400.0), zeros(0x20));
+                blasting::write_vector(event, 8, place);
+                chain.arrive(place, &self.rules.explosions, |who| {
+                    ROOM.with_borrow(|room| room.is_there(number_of(who)))
+                });
+                let chain = pair.address + at::EVENTS;
+                call!(self.game, 0x1_40d2_0990, fn(Address, Address, Address) -> u32, chain, event, 0);
+            }
+        }
+        self.compare_kept();
+    }
+
     /// Lets a frame pass in both.
     fn frame(&mut self, seconds: f32, seed: u32) -> Account {
         self.seed(seed);
         write(FRAME_TIME, 0, seconds);
+        ROOM.with_borrow_mut(|room| room.lines.clear());
         let manager = self.theater.stage.manager;
         // The game says itself whose turn it is.
         call!(self.game, 0x1_40fa_a160, fn(Address, f32), manager, seconds);
@@ -466,8 +519,7 @@ impl Show<'_> {
             let has_pieces = |what| ROOM.with_borrow(|room: &Room| room.has_pieces(number_of(what)));
             match event {
                 Event::Dimmed(part) => dimmed.push((number, part)),
-                // Only somebody with a mind can be blamed.
-                Event::Noticed if !explosion.owner.is_some_and(|owner| owner.is_person) => {}
+                Event::Noticed if !explosion.owner.is_some_and(can_be_blamed) => {}
                 Event::DamagedPiece { what, .. } if !has_pieces(what) => {}
                 event => ROOM.with_borrow_mut(|room| {
                     let index = room.explosions.iter().position(|shown| shown.number == number);
@@ -500,6 +552,11 @@ impl Show<'_> {
     }
 }
 
+/// Whether others notice an explosion of somebody: that is asked of a mind that is still there.
+fn can_be_blamed(owner: Owner) -> bool {
+    owner.is_person && ROOM.with_borrow(|room| room.is_there(number_of(owner.key)))
+}
+
 /// The last thing that the game left behind.
 fn key_of_left(room: &Room) -> f4_world::ReferenceKey {
     let count = room::LEFT.end() - room::LEFT.start() + 1;
@@ -510,13 +567,45 @@ fn key_of_left(room: &Room) -> f4_world::ReferenceKey {
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn explosions_do_the_same() {
+    show(false, 150).check(&[
+        "Appeared",
+        "ChangedImage",
+        "Damaged",
+        "DamagedPiece",
+        "Enchanted",
+        "Ended",
+        "FilledImage",
+        "Hit",
+        "Hurt",
+        "KnockedDown",
+        "Lit",
+        "Looked",
+        "Marked",
+        "Noticed",
+        "Played",
+        "Pushed",
+        "Reflected",
+        "Shook",
+        "Splashed",
+        "ThrewDebris",
+    ]);
+}
+
+/// The same with many chains, whose beams arrive, or do not.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn chains_go_on_the_same() {
+    show(true, 150).check(&["Aimed", "Ended", "Sent"]);
+}
+
+fn show(has_chains: bool, usual: u32) -> Seen {
     const FRAMES: u32 = 300;
 
     let mut game = game();
-    let theater = Theater::new(&mut game);
+    let theater = Theater::new(&mut game, has_chains);
     let mut dice = Dice(Random::new(7));
     let mut seen = Seen::default();
-    for round in 0..rounds(150) {
+    for round in 0..rounds(usual) {
         let rules = theater.room(&game, round);
         let manager = theater.stage.manager;
         write(manager, 0x20, 0_u32);
@@ -538,11 +627,12 @@ fn explosions_do_the_same() {
             let camera = has_vats.then(|| dice.vector(500.0));
             write(read(people::VATS, 0), 0x40, u32::from(has_vats));
             ROOM.with_borrow_mut(|room| room.vats_camera = camera);
+            show.arrive(&mut dice);
             seen.count(&show.frame(seconds, seed));
         }
     }
     println!("{seen:?}");
-    seen.check();
+    seen
 }
 
 /// How often each thing happened, so that a test does not pass because nothing did.
@@ -557,30 +647,8 @@ impl Seen {
         events.chain(asked).for_each(|name| *self.0.entry(name).or_default() += 1);
     }
 
-    fn check(&self) {
-        const NEEDED: [&str; 20] = [
-            "Appeared",
-            "ChangedImage",
-            "Damaged",
-            "DamagedPiece",
-            "Enchanted",
-            "Ended",
-            "FilledImage",
-            "Hit",
-            "Hurt",
-            "KnockedDown",
-            "Lit",
-            "Looked",
-            "Marked",
-            "Noticed",
-            "Played",
-            "Pushed",
-            "Reflected",
-            "Shook",
-            "Splashed",
-            "ThrewDebris",
-        ];
-        for name in NEEDED {
+    fn check(&self, needed: &[&str]) {
+        for &name in needed {
             assert!(self.0.get(name).is_some_and(|&count| count > 20), "{name} is rare: {self:?}");
         }
     }

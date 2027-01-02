@@ -4,7 +4,7 @@ use f4_forms::{Any, Link, projectile::Projectile as Record};
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Candidate, Design, Event, Explosion, ExplosionSettings, Moment, Spawn, start::projectile_of};
+use super::{Candidate, Design, Event, Explosion, ExplosionSettings, Moment, Owner, Spawn, start::projectile_of};
 
 /// What a chain carries on from the projectile or the spell that it comes from.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -36,7 +36,7 @@ pub struct Chain {
     pub timer: f32,
     /// Whether it waits.
     pub waits: bool,
-    /// Who was the last one.
+    /// Who was the last one. Nobody if a beam [arrived](Self::arrive) there.
     pub current: Option<ReferenceKey>,
     /// Everybody whom it has had. It goes to nobody twice.
     pub past: Vec<ReferenceKey>,
@@ -84,13 +84,15 @@ impl Chain {
     }
 
     /// The beam that it sent hit something there. The next one begins at that place and is weaker.
+    ///
+    /// The original also forgets who was the last one, so that it looks for the next one near the place of the explosion.
     pub fn arrive(&mut self, place: Vec3, rules: &ExplosionSettings, is_there: impl FnOnce(ReferenceKey) -> bool) {
         self.waits = false;
         self.timer = 0.0;
         self.from = place;
-        if let Some(current) = self.current.filter(|&current| is_there(current)) {
+        if self.current.is_some_and(is_there) {
             self.effectiveness -= rules.chain_loss;
-            self.go_to(Some(current));
+            self.current = None;
         }
     }
 }
@@ -154,26 +156,27 @@ impl Explosion {
     /// Who is nearest to the chest of the last one, among those to whom it can go.
     fn choose_next(&self, moment: &Moment<'_>) -> Option<ReferenceKey> {
         let chain = self.chain.as_ref()?;
+        // Nobody's chain has no enemies.
+        let owner = self.owner.filter(|owner| owner.is_person)?;
         let last = chain.current.and_then(|current| moment.surroundings.stands(current));
         let from = last.map_or(self.place, |(place, height)| place.with_z(place.z + height * 0.5));
         let mut nearest = (None, f32::MAX);
-        for person in moment.surroundings.people_near(from, self.outer_radius) {
+        for person in moment.surroundings.people_near(from, self.outer_radius, owner) {
             let distance = person.place.distance_squared(from);
-            if distance < nearest.1 && self.can_go_to(&person, from, moment) {
+            if distance < nearest.1 && self.can_go_to(&person, owner, from, moment) {
                 nearest = (Some(person.key), distance);
             }
         }
         nearest.0
     }
 
-    fn can_go_to(&self, person: &Candidate, from: Vec3, moment: &Moment<'_>) -> bool {
+    fn can_go_to(&self, person: &Candidate, owner: Owner, from: Vec3, moment: &Moment<'_>) -> bool {
         /// How far in front of the last one it looks for walls, in game units.
         const BEFORE: f32 = 32.0;
 
-        let Some(owner) = self.owner.filter(|owner| owner.is_person && owner.key != person.key) else { return false };
         let is_enemy = if owner.is_player { !person.is_with_player } else { person.is_enemy };
         let is_past = self.chain.as_ref().is_some_and(|chain| chain.past.contains(&person.key));
-        if person.is_out || !is_enemy || is_past {
+        if person.is_out || owner.key == person.key || !is_enemy || is_past {
             return false;
         }
         let chest = person.place.with_z(person.place.z + person.height * 0.5);

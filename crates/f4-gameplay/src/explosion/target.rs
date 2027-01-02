@@ -186,11 +186,11 @@ impl Explosion {
         if !self.can_reach(who, moment) {
             return;
         }
-        let damage = self.damage(moment);
         // Magic that harms nobody only brings its effect.
         let taken = if self.state.contains(State::IS_HARMLESS) {
             0.0
         } else {
+            let damage = self.damage(moment);
             moment.surroundings.hurt(self, who, &self.blast(damage, power))
         };
         if let Some(magic) = self.design.enchantment {

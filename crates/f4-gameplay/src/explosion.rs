@@ -456,8 +456,8 @@ pub trait Surroundings {
     /// How much the skill is that a weapon depends on. Nothing if it depends on none, or nobody has it.
     fn skill(&self, owner: Owner, weapon: Origin) -> Option<f32>;
 
-    /// Everybody within a distance of a place.
-    fn people_near(&self, place: Vec3, distance: f32) -> Vec<Candidate>;
+    /// Everybody within a distance of a place, as the owner of a chain sees them.
+    fn people_near(&self, place: Vec3, distance: f32, owner: Owner) -> Vec<Candidate>;
 
     /// Whether no wall is between a place and somebody, as explosions of magic look for it.
     fn is_open(&self, place: Vec3, who: ReferenceKey) -> bool;

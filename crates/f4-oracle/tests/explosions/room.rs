@@ -42,6 +42,7 @@ pub mod form {
     pub const STANDS_FIRM: u32 = 0x7004;
     pub const SKILL: u32 = 0x7005;
     pub const WEAPON: u32 = 0x7006;
+    pub const SPELL: u32 = 0x7007;
     pub const CONDITION: u32 = 0x7100;
 }
 
@@ -97,6 +98,10 @@ pub struct Room {
     pub sounds: HashMap<u32, Vec<u32>>,
     /// How many things were left behind.
     pub left: u32,
+    /// To whom the game looked from where, for chains.
+    pub lines: Vec<(u32, Vec3)>,
+    /// The projectiles that are beams.
+    pub beams: Vec<u32>,
 }
 
 /// Something that one of both did for which the port has no event.
@@ -108,6 +113,8 @@ pub enum Done {
     Played(u32),
     /// Walls were looked for along this line.
     Looked([Vec3; 2]),
+    /// Somebody was looked for from a place.
+    Aimed([Vec3; 2]),
     /// Something flew out of it.
     Threw { projectile: u32, origin: Vec3, angles: [f32; 2] },
 }
@@ -346,6 +353,39 @@ impl Room {
         *self.explosions.iter().find(|shown| shown.place == explosion.place).expect("each is at its own place")
     }
 
+    /// Everybody near a place, whether they are ghosts or not.
+    pub fn people_near(&self, place: Vec3, distance: f32) -> Vec<u32> {
+        PEOPLE.filter(|&who| self.is_there(who) && self.place(who).distance(place) < distance).collect()
+    }
+
+    pub fn height(&self, who: u32) -> f32 {
+        self.number(&[61, who], 130.0)
+    }
+
+    pub fn is_with_player(&self, who: u32) -> bool {
+        self.is(62, who, 4)
+    }
+
+    pub fn is_enemy(&self, who: u32, of: u32) -> bool {
+        !self.is(63, who * 100 + of, 4)
+    }
+
+    /// Whether nothing is between a place and somebody.
+    pub fn is_open(&self, who: u32) -> bool {
+        !self.is(64, who, 5)
+    }
+
+    /// Whether somebody is there at all. Some go after a while.
+    pub fn is_there(&self, who: u32) -> bool {
+        !self.is(65, who, 6) || self.frame < 150
+    }
+
+    /// The heading and pitch of something that is thrown at somebody.
+    pub fn aim(&mut self, from: Vec3, to: u32) -> [f32; 2] {
+        self.ask(Done::Aimed([from, self.place(to)]));
+        [66, 67].map(|question| self.number(&[question, to], 3.0))
+    }
+
     /// How far something is that fades.
     pub fn fade(&self, what: u32) -> Fade {
         let change = self.frame / 8;
@@ -511,20 +551,37 @@ impl Surroundings for Ours {
         room(|room| room.skill(number_of(owner.key)))
     }
 
-    fn people_near(&self, _: Vec3, _: f32) -> Vec<Candidate> {
-        Vec::new()
+    fn people_near(&self, place: Vec3, distance: f32, owner: Owner) -> Vec<Candidate> {
+        room(|room| {
+            let candidate = |who: u32| Candidate {
+                key: key(who),
+                place: room.place(who),
+                height: room.height(who),
+                is_out: room.bound(who).is_none() || room.is_ghost(who) || room.is_dead(who),
+                is_with_player: room.is_with_player(who),
+                is_enemy: room.is_enemy(who, number_of(owner.key)),
+            };
+            room.people_near(place, distance).into_iter().map(candidate).collect()
+        })
     }
 
-    fn is_open(&self, _: Vec3, _: ReferenceKey) -> bool {
-        true
+    fn is_open(&self, place: Vec3, who: ReferenceKey) -> bool {
+        // The game looks along more lines than ours.
+        let who = number_of(who);
+        room(|room| {
+            let is_known = room.lines.iter().any(|&(to, from)| to == who && from.distance(place) < 0.01);
+            assert!(is_known, "no line from {place} to {who} in {:?}", room.lines);
+            room.is_open(who)
+        })
     }
 
-    fn stands(&self, _: ReferenceKey) -> Option<(Vec3, f32)> {
-        None
+    fn stands(&self, who: ReferenceKey) -> Option<(Vec3, f32)> {
+        let who = number_of(who);
+        room(|room| room.is_there(who).then(|| (room.place(who), room.height(who))))
     }
 
-    fn aim(&self, _: Link<Projectile>, _: Vec3, _: ReferenceKey) -> [f32; 2] {
-        [0.0; 2]
+    fn aim(&self, _: Link<Projectile>, from: Vec3, to: ReferenceKey) -> [f32; 2] {
+        room(|room| room.aim(from, number_of(to)))
     }
 }
 
