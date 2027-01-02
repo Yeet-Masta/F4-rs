@@ -170,7 +170,7 @@ pub fn candidate(choices: &mut Choices, request: &Request, number: u32) -> Candi
         window,
         turn_window,
     };
-    Candidate { animation: number, movement, average_turn, release }
+    Candidate { animation: number, movement, average_turn, release, steps: [None; 4] }
 }
 
 impl Animations for Stage {
@@ -747,9 +747,8 @@ thread_local! {
 unsafe extern "win64" fn find_part(_: Address, name: usize) -> Address {
     let has_path = with(|stage| stage.path.is_some());
     let has_last = with(|stage| stage.last.is_some());
-    let part = REGISTRY.with_borrow(|registry| {
-        registry.parts.iter().find(|(other, _)| *other == name).map(|(_, part)| *part)
-    });
+    let part =
+        REGISTRY.with_borrow(|registry| registry.parts.iter().find(|(other, _)| *other == name).map(|(_, part)| *part));
     if part.is_none() {
         eprintln!("the game looks for a part that is not there: {name:#x}");
         answers::UNKNOWN.fetch_add(1, Ordering::Relaxed);

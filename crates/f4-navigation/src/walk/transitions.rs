@@ -147,6 +147,11 @@ impl From {
         Some(Self { gait: *Gait::ALL.get(gait)?, side: *Side::ALL.get(side)? })
     }
 
+    /// The number for [`Self::from_number`].
+    pub fn number(self) -> u32 {
+        (self.gait as u32) << 16 | self.side as u32
+    }
+
     /// The name that the editor shows for it.
     pub fn name(self) -> String {
         match self.gait {
@@ -176,6 +181,17 @@ impl To {
     pub fn from_number(number: u32) -> Option<Self> {
         let [gait, toward] = parts(number);
         Some(Self { gait: *Gait::ALL.get(gait)?, toward: *Toward::ALL.get(toward)? })
+    }
+
+    /// The number for [`Self::from_number`].
+    pub fn number(self) -> u32 {
+        let toward = match self.toward {
+            Toward::Side(side) => side as u32,
+            Toward::TurnRight => 4,
+            Toward::TurnAround => 5,
+            Toward::TurnLeft => 6,
+        };
+        (self.gait as u32) << 16 | toward
     }
 
     /// The name that the editor shows for it.

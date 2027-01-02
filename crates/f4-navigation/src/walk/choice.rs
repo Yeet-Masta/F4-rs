@@ -53,6 +53,8 @@ pub struct Candidate<A> {
     pub average_turn: Vec3,
     /// From where on somebody turns freely although it still plays, if the animation says so.
     pub release: Option<Release>,
+    /// When a foot comes down: the left one, the right one, and both for the second time. In seconds.
+    pub steps: [Option<f32>; 4],
 }
 
 /// When an animation lets somebody turn by themselves.

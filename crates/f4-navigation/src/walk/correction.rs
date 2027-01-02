@@ -13,6 +13,7 @@ use glam::{Mat3, Vec3};
 use super::{
     Body,
     angles::{all_wrapped, direction_from_body},
+    saved::{Archive, Saved},
     smoothing::limited,
     speed::SLOWEST_TURN,
 };
@@ -297,12 +298,16 @@ impl Glide {
 /// Leads somebody to a place, however far they got by then.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Approach {
+    /// Whether somebody has to look at something meanwhile. Then call [`Self::face`] before each frame.
+    pub keeps_facing: bool,
     goal: Goal,
     window: Window,
     turn_window: Window,
     duration: f32,
     /// How long the animation has been playing.
     seconds: f32,
+    /// Where somebody was in the last frame, and how they stood. Only saves have it.
+    last: [Vec3; 2],
 }
 
 /// What an animation still does by itself until it ends.
@@ -316,10 +321,11 @@ pub struct Rest {
 
 impl Approach {
     /// Begins with an animation.
-    pub fn new(course: &Course) -> Self {
+    pub fn new(course: &Course, keeps_facing: bool, body: &Body) -> Self {
         let Course { position, angles, end_velocity, end_turn, window, turn_window, duration, .. } = *course;
         let goal = Goal { position, angles, velocity: end_velocity, turn: end_turn };
-        Self { goal, window, turn_window, duration, seconds: 0.0 }
+        let last = [body.position, body.angles];
+        Self { keeps_facing, goal, window, turn_window, duration, seconds: 0.0, last }
     }
 
     /// Changes how somebody has to stand in the end, as what they have to look at can move.
@@ -343,6 +349,7 @@ impl Approach {
         let velocity = self.velocity(way, seconds, settings);
         let turn = self.turn(turn, seconds, settings);
         self.seconds += seconds;
+        self.last = [body.position, body.angles];
 
         let speed = velocity.length();
         let direction = maths::direction(velocity);
@@ -419,6 +426,40 @@ enum Stage {
     Inside(bool),
     /// It corrects what is still wrong until the animation ends.
     After,
+}
+
+impl Saved for Curve {
+    fn visit(&mut self, archive: &mut impl Archive) {
+        self.average.visit(archive);
+        self.start.visit(archive);
+        self.end.visit(archive);
+    }
+}
+
+impl Saved for Glide {
+    fn visit(&mut self, archive: &mut impl Archive) {
+        self.way.visit(archive);
+        self.turn.visit(archive);
+        self.way.window.visit(archive);
+        archive.number(&mut self.seconds);
+        archive.number(&mut self.duration);
+        self.turn.window.visit(archive);
+    }
+}
+
+impl Saved for Approach {
+    fn visit(&mut self, archive: &mut impl Archive) {
+        self.goal.position.visit(archive);
+        self.goal.velocity.visit(archive);
+        self.goal.angles.visit(archive);
+        self.goal.turn.visit(archive);
+        self.window.visit(archive);
+        archive.number(&mut self.duration);
+        archive.number(&mut self.seconds);
+        self.last.iter_mut().for_each(|vector| vector.visit(archive));
+        archive.flag(&mut self.keeps_facing);
+        self.turn_window.visit(archive);
+    }
 }
 
 fn lower(first: f32, second: f32) -> f32 {

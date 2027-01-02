@@ -15,6 +15,7 @@ use proptest::prelude::*;
 
 use super::{
     original::{Aligned, Choices, assert_vectors, call},
+    saves,
     stage::{Address, Arc, Asked, Corrected, Done, Event, Parts, Stage, act, get, memory, put},
 };
 
@@ -285,6 +286,17 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
         let blend = blend.map_or(vec![], |blend| vec![(0, blend.from), (1, blend.to)]);
         prop_assert_eq!(&blend, &blends);
 
+        if choices.one_in(100) {
+            let shape = saves::Shape {
+                highest: &[2, 3, 2, 6, 8],
+                flags: Some(|version| usize::from(version >= 9)),
+                zeros: 4..10,
+            };
+            let saves = saves::Original::new(&game, [0x1_4255_2710, 0x1_4255_27e0], original.agent);
+            saves::compare(&mut steering.clone(), &saves, &mut choices, &shape)?;
+            // Back to where they were.
+            prop_assert!(saves.load(saves::save(&mut steering), 33));
+        }
         seen.states[numbers(&steering).0 as usize] += 1;
         seen.blends += u32::from(!blend.is_empty());
         if stage.events.iter().any(|event| matches!(event, Event::Played(..))) {

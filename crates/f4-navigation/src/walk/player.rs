@@ -13,6 +13,7 @@ use super::{
     angles::wrapped,
     choice::{Animations, ChoiceSettings, play_transition},
     correction::Nudge,
+    saved::{Archive, Saved},
     smoothing::{steer, within},
     speed::{self, SLOWEST, SLOWEST_TURN, braked_turn, walking},
     steering::Blend,
@@ -467,6 +468,28 @@ impl PlayerSteering {
         let turn = within(wrapped(self.heading - self.animated_heading), most);
         self.animated_heading += turn;
         Nudge { translation: Vec3::ZERO, rotation: Vec3::new(0.0, 0.0, turn) }
+    }
+}
+
+impl Saved for PlayerSteering {
+    fn visit(&mut self, archive: &mut impl Archive) {
+        /// Before this version, the original read a factor and did not use it.
+        const WITH_SMOOTHING: u32 = 9;
+        /// Older versions have a byte here that nobody uses now.
+        const WITHOUT_FLAG: u32 = 33;
+        /// The oldest ones have two.
+        const WITHOUT_SECOND_FLAG: u32 = 2;
+        self.control.visit(archive);
+        archive.number(&mut self.smoothing);
+        let version = archive.version();
+        if version < WITH_SMOOTHING {
+            self.smoothing = 1.0;
+        }
+        for since in [WITHOUT_FLAG, WITHOUT_SECOND_FLAG] {
+            if version < since {
+                archive.flag(&mut false);
+            }
+        }
     }
 }
 

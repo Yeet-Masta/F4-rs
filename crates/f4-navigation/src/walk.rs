@@ -4,9 +4,13 @@
 //! speed or turn at once, so [`Steering`] makes a [`Step`] out of it.
 
 pub mod angles;
+pub mod animated;
 pub mod choice;
+pub mod clips;
 pub mod correction;
+pub mod flight;
 pub mod player;
+pub mod saved;
 pub mod smoothing;
 pub mod speed;
 pub mod steering;

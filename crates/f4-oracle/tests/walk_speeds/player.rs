@@ -13,6 +13,7 @@ use proptest::prelude::*;
 
 use super::{
     original::{Aligned, Choices, assert_vectors, call},
+    saves,
     stage::{Address, Event, Parts, Stage, act, memory, object, put},
     steering::{self, Moved, assert_same_events, plan_of_game, walks},
 };
@@ -247,6 +248,18 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
         seen.played += u32::from(played);
         seen.stopped += u32::from(stopped);
         seen.blends += u32::from(!blend.is_empty());
+
+        if choices.one_in(100) {
+            let flags = |version| match version {
+                0 | 1 => 2,
+                2..33 => 1,
+                _ => 0,
+            };
+            let shape = saves::Shape { highest: &[2], flags: Some(flags), zeros: 0..0 };
+            let saves = saves::Original::new(&game, [0x1_4028_45c0, 0x1_4028_4600], agent);
+            saves::compare(&mut driver.clone(), &saves, &mut choices, &shape)?;
+            prop_assert!(saves.load(saves::save(&mut driver), 33));
+        }
 
         // What is added to an animation.
         (stage.is_waiting, stage.is_playing) = (loading > 0, loading == 0 && playing > 0);
