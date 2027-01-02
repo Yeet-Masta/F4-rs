@@ -100,16 +100,16 @@ fn all_models_hang_on_somebody() {
     assert!(models.len() > LEAST && on_bones > LEAST);
 }
 
-/// The mesh as often as it has sequences. Each time another has the name that the game starts.
-fn with_sequences(mesh: &Nif) -> impl Iterator<Item = Nif> {
-    let sequences = mesh.blocks.iter().enumerate();
-    let sequences = sequences.filter(|(_, block)| matches!(block, Block::NiControllerSequence(_)));
-    sequences.map(|(number, _)| {
-        let mut mesh = mesh.clone();
-        if let Block::NiControllerSequence(sequence) = &mut mesh.blocks[number] {
-            sequence.name = Name::new(SEQUENCE);
-        }
-        mesh
+/// The mesh as often as it has sequences. Each time another has the name that the game starts. This gives what that one
+/// does at its end as well.
+fn with_sequences(mesh: &Nif) -> impl Iterator<Item = (Nif, u32)> {
+    mesh.blocks.iter().enumerate().filter_map(|(number, block)| {
+        let Block::NiControllerSequence(sequence) = block else { return None };
+        let (mut mesh, mut sequence) = (mesh.clone(), sequence.clone());
+        let cycle = sequence.cycle;
+        sequence.name = Name::new(SEQUENCE);
+        mesh.blocks[number] = Block::NiControllerSequence(sequence);
+        Some((mesh, cycle))
     })
 }
 
@@ -118,10 +118,14 @@ fn with_sequences(mesh: &Nif) -> impl Iterator<Item = Nif> {
 fn sequences_go_on_at_the_age_of_the_model() {
     const LEAST: usize = 50;
     const AGE: f32 = 0.25;
+    /// What a file says of a sequence that repeats.
+    const LOOP: u32 = 0;
     let body = Everybody { asked: RefCell::default() };
     let (mut ends, mut repeats, mut moved) = (0, 0, 0);
     let models = models();
-    for (path, mesh) in models.iter().flat_map(|(path, mesh)| with_sequences(mesh).map(move |mesh| (path, mesh))) {
+    for (path, (mesh, cycle)) in
+        models.iter().flat_map(|(path, mesh)| with_sequences(mesh).map(move |found| (path, found)))
+    {
         let begun = |age| {
             let mut puppet = Puppet::<NoGraph>::new(mesh.clone(), None);
             OnStage { puppet: Some(&mut puppet), holder: Some(&body) }.start(1.0, age);
@@ -136,9 +140,18 @@ fn sequences_go_on_at_the_age_of_the_model() {
             Motion::Repeats => repeats += 1,
             Motion::Graph => panic!("{path} does not play its sequence"),
         }
+        assert_eq!(motion == Motion::Repeats, cycle == LOOP, "{path}");
         // What began at once and got older looks like what begins late.
         assert!(looks(&young) == looks(&old), "{path}");
         moved += usize::from(looks(&young) != first);
+
+        // Once it is stopped, nothing moves any more.
+        let mut stage = OnStage { puppet: Some(&mut young), holder: Some(&body) };
+        stage.stop_sequence();
+        stage.animate(AGE);
+        let stopped = looks(&young);
+        OnStage { puppet: Some(&mut young), holder: Some(&body) }.animate(AGE);
+        assert!(looks(&young) == stopped, "{path}");
     }
     println!("{ends} sequences end and {repeats} repeat; {moved} move something at once");
     assert!(ends + repeats > LEAST && moved > LEAST);

@@ -343,5 +343,12 @@ mod tests {
         stage.start(2.0, 0.0);
         assert_eq!(stage.animate(1.0), Motion::Graph);
         assert_eq!(puppet.root_mut().map(|root| root.scale), Some(2.0));
+        // The usual size leaves that of the file, and another one takes its place.
+        let mut size_of_file_and = |scale| {
+            puppet.root_mut().unwrap().scale = 3.0;
+            OnStage::<_, Person> { puppet: Some(&mut puppet), holder: None }.start(scale, 0.0);
+            puppet.root_mut().map(|root| root.scale)
+        };
+        assert_eq!([1.0, 2.0].map(&mut size_of_file_and), [Some(3.0), Some(2.0)]);
     }
 }
