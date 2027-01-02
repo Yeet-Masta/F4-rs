@@ -349,7 +349,7 @@ pub(super) fn length(way: Vec2) -> f32 {
 }
 
 /// The same angle between minus half a turn and half a turn.
-pub(super) fn wrap(angle: f32) -> f32 {
+pub(in crate::player) fn wrap(angle: f32) -> f32 {
     if angle > PI {
         (angle + PI) % TAU - PI
     } else if angle < -PI {
