@@ -141,8 +141,12 @@ fn people_push_each_other_in_the_same_way() {
     with_controllers(|game| {
         let floors = floors(game);
         let mut random = Random::new(5);
-        for kinds in [[KINDS[0]; 2], [KINDS[1]; 2], KINDS, [KINDS[1], KINDS[0]]] {
+        let pairs = [[KINDS[0]; 2], [KINDS[1]; 2], KINDS, [KINDS[1], KINDS[0]]];
+        // Once each step begins from the same state, and once they go on from where they came to.
+        for (kinds, follows) in pairs.into_iter().flat_map(|kinds| [(kinds, true), (kinds, false)]) {
             let (mut apart, mut met, mut turned) = (Apart::default(), 0, 0);
+            // Steps after which both were pushed alike, and others.
+            let mut pushed = [0; 2];
             for walk in 0..40 {
                 let mut both = world(game, &floors[walk % floors.len()], Quat::IDENTITY);
                 let start = top(&both) + Vec3::Z * 0.02;
@@ -169,12 +173,22 @@ fn people_push_each_other_in_the_same_way() {
                         // Nobody wants to look anywhere but to the north.
                         turned += usize::from(states[1].facing.x.abs() > 0.01);
                         apart.add(&states);
+                        let [ours, theirs] = pair.pushes(&both);
+                        if theirs != Vec3::ZERO {
+                            pushed[usize::from(ours.distance(theirs) > theirs.length() * 0.02)] += 1;
+                        }
+                    }
+                    if follows {
+                        people.follow(&mut both);
                     }
                 }
             }
             println!("{kinds:?} met in {met} steps, and {turned} times somebody was turned");
+            println!("    pushed alike and otherwise: {pushed:?}");
             assert!(met > 50 && turned > 20, "{kinds:?}");
-            apart.check(&format!("{kinds:?}"), 100, [0.02, 0.001]);
+            assert!(!follows || pushed[1] * 12 < pushed[0], "{kinds:?}");
+            let (steps, place) = if follows { (150, 0.0015) } else { (75, 0.02) };
+            apart.check(&format!("{kinds:?}, follows {follows}"), steps, [place, 0.001]);
         }
     });
 }

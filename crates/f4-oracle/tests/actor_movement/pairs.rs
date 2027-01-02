@@ -9,7 +9,13 @@ use f4_oracle::{
 use f4_physics::{
     Character, CharacterKey, Event, Filter, Layers, METER, Physics, Pose, Stance, Steering,
     character::{Extent, Form, Kind, Leaning, Skills, Temper},
-    engine::walker::{Ground, course::Fall},
+    engine::{
+        Waking,
+        walker::{
+            Ground,
+            course::{Fall, Push},
+        },
+    },
 };
 use glam::{Quat, Vec3, Vec4};
 
@@ -108,12 +114,21 @@ impl Pair<'_> {
         [ours, theirs]
     }
 
+    /// What pushes ours and the game's now.
+    pub fn pushes(&self, both: &Both) -> [Vec3; 2] {
+        let push = both.ours.actor(self.ours).unwrap().course().push;
+        [push.map_or(Vec3::ZERO, |push| push.velocity), self.theirs.get::<Vec4>(at::PUSH).truncate()]
+    }
+
     /// Takes ours to where the game has them, so that the next step begins from the same state.
     pub fn follow(&mut self, both: &mut Both) {
         let (feet, velocity) = (self.theirs.feet(), self.theirs.velocity());
         let get = |field: usize| self.theirs.get::<f32>(field);
         let fall = Fall { start: get(at::FALL_START) / METER, seconds: get(at::FALL_SECONDS) };
         let normal = self.theirs.get::<Vec4>(at::NORMAL).truncate();
+        let push = self.theirs.get::<Vec4>(at::PUSH).truncate();
+        let push = (push != Vec3::ZERO).then(|| Push { velocity: push, seconds: get(at::PUSH_SECONDS) });
+        let out = self.theirs.get::<Vec4>(at::VELOCITY).truncate();
         let ground = Ground::from(self.theirs.get::<original_walker::Ground>(at::GROUND));
         let actor = both.ours.actor_mut(self.ours).unwrap();
         let center = actor.character().figure.center / METER;
@@ -123,7 +138,14 @@ impl Pair<'_> {
         let course = actor.course_mut();
         course.stance = stance(self.theirs.get(at::STANCE)).unwrap();
         (course.fall, course.normal, course.ground) = (fall, normal, ground);
+        (course.velocity, course.push) = (out, push);
         course.is_rising = self.theirs.flags() & flag::RISES != 0;
+        // Others see the body of a shape, which does not know of its walker.
+        let body = actor.body();
+        if let Some(walker) = actor.walker_mut() {
+            let pose = Pose { position: walker.position * METER, rotation: walker.rotation };
+            both.ours.put_quietly(body, pose, Waking::All);
+        }
     }
 }
 
