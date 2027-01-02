@@ -193,4 +193,14 @@ mod tests {
             assert!(step(&mut hands, held, 1.0).translation.abs_diff_eq(Vec3::Y * 1.6, 1e-6), "{held:?}");
         }
     }
+
+    #[test]
+    fn a_hand_begins_to_let_go_while_something_else_takes_over() {
+        let mut hands = hands();
+        let (weapon, held) = (Vec3::new(1.0, 1.0, 0.0), Grip::Bone(3));
+        assert!(step(&mut hands, Some((0.5, held)), 1.0).translation.abs_diff_eq(weapon, 1e-3));
+        // More of it is as good, and less is not.
+        assert!(step(&mut hands, Some((1.0, held)), 0.25).translation.abs_diff_eq(weapon, 1e-3));
+        assert!(step(&mut hands, Some((0.75, held)), 0.25).translation.distance(weapon) > 0.1);
+    }
 }
