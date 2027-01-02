@@ -84,7 +84,7 @@ Archives: `Fallout4 - Meshes.ba2`, `Fallout4 - MeshesExtra.ba2`, `Fallout4 - Nvf
 
 ## Planted errors
 
-20 in the solver, one at a time. 11 were found at once. For 8 a test was added that finds them: the guard at walls, bounce, damping, how far pieces push each other, friction between them, lifts, resting in the air, the highest speed, and the box of things that turn. One is not found, as it changes nothing: on which side of a triangle a ball counts that touches it exactly.
+20 in the solver, one at a time. 10 were found at once. For 9 a test was added that finds them: the guard at walls, bounce, damping, how far pieces push each other, friction between them, lifts, resting in the air, the highest speed, and the box of things that turn. One is not found, as it changes nothing: on which side of a triangle a ball counts that touches it exactly.
 
 24 on the game's side, one at a time: numbers and limits, borders such as `>` for `>=`, the order of random numbers, which layers and things count, and shapes. 18 were found at once. The other six were ages (pieces always went for other reasons first), the longest frame, how many frames the clock remembers, the pieces of a blow, limbs that questions do not find, and where a thing was before. Each is found now, the first three by comparing with the game.
 
