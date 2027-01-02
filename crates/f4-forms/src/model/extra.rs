@@ -1,5 +1,7 @@
 //! Questions about what a loaded model consists of: how large it is, and which of its nodes are for a stage of damage.
 
+use std::collections::HashSet;
+
 use f4_core::maths::Transform;
 use f4_formats::nif::{
     Block, Link, Nif,
@@ -33,7 +35,7 @@ impl Bounds {
     pub fn of_model(model: &Nif, root: Link, place: Transform, with_markers: bool) -> Option<Self> {
         let measure = |with_markers| {
             let mut measured = Measured { bounds: Self::EMPTY, has_triangles: false, has_particles: false };
-            measured.add(model, root, place, with_markers, &mut Vec::new());
+            measured.add(model, root, place, with_markers, &mut HashSet::new());
             measured
         };
         let mut measured = measure(with_markers);
@@ -63,9 +65,8 @@ struct Measured {
 impl Measured {
     /// Adds an object and what is below it. What is already `seen` is left out, or a model that is below itself would
     /// have no end.
-    fn add(&mut self, model: &Nif, object: Link, place: Transform, with_markers: bool, seen: &mut Vec<Link>) {
-        let Some(block) = model.get(object).filter(|_| !seen.contains(&object)) else { return };
-        seen.push(object);
+    fn add(&mut self, model: &Nif, object: Link, place: Transform, with_markers: bool, seen: &mut HashSet<Link>) {
+        let Some(block) = model.get(object).filter(|_| seen.insert(object)) else { return };
         if let Some(node) = block.node() {
             for &child in &node.children {
                 if let Some(Placed { transform, .. }) = model.get(child).and_then(Block::placed) {
@@ -171,12 +172,11 @@ pub fn nodes_for_stage(model: &Nif, root: Link, part: StagePart, stage: u32) -> 
         object: Link,
         is_wanted: &impl Fn(&Block) -> bool,
         found: &mut Vec<Link>,
-        seen: &mut Vec<Link>,
+        seen: &mut HashSet<Link>,
     ) {
         /// The node below which other objects are attached.
         const ATTACHED: &str = "AttachRef";
-        let Some(block) = model.get(object).filter(|_| !seen.contains(&object)) else { return };
-        seen.push(object);
+        let Some(block) = model.get(object).filter(|_| seen.insert(object)) else { return };
         if is_wanted(block) {
             found.push(object);
         }
@@ -192,6 +192,6 @@ pub fn nodes_for_stage(model: &Nif, root: Link, part: StagePart, stage: u32) -> 
         (u32::from(range.min)..=range.max.into()).contains(&stage)
     };
     let mut found = Vec::new();
-    add(model, root, &is_wanted, &mut found, &mut Vec::new());
+    add(model, root, &is_wanted, &mut found, &mut HashSet::new());
     found
 }
