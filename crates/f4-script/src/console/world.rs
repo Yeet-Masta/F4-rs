@@ -88,6 +88,14 @@ pub trait World: Forms {
     /// Changes what one sees and hears.
     fn change_display(&mut self, call: &Call<'_>) -> Option<f32>;
 
+    /// Carries out a command that is empty in the released game, and only has a name and help there.
+    ///
+    /// What was typed behind it can be wrong: then the arguments end before it. As in the original, nothing has to come of
+    /// such a command.
+    fn carry_out_empty(&mut self, _: &Call<'_>) -> Option<f32> {
+        Some(0.0)
+    }
+
     /// Everything in the world that is loaded, but for the player.
     fn references_around(&self) -> Vec<FormId>;
 
@@ -121,7 +129,7 @@ pub(super) fn carry_out(
         Group::Scripts => world.change_scripts(call),
         Group::State => world.change_state(call),
         Group::Display => world.change_display(call),
-        Group::Silent => Some(0.0),
+        Group::Silent => world.carry_out_empty(call),
         Group::Gone => None,
     }
 }

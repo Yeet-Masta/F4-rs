@@ -7,7 +7,11 @@ use f4_physics::{Event, Physics};
 use f4_script::Request;
 use f4_world::{Clock, Message, References, calendar::Calendar, cells::Cells, weather::Course};
 
-use crate::{commands::display::Display, saved::Globals, statistics::Statistics};
+use crate::{
+    commands::{anew::Tools, display::Display},
+    saved::Globals,
+    statistics::Statistics,
+};
 
 /// The state of the running game, one field for each of its parts.
 ///
@@ -45,6 +49,8 @@ pub struct Engine {
     pub messages: Vec<Message>,
     /// What somebody has changed in the console about what one sees and hears.
     pub display: Display,
+    /// What somebody who looks for an error wants to see.
+    pub tools: Tools,
 }
 
 /// Jobs that run side by side borrow fields of it.
