@@ -1611,7 +1611,7 @@ address,status,rust_path,note
 0x142810d50,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
 0x142810dd0,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x142811360,todo,,
-0x142811510,todo,,
+0x142811510,dropped,,keeps a light for far clouds that nothing reads
 0x142811650,todo,,
 0x142811700,dropped,,looks a lamp up in a list that is a plain Vec here
 0x142811790,dropped,,looks a lamp up in a list that is a plain Vec here
