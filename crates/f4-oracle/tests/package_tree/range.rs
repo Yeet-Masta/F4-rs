@@ -1111,3 +1111,57 @@ fn people_have_the_same_patience() {
     }
     assert!((1000..9000).contains(&over), "{over}");
 }
+
+/// Who joins a formation, in which group, and how far behind the others.
+#[test]
+#[ignore = "needs private/kit and private/pdb"]
+fn people_join_the_same_formations() {
+    const RANGE: usize = 0x1_4001_5830;
+    const FOLLOW: usize = 0x1_4001_a3b0;
+    const NEW: usize = 0x1_40d4_5360;
+    const INSTANCE: usize = 0x1_458c_eb20;
+    thread_local!(static JOINED: RefCell<Option<(i32, f32)>> = const { RefCell::new(None) });
+    unsafe extern "win64" fn join(_: usize, _: usize, _: usize, group: i32, spacing: f32) {
+        JOINED.set(Some((group, spacing)));
+    }
+
+    let mut game = made_up_world();
+    let compare = |game: &Game| {
+        // SAFETY: the signature is that of the original, and there is enough room. The game has a pointer to it there.
+        unsafe {
+            let formations = room(0x20);
+            game.function::<unsafe extern "win64" fn(usize) -> usize>(NEW)(formations);
+            *game.global::<usize>(INSTANCE) = formations;
+        }
+        set_player(game, 0);
+        for (seed, group, spacing) in [
+            (0, None, None),
+            (1, None, None),
+            (2, Some(0), Some(70.0)),
+            (3, Some(3), None),
+            (4, Some(-1), Some(70.0)),
+            (5, Some(i32::MIN), None),
+        ] {
+            let theirs = Range::new(game);
+            let habits = game.settings::<Habits>(seed);
+            let mut inputs = Inputs { spacing, ..Inputs::default() };
+            inputs.group = group.unwrap_or(inputs.group);
+            // SAFETY: the list has room for 15 pointers, and an input has its value there.
+            unsafe {
+                let list: usize = GameForm { address: theirs.procedure }.get(8);
+                for (place, bits) in [(13, group.map(|group| group as u32)), (14, spacing.map(f32::to_bits))] {
+                    if let Some(bits) = bits {
+                        let input = room(3);
+                        write(input, 0x10, bits);
+                        write(list, place * 8, input);
+                    }
+                }
+            }
+            scene(|scene| *scene = Scene { forward: Vec3::Y, ..Scene::default() });
+            theirs.call::<()>(game, RANGE);
+            assert_eq!(JOINED.take(), inputs.formation(&habits), "{group:?} and {spacing:?}");
+        }
+    };
+    // SAFETY: both take the formations, two handles, a group and a number.
+    unsafe { game.with_replaced(FOLLOW, join as *const c_void, compare) };
+}

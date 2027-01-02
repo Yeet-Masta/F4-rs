@@ -121,6 +121,14 @@ pub fn steps<'a>(package: &'a Package, find: impl Fn(Link<Package>) -> Option<&'
     None
 }
 
+/// The first procedure of a step for which `is_it` says so, in the order of the record.
+pub fn find_procedure<'a>(step: &'a Step, is_it: &mut impl FnMut(&Procedure) -> bool) -> Option<&'a Procedure> {
+    match &step.what {
+        StepKind::Procedure(procedure) => is_it(procedure).then_some(procedure),
+        StepKind::Steps(steps) => steps.steps.iter().find_map(|step| find_procedure(step, is_it)),
+    }
+}
+
 /// Does the steps of a package for a frame, and gives what the procedures said at the end.
 ///
 /// `step` holds all [steps](steps) of the package, and `progress` is nothing when somebody begins with it. The package
@@ -167,6 +175,17 @@ impl<S> Progress<S> {
                 }
                 StepOrder::Simultaneous => Self::Simultaneous(Vec::new()),
             },
+        }
+    }
+
+    /// What `look` finds first in the procedures that somebody does now, such as what they say or where they stay.
+    pub fn look<T>(&self, look: &impl Fn(&S) -> Option<T>) -> Option<T> {
+        match self {
+            Self::Procedure(state) => look(state),
+            Self::Sequence(current) | Self::Stacked(current) | Self::Random { current, .. } => {
+                current.progress.as_ref()?.look(look)
+            }
+            Self::Simultaneous(running) => running.iter().find_map(|(_, progress)| progress.look(look)),
         }
     }
 

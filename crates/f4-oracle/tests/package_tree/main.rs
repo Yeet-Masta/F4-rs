@@ -22,7 +22,7 @@ use f4_ai::packages::{
     tree::{
         Current, Outcome, Performer, Progress, Turn,
         behavior::{Person, Request},
-        go_on,
+        find_procedure, go_on,
         saves::{Keeper, Remembered},
         simple::Wait,
         steps,
@@ -266,6 +266,20 @@ unsafe extern "win64" fn find_input(_: usize, input: u8) -> *const usize {
     }
 }
 
+/// Where the function that tells what somebody says is in the table of what is remembered of a step.
+const LOOK_SLOT: usize = 3;
+
+/// What somebody says during a procedure, if they say something.
+fn line(number: u32) -> Option<u32> {
+    (number % 3 == 1).then_some(number)
+}
+
+/// Stands for `GetDialogueTopicSelection` of procedures.
+unsafe extern "win64" fn line_of(state: *const u64) -> usize {
+    // SAFETY: the game passes what `begin` gave.
+    line(unsafe { *state.add(1) } as u32).map_or(0, |line| line as usize)
+}
+
 /// Stands for `CreateExecState` of procedures.
 unsafe extern "win64" fn begin(procedure: usize) -> usize {
     unsafe extern "win64" fn stop(state: *const u64, _: usize) {
@@ -283,6 +297,7 @@ unsafe extern "win64" fn begin(procedure: usize) -> usize {
             // SAFETY: there is so much room.
             unsafe {
                 write(class, 8, function(stop as *const c_void));
+                write(class, LOOK_SLOT * 8, function(line_of as *const c_void));
                 write(class, 5 * 8, function(no_name as *const c_void));
             }
             class
@@ -480,6 +495,19 @@ impl<'a> TheirSide<'a> {
         }
     }
 
+    /// What the person says, by the game's own search through the steps that they do.
+    fn line(&self) -> Option<u32> {
+        // SAFETY: what is remembered of the package is there, and how far the person is in that. That begins with its
+        // table of functions, and this is the signature of the one there.
+        unsafe {
+            let remembered: usize = GameForm { address: self.package }.get(REMEMBERED);
+            let state: usize = GameForm { address: remembered }.get(0x20);
+            let look = GameForm { address: GameForm { address: state }.get(0) }.get(LOOK_SLOT * 8);
+            let line = self.game.function::<unsafe extern "win64" fn(usize) -> usize>(look)(state);
+            (line != 0).then_some(line as u32)
+        }
+    }
+
     /// How far the person is with the package.
     fn progress(&self, step: &Step) -> Option<Progress<u32>> {
         // SAFETY: what is remembered of the package is there, and how far the person is in that.
@@ -667,13 +695,52 @@ impl Loaded {
     }
 }
 
+/// Shows the game's steps to a visitor, which is done when `is_it` says so for a procedure, and gives the number of that.
+fn find_in_game(game: &Game, step: usize, is_it: &dyn Fn(u32) -> bool) -> Option<u32> {
+    const SHOW: usize = 13;
+    #[repr(C)]
+    struct Visitor<'a> {
+        class: *const usize,
+        is_it: &'a dyn Fn(u32) -> bool,
+        found: Option<u32>,
+    }
+    unsafe extern "win64" fn nothing(_: usize, _: usize) {}
+    unsafe extern "win64" fn visit(visitor: *mut Visitor<'_>, procedure: usize) {
+        let number = with_world(|world| world.steps[&procedure]);
+        // SAFETY: the game passes the visitor from below.
+        let visitor = unsafe { &mut *visitor };
+        assert_eq!(visitor.found, None, "the game goes on after it is done");
+        visitor.found = (visitor.is_it)(number).then_some(number);
+    }
+    unsafe extern "win64" fn is_done(visitor: *const Visitor<'_>) -> bool {
+        // SAFETY: as above.
+        unsafe { (*visitor).found.is_some() }
+    }
+    let class = [nothing as *const c_void, nothing as _, visit as _, is_done as _].map(function);
+    let mut visitor = Visitor { class: class.as_ptr(), is_it, found: None };
+    // SAFETY: the step begins with its table of functions, and this is the signature of the one there. The visitor
+    // begins with its table.
+    unsafe {
+        let show = GameForm { address: GameForm { address: step }.get(0) }.get(SHOW * 8);
+        game.function::<unsafe extern "win64" fn(usize, *mut Visitor<'_>)>(show)(step, &raw mut visitor);
+    }
+    assert!(!visitor.class.is_null());
+    visitor.found
+}
+
 /// Lets somebody do a package on both sides for so many frames.
 fn compare(game: &Game, package: &Loaded, seed: u32, frames: u32, seen: &mut BTreeSet<&'static str>) {
     let step = package.ours.procedures.as_ref().unwrap();
     let (mut our_steps, mut their_steps) = (HashMap::new(), HashMap::new());
     number_steps(step, package.their_step(), &mut our_steps, &mut their_steps);
 
+    // The first procedures with some numbers.
+    let is_it = |number: u32| number % 4 == seed % 4;
+    let found = find_procedure(step, &mut |procedure| is_it(our_steps[&address_of(procedure)]));
+    let found = found.map(|procedure| our_steps[&address_of(procedure)]);
     with_world(|world| *world = World { seed, steps: their_steps, ..World::default() });
+    assert_eq!(found, find_in_game(game, package.their_step(), &is_it), "{step:?}");
+
     let theirs = TheirSide::new(game, &package.theirs);
     let mut ours = OurSide {
         world: World { seed, steps: our_steps, ..World::default() },
@@ -698,6 +765,7 @@ fn compare(game: &Game, package: &Loaded, seed: u32, frames: u32, seen: &mut BTr
         assert_eq!(our_turn.keeps_speed_at_goal, their_turn.keeps_speed_at_goal, "{}", what());
         assert_eq!(ours.manner, theirs.manner(), "{}", what());
         assert_eq!(progress, theirs.progress(step), "{}", what());
+        assert_eq!(progress.as_ref().unwrap().look(&|&number| line(number)), theirs.line(), "{}", what());
         note_what_was_seen(&ours.world.events, our_turn, seen);
     }
 }

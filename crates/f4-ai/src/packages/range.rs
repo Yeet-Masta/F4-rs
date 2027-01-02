@@ -12,8 +12,8 @@ pub mod waypoints;
 
 use f4_core::settings::settings;
 
-/// The inputs of the procedure that are numbers, in the order of a record. All can be missing, and distances are in
-/// game units.
+/// The inputs of the procedure that say where people go. All can be missing, and distances are in game units. The others
+/// are for the curves of ways, and for who leads.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Inputs {
     /// How far ahead people are of a leader who stands.
@@ -24,12 +24,6 @@ pub struct Inputs {
     pub most_ahead: f32,
     /// How far to the side they are.
     pub aside: f32,
-    /// Whether they go in curves.
-    pub meanders: bool,
-    /// How wide the curves are, at least and at most.
-    pub curve_width: [f32; 2],
-    /// How long the curves are, at least and at most.
-    pub curve_length: [f32; 2],
     /// How far from a leader who stands they stroll, at least and at most.
     pub stroll: [f32; 2],
     /// Whether they come back now and then to a leader who stands.
@@ -47,14 +41,19 @@ impl Default for Inputs {
             near_enough: 512.0,
             most_ahead: 1280.0,
             aside: 200.0,
-            meanders: true,
-            curve_width: [16.0, 96.0],
-            curve_length: [384.0, 768.0],
             stroll: [64.0, 384.0],
             returns: true,
             group: 0,
             spacing: None,
         }
+    }
+}
+
+impl Inputs {
+    /// The group in which somebody follows their leader, and how far it is behind the one before. Nothing if they are in
+    /// no formation.
+    pub fn formation(&self, habits: &Habits) -> Option<(i32, f32)> {
+        (self.group >= 0).then(|| (self.group, self.spacing.unwrap_or(habits.spacing)))
     }
 }
 
