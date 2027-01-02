@@ -355,4 +355,7 @@ fn classes_have_the_same_numbers() {
     // SAFETY: they look at nothing.
     let theirs = theirs.map(|address| unsafe { game.function::<unsafe extern "win64" fn() -> u32>(address)() });
     assert_eq!(ours.map(|Class(number)| number).collect::<Vec<_>>(), theirs);
+    // SAFETY: the same for the class itself, without an object.
+    let standard = unsafe { game.function::<unsafe extern "win64" fn() -> u32>(0x1_4100_1010)() };
+    assert_eq!(areas[2].class(), Class(standard));
 }

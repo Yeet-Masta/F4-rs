@@ -355,7 +355,8 @@ proptest! {
         let pointer = ptr::from_mut(&mut *game);
         HEARD.with_borrow_mut(Vec::clear);
         // SAFETY: the signatures are those of what each replaces. Then the constructors of areas and selectors,
-        // `FinishLoadGame` of the controller, which has them in its lists, and `ClearCombatController`.
+        // `FinishLoadGame` of the controller, which has them in its lists, and `ClearCombatController` or the
+        // destructor.
         unsafe {
             act(&mut *pointer, |_| replaced(&mut *pointer, &functions, || {
                 let game = &*pointer;
@@ -398,7 +399,8 @@ proptest! {
                 // All but the area that never listens goes.
                 if hold_key.is_some() {
                     areas.stop_holding(&mut loaded, None);
-                    game.function::<One>(0x1_40ff_cfa0)(held.address());
+                    let end = [0x1_40ff_cfa0, 0x1_40ff_cdd0][random.below(2) as usize];
+                    game.function::<One>(end)(held.address());
                 }
                 for ((&key, kind), object) in keys.iter().zip(&kinds).zip(&objects) {
                     selectors.remove(&mut loaded, key);

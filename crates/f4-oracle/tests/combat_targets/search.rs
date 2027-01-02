@@ -276,7 +276,8 @@ proptest! {
         type Make = unsafe extern "win64" fn(usize, usize, usize, f32);
         type Two = unsafe extern "win64" fn(usize, usize);
         type Goal = unsafe extern "win64" fn(usize, &mut [f32; 3]) -> bool;
-        type Arrive = unsafe extern "win64" fn(usize, usize, usize) -> bool;
+        type Arrive = unsafe extern "win64" fn(usize, usize) -> bool;
+        type Take = unsafe extern "win64" fn(usize, &mut usize) -> bool;
 
         let mut game = game();
         prepare(&mut game);
@@ -379,10 +380,10 @@ proptest! {
             navigation.set(0x118, last.address());
             reached.set(0, mesh.address());
             reached.set(8, triangle.0 as u16);
-            // SAFETY: `FindGoal`.
+            // SAFETY: `IsGoal` of what began the search, which asks it with `FindGoal`.
             let is_over = unsafe {
                 on_ground(&mut game, |game| {
-                    game.function::<Arrive>(0x1_4109_25f0)(search.address(), reached.address(), navigation.address())
+                    game.function::<Arrive>(0x1_4109_6280)(policy.address(), reached.address())
                 })
             };
             prop_assert_eq!(ours.arrive(triangle, parent.unwrap_or(journey.start), &mut rings), is_over);
@@ -399,7 +400,13 @@ proptest! {
                 break;
             }
         }
-        prop_assert_eq!(ours.take_stand().is_some(), result.get::<usize>(0x18) != 0);
+        for _ in 0..2 {
+            let mut stand = 0;
+            // SAFETY: `GetResult` of what waits for the search.
+            let is_there = unsafe { game.function::<Take>(0x1_4109_3d10)(result.address(), &mut stand) };
+            prop_assert!(is_there);
+            prop_assert_eq!(ours.take_stand().is_some(), stand != 0);
+        }
 
         // Ours reads what the game wrote, and the game what ours did.
         let data = save_ours(&ours);
