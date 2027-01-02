@@ -196,10 +196,7 @@ extern "win64" fn graph_lowers(_graph: usize, _name: u32, to: &mut bool) -> bool
 
 /// Where the player has what is kept about corners.
 mod place {
-    pub const HOME: usize = 0x698;
-    pub const OUTSIDE: usize = 0x6a4;
     pub const MOVING: usize = 0x6b0;
-    pub const BLOCKED_FOR: usize = 0x6b8;
     pub const PEEK: usize = 0x6bc;
     pub const IS_BLOCKED: usize = 0x6c0;
 }
@@ -394,7 +391,6 @@ fn the_player_looks_out_the_same() {
         });
     }
     assert!(peeks.iter().all(|&count| count > 100), "{peeks:?}");
-    let _ = (place::HOME, place::OUTSIDE, place::BLOCKED_FOR);
 }
 
 /// Steps to the side are turned with another way to calculate, so that they only are nearly the same.
