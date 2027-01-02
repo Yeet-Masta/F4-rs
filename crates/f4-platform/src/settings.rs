@@ -16,18 +16,19 @@
 //! a constant and not for a group. `fMaxDistanceMoved:Pathfinding` is such a pair: 5, which files can change, and 50.
 
 use std::{
-    borrow::Cow,
     fs, io,
     path::{Path, PathBuf},
 };
 
-use f4_core::settings::{Settings, Source, Value};
+use f4_core::settings::{Settings, Source};
 
-use self::{folders::find_file, ini::IniFile};
-use crate::files;
+use self::{ini::IniFile, layers::Layers};
+use crate::files::{self, find_file};
 
+pub mod current;
 pub mod folders;
 pub mod ini;
+mod layers;
 mod number;
 #[cfg(test)]
 mod temporary;
@@ -36,11 +37,11 @@ const MAIN: &str = "Fallout4.ini";
 const CUSTOM: &str = "Fallout4Custom.ini";
 const PREFERENCES: &str = "Fallout4Prefs.ini";
 
+/// The language if no file names another one.
+const LANGUAGE: &str = "en";
+
 /// The file in the game's folder that `Fallout4.ini` begins as.
 const DEFAULT: &str = "Fallout4_Default.ini";
-
-/// The longest text that the game takes from a file. The rest is cut off.
-const LONGEST_TEXT: usize = 1023;
 
 /// Why a file with settings could not be used.
 #[derive(Debug, thiserror::Error)]
@@ -109,15 +110,9 @@ impl SettingsFiles {
 
     /// Changes the settings of a group to what the files say. Those of [`Source::Game`] stay as they are.
     pub fn apply(&self, group: &mut impl Settings) {
-        group.visit(&mut |source, name, value| match value {
-            Value::Bool(value) => *value = self.integer(source, name).map_or(*value, |number| number != 0),
-            Value::Integer(value) => {
-                let number = self.integer(source, name).unwrap_or(*value);
-                *value = if name.starts_with('c') { i32::from(number as i8) } else { number };
-            }
-            Value::Unsigned(value) => *value = self.integer(source, name).map_or(*value, i32::cast_unsigned),
-            Value::Float(value) => *value = self.float(source, name, *value),
-        });
+        for source in [Source::Ini, Source::Preferences] {
+            self.layers(source).apply(source, group);
+        }
     }
 
     /// A group of settings with the values of the files, or the defaults where no file gives any.
@@ -129,30 +124,13 @@ impl SettingsFiles {
 
     /// The text of a setting, or `default` if no file has it.
     pub fn text(&self, source: Source, name: &str, default: &str) -> String {
-        let (name, section) = split(name);
-        let mut language = Cow::Borrowed("en");
-        let mut text = default.to_owned();
-        for file in self.files(source) {
-            language = file.get("General", "sLanguage").unwrap_or(language);
-            // The texts of one section are in the section of the player's language.
-            let section = if section == "LANGUAGE" { &language } else { section };
-            // Blanks that end a text are lost when the next file does not have it.
-            text = file.get(section, name).map_or_else(|| text.trim_end_matches(' ').to_owned(), Cow::into_owned);
-        }
-        text.chars().take(LONGEST_TEXT).collect()
+        self.layers(source).text(name, default, LANGUAGE)
     }
 
     /// The color of a setting, or `default` if no file has it. In files, it is three or four numbers with commas
     /// between them, as `r` and `a` at the start of the name tell. Colors of three numbers are opaque.
     pub fn color(&self, source: Source, name: &str, default: Color) -> Color {
-        let parse = |text: &str| {
-            if name.starts_with('a') {
-                number::bytes(text)
-            } else {
-                number::bytes(text).map(|[red, green, blue]| [red, green, blue, 0xff])
-            }
-        };
-        self.texts(source, name).filter_map(|text| parse(&text?)).last().unwrap_or(default)
+        self.layers(source).color(name).unwrap_or(default)
     }
 
     /// Where the game finds its files: the section `Archive`, and the language.
@@ -160,7 +138,7 @@ impl SettingsFiles {
         let default = files::Settings::default();
         let text = |name: &str, default: &str| self.text(Source::Ini, name, default);
         let [start, first, second, textures, last] = &default.archives;
-        let loose = self.integer(Source::Ini, "bInvalidateOlderFiles:Archive");
+        let loose = self.layers(Source::Ini).integer("bInvalidateOlderFiles:Archive");
         files::Settings {
             archives: [
                 text("sResourceStartUpArchiveList:Archive", start),
@@ -187,65 +165,57 @@ impl SettingsFiles {
     ///
     /// If the file cannot be read or written, for example because the player has protected it.
     pub fn save(&mut self, mut group: impl Settings) -> Result<()> {
-        let before = read_file(&self.folder, PREFERENCES)?;
-        let mut file = before.clone();
-        group.visit(&mut |source, name, value| {
-            if source == Source::Preferences {
-                store(&mut file, name, &value);
-            }
-        });
-        if file != before {
-            write_file(&self.folder, PREFERENCES, &file)?;
-        }
-        self.preferences = file;
+        self.preferences = self.change(PREFERENCES, |file| {
+            group.visit(&mut |source, name, value| {
+                if source == Source::Preferences {
+                    store(file, name, &(&value).into());
+                }
+            });
+        })?;
         Ok(())
     }
 
+    /// Changes one of the files as it is now on the disk, and writes it if that made a difference.
+    fn change(&self, name: &str, change: impl FnOnce(&mut IniFile)) -> Result<IniFile> {
+        let before = read_file(&self.folder, name)?;
+        let mut file = before.clone();
+        change(&mut file);
+        if file != before {
+            write_file(&self.folder, name, &file)?;
+        }
+        Ok(file)
+    }
+
     /// The files for settings of this source, of which the last one wins.
-    fn files(&self, source: Source) -> impl Iterator<Item = &IniFile> {
-        let (shared, plugins) = match source {
-            Source::Game => (None, &[][..]),
-            Source::Ini => (Some([&self.main, &self.custom]), &self.plugins[..]),
-            Source::Preferences => (Some([&self.main, &self.preferences]), &[][..]),
-        };
-        shared.into_iter().flatten().chain(plugins)
-    }
-
-    /// What each file says about a setting.
-    fn texts(&self, source: Source, name: &str) -> impl Iterator<Item = Option<Cow<'_, str>>> {
-        let (name, section) = split(name);
-        self.files(source).map(move |file| file.get(section, name))
-    }
-
-    /// A name with nothing behind it does not count, but any other text does: it is 0.
-    fn integer(&self, source: Source, name: &str) -> Option<i32> {
-        let texts = self.texts(source, name).flatten();
-        texts.filter(|text| !text.is_empty()).last().map(|text| number::integer(&text))
-    }
-
-    /// What is no number does not count. With each file that does not have the setting, it loses decimals.
-    fn float(&self, source: Source, name: &str, default: f32) -> f32 {
-        self.texts(source, name).fold(default, |number, text| match text {
-            Some(text) => number::float(&text).unwrap_or(number),
-            None => number::with_six_decimals(number),
+    fn layers(&self, source: Source) -> Layers<'_> {
+        Layers(match source {
+            Source::Game => Vec::new(),
+            Source::Ini => [&self.main, &self.custom].into_iter().chain(&self.plugins).collect(),
+            Source::Preferences => vec![&self.main, &self.preferences],
         })
     }
 }
 
 /// Puts the value of a setting into a file, unless the file already gives this value.
-fn store(file: &mut IniFile, name: &str, value: &Value<'_>) {
+fn store(file: &mut IniFile, name: &str, value: &current::Value) {
+    use current::Value;
+
     let (name, section) = split(name);
     let old = file.get(section, name);
-    let old = old.as_deref().filter(|text| !text.is_empty());
+    let old = old.as_deref();
+    let number = old.filter(|text| !text.is_empty()).map(number::integer);
+    let list = |numbers: &[u8]| numbers.iter().map(u8::to_string).collect::<Vec<_>>().join(",");
     let (is_same, text) = match value {
-        Value::Bool(value) => {
-            (old.is_some_and(|old| (number::integer(old) != 0) == **value), u8::from(**value).to_string())
+        Value::Bool(value) => (number.map(|number| number != 0) == Some(*value), u8::from(*value).to_string()),
+        Value::Small(value) | Value::Integer(value) => (number == Some(*value), value.to_string()),
+        Value::Unsigned(value) => (number.map(i32::cast_unsigned) == Some(*value), value.to_string()),
+        Value::Float(value) => (old.and_then(number::float) == Some(*value), format!("{value:.4}")),
+        Value::Text(value) => (old == Some(&**value), value.clone()),
+        Value::Color(value) => {
+            let count = if name.starts_with('a') { 4 } else { 3 };
+            let text = list(&value[..count]);
+            (old == Some(&*text), text)
         }
-        Value::Integer(value) => (old.is_some_and(|old| number::integer(old) == **value), value.to_string()),
-        Value::Unsigned(value) => {
-            (old.is_some_and(|old| number::integer(old).cast_unsigned() == **value), value.to_string())
-        }
-        Value::Float(value) => (old.and_then(number::float) == Some(**value), format!("{value:.4}")),
     };
     if !is_same {
         file.set(section, name, &text);
