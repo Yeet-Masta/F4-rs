@@ -68,16 +68,11 @@ Eleven tests in `crates/f4-oracle/tests/save_people.rs`, all ignored as they nee
 |---|---|---|---|---|
 | A save with a scene whose action has a kind that does not exist, or an event whose detail has one | Crashes for the action, and goes on without the detail | Is an error | Broken saves only | `what_has_no_meaning_is_an_error` in `crates/f4-save/src/form.rs` |
 
-For "Found, and not changed yet":
-
-| What | Why it waits |
-|---|---|
-| The people who take empty places of scenes are saved, but the original forgets them as soon as it has read them | Whoever loads scenes decides whether to keep them |
-
 ## Found out
 
 - **Rotations of projectiles are quaternions** in a save, although the game has matrices. The one grenade of the saves showed it.
 - `FACT` bit 30 is the day on which merchants of the faction last got new goods.
+- **Nobody takes empty places of scenes**: the list is saved, but what should add people to it is empty (`2-ai-package-places`).
 - **`INFO` bit 30** sets the flag 0x4000 of the line in the running game. Who reads that flag was not looked for.
 
 ## Not tested
@@ -90,7 +85,7 @@ For "Found, and not changed yet":
 
 ## Ledger
 
-165 rows, by `cargo xtask mark -` with these lines (columns separated by tabs). `0x141b22310` and `0x140076280` were marked by others at the same time, and their rows were kept.
+165 rows, by `cargo xtask mark -` with these lines (columns separated by tabs). Four of them (`0x141b22310`, `0x140076280`, `0x140029f00` and `0x14002a210`) were marked by others at the same time, and their rows were kept.
 
 ```text
 ported	f4_save::reference::FormFlags crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again	0x140152a00

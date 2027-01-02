@@ -26,8 +26,8 @@ fields! {
         pub actor: FormId,
     }
 
-    /// Who takes the empty places of scenes ([`Part::SceneFillers`](crate::Part::SceneFillers)). The original reads them
-    /// and forgets them.
+    /// Who takes the empty places of scenes ([`Part::SceneFillers`](crate::Part::SceneFillers)). The original adds
+    /// nobody, so there are none in any save.
     pub struct SceneFillers {
         /// The people.
         pub people: Vec<SceneFiller>,
