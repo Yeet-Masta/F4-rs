@@ -1,7 +1,7 @@
 //! Magic and potions in a fight: what they are worth, when it is time for them, and how somebody casts or drinks them.
 //!
-//! - [`appraise`](fn@appraise) says which effect of some magic counts, which of the 16 ways to use magic that makes, and how good it
-//!   is. [`knows_enough`] and [`lasts_for_good`] belong to it.
+//! - [`appraise`](fn@appraise) says which effect of some magic counts, which of the 16 ways to use magic that makes, and
+//!   how good it is. [`knows_enough`] and [`lasts_for_good`] belong to it.
 //! - [`View::calls_for`] says whether it is time to take something with magic into the hands.
 //! - A [`Plan`] is made once it is there. It knows when to begin and when to stop.
 //! - [`Task`], [`Question`] and [`Memory`] are the part of the trees that casts and drinks: the trees `Magic` and
