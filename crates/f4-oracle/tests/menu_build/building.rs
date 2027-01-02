@@ -93,6 +93,14 @@ impl Engine {
         self.forms().get(self.tree.chosen(self.tree.row())?.recipe?)
     }
 
+    /// Whether the thing that the menu is about can only be built with a perk.
+    pub fn needs_perk(&self) -> bool {
+        const HAS_PERK: u16 = 448;
+        let held = self.moment().held.map(|held| held.recipe);
+        let recipe = self.chosen_recipe().filter(|recipe| held.is_none_or(|held| held == Some(Link::new(recipe.id))));
+        recipe.is_some_and(|recipe| recipe.data.conditions.0.iter().any(|condition| condition.function == HAS_PERK))
+    }
+
     fn holds(&self, conditions: &Conditions) -> bool {
         conditions.hold(judge)
     }

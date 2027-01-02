@@ -219,3 +219,92 @@ pub(super) enum Way {
     /// From the row behind it.
     Back,
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, transform::Transform as Preview};
+    use glam::{Mat3, Vec2, Vec3};
+
+    use super::{Shelf, Way};
+    use crate::{
+        menus::workshop::{
+            Shape, Side, WorkshopSettings,
+            host::{Place, Row},
+            icons::Exhibit,
+        },
+        models::view::{CameraSettings, View},
+    };
+
+    const SIZE: [u32; 2] = [1920, 1080];
+
+    /// A shelf with this many things in its only row, which all have models.
+    fn shelf(count: usize, chosen: usize) -> Shelf {
+        let rows = [Row { places: vec![Place::default(); count], chosen }];
+        let exhibits: Vec<_> =
+            (0..count).map(|column| Exhibit { form: FormId(column as u32), row: 0, column }).collect();
+        let mut shelf = Shelf::default();
+        assert_eq!(shelf.fill(&rows, 0, &exhibits, |_| 1.0).len(), count);
+        assert!(shelf.arrive(|_| true, |_| 0.5) && !shelf.arrive(|_| true, |_| 0.5));
+        shelf
+    }
+
+    /// Where in the picture the things are, by their numbers.
+    fn spots(shelf: &Shelf) -> Vec<(u32, Vec2)> {
+        let view = View::new(None, false, &CameraSettings::default());
+        let preview = Preview { position: Vec3::Y * 40.0, ..Preview::default() };
+        let shape = Shape { middle: Vec3::ZERO, preview: Some(preview) };
+        let models = shelf.models(|_| Some(shape.clone()), (view, SIZE), &WorkshopSettings::default());
+        let spot = |point| {
+            let part = view.in_picture(point, SIZE).unwrap();
+            Vec2::new(part.x * 1920.0, (1.0 - part.y) * 1080.0).round()
+        };
+        models.iter().map(|model| (model.form.0, spot(model.place.translation))).collect()
+    }
+
+    #[test]
+    fn the_chosen_thing_is_in_the_middle() {
+        let shelf = shelf(20, 7);
+        let spots = spots(&shelf);
+        assert_eq!(spots[5], (7, Vec2::new(962.0, 895.0)));
+        // Five on each side, and no more.
+        assert_eq!((spots[0].0, spots[10].0, spots.len()), (2, 12, 11));
+    }
+
+    #[test]
+    fn rows_slide_into_their_places() {
+        let settings = WorkshopSettings::default();
+        let mut shelf = shelf(3, 1);
+        shelf.change_row(Some(Way::Deeper), &settings);
+        let down = |shelf: &Shelf| spots(shelf)[1].1.y;
+        assert_eq!(down(&shelf), 725.0);
+        // After a third of the time, half of the way is done: it is the sine of 30 degrees.
+        assert!(shelf.slide(settings.slide_time / 3_000.0));
+        assert!((down(&shelf) - 810.0).abs() <= 1.0);
+        assert!(shelf.slide(1.0));
+        assert_eq!(down(&shelf), 895.0);
+        assert!(!shelf.slide(0.1), "the last picture of it was drawn");
+
+        shelf.change_row(Some(Way::Back), &settings);
+        assert_eq!(down(&shelf), 1065.0);
+    }
+
+    #[test]
+    fn a_step_to_the_right_begins_where_the_thing_was() {
+        let mut shelf = shelf(3, 1);
+        shelf.change_column(Side::Right, &WorkshopSettings::default());
+        assert_eq!(spots(&shelf)[1].1.x, 1130.0);
+        shelf.slide(1.0);
+        assert_eq!(spots(&shelf)[1].1.x, 960.0);
+    }
+
+    #[test]
+    fn only_the_chosen_thing_turns() {
+        let mut shelf = shelf(2, 1);
+        shelf.turn(1.0);
+        let shape = Shape { middle: Vec3::ZERO, preview: Some(Preview::default()) };
+        let view = (View::new(None, false, &CameraSettings::default()), SIZE);
+        let models = shelf.models(|_| Some(shape.clone()), view, &WorkshopSettings::default());
+        let turned: Vec<_> = models.iter().map(|model| model.place.rotation != Mat3::IDENTITY).collect();
+        assert_eq!(turned, [false, true]);
+    }
+}

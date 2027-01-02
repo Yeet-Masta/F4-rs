@@ -15,7 +15,7 @@ use f4_gameplay::settlement::{
 use f4_ui::{
     Movie, Value,
     menu::{Action, Behavior},
-    menus::workshop::{self, Hand, Model, News},
+    menus::workshop::{self, Hand, Life, Model, News, Traits},
     models::view::View,
     movie::screen::Fit,
     names::{GameMenu, Named},
@@ -53,6 +53,9 @@ const FREE_BUILD: usize = 0x1_458e_0758;
 const SHARED_CONTAINER: usize = 0x1_458d_fe3c;
 /// Whether the game knows what the player looked at when a stick was last moved.
 const KNOWS_LOOKED_AT: usize = 0x1_45a6_91d0;
+/// Whether the key that is down did something already, and when those to the sides did.
+const IS_USED_UP: usize = 0x1_45a6_91c4;
+const REPEATED_AT: usize = 0x1_45a6_91bc;
 /// The setting that decides whether the game is saved once building is over.
 const SAVES_AT_END: usize = 0x1_4378_3700;
 /// Where the game has the effects of the picture.
@@ -120,7 +123,19 @@ enum Step {
 }
 
 /// All actions that mean something to the menu, and one that does not.
-const ACTIONS: [&str; 24] = [
+const ACTIONS: [&str; 36] = [
+    "YButton",
+    "YButton",
+    "Accept",
+    "Accept",
+    "Accept",
+    "Activate",
+    "Accept",
+    "Accept",
+    "Accept",
+    "YButton",
+    "RShoulder",
+    "LShoulder",
     "ZoomIn",
     "ZoomOut",
     "LTrigger",
@@ -147,10 +162,66 @@ const ACTIONS: [&str; 24] = [
     "Pause",
 ];
 
+/// What has to happen at least once.
+const WANTED: [&str; 50] = [
+    "AskToScrap",
+    "AskToStore",
+    "BeginCommand",
+    "BeginWire",
+    "Command",
+    "EndCommand",
+    "HoldNext",
+    "HoldStill",
+    "KeepPlace",
+    "Leave",
+    "Move",
+    "PutBack",
+    "Recenter",
+    "ResetOffset",
+    "Shift",
+    "ShowStage",
+    "TakeAll",
+    "ToggleBuilding",
+    "Turn",
+    "UseWireKeys",
+    "ask to repair",
+    "asks Caravan",
+    "asks Home",
+    "build",
+    "message Nothing more can be built. UIMenuCancel",
+    "message This person cannot be assigned",
+    "message This person cannot be commanded",
+    "message This person cannot be moved",
+    "message You lack the required copper",
+    "movie Animate",
+    "movie HideIconCard",
+    "movie HidePerkPanels",
+    "movie HideRequirements",
+    "movie PositionItemCardInformation",
+    "movie SetButtonText",
+    "movie SetItemCount",
+    "movie SetItemIsNew",
+    "movie SetValidDirections",
+    "scrap",
+    "shows perks",
+    "shows a gate",
+    "shows a repair",
+    "shows models",
+    "sound UIWorkshopModeItemPutDownFail",
+    "sound UIWorkshopModeItemPutDownGeneric",
+    "sound UIWorkshopModeMenuHorizontal",
+    "sound UIWorkshopModeMenuVerticalBackward",
+    "sound UIWorkshopModeMenuVerticalForward",
+    "sound of",
+    "tag",
+];
+
 /// What a player does, who presses most keys for a moment.
 struct Player {
     /// The key that is down, and for how long.
     key: Option<(&'static str, f32)>,
+    /// How many rows they go through first.
+    rows: u32,
 }
 
 impl Player {
@@ -161,19 +232,29 @@ impl Player {
             return if random.below(3) == 0 { Step::Look { is_other: true } } else { Step::Wait(16) };
         }
         if let Some((action, held)) = self.key {
-            let is_up = random.below(3) != 0;
+            // Meanwhile they can move a stick, or press something else.
+            match random.below(6) {
+                0 => return Step::Hand(some_hand(random)),
+                1 => {
+                    let usual = ["RShoulder", "LShoulder", "ZoomIn", "ZoomOut"];
+                    let action = if random.below(2) == 0 { pick(random, &usual) } else { pick(random, &ACTIONS) };
+                    return Step::Act { action, value: 1.0, held: 0.0, is_forbidden: false };
+                }
+                _ => {}
+            }
+            let is_up = random.below(2) == 0;
             let held = held + [0.1, 0.3, 1.1][random.below(3) as usize];
             self.key = (!is_up).then_some((action, held));
             let is_forbidden = random.below(12) == 0;
             return Step::Act { action, value: if is_up { 0.0 } else { 1.0 }, held, is_forbidden };
         }
+        if self.rows > 0 {
+            self.rows -= 1;
+            self.key = Some(("Up", 0.0));
+            return Step::Act { action: "Up", value: 1.0, held: 0.0, is_forbidden: false };
+        }
         match random.below(20) {
-            0 => {
-                let stick = Vec2::new(random.below(3) as f32 - 1.0, random.below(5) as f32 / 2.0 - 1.0);
-                Step::Hand(if random.below(3) == 0 { Hand::RightStick(stick) } else { Hand::LeftStick(stick) })
-            }
-            1 => Step::Hand(Hand::LeftStick(Vec2::ZERO)),
-            2 => Step::Hand(Hand::Mouse([0, 1].map(|_| random.below(21) as i32 - 10))),
+            0..=2 => Step::Hand(some_hand(random)),
             3 => Step::Look { is_other: random.below(3) != 0 },
             4 => Step::Tell(News::ALL[random.below(News::ALL.len() as u32) as usize]),
             5..=7 => Step::Wait([16, 100, 700][random.below(3) as usize]),
@@ -186,6 +267,17 @@ impl Player {
                 Step::Act { action, value, held: 0.0, is_forbidden: random.below(12) == 0 }
             }
         }
+    }
+}
+
+/// A movement of a stick or the mouse, which often ends it.
+fn some_hand(random: &mut Random) -> Hand {
+    let stick = Vec2::new(random.below(3) as f32 - 1.0, random.below(5) as f32 / 2.0 - 1.0);
+    match random.below(6) {
+        0 | 1 => Hand::LeftStick(stick),
+        2 => Hand::RightStick(stick),
+        3 => Hand::LeftStick(Vec2::ZERO),
+        _ => Hand::Mouse([0, 1].map(|_| random.below(21) as i32 - 10)),
     }
 }
 
@@ -227,6 +319,22 @@ fn theirs_did() -> Vec<String> {
 }
 
 impl Pair {
+    /// Notes what one sees now.
+    fn note_shown(&mut self) {
+        let (models, needs_perk) = (&self.ours.engine.models, self.ours.engine.needs_perk());
+        let held = with_state(|state| state.scene.moment(&state.pieces).held).unwrap_or_default();
+        let has = |traits| held.traits.contains(traits);
+        let shown = [
+            ("shows perks", needs_perk),
+            ("shows a gate", has(Traits::IS_GATE | Traits::IS_OF_SETTLEMENT)),
+            ("shows a repair", has(Traits::NEEDS_REPAIR | Traits::HAS_RECIPE) && held.life == Life::Thing),
+            ("shows models", models.len() > 2),
+        ];
+        for (what, _) in shown.into_iter().filter(|(_, is_shown)| *is_shown) {
+            *self.seen.entry(what.to_owned()).or_default() += 1;
+        }
+    }
+
     /// Both see the same settlement now.
     fn agree(&mut self, scene: &Scene) {
         with_state(|state| {
@@ -283,6 +391,7 @@ impl Pair {
             *self.seen.entry(what).or_default() += 1;
         }
         assert_eq!(is_taken_here, is_taken, "{when}");
+        self.note_shown();
         assert_eq!(self.ours.engine.scene, their_scene, "{when}");
         self.compare(when);
     }
@@ -368,38 +477,59 @@ fn action_of(name: &str, value: f32, held: f32, is_forbidden: bool) -> Action {
     Action { name: f4_core::name::Name::new(name), value, held, is_forbidden }
 }
 
-/// The models in front of the picture, as the game has them.
-fn models_of(menu: Address) -> Vec<Model> {
+/// Where an entry of the menu for a model has its row and its place there.
+const ROW_OF: usize = 0x4c;
+const COLUMN: usize = 0x48;
+
+/// What the game has in its rows.
+fn entries_of(menu: Address) -> impl Iterator<Item = Address> {
     const ENTRIES: usize = 0x160;
     const COUNT: usize = 0x170;
     const SIZE: usize = 0x60;
+    let entries: Address = get(menu, ENTRIES);
+    (0..get::<u32>(menu, COUNT) as usize).map(move |place| entries + place * SIZE)
+}
+
+/// Whether an entry is in front of the picture.
+fn is_seen(menu: Address, entry: Address) -> bool {
     const GEOMETRY: usize = 0x380;
     const PARENT: usize = 0x28;
     /// Where the game puts what nobody is to see.
     const AWAY: f32 = 10_000.0;
-    let entries: Address = get(menu, ENTRIES);
-    let stage: Address = get(get(menu, GEOMETRY), MODELS);
-    let entries = (0..get::<u32>(menu, COUNT) as usize).map(|place| entries + place * SIZE);
-    entries
-        .filter_map(|entry| {
-            let (form, node): (Address, Address) = (get(entry, 0), get(entry, 0x10));
-            let translation = Vec3::from_array(get(node, 0x60));
-            if get::<Address>(node, PARENT) != stage || translation == Vec3::splat(AWAY) {
-                return None;
-            }
-            let rows = [0x30, 0x40, 0x50].map(|row| Vec3::from_array(get(node, row)));
-            let rotation = Mat3::from_cols(rows[0], rows[1], rows[2]);
-            let opacity = with_state(|state| state.opacity.get(&node).copied()).unwrap();
-            let place = Transform { rotation, translation, scale: get(node, 0x6c) };
-            Some(Model { form: FormId(get(form, 0x14)), place, opacity })
-        })
-        .collect()
+    let (node, stage): (Address, Address) = (get(entry, 0x10), get(get(menu, GEOMETRY), MODELS));
+    get::<Address>(node, PARENT) == stage && Vec3::from_array(get(node, 0x60)) != Vec3::splat(AWAY)
+}
+
+/// The models in front of the picture, as the game has them.
+fn models_of(menu: Address) -> Vec<Model> {
+    let seen = entries_of(menu).filter(|entry| is_seen(menu, *entry));
+    seen.map(|entry| {
+        let (form, node): (Address, Address) = (get(entry, 0), get(entry, 0x10));
+        let rows = [0x30, 0x40, 0x50].map(|row| Vec3::from_array(get(node, row)));
+        let rotation = Mat3::from_cols(rows[0], rows[1], rows[2]);
+        let translation = Vec3::from_array(get(node, 0x60));
+        let opacity = with_state(|state| state.opacity.get(&node).copied()).unwrap();
+        let place = Transform { rotation, translation, scale: get(node, 0x6c) };
+        Model { form: FormId(get(form, 0x14)), place, opacity }
+    })
+    .collect()
+}
+
+/// Puts a model where it is already, with a function that only plugins call.
+fn place_again(menu: Address) {
+    const PLACE: usize = 0x1_40bf_5480;
+    const ANGLE: usize = 0x40;
+    let Some(entry) = entries_of(menu).find(|entry| is_seen(menu, *entry)) else { return };
+    let [form, node]: [Address; 2] = [8, 0x10].map(|at| get(entry, at));
+    let [row, column] = [ROW_OF, COLUMN].map(|at| u32::from(get::<u16>(entry, at)));
+    call!(PLACE, (Address, Address, Address, u32, u32, f32), menu, form, node, row, column, get(entry, ANGLE));
 }
 
 /// Where the menu has to which step its rows go: 1 after the player went deeper, and 0 after they went back.
 const ROW_ENDS_AT: usize = 0x310;
 
 fn assert_same_models(ours: &[Model], theirs: &Theirs, when: &str) {
+    place_again(theirs.menu);
     let sorted = |models: &[Model]| {
         let mut models = models.to_vec();
         models.sort_by(|one, other| {
@@ -407,13 +537,16 @@ fn assert_same_models(ours: &[Model], theirs: &Theirs, when: &str) {
         });
         models
     };
-    let has_gone_back = get::<f32>(theirs.menu, ROW_ENDS_AT) == 0.0;
+    let their_menu = theirs.menu;
+    let has_gone_back = get::<f32>(their_menu, ROW_ENDS_AT) == 0.0;
     let (mut ours, theirs) = (sorted(ours), sorted(&models_of(theirs.menu)));
     // After the player has gone back a row, the game has no place for the last thing on the right.
-    if has_gone_back && ours.len() == theirs.len() + 1 {
-        let right = |model: &&Model| model.place.translation.x / model.place.translation.length();
-        let last = ours.iter().max_by(|one, other| right(one).total_cmp(&right(other))).unwrap().clone();
-        ours.retain(|model| *model != last);
+    if has_gone_back {
+        let hidden = entries_of(their_menu).find(|entry| [ROW_OF, COLUMN].map(|at| get::<u16>(*entry, at)) == [1, 10]);
+        let hidden = hidden.map(|entry| FormId(get(get(entry, 0), 0x14)));
+        if let Some(place) = ours.iter().position(|model| Some(model.form) == hidden && ours.len() > theirs.len()) {
+            ours.remove(place);
+        }
     }
     let forms = |models: &[Model]| models.iter().map(|model| model.form).collect::<Vec<_>>();
     assert_eq!(forms(&ours), forms(&theirs), "models after {when}");
@@ -483,7 +616,7 @@ fn building_shows_and_does_the_same() {
             let _menus = Changed::new(global::MENUS, memory(0x1000));
             let _effects = Changed::new(EFFECTS, effects());
             let mut seen = BTreeMap::new();
-            for seed in crate::rounds(12) {
+            for seed in crate::rounds(24) {
                 set_seed(seed);
                 let mut random = Random::new(seed);
                 original::world().keywords.clear();
@@ -501,8 +634,10 @@ fn building_shows_and_does_the_same() {
                 set(SHARED_CONTAINER, 0, get::<u32>(CURRENT_WORKSHOP, 0));
                 set(LAST_WORKSHOP, 0, 1_u32);
                 set(ROW, 0, 0_u16);
-                // The game would know what the player looked at while the menu before this was open.
+                // The game would remember this from the menu before, so that a key could do nothing at first.
                 set(KNOWS_LOOKED_AT, 0, 0_u32);
+                set(IS_USED_UP, 0, false);
+                set(REPEATED_AT, 0, [0.0_f32; 2]);
                 let pieces = Arc::new(furnish(&mut random, &links, game));
                 loaded.show();
                 let middle = Vec3::new(random.below(30) as f32, -4.0, random.below(9) as f32 * 2.5);
@@ -552,14 +687,18 @@ fn building_shows_and_does_the_same() {
                 assert_eq!(done(), their_log, "{seed}");
                 let mut pair = Pair { theirs, ours, seen: std::mem::take(&mut seen) };
                 pair.compare(&format!("{seed}: opening"));
-                let mut player = Player { key: None };
-                for number in 0..60 {
+                let mut player = Player { key: None, rows: random.below(6) };
+                for number in 0..80 {
                     let step = player.next(pair.ours.engine.scene.has_glass, &mut random);
                     pair.step(&step, &mut random, &format!("{seed} {number}: {step:?}"));
                 }
                 seen = close(pair, random.below(2) == 0, seed);
             }
-            eprintln!("{seen:#?}");
+            let is_missing = |what: &&str| !seen.keys().any(|name| name.starts_with(what));
+            let missing: Vec<_> = WANTED.iter().filter(|what| is_missing(what)).collect();
+            // Some are too rare for the usual number of menus.
+            let most_missing = if std::env::var_os("F4_ALL_MENUS").is_some() { 0 } else { 8 };
+            assert!(missing.len() <= most_missing, "{missing:?} never happened: {seen:?}");
         });
     });
 }

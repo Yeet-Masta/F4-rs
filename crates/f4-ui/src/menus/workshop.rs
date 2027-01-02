@@ -15,6 +15,8 @@ mod questions;
 mod ratings;
 mod shelf;
 mod tags;
+#[cfg(test)]
+mod tests;
 mod title;
 
 use f4_core::name::Name;

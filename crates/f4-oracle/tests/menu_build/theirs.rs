@@ -171,8 +171,7 @@ impl Theirs {
             }
             Hand::Mouse(moved) => {
                 set(event, 0x38, moved);
-                let (user, table) = (self.menu + Self::USER, get::<usize>(self.menu, Self::USER));
-                return call!(get::<usize>(table, MOUSE), (Address, Address), user, event);
+                return self.hear(event, MOUSE);
             }
         }
         self.hear_stick(event);
@@ -203,11 +202,16 @@ impl Theirs {
 
     /// The player moves a stick, which an event says.
     pub fn hear_stick(&self, event: Address) {
-        const WANTS: usize = 8;
         const TAKE: usize = 0x20;
+        self.hear(event, TAKE);
+    }
+
+    /// Gives an event to the function of the menu that is at this place.
+    fn hear(&self, event: Address, take: usize) {
+        const WANTS: usize = 8;
         let (user, table) = (self.menu + Self::USER, get::<usize>(self.menu, Self::USER));
         if call!(get::<usize>(table, WANTS), (Address, Address) -> bool, user, event) {
-            call!(get::<usize>(table, TAKE), (Address, Address), user, event);
+            call!(get::<usize>(table, take), (Address, Address), user, event);
         }
     }
 

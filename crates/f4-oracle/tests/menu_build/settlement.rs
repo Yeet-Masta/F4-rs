@@ -222,7 +222,7 @@ fn make_up(place: usize, name: Arc<str>, random: &mut Random, recipes: &[Link<Re
     let mut give = |random: &mut Random, trait_, one_in| traits.set(trait_, random.below(one_in) == 0);
     for (trait_, one_in) in [
         (Traits::IS_ITEM, 3),
-        (Traits::TAKES_WIRES, 3),
+        (Traits::TAKES_WIRES, 2),
         (Traits::NEEDS_REPAIR, 4),
         (Traits::CANNOT_BE_REPAIRED, 3),
         (Traits::CANNOT_BE_SCRAPPED, 3),
@@ -317,18 +317,18 @@ impl Scene {
             4 => (self.has_copper, self.works) = (random.below(3) != 0, random.below(4) != 0),
             5 => self.look_around(random),
             _ => {
-                self.toggle(random, Situation::CAN_PLACE, 3);
+                self.situation.set(Situation::CAN_PLACE, random.below(3) != 0);
                 for (truth, one_in) in [
                     (Situation::CAN_STORE, 3),
                     (Situation::CAN_SCRAP, 2),
-                    (Situation::CAN_ONLY_SCRAP, 4),
+                    (Situation::CAN_ONLY_SCRAP, 3),
                     (Situation::CAN_SELECT, 2),
                     (Situation::CAN_SELECT_ALL, 2),
                     (Situation::HAS_WIRE_END, 6),
                     (Situation::HAS_CONNECTION, 2),
-                    (Situation::IS_COMMANDING, 8),
+                    (Situation::IS_COMMANDING, 5),
                     (Situation::IS_FREE, 8),
-                    (Situation::IS_PAUSED, 12),
+                    (Situation::IS_PAUSED, 15),
                 ] {
                     self.toggle(random, truth, one_in);
                 }
@@ -344,7 +344,7 @@ impl Scene {
     /// The player looks at something else.
     pub fn look_around(&mut self, random: &mut Random) {
         let mut some =
-            |first: usize| (random.below(4) != 0).then(|| first + random.below((COUNT - first) as u32) as usize);
+            |first: usize| (random.below(3) != 0).then(|| first + random.below((COUNT - first) as u32) as usize);
         self.looked_at = some(2);
         if !self.situation.intersects(Situation::IS_BUILDING | Situation::IS_MOVING) {
             self.held = some(2);
@@ -436,8 +436,8 @@ impl Scene {
     pub fn owned(&self, form: FormId) -> u32 {
         let number = mix(self.owned, form.0);
         match number % 10 {
-            0..=2 => number / 10 % 8,
-            3..=7 => number / 10 % 300,
+            0 => number / 10 % 8,
+            1..=7 => number / 10 % 300,
             8 => 9_990 + number / 10 % 30_000,
             _ => number % 3_000_000,
         }
