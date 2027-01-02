@@ -10,6 +10,7 @@ pub mod recipes;
 pub mod removal;
 pub mod resources;
 pub mod scrapping;
+pub mod session;
 pub mod sharing;
 pub mod snapping;
 pub mod terminals;

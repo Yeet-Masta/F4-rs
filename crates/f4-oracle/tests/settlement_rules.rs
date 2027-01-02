@@ -16,6 +16,8 @@ mod loaded;
 mod original;
 #[path = "settlement_rules/removal.rs"]
 mod removal;
+#[path = "settlement_rules/session.rs"]
+mod session;
 #[path = "settlement_rules/sharing.rs"]
 mod sharing;
 #[path = "settlement_rules/stage.rs"]
