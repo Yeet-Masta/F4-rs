@@ -280,8 +280,8 @@ impl Weapons {
         let optimal = self.scaled_optimal(item.optimal_range(&rules.optimal), rules);
         let gap = (self.ranges.collision_extent - self.ranges.extent) + rules.choosing.body_gap;
         if optimal > 0.0 && optimal < gap {
-            let min = item.min_range();
-            if gap >= min { min } else { gap }
+            let max = item.max_range();
+            if gap >= max { max } else { gap }
         } else {
             optimal
         }

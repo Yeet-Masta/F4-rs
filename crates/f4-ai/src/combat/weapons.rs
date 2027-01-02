@@ -391,21 +391,21 @@ impl Weapons {
         })
     }
 
-    /// The best item to hurt others with.
-    pub fn strongest(&self, wielder: &impl Wielder) -> Option<&Item> {
+    /// The best item of a category that they can use now.
+    pub fn strongest(&self, category: Category, wielder: &impl Wielder) -> Option<&Item> {
         let hands = hands(wielder);
-        let offensive = self.of_category(Category::Offensive).iter().map(|&key| &self.items[key]);
-        offensive.into_iter().find(|item| self.is_usable(item, &hands))
+        let mut items = self.of_category(category).iter().map(|&key| &self.items[key]);
+        items.find(|item| self.is_usable(item, &hands))
     }
 
-    /// The score of the best item to hurt others with, or 0.
-    pub fn best_score(&self, wielder: &impl Wielder) -> f32 {
-        self.strongest(wielder).map_or(0.0, |item| item.score)
+    /// The score of the best item of a category, or 0.
+    pub fn best_score(&self, category: Category, wielder: &impl Wielder) -> f32 {
+        self.strongest(category, wielder).map_or(0.0, |item| item.score)
     }
 
-    /// How much the best item hurts a target in a second, or 0.
+    /// How much the best weapon or spell hurts a target in a second, or 0.
     pub fn damage_per_second(&self, target: Option<ActorKey>, wielder: &impl Wielder) -> f32 {
-        let item = self.strongest(wielder);
+        let item = self.strongest(Category::Offensive, wielder);
         item.and_then(|item| Some(wielder.damage_per_second(item.object?, item.ammo(), target))).unwrap_or(0.0)
     }
 

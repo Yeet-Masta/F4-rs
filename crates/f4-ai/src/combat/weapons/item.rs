@@ -270,8 +270,7 @@ impl Item {
         let object = self.object?;
         match (&self.usage, hand) {
             (Use::Near(Hand::Weapon, _), 0) => Some(Kind::Melee),
-            // Whoever fights with fists can block with them, and so can some weapons.
-            (Use::Near(Hand::Weapon, _), _) => wielder.can_block_with_second_hand(object).then_some(Kind::Block),
+            (Use::Near(Hand::Weapon, _), _) => can_block(object, wielder).then_some(Kind::Block),
             (Use::Near(..), _) => Some(Kind::Block),
             (Use::Far(_), 0) => Some(Kind::Ranged),
             // The other hand strikes with the gun.
@@ -419,6 +418,14 @@ impl Item {
     pub fn form(&self) -> Option<Link<Any>> {
         self.object.map(|object| object.form)
     }
+}
+
+/// Whether a weapon to strike with can block as well. Fists need a label for it.
+fn can_block(object: Object, wielder: &impl Wielder) -> bool {
+    wielder.weapon(object).is_some_and(|weapon| {
+        let has_label = |label| weapon.additions.keywords.as_slice().contains(&label);
+        weapon.stats.kind != Some(WeaponKind::HandToHand) || wielder.blocking_fists().is_some_and(has_label)
+    })
 }
 
 /// How good a torch is for somebody: it depends on how well they block.

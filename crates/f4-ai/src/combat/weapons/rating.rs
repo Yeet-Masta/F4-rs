@@ -214,8 +214,9 @@ impl UseRanges {
         let range = range * if is_grenade { self.part_for_grenades } else { self.part };
         let max = if range < self.most_for_shots { range } else { self.most_for_shots };
         let min = if max > rules.rating.ranged_distance { self.least_for_shots.max(0.0) } else { 0.0 };
-        // Nobody wants to be hurt by their own explosion.
-        let min = match shot.explosion.and_then(|explosion| forms.get(explosion)) {
+        // Nobody wants to be hurt by their own explosion. Some records have one, but not the flag for it.
+        let explosion = shot.explosion.filter(|_| shot.flags & Projectile::EXPLODES != 0);
+        let min = match explosion.and_then(|explosion| forms.get(explosion)) {
             Some(explosion) => min.max(explosion.data.outer_radius).min(max),
             None => min,
         };

@@ -4,15 +4,16 @@ use std::{cmp::Ordering, collections::HashSet};
 
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     equipment::{Ammo, Armor, Weapon, WeaponKind},
+    instance::MadeWeapon,
     light::Light,
     magic::{Ingestible, Spell, SpellKind},
     projectile::Projectile,
 };
 
 use super::{
-    Gun, Hand, Item, Object, Rules, Shot, Stack, Use, Weapons, Wielder, hands,
+    Gun, Hand, Item, Kind, Object, Rules, Shot, Stack, Use, Weapons, Wielder, hands,
     item::torch_score,
     magic::{Magic, Vessel},
     rating::{gun_score, melee_score, projectile, spell_factor},
@@ -160,7 +161,7 @@ impl Weapons {
         let has_ammo = weapon.stats.ammo.is_some_and(|ammo| wielder.forms().get(ammo).is_some());
         match weapon.stats.kind {
             Some(WeaponKind::Staff) => {
-                let has_magic = weapon.form.data.equipment.enchantment.is_some();
+                let has_magic = has_magic(&weapon, wielder.forms());
                 let object = Object::plain(object.form);
                 has_magic && wielder.can_use(object) && self.add_magic(object, Vessel::Staff, wielder, rules)
             }
@@ -246,7 +247,8 @@ impl Weapons {
         wielder: &mut impl Wielder,
         rules: &Rules,
     ) -> bool {
-        let slot = wielder.slot_of(object).filter(|slot| hands(wielder).have(*slot));
+        let slot = if usage.kind() == Kind::Potion { wielder.potion_slot() } else { wielder.slot_of(object) };
+        let slot = slot.filter(|slot| hands(wielder).have(*slot));
         slot.is_some_and(|slot| self.add_item(Item::new(object, score, usage), slot, wielder, rules))
     }
 
@@ -297,7 +299,14 @@ fn objects(stacks: &[Stack]) -> Vec<Object> {
 /// Which of two items stands first: the better one, and then the one with the greater numbers.
 fn compare(one: &Item, other: &Item) -> Ordering {
     let numbers = |item: &Item| (item.object.map(Object::rank), item.place.slot.map(|slot| slot.id.0));
-    other.score.total_cmp(&one.score).then_with(|| numbers(other).cmp(&numbers(one)))
+    // Adding 0 makes both zeros the same.
+    (other.score + 0.0).total_cmp(&(one.score + 0.0)).then_with(|| numbers(other).cmp(&numbers(one)))
+}
+
+/// Whether a staff has magic that is made for staffs. Nothing else works in one.
+fn has_magic(staff: &MadeWeapon<'_>, forms: &Forms) -> bool {
+    let enchantment = staff.form.data.equipment.enchantment.and_then(|enchantment| forms.get(enchantment));
+    enchantment.is_some_and(|enchantment| enchantment.data.kind == Some(SpellKind::StaffEnchantment))
 }
 
 /// How good something is that somebody does not have.
@@ -315,7 +324,8 @@ pub(super) fn score_of(object: Object, ammo: Option<Link<Ammo>>, wielder: &impl 
                     let range = rules.ranges.of_weapon(&weapon, ammo, wielder.scale(), rules, wielder.forms());
                     gun_score(object, ammo, range.max, wielder, rules)
                 }
-                Some(WeaponKind::Staff) => magic(Vessel::Staff),
+                Some(WeaponKind::Staff) if has_magic(&weapon, wielder.forms()) => magic(Vessel::Staff),
+                Some(WeaponKind::Staff) => -1.0,
                 _ => melee_score(object, wielder, rules),
             }
         }

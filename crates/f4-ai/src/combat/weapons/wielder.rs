@@ -6,6 +6,7 @@ use f4_forms::{
     combat::{CombatChoices, EquipSlot},
     equipment::Ammo,
     instance::MadeWeapon,
+    keyword::Keyword,
 };
 
 use super::{
@@ -133,7 +134,9 @@ pub trait Wielder {
     fn main_slot(&self) -> Option<Link<EquipSlot>>;
     /// The slot for blocking with a weapon that is held in one hand.
     fn block_slot(&self) -> Option<Link<EquipSlot>>;
-    /// The slot in which something is held. For a weapon, its parts can change it.
+    /// The slot that potions take in a fight, whatever their own is.
+    fn potion_slot(&self) -> Option<Link<EquipSlot>>;
+    /// The slot in which something is held, as its record says. For a weapon, its parts can change it.
     fn slot_of(&self, object: Object) -> Option<Link<EquipSlot>>;
 
     /// Everything that they have, in its order. Things of one kind follow each other.
@@ -148,8 +151,8 @@ pub trait Wielder {
     fn can_use(&self, weapon: Object) -> bool;
     /// Whether the race can hold any weapon to strike with.
     fn can_hold_weapons(&self) -> bool;
-    /// Whether the second hand can block with a weapon, as fists do and weapons with a certain label.
-    fn can_block_with_second_hand(&self, weapon: Object) -> bool;
+    /// The label of fists that can block. All other weapons to strike with can.
+    fn blocking_fists(&self) -> Option<Link<Keyword>>;
     /// Whether armor is a shield for their race.
     fn is_shield(&self, armor: Object) -> bool;
     /// How much damage armor stops.
