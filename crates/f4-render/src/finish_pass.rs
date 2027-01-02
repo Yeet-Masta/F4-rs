@@ -16,6 +16,7 @@ use crate::{
 
 pub mod corners;
 pub mod flares;
+pub mod focus;
 pub mod screens;
 pub mod smooth;
 
@@ -60,16 +61,6 @@ pub const SCREEN_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 /// How many pixels on each side of a pixel light spreads to, in images of a quarter of the size.
 const SPREAD: usize = 7;
 
-/// How much light a pixel gets from each of those in a row around it when light spreads.
-fn spread() -> [f32; 2 * SPREAD + 1] {
-    let weights: [f32; _] = std::array::from_fn(|index| {
-        let distance = (index as f32 - SPREAD as f32) / SPREAD as f32;
-        (-2.0 * distance * distance).exp()
-    });
-    let sum: f32 = weights.iter().sum();
-    weights.map(|weight| weight / sum)
-}
-
 /// The places and weights of samples in a square of 4 by 4 pixels, with this many samples on a side.
 pub fn square(side: usize) -> impl Iterator<Item = [f32; 4]> {
     const PIXELS: f32 = 4.0;
@@ -82,7 +73,7 @@ pub fn square(side: usize) -> impl Iterator<Item = [f32; 4]> {
 /// The first is for up and down, the second for the sides.
 pub fn bloom(size: [u32; 2], finish: &Finish) -> [Vec<(usize, [f32; 4])>; 2] {
     let around = |first: usize, [right, down]: [f32; 2]| {
-        spread().into_iter().enumerate().map(move |(index, weight)| {
+        focus::shares(SPREAD as f32).into_iter().enumerate().map(move |(index, weight)| {
             let distance = index as f32 - SPREAD as f32;
             (first + index, [distance * right, distance * down, weight, 0.0])
         })
@@ -270,6 +261,22 @@ impl<'a> FinishPass<'a> {
         (finish, seconds): (&Finish, f32),
         colors: &TextureView,
     ) -> Result<Texture> {
+        let picture = self.light(commands, image, (finish, seconds))?;
+        self.colors(commands, &picture, colors)
+    }
+
+    /// The first half of [`Self::draw`]: makes a picture of light that a screen can show. Whatever bends or blurs the
+    /// picture comes between both halves.
+    ///
+    /// # Errors
+    ///
+    /// If a shader for it is missing or cannot be translated.
+    pub fn light(
+        &mut self,
+        commands: &mut CommandEncoder,
+        image: &Texture,
+        (finish, seconds): (&Finish, f32),
+    ) -> Result<Texture> {
         let size = [image.width(), image.height()];
         let light = view(image);
         let small = self.smaller(commands, &self.shrink, size, (0, &light, &self.smooth), square(2))?;
@@ -291,7 +298,17 @@ impl<'a> FinishPass<'a> {
         let constants = curve(finish).into_iter().chain([self.covers.fade]).enumerate();
         let step = if self.covers.fade[3] > 0.0 { &self.curve_and_fade } else { &self.curve };
         self.run(commands, step, &view(&curved), constants, &sources)?;
-        let mut curved = view(&curved);
+        Ok(curved)
+    }
+
+    /// The second half of [`Self::draw`]: lays a color over the picture, and exchanges its colors.
+    ///
+    /// # Errors
+    ///
+    /// If a shader for it is missing or cannot be translated.
+    pub fn colors(&self, commands: &mut CommandEncoder, picture: &Texture, colors: &TextureView) -> Result<Texture> {
+        let [width, height] = [picture.width(), picture.height()];
+        let mut curved = view(picture);
         if self.covers.color[3] > 0.0 {
             let covered = view(&new_target(&self.device, width, height, LIGHT_FORMAT));
             self.run(commands, &self.cover, &covered, [(0, self.covers.color)], &[(0, &curved, &self.smooth)])?;

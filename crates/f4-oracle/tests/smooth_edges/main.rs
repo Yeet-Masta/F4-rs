@@ -3,6 +3,7 @@
 mod card;
 mod scene;
 mod smoothed;
+mod unsharp;
 
 use std::{ffi::c_void, ptr};
 
@@ -18,6 +19,7 @@ use f4_render::{
 };
 use glam::{Mat3, Mat4, Quat, Vec2, Vec3, Vec4Swizzles};
 use proptest::prelude::*;
+use unsharp::set_texture;
 
 /// `BSGraphics::gState`, with the picture in which the camera shakes, how far, and the size of the screen.
 const STATE: usize = 0x1465_41ef0;
@@ -219,7 +221,7 @@ proptest! {
         // screen are two numbers. The stand-in takes as many arguments as it gets, and nobody uses a result of these.
         unsafe {
             game.replace(SET_FILTER, nothing);
-            game.replace(SET_TEXTURE, nothing);
+            game.replace(SET_TEXTURE, set_texture as *const c_void);
             game.replace(RENDER_SHADER, nothing);
             game.global::<[u32; 2]>(STATE + 0x78).write(size);
             game.function::<unsafe extern "win64" fn(*mut Memory, *const c_void)>(RENDER)(&raw mut *this, ptr::null());
