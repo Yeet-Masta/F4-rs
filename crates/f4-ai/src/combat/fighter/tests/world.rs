@@ -173,8 +173,10 @@ pub struct Made {
     pub done: Vec<String>,
     pub presence: Presence,
     pub enemy_is_dead: bool,
-    /// Where the enemy stands. The fighter stands in the middle of the world.
+    /// Where the enemy stands.
     pub enemy: Vec3,
+    /// Where everybody else stands.
+    pub here: Vec3,
     pub spells: Vec<u32>,
     pub held: Option<Object>,
     pub keys: SlotMap<KeptKey, ()>,
@@ -207,6 +209,7 @@ impl Made {
             presence,
             enemy_is_dead: false,
             enemy: Vec3::new(0.0, 600.0, 0.0),
+            here: Vec3::ZERO,
             spells: Vec::new(),
             held: None,
             keys: SlotMap::with_key(),
@@ -234,7 +237,7 @@ impl Made {
     }
 
     fn position(&self, person: impl Key) -> Vec3 {
-        if number(person) == ENEMY { self.enemy } else { Vec3::ZERO }
+        if number(person) == ENEMY { self.enemy } else { self.here }
     }
 
     pub fn awareness(&self) -> Awareness {

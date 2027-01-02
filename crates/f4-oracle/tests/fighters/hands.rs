@@ -278,6 +278,10 @@ fn answers_of_game(game: &Game, who: Object, index: u32) -> Vec<u32> {
 
 fn answers_of_ours(hands: &Hands, index: u32, freedom: Freedom) -> Vec<u32> {
     let (place, index) = (EquipIndex(index), (index != u32::MAX).then_some(EquipIndex(index)));
+    // The original can also be asked about any place at all here, which nobody does.
+    let can_throw_at_all =
+        freedom.is_ready && !freedom.is_forbidden && freedom.gun != GunState::Reloading && !hands.is_starting(None);
+    let can_throw = index.map_or(can_throw_at_all, |index| hands.can_throw(index, freedom));
     let all = [
         hands.is_attacking(index),
         hands.is_starting(index),
@@ -285,7 +289,7 @@ fn answers_of_ours(hands: &Hands, index: u32, freedom: Freedom) -> Vec<u32> {
         hands.is_ranged(index),
         hands.is_shooting(index),
         hands.can_shoot(place, freedom),
-        freedom.is_ready && !freedom.is_forbidden && freedom.gun != GunState::Reloading && !hands.is_starting(index),
+        can_throw,
     ];
     let state = hands.state(place) as u32;
     [state].into_iter().chain(all.map(u32::from)).collect()

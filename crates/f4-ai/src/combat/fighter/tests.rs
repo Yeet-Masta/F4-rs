@@ -7,7 +7,10 @@ use std::sync::Arc;
 use f4_core::{name::Name, random::Random};
 use f4_forms::{FormId, Link};
 use f4_save::{FormNumbers, Reader, Writer};
-use f4_world::{ActorKey, time::TimeStamp};
+use f4_world::{
+    ActorKey,
+    time::{TimeStamp, Timer},
+};
 
 use glam::Vec3;
 
@@ -101,6 +104,7 @@ fn a_fight_goes_from_its_beginning_to_its_end() {
     let guide = guide();
     let mut resting = fight(begin(Made::new(), &guide), &guide, 50);
     assert_eq!(resting.0.fighter.target(), Some(key(ENEMY)));
+    assert_eq!(resting.0.fighter.kept.len(), 3, "both ways to look, and what keeps their place");
     let first = |what: &str| resting.1.world.done.iter().position(|done| done == what);
     assert!(first("take") < first("draw") && first("draw") < first("act"), "they take their gun, draw it, and shoot");
     assert!(has_done(&resting, "turn_to") && resting.0.fighter.current_aim().is_some());
@@ -130,18 +134,25 @@ fn a_fight_goes_on_from_a_save() {
         let save = written(&acting, &mut numbers);
 
         // The field of the other one has to know the group already, as it comes first in a save.
-        let mut world = Made::new();
-        world.held = acting.tools.lent.world.held;
-        world.spells.clone_from(&acting.tools.lent.world.spells);
-        world.clock = tick.clock;
-        let mut field = Field::default();
-        let begun = field.fights.attack(key(ME), None, key(ENEMY), true);
-        assert!(matches!(begun, Joining::Begins(_)));
-        let lent = Lent { field, world, random: acting.tools.lent.random.clone(), tick };
-        let mut reader = Reader::new(&save, &numbers, NEWEST);
-        let loaded =
-            Somebody::load(key(ME), None, Arc::clone(&guide), lent, &mut Loaded::default(), &mut reader).unwrap();
-        reader.finish().unwrap();
+        let load = || {
+            let mut world = Made::new();
+            world.held = acting.tools.lent.world.held;
+            world.spells.clone_from(&acting.tools.lent.world.spells);
+            world.clock = tick.clock;
+            let mut field = Field::default();
+            let begun = field.fights.attack(key(ME), None, key(ENEMY), true);
+            assert!(matches!(begun, Joining::Begins(_)));
+            let lent = Lent { field, world, random: acting.tools.lent.random.clone(), tick };
+            let mut reader = Reader::new(&save, &numbers, NEWEST);
+            let loaded =
+                Somebody::load(key(ME), None, Arc::clone(&guide), lent, &mut Loaded::default(), &mut reader).unwrap();
+            reader.finish().unwrap();
+            loaded
+        };
+        let loaded = load();
+        assert_eq!(loaded.tools.lent.world.target, Some(key(ENEMY)));
+        hears_everything(loaded);
+        let loaded = load();
         let again = written(&loaded, &mut numbers);
         assert_eq!(again.len(), save.len());
         let different: Vec<_> = (0..save.len()).filter(|&at| save[at] != again[at]).collect();
@@ -250,9 +261,13 @@ fn everything_hears_what_it_listens_to() {
     let guide = guide();
     let (warrior, mut lent) = fight(begin(Made::new(), &guide), &guide, 5);
     lent.world.target = None;
-    let me: ActorKey = key(ME);
-    let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    let acting = Acting::new(warrior, Arc::clone(&guide), lent);
     assert_eq!(acting.tools.lent.world.target, Some(key(ENEMY)), "the world knows from the beginning whose turn it is");
+    hears_everything(acting);
+}
+
+fn hears_everything(mut acting: Somebody) {
+    let me: ActorKey = key(ME);
     let to = Vec3::new(700.0, 0.0, 0.0);
     assert!(acting.tell(&Event::Moved { actor: me, to }));
     assert_eq!(acting.tools.lent.field.places.of(me, Purpose::Main), Some(to));
@@ -262,6 +277,9 @@ fn everything_hears_what_it_listens_to() {
     let way = Event::PathChanged { actor: me, from: PathState::Building, to: PathState::Following };
     assert!(acting.tell(&way));
     assert!(!acting.views[view].has_ended(), "who walks looks along the way");
+
+    let hit = Event::Hit { attacker: Some(key(ENEMY)), target: me };
+    assert!(acting.tell(&hit), "the trees listen to what nobody else does");
 }
 
 #[test]
@@ -273,7 +291,8 @@ fn who_comes_near_turns_to_the_target_and_begins_anew() {
     };
     for (distance, turns) in [(100.0, true), (600.0, false)] {
         let mut world = Made::new();
-        (world.presence.is_near, world.enemy) = (false, Vec3::new(0.0, distance, 0.0));
+        world.here = Vec3::new(50.0, 0.0, 0.0);
+        (world.presence.is_near, world.enemy) = (false, Vec3::new(50.0, distance, 0.0));
         let mut resting = fight(begin(world, &guide), &guide, 15);
         resting.1.world.presence.is_near = true;
         let (warrior, lent) = resting;
@@ -359,4 +378,21 @@ fn lines_wait_for_each_other() {
         assert!(this.is_quiet(fighter, Line::Attack));
     });
     assert_eq!(acting.tools.lent.world.done, ["says Attack"]);
+
+    acting.with_fighter(|fighter, this, _, _| {
+        fighter.board.set(keys::SAY_TAUNT, Timer::STOPPED);
+        assert!(!this.is_quiet(fighter, Line::Taunt));
+        this.postpone(fighter, Line::Taunt, [3.0, 4.0]);
+        assert!(this.is_quiet(fighter, Line::Taunt));
+    });
+}
+
+#[test]
+fn nothing_is_left_of_an_aim_that_was_taken_away() {
+    let guide = guide();
+    let (warrior, lent) = fight(begin(Made::new(), &guide), &guide, 10);
+    let aim = warrior.fighter.aims.all()[0];
+    let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    acting.with_fighter(|fighter, this, _, _| fighter.pause(this));
+    assert!(acting.fighter.aims.all().is_empty() && acting.aim(aim).is_none());
 }
