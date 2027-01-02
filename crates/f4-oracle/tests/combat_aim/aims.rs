@@ -3,10 +3,7 @@
 use std::{
     ffi::c_void,
     ptr,
-    sync::{
-        MutexGuard,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 use f4_ai::combat::{
@@ -632,13 +629,7 @@ struct Parts {
 }
 
 /// What our new aim saves, and the one that the game makes from the same.
-fn saves_of_new(
-    mut game: MutexGuard<'_, Game>,
-    stage: &mut Stage,
-    ours: Aim,
-    parts: &Parts,
-    clock: Clock,
-) -> [Vec<u8>; 2] {
+fn saves_of_new(game: &mut Game, stage: &mut Stage, ours: Aim, parts: &Parts, clock: Clock) -> [Vec<u8>; 2] {
     extern "win64" fn speed() -> f32 {
         SPEED
     }
@@ -680,7 +671,7 @@ fn saves_of_new(
     let (address, controller) = (theirs.address(), stage.controller.address());
     // SAFETY: the constructors of all classes, and stand-ins for what they call.
     unsafe {
-        replaced(&mut game, &functions, || {
+        replaced(game, &functions, || {
             let game = &*pointer;
             match class {
                 0 => game.function::<unsafe extern "win64" fn(usize, usize, u32, &[f32; 3])>(0x1_40fe_f1b0)(
@@ -764,7 +755,7 @@ fn run_new(seed: u32) -> Result<(), TestCaseError> {
     };
     let parts =
         Parts { class, number, near, far, place, remembers, has_projectile, explosion, area_in_feet, is_direct };
-    let saves = saves_of_new(game, &mut stage, ours, &parts, clock);
+    let saves = saves_of_new(&mut game, &mut stage, ours, &parts, clock);
     prop_assert_eq!(&saves[0], &saves[1]);
     prop_assert_eq!(scene(|scene| scene.may_attack), stage.may_attack());
     Ok(())
