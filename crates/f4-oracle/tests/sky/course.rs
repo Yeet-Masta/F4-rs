@@ -74,14 +74,14 @@ impl Original {
         const PLUGINS: usize = 0x1458cf080;
         // The game keeps the addresses of all but the sky, so these stay.
         let [world, regions, saves, plugins] = [(); 4].map(|()| Box::leak(Memory::new()));
-        // SAFETY: the signatures of both functions, and places for addresses of objects that stay. What does nothing sets the look of the picture, ends effects and sounds that are not there, and asks for spells of the player.
+        // SAFETY: the signatures of both functions, and places for addresses of objects that stay. What does nothing gets textures for a lens, ends effects and sounds that are not there, and asks for spells of the player.
         unsafe {
             for (place, object) in [(SAVES, &*saves), (WORLD, &*world), (REGIONS, &*regions), (PLUGINS, &*plugins)] {
                 game.global::<usize>(place).write(object.address());
             }
             game.replace(0x140d1dae0, hour_now as *const c_void);
             game.replace(0x1403b5240, room_region as *const c_void);
-            for address in [0x140651d00, 0x140655620, 0x140655be0, 0x140c6b9b0] {
+            for address in [0x140127a00, 0x140129a20, 0x140655620, 0x140655be0, 0x140c6b9b0] {
                 game.replace(address, nothing as *const c_void);
             }
         }
@@ -147,7 +147,9 @@ fn follow(game: &mut Game, records: &Records, seed: u32, weeks: f32) -> usize {
         // SAFETY: nothing else uses them, as the game is locked.
         unsafe { (&raw mut HOUR_NOW).write(hour) };
         let mut is_outside = course.room_region.is_none() && original.sky.get::<u32>(MODE) != SEEN;
-        match plan.below(60) {
+        // Scripts often change their mind.
+        let event = if course.before.is_some() && plan.below(5) == 0 { 2 } else { plan.below(60) };
+        match event {
             0 => {
                 let region = (plan.below(4) != 0).then(|| one_of(&regions, &mut plan));
                 course.outside_region = region.map(Link::new);

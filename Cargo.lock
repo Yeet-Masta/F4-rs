@@ -526,6 +526,7 @@ dependencies = [
  "f4-platform",
  "f4-render",
  "f4-scene",
+ "f4-world",
  "glam",
  "wgpu",
  "winit",

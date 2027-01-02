@@ -61,9 +61,10 @@ prop_compose! {
         year in 1_u16..400,
         month in prop_oneof![9 => 1_u8..=12, 1 => 0_u8..=14],
         day in prop_oneof![9 => 1_u8..=31, 1 => 0_u8..=40],
-        hour in 0.0_f32..24.0,
+        hour in prop_oneof![0.0_f32..24.0, (0_u8..24).prop_map(f32::from)],
         days in 0_u16..2000,
-        time_scale in prop_oneof![Just(20.0), 0.0_f32..200.0],
+        // With the last one, a second is an hour, so that some days end at midnight itself.
+        time_scale in prop_oneof![Just(20.0), 0.0_f32..200.0, Just(3600.0)],
     ) -> Calendar {
         let mut calendar = Calendar::default();
         calendar.year = year.into();
@@ -119,7 +120,7 @@ proptest! {
     #[ignore = "needs the game's executable"]
     fn time_goes_by_as_in_the_game(
         calendar in time(),
-        steps in prop::collection::vec(prop_oneof![9 => 0.0_f32..600.0, 1 => 0.0_f32..40_000.0], 1..20),
+        steps in prop::collection::vec(prop_oneof![9 => 0.0_f32..600.0, 1 => 0.0_f32..40_000.0, 5 => (0_u8..30).prop_map(f32::from)], 1..20),
     ) {
         let game = game();
         let mut calendar = calendar;

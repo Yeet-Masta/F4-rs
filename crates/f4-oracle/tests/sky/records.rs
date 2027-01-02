@@ -26,8 +26,8 @@ use f4_oracle::{
 pub struct Records {
     pub forms: Forms,
     pub originals: HashMap<FormId, GameForm>,
-    /// Stand-ins for the sounds of weathers, which only have a number.
-    sounds: HashMap<FormId, Box<Memory>>,
+    /// Stand-ins for the sounds and objects of weathers, which only have a number.
+    numbered: HashMap<FormId, Box<Memory>>,
 }
 
 /// Where a form has its number.
@@ -41,6 +41,9 @@ const TAGS: [Tag; 7] =
 const PRECIPITATION: usize = 0xfb8;
 const IMAGE_SPACES: usize = 0xdf8;
 const SOUNDS: usize = 0xdc8;
+const GOD_RAYS: usize = 0xe38;
+/// An array of objects in the sky, with its size.
+const OBJECTS: usize = 0xdd8;
 
 impl Records {
     /// Reads the game and two add-ons.
@@ -61,7 +64,7 @@ impl Records {
             game.replace(0x140152c90, find_form as *const c_void);
             game.replace(0x142936c62, same_object as *const c_void);
         }
-        let mut records = Self { forms: Forms::default(), originals: HashMap::new(), sounds: HashMap::new() };
+        let mut records = Self { forms: Forms::default(), originals: HashMap::new(), numbered: HashMap::new() };
         for plugin in order.plugins() {
             let contents = &contents[PLUGINS.iter().position(|name| *name == plugin.name).unwrap()];
             records.forms.load(plugin, contents, None).unwrap();
@@ -112,6 +115,11 @@ impl Records {
         self.originals.get(&id).map_or(0, |form| form.address)
     }
 
+    /// The address of the stand-in for a sound or an object of a weather.
+    pub fn address_of_numbered(&self, id: FormId) -> usize {
+        self.numbered[&id].address()
+    }
+
     /// The form that the game has at an address.
     pub fn id(&self, address: usize) -> Option<FormId> {
         self.originals.iter().find(|(_, form)| form.address == address).map(|(&id, _)| id)
@@ -127,9 +135,14 @@ impl Records {
                 let [sound, next] = *list;
                 if !sound.is_null() && *sound != 0 {
                     let id = plugin.form_id(*sound as u32);
-                    *sound = self.sounds.entry(id).or_insert_with(|| numbered(id)).address();
+                    *sound = self.numbered.entry(id).or_insert_with(|| numbered(id)).address();
                 }
                 list = next.cast();
+            }
+            let (objects, count) = (*((form + OBJECTS) as *const *mut usize), *((form + OBJECTS + 0x10) as *const u32));
+            for object in (0..count as usize).map(|place| objects.add(place)).filter(|&object| *object != 0) {
+                let id = plugin.form_id(*object as u32);
+                *object = self.numbered.entry(id).or_insert_with(|| numbered(id)).address();
             }
             let link = |place: *mut usize| {
                 if *place != 0 {
@@ -137,7 +150,10 @@ impl Records {
                 }
             };
             link((form + PRECIPITATION) as *mut usize);
-            (0..8).for_each(|time| link((form + IMAGE_SPACES + time * 8) as *mut usize));
+            for time in 0..8 {
+                link((form + IMAGE_SPACES + time * 8) as *mut usize);
+                link((form + GOD_RAYS + time * 8) as *mut usize);
+            }
         }
     }
 }

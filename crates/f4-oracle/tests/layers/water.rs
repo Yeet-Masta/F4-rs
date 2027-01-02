@@ -158,7 +158,7 @@ proptest! {
         }
         let climate = Climate::default();
         let usual = read(&usual);
-        let sky = Sky { weather: &weather, climate: &climate, hour: 12.0 };
+        let sky = Sky::new(&weather, &climate, 12.0);
         let outside = (!is_in_room).then_some(Outside { sky, strength, usual: &usual });
         let ours = look(&read(&data), outside.as_ref(), seconds);
 

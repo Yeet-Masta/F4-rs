@@ -1,6 +1,6 @@
 //! What there is in a cell, and the light there.
 
-use std::f32::consts::TAU;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
@@ -11,9 +11,9 @@ use f4_forms::{
     image::ImageSpace,
     landscape::GroundTexture,
     placed::PlacedObject,
+    region::Region,
     sky::Climate,
     water::Water,
-    weather::{Weather, WeatherNumbers},
     world::{FromParent, World},
 };
 use f4_render::{
@@ -24,12 +24,13 @@ use f4_scene::{
     cell, image,
     land::{self, Ground},
     light,
-    sky::Sky,
+    sky::{Drift, Exposure, Sky},
     water::{self, Outside},
 };
-use glam::{Vec2, Vec3};
+use f4_world::weather::Downpour;
+use glam::Vec3;
 
-use super::load::Game;
+use super::{load::Game, sky::day::Day};
 
 /// What there is to draw.
 pub struct Scene<'a> {
@@ -39,28 +40,39 @@ pub struct Scene<'a> {
     pub waters: Vec<(Transform, &'a Water)>,
     /// Where visitors stand, and their angles.
     pub start: Option<(Vec3, Vec3)>,
+    /// The cells outside, by their places.
+    cells: HashMap<[i32; 2], &'a Cell>,
+    /// The regions that these are in, or that a room has its weather from.
+    regions: HashSet<Link<Region>>,
+    climate: Option<Link<Climate>>,
+    exposure: Exposure,
     light: Light<'a>,
 }
 
 /// Where the light comes from.
 enum Light<'a> {
-    /// A room, where it does not change.
-    Room(Box<Moment<'a>>),
-    /// A world with its weather and its usual water.
-    World { forms: &'a Forms, world: &'a World, climate: &'a Climate, weather: &'a Weather, water: &'a Water },
+    /// A room with the light that it has of its own.
+    Room(&'a Forms, Box<Moment<'a>>),
+    /// A world with its usual water.
+    World { forms: &'a Forms, world: &'a World, water: &'a Water },
 }
 
 /// The light at an hour, and how the picture looks then.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Moment<'a> {
     pub sun: Sun,
     pub ambient: Ambient,
     pub fog: Fog,
-    pub image_space: &'a ImageSpace,
+    pub image_space: ImageSpace,
     /// How far the wind blows in a second, and where to. There is none in rooms.
     pub wind: Vec3,
-    /// The sky, if one sees it. Rooms where one does do not have it yet.
+    /// How wet everything is, and how strong the rain is.
+    pub downpour: Downpour,
+    /// The sky, if one sees it.
     pub sky: Option<Sky<'a>>,
+    /// How far clouds have moved, and how many days are over.
+    pub drift: Drift,
+    pub days: u32,
     /// What water outside takes its colors from.
     pub outside: Option<Outside<'a>>,
 }
@@ -88,28 +100,32 @@ impl<'a> Scene<'a> {
         let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
         let things = cell::things(game.plugins(), cell.id)?;
         let start = cell::start(&things);
-        let light = Light::Room(Box::new(Moment {
+        let exposure = Exposure::of(&cell.data, None);
+        let moment = Moment {
             sun,
             ambient,
             fog,
-            image_space,
+            image_space: image_space.clone(),
             wind: Vec3::ZERO,
+            downpour: Downpour::default(),
             sky: None,
+            drift: Drift::default(),
+            days: 0,
             outside: None,
-        }));
-        Ok(Self { things, lands: Vec::new(), waters: Vec::new(), start, light })
+        };
+        let light = Light::Room(&game.forms, Box::new(moment));
+        let (lands, waters, cells) = (Vec::new(), Vec::new(), HashMap::new());
+        let regions = cell.data.sky_region.into_iter().collect();
+        Ok(Self { things, lands, waters, start, cells, regions, climate: None, exposure, light })
     }
 
-    /// A cell outside with the ones around it, in the likeliest weather.
+    /// A cell outside with the ones around it.
     fn outside(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
         /// How many cells the game loads around the one where the player is, in each direction.
         const AROUND: i32 = 2;
         let [x, y] = cell.data.position().context("this cell has no place")?;
         let world = cell.data.world.and_then(|world| game.forms.get(world)).context("this cell is in no world")?;
         let climate = from(game, &world.data, FromParent::Climate).climate;
-        let climate = climate.and_then(|climate| game.forms.get(climate)).context("this world has no climate")?;
-        let weather = climate.data.weathers.first().and_then(|weather| game.forms.get(weather.weather));
-        let weather = weather.context("this climate has no weather")?;
 
         let usual = from(game, &world.data, FromParent::Water).water.and_then(|water| game.forms.get(water));
         let usual = usual.map(|form| &form.data).or_else(|| water::usual(&game.forms));
@@ -117,11 +133,13 @@ impl<'a> Scene<'a> {
         let of_land = from(game, &world.data, FromParent::Land);
 
         let (mut things, mut lands, mut waters) = (Vec::new(), Vec::new(), Vec::new());
+        let mut cells = HashMap::new();
         let mut start = None;
         for place in (x - AROUND..=x + AROUND).flat_map(|x| (y - AROUND..=y + AROUND).map(move |y| [x, y])) {
             let near = place.map(i16::try_from);
             let [Ok(x), Ok(y)] = near else { continue };
             let Some(near) = world.data.cells.get(&[x, y]).and_then(|&near| game.forms.get(near)) else { continue };
+            cells.insert(place, &near.data);
             let found = cell::things(game.plugins(), near.id)?;
             if near.id == cell.id {
                 start = cell::start(&found);
@@ -141,47 +159,62 @@ impl<'a> Scene<'a> {
             };
             things.extend(cell::things(game.plugins(), persistent.id)?.into_iter().filter(is_near));
         }
-        let light = Light::World {
-            forms: &game.forms,
-            world: &world.data,
-            climate: &climate.data,
-            weather: &weather.data,
-            water: usual,
-        };
-        Ok(Self { things, lands, waters, start, light })
+        let light = Light::World { forms: &game.forms, world: &world.data, water: usual };
+        let regions = cells.values().flat_map(|cell| &cell.regions).copied().collect();
+        Ok(Self { things, lands, waters, start, cells, regions, climate, exposure: Exposure::Open, light })
     }
 
-    /// The light at an hour of the day.
-    pub fn moment(&self, hour: f32) -> Result<Moment<'a>> {
-        let (forms, world, water, sky) = match self.light {
-            Light::Room(ref moment) => return Ok(**moment),
-            Light::World { forms, world, climate, weather, water } => {
-                (forms, world, water, Sky { weather, climate, hour })
+    /// The climate, and how much of the sky one sees.
+    pub fn place(&self) -> (Option<Link<Climate>>, Exposure) {
+        (self.climate, self.exposure)
+    }
+
+    /// The regions that the weather can come from.
+    pub fn regions(&self) -> impl Iterator<Item = Link<Region>> {
+        self.regions.iter().copied()
+    }
+
+    /// The cell outside at a place, if it is one of those that are there.
+    pub fn cell_at(&self, place: Vec3) -> Option<&'a Cell> {
+        let place = place / Cell::SIZE;
+        self.cells.get(&[place.x, place.y].map(|part| part.floor() as i32)).copied()
+    }
+
+    /// The light at a moment of a day.
+    pub fn moment(&self, day: &Day<'a>) -> Result<Moment<'a>> {
+        const NO_LOOK: &str = "the game has no usual look for pictures";
+        let sky = day.sky();
+        let (forms, world, water, sky) = match (&self.light, sky) {
+            (Light::Room(_, moment), None) => return Ok(Moment::clone(moment)),
+            (Light::Room(forms, moment), Some(sky)) => {
+                let seen =
+                    Moment { sky: Some(sky), drift: day.drift(), days: day.days_passed(), ..Moment::clone(moment) };
+                if self.exposure != Exposure::Open {
+                    return Ok(seen);
+                }
+                let image_space = sky.image_space(forms).context(NO_LOOK)?;
+                let image_strength = image_space.light.sunlight_scale;
+                let sun = Sun { has_shadows: seen.sun.has_shadows, image_strength, ..sky.sun() };
+                return Ok(Moment { sun, ambient: sky.ambient(), fog: sky.fog(), image_space, ..seen });
             }
+            (&Light::World { forms, world, water }, sky) => (forms, world, water, sky.context("there is no weather")?),
         };
-        let image_space = sky.image_space(forms).context("the game has no usual look for pictures")?;
+        let image_space = sky.image_space(forms).context(NO_LOOK)?;
         let has_sky = world.flags & World::HAS_NO_SKY == 0;
-        let image_strength = image_space.light.sunlight_scale;
+        let light = &image_space.light;
         Ok(Moment {
-            sun: Sun { has_shadows: has_sky, image_strength, ..sky.sun() },
+            sun: Sun { has_shadows: has_sky, image_strength: light.sunlight_scale, ..sky.sun() },
             ambient: sky.ambient(),
             fog: sky.fog(),
-            image_space,
-            wind: wind(&sky.weather.numbers),
+            wind: day.wind(),
+            downpour: day.downpour(),
             sky: has_sky.then_some(sky),
-            outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual: water }),
+            drift: day.drift(),
+            days: day.days_passed(),
+            outside: Some(Outside { sky, strength: light.sky_scale, usual: water }),
+            image_space,
         })
     }
-}
-
-/// The wind of a weather: how far it blows in a second, and where to.
-///
-/// In the original, the direction changes a bit each time the weather does. Here it stays in the middle.
-fn wind(weather: &WeatherNumbers) -> Vec3 {
-    const FASTEST: f32 = 100.0;
-    let part = |number: u8| f32::from(number) / 255.0;
-    let direction = Vec2::from_angle(part(weather.wind_direction) * TAU);
-    (direction * part(weather.wind_speed) * FASTEST).extend(0.0)
 }
 
 /// The world that a world takes something from.
@@ -210,21 +243,4 @@ fn land_of(game: &Game, world: &World, cell: &Form<Cell>) -> Result<Option<LandA
         grounds: grounds.map(|(_, ground)| ground).collect(),
         lowest: land::lowest(&land.data, from.land_height),
     }))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn wind_blows_as_the_weather_says() {
-        let of = |wind_speed, wind_direction| {
-            wind(&WeatherNumbers { wind_speed, wind_direction, ..WeatherNumbers::default() })
-        };
-        assert_eq!(of(0, 77), Vec3::ZERO);
-        assert!(of(255, 0).abs_diff_eq(Vec3::X * 100.0, 1e-3));
-        // A third of a turn, from east over north.
-        let third = Vec3::new(-0.5, 0.75_f32.sqrt(), 0.0);
-        assert!(of(51, 85).abs_diff_eq(third * 20.0, 1e-3), "{}", of(51, 85));
-    }
 }

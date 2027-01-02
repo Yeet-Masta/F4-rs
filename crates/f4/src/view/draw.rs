@@ -15,6 +15,7 @@ use f4_forms::{
     Forms,
     material::{TextureSet, Textures},
     water::Water,
+    weather::Weather,
 };
 use f4_platform::files::{Files, in_folder};
 use f4_render::{
@@ -363,9 +364,9 @@ impl<'a> Painter<'a> {
         self.things.waters.extend(WaterThing::all(&mut self.library, path, place, water));
     }
 
-    /// Adds the sky.
-    pub fn add_sky(&mut self, sky: &Sky<'_>) {
-        self.things.sky = Some(SkyParts::new(&mut self.library, &self.device, sky));
+    /// Adds the sky with the clouds of all weathers that there can be.
+    pub fn add_sky(&mut self, sky: &Sky<'_>, weathers: &[&Weather]) {
+        self.things.sky = Some(SkyParts::new(&mut self.library, &self.device, sky, weathers));
     }
 
     /// How a sort of ground looks. A material file replaces the textures of the record.

@@ -3,11 +3,13 @@
 use std::{
     collections::HashSet,
     io::Write,
+    ptr,
     sync::Arc,
     time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result};
+use f4_forms::cell::Cell;
 use f4_render::light::Lights;
 use wgpu::{util::TextureBlitter, *};
 use winit::{
@@ -26,6 +28,7 @@ use super::{
     draw::Things,
     library::Library,
     scene::Scene,
+    sky::day::Day,
     viewpoint::Viewpoint,
 };
 
@@ -39,7 +42,9 @@ pub struct Walk<'a> {
     scene: &'a Scene<'a>,
     lights: Lights,
     viewpoint: Viewpoint,
-    clock: Clock,
+    day: Day<'a>,
+    /// The cell outside that the camera is in.
+    cell: Option<&'a Cell>,
     screen: Option<Screen>,
     held: HashSet<KeyCode>,
     /// Whether the mouse turns the view.
@@ -55,28 +60,7 @@ pub struct Start<'a> {
     pub clouds: Clouds,
     pub lights: Lights,
     pub viewpoint: Viewpoint,
-    pub clock: Clock,
-}
-
-/// The time in the game.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Clock {
-    /// Hours since midnight.
-    pub hour: f32,
-    /// How many times faster days go by than outside of the game.
-    pub scale: f32,
-    /// How long the game has run.
-    pub seconds: f32,
-}
-
-impl Clock {
-    /// Lets time go on, with days that are so many times shorter than usual.
-    fn go_on(&mut self, passed: f32, faster: f32) {
-        const HOUR: f32 = 3600.0;
-        const DAY: f32 = 24.0;
-        self.seconds += passed;
-        self.hour = (self.hour + passed * self.scale * faster / HOUR) % DAY;
-    }
+    pub day: Day<'a>,
 }
 
 /// How long it took to draw pictures.
@@ -149,7 +133,7 @@ impl<'a> Walk<'a> {
         things: (&'a Things<'a>, &'a Ready<'a>),
         start: Start<'a>,
     ) -> Self {
-        let Start { scene, clouds, lights, viewpoint, clock } = start;
+        let Start { scene, clouds, lights, viewpoint, day } = start;
         Self {
             card,
             canvas,
@@ -159,7 +143,8 @@ impl<'a> Walk<'a> {
             scene,
             lights,
             viewpoint,
-            clock,
+            day,
+            cell: None,
             screen: None,
             held: HashSet::new(),
             looks: false,
@@ -175,7 +160,7 @@ impl<'a> Walk<'a> {
         if let Some(average) = all.checked_div(count) {
             writeln!(out, "{count} pictures, {average:.1?} each on the processor and at most {most:.1?}")?;
         }
-        writeln!(out, "left at {} at {:.1} hours", self.viewpoint, self.clock.hour)?;
+        writeln!(out, "left at {} at {}", self.viewpoint, self.day.describe())?;
         self.problem.map_or(Ok(()), Err)
     }
 
@@ -198,7 +183,12 @@ impl<'a> Walk<'a> {
         let speed = if held(KeyCode::ShiftLeft) { SPEED * RUN } else { SPEED };
         let faster = if held(KeyCode::KeyT) { HASTE } else { 1.0 };
         self.viewpoint.walk(ways, passed * speed);
-        self.clock.go_on(passed, faster);
+        let cell = self.scene.cell_at(self.viewpoint.place);
+        if let Some(cell) = cell.filter(|&cell| !self.cell.is_some_and(|old| ptr::eq(old, cell))) {
+            self.day.enter(cell, self.viewpoint.place);
+            self.cell = Some(cell);
+        }
+        self.day.go_on(passed, faster);
         passed
     }
 
@@ -206,7 +196,7 @@ impl<'a> Walk<'a> {
         let passed = self.go_on();
         let Some(screen) = &self.screen else { return Ok(()) };
         let begin = Instant::now();
-        let moment = self.scene.moment(self.clock.hour)?;
+        let moment = self.scene.moment(&self.day)?;
         (self.lights.sun, self.lights.ambient) = (moment.sun, moment.ambient);
         let view = self.viewpoint.camera([screen.config.width, screen.config.height]);
         let colors = self.library.color_table(moment.image_space.colors.as_deref());
@@ -215,7 +205,7 @@ impl<'a> Walk<'a> {
             view: &view,
             lights: &self.lights,
             moment: &moment,
-            seconds: self.clock.seconds,
+            seconds: self.day.seconds(),
             passed,
             clouds: &self.clouds,
             colors: &colors,
@@ -301,22 +291,5 @@ impl ApplicationHandler for Walk<'_> {
         if let (true, DeviceEvent::MouseMotion { delta: (right, down) }) = (self.looks, event) {
             self.viewpoint.turn((right * TURN) as f32, (down * TURN) as f32);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn days_go_by_faster_than_outside() {
-        let mut clock = Clock { hour: 23.5, scale: 20.0, seconds: 0.0 };
-        // An hour of the game is 3 minutes.
-        clock.go_on(180.0, 1.0);
-        assert!((clock.hour - 0.5).abs() < 1e-5, "{clock:?}");
-        clock.go_on(1.8, 100.0);
-        assert!((clock.hour - 1.5).abs() < 1e-5, "{clock:?}");
-        // What moves is not in a hurry.
-        assert_eq!(clock.seconds, 181.8);
     }
 }

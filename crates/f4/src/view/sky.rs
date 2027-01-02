@@ -1,15 +1,21 @@
 //! What there is in the sky to draw.
 
-use std::rc::Rc;
+pub mod day;
+
+use std::{collections::HashMap, rc::Rc};
 
 use anyhow::Result;
 use f4_core::maths::Transform;
+use f4_forms::weather::Weather;
 use f4_render::{
     Layer, View,
     mesh::Mesh,
     sky_pass::{Look, SkyPass, square},
 };
-use f4_scene::{facing::Facing, sky::Sky};
+use f4_scene::{
+    facing::Facing,
+    sky::{self, Drift, Sky},
+};
 use wgpu::{Device, TextureView};
 
 use super::library::Library;
@@ -21,15 +27,17 @@ struct SkyPart {
     texture: Option<TextureView>,
 }
 
-/// All that there can be in the sky of a weather.
+/// All that there can be in the sky of some weathers.
 pub struct SkyParts {
     dome: Vec<SkyPart>,
     stars: Vec<SkyPart>,
     sun: Option<SkyPart>,
     /// The light around the sun.
     glare: Option<SkyPart>,
-    /// One for each layer.
+    /// One for each layer. Their textures come from the weather.
     clouds: Vec<SkyPart>,
+    /// The textures of clouds, by their names.
+    cloud_textures: HashMap<String, TextureView>,
 }
 
 /// The sun and its glare at a moment.
@@ -41,8 +49,8 @@ pub struct Glare<'a> {
 }
 
 impl SkyParts {
-    /// Gets everything from the files.
-    pub fn new(library: &mut Library<'_>, device: &Device, sky: &Sky<'_>) -> Self {
+    /// Gets everything from the files that one needs for these weathers.
+    pub fn new(library: &mut Library<'_>, device: &Device, sky: &Sky<'_>, weathers: &[&Weather]) -> Self {
         /// Half of the sides of the squares for them.
         const SUN: f32 = 425.0;
         const GLARE: f32 = 600.0;
@@ -59,31 +67,31 @@ impl SkyParts {
         };
         let sun = square(SUN, &sky.climate.sun);
         let glare = square(GLARE, &sky.climate.sun_glare);
-        let clouds = library.sky(r"Sky\Clouds.nif").into_iter().enumerate();
-        let clouds = clouds.map(|(layer, (mesh, place, _))| {
-            let texture = sky.cloud_texture(layer).and_then(|texture| library.sky_texture(texture));
-            SkyPart { mesh, place, texture }
-        });
-        Self { dome, stars, sun, glare, clouds: clouds.collect() }
+        let clouds: Vec<_> = library.sky(r"Sky\Clouds.nif").into_iter().map(part).collect();
+        let mut cloud_textures = HashMap::new();
+        for name in weathers.iter().flat_map(|weather| sky::cloud_textures(weather)) {
+            if !cloud_textures.contains_key(name) {
+                cloud_textures.extend(library.sky_texture(name).map(|texture| (name.to_owned(), texture)));
+            }
+        }
+        Self { dome, stars, sun, glare, clouds, cloud_textures }
     }
 
-    /// Prepares all that one sees at a moment, and says what there is to know for the glare. Clouds have moved for so
-    /// many seconds. `strength` is a factor for how bright the sky is.
+    /// Prepares all that one sees when clouds have drifted and so many days are over, and says what there is to know for
+    /// the glare. `strength` is a factor for how bright the sky is.
     pub fn prepare(
         &self,
         pass: &mut SkyPass<'_>,
         camera: &View,
         sky: &Sky<'_>,
-        (seconds, strength): (f32, f32),
+        (drift, days, strength): (&Drift, u32, f32),
     ) -> Result<(Vec<Layer<'_>>, Option<Glare<'_>>)> {
-        /// No game is running, so no day is over.
-        const DAYS: u32 = 0;
         let mut layers = Vec::new();
         for part in &self.dome {
             layers.push(part.prepare(pass, &sky.dome(strength), &part.place, camera)?);
         }
         if let Some(look) = sky.stars(strength) {
-            let turn = Transform { rotation: sky.stars_turn(DAYS), ..Transform::IDENTITY };
+            let turn = Transform { rotation: sky.stars_turn(days), ..Transform::IDENTITY };
             for part in &self.stars {
                 layers.push(part.prepare(pass, &look, &(turn * part.place), camera)?);
             }
@@ -94,9 +102,10 @@ impl SkyParts {
         if let Some((part, look)) = &sun {
             layers.push(part.prepare(pass, look, &place, camera)?);
         }
-        for (layer, part) in self.clouds.iter().enumerate().filter(|(_, part)| part.texture.is_some()) {
-            if let Some((_, look)) = sky.clouds(layer, seconds, strength) {
-                layers.push(part.prepare(pass, &look, &part.place, camera)?);
+        for (layer, part) in self.clouds.iter().enumerate() {
+            for (name, look) in sky.clouds(layer, drift, strength) {
+                let Some(texture) = self.cloud_textures.get(name) else { continue };
+                layers.push(pass.prepare(&part.mesh, &look, Some(texture), &part.place, camera)?);
             }
         }
         let glare = sun.zip(self.glare.as_ref()).zip(sky.glare());

@@ -12,10 +12,10 @@ mod viewpoint;
 mod waters;
 mod window;
 
-use std::{collections::HashMap, fs, io::Write, path::Path};
+use std::{collections::HashMap, fs, io::Write, path::Path, time::SystemTime};
 
 use anyhow::{Context, Result};
-use f4_core::name::Name;
+use f4_core::{name::Name, random::Random};
 use f4_formats::shader::read_shaders;
 use f4_forms::{
     cell::Cell,
@@ -37,8 +37,9 @@ use self::{
     library::Library,
     load::Game,
     scene::{Moment, Scene},
+    sky::day::Day,
     viewpoint::Viewpoint,
-    window::{Clock, Start, Walk},
+    window::{Start, Walk},
 };
 
 /// The hour if nobody asks for another one.
@@ -63,6 +64,11 @@ impl Wish<'_> {
         id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {}", self.cell))
     }
 
+    /// The day that one sees the cell in.
+    fn day<'a>(&self, game: &'a Game, scene: &Scene<'a>, dice: Random) -> Result<Day<'a>> {
+        Day::new(&game.forms, &self.cell(game)?.data, scene.place(), self.hour.unwrap_or(NOON), dice)
+    }
+
     fn viewpoint(&self, scene: &Scene<'_>) -> Result<Viewpoint> {
         /// How far the eyes of a person are above the ground, about.
         const HEIGHT: f32 = 120.0;
@@ -84,8 +90,10 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     writeln!(out, "seen from {viewpoint}")?;
     let view = viewpoint.camera(SIZE);
     let card = Card::new(InstanceDescriptor::new_without_display_handle())?;
-    let moment = scene.moment(wish.hour.unwrap_or(NOON))?;
-    let (mut library, things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
+    // Each picture of a place is the same.
+    let day = wish.day(&game, &scene, Random::new(1))?;
+    let moment = scene.moment(&day)?;
+    let (mut library, things, mut clouds, mut lights) = collect(out, &game, (&scene, &day), &card, &view)?;
     clouds.settle(view.position, moment.wind);
     (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
 
@@ -108,29 +116,23 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let game = Game::load(wish.data)?;
     let scene = Scene::new(&game, wish.cell(&game)?)?;
     let viewpoint = wish.viewpoint(&scene)?;
+    let seed = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(1, |time| time.subsec_nanos());
+    let day = wish.day(&game, &scene, Random::new(seed))?;
     let events = EventLoop::new()?;
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
-    let (mut library, things, mut clouds, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
+    let (mut library, things, mut clouds, lights) =
+        collect(out, &game, (&scene, &day), &card, &viewpoint.camera([1; 2]))?;
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
     let ready = canvas.prepare(&mut library, &things);
     library.report(out)?;
     out.flush()?;
-    let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
-    clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
-    let start = Start { scene: &scene, clouds, lights, viewpoint, clock };
+    clouds.settle(viewpoint.place, scene.moment(&day)?.wind);
+    let start = Start { scene: &scene, clouds, lights, viewpoint, day };
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)
-}
-
-/// How many times faster days go by in a new game.
-fn time_scale(game: &Game) -> f32 {
-    /// As the game has it.
-    const USUAL: f32 = 20.0;
-    let global = game.forms.named(Name::new("TimeScale")).and_then(|id| game.forms.globals.get(id));
-    global.map_or(USUAL, |global| global.data.value)
 }
 
 /// The shaders of the game.
@@ -142,12 +144,12 @@ fn shaders(library: &Library<'_>) -> Result<Vec<u8>> {
 fn collect<'a>(
     out: &mut impl Write,
     game: &'a Game,
-    scene: &Scene<'a>,
+    (scene, day): (&Scene<'a>, &Day<'a>),
     card: &Card,
     camera: &View,
 ) -> Result<(Library<'a>, Things<'a>, Clouds, Lights)> {
     let mut painter = Painter::new(&game.files, card);
-    let Moment { sun, ambient, sky, .. } = scene.moment(NOON)?;
+    let Moment { sun, ambient, sky, .. } = scene.moment(day)?;
     let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
     let count = add_things(game, scene, camera, &mut painter, &mut lights);
     for (place, water) in &scene.waters {
@@ -159,7 +161,7 @@ fn collect<'a>(
         }
     }
     if let Some(sky) = sky {
-        painter.add_sky(&sky);
+        painter.add_sky(&sky, &day.weathers(scene.regions()));
     }
     let (library, things, clouds) = painter.finish();
     writeln!(out, "{count} things, {} lamps and {} particle systems", lights.lamps.len(), clouds.count())?;
