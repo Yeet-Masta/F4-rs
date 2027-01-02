@@ -11,6 +11,7 @@ use f4_forms::{
     Form, FormId, Forms, Link,
     actor_value::ActorValue,
     combat::EquipSlot,
+    equipment::Weapon,
     instance::{Assembly, Attached, Buildable},
     magic::Enchantment,
     part::Part,
@@ -498,6 +499,11 @@ impl<'a> Person<'a> {
     /// Lets one see now what is worn, on both sides.
     pub fn show_worn(&mut self) {
         let mut armor = [None; 32];
+        // One sees the skin where nothing else is.
+        let skin = self.skin.and_then(|skin| self.forms().armor.get(skin)).unwrap();
+        for part in (0..32).filter(|part| skin.data.body_parts & 1 << part != 0) {
+            armor[part] = Some(skin.id);
+        }
         for held in self.inventory.held().iter().filter(|held| held.stacks()[0].is_worn()) {
             let Some(form) = self.forms().armor.get(held.object()) else { continue };
             for part in (0..32).filter(|part| form.data.body_parts & 1 << part != 0) {
@@ -697,8 +703,16 @@ pub fn some_things(random: &mut Random, forms: &Forms) -> Vec<(FormId, Stack)> {
         }
     };
     let weapons: Vec<_> = forms.weapons.iter().collect();
+    // Few weapons are for one hand, or are loaded with cells.
+    let is_special = |weapon: &&&Form<Weapon>| {
+        let data = &weapon.data;
+        let is_for_one =
+            data.equipment.slot.and_then(|slot| forms.get(slot)).is_some_and(|slot| slot.data.parents.len() < 2);
+        is_for_one || data.stats.ammo.and_then(|ammo| forms.get(ammo)).is_some_and(|ammo| ammo.data.health > 0)
+    };
+    let special: Vec<_> = weapons.iter().filter(is_special).copied().collect();
     for _ in 0..3 + random.below(4) {
-        let weapon = pick(&weapons, random);
+        let weapon = pick(if chance(random, 3) { &special } else { &weapons }, random);
         add(weapon.id, random);
         if let Some(ammo) = weapon.data.stats.ammo.filter(|ammo| forms.get(*ammo).is_some())
             && !chance(random, 4)
@@ -707,8 +721,11 @@ pub fn some_things(random: &mut Random, forms: &Forms) -> Vec<(FormId, Stack)> {
         }
     }
     let armor: Vec<_> = forms.armor.iter().filter(|armor| armor.data.body_parts != 0).map(|form| form.id).collect();
+    // What only covers one part, such as a hat.
+    let small: Vec<_> =
+        armor.iter().copied().filter(|id| forms.armor.get(*id).unwrap().data.body_parts.is_power_of_two()).collect();
     for _ in 0..3 + random.below(5) {
-        add(pick(&armor, random), random);
+        add(pick(if chance(random, 3) { &small } else { &armor }, random), random);
     }
     let others = [
         forms.lights.iter().filter(|light| light.data.flags & 1 << 1 != 0).map(|form| form.id).collect::<Vec<_>>(),

@@ -12,7 +12,7 @@ use super::{
     Body, Deed, Dressing, Place, PutOn, is_changed, is_worn, made_weapon, putting_on::Worn, rules, weapon_kind,
 };
 use crate::{
-    inventory::{Held, Inventory, Marks, Particulars, Stack},
+    inventory::{Held, Inventory, Marks, Stack},
     magic::MagicItem,
 };
 
@@ -282,11 +282,6 @@ pub fn first_food(inventory: &Inventory, forms: &Forms) -> Option<FormId> {
         item.is_some_and(|item| item.is_food())
     };
     inventory.held().iter().map(Held::object).find(|object| is_food(*object))
-}
-
-/// The link from a stack to the particulars that make it what it is.
-pub fn particulars_of<'a>(inventory: &'a Inventory, choice: &Choice) -> Option<&'a Particulars> {
-    Some(&inventory.get(choice.weapon)?.stacks().get(choice.stack)?.particulars)
 }
 
 /// The weapon that somebody of a race fights with if they have no other, or that of everybody.

@@ -292,12 +292,12 @@ fn is_about_to_crash(person: &Person<'_>) -> bool {
 fn the_same_changes_when_things_leave() {
     with_game(|loaded, game| {
         let forms = &loaded.forms;
-        let giving: Giving = game.settings(0);
         let first = std::env::var("F4_SEED").ok().and_then(|seed| seed.parse().ok());
         let seeds = first.map_or(0..rounds(250), |seed| seed..seed + 1);
         let (mut fallen, mut disarmed, mut limited) = (0, 0, 0);
         for seed in seeds {
             let random = &mut Random::new(seed);
+            let giving: Giving = game.settings(seed);
             let mut person = Person::new(loaded, game, random);
             for (object, stack) in some_things(random, forms) {
                 person.add(object, stack);
@@ -382,6 +382,8 @@ fn the_same_changes_when_things_leave() {
                 limited += set.len();
             }
         }
+        // Other tests find the setting as the game has it.
+        let _: Giving = game.settings(0);
         println!("{fallen} fallen, {disarmed} disarmed, {limited} limited");
         assert!(first.is_some() || fallen > 500 && disarmed > 15 && limited > 50);
     });

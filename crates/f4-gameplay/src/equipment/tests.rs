@@ -4,6 +4,8 @@ use f4_forms::{
     FormId, Forms, Link, actor_value::ActorValue, combat::EquipSlot, instance::Assembly, magic::Enchantment,
 };
 
+use f4_world::ownership::Who;
+
 use super::{
     Body, Deed, Dressing, Gear, InUse, Message, Place, PutOn, SlotKinds, SpecialForms, TakeOff, Toggle, Waiting,
     Wearer,
@@ -26,6 +28,9 @@ const KNIFE: FormId = FormId(0x806);
 const BULLETS: FormId = FormId(0x807);
 const COAT: FormId = FormId(0x808);
 const PEOPLE: FormId = FormId(0x809);
+/// Junk for 45 and for 46 caps.
+const CHEAP: FormId = FormId(0x80b);
+const DEAR: FormId = FormId(0x80c);
 /// Bullets that no player can have.
 const DUDS: FormId = FormId(0x80a);
 
@@ -34,6 +39,7 @@ fn forms() -> Forms {
     let links = |links: &[FormId]| links.iter().flat_map(|link| link.0.to_le_bytes()).collect::<Vec<_>>();
     let slot = |slot| field(b"ETYP", &links(&[slot]));
     let bone = |slot, bone: &[u8]| [field(b"QNAM", &links(&[slot])), field(b"ZNAM", bone)].concat();
+    let price = |caps: i32| field(b"DATA", &[caps.to_le_bytes(), [0; 4]].concat());
     let all_parents = field(b"DATA", &1_u32.to_le_bytes());
     let hands = [bone(RIGHT, b"Weapon\0"), bone(LEFT, b"Shield\0")].concat();
     // What it shoots, the flags, the damage and the health.
@@ -49,6 +55,8 @@ fn forms() -> Forms {
         (b"AMMO", DUDS, field(b"DNAM", duds.as_flattened())),
         (b"ARMO", COAT, field(b"BOD2", &1_u32.to_le_bytes())),
         (b"RACE", PEOPLE, hands),
+        (b"MISC", CHEAP, price(45)),
+        (b"MISC", DEAR, price(46)),
     ])
 }
 
@@ -272,6 +280,46 @@ fn the_shots_stay_in_a_dropped_weapon() {
     let dropped = person.does(drop);
     assert_eq!(dropped.iter().map(|one| one.particulars.item.rounds).collect::<Vec<_>>(), [Some(7)]);
     assert!(person.in_hands().is_empty() && person.deeds.contains(&Deed::RoundsSet(Place::MAIN, 0)));
+}
+
+#[test]
+fn cheap_things_on_somebodys_property_are_for_the_player() {
+    for (object, owner) in [(CHEAP, Some(FormId(7))), (DEAR, None)] {
+        let mut person = Person::with(SOMEBODY, &[object]);
+        let leaving = Leaving { object, count: 1, stack: None };
+        let dropped = person
+            .does(|dressing| dressing.drop(leaving, &Particulars::default(), true, &Giving::default(), &ByNumber));
+        let owners = dropped.iter().map(|one| one.particulars.ownership.owner.map(|owner| owner.who));
+        assert_eq!(owners.collect::<Vec<_>>(), [owner.map(|id| Who::Base(Link::new(id)))]);
+    }
+}
+
+#[test]
+fn weapons_share_the_bullets_that_are_left() {
+    let mut person = Person::with(PLAYER, &[PISTOL, KNIFE]);
+    for weapon in [PISTOL, KNIFE] {
+        person.puts_on(weapon);
+    }
+    for item in person.gear.in_use.iter_mut().flatten() {
+        item.ammo = Some(BULLETS);
+    }
+    person.holder.id = SOMEBODY;
+    person.inventory.add(BULLETS, Stack::new(11, Particulars::default()), &person.forms);
+    person.deeds.clear();
+    let bullet = Leaving { object: BULLETS, count: 1, stack: None };
+    person.does(|dressing| dressing.drop(bullet, &Particulars::default(), false, &Giving::default(), &ByNumber));
+    // Each had 7, and 10 are left.
+    let set = [Deed::RoundsSet(Place(0), 7), Deed::RoundsSet(Place(1), 3)];
+    assert_eq!(person.deeds.iter().filter(|deed| set.contains(deed)).count(), 2);
+}
+
+#[test]
+fn what_was_in_the_other_hand_comes_back_with_a_new_weapon() {
+    let mut person = Person::with(PLAYER, &[PISTOL, KNIFE, RIFLE]);
+    for weapon in [PISTOL, KNIFE, RIFLE, PISTOL] {
+        person.puts_on(weapon);
+    }
+    assert_eq!(person.in_hands(), [PISTOL, KNIFE]);
 }
 
 #[test]

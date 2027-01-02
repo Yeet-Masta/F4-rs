@@ -6,8 +6,8 @@ use f4_core::{formulas::items::Condition, name::Name, random::Random};
 use f4_forms::{Form, FormId, Link, class::Properties, instance::MadeArmor, race::Race};
 use f4_gameplay::{
     equipment::{
-        Noise, SpecialForms,
-        figures::{Clothing, Protection, resistances, weight_for, weight_worn},
+        Noise, SpecialForms, choosing,
+        figures::{Clothing, Protection, reach_unarmed, resistances, weight_for, weight_worn},
         footsteps::StepEvents,
     },
     inventory::{
@@ -90,12 +90,11 @@ fn what_is_worn_does_the_same() {
         assert!(SpecialForms::find(forms).chest.is_none());
         let chest = Link::new(forms.named(Name::new("ArmorBodyPartChest")).unwrap());
         prepare(loaded, game, chest.id);
-        let condition = Condition::default();
-        let clothing: Clothing = game.settings(0);
         let (mut for_chest, mut stopping) = (0, 0);
         for seed in 0..rounds(100) {
             let at = format!("seed {seed}");
             let random = &mut Random::new(seed);
+            let (condition, clothing): (Condition, Clothing) = (game.settings(seed), game.settings(seed));
             let factor = [0.0, 1.0, 1.35][random.below(3) as usize];
             ARMOR_FACTOR.store(f32::to_bits(factor), Relaxed);
             let person = dressed(loaded, game, random);
@@ -108,11 +107,15 @@ fn what_is_worn_does_the_same() {
             const RATING: usize = 0x47c;
             write(actor, RATING, -1.0_f32);
             let rating = call!(game, 0x1_40d9_7050, fn(Address) -> f32, actor);
-            assert_eq!(protection.of_worn(inventory, forms), rating, "{at}");
+            assert_eq!(protection.of_worn(inventory, forms).to_bits(), rating.to_bits(), "{at}");
 
             let weighs = |armor: &MadeArmor<'_>, weight| stand_ins::ask_perks_of(armor.form.id, WEIGHS, weight);
             let weight = call!(game, 0x1_40dc_3f20, fn(Address) -> f32, actor);
-            assert_eq!(weight_worn(inventory, &WeightRules::default(), weighs, forms), weight, "{at}");
+            assert_eq!(
+                weight_worn(inventory, &WeightRules::default(), weighs, forms).to_bits(),
+                weight.to_bits(),
+                "{at}"
+            );
 
             let value = call!(game, 0x1_40d8_a290, fn(Address) -> f32, actor);
             assert_eq!(clothing.impression(inventory, &condition, |_| 0.0, forms), value, "{at}");
@@ -125,6 +128,12 @@ fn what_is_worn_does_the_same() {
                 resistances(inventory, sheets, forms).into_iter().map(|(value, amount)| (value.id, amount)).collect();
             assert_eq!(ours, *locked(&BASES), "{at}");
             stopping += ours.values().filter(|amount| **amount != 0.0).count();
+
+            // `Actor::GetReach`, for races that have a weapon of their own for it.
+            if let Some(fists) = choosing::unarmed(&person.race.data, None) {
+                let reach = call!(game, 0x1_40d8_9a10, fn(Address) -> f32, actor);
+                assert_eq!(reach_unarmed(fists, forms), Some(reach), "{at}");
+            }
 
             for held in inventory.held() {
                 let object = held.object();
@@ -163,6 +172,8 @@ fn what_is_worn_does_the_same() {
                 }
             }
         }
+        // Other tests find the settings as the game has them.
+        let _: (Condition, Clothing) = (game.settings(0), game.settings(0));
         assert!(for_chest > 5 && stopping > 100, "{for_chest} {stopping}");
     });
 }
