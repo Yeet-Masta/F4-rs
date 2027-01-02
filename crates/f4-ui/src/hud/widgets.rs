@@ -13,7 +13,7 @@ use f4_core::settings::settings;
 
 pub use self::{
     location::{Location, Naming},
-    pointers::{Explosive, ExplosiveKind, Explosives, Hit, HitPointers, Hits, Pointing, explosives},
+    pointers::{Explosive, ExplosiveKind, ExplosivePointers, Explosives, Hit, HitPointers, Hits, Pointing},
 };
 use super::{
     Host, Place, Scene, Widget,
@@ -243,7 +243,8 @@ impl<E: Host + Knows<LightIsOn>> Widget<E> for Flashlight {
     }
 }
 
-/// Whether a red light blinks in power armor, as its battery is nearly empty.
+/// Whether a red light blinks in power armor, as its battery is nearly empty. The cockpit
+/// [says so](super::power_armor::Change::LowBattery).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LowBattery(pub bool);
 

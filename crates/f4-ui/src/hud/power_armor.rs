@@ -10,7 +10,7 @@ use super::{
     Make, Scene, Widget,
     meter::percent_left,
     modes::{Mode, shows_cockpit},
-    values::{Fact, Watch},
+    values::{Fact, Knows, Watch},
     widgets::LightIsOn,
 };
 use crate::{
@@ -58,25 +58,25 @@ named! {
         HeadColor = "fHUD_cHeadColor",
         /// 1 if the lamp for the helmet is on.
         HeadLamp = "fHUD_cHeadLamp",
-        /// The same for the torso.
+        /// 1 if the lamp for the torso is red.
         TorsoColor = "fHUD_cTorsoColor",
-        /// The same for the torso.
+        /// 1 if the lamp for the torso is on.
         TorsoLamp = "fHUD_cTorsoLamp",
-        /// The same for the left arm.
+        /// 1 if the lamp for the left arm is red.
         LeftArmColor = "fHUD_cArmLColor",
-        /// The same for the left arm.
+        /// 1 if the lamp for the left arm is on.
         LeftArmLamp = "fHUD_cArmLLamp",
-        /// The same for the right arm.
+        /// 1 if the lamp for the right arm is red.
         RightArmColor = "fHUD_cArmRColor",
-        /// The same for the right arm.
+        /// 1 if the lamp for the right arm is on.
         RightArmLamp = "fHUD_cArmRLamp",
-        /// The same for the left leg.
+        /// 1 if the lamp for the left leg is red.
         LeftLegColor = "fHUD_cLegLColor",
-        /// The same for the left leg.
+        /// 1 if the lamp for the left leg is on.
         LeftLegLamp = "fHUD_cLegLLamp",
-        /// The same for the right leg.
+        /// 1 if the lamp for the right leg is red.
         RightLegColor = "fHUD_cLegRColor",
-        /// The same for the right leg.
+        /// 1 if the lamp for the right leg is on.
         RightLegLamp = "fHUD_cLegRLamp",
     }
 }
@@ -152,7 +152,7 @@ pub enum Change {
     },
     /// One does not see it any more.
     Hide,
-    /// The red light begins to blink, or stops.
+    /// The red light begins to blink, or stops. Others learn it from a [`LowBattery`](super::widgets::LowBattery).
     LowBattery(bool),
     /// The red light flashes once. The graph gets [`FLASH`], and one hears [`FLASH_SOUND`].
     Flash,
@@ -165,8 +165,8 @@ pub const FLASH: &str = "PADashLightOn";
 /// The sound for [`Change::Flash`].
 pub const FLASH_SOUND: &str = "UIPowerArmorBatteryLevelLowLightFlash";
 
-/// What the cockpit needs of the game.
-pub trait Host {
+/// What the cockpit needs of the game. It knows the ammunition if the weapon uses any.
+pub trait Host: Knows<Ammunition> + Knows<LightIsOn> {
     /// What the instruments measure.
     fn gauges(&self) -> Gauges;
 
@@ -181,12 +181,6 @@ pub trait Host {
 
     /// Whether the models of the cockpit are loaded. If not, they have to be, as the cockpit waits for them.
     fn load_cockpit(&mut self) -> bool;
-
-    /// The ammunition, if the weapon uses any.
-    fn ammunition(&self) -> &Fact<Ammunition>;
-
-    /// Whether the player's light is on.
-    fn light(&self) -> &Fact<LightIsOn>;
 
     /// Sets variables of the cockpit's graph.
     fn turn(&mut self, dials: &[(Dial, f32)]);
@@ -227,7 +221,8 @@ impl Cockpit {
         if self.is_waiting {
             if host.load_cockpit() && is_seen {
                 self.is_waiting = false;
-                let light = host.light().get() == Some(&LightIsOn(true));
+                let light: &Fact<LightIsOn> = host.fact();
+                let light = light.get() == Some(&LightIsOn(true));
                 host.change_cockpit(Change::Show { has_frame: is_first_person });
                 host.change_cockpit(Change::Spot(light));
             }
@@ -249,13 +244,13 @@ impl Cockpit {
             (Dial::Battery, battery * gauges.battery.value),
         ];
         self.look_at_battery(battery * (gauges.battery.value - gauges.battery.damage), &scales, now, host);
-        if let Some(light) = self.light.news(host.light()) {
+        if let Some(light) = self.light.news(host.fact()) {
             let is_on = light == Some(&LightIsOn(true));
             host.change_cockpit(Change::Spot(is_on));
         }
 
         dials.extend(batteries(gauges.batteries));
-        if let Some(ammunition) = self.ammunition.news(host.ammunition()) {
+        if let Some(ammunition) = self.ammunition.news(host.fact()) {
             dials.extend(counters(ammunition.copied()));
         }
         dials.extend(lamps(&gauges.pieces, scales.critical_damage));

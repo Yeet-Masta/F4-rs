@@ -32,7 +32,7 @@ named! {
 }
 
 named! {
-    /// A meter that others can keep on the screen.
+    /// A meter that others can keep on the screen. The original has numbers for them, and no names.
     pub enum MeterKind {
         /// Action points.
         ActionPoints = "ActionPoints",

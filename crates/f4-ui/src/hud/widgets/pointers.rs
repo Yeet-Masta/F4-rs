@@ -1,7 +1,5 @@
 //! Arrows around the crosshair: where explosives are, and where hits come from.
 
-use std::slice;
-
 use f4_core::settings::settings;
 
 use super::super::{
@@ -84,10 +82,8 @@ fn attach_all<E: Host>(scene: &mut Scene<'_, '_, E>, panel: &mut Panel, class: &
     attached
 }
 
-fn switch_off(movie: &mut dyn Movie, clips: &[Clip]) {
-    for clip in clips {
-        clip.place(movie, |placement| placement.is_visible = false);
-    }
+fn switch_off(movie: &mut dyn Movie, clip: &Clip) {
+    clip.place(movie, |placement| placement.is_visible = false);
 }
 
 /// Shows where [`Explosives`] are.
@@ -108,21 +104,24 @@ struct ExplosivePointer {
     arrow: Option<Clip>,
 }
 
-/// Makes the arrows for explosives from what they are in the movie.
-pub fn explosives<E: Host>(scene: &mut Scene<'_, '_, E>, clip: Clip) -> ExplosivePointers {
-    let mut panel = scene.panel(clip, Part::Explosives);
-    let count = scene.settings().pointing.most_explosives;
-    let clips = attach_all(scene, &mut panel, "ExplosiveIndicator", count);
-    let mut pointer = |clip: Clip| {
-        let mut part = |name| clip.part(scene.reach.movie, name);
-        let [grenade, car, mine] = ["GrenadeIcon_mc", "CarIcon_mc", "MineIcon_mc"].map(&mut part);
-        ExplosivePointer { grenade, car, mine, arrow: part("Arrow_mc"), clip }
-    };
-    let pointers = clips.into_iter().map(&mut pointer).collect();
-    ExplosivePointers { panel, watch: Watch::default(), pointers }
+impl ExplosivePointers {
+    /// Makes them from what they are in the movie.
+    pub fn new<E: Host>(scene: &mut Scene<'_, '_, E>, clip: Clip) -> Self {
+        let mut panel = scene.panel(clip, Part::Explosives);
+        let count = scene.settings().pointing.most_explosives;
+        let clips = attach_all(scene, &mut panel, "ExplosiveIndicator", count);
+        let pointers = clips.into_iter().map(|clip| ExplosivePointer::new(scene.reach.movie, clip)).collect();
+        Self { panel, watch: Watch::default(), pointers }
+    }
 }
 
 impl ExplosivePointer {
+    fn new(movie: &mut dyn Movie, clip: Clip) -> Self {
+        let [grenade, car, mine, arrow] =
+            ["GrenadeIcon_mc", "CarIcon_mc", "MineIcon_mc", "Arrow_mc"].map(|name| clip.part(movie, name));
+        Self { clip, grenade, car, mine, arrow }
+    }
+
     fn point(&self, movie: &mut dyn Movie, explosive: Explosive, radius: f32) {
         let Explosive { kind, angle } = explosive;
         let angle = DEGREES * angle - QUARTER;
@@ -167,7 +166,7 @@ impl<E: Host + Knows<Explosives>> Widget<E> for ExplosivePointers {
                     pointer.point(scene.reach.movie, *explosive, radius);
                 }
                 for pointer in self.pointers.iter().skip(explosives.len()) {
-                    switch_off(scene.reach.movie, slice::from_ref(&pointer.clip));
+                    switch_off(scene.reach.movie, &pointer.clip);
                 }
             }
             Some(None) => self.panel.hide(),
@@ -210,7 +209,7 @@ impl HitPointers {
             }
         }
         for (clip, _) in self.pointers.iter().skip(hits.len()) {
-            switch_off(movie, slice::from_ref(clip));
+            switch_off(movie, clip);
         }
     }
 }

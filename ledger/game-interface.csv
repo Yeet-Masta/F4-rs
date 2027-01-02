@@ -8401,9 +8401,9 @@ address,status,rust_path,note
 0x140b34a40,ported,f4_ui::hud::widgets::location::Location::arrive,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140b34ab0,ported,f4_ui::hud::widgets::VaultBoy::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140b34b60,ported,f4_ui::hud::widgets::VaultBoy::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
-0x140b34ca0,ported,f4_ui::hud::widgets::pointers::explosives,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140b34ca0,ported,f4_ui::hud::widgets::pointers::ExplosivePointers::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140b34fb0,ported,f4_ui::hud::widgets::pointers::ExplosivePointers::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
-0x140b350c0,ported,f4_ui::hud::widgets::pointers::explosives,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140b350c0,ported,f4_ui::hud::widgets::pointers::ExplosivePointers::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140b35210,ported,f4_ui::hud::widgets::pointers::ExplosivePointer::point,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140b353f0,dropped,,nothing in the executable refers to it
 0x140b35430,ported,f4_ui::hud::widgets::pointers::HitPointers::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same

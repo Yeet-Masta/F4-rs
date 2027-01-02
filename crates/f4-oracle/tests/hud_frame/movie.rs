@@ -26,8 +26,8 @@ use f4_ui::{
         power_armor::{self, Ammunition, Change, Dial, Gauges, Scales},
         values::{Fact, Knows},
         widgets::{
-            self, BatteryWarning, Condition, Explosive, ExplosiveKind, Explosives, Face, Flashlight, Hit, HitMark,
-            HitPointers, Hits, LightIsOn, Limbs, Location, LowBattery, Stealth, StealthMeter, VaultBoy,
+            self, BatteryWarning, Condition, Explosive, ExplosiveKind, ExplosivePointers, Explosives, Face, Flashlight,
+            Hit, HitMark, HitPointers, Hits, LightIsOn, Limbs, Location, LowBattery, Stealth, StealthMeter, VaultBoy,
         },
     },
     menu::{Reach, Surface},
@@ -237,14 +237,6 @@ impl power_armor::Host for Engine {
         false
     }
 
-    fn ammunition(&self) -> &Fact<Ammunition> {
-        &self.ammunition
-    }
-
-    fn light(&self) -> &Fact<LightIsOn> {
-        &self.light
-    }
-
     fn turn(&mut self, _: &[(Dial, f32)]) {}
 
     fn change_cockpit(&mut self, _: Change) {}
@@ -285,7 +277,9 @@ macro_rules! knows {
         }
     )*};
 }
-knows!(Stealth: stealth, Condition: condition, LightIsOn: light, LowBattery: low_battery, Explosives: explosives, Hits: hits);
+knows!(Stealth: stealth, Condition: condition, LightIsOn: light, LowBattery: low_battery, Explosives: explosives, Hits: hits,
+    Ammunition: ammunition
+);
 
 /// Our HUD with its game.
 pub struct Ours {
@@ -387,7 +381,7 @@ fn parts() -> Vec<(Place, Make<Engine>)> {
         (Place::BatteryWarning, |scene, clip| Box::new(BatteryWarning::new(scene, clip))),
         (Place::StealthMeter, |scene, clip| Box::new(StealthMeter::new(scene, clip))),
         (Place::VaultBoyCondition, |scene, clip| Box::new(VaultBoy::new(scene, clip))),
-        (Place::Explosives, |scene, clip| Box::new(widgets::explosives(scene, clip))),
+        (Place::Explosives, |scene, clip| Box::new(ExplosivePointers::new(scene, clip))),
         (Place::DirectionalHits, |scene, clip| Box::new(HitPointers::new(scene, clip))),
         (Place::HitIndicator, |scene, clip| Box::new(HitMark::new(scene, clip))),
         (Place::LocationText, |scene, clip| Box::new(Location::new(scene, clip))),

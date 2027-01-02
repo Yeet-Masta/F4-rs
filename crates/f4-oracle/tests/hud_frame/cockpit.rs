@@ -11,7 +11,7 @@ use f4_ui::{
     hud::{
         modes::Mode,
         power_armor::{Ammunition, Change, Cockpit, Dial, FLASH, FLASH_SOUND, Gauges, Host, Scales, Worn},
-        values::Fact,
+        values::{Fact, Knows},
         widgets::LightIsOn,
     },
     names::Named,
@@ -184,6 +184,18 @@ struct Engine {
     told: Vec<Told>,
 }
 
+impl Knows<Ammunition> for Engine {
+    fn fact(&self) -> &Fact<Ammunition> {
+        &self.ammunition
+    }
+}
+
+impl Knows<LightIsOn> for Engine {
+    fn fact(&self) -> &Fact<LightIsOn> {
+        &self.light
+    }
+}
+
 impl Host for Engine {
     fn gauges(&self) -> Gauges {
         self.gauges.clone()
@@ -206,14 +218,6 @@ impl Host for Engine {
             self.told.push(Told::Load);
         }
         self.has_models
-    }
-
-    fn ammunition(&self) -> &Fact<Ammunition> {
-        &self.ammunition
-    }
-
-    fn light(&self) -> &Fact<LightIsOn> {
-        &self.light
     }
 
     fn turn(&mut self, dials: &[(Dial, f32)]) {
