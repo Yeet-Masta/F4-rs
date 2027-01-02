@@ -112,6 +112,20 @@ fn a_pile_rests_as_a_whole_and_wakes_as_a_whole() {
 }
 
 #[test]
+fn nobody_hears_that_something_woke_which_is_gone() {
+    let mut engine = engine();
+    add_floor(&mut engine);
+    let [(system, goes), (_, stays)] = [0, 1].map(|layer| add_block(&mut engine, 0.0, layer));
+    steps(&mut engine, 200);
+    engine.change(goes, Change::Wake);
+    engine.prepare();
+    assert_eq!(engine.woken(), [goes, stays]);
+    engine.remove(system);
+    steps(&mut engine, 1);
+    assert_eq!(engine.roused(), [stays]);
+}
+
+#[test]
 fn what_comes_near_wakes_what_rests() {
     let mut engine = engine();
     add_floor(&mut engine);

@@ -89,6 +89,13 @@ pub struct Task<'a> {
     pub pace: &'a Pace,
 }
 
+impl Task<'_> {
+    /// What both surfaces do, if one of them is a belt.
+    fn belts(&self) -> Option<&Pact> {
+        self.pact.filter(|pact| pact.has_belt())
+    }
+}
+
 /// How fast what is deep may come out, in meters a second.
 const WAY_OUT: f32 = 1.0;
 /// Which part of what is deep comes out in a step.
@@ -179,7 +186,9 @@ impl Prepared {
                 }
             }
         }
-        prepared.pull(task, points, &mut known.slide);
+        if let Some(belts) = task.belts() {
+            prepared.pull(belts, points, &mut known.slide, pace);
+        }
         prepared
     }
 
@@ -236,25 +245,20 @@ impl Prepared {
                 memory.offset = offset;
             }
         }
-        let (points, count) = self.points_now(ends, pace);
-        self.pull(task, &points[..count], slide);
+        if let Some(belts) = task.belts() {
+            let (points, count) = self.points_now(ends, pace);
+            self.pull(belts, &points[..count], slide, pace);
+        }
     }
 
     /// Lets belts pull both along.
-    fn pull(&mut self, task: &Task, points: &[Point], slide: &mut Slide) {
-        let pact = task.pact.filter(|pact| pact.has_belt());
-        self.has_belt = pact.is_some();
-        let Some(pact) = pact else {
-            if let Some(friction) = &mut self.friction {
-                friction.stop_pulling();
-            }
-            return;
-        };
+    fn pull(&mut self, belts: &Pact, points: &[Point], slide: &mut Slide, pace: &Pace) {
+        self.has_belt = true;
         let middle = points.iter().map(|point| point.position).sum::<Vec3>() * (points.len() as f32).recip();
-        let drag = pact.drag(middle, self.normal);
-        slide.pull(&drag, self.normal, task.pace);
+        let drag = belts.drag(middle, self.normal);
+        slide.pull(&drag, self.normal, pace);
         if let Some(friction) = &mut self.friction {
-            friction.pull(&drag, self.normal, slide.held, task.pace);
+            friction.pull(&drag, self.normal, slide.held, pace);
         }
     }
 

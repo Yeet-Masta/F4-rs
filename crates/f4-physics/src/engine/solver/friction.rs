@@ -110,11 +110,6 @@ impl Friction {
         self.twist.wanted += around * part;
     }
 
-    /// Lets nothing pull any more.
-    pub fn stop_pulling(&mut self) {
-        self.drag = [0.0; 3];
-    }
-
     /// Takes over what was prepared for the last step, after both have gone on. `impulse` is how hard the points were
     /// pushed apart there.
     pub fn go_on(&mut self, ends: &[End; 2], impulse: f32, friction: f32, slide: &mut Slide, pace: &Pace) {

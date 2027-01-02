@@ -288,7 +288,7 @@ impl Engine {
         &self.woken
     }
 
-    /// The bodies that somebody wants to [rest](Change::Sleep).
+    /// The bodies that somebody wants to [rest](Change::Sleep), which the next step sees to.
     pub fn tired(&self) -> &[BodyKey] {
         &self.tired
     }
@@ -522,8 +522,9 @@ impl Physics for Engine {
         }
     }
 
-    /// Lets everything fall, pushes apart what touches, and tells what came into triggers and went out of them. How hard
-    /// something was hit is in [`Engine::pushes`].
+    /// Lets everything fall, pushes apart what touches, lets rest what stands still, and tells what came into triggers and
+    /// went out of them. How hard something was hit is in [`Engine::pushes`], and who came to rest or woke in
+    /// [`Engine::rested`] and [`Engine::roused`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
         self.solve(&mut ());
