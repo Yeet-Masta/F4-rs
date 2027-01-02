@@ -27,7 +27,7 @@ use f4_render::{
     View,
     light::{
         Ambient, Lamp, LampShape, Sun,
-        brightness::brightness_at,
+        brightness::{brightness_at, middle_of_light},
         focus::{self, Focus, Focused},
         reach::{MOST_ON_CLEAR, SHADOW_DISTANCE, lamps_on},
     },
@@ -482,6 +482,35 @@ proptest! {
         prop_assert!((ours - original).abs() <= original.abs().max(1.0) * 1e-5, "{ours} and {original}");
         prop_assert!((ambient.brightness() - of_sides).abs() < 1e-6, "{} and {of_sides}", ambient.brightness());
         prop_assert!((sun.brightness() - of_sun).abs() < 1e-6, "{} and {of_sun}", sun.brightness());
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn light_seems_to_come_from_the_same_place(
+        lamps in prop::collection::vec(lamp(), 0..6),
+        place in vector(600.0),
+        [forward, direction] in [turn(), turn()],
+        color in prop::array::uniform3(0.0_f32..1.0),
+        strength in 0.0_f32..1.5,
+    ) {
+        let game = game();
+        let sun = Sun {
+            direction: direction.x_axis, color: color.into(), strength, image_strength: 7.0, glare: 0.0, fog_power: 0.0,
+            has_shadows: false,
+        };
+        let forward = forward.x_axis;
+        let mut scene = GameScene::new(&game, &lamps);
+        let GameLamp { mut light, drawn } = GameLamp::new(&game, &Lamp { color: sun.color, strength, ..Lamp::default() });
+        light.set(0x170, sun.direction);
+        scene.scene.set(SUN, drawn.address());
+        // SAFETY: the signature of `ShadowSceneNode::ComputeAverageLightPos`.
+        unsafe {
+            let compute: unsafe extern "win64" fn(*mut Memory, *const Vec3, *const Vec3) = game.function(0x1_4281_2cc0);
+            compute(&raw mut *scene.scene, &raw const place, &raw const forward);
+        }
+        let original = scene.scene.get::<Vec3>(0x218);
+        let ours = middle_of_light(lamps.iter().filter(|lamp| lamp.shadow.is_none()), &sun, place, forward);
+        prop_assert!(ours.abs_diff_eq(original, 1e-2), "{ours} and {original}");
     }
 
     #[test]

@@ -67,6 +67,37 @@ pub fn brightness_at<'a>(lamps: impl IntoIterator<Item = &'a Lamp>, point: Vec3)
     lamps.into_iter().fold(0.0, |sum, lamp| sum + lamp.brightness_at(point))
 }
 
+/// Where light seems to come from for somebody at a place who looks `forward`, such as what drops on the screen reflect.
+///
+/// That is the sun if it is bright, or if no lamp ahead is. Otherwise it is the middle of the lamps ahead, in which bright
+/// and near ones count more. The original leaves out lamps with shadows, and those that are off.
+pub fn middle_of_light<'a>(lamps: impl IntoIterator<Item = &'a Lamp>, sun: &Sun, place: Vec3, forward: Vec3) -> Vec3 {
+    const BRIGHT_SUN: f32 = 0.4;
+    /// How far away the sun is taken to be.
+    const SUN_DISTANCE: f32 = 1000.0;
+    /// The original has room for so many lamps.
+    const MOST_LAMPS: usize = 100;
+    /// A lamp that is at least as bright as this is enough to count them all.
+    const VISIBLE: f32 = 0.01;
+
+    let of_sun = place - sun.direction.normalize_or_zero() * SUN_DISTANCE;
+    if sun.brightness() > BRIGHT_SUN {
+        return of_sun;
+    }
+    let weigh = |lamp: &Lamp| {
+        let way = lamp.position - place;
+        let ahead = way.normalize_or_zero().dot(forward).max(0.0);
+        let left = (1.0 - way.length() / lamp.radius).clamp(0.0, 1.0);
+        (way, left * ahead * average(lamp.color * lamp.strength))
+    };
+    let ways: Vec<_> = lamps.into_iter().take(MOST_LAMPS).map(weigh).collect();
+    if !ways.iter().any(|&(_, weight)| weight > VISIBLE) {
+        return of_sun;
+    }
+    let total: f32 = ways.iter().map(|&(_, weight)| weight).sum();
+    place + ways.iter().map(|&(way, weight)| way * (weight / total)).sum::<Vec3>()
+}
+
 #[cfg(test)]
 mod tests {
     use glam::Mat3;
@@ -96,6 +127,25 @@ mod tests {
         }
         let weak = Lamp { falloff: [0.25, 1.0, 1.0], ..LAMP };
         assert!((brightness_at([&LAMP, &weak], Vec3::Y * 50.0) - 0.75).abs() < 1e-6);
+    }
+
+    #[test]
+    fn light_comes_from_the_lamps_ahead() {
+        let sun = Sun {
+            direction: Vec3::NEG_Z,
+            color: Vec3::ONE,
+            strength: 0.1,
+            image_strength: 1.0,
+            glare: 0.0,
+            fog_power: 0.0,
+            has_shadows: false,
+        };
+        let at = |x| Lamp { position: Vec3::X * x, ..LAMP };
+        let middle = |lamps: &[Lamp], sun| middle_of_light(lamps, sun, Vec3::ZERO, Vec3::X);
+        // At 20 there is four times as much left as at 80.
+        assert!(middle(&[at(20.0), at(80.0), at(-10.0)], &sun).abs_diff_eq(Vec3::X * 32.0, 1e-4));
+        assert_eq!(middle(&[at(-10.0)], &sun), Vec3::Z * 1000.0);
+        assert_eq!(middle(&[at(20.0)], &Sun { strength: 0.5, ..sun }), Vec3::Z * 1000.0);
     }
 
     #[test]
