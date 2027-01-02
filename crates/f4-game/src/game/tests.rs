@@ -7,6 +7,8 @@ use std::{
     collections::BTreeSet,
     convert::Infallible,
     sync::{Arc, Mutex},
+    thread,
+    time::Duration,
 };
 
 use f4_core::maths::Transform;
@@ -497,8 +499,12 @@ fn the_ground_of_cells_carries_the_player_until_they_fly() {
         play.game.solids.world.bodies_in(all, Sought { layers: Some(u64::MAX), ..Sought::default() }, &mut bodies);
         bodies.len()
     };
-    (0..60).for_each(|_| play.frame(&[]));
-    assert_eq!(bodies(&play), 25 * 4);
+    let has_all = (0..2_000).any(|_| {
+        play.frame(&[]);
+        thread::sleep(Duration::from_millis(1));
+        bodies(&play) == 25 * 4
+    });
+    assert!(has_all, "{}", bodies(&play));
     play.game.go_to(Place::Room(Link::new(FormId(ROOM))), Viewpoint::default());
     assert_eq!(bodies(&play), 0);
 }

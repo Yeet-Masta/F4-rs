@@ -2,6 +2,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
+    iter,
     sync::{Arc, Weak},
     thread,
 };
@@ -19,9 +20,10 @@ use f4_platform::files::in_folder;
 use f4_scene::{collision, model::Appearance};
 use f4_world::{
     ReferenceKey,
-    cells::{Change, Place, PlacedThing},
+    cells::{Change, Place, PlacedThing, square_at},
     world::Worldspace,
 };
+use glam::Vec2;
 use slotmap::SecondaryMap;
 
 use crate::{
@@ -132,11 +134,13 @@ impl Solids {
         }
     }
 
-    /// Goes on by a frame: puts the bodies of one cell into the world, if there are any that came.
-    pub fn go_on(&mut self) {
+    /// Goes on by a frame: puts the bodies of one cell into the world, if there are any that came. It only waits for those
+    /// of cells beside the player, who would fall through the ground without them. Usually, they came long ago.
+    pub fn go_on(&mut self, player: Vec2) {
         while let Some(done) = self.readers.take() {
             self.keep(done);
         }
+        self.wait_for(|place| is_beside(place, player));
         if let Some(cell) = self.cells.values_mut().find(|cell| cell.is_ready()) {
             cell.enter(&mut self.world, &mut self.owners);
         }
@@ -144,12 +148,18 @@ impl Solids {
 
     /// Waits for all bodies that one can touch, and puts them into the world.
     pub fn wait(&mut self) {
-        while self.cells.values().any(|cell| cell.is_attached && cell.bodies.is_none())
+        self.wait_for(|_| true);
+    }
+
+    fn wait_for(&mut self, is_wanted: impl Fn(Place) -> bool) {
+        let is_missing =
+            |(&place, cell): (&Place, &CellBodies)| cell.is_attached && cell.bodies.is_none() && is_wanted(place);
+        while self.cells.iter().any(is_missing)
             && let Some(done) = self.readers.wait()
         {
             self.keep(done);
         }
-        for cell in self.cells.values_mut().filter(|cell| cell.is_ready()) {
+        for (_, cell) in self.cells.iter_mut().filter(|(place, cell)| cell.is_ready() && is_wanted(**place)) {
             cell.enter(&mut self.world, &mut self.owners);
         }
     }
@@ -168,6 +178,14 @@ impl Solids {
         {
             cell.bodies = Some(bodies);
         }
+    }
+}
+
+/// Whether a cell is the one at this position, or has a side or corner in common with it.
+fn is_beside(place: Place, position: Vec2) -> bool {
+    match place {
+        Place::Room(_) => true,
+        Place::Square(_, at) => iter::zip(at, square_at(position)).all(|(one, other)| one.abs_diff(other) <= 1),
     }
 }
 
@@ -262,5 +280,46 @@ impl Reader {
         let Some(land) = records.land(Place::Square(Link::new(source.id), at))? else { return Ok(None) };
         let surface = |ground| collision::surface(ground, forms);
         collision::ground(own, &land.data, from.data.land_height, surface).map(Some)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use f4_forms::{FormId, Forms, cell::Cell};
+
+    use super::*;
+
+    #[test]
+    fn a_frame_only_waits_for_cells_beside_the_player() {
+        /// Longer than a frame would take that does not wait.
+        const LONG: Duration = Duration::from_millis(10);
+        let read = |Job { place, is_wanted, .. }: Job| {
+            thread::sleep(LONG);
+            Some(Done { place, is_wanted, bodies: Vec::new(), problems: Vec::new() })
+        };
+        let mut solids = Solids {
+            world: World::new(collision::layers(&Forms::default())),
+            problems: Vec::new(),
+            owners: SecondaryMap::new(),
+            readers: Crew::new([move || read], |shift| drop(thread::spawn(shift))),
+            cells: BTreeMap::new(),
+        };
+        let world = Link::new(FormId(0x3c));
+        for at in (0..5).flat_map(|x| (0..5).map(move |y| [x, y])) {
+            let (place, cell) = (Place::Square(world, at), CellBodies { is_attached: true, ..CellBodies::default() });
+            solids.readers.ask(Job { place, is_wanted: Arc::downgrade(&cell.wanted), things: Vec::new() });
+            solids.cells.insert(place, cell);
+        }
+
+        let is_there = |solids: &Solids, at| solids.cells[&Place::Square(world, at)].bodies.is_some();
+        solids.go_on(Vec2::splat(1.5 * Cell::SIZE));
+        for at in (0..3).flat_map(|x| (0..3).map(move |y| [x, y])) {
+            assert!(is_there(&solids, at), "{at:?}");
+        }
+        assert!(!is_there(&solids, [4, 4]));
+        solids.wait();
+        assert!(is_there(&solids, [4, 4]));
     }
 }

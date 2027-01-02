@@ -42,7 +42,7 @@ In `f4-render`, clones of a pass share their shaders (`Pipelines`), and nothing 
 
 **Meshes that the editor joined** (`crates/f4/src/view/joined.rs`, from `2-combined`) stand in for the things in them, if each stands where its record says, is there, and is closed. A thing that is open, or that a save has moved or switched off, has its whole joined mesh left out, and all in it are drawn one by one. What looks the same is joined once more for the whole cell. In rooms, walls hide less of it then, and it still is faster: 1.5 s in place of 2.0 s for 159 pictures of 53 rooms. Joined only once, one of these pictures also differed from the one without the map.
 
-**What is solid** (`crates/f4-game/src/solids.rs`, with `2-ground`). `Solids` follows the `Change`s as the viewer does, and has the `f4_physics::World`. Another thread reads the land and the meshes of a cell, and turns them into bodies. The frame then puts those of one cell into the world. Bodies leave it as soon as one cannot touch their cell any more, so those of a world are not in a room, which has the same coordinates. `footing.rs` walks: it is the walk of `2-ground`, moved from the window into the game.
+**What is solid** (`crates/f4-game/src/solids.rs`, with `2-ground`). `Solids` follows the `Change`s as the viewer does, and has the `f4_physics::World`. Another thread reads the land and the meshes of a cell, and turns them into bodies. The frame then puts those of one cell into the world. It waits only for cells beside the player, whose ground would not be there otherwise. Cells come two squares ahead, so that is for a slow disk or processor: GitHub's computer was slow enough for the player of a test to fall through the ground. Bodies leave it as soon as one cannot touch their cell any more, so those of a world are not in a room, which has the same coordinates. `footing.rs` walks: it is the walk of `2-ground`, moved from the window into the game.
 
 For that, `CellRecords::land` reads the land of a cell from the plugins, also if the last one that has it is no master. `Reference::place` says where something is, for drawing and for bodies.
 
@@ -163,14 +163,14 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 
 ## Planted errors
 
-116, one after the other. 14 were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, things without a known box that are left out, the wheel, a camera that does not know who flies, and a player without head, without suit, with an open neck or in front of their own eyes, and a player who walks in place of running after they stood. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
+120, one after the other. 14 were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, things without a known box that are left out, the wheel, a camera that does not know who flies, and a player without head, without suit, with an open neck or in front of their own eyes, and a player who walks in place of running after they stood. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
 
 | Where | Found | Missed |
 |---|---|---|
 | `f4-game`: stages, pause, time, doors, viewpoint, keys | 22 | |
 | `shelf.rs`, `script.rs`, `camera.rs`, `costs.rs` | 9 | |
 | Weather, hits, saves, what stands open, what walls hide | 30 | |
-| Ground | 14 | |
+| Ground | 18 | |
 | Camera, steering, and which side of a triangle was met | 18 | |
 | Body and its drawing | 12 | |
 | Who works beside the picture, and open things in joined meshes | 5 | |

@@ -225,7 +225,7 @@ impl Game {
         let position = self.viewpoint.place.truncate();
         let changes = self.with_cells(|cells, game| Some(cells.update(position, game)));
         self.follow(changes.unwrap_or_default());
-        self.solids.go_on();
+        self.solids.go_on(position);
     }
 
     /// Lets everything that the game has for cells follow what happened to them.
