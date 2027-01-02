@@ -134,6 +134,11 @@ pub fn forget_last() {
     SCENE.with_borrow_mut(|scene| scene.notes.pop());
 }
 
+/// How much was written down so far.
+pub fn noted() -> usize {
+    SCENE.with_borrow(|scene| scene.notes.len())
+}
+
 /// An object full of zeros that stays as long as the program.
 pub fn leaked(size: usize) -> usize {
     let object = Object::new(size);

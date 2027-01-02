@@ -7,9 +7,11 @@ mod weapon_in_hand {
     #[expect(dead_code, reason = "a weapon in the hand needs less than the choice of one")]
     mod forms;
     mod holding;
+    mod lights;
     mod loading;
     mod muzzles;
     mod scene;
+    mod shots;
     mod sights;
     mod sounds;
     #[path = "../detection/stage.rs"]

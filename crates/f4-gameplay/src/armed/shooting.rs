@@ -27,7 +27,7 @@ pub struct Trigger<'a> {
     pub shooting: Option<&'a Shooting>,
     /// Whether somebody holds it. Otherwise it is a trap or the like.
     pub is_held: bool,
-    /// Whether the player does, and no menu is open.
+    /// Whether the player does, with ammunition, and no menu is open.
     pub shakes_gamepad: bool,
     /// Whether the shot has to hit, as an animation or V.A.T.S. wants it. Then it does not go astray.
     pub always_hits: bool,
@@ -85,7 +85,7 @@ impl Trigger<'_> {
     }
 
     fn rumble(&self) -> Option<Rumble> {
-        let shooting = self.shooting?;
+        let shooting = self.shooting.copied().unwrap_or_default();
         (self.shakes_gamepad && shooting.rumble_seconds > 0.0).then(|| Rumble {
             strength: shooting.rumble,
             seconds: shooting.rumble_seconds,
