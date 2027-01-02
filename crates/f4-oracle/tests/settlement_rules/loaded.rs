@@ -377,28 +377,35 @@ fn records() -> (Vec<Plugin>, Vec<Raw>) {
 }
 
 /// Adds what the official plugins do not have: deleted recipes, and things with a recipe that builds them and another one
-/// that says what they give.
+/// that says what they give. The building menu gets a list with nothing but its own label.
 fn add_rare_recipes(records: &mut Vec<Raw>) {
     const IS_DELETED: u32 = 0x20;
     /// How many of the recipes between two such ones are left as they are.
     const DISTANCE: usize = 40;
     /// The numbers of the new recipes in the main plugin.
     const NEW: u32 = 0x00f0_0000;
+    const NEW_LIST: u32 = 0x00f1_0000;
     /// The fields with the name, the form, the product and the categories.
     const NAME: Tag = Tag(*b"EDID");
     const FORM: Tag = Tag(*b"DATA");
     const PRODUCT: Tag = Tag(*b"CNAM");
     const CATEGORIES: Tag = Tag(*b"FNAM");
+    /// The field of a list for each form in it.
+    const LISTED: Tag = Tag(*b"LNAM");
     let fields = |record: &Raw| -> Vec<(Tag, Vec<u8>)> {
         Fields::new(&record.data).map(Result::unwrap).map(|field| (field.tag, field.data.to_vec())).collect()
     };
     let value = |record: &Raw, tag: Tag| fields(record).into_iter().find(|field| field.0 == tag).map(|field| field.1);
-    let scrap = records
-        .iter()
-        .filter(|record| record.tag == DefaultObject::TAG)
-        .find(|record| value(record, NAME).is_some_and(|name| name == b"WorkshopScrappableKeyword\0"))
-        .and_then(|record| value(record, FORM))
-        .expect("the label of recipes for scrapping");
+    let has_label = |record: &Raw, label: &[u8]| {
+        value(record, CATEGORIES).is_some_and(|labels| labels.as_chunks::<4>().0.iter().any(|other| other == label))
+    };
+    let named = |wanted: &[u8]| {
+        let mut objects = records.iter().filter(|record| record.tag == DefaultObject::TAG);
+        let object = objects.find(|record| value(record, NAME).is_some_and(|name| name == wanted));
+        object.and_then(|object| value(object, FORM)).expect("a default object")
+    };
+    let scrap = named(b"WorkshopScrappableKeyword\0");
+    let menu = named(b"WorkshopMenuRootFormList_DO\0");
 
     let recipes: Vec<_> = records.iter().filter(|record| record.tag == Recipe::TAG && record.plugin == 0).collect();
     let mut added = Vec::new();
@@ -409,6 +416,21 @@ fn add_rare_recipes(records: &mut Vec<Raw>) {
         let data = data.chain([(CATEGORIES, scrap.clone())]).flat_map(|(tag, data)| field(tag, &data)).collect();
         let Raw { tag, flags, version, .. } = *pair[1];
         added.push(Raw { tag, id: FormId(number), local: number, flags, version, data, plugin: 0 });
+    }
+    let label = recipes.iter().filter_map(|recipe| value(recipe, CATEGORIES)).map(|labels| labels[..4].to_vec());
+    let label = label.max_by_key(|label| recipes.iter().filter(|recipe| has_label(recipe, label)).count());
+    let list = Raw {
+        tag: FormList::TAG,
+        id: FormId(NEW_LIST),
+        local: NEW_LIST,
+        flags: 0,
+        version: 131,
+        data: field(LISTED, &label.expect("a label")),
+        plugin: 0,
+    };
+    added.push(list);
+    for record in records.iter_mut().filter(|record| record.local.to_le_bytes() == menu[..]) {
+        record.data.extend(field(LISTED, &NEW_LIST.to_le_bytes()));
     }
     let recipes = records.iter_mut().filter(|record| record.tag == Recipe::TAG);
     recipes.skip(DISTANCE / 2).step_by(DISTANCE).for_each(|record| record.flags |= IS_DELETED);

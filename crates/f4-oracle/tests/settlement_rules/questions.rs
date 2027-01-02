@@ -11,8 +11,8 @@ use f4_formats::plugin::Tag;
 use f4_forms::FormId;
 use f4_gameplay::settlement::{
     building::SizeLimits,
-    questions::{Shortage, count_built, nearest_workbench, size_of},
-    resources::{Missing, Supply},
+    questions::{Shortage, count_built, nearest_workbench, searched_cells, size_of},
+    resources::{Missing, Supply, happiness_trend},
     session::{Refusal, Session},
 };
 use glam::Vec3;
@@ -21,7 +21,7 @@ use crate::{
     original::{
         Object, POSITION, Value, actor_value, call, id_of, known, known_form, make_thing, read, room, world, write,
     },
-    stage::{THING, WORKSHOP, alone, build_at, link, rarely, with_all},
+    stage::{THING, WORKSHOP, alone, build_at, link, note, rarely, take_deeds, with_all},
 };
 
 /// Who is in the area of which workbench.
@@ -214,4 +214,80 @@ fn building_is_refused_for_the_same_reasons() {
     }
     assert_eq!(answers.len(), 3);
     assert_eq!(answers[&0], None::<Refusal>);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_cells_are_searched() {
+    /// `EnumerateLoadedWorkshops`, and where the game has the object with all loaded cells.
+    const ENUMERATE: usize = 0x1_401f_56c0;
+    const LOADED: usize = 0x1_45aa_4288;
+    /// Where that object has its grid and the cell inside, and where the grid has its size and its cells.
+    const GRID: usize = 0x18;
+    const INSIDE: usize = 0x58;
+    const SIZE: usize = 0x10;
+    const CELLS: usize = 0x18;
+    /// Where a cell has its state, and the one in which it is ready.
+    const STATE: usize = 0x44;
+    const IS_READY: u8 = 8;
+    static PERSISTENT: Mutex<Object> = Mutex::new(0);
+    extern "win64" fn persistent(_: Object) -> Object {
+        *PERSISTENT.lock().unwrap()
+    }
+    extern "win64" fn search(cell: Object, _: Object) -> u32 {
+        note(cell);
+        1
+    }
+    let functions: [(usize, *const c_void); 2] =
+        [(0x1_4022_7be0, search as *const c_void), (0x1_400f_5350, persistent as *const c_void)];
+    let mut game = alone();
+    for seed in 1..=300 {
+        let mut random = Random::new(seed);
+        let make_cell = |random: &mut Random| {
+            (!rarely(random, 5)).then(|| {
+                let (cell, is_ready) = (room(0x100), random.below(3) != 0);
+                write(cell, STATE, if is_ready { IS_READY } else { random.below(8) as u8 });
+                (cell, is_ready)
+            })
+        };
+        let size = random.below(6);
+        let cells: Vec<_> = (0..size * size).map(|_| make_cell(&mut random)).collect();
+        let last = make_cell(&mut random);
+        let inside = rarely(&mut random, 4).then(|| room(0x100));
+        let (loaded, grid) = (room(0x100), room(0x20));
+        let places = cells.iter().map(|cell| cell.map_or(0, |(cell, _)| cell)).collect::<Vec<_>>().leak();
+        write(grid, SIZE, size);
+        write(grid, CELLS, places.as_ptr().expose_provenance());
+        write(loaded, GRID, grid);
+        write(loaded, INSIDE, inside.unwrap_or(0));
+        *PERSISTENT.lock().unwrap() = last.map_or(0, |(cell, _)| cell);
+        write(LOADED, 0, loaded);
+        with_all(&mut game, &functions, |game| call!(game, ENUMERATE, fn(Object), 0));
+        write(LOADED, 0, 0_usize);
+        let ours = searched_cells(inside, cells.into_iter().flatten(), last);
+        assert_eq!(ours.iter().map(|cell| format!("{cell:?}")).collect::<Vec<_>>(), take_deeds(), "{seed}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn happiness_goes_the_same_way() {
+    /// The actor values for happiness and for where it goes, and the function that compares them.
+    const VALUES: [usize; 2] = [known::HAPPINESS, known::HAPPINESS_TARGET];
+    const TREND: usize = 0x1_401e_ea40;
+    let game = alone();
+    for (place, value) in VALUES.into_iter().zip(game.actor_values()) {
+        write(place, 0, value.address);
+    }
+    for seed in 1..=300 {
+        let mut random = Random::new(seed);
+        let workbench = make_thing(&game, WORKSHOP, 0);
+        let numbers = VALUES.map(|_| random.below(2_000) as f32 * 0.1 - 50.0);
+        for (place, number) in VALUES.into_iter().zip(numbers) {
+            world().values.insert((workbench, known_form(place)), Value { rest: number, ..Value::default() });
+        }
+        let [happiness, target] = numbers;
+        let theirs = call!(game, TREND, fn(Object) -> i32, workbench);
+        assert_eq!(happiness_trend(happiness, target), theirs, "{numbers:?}");
+    }
 }

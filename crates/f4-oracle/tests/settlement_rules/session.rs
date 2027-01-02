@@ -199,7 +199,8 @@ fn building_goes_on_in_the_same_steps() {
 
             while session.workbench().is_some() {
                 let moment = Moment {
-                    seconds: random.below(100) as f32 * 0.03,
+                    // Such numbers add up without rounding, so the time is over to the point now and then.
+                    seconds: random.below(12) as f32 * 0.25,
                     is_inside: random.below(4) == 0,
                     has_weapon_out: random.below(3) == 0,
                 };

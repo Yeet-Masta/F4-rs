@@ -92,3 +92,18 @@ pub fn clearing(
         item.can_be_stored(judge, recipes, forms).then_some(Clearing::Store)
     }
 }
+
+/// The cells whose references are looked at, to find a workbench or to clear a settlement. Inside, it is that cell alone.
+/// Outside, it is those of the grid around the player that are ready, and at last the one that holds what is in no other.
+///
+/// The cells outside come with whether they are ready.
+pub fn searched_cells<Cell>(
+    inside: Option<Cell>,
+    grid: impl IntoIterator<Item = (Cell, bool)>,
+    persistent: Option<(Cell, bool)>,
+) -> Vec<Cell> {
+    match inside {
+        Some(cell) => vec![cell],
+        None => grid.into_iter().chain(persistent).filter(|(_, is_ready)| *is_ready).map(|(cell, _)| cell).collect(),
+    }
+}

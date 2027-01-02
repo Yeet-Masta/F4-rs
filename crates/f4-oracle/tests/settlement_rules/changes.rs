@@ -9,8 +9,8 @@ use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_gameplay::settlement::{
     changes::{
-        Damaged, PowerStep, RepairStep, Repaired, ResourceChange, after_power, first_animation, is_passable,
-        machine_resource_after, repair,
+        Damaged, FollowUp, PowerStep, RepairStep, Repaired, ResourceChange, after_damage, after_life, after_power,
+        after_switch, first_animation, is_passable, is_switched, machine_resource_after, repair,
     },
     handling::Life,
 };
@@ -18,11 +18,13 @@ use f4_oracle::game::{Game, text};
 use proptest::prelude::*;
 
 use crate::{
-    loaded::nothing,
-    original::{Object, Value, actor_value, call, change_functions, known, known_form, make_thing, room, world, write},
+    loaded::{nothing, write_array},
+    original::{
+        Object, Value, actor_value, call, change_functions, known, known_form, make_thing, room, value, world, write,
+    },
     stage::{
         ACTOR, IS_DESTROYED, THING, TYPE, UPDATE_POWER, WORKSHOP, add_settlement, alone, link, named, note, noting,
-        rarely, replace_method, set_flag, take_deeds, with_all,
+        pick, rarely, replace_method, set_flag, take_deeds, with_all,
     },
 };
 
@@ -277,5 +279,106 @@ fn the_same_things_are_passable() {
                 });
             }
         }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn settlements_follow_the_same() {
+    /// `Workshop_HandleReferenceEvent`, `HandleReferenceDestructionEvent` and `HandleTurretLifeStateChange`.
+    const SWITCHED: usize = 0x1_401f_44d0;
+    const DAMAGED: usize = 0x1_401f_45f0;
+    const LIFE_CHANGED: usize = 0x1_4021_0240;
+    /// Where the game has the object with all forms.
+    const ALL_FORMS: usize = 0x1_458c_f080;
+    /// The function of forms that says what of them changed.
+    const ADD_CHANGE: usize = 13;
+    let functions: [(usize, *const c_void); 6] = [
+        // What is done for one grid and for one resource, `AddUnique`, `EstablishTerminalLinks`, `CalculatePowerRating`.
+        (0x1_4021_0480, noting!(FollowUp::RefreshPower)),
+        (0x1_4021_0680, noting!(FollowUp::ChangeResources)),
+        (0x1_4021_03f0, noting!(FollowUp::ChangeResources)),
+        (0x1_4021_f080, noting!(FollowUp::AddUpResources)),
+        (0x1_4020_4610, noting!(FollowUp::LinkTerminals)),
+        (0x1_401f_6170, noting!(FollowUp::RatePower)),
+    ];
+    let mut game = alone();
+    let all_forms = one_resource(&game);
+    for seed in 1..=300 {
+        let mut random = Random::new(seed);
+        let workbench = make_thing(&game, WORKSHOP, 0);
+        /// Where the data of a workbench has its grids.
+        const GRIDS: usize = 0x20;
+        write_array(add_settlement(&game, workbench) + GRIDS, vec![room(0x80)]);
+        replace_method(workbench, ADD_CHANGE, noting!(FollowUp::KeepInSaves));
+        let thing = make_thing(&game, THING, 0);
+        let life = some_life(&mut random);
+        give_life(&game, thing, life);
+        let is_linked = !rarely(&mut random, 4);
+        if is_linked {
+            link(&game, thing, workbench, known_form(known::ITEM));
+        }
+        let power = pick(&mut random, &[value::GENERATED, value::REQUIRED, value::RADIUS]);
+        let gives_power = power != value::REQUIRED;
+        // The game forgets where its forms are once one is made.
+        write(ALL_FORMS, 0, all_forms);
+        world().values.insert((thing, actor_value(&game, power)), Value { base: 2.0, ..Value::default() });
+
+        with_all(&mut game, &functions, |game| {
+            call!(game, SWITCHED, fn(Object, Object, bool), workbench, thing, false);
+            assert_eq!(written(after_switch()), take_deeds());
+            call!(game, DAMAGED, fn(Object, Object, bool, bool), workbench, thing, true, false);
+            assert_eq!(written(after_damage(gives_power)), take_deeds(), "{seed}");
+            call!(game, LIFE_CHANGED, fn(Object), thing);
+            let ours = if is_linked { after_life(life) } else { Vec::new() };
+            assert_eq!(written(ours), take_deeds(), "{seed}: {life:?}");
+        });
+        write(ALL_FORMS, 0, 0_usize);
+    }
+}
+
+fn written(steps: Vec<FollowUp>) -> Vec<String> {
+    steps.into_iter().map(|step| format!("{step:?}")).collect()
+}
+
+/// An object with all forms for the game, which has one resource.
+fn one_resource(game: &Game) -> Object {
+    /// Where the actor values are among all forms, and what those of resources have.
+    const ACTOR_VALUES: usize = 0x998;
+    const KIND: usize = 0x170;
+    const RESOURCE: u32 = 9;
+    let resource = game.create_form(Tag(*b"AVIF")).unwrap().address;
+    write(resource, KIND, RESOURCE);
+    let all = room(0x1020);
+    write_array(all + ACTOR_VALUES, vec![resource]);
+    all
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_switches_count() {
+    /// What hears that something was opened or closed.
+    const OPENED: usize = 0x1_4024_80d0;
+    extern "win64" fn yes() -> bool {
+        true
+    }
+    let mut game = alone();
+    for case in 0..8 {
+        let [is_switch, is_linked, needs_repair] = [1, 2, 4].map(|bit| case & bit != 0);
+        let thing = make_thing(&game, THING, 0);
+        if is_linked {
+            link(&game, thing, make_thing(&game, WORKSHOP, 0), known_form(known::ITEM));
+        }
+        let answer = |is: bool| if is { yes as *const c_void } else { nothing as _ };
+        let functions: [(usize, *const c_void); 3] = [
+            // `IsSwitch`, `ItemNeedsRepair` and `QueueProcessWorkshopSwitchEvent`.
+            (0x1_4032_8a80, answer(is_switch)),
+            (0x1_401f_b730, answer(needs_repair)),
+            (0x1_40d5_f310, noting!("switched")),
+        ];
+        with_all(&mut game, &functions, |game| {
+            call!(game, OPENED, fn(Object, &[Object; 2], Object) -> u32, 0, &[thing, 0], 0);
+        });
+        assert_eq!(is_switched(is_switch, is_linked, needs_repair), !take_deeds().is_empty(), "case {case}");
     }
 }

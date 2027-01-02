@@ -143,3 +143,50 @@ pub fn repair(thing: &Repaired) -> Vec<RepairStep> {
     }
     steps
 }
+
+/// What follows in the whole settlement when one of its things changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FollowUp {
+    /// Change each resource that the thing gives, as [`Damaged::resource`] or [`machine_resource_after`] says.
+    ChangeResources,
+    /// Let power flow anew with [`Network::refresh`](super::power::Network::refresh). Not while a save is loaded.
+    RefreshPower,
+    /// Remember that the workbench belongs in the next save.
+    KeepInSaves,
+    /// Have the resources added up again soon.
+    AddUpResources,
+    /// Let terminals open doors through the wires that there are, as [`establish`](super::terminals::establish) says.
+    LinkTerminals,
+    /// Work out anew what the menu shows about [power](super::resources::PowerRating).
+    RatePower,
+}
+
+/// Whether the settlement has to know that something was opened or closed, because it lets power through or stops it.
+pub fn is_switched(is_switch: bool, is_in_settlement: bool, needs_repair: bool) -> bool {
+    is_switch && is_in_settlement && !needs_repair
+}
+
+/// What follows when a switch was opened or closed.
+pub fn after_switch() -> Vec<FollowUp> {
+    vec![FollowUp::RefreshPower, FollowUp::KeepInSaves, FollowUp::AddUpResources, FollowUp::LinkTerminals]
+}
+
+/// What follows when a thing of a settlement broke or is whole again. `gives_power` is whether it is made to give power,
+/// through wires or without them.
+pub fn after_damage(gives_power: bool) -> Vec<FollowUp> {
+    let mut steps = vec![FollowUp::ChangeResources];
+    steps.extend(after_switch());
+    if gives_power {
+        steps.extend([FollowUp::RatePower, FollowUp::AddUpResources]);
+    }
+    steps
+}
+
+/// What follows when somebody in a settlement lost all health or got some back. Only machines give resources by
+/// themselves.
+pub fn after_life(life: Life) -> Vec<FollowUp> {
+    match life {
+        Life::Turret { .. } => vec![FollowUp::ChangeResources, FollowUp::AddUpResources],
+        Life::Thing | Life::Alive | Life::Dead => Vec::new(),
+    }
+}

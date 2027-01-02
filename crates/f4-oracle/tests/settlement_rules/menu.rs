@@ -155,7 +155,7 @@ fn the_menu_has_the_same_places() {
             world().keywords.clear();
             let labels = [Link::<Keyword>::new(bench)];
             let mut stored: Vec<_> =
-                (0..random.below(4)).map(|_| (pick(&mut random, &things), 1 + random.below(3))).collect();
+                (0..random.below(4) * 15).map(|_| (pick(&mut random, &things), 1 + random.below(3))).collect();
             stored.sort_unstable();
             stored.dedup_by_key(|(id, _)| *id);
             let workbench = open_workbench(game, &labels, &stored, loaded);
