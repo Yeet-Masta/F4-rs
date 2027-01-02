@@ -54,6 +54,10 @@ By default, they look at a part of the meshes, which takes 11 seconds in debug. 
 
 Left out of the comparison: where particles of systems with balls are (a mistake that `2-particles-rest` fixed; `tests/particles.rs` compares them), and `SwanWaterSplash.nif` after the two do not have as many any more. What turns to the camera is where the game has it in the test, as the game turns it when it draws; `Places::seen_from` has a test of its own, and `facing.rs` is proven elsewhere.
 
+Planted errors: 25. 24 were found at once, two of them only with `F4_ALL_MESHES`. Missed was the variation of how fast particles turn, which one mesh has and does not use in the test. `animations_change_the_number_that_they_mean` finds it now.
+
+Run in debug and release: `cargo test --locked`, and with `--include-ignored` the programs `particle_forces` and `particles`. In debug also the tests `effects` of `layers`. Clippy, `fmt`, `xtask tidy` and `xtask ledger` pass. Profiles: `exe base meshes plugins`.
+
 ## Decisions
 
 - **Objects are where they are now.** In the game, what comes after a system in the scene is where it was in the last picture. The test gives ours the same places as the game.
@@ -90,3 +94,17 @@ Found, and not changed:
 1. **Particles in `f4 view` and the game**: `Clouds` should use `System::in_scene` with one `Moving` for each thing, and `Places::seen_from`. 804 systems wait for that.
 2. **Addon nodes**: find the `BSValueNode`s of what is there, look up their `ADDN`, and keep one `Master` for each.
 3. **Effect shaders on people**: `BodyParticles` for the hit effects that `2-casters` knows, with the bones of the actor.
+4. `particle_number` is in `moving/build.rs` and in `particles/build.rs`, as the first belongs to another task. One of them can go.
+
+## Rows of the ledger
+
+193, all by `cargo xtask mark -`: 54 `ported`, each with its test, 137 `generated` and 2 `dropped`. `generated` are copies, constructors, questions for the class and where a controller has its interpolators, of classes that we have, as in `2-node-animations`. What writes files and what registers links for that (`SaveBinary`, `RegisterStreamables`) stays `todo` until it is decided whether `TestSave.nif` may go.
+
+## Checked against the skill rust-port
+
+Categories: `own-`, `err-`, `num-`, `type-`, `api-`, `pat-`, `name-`, `doc-`, `coll-`, `mem-`, `closure-`, `test-`, `unsafe-`, `conv-`, `perf-`, `lint-` and `anti-`, and the house style.
+
+- Repaired, `test-no-tautological`: the nine numbers, bones, and what carries particles have tests with values worked out by hand.
+- Repaired, house style: a method that did not use `self` is a function, and the rest of half a particle at the start has a name.
+- Left aside, `num-float-compare`: positions keep the tolerance of `tests/particles.rs`, as the game has faster but less exact roots and sines. Speeds are compared with the highest one that a particle had.
+- Left aside, `own-borrow-over-clone`: `BodyParticles` keeps a copy of its mesh, as animations move the objects in it.

@@ -373,3 +373,98 @@ impl Cloud {
         self.last = Some(now);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_formats::nif::particles::{Modifier, RotationModifier};
+
+    use super::{change::Axis, *};
+
+    fn modifier() -> Modifier {
+        Modifier { name: Name::new(""), order: 0, target: Link(None), active: true }
+    }
+
+    /// Particles with an emitter in block 1, a turn in block 2 and gravity in block 3. All numbers are 0.
+    fn cloud() -> Cloud {
+        let none = [0.0; 2];
+        let emitter = Emitter {
+            modifier: modifier(),
+            speed: none,
+            declination: none,
+            planar_angle: none,
+            color: Vec4::ONE,
+            radius: none,
+            life_span: none,
+        };
+        let origin = Origin {
+            block: 1,
+            emitter,
+            source: Source::Sphere { radius: 1.0 },
+            object: Link(None),
+            shapes: Vec::new(),
+            place: Transform::IDENTITY,
+            counter: Counter::default(),
+            timetable: Timetable::default(),
+            amount: 1.0,
+            rest: 0.0,
+        };
+        let turn = RotationModifier {
+            modifier: modifier(),
+            speed: none,
+            angle: none,
+            random_direction: false,
+            random_axis: false,
+            axis: Vec3::Z,
+        };
+        let axis = Axis { origin: Vec3::ZERO, direction: Vec3::Z };
+        let gravity = Change::Gravity { axis, to_point: false, strength: 0.0, turbulence: 0.0, decay: 0.0 };
+        let step = |block, change| Step { block, active: true, change, tie: None };
+        Cloud {
+            block: 0,
+            world_space: true,
+            place: Transform::IDENTITY,
+            shown: true,
+            particles: Vec::new(),
+            new: Vec::new(),
+            capacity: 10,
+            frames: 0,
+            origins: vec![origin],
+            steps: vec![step(2, Change::Turn { turn, has_axes: false, follows_flight: false }), step(3, gravity)],
+            last: None,
+            share: 1.0,
+            size: 1.0,
+            camera: Mat3::IDENTITY,
+            has_stopped: false,
+        }
+    }
+
+    #[test]
+    fn animations_change_the_number_that_they_mean() {
+        let mut cloud = cloud();
+        let numbers = [
+            (1, ParticleNumber::Speed),
+            (1, ParticleNumber::Declination),
+            (1, ParticleNumber::DeclinationVariation),
+            (1, ParticleNumber::PlanarAngle),
+            (1, ParticleNumber::Radius),
+            (1, ParticleNumber::LifeSpan),
+            (2, ParticleNumber::RotationSpeed),
+            (2, ParticleNumber::RotationSpeedVariation),
+            (3, ParticleNumber::Gravity),
+        ];
+        for ((block, number), value) in numbers.into_iter().zip(1_u8..) {
+            cloud.set_number(block, number, value.into());
+            // There is no such modifier.
+            cloud.set_number(4, number, 100.0);
+        }
+        let Emitter { speed, declination, planar_angle, radius, life_span, .. } = &cloud.origins[0].emitter;
+        let found = [speed, declination, planar_angle, radius, life_span].map(|numbers| *numbers);
+        assert_eq!(found, [[1.0, 0.0], [2.0, 3.0], [4.0, 0.0], [5.0, 0.0], [6.0, 0.0]]);
+        let [turn, gravity] = &cloud.steps[..] else { panic!("other steps") };
+        let (Change::Turn { turn, .. }, Change::Gravity { strength, .. }) = (&turn.change, &gravity.change) else {
+            panic!("other changes")
+        };
+        assert_eq!((turn.speed, *strength), ([7.0, 8.0], 9.0));
+    }
+}
