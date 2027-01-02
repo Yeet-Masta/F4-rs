@@ -162,8 +162,8 @@ stored! {
         pub direction: [f32; 3],
         /// Its size.
         pub size: f32,
-        /// From the world into its picture.
-        pub projection: [[f32; 4]; 4],
+        /// How its box is turned: w, x, y and z.
+        pub projection: [f32; 4],
         /// The parts of the body that it is on. The bits are not known yet.
         pub body_parts: i32,
         /// How it is turned.

@@ -1,6 +1,10 @@
 //! What saves have of effects.
 
-use std::{collections::BTreeMap, env, fs, path::{Path, PathBuf}};
+use std::{
+    collections::BTreeMap,
+    env, fs,
+    path::{Path, PathBuf},
+};
 
 use f4_formats::save::Save;
 use f4_forms::FormId;
@@ -28,7 +32,10 @@ fn effects_of_saves_are_read_and_written_again() {
         let part = parts.into_iter().find(|part| part.number == Part::TemporaryEffects.number()).unwrap();
         std::fs::write(format!("../../private/work/part{}.bin", part.contents.len()), part.contents).unwrap();
         let effects = SavedEffects::read(Reader::new(part.contents, &numbers, save.layout));
-        let Ok(effects) = effects else { println!("{effects:?} {} {}", part.contents.len(), save.layout); continue };
+        let Ok(effects) = effects else {
+            println!("{effects:?} {} {}", part.contents.len(), save.layout);
+            continue;
+        };
         let mut writer = Writer::new(&mut numbers);
         effects.write(&mut writer);
         assert!(writer.finish() == part.contents, "other bytes");
@@ -36,7 +43,18 @@ fn effects_of_saves_are_read_and_written_again() {
         for effect in effects.world.iter().chain(&effects.sticking).chain(&effects.in_menus) {
             *kinds.entry(format!("{:?}", std::mem::discriminant(effect))).or_default() += 1;
         }
-        println!("{} bytes, {} decals, {} nodes, next {}, {} {} {}: {kinds:?}", part.contents.len(), effects.decals.len(), effects.decal_nodes.len(), effects.next_number, effects.world.len(), effects.sticking.len(), effects.in_menus.len());
-        for e in effects.sticking.iter().take(4) { println!("{}", &format!("{e:?}")[..350.min(format!("{e:?}").len())]); }
+        println!(
+            "{} bytes, {} decals, {} nodes, next {}, {} {} {}: {kinds:?}",
+            part.contents.len(),
+            effects.decals.len(),
+            effects.decal_nodes.len(),
+            effects.next_number,
+            effects.world.len(),
+            effects.sticking.len(),
+            effects.in_menus.len()
+        );
+        for e in effects.sticking.iter().take(4) {
+            println!("{}", &format!("{e:?}")[..350.min(format!("{e:?}").len())]);
+        }
     }
 }
