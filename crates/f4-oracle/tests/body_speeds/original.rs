@@ -1,10 +1,6 @@
 //! An actor of the game, and everybody whom its functions ask about it.
 
-use std::{
-    cell::RefCell,
-    ffi::c_void,
-    sync::{Mutex, PoisonError},
-};
+use std::{cell::RefCell, ffi::c_void};
 
 use f4_ai::{
     life::{Flight, Gun, KnockedDown, LifeState, Movement, Posture, Stance, Weapon},
@@ -523,9 +519,34 @@ pub mod place {
 /// The player, as references and as `PlayerCharacter`.
 const PLAYER: [usize; 2] = [0x1_459d_6fd0, 0x1_45aa_4388];
 
-/// An actor of the game.
-#[derive(Clone, Copy)]
+/// How many bytes the game's functions lose at most when they are replaced.
+const START: usize = 16;
+
+/// The starts of functions that are replaced, and pointers that are. They are put back once a test is over, as others
+/// need them to load forms.
+struct Starts {
+    functions: Vec<(usize, [u8; START])>,
+    pointers: Vec<(usize, usize)>,
+}
+
+impl Drop for Starts {
+    fn drop(&mut self) {
+        // SAFETY: the image is writable, and whoever has an actor also has the game to themselves.
+        unsafe {
+            for (address, start) in &self.functions {
+                (*address as *mut [u8; START]).write_unaligned(*start);
+            }
+            for (address, pointer) in &self.pointers {
+                *(*address as *mut usize) = *pointer;
+            }
+        }
+    }
+}
+
+/// An actor of the game. Everybody whom its functions ask is replaced for as long as it is there, so it has to go before
+/// the game does.
 pub struct Made {
+    _starts: Starts,
     pub actor: usize,
     pub process: usize,
     pub middle_high: usize,
@@ -533,17 +554,6 @@ pub struct Made {
     pub cached: usize,
     /// The player, whose own fields the game reads, and whoever it is that the test is about.
     pub player: usize,
-}
-
-/// The actor for the next test. The game cannot make any more once its actor values are replaced, so all of them are made
-/// at first.
-fn new_actor(game: &Game) -> usize {
-    const COUNT: usize = 40;
-    static ACTORS: Mutex<Option<Vec<usize>>> = Mutex::new(None);
-
-    let mut actors = ACTORS.lock().unwrap_or_else(PoisonError::into_inner);
-    let make = |_| game.create_form(Tag(*b"ACHR")).expect("an actor").address;
-    actors.get_or_insert_with(|| (0..COUNT).map(make).collect()).pop().expect("there are enough")
 }
 
 /// Cuts off everybody whom the functions ask, and makes an actor.
@@ -555,16 +565,24 @@ pub fn prepare(game: &mut Game) -> Made {
     const OTHERS: [usize; 3] = [0x1_45a7_3360, 0x1_458c_ee98, 0x1_458c_eb28];
     static NOTHING: [u64; 0x200] = [0; 0x200];
 
+    let actor = game.create_form(Tag(*b"ACHR")).expect("an actor").address;
+    // SAFETY: there is code.
+    let start = |(address, _): &(usize, _)| (*address, unsafe { (*address as *const [u8; START]).read_unaligned() });
+    let functions = replaced().iter().map(start).collect();
+    // SAFETY: the game has pointers there.
+    let pointer = |address: usize| (address, unsafe { *game.global::<usize>(address) });
+    let pointers = OTHERS.into_iter().chain(PLAYER).map(pointer).collect();
+    let starts = Starts { functions, pointers };
     for place in OTHERS {
         // SAFETY: the game has pointers there.
         unsafe { *game.global::<*const u64>(place) = NOTHING.as_ptr() };
     }
-    let actor = new_actor(game);
     for (address, function) in replaced() {
         // SAFETY: the stand-ins take the arguments of the originals that they look at.
         unsafe { game.replace(address, function) };
     }
     let made = Made {
+        _starts: starts,
         actor,
         process: zeros(0xe8),
         middle_high: zeros(0x4c0),
