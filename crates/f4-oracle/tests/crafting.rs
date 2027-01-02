@@ -1240,9 +1240,13 @@ fn things_are_marked_the_same() {
 
 #[test]
 #[ignore = "needs the game's executable and files"]
-fn recipes_are_worth_the_same() {
+fn recipes_and_loose_parts_are_found_the_same() {
     with_forms(|loaded, game| {
         let catalog = loaded.catalog();
+        for item in &loaded.forms.misc_items {
+            let theirs = call!(game, 0x1_4034_4dd0, fn(Object) -> Object, loaded.address(item.id));
+            assert_eq!(catalog.loose_part(item.id).map_or(FormId(0), |part| part.id), id_of(theirs), "{}", item.id);
+        }
         for recipe in &loaded.forms.recipes {
             let theirs = call!(game, 0x1_4016_9b10, fn(Object, Object) -> i32, loaded.address(recipe.id), 0);
             assert_eq!(worth(recipe, &magic_cost, &loaded.forms), theirs, "{}", recipe.id);
