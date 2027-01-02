@@ -19,17 +19,18 @@ use proptest::{
 };
 
 use super::{
+    asking,
     steps::{self, Step},
     theirs::{Theirs, Told, listeners, plain},
     world::{ALIASES, FACTS, Facts, QUESTS, World, facts},
 };
 
 /// The port, with what the test has to remember.
-struct Ours {
-    registrations: Registrations,
-    requests: Vec<Request>,
-    now: Moment,
-    listeners: Vec<Listener>,
+pub struct Ours {
+    pub registrations: Registrations,
+    pub requests: Vec<Request>,
+    pub now: Moment,
+    pub listeners: Vec<Listener>,
     /// The number of the next stack that waits.
     next_stack: u32,
     /// Who waits for a stage now, as far as the test knows.
@@ -176,6 +177,7 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
             let timers = &mut ours.registrations.timers;
             if in_world { timers.cancel_in_world(listener, number) } else { timers.cancel(listener, number) }
         }
+        Ask(ref question) => asking::ask(question, ours, theirs),
         Forget(listener) => {
             theirs.forget(listener);
             ours.registrations.forget(who(listener, ours));
@@ -527,7 +529,7 @@ fn forget_animations(sender: FormId, ours: &mut Ours, theirs: &Theirs<'_>) {
     ours.registrations.animations.forget_animations(sender, is_there, &mut ours.requests);
 }
 
-fn has_animations(sender: FormId) -> bool {
+pub fn has_animations(sender: FormId) -> bool {
     facts(|facts| facts.is_there(sender) && facts.animated.contains(&sender))
 }
 

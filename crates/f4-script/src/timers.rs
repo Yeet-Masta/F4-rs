@@ -92,7 +92,7 @@ impl Timers {
 
     /// Tells a script after some seconds that were played, by `OnTimer`. A timer with the same number that still runs
     /// begins anew. This is `StartTimer`.
-    pub fn start(&mut self, listener: Listener, number: i32, seconds: f32, now: Moment) {
+    pub fn start(&mut self, listener: Listener, number: u32, seconds: f32, now: Moment) {
         /// In milliseconds, about the length of a frame.
         const SHORTEST: u32 = 33;
 
@@ -101,7 +101,7 @@ impl Timers {
     }
 
     /// Tells a script after some hours in the world, by `OnTimerGameTime`. This is `StartTimerGameTime`.
-    pub fn start_in_world(&mut self, listener: Listener, number: i32, hours: f32, now: Moment) {
+    pub fn start_in_world(&mut self, listener: Listener, number: u32, hours: f32, now: Moment) {
         /// Two minutes.
         const SHORTEST: f32 = 1.0 / 30.0;
 
@@ -111,12 +111,12 @@ impl Timers {
     }
 
     /// Ends a timer before its time. This is `CancelTimer`.
-    pub fn cancel(&mut self, listener: Listener, number: i32) {
+    pub fn cancel(&mut self, listener: Listener, number: u32) {
         self.timers.0.remove_first(|timer| *timer == Timer { listener, number });
     }
 
     /// Ends a timer of the world before its time. This is `CancelTimerGameTime`.
-    pub fn cancel_in_world(&mut self, listener: Listener, number: i32) {
+    pub fn cancel_in_world(&mut self, listener: Listener, number: u32) {
         self.world_timers.0.remove_first(|timer| *timer == Timer { listener, number });
     }
 
@@ -155,7 +155,7 @@ impl Timers {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Timer {
     listener: Listener,
-    number: i32,
+    number: u32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -170,7 +170,7 @@ impl ScriptTimers {
 
     fn tell(&mut self, event: &str, now: u32, requests: &mut Vec<Request>) {
         while let Some(Timer { listener, number }) = self.0.pop(now) {
-            requests.push(listener.tell(event, vec![Value::Integer(number)]));
+            requests.push(listener.tell(event, vec![Value::Integer(number as i32)]));
         }
     }
 }

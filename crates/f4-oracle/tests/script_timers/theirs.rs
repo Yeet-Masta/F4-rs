@@ -34,6 +34,18 @@ pub enum Told {
     Forgotten(Option<Handle>),
 }
 
+/// What a function for scripts is given.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Given {
+    /// A script on something.
+    Script(Option<Handle>),
+    Form(Option<FormId>),
+    Number(f32),
+    Whole(i32),
+    Yes(bool),
+    Text(&'static str),
+}
+
 thread_local! {
     static TOLD: RefCell<Vec<Told>> = RefCell::default();
     static ORIGINAL: Cell<*const c_void> = const { Cell::new(ptr::null()) };
@@ -159,6 +171,16 @@ extern "win64" fn has_keyword(keywords: usize, keyword: usize, _: usize) -> bool
 /// `BGSKeywordForm::GetFormAsKeywordFormConst`.
 extern "win64" fn keywords_of(form: usize) -> usize {
     form + KEYWORD_FORM
+}
+
+/// `TESContainer::ContainerCanHoldType`.
+extern "win64" fn can_hold(kind: u32) -> bool {
+    matches!(kind, 0x2b | 0x23)
+}
+
+/// `UI::IsMenuRegistered`.
+extern "win64" fn has_menu(_: usize, name: *const usize) -> bool {
+    !original::text(name).eq_ignore_ascii_case("NoMenu")
 }
 
 /// `BGSTypedFormValuePair::GetFormValue`.
@@ -431,10 +453,13 @@ impl<'a> Theirs<'a> {
         const GAME_VM: usize = 0x1_458d_3308;
         /// The name of the event that the last animation of a thing sends, which the game makes when it starts.
         const LAST_EVENT: usize = 0x1_458d_5030;
+        /// `UI::pinstanceS` and `TESObjectREFR::pPlayerRefr`.
+        const MENUS: usize = 0x1_458d_0898;
+        const PLAYER: usize = 0x1_459d_6fd0;
         /// The name that the class of aliases for many has.
         const COLLECTION: usize = 0x1_458e_29a8;
 
-        let replaced: [(usize, *const c_void); 25] = [
+        let replaced: [(usize, *const c_void); 26] = [
             (0x1_4015_2c90, find_form as _),
             (0x1_4014_14e0, keywords_of as _),
             (0x1_4015_4f60, count_component as _),
@@ -461,11 +486,11 @@ impl<'a> Theirs<'a> {
             (0x1_4043_6fc0, zero as _),
             (0x1_4043_7050, zero as _),
             (0x1_4043_47b0, zero as _),
-            // `TESContainer::ContainerCanHoldType`.
-            (0x1_4014_f1f0, one as _),
+            (0x1_4014_f1f0, can_hold as _),
+            (0x1_4204_3e20, has_menu as _),
         ];
         let changed = replaced.iter().map(|(place, _)| *place);
-        let changed = changed.chain([GAME_VM, LAST_EVENT, ANIMATION_CALLBACKS]);
+        let changed = changed.chain([GAME_VM, LAST_EVENT, ANIMATION_CALLBACKS, MENUS, PLAYER]);
         let before = Before(changed.map(|place| (place, get(place, 0))).collect());
         for (place, function) in replaced {
             // SAFETY: all have the signatures of the original, as far as they use them.
@@ -486,6 +511,8 @@ impl<'a> Theirs<'a> {
             original.register(number, name);
         }
         write(GAME_VM, 0, original.keeper);
+        write(MENUS, 0, memory(0x10));
+        write(PLAYER, 0, address(THINGS[0]));
         write(LAST_EVENT, 0, make_text("GraphDeleting"));
         change_functions(
             original.keeper,
@@ -595,12 +622,21 @@ fn make_world(collection: usize) {
     let keywords = table(&[(1, has_keyword as _)]);
     let holder = table(&[(4, animations_of as _)]);
     let of_form = table(&[]);
+    // `IsBoundObject`.
+    let of_bound = table(&[(46, one as _)]);
     // `GetReference`, twice, and whether somebody is in a faction.
     let of_reference = table(&[(50, itself as _), (51, itself as _), (0x850 / 8, is_member as _)]);
     let mut forms = HashMap::new();
     for form in world::all_forms() {
         let (made, is_reference) = (memory(FORM_SIZE), world::is_reference(form));
-        write(made, 0, if is_reference { of_reference } else { of_form });
+        let functions = if is_reference {
+            of_reference
+        } else if world::is_bound(form) {
+            of_bound
+        } else {
+            of_form
+        };
+        write(made, 0, functions);
         write(made, NUMBER, form.0);
         write(made, KIND, type_of(form) as u8);
         write(made, KEYWORD_FORM + 8, keywords);
@@ -756,17 +792,70 @@ impl Theirs<'_> {
         }
     }
 
+    /// Calls a function of `ScriptObject` for a listener, or for a script that is on nothing. Gives what it says in the
+    /// log, and what it returns if that is a `bool`.
+    pub fn ask(&self, function: usize, listener: Option<usize>, given: &[Given]) -> (Vec<String>, bool) {
+        let object_on = |handle: Option<Handle>| {
+            let object = self.original.object("ScriptObject").expect("the class");
+            if let Some(handle) = handle {
+                self.original.bind(object, handle.bits());
+            }
+            object.0
+        };
+        let script = listener.map_or_else(|| object_on(None), |listener| get(object(listener), 0));
+        let mut words = [0_usize; 9];
+        for (word, given) in words.iter_mut().zip(given) {
+            *word = match *given {
+                Given::Script(handle) => handle.map_or(0, |handle| object_on(Some(handle))),
+                Given::Form(form) => at(form),
+                Given::Number(number) => number.to_bits() as usize,
+                Given::Whole(number) => number as u32 as usize,
+                Given::Yes(yes) => yes.into(),
+                Given::Text(text) => name(text),
+            };
+        }
+        let machine = self.original.machine;
+        let [first, second, third, fourth, fifth, sixth, seventh, eighth, ninth] = words;
+        // Only the first argument is in a register, and only one of these functions has a number that is not whole there.
+        // SAFETY: the caller names a function with these arguments. What it does not take is not looked at.
+        let gave = unsafe {
+            if let Some(&Given::Number(number)) = given.first() {
+                let function: unsafe extern "win64" fn(usize, u32, usize, f32, usize) -> bool =
+                    std::mem::transmute(function);
+                function(machine, 0, script, number, second)
+            } else {
+                type Function = unsafe extern "win64" fn(
+                    usize,
+                    u32,
+                    usize,
+                    usize,
+                    usize,
+                    usize,
+                    usize,
+                    usize,
+                    usize,
+                    usize,
+                    usize,
+                    usize,
+                ) -> bool;
+                let function: Function = std::mem::transmute(function);
+                function(machine, 0, script, first, second, third, fourth, fifth, sixth, seventh, eighth, ninth)
+            }
+        };
+        (self.original.log().into_iter().map(|(_, text)| text).collect(), gave)
+    }
+
     pub fn wait(&self, clock: usize, length: f32, stack: u32) {
         let function: usize = [0x1_4146_d670, 0x1_4146_d820, 0x1_4146_d9d0][clock];
         call_with_length(function, self.handlers.timers, length, stack, self.original.machine);
     }
 
-    pub fn start_timer(&self, in_world: bool, listener: usize, number: i32, length: f32) {
+    pub fn start_timer(&self, in_world: bool, listener: usize, number: u32, length: f32) {
         let function: usize = if in_world { 0x1_4146_dfc0 } else { 0x1_4146_db90 };
-        call_with_length(function, self.handlers.timers, length, number as u32, object(listener));
+        call_with_length(function, self.handlers.timers, length, number, object(listener));
     }
 
-    pub fn cancel_timer(&self, in_world: bool, listener: usize, number: i32) {
+    pub fn cancel_timer(&self, in_world: bool, listener: usize, number: u32) {
         let function: usize = if in_world { 0x1_4146_e290 } else { 0x1_4146_de50 };
         call!(function, self.handlers.timers, number, object(listener) => usize);
     }

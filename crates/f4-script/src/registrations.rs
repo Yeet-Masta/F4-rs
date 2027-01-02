@@ -26,6 +26,7 @@ mod animation;
 mod audience;
 mod distance;
 mod filtered;
+pub mod functions;
 mod item;
 mod menu;
 mod nature;

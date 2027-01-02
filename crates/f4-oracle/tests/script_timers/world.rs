@@ -77,6 +77,16 @@ pub fn all_forms() -> Vec<FormId> {
     [&THINGS[..], &BASES, &WEAPONS, &PROJECTILES, &EFFECTS, &KEYWORDS, &QUESTS, &single, &lists].concat()
 }
 
+/// Whether a form can have references.
+pub fn is_bound(form: FormId) -> bool {
+    matches!(type_of(form), 0x2d | 0x2b | 0x23 | 0x33)
+}
+
+/// Whether a form can be in an inventory.
+pub fn is_item(form: FormId) -> bool {
+    matches!(type_of(form), 0x2b | 0x23)
+}
+
 pub fn is_reference(form: FormId) -> bool {
     THINGS.contains(&form)
 }

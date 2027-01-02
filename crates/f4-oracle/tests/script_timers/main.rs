@@ -13,6 +13,7 @@ mod compiled;
 #[expect(dead_code, reason = "the tests of the machine itself use more of it")]
 mod deeds;
 
+mod asking;
 mod games;
 mod steps;
 mod theirs;

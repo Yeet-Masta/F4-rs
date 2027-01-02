@@ -5,6 +5,7 @@ use f4_script::Handle;
 use proptest::{collection::vec, option, prelude::*, sample::select};
 
 use super::{
+    asking::{Question, question},
     theirs::listeners,
     world::{
         ALIASES, BASES, COMPONENT, EFFECTS, FACTION, GONE, ITEM, KEYWORDS, LISTS, MESSAGE, PEOPLE, PROJECTILES, QUESTS,
@@ -27,14 +28,16 @@ pub enum Step {
     StartTimer {
         in_world: bool,
         listener: usize,
-        number: i32,
+        number: u32,
         length: f32,
     },
     CancelTimer {
         in_world: bool,
         listener: usize,
-        number: i32,
+        number: u32,
     },
+    /// A script calls a function.
+    Ask(Question),
     Forget(usize),
     ForgetThing(Handle),
     Rename(Handle, Handle),
@@ -294,7 +297,7 @@ fn hours() -> impl Strategy<Value = f32> {
 fn of_time() -> impl Strategy<Value = Step> {
     use Step::{CancelTimer, StartTimer, Wait};
 
-    let number = || 0_i32..4;
+    let number = || 0_u32..4;
     prop_oneof![
         4 => (0_usize..2, seconds()).prop_map(|(clock, length)| Wait(clock, length)),
         2 => hours().prop_map(|length| Wait(2, length)),
@@ -519,6 +522,7 @@ pub fn game(steps: usize) -> impl Strategy<Value = Vec<Step>> {
         8 => of_animations(),
         10 => of_waits(),
         6 => of_world(),
+        25 => question().prop_map(Step::Ask),
         1 => listener().prop_map(Step::Forget),
         1 => alias_or_thing().prop_map(Step::ForgetThing),
         1 => (alias_or_thing(), alias_or_thing()).prop_map(|(from, to)| Step::Rename(from, to)),
