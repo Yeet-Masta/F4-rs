@@ -2,7 +2,9 @@
 
 use std::{
     ffi::{c_char, c_void},
-    mem, ptr,
+    mem,
+    ops::Range,
+    ptr,
 };
 
 use f4_forms::FormId;
@@ -22,8 +24,6 @@ mod part {
     pub const STATE: usize = 0x30;
     pub const TIMER: usize = 0x34;
     pub const COST: usize = 0x38;
-    pub const MAGNITUDE: usize = 0x3c;
-    pub const NEXT_HIT: usize = 0x40;
     pub const NEXT_SHOT: usize = 0x44;
     pub const CHARGED: usize = 0xf0;
     pub const SOURCE: usize = 0xf4;
@@ -62,6 +62,11 @@ pub fn make(game: &Game, actor: usize) {
             write(actor + CASTERS + 8 * source, caster);
         }
     }
+}
+
+/// Begins with casters who cast nothing.
+pub fn begin(game: &Game, people: &[usize]) {
+    people.iter().for_each(|&actor| make(game, actor));
 }
 
 /// The caster of somebody for a source.
@@ -109,8 +114,12 @@ extern "win64" fn is_heard(caster: usize, _: usize) {
     log(Did::Signed { who: who(caster), sign: "is released" });
 }
 
-extern "win64" fn read_message(_: *const c_char, _: *const c_char, _: bool, _: bool) {
-    log(Did::Read);
+/// The reason why one cannot cast is a text of a setting. What else the player reads here is put together.
+extern "win64" fn read_message(text: *const c_char, _: *const c_char, _: bool, _: bool) {
+    const PROGRAM: Range<usize> = 0x1_4000_0000..0x1_5000_0000;
+    if PROGRAM.contains(&text.addr()) {
+        log(Did::Read);
+    }
 }
 
 /// `MagicTarget::ResultsCollector`.
@@ -168,6 +177,17 @@ extern "win64" fn aim(_: usize, to: &mut Vector, _: usize, _: usize) -> usize {
         let Some((target, place)) = it.stage.aim else { return 0 };
         *to = place;
         target.map_or(0, |target| it.people[target] + place::TARGET)
+    })
+}
+
+/// Whether an archetype lets somebody cast an effect.
+extern "win64" fn lets_cast(_: usize, _: usize, _: usize, reason: &mut u32) -> bool {
+    with(|it| match it.stage.obstacle {
+        Some(obstacle) => {
+            *reason = obstacle;
+            false
+        }
+        None => true,
     })
 }
 
@@ -277,8 +297,9 @@ unsafe extern "win64" fn release_at_once(_: usize, actor: usize, parameters: usi
 
 /// Cuts casters off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 47] = [
+    const FUNCTIONS: [(usize, *const c_void); 48] = [
         (0x1_40d5_c590, release_at_once as *const c_void),
+        (0x1_40c6_b0c0, lets_cast as *const c_void),
         (0x1_40c5_50b0, act as *const c_void),
         (0x1_40db_84a0, want as *const c_void),
         (0x1_40e1_39b0, use_both_hands as *const c_void),
@@ -335,6 +356,10 @@ pub fn prepare(game: &mut Game) {
         // need the originals.
         unsafe { game.replace(address, function) };
     }
+    /// What has the lists of everybody who is near. Only the player is looked at without them.
+    const PEOPLE: usize = 0x1_458c_ee98;
+    // SAFETY: a pointer of the game, which reads how long the lists are.
+    unsafe { *game.global::<usize>(PEOPLE) = zeros(0x400) };
 }
 
 /// The table of functions of an actor has these in place of others.
@@ -356,6 +381,18 @@ pub enum Step {
     Finish,
     SkipChecks,
     Land(Landing, Option<usize>, Option<usize>),
+}
+
+impl Step {
+    /// The magic that it is about.
+    pub fn magic(&self) -> Option<FormId> {
+        match *self {
+            Self::Cast { magic, .. } | Self::AtOnce { magic, .. } | Self::Quick { magic, .. } => Some(magic),
+            Self::Worn { enchantment, .. } => Some(enchantment),
+            Self::Land(landing, ..) => Some(landing.magic),
+            _ => None,
+        }
+    }
 }
 
 /// Lets the game do a step, and gives its answer.
@@ -474,8 +511,8 @@ pub struct State {
     pub target: u32,
     pub state: u32,
     pub flags: u32,
-    /// Timer, cost, until the next shot, charged, next hit, magnitude.
-    pub numbers: [u32; 6],
+    /// Timer, cost, until the next shot, and what was paid while it charged.
+    pub numbers: [f32; 4],
 }
 
 /// How a caster of the game is doing.
@@ -485,7 +522,7 @@ pub fn state(people: &[usize], (who, source): (usize, usize)) -> State {
     // SAFETY: the places in a caster.
     unsafe {
         assert_eq!(read::<u32>(caster + part::SOURCE), source as u32);
-        let places = [part::TIMER, part::COST, part::NEXT_SHOT, part::CHARGED, part::NEXT_HIT, part::MAGNITUDE];
+        let places = [part::TIMER, part::COST, part::NEXT_SHOT, part::CHARGED];
         State {
             magic: id_of(read(caster + part::MAGIC)),
             target: read(caster + part::TARGET),

@@ -17,7 +17,7 @@ use f4_gameplay::magic::{
         ActiveEffect, ActiveEffects, Affected, Attempt, Between, Death, EffectKey, Hit, Hurt, Notice, PerkQuestion,
         Rules, World,
     },
-    cast::{Action, Aim, Blast, Scene, Shot, Sign, Who},
+    cast::{Action, Aim, Blast, Obstacle, Scene, Shot, Sign, Who},
 };
 use f4_world::{ActorKey, Reference, ReferenceKey, References, events::Event};
 use glam::Vec3;
@@ -248,6 +248,8 @@ pub struct Stage {
     /// What casting needs.
     pub can_act: bool,
     pub can_launch: bool,
+    /// Why an archetype does not let anybody cast an effect.
+    pub obstacle: Option<u32>,
     pub in_reach: Option<usize>,
     pub aim: Option<(Option<usize>, [f32; 3])>,
     pub used: Vec<(usize, FormId)>,
@@ -668,6 +670,10 @@ impl Scene for Stage {
 
     fn use_up_scroll(&mut self, who: ActorKey, hand: Hand, _: FormId) {
         self.did.push(Did::UsedUp { who: self.index(who.into()), source: hand as u32 });
+    }
+
+    fn obstacle(&mut self, _: ActorKey, _: FormId, _: usize) -> Option<Obstacle> {
+        self.obstacle.map(Obstacle::Effect)
     }
 
     fn hands_at_work(&self, who: ActorKey) -> Vec<Hand> {

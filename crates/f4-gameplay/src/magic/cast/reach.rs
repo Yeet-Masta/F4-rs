@@ -64,6 +64,7 @@ struct Goal {
 }
 
 /// What is the same for all hits of one cast.
+#[derive(Clone, Copy)]
 struct Strike<'a> {
     magic: FormId,
     item: &'a MagicItem<'a>,
@@ -179,7 +180,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
                     (goal.target, goal.place) = (Some(chosen), self.scene.position(chosen));
                 } else if let Some(aim) = caster.and_then(|caster| self.scene.aim(caster, magic)) {
                     goal.target = aim.target.map(ReferenceKey::from);
-                    goal.place = aim.place;
+                    goal.place = goal.target.map_or(aim.place, |target| self.scene.position(target));
                 }
             }
             Some(Delivery::TargetLocation) => {
@@ -274,7 +275,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
             }
         }
         if goal.target.is_some() && immunity.is_complete() {
-            self.sign(Sign::DoesNothing);
+            self.sign_of(strike.magic, Sign::DoesNothing);
         }
         if let Some(caster) = caster.filter(|_| strike.item.kind() == Some(SpellKind::Potion)) {
             self.scene.risk_addiction(caster, strike.magic);
@@ -379,6 +380,8 @@ impl<'a, S: Scene> AtWork<'a, S> {
             if finds_itself || radius == 0.0 { Vec::new() } else { self.people_near(item, landing.place, radius) };
         let release = Release { strength: landing.strength, ..Release::default() };
         let strike = Strike { magic: landing.magic, item, caster, release, place: landing.place };
+        // The original blames the owner of the channel for the rest, who is the same unless scripts shot it.
+        let around = Strike { caster: self.channel.who.person(), ..strike };
         let owner = self.channel.who.reference();
         let mut immunity = Immunity::default();
         for (place, effect) in item.effects.iter().enumerate() {
@@ -388,11 +391,11 @@ impl<'a, S: Scene> AtWork<'a, S> {
                 immunity.count(&attempt);
             }
             if !choice::explosion_hits(effect, rules.forms) {
-                self.hit_near(&strike, place, &near, (landing.struck, landing.hits_all));
+                self.hit_near(&around, place, &near, (landing.struck, landing.hits_all));
             }
         }
         if immunity.is_complete() {
-            self.sign(Sign::DoesNothing);
+            self.sign_of(landing.magic, Sign::DoesNothing);
         }
         if landing.struck.is_none() && near.is_empty() {
             self.teach_without_target(item, &choice, caster, landing.magic);

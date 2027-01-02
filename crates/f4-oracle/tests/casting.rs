@@ -12,10 +12,10 @@ mod made_up;
 #[path = "magic/world.rs"]
 mod world;
 
-use std::ops::Range;
+use std::{collections::HashMap, mem, ops::Range, sync::MutexGuard};
 
 use casting::{
-    casters,
+    casters::{self, State, Step},
     original::{self, Ask, Seen},
     stage::{self, Did, Stage},
 };
@@ -30,12 +30,14 @@ use f4_gameplay::{
     magic::{
         Costs, Effect, MagicItem,
         active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, SavedEffect, Tuning, ValueKind, Work},
+        cast::{Channel, Landing, QuickRelease, Release, Start, Who},
         made::MadeMagic,
     },
 };
 use f4_oracle::{game::Game, numbers::same};
 use f4_save::{FormNumbers, Reader, Writer};
 use f4_world::{ReferenceKey, References};
+use glam::Vec3;
 use world::World;
 
 /// The layout of the saves of today.
@@ -74,9 +76,9 @@ fn pick<T: Copy>(random: &mut Random, list: &[T]) -> T {
 
 /// The game and ours, with the same people who have the same effects.
 struct Scene<'a> {
-    plugins: &'a World,
+    plugins: &'static World,
     game: &'a Game,
-    rules: &'a Rules<'a>,
+    rules: &'static Rules<'static>,
     magic: &'a [(FormId, MagicItem<'a>)],
     people: &'a [usize],
     stage: Stage,
@@ -280,6 +282,125 @@ impl Scene<'_> {
     }
 }
 
+impl Scene<'_> {
+    /// Lets a caster do a step in both, which must give the same answer.
+    fn step(&mut self, channels: &mut [[Channel; 4]], (who, source): (usize, usize), step: Step) {
+        let hands = |channels: &[Channel; 4]| {
+            (0..4).filter(|&hand: &usize| channels[hand].magic().is_some()).fold(0, |hands, hand| hands | 1 << hand)
+        };
+        self.stage.hands_at_work = channels.iter().map(hands).collect();
+        self.stage.effects = mem::take(&mut self.effects);
+        self.stage.rules = Some(self.rules);
+        let ours = self.do_step(&mut channels[who], source, step);
+        self.effects = mem::take(&mut self.stage.effects);
+        let theirs = casters::step(self.game, self.plugins, self.people, (who, source), step);
+        self.compare(format!("{step:?} by {who} with {source}"));
+        assert_eq!(ours, theirs, "{:#?}", self.story.iter().rev().take(5).collect::<Vec<_>>());
+        for (who, channels) in channels.iter().enumerate() {
+            for (source, channel) in channels.iter().enumerate() {
+                let (ours, theirs) = (self.state(channel), casters::state(self.people, (who, source)));
+                let same_numbers = ours.numbers.iter().zip(theirs.numbers).all(|(&ours, theirs)| same(ours, theirs));
+                let same_rest =
+                    State { numbers: [0.0; 4], ..ours.clone() } == State { numbers: [0.0; 4], ..theirs.clone() };
+                let last: Vec<_> = self.story.iter().rev().take(12).collect();
+                assert!(same_numbers && same_rest, "{who} {source}\n{ours:?}\n{theirs:?}\n{last:#?}");
+            }
+        }
+    }
+
+    fn state(&self, channel: &Channel) -> State {
+        let saved = channel.saved(|who| FormId(self.stage.index(who) as u32 + 1));
+        State {
+            magic: saved.spell,
+            target: saved.target.0,
+            state: saved.state,
+            flags: channel.saved_flags(),
+            numbers: [saved.timer, saved.cost, saved.projectile_timer, channel.charged()],
+        }
+    }
+
+    fn do_step(&mut self, channels: &mut [Channel; 4], source: usize, step: Step) -> u32 {
+        const AT_ONCE: usize = Hand::Instant as usize;
+        let keys = self.stage.keys.clone();
+        let key = |who: Option<usize>| who.map(|who| ReferenceKey::from(keys[who]));
+        let mut at_work = channels[source].on(self.rules, &mut self.stage);
+        match step {
+            Step::Cast { magic, target, is_loaded } => {
+                let target = key(target);
+                let start = at_work.cast(magic, target);
+                if start == Start::AtOnce {
+                    let quick = QuickRelease { target, object: None, is_loaded };
+                    channels[AT_ONCE].on(self.rules, &mut self.stage).quick_release(magic, &quick);
+                }
+                return (start != Start::Refused).into();
+            }
+            Step::AtOnce { magic, target, magnitude, release } => {
+                at_work.cast_at_once(magic, key(target), magnitude, release);
+            }
+            Step::Worn { enchantment, object, is_loaded } => at_work.cast_worn(enchantment, object, is_loaded),
+            Step::Quick { magic, target, quick } => {
+                return at_work.quick_release(magic, &QuickRelease { target: key(target), ..quick }).into();
+            }
+            Step::Charge => at_work.charge(),
+            Step::Start => at_work.start(),
+            Step::Release { object } => return at_work.release(object, true).into(),
+            Step::Update(seconds) => at_work.update(seconds),
+            Step::Interrupt { gives_back } => at_work.interrupt(gives_back),
+            Step::Finish => at_work.finish(),
+            Step::SkipChecks => channels[source].skip_checks(),
+            Step::Land(landing, shooter, struck) => {
+                let shooter = shooter.map(|shooter| keys[shooter]);
+                at_work.land(&Landing { shooter, struck: key(struck), ..landing });
+            }
+        }
+        0
+    }
+}
+
+/// Something that somebody casts, or what happens to what they cast.
+fn random_step(scene: &Scene<'_>, source: usize, random: &mut Random) -> Step {
+    let magic = scene.magic[below(random, scene.magic.len())].0;
+    let target = pick(random, &[None, None, Some(0), Some(1), Some(2)]);
+    let object = pick(random, &[None, Some(scene.magic[0].0)]);
+    let (flag, other) = (one_in(random, 2), one_in(random, 4));
+    let strength = pick(random, &[1.0, 1.0, 0.5, 2.0]);
+    if source == Hand::Instant as usize {
+        return match below(random, 4) {
+            0 => {
+                let release = Release { strength, only_hostile: other, object: None, is_loaded: flag };
+                Step::AtOnce { magic, target, magnitude: pick(random, &[None, None, Some(7.5)]), release }
+            }
+            1 => Step::Worn { enchantment: magic, object, is_loaded: flag },
+            2 => Step::Update(0.25),
+            _ => Step::Quick { magic, target, quick: QuickRelease { target: None, object, is_loaded: flag } },
+        };
+    }
+    match below(random, 16) {
+        0..4 => Step::Cast { magic, target, is_loaded: flag },
+        4 => Step::Charge,
+        5 => Step::Start,
+        6 | 7 => Step::Release { object },
+        8..12 => Step::Update(pick(random, &[1.0 / 60.0, 0.25, 0.5, 1.5])),
+        12 => Step::Interrupt { gives_back: flag },
+        13 if other => Step::SkipChecks,
+        14 | 15 => {
+            let place = Vec3::new(random.number() as f32 % 300.0, 0.0, 0.0);
+            let landing = Landing {
+                magic,
+                shooter: None,
+                place,
+                struck: None,
+                strength,
+                radius: pick(random, &[None, None, Some(0.0), Some(150.0)]),
+                hits_all: flag,
+                with_both_hands: other,
+            };
+            Step::Land(landing, pick(random, &[None, Some(0), Some(1)]), target)
+        }
+        _ => Step::Finish,
+    }
+}
+
 fn same_did(ours: &Did, theirs: &Did) -> bool {
     match (ours, theirs) {
         (
@@ -315,66 +436,157 @@ fn seeds() -> Range<u32> {
     first..first + number("F4_CASES").unwrap_or(40)
 }
 
+/// Plugins in the game and here, with three people.
+struct Theatre {
+    plugins: &'static World,
+    game: MutexGuard<'static, Game>,
+    everything: Vec<(FormId, MagicItem<'static>)>,
+    conditions: [HashMap<usize, usize>; 2],
+    people: Vec<usize>,
+    bases: [usize; 2],
+}
+
+impl Theatre {
+    fn new(plugins: &'static World) -> Self {
+        let everything = magic(plugins);
+        let mut game = plugins.game();
+        original::prepare(&mut game);
+        original::finish_effects(plugins, &game);
+        original::set_names(plugins);
+        original::set_conditions(plugins, &game);
+        let conditions = original::number_conditions(plugins);
+        let people = (0..3).map(|index| original::actor(&game, stage::Person::new(index).id)).collect();
+        let bases = [0x100, 0x101].map(|id| original::base(&game, FormId(id)));
+        Self { plugins, game, everything, conditions, people, bases }
+    }
+
+    /// Lets both play a scene with everything random, which is the same for each seed.
+    fn play(&self, seed: u32, act: impl FnOnce(&mut Scene<'_>, &mut Random)) {
+        let mut random = Random::new(seed);
+        let game = &*self.game;
+        let tuning = Tuning {
+            costs: Costs::default(),
+            resistances: game.settings(seed),
+            difficulty_factors: game.settings(seed),
+            difficulty: Difficulty::Normal,
+            dual_casting: game.settings(seed),
+            ingredients: game.settings(seed),
+            limits: game.settings(0),
+        };
+        // A scene of casters needs them for longer than one can say here, and there are not many scenes.
+        let rules = Box::leak(Box::new(Rules::new(&self.plugins.forms, Box::leak(Box::default()), tuning)));
+        let mut references = References::default();
+        let mut stage = Stage::new(self.people.len(), &mut references);
+        stage.player = pick(&mut random, &[None, Some(0), Some(2)]);
+        stage.perk = pick(&mut random, &[(1.0, 0.0), (1.5, 0.0), (0.5, 1.0)]);
+        for (index, person) in stage.people.iter_mut().enumerate() {
+            person.is_player = stage.player == Some(index);
+            person.is_in_water = one_in(&mut random, 2);
+            person.cost_factor = pick(&mut random, &[1.0, 0.5, 3.0]);
+        }
+        stage.conditions = self.conditions[1].clone();
+        original::begin(game, &stage, &self.people, &[self.bases[0], self.bases[1], self.bases[1]]);
+        stage.conditions = self.conditions[0].clone();
+        // Few kinds of magic, so that the same one comes again.
+        let everything = &self.everything;
+        let magic: Vec<_> = (0..12).map(|_| everything[below(&mut random, everything.len())].clone()).collect();
+        let mut scene = Scene {
+            plugins: self.plugins,
+            game,
+            rules,
+            magic: &magic,
+            people: &self.people,
+            stage,
+            effects: vec![ActiveEffects::default(); self.people.len()],
+            numbers: FormNumbers::default(),
+            story: vec![format!("seed {seed}")],
+        };
+        act(&mut scene, &mut random);
+    }
+}
+
 /// Random people, whom random magic hits, for many frames.
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn people_under_magic_feel_the_same() {
     for world in [World::real(), World::made_up()] {
-        let everything = magic(world);
-        let mut game = world.game();
-        original::prepare(&mut game);
-        original::finish_effects(world, &game);
-        original::set_names(world);
-        original::set_conditions(world, &game);
-        let conditions = original::number_conditions(world, &game);
-        let people: Vec<_> = (0..3).map(|index| original::actor(&game, stage::Person::new(index).id)).collect();
-        let bases = [0x100, 0x101].map(|id| original::base(&game, FormId(id)));
-        let made = MadeMagic::default();
+        let theatre = Theatre::new(world);
         let mut added = 0;
         for seed in seeds() {
-            let mut random = Random::new(seed);
-            let tuning = Tuning {
-                costs: Costs::default(),
-                resistances: game.settings(seed),
-                difficulty_factors: game.settings(seed),
-                difficulty: Difficulty::Normal,
-                dual_casting: game.settings(seed),
-                ingredients: game.settings(seed),
-                limits: game.settings(0),
-            };
-            let rules = Rules::new(&world.forms, &made, tuning);
-            let mut references = References::default();
-            let mut stage = Stage::new(people.len(), &mut references);
-            stage.player = pick(&mut random, &[None, Some(0), Some(2)]);
-            stage.perk = pick(&mut random, &[(1.0, 0.0), (1.5, 0.0), (0.5, 1.0)]);
-            for (index, person) in stage.people.iter_mut().enumerate() {
-                person.is_player = stage.player == Some(index);
-                person.is_in_water = one_in(&mut random, 2);
-                person.cost_factor = pick(&mut random, &[1.0, 0.5, 3.0]);
-            }
-            stage.conditions = conditions[1].clone();
-            original::begin(&game, &stage, &people, &[bases[0], bases[1], bases[1]]);
-            stage.conditions = conditions[0].clone();
-            // Few kinds of magic, so that the same one comes again.
-            let magic: Vec<_> = (0..12).map(|_| everything[below(&mut random, everything.len())].clone()).collect();
-            let mut scene = Scene {
-                plugins: world,
-                game: &game,
-                rules: &rules,
-                magic: &magic,
-                people: &people,
-                stage,
-                effects: vec![ActiveEffects::default(); people.len()],
-                numbers: FormNumbers::default(),
-                story: vec![format!("seed {seed}")],
-            };
-            for _ in 0..200 {
-                act(&mut scene, &mut random);
-            }
-            added += scene.effects.iter().map(ActiveEffects::len).sum::<usize>();
+            theatre.play(seed, |scene, random| {
+                for _ in 0..200 {
+                    act(scene, random);
+                }
+                added += scene.effects.iter().map(ActiveEffects::len).sum::<usize>();
+            });
         }
-        println!("{added} effects at the end");
         assert_ne!(added, 0);
+    }
+}
+
+/// Random people, who cast random magic at themselves and each other, for many frames.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn people_cast_the_same() {
+    for world in [World::real(), World::made_up()] {
+        let theatre = Theatre::new(world);
+        let mut added = 0;
+        for seed in seeds() {
+            theatre.play(seed, |scene, random| {
+                let hands = [Hand::Left, Hand::Right, Hand::Voice, Hand::Instant];
+                let keys = scene.stage.keys.iter();
+                let mut channels: Vec<_> =
+                    keys.map(|&key| hands.map(|hand| Channel::new(Who::Person(key, hand)))).collect();
+                casters::begin(scene.game, scene.people);
+                for _ in 0..200 {
+                    cast(scene, &mut channels, random);
+                }
+                added += scene.effects.iter().map(ActiveEffects::len).sum::<usize>();
+            });
+        }
+        assert_ne!(added, 0);
+    }
+}
+
+/// Lets somebody cast, or something else happen.
+fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 4]], random: &mut Random) {
+    let who = below(random, scene.people.len());
+    match below(random, 10) {
+        0..7 => {
+            let source = below(random, 4);
+            let step = random_step(scene, source, random);
+            let forms = &scene.plugins.forms;
+            // The game stops working with these. What is made up can be a spell that claims to be a drug, and can have
+            // addictions that are no spells.
+            let is_broken = |id: FormId| {
+                let item = scene.rules.item(id).unwrap();
+                let drug = forms.ingestibles.get(id);
+                drug.and_then(|drug| drug.data.addiction).is_some_and(|addiction| forms.get(addiction).is_none())
+                    || drug.is_none() && item.kind() == Some(SpellKind::Potion)
+                    || item.effects.iter().any(|effect| has_no_value(effect, forms))
+            };
+            // Without magic the game stops working here as well.
+            let has_nothing = matches!(step, Step::Start) && channels[who][source].magic().is_none();
+            if !has_nothing && !step.magic().is_some_and(is_broken) {
+                scene.step(channels, (who, source), step);
+            }
+        }
+        7 | 8 => scene.update(who, pick(random, &[1.0 / 60.0, 0.25, 1.5])),
+        _ => {
+            change_person(scene, who, random);
+            let place = [random.number() as f32 % 400.0, 0.0, 0.0];
+            let (can_act, can_launch, has_aim) = (!one_in(random, 6), !one_in(random, 4), !one_in(random, 4));
+            let found = [None, Some(0), Some(1), Some(2)];
+            let (in_reach, aimed) = (pick(random, &found), pick(random, &found));
+            let obstacle = one_in(random, 8).then_some(100);
+            let used = scene.magic[below(random, scene.magic.len())].0;
+            scene.change(|stage| {
+                (stage.can_act, stage.can_launch, stage.in_reach) = (can_act, can_launch, in_reach);
+                stage.obstacle = obstacle;
+                stage.aim = has_aim.then_some((aimed, place));
+                stage.used = vec![(who, used)];
+            });
+        }
     }
 }
 
@@ -502,27 +714,31 @@ fn act(scene: &mut Scene<'_>, random: &mut Random) {
             let seconds = pick(random, &[1.0 / 60.0, 0.25, 1.0, 1.5, 7.0]);
             scene.update(who, seconds);
         }
-        _ => {
-            let mood = random.number() % 50;
-            let (percent, paused, god) = (below(random, 100) as u8, one_in(random, 6), one_in(random, 6));
-            let (dead, down, level) = (one_in(random, 10), one_in(random, 8), pick(random, &[1, 3, 10, 50]));
-            original::pause(scene.game, paused);
-            let (near, model, hostile, casts) =
-                (!one_in(random, 8), !one_in(random, 4), !one_in(random, 4), one_in(random, 2));
-            let (ghost, safe) = (one_in(random, 12), one_in(random, 12));
-            let object = pick(random, &objects);
-            let both_hands = one_in(random, 3);
-            let fights = one_in(random, 2);
-            scene.change(|stage| {
-                (stage.mood, stage.percent, stage.is_paused, stage.is_god) = (mood, percent, paused, god);
-                let person = &mut stage.people[who];
-                (person.is_dead, person.is_down, person.level) = (dead, down && !dead, level);
-                (person.is_near, person.has_model, person.is_hostile) = (near, model, hostile);
-                (person.is_ghost, person.is_invulnerable) = (ghost, safe);
-                (person.uses_both_hands, person.is_fighting) = (both_hands, fights);
-                person.casts = if casts { vec![id] } else { Vec::new() };
-                person.wears = object.into_iter().collect();
-            });
-        }
+        _ => change_person(scene, who, random),
     }
+}
+
+/// Changes what is special about somebody now.
+fn change_person(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
+    let id = scene.magic[below(random, scene.magic.len())].0;
+    let objects = [None, Some(scene.magic[0].0), Some(scene.magic[1].0)];
+    let mood = random.number() % 50;
+    let (percent, paused, god) = (below(random, 100) as u8, one_in(random, 6), one_in(random, 6));
+    let (dead, down, level) = (one_in(random, 10), one_in(random, 8), pick(random, &[1, 3, 10, 50]));
+    original::pause(scene.game, paused);
+    let (near, model, hostile, casts) = (!one_in(random, 8), !one_in(random, 4), !one_in(random, 4), one_in(random, 2));
+    let (ghost, safe) = (one_in(random, 12), one_in(random, 12));
+    let object = pick(random, &objects);
+    let both_hands = one_in(random, 3);
+    let fights = one_in(random, 2);
+    scene.change(|stage| {
+        (stage.mood, stage.percent, stage.is_paused, stage.is_god) = (mood, percent, paused, god);
+        let person = &mut stage.people[who];
+        (person.is_dead, person.is_down, person.level) = (dead, down && !dead, level);
+        (person.is_near, person.has_model, person.is_hostile) = (near, model, hostile);
+        (person.is_ghost, person.is_invulnerable) = (ghost, safe);
+        (person.uses_both_hands, person.is_fighting) = (both_hands, fights);
+        person.casts = if casts { vec![id] } else { Vec::new() };
+        person.wears = object.into_iter().collect();
+    });
 }

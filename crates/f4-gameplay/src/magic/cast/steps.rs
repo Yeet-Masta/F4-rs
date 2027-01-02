@@ -145,13 +145,15 @@ impl<S: Scene> AtWork<'_, S> {
 
     /// The animation got to where the magic begins to charge.
     pub fn charge(&mut self) {
+        let magic = self.channel.magic;
         self.channel.progress = Progress::Charging;
         let has_begun = match self.channel.who {
             Who::Person(..) => self.charge_with_body(),
             Who::Object { .. } => true,
         };
-        if has_begun {
-            self.sign(Sign::Charges);
+        // What takes no time may be over by now.
+        if let Some(magic) = magic.filter(|_| has_begun) {
+            self.sign_of(magic, Sign::Charges);
         }
     }
 
@@ -362,13 +364,13 @@ impl<S: Scene> AtWork<'_, S> {
         }
     }
 
-    pub(super) fn sign(&mut self, sign: Sign) {
+    fn sign(&mut self, sign: Sign) {
         if let Some(magic) = self.channel.magic {
             self.sign_of(magic, sign);
         }
     }
 
-    fn sign_of(&mut self, magic: FormId, sign: Sign) {
+    pub(super) fn sign_of(&mut self, magic: FormId, sign: Sign) {
         self.scene.sign(self.channel.who, magic, sign);
     }
 }

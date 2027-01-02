@@ -594,7 +594,7 @@ pub fn needs_value(archetype: Archetype) -> bool {
 
 /// Cuts effects off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 46] = [
+    const FUNCTIONS: [(usize, *const c_void); 45] = [
         (0x1_401b_2e10, name as *const c_void),
         (0x1_4002_3740, find_by_handle as *const c_void),
         (0x1_4002_3870, find_by_handle as *const c_void),
@@ -644,7 +644,6 @@ pub fn prepare(game: &mut Game) {
         // What tells the player that they are addicted.
         (0x1_40e9_67f0, nothing as *const c_void),
         (0x1_4039_6840, nothing as *const c_void),
-        (0x1_40ae_1e90, nothing as *const c_void),
         (0x1_412b_e320, nothing as *const c_void),
     ];
     /// Those whose check looks at more than whether it is somebody who lives.
@@ -733,8 +732,7 @@ pub fn set_names(plugins: &Plugins) {
 
 /// Gives conditions the same numbers in the game and here: those of the effects of all magic, and those of the effects
 /// themselves.
-pub fn number_conditions(plugins: &Plugins, game: &Game) -> [HashMap<usize, usize>; 2] {
-    let _ = game;
+pub fn number_conditions(plugins: &Plugins) -> [HashMap<usize, usize>; 2] {
     let forms: &Forms = &plugins.forms;
     let [mut ours, mut theirs] = [const { Vec::new() }; 2];
     for base in forms.magic_effects.iter() {
