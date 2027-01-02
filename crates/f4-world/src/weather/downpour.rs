@@ -81,7 +81,8 @@ impl Fall {
 }
 
 impl Downpour {
-    /// Goes on by so many seconds outside of the game. `is_hidden` is where the sky does not reach: nothing is wet there.
+    /// Goes on by so many seconds outside of the game. `is_hidden` is where the sky does not reach: nothing is wet
+    /// there.
     pub fn go_on(&mut self, seconds: f32, course: &Course, is_hidden: bool, forms: &Forms, settings: &WetnessSettings) {
         /// Rings on water come later than the rain.
         const RIPPLES_LATER: f32 = 0.2;
@@ -138,11 +139,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn things_dry_after_rain() {
+    fn without_rain_nothing_is_wet() {
         let (course, forms) = (Course { progress: 1.0, ..Course::default() }, Forms::default());
         let mut downpour = Downpour { wetness: 1.0, rain: 1.0, ripples: Some(1.0) };
         downpour.go_on(1.0, &course, false, &forms, &WetnessSettings::default());
-        // Without rain before and after, nothing is wet at once.
+        // Things only dry slowly while it still rains a bit.
         assert_eq!(downpour, Downpour::default());
     }
 

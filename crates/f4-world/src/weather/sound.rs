@@ -96,7 +96,8 @@ struct Thunder {
 }
 
 impl Lightning {
-    /// Looks whether it thunders now. `now` is in milliseconds since any moment. A thunder that `is_playing` ends first.
+    /// Looks whether it thunders now. `now` is in milliseconds since any moment. A thunder that `is_playing` ends
+    /// first.
     pub fn go_on(
         &mut self,
         now: u64,

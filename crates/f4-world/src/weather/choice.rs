@@ -62,8 +62,8 @@ impl WeatherChances<'_> {
         if total == 0 {
             return None;
         }
-        // Large numbers of the game's dice are multiples of 256, so not each remainder comes up if `total` is even. With
-        // the usual 100, only each fourth does.
+        // Large numbers of the game's dice are multiples of 256, so not each remainder comes up if `total` is even.
+        // With the usual 100, only each fourth does.
         let mut left = dice.below(u32::MAX) % total;
         for entry in self.weathers {
             let chance = self.chance(entry);

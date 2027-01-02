@@ -20,6 +20,8 @@
 - The weather while a save is loaded, and the blend of light between two rooms or after a journey (`Sky::StartSkyBlend`), are not there.
 - Worlds with a light of their own (`LTMP`) count as rooms in `Exposure`, but their light is not used. The owner's plugins have none.
 
+- Profiles used: `exe`, `plugins` and `base` for the tests, and the meshes and textures only for pictures, which stay private.
+
 ## Decisions
 
 - **Variables of the time live in `Calendar`**, and not in a table of all global variables, as the original reads and writes them in each frame. Whoever makes that table has to ask `global_mut` first.

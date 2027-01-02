@@ -296,8 +296,8 @@ impl Course {
         }
     }
 
-    /// The factor of the weather for how far people see outside. Clear weather comes slowly at first, and bad weather goes
-    /// slowly at the end.
+    /// The factor of the weather for how far people see outside. Clear weather comes slowly at first, and bad weather
+    /// goes slowly at the end.
     pub fn visibility(&self, forms: &Forms) -> f32 {
         let [Some(weather), before] = self.records(forms) else { return 1.0 };
         let (new, old) = (weather.visibility, before.map_or(weather.visibility, |before| before.visibility));

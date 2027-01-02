@@ -12,8 +12,8 @@ use super::Sky;
 pub type ColorTable<'a> = (Option<&'a str>, f32);
 
 impl<'a> Sky<'a> {
-    /// How the picture looks: all numbers lie between those of the weathers and the times. It has the texture for colors
-    /// that there is most of.
+    /// How the picture looks: all numbers lie between those of the weathers and the times. It has the texture for
+    /// colors that there is most of.
     pub fn image_space(&self, forms: &'a Forms) -> Option<ImageSpace> {
         let mut mixed = None;
         for (space, part) in self.image_spaces(forms) {

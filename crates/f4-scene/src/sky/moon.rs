@@ -10,7 +10,8 @@ use super::{Sky, seen::look};
 settings! {
     /// When each of the two moons is there, and how large it is.
     ///
-    /// The game also has settings for how fast and how high they move and when their shadow fades, which it does not use.
+    /// The game also has settings for how fast and how high they move and when their shadow fades, which it does not
+    /// use.
     pub struct MoonSettings {
         /// How many hours before the sun is there, or after it is gone, the large moon begins to appear.
         masser_start: f32 = Game("fMasserAngleFadeStart", 5.0),

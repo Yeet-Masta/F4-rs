@@ -83,7 +83,8 @@ impl SkyParts {
         Self { dome, stars, sun, glare, moons, clouds, cloud_textures }
     }
 
-    /// Prepares all that one sees of a sky at a moment, and says what there is to know for the glare. `strength` is a factor for how bright the sky is.
+    /// Prepares all that one sees of a sky at a moment, and says what there is to know for the glare. `strength` is a
+    /// factor for how bright the sky is.
     pub fn prepare(
         &self,
         pass: &mut SkyPass<'_>,

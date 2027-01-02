@@ -27,8 +27,8 @@ pub(super) fn chances<'a>(region: Link<Region>, around: &Surroundings<'a>) -> We
     around.chances(weathers.map_or(&[], |(_, weathers)| weathers))
 }
 
-/// The region that a place in a cell outside has its weather from. One that overrides others wins, and then the one with
-/// the highest priority.
+/// The region that a place in a cell outside has its weather from. One that overrides others wins, and then the one
+/// with the highest priority.
 pub(super) fn with_weather(cell: &Cell, place: Vec2, forms: &Forms) -> Option<Link<Region>> {
     let mut found: Option<(Link<Region>, (bool, u8))> = None;
     for &link in &cell.regions {

@@ -213,7 +213,20 @@ fn id_as_text(FormId(id): FormId) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::TAU;
+
     use super::*;
+
+    #[test]
+    fn wind_blows_as_far_as_it_is_fast() {
+        let forms = Forms::default();
+        let mut day = Day::new(&forms, &Cell::default(), (None, Exposure::Hidden), 12.0, Random::new(1)).unwrap();
+        assert_eq!(day.wind(), Vec3::ZERO);
+        // A third of a turn, from east over north.
+        (day.wind.speed, day.wind.angle) = (0.2, TAU / 3.0);
+        let expected = Vec3::new(-0.5, 0.75_f32.sqrt(), 0.0) * 20.0;
+        assert!(day.wind().abs_diff_eq(expected, 1e-3), "{}", day.wind());
+    }
 
     #[test]
     fn rooms_without_a_sky_only_have_the_time() {
