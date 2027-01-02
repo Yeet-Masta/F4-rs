@@ -35,10 +35,13 @@ impl Head {
         /// Who is as fast as this moves.
         const SLOWEST: f32 = 5.0;
 
-        let heading = maths::raw_heading(position - self.position).unwrap_or(0.0);
-        let way = (heading - self.heading).abs();
-        let way = if way > PI { TAU - way } else { way };
         let most = if self.speed >= SLOWEST { settings.moving } else { settings.standing };
-        way.to_degrees().abs() <= most || !self.is_out_of_reach
+        // Nobody looks straight up or down.
+        let is_ahead = maths::raw_heading(position - self.position).is_some_and(|heading| {
+            let way = (heading - self.heading).abs();
+            let way = if way > PI { TAU - way } else { way };
+            way.to_degrees().abs() <= most
+        });
+        is_ahead || !self.is_out_of_reach
     }
 }
