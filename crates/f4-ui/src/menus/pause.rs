@@ -19,6 +19,7 @@ pub use self::{
 };
 use super::{
     lock::Bar,
+    mods::{HasMods, ModPage},
     saves::{HasSaves, Save, SaveList},
     settings::Limits,
 };
@@ -355,6 +356,23 @@ impl<E: Host> HasSaves<E> for PauseMenu {
     fn saves(&mut self) -> &mut SaveList {
         &mut self.pages.saves
     }
+}
+
+impl<E: Host> HasMods<E> for PauseMenu {
+    fn mods(&mut self) -> &mut ModPage {
+        &mut self.pages.mods
+    }
+
+    fn menu_object(&self) -> Option<Object> {
+        self.pages.root.clone()
+    }
+
+    /// The game reads plugins only when it starts, so that here one can only look at them.
+    fn changes_mods(&self) -> bool {
+        false
+    }
+
+    fn start_with_other_mods(&mut self, _: &mut Reach<'_, E>) {}
 }
 
 impl<E: Host> HasPages<E> for PauseMenu {

@@ -5,10 +5,10 @@ address,status,rust_path,note
 0x14292ba00,dropped,,nothing in the executable refers to it
 0x14292ba30,dropped,,nothing in the executable refers to it
 0x14292ba90,dropped,,the list of creations is a list that its caller has
-0x14292baa0,todo,,
+0x14292baa0,ported,f4_ui::menus::mods::shelf::is_of_mod,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
 0x14292bb30,dropped,,the list of creations is a list that its caller has
-0x14292bb60,todo,,
-0x14292bbe0,todo,,
+0x14292bb60,ported,f4_ui::menus::mods::shelf::is_of_mod,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
+0x14292bbe0,ported,f4_ui::menus::mods::shelf::is_of_mod,crates/f4-oracle/tests/menu_mods/page.rs::players_change_their_mods_the_same
 0x14292bc20,ported,f4_platform::files::Files::archives_of_add_on,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x14292bca0,ported,f4_forms::load_order::ADD_ONS,
 0x14292bcd0,todo,,
