@@ -75,7 +75,7 @@ What is made up: points are called as those for wires are, who has power, which 
 
 ## Seen elsewhere
 
-`tests/settlement_placing_steps` fails on some machines, here each time, also without this branch: nothing that it uses is changed. Its stand-in `obstacle` gives the address of a room for "yes", and the game only looks at the lowest byte of the answer, which is 0 if the room lies at a multiple of 256. With `Object::from(of(thing).is_obstacle)` in its place both tests pass. The file belongs to another task, so it is not changed here.
+`tests/settlement_placing_steps` fails on this machine each time. This branch changes nothing that it uses; it was not run without this branch. Its stand-in `obstacle` gives the address of a room for "yes", and the game only looks at the lowest byte of the answer, which is 0 if the room lies at a multiple of 256. With `Object::from(of(thing).is_obstacle)` in its place both tests pass. The file belongs to another task, so it is not changed here.
 
 ## Decisions
 
