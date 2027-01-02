@@ -18,6 +18,7 @@ use f4_forms::{
     FormId, FormType, Forms, Link,
     activator::Furniture,
     actor_value::ActorValue,
+    added::AddedEntries,
     camera::Zoom,
     cell::Cell as Room,
     combat::{DamageType, EquipSlot},
@@ -920,6 +921,7 @@ fn objects_get_the_same_parts() {
                     set_level(player_level);
                     let draw = Draw {
                         forms,
+                        added: &AddedEntries::default(),
                         globals: &first_value_of(loaded),
                         settings: draw_settings,
                         special_keyword: (seed % 4 != 0).then(|| Link::new(special)),
@@ -1098,6 +1100,7 @@ fn parts_fit_and_change_the_same() {
             set_level(player_level);
             let draw = Draw {
                 forms,
+                added: &AddedEntries::default(),
                 globals: &first_value_of(loaded),
                 settings: DrawSettings::default(),
                 special_keyword: None,

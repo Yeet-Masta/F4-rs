@@ -2,7 +2,7 @@
 
 use std::{array, collections::HashMap};
 
-use f4_core::maths::Sphere;
+use f4_core::maths::{Sphere, Transform};
 use f4_formats::{
     material::Tiling,
     nif::shape::VertexLayout,
@@ -14,12 +14,14 @@ use wgpu::*;
 use super::{
     Technique,
     depth::{self, DepthPass},
+    far::FarLand,
     technique::is_decal,
 };
 use crate::{
     Features, View,
     blend::BlendMode,
     camera::sees,
+    grass::Patch,
     layer::seen_bound,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
     resources::{FrameBuffer, Resources, group},
@@ -101,6 +103,10 @@ pub enum Slot {
     GroundNormal(u8),
     /// Strength of its reflections and smoothness.
     GroundSmoothSpecular(u8),
+    /// Spots that make distant land less even.
+    DistantNoise,
+    /// Where small parts of distant land face.
+    DistantDetail,
 }
 
 impl Slot {
@@ -115,6 +121,9 @@ impl Slot {
             Self::GroundDiffuse(ground) => ground.into(),
             Self::GroundNormal(ground) => 4 + u32::from(ground),
             Self::GroundSmoothSpecular(ground) => 8 + u32::from(ground),
+            Self::DistantNoise => 13,
+            // Distant land never fades, so this is free.
+            Self::DistantDetail => FADING_SLOT,
         }
     }
 
@@ -131,7 +140,8 @@ impl Slot {
         const WHITE: [u8; 4] = [255; 4];
         let color = match self {
             Self::Diffuse | Self::Palette | Self::GroundDiffuse(_) => PURPLE,
-            Self::Normal | Self::Glow | Self::GroundNormal(_) => FLAT,
+            // The original has the same for the spots.
+            Self::Normal | Self::Glow | Self::GroundNormal(_) | Self::DistantNoise | Self::DistantDetail => FLAT,
             Self::SmoothSpecular | Self::GroundSmoothSpecular(_) => WHITE,
         };
         image::Texture { width: 1, height: 1, levels: 1, sides: 1, format: image::Format::Bgra8, data: color.to_vec() }
@@ -238,6 +248,8 @@ pub struct Object<'a> {
     pub(crate) depth: Option<Drawing>,
     pub(crate) drawing: Drawing,
     pub(crate) mesh: &'a Mesh,
+    /// The plants to draw it for. Empty if it is no grass.
+    pub(crate) patches: Vec<&'a Patch>,
     pub(crate) stage: Stage,
     /// The sphere around it.
     pub(crate) bound: Sphere,
@@ -245,7 +257,7 @@ pub struct Object<'a> {
 
 /// Draws solid things.
 pub struct GeometryPass<'a> {
-    device: Device,
+    pub(super) device: Device,
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
     pipelines: HashMap<(Technique, u64, Mode), Pipeline>,
@@ -255,6 +267,7 @@ pub struct GeometryPass<'a> {
     palette_sampler: Sampler,
     /// Which pixels are left out of what fades.
     fading: TextureView,
+    pub(super) far: FarLand<'a>,
 }
 
 impl<'a> GeometryPass<'a> {
@@ -285,6 +298,7 @@ impl<'a> GeometryPass<'a> {
             frame: frame.clone(),
             palette_sampler,
             fading: fading_pattern(device, queue),
+            far: FarLand::default(),
         })
     }
 
@@ -299,40 +313,74 @@ impl<'a> GeometryPass<'a> {
         material: &Material<'_>,
         [now, before]: [Pose<'_>; 2],
     ) -> Result<Object<'mesh>> {
-        let &Material { technique, look, .. } = material;
-        let [vertex, pixel] = self.shaders(technique)?;
-        let mode = Mode::new(technique, look, material.two_sided);
-        let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
-        let sampler = sampler(&self.device, material.tiling);
-        let has_palette = material.textures.iter().any(|(slot, _)| *slot == Slot::Palette);
-        let is_palette = |slot| has_palette && slot == Slot::Palette.number();
-        let sampler = |slot| if is_palette(slot) { &self.palette_sampler } else { &sampler };
-        let textures = material.textures.iter().map(|&(slot, texture)| (slot.number(), texture));
-        let textures: Vec<_> =
-            textures.chain([FADING_SLOT, EFFECT_MASK_SLOT].map(|slot| (slot, &self.fading))).collect();
-        let resources = Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler };
-        let bind = |stage: usize, constants| {
-            Resources { constants, ..resources }.bind(&self.device, &layouts[stage], &translations[stage])
-        };
+        let [vertex, _] = self.shaders(material.technique)?;
         let [bones_before, bones_now] = BONES;
         let of_corners = vec![
-            (group::MATERIAL, vertex_material(vertex, look)),
             (group::GEOMETRY, vertex_geometry(vertex, now.place, before.place)),
             (bones_before, bone_matrices(before.bones)),
             (bones_now, bone_matrices(now.bones)),
         ];
+        self.prepare_with(mesh, material, (now.place, seen_bound(mesh, now)), of_corners, Vec::new())
+    }
+
+    /// Prepares an object with the constants for its corners that depend on where it is, and with others that can still
+    /// change.
+    pub(super) fn prepare_with<'mesh>(
+        &mut self,
+        mesh: &'mesh Mesh,
+        material: &Material<'_>,
+        (place, bound): (&Transform, Sphere),
+        mut of_corners: Vec<(u32, Vec<f32>)>,
+        mut shared: Vec<(u32, Buffer)>,
+    ) -> Result<Object<'mesh>> {
+        let &Material { technique, look, .. } = material;
+        let shaders = self.shaders(technique)?;
+        let [vertex, pixel] = shaders;
+        let mode = Mode::new(technique, look, material.two_sided);
+        let mut shared_by_pixels = Vec::new();
+        if technique.contains(Technique::DISTANT_LAND) {
+            let [for_corners, for_pixels] = self.far.buffers(&self.device, technique, shaders);
+            shared.push((group::TECHNIQUE, for_corners));
+            shared_by_pixels.push((group::TECHNIQUE, for_pixels));
+        }
+        let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
+        let sampler = sampler(&self.device, material.tiling);
+        let repeated = self::sampler(&self.device, Tiling { u: true, v: true });
+        let has = |wanted: Slot| material.textures.iter().any(|(slot, _)| *slot == wanted);
+        let [has_palette, is_far_land] = [Slot::Palette, Slot::DistantNoise].map(has);
+        let sampler = |slot| {
+            if has_palette && slot == Slot::Palette.number() {
+                &self.palette_sampler
+            } else if is_far_land && [Slot::DistantNoise, Slot::DistantDetail].map(Slot::number).contains(&slot) {
+                &repeated
+            } else {
+                &sampler
+            }
+        };
+        // The first texture for a slot counts.
+        let textures = material.textures.iter().map(|&(slot, texture)| (slot.number(), texture));
+        let textures: Vec<_> =
+            textures.chain([FADING_SLOT, EFFECT_MASK_SLOT].map(|slot| (slot, &self.fading))).collect();
+        let resources = Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler };
+        let bind = |stage: usize, constants, shared: &[(u32, Buffer)]| {
+            let shared: Vec<_> = shared.iter().map(|(slot, buffer)| (*slot, buffer)).collect();
+            let resources = Resources { constants, ..resources };
+            resources.bind_with(&shared, &self.device, &layouts[stage], &translations[stage])
+        };
+        of_corners.push((group::MATERIAL, vertex_material(vertex, look)));
         // The world gets wet only with the weather.
         let of_pixels = vec![(group::GEOMETRY, pixel_geometry(pixel, technique, look, false))];
-        let groups = vec![bind(0, of_corners)?, bind(1, of_pixels)?];
+        let groups = vec![bind(0, of_corners, &shared)?, bind(1, of_pixels, &shared_by_pixels)?];
         let depth = depth::is_first(technique)
-            .then(|| self.depth.prepare(mesh, technique, (mode.two_sided, mode.bias()), look, now.place, resources))
+            .then(|| self.depth.prepare(mesh, technique, (mode.two_sided, mode.bias()), look, place, resources))
             .transpose()?;
         let stage = match mode.is_decal {
             _ if technique.contains(Technique::BLEND) => Stage::Mixed,
             true => Stage::OnSurface,
             false => Stage::Solid,
         };
-        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh, stage, bound: seen_bound(mesh, now) })
+        let drawing = Drawing { pipeline, groups };
+        Ok(Object { depth, drawing, mesh, patches: Vec::new(), stage, bound })
     }
 
     /// Clears the images and draws all objects that the camera sees: first the depth of most, then what they look like,
@@ -377,12 +425,17 @@ impl<'a> GeometryPass<'a> {
         let mut pass = begin(&attachments, LoadOp::Load, LoadOp::Load);
         for stage in [Stage::Solid, Stage::OnSurface, Stage::Mixed] {
             for object in objects.iter().filter(|object| object.stage == stage) {
-                object.drawing.run(&mut pass, object.mesh);
+                let Object { drawing, mesh, patches, .. } = object;
+                if patches.is_empty() {
+                    drawing.run(&mut pass, mesh);
+                } else {
+                    drawing.run_for(&mut pass, mesh, patches);
+                }
             }
         }
     }
 
-    fn shaders(&self, technique: Technique) -> Result<[&'a Shader<'a>; 2]> {
+    pub(super) fn shaders(&self, technique: Technique) -> Result<[&'a Shader<'a>; 2]> {
         let find = |stage: usize, number| {
             let shader = self.shaders[stage].get(&number).copied();
             shader.ok_or_else(|| Error::Unsupported(format!("{technique:?}, which the game has no shader for")))

@@ -92,6 +92,18 @@ pub struct Resources<'a> {
 impl Resources<'_> {
     /// Gives a shader what it needs of these.
     pub fn bind(&self, device: &Device, layout: &BindGroupLayout, translation: &Translation) -> Result<BindGroup> {
+        self.bind_with(&[], device, layout, translation)
+    }
+
+    /// The same with constants that are on the graphics card already and may still change, with the numbers of their
+    /// buffers.
+    pub fn bind_with(
+        &self,
+        shared: &[(u32, &Buffer)],
+        device: &Device,
+        layout: &BindGroupLayout,
+        translation: &Translation,
+    ) -> Result<BindGroup> {
         /// The game keeps here what does not change during a frame.
         const FRAME: u32 = 12;
         let missing = |what: &str, slot| Error::Unsupported(format!("a surface without {what} {slot}"));
@@ -107,6 +119,11 @@ impl Resources<'_> {
             let slot = binding.slot;
             let resource = match binding.kind {
                 BindingKind::Constants(_) if slot == FRAME => self.frame.0.as_entire_binding(),
+                BindingKind::Constants(_)
+                    if let Some((_, buffer)) = shared.iter().find(|(place, _)| *place == slot) =>
+                {
+                    buffer.as_entire_binding()
+                }
                 BindingKind::Constants(_) => {
                     buffer.as_ref().ok_or_else(|| missing("constants", slot))?.as_entire_binding()
                 }
@@ -126,6 +143,11 @@ impl Resources<'_> {
 
 pub fn buffer(device: &Device, contents: &[u8], usage: BufferUsages) -> Buffer {
     device.create_buffer_init(&BufferInitDescriptor { label: None, contents, usage })
+}
+
+/// A buffer for constants that change.
+pub fn changing(device: &Device, numbers: &[f32]) -> Buffer {
+    buffer(device, &bytes(numbers), BufferUsages::UNIFORM | BufferUsages::COPY_DST)
 }
 
 pub fn bytes(numbers: &[f32]) -> Vec<u8> {

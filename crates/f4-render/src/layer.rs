@@ -9,6 +9,7 @@ use crate::{
     geometry_pass::use_world_depths,
     light::Lamp,
     mesh::{Drawing, Mesh, Pose},
+    skin,
 };
 
 /// Something that is ready to be drawn over the finished picture: an effect, or a surface that one can see through.
@@ -67,15 +68,24 @@ pub fn is_seen(view: &View, mesh: &Mesh, pose: Pose<'_>) -> bool {
     sees(&view.planes(), seen_bound(mesh, pose))
 }
 
-/// The sphere around what a camera may see of a mesh in the world. Bones can move corners anywhere.
+/// The sphere around what a camera may see of a mesh in the world. Bones can move corners anywhere if the mesh does not
+/// know what each of them moves.
 pub(crate) fn seen_bound(mesh: &Mesh, pose: Pose<'_>) -> Sphere {
     let bound = bound(mesh, pose);
-    if pose.bones.is_empty() { bound } else { Sphere { radius: f32::INFINITY, ..bound } }
+    if pose.bones.is_empty() || !mesh.bone_bounds.is_empty() {
+        bound
+    } else {
+        Sphere { radius: f32::INFINITY, ..bound }
+    }
 }
 
 /// The sphere around a mesh in the world.
 pub(crate) fn bound(mesh: &Mesh, pose: Pose<'_>) -> Sphere {
-    Sphere { center: pose.place.point(mesh.bound.center), radius: mesh.bound.radius * pose.place.scale }
+    let bones = pose.bones.iter().copied().zip(mesh.bone_bounds.iter().copied());
+    skin::bound(bones).unwrap_or_else(|| Sphere {
+        center: pose.place.point(mesh.bound.center),
+        radius: mesh.bound.radius * pose.place.scale,
+    })
 }
 
 /// How far ahead of the camera something is.

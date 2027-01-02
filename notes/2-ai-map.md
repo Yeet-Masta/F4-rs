@@ -94,7 +94,7 @@ Three ways of proof come back in many slices:
 | # | Slice | Real | Left | KB | Files of ours | Needs first |
 |---:|---|---:|---:|---:|---|---|
 | 1 | **Shapes of combat** (`combat-shapes`) | 86 | 334 | 147 | `combat/shapes.rs`, `combat/shapes/` | f4-core maths |
-| 2 | **Values of an actor** (`values`) | 189 | 265 | 36 | `values.rs`, `perks.rs` | f4_forms::actor_value, perk |
+| 2 | **Values of an actor** (`values`) | 189 | 57 | 36 | `values.rs`, `perks.rs` | f4_forms::actor_value, perk |
 | 3 | **Places and targets of packages** (`package-places`) | 144 | 314 | 27 | `packages/places.rs`, `packages/targets.rs` | f4_forms::package, f4-world |
 | 4 | **Rules of a package** (`package-rules`) | 140 | 215 | 41 | `packages/rules.rs`, `conditions.rs` | f4_forms::package, condition |
 | 5 | **Inputs of a package** (`package-data`) | 117 | 268 | 23 | `packages/inputs.rs` | package-places |
@@ -150,14 +150,14 @@ Three ways of proof come back in many slices:
 | 8 | **Helpers of movement** (`movement-agents`) | 121 | 198 | 22 | `movement/agents.rs`, `movement/avoid.rs` | N1a, bspathfinding's agents |
 | 9 | **Who moves an actor** (`movement-control`) | 163 | 223 | 59 | `movement/controller.rs` | movement-agents, N1a |
 | 10 | **Life and death** (`life`) | 129 | 202 | 49 | `life.rs` | values |
-| 11 | **Speed, size and direction** (`movement-actor`) | 229 | 302 | 67 | `movement/body.rs`, `movement/speed.rs` | values, life |
+| 11 | **Speed, size and direction** (`movement-actor`) | 229 | 298 | 67 | `movement/body.rs`, `movement/speed.rs` | values, life |
 | 12 | **Go there** (`pathing-actor`) | 97 | 130 | 31 | `movement/travel.rs` | movement-control, movement-actor |
 | 13 | **How closely an actor is looked at** (`levels`) | 138 | 198 | 74 | `levels.rs`, `lists.rs` | life |
 | 14 | **Who sees and hears whom** (`detection`) | 114 | 144 | 35 | `detection.rs`, `detection/` | values, f4_core::formulas::perception |
 | 15 | **Variables of the graph** (`animation-channels`) | 175 | 266 | 43 | `f4-animation or animation/channels.rs` | M6.5, movement-actor |
 | 16 | **An actor and their graph** (`actor-graph`) | 247 | 380 | 77 | `animation/graph.rs`, `animation/fade.rs` | animation-channels, M6.5 |
 | 17 | **What an animation triggers** (`animation-events`) | 147 | 212 | 47 | `animation/events.rs` | actor-graph |
-| 18 | **The weapon that is out** (`weapon-in-hand`) | 120 | 205 | 39 | `weapon.rs` | values, actor-graph |
+| 18 | **The weapon that is out** (`weapon-in-hand`) | 120 | 202 | 39 | `weapon.rs` | values, actor-graph |
 | 19 | **What an actor wears and carries** (`equipment`) | 174 | 229 | 69 | `f4-gameplay: equipment.rs` | weapon-in-hand, F1a, extra data |
 | 20 | **Chairs, beds, mounts, passengers** (`furniture`) | 174 | 244 | 54 | `interaction.rs` | pathing-actor, actor-graph |
 | 21 | **An actor and magic** (`magic-target`) | 98 | 130 | 25 | `f4-gameplay: magic/actor.rs` | values, game-magic |

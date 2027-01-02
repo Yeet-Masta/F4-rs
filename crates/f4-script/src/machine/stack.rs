@@ -4,12 +4,12 @@ use std::{mem, sync::Arc};
 
 use super::{
     Machine,
-    calls::{Attempt, Called, Moment},
+    calls::{Arguments, Attempt, Called, Moment},
     memory::{Mark, Pages},
     variables::Misfit,
 };
 use crate::{
-    Natives, StackId, Surroundings, Value,
+    Natives, StackId, Surroundings,
     class::{Body, ClassId, Code, Function, Step},
     heap::{ObjectId, Variable},
     native::Severity,
@@ -35,13 +35,26 @@ pub(super) struct Stack {
     pub pages: Pages,
     /// Who wants to know what comes out.
     pub asker: Option<Asker>,
+    pub purpose: Purpose,
 }
 
 /// A function that the game called.
 #[derive(Debug)]
 pub(super) struct Request {
     pub called: Called,
-    pub arguments: Vec<Value>,
+    pub arguments: Arguments,
+}
+
+/// What a stack is for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Purpose {
+    /// Anything that happens in the life of an object. It has to wait until an object is ready.
+    #[default]
+    Ordinary,
+    /// Sets a property of an object that is not ready.
+    Property,
+    /// The `OnInit` of an object.
+    Init,
 }
 
 /// Who wants to know the result of a stack.
@@ -114,13 +127,18 @@ impl Stack {
             has_result: false,
             pages: Pages::default(),
             asker,
+            purpose: Purpose::default(),
         }
     }
 
     /// Everything that it can still use.
     pub fn in_use(&self) -> impl Iterator<Item = &Variable> {
         let receivers = self.frames.iter().map(|frame| &frame.receiver);
-        self.variables.iter().chain(receivers).chain([&self.returned])
+        let requested = match &self.request {
+            Some(Request { arguments: Arguments::Inside(variables), .. }) => variables.as_slice(),
+            Some(Request { arguments: Arguments::Outside(_), .. }) | None => &[],
+        };
+        self.variables.iter().chain(receivers).chain(requested).chain([&self.returned])
     }
 
     /// The object that the game called, if its function has not begun.
@@ -320,7 +338,7 @@ impl Machine {
     /// What the log says about a function that runs.
     pub(super) fn running(&self, frame: &Frame) -> Running {
         let (source, line) = match &frame.function.body {
-            Body::Script(code) => (Arc::clone(&code.source), code.lines.get(frame.step).copied()),
+            Body::Script(code) => (Arc::clone(&code.source), code.lines.get(frame.step).or(code.lines.last()).copied()),
             Body::Native | Body::Get(_) | Body::Set(_) => (Arc::from("<native>"), None),
         };
         let object = frame.object().and_then(|object| self.heap.objects.get(object));

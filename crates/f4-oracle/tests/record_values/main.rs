@@ -2,6 +2,7 @@
 
 mod acoustics;
 mod actor_values;
+mod added;
 mod aim_models;
 mod body;
 mod cameras;
@@ -22,9 +23,11 @@ mod labels;
 mod land;
 mod landscape;
 mod leveled;
+mod levels;
 mod lights;
 mod loading_screens;
 mod locations;
+mod looks;
 mod magic;
 mod materials;
 mod models;
@@ -46,6 +49,7 @@ mod sounds;
 mod story;
 mod templates;
 mod usable;
+mod vitals;
 mod water;
 mod weather;
 mod worlds;

@@ -6,8 +6,8 @@ use f4_core::name::Name;
 
 use super::{
     Machine, PropertyError,
-    calls::{Called, Moment},
-    stack::{Asker, Errand, Execution, Request, Stack, State},
+    calls::{Arguments, Called, Moment},
+    stack::{Asker, Errand, Execution, Purpose, Request, Stack, State},
 };
 use crate::{
     Finished, Natives, Run, StackId, Surroundings, Value,
@@ -40,9 +40,19 @@ impl Machine {
             self.finished.extend(ticket.map(|ticket| Finished { ticket, value: Value::None }));
             return Some(());
         }
+        let arguments = Arguments::Outside(arguments);
         let stack = self.add_stack(Request { called, arguments }, ticket.map(Asker::Game));
         self.queue.push((stack, Errand::Call));
         Some(())
+    }
+
+    /// Lets the next update call a function that nobody waits for.
+    pub(super) fn start(&mut self, called: Called, arguments: Arguments, purpose: Purpose) {
+        let id = self.add_stack(Request { called, arguments }, None);
+        if let Some(stack) = self.stacks.get_mut(&id) {
+            stack.purpose = purpose;
+        }
+        self.queue.push((id, Errand::Call));
     }
 
     /// Lets a script go on that waits for a function of the game, with what the function gives.
@@ -90,12 +100,15 @@ impl Machine {
         }
     }
 
-    /// Calls the functions of the game that scripts want, and others that the game wants. Ends functions, and lets those
-    /// go on that had to wait for another stack. Then objects, arrays and structs are freed that nobody needs.
+    /// Lets objects begin anew, calls functions of the game, ends functions, and frees what nobody needs.
+    ///
+    /// The functions are those of the game that scripts want, and others that the game wants. Those that had to wait for
+    /// another stack go on, too.
     ///
     /// What cannot be done in this time is done in the next update. One thing is always done.
     pub fn update<E: Surroundings>(&mut self, natives: &Natives<E>, engine: &mut E, mut time: Time<'_>) {
         self.crowd.look_at_memory(&self.memory);
+        self.do_resets(engine, &mut time);
         self.do_errands(natives, engine, &mut time);
         self.try_again(natives, engine, &mut time);
         self.free_unneeded(engine);
@@ -256,6 +269,7 @@ impl Machine {
         arguments: Vec<Value>,
     ) -> Value {
         self.result = None;
+        let arguments = Arguments::Outside(arguments);
         let stack = self.add_stack(Request { called, arguments }, Some(Asker::Caller));
         self.with_stack(natives, engine, stack, |execution| execution.run_errand(Errand::Call));
         self.settle(natives, engine, stack);
@@ -294,7 +308,7 @@ impl<E: Surroundings> Execution<'_, E> {
 }
 
 /// Whether a function has no steps. The original does not even make a stack for it.
-fn does_nothing(function: &Function) -> bool {
+pub(super) fn does_nothing(function: &Function) -> bool {
     match &function.body {
         Body::Script(code) => code.steps.is_empty(),
         Body::Native | Body::Get(_) | Body::Set(_) => false,
