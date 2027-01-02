@@ -7,7 +7,7 @@ use f4_formats::material::Tiling;
 use f4_render::{
     Features, Frame,
     finish_pass::{
-        SCREEN_FORMAT,
+        Finish, FinishPass, SCREEN_FORMAT,
         bend::{BendPass, Directions, Look},
         focus::{BokehPass, FocusPass, Moment, WaterFog, shares},
         screens::look::{Change, Focus, RadialBlur},
@@ -272,6 +272,40 @@ fn bright_points_become_spots() {
         let [_, shown] = draw(&border, None);
         let center = at(middle, middle);
         assert_eq!(shown[center], before[center]);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn eyes_forget_the_light_of_another_place() {
+    let finish = Finish {
+        exposure: [100.0, 0.01],
+        average: 1.0,
+        adapt_speed: 3.0,
+        toe: 0.01,
+        bloom_threshold: 100.0,
+        bloom_scale: 0.0,
+        saturation: 1.0,
+        brightness: 1.0,
+        contrast: 1.0,
+        tint: [0.0; 4],
+    };
+    with_shaders(|card, groups, frame| {
+        let mut pass = FinishPass::new(&card.device, groups, frame).unwrap();
+        // No time goes by between the pictures, so that the eye cannot get used to anything.
+        let see = |pass: &mut FinishPass<'_>, light: f32| {
+            let mut commands = card.commands();
+            let image = card.paint(&mut commands, [SIZE; 2], LIGHT_FORMAT, &format!("vec4<f32>({light:?})"));
+            let shown = pass.light(&mut commands, &image, (&finish, 0.0)).unwrap();
+            colors(card, commands, &shown)[0].x
+        };
+        let in_daylight = see(&mut pass, 1.0);
+        let then_in_the_dark = see(&mut pass, 0.1);
+        pass.forget();
+        let in_the_dark = see(&mut pass, 0.1);
+        // Somebody who is used to the dark sees more there.
+        assert!(then_in_the_dark < in_the_dark * 0.5, "{then_in_the_dark} and {in_the_dark}");
+        assert!((in_daylight - in_the_dark).abs() < 0.1, "{in_daylight} and {in_the_dark}");
     });
 }
 

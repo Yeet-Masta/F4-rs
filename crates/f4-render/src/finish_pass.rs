@@ -249,6 +249,11 @@ impl<'a> FinishPass<'a> {
         })
     }
 
+    /// Lets the eye get used to the light in the next picture at once, as after a jump to another place.
+    pub fn forget(&mut self) {
+        self.used_to = None;
+    }
+
     /// Makes the image that a screen shows, so many seconds after the last one. The eye is used to the light in the
     /// first one. `colors` has another color for each color, see [`crate::texture::color_table`].
     ///

@@ -2,8 +2,9 @@
 
 use std::f32::consts::TAU;
 
-use f4_core::settings::settings;
+use f4_core::{maths::Sphere, settings::settings};
 use f4_formats::shader::ShaderGroup;
+use glam::{Vec2, Vec3, Vec4Swizzles};
 use wgpu::*;
 
 use super::{
@@ -111,6 +112,33 @@ pub fn focus(focus: &Focus, view: &View) -> [[f32; 4]; 4] {
 pub fn radial(blur: &RadialBlur) -> [[f32; 4]; 2] {
     let &RadialBlur { strength, ramp_up, start, ramp_down, down_start, center: [x, y] } = blur;
     [[strength, ramp_up, start, ramp_down], [x, y, down_start, 1.0]]
+}
+
+/// Around which point blur goes away from something in the world, and how far from there it begins. A thing behind the
+/// camera is at the side of the picture that is closer to it.
+pub fn around(view: &View, thing: Sphere) -> ([f32; 2], f32) {
+    /// Where it begins if the thing is not in the picture.
+    const ELSEWHERE: f32 = 0.3;
+    const MOST: f32 = 0.5;
+    let in_picture = |place: Vec3| view.combined() * (place - view.position).extend(1.0);
+    let center = in_picture(thing.center);
+    let is_behind = center.w < 0.0;
+    let place = center.xy() / center.w.abs();
+    let start = if is_behind && place.abs().max_element() > 1.0 {
+        ELSEWHERE
+    } else {
+        let top = in_picture(thing.center + Vec3::Z * thing.radius);
+        (place.distance(top.xy() / top.w) * 0.5).min(MOST)
+    };
+    let point = (place * Vec2::new(0.5, -0.5) + 0.5).clamp(Vec2::ZERO, Vec2::ONE);
+    let x = if !is_behind {
+        point.x
+    } else if point.x > 0.0 {
+        1.0
+    } else {
+        0.0
+    };
+    ([x, point.y], start)
 }
 
 /// The constants for the shader that shows everything twice, so far apart as parts of the picture. The two go around each

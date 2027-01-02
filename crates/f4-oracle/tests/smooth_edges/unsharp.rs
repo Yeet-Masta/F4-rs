@@ -2,6 +2,7 @@
 
 use std::{ffi::c_void, ptr, sync::Mutex};
 
+use f4_core::maths::{Sphere, Transform};
 use f4_oracle::{
     game::{Game, game},
     shading::{Memory, is_close},
@@ -13,6 +14,7 @@ use f4_render::{
         screens::look::{Focus, RadialBlur},
     },
 };
+use glam::{Mat4, Vec3};
 use proptest::prelude::*;
 
 use super::{IMAGES, PARTS, STATE, UNSET, camera, nothing, same, size};
@@ -328,6 +330,42 @@ proptest! {
         }
         let [_, original] = effect.constants(0);
         prop_assert!(are_same(&focus::radial(&blur), &original), "{original:?}");
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn blur_goes_away_from_the_same_point(
+        (transform, frustum) in camera(), offset in prop::array::uniform3(-500.0_f32..500.0), radius in 1.0_f32..100.0,
+    ) {
+        const GET_BOUND_PARAMS: usize = 0x1428_9a0b0;
+        const WORLD_CAMERA: usize = 0x1467_33070;
+        // Near the origin, where a place in the world is precise enough to go through one matrix.
+        let transform = Transform { translation: transform.translation / 64.0, ..transform };
+        let view = View::new(&transform, &frustum);
+        let thing = Sphere { center: view.position + Vec3::from(offset), radius };
+        let mut camera = Memory::new();
+        // The game keeps the rows of its matrix.
+        let to_picture = view.combined() * Mat4::from_translation(-view.position);
+        camera.set(0x120, to_picture.transpose().to_cols_array());
+        camera.set(0x184, [0.0_f32, 1.0, 1.0, 0.0]);
+        let sphere = thing.center.extend(thing.radius);
+        let (mut point, mut start) = ([0.0_f32; 2], 0.0_f32);
+        let game = game();
+        // SAFETY: the signature of the function, whose first argument is the sphere. The global is a pointer.
+        unsafe {
+            game.global::<usize>(WORLD_CAMERA).write(camera.address());
+            type Function = unsafe extern "win64" fn(*const glam::Vec4, *mut [f32; 2], *mut f32);
+            game.function::<Function>(GET_BOUND_PARAMS)(&raw const sphere, &raw mut point, &raw mut start);
+            game.global::<usize>(WORLD_CAMERA).write(0);
+        }
+        // Close to the plane of the camera, all numbers get huge.
+        let depth = view.combined() * (thing.center - view.position).extend(1.0);
+        let top = view.combined() * (thing.center + Vec3::Z * radius - view.position).extend(1.0);
+        prop_assume!(depth.w.abs() > 5.0 && top.w.abs() > 5.0);
+        let (our_point, our_start) = focus::around(&view, thing);
+        let is_same = |ours: f32, original: f32| (ours - original).abs() < 2e-3;
+        prop_assert!(our_point.into_iter().zip(point).all(|(ours, original)| is_same(ours, original)), "{our_point:?} is not {point:?}");
+        prop_assert!(is_same(our_start, start), "{our_start} is not {start}");
     }
 
     #[test]
