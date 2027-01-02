@@ -14,11 +14,13 @@
 //! To look further than a usual run does, set `F4_GRAPH_RUNS` to how many runs there should be for each character, each
 //! with a seed of its own.
 
-use std::{collections::BTreeSet, env, ffi::c_void};
+#[path = "graph_bones/exact.rs"]
+mod exact;
+
+use std::{collections::BTreeSet, env};
 
 use f4_animation::{
     Placement, Pose,
-    animation::packed::Packing,
     graph::{Behavior, Graph, Project},
 };
 use f4_core::random::Random;
@@ -27,7 +29,7 @@ use f4_oracle::{
     game::{Game, game},
     havok::{Behaviors, Bone, Character},
 };
-use glam::{Quat, Vec4};
+use glam::Quat;
 
 /// The usual time between two steps.
 const STEP: f32 = 1.0 / 30.0;
@@ -315,31 +317,6 @@ const VERTIBIRD: Actor<'static> = Actor {
     ..ANYTHING
 };
 
-/// `hkaSignedQuaternion::unpackSignedQuaternion40`.
-const UNPACK_THREE_12: usize = 0x1_41fb_fa10;
-/// `hkaSignedQuaternion::unpackSignedQuaternion48`.
-const UNPACK_THREE_15: usize = 0x1_41fb_fc40;
-
-/// Stands for the game's function.
-///
-/// # Safety
-///
-/// Only for the game, which gives it a packed rotation of 5 bytes and a place for the result.
-unsafe extern "win64" fn unpack_three_12(packed: *const u8, rotation: *mut Vec4) {
-    // SAFETY: the caller vouches for both.
-    unsafe { rotation.write(Packing::Three12.unpack(&*packed.cast::<[u8; 5]>()).into()) };
-}
-
-/// Stands for the game's function.
-///
-/// # Safety
-///
-/// Only for the game, which gives it a packed rotation of 6 bytes and a place for the result.
-unsafe extern "win64" fn unpack_three_15(packed: *const u8, rotation: *mut Vec4) {
-    // SAFETY: the caller vouches for both.
-    unsafe { rotation.write(Packing::Three15.unpack(&*packed.cast::<[u8; 6]>()).into()) };
-}
-
 /// How much happened in some runs, as nothing would be compared if nothing did.
 #[derive(Debug, Default)]
 struct Happened {
@@ -366,11 +343,7 @@ fn start(game: &mut Game) -> (u32, Behaviors<'_>) {
     // What starts them for the first time may throw dice as well.
     game.behaviors();
     game.leave_bones_alone();
-    // SAFETY: both have the signature of the function that they replace.
-    unsafe {
-        game.replace(UNPACK_THREE_12, unpack_three_12 as *const c_void);
-        game.replace(UNPACK_THREE_15, unpack_three_15 as *const c_void);
-    }
+    exact::unpack_exactly(game);
     let dice = game.random(SEED).number();
     (dice, game.behaviors())
 }
