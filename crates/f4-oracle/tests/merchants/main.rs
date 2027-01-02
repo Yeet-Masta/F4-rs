@@ -11,6 +11,7 @@ mod owners;
 #[path = "../item_cards/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
+mod saves;
 mod vendors;
 mod world;
 

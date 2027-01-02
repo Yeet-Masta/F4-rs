@@ -104,9 +104,9 @@ pub fn display(
     forms: &Forms,
 ) -> Option<Display> {
     const IS_DELETED: u32 = 1 << 5;
-    /// Nobody knows what this one says. The original leaves such things out.
-    const IS_LEFT_OUT: u32 = 1 << 14;
-    let is_gone = thing.flags & (IS_DELETED | IS_LEFT_OUT | Reference::DISABLED) != 0;
+    /// The game made it only for now, and never saves it.
+    const IS_TEMPORARY: u32 = 1 << 14;
+    let is_gone = thing.flags & (IS_DELETED | IS_TEMPORARY | Reference::DISABLED) != 0;
     let is_chest = vendor.container.is_some_and(|chest| chest.id == thing.id());
     if is_gone || is_chest || owner != Some(faction.id) {
         return None;
