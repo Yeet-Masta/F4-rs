@@ -44,6 +44,7 @@ pub use self::{
     map::{Map, MapRoute, MapSearch, Stand},
     meshes::{BrokenMesh, EdgeAt, Location, MeshKey, Meshes, TriangleAt},
     path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Remark, Request, Severity, Start, Stop},
+    ray::Crossing,
     search::{Route, Search},
     spline::Spline,
     surroundings::{Gateway, Passage, Presence, Surroundings},
