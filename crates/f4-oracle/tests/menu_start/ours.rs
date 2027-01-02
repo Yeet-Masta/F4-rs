@@ -552,7 +552,7 @@ impl main::Host for Engine {
         change_world(|world| world.has_begun = true);
     }
     fn is_leaving(&self) -> bool {
-        false
+        world(|world| world.is_leaving)
     }
     fn random(&mut self) -> &mut Random {
         &mut self.random
@@ -600,9 +600,11 @@ impl main::Host for Engine {
     }
     fn start_again(&mut self) {
         say("start again");
+        change_world(|world| world.is_leaving = true);
     }
     fn quit(&mut self) {
         say("quit");
+        change_world(|world| world.is_leaving = true);
     }
 }
 

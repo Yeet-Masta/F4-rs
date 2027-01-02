@@ -61,6 +61,11 @@ pub enum Step {
 /// Saves with all that can be special about them.
 pub fn any_saves(random: &mut Random) -> Vec<Save> {
     let count = [0, 1, 3, 12, 40][random.below(5) as usize];
+    many_saves(random, count)
+}
+
+/// So many of them.
+pub fn many_saves(random: &mut Random, count: u32) -> Vec<Save> {
     let save = |number: u32| {
         let character = 1 + random.below(3);
         Save {

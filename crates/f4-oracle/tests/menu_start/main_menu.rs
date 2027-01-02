@@ -4,8 +4,8 @@ use f4_core::random::Random;
 use f4_ui::menus::main::{self, MainMenu};
 
 use super::{
-    border::World,
-    pause::{Pair, Step, any_world, entries, entry, games, with_both},
+    border::{Hand, World},
+    pause::{Pair, Step, any_world, entries, entry, games, many_saves, with_both},
     theirs::MAIN,
 };
 
@@ -60,6 +60,27 @@ fn any_key_ends_the_first_picture() {
                 entry(entries::CONTINUE).iter().for_each(|step| pair.step(step));
                 pair.step(&Step::ToMainPage);
             }
+        });
+    }
+}
+
+/// Going on with the newest save, which may be broken or not there at all.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_newest_save_goes_on_if_it_can() {
+    let mut random = Random::new(4);
+    for (problem, count) in [(0, 3), (1, 3), (2, 3), (0, 0)] {
+        let mut world = World { has_begun: true, has_data: true, played: 0, ..any_world(&mut random) };
+        world.saves = many_saves(&mut random, count);
+        world.saves.iter_mut().for_each(|save| save.problem = problem);
+        with_pair(false, world, 0, |pair| {
+            pair.frames(3);
+            pair.step(&Step::Hand(Hand::Call("ContinueGame", Vec::new())));
+            pair.frames(5);
+            pair.step(&Step::Answer(0));
+            pair.frames(5);
+            let has_loaded = pair.heard.iter().any(|line| line.starts_with("load "));
+            assert_eq!(has_loaded, problem != 1 && count > 0, "{problem} {count}");
         });
     }
 }

@@ -52,6 +52,8 @@ pub struct World {
     pub volumes: Vec<(u32, &'static str, f32, u16)>,
     pub add_ons: [[bool; 2]; 7],
     pub has_begun: bool,
+    /// Whether the program ends or starts again soon.
+    pub is_leaving: bool,
     pub is_video_running: bool,
     pub is_music_playing: bool,
 }
@@ -82,6 +84,7 @@ impl Default for World {
                 [false; 2],
             ],
             has_begun: false,
+            is_leaving: false,
             is_video_running: false,
             is_music_playing: false,
         }

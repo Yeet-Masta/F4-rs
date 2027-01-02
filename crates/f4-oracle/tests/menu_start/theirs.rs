@@ -681,6 +681,8 @@ mod instead {
     }
     pub extern "win64" fn quit() {
         say("quit");
+        change_world(|world| world.is_leaving = true);
+        sync();
     }
     /// `sscanf_s` for the number of the quest.
     pub extern "win64" fn scan(_: *const c_char, _: *const c_char, number: &mut u32) -> i32 {
@@ -725,6 +727,7 @@ pub fn sync() {
     let made = made_up();
     let [has_data, is_running, has_begun] = world(|world| [world.has_data, world.is_video_running, world.has_begun]);
     set(at(IS_LOADED), 0, has_data);
+    set(at(made.app), 0x24, world(|world| world.is_leaving));
     set(get(at(made.videos), 0x18), 0x30, if is_running { 2_u32 } else { 0 });
     set(at(made.utility), 0xe4, has_begun);
     set(at(made.audio), 0x210, world(|world| world.volume));
@@ -741,9 +744,15 @@ fn say_what_is_left() {
         say(format!("load {}", save_at(get(saves, 0x48)).file));
     }
     let app = at(made.app);
-    if get::<[u8; 2]>(app, 0x24) != [0; 2] {
-        set(app, 0x24, [0_u8; 2]);
-        say(if IS_MAIN.get() { "start again" } else { "request Quit" });
+    if get::<[u8; 2]>(app, 0x25) != [0; 2] {
+        set(app, 0x25, [0_u8; 2]);
+        if IS_MAIN.get() {
+            say("start again");
+            change_world(|world| world.is_leaving = true);
+            sync();
+        } else {
+            say("request Quit");
+        }
     }
 }
 
