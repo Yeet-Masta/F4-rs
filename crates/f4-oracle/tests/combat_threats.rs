@@ -2,6 +2,8 @@
 
 mod combat_threats {
     mod dangers;
+    mod motion;
+    mod places;
     mod saving;
     #[path = "../detection/stage.rs"]
     #[expect(dead_code, reason = "threats need less of it than detection")]

@@ -199,7 +199,12 @@ pub fn actor_key(index: u32) -> ActorKey {
 }
 
 fn index(reference: ReferenceKey) -> usize {
-    (reference.data().as_ffi() as u32 - 1) as usize
+    (index_of(reference) - 1) as usize
+}
+
+/// Which thing of the world it is, counted from 1.
+pub fn index_of(reference: ReferenceKey) -> u32 {
+    reference.data().as_ffi() as u32
 }
 
 /// What a thing is called when it is the source of something.
@@ -264,7 +269,7 @@ impl World {
         thing.place(vector(random, 300.0));
         let object = &mut thing.actor;
         let upright = random.below(2) as f32;
-        let angles = vector(random, 3.0) * Vec3::new(upright, upright, 1.0);
+        let angles = (vector(random, 3.0) * upright).with_z(random.between(0.0, 6.28));
         object.set(0xc0, angles.to_array());
         let speed = [0.0, 0.009, 100.0, 900.0][random.below(4) as usize];
         object.set(answer::VELOCITY, vector(random, speed).to_array());

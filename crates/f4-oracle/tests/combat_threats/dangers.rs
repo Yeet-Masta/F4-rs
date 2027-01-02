@@ -22,7 +22,9 @@ use proptest::prelude::*;
 use super::{
     saving::{Lists, Loading, NEWEST, NUMBERS, Saving, prepare},
     stage::{Object, Shared, replaced, set_player, set_time},
-    world::{FLAMES, IS_CONE, Numbers, PEOPLE, STAND_INS, THINGS, World, actor_key, answer, at, cases, cause, key, vector},
+    world::{
+        FLAMES, IS_CONE, Numbers, PEOPLE, STAND_INS, THINGS, World, actor_key, answer, at, cases, cause, key, vector,
+    },
 };
 
 const CONSTRUCT: usize = 0x1_410a_7a60;
@@ -507,8 +509,7 @@ impl Both {
         let watcher = self.watcher(index);
         let opponent = |person| (1..PEOPLE).find(|&index| key(index) == person).map(actor_key);
         let report = self.ours.report(&watcher, opponent, &self.sizes, &self.settings, self.clock);
-        let mut ours: Vec<_> =
-            report.near_misses.iter().map(|&person| cause_of(person)).collect();
+        let mut ours: Vec<_> = report.near_misses.iter().map(|&person| cause_of(person)).collect();
         let mut theirs = ATTACKERS.lock().unwrap().clone();
         ours.sort_unstable();
         theirs.sort_unstable();
@@ -589,7 +590,7 @@ fn shape_for_game(game: &Game, shape: &Shape) -> (Vec<[u8; 4]>, Vec<f32>) {
 }
 
 /// Lets the game build its tables of functions for each pair of shapes.
-fn prepare_shapes(game: &Game) {
+pub fn prepare_shapes(game: &Game) {
     const TABLES: usize = 0x1_45a5_cf50;
     // SAFETY: `CombatMathUtilities::Init`, which the game calls once. The pointer is its table.
     unsafe {
