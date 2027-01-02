@@ -5,6 +5,8 @@
 //!
 //! Lengths are in Havok's units, which are metres. The game multiplies its own units by [`Havok::scale`] to get them.
 
+mod animation;
+mod behavior;
 mod shape;
 mod world;
 
@@ -14,6 +16,8 @@ use f4_core::maths::Transform;
 use glam::{Mat3, Vec3};
 
 pub use self::{
+    animation::{AnimationFile, GameAnimation, GameSkeleton},
+    behavior::{Behaviors, Bone, Character, Clip, Event, Node, State},
     shape::{Hit, Kind, Shape, Triangle},
     world::{Body, Motion, World},
 };
@@ -185,7 +189,18 @@ impl<'a> Collision<'a> {
 /// # Safety
 ///
 /// The address must be that of a function for which these arguments are right, none of which may be floats.
-unsafe fn call(address: usize, [first, second, third, fourth]: [usize; 4]) {
+unsafe fn call(address: usize, arguments: [usize; 4]) {
+    // SAFETY: the caller vouches for it.
+    unsafe { ask(address, arguments) };
+}
+
+/// Calls such a function for its answer, which is a number or an address. Of a `bool` only the lowest byte counts.
+///
+/// # Safety
+///
+/// As for [`call`].
+unsafe fn ask(address: usize, [first, second, third, fourth]: [usize; 4]) -> usize {
+    let answer;
     // SAFETY: the caller vouches for the function. The stack has room for what Windows' functions store there, and the
     // control register of the floats gets its old value back.
     unsafe {
@@ -199,7 +214,7 @@ unsafe fn call(address: usize, [first, second, third, fourth]: [usize; 4]) {
             "call rax",
             "ldmxcsr [rsp + 32]",
             "add rsp, 48",
-            inout("rax") address => _,
+            inout("rax") address => answer,
             in("rcx") first,
             in("rdx") second,
             in("r8") third,
@@ -207,4 +222,5 @@ unsafe fn call(address: usize, [first, second, third, fourth]: [usize; 4]) {
             clobber_abi("win64"),
         );
     }
+    answer
 }

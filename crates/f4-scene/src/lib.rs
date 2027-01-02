@@ -4,7 +4,9 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod cell;
+pub mod distant;
 pub mod facing;
+pub mod grass;
 pub mod image;
 pub mod land;
 pub mod light;

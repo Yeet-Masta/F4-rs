@@ -4,11 +4,11 @@ use std::{array, rc::Rc};
 
 use f4_core::maths::Transform;
 use f4_formats::{
-    material::{Effect, Surface, Tiling},
+    material::{Common, Effect, Surface, Tiling},
     nif::{
         Block, Link, Nif,
         material::{Alpha, EffectShader, Wetness},
-        shape::VertexPart,
+        shape::Geometry,
     },
     visibility::Bounds,
 };
@@ -25,7 +25,13 @@ use f4_render::{
     mesh::{Mesh, Pose},
     surface::Look,
 };
-use f4_scene::{land::Ground, mesh, model::Appearance, particles::System, sky::Sky};
+use f4_scene::{
+    land::Ground,
+    mesh,
+    model::Appearance,
+    particles::{LookChanges, System},
+    sky::Sky,
+};
 use glam::Vec3;
 use wgpu::{Device, TextureView};
 
@@ -37,8 +43,8 @@ use super::{
     waters::WaterThing,
 };
 
-/// What the textures of particles are for.
-const PARTICLE_SLOTS: [effect_pass::Slot; 5] = {
+/// What the textures of effects are for.
+const EFFECT_SLOTS: [effect_pass::Slot; 5] = {
     use effect_pass::Slot;
     [Slot::Base, Slot::Normal, Slot::Palette, Slot::Environment, Slot::EnvironmentMask]
 };
@@ -156,34 +162,70 @@ impl GroundLook {
     }
 }
 
-/// How particles look, the files for the [`PARTICLE_SLOTS`], and what is past the edges of their texture. Most have no
-/// material file, and their mesh says it all.
-fn look_of_particles<'a>(
+/// What a mesh says about the look of an effect.
+#[derive(Clone, Copy)]
+struct EffectSource<'a> {
+    file: &'a Nif,
     shader: &'a EffectShader,
-    alpha: Option<&Alpha>,
-    effect: Option<&'a Effect>,
-) -> (effect_pass::Look, [&'a str; 5], Tiling) {
-    let Some(effect) = effect else {
-        let files = [
-            &shader.texture,
-            &shader.normal_texture,
-            &shader.palette_texture,
-            &shader.environment_texture,
-            &shader.environment_mask_texture,
-        ];
-        let look = effect_pass::Look::of_mesh(shader, alpha);
-        return (look, files.map(|file| &*file.0), clouds::tiling(shader.texture_clamp));
-    };
-    let parts = &effect.parts;
-    let files = [
-        &parts.base_texture,
-        &parts.normal_texture,
-        &parts.palette_texture,
-        &parts.environment_texture,
-        &parts.environment_mask_texture,
-    ];
-    let look = effect_pass::Look::new(Features::from_bits_retain(shader.shader.flags), effect);
-    (look, files.map(|file| &*file.0), effect.common.tiling)
+    alpha: Option<&'a Alpha>,
+}
+
+impl<'a> EffectSource<'a> {
+    /// That of something in a mesh, if it is an effect.
+    fn new(file: &'a Nif, geometry: &Geometry) -> Option<Self> {
+        let Some(Block::BSEffectShaderProperty(shader)) = file.get(geometry.shader) else { return None };
+        let alpha = match file.get(geometry.alpha) {
+            Some(Block::NiAlphaProperty(alpha)) => Some(&**alpha),
+            _ => None,
+        };
+        Some(Self { file, shader, alpha })
+    }
+
+    /// The effect with its textures. Most name no material file, and their mesh says it all.
+    fn painted(self, library: &mut Library<'_>, appearance: &Appearance<'_>) -> PaintedEffect {
+        let Self { file, shader, alpha } = self;
+        let name = in_folder(&shader.shader.object.name, MATERIALS)[MATERIALS.len()..].to_owned();
+        let swapped = appearance.material(&name).and_then(|new| library.effect(&new));
+        let material = swapped.or_else(|| (!name.is_empty()).then(|| library.effect(&name)).flatten());
+        let (look, files, tiling) = match &material {
+            Some(effect) => {
+                let parts = &effect.parts;
+                let files = [
+                    &parts.base_texture,
+                    &parts.normal_texture,
+                    &parts.palette_texture,
+                    &parts.environment_texture,
+                    &parts.environment_mask_texture,
+                ];
+                let look = effect_pass::Look::new(Features::from_bits_retain(shader.shader.flags), effect);
+                (look, files.map(|file| &*file.0), effect.common.tiling)
+            }
+            None => {
+                let files = [
+                    &shader.texture,
+                    &shader.normal_texture,
+                    &shader.palette_texture,
+                    &shader.environment_texture,
+                    &shader.environment_mask_texture,
+                ];
+                let look = effect_pass::Look::of_mesh(shader, alpha);
+                (look, files.map(|file| &*file.0), clouds::tiling(shader.texture_clamp))
+            }
+        };
+        let textures = array::from_fn(|index| {
+            let (slot, file) = (EFFECT_SLOTS[index], files[index]);
+            (slot, library.effect_texture(slot, file))
+        });
+        PaintedEffect { look, changes: LookChanges::new(file, shader), textures, tiling }
+    }
+}
+
+/// How an effect looks and changes, with its textures and what is past their edges.
+struct PaintedEffect {
+    look: effect_pass::Look,
+    changes: LookChanges,
+    textures: [(effect_pass::Slot, TextureView); 5],
+    tiling: Tiling,
 }
 
 impl<M, L> Thing<M, L> {
@@ -229,11 +271,16 @@ impl<'a> Painter<'a> {
     /// Adds what a thing looks like.
     pub fn add(&mut self, look: &Appearance<'_>, place: &Transform) {
         let Some(Model { file, parts, systems, .. }) = self.library.model(look.path) else { return };
-        for part in &*parts {
-            if part.look.is_effect {
-                self.add_effect(part, look, place);
-            } else {
-                self.add_surface(part, look, place);
+        for part in parts.iter().filter(|part| !part.look.is_effect) {
+            self.add_surface(part, look, place);
+        }
+        let effects = parts.iter().filter(|part| part.look.is_effect);
+        if effects.clone().next().is_some() {
+            // The library has the parts of a file in the same order.
+            let shapes = mesh::parts(&file).into_iter();
+            let sources = shapes.filter_map(|part| EffectSource::new(&file, &part.shape.geometry));
+            for (part, source) in effects.zip(sources) {
+                self.add_effect(part, source, look, place);
             }
         }
         for &system in &*systems {
@@ -245,31 +292,19 @@ impl<'a> Painter<'a> {
     fn add_particles(&mut self, file: &Nif, link: Link, look: &Appearance<'_>, place: &Transform) {
         let (library, Some(system)) = (&mut self.library, System::new(file, link, place)) else { return };
         let Some(Block::NiParticleSystem(block)) = file.get(link) else { return };
-        let (Some(Block::NiPSysData(data)), Some(Block::BSEffectShaderProperty(shader))) =
-            (file.get(block.data), file.get(block.geometry.shader))
+        let (Some(Block::NiPSysData(data)), Some(source)) =
+            (file.get(block.data), EffectSource::new(file, &block.geometry))
         else {
             return library.note("particles without a look".to_owned());
         };
-        let name = in_folder(&shader.shader.object.name, MATERIALS)[MATERIALS.len()..].to_owned();
-        let swapped = look.material(&name).and_then(|new| library.effect(&new));
-        let effect = swapped.or_else(|| (!name.is_empty()).then(|| library.effect(&name)).flatten());
-        let alpha = match file.get(block.geometry.alpha) {
-            Some(Block::NiAlphaProperty(alpha)) => Some(&**alpha),
-            _ => None,
-        };
-        let (look, files, tiling) = look_of_particles(shader, alpha, effect.as_deref());
+        let PaintedEffect { look, changes, textures, tiling } = source.painted(library, look);
         if look.features.intersects(BENDS) {
             return library.note(BENDS_BACKGROUND.to_owned());
         }
-        let textures = array::from_fn(|index| {
-            let (slot, file) = (PARTICLE_SLOTS[index], files[index]);
-            (slot, library.effect_texture(slot, file))
-        });
         self.clouds.add(Cloud {
-            system,
-            origin: place.translation,
-            has_colors: data.parts.colors,
+            shape: clouds::Shape::Particles { system, origin: place.translation, have_colors: data.parts.colors },
             look: look.with_sprites(Sprites::new(block, data)),
+            changes,
             textures,
             tiling,
         });
@@ -316,29 +351,29 @@ impl<'a> Painter<'a> {
         self.things.solid.push(Thing::new(part, place, surface.clone(), look));
     }
 
-    fn add_effect(&mut self, part: &Part, look: &Appearance<'_>, place: &Transform) {
-        use effect_pass::Slot;
-        let (library, name) = (&mut self.library, &part.look.material);
-        let swapped = look.material(name).and_then(|new| library.effect(&new));
-        let Some(effect) = swapped.or_else(|| library.effect(name)) else { return };
-        let parts = &effect.parts;
-        let mut look = effect_pass::Look::new(part.look.features, &effect);
+    fn add_effect(&mut self, part: &Part, source: EffectSource<'_>, look: &Appearance<'_>, place: &Transform) {
+        let library = &mut self.library;
+        let PaintedEffect { look, changes, textures, tiling } = source.painted(library, look);
         if look.features.intersects(BENDS) {
             return library.note(BENDS_BACKGROUND.to_owned());
         }
-        look.features.set(Features::SKINNED, part.look.has_bones);
-        // The game takes colors that are the first part of a vertex for missing.
-        let has_colors = part.look.layout.offset(VertexPart::Color).is_some_and(|offset| offset != 0);
-        look.features.set(Features::VERTEX_COLORS, has_colors);
-        let textures = [
-            (Slot::Base, &parts.base_texture),
-            (Slot::Normal, &parts.normal_texture),
-            (Slot::Palette, &parts.palette_texture),
-            (Slot::Environment, &parts.environment_texture),
-            (Slot::EnvironmentMask, &parts.environment_mask_texture),
-        ]
-        .map(|(slot, file)| (slot, library.effect_texture(slot, &file.0)));
-        self.things.effects.push(Thing::new(part, place, effect.clone(), EffectLook { look, textures }));
+        let look = look.with_layout(part.look.layout, part.look.has_bones);
+        if changes.is_empty() || part.look.has_bones {
+            if !changes.is_empty() {
+                library.note("effect with bones whose look changes, which stays as it starts".to_owned());
+            }
+            // The look has the rest of the material.
+            let mut material = match Effect::read(b"{}") {
+                Ok(material) => material,
+                Err(error) => return library.note(error.to_string()),
+            };
+            material.common =
+                Common { tiling, two_sided: look.features.contains(Features::TWO_SIDED), ..material.common };
+            return self.things.effects.push(Thing::new(part, place, Rc::new(material), EffectLook { look, textures }));
+        }
+        let place = Placed { mesh: *place, part: part.place.clone() };
+        let shape = clouds::Shape::Triangles { mesh: part.mesh.clone(), place };
+        self.clouds.add(Cloud { shape, look, changes, textures, tiling });
     }
 
     /// Adds the land of a quarter of a cell.
