@@ -1,0 +1,261 @@
+//! Bodies that stand where they are, and the questions about them.
+
+use std::{cmp::Ordering, sync::Arc};
+
+use f4_core::maths::Transform;
+use glam::Mat3;
+use slotmap::SlotMap;
+
+use crate::{
+    BodyKey, Layers, SystemKey,
+    body::{Filter, Pose, System},
+    cast::Line,
+    distance::Hull,
+    form::{Form, Forms, Piece, Search},
+    query::{Hit, Near, Ray, Sought, Sweep},
+    question::{Answer, Moving, Near as Nearby, Question, Visitor},
+    shape::{Bounds, Material, Shape},
+    tree::{Leaf, Tree},
+};
+
+/// Bodies and where they are. This is the part of [`Physics`](crate::Physics) that needs no time.
+///
+/// Ground with the shape [`Heights`](Shape::Heights) can be added, but no question finds it yet.
+#[derive(Debug)]
+pub struct World {
+    layers: Layers,
+    bodies: SlotMap<BodyKey, Placed>,
+    systems: SlotMap<SystemKey, Vec<BodyKey>>,
+    forms: Forms,
+    /// The bodies by their boxes.
+    tree: Tree<BodyKey>,
+}
+
+/// Many threads ask at once.
+const _: () = {
+    const fn is_shared<T: Send + Sync>() {}
+    is_shared::<World>();
+};
+
+/// A body at its place.
+#[derive(Debug)]
+struct Placed {
+    form: Arc<Form>,
+    place: Transform,
+    materials: Vec<Material>,
+    filter: Filter,
+    /// The box around it.
+    bounds: Bounds,
+    /// Where it is in the tree.
+    leaf: Leaf,
+}
+
+/// Which of the things that a question finds are wanted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Wanted {
+    First,
+    All,
+}
+
+impl World {
+    /// A world without bodies.
+    pub fn new(layers: Layers) -> Self {
+        Self {
+            layers,
+            bodies: SlotMap::with_key(),
+            systems: SlotMap::with_key(),
+            forms: Forms::default(),
+            tree: Tree::default(),
+        }
+    }
+
+    /// Adds bodies. `place` moves, turns and scales all of them.
+    pub fn add(&mut self, system: &System, place: &Transform) -> SystemKey {
+        let keys = system.bodies.iter().map(|body| {
+            let form = self.forms.of(&body.shape);
+            let place = *place * transform(body.pose);
+            let bounds = form.bounds_at(&place);
+            let (materials, filter) = (body.materials.clone(), body.filter);
+            self.bodies.insert_with_key(|key| {
+                let leaf = self.tree.add(bounds, key);
+                Placed { form, place, materials, filter, bounds, leaf }
+            })
+        });
+        let keys = keys.collect();
+        self.systems.insert(keys)
+    }
+
+    /// Takes a system with all its bodies out of the world.
+    pub fn remove(&mut self, system: SystemKey) {
+        for body in self.systems.remove(system).unwrap_or_default() {
+            if let Some(body) = self.bodies.remove(body) {
+                self.tree.remove(body.leaf);
+            }
+        }
+        self.forms.clean();
+    }
+
+    /// The bodies of a system, in the order of [`System::bodies`].
+    pub fn bodies(&self, system: SystemKey) -> &[BodyKey] {
+        self.systems.get(system).map_or(&[], Vec::as_slice)
+    }
+
+    /// The box around a body.
+    pub fn bounds(&self, body: BodyKey) -> Option<Bounds> {
+        self.bodies.get(body).map(|body| body.bounds)
+    }
+
+    /// Puts a body somewhere else, in the size that it has.
+    pub fn put(&mut self, body: BodyKey, pose: Pose) {
+        let Some(placed) = self.bodies.get_mut(body) else { return };
+        placed.place = Transform { scale: placed.place.scale, ..transform(pose) };
+        placed.bounds = placed.form.bounds_at(&placed.place);
+        self.tree.remove(placed.leaf);
+        placed.leaf = self.tree.add(placed.bounds, body);
+    }
+
+    /// The first thing that a ray meets.
+    pub fn ray(&self, ray: &Ray) -> Option<Hit> {
+        let mut hits = Vec::new();
+        self.cast(ray, Wanted::First, &mut hits);
+        hits.pop()
+    }
+
+    /// Adds everything that a ray meets to `hits`, the nearest first. Each triangle and each part is one.
+    pub fn ray_all(&self, ray: &Ray, hits: &mut Vec<Hit>) {
+        self.cast(ray, Wanted::All, hits);
+    }
+
+    fn cast(&self, ray: &Ray, wanted: Wanted, hits: &mut Vec<Hit>) {
+        let way = ray.to - ray.from;
+        let line = Line { from: ray.from, way };
+        self.ask(&[line], ray.sought, 1.0, way.length(), wanted, hits);
+    }
+
+    /// The first thing that a moving shape meets.
+    ///
+    /// It stops 1 mm after it touches something, as in the original, and goes through what it only grazes.
+    pub fn sweep(&self, sweep: &Sweep<'_>) -> Option<Hit> {
+        let mut hits = Vec::new();
+        self.follow(sweep, Wanted::First, &mut hits);
+        hits.pop()
+    }
+
+    /// Adds everything that a moving shape meets to `hits`, the nearest first. Each triangle and each part is one.
+    pub fn sweep_all(&self, sweep: &Sweep<'_>, hits: &mut Vec<Hit>) {
+        self.follow(sweep, Wanted::All, hits);
+    }
+
+    fn follow(&self, sweep: &Sweep<'_>, wanted: Wanted, hits: &mut Vec<Hit>) {
+        let way = sweep.to - sweep.from.position;
+        let moving = visitors(sweep.shape, sweep.from).into_iter().map(|visitor| Moving { visitor, way });
+        self.ask(&moving.collect::<Vec<_>>(), sweep.sought, 1.0, way.length(), wanted, hits);
+    }
+
+    /// Adds the closest points of everything near a shape to `hits`, the nearest first. Each triangle and each part is
+    /// one.
+    ///
+    /// What the shape is inside of has a negative distance.
+    pub fn closest(&self, near: &Near<'_>, hits: &mut Vec<Hit>) {
+        let nearby: Vec<_> = visitors(near.shape, near.pose).into_iter().map(Nearby).collect();
+        self.ask(&nearby, near.sought, near.distance, 1.0, Wanted::All, hits);
+    }
+
+    /// Adds the bodies whose bounds touch `bounds` to `bodies`, in an order that is the same in each run.
+    pub fn bodies_in(&self, bounds: Bounds, sought: Sought, bodies: &mut Vec<BodyKey>) {
+        let first = bodies.len();
+        let distance = |own: &Bounds| if own.touches(&bounds) { 0.0 } else { f32::INFINITY };
+        self.tree.visit(0.0, distance, |key| {
+            if self.layers.finds(sought, self.bodies[key].filter) {
+                bodies.push(key);
+            }
+            0.0
+        });
+        bodies[first..].sort_unstable();
+    }
+
+    /// Asks all bodies that `sought` finds, and adds what they answer to `hits`.
+    ///
+    /// `unit` is how far something with a distance of 1 is.
+    fn ask<Q: Question>(
+        &self,
+        questions: &[Q],
+        sought: Sought,
+        limit: f32,
+        unit: f32,
+        wanted: Wanted,
+        hits: &mut Vec<Hit>,
+    ) {
+        let first = hits.len();
+        let mut limit = limit;
+        for question in questions {
+            self.tree.visit(limit, question.to_boxes(), |key| {
+                let body = &self.bodies[key];
+                if !self.layers.finds(sought, body.filter) {
+                    return limit;
+                }
+                let counts = |material| self.layers.finds(sought, body.filter_of(material));
+                let mut take = |piece: &Piece, answer: Answer| {
+                    let hit = body.hit(key, piece, answer, unit);
+                    if wanted == Wanted::All {
+                        hits.push(hit);
+                        return limit;
+                    }
+                    if hits.get(first).is_none_or(|known| hit.distance < known.distance) {
+                        hits.truncate(first);
+                        hits.push(hit);
+                    }
+                    answer.distance
+                };
+                let piece = Piece { place: body.place, ..Piece::default() };
+                let mut search = Search { counts: &counts, limit, take: &mut take };
+                body.form.ask(&question.seen_from(&body.place), piece, &mut search);
+                limit = search.limit;
+                limit
+            });
+        }
+        hits[first..].sort_by(nearest_first);
+    }
+}
+
+/// What is at the same distance is in an order that does not depend on how it was found.
+fn nearest_first(one: &Hit, other: &Hit) -> Ordering {
+    let place = |hit: &Hit| (hit.body, hit.part, hit.triangle, hit.solid);
+    one.distance.total_cmp(&other.distance).then_with(|| place(one).cmp(&place(other)))
+}
+
+impl Placed {
+    /// What a piece of it collides with.
+    fn filter_of(&self, material: u16) -> Filter {
+        if self.filter.layer != Layers::CHARACTER {
+            return self.filter;
+        }
+        self.materials.get(usize::from(material)).and_then(|material| material.filter).unwrap_or(self.filter)
+    }
+
+    /// Puts an answer into the world.
+    fn hit(&self, body: BodyKey, piece: &Piece, answer: Answer, unit: f32) -> Hit {
+        let material = self.materials.get(usize::from(piece.material)).or(self.materials.first());
+        Hit {
+            body,
+            point: piece.place.point(answer.point),
+            normal: piece.place.rotation * answer.normal,
+            distance: answer.distance * unit,
+            surface: material.map_or(0, |material| material.surface),
+            part: piece.part,
+            triangle: piece.triangle,
+            solid: piece.solid,
+        }
+    }
+}
+
+fn transform(pose: Pose) -> Transform {
+    Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 }
+}
+
+/// The solid pieces of a shape at a place.
+fn visitors(shape: &Shape, pose: Pose) -> Vec<Visitor> {
+    let mut visitors = Vec::new();
+    Form::each_solid(shape, &transform(pose), &mut |hull: Hull, place| visitors.push(Visitor::new(hull, place)));
+    visitors
+}

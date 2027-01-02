@@ -5,8 +5,8 @@ use f4_formats::script::Operation;
 use f4_forms::FormId;
 
 use super::{
-    Argument, Callback, Deed, DelayedDeed, EventCallback, Freezing, GameCallback, LatentCallback, LongText, Machine,
-    ObjectFlags, ObjectNumber, Scripts, StackState, TextId, Thing, Value, Waiting,
+    Argument, Callback, Deed, DelayedDeed, Destination, EventCallback, Freezing, GameCallback, LatentCallback,
+    LongText, Machine, Movable, ObjectFlags, ObjectNumber, Scripts, StackState, TextId, Thing, Value, Waiting,
 };
 use crate::{
     FormNumbers, Reader, Writer,
@@ -204,11 +204,86 @@ fn deeds_have_their_lengths() {
     }
 }
 
+/// The bytes have another value for each field, in the order in which the original writes them.
 #[test]
-fn a_deed_is_read() {
-    let bytes = [&[19][..], &words(&[12]), &FORM, &[0x40, 0, 0x0f], &[2, 1], &words(&[300]), &[1]].concat();
-    let deed = Deed::AddItem { container: FormId(0x14), item: FormId(0xf), number: 0x102, count: 300, is_silent: true };
-    assert_eq!(read_all::<DelayedDeed>(&bytes), DelayedDeed { stack: 12, deed });
+fn deeds_have_their_fields_in_order() {
+    let form = |number| [0x40, 0, number];
+    let numbers = |first: f32| [0.0, 1.0, 2.0].map(|more| first + more);
+    let floats = |numbers: &[f32]| numbers.iter().flat_map(|number| number.to_le_bytes()).collect::<Vec<_>>();
+    let [one, two, three, four] = [1, 2, 3, 4].map(FormId);
+    let what = Movable { reference: one, item: 0x0201 };
+    let movable = [&form(1)[..], &[1, 2]].concat();
+    let count = words(&[300]);
+    let place = Destination {
+        target: two,
+        offset: numbers(10.0),
+        rotation: numbers(20.0),
+        matches_rotation: true,
+        is_exact: false,
+    };
+    let deeds = [
+        (
+            0,
+            [&movable[..], &form(2), &floats(&[10.0, 11.0, 12.0, 20.0, 21.0, 22.0]), &[1, 0]].concat(),
+            Deed::MoveTo { what: what.clone(), to: place },
+        ),
+        (6, [&movable[..], &floats(&numbers(5.0))].concat(), Deed::SetPosition { what, position: numbers(5.0) }),
+        (8, [&form(1)[..], &[5, 1]].concat(), Deed::SetMotion { object: one, motion: 5, may_wake: true }),
+        (
+            12,
+            [&form(1)[..], &form(2), &count, &[1]].concat(),
+            Deed::DropItem { owner: one, item: two, count: 300, is_disabled: true },
+        ),
+        (13, [form(1), form(2)].concat(), Deed::AttachAshPile { actor: one, pile: two }),
+        (
+            16,
+            [&form(1)[..], &floats(&[5.0, 6.0, 7.0, 0.5])].concat(),
+            Deed::Push { object: one, direction: numbers(5.0), strength: 0.5 },
+        ),
+        (17, [form(1), form(2)].concat(), Deed::Reset { object: one, target: two }),
+        (
+            19,
+            [&form(1)[..], &form(2), &[1, 2], &count, &[1]].concat(),
+            Deed::AddItem { container: one, item: two, number: 0x0201, count: 300, is_silent: true },
+        ),
+        (
+            21,
+            [form(1), form(2), form(3), form(4)].concat(),
+            Deed::Cast { spell: one, caster: two, target: three, culprit: four },
+        ),
+        (22, [form(1), form(2), form(3)].concat(), Deed::CastScroll { scroll: one, caster: two, target: three }),
+        (
+            23,
+            [&form(1)[..], &form(2), &form(3), &[1, 2], &count, &[1]].concat(),
+            Deed::RemoveItem {
+                container: one,
+                receiver: two,
+                item: three,
+                number: 0x0201,
+                count: 300,
+                is_silent: true,
+            },
+        ),
+        (
+            25,
+            [&words(&[2])[..], b"ab", &words(&[6])].concat(),
+            Deed::PlayVideo { name: LongText(Text((*b"ab").into())), flags: 6 },
+        ),
+        (
+            29,
+            [&form(1)[..], &form(2), &count, &[1]].concat(),
+            Deed::RemoveComponent { container: one, component: two, count: 300, is_silent: true },
+        ),
+        (
+            30,
+            [&form(1)[..], &[1, 2, 1]].concat(),
+            Deed::DropReference { reference: one, number: 0x0201, is_silent: true },
+        ),
+    ];
+    for (kind, fields, deed) in deeds {
+        let bytes = [&[kind][..], &words(&[12]), &fields].concat();
+        assert_eq!(read_all::<DelayedDeed>(&bytes), DelayedDeed { stack: 12, deed });
+    }
 }
 
 #[test]

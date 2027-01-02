@@ -880,9 +880,9 @@ mod tests {
         assert_eq!((named.changed.name, named.changed.is_female), (Some(Text(b"Me"[..].into())), Some(true)));
         assert_eq!((named.changed.races, named.templates), (None, [FormId(0x0f); 13]));
 
-        // A changed face is not known yet, so the list stays as bytes.
-        let reference = read(&actor(BaseActorChanges::FACE, &[1, 2, 3]));
-        assert_eq!(reference.extra, None);
-        assert_eq!(reference.unread.unwrap().contents.len(), 1 + 1 + 45 + 4 + 3);
+        // A face without colors and morphs, with the head part F, and without regions and tints.
+        let face = [&[0, 1 << 2][..], &FORM, &[0; 1 + 4 + 4]].concat();
+        let Extra::LeveledActor(actor) = read_one(&actor(BaseActorChanges::FACE, &face)) else { panic!("no actor") };
+        assert_eq!(actor.changed.face.unwrap().parts, [FormId(0x0f)]);
     }
 }

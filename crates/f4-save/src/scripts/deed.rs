@@ -188,6 +188,19 @@ pub struct DelayedDeed {
     pub deed: Deed,
 }
 
+impl Field for DelayedDeed {
+    fn read(reader: &mut Reader<'_>) -> Result<Self> {
+        let number = reader.read()?;
+        Ok(Self { stack: Field::read(reader)?, deed: Deed::read_fields(number, reader)? })
+    }
+
+    fn write(&self, writer: &mut Writer<'_>) {
+        self.deed.number().write(writer);
+        self.stack.write(writer);
+        self.deed.write_fields(writer);
+    }
+}
+
 /// Declares the deeds with their numbers. Fields are stored in the order in which they are written here.
 macro_rules! deeds {
     ($($(#[$about:meta])* $name:ident = $number:literal { $($(#[$field_about:meta])* $field:ident: $type:ty,)* })*) => {
@@ -201,24 +214,17 @@ macro_rules! deeds {
             const fn number(&self) -> u8 {
                 match self { $(Self::$name { .. } => $number,)* }
             }
-        }
 
-        impl Field for DelayedDeed {
-            fn read(reader: &mut Reader<'_>) -> Result<Self> {
-                let number: u8 = reader.read()?;
-                let stack = Field::read(reader)?;
-                let deed = match number {
-                    $($number => Deed::$name { $($field: Field::read(reader)?,)* },)*
+            fn read_fields(number: u8, reader: &mut Reader<'_>) -> Result<Self> {
+                Ok(match number {
+                    $($number => Self::$name { $($field: Field::read(reader)?,)* },)*
                     _ => return Err(reader.invalid(format!("a deed with the number {number}")).into()),
-                };
-                Ok(Self { stack, deed })
+                })
             }
 
-            fn write(&self, writer: &mut Writer<'_>) {
-                self.deed.number().write(writer);
-                self.stack.write(writer);
-                match &self.deed {
-                    $(Deed::$name { $($field,)* } => { $($field.write(writer);)* })*
+            fn write_fields(&self, writer: &mut Writer<'_>) {
+                match self {
+                    $(Self::$name { $($field,)* } => { $($field.write(writer);)* })*
                 }
             }
         }

@@ -300,9 +300,10 @@ const CHANGE: &str = r#"
     JoinTexts title title who
     Return r
 "#;
-const FUNCTIONS: [&str; 15] = [
+/// The last one is of the game, so that its stack has no function of a script.
+const FUNCTIONS: [&str; 16] = [
     "Count", "Ask", "Wait", "Refuse", "Visit", "Visit", "Hello", "Fetch", "Keep", "Give", "Turn", "Poke", "Change",
-    "Where", "Long",
+    "Where", "Long", "Stay",
 ];
 
 /// More milliseconds than anything needs.

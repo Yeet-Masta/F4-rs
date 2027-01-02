@@ -1,15 +1,15 @@
 address,status,rust_path,note
-0x141508400,todo,,
-0x14150b4e0,todo,,
+0x141508400,ported,f4_physics::distance::closest,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
+0x14150b4e0,ported,f4_physics::distance::closest,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x14150e5d0,dropped,,nothing in the executable refers to it
-0x14150e650,todo,,
+0x14150e650,ported,f4_physics::cast::points,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x14150e680,dropped,,nothing in the executable refers to it
 0x14150e7d0,dropped,,nothing in the executable refers to it
 0x14150e980,dropped,,nothing in the executable refers to it
-0x14150eb00,todo,,
+0x14150eb00,ported,f4_physics::cast::points,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x14150ec40,dropped,,nothing in the executable refers to it
-0x141511bb0,todo,,
-0x141513ce0,todo,,
+0x141511bb0,ported,f4_physics::cast::points,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x141513ce0,dropped,,only functions that nothing reaches refer to it
 0x141515e70,dropped,,nothing in the executable refers to it
 0x141515fa0,dropped,,nothing in the executable refers to it
 0x1415161a0,dropped,,nothing in the executable refers to it
@@ -17,16 +17,16 @@ address,status,rust_path,note
 0x1415162f0,dropped,,nothing in the executable refers to it
 0x1415163d0,dropped,,nothing in the executable refers to it
 0x141516410,dropped,,nothing in the executable refers to it
-0x141516490,todo,,
-0x1415164d0,todo,,
-0x141516510,todo,,
+0x141516490,generated,,
+0x1415164d0,generated,,
+0x141516510,generated,,
 0x141516550,dropped,,nothing in the executable refers to it
-0x1415165b0,todo,,
+0x1415165b0,dropped,,only functions that nothing reaches refer to it
 0x1415170e0,dropped,,nothing in the executable refers to it
 0x141517240,dropped,,nothing in the executable refers to it
 0x1415172d0,dropped,,nothing in the executable refers to it
-0x141517420,todo,,
-0x1415178b0,todo,,
+0x141517420,dropped,,only functions that nothing reaches refer to it
+0x1415178b0,dropped,,only functions that nothing reaches refer to it
 0x141517a30,dropped,,nothing in the executable refers to it
 0x14151a8f0,todo,,
 0x14151a980,todo,,
@@ -37,83 +37,83 @@ address,status,rust_path,note
 0x14151baf0,dropped,,nothing in the executable refers to it
 0x14151bc20,dropped,,nothing in the executable refers to it
 0x14151c870,dropped,,nothing in the executable refers to it
-0x14151c8e0,todo,,
+0x14151c8e0,dropped,,only functions that nothing reaches refer to it
 0x1416a2a20,todo,,
 0x1416a2c50,dropped,,nothing in the executable refers to it
 0x1416a2f20,dropped,,nothing in the executable refers to it
 0x1416a31f0,dropped,,nothing in the executable refers to it
 0x1416a3450,todo,,
-0x1417b85c0,todo,,
-0x1417b8af0,todo,,
-0x1417b8d10,todo,,
+0x1417b85c0,ported,f4_physics::cast::triangle,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x1417b8af0,dropped,,only functions that nothing reaches refer to it
+0x1417b8d10,dropped,,only functions that nothing reaches refer to it
 0x1417b9200,dropped,,nothing in the executable refers to it
 0x1417b9770,dropped,,nothing in the executable refers to it
-0x1417b9880,todo,,
+0x1417b9880,dropped,,only functions that nothing reaches refer to it
 0x1417b9c00,dropped,,nothing in the executable refers to it
 0x1417fb910,todo,,
-0x1417fd4d0,todo,,
+0x1417fd4d0,dropped,,only functions that nothing reaches refer to it
 0x1417fe200,dropped,,nothing in the executable refers to it
 0x1417fe270,dropped,,nothing in the executable refers to it
 0x1417fe320,dropped,,nothing in the executable refers to it
-0x1417fed00,todo,,
+0x1417fed00,dropped,,only functions that nothing reaches refer to it
 0x1417feed0,dropped,,nothing in the executable refers to it
 0x1418004f0,dropped,,nothing in the executable refers to it
-0x1418005e0,todo,,
+0x1418005e0,dropped,,only functions that nothing reaches refer to it
 0x1418007b0,dropped,,nothing in the executable refers to it
 0x1418008e0,dropped,,nothing in the executable refers to it
 0x141800b20,dropped,,nothing in the executable refers to it
-0x141800bc0,todo,,
+0x141800bc0,dropped,,only functions that nothing reaches refer to it
 0x141801270,dropped,,nothing in the executable refers to it
 0x1418016d0,dropped,,nothing in the executable refers to it
 0x1418017a0,dropped,,nothing in the executable refers to it
 0x1418019d0,dropped,,nothing in the executable refers to it
 0x141801c80,dropped,,nothing in the executable refers to it
-0x141801e50,todo,,
+0x141801e50,dropped,,only functions that nothing reaches refer to it
 0x141802fb0,todo,,
-0x1418030c0,todo,,
+0x1418030c0,ported,f4_scene::collision::mesh::Section::bounds_of,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141837e30,dropped,,nothing in the executable refers to it
 0x141837e40,todo,,
 0x141837e80,todo,,
-0x141838590,todo,,
+0x141838590,dropped,,only functions that nothing reaches refer to it
 0x1418385d0,dropped,,nothing in the executable refers to it
 0x141838670,dropped,,nothing in the executable refers to it
 0x1418386b0,dropped,,nothing in the executable refers to it
 0x1418386f0,dropped,,nothing in the executable refers to it
 0x141838770,dropped,,nothing in the executable refers to it
 0x141838820,dropped,,nothing in the executable refers to it
-0x141838ac0,todo,,
+0x141838ac0,dropped,,only functions that nothing reaches refer to it
 0x141838ba0,dropped,,nothing in the executable refers to it
-0x141838d00,todo,,
+0x141838d00,dropped,,only functions that nothing reaches refer to it
 0x141838d90,dropped,,nothing in the executable refers to it
 0x141838df0,dropped,,nothing in the executable refers to it
 0x141839340,dropped,,nothing in the executable refers to it
-0x141839460,todo,,
-0x1418398a0,todo,,
+0x141839460,dropped,,only functions that nothing reaches refer to it
+0x1418398a0,dropped,,only functions that nothing reaches refer to it
 0x141839a20,dropped,,nothing in the executable refers to it
-0x141839da0,todo,,
-0x14183a330,todo,,
+0x141839da0,dropped,,only functions that nothing reaches refer to it
+0x14183a330,dropped,,only functions that nothing reaches refer to it
 0x14183a8f0,dropped,,nothing in the executable refers to it
-0x14183abd0,todo,,
-0x14183ac40,todo,,
+0x14183abd0,dropped,,only functions that nothing reaches refer to it
+0x14183ac40,dropped,,only functions that nothing reaches refer to it
 0x14183ae30,dropped,,nothing in the executable refers to it
 0x14183aeb0,todo,,
-0x14183af40,todo,,
-0x14183b2e0,todo,,
-0x14183bb60,todo,,
-0x14183bf00,todo,,
-0x14183c780,todo,,
-0x14183cb20,todo,,
-0x14183d3a0,todo,,
-0x14183d740,todo,,
-0x14183dfc0,todo,,
-0x14183e850,todo,,
-0x14183ef50,todo,,
-0x14183f720,todo,,
-0x14183fe80,todo,,
-0x141840490,todo,,
-0x1418409f0,todo,,
-0x141840ff0,todo,,
-0x141841590,todo,,
+0x14183af40,dropped,,only functions that nothing reaches refer to it
+0x14183b2e0,dropped,,only functions that nothing reaches refer to it
+0x14183bb60,dropped,,only functions that nothing reaches refer to it
+0x14183bf00,dropped,,only functions that nothing reaches refer to it
+0x14183c780,dropped,,only functions that nothing reaches refer to it
+0x14183cb20,dropped,,only functions that nothing reaches refer to it
+0x14183d3a0,dropped,,only functions that nothing reaches refer to it
+0x14183d740,dropped,,only functions that nothing reaches refer to it
+0x14183dfc0,dropped,,only functions that nothing reaches refer to it
+0x14183e850,dropped,,only functions that nothing reaches refer to it
+0x14183ef50,dropped,,only functions that nothing reaches refer to it
+0x14183f720,dropped,,only functions that nothing reaches refer to it
+0x14183fe80,dropped,,only functions that nothing reaches refer to it
+0x141840490,dropped,,only functions that nothing reaches refer to it
+0x1418409f0,dropped,,only functions that nothing reaches refer to it
+0x141840ff0,dropped,,only functions that nothing reaches refer to it
+0x141841590,dropped,,only functions that nothing reaches refer to it
 0x141841da0,dropped,,nothing in the executable refers to it
 0x141842400,dropped,,nothing in the executable refers to it
 0x141842b60,dropped,,nothing in the executable refers to it
@@ -126,14 +126,14 @@ address,status,rust_path,note
 0x141844d50,dropped,,nothing in the executable refers to it
 0x141844e00,dropped,,nothing in the executable refers to it
 0x141844f80,dropped,,nothing in the executable refers to it
-0x141845180,todo,,
-0x1418451b0,todo,,
-0x1418451e0,todo,,
-0x141845210,todo,,
-0x141845240,todo,,
-0x141845280,todo,,
-0x1418452b0,todo,,
-0x1418452f0,todo,,
+0x141845180,dropped,,only functions that nothing reaches refer to it
+0x1418451b0,dropped,,only functions that nothing reaches refer to it
+0x1418451e0,dropped,,only functions that nothing reaches refer to it
+0x141845210,dropped,,only functions that nothing reaches refer to it
+0x141845240,dropped,,only functions that nothing reaches refer to it
+0x141845280,dropped,,only functions that nothing reaches refer to it
+0x1418452b0,dropped,,only functions that nothing reaches refer to it
+0x1418452f0,dropped,,only functions that nothing reaches refer to it
 0x141845330,dropped,,nothing in the executable refers to it
 0x141845390,dropped,,nothing in the executable refers to it
 0x141845400,dropped,,nothing in the executable refers to it
@@ -143,91 +143,91 @@ address,status,rust_path,note
 0x141845560,dropped,,nothing in the executable refers to it
 0x1418455c0,dropped,,nothing in the executable refers to it
 0x141845650,dropped,,nothing in the executable refers to it
-0x1418456f0,todo,,
-0x1418463c0,todo,,
+0x1418456f0,dropped,,only functions that nothing reaches refer to it
+0x1418463c0,dropped,,only functions that nothing reaches refer to it
 0x141846990,dropped,,nothing in the executable refers to it
-0x141846ac0,todo,,
-0x141846d30,todo,,
+0x141846ac0,dropped,,only functions that nothing reaches refer to it
+0x141846d30,dropped,,only functions that nothing reaches refer to it
 0x141846e50,dropped,,nothing in the executable refers to it
 0x141846ec0,dropped,,nothing in the executable refers to it
 0x141846f30,dropped,,nothing in the executable refers to it
 0x141846f80,dropped,,nothing in the executable refers to it
-0x141847080,todo,,
-0x141847320,todo,,
-0x1418473d0,todo,,
-0x141847430,todo,,
-0x141847490,todo,,
+0x141847080,dropped,,only functions that nothing reaches refer to it
+0x141847320,dropped,,only functions that nothing reaches refer to it
+0x1418473d0,dropped,,only functions that nothing reaches refer to it
+0x141847430,dropped,,only functions that nothing reaches refer to it
+0x141847490,dropped,,only functions that nothing reaches refer to it
 0x1418474f0,dropped,,nothing in the executable refers to it
-0x1418477b0,todo,,
-0x141848530,todo,,
-0x141849080,todo,,
-0x141849d50,todo,,
+0x1418477b0,dropped,,only functions that nothing reaches refer to it
+0x141848530,dropped,,only functions that nothing reaches refer to it
+0x141849080,dropped,,only functions that nothing reaches refer to it
+0x141849d50,dropped,,only functions that nothing reaches refer to it
 0x14184a960,dropped,,nothing in the executable refers to it
 0x14184a9c0,dropped,,nothing in the executable refers to it
-0x14184aa20,todo,,
-0x14184aa30,todo,,
+0x14184aa20,dropped,,only functions that nothing reaches refer to it
+0x14184aa30,dropped,,only functions that nothing reaches refer to it
 0x14184b140,dropped,,nothing in the executable refers to it
 0x14184b1a0,dropped,,nothing in the executable refers to it
 0x14184b230,dropped,,nothing in the executable refers to it
 0x14184b420,dropped,,nothing in the executable refers to it
-0x14184b570,todo,,
-0x14184bba0,todo,,
+0x14184b570,dropped,,only functions that nothing reaches refer to it
+0x14184bba0,dropped,,only functions that nothing reaches refer to it
 0x14184be40,todo,,
 0x14184be90,todo,,
 0x14184bef0,dropped,,nothing in the executable refers to it
 0x14184bf30,todo,,
 0x14184bf40,todo,,
 0x14184bfa0,todo,,
-0x14184e320,todo,,
-0x14184e9a0,todo,,
-0x14184ecb0,todo,,
-0x14184efc0,todo,,
-0x14184f240,todo,,
-0x14184f3f0,todo,,
+0x14184e320,dropped,,only functions that nothing reaches refer to it
+0x14184e9a0,dropped,,only functions that nothing reaches refer to it
+0x14184ecb0,dropped,,only functions that nothing reaches refer to it
+0x14184efc0,dropped,,only functions that nothing reaches refer to it
+0x14184f240,dropped,,only functions that nothing reaches refer to it
+0x14184f3f0,dropped,,only functions that nothing reaches refer to it
 0x14184f5a0,todo,,
-0x14184fef0,todo,,
+0x14184fef0,dropped,,only functions that nothing reaches refer to it
 0x14184ff40,dropped,,nothing in the executable refers to it
 0x14184ffa0,dropped,,nothing in the executable refers to it
 0x1418502d0,dropped,,nothing in the executable refers to it
 0x141850600,dropped,,nothing in the executable refers to it
-0x141850930,todo,,
-0x1418537f0,todo,,
-0x141855220,todo,,
-0x141857be0,todo,,
-0x1418591b0,todo,,
-0x14185a100,todo,,
-0x14185b060,todo,,
-0x14185bfa0,todo,,
-0x14185c700,todo,,
-0x14185ce60,todo,,
-0x14185d5a0,todo,,
-0x14185dbe0,todo,,
-0x14185e220,todo,,
-0x14185e860,todo,,
-0x14185eea0,todo,,
-0x14185f280,todo,,
-0x14185f660,todo,,
-0x14185fa40,todo,,
-0x14185fe20,todo,,
-0x1418602a0,todo,,
-0x141860720,todo,,
-0x141860ba0,todo,,
-0x141861010,todo,,
-0x141861280,todo,,
-0x1418614f0,todo,,
-0x141861760,todo,,
-0x1418619e0,todo,,
-0x141861c30,todo,,
-0x14186a240,todo,,
+0x141850930,dropped,,only functions that nothing reaches refer to it
+0x1418537f0,dropped,,only functions that nothing reaches refer to it
+0x141855220,dropped,,only functions that nothing reaches refer to it
+0x141857be0,dropped,,only functions that nothing reaches refer to it
+0x1418591b0,dropped,,only functions that nothing reaches refer to it
+0x14185a100,dropped,,only functions that nothing reaches refer to it
+0x14185b060,dropped,,only functions that nothing reaches refer to it
+0x14185bfa0,dropped,,only functions that nothing reaches refer to it
+0x14185c700,dropped,,only functions that nothing reaches refer to it
+0x14185ce60,dropped,,only functions that nothing reaches refer to it
+0x14185d5a0,dropped,,only functions that nothing reaches refer to it
+0x14185dbe0,dropped,,only functions that nothing reaches refer to it
+0x14185e220,dropped,,only functions that nothing reaches refer to it
+0x14185e860,dropped,,only functions that nothing reaches refer to it
+0x14185eea0,dropped,,only functions that nothing reaches refer to it
+0x14185f280,dropped,,only functions that nothing reaches refer to it
+0x14185f660,dropped,,only functions that nothing reaches refer to it
+0x14185fa40,dropped,,only functions that nothing reaches refer to it
+0x14185fe20,dropped,,only functions that nothing reaches refer to it
+0x1418602a0,dropped,,only functions that nothing reaches refer to it
+0x141860720,dropped,,only functions that nothing reaches refer to it
+0x141860ba0,dropped,,only functions that nothing reaches refer to it
+0x141861010,dropped,,only functions that nothing reaches refer to it
+0x141861280,dropped,,only functions that nothing reaches refer to it
+0x1418614f0,dropped,,only functions that nothing reaches refer to it
+0x141861760,dropped,,only functions that nothing reaches refer to it
+0x1418619e0,dropped,,only functions that nothing reaches refer to it
+0x141861c30,dropped,,only functions that nothing reaches refer to it
+0x14186a240,dropped,,only functions that nothing reaches refer to it
 0x14186ec10,dropped,,nothing in the executable refers to it
 0x14186ed10,dropped,,nothing in the executable refers to it
 0x14186ef70,dropped,,nothing in the executable refers to it
 0x14186efe0,dropped,,nothing in the executable refers to it
-0x14186f030,todo,,
-0x14186f080,todo,,
+0x14186f030,dropped,,only functions that nothing reaches refer to it
+0x14186f080,dropped,,only functions that nothing reaches refer to it
 0x14186f230,todo,,
 0x14186f310,todo,,
-0x14186f520,todo,,
+0x14186f520,generated,,
 0x14186f530,todo,,
 0x14186f6a0,todo,,
 0x14186f7e0,todo,,
@@ -238,13 +238,13 @@ address,status,rust_path,note
 0x14186fc80,todo,,
 0x14188ed70,todo,,
 0x14188f920,dropped,,nothing in the executable refers to it
-0x14188fb10,todo,,
+0x14188fb10,dropped,,only functions that nothing reaches refer to it
 0x1418902e0,dropped,,nothing in the executable refers to it
 0x1418904c0,dropped,,nothing in the executable refers to it
 0x1418905d0,dropped,,nothing in the executable refers to it
 0x1418ff660,todo,,
 0x1418ff960,dropped,,nothing in the executable refers to it
-0x1418ffc70,todo,,
+0x1418ffc70,dropped,,only functions that nothing reaches refer to it
 0x1418ffd80,dropped,,nothing in the executable refers to it
 0x141946560,dropped,,nothing in the executable refers to it
 0x141946580,dropped,,nothing in the executable refers to it
@@ -253,30 +253,30 @@ address,status,rust_path,note
 0x1419465e0,dropped,,nothing in the executable refers to it
 0x1419465f0,todo,,
 0x1419466a0,dropped,,nothing in the executable refers to it
-0x141946850,todo,,
+0x141946850,dropped,,only functions that nothing reaches refer to it
 0x141946c30,todo,,
 0x141946d90,todo,,
 0x141946f00,todo,,
 0x141946f80,todo,,
-0x1419ec330,todo,,
+0x1419ec330,dropped,,only functions that nothing reaches refer to it
 0x1419ecff0,dropped,,nothing in the executable refers to it
 0x1419ed280,dropped,,nothing in the executable refers to it
-0x141a5e840,todo,,
+0x141a5e840,generated,,
 0x141a5e850,todo,,
-0x141a5e8c0,todo,,
-0x141a5e8d0,todo,,
-0x141a5e940,todo,,
-0x141a5e950,todo,,
-0x141a5e9c0,todo,,
-0x141a5e9d0,todo,,
-0x141a5ea40,todo,,
+0x141a5e8c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5e8d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5e940,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5e950,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5e9c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5e9d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5ea40,generated,,
 0x141a5ea50,todo,,
-0x141a5eac0,todo,,
-0x141a5ead0,todo,,
-0x141a5eb40,todo,,
-0x141a5eb50,todo,,
-0x141a5ebc0,todo,,
-0x141a5ebd0,todo,,
+0x141a5eac0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5ead0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5eb40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5eb50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5ebc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5ebd0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141a5ed90,dropped,,nothing in the executable refers to it
 0x141a5edf0,dropped,,nothing in the executable refers to it
 0x141a5ee50,dropped,,nothing in the executable refers to it
@@ -296,26 +296,26 @@ address,status,rust_path,note
 0x141a5f360,dropped,,nothing in the executable refers to it
 0x141a5f3e0,dropped,,nothing in the executable refers to it
 0x141a5f460,dropped,,nothing in the executable refers to it
-0x141a5f4e0,todo,,
+0x141a5f4e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141a5f560,dropped,,nothing in the executable refers to it
 0x141a5f5e0,dropped,,nothing in the executable refers to it
 0x141a5f660,dropped,,nothing in the executable refers to it
 0x141a5f6d0,dropped,,nothing in the executable refers to it
-0x141a5f780,todo,,
-0x141a5f790,todo,,
-0x141a5f800,todo,,
-0x141a5f810,todo,,
-0x141a5f880,todo,,
-0x141a5f890,todo,,
-0x141a5f900,todo,,
+0x141a5f780,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5f790,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5f800,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5f810,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5f880,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5f890,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5f900,generated,,
 0x141a5f910,todo,,
-0x141a5f980,todo,,
-0x141a5f990,todo,,
-0x141a5fa00,todo,,
+0x141a5f980,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5f990,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a5fa00,generated,,
 0x141a5fa10,todo,,
-0x141a5fa80,todo,,
+0x141a5fa80,generated,,
 0x141a5fa90,todo,,
-0x141a5fb00,todo,,
+0x141a5fb00,generated,,
 0x141a5fb10,todo,,
 0x141a5fc50,dropped,,nothing in the executable refers to it
 0x141a5fcb0,dropped,,nothing in the executable refers to it
@@ -335,37 +335,37 @@ address,status,rust_path,note
 0x141a60200,dropped,,nothing in the executable refers to it
 0x141a60280,dropped,,nothing in the executable refers to it
 0x141a60300,dropped,,nothing in the executable refers to it
-0x141a60380,todo,,
+0x141a60380,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141a60400,dropped,,nothing in the executable refers to it
 0x141a60470,dropped,,nothing in the executable refers to it
-0x141a82af0,todo,,
+0x141a82af0,dropped,,only functions that nothing reaches refer to it
 0x141a82b00,dropped,,nothing in the executable refers to it
 0x141a82b10,dropped,,nothing in the executable refers to it
 0x141a82b20,dropped,,nothing in the executable refers to it
-0x141a82b30,todo,,
+0x141a82b30,generated,,
 0x141a82b40,todo,,
-0x141a82bb0,todo,,
-0x141a82bc0,todo,,
-0x141a82c30,todo,,
-0x141a82c40,todo,,
-0x141a82cb0,todo,,
-0x141a82cc0,todo,,
-0x141a82d30,todo,,
+0x141a82bb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82bc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82c30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82c40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82cb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82cc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82d30,generated,,
 0x141a82d40,todo,,
-0x141a82db0,todo,,
-0x141a82dc0,todo,,
-0x141a82e30,todo,,
-0x141a82e40,todo,,
-0x141a82eb0,todo,,
-0x141a82ec0,todo,,
-0x141a82f30,todo,,
+0x141a82db0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82dc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82e30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82e40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82eb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82ec0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82f30,generated,,
 0x141a82f40,todo,,
-0x141a82fb0,todo,,
-0x141a82fc0,todo,,
-0x141a83030,todo,,
-0x141a83040,todo,,
-0x141a830b0,todo,,
-0x141a830c0,todo,,
+0x141a82fb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a82fc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a83030,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a83040,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a830b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a830c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141a831e0,dropped,,nothing in the executable refers to it
 0x141a83220,dropped,,nothing in the executable refers to it
 0x141a83260,dropped,,nothing in the executable refers to it
@@ -384,65 +384,65 @@ address,status,rust_path,note
 0x141a83660,dropped,,nothing in the executable refers to it
 0x141a836e0,dropped,,nothing in the executable refers to it
 0x141a83760,dropped,,nothing in the executable refers to it
-0x141a837e0,todo,,
+0x141a837e0,dropped,,only functions that nothing reaches refer to it
 0x141a83860,dropped,,nothing in the executable refers to it
 0x141a838e0,dropped,,nothing in the executable refers to it
 0x141a83960,dropped,,nothing in the executable refers to it
 0x141a839e0,dropped,,nothing in the executable refers to it
 0x141a83a60,dropped,,nothing in the executable refers to it
-0x141a83b20,todo,,
-0x141a83b30,todo,,
-0x141a83ba0,todo,,
+0x141a83b20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a83b30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a83ba0,generated,,
 0x141a83bb0,todo,,
-0x141a83c20,todo,,
+0x141a83c20,generated,,
 0x141a83c30,todo,,
-0x141a83ca0,todo,,
+0x141a83ca0,generated,,
 0x141a83cb0,todo,,
-0x141a83d20,todo,,
+0x141a83d20,generated,,
 0x141a83d30,todo,,
-0x141a83da0,todo,,
+0x141a83da0,generated,,
 0x141a83db0,todo,,
-0x141a83e20,todo,,
+0x141a83e20,generated,,
 0x141a83e30,todo,,
-0x141a83ea0,todo,,
-0x141a83eb0,todo,,
+0x141a83ea0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a83eb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141a83fd0,dropped,,nothing in the executable refers to it
 0x141a84010,dropped,,nothing in the executable refers to it
 0x141a84050,dropped,,nothing in the executable refers to it
 0x141a84090,dropped,,nothing in the executable refers to it
 0x141a840d0,dropped,,nothing in the executable refers to it
-0x141a84120,todo,,
-0x141a84170,todo,,
-0x141a841c0,todo,,
+0x141a84120,dropped,,only functions that nothing reaches refer to it
+0x141a84170,dropped,,only functions that nothing reaches refer to it
+0x141a841c0,dropped,,only functions that nothing reaches refer to it
 0x141a84210,dropped,,nothing in the executable refers to it
 0x141a84290,dropped,,nothing in the executable refers to it
 0x141a84310,dropped,,nothing in the executable refers to it
 0x141a84390,dropped,,nothing in the executable refers to it
-0x141a973f0,todo,,
-0x141a97400,todo,,
-0x141a97410,todo,,
-0x141a97420,todo,,
-0x141a97430,todo,,
-0x141a97440,todo,,
-0x141a97450,todo,,
-0x141a97460,todo,,
-0x141a97470,todo,,
-0x141a97480,todo,,
-0x141a97490,todo,,
-0x141a974a0,todo,,
-0x141a974b0,todo,,
-0x141a974c0,todo,,
-0x141a974d0,todo,,
+0x141a973f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97400,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97410,generated,,
+0x141a97420,generated,,
+0x141a97430,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97440,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97450,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97460,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97470,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97480,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97490,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a974a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a974b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a974c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a974d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141a974e0,dropped,,nothing in the executable refers to it
 0x141a974f0,dropped,,nothing in the executable refers to it
 0x141a97500,dropped,,nothing in the executable refers to it
 0x141a97510,dropped,,nothing in the executable refers to it
-0x141a97520,todo,,
+0x141a97520,dropped,,only functions that nothing reaches refer to it
 0x141a97530,dropped,,nothing in the executable refers to it
 0x141a97540,dropped,,nothing in the executable refers to it
 0x141a97550,dropped,,nothing in the executable refers to it
 0x141a97560,dropped,,nothing in the executable refers to it
-0x141a97570,todo,,
+0x141a97570,dropped,,only functions that nothing reaches refer to it
 0x141a97580,dropped,,nothing in the executable refers to it
 0x141a97590,dropped,,nothing in the executable refers to it
 0x141a975a0,dropped,,nothing in the executable refers to it
@@ -450,12 +450,12 @@ address,status,rust_path,note
 0x141a975c0,dropped,,nothing in the executable refers to it
 0x141a975d0,dropped,,nothing in the executable refers to it
 0x141a975e0,dropped,,nothing in the executable refers to it
-0x141a975f0,todo,,
-0x141a97600,todo,,
-0x141a97610,todo,,
-0x141a97620,todo,,
-0x141a97630,todo,,
-0x141a97640,todo,,
+0x141a975f0,generated,,
+0x141a97600,generated,,
+0x141a97610,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97620,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97630,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a97640,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141a97650,dropped,,nothing in the executable refers to it
 0x141a97660,dropped,,nothing in the executable refers to it
 0x141a97670,dropped,,nothing in the executable refers to it
@@ -466,91 +466,91 @@ address,status,rust_path,note
 0x141a976c0,dropped,,nothing in the executable refers to it
 0x141a976d0,dropped,,nothing in the executable refers to it
 0x141a976e0,dropped,,nothing in the executable refers to it
-0x141a976f0,todo,,
-0x141a97700,todo,,
-0x141a97710,todo,,
-0x141a97720,todo,,
-0x141a97730,todo,,
-0x141de92f0,todo,,
-0x141de9310,todo,,
-0x141de9320,todo,,
-0x141de9340,todo,,
-0x141de9350,todo,,
+0x141a976f0,generated,,
+0x141a97700,generated,,
+0x141a97710,generated,,
+0x141a97720,generated,,
+0x141a97730,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de92f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9310,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9320,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9340,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9350,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141de9390,dropped,,nothing in the executable refers to it
 0x141de93d0,dropped,,nothing in the executable refers to it
-0x141de9430,todo,,
-0x141de9450,todo,,
-0x141de9460,todo,,
+0x141de9430,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9450,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9460,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141de9470,dropped,,nothing in the executable refers to it
 0x141de9480,dropped,,nothing in the executable refers to it
 0x141de94a0,dropped,,nothing in the executable refers to it
 0x141de9500,dropped,,nothing in the executable refers to it
 0x141de9570,dropped,,nothing in the executable refers to it
-0x141de95c0,todo,,
-0x141de9670,todo,,
+0x141de95c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9670,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141de9720,dropped,,nothing in the executable refers to it
-0x141de9730,todo,,
-0x141de9750,todo,,
-0x141de9760,todo,,
-0x141de97a0,todo,,
-0x141de97c0,todo,,
-0x141de97d0,todo,,
-0x141de9810,todo,,
-0x141de9830,todo,,
-0x141de9840,todo,,
-0x141de9950,todo,,
-0x141de9970,todo,,
-0x141de9980,todo,,
+0x141de9730,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9750,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9760,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de97a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de97c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de97d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9810,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9830,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9840,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9950,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9970,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9980,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141de9990,dropped,,nothing in the executable refers to it
 0x141de99a0,dropped,,nothing in the executable refers to it
-0x141de9a00,todo,,
+0x141de9a00,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141de9af0,dropped,,nothing in the executable refers to it
 0x141de9b00,dropped,,nothing in the executable refers to it
 0x141de9b10,dropped,,nothing in the executable refers to it
-0x141de9b20,todo,,
-0x141de9b40,todo,,
-0x141de9b50,todo,,
-0x141de9b60,todo,,
-0x141de9b70,todo,,
-0x141de9b80,todo,,
-0x141de9ba0,todo,,
-0x141de9bb0,todo,,
-0x141de9c50,todo,,
+0x141de9b20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9b40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9b50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9b60,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9b70,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9b80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9ba0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9bb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9c50,dropped,,only functions that nothing reaches refer to it
 0x141de9cc0,dropped,,nothing in the executable refers to it
 0x141de9d60,dropped,,nothing in the executable refers to it
-0x141de9db0,todo,,
+0x141de9db0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141de9e60,dropped,,nothing in the executable refers to it
 0x141de9ed0,dropped,,nothing in the executable refers to it
-0x141de9f80,todo,,
-0x141de9fa0,todo,,
-0x141de9fb0,todo,,
-0x141de9fd0,todo,,
-0x141de9fe0,todo,,
-0x141de9ff0,todo,,
+0x141de9f80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9fa0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9fb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9fd0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9fe0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141de9ff0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141dea000,dropped,,nothing in the executable refers to it
 0x141dea010,dropped,,nothing in the executable refers to it
-0x141dea020,todo,,
-0x141dea040,todo,,
+0x141dea020,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea040,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141dea050,dropped,,nothing in the executable refers to it
-0x141dea0d0,todo,,
-0x141dea0f0,todo,,
-0x141dea100,todo,,
-0x141dea140,todo,,
-0x141dea160,todo,,
-0x141dea170,todo,,
-0x141dea1c0,todo,,
-0x141dea1d0,todo,,
-0x141dea1e0,todo,,
-0x141dea200,todo,,
-0x141dea210,todo,,
-0x141dea280,todo,,
-0x141dea290,todo,,
+0x141dea0d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea0f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea100,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea140,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea160,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea170,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea1c0,generated,,
+0x141dea1d0,generated,,
+0x141dea1e0,generated,,
+0x141dea200,generated,,
+0x141dea210,generated,,
+0x141dea280,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dea290,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141dea2a0,dropped,,nothing in the executable refers to it
-0x141dea2b0,todo,,
+0x141dea2b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141dea350,dropped,,nothing in the executable refers to it
 0x141dea390,dropped,,nothing in the executable refers to it
-0x141dee310,todo,,
-0x141dee320,todo,,
+0x141dee310,generated,,
+0x141dee320,generated,,
 0x141dee330,dropped,,nothing in the executable refers to it
 0x141dee340,dropped,,nothing in the executable refers to it
 0x141dee350,dropped,,nothing in the executable refers to it
@@ -559,90 +559,90 @@ address,status,rust_path,note
 0x141dee380,dropped,,nothing in the executable refers to it
 0x141dee390,dropped,,nothing in the executable refers to it
 0x141dee3a0,dropped,,nothing in the executable refers to it
-0x141dee3b0,todo,,
-0x141dee3c0,todo,,
-0x141dee3d0,todo,,
-0x141dee3e0,todo,,
+0x141dee3b0,generated,,
+0x141dee3c0,generated,,
+0x141dee3d0,generated,,
+0x141dee3e0,generated,,
 0x141dee3f0,todo,,
-0x141dee460,todo,,
-0x141dee470,todo,,
-0x141dee490,todo,,
-0x141dee4a0,todo,,
-0x141dee4b0,todo,,
-0x141dee4c0,todo,,
+0x141dee460,generated,,
+0x141dee470,generated,,
+0x141dee490,generated,,
+0x141dee4a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dee4b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141dee4c0,dropped,,only functions that nothing reaches refer to it
 0x141dee4d0,dropped,,nothing in the executable refers to it
 0x141dee4e0,dropped,,nothing in the executable refers to it
-0x141dee4f0,todo,,
+0x141dee4f0,dropped,,only functions that nothing reaches refer to it
 0x141dee530,dropped,,nothing in the executable refers to it
-0x141def090,todo,,
-0x141def0a0,todo,,
-0x141def0b0,todo,,
+0x141def090,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141def0a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141def0b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141def0c0,dropped,,nothing in the executable refers to it
 0x141def0d0,dropped,,nothing in the executable refers to it
 0x141def0e0,dropped,,nothing in the executable refers to it
 0x141def0f0,dropped,,nothing in the executable refers to it
 0x141def100,dropped,,nothing in the executable refers to it
-0x141def170,todo,,
+0x141def170,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141def270,dropped,,nothing in the executable refers to it
 0x141def2b0,dropped,,nothing in the executable refers to it
 0x141def300,dropped,,nothing in the executable refers to it
 0x141def370,dropped,,nothing in the executable refers to it
 0x141efb600,dropped,,nothing in the executable refers to it
-0x141efb660,todo,,
-0x141efb670,todo,,
-0x141efb6e0,todo,,
-0x141efb720,todo,,
-0x141efb750,todo,,
-0x141efb9c0,todo,,
-0x141efbb10,todo,,
-0x141efbb50,todo,,
+0x141efb660,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141efb670,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141efb6e0,dropped,,only functions that nothing reaches refer to it
+0x141efb720,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141efb750,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141efb9c0,dropped,,only functions that nothing reaches refer to it
+0x141efbb10,dropped,,only functions that nothing reaches refer to it
+0x141efbb50,dropped,,only functions that nothing reaches refer to it
 0x141efbbd0,dropped,,nothing in the executable refers to it
-0x141efbc40,todo,,
+0x141efbc40,dropped,,only functions that nothing reaches refer to it
 0x141efbe50,dropped,,nothing in the executable refers to it
 0x141efcbe0,dropped,,nothing in the executable refers to it
-0x141efd960,todo,,
-0x141efdbf0,todo,,
+0x141efd960,dropped,,only functions that nothing reaches refer to it
+0x141efdbf0,dropped,,only functions that nothing reaches refer to it
 0x141efde50,dropped,,nothing in the executable refers to it
 0x141efdfa0,dropped,,nothing in the executable refers to it
-0x141efe130,todo,,
-0x141efe840,todo,,
-0x141efef70,todo,,
+0x141efe130,dropped,,only functions that nothing reaches refer to it
+0x141efe840,dropped,,only functions that nothing reaches refer to it
+0x141efef70,dropped,,only functions that nothing reaches refer to it
 0x141eff5a0,dropped,,nothing in the executable refers to it
-0x141eff610,todo,,
-0x141eff770,todo,,
+0x141eff610,dropped,,only functions that nothing reaches refer to it
+0x141eff770,dropped,,only functions that nothing reaches refer to it
 0x141effd50,dropped,,nothing in the executable refers to it
-0x141f001f0,todo,,
+0x141f001f0,dropped,,only functions that nothing reaches refer to it
 0x141f003b0,dropped,,nothing in the executable refers to it
-0x141f00580,todo,,
-0x141f005d0,todo,,
-0x141f00650,todo,,
-0x141f00710,todo,,
+0x141f00580,dropped,,only functions that nothing reaches refer to it
+0x141f005d0,dropped,,only functions that nothing reaches refer to it
+0x141f00650,dropped,,only functions that nothing reaches refer to it
+0x141f00710,dropped,,only functions that nothing reaches refer to it
 0x141f00e00,dropped,,nothing in the executable refers to it
-0x141f00ed0,todo,,
-0x141f00f10,todo,,
-0x141f00f70,todo,,
+0x141f00ed0,dropped,,only functions that nothing reaches refer to it
+0x141f00f10,dropped,,only functions that nothing reaches refer to it
+0x141f00f70,dropped,,only functions that nothing reaches refer to it
 0x141f00fd0,dropped,,nothing in the executable refers to it
-0x141f01030,todo,,
+0x141f01030,dropped,,only functions that nothing reaches refer to it
 0x141f01090,dropped,,nothing in the executable refers to it
-0x141f010f0,todo,,
+0x141f010f0,dropped,,only functions that nothing reaches refer to it
 0x141f01170,dropped,,nothing in the executable refers to it
-0x141f011d0,todo,,
-0x141f01290,todo,,
+0x141f011d0,dropped,,only functions that nothing reaches refer to it
+0x141f01290,dropped,,only functions that nothing reaches refer to it
 0x141f013f0,dropped,,nothing in the executable refers to it
-0x141f01570,todo,,
+0x141f01570,dropped,,only functions that nothing reaches refer to it
 0x141f015d0,dropped,,nothing in the executable refers to it
 0x141f01630,dropped,,nothing in the executable refers to it
-0x141f01690,todo,,
+0x141f01690,dropped,,only functions that nothing reaches refer to it
 0x141f016f0,dropped,,nothing in the executable refers to it
 0x141f01750,dropped,,nothing in the executable refers to it
-0x141f017b0,todo,,
+0x141f017b0,dropped,,only functions that nothing reaches refer to it
 0x141f01990,dropped,,nothing in the executable refers to it
 0x141f019f0,dropped,,nothing in the executable refers to it
 0x141f01a20,dropped,,nothing in the executable refers to it
 0x141f01a50,dropped,,nothing in the executable refers to it
 0x141f01a80,dropped,,nothing in the executable refers to it
 0x141f01ab0,dropped,,nothing in the executable refers to it
-0x141f01ae0,todo,,
+0x141f01ae0,dropped,,only functions that nothing reaches refer to it
 0x141f01b10,dropped,,nothing in the executable refers to it
 0x141f01b40,dropped,,nothing in the executable refers to it
 0x141f01b70,dropped,,nothing in the executable refers to it
@@ -659,21 +659,21 @@ address,status,rust_path,note
 0x141f02100,dropped,,nothing in the executable refers to it
 0x141f02390,dropped,,nothing in the executable refers to it
 0x141f02410,dropped,,nothing in the executable refers to it
-0x141f02480,todo,,
-0x141f024e0,todo,,
-0x141f02580,todo,,
-0x141f025e0,todo,,
-0x141f02680,todo,,
+0x141f02480,dropped,,only functions that nothing reaches refer to it
+0x141f024e0,dropped,,only functions that nothing reaches refer to it
+0x141f02580,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f025e0,dropped,,only functions that nothing reaches refer to it
+0x141f02680,dropped,,only functions that nothing reaches refer to it
 0x141f02770,dropped,,nothing in the executable refers to it
 0x141f028c0,dropped,,nothing in the executable refers to it
 0x141f02920,dropped,,nothing in the executable refers to it
 0x141f02980,dropped,,nothing in the executable refers to it
 0x141f029e0,dropped,,nothing in the executable refers to it
 0x141f02a40,dropped,,nothing in the executable refers to it
-0x141f02aa0,todo,,
+0x141f02aa0,dropped,,only functions that nothing reaches refer to it
 0x141f02b30,dropped,,nothing in the executable refers to it
-0x141f02b90,todo,,
-0x141f02c60,todo,,
+0x141f02b90,dropped,,only functions that nothing reaches refer to it
+0x141f02c60,dropped,,only functions that nothing reaches refer to it
 0x141f02d30,dropped,,nothing in the executable refers to it
 0x141f02d90,dropped,,nothing in the executable refers to it
 0x141f02df0,dropped,,nothing in the executable refers to it
@@ -688,34 +688,34 @@ address,status,rust_path,note
 0x141f03120,dropped,,nothing in the executable refers to it
 0x141f03180,dropped,,nothing in the executable refers to it
 0x141f031e0,dropped,,nothing in the executable refers to it
-0x141f03240,todo,,
-0x141f03340,todo,,
+0x141f03240,dropped,,only functions that nothing reaches refer to it
+0x141f03340,dropped,,only functions that nothing reaches refer to it
 0x141f035c0,dropped,,nothing in the executable refers to it
-0x141f036d0,todo,,
-0x141f03870,todo,,
-0x141f038d0,todo,,
-0x141f03970,todo,,
-0x141f03a20,todo,,
+0x141f036d0,dropped,,only functions that nothing reaches refer to it
+0x141f03870,dropped,,only functions that nothing reaches refer to it
+0x141f038d0,dropped,,only functions that nothing reaches refer to it
+0x141f03970,dropped,,only functions that nothing reaches refer to it
+0x141f03a20,dropped,,only functions that nothing reaches refer to it
 0x141f03b70,dropped,,nothing in the executable refers to it
 0x141f03bd0,dropped,,nothing in the executable refers to it
 0x141f03c30,dropped,,nothing in the executable refers to it
 0x141f03c90,dropped,,nothing in the executable refers to it
 0x141f03cf0,dropped,,nothing in the executable refers to it
-0x141f03d50,todo,,
+0x141f03d50,dropped,,only functions that nothing reaches refer to it
 0x141f03dd0,dropped,,nothing in the executable refers to it
-0x141f03e30,todo,,
-0x141f03ef0,todo,,
-0x141f03fc0,todo,,
+0x141f03e30,dropped,,only functions that nothing reaches refer to it
+0x141f03ef0,dropped,,only functions that nothing reaches refer to it
+0x141f03fc0,dropped,,only functions that nothing reaches refer to it
 0x141f04080,dropped,,nothing in the executable refers to it
 0x141f040e0,dropped,,nothing in the executable refers to it
 0x141f04140,dropped,,nothing in the executable refers to it
-0x141f04500,todo,,
-0x141f04820,todo,,
-0x141f04b10,todo,,
+0x141f04500,dropped,,only functions that nothing reaches refer to it
+0x141f04820,dropped,,only functions that nothing reaches refer to it
+0x141f04b10,dropped,,only functions that nothing reaches refer to it
 0x141f04df0,dropped,,nothing in the executable refers to it
 0x141f04e00,dropped,,nothing in the executable refers to it
 0x141f04e50,dropped,,nothing in the executable refers to it
-0x141f04ef0,todo,,
+0x141f04ef0,dropped,,only functions that nothing reaches refer to it
 0x141f04f80,dropped,,nothing in the executable refers to it
 0x141f05130,dropped,,nothing in the executable refers to it
 0x141f051a0,dropped,,nothing in the executable refers to it
@@ -730,42 +730,42 @@ address,status,rust_path,note
 0x141f05610,dropped,,nothing in the executable refers to it
 0x141f05670,dropped,,nothing in the executable refers to it
 0x141f056d0,dropped,,nothing in the executable refers to it
-0x141f05730,todo,,
-0x141f05830,todo,,
+0x141f05730,dropped,,only functions that nothing reaches refer to it
+0x141f05830,dropped,,only functions that nothing reaches refer to it
 0x141f059a0,dropped,,nothing in the executable refers to it
-0x141f062d0,todo,,
-0x141f064b0,todo,,
-0x141f06580,todo,,
-0x141f06780,todo,,
-0x141f067c0,todo,,
-0x141f06980,todo,,
-0x141f06ac0,todo,,
-0x141f06d00,todo,,
-0x141f06eb0,todo,,
-0x141f07a60,todo,,
-0x141f09430,todo,,
-0x141f0a170,todo,,
-0x141f0ade0,todo,,
-0x141f0ba40,todo,,
-0x141f0bab0,todo,,
+0x141f062d0,dropped,,only functions that nothing reaches refer to it
+0x141f064b0,dropped,,only functions that nothing reaches refer to it
+0x141f06580,dropped,,only functions that nothing reaches refer to it
+0x141f06780,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f067c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f06980,dropped,,only functions that nothing reaches refer to it
+0x141f06ac0,dropped,,only functions that nothing reaches refer to it
+0x141f06d00,dropped,,only functions that nothing reaches refer to it
+0x141f06eb0,dropped,,only functions that nothing reaches refer to it
+0x141f07a60,dropped,,only functions that nothing reaches refer to it
+0x141f09430,dropped,,only functions that nothing reaches refer to it
+0x141f0a170,dropped,,only functions that nothing reaches refer to it
+0x141f0ade0,dropped,,only functions that nothing reaches refer to it
+0x141f0ba40,dropped,,only functions that nothing reaches refer to it
+0x141f0bab0,dropped,,only functions that nothing reaches refer to it
 0x141f0bd10,dropped,,nothing in the executable refers to it
-0x141f0be50,todo,,
+0x141f0be50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f0c8d0,dropped,,nothing in the executable refers to it
 0x141f0d140,dropped,,nothing in the executable refers to it
 0x141f0dac0,dropped,,nothing in the executable refers to it
 0x141f0dc60,dropped,,nothing in the executable refers to it
-0x141f0eeb0,todo,,
-0x141f0f440,todo,,
+0x141f0eeb0,dropped,,only functions that nothing reaches refer to it
+0x141f0f440,dropped,,only functions that nothing reaches refer to it
 0x141f0f5e0,dropped,,nothing in the executable refers to it
-0x141f0f820,todo,,
+0x141f0f820,dropped,,only functions that nothing reaches refer to it
 0x141f109b0,dropped,,nothing in the executable refers to it
 0x141f10b60,dropped,,nothing in the executable refers to it
-0x141f10cf0,todo,,
+0x141f10cf0,dropped,,only functions that nothing reaches refer to it
 0x141f11430,dropped,,nothing in the executable refers to it
 0x141f11bf0,dropped,,nothing in the executable refers to it
-0x141f127e0,todo,,
+0x141f127e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f13100,dropped,,nothing in the executable refers to it
-0x141f132d0,todo,,
+0x141f132d0,dropped,,only functions that nothing reaches refer to it
 0x141f133d0,dropped,,nothing in the executable refers to it
 0x141f134f0,dropped,,nothing in the executable refers to it
 0x141f13670,dropped,,nothing in the executable refers to it
@@ -777,11 +777,11 @@ address,status,rust_path,note
 0x141f13bc0,dropped,,nothing in the executable refers to it
 0x141f13c30,dropped,,nothing in the executable refers to it
 0x141f13ca0,dropped,,nothing in the executable refers to it
-0x141f13e00,todo,,
+0x141f13e00,dropped,,only functions that nothing reaches refer to it
 0x141f154c0,dropped,,nothing in the executable refers to it
-0x141f156e0,todo,,
+0x141f156e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f15880,dropped,,nothing in the executable refers to it
-0x141f158d0,todo,,
+0x141f158d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f16430,dropped,,nothing in the executable refers to it
 0x141f16480,dropped,,nothing in the executable refers to it
 0x141f16620,dropped,,nothing in the executable refers to it
@@ -793,7 +793,7 @@ address,status,rust_path,note
 0x141f16ef0,dropped,,nothing in the executable refers to it
 0x141f16f50,dropped,,nothing in the executable refers to it
 0x141f16fb0,dropped,,nothing in the executable refers to it
-0x141f17010,todo,,
+0x141f17010,dropped,,only functions that nothing reaches refer to it
 0x141f17070,dropped,,nothing in the executable refers to it
 0x141f17120,dropped,,nothing in the executable refers to it
 0x141f17180,dropped,,nothing in the executable refers to it
@@ -802,7 +802,7 @@ address,status,rust_path,note
 0x141f172b0,dropped,,nothing in the executable refers to it
 0x141f17320,dropped,,nothing in the executable refers to it
 0x141f17390,dropped,,nothing in the executable refers to it
-0x141f173c0,todo,,
+0x141f173c0,dropped,,only functions that nothing reaches refer to it
 0x141f17420,dropped,,nothing in the executable refers to it
 0x141f17480,dropped,,nothing in the executable refers to it
 0x141f174f0,dropped,,nothing in the executable refers to it
@@ -812,9 +812,9 @@ address,status,rust_path,note
 0x141f17650,dropped,,nothing in the executable refers to it
 0x141f176e0,dropped,,nothing in the executable refers to it
 0x141f17770,dropped,,nothing in the executable refers to it
-0x141f17990,todo,,
-0x141f17a40,todo,,
-0x141f17aa0,todo,,
+0x141f17990,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f17a40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f17aa0,dropped,,only functions that nothing reaches refer to it
 0x141f17b50,dropped,,nothing in the executable refers to it
 0x141f17bb0,dropped,,nothing in the executable refers to it
 0x141f17c10,dropped,,nothing in the executable refers to it
@@ -837,10 +837,10 @@ address,status,rust_path,note
 0x141f18300,dropped,,nothing in the executable refers to it
 0x141f18400,dropped,,nothing in the executable refers to it
 0x141f18530,dropped,,nothing in the executable refers to it
-0x141f185d0,todo,,
+0x141f185d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f18890,dropped,,nothing in the executable refers to it
-0x141f18920,todo,,
-0x141f19390,todo,,
+0x141f18920,dropped,,only functions that nothing reaches refer to it
+0x141f19390,dropped,,only functions that nothing reaches refer to it
 0x141f19900,dropped,,nothing in the executable refers to it
 0x141f19960,dropped,,nothing in the executable refers to it
 0x141f199c0,dropped,,nothing in the executable refers to it
@@ -848,24 +848,24 @@ address,status,rust_path,note
 0x141f19a80,dropped,,nothing in the executable refers to it
 0x141f19af0,dropped,,nothing in the executable refers to it
 0x141f19bd0,dropped,,nothing in the executable refers to it
-0x141f19e50,todo,,
+0x141f19e50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f1a790,dropped,,nothing in the executable refers to it
 0x141f1aa30,dropped,,nothing in the executable refers to it
-0x141f1b230,todo,,
+0x141f1b230,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f1c840,dropped,,nothing in the executable refers to it
 0x141f1ca80,dropped,,nothing in the executable refers to it
-0x141f1cab0,todo,,
-0x141f1cd00,todo,,
+0x141f1cab0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f1cd00,dropped,,only functions that nothing reaches refer to it
 0x141f1cf70,dropped,,nothing in the executable refers to it
 0x141f1d000,dropped,,nothing in the executable refers to it
-0x141f1d150,todo,,
+0x141f1d150,dropped,,only functions that nothing reaches refer to it
 0x141f1d1c0,dropped,,nothing in the executable refers to it
-0x141f1d210,todo,,
+0x141f1d210,dropped,,only functions that nothing reaches refer to it
 0x141f1d680,dropped,,nothing in the executable refers to it
-0x141f1da10,todo,,
-0x141f1db20,todo,,
-0x141f1deb0,todo,,
-0x141f1dfc0,todo,,
+0x141f1da10,dropped,,only functions that nothing reaches refer to it
+0x141f1db20,dropped,,only functions that nothing reaches refer to it
+0x141f1deb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f1dfc0,dropped,,only functions that nothing reaches refer to it
 0x141f1e020,dropped,,nothing in the executable refers to it
 0x141f1e380,dropped,,nothing in the executable refers to it
 0x141f1e460,dropped,,nothing in the executable refers to it
@@ -874,17 +874,17 @@ address,status,rust_path,note
 0x141f1e5d0,dropped,,nothing in the executable refers to it
 0x141f1ea80,dropped,,nothing in the executable refers to it
 0x141f1ebc0,dropped,,nothing in the executable refers to it
-0x141f1ec50,todo,,
-0x141f1ecd0,todo,,
-0x141f1ed40,todo,,
+0x141f1ec50,dropped,,only functions that nothing reaches refer to it
+0x141f1ecd0,dropped,,only functions that nothing reaches refer to it
+0x141f1ed40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f1ef30,dropped,,nothing in the executable refers to it
 0x141f1efb0,dropped,,nothing in the executable refers to it
-0x141f1f140,todo,,
+0x141f1f140,dropped,,only functions that nothing reaches refer to it
 0x141f1f1f0,dropped,,nothing in the executable refers to it
-0x141f1f630,todo,,
+0x141f1f630,dropped,,only functions that nothing reaches refer to it
 0x141f1f730,dropped,,nothing in the executable refers to it
 0x141f1f870,dropped,,nothing in the executable refers to it
-0x141f1f900,todo,,
+0x141f1f900,dropped,,only functions that nothing reaches refer to it
 0x141f1f980,dropped,,nothing in the executable refers to it
 0x141f1f9d0,dropped,,nothing in the executable refers to it
 0x141f1fa20,dropped,,nothing in the executable refers to it
@@ -893,57 +893,57 @@ address,status,rust_path,note
 0x141f1faa0,dropped,,nothing in the executable refers to it
 0x141f1fac0,dropped,,nothing in the executable refers to it
 0x141f1fb10,dropped,,nothing in the executable refers to it
-0x141f1fb20,todo,,
-0x141f1fd50,todo,,
-0x141f1ff10,todo,,
+0x141f1fb20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f1fd50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f1ff10,dropped,,only functions that nothing reaches refer to it
 0x141f201f0,dropped,,nothing in the executable refers to it
 0x141f204e0,dropped,,nothing in the executable refers to it
 0x141f20820,dropped,,nothing in the executable refers to it
-0x141f208d0,todo,,
-0x141f20bc0,todo,,
-0x141f20c90,todo,,
+0x141f208d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f20bc0,dropped,,only functions that nothing reaches refer to it
+0x141f20c90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f20f30,dropped,,nothing in the executable refers to it
 0x141f20f90,dropped,,nothing in the executable refers to it
 0x141f21020,dropped,,nothing in the executable refers to it
 0x141f21080,dropped,,nothing in the executable refers to it
 0x141f210e0,dropped,,nothing in the executable refers to it
-0x141f21140,todo,,
+0x141f21140,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f21200,dropped,,nothing in the executable refers to it
-0x141f21430,todo,,
-0x141f215b0,todo,,
-0x141f21920,todo,,
-0x141f21bd0,todo,,
+0x141f21430,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f215b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f21920,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f21bd0,dropped,,only functions that nothing reaches refer to it
 0x141f21c30,dropped,,nothing in the executable refers to it
 0x141f21c60,dropped,,nothing in the executable refers to it
 0x141f21cc0,dropped,,nothing in the executable refers to it
 0x141f21cd0,dropped,,nothing in the executable refers to it
-0x141f21ce0,todo,,
+0x141f21ce0,dropped,,only functions that nothing reaches refer to it
 0x141f21e30,dropped,,nothing in the executable refers to it
 0x141f21e90,dropped,,nothing in the executable refers to it
-0x141f22770,todo,,
+0x141f22770,dropped,,only functions that nothing reaches refer to it
 0x141f22800,dropped,,nothing in the executable refers to it
-0x141f229d0,todo,,
-0x141f22a80,todo,,
-0x141f22f10,todo,,
+0x141f229d0,dropped,,only functions that nothing reaches refer to it
+0x141f22a80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f22f10,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f23020,dropped,,nothing in the executable refers to it
-0x141f23cc0,todo,,
+0x141f23cc0,dropped,,only functions that nothing reaches refer to it
 0x141f24010,dropped,,nothing in the executable refers to it
 0x141f24170,dropped,,nothing in the executable refers to it
-0x141f242b0,todo,,
-0x141f24590,todo,,
+0x141f242b0,dropped,,only functions that nothing reaches refer to it
+0x141f24590,dropped,,only functions that nothing reaches refer to it
 0x141f248c0,dropped,,nothing in the executable refers to it
-0x141f248e0,todo,,
+0x141f248e0,dropped,,only functions that nothing reaches refer to it
 0x141f271f0,dropped,,nothing in the executable refers to it
-0x141f273f0,todo,,
-0x141f27530,todo,,
-0x141f27690,todo,,
+0x141f273f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f27530,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f27690,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f278e0,dropped,,nothing in the executable refers to it
 0x141f27ba0,dropped,,nothing in the executable refers to it
-0x141f27dc0,todo,,
+0x141f27dc0,dropped,,only functions that nothing reaches refer to it
 0x141f28090,dropped,,nothing in the executable refers to it
 0x141f280e0,dropped,,nothing in the executable refers to it
-0x141f28130,todo,,
-0x141f28160,todo,,
+0x141f28130,dropped,,only functions that nothing reaches refer to it
+0x141f28160,dropped,,only functions that nothing reaches refer to it
 0x141f28180,dropped,,nothing in the executable refers to it
 0x141f281b0,dropped,,nothing in the executable refers to it
 0x141f281c0,dropped,,nothing in the executable refers to it
@@ -959,13 +959,13 @@ address,status,rust_path,note
 0x141f28330,dropped,,nothing in the executable refers to it
 0x141f28350,dropped,,nothing in the executable refers to it
 0x141f28360,dropped,,nothing in the executable refers to it
-0x141f28380,todo,,
+0x141f28380,dropped,,only functions that nothing reaches refer to it
 0x141f283e0,dropped,,nothing in the executable refers to it
 0x141f28450,dropped,,nothing in the executable refers to it
 0x141f28490,dropped,,nothing in the executable refers to it
 0x141f284f0,dropped,,nothing in the executable refers to it
-0x141f28570,todo,,
-0x141f285d0,todo,,
+0x141f28570,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f285d0,dropped,,only functions that nothing reaches refer to it
 0x141f28690,dropped,,nothing in the executable refers to it
 0x141f286f0,dropped,,nothing in the executable refers to it
 0x141f28790,dropped,,nothing in the executable refers to it
@@ -975,122 +975,122 @@ address,status,rust_path,note
 0x141f28960,dropped,,nothing in the executable refers to it
 0x141f289c0,dropped,,nothing in the executable refers to it
 0x141f28a50,dropped,,nothing in the executable refers to it
-0x141f28ec0,todo,,
+0x141f28ec0,dropped,,only functions that nothing reaches refer to it
 0x141f29070,dropped,,nothing in the executable refers to it
 0x141f29120,dropped,,nothing in the executable refers to it
 0x141f291a0,dropped,,nothing in the executable refers to it
 0x141f29210,dropped,,nothing in the executable refers to it
 0x141f29270,dropped,,nothing in the executable refers to it
 0x141f292d0,dropped,,nothing in the executable refers to it
-0x141f29ad0,todo,,
+0x141f29ad0,dropped,,only functions that nothing reaches refer to it
 0x141f29e70,dropped,,nothing in the executable refers to it
-0x141f29ed0,todo,,
+0x141f29ed0,dropped,,only functions that nothing reaches refer to it
 0x141f2a2a0,dropped,,nothing in the executable refers to it
-0x141f2a380,todo,,
-0x141f2a7b0,todo,,
-0x141f2a7e0,todo,,
+0x141f2a380,dropped,,only functions that nothing reaches refer to it
+0x141f2a7b0,dropped,,only functions that nothing reaches refer to it
+0x141f2a7e0,dropped,,only functions that nothing reaches refer to it
 0x141f2a820,dropped,,nothing in the executable refers to it
-0x141f2a860,todo,,
-0x141f2a880,todo,,
+0x141f2a860,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f2a880,dropped,,only functions that nothing reaches refer to it
 0x141f2acd0,dropped,,nothing in the executable refers to it
-0x141f2ad30,todo,,
-0x141f2ad80,todo,,
+0x141f2ad30,dropped,,only functions that nothing reaches refer to it
+0x141f2ad80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f2ae20,dropped,,nothing in the executable refers to it
 0x141f2ae90,dropped,,nothing in the executable refers to it
 0x141f2af00,dropped,,nothing in the executable refers to it
 0x141f2af90,dropped,,nothing in the executable refers to it
-0x141f2b390,todo,,
-0x141f2b4e0,todo,,
-0x141f2b5c0,todo,,
-0x141f2b750,todo,,
-0x141f2b770,todo,,
-0x141f2b890,todo,,
-0x141f2bb90,todo,,
-0x141f2cb50,todo,,
-0x141f2d8c0,todo,,
+0x141f2b390,dropped,,only functions that nothing reaches refer to it
+0x141f2b4e0,dropped,,only functions that nothing reaches refer to it
+0x141f2b5c0,dropped,,only functions that nothing reaches refer to it
+0x141f2b750,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f2b770,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f2b890,dropped,,only functions that nothing reaches refer to it
+0x141f2bb90,dropped,,only functions that nothing reaches refer to it
+0x141f2cb50,dropped,,only functions that nothing reaches refer to it
+0x141f2d8c0,dropped,,only functions that nothing reaches refer to it
 0x141f2e2c0,dropped,,nothing in the executable refers to it
-0x141f2e330,todo,,
-0x141f2e4a0,todo,,
-0x141f2e750,todo,,
-0x141f2e8b0,todo,,
+0x141f2e330,dropped,,only functions that nothing reaches refer to it
+0x141f2e4a0,dropped,,only functions that nothing reaches refer to it
+0x141f2e750,dropped,,only functions that nothing reaches refer to it
+0x141f2e8b0,dropped,,only functions that nothing reaches refer to it
 0x141f2f160,dropped,,nothing in the executable refers to it
-0x141f2f200,todo,,
-0x141f2f5b0,todo,,
-0x141f2f640,todo,,
-0x141f2f660,todo,,
-0x141f2f6b0,todo,,
-0x141f2f700,todo,,
-0x141f2f8a0,todo,,
-0x141f2f9d0,todo,,
-0x141f31780,todo,,
-0x141f318a0,todo,,
+0x141f2f200,dropped,,only functions that nothing reaches refer to it
+0x141f2f5b0,dropped,,only functions that nothing reaches refer to it
+0x141f2f640,dropped,,only functions that nothing reaches refer to it
+0x141f2f660,dropped,,only functions that nothing reaches refer to it
+0x141f2f6b0,dropped,,only functions that nothing reaches refer to it
+0x141f2f700,dropped,,only functions that nothing reaches refer to it
+0x141f2f8a0,dropped,,only functions that nothing reaches refer to it
+0x141f2f9d0,dropped,,only functions that nothing reaches refer to it
+0x141f31780,dropped,,only functions that nothing reaches refer to it
+0x141f318a0,dropped,,only functions that nothing reaches refer to it
 0x141f31970,dropped,,nothing in the executable refers to it
 0x141f319f0,dropped,,nothing in the executable refers to it
 0x141f31af0,dropped,,nothing in the executable refers to it
-0x141f31b30,todo,,
-0x141f31c00,todo,,
+0x141f31b30,dropped,,only functions that nothing reaches refer to it
+0x141f31c00,dropped,,only functions that nothing reaches refer to it
 0x141f31db0,dropped,,nothing in the executable refers to it
 0x141f32140,dropped,,nothing in the executable refers to it
 0x141f32200,dropped,,nothing in the executable refers to it
 0x141f32260,dropped,,nothing in the executable refers to it
 0x141f322c0,dropped,,nothing in the executable refers to it
-0x141f32320,todo,,
+0x141f32320,dropped,,only functions that nothing reaches refer to it
 0x141f32420,dropped,,nothing in the executable refers to it
 0x141f32480,dropped,,nothing in the executable refers to it
 0x141f324e0,dropped,,nothing in the executable refers to it
 0x141f32540,dropped,,nothing in the executable refers to it
-0x141f32570,todo,,
-0x141f325b0,todo,,
+0x141f32570,dropped,,only functions that nothing reaches refer to it
+0x141f325b0,dropped,,only functions that nothing reaches refer to it
 0x141f32620,dropped,,nothing in the executable refers to it
 0x141f327d0,dropped,,nothing in the executable refers to it
-0x141f32850,todo,,
-0x141f328b0,todo,,
-0x141f32950,todo,,
+0x141f32850,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f328b0,dropped,,only functions that nothing reaches refer to it
+0x141f32950,dropped,,only functions that nothing reaches refer to it
 0x141f32a20,dropped,,nothing in the executable refers to it
 0x141f32a80,dropped,,nothing in the executable refers to it
 0x141f32ad0,dropped,,nothing in the executable refers to it
-0x141f32b30,todo,,
-0x141f32c00,todo,,
+0x141f32b30,dropped,,only functions that nothing reaches refer to it
+0x141f32c00,dropped,,only functions that nothing reaches refer to it
 0x141f32c70,dropped,,nothing in the executable refers to it
 0x141f32cc0,dropped,,nothing in the executable refers to it
 0x141f32d20,dropped,,nothing in the executable refers to it
-0x141f32d80,todo,,
+0x141f32d80,dropped,,only functions that nothing reaches refer to it
 0x141f32df0,dropped,,nothing in the executable refers to it
 0x141f32e40,dropped,,nothing in the executable refers to it
-0x141f32ec0,todo,,
+0x141f32ec0,dropped,,only functions that nothing reaches refer to it
 0x141f32fa0,dropped,,nothing in the executable refers to it
 0x141f32ff0,dropped,,nothing in the executable refers to it
 0x141f33040,dropped,,nothing in the executable refers to it
 0x141f33090,dropped,,nothing in the executable refers to it
-0x141f330e0,todo,,
-0x141f33130,todo,,
+0x141f330e0,dropped,,only functions that nothing reaches refer to it
+0x141f33130,dropped,,only functions that nothing reaches refer to it
 0x141f331c0,dropped,,nothing in the executable refers to it
 0x141f33240,dropped,,nothing in the executable refers to it
 0x141f33290,dropped,,nothing in the executable refers to it
 0x141f33340,dropped,,nothing in the executable refers to it
 0x141f333f0,dropped,,nothing in the executable refers to it
-0x141f33430,todo,,
-0x141f335f0,todo,,
+0x141f33430,dropped,,only functions that nothing reaches refer to it
+0x141f335f0,dropped,,only functions that nothing reaches refer to it
 0x141f336b0,dropped,,nothing in the executable refers to it
 0x141f33710,dropped,,nothing in the executable refers to it
-0x141f33770,todo,,
-0x141f337d0,todo,,
+0x141f33770,dropped,,only functions that nothing reaches refer to it
+0x141f337d0,dropped,,only functions that nothing reaches refer to it
 0x141f33890,dropped,,nothing in the executable refers to it
-0x141f338d0,todo,,
-0x141f339d0,todo,,
+0x141f338d0,dropped,,only functions that nothing reaches refer to it
+0x141f339d0,dropped,,only functions that nothing reaches refer to it
 0x141f33ad0,dropped,,nothing in the executable refers to it
 0x141f33b60,dropped,,nothing in the executable refers to it
 0x141f33bb0,dropped,,nothing in the executable refers to it
 0x141f33c10,dropped,,nothing in the executable refers to it
 0x141f33c70,dropped,,nothing in the executable refers to it
-0x141f33da0,todo,,
-0x141f33e90,todo,,
+0x141f33da0,dropped,,only functions that nothing reaches refer to it
+0x141f33e90,dropped,,only functions that nothing reaches refer to it
 0x141f33ea0,dropped,,nothing in the executable refers to it
 0x141f33f20,dropped,,nothing in the executable refers to it
 0x141f33fe0,dropped,,nothing in the executable refers to it
 0x141f34100,dropped,,nothing in the executable refers to it
 0x141f34150,dropped,,nothing in the executable refers to it
-0x141f341d0,todo,,
+0x141f341d0,dropped,,only functions that nothing reaches refer to it
 0x141f34360,dropped,,nothing in the executable refers to it
 0x141f343c0,dropped,,nothing in the executable refers to it
 0x141f34420,dropped,,nothing in the executable refers to it
@@ -1099,50 +1099,50 @@ address,status,rust_path,note
 0x141f34530,dropped,,nothing in the executable refers to it
 0x141f345f0,dropped,,nothing in the executable refers to it
 0x141f34690,dropped,,nothing in the executable refers to it
-0x141f346f0,todo,,
-0x141f34720,todo,,
+0x141f346f0,dropped,,only functions that nothing reaches refer to it
+0x141f34720,dropped,,only functions that nothing reaches refer to it
 0x141f34750,dropped,,nothing in the executable refers to it
-0x141f34790,todo,,
+0x141f34790,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f347a0,dropped,,nothing in the executable refers to it
 0x141f347b0,dropped,,nothing in the executable refers to it
 0x141f347c0,dropped,,nothing in the executable refers to it
 0x141f347d0,dropped,,nothing in the executable refers to it
 0x141f347e0,dropped,,nothing in the executable refers to it
-0x141f34830,todo,,
-0x141f34c50,todo,,
+0x141f34830,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f34c50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f35040,dropped,,nothing in the executable refers to it
-0x141f350b0,todo,,
-0x141f350e0,todo,,
+0x141f350b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f350e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f35130,dropped,,nothing in the executable refers to it
-0x141f35170,todo,,
+0x141f35170,dropped,,only functions that nothing reaches refer to it
 0x141f35480,dropped,,nothing in the executable refers to it
-0x141f354b0,todo,,
+0x141f354b0,dropped,,only functions that nothing reaches refer to it
 0x141f35810,dropped,,nothing in the executable refers to it
-0x141f35840,todo,,
+0x141f35840,dropped,,only functions that nothing reaches refer to it
 0x141f35cc0,dropped,,nothing in the executable refers to it
 0x141f35ed0,dropped,,nothing in the executable refers to it
 0x141f35fd0,dropped,,nothing in the executable refers to it
 0x141f36080,dropped,,nothing in the executable refers to it
-0x141f360d0,todo,,
+0x141f360d0,dropped,,only functions that nothing reaches refer to it
 0x141f361c0,dropped,,nothing in the executable refers to it
 0x141f36300,dropped,,nothing in the executable refers to it
-0x141f36450,todo,,
-0x141f365a0,todo,,
+0x141f36450,dropped,,only functions that nothing reaches refer to it
+0x141f365a0,dropped,,only functions that nothing reaches refer to it
 0x141f366f0,dropped,,nothing in the executable refers to it
-0x141f36860,todo,,
+0x141f36860,dropped,,only functions that nothing reaches refer to it
 0x141f37200,dropped,,nothing in the executable refers to it
 0x141f37330,dropped,,nothing in the executable refers to it
 0x141f377d0,dropped,,nothing in the executable refers to it
 0x141f37900,dropped,,nothing in the executable refers to it
-0x141f37da0,todo,,
+0x141f37da0,dropped,,only functions that nothing reaches refer to it
 0x141f37f80,dropped,,nothing in the executable refers to it
 0x141f37fd0,dropped,,nothing in the executable refers to it
-0x141f38040,todo,,
-0x141f38110,todo,,
-0x141f381f0,todo,,
-0x141f38210,todo,,
-0x141f38230,todo,,
-0x141f382a0,todo,,
+0x141f38040,dropped,,only functions that nothing reaches refer to it
+0x141f38110,dropped,,only functions that nothing reaches refer to it
+0x141f381f0,dropped,,only functions that nothing reaches refer to it
+0x141f38210,dropped,,only functions that nothing reaches refer to it
+0x141f38230,dropped,,only functions that nothing reaches refer to it
+0x141f382a0,dropped,,only functions that nothing reaches refer to it
 0x141f38400,dropped,,nothing in the executable refers to it
 0x141f38610,dropped,,nothing in the executable refers to it
 0x141f38740,dropped,,nothing in the executable refers to it
@@ -1153,21 +1153,21 @@ address,status,rust_path,note
 0x141f38a40,dropped,,nothing in the executable refers to it
 0x141f38aa0,dropped,,nothing in the executable refers to it
 0x141f38b10,dropped,,nothing in the executable refers to it
-0x141f38b80,todo,,
+0x141f38b80,dropped,,only functions that nothing reaches refer to it
 0x141f38be0,dropped,,nothing in the executable refers to it
 0x141f38c40,dropped,,nothing in the executable refers to it
-0x141f38e80,todo,,
-0x141f38ff0,todo,,
-0x141f390e0,todo,,
-0x141f39260,todo,,
+0x141f38e80,dropped,,only functions that nothing reaches refer to it
+0x141f38ff0,dropped,,only functions that nothing reaches refer to it
+0x141f390e0,dropped,,only functions that nothing reaches refer to it
+0x141f39260,dropped,,only functions that nothing reaches refer to it
 0x141f395a0,dropped,,nothing in the executable refers to it
 0x141f396d0,dropped,,nothing in the executable refers to it
 0x141f39800,dropped,,nothing in the executable refers to it
-0x141f39930,todo,,
-0x141f39b40,todo,,
-0x141f39da0,todo,,
-0x141f3a150,todo,,
-0x141f3a570,todo,,
+0x141f39930,dropped,,only functions that nothing reaches refer to it
+0x141f39b40,dropped,,only functions that nothing reaches refer to it
+0x141f39da0,dropped,,only functions that nothing reaches refer to it
+0x141f3a150,dropped,,only functions that nothing reaches refer to it
+0x141f3a570,dropped,,only functions that nothing reaches refer to it
 0x141f3a9c0,dropped,,nothing in the executable refers to it
 0x141f3aaf0,dropped,,nothing in the executable refers to it
 0x141f3acb0,dropped,,nothing in the executable refers to it
@@ -1175,50 +1175,50 @@ address,status,rust_path,note
 0x141f3aea0,dropped,,nothing in the executable refers to it
 0x141f3af10,dropped,,nothing in the executable refers to it
 0x141f3afd0,dropped,,nothing in the executable refers to it
-0x141f3b040,todo,,
+0x141f3b040,dropped,,only functions that nothing reaches refer to it
 0x141f3b100,dropped,,nothing in the executable refers to it
 0x141f3b130,dropped,,nothing in the executable refers to it
-0x141f3b190,todo,,
+0x141f3b190,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f3b1f0,dropped,,nothing in the executable refers to it
 0x141f3b250,dropped,,nothing in the executable refers to it
 0x141f3b2b0,dropped,,nothing in the executable refers to it
 0x141f3b360,dropped,,nothing in the executable refers to it
 0x141f3b440,dropped,,nothing in the executable refers to it
 0x141f3b620,dropped,,nothing in the executable refers to it
-0x141f3b870,todo,,
-0x141f3be30,todo,,
-0x141f3bef0,todo,,
+0x141f3b870,dropped,,only functions that nothing reaches refer to it
+0x141f3be30,dropped,,only functions that nothing reaches refer to it
+0x141f3bef0,dropped,,only functions that nothing reaches refer to it
 0x141f3bfb0,dropped,,nothing in the executable refers to it
 0x141f3c010,dropped,,nothing in the executable refers to it
 0x141f3c070,dropped,,nothing in the executable refers to it
 0x141f3c0a0,dropped,,nothing in the executable refers to it
 0x141f3c110,dropped,,nothing in the executable refers to it
-0x141f3c350,todo,,
-0x141f3c8a0,todo,,
-0x141f3c8d0,todo,,
+0x141f3c350,dropped,,only functions that nothing reaches refer to it
+0x141f3c8a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f3c8d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f3c920,dropped,,nothing in the executable refers to it
 0x141f3ca50,dropped,,nothing in the executable refers to it
 0x141f3cb50,dropped,,nothing in the executable refers to it
 0x141f3cc90,dropped,,nothing in the executable refers to it
-0x141f3cde0,todo,,
-0x141f3cf30,todo,,
+0x141f3cde0,dropped,,only functions that nothing reaches refer to it
+0x141f3cf30,dropped,,only functions that nothing reaches refer to it
 0x141f3d080,dropped,,nothing in the executable refers to it
-0x141f3d1f0,todo,,
-0x141f3df10,todo,,
+0x141f3d1f0,dropped,,only functions that nothing reaches refer to it
+0x141f3df10,dropped,,only functions that nothing reaches refer to it
 0x141f3e040,dropped,,nothing in the executable refers to it
 0x141f3e4e0,dropped,,nothing in the executable refers to it
 0x141f3e610,dropped,,nothing in the executable refers to it
-0x141f3eab0,todo,,
-0x141f3ec30,todo,,
-0x141f3eef0,todo,,
+0x141f3eab0,dropped,,only functions that nothing reaches refer to it
+0x141f3ec30,dropped,,only functions that nothing reaches refer to it
+0x141f3eef0,dropped,,only functions that nothing reaches refer to it
 0x141f3f240,dropped,,nothing in the executable refers to it
 0x141f3f290,dropped,,nothing in the executable refers to it
-0x141f3f300,todo,,
-0x141f3f3d0,todo,,
-0x141f3f4b0,todo,,
-0x141f3f4d0,todo,,
-0x141f3f4f0,todo,,
-0x141f3f560,todo,,
+0x141f3f300,dropped,,only functions that nothing reaches refer to it
+0x141f3f3d0,dropped,,only functions that nothing reaches refer to it
+0x141f3f4b0,dropped,,only functions that nothing reaches refer to it
+0x141f3f4d0,dropped,,only functions that nothing reaches refer to it
+0x141f3f4f0,dropped,,only functions that nothing reaches refer to it
+0x141f3f560,dropped,,only functions that nothing reaches refer to it
 0x141f3f6c0,dropped,,nothing in the executable refers to it
 0x141f3f8d0,dropped,,nothing in the executable refers to it
 0x141f3fa00,dropped,,nothing in the executable refers to it
@@ -1233,17 +1233,17 @@ address,status,rust_path,note
 0x141f3fed0,dropped,,nothing in the executable refers to it
 0x141f3ff40,dropped,,nothing in the executable refers to it
 0x141f3ffa0,dropped,,nothing in the executable refers to it
-0x141f401e0,todo,,
+0x141f401e0,dropped,,only functions that nothing reaches refer to it
 0x141f40360,dropped,,nothing in the executable refers to it
-0x141f40450,todo,,
+0x141f40450,dropped,,only functions that nothing reaches refer to it
 0x141f405e0,dropped,,nothing in the executable refers to it
 0x141f40710,dropped,,nothing in the executable refers to it
 0x141f40840,dropped,,nothing in the executable refers to it
-0x141f40970,todo,,
-0x141f40c90,todo,,
-0x141f40fc0,todo,,
-0x141f41420,todo,,
-0x141f418f0,todo,,
+0x141f40970,dropped,,only functions that nothing reaches refer to it
+0x141f40c90,dropped,,only functions that nothing reaches refer to it
+0x141f40fc0,dropped,,only functions that nothing reaches refer to it
+0x141f41420,dropped,,only functions that nothing reaches refer to it
+0x141f418f0,dropped,,only functions that nothing reaches refer to it
 0x141f41df0,dropped,,nothing in the executable refers to it
 0x141f41f20,dropped,,nothing in the executable refers to it
 0x141f420e0,dropped,,nothing in the executable refers to it
@@ -1253,118 +1253,118 @@ address,status,rust_path,note
 0x141f42420,dropped,,nothing in the executable refers to it
 0x141f424e0,dropped,,nothing in the executable refers to it
 0x141f42510,dropped,,nothing in the executable refers to it
-0x141f425a0,todo,,
+0x141f425a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f42600,dropped,,nothing in the executable refers to it
 0x141f42650,dropped,,nothing in the executable refers to it
 0x141f426b0,dropped,,nothing in the executable refers to it
 0x141f42760,dropped,,nothing in the executable refers to it
-0x141f42880,todo,,
-0x141f42950,todo,,
+0x141f42880,dropped,,only functions that nothing reaches refer to it
+0x141f42950,dropped,,only functions that nothing reaches refer to it
 0x141f42a20,dropped,,nothing in the executable refers to it
 0x141f42a90,dropped,,nothing in the executable refers to it
 0x141f42b00,dropped,,nothing in the executable refers to it
 0x141f42b50,dropped,,nothing in the executable refers to it
 0x141fd4f10,dropped,,nothing in the executable refers to it
-0x141fd5650,todo,,
-0x141fd56a0,todo,,
-0x141fd5700,todo,,
-0x141fd5750,todo,,
-0x141fd57b0,todo,,
-0x141fd5820,todo,,
-0x141fd5ab0,todo,,
-0x141fd6980,todo,,
-0x141fd6bd0,todo,,
-0x141fd6d30,todo,,
+0x141fd5650,dropped,,only functions that nothing reaches refer to it
+0x141fd56a0,dropped,,only functions that nothing reaches refer to it
+0x141fd5700,dropped,,only functions that nothing reaches refer to it
+0x141fd5750,dropped,,only functions that nothing reaches refer to it
+0x141fd57b0,dropped,,only functions that nothing reaches refer to it
+0x141fd5820,dropped,,only functions that nothing reaches refer to it
+0x141fd5ab0,dropped,,only functions that nothing reaches refer to it
+0x141fd6980,dropped,,only functions that nothing reaches refer to it
+0x141fd6bd0,dropped,,only functions that nothing reaches refer to it
+0x141fd6d30,dropped,,only functions that nothing reaches refer to it
 0x141fd6e90,dropped,,nothing in the executable refers to it
-0x141fd7950,todo,,
+0x141fd7950,dropped,,only functions that nothing reaches refer to it
 0x141fd7d80,dropped,,nothing in the executable refers to it
-0x141fd8910,todo,,
+0x141fd8910,dropped,,only functions that nothing reaches refer to it
 0x141fd8e80,dropped,,nothing in the executable refers to it
-0x141fd90c0,todo,,
-0x141fd9480,todo,,
+0x141fd90c0,dropped,,only functions that nothing reaches refer to it
+0x141fd9480,dropped,,only functions that nothing reaches refer to it
 0x141fd96b0,dropped,,nothing in the executable refers to it
-0x141fd9af0,todo,,
+0x141fd9af0,dropped,,only functions that nothing reaches refer to it
 0x141fd9c60,dropped,,nothing in the executable refers to it
-0x141fd9d20,todo,,
-0x141fda150,todo,,
-0x141fda560,todo,,
-0x141fda9c0,todo,,
-0x141fdab70,todo,,
-0x141fdac30,todo,,
+0x141fd9d20,dropped,,only functions that nothing reaches refer to it
+0x141fda150,dropped,,only functions that nothing reaches refer to it
+0x141fda560,dropped,,only functions that nothing reaches refer to it
+0x141fda9c0,dropped,,only functions that nothing reaches refer to it
+0x141fdab70,dropped,,only functions that nothing reaches refer to it
+0x141fdac30,dropped,,only functions that nothing reaches refer to it
 0x141fdacb0,dropped,,nothing in the executable refers to it
-0x141fdad20,todo,,
-0x141fdae40,todo,,
-0x141fdb0a0,todo,,
+0x141fdad20,dropped,,only functions that nothing reaches refer to it
+0x141fdae40,dropped,,only functions that nothing reaches refer to it
+0x141fdb0a0,dropped,,only functions that nothing reaches refer to it
 0x141fdb160,dropped,,nothing in the executable refers to it
-0x141fdb350,todo,,
-0x141fdb4f0,todo,,
-0x141fdb5b0,todo,,
+0x141fdb350,dropped,,only functions that nothing reaches refer to it
+0x141fdb4f0,dropped,,only functions that nothing reaches refer to it
+0x141fdb5b0,dropped,,only functions that nothing reaches refer to it
 0x141fdb700,dropped,,nothing in the executable refers to it
 0x141fdb760,dropped,,nothing in the executable refers to it
 0x141fdb7c0,dropped,,nothing in the executable refers to it
 0x141fdb820,dropped,,nothing in the executable refers to it
-0x141fdb880,todo,,
+0x141fdb880,dropped,,only functions that nothing reaches refer to it
 0x141fdb980,dropped,,nothing in the executable refers to it
 0x141fdb9c0,dropped,,nothing in the executable refers to it
 0x141fdba10,dropped,,nothing in the executable refers to it
 0x141fdbac0,dropped,,nothing in the executable refers to it
-0x141fdbb40,todo,,
-0x141fdbba0,todo,,
+0x141fdbb40,dropped,,only functions that nothing reaches refer to it
+0x141fdbba0,dropped,,only functions that nothing reaches refer to it
 0x141fdbc00,dropped,,nothing in the executable refers to it
 0x141fdbc70,dropped,,nothing in the executable refers to it
-0x141fdbce0,todo,,
+0x141fdbce0,dropped,,only functions that nothing reaches refer to it
 0x141fdbd40,dropped,,nothing in the executable refers to it
 0x141fdbd90,dropped,,nothing in the executable refers to it
 0x141fdbde0,dropped,,nothing in the executable refers to it
-0x141fdbe40,todo,,
+0x141fdbe40,dropped,,only functions that nothing reaches refer to it
 0x141fdbf40,dropped,,nothing in the executable refers to it
 0x141fdbfc0,dropped,,nothing in the executable refers to it
 0x141fdc4e0,dropped,,nothing in the executable refers to it
 0x141fdc600,dropped,,nothing in the executable refers to it
 0x141fdc980,dropped,,nothing in the executable refers to it
 0x141fdc9f0,dropped,,nothing in the executable refers to it
-0x141fdca60,todo,,
+0x141fdca60,dropped,,only functions that nothing reaches refer to it
 0x141fdcac0,dropped,,nothing in the executable refers to it
 0x141fdce20,dropped,,nothing in the executable refers to it
 0x141fdce70,dropped,,nothing in the executable refers to it
 0x141fdcf00,dropped,,nothing in the executable refers to it
-0x141fdcfe0,todo,,
+0x141fdcfe0,dropped,,only functions that nothing reaches refer to it
 0x141fdd0e0,dropped,,nothing in the executable refers to it
 0x141fdd1c0,dropped,,nothing in the executable refers to it
-0x141fdd950,todo,,
+0x141fdd950,dropped,,only functions that nothing reaches refer to it
 0x141fdd990,dropped,,nothing in the executable refers to it
-0x141fdd9d0,todo,,
-0x141fddac0,todo,,
-0x141fddc70,todo,,
+0x141fdd9d0,dropped,,only functions that nothing reaches refer to it
+0x141fddac0,dropped,,only functions that nothing reaches refer to it
+0x141fddc70,dropped,,only functions that nothing reaches refer to it
 0x141fde1a0,dropped,,nothing in the executable refers to it
-0x141fde220,todo,,
-0x141fde410,todo,,
-0x141fdfca0,todo,,
-0x141fdfe90,todo,,
-0x141fe0fb0,todo,,
-0x141fe11a0,todo,,
-0x141fe19f0,todo,,
-0x141fe1d80,todo,,
-0x141fe1df0,todo,,
-0x141fe1f70,todo,,
-0x141fe20b0,todo,,
-0x141fe20f0,todo,,
-0x141fe2130,todo,,
-0x141fe2170,todo,,
+0x141fde220,dropped,,only functions that nothing reaches refer to it
+0x141fde410,dropped,,only functions that nothing reaches refer to it
+0x141fdfca0,dropped,,only functions that nothing reaches refer to it
+0x141fdfe90,dropped,,only functions that nothing reaches refer to it
+0x141fe0fb0,dropped,,only functions that nothing reaches refer to it
+0x141fe11a0,dropped,,only functions that nothing reaches refer to it
+0x141fe19f0,dropped,,only functions that nothing reaches refer to it
+0x141fe1d80,dropped,,only functions that nothing reaches refer to it
+0x141fe1df0,dropped,,only functions that nothing reaches refer to it
+0x141fe1f70,dropped,,only functions that nothing reaches refer to it
+0x141fe20b0,dropped,,only functions that nothing reaches refer to it
+0x141fe20f0,dropped,,only functions that nothing reaches refer to it
+0x141fe2130,dropped,,only functions that nothing reaches refer to it
+0x141fe2170,dropped,,only functions that nothing reaches refer to it
 0x141fe21b0,dropped,,nothing in the executable refers to it
-0x141fe2e30,todo,,
-0x141fe30d0,todo,,
-0x141fe3f10,todo,,
+0x141fe2e30,dropped,,only functions that nothing reaches refer to it
+0x141fe30d0,dropped,,only functions that nothing reaches refer to it
+0x141fe3f10,dropped,,only functions that nothing reaches refer to it
 0x141fe5070,dropped,,nothing in the executable refers to it
 0x141fe50c0,dropped,,nothing in the executable refers to it
 0x141fe51b0,dropped,,nothing in the executable refers to it
-0x141fe51f0,todo,,
-0x141fe53b0,todo,,
-0x141fe5570,todo,,
-0x141fe5740,todo,,
-0x141fe58f0,todo,,
-0x141fe62b0,todo,,
-0x141fe65e0,todo,,
+0x141fe51f0,dropped,,only functions that nothing reaches refer to it
+0x141fe53b0,dropped,,only functions that nothing reaches refer to it
+0x141fe5570,dropped,,only functions that nothing reaches refer to it
+0x141fe5740,dropped,,only functions that nothing reaches refer to it
+0x141fe58f0,dropped,,only functions that nothing reaches refer to it
+0x141fe62b0,dropped,,only functions that nothing reaches refer to it
+0x141fe65e0,dropped,,only functions that nothing reaches refer to it
 0x141fe6650,dropped,,nothing in the executable refers to it
 0x141fe66d0,dropped,,nothing in the executable refers to it
 0x141fe6730,dropped,,nothing in the executable refers to it
@@ -1381,9 +1381,9 @@ address,status,rust_path,note
 0x141fe6b90,dropped,,nothing in the executable refers to it
 0x141fe6be0,dropped,,nothing in the executable refers to it
 0x141fe6d80,dropped,,nothing in the executable refers to it
-0x141fe71c0,todo,,
-0x141fe7260,todo,,
-0x141fe7300,todo,,
+0x141fe71c0,dropped,,only functions that nothing reaches refer to it
+0x141fe7260,dropped,,only functions that nothing reaches refer to it
+0x141fe7300,dropped,,only functions that nothing reaches refer to it
 0x141fe7360,dropped,,nothing in the executable refers to it
 0x141fe73c0,dropped,,nothing in the executable refers to it
 0x141fe7420,dropped,,nothing in the executable refers to it
@@ -1422,7 +1422,7 @@ address,status,rust_path,note
 0x141fe8220,dropped,,nothing in the executable refers to it
 0x141fe8290,dropped,,nothing in the executable refers to it
 0x141fe8300,dropped,,nothing in the executable refers to it
-0x141fe8790,todo,,
+0x141fe8790,dropped,,only functions that nothing reaches refer to it
 0x141fe87a0,dropped,,nothing in the executable refers to it
 0x141fe9010,dropped,,nothing in the executable refers to it
 0x141fe9060,dropped,,nothing in the executable refers to it
@@ -1430,14 +1430,14 @@ address,status,rust_path,note
 0x141fe9110,dropped,,nothing in the executable refers to it
 0x141fe9170,dropped,,nothing in the executable refers to it
 0x141fe9220,dropped,,nothing in the executable refers to it
-0x141fe94b0,todo,,
+0x141fe94b0,dropped,,only functions that nothing reaches refer to it
 0x141fe9510,dropped,,nothing in the executable refers to it
 0x141fe9570,dropped,,nothing in the executable refers to it
 0x141fe95d0,dropped,,nothing in the executable refers to it
 0x141fe9630,dropped,,nothing in the executable refers to it
-0x141fe96b0,todo,,
-0x141fe96e0,todo,,
-0x141fe9710,todo,,
+0x141fe96b0,dropped,,only functions that nothing reaches refer to it
+0x141fe96e0,dropped,,only functions that nothing reaches refer to it
+0x141fe9710,dropped,,only functions that nothing reaches refer to it
 0x141fe9740,dropped,,nothing in the executable refers to it
 0x141fe9750,dropped,,nothing in the executable refers to it
 0x141fe9760,dropped,,nothing in the executable refers to it
@@ -1449,36 +1449,36 @@ address,status,rust_path,note
 0x141fe9820,dropped,,nothing in the executable refers to it
 0x141fe98e0,dropped,,nothing in the executable refers to it
 0x141fe9910,dropped,,nothing in the executable refers to it
-0x141fe9960,todo,,
-0x141fe9c60,todo,,
-0x141fea3e0,todo,,
-0x141fea7a0,todo,,
+0x141fe9960,dropped,,only functions that nothing reaches refer to it
+0x141fe9c60,dropped,,only functions that nothing reaches refer to it
+0x141fea3e0,dropped,,only functions that nothing reaches refer to it
+0x141fea7a0,dropped,,only functions that nothing reaches refer to it
 0x141feb220,dropped,,nothing in the executable refers to it
-0x141feb3f0,todo,,
+0x141feb3f0,dropped,,only functions that nothing reaches refer to it
 0x141feb810,dropped,,nothing in the executable refers to it
-0x141feb8c0,todo,,
-0x141feba80,todo,,
-0x141febb10,todo,,
-0x141fec3a0,todo,,
-0x141fec6f0,todo,,
-0x141fec980,todo,,
-0x141feced0,todo,,
+0x141feb8c0,dropped,,only functions that nothing reaches refer to it
+0x141feba80,dropped,,only functions that nothing reaches refer to it
+0x141febb10,dropped,,only functions that nothing reaches refer to it
+0x141fec3a0,dropped,,only functions that nothing reaches refer to it
+0x141fec6f0,dropped,,only functions that nothing reaches refer to it
+0x141fec980,dropped,,only functions that nothing reaches refer to it
+0x141feced0,dropped,,only functions that nothing reaches refer to it
 0x141fed4e0,dropped,,nothing in the executable refers to it
 0x141fed560,dropped,,nothing in the executable refers to it
 0x141fed5d0,dropped,,nothing in the executable refers to it
 0x141fed630,dropped,,nothing in the executable refers to it
-0x141fed690,todo,,
+0x141fed690,dropped,,only functions that nothing reaches refer to it
 0x141fed750,dropped,,nothing in the executable refers to it
 0x141fed780,dropped,,nothing in the executable refers to it
 0x141fed7b0,dropped,,nothing in the executable refers to it
-0x141fed7f0,todo,,
+0x141fed7f0,dropped,,only functions that nothing reaches refer to it
 0x141fed960,dropped,,nothing in the executable refers to it
 0x141fed9f0,dropped,,nothing in the executable refers to it
 0x141feda90,dropped,,nothing in the executable refers to it
 0x141fedb30,dropped,,nothing in the executable refers to it
 0x141fedbc0,dropped,,nothing in the executable refers to it
-0x141fedc60,todo,,
-0x141fedd10,todo,,
+0x141fedc60,dropped,,only functions that nothing reaches refer to it
+0x141fedd10,dropped,,only functions that nothing reaches refer to it
 0x141fee0d0,dropped,,nothing in the executable refers to it
 0x141fee120,dropped,,nothing in the executable refers to it
 0x141fee170,dropped,,nothing in the executable refers to it
@@ -1486,33 +1486,33 @@ address,status,rust_path,note
 0x141fee230,dropped,,nothing in the executable refers to it
 0x141fee2b0,dropped,,nothing in the executable refers to it
 0x141fee310,dropped,,nothing in the executable refers to it
-0x141fee3e0,todo,,
-0x141fee540,todo,,
+0x141fee3e0,dropped,,only functions that nothing reaches refer to it
+0x141fee540,dropped,,only functions that nothing reaches refer to it
 0x141fee660,dropped,,nothing in the executable refers to it
 0x141fee6d0,dropped,,nothing in the executable refers to it
-0x141fee770,todo,,
+0x141fee770,dropped,,only functions that nothing reaches refer to it
 0x141fee790,dropped,,nothing in the executable refers to it
 0x141fee800,dropped,,nothing in the executable refers to it
 0x141fee8c0,dropped,,nothing in the executable refers to it
 0x141fee9a0,dropped,,nothing in the executable refers to it
-0x141fee9e0,todo,,
-0x141feebb0,todo,,
+0x141fee9e0,dropped,,only functions that nothing reaches refer to it
+0x141feebb0,dropped,,only functions that nothing reaches refer to it
 0x141feec70,dropped,,nothing in the executable refers to it
-0x141feef00,todo,,
-0x141fef280,todo,,
-0x141fef7f0,todo,,
-0x141fefbd0,todo,,
-0x141fefeb0,todo,,
+0x141feef00,dropped,,only functions that nothing reaches refer to it
+0x141fef280,dropped,,only functions that nothing reaches refer to it
+0x141fef7f0,dropped,,only functions that nothing reaches refer to it
+0x141fefbd0,dropped,,only functions that nothing reaches refer to it
+0x141fefeb0,dropped,,only functions that nothing reaches refer to it
 0x141ff0020,dropped,,nothing in the executable refers to it
 0x141ff0070,dropped,,nothing in the executable refers to it
-0x141ff0120,todo,,
-0x141ff02d0,todo,,
+0x141ff0120,dropped,,only functions that nothing reaches refer to it
+0x141ff02d0,dropped,,only functions that nothing reaches refer to it
 0x141ff0520,dropped,,nothing in the executable refers to it
 0x141ff05d0,dropped,,nothing in the executable refers to it
 0x141ff0630,dropped,,nothing in the executable refers to it
 0x141ff06b0,dropped,,nothing in the executable refers to it
-0x141ff0770,todo,,
-0x141ff0870,todo,,
+0x141ff0770,dropped,,only functions that nothing reaches refer to it
+0x141ff0870,dropped,,only functions that nothing reaches refer to it
 0x141ff09e0,dropped,,nothing in the executable refers to it
 0x141ff0a40,dropped,,nothing in the executable refers to it
 0x141ff0aa0,dropped,,nothing in the executable refers to it
@@ -1524,73 +1524,73 @@ address,status,rust_path,note
 0x141ff0ca0,dropped,,nothing in the executable refers to it
 0x141ff0d40,dropped,,nothing in the executable refers to it
 0x141ff0da0,dropped,,nothing in the executable refers to it
-0x141ff0e10,todo,,
+0x141ff0e10,dropped,,only functions that nothing reaches refer to it
 0x141ff0e30,dropped,,nothing in the executable refers to it
 0x141ff0e80,dropped,,nothing in the executable refers to it
 0x141ff0f50,dropped,,nothing in the executable refers to it
-0x141ff0f70,todo,,
+0x141ff0f70,dropped,,only functions that nothing reaches refer to it
 0x141ff0f90,dropped,,nothing in the executable refers to it
 0x141ff0ff0,dropped,,nothing in the executable refers to it
 0x141ff1050,dropped,,nothing in the executable refers to it
 0x141ff10b0,dropped,,nothing in the executable refers to it
-0x141ff1890,todo,,
-0x141ff2890,todo,,
-0x141ff3700,todo,,
-0x141ff4570,todo,,
-0x141ff4720,todo,,
+0x141ff1890,dropped,,only functions that nothing reaches refer to it
+0x141ff2890,dropped,,only functions that nothing reaches refer to it
+0x141ff3700,dropped,,only functions that nothing reaches refer to it
+0x141ff4570,dropped,,only functions that nothing reaches refer to it
+0x141ff4720,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141ff4e80,dropped,,nothing in the executable refers to it
-0x141ff5280,todo,,
+0x141ff5280,dropped,,only functions that nothing reaches refer to it
 0x141ff5420,dropped,,nothing in the executable refers to it
-0x141ff69c0,todo,,
+0x141ff69c0,dropped,,only functions that nothing reaches refer to it
 0x141ff7120,dropped,,nothing in the executable refers to it
 0x141ff74a0,dropped,,nothing in the executable refers to it
 0x141ff7db0,dropped,,nothing in the executable refers to it
 0x141ff7f00,dropped,,nothing in the executable refers to it
 0x141ff7fc0,dropped,,nothing in the executable refers to it
-0x141ff81c0,todo,,
+0x141ff81c0,dropped,,only functions that nothing reaches refer to it
 0x141ff82f0,dropped,,nothing in the executable refers to it
 0x141ff8350,dropped,,nothing in the executable refers to it
-0x141ff8400,todo,,
+0x141ff8400,dropped,,only functions that nothing reaches refer to it
 0x141ff8610,dropped,,nothing in the executable refers to it
-0x141ff86b0,todo,,
-0x141ff87d0,todo,,
-0x141ff8fe0,todo,,
-0x141ff9600,todo,,
-0x141ffa0a0,todo,,
-0x141ffa710,todo,,
-0x141ffa870,todo,,
-0x141ffa9e0,todo,,
+0x141ff86b0,dropped,,only functions that nothing reaches refer to it
+0x141ff87d0,dropped,,only functions that nothing reaches refer to it
+0x141ff8fe0,dropped,,only functions that nothing reaches refer to it
+0x141ff9600,dropped,,only functions that nothing reaches refer to it
+0x141ffa0a0,dropped,,only functions that nothing reaches refer to it
+0x141ffa710,dropped,,only functions that nothing reaches refer to it
+0x141ffa870,dropped,,only functions that nothing reaches refer to it
+0x141ffa9e0,dropped,,only functions that nothing reaches refer to it
 0x141ffaad0,dropped,,nothing in the executable refers to it
 0x141ffac50,dropped,,nothing in the executable refers to it
-0x141ffad90,todo,,
-0x141ffb1b0,todo,,
-0x141ffb3e0,todo,,
+0x141ffad90,dropped,,only functions that nothing reaches refer to it
+0x141ffb1b0,dropped,,only functions that nothing reaches refer to it
+0x141ffb3e0,dropped,,only functions that nothing reaches refer to it
 0x141ffb620,dropped,,nothing in the executable refers to it
-0x141ffb6c0,todo,,
-0x141ffb8d0,todo,,
-0x141ffbbd0,todo,,
-0x141ffbe50,todo,,
+0x141ffb6c0,dropped,,only functions that nothing reaches refer to it
+0x141ffb8d0,dropped,,only functions that nothing reaches refer to it
+0x141ffbbd0,dropped,,only functions that nothing reaches refer to it
+0x141ffbe50,dropped,,only functions that nothing reaches refer to it
 0x141ffc3a0,dropped,,nothing in the executable refers to it
 0x141ffccc0,dropped,,nothing in the executable refers to it
-0x141ffcd70,todo,,
+0x141ffcd70,dropped,,only functions that nothing reaches refer to it
 0x141ffd2e0,dropped,,nothing in the executable refers to it
-0x141ffd750,todo,,
-0x141ffd910,todo,,
-0x141ffdc60,todo,,
-0x141ffdd00,todo,,
-0x141ffde90,todo,,
-0x141ffe020,todo,,
-0x141ffe300,todo,,
-0x1420107e0,todo,,
+0x141ffd750,dropped,,only functions that nothing reaches refer to it
+0x141ffd910,dropped,,only functions that nothing reaches refer to it
+0x141ffdc60,dropped,,only functions that nothing reaches refer to it
+0x141ffdd00,dropped,,only functions that nothing reaches refer to it
+0x141ffde90,dropped,,only functions that nothing reaches refer to it
+0x141ffe020,dropped,,only functions that nothing reaches refer to it
+0x141ffe300,dropped,,only functions that nothing reaches refer to it
+0x1420107e0,dropped,,only functions that nothing reaches refer to it
 0x1420372d0,dropped,,nothing in the executable refers to it
-0x142037370,todo,,
-0x142037440,todo,,
-0x142037870,todo,,
-0x142037ad0,todo,,
+0x142037370,dropped,,only functions that nothing reaches refer to it
+0x142037440,dropped,,only functions that nothing reaches refer to it
+0x142037870,dropped,,only functions that nothing reaches refer to it
+0x142037ad0,dropped,,only functions that nothing reaches refer to it
 0x142037c00,dropped,,nothing in the executable refers to it
 0x142037c50,dropped,,nothing in the executable refers to it
-0x142037ca0,todo,,
-0x142037d00,todo,,
+0x142037ca0,dropped,,only functions that nothing reaches refer to it
+0x142037d00,dropped,,only functions that nothing reaches refer to it
 0x142ae1a50,todo,,
 0x142ae1a70,todo,,
 0x142ae1f30,todo,,
@@ -1603,11 +1603,11 @@ address,status,rust_path,note
 0x142ae78e0,todo,,
 0x142ae7950,todo,,
 0x142ae79c0,todo,,
-0x142ae7a30,todo,,
-0x142ae7a90,todo,,
-0x142ae7af0,todo,,
+0x142ae7a30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142ae7a90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142ae7af0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142ae7b50,todo,,
-0x142ae7bb0,todo,,
+0x142ae7bb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142ae7c20,todo,,
 0x142ae7c90,todo,,
 0x142ae7d00,todo,,
@@ -1623,15 +1623,15 @@ address,status,rust_path,note
 0x142ae8b70,todo,,
 0x142ae8bd0,todo,,
 0x142ae8c30,todo,,
-0x142ae8c90,todo,,
+0x142ae8c90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142ae8cf0,todo,,
 0x142ae8d50,todo,,
 0x142ae8db0,todo,,
 0x142ae8e10,todo,,
 0x142ae8e70,todo,,
 0x142ae8ed0,todo,,
-0x142ae8f30,todo,,
-0x142ae94d0,todo,,
+0x142ae8f30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142ae94d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142ae9530,todo,,
 0x142ae9590,todo,,
 0x142ae95f0,todo,,
@@ -1640,54 +1640,54 @@ address,status,rust_path,note
 0x142ae9710,todo,,
 0x142ae9770,todo,,
 0x142ae97d0,todo,,
-0x142ae9830,todo,,
-0x142ae9890,todo,,
+0x142ae9830,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142ae9890,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142ae98f0,todo,,
 0x142ae9960,todo,,
 0x142ae99d0,todo,,
 0x142ae9a40,todo,,
-0x142ae9aa0,todo,,
+0x142ae9aa0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b013b0,todo,,
 0x142b01420,todo,,
-0x142b01480,todo,,
+0x142b01480,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b014e0,todo,,
-0x142b01550,todo,,
+0x142b01550,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b01690,todo,,
-0x142b01700,todo,,
+0x142b01700,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b01760,todo,,
-0x142b017d0,todo,,
+0x142b017d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b01830,todo,,
-0x142b01890,todo,,
+0x142b01890,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b01950,todo,,
-0x142b019c0,todo,,
+0x142b019c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b01a90,todo,,
 0x142b01b00,todo,,
 0x142b01b60,todo,,
-0x142b01bd0,todo,,
-0x142b01c30,todo,,
-0x142b01c90,todo,,
-0x142b01d00,todo,,
-0x142b01d20,todo,,
-0x142b01d80,todo,,
-0x142b01de0,todo,,
-0x142b01e40,todo,,
+0x142b01bd0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b01c30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b01c90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b01d00,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b01d20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b01d80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b01de0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b01e40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b01ea0,todo,,
 0x142b01fd0,todo,,
-0x142b02040,todo,,
-0x142b020a0,todo,,
-0x142b02110,todo,,
+0x142b02040,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b020a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b02110,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b02170,todo,,
 0x142b021e0,todo,,
-0x142b02250,todo,,
+0x142b02250,generated,,
 0x142b022b0,todo,,
 0x142b046e0,todo,,
 0x142b04750,todo,,
 0x142b047c0,todo,,
-0x142b04830,todo,,
+0x142b04830,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142b04890,todo,,
 0x142b04900,todo,,
 0x142b04960,todo,,
 0x142b049c0,todo,,
-0x142b04a20,todo,,
-0x142b05040,todo,,
-0x142b050a0,todo,,
+0x142b04a20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b05040,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b050a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
