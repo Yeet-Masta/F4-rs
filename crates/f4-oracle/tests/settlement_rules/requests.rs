@@ -90,6 +90,7 @@ fn the_player_is_asked_the_same() {
         (0x1_412a_da10, noting!(RepairAnswer::NotEnough)),
     ];
     with_forms(|loaded, game| {
+        let join_texts: usize = read(JOIN_TEXTS, 0);
         write(JOIN_TEXTS, 0, nothing as *const c_void);
         let (recipes, bases) = (loaded.recipes(), loaded.bases());
         let built: Vec<_> = bases.iter().copied().filter(|base| recipes.building(*base).is_some()).collect();
@@ -143,6 +144,7 @@ fn the_player_is_asked_the_same() {
             write(IN_HANDS, 0, 0_u32);
             write(SHARED_CONTAINER, 0, 0_u32);
         }
+        write(JOIN_TEXTS, 0, join_texts);
         assert!(heard.iter().all(|count| *count > 300) && offered > 300, "{heard:?} answers, {offered} scrapped");
     });
 }

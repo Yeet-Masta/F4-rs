@@ -59,7 +59,7 @@ The functions change nothing in the world. They give back lists of steps in the 
 
 The official plugins lack some cases, so the test adds them to the records for both sides: deleted recipes, things with a recipe for building and one for scrapping, and a list of the menu that leads to nothing but its own label.
 
-Everything is the same bit for bit, but for the changes below.
+Everything is the same bit for bit, but for the changes below. Each test passes alone, and all of them together pass in mixed orders. One such order showed that a test left a changed pointer behind, which is repaired.
 
 ## Decisions, with reasons
 
