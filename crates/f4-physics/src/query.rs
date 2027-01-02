@@ -5,21 +5,12 @@ use glam::Vec3;
 use crate::{
     BodyKey,
     body::{Filter, Pose},
-    shape::{Bounds, Shape},
+    shape::Shape,
 };
 
-/// Which layers see each other, as the plugins say. There can be 64.
-///
-/// It is the same for a whole game, so an engine gets it when its world is made, and no question has to bring it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Layers {
-    /// One bit for each layer that a layer collides with.
-    pub collides: [u64; 64],
-    /// The layers that only notice what touches them, and stop nothing.
-    pub triggers: u64,
-}
-
 /// What a question is about.
+///
+/// Bodies without a [group](Filter::group) are always found, unless they are [off](Filter::is_off).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Sought {
     /// Finds what a body with this filter would collide with.
@@ -78,30 +69,10 @@ pub struct Hit {
     pub distance: f32,
     /// The number of the surface's [material](crate::shape::Material::surface).
     pub surface: u32,
-    /// The triangle, if the body has some: its place in the file's list.
+    /// The part, if the body has the shape [`Compound`](Shape::Compound): its place in the list.
+    pub part: Option<u32>,
+    /// The triangle, if it is one: its place in the list of the [`Mesh`](crate::shape::Mesh).
     pub triangle: Option<u32>,
-}
-
-impl Bounds {
-    /// Whether two boxes touch.
-    pub fn touches(&self, other: &Self) -> bool {
-        self.min.cmple(other.max).all() && other.min.cmple(self.max).all()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use glam::Vec3;
-
-    use crate::Bounds;
-
-    #[test]
-    fn boxes_touch_if_they_do_on_every_axis() {
-        let unit = Bounds { min: Vec3::ZERO, max: Vec3::ONE };
-        let moved = |way: Vec3| Bounds { min: unit.min + way, max: unit.max + way };
-        assert!(unit.touches(&unit) && unit.touches(&moved(Vec3::ONE)));
-        for way in [Vec3::X, Vec3::Y, Vec3::Z] {
-            assert!(!unit.touches(&moved(way * 1.5)) && !unit.touches(&moved(way * -1.5)));
-        }
-    }
+    /// The solid shape among triangles, if it is one: its place in the list of the [`Mesh`](crate::shape::Mesh).
+    pub solid: Option<u32>,
 }

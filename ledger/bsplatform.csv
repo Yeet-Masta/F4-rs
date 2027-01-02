@@ -1372,7 +1372,7 @@ address,status,rust_path,note
 0x14259b040,dropped,,nothing in the executable refers to it
 0x14259b0a0,dropped,,nothing in the executable refers to it
 0x14259b0e0,dropped,,no Bethesda.net (the owner)
-0x14259b3a0,todo,,
+0x14259b3a0,crate,,flate2
 0x14259b450,dropped,,nothing in the executable refers to it
 0x14259b470,dropped,,nothing in the executable refers to it
 0x14259bba0,dropped,,nothing in the executable refers to it
