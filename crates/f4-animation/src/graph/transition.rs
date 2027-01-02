@@ -317,7 +317,7 @@ impl Graph {
         let (to_self, to) = (state.to_self, state.to);
         let again = self.find_again(to_self, to);
         let generator = if let Way::Through(through) = &state.way { through.generator } else { None };
-        let restarts = self.find_again(to_self, generator) != Again::Restarts;
+        let restarts = self.find_again(to_self, generator) != Again::Continues;
         let Some(state) = self.nodes.transition_mut(node) else { return };
         match &mut state.way {
             Way::Fade(fade) => {

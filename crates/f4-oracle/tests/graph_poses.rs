@@ -4,17 +4,24 @@
 //! states and play the same clips is shown by `graph_steps.rs`. Modifiers that turn bones are turned off in the game, as
 //! ours do nothing yet.
 //!
+//! # How near the two have to be
+//!
+//! The same bits are not possible, as the original divides and takes roots by way of estimates of the processor. The
+//! largest of these, in rotations that are unpacked, is left out: the game unpacks them with our code here, which
+//! `animations.rs` compares on its own. [`TOLERANCE`] is for what is left.
+//!
 //! To look further than a usual run does, set `F4_GRAPH_RUNS` to how many runs there should be for each character, each
 //! with a seed of its own.
 
-use std::{collections::BTreeMap, env, ffi::c_void};
+use std::{collections::BTreeSet, env, ffi::c_void};
 
 use f4_animation::{
-    Placement,
+    Placement, Pose,
     animation::packed::Packing,
     graph::{Behavior, Graph, Project},
 };
 use f4_core::random::Random;
+use f4_formats::hkx::Packfile;
 use f4_oracle::{
     game::{Game, game},
     havok::{Behaviors, Bone, Character},
@@ -23,6 +30,13 @@ use glam::Vec4;
 
 /// The usual time between two steps.
 const STEP: f32 = 1.0 / 30.0;
+/// Other times, of which one comes now and then.
+const ODD_STEPS: [f32; 5] = [1.0 / 144.0, 0.016, 0.1, 0.7, 0.0];
+
+/// How much a rotation or a size may be off, and a place as a part of its distance, or in game units if that is less than
+/// 1. Each of several animations that are mixed, and the sum of their weights, adds an error of a few parts in 2^23, and
+/// where an animation moves fast the time of it does too. The largest that was seen is half of this.
+const TOLERANCE: f32 = 4e-5;
 
 /// A graph that is added to a character: its file, and the folders of its animations.
 type Added = (&'static str, &'static [&'static str]);
@@ -134,6 +148,157 @@ const PERSON_WITH_WEAPON: Actor<'static> = Actor {
     ],
     ..PERSON_ON_FOOT
 };
+/// Only in cover something else often plays between two states.
+const PERSON_IN_COVER: Actor<'static> = Actor {
+    events: &[
+        "enterCover",
+        "enterCoverLeft",
+        "enterCoverRight",
+        "enterCoverStandingLeft",
+        "enterCoverStandingRight",
+        "enterCoverEnd",
+        "enterCoverPartial",
+        "rifleSightedStart",
+        "rifleSightedStartOver",
+        "rifleSightedEnd",
+        "attackStart",
+        "attackStartAuto",
+        "attackStartOver",
+        "attackRelease",
+        "grenadeThrowStart",
+        "throwEnd",
+        "dodgeCover",
+        "exitCover",
+    ],
+    variables: &[("bPartialCover", 2.0), ("isMirrored", 2.0), ("isSightedOver", 2.0), ("weaponSpeedMult", 2.0)],
+    steps: 1500,
+    ..PERSON_WITH_WEAPON
+};
+/// The arms that the player sees, which have layers, and animations for single bones of the weapon.
+const FIRST_PERSON: Actor<'static> = Actor {
+    project: r"Actors\Character\_1stPerson\Character_FirstPersonBase.hkx",
+    added: &[(
+        r"Actors\Character\_1stPerson\Behaviors\GunBehavior.hkx",
+        &[
+            r"Actors\Character\_1stPerson\Animations\PipeRiflePistol",
+            r"Actors\Character\_1stPerson\Animations\Common",
+            r"Actors\Character\_1stPerson\Animations\Paired",
+        ],
+    )],
+    entrance: Some("g_weapForceEquipInstant"),
+    events: &[
+        "moveStart",
+        "moveStop",
+        "TwistRight",
+        "TwistLeft",
+        "turnStop",
+        "sprintStart",
+        "sprintStop",
+        "attackStart",
+        "attackRelease",
+        "attackStartAuto",
+        "sneakStart",
+        "sneakStop",
+        "rifleSightedStart",
+        "rifleSightedEnd",
+        "reloadStart",
+        "reloadEnd",
+        "jumpStart",
+        "jumpLand",
+        "jumpEnd",
+        "jiggleAfterFireEffectSingle",
+        "jiggleAfterMoveEffectSmall",
+        "staggerBackSmall",
+        "staggerStop",
+        "pa_PairedKillPistolBash",
+        "pa_PairedRifleGunButt",
+        "PairEnd",
+        "GunDown",
+        "GunUp",
+    ],
+    variables: &[
+        ("Speed", 400.0),
+        ("SpeedSmoothed", 400.0),
+        ("Direction", 1.0),
+        ("TurnDelta", 1.0),
+        ("weaponSpeedMult", 2.0),
+        ("iIsInSneak", 2.0),
+        ("isReloading", 2.0),
+    ],
+    steps: 1500,
+};
+/// What lets creatures walk, turn, attack and stagger.
+const WALKING_EVENTS: &[&str] = &[
+    "moveStart",
+    "moveStop",
+    "walkStart",
+    "trotStart",
+    "runStart",
+    "sprintStart",
+    "sprintStop",
+    "turnLeft",
+    "turnRight",
+    "turnStop",
+    "attackStart",
+    "attackStop",
+    "evadeLeft",
+    "evadeRight",
+    "staggerStart",
+    "staggerStop",
+    "meleeStart_1",
+    "meleeStart_Claw1",
+    "meleeStart_PowerForward1",
+    "recoilStart",
+    "recoilStop",
+    "TurnStart_MoveToMove",
+];
+/// Something that gets every event that it knows.
+const ANYTHING: Actor<'static> = Actor {
+    project: "",
+    added: &[],
+    entrance: Some("g_archetypeBaseStateStartInstant"),
+    events: &[],
+    variables: &[],
+    steps: 600,
+};
+const BRAHMIN: Actor<'static> = Actor {
+    project: r"Actors\Brahmin\BrahminProject.hkx",
+    added: &[(
+        r"Actors\Shared\Behaviors\BrahminSharedCoreWrappingBehavior.hkx",
+        &[r"Actors\Brahmin\Animations", r"Actors\Brahmin\Animations\DynamicAnimation"],
+    )],
+    entrance: Some("g_defaultStateInstant"),
+    events: WALKING_EVENTS,
+    ..ANYTHING
+};
+const DOG: Actor<'static> = Actor {
+    project: r"Actors\Dogmeat\Dogmeat.hkx",
+    added: &[(
+        r"Actors\Dogmeat\Behaviors\DogmeatDefault.hkx",
+        &[r"Actors\ViciousDog\Animations", r"Actors\Dogmeat\Animations\Default\Neutral", r"Actors\Dogmeat\Animations"],
+    )],
+    entrance: Some("g_RootInstant"),
+    ..ANYTHING
+};
+const ROBOT: Actor<'static> = Actor {
+    project: r"Actors\Robot\RobotProject.hkx",
+    added: &[(
+        r"Actors\Robot\Behaviors\HandyBehavior.hkx",
+        &[r"Actors\Robot\Animations\Claw", r"Actors\Robot\Animations"],
+    )],
+    entrance: Some("g_instantInitializeGraphToBaseState"),
+    events: WALKING_EVENTS,
+    ..ANYTHING
+};
+const VERTIBIRD: Actor<'static> = Actor {
+    project: r"Actors\Vertibird\VertibirdProject.hkx",
+    added: &[(
+        r"Actors\Vertibird\Behaviors\FlightBehavior.hkx",
+        &[r"Actors\Vertibird\Animations", r"Actors\Vertibird\Animations\PrydwenPerch"],
+    )],
+    entrance: None,
+    ..ANYTHING
+};
 
 /// `hkaSignedQuaternion::unpackSignedQuaternion40`.
 const UNPACK_THREE_12: usize = 0x1_41fb_fa10;
@@ -160,25 +325,28 @@ unsafe extern "win64" fn unpack_three_15(packed: *const u8, rotation: *mut Vec4)
     unsafe { rotation.write(Packing::Three15.unpack(&*packed.cast::<[u8; 6]>()).into()) };
 }
 
-/// The farthest that something is off, and when.
+/// How much happened in some runs, as nothing would be compared if nothing did.
 #[derive(Debug, Default)]
-struct Worst(BTreeMap<&'static str, (f32, String)>);
-
-impl Worst {
-    fn see(&mut self, what: &'static str, off: f32, describe: impl FnOnce() -> String) {
-        let entry = self.0.entry(what).or_default();
-        if off > entry.0 || off.is_nan() {
-            *entry = (off, describe());
-        }
-    }
+struct Happened {
+    steps: usize,
+    /// Steps in which the character moved.
+    moved: usize,
+    /// Bones that were not at rest, over all steps.
+    bent: usize,
+    /// The classes of the active parts.
+    classes: BTreeSet<&'static str>,
+    /// The farthest that something was off.
+    worst: f32,
 }
 
 fn runs() -> u32 {
     env::var("F4_GRAPH_RUNS").map_or(1, |runs| runs.parse().expect("F4_GRAPH_RUNS is a number"))
 }
 
+/// The dice that the game gives the next character, and the behaviors to make it with.
 fn start(game: &mut Game) -> (u32, Behaviors<'_>) {
     const SEED: u32 = 77;
+    // What starts them for the first time may throw dice as well.
     game.behaviors();
     game.leave_bones_alone();
     // SAFETY: both have the signature of the function that they replace.
@@ -190,153 +358,185 @@ fn start(game: &mut Game) -> (u32, Behaviors<'_>) {
     (dice, game.behaviors())
 }
 
-fn load<'a>(dice: u32, behaviors: Behaviors<'a>, project: &str, added: &[Added]) -> Option<(Graph, Character<'a>)> {
+/// The same character in both, with the same dice, and its pose at rest. The game refuses some projects, for which there
+/// is none.
+fn load<'a>(dice: u32, behaviors: Behaviors<'a>, actor: &Actor) -> Option<(Graph, Pose, Character<'a>)> {
+    let Actor { project, added, .. } = *actor;
     let mut theirs = behaviors.character(project)?;
     let files = &mut |path: &str| Ok(behaviors.file(&format!(r"Meshes\{path}")));
-    let ours = Project::load(project, files).unwrap_or_else(|error| panic!("{project}: {error}"));
-    let mut ours = Graph::new(&ours, dice);
+    let project = Project::load(project, files).unwrap_or_else(|error| panic!("{project}: {error}"));
+    let mut ours = Graph::new(&project, dice);
     for (graph, folders) in added {
         assert!(theirs.add_graph(graph, folders).is_some(), "the game cannot add {graph}");
         assert!(ours.add(&Behavior::load(graph, folders, files).unwrap()), "we cannot add {graph}");
     }
-    Some((ours, theirs))
+    Some((ours, project.skeleton().rest_pose(), theirs))
 }
 
-fn compare(ours: &mut Graph, theirs: &mut Character, actor: &Actor, seed: u32, worst: &mut Worst) {
+/// How far two placements are from each other, by the largest of the three parts.
+fn distance(ours: &Placement, theirs: &Bone) -> f32 {
+    // A rotation and its opposite are the same.
+    let turned = if ours.rotation.dot(theirs.rotation) < 0.0 { -theirs.rotation } else { theirs.rotation };
+    let moved = ours.translation.distance(theirs.translation) / ours.translation.length().max(1.0);
+    let parts = [moved, (ours.rotation - turned).length(), ours.scale.distance(theirs.scale)];
+    assert!(parts.iter().all(|part| part.is_finite()), "{ours:?}, not {theirs:?}");
+    parts.into_iter().fold(0.0, f32::max)
+}
+
+/// Sends the same events to both, and sets the same variables. Gives what was sent.
+fn tell(ours: &mut Graph, theirs: &mut Character, actor: &Actor, random: &mut Random, is_first: bool) -> Vec<String> {
+    let mut events = Vec::new();
+    if is_first {
+        events.extend(actor.entrance.map(str::to_owned));
+    }
+    if random.below(10) == 0 {
+        let known: Vec<_> = if actor.events.is_empty() { ours.events().collect() } else { actor.events.to_vec() };
+        let index = random.below(known.len() as u32) as usize;
+        events.extend(known.get(index).map(|event| (*event).to_owned()));
+    }
+    for event in &events {
+        assert_eq!(ours.send(event), theirs.send(event), "only one uses the event {event}");
+    }
+    if !actor.variables.is_empty() && random.below(4) == 0 {
+        let (name, most) = actor.variables[random.below(actor.variables.len() as u32) as usize];
+        let is_real = ours.variables().find(|(known, _)| known.eq_ignore_ascii_case(name)).map(|(_, is_real)| is_real);
+        let are_set = if is_real.unwrap_or_else(|| panic!("there is no {name}")) {
+            let value = random.between(-0.1, 1.0) * most;
+            [ours.set_real(name, value), theirs.set_real(name, value)]
+        } else {
+            let value = random.below(most as u32) as i32;
+            [ours.set_integer(name, value), theirs.set_integer(name, value)]
+        };
+        assert_eq!(are_set, [true; 2], "{name}");
+    }
+    events
+}
+
+/// Lets a character run in both, and compares its bones and how it moves after each step.
+fn compare(ours: &mut Graph, rest: &Pose, theirs: &mut Character, actor: &Actor, seed: u32, happened: &mut Happened) {
     let mut random = Random::new(seed);
-    let known: Vec<_> = ours.events().map(str::to_owned).collect();
-    let events: Vec<_> =
-        if actor.events.is_empty() { known } else { actor.events.iter().map(|&event| event.to_owned()).collect() };
     let mut log = Vec::new();
     for step in 0..actor.steps {
-        let mut now = Vec::new();
-        if step == 1 {
-            now.extend(actor.entrance.map(str::to_owned));
-        }
-        if !events.is_empty() && random.below(10) == 0 {
-            now.push(events[random.below(events.len() as u32) as usize].clone());
-        }
-        for event in now {
-            assert_eq!(ours.send(&event), theirs.send(&event), "{event}");
-            log.push(format!("{step} {event}"));
-        }
-        if !actor.variables.is_empty() && random.below(4) == 0 {
-            let (name, most) = actor.variables[random.below(actor.variables.len() as u32) as usize];
-            let is_real = ours.variables().any(|(other, is_real)| is_real && other.eq_ignore_ascii_case(name));
-            let are_set = if is_real {
-                let value = random.between(-0.1, 1.0) * most;
-                [ours.set_real(name, value), theirs.set_real(name, value)]
-            } else {
-                let value = random.below(most as u32) as i32;
-                [ours.set_integer(name, value), theirs.set_integer(name, value)]
-            };
-            assert_eq!(are_set, [true; 2], "{name}");
-        }
-        let (our, (_, their_motion)) = (ours.play(STEP), theirs.play(STEP));
+        let events = tell(ours, theirs, actor, &mut random, step == 1);
+        log.extend(events.into_iter().map(|event| format!("{step}: {event}")));
+        let seconds =
+            if random.below(20) == 0 { ODD_STEPS[random.below(ODD_STEPS.len() as u32) as usize] } else { STEP };
+        let (played, (_, motion)) = (ours.play(seconds), theirs.play(seconds));
         let pose = theirs.pose();
-        assert_eq!(our.pose.bones.len(), pose.len());
-        let context = |log: &[String]| {
-            format!(
-                "{} step {step} after {:?}\n{:#?}\n{:?}",
+        assert_eq!((played.pose.bones.len(), rest.bones.len()), (pose.len(), pose.len()), "{}", actor.project);
+        for (our, their) in played.pose.bones.iter().chain([&played.motion]).zip(pose.iter().chain([&motion])) {
+            let off = distance(our, their);
+            happened.worst = happened.worst.max(off);
+            assert!(
+                off <= TOLERANCE,
+                "{}, seed {seed}, step {step}: off by {off}\n{our:?}\n{their:?}\nafter {:?}\n{:#?}",
                 actor.project,
                 &log[log.len().saturating_sub(4)..],
                 ours.clips(),
-                ours.states().iter().map(|state| format!("{} {}", state.machine, state.name)).collect::<Vec<_>>()
-            )
-        };
-        let mut see = |kind: [&'static str; 3], ours: &Placement, theirs: &Bone| {
-            let turned = if ours.rotation.dot(theirs.rotation) < 0.0 { -theirs.rotation } else { theirs.rotation };
-            let size = ours.translation.length().max(1.0);
-            let off = [
-                (ours.translation - theirs.translation).length() / size,
-                (ours.rotation - turned).length(),
-                (ours.scale - theirs.scale).length(),
-            ];
-            for (kind, off) in kind.into_iter().zip(off) {
-                worst.see(kind, off, || format!("{ours:?}\n{theirs:?}\n{}", context(&log)));
-            }
-        };
-        see(["moved", "turned", "grown"], &our.motion, &their_motion);
-        for (ours, theirs) in our.pose.bones.iter().zip(&pose) {
-            see(["bone moved", "bone turned", "bone grown"], ours, theirs);
+            );
         }
+        happened.steps += 1;
+        happened.moved += usize::from(motion.translation.length() > 0.01);
+        happened.bent += pose.iter().zip(&rest.bones).filter(|(bone, rest)| distance(rest, bone) > 0.01).count();
+        happened.classes.extend(theirs.nodes().iter().map(|node| node.class));
     }
 }
 
-fn compare_runs(actor: &Actor) {
+/// Compares runs of a character, each of which begins anew.
+fn compare_runs(actor: &Actor) -> Happened {
     let game = &mut *game();
-    let mut worst = Worst::default();
+    let mut happened = Happened::default();
     for seed in 1..=runs() {
         let (dice, behaviors) = start(game);
-        let (mut ours, mut theirs) = load(dice, behaviors, actor.project, actor.added).unwrap();
-        compare(&mut ours, &mut theirs, actor, seed, &mut worst);
+        let (mut ours, rest, mut theirs) = load(dice, behaviors, actor).unwrap();
+        compare(&mut ours, &rest, &mut theirs, actor, seed, &mut happened);
     }
-    for (kind, (off, when)) in &worst.0 {
-        println!("{kind}: {off}\n{when}");
+    println!("{}: {happened:?}", actor.project);
+    happened
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn people_on_foot_move_their_bones_as_in_the_game() {
+    let happened = compare_runs(&PERSON_ON_FOOT);
+    assert!(happened.moved > 100 && happened.bent > 10_000);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn people_with_a_weapon_move_their_bones_as_in_the_game() {
+    let happened = compare_runs(&PERSON_WITH_WEAPON);
+    assert!(happened.moved > 100 && happened.bent > 10_000);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn people_in_cover_move_their_bones_as_in_the_game() {
+    let happened = compare_runs(&PERSON_IN_COVER);
+    assert!(happened.classes.contains("hkbGeneratorTransitionEffect") && happened.bent > 10_000);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_arms_of_the_player_move_as_in_the_game() {
+    let happened = compare_runs(&FIRST_PERSON);
+    assert!(happened.classes.contains("BSBoneSwitchGenerator") && happened.bent > 10_000);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn creatures_move_their_bones_as_in_the_game() {
+    for creature in [BRAHMIN, DOG] {
+        let happened = compare_runs(&creature);
+        assert!(happened.moved > 10 && happened.bent > 10_000, "{}", creature.project);
     }
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
-fn a_person_on_foot() {
-    compare_runs(&PERSON_ON_FOOT);
-}
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn a_person_with_a_weapon() {
-    compare_runs(&PERSON_WITH_WEAPON);
-}
-const ALONE: Actor<'static> = Actor { project: "", added: &[], entrance: Some("g_archetypeBaseStateStartInstant"), events: &[], variables: &[], steps: 600 };
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn a_brahmin() {
-    compare_runs(&Actor { project: r"Actors\Brahmin\BrahminProject.hkx", added: &[(
-    r"Actors\Shared\Behaviors\BrahminSharedCoreWrappingBehavior.hkx",
-    &[r"Actors\Brahmin\Animations", r"Actors\Brahmin\Animations\DynamicAnimation"],
-)], ..ALONE });
-}
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn a_dog() {
-    compare_runs(&Actor { project: r"Actors\Dogmeat\Dogmeat.hkx", added: &[(
-    r"Actors\Dogmeat\Behaviors\DogmeatDefault.hkx",
-    &[
-        r"Actors\ViciousDog\Animations\Injured\MobilityDown",
-        r"Actors\ViciousDog\Animations",
-        r"Actors\Dogmeat\Animations\Default\Neutral",
-        r"Actors\Dogmeat\Animations",
-    ],
-)], ..ALONE });
-}
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn a_robot() {
-    compare_runs(&Actor { project: r"Actors\Robot\RobotProject.hkx", added: &[(r"Actors\Robot\Behaviors\HandyBehavior.hkx", &[r"Actors\Robot\Animations\Claw", r"Actors\Robot\Animations"])], ..ALONE });
-}
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn a_vertibird() {
-    compare_runs(&Actor { project: r"Actors\Vertibird\VertibirdProject.hkx", added: &[(
-    r"Actors\Vertibird\Behaviors\FlightBehavior.hkx",
-    &[r"Actors\Vertibird\Animations", r"Actors\Vertibird\Animations\PrydwenPerch"],
-)], ..ALONE });
-}
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn everyone() {
-    let game = &mut *game();
-    let paths: Vec<_> = game.behaviors().files().into_iter().filter(|p| p.ends_with(".hkx") && !p.contains(r"\animations\") && !p.contains("_sharedproject")).collect();
-    for (n, path) in paths.into_iter().enumerate() {
-        let (dice, behaviors) = start(game);
-        let data = behaviors.file(path).unwrap();
-        if !f4_formats::hkx::Packfile::read(&data).unwrap().objects().any(|o| o.class_name() == "hkbProjectData") { continue }
-        let path = path.strip_prefix(r"meshes\").unwrap();
-        let Some((mut ours, mut theirs)) = load(dice, behaviors, path, &[]) else { continue };
-        let mut worst = Worst::default();
-        compare(&mut ours, &mut theirs, &Actor { project: path, steps: 60, entrance: None, ..ALONE }, n as u32, &mut worst);
-        for (kind, (off, when)) in &worst.0 {
-            if *off > 1e-5 || off.is_nan() { println!("BAD {path} {kind}: {off}\n{when}"); }
-        }
-        println!("DONE {path}");
+fn machines_move_their_bones_as_in_the_game() {
+    for machine in [ROBOT, VERTIBIRD] {
+        let happened = compare_runs(&machine);
+        assert!(happened.moved > 10 && happened.bent > 1000, "{}", machine.project);
     }
+}
+
+/// A door and a weapon only play animations of their meshes, so that their own bones stay at rest.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn doors_and_weapons_leave_their_bones_at_rest() {
+    for project in [r"GenericBehaviors\OpenClose\OpenClose.hkx", r"UniqueBehaviors\MinigunFX\MinigunFX.hkx"] {
+        let happened = compare_runs(&Actor { project, entrance: None, ..ANYTHING });
+        assert!(happened.classes.contains("BGSGamebryoSequenceGenerator"), "{project}");
+        assert_eq!((happened.moved, happened.bent), (0, 0), "{project}");
+    }
+}
+
+/// Every project that the game can load, for a short time.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn every_project_moves_its_bones_as_in_the_game() {
+    /// Left out as in `graph_steps.rs`: the game finds its animations in another way if a creature with the same graphs
+    /// was there before.
+    const SHARED: &str = r"actors\shared\_sharedproject.hkx";
+    let game = &mut *game();
+    let behaviors = game.behaviors();
+    let files = behaviors.files().into_iter().filter(|path| !path.contains(r"\animations\"));
+    let projects = files.filter(|path| path.ends_with(".hkx")).filter_map(|path| {
+        let data = behaviors.file(path)?;
+        let is_project = Packfile::read(&data).ok()?.objects().any(|object| object.class_name() == "hkbProjectData");
+        path.strip_prefix(r"meshes\").filter(|path| is_project && *path != SHARED)
+    });
+    let projects: Vec<_> = projects.collect();
+    let mut happened = Happened::default();
+    let mut count = 0;
+    for project in projects {
+        let actor = Actor { project, entrance: None, steps: 60, ..ANYTHING };
+        let (dice, behaviors) = start(game);
+        let Some((mut ours, rest, mut theirs)) = load(dice, behaviors, &actor) else { continue };
+        compare(&mut ours, &rest, &mut theirs, &actor, count + runs(), &mut happened);
+        count += 1;
+    }
+    println!("{count} projects: {happened:?}");
+    assert!(count > 200 && happened.bent > 10_000, "only {count} projects");
 }
