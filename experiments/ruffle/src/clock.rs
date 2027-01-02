@@ -12,25 +12,25 @@ use ruffle_core::backend::locale::LocaleBackend;
 /// When the first movie is opened, in seconds since 1970.
 const START: i64 = 1_000_000_000;
 
-const NANOSECONDS_IN_MILLISECOND: u64 = 1_000_000;
+const MICROSECONDS_IN_MILLISECOND: u64 = 1000;
 
-/// Nanoseconds since then. `getTimer` of scripts goes on with them too, so that it is as much as in a game that runs.
+/// Microseconds since then. `getTimer` of scripts gives them too, so that it is as much as in a game that runs.
 static PASSED: AtomicU64 = AtomicU64::new(0);
 
 /// Lets a movie begin. Both players count whole milliseconds from there, the game's by the clock and Ruffle by what it
 /// was told that has passed. So the clock has to be at a whole one, or they would change at other times.
 pub fn begin_movie() {
-    PASSED.store(PASSED.load(Ordering::Relaxed).next_multiple_of(NANOSECONDS_IN_MILLISECOND), Ordering::Relaxed);
+    PASSED.store(PASSED.load(Ordering::Relaxed).next_multiple_of(MICROSECONDS_IN_MILLISECOND), Ordering::Relaxed);
 }
 
 /// Lets so many seconds pass.
 pub fn advance(seconds: f32) {
-    PASSED.fetch_add((f64::from(seconds) * 1e9) as u64, Ordering::Relaxed);
+    PASSED.fetch_add((f64::from(seconds) * 1e6) as u64, Ordering::Relaxed);
 }
 
 /// Microseconds since the first movie was opened.
 pub fn passed() -> u64 {
-    PASSED.load(Ordering::Relaxed) / 1000
+    PASSED.load(Ordering::Relaxed)
 }
 
 /// Milliseconds since 1970.

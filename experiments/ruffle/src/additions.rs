@@ -42,6 +42,12 @@ struct Thing {
 const QUESTIONS: Thing = Thing { number: u16::MAX - 1, depth: 16_001 };
 const INJECTOR: Thing = Thing { number: u16::MAX - 2, depth: 16_000 };
 const TRIALS: Thing = Thing { number: u16::MAX - 3, depth: 15_999 };
+/// A clip of twelve frames with nothing in them, for `Trials.as`.
+const FILM: u16 = u16::MAX - 4;
+/// A clip of twelve frames, with a film from the first and a nest from the second.
+const REEL: u16 = u16::MAX - 5;
+/// A clip of one frame, which makes a film for itself.
+const NEST: u16 = u16::MAX - 6;
 
 /// Compiles classes, each of which comes after those that it needs. Ruffle brings the compiler, which needs Java.
 fn compile(sources: &[(&str, &str)]) -> Vec<u8> {
@@ -64,21 +70,42 @@ fn compile(sources: &[(&str, &str)]) -> Vec<u8> {
 /// Adds what Scaleform has beyond Flash to a movie, and the class that answers our questions.
 pub fn with_questions(movie: &[u8]) -> Result<Vec<u8>, Error> {
     static CLASSES: OnceLock<Vec<u8>> = OnceLock::new();
-    with_class(movie, CLASSES.get_or_init(|| compile(&SCALEFORM)), "Questions", QUESTIONS)
+    with_class(movie, CLASSES.get_or_init(|| compile(&SCALEFORM)), "Questions", QUESTIONS, &[])
 }
 
 /// Adds `Trials.as` to a movie, as `root1.Trials`.
 pub fn with_trials(movie: &[u8]) -> Result<Vec<u8>, Error> {
     static CLASSES: OnceLock<Vec<u8>> = OnceLock::new();
-    let classes = CLASSES.get_or_init(|| compile(&[("Trials.as", include_str!("../actionscript/Trials.as"))]));
-    with_class(movie, classes, "Trials", TRIALS)
+    let classes = CLASSES.get_or_init(|| {
+        compile(&[
+            ("Film.as", include_str!("../actionscript/Film.as")),
+            ("Nest.as", include_str!("../actionscript/Nest.as")),
+            ("Members.as", include_str!("../actionscript/Members.as")),
+            ("Reel.as", include_str!("../actionscript/Reel.as")),
+            ("Trials.as", include_str!("../actionscript/Trials.as")),
+        ])
+    });
+    let first = placed(Thing { number: FILM, depth: 1 }, SwfStr::from_utf8_str("first"));
+    let second = placed(Thing { number: NEST, depth: 2 }, SwfStr::from_utf8_str("second"));
+    let link = |id, name| SymbolClassLink { id, class_name: SwfStr::from_utf8_str(name) };
+    let clips = [
+        Tag::DefineSprite(Sprite { id: FILM, num_frames: 12, tags: (0..12).map(|_| Tag::ShowFrame).collect() }),
+        Tag::DefineSprite(Sprite { id: NEST, num_frames: 1, tags: vec![Tag::ShowFrame] }),
+        Tag::DefineSprite(Sprite {
+            id: REEL,
+            num_frames: 12,
+            tags: [first, Tag::ShowFrame, second].into_iter().chain((1..12).map(|_| Tag::ShowFrame)).collect(),
+        }),
+        Tag::SymbolClass(vec![link(FILM, "Film"), link(NEST, "Nest"), link(REEL, "Reel")]),
+    ];
+    with_class(movie, classes, "Trials", TRIALS, &clips)
 }
 
 /// Changes the movie of the HUD so that it loads HUDFramework.
 pub fn with_injector(movie: &[u8]) -> Result<Vec<u8>, Error> {
     static CLASSES: OnceLock<Vec<u8>> = OnceLock::new();
     let classes = CLASSES.get_or_init(|| compile(&[("Injector.as", include_str!("../actionscript/Injector.as"))]));
-    with_class(&opened(movie, b"HUDMenu")?, classes, "Injector", INJECTOR)
+    with_class(&opened(movie, b"HUDMenu")?, classes, "Injector", INJECTOR, &[])
 }
 
 /// A movie of our own that HUDFramework can load into the HUD.
@@ -161,10 +188,40 @@ fn open_class(classes: &[u8], name: &[u8]) -> Result<Vec<u8>, Error> {
     Ok(result)
 }
 
-/// Adds classes to a movie, in front of its own, and something of the class `name` to its first frame.
+/// Puts a thing into a frame.
+fn placed(thing: Thing, name: &SwfStr) -> Tag<'_> {
+    Tag::PlaceObject(Box::new(PlaceObject {
+        version: 2,
+        action: PlaceObjectAction::Place(thing.number),
+        depth: thing.depth,
+        matrix: None,
+        color_transform: None,
+        ratio: None,
+        name: Some(name),
+        clip_depth: None,
+        class_name: None,
+        filters: None,
+        background_color: None,
+        blend_mode: None,
+        clip_actions: None,
+        has_image: false,
+        is_bitmap_cached: None,
+        is_visible: None,
+        amf_data: None,
+    }))
+}
+
+/// Adds classes to a movie, in front of its own, and something of the class `name` to its first frame. `others` are
+/// there before it.
 ///
 /// The first class of a name counts, so that ours take the place of the empty ones that movies bring for Scaleform's.
-fn with_class(movie: &[u8], classes: &[u8], name: &str, thing: Thing) -> Result<Vec<u8>, Error> {
+fn with_class(
+    movie: &[u8],
+    classes: &[u8],
+    name: &str,
+    thing: Thing,
+    others: &[Tag<'_>],
+) -> Result<Vec<u8>, Error> {
     let movie = swf::decompress_swf(movie)?;
     let version = movie.header.version();
     // The attributes have to stay the first tag.
@@ -177,33 +234,17 @@ fn with_class(movie: &[u8], classes: &[u8], name: &str, thing: Thing) -> Result<
         }
     };
     let name = SwfStr::from_utf8_str(name);
-    let additions = [
+    let before = [
         Tag::FileAttributes(attributes),
         Tag::DoAbc2(DoAbc2 { flags: DoAbc2Flag::LAZY_INITIALIZE, name, data: classes }),
+    ];
+    let after = [
         Tag::DefineSprite(Sprite { id: thing.number, num_frames: 1, tags: vec![Tag::ShowFrame] }),
         Tag::SymbolClass(vec![SymbolClassLink { id: thing.number, class_name: name }]),
-        Tag::PlaceObject(Box::new(PlaceObject {
-            version: 2,
-            action: PlaceObjectAction::Place(thing.number),
-            depth: thing.depth,
-            matrix: None,
-            color_transform: None,
-            ratio: None,
-            name: Some(name),
-            clip_depth: None,
-            class_name: None,
-            filters: None,
-            background_color: None,
-            blend_mode: None,
-            clip_actions: None,
-            has_image: false,
-            is_bitmap_cached: None,
-            is_visible: None,
-            amf_data: None,
-        })),
+        placed(thing, name),
     ];
     let mut tags = Vec::new();
-    for tag in &additions {
+    for tag in before.iter().chain(others).chain(&after) {
         swf::write::write_tag(tag, version, &mut tags)?;
     }
     tags.extend_from_slice(reader.get_ref());

@@ -16,6 +16,7 @@ use ruffle_core::{
     backend::navigator::NullExecutor,
     events::{MouseButton, MouseWheelDelta},
     external::Value,
+    limits::ExecutionLimit,
     swf::Color,
     tag_utils::SwfMovieData,
 };
@@ -107,6 +108,7 @@ impl Movie {
         for _ in 0..MOST_ATTEMPTS {
             movie.with_player(Player::run_frame);
             if movie.game.is_asked.get() {
+                movie.load();
                 movie.with_player(Player::render_no_draw);
                 movie.check_answers();
                 return Ok(movie);
@@ -160,6 +162,11 @@ impl Movie {
         result
     }
 
+    /// Lets what was loaded begin, as Scaleform does at the end of each step, so that it has its first frame by the next.
+    fn load(&mut self) {
+        self.with_player(|player| player.preload(&mut ExecutionLimit::none()));
+    }
+
     /// Asks `Questions.as`.
     fn ask<const N: usize>(&mut self, question: &str, arguments: [Value; N]) -> Value {
         let answer = self.with_player(|player| player.call_internal_interface(question, arguments));
@@ -176,6 +183,7 @@ impl Movie {
     /// Lets so many seconds pass.
     pub fn advance(&mut self, seconds: f32) {
         self.with_player(|player| player.tick(FloatDuration::from_secs(seconds.into())));
+        self.load();
         // Many things of the menus arrange themselves only when they are told that they will be drawn.
         self.with_player(Player::render_no_draw);
         self.check_answers();

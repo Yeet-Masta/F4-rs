@@ -7,6 +7,7 @@ package {
     import flash.system.ApplicationDomain;
     import flash.text.TextField;
     import flash.text.TextFormat;
+    import flash.utils.Timer;
     import flash.utils.getDefinitionByName;
 
     /** Each function tries something that Scaleform does in another way than Flash. */
@@ -294,6 +295,61 @@ package {
             return tried(function():* {
                 return ApplicationDomain.currentDomain.getDefinition("no.such.Thing");
             });
+        }
+
+        /** An object of a class, whose variables the program reads. */
+        public function members():Members {
+            return new Members();
+        }
+
+        /** What was made at some moment. */
+        private var made:Array = [];
+
+        /** Makes a film and a reel at the next moment of a kind: now, or when an event of a name comes. */
+        public function makeAt(moment:String):void {
+            made = [];
+            var make:Function = function(event:Event = null):void {
+                if (event) {
+                    event.target.removeEventListener(event.type, make);
+                }
+                made = [new Film(), new Reel(), new Film(), new Nest()];
+                // The last two are not shown.
+                addChild(made[0]);
+                addChild(made[1]);
+            };
+            switch (moment) {
+                case "now":
+                    make();
+                    return;
+                case "timer":
+                    var timer:Timer = new Timer(1, 1);
+                    timer.addEventListener("timer", make);
+                    timer.start();
+                    return;
+                case "script":
+                    var clip:Film = new Film();
+                    clip.addFrameScript(2, make);
+                    addChild(clip);
+                    return;
+                case "render":
+                    stage.invalidate();
+            }
+            addEventListener(moment, make);
+        }
+
+        /** The frames of what was made, and of the clips in it. */
+        public function framesMade():Array {
+            return made.map(function(clip:MovieClip, index:int, all:Array):Array {
+                return framesOf(clip);
+            });
+        }
+
+        private static function framesOf(clip:MovieClip):Array {
+            var frames:Array = [clip.currentFrame];
+            for (var place:int = 0; place < clip.numChildren; place++) {
+                frames.push(framesOf(MovieClip(clip.getChildAt(place))));
+            }
+            return frames;
         }
 
         private static function tried(action:Function):* {
