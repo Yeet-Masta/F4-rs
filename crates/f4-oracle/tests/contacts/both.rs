@@ -1,6 +1,6 @@
 //! The same bodies in a world of the game and in one of ours.
 
-use std::{array, collections::BTreeSet, sync::Arc};
+use std::{array, collections::BTreeSet};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::{
@@ -14,7 +14,6 @@ use f4_physics::{
         Space, Start,
         contact::{Found, PointMemory},
     },
-    shape::Part,
 };
 use f4_scene::collision;
 use glam::{Mat3, Quat, Vec3};
@@ -57,22 +56,6 @@ impl Kind {
     }
 }
 
-/// A shape whose capsules are as thick as they were when the file was made.
-///
-/// There, Havok had taken the thickness of the block away that it puts inside of each, and `collision::system` takes what is
-/// left for all of it.
-fn with_whole_capsules(shape: &Arc<Shape>) -> Arc<Shape> {
-    const LEFT: f32 = 0.99;
-    match &**shape {
-        &Shape::Capsule { ends, radius } => Arc::new(Shape::Capsule { ends, radius: radius / LEFT }),
-        Shape::Compound(parts) => {
-            let part = |part: &Part| Part { shape: with_whole_capsules(&part.shape), ..part.clone() };
-            Arc::new(Shape::Compound(parts.iter().map(part).collect()))
-        }
-        Shape::Sphere { .. } | Shape::Convex { .. } | Shape::Mesh(_) | Shape::Heights(_) => Arc::clone(shape),
-    }
-}
-
 /// The meshes of the game whose names fit, as far as they have a single body that fits too.
 fn samples_of(
     game: &Game,
@@ -88,8 +71,7 @@ fn samples_of(
         let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
         for block in &mesh.blocks {
             let Block::BhkPhysicsSystem(system) = block else { continue };
-            let mut ours = collision::system(&system.data).unwrap();
-            ours.bodies.iter_mut().for_each(|body| body.shape = with_whole_capsules(&body.shape));
+            let ours = collision::system(&system.data).unwrap();
             if let [body] = &ours.bodies[..]
                 && fits(body)
             {

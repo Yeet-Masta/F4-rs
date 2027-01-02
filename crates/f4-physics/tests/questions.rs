@@ -85,6 +85,26 @@ fn rays_name_the_piece_of_a_mesh() {
     assert_eq!(world.ray(&down(11.0, 0.0)), None);
 }
 
+/// Rays meet only the round part of a capsule, but all of one that is in a mesh. Other shapes meet all of both.
+#[test]
+fn rays_go_deeper_into_capsules_than_shapes_do() {
+    let capsule = Shape::Capsule { ends: [Vec3::NEG_X * 50.0, Vec3::X * 50.0], radius: 100.0 };
+    let mesh = Shape::Mesh(Mesh { solids: vec![part(capsule.clone(), Vec3::ZERO, 0)], ..Mesh::default() });
+    let compound = Shape::Compound(vec![part(capsule.clone(), Vec3::ZERO, 0)]);
+    for (shape, height) in [(capsule, 99.0), (compound, 99.0), (mesh, 100.0)] {
+        let mut world = world();
+        world.add(&system(body(shape, &[])), &Transform::IDENTITY);
+        let hit = world.ray(&ray(Vec3::Z * 300.0, Vec3::ZERO)).unwrap();
+        assert!((hit.point.z - height).abs() < 1e-3, "{hit:?}");
+        let visitor = ball(10.0);
+        let pose = Pose { position: Vec3::Z * 120.0, rotation: Quat::IDENTITY };
+        let near = Near { shape: &visitor, pose, distance: 50.0, sought: Sought::default() };
+        let mut hits = Vec::new();
+        world.closest(&near, &mut hits);
+        assert!((hits[0].distance - 10.0).abs() < 1e-3, "{hits:?}");
+    }
+}
+
 #[test]
 fn bodies_are_scaled_and_turned() {
     let mut world = world();

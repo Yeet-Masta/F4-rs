@@ -32,7 +32,9 @@ impl Mass {
     pub fn of(shape: &Shape) -> Option<Self> {
         let matter = match shape {
             Shape::Sphere { center, radius } => Matter::ball(meters(*center), length(*radius)),
-            Shape::Capsule { ends, radius } => Matter::capsule(ends.map(meters), length(*radius)),
+            Shape::Capsule { ends, radius } => {
+                Matter::capsule(ends.map(meters), length(*radius * Shape::ROUND_PART_OF_CAPSULE))
+            }
             Shape::Convex { points, radius, .. } => Matter::solid(points, *radius),
             Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => None,
         };
@@ -364,7 +366,9 @@ mod tests {
     #[test]
     fn a_capsule_is_a_cylinder_and_a_ball() {
         let ends = [Vec3::ZERO, Vec3::Z * 3.0 * METER];
-        let capsule = of(&Shape::Capsule { ends, radius: METER });
+        // The thin block inside does not count.
+        let radius = METER / Shape::ROUND_PART_OF_CAPSULE;
+        let capsule = of(&Shape::Capsule { ends, radius });
         // The cylinder has 3 pi kg and the ball 4/3 pi kg. Half a ball has its middle 3/8 m above its flat side.
         let (cylinder, ball) = (3.0 * PI, 4.0 / 3.0 * PI);
         let along = cylinder * 0.5 + ball * 0.4;
@@ -372,7 +376,7 @@ mod tests {
         assert_is(capsule, cylinder + ball, Vec3::Z * 1.5, Vec3::new(across, across, along) * 1.5);
 
         // Without a length, it is a ball. A solid with the same two points is a capsule.
-        let short = of(&Shape::Capsule { ends: [Vec3::ONE; 2], radius: METER });
+        let short = of(&Shape::Capsule { ends: [Vec3::ONE; 2], radius });
         assert_eq!(short, of(&Shape::Sphere { center: Vec3::ONE, radius: METER }));
         let points = Shape::Convex { points: ends.to_vec(), sides: Vec::new(), radius: METER };
         assert_eq!(of(&points), capsule);

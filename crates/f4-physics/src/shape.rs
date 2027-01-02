@@ -146,6 +146,13 @@ impl Heights {
 }
 
 impl Shape {
+    /// How much of the radius of a capsule is round, unless it is one of the solids of a [`Mesh`].
+    ///
+    /// Havok puts a thin block around the line of each, and takes the thickness of that away from the radius. Together
+    /// they are as thick as the capsule should be, and that is what touches others. Rays and weights forget the block, and
+    /// files only have the radius that is left. Those of a mesh are not made like this: everything meets all of them.
+    pub const ROUND_PART_OF_CAPSULE: f32 = 0.99;
+
     /// A block around the origin, with these distances from there to its sides.
     pub fn block(half_size: Vec3) -> Self {
         let corner = |index: u8| {

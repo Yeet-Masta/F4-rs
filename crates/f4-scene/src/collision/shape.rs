@@ -177,7 +177,10 @@ fn solid(shape: Fields) -> Result<Shape> {
             let center = shape.points("vertices")?.first().copied();
             Shape::Sphere { center: center.ok_or_else(|| invalid(&shape.0, "a ball without a center"))?, radius }
         }
-        "hknpCapsuleShape" => Shape::Capsule { ends: [shape.vector("a")? * METER, shape.vector("b")? * METER], radius },
+        "hknpCapsuleShape" => Shape::Capsule {
+            ends: [shape.vector("a")? * METER, shape.vector("b")? * METER],
+            radius: radius / Shape::ROUND_PART_OF_CAPSULE,
+        },
         "hknpConvexShape" => Shape::Convex { points: corners(shape)?, sides: Vec::new(), radius },
         "hknpConvexPolytopeShape" => Shape::Convex { points: corners(shape)?, sides: sides(shape)?, radius },
         _ => return Err(invalid(&shape.0, "this shape is not known")),
