@@ -6,12 +6,13 @@ use wgpu::*;
 use super::{Focus, Moment, Parts, WaterFog};
 use crate::{
     FrameBuffer, View,
+    depths::depth_view,
     finish_pass::{
         SCREEN_FORMAT, Source,
         screens::shapes::{Given, SQUARE, ShapePass},
         view,
     },
-    geometry_pass::{depth_view, new_target},
+    geometry_pass::new_target,
     screen_pass::begin,
     shader::Result,
 };

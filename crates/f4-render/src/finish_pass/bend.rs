@@ -15,13 +15,14 @@ use super::{Step, samplers, view};
 use crate::{
     Features, FrameBuffer, View,
     camera::sees,
+    depths::{DEPTH_FORMAT, NEARER_OR_SAME, use_world_depths},
     effect_pass,
-    geometry_pass::{DEPTH_FORMAT, new_target, use_world_depths},
+    geometry_pass::new_target,
     layer::seen_bound,
     light::LIGHT_FORMAT,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Constants, Resources, group},
-    shader::{BONES, Error, Program, Result, translate},
+    shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::{bone_matrices, matrix},
 };
 
@@ -220,11 +221,12 @@ impl<'a> BendPass<'a> {
             return Ok(pipeline);
         }
         let [vertex, pixel] = [Program::read(shaders[0].code)?, Program::read(shaders[1].code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations =
+            vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
         let depth = DepthStencilState {
             format: DEPTH_FORMAT,
             depth_write_enabled: Some(hides),
-            depth_compare: Some(CompareFunction::LessEqual),
+            depth_compare: Some(NEARER_OR_SAME),
             stencil: StencilState::default(),
             bias: DepthBiasState::default(),
         };
