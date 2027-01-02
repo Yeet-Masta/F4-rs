@@ -17,6 +17,7 @@ use crate::{
 pub mod corners;
 pub mod flares;
 pub mod screens;
+pub mod smooth;
 
 /// What is done to the light in a picture before a screen shows it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -128,10 +129,22 @@ type Source<'a> = (u32, &'a TextureView, &'a Sampler);
 impl<'a> Step<'a> {
     /// Takes the shader of a group, which makes images with this format.
     fn new(device: &Device, groups: &'a [ShaderGroup<'a>], group: usize, format: TextureFormat) -> Result<Self> {
+        Self::with_targets(device, groups, group, &[format], None)
+    }
+
+    /// The same for a shader that makes several images at once. `depth_slot` is the texture with the depth, if it reads
+    /// that.
+    fn with_targets(
+        device: &Device,
+        groups: &'a [ShaderGroup<'a>],
+        group: usize,
+        formats: &[TextureFormat],
+        depth_slot: Option<u32>,
+    ) -> Result<Self> {
         let shader = groups.get(group).and_then(|group| group.pixel.first());
         let missing = || Error::Unsupported(format!("a package without shaders in group {group}"));
         let shader = shader.ok_or_else(missing)?;
-        Ok(Step { shader, pass: ScreenPass::new(device, shader, &[format], None, Area::Screen)? })
+        Ok(Step { shader, pass: ScreenPass::new(device, shader, formats, depth_slot, Area::Screen)? })
     }
 
     fn run(
@@ -142,13 +155,25 @@ impl<'a> Step<'a> {
         sources: &[Source<'_>],
         usual: &Sampler,
     ) -> Result<()> {
+        self.run_into((device, frame, commands), &[to], constants, sources, usual)
+    }
+
+    /// The same for a shader that makes several images at once.
+    fn run_into(
+        &self,
+        (device, frame, commands): (&Device, &FrameBuffer, &mut CommandEncoder),
+        to: &[&TextureView],
+        constants: impl IntoIterator<Item = (usize, [f32; 4])>,
+        sources: &[Source<'_>],
+        usual: &Sampler,
+    ) -> Result<()> {
         let mut values = Constants::new(self.shader, group::GEOMETRY);
         constants.into_iter().for_each(|(constant, numbers)| values.set(constant, &numbers));
         let textures: Vec<_> = sources.iter().map(|&(slot, image, _)| (slot, image)).collect();
         let sampler = |slot| sources.iter().find(|&&(place, ..)| place == slot).map_or(usual, |&(.., sampler)| sampler);
         let constants = vec![(group::GEOMETRY, values.values)];
         let resources = Resources { frame, constants, textures: &textures, sampler: &sampler };
-        self.pass.draw(device, &mut begin(commands, &[to], None), None, &resources)
+        self.pass.draw(device, &mut begin(commands, to, None), None, &resources)
     }
 }
 
