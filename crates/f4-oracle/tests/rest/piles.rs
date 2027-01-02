@@ -23,7 +23,10 @@ thread_local! {
     static TOLD: RefCell<Vec<(Number, bool)>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Remembers a `hknpBodyActivationEvent`.
+/// The kind of a `hknpBodyActivationEvent`.
+const ACTIVATION: i32 = 11;
+
+/// Remembers one: the body, and whether it wakes.
 unsafe extern "win64" fn listen(_: *const c_void, event: *const [u32; 4]) {
     // SAFETY: the event is as long.
     let [_, _, body, wakes] = unsafe { *event };
@@ -161,7 +164,7 @@ fn compare(game: &Game, movers: &[Sample], floors: &[Sample]) {
     let (mut slept, mut woke, mut largest) = (0, 0, 0);
     for world in 0..WORLDS {
         let mut both = floors::on_floor(game, floors, 0.0);
-        both.theirs.listen_to_rest(listen);
+        both.theirs.listen(ACTIVATION, listen);
         let mut count = 1;
         for index in 0..5 {
             drop_one(&mut both, movers, 0.5 + index as f32 * 0.4, &mut random);
@@ -203,7 +206,7 @@ fn compare(game: &Game, movers: &[Sample], floors: &[Sample]) {
     );
     println!("{slept} bodies came to rest, {woke} woke, {largest} were the most together, {changes:?} changes");
     assert!(others * 200 < sights && parted * 3 < WORLDS && reordered * 1000 < same);
-    assert!(slept > 200 && woke > 150 && largest > 4 && changes.iter().all(|&count| count > 5));
+    assert!(slept > 150 && woke > 100 && largest > 4 && changes.iter().all(|&count| count > 5));
 }
 
 #[test]

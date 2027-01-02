@@ -552,6 +552,11 @@ impl Surface {
 }
 
 impl Piece<'_> {
+    /// Where the front of a triangle points to. Only what comes from there touches it. Nothing else has a front.
+    pub fn front(&self) -> Option<Vec3> {
+        self.plate().map(|plate| plate.normal)
+    }
+
     /// What a triangle is like in the world.
     fn plate(&self) -> Option<Plate> {
         let Kind::Plate = self.solid.kind else { return None };

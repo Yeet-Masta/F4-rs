@@ -77,6 +77,8 @@ struct PieceTouch {
     /// How much the two hold on to each other, and how much of their speed they keep.
     grip: Grip,
     touch: Touch,
+    /// Whether one of them is a triangle and the other one is behind it. Then neither stops the other.
+    is_behind: bool,
 }
 
 /// Where contacts are written to.
@@ -224,7 +226,14 @@ impl Engine {
             let contact = if all_stay {
                 near.touch.stay(&views[0], &views[1]).map(|contact| (contact, true))
             } else {
-                both.update(&mut near.touch, near.slides, &views, &mut group.kept).map(|contact| (contact, false))
+                let contact = both.update(&mut near.touch, near.slides, &views, &mut group.kept);
+                if let Some(contact) = &contact {
+                    near.is_behind = both.trigger.is_none() && is_behind(&views, contact);
+                    if near.is_behind && contact.distance() > 0.0 {
+                        near.touch.slack = Drift::steps(contact.distance());
+                    }
+                }
+                contact.map(|contact| (contact, false))
             };
             both.tell(group.key, near, was_there, contact, (place, at), output);
         }
@@ -272,6 +281,7 @@ impl Engine {
             materials,
             grip: self.grip(both.keys, materials),
             touch: Touch::default(),
+            is_behind: false,
         })
     }
 
@@ -309,6 +319,13 @@ impl Engine {
             }
         }
     }
+}
+
+/// Whether one of two that touch is behind the other one, if that is a triangle.
+fn is_behind([first, second]: &[Piece; 2], contact: &Contact) -> bool {
+    // The normal points to the first one.
+    let along = |piece: &Piece| piece.front().map_or(0.0, |front| front.dot(contact.normal));
+    along(second) < 0.0 || along(first) > 0.0
 }
 
 impl Both<'_> {
@@ -361,7 +378,7 @@ impl Both<'_> {
                 (true, false) => output.touches.leave(own, other, numbers(pieces, trigger)),
                 (true, true) | (false, false) => {}
             }
-        } else if let Some((contact, is_kept)) = contact {
+        } else if let Some((contact, is_kept)) = contact.filter(|_| !near.is_behind) {
             output.found.push(Found {
                 bodies: self.keys,
                 pieces,

@@ -3,6 +3,9 @@
 //! [`Contacts`] knows all pairs of bodies that are near each other, and where they touched. Each step adds the pairs that
 //! came near, forgets those that are apart, and looks at the others. What did not move much is not looked at.
 //!
+//! Triangles have a front and a back. What is behind one goes through it, so that nothing gets caught that is inside of
+//! something by mistake.
+//!
 //! # Order
 //!
 //! The solver takes contacts one after the other, so their order changes what comes out. It is as in the original:

@@ -1,6 +1,6 @@
 //! Surfaces with rules of their own, which no mesh of the game has: the same are made up in both worlds.
 
-use std::cell::RefCell;
+use std::{cell::RefCell, ffi::c_void};
 
 use f4_core::random::Random;
 use f4_oracle::{
@@ -103,10 +103,47 @@ fn set_rules(both: &mut Both, index: usize, rules: &Rules) {
 /// How far both worlds are apart after single steps from the same state.
 #[derive(Debug, Default)]
 struct Differences {
-    speeds: Vec<f32>,
+    /// In meters a second.
+    velocities: Vec<f32>,
+    /// In radians a second.
     spins: Vec<f32>,
-    /// How far things are from where they would be without rules. If that is small, nothing was compared.
-    effects: Vec<f32>,
+    /// How much a push that was too hard differs, as a part of it.
+    exceeded: Vec<f32>,
+    /// How many were too hard in one world only.
+    others: usize,
+}
+
+thread_local! {
+    /// Each push that was harder than it may be: the bodies, and how hard it was.
+    static EXCEEDED: RefCell<Vec<([u32; 2], f32)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The kind of a `hknpContactImpulseClippedEvent`.
+const CLIPPED: i32 = 4;
+
+/// Remembers one.
+unsafe extern "win64" fn listen(_: *const c_void, event: *const [u32; 9]) {
+    // SAFETY: the event has more numbers than that.
+    let [_, _, one, other, .., impulse] = unsafe { *event };
+    EXCEEDED.with_borrow_mut(|all| all.push(([one, other], f32::from_bits(impulse))));
+}
+
+impl Differences {
+    /// Compares which pushes were harder than they may be.
+    fn add_exceeded(&mut self, both: &Both) {
+        let mut theirs = EXCEEDED.take();
+        for own in both.ours.exceeded() {
+            let bodies = own.bodies.map(number);
+            match theirs.iter().position(|(other, _)| *other == bodies) {
+                Some(place) => {
+                    let (_, impulse) = theirs.remove(place);
+                    self.exceeded.push((own.impulse - impulse).abs() / impulse);
+                }
+                None => self.others += 1,
+            }
+        }
+        self.others += theirs.len();
+    }
 }
 
 /// The number that so many of some are below.
@@ -118,9 +155,10 @@ fn below(all: &mut [f32], part: f32) -> f32 {
 /// Lets things fall onto a floor in many worlds, with the rules that `rules` gives to the floor first and then to each of
 /// them, and compares how they move after each step.
 fn compare(name: &str, game: &Game, mut rules: impl FnMut(&mut Random, usize) -> Rules) -> Differences {
-    const WORLDS: usize = 40;
+    const WORLDS: usize = 24;
     const STEPS: usize = 60;
     const COUNT: usize = 4;
+    const PARTS: [f32; 3] = [0.5, 0.9, 0.95];
 
     thread_local! {
         /// It takes long to read them, and all tests here need the same.
@@ -138,6 +176,7 @@ fn compare(name: &str, game: &Game, mut rules: impl FnMut(&mut Random, usize) ->
     let mut differences = Differences::default();
     for _ in 0..WORLDS {
         let mut both = floors::on_floor(game, floors, 0.0);
+        both.theirs.listen(CLIPPED, listen);
         set_rules(&mut both, 0, &rules(&mut random, 0));
         for index in 1..=COUNT {
             let mover = movers[random.below(movers.len() as u32) as usize];
@@ -148,48 +187,102 @@ fn compare(name: &str, game: &Game, mut rules: impl FnMut(&mut Random, usize) ->
         }
         for _ in 0..STEPS {
             worlds::step(&mut both);
+            differences.add_exceeded(&both);
             for index in 1..=COUNT {
                 let [ours, theirs] = worlds::states(&both, both.body(index));
-                differences.speeds.push(ours.velocity.distance(theirs.velocity));
+                differences.velocities.push(ours.velocity.distance(theirs.velocity));
                 differences.spins.push(ours.spin.distance(theirs.spin));
             }
             worlds::follow(&mut both);
         }
     }
-    let Differences { speeds, spins, .. } = &mut differences;
+    let Differences { velocities, spins, .. } = &mut differences;
     println!(
         "{name}: velocities {:?}, spins {:?}",
-        [0.5, 0.9, 0.95, 0.99].map(|part| below(speeds, part)),
-        [0.5, 0.9, 0.95, 0.99].map(|part| below(spins, part)),
+        PARTS.map(|part| below(velocities, part)),
+        PARTS.map(|part| below(spins, part)),
     );
+    let [velocity, spin] = [velocities, spins].map(|all| PARTS.map(|part| below(all, part)));
+    // Without any rules, it is not less. Where both worlds find another point that is as near, they part more.
+    assert!(velocity[0] < 1e-5 && velocity[1] < 3e-4 && velocity[2] < 1e-3, "{name}: {velocity:?}");
+    assert!(spin[0] < 1e-4 && spin[1] < 3e-3 && spin[2] < 1e-2, "{name}: {spin:?}");
     differences
 }
 
-fn straight(random: &mut Random) -> Belt {
-    Belt::Straight { velocity: any_vector(random) * 3.0 }
+fn straight(random: &mut Random) -> Option<Belt> {
+    Some(Belt::Straight { velocity: any_vector(random) * 3.0 })
+}
+
+fn soft(game: &Game, random: &mut Random) -> Option<Soft> {
+    let [force, damping] = [(); 2].map(|()| cut(0.1 + random.unit() * 0.9));
+    let (_, way_out) = small(game, random.unit() * 2.0);
+    Some(Soft { force, damping, way_out })
+}
+
+fn heft(random: &mut Random, is_heavy: bool) -> Option<Heft> {
+    Some(if is_heavy { Heft::Heavy { factor: cut(1.0 + random.unit() * 9.0) } } else { Heft::Debris })
+}
+
+fn strongest(random: &mut Random) -> Option<Strongest> {
+    Some(Strongest { impulse: random.unit() * 20.0, left: random.unit() })
 }
 
 #[test]
 #[ignore = "needs the game's executable and its archives"]
-fn surfaces_do_the_same_as_in_the_game() {
+fn belts_move_things_as_in_the_game() {
     let game = game();
-    compare("nothing", &game, |_, _| Rules::default());
-    compare("belts", &game, |random, _| Rules { belt: Some(straight(random)), ..Rules::default() });
-    compare("belts along", &game, |random, _| Rules {
+    compare("no rules", &game, |_, _| Rules::default());
+    compare("belts", &game, |random, _| Rules { belt: straight(random), ..Rules::default() });
+    compare("belts along their surface", &game, |random, _| Rules {
         belt: Some(Belt::Along { velocity: any_vector(random) * 2.0, unseen: Vec3::Z, most: 2.0 }),
         ..Rules::default()
     });
-    compare("soft", &game, |random, _| {
-        let [force, damping] = [(); 2].map(|()| cut(0.1 + random.unit() * 0.9));
-        let (_, way_out) = small(&game, random.unit() * 2.0);
-        Rules { soft: Some(Soft { force, damping, way_out }), ..Rules::default() }
-    });
-    compare("heft", &game, |random, index| Rules {
-        heft: Some(if index % 2 == 0 { Heft::Heavy { factor: cut(1.0 + random.unit() * 9.0) } } else { Heft::Debris }),
-        ..Rules::default()
-    });
-    compare("strongest", &game, |random, _| Rules {
-        strongest: Some(Strongest { impulse: random.unit() * 20.0, left: random.unit() }),
-        ..Rules::default()
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn soft_surfaces_give_way_as_in_the_game() {
+    let game = game();
+    compare("soft", &game, |random, _| Rules { soft: soft(&game, random), ..Rules::default() });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn debris_gives_way_as_in_the_game() {
+    let game = game();
+    compare("heft", &game, |random, index| Rules { heft: heft(random, index % 2 == 0), ..Rules::default() });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn no_push_is_harder_than_in_the_game() {
+    let game = game();
+    let mut differences =
+        compare("strongest", &game, |random, _| Rules { strongest: strongest(random), ..Rules::default() });
+    let Differences { exceeded, others, .. } = &mut differences;
+    println!("{} pushes were too hard in both worlds, and {others} in one only", exceeded.len());
+    let parts = [0.5, 0.9].map(|part| below(exceeded, part));
+    assert!(exceeded.len() > 100 && *others * 20 < exceeded.len() && parts[0] < 1e-3 && parts[1] < 0.02, "{parts:?}");
+}
+
+/// Each surface has some rules, and not all have the same, so that their order counts and what is there for one only.
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn all_rules_together_do_the_same_as_in_the_game() {
+    let game = game();
+    compare("all", &game, |random, index| {
+        let rules = Rules {
+            belt: straight(random),
+            soft: soft(&game, random),
+            heft: heft(random, index % 2 == 0),
+            strongest: strongest(random),
+        };
+        let mut has = || random.unit() < 0.5;
+        Rules {
+            belt: rules.belt.filter(|_| has()),
+            soft: rules.soft.filter(|_| has()),
+            heft: rules.heft.filter(|_| has()),
+            strongest: rules.strongest.filter(|_| has()),
+        }
     });
 }

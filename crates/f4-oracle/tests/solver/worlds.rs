@@ -32,7 +32,9 @@ fn world(game: &Game) -> World<'_> {
         let create: unsafe extern "win64" fn(*mut Memory, *const Memory) = game.function(0x1_414b_a770);
         create(&raw mut *memory, &raw const *settings);
     }
-    World { game, memory }
+    let mut world = World { game, memory };
+    world.open_backs();
+    world
 }
 
 /// Two empty worlds, of which each has its own solver.
@@ -155,7 +157,11 @@ pub fn remembered(world: &World) -> (Vec<([u32; 2], Remembered)>, Vec<Remembered
         let count = (lines[3][2].to_bits() >> 24) as usize;
         Remembered { count, impulses, offsets, last, held: half(lines[2][0].to_bits() as u16) }
     };
-    let touches = |lines: &[[f32; 4]]| lines.len() > WITHOUT_CONTACT && lines[0][2].to_bits() & 0xff == SOLID;
+    /// What is behind a triangle touches it, but does not get to the solver.
+    const IS_BEHIND: u32 = 0x200;
+    let touches = |lines: &[[f32; 4]]| {
+        lines.len() > WITHOUT_CONTACT && lines[0][2].to_bits() & 0xff == SOLID && lines[2][1].to_bits() & IS_BEHIND == 0
+    };
     let (mut solids, mut pieces) = (Vec::new(), Vec::new());
     each_memory(world, PAIRS, |bodies, lines| {
         if touches(lines) {
