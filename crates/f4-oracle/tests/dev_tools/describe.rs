@@ -6,7 +6,7 @@ use std::{cell::RefCell, collections::HashMap, ffi::c_void, ptr};
 
 use f4_ai::packages::{
     describe::{Describer, Names, Whereabouts},
-    inputs::Value,
+    inputs::Value as Input,
     places::{Area, Nearness},
     rules::kind::Kind,
     targets::found::{Access, Found, FoundObjects},
@@ -14,6 +14,7 @@ use f4_ai::packages::{
 use f4_core::{name::Name, random::Random};
 use f4_forms::{
     Any, FormId, Link,
+    condition::{Comparison, Condition, Value},
     package::{InputName, Package, PackagePlace, PackageTarget, PlaceChoice, TargetChoice, TopicChoice},
     quest::Quest,
 };
@@ -44,7 +45,7 @@ const REFERENCES: usize = 0x28;
 /// Where a reference has its cell.
 const CELL: usize = 0xb8;
 
-fn write<T>(object: usize, place: usize, value: T) {
+pub fn write<T>(object: usize, place: usize, value: T) {
     // SAFETY: all uses write into memory that the tests made for the field.
     unsafe { ((object + place) as *mut T).write_unaligned(value) };
 }
@@ -57,7 +58,7 @@ extern "win64" fn name_of(form: usize) -> usize {
 }
 
 /// A form with a number, a type and a name.
-fn make_form(number: u32, kind: u8, name: &str) -> usize {
+pub fn make_form(number: u32, kind: u8, name: &str) -> usize {
     const NAME: usize = 0xc0;
     /// The place of `GetFormEditorID` in the table of its functions.
     const GET_NAME: usize = 0x1d0;
@@ -358,13 +359,13 @@ fn places_and_targets_have_the_same_text() {
         let ((place, their_place), (target, their_target)) = (place(&mut random), target(&mut random));
         let input = memory(0x18);
         for (ours, function, theirs, by_input, value) in [
-            (place_as_original(&describer, &place), PLACE, their_place, INPUTS[0], Value::Place(place)),
-            (describer.target(&target), TARGET, their_target, INPUTS[1], Value::Reference(target)),
-            (describer.target(&target), TARGET, their_target, INPUTS[2], Value::Target(target)),
+            (place_as_original(&describer, &place), PLACE, their_place, INPUTS[0], Input::Place(place)),
+            (describer.target(&target), TARGET, their_target, INPUTS[1], Input::Reference(target)),
+            (describer.target(&target), TARGET, their_target, INPUTS[2], Input::Target(target)),
         ] {
             assert_eq!(ours, described(function, theirs, *parent), "{value:?} of {package:?}");
             write(input, VALUE, theirs);
-            if !matches!(value, Value::Place(PackagePlace { at: PlaceChoice::Interrupt(_), .. })) {
+            if !matches!(value, Input::Place(PackagePlace { at: PlaceChoice::Interrupt(_), .. })) {
                 assert_eq!(describer.value(&value), described(by_input, input, *parent));
             }
             *texts.entry(ours).or_insert(0) += 1;
@@ -388,33 +389,33 @@ fn values_have_the_same_text() {
     prepare(&mut game);
     let describer = Describer::new(&World, None, &[]);
     let same =
-        |value: &Value, function, input| assert_eq!(describer.value(value), described(function, input, 0), "{value:?}");
+        |value: &Input, function, input| assert_eq!(describer.value(value), described(function, input, 0), "{value:?}");
     for yes in [false, true] {
         let input = memory(0x18);
         // The lowest bit is something else.
         write(input, 0x8, u8::from(yes) << 1 | 1);
-        same(&Value::Bool(yes), BOOL, input);
+        same(&Input::Bool(yes), BOOL, input);
     }
     let mut random = Random::new(6);
     for _ in 0..3_000 {
         let input = memory(0x18);
         let number = random.below(u32::MAX) >> random.below(32);
         write(input, 0x10, number);
-        same(&Value::Int(number.cast_signed()), INT, input);
+        same(&Input::Int(number.cast_signed()), INT, input);
         let number = f32::from_bits(random.below(0x7f00_0000)) * if random.below(2) == 0 { 1.0 } else { -1.0 };
         write(input, 0x10, number);
-        same(&Value::Float(number), FLOAT, input);
+        same(&Input::Float(number), FLOAT, input);
     }
     for number in 0..COUNT + 2 {
         let input = memory(0x18);
         write(input, 0x14, FIRST + number);
-        same(&Value::Topic(TopicChoice::Topic(Some(Link::new(FormId(FIRST + number))))), TOPIC, input);
+        same(&Input::Topic(TopicChoice::Topic(Some(Link::new(FormId(FIRST + number))))), TOPIC, input);
     }
     for number in 0..OCCASIONS {
         let input = memory(0x18);
         write(input, 0x10, 1_u32);
         write(input, 0x14, number as u32);
-        same(&Value::Topic(TopicChoice::Occasion(occasion(number).0)), TOPIC, input);
+        same(&Input::Topic(TopicChoice::Occasion(occasion(number).0)), TOPIC, input);
     }
     for _ in 0..300 {
         /// How large an object in a list is, and where it has its reference.
@@ -435,7 +436,7 @@ fn values_have_the_same_text() {
         write(input, 0x18, items);
         write(input, 0x28, list.objects().len() as u32);
         write(input, 0x30, list.radius());
-        same(&Value::Objects(list), OBJECTS, input);
+        same(&Input::Objects(list), OBJECTS, input);
     }
 }
 
@@ -472,10 +473,66 @@ fn areas_have_the_same_text() {
         let (input, theirs) = (memory(0x10), memory(0x10));
         write(theirs, 0, functions(&[(GET_CLASS, class as *const c_void)]));
         write(input, 0x8, theirs);
-        let ours = Describer::new(&World, None, &[]).value(&Value::Area(area));
+        let ours = Describer::new(&World, None, &[]).value(&Input::Area(area));
         assert_eq!(ours, described(DESCRIBE, input, 0));
     }
     // A trigger cannot be made here. Its class says the same.
     let class = call!(0x1_4000_b070, 0 => usize);
     assert_eq!(text(class as *const usize), "Prim");
+}
+
+/// A new condition, and one that gets each function there is, also by the numbers that scripts of the console have.
+#[test]
+#[ignore = "needs the game's executable"]
+fn new_conditions_get_the_same_suggestions() {
+    /// The constructor of `TESConditionItem`, and `SetFunction`.
+    const MAKE: usize = 0x1_4072_bd10;
+    const ASK: usize = 0x1_4072_c140;
+    /// Whether the value of an item is a global variable, in the flags at the end.
+    const FLAGS: usize = 0x30;
+    const IS_GLOBAL: u8 = 4;
+
+    let _game = game();
+    let same = |ours: &Condition, theirs: usize| {
+        let flags = get::<u8>(theirs, FLAGS);
+        let comparisons = [
+            Comparison::Equal,
+            Comparison::NotEqual,
+            Comparison::Greater,
+            Comparison::GreaterOrEqual,
+            Comparison::Less,
+            Comparison::LessOrEqual,
+        ];
+        let Value::Number(value) = ours.value else { panic!("the tests have no global variables here") };
+        assert_eq!(ours.function, get::<u16>(theirs, 0x18));
+        assert_eq!(ours.comparison, comparisons[usize::from(flags >> 5)], "{}", ours.function);
+        assert_eq!(value.to_bits(), get::<u32>(theirs, 0x8), "{}", ours.function);
+        let parameters = [0x20, 0x28].map(|place| get::<usize>(theirs, place) as u32);
+        assert_eq!(ours.parameters.each_ref().map(|parameter| parameter.number), parameters, "{}", ours.function);
+        assert_eq!(ours.subject_data, get::<u32>(theirs, 0x14));
+    };
+    let make = || {
+        let item = memory(0x38);
+        call!(MAKE, item => usize);
+        item
+    };
+    same(&Condition::default(), make());
+    for function in (0..0x400).chain(0xff0..0x1400).chain([u16::MAX]) {
+        let (mut ours, theirs) = (Condition::default(), make());
+        // Something that stays if nothing is suggested.
+        (ours.comparison, ours.value) = (Comparison::LessOrEqual, Value::Number(7.5));
+        ours.parameters[1].number = 9;
+        write(theirs, FLAGS, 5_u8 << 5);
+        write(theirs, 0x8, 7.5_f32);
+        write(theirs, 0x28, 9_usize);
+        ours.ask(function);
+        call!(ASK, theirs, function => usize);
+        same(&ours, theirs);
+        // With a global variable, the value stays.
+        let theirs = make();
+        write(theirs, FLAGS, IS_GLOBAL);
+        write(theirs, 0x8, 7.5_f32);
+        call!(ASK, theirs, function => usize);
+        assert_eq!(get::<f32>(theirs, 0x8).to_bits(), 7.5_f32.to_bits());
+    }
 }
