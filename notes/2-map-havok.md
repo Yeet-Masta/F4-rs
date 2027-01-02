@@ -17,7 +17,7 @@ Nothing was ported, and there is no new dependency. The nine ledgers had 20,655 
 
 **The 6,529 that are left are about 4,200 functions with work to do**, 999 of a few bytes, and 1,346 that describe a class or that no rule could prove. 33 rows that a rule would have closed were left alone, as `2-shapes` and `2-animations` close them in another way.
 
-All numbers here are from before `2-animations` was merged. It ported 54 rows more, nearly all of slice 23, and the ledger has 6,475 open rows with it.
+All numbers here are from before `2-animations` was merged. It closed 59 rows more, and the ledgers have 6,470 open rows with it.
 
 What matters most for the plan:
 
