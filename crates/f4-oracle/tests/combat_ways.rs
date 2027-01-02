@@ -5,6 +5,8 @@
 mod areas;
 #[path = "combat_ways/beside.rs"]
 mod beside;
+#[path = "combat_ways/case.rs"]
+mod case;
 #[path = "combat_ways/compare.rs"]
 mod compare;
 #[path = "combat_ways/fighter.rs"]
@@ -15,6 +17,8 @@ mod fighting;
 mod ground;
 #[path = "combat_ways/known.rs"]
 mod known;
+#[path = "combat_ways/looking.rs"]
+mod looking;
 #[path = "combat_ways/places.rs"]
 mod places;
 #[path = "paths/world.rs"]

@@ -267,12 +267,12 @@ impl Covers for Plain {
         true
     }
 
-    fn places(&self, spot: &Spot) -> Vec<Covered> {
+    fn places(&mut self, spot: &Spot) -> Vec<Covered> {
         let corner = (spot.place.position / SIDE).floor() * SIDE;
         vec![Covered { place: corner + at(90.0, 50.0), rank: 6 }]
     }
 
-    fn is_good(&self, _: usize, spot: &Spot) -> bool {
+    fn is_good(&mut self, _: usize, spot: &Spot) -> bool {
         spot.place.position.x > 300.0
     }
 }
@@ -314,7 +314,8 @@ fn finds_places_to_keep_away_shoot_and_hide() {
     let place = last(&stage.finder().look_for(&request, &mut shoot, &Usual));
     assert!(place.x > 300.0 && (100.0..=400.0).contains(&place.distance(range.target)), "{place}");
 
-    let mut cover = TakeCover::new(range, &Plain, &settings);
+    let mut plain = Plain;
+    let mut cover = TakeCover::new(range, &mut plain, &settings);
     let place = last(&stage.finder().look_for(&request, &mut cover, &Usual));
     assert!(place.x > 300.0 && place.x % SIDE == 90.0 && place.y % SIDE == 50.0, "{place}");
 }

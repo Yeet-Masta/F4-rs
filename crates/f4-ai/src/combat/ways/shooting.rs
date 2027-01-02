@@ -250,34 +250,41 @@ pub struct Covered {
 
 /// Knows where there is cover.
 pub trait Covers: Debug {
+    /// Gives up the place that it has found. The way there was too narrow, so there is another search.
+    fn begin(&mut self) {}
+
     /// Whether a triangle has edges behind which one could take cover.
     fn has_cover(&self, spot: &Spot) -> bool;
 
     /// The places behind these edges.
-    fn places(&self, spot: &Spot) -> Vec<Covered>;
+    fn places(&mut self, spot: &Spot) -> Vec<Covered>;
 
     /// Whether the fighter can take cover at such a place. `number` counts all that [`Self::places`] gave for this
     /// search.
-    fn is_good(&self, number: usize, spot: &Spot) -> bool;
+    fn is_good(&mut self, number: usize, spot: &Spot) -> bool;
 }
 
 /// Looks for cover.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct TakeCover<'a> {
     range: Range,
-    covers: &'a dyn Covers,
+    covers: &'a mut dyn Covers,
     settings: &'a FightingPlaceSettings,
     ranks: Vec<u32>,
 }
 
 impl<'a> TakeCover<'a> {
     /// The search for somebody who wants to be so far away from whom they take cover from.
-    pub fn new(range: Range, covers: &'a dyn Covers, settings: &'a FightingPlaceSettings) -> Self {
+    pub fn new(range: Range, covers: &'a mut dyn Covers, settings: &'a FightingPlaceSettings) -> Self {
         Self { range, covers, settings, ranks: Vec::new() }
     }
 }
 
 impl Purpose for TakeCover<'_> {
+    fn begin(&mut self) {
+        self.covers.begin();
+    }
+
     fn rest(&self, spot: &Spot) -> f32 {
         self.range.missed_by(spot.place.position)
     }

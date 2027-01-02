@@ -21,7 +21,7 @@ use glam::Vec3;
 
 use crate::{
     ground::Ground,
-    places::{any_dangers, compare_kind, compare_one},
+    looking::{any_dangers, compare_kind, compare_one},
     room,
     world::{GameSpot, Maps},
 };
@@ -100,11 +100,11 @@ impl Covers for MadeUp {
         made_up(Question::HasCover, spot.place.position, 4) == 0
     }
 
-    fn places(&self, spot: &Spot) -> Vec<Covered> {
+    fn places(&mut self, spot: &Spot) -> Vec<Covered> {
         covered(spot.place.position)
     }
 
-    fn is_good(&self, number: usize, spot: &Spot) -> bool {
+    fn is_good(&mut self, number: usize, spot: &Spot) -> bool {
         made_up(Question::IsGood, spot.place.position + Vec3::splat(number as f32), 4) == 0
     }
 }
@@ -344,7 +344,8 @@ fn who_takes_cover_goes_the_same_way() {
         SEARCH.store(random.below(u32::MAX), Ordering::Relaxed);
         let settings: FightingPlaceSettings = case.ground.game.settings(0);
         let range = any_range(request.path.goal.position, random);
-        let mut cover = TakeCover::new(range, &MadeUp, &settings);
+        let mut made_up = MadeUp;
+        let mut cover = TakeCover::new(range, &mut made_up, &settings);
         let words = address(SEARCH_FOR_COVER, cover_search(&range));
         compare_one(case, counts, request, walker, &mut cover, &Usual, 0x1_4101_cf70, &words);
     });
