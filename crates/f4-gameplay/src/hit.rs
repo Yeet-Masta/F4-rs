@@ -5,7 +5,7 @@
 //! hits out of [blows](Bout::blow), [shots](Bout::shot), [explosions](Bout::explosion), [traps](Bout::trap) and things
 //! that [fall on somebody](Bout::collision). The same way tells how much damage something [would do](Bout::predict).
 //!
-//! Nothing here changes anybody. Who takes the health, lets people stagger or takes limbs off reads the record.
+//! The record itself changes nobody. [`taken`] says what it does to whom it hits.
 
 mod adjust;
 mod limb;
@@ -13,6 +13,7 @@ mod make;
 mod outcome;
 mod reduce;
 pub mod strength;
+pub mod taken;
 #[cfg(test)]
 mod tests;
 
