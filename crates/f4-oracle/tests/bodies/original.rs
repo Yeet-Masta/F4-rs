@@ -192,13 +192,6 @@ impl Collision {
     }
 }
 
-impl Collision {
-    /// Its `hknpPhysicsSystemData`.
-    pub fn data(self) -> *const c_void {
-        self.0
-    }
-}
-
 /// An island of bodies that rest.
 #[derive(Clone, Debug)]
 pub struct Island {

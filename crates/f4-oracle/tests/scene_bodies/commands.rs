@@ -103,6 +103,11 @@ fn any_vector(random: &mut Random) -> Vec3 {
     Vec3::from_array(array::from_fn(|_| random.signed_unit()))
 }
 
+/// Random numbers that are the same in each run, or others with each number in `F4_SEED`.
+pub fn any(usual: u32) -> Random {
+    Random::new(std::env::var("F4_SEED").map_or(usual, |seed| seed.parse().expect("a number")))
+}
+
 pub fn any_place(random: &mut Random, scale: f32) -> Transform {
     let rotation = Mat3::from_quat(Quat::from_scaled_axis(any_vector(random) * 3.0));
     Transform { rotation, translation: any_vector(random) * 20.0 * METER, scale }
@@ -254,6 +259,10 @@ impl<'a> Both<'a> {
         if theirs.motion == Motion::Fixed {
             return;
         }
+        if theirs.motion == Motion::Dynamic {
+            let [ours, theirs] = [ours.kilograms, theirs.kilograms].map(Vec3::splat);
+            self.close(&format!("mass of the body of {what}"), ours, theirs, theirs.x * 0.01);
+        }
         let tolerance = if self.is_weighed { 0.3 } else { 0.2 };
         self.close(&format!("center of {what}"), ours.center, theirs.center, tolerance);
         // What goes to its object in a step of 1/60 s gets sixty times the error of where it is.
@@ -321,7 +330,7 @@ impl<'a> Both<'a> {
     /// Gives a random command for an object to both.
     pub fn command(&mut self, random: &mut Random) {
         /// How many kinds of commands there are.
-        const KINDS: u32 = 18;
+        const KINDS: u32 = 19;
         let kind = random.below(KINDS);
         let index = random.below(self.things.len() as u32) as usize;
         let count = self.things[index].parts.len() as u32;
@@ -333,12 +342,7 @@ impl<'a> Both<'a> {
         let Pair { ours, theirs, parts } = &mut things[index];
         let (part, object) = (parts[chosen], theirs.objects[chosen]);
         self.done.push(format!("command {kind} for object {part} of thing {index}"));
-        self.was_put = matches!(kind, 13 | 15);
-        // A shape in another size has no mass from its file, and the game weighs the block around it then. Ours is exact.
-        let is_weighed_alike = ours.parts()[0].world().scale == 1.0;
-        if matches!(kind, 9..=11) && !is_weighed_alike {
-            return;
-        }
+        self.was_put = matches!(kind, 13 | 15 | 17);
         let replaces = random.below(2) == 0;
         let how = if replaces { Velocities::Replace } else { Velocities::Add };
         match kind {
@@ -374,56 +378,9 @@ impl<'a> Both<'a> {
                 ours.set_following(part, replaces);
                 stage.with_numbers(0x1_41d8_da80, object, 0, replaces.into());
             }
-            7 | 8 => {
-                let motion = [Motion::Fixed, Motion::Keyframed, Motion::Dynamic][random.below(3) as usize];
-                self.done.push(format!("{motion:?}"));
-                for &part in parts.iter().filter(|&&part| ours.tie(part).is_some()) {
-                    let object = theirs.objects[parts.iter().position(|other| *other == part).unwrap()];
-                    // The game gives what never moved the center of mass from the file, as if it was in the middle of the
-                    // world.
-                    let now = ours.motion(physics, part).unwrap();
-                    let ring = physics.held_with(ours.body(physics, part).unwrap());
-                    let is_known = (now, motion) != (Motion::Fixed, Motion::Dynamic) && is_alike(ours, physics, &ring);
-                    if motion != Motion::Fixed && !(is_known && is_weighed_alike) {
-                        continue;
-                    }
-                    ours.set_motion(physics, part, motion);
-                    let their_tie = tie(theirs.game, object).unwrap();
-                    their_tie.set_motion(motion);
-                    if (now, motion) == (Motion::Keyframed, Motion::Dynamic) {
-                        // The game forgets this, and the body jumps when it is moved next.
-                        stage.physics.renew_axes(their_tie.body().unwrap());
-                    }
-                }
-            }
-            9 | 10 => {
-                let (mass, mode) =
-                    [(JoinedMass::Anew, 0), (JoinedMass::Sum, 1), (JoinedMass::First, 2)][random.below(3) as usize];
-                self.done.push(format!("{mass:?}"));
-                let bodies = ours.bodies_below(physics, part);
-                // The game takes what never moved for fixed still, and weighs all by the density of the first one.
-                let is_fixed = |&body: &BodyKey| physics.body(body).unwrap().motion == Motion::Fixed;
-                if bodies.iter().any(is_fixed) || !is_alike(ours, physics, &bodies) {
-                    return;
-                }
-                ours.join(physics, part, mass);
-                stage.with_numbers(0x1_41d8_dca0, object, mode, 0);
-                self.joined += usize::from(bodies.len() > 1);
-                self.is_weighed = true;
-            }
-            11 => {
-                let bodies = ours.bodies_below(physics, part);
-                // The game crashes if one of them never moves. What only the game has moved weighs 1 kg for each cubic meter
-                // then, and if that is to forget its mass, the game divides by 0.
-                let can_fall = |&body: &BodyKey| {
-                    physics.body(body).unwrap().motion == Motion::Dynamic && physics.own_mass(body) > 0.0
-                };
-                if !bodies.iter().all(can_fall) || !is_alike(ours, physics, &bodies) {
-                    return;
-                }
-                ours.take_apart(physics, part, replaces);
-                stage.with_numbers(0x1_41d8_e160, object, (!replaces).into(), 0);
-            }
+            7 | 8 => self.let_others_move(index, random),
+            9 | 10 => self.join(index, chosen, random),
+            11 => self.take_apart(index, chosen, replaces),
             12 => {
                 let factor = 0.5 + random.below(4) as f32 * 0.5;
                 // The game crashes if anything below has no body.
@@ -451,6 +408,12 @@ impl<'a> Both<'a> {
                 self.times = Times { step, ahead: random.below(3) as f32 * 0.01 };
                 self.done.push(format!("{:?}", self.times));
             }
+            17 => {
+                if let Some(their_tie) = tie(theirs.game, object) {
+                    ours.put_apart(physics, part);
+                    their_tie.put_apart();
+                }
+            }
             _ => {
                 let (center, mass) = ours.center_of_mass(physics, part);
                 let (their_center, their_mass) = stage.center_of_mass(object);
@@ -458,6 +421,82 @@ impl<'a> Both<'a> {
                 self.close("mass of all", Vec3::splat(mass), Vec3::splat(their_mass), their_mass * 0.01);
             }
         }
+    }
+
+    /// Whether the game weighs the shapes of a thing as we do. One in another size has no mass from its file, and the game
+    /// takes the block around it then, where ours is exact.
+    fn is_weighed_alike(&self, thing: usize) -> bool {
+        self.things[thing].ours.parts()[0].world().scale == 1.0
+    }
+
+    /// Lets something else move the bodies of a thing.
+    fn let_others_move(&mut self, index: usize, random: &mut Random) {
+        let is_weighed_alike = self.is_weighed_alike(index);
+        let Self { physics, stage, things, .. } = self;
+        let Pair { ours, theirs, parts } = &mut things[index];
+        let motion = [Motion::Fixed, Motion::Keyframed, Motion::Dynamic][random.below(3) as usize];
+        self.done.push(format!("{motion:?}"));
+        for &part in parts.iter().filter(|&&part| ours.tie(part).is_some()) {
+            let object = theirs.objects[parts.iter().position(|other| *other == part).unwrap()];
+            // The game gives what never moved the center of mass from the file, as if it was in the middle of the
+            // world.
+            let now = ours.motion(physics, part).unwrap();
+            let ring = physics.held_with(ours.body(physics, part).unwrap());
+            let is_known = (now, motion) != (Motion::Fixed, Motion::Dynamic) && is_alike(ours, physics, &ring);
+            if motion != Motion::Fixed && !(is_known && is_weighed_alike) {
+                continue;
+            }
+            ours.set_motion(physics, part, motion);
+            let their_tie = tie(theirs.game, object).unwrap();
+            their_tie.set_motion(motion);
+            if (now, motion) == (Motion::Keyframed, Motion::Dynamic) {
+                // The game forgets this, and the body jumps when it is moved next.
+                stage.physics.renew_axes(their_tie.body().unwrap());
+            }
+        }
+    }
+
+    /// Joins the bodies of an object and of what is below it.
+    fn join(&mut self, index: usize, chosen: usize, random: &mut Random) {
+        if !self.is_weighed_alike(index) {
+            return;
+        }
+        let Self { physics, stage, things, .. } = self;
+        let Pair { ours, theirs, parts } = &mut things[index];
+        let (part, object) = (parts[chosen], theirs.objects[chosen]);
+        let (mass, mode) =
+            [(JoinedMass::Anew, 0), (JoinedMass::Sum, 1), (JoinedMass::First, 2)][random.below(3) as usize];
+        self.done.push(format!("{mass:?}"));
+        let bodies = ours.bodies_below(physics, part);
+        // The game takes what never moved for fixed still, and weighs all by the density of the first one.
+        let is_fixed = |&body: &BodyKey| physics.body(body).unwrap().motion == Motion::Fixed;
+        if bodies.iter().any(is_fixed) || !is_alike(ours, physics, &bodies) {
+            return;
+        }
+        ours.join(physics, part, mass);
+        stage.with_numbers(0x1_41d8_dca0, object, mode, 0);
+        self.joined += usize::from(bodies.len() > 1);
+        self.is_weighed = true;
+    }
+
+    /// Takes them apart.
+    fn take_apart(&mut self, index: usize, chosen: usize, forgets: bool) {
+        if !self.is_weighed_alike(index) {
+            return;
+        }
+        let Self { physics, stage, things, .. } = self;
+        let Pair { ours, theirs, parts } = &mut things[index];
+        let (part, object) = (parts[chosen], theirs.objects[chosen]);
+        let bodies = ours.bodies_below(physics, part);
+        // The game crashes if one of them never moves. What only the game has moved weighs 1 kg for each cubic meter
+        // then, and if that is to forget its mass, the game divides by 0.
+        let can_fall =
+            |&body: &BodyKey| physics.body(body).unwrap().motion == Motion::Dynamic && physics.own_mass(body) > 0.0;
+        if !bodies.iter().all(can_fall) || !is_alike(ours, physics, &bodies) {
+            return;
+        }
+        ours.take_apart(physics, part, forgets);
+        stage.with_numbers(0x1_41d8_e160, object, (!forgets).into(), 0);
     }
 }
 
@@ -470,8 +509,7 @@ fn objects_and_bodies_follow_each_other_as_in_the_game() {
     let several: Vec<_> = samples.iter().filter(several).collect();
     println!("{} meshes, {} of them with several bodies", samples.len(), several.len());
     let samples: Vec<_> = samples.iter().collect();
-    let seed = std::env::var("F4_SEED").map_or(1, |seed| seed.parse().expect("a number"));
-    let mut random = Random::new(seed);
+    let mut random = any(1);
     let mut joined = 0;
     let mut kinds = BTreeMap::<String, usize>::new();
     for _ in 0..150 {

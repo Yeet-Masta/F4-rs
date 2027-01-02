@@ -344,7 +344,6 @@ pub fn sides_up(game: &Game, object: SceneObject) -> [bool; 2] {
 impl Tie<'_> {
     const FLAGS: usize = 0x18;
     const SYSTEM: usize = 0x20;
-    const BODY: usize = 0x28;
     /// Where a `bhkPhysicsSystem` has its `hknpPhysicsSystemData`.
     const DATA: usize = 0x10;
 

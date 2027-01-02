@@ -7,10 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use f4_core::{
-    maths::{AngleOrder, Transform, rotation::from_angles},
-    random::Random,
-};
+use f4_core::maths::{AngleOrder, Transform, rotation::from_angles};
 use f4_formats::save::Save;
 use f4_forms::FormId;
 use f4_oracle::{
@@ -23,7 +20,7 @@ use f4_world::body::{BodyState, Owner, SavedBodies, SavedBody, TieFlags};
 use glam::{Quat, Vec3};
 
 use super::{
-    commands::{Both, any_place, samples},
+    commands::{Both, any, any_place, samples},
     original::Thing,
 };
 
@@ -196,7 +193,7 @@ fn close(what: &str, ours: Vec3, theirs: Vec3, tolerance: f32) {
 fn bodies_are_saved_and_come_back_as_in_the_game() {
     let game = game();
     let samples = samples(41);
-    let mut random = Random::new(7);
+    let mut random = any(7);
     let (mut saved, mut animated) = (0, 0);
     for _ in 0..100 {
         let mut both = Both::new(&game);
@@ -244,6 +241,8 @@ fn bodies_are_saved_and_come_back_as_in_the_game() {
             }
         }
         let home = Pose { position, rotation: Quat::from_mat3(&home.rotation) };
+        // No time goes by while a save is loaded.
+        fresh.stage.set_times(0.0, 0.0);
         let (physics, thing) = (&mut fresh.physics, &mut fresh.things[0]);
         assert_eq!(thing.ours.restore(physics, &read, home, Owner::Thing), Ok(Vec::new()));
         GameReference::new(&thing.theirs, position, angles).load(&game, &theirs);

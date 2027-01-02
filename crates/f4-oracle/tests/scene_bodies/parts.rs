@@ -6,7 +6,7 @@ use f4_physics::{Motion, Physics};
 use f4_world::body;
 
 use super::{
-    commands::{Both, Pair, Sample, any_place, is_alike, number, samples},
+    commands::{Both, Pair, Sample, any, any_place, is_alike, number, samples},
     original::tie,
 };
 
@@ -32,7 +32,7 @@ fn live(both: &mut Both, random: &mut Random) {
 fn parts_come_off_with_their_bodies_as_in_the_game() {
     let game = game();
     let samples = several(11);
-    let mut random = Random::new(11);
+    let mut random = any(11);
     let (mut done, mut jointed) = (0, 0);
     for _ in 0..150 {
         let sample = &samples[random.below(samples.len() as u32) as usize];
@@ -81,10 +81,10 @@ fn parts_come_off_with_their_bodies_as_in_the_game() {
 #[ignore = "needs the game's executable and files"]
 fn bodies_get_the_objects_that_they_get_in_the_game() {
     let game = game();
-    let samples = samples(41);
-    let mut random = Random::new(12);
+    let samples = samples(23);
+    let mut random = any(12);
     let (mut moved, mut handed) = (0, 0);
-    for round in 0..100 {
+    for round in 0..160 {
         let sample = &samples[random.below(samples.len() as u32) as usize];
         let size = [1.0, 0.5][random.below(2) as usize];
         let place = any_place(&mut random, size);
@@ -119,7 +119,7 @@ fn bodies_get_the_objects_that_they_get_in_the_game() {
 fn things_are_joined_to_others_as_in_the_game() {
     let game = game();
     let samples = samples(41);
-    let mut random = Random::new(13);
+    let mut random = any(13);
     let mut joined = 0;
     for _ in 0..150 {
         let mut both = Both::new(&game);

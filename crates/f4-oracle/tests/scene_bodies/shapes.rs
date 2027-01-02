@@ -4,13 +4,12 @@ use std::sync::Arc;
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::{Block, Nif};
-use f4_oracle::game::{Game, game};
+use f4_oracle::game::game;
 use f4_physics::{Body, Bounds, Hit, Layers, METER, Ray, Shape, Sought, System, World, shape::Part};
 use f4_scene::collision;
 use glam::{Mat3, Quat, Vec3};
 
 use super::{
-    havok,
     original::{can_be_joined, joined, meshes, scaled},
     questions::{self, Collision},
 };
@@ -76,7 +75,6 @@ fn compare(path: &str, ours: &World, theirs: &questions::World, random: &mut Ran
                     println!("{path}: {off} m apart");
                     met.differs += 1;
                 } else {
-                    if !is_same {}
                     met.other_surface += usize::from(!is_same);
                     met.both += 1;
                     met.farthest = met.farthest.max(off.abs());
@@ -88,10 +86,6 @@ fn compare(path: &str, ours: &World, theirs: &questions::World, random: &mut Ran
             }
         }
     }
-}
-
-fn load(game: &Game, data: &[u8]) -> *const std::ffi::c_void {
-    havok::Collision::load(game, data).data()
 }
 
 /// Every how many meshes are looked at: all with `F4_ALL`, and otherwise as many as a test has time for.
@@ -136,7 +130,7 @@ fn shapes_in_another_size_are_met_at_the_same_places() {
         let place = Transform { rotation, translation: any_vector(&mut random) * 500.0, scale: size };
         ours.add(&expected, &place);
         let in_meters = Transform { translation: place.translation / METER, scale: 1.0, ..place };
-        theirs.add(Collision(scaled(&game, load(&game, data), size)), &in_meters);
+        theirs.add(Collision(scaled(&game, Collision::load(&game, data).0, size)), &in_meters);
         compare(path, &ours, &theirs, &mut random, &mut met);
     });
     println!("{met:?}, {sized} files left out");
@@ -153,7 +147,7 @@ fn several_bodies_become_one_of_the_same_shape() {
         let system = collision::system(data).unwrap();
         // Solids within a mesh are only made for a moment, and the game goes on using them after that. It crashes then.
         let has_solids = |body: &Body| matches!(&*body.shape, Shape::Mesh(mesh) if !mesh.solids.is_empty());
-        let data = load(&game, data);
+        let data = Collision::load(&game, data).0;
         // The game looks whether a shape fits into what it makes before it joins any.
         if system.bodies.iter().any(has_solids) || !can_be_joined(&game, data) {
             return;
