@@ -96,6 +96,9 @@ pub struct Drift {
 }
 
 impl Place {
+    /// Where the world itself is.
+    pub const ORIGIN: Self = Self { rotation: Mat3::IDENTITY, position: Vec3::ZERO };
+
     /// Turns a pose in units of the game into a place.
     pub fn new(pose: Pose) -> Self {
         Self { rotation: Mat3::from_quat(pose.rotation), position: pose.position / METER }
