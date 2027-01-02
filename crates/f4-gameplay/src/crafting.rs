@@ -156,7 +156,7 @@ impl<'a> Catalog<'a> {
     }
 
     /// Whether junk is a loose part, as its record or a part says.
-    fn is_loose_part(&self, item: FormId) -> bool {
+    pub(crate) fn is_loose_part(&self, item: FormId) -> bool {
         const IS_LOOSE_PART: u32 = 1 << 7;
         self.loose_parts.contains_key(&item)
             || self.forms.misc_items.get(item).is_some_and(|item| item.flags & IS_LOOSE_PART != 0)

@@ -24,6 +24,7 @@ use crate::{
     Form, FormId, FormType, Forms, Link,
     activator::Furniture,
     equipment::{Armor, Weapon},
+    item::MiscItem,
     keyword::{Keyword, KeywordKind},
     part::Part,
     person::Person,
@@ -64,6 +65,9 @@ pub struct Buildable<'a> {
 }
 
 impl<'a> Buildable<'a> {
+    /// What a form without places for parts says, such as junk.
+    pub const NOTHING: Self = Self { tag: MiscItem::TAG, templates: &[], attach_points: &[] };
+
     /// What a form says, or nothing if it is of a type without places for parts.
     pub fn find(forms: &'a Forms, id: FormId) -> Option<Self> {
         match forms.type_of(id)? {
@@ -173,18 +177,14 @@ impl Assembly {
         self.parts.iter().any(|attached| attached.part == new.part)
     }
 
-    /// Takes off a part that is at one of several places with the same label. Parts that were on it stay until
-    /// [`Self::remove_loose`].
-    pub fn detach(&mut self, part: Link<Part>, index: u8) {
-        if let Some(place) = self.parts.iter().position(|attached| attached.part == part && attached.index == index) {
-            self.parts.remove(place);
-        }
-    }
+    /// Stands for the first place that has the part when it is taken off.
+    pub const ANY_PLACE: u8 = u8::MAX;
 
-    /// Takes off the first of these parts, at whatever place it is, and says whether there was one. Parts that were on it
-    /// stay as well.
-    pub fn detach_anywhere(&mut self, part: Link<Part>) -> bool {
-        let place = self.parts.iter().position(|attached| attached.part == part);
+    /// Takes off a part that is at one of several places with the same label, and says whether it was there. Parts that
+    /// were on it stay until [`Self::remove_loose`].
+    pub fn detach(&mut self, part: Link<Part>, index: u8) -> bool {
+        let is_meant = |old: &Attached| old.part == part && (index == Self::ANY_PLACE || old.index == index);
+        let place = self.parts.iter().position(is_meant);
         place.map(|place| self.parts.remove(place)).is_some()
     }
 

@@ -12,7 +12,6 @@ use f4_forms::{
     Form, FormId, Forms, Link,
     draw::Conditions,
     instance::{Assembler, Assembly, Attached, Buildable, Wanted},
-    item::MiscItem,
     part::Part,
 };
 use f4_save::ReferenceChanges;
@@ -62,12 +61,11 @@ impl References {
     }
 
     /// Puts a part on something, and says whether it stays there. A part that was at the same place goes, and so does
-    /// all that has no place any more. Nothing stays on something that has no places for parts.
+    /// all that has no place any more.
     pub fn attach_part(&mut self, key: ReferenceKey, part: Attached, forms: &Forms) -> bool {
         let Some(object) = self.base(key) else { return false };
-        let Some(buildable) = Buildable::find(forms, object) else { return false };
         let mut assembly = self.extra.assemblies.get(key).cloned().unwrap_or_default();
-        let is_on = assembly.attach(part, buildable, forms);
+        let is_on = assembly.attach(part, Buildable::find(forms, object).unwrap_or(Buildable::NOTHING), forms);
         self.set_assembly(key, object, assembly, forms);
         is_on
     }
@@ -77,7 +75,7 @@ impl References {
         let Some((object, mut assembly)) = self.base(key).zip(self.extra.assemblies.get(key).cloned()) else {
             return Detached::NoParts;
         };
-        if !assembly.detach_anywhere(part) {
+        if !assembly.detach(part, Assembly::ANY_PLACE) {
             return Detached::NoSuchPart;
         }
         self.set_assembly(key, object, assembly, forms);
@@ -143,15 +141,9 @@ impl Item {
 
 /// The part that an item is, if it is a loose one. Of several parts with the same item, the last one counts.
 pub fn loose_part(object: FormId, forms: &Forms) -> Option<&Form<Part>> {
-    let item: &Form<MiscItem> = forms.misc_items.get(object)?;
-    if item.flags & IS_LOOSE_PART == 0 {
-        return None;
-    }
+    forms.misc_items.get(object)?;
     forms.parts.iter().rfind(|part| part.data.loose_item.is_some_and(|loose| loose.id == object))
 }
-
-/// The flag of the record of an item that is a loose part.
-const IS_LOOSE_PART: u32 = 1 << 7;
 
 #[cfg(test)]
 mod tests {

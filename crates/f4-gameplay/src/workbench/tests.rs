@@ -13,7 +13,7 @@ use crate::{
         Catalog,
         made_up::{
             AXE, GRIP, HAMMER, Hammers, LONG_GRIP, LOOSE_LONG_GRIP, LOOSE_SHORT_GRIP, SHORT_GRIP, SOUP, SOUPS,
-            STEEL_SCRAP, STOVE, WOOD, WOOD_SCRAP, catalog, forms, inventory,
+            STEEL_SCRAP, STOVE, SWORD, WOOD, WOOD_SCRAP, catalog, forms, inventory,
         },
         parts::{Offers, PlayerParts, Subject},
         recipes::Menu,
@@ -67,10 +67,10 @@ impl<'a> Room<'a> {
             let mut bench = workbench.look(rules.catalog);
             let particulars = &workbench.player.inventory.get(AXE)?.stacks()[chosen.stack].particulars;
             let subject = Subject::new(AXE, particulars, rules.catalog)?;
-            let Offers { parts, none } =
+            let Offers { parts, none: _ } =
                 subject.offers(Link::new(GRIP), bench.stock(), &rules.parts, &|_| true, &mut Hammers, rules.catalog);
             let offer = parts.iter().rfind(|offer| offer.part.id == part)?;
-            workbench.build(chosen, offer, none, &mut bench, rules, exchange)
+            workbench.build(chosen, offer, &mut bench, rules, exchange)
         })
     }
 }
@@ -122,15 +122,13 @@ fn a_loose_part_is_used_first() {
 }
 
 #[test]
-fn what_is_on_already_comes_off() {
+fn what_is_on_already_is_not_made_again() {
     let forms = forms();
-    let mut room = Room::new(&[], &[], &forms);
+    let mut room = Room::new(&[(HAMMER, 9)], &[], &forms);
     room.player.add(AXE, Stack::new(1, with_parts(&[(LONG_GRIP, 1)])), &forms);
-    let built = room.build(FIRST_AXE, LONG_GRIP).unwrap();
-    assert!(built.worth.is_some());
-    assert_eq!(counts(&room.player), [(AXE, 1), (LOOSE_LONG_GRIP, 1)]);
-    let stack = &room.player.get(AXE).unwrap().stacks()[0];
-    assert_eq!(parts(stack), [crate::crafting::made_up::NO_GRIP]);
+    let before = room.player.clone();
+    assert_eq!(room.build(FIRST_AXE, LONG_GRIP), None);
+    assert_eq!(room.player, before);
 }
 
 #[test]
@@ -169,6 +167,37 @@ fn soup_takes_wood() {
 }
 
 #[test]
+fn repairs_take_what_a_new_one_does() {
+    let forms = forms();
+    let mut room = Room::new(&[(HAMMER, 2)], &[], &forms);
+    let first = Chosen { object: SWORD, stack: 0 };
+    room.player.add(SWORD, Stack::new(1, Particulars::default()), &forms);
+    let repair = |room: &mut Room<'_>, chosen| {
+        room.with(|workbench, rules, exchange| {
+            workbench.repair(chosen, &mut workbench.look(rules.catalog), rules, exchange).map(|built| built.is_worn)
+        })
+    };
+    assert_eq!(repair(&mut room, first), None);
+
+    room.player = inventory(&[(HAMMER, 2)], &forms);
+    let mut damaged = Particulars::default();
+    damaged.item.set_health(0.25);
+    room.player.add(SWORD, Stack::new(2, damaged), &forms);
+    let wearing = Wearing { like: None, slot: Marks::FIRST_SLOT, is_fixed: false, is_forced: false };
+    room.player.put_on(SWORD, 1, wearing, &forms);
+    assert_eq!(repair(&mut room, first), Some(true));
+    let stacks = room.player.get(SWORD).unwrap().stacks();
+    let stacks: Vec<_> = stacks.iter().map(|stack| (stack.is_worn(), stack.particulars.item.health())).collect();
+    assert_eq!(stacks, [(true, None), (false, Some(0.25))]);
+    // Three steel are in two hammers, which leave the rest.
+    assert_eq!(room.player.count(HAMMER), 0);
+    assert_eq!(counts(&room.chest), [(STEEL_SCRAP, 1), (WOOD_SCRAP, 2)]);
+
+    // The other one is damaged too, but there is not enough any more.
+    assert_eq!(repair(&mut room, Chosen { stack: 1, ..first }), None);
+}
+
+#[test]
 fn one_axe_is_taken_apart() {
     let forms = forms();
     let mut room = Room::new(&[], &[], &forms);
@@ -197,7 +226,7 @@ fn scripts_change_one_of_a_stack() {
     assert!(change(0, PartChange::Detach(Link::new(LONG_GRIP))));
     // With its last part, all that says something about parts is gone. Then whatever comes off is off.
     assert!(change(1, PartChange::Detach(Link::new(LONG_GRIP))));
-    assert!(change(1, PartChange::Attach(Link::new(SHORT_GRIP), 0)));
+    assert!(change(1, PartChange::Attach(Some(Link::new(SHORT_GRIP)), 0)));
     let stacks: Vec<_> = things.get(AXE).unwrap().stacks().iter().map(|stack| (stack.count, parts(stack))).collect();
     assert_eq!(stacks, [(1, vec![LONG_GRIP]), (1, vec![SHORT_GRIP]), (1, vec![SHORT_GRIP])]);
 }

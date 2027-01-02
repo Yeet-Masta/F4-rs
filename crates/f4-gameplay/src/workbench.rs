@@ -16,7 +16,7 @@ mod tests;
 use std::fmt;
 
 use f4_core::formulas::items::Scrapping;
-use f4_forms::{Any, Form, FormId, Link, part::Part};
+use f4_forms::{Any, FormId, Link};
 use f4_world::events::Event;
 
 use crate::{
@@ -30,7 +30,7 @@ use crate::{
         worth,
     },
     inventory::{
-        Inventory, Marks, Particulars, Stack, Wearing,
+        Inventory, Marks, Particulars, Wearing,
         moving::{Delivery, Exchange, Holder, Removal},
     },
 };
@@ -92,9 +92,9 @@ pub struct Chosen {
 /// What was done at a workbench, for those who have to hear of it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Built {
-    /// What the recipe is worth, on which the [experience](crate::progress::experience::Deed::Making) for it depends.
+    /// What the recipe is worth, on which the [experience](crate::progress::Deed::Making) for it depends.
     /// Nothing if a loose part was used: that is no work, and does not count as
-    /// [something made](crate::statistics::event::Event::ItemCrafted).
+    /// [something made](crate::statistics::Event::ItemCrafted).
     pub worth: Option<u32>,
     /// Whether the player wears or holds the thing. Who shows the player has to show it anew.
     pub is_worn: bool,
@@ -116,31 +116,29 @@ impl Workbench<'_> {
     /// Puts a part on something, and gives the player the loose parts that come off. If there is such a part as a loose
     /// one, that is used, and otherwise it is made.
     ///
-    /// If the thing has just this part already, the part is taken off, and `none` takes its place: the one that stands
-    /// for having none there. That takes no materials.
-    ///
-    /// Nothing happens if there is no such thing, or not enough to make the part.
+    /// Nothing happens if there is no such thing, if it has just this part already, or if there is not enough to make the
+    /// part.
     pub fn build(
         &mut self,
         chosen: Chosen,
         offer: &Offer<'_>,
-        none: Option<&Form<Part>>,
         bench: &mut Bench,
         rules: &Rules<'_>,
         exchange: &mut Exchange<'_>,
     ) -> Option<Built> {
         let (Chosen { object, stack }, catalog) = (chosen, rules.catalog);
         let particulars = self.player.inventory.get(object)?.stacks().get(stack)?.particulars.clone();
-        let subject = Subject::new(object, &particulars, catalog)?;
-        let is_on = subject.has(offer);
-        let removed = none.filter(|_| is_on).map(|part| Offer { part, ..offer.clone() });
-        let bill = match (&removed, offer.loose) {
-            (None, None) => Some(bench.bill(&Needs::new(&offer.ingredients), catalog)?),
-            _ => None,
+        let subject = Subject::new(object, &particulars, catalog).filter(|subject| !subject.has(offer))?;
+        let (used, left_over) = match offer.loose {
+            Some(loose) => (vec![(loose, 1)], vec![]),
+            None => {
+                let bill = bench.bill(&Needs::new(&offer.ingredients), catalog)?;
+                (bill.used, bill.left_over)
+            }
         };
 
         let mut changed = particulars;
-        let came_off = subject.attach(removed.as_ref().unwrap_or(offer), &mut changed, &rules.parts, catalog);
+        let came_off = subject.attach(offer, &mut changed, &rules.parts, catalog);
         for (item, rank) in came_off {
             let particulars = Particulars { part_rank: Some(rank.into()), ..Particulars::default() };
             let delivery = Delivery { particulars, ..Delivery::new(item, 1) };
@@ -148,13 +146,9 @@ impl Workbench<'_> {
         }
         let is_worn = self.player.inventory.replace(chosen, changed, catalog);
 
-        match (bill, offer.loose.filter(|_| removed.is_none())) {
-            (Some(bill), _) => self.pay(&bill.used, &bill.left_over, exchange),
-            (None, Some(loose)) => self.pay(&[(loose, 1)], &[], exchange),
-            (None, None) => {}
-        }
+        self.pay(&used, &left_over, exchange);
         bench.refresh(self.stocks(), catalog);
-        let made = offer.recipe.filter(|_| offer.loose.is_none() || removed.is_some());
+        let made = offer.recipe.filter(|_| offer.loose.is_none());
         Some(Built {
             worth: made.map(|recipe| worth(recipe, rules.magic_cost, catalog.forms).cast_unsigned()),
             is_worn,
@@ -196,15 +190,13 @@ impl Workbench<'_> {
         const LEVEL: u8 = 0;
 
         let (Chosen { object, stack }, catalog) = (chosen, rules.catalog);
-        let stack_before = self.player.inventory.get(object)?.stacks().get(stack)?;
-        let is_worn = stack_before.is_worn();
-        let needs = Some(stack_before).filter(|stack| stack.particulars.item.is_damaged()).and_then(|_| {
-            let recipe = catalog.forms.recipes.iter().find(|recipe| makes(&recipe.data.product, object))?;
-            Some(ingredients(&recipe.data, LEVEL, exchange.supply, catalog))
-        })?;
+        let damaged = &self.player.inventory.get(object)?.stacks().get(stack)?.particulars;
+        let mut whole = Some(damaged).filter(|particulars| particulars.item.is_damaged())?.clone();
+        whole.item.set_health(1.0);
+        let recipe = catalog.forms.recipes.iter().find(|recipe| makes(&recipe.data.product, object))?;
+        let needs = ingredients(&recipe.data, LEVEL, exchange.supply, catalog);
         let bill = bench.bill(&Needs::new(&needs), catalog)?;
-        let heal = |stack: &mut Stack| stack.particulars.item.set_health(1.0);
-        self.player.inventory.change_one(object, stack, catalog.forms, heal)?;
+        let is_worn = self.player.inventory.replace(chosen, whole, catalog);
         self.pay(&bill.used, &bill.left_over, exchange);
         bench.refresh(self.stocks(), catalog);
         Some(Built { worth: None, is_worn, event: None })

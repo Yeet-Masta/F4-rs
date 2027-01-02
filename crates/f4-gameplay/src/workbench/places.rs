@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 
 use f4_core::name::Name;
-use f4_forms::{FormId, Forms, Link, keyword::Keyword, list::FormList};
+use f4_forms::{Form, FormId, Forms, Link, keyword::Keyword, list::FormList, part::Part};
 
 use crate::{
     crafting::{
@@ -81,14 +81,11 @@ impl Subject<'_> {
     }
 
     fn has_loose_part(&self, place: Link<Keyword>, stock: &Stock, catalog: &Catalog<'_>) -> bool {
-        const IS_LOOSE_PART: u32 = 1 << 7;
-        let forms = catalog.forms;
-        let is_loose =
-            |object: FormId| forms.misc_items.get(object).is_some_and(|item| item.flags & IS_LOOSE_PART != 0);
-        let mut loose = stock.supplies().iter().map(|supply| supply.object).take_while(|&object| is_loose(object));
+        let objects = stock.supplies().iter().map(|supply| supply.object);
+        let mut loose = objects.take_while(|&object| catalog.is_loose_part(object));
         loose.any(|object| {
-            let mut parts =
-                forms.parts.iter().filter(|part| part.data.loose_item.is_some_and(|item| item.id == object));
+            let is_this = |part: &&Form<Part>| part.data.loose_item.is_some_and(|item| item.id == object);
+            let mut parts = catalog.forms.parts.iter().filter(is_this);
             parts.any(|part| is_for(&part.data, place, catalog) && self.can_have(&part.data, catalog))
         })
     }

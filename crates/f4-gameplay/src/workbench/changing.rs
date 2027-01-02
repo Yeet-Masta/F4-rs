@@ -2,7 +2,7 @@
 
 use f4_forms::{
     FormId, Forms, Link,
-    instance::{Attached, Buildable},
+    instance::{Assembly, Attached, Buildable},
     part::Part,
 };
 
@@ -11,8 +11,8 @@ use crate::inventory::{Inventory, Marks, Particulars, Stack};
 /// What scripts do with the parts of a thing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PartChange {
-    /// A part is put on, at one of several places with the same label.
-    Attach(Link<Part>, u8),
+    /// A part is put on, at one of several places with the same label. Without one, the thing only gets a list of parts.
+    Attach(Option<Link<Part>>, u8),
     /// A part is taken off, wherever it is.
     Detach(Link<Part>),
     /// All parts are taken off.
@@ -26,11 +26,12 @@ pub struct Changed {
     pub object: FormId,
     /// Whether it is as it should be now.
     pub is_done: bool,
-    /// What the first stack of its kind is worn or held as, if it is. Whoever has it has to take it off and put it on
-    /// again to show it, also if they cannot do so themselves: [`Marks::IS_FIXED`] says that.
+    /// Whether its first stack is worn or held. Whoever has it has to take it off and put it on again to show it.
     ///
     /// As in the original, that stack need not be the one that changed.
-    pub worn: Option<Marks>,
+    pub is_worn: bool,
+    /// Whether the one that changed is one that cannot be taken off. That must not keep it from being shown.
+    pub is_fixed: bool,
 }
 
 impl Particulars {
@@ -44,13 +45,17 @@ impl Particulars {
 
         let is_done = match change {
             PartChange::Attach(part, index) => {
-                let Some(buildable) = Buildable::find(forms, object) else { return false };
-                let part = Attached { part, index, rank: RANK, is_disabled: false };
-                self.assembly.get_or_insert_default().attach(part, buildable, forms)
+                // As in the original, something without places for parts has a list of them from now on, which is empty
+                // unless the part is a collection of others.
+                let buildable = Buildable::find(forms, object).unwrap_or(Buildable::NOTHING);
+                let assembly = self.assembly.get_or_insert_default();
+                part.is_none_or(|part| {
+                    assembly.attach(Attached { part, index, rank: RANK, is_disabled: false }, buildable, forms)
+                })
             }
             PartChange::Detach(part) => {
                 let Some(assembly) = &mut self.assembly else { return true };
-                let is_done = assembly.detach_anywhere(part);
+                let is_done = assembly.detach(part, Assembly::ANY_PLACE);
                 if is_done && assembly.parts.is_empty() {
                     self.assembly = None;
                 }
@@ -71,10 +76,11 @@ impl Particulars {
 impl Inventory {
     /// Changes the parts of one thing of a stack. Gives nothing if there is no such stack.
     pub fn change_parts(&mut self, object: FormId, stack: usize, change: PartChange, forms: &Forms) -> Option<Changed> {
-        let is_done =
-            self.change_one(object, stack, forms, |stack| stack.particulars.change_parts(object, change, forms))?;
-        let first = self.get(object).and_then(|held| held.stacks().first()).filter(|stack| stack.is_worn());
-        Some(Changed { object, is_done, worn: first.map(|stack: &Stack| stack.marks) })
+        let (is_done, is_fixed) = self.change_one(object, stack, forms, |stack| {
+            (stack.particulars.change_parts(object, change, forms), stack.marks.contains(Marks::IS_FIXED))
+        })?;
+        let is_worn = self.get(object).and_then(|held| held.stacks().first()).is_some_and(Stack::is_worn);
+        Some(Changed { object, is_done, is_worn, is_fixed })
     }
 
     /// The kind and the stack of the single thing that scripts know by this number.

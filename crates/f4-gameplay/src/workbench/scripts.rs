@@ -10,7 +10,7 @@ use f4_world::{ReferenceKey, assembly::Detached};
 use super::changing::{Changed, PartChange};
 use crate::{
     crafting::title_of,
-    inventory::{Inventory, Marks, worth::Carried},
+    inventory::{Inventory, worth::Carried},
     scripts::reference::{ObjectReference, keywords::Labels},
 };
 
@@ -34,9 +34,9 @@ pub trait Tinkering: Labels {
     /// has, it is filled now.
     fn inventory_to_change(&mut self, owner: FormId) -> Option<(&mut Inventory, &Forms)>;
 
-    /// Lets somebody take something off and put it on again, as its parts are others now. `marks` say where it is worn,
-    /// and whether they cannot take it off by themselves, which does not count here.
-    fn wear_anew(&mut self, owner: FormId, object: FormId, marks: Marks);
+    /// Lets somebody take something off and put it on again, as its parts are others now. If it `is_fixed`, they cannot do
+    /// so by themselves, so that is lifted until they have it on again.
+    fn wear_anew(&mut self, owner: FormId, object: FormId, is_fixed: bool);
 
     /// Shows something in the world anew, as its parts are others now.
     fn show_anew(&mut self, thing: ReferenceKey);
@@ -92,7 +92,7 @@ fn attach_mod<W: Tinkering>(
             world.show_anew(key);
             is_on
         }
-        ReferenceOrItem::Item { item, .. } => change_item(world, item, PartChange::Attach(part, index)),
+        ReferenceOrItem::Item { item, .. } => change_item(world, item, PartChange::Attach(Some(part), index)),
     }
 }
 
@@ -140,7 +140,7 @@ fn remove_all_mods<W: Tinkering>(_: &mut Call<'_>, world: &mut W, thing: Referen
 
 /// `bool Function AttachModToInventoryItem(Form akItem, ObjectMod akMod) native`
 ///
-/// Without a part, nothing changes, but it counts as done.
+/// Without a part, it counts as done, and who wears the thing puts it on again.
 fn attach_mod_to_inventory_item<W: Tinkering>(
     call: &mut Call<'_>,
     world: &mut W,
@@ -148,7 +148,7 @@ fn attach_mod_to_inventory_item<W: Tinkering>(
     item: Option<Object<Form>>,
     new: Option<Object<ObjectMod>>,
 ) -> bool {
-    change_only_item(call, world, owner, item, part(new).map(|part| PartChange::Attach(part, 0)))
+    change_only_item(call, world, owner, item, PartChange::Attach(part(new), 0))
 }
 
 /// `Function RemoveModFromInventoryItem(Form akItem, ObjectMod akMod) native`
@@ -161,7 +161,7 @@ fn remove_mod_from_inventory_item<W: Tinkering>(
     item: Option<Object<Form>>,
     old: Option<Object<ObjectMod>>,
 ) {
-    change_only_item(call, world, owner, item, Some(part(old).map_or(PartChange::DetachAll, PartChange::Detach)));
+    change_only_item(call, world, owner, item, part(old).map_or(PartChange::DetachAll, PartChange::Detach));
 }
 
 /// `Function RemoveAllModsFromInventoryItem(Form akItem) native`
@@ -171,7 +171,7 @@ fn remove_all_mods_from_inventory_item<W: Tinkering>(
     owner: Object<ObjectReference>,
     item: Option<Object<Form>>,
 ) {
-    change_only_item(call, world, owner, item, Some(PartChange::DetachAll));
+    change_only_item(call, world, owner, item, PartChange::DetachAll);
 }
 
 /// Changes an item that scripts know by its number. As in the original, one that is not there counts as done.
@@ -189,7 +189,7 @@ fn change_only_item(
     world: &mut impl Tinkering,
     owner: Object<ObjectReference>,
     item: Option<Object<Form>>,
-    change: Option<PartChange>,
+    change: PartChange,
 ) -> bool {
     let Some(owner) = number(owner) else { return false };
     let item = item.and_then(number);
@@ -209,15 +209,14 @@ fn change_only_item(
         complain_about(call, world, owner, &text);
         return false;
     }
-    let Some(change) = change else { return true };
     let changed = inventory.change_parts(object, 0, change, forms);
     changed.is_some_and(|changed| finish(world, owner, changed))
 }
 
 /// Lets somebody wear anew what changed, if they wear it, and says whether the change was done.
 fn finish(world: &mut impl Tinkering, owner: FormId, changed: Changed) -> bool {
-    if let Some(marks) = changed.worn {
-        world.wear_anew(owner, changed.object, marks);
+    if changed.is_worn {
+        world.wear_anew(owner, changed.object, changed.is_fixed);
     }
     changed.is_done
 }

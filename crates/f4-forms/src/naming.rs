@@ -106,8 +106,11 @@ fn title_of_template<'a>(templates: &'a [Template], assembly: &Assembly) -> Opti
 
 impl Assembly {
     /// The name that these parts give an object, or nothing if it keeps that of its form. Only weapons and armor have
-    /// rules for it, but any template can have a name.
+    /// rules for it, but any template can have a name. As in the original, rules only count with a part or a template.
     pub fn name_for(&self, object: FormId, forms: &Forms) -> Option<String> {
+        if self.template.is_none() && self.parts.is_empty() {
+            return None;
+        }
         if let Some(weapon) = forms.weapons.get(object) {
             return MadeWeapon::new(weapon, self, forms).name_by_parts(self, forms).map(Cow::into_owned);
         }
