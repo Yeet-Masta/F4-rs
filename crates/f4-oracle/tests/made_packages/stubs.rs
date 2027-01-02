@@ -1,22 +1,20 @@
 //! Stand-ins for many functions of the game at once, which only write down that they were called.
 
-use std::{
-    cell::RefCell,
-    collections::HashMap,
-    ffi::c_void,
-};
+use std::{cell::RefCell, collections::HashMap, ffi::c_void};
 
 use f4_oracle::game::Game;
 
 use super::stage::{Object, room, write};
 
-/// A call of a stand-in: of which function, and its first four arguments.
+/// A call of a stand-in: of which function, and its first eight arguments.
 ///
-/// Arguments that the function does not have are whatever was in their register, and so are numbers with a fraction.
+/// Arguments that the function does not have are whatever was in their place, and so are numbers with a fraction.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Call {
     pub function: usize,
-    pub arguments: [usize; 4],
+    pub arguments: [usize; 8],
+    /// What the third argument pointed to, for [`pointing`].
+    pub pointed: u32,
 }
 
 thread_local! {
@@ -25,9 +23,27 @@ thread_local! {
 }
 
 /// Stands for the function at an address, or for one of a made-up class. It gives the answer that was set for it, or 0.
-pub extern "win64" fn stub<const AT: usize>(a: usize, b: usize, c: usize, d: usize) -> usize {
-    CALLS.with_borrow_mut(|calls| calls.push(Call { function: AT, arguments: [a, b, c, d] }));
-    ANSWERS.with_borrow(|answers| answers.get(&AT).copied().unwrap_or(0))
+pub extern "win64" fn stub<const AT: usize>(
+    a: usize,
+    b: usize,
+    c: usize,
+    d: usize,
+    e: usize,
+    f: usize,
+    g: usize,
+    h: usize,
+) -> usize {
+    note(Call { function: AT, arguments: [a, b, c, d, e, f, g, h], pointed: 0 })
+}
+
+/// The same for functions whose third argument is the address of a handle.
+pub extern "win64" fn pointing<const AT: usize>(a: usize, b: usize, c: &u32) -> usize {
+    note(Call { function: AT, arguments: [a, b, 0, 0, 0, 0, 0, 0], pointed: *c })
+}
+
+fn note(call: Call) -> usize {
+    CALLS.with_borrow_mut(|calls| calls.push(call));
+    ANSWERS.with_borrow(|answers| answers.get(&call.function).copied().unwrap_or(0))
 }
 
 /// Stand-ins for the functions at these addresses.

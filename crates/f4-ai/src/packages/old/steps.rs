@@ -266,6 +266,9 @@ pub enum Chore {
 }
 
 /// What somebody does in a frame, by how closely the game looks at them.
+///
+/// With [`Attention::Low`], nobody [escorts](Step::Escort) others for a package that is not one to follow, escort,
+/// accompany or flee. No other has that step.
 pub const fn chore(step: Step, attention: Attention) -> Chore {
     match attention {
         Attention::High => chore_in_sight(step),

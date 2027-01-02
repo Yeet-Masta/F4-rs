@@ -3,4 +3,8 @@
 //! No plugin has such packages any more, but the game still [makes some](super::made) itself. What somebody does is an
 //! [`Action`](super::rules::kind::Action), and that is a few [`Step`](steps::Step)s, one after the other.
 
+pub mod aside;
+pub mod deeds;
 pub mod steps;
+pub mod warn;
+pub mod watch_fight;

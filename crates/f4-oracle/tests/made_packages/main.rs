@@ -4,6 +4,7 @@
 //! the game is answered by the same made-up [`World`](stage::World) as on our side. Both go through many steps, and after
 //! each one what they remember has to be the same.
 
+mod doings;
 mod duties;
 mod escape;
 mod saving;

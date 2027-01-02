@@ -4,7 +4,7 @@ use std::ffi::c_void;
 
 use f4_ai::packages::{
     old::steps::{Chore, Detail, Step, chore},
-    rules::kind::Action,
+    rules::kind::{Action, Kind},
 };
 use f4_core::random::Random;
 use f4_oracle::game::Game;
@@ -149,6 +149,7 @@ fn frame(game: &Game, attention: Attention, step: Step) -> Vec<Call> {
     }
     write(process, 0x20, package);
     write(process, 0xbc, things().handles[2]);
+    write(package, 0x24, Kind::Escort.number());
     write(package, 0x40, room(4));
     let update = match attention {
         Attention::High => 0x1_40e4_bab0,
@@ -199,7 +200,10 @@ fn people_do_the_same_for_each_step() {
                 }
                 for (step, detail) in all {
                     let Some((function, _)) = doer(step, detail) else { continue };
-                    assert!(called(function).is_none() || expected.is_some_and(|(doer, _)| doer == function), "{message}");
+                    assert!(
+                        called(function).is_none() || expected.is_some_and(|(doer, _)| doer == function),
+                        "{message}"
+                    );
                 }
                 match chore {
                     Chore::Do(..) => {}

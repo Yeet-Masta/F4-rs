@@ -548,6 +548,7 @@ pub fn stage() -> MutexGuard<'static, Game> {
     use instead as it;
     const REGISTER_CLASSES: usize = 0x1_406b_2eb0;
     const PLAYER_OBJECTS: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
+    const PLAYER_HANDLE: usize = 0x1_45aa_4390;
     const SAVING: usize = 0x1_45a7_35c8;
     const TICK_COUNT: usize = 0x1_42c1_7510;
     static PREPARED: Once = Once::new();
@@ -582,6 +583,7 @@ pub fn stage() -> MutexGuard<'static, Game> {
         for player in PLAYER_OBJECTS {
             write(player, 0, things().objects[PLAYER]);
         }
+        write(PLAYER_HANDLE, 0, things().handles[PLAYER]);
         write(SAVING, 0, room(0x40));
     });
     game
