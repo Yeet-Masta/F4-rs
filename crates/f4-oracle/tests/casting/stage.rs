@@ -206,6 +206,11 @@ impl Person {
         if value == Known::Health.link().id { 120.0 } else { (value.0 % 9) as f32 * 2.5 }
     }
 
+    /// Gives a value this size, without anything that changes it for a time.
+    pub fn set(&mut self, value: FormId, size: f32) {
+        self.values.insert(value, [size - Self::recorded(value), 0.0, 0.0]);
+    }
+
     pub fn value(&self, value: FormId, with_all: bool) -> f32 {
         let [permanent, temporary, damage] = self.values.get(&value).copied().unwrap_or_default();
         let base = Self::recorded(value) + permanent;

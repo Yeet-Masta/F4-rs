@@ -21,6 +21,7 @@ use casting::{
     original::{self, Ask, Seen},
     stage::{self, Did, Stage},
 };
+use f4_ai::values;
 use f4_core::{formulas::difficulty::Difficulty, random::Random};
 use f4_forms::{
     FormId, Forms, Link,
@@ -453,11 +454,11 @@ fn same_seen(ours: &Seen, theirs: &Seen) -> bool {
     (numbers(ours) == numbers(theirs) || both_same) && value(ours) == value(theirs) && rest(ours) == rest(theirs)
 }
 
-/// The numbers of the scenes: 40, or those from `F4_FIRST` on, as many as `F4_CASES` says.
+/// The numbers of the scenes: 200, or those from `F4_FIRST` on, as many as `F4_CASES` says.
 fn seeds() -> Range<u32> {
     let number = |name| std::env::var(name).ok().and_then(|number| number.parse().ok());
     let first = number("F4_FIRST").unwrap_or(0);
-    first..first + number("F4_CASES").unwrap_or(40)
+    first..first + number("F4_CASES").unwrap_or(200)
 }
 
 /// Plugins in the game and here, with three people.
@@ -613,6 +614,15 @@ fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 5]], random: &mut Rando
                 && (matches!(step, Step::SkipChecks)
                     || matches!(step, Step::Cast { magic, .. } if is_permanent(magic)));
             if !is_odd && !has_nothing && !step.magic().is_some_and(is_broken) {
+                // Sometimes there is just enough to pay.
+                if one_in(random, 4) {
+                    let cost = scene.state(&channels[who][source]).numbers[1];
+                    scene.change(|stage| {
+                        for charge in [values::Known::LeftItemCharge, values::Known::RightItemCharge] {
+                            stage.people[who].set(charge.link().id, cost);
+                        }
+                    });
+                }
                 scene.step(channels, (who, source), step);
             }
         }
@@ -754,7 +764,7 @@ fn act(scene: &mut Scene<'_>, random: &mut Random) {
                     cast: Cast {
                         strength: pick(random, &[1.0, 1.0, 0.5, 2.0]),
                         only_hostile: one_in(random, 4),
-                        magnitude: pick(random, &[None, None, None, Some(3.5)]),
+                        magnitude: pick(random, &[None, None, None, Some(3.5), Some(40.0)]),
                         with_both_hands: one_in(random, 5),
                         both_hands_strength: None,
                         is_loaded: one_in(random, 8),
@@ -777,7 +787,9 @@ fn change_person(scene: &mut Scene<'_>, who: usize, random: &mut Random) {
     let id = scene.magic[below(random, scene.magic.len())].0;
     let objects = [None, Some(scene.magic[0].0), Some(scene.magic[1].0)];
     let mood = random.number() % 50;
-    let (percent, paused, god) = (below(random, 100) as u8, one_in(random, 6), one_in(random, 6));
+    // Many drugs make addicted with one of the round chances.
+    let percent = if one_in(random, 2) { below(random, 100) as u8 } else { pick(random, &[5, 10, 15, 20, 25]) };
+    let (paused, god) = (one_in(random, 6), one_in(random, 6));
     let (dead, down, level) = (one_in(random, 10), one_in(random, 8), pick(random, &[1, 3, 10, 50]));
     original::pause(scene.game, paused);
     let (near, model, hostile, casts) = (!one_in(random, 8), !one_in(random, 4), !one_in(random, 4), one_in(random, 2));
