@@ -1905,7 +1905,7 @@ address,status,rust_path,note
 0x141cd3420,dropped,,nothing in the executable refers to it
 0x141cd3490,dropped,,nothing in the executable refers to it
 0x141cd3500,dropped,,nothing in the executable refers to it
-0x141cd3650,todo,,
+0x141cd3650,ported,f4_scene::wind::noise::Noise::at,crates/f4-oracle/tests/swaying/wind.rs::noise_is_the_same
 0x141cd3920,todo,,
 0x141cd3f20,dropped,,nothing in the executable refers to it
 0x141cd3f80,todo,,
@@ -2072,25 +2072,25 @@ address,status,rust_path,note
 0x141cd8ee0,generated,,
 0x141cd8fa0,generated,,
 0x141cd8fb0,dropped,,nothing in the executable refers to it
-0x141cd8fc0,todo,,
-0x141cd90d0,todo,,
-0x141cd9200,todo,,
-0x141cd94a0,todo,,
-0x141cda910,todo,,
-0x141cda9f0,todo,,
+0x141cd8fc0,generated,,
+0x141cd90d0,ported,f4_scene::lightning::bolt::Bolt::vertices,crates/f4-oracle/tests/swaying/packed.rs::bolts_are_packed_the_same
+0x141cd9200,ported,f4_scene::ropes::Rope::tube,crates/f4-oracle/tests/swaying/ropes.rs::ropes_have_the_same_corners
+0x141cd94a0,ported,f4_scene::ropes::Rope::tube_along,crates/f4-oracle/tests/swaying/ropes.rs::ropes_have_the_same_corners
+0x141cda910,ported,f4_scene::ropes::Rope::middle,crates/f4-oracle/tests/swaying/ropes.rs::ropes_have_the_same_corners
+0x141cda9f0,generated,,
 0x141cdaa90,todo,,
-0x141cdab20,todo,,
-0x141cdabb0,todo,,
+0x141cdab20,ported,f4_formats::nif::animation::LightningController,crates/f4-oracle/tests/meshes.rs::every_mesh_can_be_read
+0x141cdabb0,generated,,
 0x141cdabe0,todo,,
-0x141cdad00,todo,,
-0x141cdae20,todo,,
-0x141cdae80,todo,,
-0x141cdb2d0,todo,,
+0x141cdad00,ported,f4_formats::nif::animation::LightningController,crates/f4-oracle/tests/meshes.rs::every_mesh_can_be_read
+0x141cdae20,generated,,
+0x141cdae80,ported,f4_scene::lightning::bolt::Bolt::new,crates/f4-oracle/tests/swaying/bolts.rs::bolts_have_the_same_corners
+0x141cdb2d0,ported,f4_scene::lightning::bolt::Bolt::strike,crates/f4-oracle/tests/swaying/bolts.rs::bolts_have_the_same_corners
 0x141cdbcc0,dropped,,nothing in the executable refers to it
-0x141cdbdd0,todo,,
-0x141cdc6c0,todo,,
-0x141cdc6e0,todo,,
-0x141cdc830,todo,,
+0x141cdbdd0,ported,f4_scene::ropes::Rope::tube_along,crates/f4-oracle/tests/swaying/ropes.rs::ropes_have_the_same_corners
+0x141cdc6c0,ported,f4_scene::lightning::bolt::Bolt::new,crates/f4-oracle/tests/swaying/bolts.rs::bolts_have_the_same_corners
+0x141cdc6e0,ported,f4_scene::lightning::bolt::Bolt::new,crates/f4-oracle/tests/swaying/bolts.rs::bolts_have_the_same_corners
+0x141cdc830,ported,f4_scene::lightning::bolt::Bolt::strike,crates/f4-oracle/tests/swaying/bolts.rs::bolts_have_the_same_corners
 0x141cdc9d0,dropped,,nothing in the executable refers to it
 0x141cdca70,dropped,,nothing in the executable refers to it
 0x141cdcb00,dropped,,nothing in the executable refers to it
@@ -2100,7 +2100,7 @@ address,status,rust_path,note
 0x141cdcfa0,dropped,,nothing in the executable refers to it
 0x141cdd000,dropped,,nothing in the executable refers to it
 0x141cdd040,dropped,,nothing in the executable refers to it
-0x141cdd070,todo,,
+0x141cdd070,generated,,
 0x141cdd0b0,dropped,,nothing in the executable refers to it
 0x141cdd0c0,dropped,,nothing in the executable refers to it
 0x141cdd0d0,dropped,,nothing in the executable refers to it
@@ -2536,39 +2536,39 @@ address,status,rust_path,note
 0x141cf4fc0,dropped,,nothing in the executable refers to it
 0x141cf4ff0,todo,,
 0x141cf50a0,dropped,,nothing in the executable refers to it
-0x141cf5110,todo,,
-0x141cf51d0,todo,,
+0x141cf5110,generated,,
+0x141cf51d0,generated,,
 0x141cf52d0,ported,f4_formats::nif::animation::LightningController,
 0x141cf5340,ported,f4_formats::nif::Nif::get,
 0x141cf53e0,todo,,
 0x141cf5480,todo,,
 0x141cf5510,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cf5670,generated,,
-0x141cf5700,todo,,
-0x141cf5830,todo,,
-0x141cf5950,todo,,
-0x141cf5dc0,todo,,
-0x141cf5dd0,todo,,
-0x141cf5e00,todo,,
-0x141cf5e10,todo,,
-0x141cf5e30,todo,,
-0x141cf5ea0,todo,,
-0x141cf5ed0,todo,,
-0x141cf5ef0,todo,,
+0x141cf5700,generated,,
+0x141cf5830,generated,,
+0x141cf5950,ported,f4_scene::lightning::Lightning::update,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
+0x141cf5dc0,generated,,
+0x141cf5dd0,generated,,
+0x141cf5e00,generated,,
+0x141cf5e10,ported,f4_scene::moving::changes::LightningNumber::name,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
+0x141cf5e30,ported,f4_scene::moving::changes::LightningNumber::name,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
+0x141cf5ea0,ported,f4_scene::moving::changes::LightningNumber::name,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
+0x141cf5ed0,generated,,
+0x141cf5ef0,generated,,
 0x141cf5f30,todo,,
 0x141cf5f40,todo,,
 0x141cf5f50,todo,,
 0x141cf6000,todo,,
-0x141cf6010,todo,,
-0x141cf6180,todo,,
-0x141cf6190,todo,,
-0x141cf6280,todo,,
-0x141cf62c0,todo,,
-0x141cf62e0,todo,,
-0x141cf63a0,todo,,
+0x141cf6010,generated,,
+0x141cf6180,generated,,
+0x141cf6190,dropped,,"bolts are made at once, so no thread has to be started, stopped or waited for"
+0x141cf6280,dropped,,"bolts are made at once, so no thread has to be started, stopped or waited for"
+0x141cf62c0,dropped,,"bolts are made at once, so no thread has to be started, stopped or waited for"
+0x141cf62e0,ported,f4_scene::lightning::Lightning::change,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
+0x141cf63a0,ported,f4_scene::lightning::Lightning::change,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
 0x141cf6490,dropped,,nothing in the executable refers to it
 0x141cf64c0,todo,,
-0x141cf6510,todo,,
+0x141cf6510,ported,f4_scene::lightning::Lightning::update,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
 0x141cf65f0,dropped,,nothing in the executable refers to it
 0x141cf6660,generated,,
 0x141cf6680,dropped,,nothing in the executable refers to it
@@ -2577,13 +2577,13 @@ address,status,rust_path,note
 0x141cf6760,dropped,,nothing in the executable refers to it
 0x141cf6780,dropped,,nothing in the executable refers to it
 0x141cf67c0,dropped,,nothing in the executable refers to it
-0x141cf68e0,todo,,
-0x141cf69a0,todo,,
+0x141cf68e0,generated,,
+0x141cf69a0,generated,,
 0x141cf6a20,dropped,,nothing in the executable refers to it
 0x141cf6ab0,dropped,,nothing in the executable refers to it
 0x141cf6af0,dropped,,nothing in the executable refers to it
 0x141cf6b50,generated,,
-0x141cf6c40,todo,,
+0x141cf6c40,generated,,
 0x141cf6cc0,dropped,,nothing in the executable refers to it
 0x141cf6d20,dropped,,nothing in the executable refers to it
 0x141cf6d60,generated,,
@@ -2594,38 +2594,38 @@ address,status,rust_path,note
 0x141cf6f90,dropped,,nothing in the executable refers to it
 0x141cf6fc0,dropped,,nothing in the executable refers to it
 0x141cf7030,generated,,
-0x141cf7040,todo,,
+0x141cf7040,generated,,
 0x141cf7080,dropped,,nothing in the executable refers to it
 0x141cf7090,dropped,,nothing in the executable refers to it
 0x141cf70e0,dropped,,nothing in the executable refers to it
-0x141cf7130,todo,,
+0x141cf7130,generated,,
 0x141cf71a0,dropped,,nothing in the executable refers to it
 0x141cf71d0,dropped,,nothing in the executable refers to it
 0x141cf7200,merged,,0x14160d3c0
-0x141cf7500,todo,,
+0x141cf7500,ported,f4_scene::lightning::Lightning::update,crates/f4-oracle/tests/swaying/bolts.rs::meshes_have_the_same_lightning
 0x141cf7710,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x141cf7800,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x141cf7950,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x141cf79d0,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x141cf7a10,dropped,,nothing in the executable refers to it
-0x141cf7a60,todo,,
+0x141cf7a60,generated,,
 0x141cf7ab0,dropped,,nothing in the executable refers to it
-0x141cf7ae0,todo,,
-0x141cf7b10,todo,,
-0x141cf7b50,todo,,
-0x141cf7c40,todo,,
-0x141cf7e00,todo,,
-0x141cf7ea0,todo,,
-0x141cf7ed0,todo,,
+0x141cf7ae0,ported,f4_scene::ropes::curve::Curve::new,crates/f4-oracle/tests/swaying/ropes.rs::curves_are_the_same
+0x141cf7b10,generated,,
+0x141cf7b50,ported,f4_scene::ropes::curve::Curve::at,crates/f4-oracle/tests/swaying/ropes.rs::curves_are_the_same
+0x141cf7c40,ported,f4_scene::ropes::curve::Curve::at_distance,crates/f4-oracle/tests/swaying/ropes.rs::curves_are_the_same
+0x141cf7e00,ported,f4_scene::ropes::curve::Curve::direction_at,crates/f4-oracle/tests/swaying/ropes.rs::curves_are_the_same
+0x141cf7ea0,ported,f4_scene::ropes::curve::Curve::length,crates/f4-oracle/tests/swaying/ropes.rs::curves_are_the_same
+0x141cf7ed0,ported,f4_scene::ropes::curve::Curve::push,crates/f4-oracle/tests/swaying/ropes.rs::lines_are_the_same
 0x141cf7f90,dropped,,nothing in the executable refers to it
-0x141cf8220,todo,,
+0x141cf8220,ported,f4_scene::ropes::curve::Curve::at,crates/f4-oracle/tests/swaying/ropes.rs::curves_are_the_same
 0x141cf82f0,generated,,
-0x141cf8440,todo,,
+0x141cf8440,ported,f4_scene::ropes::curve::Curve::new,crates/f4-oracle/tests/swaying/ropes.rs::curves_are_the_same
 0x141cf86e0,merged,,0x141cf8440
 0x141cf8980,dropped,,nothing in the executable refers to it
-0x141cf8a00,todo,,
+0x141cf8a00,generated,,
 0x141cf8a80,dropped,,nothing in the executable refers to it
-0x141cf8ac0,todo,,
+0x141cf8ac0,generated,,
 0x141cf8b10,dropped,,nothing in the executable refers to it
 0x141cf8b20,dropped,,nothing in the executable refers to it
 0x141cf8b40,dropped,,nothing in the executable refers to it
@@ -3036,10 +3036,10 @@ address,status,rust_path,note
 0x141d08d80,generated,,
 0x141d08e10,generated,,
 0x141d08ef0,dropped,,nothing in the executable refers to it
-0x141d094b0,todo,,
+0x141d094b0,generated,,
 0x141d094f0,generated,,
 0x141d09570,ported,f4_scene::particles::change::Change::apply,
-0x141d09600,todo,,
+0x141d09600,ported,f4_formats::nif::particles::ScaleModifier,crates/f4-oracle/tests/meshes.rs::every_mesh_can_be_read
 0x141d096d0,todo,,
 0x141d09750,generated,,
 0x142977150,generated,,
