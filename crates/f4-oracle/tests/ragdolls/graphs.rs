@@ -127,6 +127,8 @@ fn off(ours: &Pose, theirs: &[Bone]) -> (f32, String) {
 
 const SAME: &str = "same steps";
 const OTHER: &str = "other steps";
+/// Bones that are followed and pulled at once.
+const TWICE: &str = "steps with a bone that is wanted twice";
 /// How far somebody falls before they are put back.
 const FARTHEST: f32 = 300.0;
 
@@ -234,6 +236,13 @@ impl<'p, 'g> Run<'p, 'g> {
 
         let controls = played.ragdoll().cloned().unwrap_or_default();
         check(&controls, self.person)?;
+        let is_wanted_twice = |bone| {
+            controls.followed.as_ref().is_some_and(|all| all.get(bone).is_some())
+                && controls.powered.as_ref().is_some_and(|all| all.get(bone).is_some())
+        };
+        if (0..self.person.ragdoll.skeleton().bones().len()).any(is_wanted_twice) {
+            *seen.entry(TWICE.to_owned()).or_default() += 1;
+        }
         let theirs = self.person.character.played_pose();
         let (way, name) = off(&played.pose, &theirs);
         if way > 0.1 {
@@ -294,7 +303,9 @@ fn graphs_drive_ragdolls_as_in_the_game() {
         let Some(mut person) = Person::load(&mut game, found) else { continue };
         problems.extend(Run::new(&mut person, dice, seed).run(400, &mut seen).err());
     }
-    println!("{:?} {:?}", seen.get(SAME), seen.get(OTHER));
+    for what in [SAME, OTHER, TWICE] {
+        println!("{} {what}", seen.get(what).copied().unwrap_or_default());
+    }
     assert!(problems.is_empty(), "{}:\n{}", problems.len(), problems.join("\n\n"));
     for class in [
         "hkbGetUpModifier",
