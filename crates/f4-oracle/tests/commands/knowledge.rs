@@ -114,8 +114,8 @@ impl<W: Player> Player for Asking<W> {
     }
 }
 
-/// How strong a challenge is, by its number, as the settings of the game have it at first.
-pub const CHALLENGES: [f32; 4] = [0.25, 0.5, 0.75, 1.0];
+/// How strong a challenge is, by its number. None is 1, which is that of no challenge.
+pub const CHALLENGES: [f32; 4] = [0.25, 0.5, 0.75, 1.5];
 
 /// What the player can press, by the number of a world. Most of the time it is nothing.
 pub fn pressed_button() -> Option<(u32, u8)> {

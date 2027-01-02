@@ -65,14 +65,19 @@ fn argument(random: &mut Random, kind: u32) -> Typed {
         28 => Typed::whole(random.integer_between(0, 6)),
         41 => Typed::whole(random.integer_between(0, 1000)),
         71 | 72 | 76 => Typed::byte(random.below(6) as u8),
-        87 => Typed::sides(random.below(0x20)),
+        // Sides of furniture, which the game has 16 bits higher than the console.
+        87 => {
+            let sides = random.integer_between(0, 0x1f);
+            Typed { theirs: (sides << 16).to_le_bytes().to_vec(), ours: Argument::Whole(sides) }
+        }
         _ => panic!("a parameter of kind {kind}"),
     }
 }
 
 /// Commands that read behind the end of something, or what is left in memory, if one types a `0` in place of a form.
 /// Nobody can type an idle.
-const CRASHING: [&str; 4] = ["GetObjectiveFailed", "GetObjectiveCompleted", "GetObjectiveDisplayed", "IsLastIdlePlayed"];
+const CRASHING: [&str; 4] =
+    ["GetObjectiveFailed", "GetObjectiveCompleted", "GetObjectiveDisplayed", "IsLastIdlePlayed"];
 
 /// The kind of a parameter. One command may be asked about any reference, but takes each for an actor.
 fn kind_for(command: &str, kind: u32) -> u32 {

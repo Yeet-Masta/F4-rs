@@ -80,6 +80,32 @@ fn argument(random: &mut Random, kind: u32) -> Typed {
     }
 }
 
+/// How many commands are compared here. Of 229 questions about the world, the others have no command any more.
+const COMMANDS: usize = 206;
+
+/// Commands that always give the same. Some are questions that do. The others need the quest of a condition, which a line
+/// has not.
+const CONSTANT: [&str; 18] = [
+    "GetConcussed",
+    "GetInCurrentLocationAlias",
+    "GetIsAliasRef",
+    "GetIsAlignment",
+    "GetIsCreature",
+    "GetIsCreatureType",
+    "GetIsEditorLocationAlias",
+    "GetKeywordDataForAlias",
+    "GetLocationAliasCleared",
+    "GetLocationAliasRefTypeAliveCount",
+    "GetPersuasionNumber",
+    "GetTotalPersuasionNumber",
+    "HasSameEditorLocationAsRefAlias",
+    "IsInSameCurrentLocationAsRefAlias",
+    "IsLocationAliasLoaded",
+    "IsPS3",
+    "IsXBox",
+    "LocationAliasHasKeyword",
+];
+
 /// The game keeps what somebody is one of, and their voice, until it is asked about somebody else. This makes it look
 /// again.
 fn forget_last_answers(game: &Game) {
@@ -145,9 +171,8 @@ fn commands_about_the_world_answer_the_same() {
         }
     }
     let report: Vec<_> = wrong.values().map(|(count, what)| format!("{count} times, first {what}")).collect();
-    println!("{} commands", commands.len());
-    for (name, answers) in answers.iter().filter(|(_, answers)| answers.len() < 2) {
-        println!("always the same: {name} {answers:?}");
-    }
     assert!(report.is_empty(), "{} commands differ:\n{}", report.len(), report.join("\n"));
+    assert_eq!(commands.len(), COMMANDS);
+    let constant: Vec<_> = answers.iter().filter(|(_, answers)| answers.len() < 2).map(|(name, _)| *name).collect();
+    assert_eq!(constant, CONSTANT);
 }

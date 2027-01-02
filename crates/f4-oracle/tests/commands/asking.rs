@@ -152,11 +152,6 @@ impl Typed {
         Self { theirs: vec![letter], ours: Argument::Axis(letter.into()) }
     }
 
-    /// Sides of furniture, which the game has 16 bits higher than the console.
-    pub fn sides(sides: u32) -> Self {
-        Self { theirs: (sides << 16).to_le_bytes().to_vec(), ours: Argument::Whole(sides as i32) }
-    }
-
     pub fn text(text: &str) -> Self {
         Self { theirs: [text.as_bytes(), &[0]].concat(), ours: Argument::Text(text.to_owned()) }
     }

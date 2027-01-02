@@ -11,7 +11,7 @@ use f4_oracle::game::Game;
 
 use super::{
     keys as key,
-    knowledge::{animations, objective, pressed_button},
+    knowledge::{CHALLENGES, animations, objective, pressed_button},
 };
 use crate::conditions_people::{
     facts::{self, actor, below, bits, forms, is_actor, reference, whether},
@@ -234,8 +234,14 @@ pub fn fill(game: &Game) {
     const TABLE: usize = 2;
     const CHANGE: usize = 3;
 
+    /// The settings for the four challenges, each with its value behind its table of functions.
+    const CHALLENGES_OF_GAME: usize = 0x1_436d_2928;
+    const VALUE: usize = 0x8;
+
     // SAFETY: the objects have room for all of this, and the globals have these types.
     unsafe {
+        let settings: [usize; 4] = *game.global(CHALLENGES_OF_GAME);
+        settings.into_iter().zip(CHALLENGES).for_each(|(setting, value)| write(setting, VALUE, value));
         let table: usize = read(address(1), 0);
         write(table, LENGTH_OF_NAME, nothing as *const c_void);
         write(table, AS_NODE, itself as *const c_void);
