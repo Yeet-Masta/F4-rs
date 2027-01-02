@@ -190,18 +190,9 @@ pub struct Counter {
     rest: f32,
 }
 
-/// Factors for the number of particles.
-#[derive(Clone, Copy, Debug)]
-pub struct Share {
-    /// For this time.
-    pub now: f32,
-    /// For the last time.
-    pub before: f32,
-}
-
 impl Counter {
-    /// How many particles there are to make.
-    pub fn count(&mut self, burst: &Burst, share: Share) -> Births {
+    /// How many particles there are to make. `share` is the factor for their number at this distance.
+    pub fn count(&mut self, burst: &Burst, share: f32) -> Births {
         /// The most at once.
         const MOST: u16 = 15;
         let none = Births { count: 0, interval: 0.0 };
@@ -210,15 +201,34 @@ impl Counter {
             return none;
         }
         let (current, previous) = (to.min(stop) - start, (from - start).max(0.0));
-        let births = (share.now * rate * current - share.before * rate * previous).max(0.0);
+        let births = (share * rate * current - share * rate * previous).max(0.0);
         let mut whole = births.floor();
         self.rest += births - whole;
         if self.rest >= 1.0 {
             self.rest -= 1.0;
-            if share.now > 0.0 && share.before > 0.0 {
-                whole += 1.0;
-            }
+            whole += 1.0;
         }
-        Births { count: (whole as u16).min(MOST), interval: 1.0 / (share.now * rate) }
+        Births { count: (whole as u16).min(MOST), interval: 1.0 / (share * rate) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How many particles an emitter makes in the tenth of a second after 10 seconds, at 100 in a second.
+    fn births(share: f32) -> u16 {
+        let burst = Burst { now: 10.1, from: 10.0, to: 10.1, start: 0.0, stop: 20.0, rate: 100.0 };
+        Counter { rest: 0.5 }.count(&burst, share).count
+    }
+
+    #[test]
+    fn emitters_go_on_when_the_distance_changes() {
+        // The original takes the particles until now times this factor, less those until the last time times the factor of
+        // that time. If that was 0.51, it has 1,010 * 0.5 - 1,000 * 0.51 and makes none.
+        assert_eq!(births(0.5), 5);
+        // If it was 0.99, it has 1,010 - 1,000 * 0.99, and makes 15, which are the most at once.
+        assert_eq!(births(1.0), 10);
+        assert_eq!(births(0.0), 0);
     }
 }

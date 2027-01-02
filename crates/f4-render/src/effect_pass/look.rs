@@ -1,7 +1,10 @@
 use f4_core::maths::Transform;
 use f4_formats::{
     material::{Blend, Effect, Falloff},
-    nif::material::{Alpha, EffectShader},
+    nif::{
+        material::{Alpha, EffectShader},
+        shape::{VertexLayout, VertexPart},
+    },
     shader::Shader,
 };
 use glam::{Vec2, Vec3};
@@ -118,6 +121,16 @@ impl Look {
             environment_scale: shader.environment_scale,
             sprites: None,
         }
+    }
+
+    /// The same for a shape whose vertices have this layout.
+    #[must_use]
+    pub fn with_layout(mut self, layout: VertexLayout, has_bones: bool) -> Self {
+        // The game takes colors that are the first part of a vertex for missing.
+        let has_colors = layout.offset(VertexPart::Color).is_some_and(|offset| offset != 0);
+        self.features.set(Features::VERTEX_COLORS, has_colors);
+        self.features.set(Features::SKINNED, has_bones);
+        self
     }
 
     /// The same for particles.
@@ -277,5 +290,17 @@ mod tests {
             effect.parts.lighting_influence = influence;
             assert_eq!(Look::new(Features::empty(), &effect).lighting_influence, expected, "{influence}");
         }
+    }
+
+    #[test]
+    fn colors_at_the_start_of_a_vertex_are_none() {
+        const COLOR: u32 = VertexPart::Color as u32;
+        const HAS_COLOR: u64 = 1 << (44 + COLOR);
+        let has_colors = |bits| {
+            let look = Look::new(Features::VERTEX_COLORS, &Effect::read(b"{}").unwrap());
+            look.with_layout(VertexLayout { bits }, false).features.contains(Features::VERTEX_COLORS)
+        };
+        let at_word = |word: u64| HAS_COLOR | word << (4 + COLOR * 4);
+        assert_eq!([0, at_word(0), at_word(2)].map(has_colors), [false, false, true]);
     }
 }
