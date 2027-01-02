@@ -14,6 +14,8 @@ use crate::{
     shader::{Error, Result},
 };
 
+pub mod corners;
+
 /// What is done to the light in a picture before a screen shows it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Finish {
