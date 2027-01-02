@@ -6437,78 +6437,78 @@ address,status,rust_path,note
 0x1409bdeb0,dropped,,nothing in the executable refers to it
 0x1409bdef0,dropped,,nothing in the executable refers to it
 0x1409bdf80,dropped,,nothing in the executable refers to it
-0x1409bdfd0,todo,,
-0x1409be030,todo,,
-0x1409be090,todo,,
-0x1409be130,todo,,
-0x1409be180,todo,,
-0x1409be1d0,todo,,
-0x1409be220,todo,,
-0x1409be270,todo,,
-0x1409be2c0,todo,,
-0x1409be340,todo,,
-0x1409be500,todo,,
-0x1409be800,todo,,
-0x1409becb0,todo,,
+0x1409bdfd0,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be030,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be090,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be130,ported,f4_ai::looking::eyes::EyeSettings::time_on_target,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be180,ported,f4_ai::looking::eyes::EyeSettings::time_on_target,"untested: the same as the one for the least time, which is tested"
+0x1409be1d0,ported,f4_ai::looking::eyes::EyeSettings::time_beside,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be220,ported,f4_ai::looking::eyes::EyeSettings::time_beside,"untested: the same as the one for the least time, which is tested"
+0x1409be270,ported,f4_ai::looking::eyes::EyeSettings::dart,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be2c0,ported,f4_ai::looking::eyes::EyeSettings::dart,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be340,ported,f4_ai::looking::eyes::Eyes::update,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be500,ported,f4_ai::looking::eyes::Eyes::wanted,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409be800,ported,f4_ai::looking::eyes::EyeSettings::project,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409becb0,ported,f4_ai::looking::eyes::Eyes::turn,"untested: only its copy inside of UpdateEyeTracking is used, which is tested"
 0x1409beeb0,dropped,,nothing in the executable refers to it
-0x1409beee0,todo,,
-0x1409beff0,todo,,
-0x1409bf0e0,todo,,
-0x1409bf5f0,todo,,
-0x1409bf7d0,todo,,
-0x1409bf900,todo,,
-0x1409bf960,todo,,
-0x1409bfa90,todo,,
-0x1409bfbf0,todo,,
+0x1409beee0,ported,f4_ai::looking::eyes::EyeSettings::dart,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409beff0,ported,f4_ai::looking::eyes::Eyes::feel_strain,"untested: only its copy inside of UpdateEyeTracking is used, which is tested"
+0x1409bf0e0,ported,f4_ai::looking::eyes::Eyes::glance,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409bf5f0,dropped,,"everybody has eyes of their own, so there is no list in which they change places"
+0x1409bf7d0,dropped,,"everybody has eyes of their own, so there is no list in which they change places"
+0x1409bf900,ported,f4_ai::faces::Face::follow_eyes,"untested: only its copy inside of UpdateEyeTracking is used, which is tested"
+0x1409bf960,dropped,,"settings are read when they are needed, so nothing is worked out when one changes"
+0x1409bfa90,dropped,,"eyes go with the face that has them, so there is no list to empty"
+0x1409bfbf0,dropped,,"eyes get the place of their target in each frame, so that nothing has to be exchanged"
 0x1409bfcd0,dropped,,nothing in the executable refers to it
-0x1409bfdb0,todo,,
-0x1409bfff0,todo,,
-0x1409c01e0,todo,,
-0x1409c0360,todo,,
-0x1409c0410,todo,,
-0x1409c0af0,todo,,
-0x1409c0b80,todo,,
-0x1409c0c30,todo,,
+0x1409bfdb0,ported,f4_ai::looking::eyes::Eyes::new,untested: the test puts eyes into the list of the game by hand
+0x1409bfff0,ported,f4_ai::looking::eyes::Eyes::look_at_new_target,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c01e0,dropped,,"eyes go with the face that has them, so there is no list to empty"
+0x1409c0360,ported,f4_ai::looking::eyes::Eyes::look_for,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0410,ported,f4_ai::looking::eyes::Eyes::update,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0af0,ported,f4_ai::looking::eyes::Eyes::let_go_at_sides,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0b80,ported,f4_ai::looking::eyes::Eyes::let_go_at_sides,crates/f4-oracle/tests/faces_move/eyes.rs::eyes_dart_around_their_target
+0x1409c0c30,dropped,,"everybody has eyes of their own, so there is no list in which they change places"
 0x1409c0cc0,merged,,0x1409c0c30
 0x1409c0d50,merged,,0x1409c0c30
 0x1409c0de0,merged,,0x1409c0c30
-0x1409c0fd0,todo,,
-0x1409c1030,todo,,
-0x1409c1040,todo,,
+0x1409c0fd0,dropped,,"the renderer gets the offset of the eyes in each frame, and need not be told that it was none before"
+0x1409c1030,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c1040,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
 0x1409c1050,dropped,,nothing in the executable refers to it
-0x1409c1070,todo,,
-0x1409c10b0,todo,,
-0x1409c10e0,todo,,
-0x1409c1330,todo,,
-0x1409c1400,todo,,
-0x1409c15c0,todo,,
-0x1409c1640,todo,,
-0x1409c1680,todo,,
-0x1409c1690,todo,,
-0x1409c1720,todo,,
-0x1409c1800,todo,,
-0x1409c1820,todo,,
-0x1409c1a20,todo,,
-0x1409c1a60,todo,,
-0x1409c1ac0,todo,,
-0x1409c1cd0,todo,,
-0x1409c1d00,todo,,
-0x1409c1d60,todo,,
-0x1409c1d90,todo,,
-0x1409c1de0,todo,,
-0x1409c1e50,todo,,
-0x1409c1ea0,todo,,
-0x1409c1ee0,todo,,
-0x1409c1f20,todo,,
-0x1409c2340,todo,,
-0x1409c2390,todo,,
-0x1409c24c0,todo,,
-0x1409c2550,todo,,
+0x1409c1070,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c10b0,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c10e0,ported,f4_ai::faces::emotions::Feeling::change_to,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1330,ported,f4_ai::faces::emotions::Emotions::expressions,crates/f4-oracle/tests/faces_move/emotions.rs::the_games_emotions_look_the_same
+0x1409c1400,ported,f4_ai::faces::emotions::Feeling::prepare_to_speak,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c15c0,ported,f4_ai::faces::emotions::Feeling::update,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1640,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c1680,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c1690,ported,f4_ai::faces::emotions::Feeling::emotion,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1720,ported,f4_ai::faces::emotions::Feeling::choose_next,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1800,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1820,ported,f4_ai::faces::emotions::Feeling::blend,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1a20,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1a60,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1ac0,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1cd0,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1d00,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1d60,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1d90,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1de0,ported,f4_ai::faces::emotions::Feeling::advance,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1e50,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1ea0,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1ee0,ported,f4_ai::faces::emotions::Feeling::begin,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c1f20,ported,f4_ai::faces::emotions::Curve::point,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c2340,ported,f4_ai::faces::emotions::Feeling::follow_curve,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c2390,ported,f4_ai::faces::emotions::Feeling::follow_curve,crates/f4-oracle/tests/faces_move/emotions.rs::made_up_emotions_follow_each_other
+0x1409c24c0,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
+0x1409c2550,dropped,,"what somebody feels is a field of their face, and not in a list of 48 with handles"
 0x1409c25f0,ported,f4_formats::face::read_emotions,
-0x1409c27e0,todo,,
+0x1409c27e0,dropped,,"the table of emotions is a value that its owner keeps, and not the bytes of the file"
 0x1409c28e0,dropped,,nothing in the executable refers to it
 0x1409c2a40,todo,,
-0x1409c2bd0,todo,,
+0x1409c2bd0,ported,f4_formats::face::read_emotions,crates/f4-oracle/tests/faces.rs::every_face_can_be_read
 0x1409c2d90,generated,,
 0x1409c2e90,todo,,
 0x1409c3110,dropped,,nothing in the executable refers to it
@@ -6564,24 +6564,24 @@ address,status,rust_path,note
 0x1409c4240,merged,,0x1400014f0
 0x1409c42a0,generated,,
 0x1409c42f0,dropped,,nothing in the executable refers to it
-0x1409c4330,todo,,
+0x1409c4330,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x1409c4350,dropped,,nothing in the executable refers to it
 0x1409c4370,dropped,,nothing in the executable refers to it
-0x1409c43d0,todo,,
-0x1409c4430,todo,,
-0x1409c44d0,todo,,
-0x1409c45e0,todo,,
-0x1409c4630,todo,,
+0x1409c43d0,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4430,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c44d0,dropped,,"VariableFace gets its names at the start, and the numbers of a line in each frame"
+0x1409c45e0,dropped,,"VariableFace gets its names at the start, and the numbers of a line in each frame"
+0x1409c4630,ported,f4_ai::faces::variables::VariableFace::update,crates/f4-oracle/tests/faces_move/faces.rs::graphs_move_other_faces
 0x1409c4810,dropped,,nothing in the executable refers to it
-0x1409c4890,todo,,
-0x1409c4a10,todo,,
-0x1409c4b90,todo,,
-0x1409c4ca0,todo,,
+0x1409c4890,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4a10,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4b90,dropped,,"whoever has such a face keeps it, so there is no list of them"
+0x1409c4ca0,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x1409c4eb0,dropped,,nothing in the executable refers to it
 0x1409c4f60,dropped,,nothing in the executable refers to it
 0x1409c4fb0,merged,,0x1400014f0
 0x1409c5010,todo,,
-0x1409c5210,todo,,
+0x1409c5210,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x1409c5310,dropped,,nothing in the executable refers to it
 0x1409c5330,dropped,,nothing in the executable refers to it
 0x1409c53a0,generated,,
@@ -7072,8 +7072,8 @@ address,status,rust_path,note
 0x1409dd230,dropped,,nothing in the executable refers to it
 0x1409dd290,dropped,,nothing in the executable refers to it
 0x1409dd2c0,dropped,,nothing in the executable refers to it
-0x1409dd2e0,todo,,
-0x1409dd310,todo,,
+0x1409dd2e0,dropped,,"V.A.T.S. asks for the emotions itself, so nothing signs up for its events"
+0x1409dd310,dropped,,"V.A.T.S. asks for the emotions itself, so nothing signs up for its events"
 0x1409dd350,dropped,,nothing in the executable refers to it
 0x1409dd3d0,dropped,,nothing in the executable refers to it
 0x1409dd460,dropped,,nothing in the executable refers to it
@@ -7087,7 +7087,7 @@ address,status,rust_path,note
 0x1409dd750,generated,,
 0x1409dd7a0,generated,,
 0x1409dd800,todo,,
-0x1409dd880,todo,,
+0x1409dd880,ported,f4_ai::faces::vats_emotions,crates/f4-oracle/tests/faces_move/faces.rs::people_change_their_faces_in_vats
 0x1409ddae0,merged,,0x140008400
 0x1409ddb30,dropped,,nothing in the executable refers to it
 0x1409ddc10,todo,,
@@ -7750,7 +7750,7 @@ address,status,rust_path,note
 0x140d97c00,dropped,,nothing in the executable refers to it
 0x140d97c90,todo,,
 0x140d97f00,todo,,
-0x140d97fe0,todo,,
+0x140d97fe0,ported,f4_ai::looking::place::Parts::looked_at,crates/f4-oracle/tests/faces_move/judging.rs::the_same_point_is_looked_at
 0x140d981e0,todo,,
 0x140d98200,todo,,
 0x140d98230,todo,,
@@ -7809,8 +7809,8 @@ address,status,rust_path,note
 0x140da2190,todo,,
 0x140da21b0,todo,,
 0x140da21d0,todo,,
-0x140da2270,todo,,
-0x140da2320,todo,,
+0x140da2270,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140da2320,ported,f4_ai::faces::Face::feel,"untested: it only hands on to the face, whose function is tested"
 0x140da2350,todo,,
 0x140da2370,dropped,,nothing in the executable refers to it
 0x140da2610,todo,,
@@ -8101,7 +8101,7 @@ address,status,rust_path,note
 0x140db61a0,todo,,
 0x140db6210,todo,,
 0x140db6270,todo,,
-0x140db62f0,todo,,
+0x140db62f0,ported,f4_ai::looking::candidates::HeadTracking::can_look_at,crates/f4-oracle/tests/faces_move/judging.rs::the_same_heads_turn
 0x140db6790,todo,,
 0x140db67f0,todo,,
 0x140db6830,dropped,,nothing in the executable refers to it
@@ -8150,8 +8150,8 @@ address,status,rust_path,note
 0x140db8880,todo,,
 0x140db88a0,todo,,
 0x140db88c0,todo,,
-0x140db88e0,todo,,
-0x140db8900,todo,,
+0x140db88e0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
+0x140db8900,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
 0x140db8920,todo,,
 0x140db8940,todo,,
 0x140db8a90,todo,,
@@ -8170,7 +8170,7 @@ address,status,rust_path,note
 0x140db92f0,todo,,
 0x140db9360,todo,,
 0x140db93b0,todo,,
-0x140db94f0,todo,,
+0x140db94f0,ported,f4_ai::faces::archetype_emotions,crates/f4-oracle/tests/faces_move/faces.rs::emotions_fit_the_archetype
 0x140db9840,todo,,
 0x140db9930,todo,,
 0x140db9ce0,todo,,
@@ -8222,10 +8222,10 @@ address,status,rust_path,note
 0x140dc1280,todo,,
 0x140dc12d0,todo,,
 0x140dc1320,todo,,
-0x140dc1460,todo,,
+0x140dc1460,ported,f4_ai::looking::candidates::HeadTracking::worth,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc15f0,todo,,
-0x140dc2180,todo,,
-0x140dc2420,todo,,
+0x140dc2180,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
+0x140dc2420,ported,f4_ai::looking::candidates::HeadTracking::reach,crates/f4-oracle/tests/faces_move/judging.rs::the_same_heads_turn
 0x140dc24e0,todo,,
 0x140dc2570,todo,,
 0x140dc25b0,todo,,
@@ -8376,7 +8376,7 @@ address,status,rust_path,note
 0x140dc7c10,todo,,
 0x140dc7e70,todo,,
 0x140dc8150,todo,,
-0x140dc81e0,todo,,
+0x140dc81e0,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc82d0,todo,,
 0x140dc8410,todo,,
 0x140dc84f0,todo,,
@@ -10932,9 +10932,9 @@ address,status,rust_path,note
 0x140e35e50,todo,,
 0x140e35e70,todo,,
 0x140e35e90,todo,,
-0x140e35eb0,todo,,
+0x140e35eb0,ported,f4_ai::faces::Face::return_in,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
 0x140e35ed0,dropped,,nothing in the executable refers to it
-0x140e35ef0,todo,,
+0x140e35ef0,ported,f4_ai::faces::Face::returns_now,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
 0x140e35f60,todo,,
 0x140e35f80,todo,,
 0x140e35fb0,todo,,
@@ -11026,8 +11026,8 @@ address,status,rust_path,note
 0x140e3a1e0,todo,,
 0x140e3a380,todo,,
 0x140e3a3a0,todo,,
-0x140e3a420,todo,,
-0x140e3a450,todo,,
+0x140e3a420,dropped,,the timer is a field that Attention::pass_time and keep_default change
+0x140e3a450,dropped,,the timer is a field that Attention::pass_time and keep_default change
 0x140e3a470,todo,,
 0x140e3a490,todo,,
 0x140e3a4b0,dropped,,nothing in the executable refers to it
@@ -11097,10 +11097,10 @@ address,status,rust_path,note
 0x140e3c4c0,todo,,
 0x140e3c4e0,todo,,
 0x140e3c500,todo,,
-0x140e3c550,todo,,
-0x140e3c5b0,todo,,
-0x140e3c5d0,todo,,
-0x140e3c5f0,todo,,
+0x140e3c550,ported,f4_ai::looking::attention::HeadDelay::turn_to,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e3c5b0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
+0x140e3c5d0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
+0x140e3c5f0,ported,f4_ai::looking::attention::HeadDelay::stop,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e3c660,todo,,
 0x140e3c6b0,todo,,
 0x140e3c710,todo,,
@@ -11182,33 +11182,33 @@ address,status,rust_path,note
 0x140e45170,todo,,
 0x140e451b0,todo,,
 0x140e451d0,todo,,
-0x140e451f0,todo,,
-0x140e45250,todo,,
-0x140e452b0,todo,,
+0x140e451f0,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45250,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e452b0,ported,f4_ai::looking::attention::Attention::look_only_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45320,dropped,,nothing in the executable refers to it
-0x140e45380,todo,,
-0x140e453e0,todo,,
-0x140e45440,todo,,
-0x140e454a0,todo,,
-0x140e45500,todo,,
-0x140e45570,todo,,
-0x140e455d0,todo,,
-0x140e45650,todo,,
-0x140e456f0,todo,,
-0x140e45750,todo,,
+0x140e45380,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e453e0,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45440,ported,f4_ai::looking::attention::Attention::end,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e454a0,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45500,ported,f4_ai::looking::attention::Attention::end,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45570,ported,f4_ai::looking::attention::Attention::end,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e455d0,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45650,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e456f0,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
+0x140e45750,dropped,,a timer that nothing reads
 0x140e45770,todo,,
 0x140e457a0,todo,,
-0x140e457c0,todo,,
-0x140e45b70,todo,,
-0x140e45cc0,todo,,
-0x140e45d00,todo,,
+0x140e457c0,ported,f4_ai::looking::attention::Attention::forget_all,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45b70,ported,f4_ai::looking::attention::Attention::forget_missing,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45cc0,ported,f4_ai::looking::attention::Attention::can_choose_default,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45d00,ported,f4_ai::looking::attention::Attention::can_act,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45d40,dropped,,nothing in the executable refers to it
-0x140e45d60,todo,,
-0x140e45db0,todo,,
-0x140e45df0,todo,,
+0x140e45d60,ported,f4_ai::looking::attention::Attention::target,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e45db0,ported,f4_ai::looking::attention::Attention::target_for,untested: it reads a field that the test reads as well
+0x140e45df0,ported,f4_ai::looking::attention::Attention::reason,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45e30,dropped,,nothing in the executable refers to it
 0x140e45ec0,todo,,
-0x140e45ee0,todo,,
+0x140e45ee0,ported,f4_ai::looking::attention::Attention::followed,untested: it reads a field that the test reads as well
 0x140e45f10,todo,,
 0x140e45f40,todo,,
 0x140e45f60,todo,,
@@ -11337,7 +11337,7 @@ address,status,rust_path,note
 0x140e49430,todo,,
 0x140e49450,dropped,,nothing in the executable refers to it
 0x140e494a0,todo,,
-0x140e49510,todo,,
+0x140e49510,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
 0x140e495d0,todo,,
 0x140e49790,todo,,
 0x140e49f10,todo,,
@@ -11407,12 +11407,12 @@ address,status,rust_path,note
 0x140e61120,dropped,,nothing in the executable refers to it
 0x140e61140,todo,,
 0x140e611a0,todo,,
-0x140e613c0,todo,,
-0x140e613f0,todo,,
-0x140e61420,todo,,
-0x140e615a0,todo,,
-0x140e61600,todo,,
-0x140e61740,todo,,
+0x140e613c0,dropped,,"everybody keeps the delay of their own head, so there is no list"
+0x140e613f0,dropped,,"everybody keeps the delay of their own head, so there is no list"
+0x140e61420,ported,f4_ai::looking::attention::HeadDelay::update,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e615a0,ported,f4_ai::looking::attention::HeadDelay::turn_to,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e61600,ported,f4_ai::looking::attention::HeadDelay::start,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e61740,ported,f4_ai::looking::attention::HeadDelay::stop,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e61800,todo,,
 0x140e61890,dropped,,nothing in the executable refers to it
 0x140e61930,todo,,
@@ -11428,13 +11428,13 @@ address,status,rust_path,note
 0x140e626f0,todo,,
 0x140e627d0,todo,,
 0x140e62880,todo,,
-0x140e62960,todo,,
+0x140e62960,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
 0x140e62ae0,dropped,,nothing in the executable refers to it
-0x140e62b60,todo,,
-0x140e62e30,todo,,
-0x140e62ec0,todo,,
-0x140e62f90,todo,,
-0x140e63060,todo,,
+0x140e62b60,ported,f4_ai::looking::attention::Attention::follow,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e62e30,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e62ec0,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e62f90,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
+0x140e63060,ported,f4_ai::looking::attention::Attention::forget_missing,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e63150,todo,,
 0x140e63190,dropped,,nothing in the executable refers to it
 0x140e631c0,todo,,
@@ -11452,7 +11452,7 @@ address,status,rust_path,note
 0x140e63d10,todo,,
 0x140e63e80,todo,,
 0x140e64090,todo,,
-0x140e641b0,todo,,
+0x140e641b0,ported,f4_ai::looking::attention::HeadDelay::turn_to,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e64270,todo,,
 0x140e64360,todo,,
 0x140e64460,todo,,
@@ -11556,7 +11556,7 @@ address,status,rust_path,note
 0x140e69090,dropped,,nothing in the executable refers to it
 0x140e690c0,todo,,
 0x140e69a10,dropped,,nothing in the executable refers to it
-0x140e69a70,todo,,
+0x140e69a70,dropped,,"everybody keeps the delay of their own head, so there is no list"
 0x140e69a80,dropped,,nothing in the executable refers to it
 0x140e69aa0,dropped,,nothing in the executable refers to it
 0x140e69ab0,todo,,
@@ -11672,7 +11672,7 @@ address,status,rust_path,note
 0x140e6ce00,dropped,,nothing in the executable refers to it
 0x140e6ce10,dropped,,nothing in the executable refers to it
 0x140e6ce20,todo,,
-0x140e6d030,todo,,
+0x140e6d030,dropped,,"eyes get the place of their target in each frame, so that nothing has to be exchanged"
 0x140e6d270,todo,,
 0x140e6d370,dropped,,nothing in the executable refers to it
 0x140e6d390,dropped,,nothing in the executable refers to it
@@ -11723,7 +11723,7 @@ address,status,rust_path,note
 0x140e6fb00,todo,,
 0x140e6fb20,todo,,
 0x140e6fb40,todo,,
-0x140e6fb60,todo,,
+0x140e6fb60,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e6fb80,todo,,
 0x140e6fba0,dropped,,nothing in the executable refers to it
 0x140e6fbc0,todo,,
@@ -11734,7 +11734,7 @@ address,status,rust_path,note
 0x140e701c0,todo,,
 0x140e701e0,todo,,
 0x140e70310,todo,,
-0x140e703c0,todo,,
+0x140e703c0,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e70530,todo,,
 0x140e70580,todo,,
 0x140e705d0,todo,,
@@ -11908,9 +11908,9 @@ address,status,rust_path,note
 0x140e783c0,todo,,
 0x140e784b0,todo,,
 0x140e78500,todo,,
-0x140e78520,todo,,
-0x140e78540,todo,,
-0x140e78560,todo,,
+0x140e78520,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140e78540,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140e78560,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e78580,todo,,
 0x140e785d0,todo,,
 0x140e785f0,todo,,
@@ -11919,16 +11919,16 @@ address,status,rust_path,note
 0x140e78890,todo,,
 0x140e788b0,todo,,
 0x140e78970,todo,,
-0x140e78a10,todo,,
-0x140e78a30,todo,,
+0x140e78a10,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
+0x140e78a30,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
 0x140e78b00,todo,,
-0x140e78bf0,todo,,
-0x140e78c30,todo,,
-0x140e78c70,todo,,
-0x140e78cc0,todo,,
+0x140e78bf0,ported,f4_ai::faces::Face::open_eyes,"untested: it only hands on to the face, whose function is tested"
+0x140e78c30,ported,f4_ai::faces::Face::close_eyes,"untested: it only hands on to the face, whose function is tested"
+0x140e78c70,ported,f4_ai::faces::Face::close_eyes,"untested: it only hands on to the face, whose function is tested"
+0x140e78cc0,ported,f4_ai::faces::Face::feel,"untested: it only hands on to the face, whose function is tested"
 0x140e78d00,dropped,,nothing in the executable refers to it
-0x140e78d60,todo,,
-0x140e78da0,todo,,
+0x140e78d60,ported,f4_ai::faces::Face::forget_line,"untested: it only hands on to the face, whose function is tested"
+0x140e78da0,ported,f4_ai::faces::Face::update,"untested: it only asks for the last result of the function, which is tested"
 0x140e78dd0,todo,,
 0x140e78e40,todo,,
 0x140e78eb0,todo,,
@@ -12884,7 +12884,7 @@ address,status,rust_path,note
 0x140eb5ac0,dropped,,nothing in the executable refers to it
 0x140eb5b10,todo,,
 0x140eb5c00,todo,,
-0x140eb5c30,todo,,
+0x140eb5c30,ported,f4_ai::looking::place::FirstPersonPlace::of,crates/f4-oracle/tests/faces_move/judging.rs::the_same_point_is_looked_at
 0x140eb5ce0,todo,,
 0x140eb5d40,dropped,,nothing in the executable refers to it
 0x140eb5da0,todo,,

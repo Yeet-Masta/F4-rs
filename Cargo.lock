@@ -541,6 +541,8 @@ dependencies = [
  "f4-save",
  "f4-world",
  "glam",
+ "slotmap",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -653,6 +655,7 @@ dependencies = [
  "naga",
  "object",
  "proptest",
+ "slotmap",
  "walkdir",
  "wgpu",
 ]
