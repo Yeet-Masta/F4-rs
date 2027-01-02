@@ -43,6 +43,7 @@ const PLAYER: FormId = FormId(0x14);
 const THING: FormId = FormId(0xff00_0001);
 const MINE: FormId = FormId(0xff00_0002);
 const MISSILE: FormId = FormId(0xff00_0003);
+const ROBOT: FormId = FormId(0xff00_0004);
 
 static COMMANDS: LazyLock<Commands> = LazyLock::new(|| {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../private/kit/game/Fallout4.exe");
@@ -434,6 +435,9 @@ fn people_can_be_invulnerable() {
     let player = references.actor(references.key(PLAYER).unwrap()).unwrap();
     references.extra.actors.entry(player).unwrap().or_default().is_ghost = true;
     assert_eq!(stage.enter("player.isinv"), ["IsInvulnerable >> 1.00"]);
+    // Nothing hurts Liberty Prime, as their base says.
+    stage.add(ROBOT, "BoSLibertyPrime");
+    assert_eq!(stage.enter("ff000004.isinv"), ["IsInvulnerable >> 1.00"]);
     assert_eq!(stage.enter("pai")[0], "1 people are in the world, 1 of them near.");
 }
 

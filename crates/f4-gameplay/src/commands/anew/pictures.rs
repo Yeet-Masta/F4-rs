@@ -408,7 +408,7 @@ fn draw_mesh_info(engine: &Engine, drawing: &mut Drawing) {
     }
 }
 
-fn draw_border(border: &Border, drawing: &mut Drawing) {
+pub(super) fn draw_border(border: &Border, drawing: &mut Drawing) {
     /// The number of a corner at the far side of the box.
     const LAST: f32 = 250.0;
     let [low, high] = border.corners.map(Vec3::from_array);

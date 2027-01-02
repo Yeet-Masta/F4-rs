@@ -386,7 +386,8 @@ mod tests {
 
     #[test]
     fn ground_is_cut_into_triangles_that_look_up() {
-        let ground = Heights { width: 3, spacing: glam::Vec2::new(2.0, 1.0), heights: vec![0.0; 6] };
+        let ground =
+            Heights { width: 3, spacing: glam::Vec2::new(2.0, 1.0), heights: vec![0.0; 6], materials: Vec::new() };
         let surface = Shape::Heights(ground).surface(Rounding::Round);
         assert_eq!(surface.triangles.len(), 4);
         let corner = |place: u32| surface.points[place as usize];

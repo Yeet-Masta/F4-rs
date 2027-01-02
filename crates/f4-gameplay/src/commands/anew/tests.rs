@@ -1,6 +1,6 @@
 //! Pictures and panels of made-up worlds. Commands themselves are tested with the table of the game, in `f4-oracle`.
 
-use std::{sync::Arc, time::Duration};
+use std::{mem, sync::Arc, time::Duration};
 
 use f4_core::{
     crc::crc32,
@@ -11,21 +11,21 @@ use f4_formats::plugin::Header;
 use f4_forms::{
     FormId, Forms, Link,
     load_order::{Plugin, Slot},
-    navigation::Navigation,
+    navigation::{Border, Navigation},
     navmesh::{DoorTriangle, NavMesh, Triangle},
 };
 use f4_physics::{
     Body, Bounds, Filter, Layers, Material, Motion, Physics as _, Pose, Shape, System,
     body::{Damping, Mass, TopSpeed},
     engine::Space,
-    shape::{Mesh, Triangle as SolidTriangle},
+    shape::{Heights, Mesh, Triangle as SolidTriangle},
 };
 use f4_world::{Reference, ReferenceKey, cells::Place};
 use glam::{Vec2, Vec3};
 
 use super::{
     Node, PanelKind, PictureKind, ShownNodes, Sights, Solid, Times, Tools, WarningKind, Way, panels, picture,
-    pictures::draw_mesh,
+    pictures::{draw_border, draw_mesh},
 };
 use crate::Engine;
 
@@ -138,6 +138,8 @@ fn ways_are_green_and_missing_ones_red() {
     engine.tools.ways_from_player.insert(CHEST);
     let straight = lines(&engine, &Known::default());
     assert_eq!((straight[0].ends, straight[0].color), ([Vec3::ZERO, Vec3::new(100.0, 0.0, 0.0)], RED));
+    engine.tools.ways_to_player = mem::take(&mut engine.tools.ways_from_player);
+    assert_eq!(lines(&engine, &Known::default())[0].ends, [Vec3::new(100.0, 0.0, 0.0), Vec3::ZERO]);
 
     let corners = vec![Vec3::ZERO, Vec3::Y, Vec3::X];
     let way = lines(&engine, &Known { way: Some(corners), ..Known::default() });
@@ -268,7 +270,7 @@ fn edges_of_navigation_meshes_say_where_they_lead() {
 fn times_are_counted_until_they_begin_anew() {
     let mut tools = Tools::default();
     assert_eq!(super::overlays::times(&tools.times), ["No frame was counted yet."]);
-    for milliseconds in [10, 10, 40] {
+    for milliseconds in [10, 40, 10] {
         tools.watch(Duration::from_millis(milliseconds), None);
     }
     assert_eq!(
@@ -321,18 +323,64 @@ fn panels_tell_about_people_and_forms() {
     assert_eq!(panel(&engine, &Known::default()), about);
 }
 
-/// The forms of a plugin with a single record, which has the box around an object.
-fn with_box(tag: &[u8; 4], id: FormId, corners: [[i16; 3]; 2]) -> Forms {
-    let record = |tag: &[u8; 4], id: u32, data: &[u8]| {
-        let numbers = [data.len() as u32, 0, id, 0, 131].map(u32::to_le_bytes);
-        [&tag[..], numbers.as_flattened(), data].concat()
-    };
-    let corners = corners.as_flattened().iter().flat_map(|number| number.to_le_bytes());
-    let data: Vec<u8> = b"OBND\x0c\0".iter().copied().chain(corners).collect();
+/// The bytes of a record of a plugin.
+fn record(tag: &[u8; 4], id: u32, fields: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
+    let mut data = Vec::new();
+    for (tag, contents) in fields {
+        data.extend([&tag[..], &(contents.len() as u16).to_le_bytes(), contents].concat());
+    }
+    let numbers = [data.len() as u32, 0, id, 0, 131].map(u32::to_le_bytes);
+    [&tag[..], numbers.as_flattened(), &data].concat()
+}
+
+/// The forms of a plugin with these records.
+fn forms(records: &[Vec<u8>]) -> Arc<Forms> {
     let plugin = Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
     let mut forms = Forms::default();
-    forms.load(&plugin, &[record(b"TES4", 0, &[]), record(tag, id.0, &data)].concat(), None).unwrap();
-    forms
+    forms.load(&plugin, &[record(b"TES4", 0, &[]), records.concat()].concat(), None).unwrap();
+    Arc::new(forms)
+}
+
+fn with_box(id: FormId, corners: [[i16; 3]; 2]) -> Arc<Forms> {
+    let corners = corners.as_flattened().iter().flat_map(|number| number.to_le_bytes()).collect();
+    forms(&[record(b"STAT", id.0, &[(b"OBND", corners)])])
+}
+
+#[test]
+fn triangles_and_squares_have_the_colors_of_their_materials() {
+    let material = |id, name: &[u8], color: [f32; 3]| {
+        let color = color.map(f32::to_le_bytes).as_flattened().to_vec();
+        record(b"MATT", id, &[(b"MNAM", [name, b"\0"].concat()), (b"CNAM", color)])
+    };
+    let (mut engine, _) = world();
+    engine.forms = forms(&[material(0x800, b"Wood", [1.0, 0.0, 0.0]), material(0x801, b"Metal", [0.0, 1.0, 0.0])]);
+    let (physics, solid) = stairs();
+    engine.physics = Some(Box::new(physics));
+    engine.tools.toggle_picture(PictureKind::Materials);
+    let colors = |engine: &Engine, solid| {
+        let drawn = picture(engine, &Known { solid: Some(solid), ..Known::default() }).world.triangles;
+        drawn.iter().map(|triangle| triangle.color).collect::<Vec<_>>()
+    };
+    assert_eq!(colors(&engine, solid.clone()), [GREEN]);
+
+    // Two squares from west to east.
+    let ground = Heights { width: 3, spacing: Vec2::ONE, heights: vec![0.0; 6], materials: vec![0, 1] };
+    let ground = Solid { shape: Arc::new(Shape::Heights(ground)), ..solid };
+    assert_eq!(colors(&engine, ground), [RED, RED, GREEN, GREEN]);
+}
+
+#[test]
+fn rough_shapes_fill_their_box() {
+    let border = Border {
+        corners: [[10.0, 20.0, 5.0], [30.0, 60.0, 5.0]],
+        triangles: vec![[0, 1, 2], [0, 1, 9]],
+        vertices: vec![[0, 0, 0], [250, 0, 0], [125, 250, 0]],
+    };
+    let mut drawing = f4_core::debug::Drawing::default();
+    draw_border(&border, &mut drawing);
+    // The second triangle has a corner that is not there.
+    let corners: Vec<_> = drawing.lines.iter().map(|line| line.ends[0]).collect();
+    assert_eq!(corners, [Vec3::new(10.0, 20.0, 5.0), Vec3::new(30.0, 20.0, 5.0), Vec3::new(20.0, 60.0, 5.0)]);
 }
 
 #[test]
@@ -345,7 +393,7 @@ fn bounds_are_those_of_the_base() {
     // Without a base that is there, there is no box.
     assert_eq!(lines(&engine, &Known::default()), []);
 
-    engine.forms = Arc::new(with_box(b"STAT", BASE, [[-1, -2, 0], [3, 2, 12]]));
+    engine.forms = with_box(BASE, [[-1, -2, 0], [3, 2, 12]]);
     let edges = lines(&engine, &Known::default());
     assert_eq!(edges.len(), 12);
     // Turned to the right by 90 degrees, x becomes -y and y becomes x.
@@ -353,6 +401,6 @@ fn bounds_are_those_of_the_base() {
     assert!(box_of_lines.min.distance(Vec3::new(98.0, -3.0, 0.0)) < 1e-4, "{box_of_lines:?}");
     assert!(box_of_lines.max.distance(Vec3::new(102.0, 1.0, 12.0)) < 1e-4, "{box_of_lines:?}");
 
-    engine.forms = Arc::new(with_box(b"STAT", BASE, [[0; 3]; 2]));
+    engine.forms = with_box(BASE, [[0; 3]; 2]);
     assert_eq!(lines(&engine, &Known::default()), []);
 }
