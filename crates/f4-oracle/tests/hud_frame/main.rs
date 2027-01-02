@@ -3,6 +3,7 @@
 
 mod cockpit;
 mod facts;
+mod meters;
 mod movie;
 mod orders;
 #[path = "../scaleform/objects/player.rs"]
