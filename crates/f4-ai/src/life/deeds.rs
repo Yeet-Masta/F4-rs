@@ -202,8 +202,6 @@ pub enum Deed {
     CloseEyes,
     /// Close them at once.
     CloseEyesAtOnce,
-    /// Open them.
-    OpenEyes,
     /// Let the eyes follow what there is to see, or not.
     MoveEyes(bool),
     /// End the sound of a creature that is awake.
@@ -461,7 +459,7 @@ pub enum Deed {
     },
     /// Forget what a save has about the place of their body.
     ForgetSavedBody,
-    /// Forget what a save has about their animations, and all that is left of it in memory.
+    /// Forget what a save has about their animations and everything else of them, but for their body.
     ForgetSavedState,
     /// Be enabled again, if only fading out disabled them.
     EnableAfterFading,

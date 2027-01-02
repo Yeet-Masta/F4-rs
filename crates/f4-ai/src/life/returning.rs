@@ -1,5 +1,7 @@
 //! Coming back to life, and what becomes of people and bodies when their place is reset.
 
+use f4_save::actor::Attention;
+
 use super::{ActorLife, Animation, Deed, LifeState, Others, Saved};
 
 /// What matters for somebody who comes back to life, beside what a [`Subject`](super::Subject) says.
@@ -45,8 +47,8 @@ pub struct Reset {
 /// Who still needs a dead body.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BodyUse {
-    /// Whether it is deleted already.
-    pub is_deleted: bool,
+    /// Whether it is disabled, so that nobody sees it anyway.
+    pub is_disabled: bool,
     /// Whether a quest needs it, or something that it carries.
     pub is_for_quest: bool,
     /// Whether the game made the person while playing, and no plugin.
@@ -85,6 +87,7 @@ impl<O: Others> ActorLife<'_, O> {
         let is_player = self.who.is_player();
         if is_player {
             self.act(Deed::ThinkAnew);
+            self.life.forget_thoughts();
             self.act(Deed::EnterWorld);
         }
         self.live_again(resets_inventory && !is_player, back);
@@ -123,12 +126,14 @@ impl<O: Others> ActorLife<'_, O> {
             self.act(Deed::ResetInventory);
         }
         self.set_state(if back.is_placed_unconscious { LifeState::Unconscious } else { LifeState::Alive });
+        let mut thinks = self.who.thinks();
         if is_player || self.who.has_model || back.is_disabled {
             self.act(Deed::RestoreBody);
             self.act_if_thinking(Deed::PlaceWalker);
         } else if back.is_cell_loaded {
-            if !self.who.thinks() {
+            if !thinks {
                 self.act(Deed::BeginThinking);
+                thinks = true;
             }
             self.act(Deed::LoadModel);
         }
@@ -141,7 +146,9 @@ impl<O: Others> ActorLife<'_, O> {
         if back.is_unique {
             self.act(Deed::ForgetDeadCount);
         }
-        self.act_if_thinking(Deed::ForgetLastWords);
+        if thinks {
+            self.act(Deed::ForgetLastWords);
+        }
         self.act(Deed::ForgetArmorRating);
         self.others.animate(Animation::BeginAnew);
     }
@@ -161,9 +168,17 @@ impl<O: Others> ActorLife<'_, O> {
             return;
         }
         self.act(Deed::ForgetSavedState);
-        if !self.who.thinks() {
+        self.act(Deed::ForgetSavedBody);
+        let mut who = *self.who;
+        if !who.thinks() {
             self.act(Deed::BeginThinking);
+            who.attention = Some(Attention::Low);
         }
+        let mut actor = ActorLife { who: &who, rules: self.rules, life: self.life, others: self.others };
+        actor.begin_anew(reset, is_chosen_anew);
+    }
+
+    fn begin_anew(&mut self, reset: &Reset, is_chosen_anew: bool) {
         if reset.back.is_placed_dead {
             self.act(Deed::Undelete);
             self.act(Deed::ResetInventory);
@@ -183,7 +198,7 @@ impl<O: Others> ActorLife<'_, O> {
 
     /// Removes their body, if they are dead, somebody has seen them, and nobody needs it.
     pub fn clear_body(&mut self, was_seen: bool, body: &BodyUse) {
-        if !self.life.state.is_dead() || !was_seen || body.is_deleted || body.is_for_quest {
+        if !self.life.state.is_dead() || !was_seen || body.is_disabled || body.is_for_quest {
             return;
         }
         self.act(Deed::Delete { is_final: body.is_made });

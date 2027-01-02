@@ -63,7 +63,7 @@ impl<O: Others> ActorLife<'_, O> {
         }
         if self.who.thinks() {
             if let Some(close) = &mut self.life.close {
-                close.dead_seconds = None;
+                close.dead_seconds = 0.0;
             }
             if !self.who.stays_in_furniture {
                 self.act(Deed::CountAsStanding);
@@ -94,10 +94,10 @@ impl<O: Others> ActorLife<'_, O> {
     /// physics, and keeps its place.
     ///
     /// It goes on for a body that still moves, if the game looked at it a moment ago: `hours` of the calendar are
-    /// fewer than 3.6 seconds of play. `time_scale` is how much faster the calendar goes than play.
+    /// fewer than 1.8 seconds of play. `time_scale` is how much faster the calendar goes than play.
     pub fn end_dying(&mut self, is_moving: bool, hours: f32, time_scale: f32) {
         /// As part of an hour.
-        const MOMENT: f32 = 0.001;
+        const MOMENT: f32 = 0.0005;
         if self.life.close.is_none() || is_moving && time_scale * MOMENT > hours {
             return;
         }
@@ -110,7 +110,7 @@ impl<O: Others> ActorLife<'_, O> {
     /// Lets time pass for a dead body at which the game looks most closely.
     pub fn age_body(&mut self, seconds: f32) {
         if let Some(close) = &mut self.life.close {
-            close.dead_seconds = Some(close.dead_seconds.unwrap_or_default() + seconds);
+            close.dead_seconds += seconds;
         }
     }
 }

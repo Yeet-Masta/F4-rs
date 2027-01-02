@@ -3,7 +3,7 @@
 use f4_save::actor::Attention;
 use f4_world::ActorKey;
 
-use super::{ActorLife, Animation, Deed, LifeState, News, Others, Person, Protection, Push, Saved, Sources};
+use super::{ActorLife, Animation, Close, Deed, LifeState, News, Others, Person, Protection, Push, Saved, Sources};
 
 /// Who kills somebody, and how.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -243,9 +243,6 @@ impl<'a, 'b, O: Others> Death<'a, 'b, O> {
     /// Lets them go down, as nobody can kill them. False if they only get some health back, and nothing else
     /// happens.
     fn spare(&mut self) -> bool {
-        /// Seconds for which they can hold their breath then.
-        const BREATH: f32 = 20.0;
-
         let Self { actor, scene, .. } = self;
         if actor.who.is_companion && scene.is_swimming {
             // They would drown.
@@ -263,7 +260,7 @@ impl<'a, 'b, O: Others> Death<'a, 'b, O> {
         }
         if actor.who.thinks() {
             if let Some(close) = &mut actor.life.close {
-                close.breath = BREATH;
+                close.breath = Close::FIRST_BREATH;
             }
             actor.act(Deed::FreeFurniture);
             if scene.is_seated && !is_helpless && !actor.who.is_player() {
@@ -332,7 +329,7 @@ impl<'a, 'b, O: Others> Death<'a, 'b, O> {
     fn judge(&mut self, culprit: Option<Person>, is_by_player: bool) {
         let Self { actor, scene, .. } = self;
         let Some(culprit) = culprit.filter(|culprit| culprit.is_known_enemy) else { return };
-        if scene.is_aggressor || culprit.is_attacked_on_sight {
+        if scene.is_aggressor && actor.who.thinks() || culprit.is_attacked_on_sight {
             actor.life.is_murder = false;
         } else if scene.has_law {
             actor.life.is_murder = true;

@@ -81,6 +81,15 @@ pub struct Life {
 }
 
 impl Life {
+    /// Begins anew with what comes and goes with thinking, for somebody at whom the game looks most closely.
+    fn forget_thoughts(&mut self) {
+        self.down_seconds = 0.0;
+        self.death_hour = 0.0;
+        self.damage_by_player = 0.0;
+        self.near = Some(Near::default());
+        self.close = Some(Close::default());
+    }
+
     /// How many seconds of play ago they died, or nothing if they did not. `now` are the hours since the calendar
     /// began, and `time_scale` is how much faster the calendar goes than play.
     pub fn seconds_since_death(&self, now: f32, time_scale: f32) -> Option<f32> {
@@ -105,12 +114,23 @@ pub struct Near {
 }
 
 /// What only those have at whom the game looks most closely.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Close {
     /// Seconds until somebody who is dying is dead. The largest number if they are already.
     pub dying_seconds: f32,
     /// For how many seconds they can still hold their breath.
     pub breath: f32,
-    /// For how many seconds they have been dead. Nothing before the first frame after their death.
-    pub dead_seconds: Option<f32>,
+    /// For how many seconds they have been dead.
+    pub dead_seconds: f32,
+}
+
+impl Close {
+    /// The seconds for which somebody can hold their breath before the game has looked how long they really can.
+    const FIRST_BREATH: f32 = 20.0;
+}
+
+impl Default for Close {
+    fn default() -> Self {
+        Self { dying_seconds: 0.0, breath: Self::FIRST_BREATH, dead_seconds: 0.0 }
+    }
 }
