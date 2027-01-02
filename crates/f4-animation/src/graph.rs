@@ -410,17 +410,18 @@ impl Graph {
         const MOST_ROUNDS: usize = 5;
         let mut heard = Vec::new();
         for _ in 0..MOST_ROUNDS {
+            let all = std::mem::take(&mut self.queue);
+            if all.is_empty() {
+                break;
+            }
             let mut events: Vec<(EventId, Option<Payload>)> = Vec::new();
-            for event in std::mem::take(&mut self.queue) {
+            for event in all {
+                self.keep(&mut heard, event.0, event.1.as_ref());
                 if !events.contains(&event) {
                     events.push(event);
                 }
             }
-            if events.is_empty() {
-                break;
-            }
-            for (event, payload) in events {
-                self.keep(&mut heard, event, payload.as_ref());
+            for (event, _) in events {
                 self.hear(event);
             }
         }

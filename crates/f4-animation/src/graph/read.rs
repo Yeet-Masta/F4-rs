@@ -828,10 +828,10 @@ impl Reader<'_> {
                 vec![self.event(members, "capturePoseEventId")?]
             }
             "BSLimbCycleModifier" => {
-                let bones =
-                    members.object("limbBoneIndexA")?.map(|bones| Members(bones).list("boneIndices")).transpose()?;
-                // There is nothing to choose between with one limb or none.
-                if bones.is_some_and(|bones| bones.len() > 1) {
+                let bones = members.object("limbBoneIndexA")?.map(|bones| Members(bones).list("boneIndices"));
+                // There is nothing to choose between with one limb or none. Limbs that a variable gives are several.
+                let are_bound = members.object("variableBindingSet")?.is_some();
+                if are_bound || bones.transpose()?.is_some_and(|bones| bones.len() > 1) {
                     let mut event = |name| -> Result<_> { Ok(self.signal(members, name)?.event) };
                     vec![event("EventCycleLeft")?, event("EventCycleRight")?, event("EventCycleReset")?]
                 } else {
