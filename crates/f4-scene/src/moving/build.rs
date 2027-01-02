@@ -63,6 +63,10 @@ fn objects(mesh: &Nif) -> Vec<Object> {
                 objects.push(Object { block, controllers });
             }
         }
+        // In these, time only goes on while something makes particles with them.
+        if matches!(block, Block::BSMasterParticleSystem(_)) {
+            continue;
+        }
         left.extend(block.node().iter().flat_map(|node| node.children.iter().rev()));
     }
     objects

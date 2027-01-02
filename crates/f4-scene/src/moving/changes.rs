@@ -274,6 +274,8 @@ pub enum Event {
     Text {
         /// The number of the sequence.
         sequence: usize,
+        /// The number of the text in its [`Sequence::texts`](super::Sequence::texts).
+        index: usize,
         /// The text.
         text: Name,
     },

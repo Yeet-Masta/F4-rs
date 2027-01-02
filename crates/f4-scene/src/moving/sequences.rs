@@ -286,8 +286,8 @@ impl Sequence {
         if time > self.end { self.end } else { time.max(self.start) }
     }
 
-    /// The texts that it has come past with the last step, if it is running.
-    pub(super) fn passed_texts(&self) -> impl Iterator<Item = &TextKey> {
+    /// The texts that it has come past with the last step, if it is running, with their numbers.
+    pub(super) fn passed_texts(&self) -> impl Iterator<Item = (usize, &TextKey)> {
         let (before, now) = (self.before, self.now);
         let is_passed = move |time: f32| match before > now {
             _ if before == now => false,
@@ -296,7 +296,7 @@ impl Sequence {
             true => time > before || time <= now,
         };
         let is_playing = self.state == State::Playing;
-        self.texts.iter().filter(move |text| is_playing && is_passed(text.time))
+        self.texts.iter().enumerate().filter(move |(_, text)| is_playing && is_passed(text.time))
     }
 
     /// Whether it runs and is at its end for good.

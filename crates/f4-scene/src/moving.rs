@@ -172,7 +172,7 @@ impl Moving {
         }
         for sequence in 0..self.sequences.len() {
             let passed = self.sequences[sequence].passed_texts();
-            events.extend(passed.map(|text| Event::Text { sequence, text: text.text }));
+            events.extend(passed.map(|(index, text)| Event::Text { sequence, index, text: text.text }));
             if self.sequences[sequence].is_over() {
                 self.stop_at_once(sequence);
                 events.push(Event::Finished { sequence });
