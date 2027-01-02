@@ -134,9 +134,7 @@ fn first_hits(
                     continue;
                 };
                 *nearest = distance;
-                let [a, b, c] = triangle;
-                let normal = place.rotation * (b - a).cross(c - a).normalize_or(Vec3::Z);
-                let normal = if normal.dot(*way) > 0.0 { -normal } else { normal };
+                let normal = normal_against(triangle.map(|corner| place.rotation * corner), *way);
                 *hit = Some(Hit { place: from + *way * distance, normal });
             }
         }
@@ -194,6 +192,12 @@ fn corners_of(corners: &[Vec3], triangle: &[u16; 3]) -> Option<[Vec3; 3]> {
     Some([a?, b?, c?])
 }
 
+/// Where a triangle faces on the side that one sees when one looks a way.
+fn normal_against([a, b, c]: [Vec3; 3], way: Vec3) -> Vec3 {
+    let normal = (b - a).cross(c - a).normalize_or(Vec3::Z);
+    if normal.dot(way) > 0.0 { -normal } else { normal }
+}
+
 /// How many times one has to go a way until one is at a triangle, if it is in front.
 fn distance(start: Vec3, way: Vec3, [a, b, c]: [Vec3; 3]) -> Option<f32> {
     /// A way along the triangle does not meet it.
@@ -226,6 +230,14 @@ mod tests {
         // Behind one, and along it.
         assert_eq!(distance(Vec3::new(6.0, 1.0, 1.0), Vec3::X, triangle), None);
         assert_eq!(distance(Vec3::new(1.0, 1.0, 1.0), Vec3::Y, triangle), None);
+    }
+
+    #[test]
+    fn hits_are_on_the_side_that_one_sees() {
+        let triangle = [Vec3::ZERO, Vec3::X * 2.0, Vec3::Y * 3.0];
+        for way in [Vec3::new(3.0, 0.0, -1.0), Vec3::new(3.0, 0.0, 1.0)] {
+            assert_eq!(normal_against(triangle, way), Vec3::Z * -way.z);
+        }
     }
 
     #[test]
