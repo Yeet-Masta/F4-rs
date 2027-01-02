@@ -12728,7 +12728,7 @@ address,status,rust_path,note
 0x140ea3fe0,todo,,
 0x140ea4040,todo,,
 0x140ea41a0,todo,,
-0x140ea4240,todo,,
+0x140ea4240,ported,f4_gameplay::quests::journal::Quests::show_objective,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140ea4a70,todo,,
 0x140ea4b10,todo,,
 0x140ea4cf0,todo,,
