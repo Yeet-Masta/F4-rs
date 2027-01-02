@@ -220,7 +220,11 @@ impl Editor {
     pub(super) fn set_bones(&mut self, region: u32, bones: BoneShape) {
         let Some(usual) = self.choices.region(region).map(|region| region.usual) else { return };
         let bones_of_face = &mut self.looks.face_bones;
-        if bones == usual {
+        let numbers = |bones: &BoneShape| [bones.position, bones.rotation, bones.scale];
+        let (now, before) = (numbers(&bones), numbers(&usual));
+        // What is no number counts as usual, so that it does not stay in a face.
+        let is_other = |(now, before): (&f32, &f32)| now < before || now > before;
+        if !now.as_flattened().iter().zip(before.as_flattened()).any(is_other) {
             bones_of_face.retain(|(id, _)| *id != region);
         } else if let Some((_, old)) = bones_of_face.iter_mut().find(|(id, _)| *id == region) {
             *old = bones;
@@ -497,7 +501,7 @@ impl Editor {
 
     /// How many colors a detail can have.
     pub fn detail_colors(&self, group: usize, place: usize) -> usize {
-        let detail = self.detail(group, place);
+        let detail = self.detail(group, place).filter(|detail| has_own_color(detail));
         detail.and_then(|detail| self.choices.colors_of(detail)).map_or(0, |colors| colors.len())
     }
 
@@ -560,8 +564,7 @@ impl Choices {
     }
 }
 
-/// Whether the player can choose the color of a detail. As in the original, dirt keeps its own, although the movie offers
-/// others.
+/// Whether the player can choose the color of a detail. Others, such as dirt, keep the one that they have.
 fn has_own_color(detail: &TintChoice) -> bool {
     matches!(detail.slot, slot::FIRST_SEEN..=slot::PAINT | slot::LOWER_CHEEKS)
 }

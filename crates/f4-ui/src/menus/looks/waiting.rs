@@ -3,8 +3,14 @@
 use super::{
     choices::Choices,
     editor::Editor,
+    lists::number_of,
     undo::{Before, Work},
 };
+
+/// Whether a place that the movie chose is another one than before. It can also choose the number that stands for none.
+pub(super) fn is_other(before: Option<usize>, place: usize) -> bool {
+    number_of(before) as usize != place
+}
 
 /// Changes that come as soon as they can, each kind only once.
 #[derive(Clone, Debug, Default)]
@@ -37,7 +43,7 @@ impl Waiting {
 
     /// Changes a part of the head, now or later. Says whether it is another one.
     pub fn set_part(&mut self, kind: u32, place: usize, editor: &mut Editor, is_loading: bool) -> bool {
-        let is_new = editor.part(kind) != Some(place);
+        let is_new = is_other(editor.part(kind), place);
         if is_new && (is_loading || self.save.is_some()) {
             let parts = &mut self.last().parts;
             parts.retain(|(other, _)| *other != kind);

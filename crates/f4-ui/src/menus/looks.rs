@@ -37,7 +37,7 @@ pub use self::{
 use self::{
     input::Hands,
     lists::{Feature, NONE, count_of, number_of},
-    waiting::Waiting,
+    waiting::{Waiting, is_other},
 };
 use super::lock::Bar;
 use crate::{
@@ -363,9 +363,11 @@ impl LooksMenu {
         if self.is_busy(reach) {
             return;
         }
-        let before = self.person;
+        let (before, is_hair_lit) = (self.person, self.is_hair_lit);
+        self.light_hair(false, reach);
         self.person = 1 - before;
         reach.engine.change(Change::Choose { person: self.person });
+        self.light_hair(is_hair_lit, reach);
         self.set(reach, "currentActor", number_of(Some(self.person)).into());
         self.set(reach, "isFemale", (self.person == 1).into());
         self.show_preset_count(reach);
@@ -438,8 +440,9 @@ impl LooksMenu {
 
     /// Whether the color that the player can change is that of the eyes, and not that of the skin.
     fn is_at_eyes(&self) -> bool {
-        let eyes = self.editor().and_then(|editor| editor.choices.region_of_part(Choices::EYES));
-        eyes.is_some() && self.region == eyes
+        // The region can still be one of the other person.
+        let region = self.editor().zip(self.region).and_then(|(editor, region)| editor.choices.region(region));
+        region.is_some_and(|region| region.part == Some(Choices::EYES))
     }
 
     /// The feature that the movie asks for numbers of.
@@ -580,7 +583,7 @@ impl LooksMenu {
             }
             _ if is_at_eyes => waiting.set_eyes(place, editor, is_loading),
             _ => {
-                let is_new = editor.skin() != Some(place);
+                let is_new = is_other(editor.skin(), place);
                 if is_new {
                     waiting.set_skin(place, editor, is_loading);
                 }
