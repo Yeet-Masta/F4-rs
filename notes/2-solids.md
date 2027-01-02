@@ -144,7 +144,7 @@ The last three are in no file: the 13 flat bodies are fixed and have their mass 
 | `hknpShapeUtil::queryPointUsingSphereShape` 0x1417bb6c0 | Questions (slice 3) |
 | `octahedronToNormal` 0x141805b00 | `hknpGlobals` (slice 8) |
 | `weldVerticesVirtual` 0x14182fe70, and its sorting 0x141835b90 | Meshes that are made at run time (slice 2, `bhkUtilFunctions::GenerateCombinedShape`) |
-| 18 functions `init_…Class` in files of geometry | Slice 29 |
+| 19 functions `init_…Class` in files of geometry | Slice 29 |
 
 ## Slices that should follow
 
