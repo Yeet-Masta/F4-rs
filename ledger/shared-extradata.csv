@@ -548,8 +548,8 @@ address,status,rust_path,note
 0x140089600,todo,,
 0x140089630,todo,,
 0x1400896f0,todo,,
-0x1400897f0,todo,,
-0x140089910,todo,,
+0x1400897f0,ported,f4_world::world::large::LargeReferences::hold,crates/f4-oracle/tests/worlds.rs::large_things_reach_as_far
+0x140089910,ported,f4_world::world::large::LargeReferences::let_go,crates/f4-oracle/tests/worlds.rs::large_things_reach_as_far
 0x1400899e0,todo,,
 0x140089b00,todo,,
 0x140089bc0,todo,,
