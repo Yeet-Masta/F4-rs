@@ -182,7 +182,7 @@ pub struct SaveList {
     has_lines: bool,
     /// Whether some lines have no texts yet.
     is_filling: bool,
-    /// The line that gets its texts next.
+    /// The save whose line gets its texts next.
     next: usize,
     /// When the last ones got theirs, since the menu is open.
     filled_at: Option<Duration>,
@@ -364,9 +364,14 @@ pub(super) trait HasSaves<E: Host>: Menu<E> + Sized {
             return;
         }
         let count = saves.saves.as_ref().map_or(0, Vec::len);
+        // When the player saves, the movie puts a line for a new save in front of the others, after the first lines have
+        // their texts.
+        let lines = saves.list.as_ref().map_or(0, |list| reach.movie.member(list, "length").unsigned());
+        let lines_before = (lines as usize).saturating_sub(count);
         let end = count.min(saves.next + usize::from(saves.at_once));
         for index in saves.next..end {
-            let line = saves.list.as_ref().map(|list| reach.movie.member(list, &index.to_string()));
+            let line = (index + lines_before).to_string();
+            let line = saves.list.as_ref().map(|list| reach.movie.member(list, &line));
             if let (Some(Value::Object(line)), Some(save)) = (line, saves.find(index as i32)) {
                 let contents = reach.engine.read(save);
                 SaveList::show_outline(save, &contents, &line, reach.engine, reach.movie);
@@ -376,11 +381,6 @@ pub(super) trait HasSaves<E: Host>: Menu<E> + Sized {
         saves.is_filling = saves.next != count;
         let is_first = count == 0 || saves.filled_at.is_none();
         saves.filled_at = Some(now);
-        let is_saving = saves.panel.as_ref().is_some_and(|panel| reach.movie.member(panel, "isSaving").is_true());
-        if is_first && is_saving {
-            // The movie puts a line for a new save in front of the others now.
-            saves.next += 1;
-        }
         self.tell_panel("onSaveLoadBatchComplete", &[is_first.into()], reach);
     }
 

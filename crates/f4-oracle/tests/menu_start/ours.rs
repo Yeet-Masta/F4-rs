@@ -1,6 +1,12 @@
 //! Our menus, which run through the real [`Stack`] with a made-up game behind them.
 
-use std::{cell::RefCell, collections::VecDeque, ffi::c_void, rc::Rc, sync::{Arc, Mutex, MutexGuard}};
+use std::{
+    cell::RefCell,
+    collections::VecDeque,
+    ffi::c_void,
+    rc::Rc,
+    sync::{Arc, Mutex, MutexGuard},
+};
 
 use f4_core::{formulas::difficulty::Difficulty, name::Name, random::Random};
 use f4_forms::FormId;
@@ -666,7 +672,14 @@ impl Ours {
         let menu = Arc::new(Mutex::new(M::default()));
         let shown = Arc::clone(&menu);
         menus.add(name, MenuKind { open: Box::new(move |_| Box::new(Placed(Arc::clone(&menu)))), ..kind });
-        let mut ours = Self { name, menus, stack: Stack::default(), player: Opened::default(), colored: Box::new(move || shown.lock().expect("nobody panicked with it").colored()), engine: Engine::new() };
+        let mut ours = Self {
+            name,
+            menus,
+            stack: Stack::default(),
+            player: Opened::default(),
+            colored: Box::new(move || shown.lock().expect("nobody panicked with it").colored()),
+            engine: Engine::new(),
+        };
         ours.engine.messages.push(message);
         ours.process();
         ours

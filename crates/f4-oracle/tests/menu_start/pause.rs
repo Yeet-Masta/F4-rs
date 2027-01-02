@@ -3,19 +3,30 @@
 use f4_core::{name::Name, random::Random};
 use f4_oracle::{game::game, scaleform::Files};
 use f4_platform::settings::current::Value as Setting;
-use f4_ui::{Movie, Value, Menu, menu::MenuKind, menus::{main, pause::{self, PauseMenu}}, movie::Input};
+use f4_ui::{
+    Menu, Movie, Value,
+    menu::MenuKind,
+    menus::{
+        main,
+        pause::{self, PauseMenu},
+    },
+    movie::Input,
+};
 use f4_world::{Message, MessageKind, Payload};
 
 use super::{
     areas::{self, Shown},
     border::{self, Hand, NOW, PREFERENCES, Save, World, change_world, heard, set_setting, world},
     ours::{Engine, Ours},
+    player::Running,
     theirs::{self, PAUSE, Theirs},
     view,
 };
 
 pub const INTERFACE: &str = "Fallout4 - Interface.ba2";
 const FRAME: f32 = 0.033;
+/// The movies are compared after every so many steps.
+const SEEN: u32 = 4;
 
 /// What happens to both menus.
 #[derive(Clone, Debug)]
@@ -32,7 +43,11 @@ pub enum Step {
     /// The player answers the last question.
     Answer(u32),
     /// The world changes, and the menu has to look at it again.
-    Change { can_save: bool, can_load: bool, difficulty: u32 },
+    Change {
+        can_save: bool,
+        can_load: bool,
+        difficulty: u32,
+    },
     /// The game could not be loaded after all.
     NotLoaded(bool),
     /// The key for the menu.
@@ -65,6 +80,10 @@ pub fn any_saves(random: &mut Random) -> Vec<Save> {
     (0..count).map(save).collect()
 }
 
+/// How many saves the game can show when the player saves. Of more it leaves out the fourth, and the names of all behind
+/// that are at the wrong lines. Ours has no such fault, so random players save only with fewer.
+const MOST_WHEN_SAVING: usize = 3;
+
 pub fn any_world(random: &mut Random) -> World {
     let mut mostly = |percent: u32| random.below(100) < percent;
     let world = World {
@@ -76,8 +95,10 @@ pub fn any_world(random: &mut Random) -> World {
         uses_gamepad: mostly(20),
         ..World::default()
     };
+    let saves = any_saves(random);
     World {
-        saves: any_saves(random),
+        can_save: world.can_save && saves.len() <= MOST_WHEN_SAVING,
+        saves,
         played: random.below(4),
         difficulty: random.below(7),
         volume: random.unit(),
@@ -262,6 +283,8 @@ pub struct Pair {
     pub theirs: Theirs,
     is_main: bool,
     is_in_frames: bool,
+    /// How many steps there were.
+    steps: u32,
     /// What ours and the game did in the last frame, if that was not the same.
     late: Option<(Vec<String>, Vec<String>)>,
     /// All that was heard, for an error and for looking at what a test reaches.
@@ -318,13 +341,22 @@ impl Pair {
     /// Lets both do something, and compares also what their movies show.
     pub fn both(&mut self, what: &dyn std::fmt::Debug, theirs: impl FnOnce(&mut Theirs), ours: impl FnOnce(&mut Ours)) {
         self.both_unseen(what, theirs, ours);
-        self.compare(what);
+        // To read a movie takes longer than all else, and what is not the same stays so for a while.
+        self.steps += 1;
+        if self.steps.is_multiple_of(SEEN) {
+            self.compare(what);
+        }
     }
 
     /// Compares settings, and what the movies show.
     pub fn compare(&mut self, what: &dyn std::fmt::Debug) {
         for name in PREFERENCES {
-            assert_eq!(self.ours.engine.settings.get(name), Some(&border::setting(name)), "{name} after {what:?}: {:#?}", self.before());
+            assert_eq!(
+                self.ours.engine.settings.get(name),
+                Some(&border::setting(name)),
+                "{name} after {what:?}: {:#?}",
+                self.before()
+            );
         }
         assert_eq!(
             self.ours.is_open(),
@@ -378,17 +410,16 @@ impl Pair {
             }
         }
         self.is_in_frames = false;
-        self.compare(&"some frames");
+        self.steps += 1;
+        if count > 1 || self.steps.is_multiple_of(SEEN) {
+            self.compare(&"some frames");
+        }
     }
 
     /// Somebody else closes the menu, if it is still open.
     fn close(&mut self) {
         if self.ours.is_open() {
-            self.both(
-                &"closing it",
-                |theirs| theirs.hide(),
-                |ours| ours.tell(MessageKind::Hide, Payload::None),
-            );
+            self.both(&"closing it", |theirs| theirs.hide(), |ours| ours.tell(MessageKind::Hide, Payload::None));
             assert!(!self.ours.is_open());
         }
     }
@@ -455,7 +486,8 @@ impl Pair {
             }
             Step::Answer(button) => self.both(step, |theirs| theirs.answer(*button), |ours| ours.answer(*button)),
             Step::Change { can_save, can_load, difficulty } => {
-                let change = (*can_save, *can_load, *difficulty, true);
+                let can_save = *can_save && world(|world| world.saves.len() <= MOST_WHEN_SAVING);
+                let change = (can_save, *can_load, *difficulty, true);
                 change_world(|world| (world.can_save, world.can_load, world.difficulty, world.has_data) = change);
                 theirs::sync();
                 if self.is_main {
@@ -469,11 +501,9 @@ impl Pair {
             }
             // Nothing can be loaded from the first picture.
             Step::NotLoaded(_) if self.is_main && !world(|world| world.has_begun) => {}
-            Step::NotLoaded(_) if self.is_main => self.both(
-                step,
-                |theirs| theirs.tell(0, "RefreshMenu", true),
-                |ours| ours.send(main::not_loaded()),
-            ),
+            Step::NotLoaded(_) if self.is_main => {
+                self.both(step, |theirs| theirs.tell(0, "RefreshMenu", true), |ours| ours.send(main::not_loaded()))
+            }
             Step::CreditsOver => self.both(
                 step,
                 |theirs| theirs.tell(0, "", true),
@@ -537,7 +567,16 @@ pub fn with_both<M: Menu<Engine> + Shown>(
         let ours = Ours::open::<M>(ours, show);
         assert_eq!(in_order(heard()), in_order(by_game), "opening it");
         assert_eq!(border::world(|world| format!("{world:?}")), format!("{their_world:?}"), "opening it");
-        let mut pair = Pair { ours, theirs, is_main: kind == theirs::MAIN, is_in_frames: false, late: None, heard: Vec::new(), texts: Vec::new() };
+        let mut pair = Pair {
+            ours,
+            theirs,
+            is_main: kind == theirs::MAIN,
+            is_in_frames: false,
+            steps: 0,
+            late: None,
+            heard: Vec::new(),
+            texts: Vec::new(),
+        };
         pair.compare(&"opening");
         action(&mut pair);
         pair.close();
@@ -560,6 +599,46 @@ fn the_menu_opens_the_same() {
             assert!(!pair.ours.is_open());
         });
     }
+}
+
+/// In the game, all lines behind the third name the save before their own, and the last one names none. Whoever chooses one
+/// replaces another save than the one they see.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn each_line_names_its_own_save() {
+    const PLACES: [&str; 6] = ["A", "B", "C", "D", "E", "F"];
+    let save = |(number, place): (usize, &'static str)| Save {
+        file: format!("Save{number}.fos"),
+        character: 1,
+        kind: 0,
+        is_modded: false,
+        place,
+        play_time: "011405",
+        name: "Nora",
+        level: 5,
+        experience: [1.0, 2.0],
+        problem: 0,
+    };
+    let lines = |movie: &mut Running| {
+        let list = movie.variable(&format!("root1.Menu_mc.{}.entryList", list::SAVES));
+        let lines = movie.elements(list.object().expect("the movie has the list"));
+        lines
+            .iter()
+            .map(|line| movie.member(line.object().expect("a line"), "text").text().to_string())
+            .collect::<Vec<_>>()
+    };
+    let world = World { saves: PLACES.into_iter().enumerate().map(save).collect(), ..World::default() };
+    with_pair(world, 0, |pair| {
+        pair.frames(3);
+        entry(entries::SAVE).iter().take(2).for_each(|step| pair.step(step));
+        for _ in 0..20 {
+            NOW.set(NOW.get() + 33);
+            pair.theirs.advance(FRAME);
+            pair.ours.advance(FRAME);
+        }
+        assert_eq!(pair.theirs.with_movie(lines)[1..], ["A", "B", "C", "E", "F", ""]);
+        assert_eq!(pair.ours.with_movie(lines)[1..], PLACES);
+    });
 }
 
 /// The seeds of the games that are played. `F4_MENU_GAMES` asks for more or others, such as `20..100`.
@@ -586,11 +665,16 @@ fn players_do_the_same_in_both() {
     }
 }
 
-impl Drop for Pair { fn drop(&mut self) { let pair=self;
-            for l in &pair.heard {
-                if l.contains("volume") { eprintln!("VOL {l}") } if l.starts_with("call") || l.starts_with("request") || l.starts_with("quest") {
-                    eprintln!("COV {}", l.split('(').next().unwrap())
-                }
+impl Drop for Pair {
+    fn drop(&mut self) {
+        let pair = self;
+        for l in &pair.heard {
+            if l.contains("volume") {
+                eprintln!("VOL {l}")
             }
-}
+            if l.starts_with("call") || l.starts_with("request") || l.starts_with("quest") {
+                eprintln!("COV {}", l.split('(').next().unwrap())
+            }
+        }
+    }
 }

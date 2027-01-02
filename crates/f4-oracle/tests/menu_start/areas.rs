@@ -112,7 +112,9 @@ fn is_same(ours: &Info, theirs: &Info, is_backdrop: bool) -> bool {
     const TWO_TWIPS: f32 = 0.1001 / 720.0;
     const ALPHA_TOLERANCE: f32 = 2e-7;
 
-    let near = |ours: [f32; 4], theirs: [f32; 4], by: f32| ours.iter().zip(theirs).all(|(one, other)| (one - other).abs() <= by);
+    let near = |ours: [f32; 4], theirs: [f32; 4], by: f32| {
+        ours.iter().zip(theirs).all(|(one, other)| (one - other).abs() <= by)
+    };
     let alpha = |info: &Info| if is_backdrop { info.backdrop[3] } else { info.color[3] };
     near(ours.place, theirs.place, TWO_TWIPS)
         && (alpha(ours) - alpha(theirs)).abs() <= ALPHA_TOLERANCE
@@ -130,7 +132,10 @@ pub fn differences(ours: &Areas, theirs: &Areas) -> Vec<String> {
             found.push(format!("{} areas, not {} (backdrops: {is_backdrop})", ours.len(), theirs.len()));
         }
         let pairs = ours.iter().zip(theirs).enumerate().filter(|(_, (one, other))| !is_same(one, other, is_backdrop));
-        found.extend(pairs.map(|(index, (one, other))| format!("area {index} (backdrop: {is_backdrop}): {one:?}, not {other:?}")));
+        found
+            .extend(pairs.map(|(index, (one, other))| {
+                format!("area {index} (backdrop: {is_backdrop}): {one:?}, not {other:?}")
+            }));
     }
     found
 }

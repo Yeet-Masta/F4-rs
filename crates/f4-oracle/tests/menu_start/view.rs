@@ -1,10 +1,6 @@
 //! What a movie shows, and the comparison of two of them.
 
-use f4_ui::{
-    Movie, Object, Value,
-    movie::Nobody,
-    objects,
-};
+use f4_ui::{Movie, Object, Value, movie::Nobody, objects};
 
 use super::player::Running;
 
