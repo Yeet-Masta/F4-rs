@@ -89,13 +89,22 @@ fn names() -> Vec<String> {
     names.into_iter().collect()
 }
 
-fn lower(names: impl IntoIterator<Item = String>) -> BTreeSet<String> {
-    names.into_iter().map(|name| name.to_ascii_lowercase()).collect()
+/// Names in small letters and in order. One that is there twice stays so, as it is chosen twice as often.
+fn lower(names: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut names: Vec<_> = names.into_iter().map(|name| name.to_ascii_lowercase()).collect();
+    names.sort_unstable();
+    names
 }
 
 /// Changes how a name ends, or what stands in it, as most names of the game have the same.
 fn with_other_end(mut name: String, pick: &mut impl FnMut(usize) -> usize) -> String {
-    const OTHERS: [&str; 3] = [r"$(Subgraph)\$(Archetype)\$(Flavor)\*.hkx", r"A\$(Flavor).hkx", r"Plain\Idle.hkx"];
+    const OTHERS: [&str; 5] = [
+        r"$(Subgraph)\$(Archetype)\$(Flavor)\*.hkx",
+        r"$(Subgraph)\$(Archetype)\PoseA_*.hkx",
+        r"$(Subgraph)\PoseA_*.hkx",
+        r"A\$(Flavor).hkx",
+        r"Plain\Idle.hkx",
+    ];
     match pick(8) {
         0 => name.truncate(name.rfind('\\').unwrap() + pick(2)),
         1 => name = format!(r"{}\*.hkx", name.rsplit_once('\\').unwrap().0),
@@ -139,7 +148,11 @@ fn idles_can_be_the_same_files() {
     assert!(names.len() > 150, "{}", names.len());
     let folders = [
         r"Actors\Character\Animations",
+        r"Actors\Character\Animations\MT",
         r"Actors\Character\Animations\MT\Neutral",
+        r"Actors\Character\Animations\Furniture\Bartending",
+        r"Actors\Character\Animations\Furniture\Chair",
+        r"Actors\Character\Animations\Furniture\Chair\Elderly",
         r"Actors\Character\Animations\Weapon\Pistol",
         r"Actors\Character\Animations\Nowhere",
         r"Actors\SuperMutant\Animations",
@@ -148,7 +161,7 @@ fn idles_can_be_the_same_files() {
     let flavors = [None, Some("AnimFlavorCigarette"), Some("AnimFlavorNobody")];
     let label_functions = functions(&[(0x1d0, name_of_label as *const c_void)]);
     let random = &mut Random::new(9);
-    let (mut several, mut replaced, mut fallbacks) = (0, 0, 0);
+    let (mut several, mut replaced, mut usual, mut ways_out, mut others) = (0, 0, 0, 0, 0);
     for round in 0..6000 {
         let mut pick = |count: usize| random.below(count as u32) as usize;
         let name = with_other_end(names[pick(names.len())].clone(), &mut pick);
@@ -201,8 +214,12 @@ fn idles_can_be_the_same_files() {
             if chosen.starts_with('?') { lower(CHOICE.take().into_iter().map(extended)) } else { lower([chosen]) };
         several += usize::from(theirs.len() > 1);
         replaced += usize::from(!theirs.contains(&name.to_ascii_lowercase()));
-        fallbacks += usize::from(theirs.iter().any(|file| file.contains("neutral")));
+        let is_usual = name.contains("$(Archetype)") && theirs.iter().any(|file| file.contains(r"\neutral\"));
+        usual += usize::from(is_usual);
+        ways_out += usize::from(is_usual && doer.archetype.is_some());
+        others += usize::from(theirs.iter().any(|file| file.contains(r"\alt_")));
         assert_eq!(lower(ours), theirs, "{about}");
     }
-    assert!(several > 300 && replaced > 3000 && fallbacks > 300, "{several}, {replaced}, {fallbacks}");
+    assert!(several > 300 && replaced > 3000 && usual > 100, "{several}, {replaced}, {usual}");
+    assert!(ways_out > 30 && others > 30, "{ways_out}, {others}");
 }
