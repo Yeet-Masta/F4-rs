@@ -12,6 +12,7 @@
 
 pub mod animation;
 pub mod feet;
+pub mod graph;
 pub mod mapping;
 pub mod mirror;
 pub mod motion;

@@ -1867,7 +1867,7 @@ address,status,rust_path,note
 0x140169a70,todo,,
 0x140169a80,todo,,
 0x140169a90,todo,,
-0x140169b10,todo,,
+0x140169b10,ported,f4_gameplay::crafting::worth,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
 0x140169c70,todo,,
 0x140169cc0,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
 0x140169d20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
