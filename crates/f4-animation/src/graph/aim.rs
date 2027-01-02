@@ -1,20 +1,33 @@
 //! Modifiers that turn and move bones after something has played, such as those for looking and aiming at something.
 
 mod direct;
+mod jiggle;
 mod look;
+mod swap;
+mod travel;
 mod twist;
+
+use std::sync::Arc;
 
 use f4_formats::{Result, hkx::Value};
 use glam::{Quat, Vec3, Vec3Swizzles};
 
+pub use self::travel::Passing;
 use self::{
     direct::Direct,
+    jiggle::Jiggle,
     look::Look,
+    swap::{LimbCycle, Swap},
+    travel::{Carry, Pass},
     twist::{RootTwist, SpineTwist, Twist},
 };
-use super::{blend::Output, expression::angle, modifier::gain_in, names::LocalEvent, node::Signal, variables::Slot};
+use super::{
+    blend::Output, expression::angle, modifier::gain_in, names::LocalEvent, node::Signal, project::Body, read,
+    variables::Slot,
+};
 use crate::{
     members::Members,
+    mirror::Mirror,
     pose::{Placement, turned},
     skeleton::Skeleton,
 };
@@ -32,15 +45,27 @@ pub struct Around {
     pub watched_weapon: Option<Vec3>,
     /// What the character was told to point at if it does not aim, as a spotlight is in its cell.
     pub appointed: Option<Vec3>,
+    /// What the character flies past, if it can. For a vertibird this is the camera, unless the player is in it.
+    pub passing: Option<Passing>,
 }
 
 /// What a modifier can use while it works.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Surroundings<'a> {
     pub skeleton: &'a Skeleton,
+    /// What swaps left and right, if the character has it.
+    pub mirror: Option<&'a Mirror>,
     pub around: &'a Around,
     /// Whether the modifier is turned on.
     pub is_enabled: bool,
+    /// How long that what the modifier changes plays, in seconds, or 0 if that is not known.
+    pub played: f32,
+}
+
+impl<'a> Surroundings<'a> {
+    pub fn new(body: &'a Body, around: &'a Around, is_enabled: bool) -> Self {
+        Self { skeleton: &body.skeleton, mirror: body.mirror.as_ref(), around, is_enabled, played: 0.0 }
+    }
 }
 
 /// A modifier that changes bones, with what it remembers.
@@ -53,6 +78,11 @@ pub(super) enum BoneModifier {
     Twist(Twist),
     RootTwist(RootTwist),
     SpineTwist(Box<SpineTwist>),
+    Jiggle(Jiggle),
+    Swap(Swap),
+    LimbCycle(LimbCycle),
+    Carry(Box<Carry>),
+    Pass(Pass),
 }
 
 /// See [`BoneModifier::Capture`].
@@ -76,6 +106,10 @@ pub(super) enum Setting {
     Look(look::Setting),
     Direct(direct::Setting),
     Twist(twist::Setting),
+    Carry(travel::Setting),
+    /// The bones of a group that jiggles, by its number.
+    Jiggled(usize),
+    Limbs,
 }
 
 /// How far something is turned to the left and upward, in radians.
@@ -133,6 +167,8 @@ impl Setting {
             "hkbTwistModifier" | "BSRootTwistModifier" | "BSReverseSpineTwistModifier" => {
                 twist::Setting::find(path).map(Self::Twist)
             }
+            "BSTweenerModifier" => travel::Setting::find(path).map(Self::Carry),
+            "BSLimbCycleModifier" => (path == "limbBoneIndexA").then_some(Self::Limbs),
             _ => None,
         }
     }
@@ -142,26 +178,32 @@ impl Setting {
         match self {
             Self::Look(setting) => setting == look::Setting::IsOutside,
             Self::Direct(setting) => setting.is_output(),
-            Self::Twist(_) => false,
+            Self::Twist(_) | Self::Carry(_) | Self::Jiggled(_) | Self::Limbs => false,
         }
     }
 }
 
 impl BoneModifier {
-    /// Reads a modifier. There is none if it is of another kind. `event` gives the event of a member.
+    /// Reads a modifier. There is none if it is of another kind. `event` gives the event of a member, and `sent` is what
+    /// the modifier sends.
     pub fn read(
         members: Members,
         event: impl Fn(&str) -> Result<Option<LocalEvent>>,
-        out_of_reach: Signal,
+        sent: Signal,
     ) -> Result<Option<Self>> {
         Ok(Some(match members.0.class_name() {
-            "BSLookAtModifier" => Self::Look(Box::new(Look::read(members, event, out_of_reach)?)),
+            "BSLookAtModifier" => Self::Look(Box::new(Look::read(members, event, sent)?)),
             "BSDirectAtModifier" => Self::Direct(Box::new(Direct::read(members, event)?)),
             "BSLookAtCapturePoseModifier" => Self::Capture(Capture::read(members, event, CaptureFor::Look)?),
             "BSDirectAtCapturePoseModifier" => Self::Capture(Capture::read(members, event, CaptureFor::Direct)?),
             "hkbTwistModifier" => Self::Twist(Twist::read(members)?),
             "BSRootTwistModifier" => Self::RootTwist(RootTwist::read(members)?),
             "BSReverseSpineTwistModifier" => Self::SpineTwist(Box::new(SpineTwist::read(members)?)),
+            "hkbJigglerModifier" => Self::Jiggle(Jiggle::read(members)?),
+            "hkbMirrorModifier" => Self::Swap(Swap::read(members)?),
+            "BSLimbCycleModifier" => Self::LimbCycle(LimbCycle::read(members, event)?),
+            "BSTweenerModifier" => Self::Carry(Box::new(Carry::read(members.0)?)),
+            "BSPassByTargetTriggerModifier" => Self::Pass(Pass::read(members, sent)?),
             _ => return Ok(None),
         }))
     }
@@ -174,6 +216,9 @@ impl BoneModifier {
             (Self::Twist(twist), Setting::Twist(setting)) => twist.slot(setting),
             (Self::RootTwist(twist), Setting::Twist(twist::Setting::Angle)) => Some(Slot::Real(&mut twist.angle)),
             (Self::SpineTwist(twist), Setting::Twist(setting)) => twist.slot(setting),
+            (Self::Carry(carry), Setting::Carry(setting)) => Some(carry.slot(setting)),
+            (Self::Jiggle(jiggle), Setting::Jiggled(group)) => jiggle.bones_mut(group).map(Slot::Bones),
+            (Self::LimbCycle(cycle), Setting::Limbs) => Some(Slot::Bones(&mut cycle.limbs)),
             _ => None,
         }
     }
@@ -184,7 +229,10 @@ impl BoneModifier {
             Self::Direct(direct) => direct.activate(surroundings.is_enabled),
             Self::Capture(capture) => capture.is_due = capture.is_at_start,
             Self::Twist(twist) => twist.activate(surroundings.skeleton),
-            Self::RootTwist(_) | Self::SpineTwist(_) => {}
+            Self::Jiggle(jiggle) => jiggle.activate(),
+            Self::LimbCycle(cycle) => cycle.activate(surroundings.skeleton),
+            Self::Carry(carry) => carry.activate(),
+            Self::RootTwist(_) | Self::SpineTwist(_) | Self::Swap(_) | Self::Pass(_) => {}
         }
     }
 
@@ -192,7 +240,15 @@ impl BoneModifier {
         match self {
             Self::Look(look) => look.deactivate(),
             Self::Direct(direct) => direct.deactivate(),
-            Self::Capture(_) | Self::Twist(_) | Self::RootTwist(_) | Self::SpineTwist(_) => {}
+            Self::Capture(_)
+            | Self::Twist(_)
+            | Self::RootTwist(_)
+            | Self::SpineTwist(_)
+            | Self::Jiggle(_)
+            | Self::Swap(_)
+            | Self::LimbCycle(_)
+            | Self::Carry(_)
+            | Self::Pass(_) => {}
         }
     }
 
@@ -206,7 +262,14 @@ impl BoneModifier {
                 capture.is_due |= is_wanted;
                 is_wanted
             }
-            Self::Twist(_) | Self::RootTwist(_) | Self::SpineTwist(_) => false,
+            Self::LimbCycle(cycle) => cycle.hear(event),
+            Self::Twist(_)
+            | Self::RootTwist(_)
+            | Self::SpineTwist(_)
+            | Self::Jiggle(_)
+            | Self::Swap(_)
+            | Self::Carry(_)
+            | Self::Pass(_) => false,
         }
     }
 
@@ -215,12 +278,23 @@ impl BoneModifier {
             Self::Look(look) => look.update(seconds, surroundings.around),
             Self::Direct(direct) => direct.update(seconds, surroundings),
             Self::SpineTwist(twist) => twist.update(seconds),
-            Self::Capture(_) | Self::Twist(_) | Self::RootTwist(_) => {}
+            Self::Jiggle(jiggle) => jiggle.update(seconds),
+            Self::Carry(carry) => carry.update(seconds, surroundings.around),
+            Self::Capture(_)
+            | Self::Twist(_)
+            | Self::RootTwist(_)
+            | Self::Swap(_)
+            | Self::LimbCycle(_)
+            | Self::Pass(_) => {}
         }
     }
 
-    /// Changes what was played, and gives the event that comes of it.
-    pub fn modify(&mut self, output: &mut Output, surroundings: &Surroundings) -> Option<Signal> {
+    /// Changes what was played, if somebody wants to know that, and gives the event that comes of it.
+    pub fn modify(&mut self, output: Option<&mut Output>, surroundings: &Surroundings) -> Option<Signal> {
+        if let Self::Pass(pass) = self {
+            return pass.modify(surroundings.around);
+        }
+        let output = output?;
         let skeleton = surroundings.skeleton;
         match self {
             Self::Look(look) => return look.modify(output, skeleton),
@@ -229,6 +303,11 @@ impl BoneModifier {
             Self::Twist(twist) => twist.modify(output, skeleton),
             Self::RootTwist(twist) => twist.modify(output),
             Self::SpineTwist(twist) => twist.modify(output, skeleton),
+            Self::Jiggle(jiggle) => jiggle.modify(output, surroundings),
+            Self::Swap(swap) => swap.modify(output, surroundings),
+            Self::LimbCycle(cycle) => cycle.modify(output),
+            Self::Carry(carry) => carry.modify(output, surroundings),
+            Self::Pass(_) => {}
         }
         None
     }
@@ -301,6 +380,11 @@ fn rotation(members: Members, name: &str) -> Result<Quat> {
         Some(Value::Quaternion(rotation)) => Ok(rotation),
         _ => Err(members.invalid(format!("no usable {name}"))),
     }
+}
+
+/// A list of bones by their numbers. It can be missing, as the character has it then.
+fn bone_list(members: Members, name: &str) -> Result<Arc<[i16]>> {
+    members.object(name)?.map_or_else(|| Ok(Arc::default()), |list| read::bone_numbers(Members(list)))
 }
 
 /// The number of a bone, which is negative for none.

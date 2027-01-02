@@ -9,19 +9,13 @@ use crate::game::Game;
 
 /// The functions `modify` of the modifiers that change bones or the place of the character, of those classes that files
 /// have.
-const MODIFY_BONES: [usize; 12] = [
+const MODIFY_BONES: [usize; 6] = [
     0x1_41ed_7b60, // hkbFootIkControlsModifier
     0x1_41ed_e530, // hkbGetUpModifier
     0x1_41ed_fa90, // hkbHandIkControlsModifier
-    0x1_41ee_6290, // hkbJigglerModifier
     0x1_41ee_93f0, // hkbKeyframeBonesModifier
-    0x1_41ee_f460, // hkbMirrorModifier
     0x1_41ef_1fe0, // hkbPoweredRagdollControlsModifier
     0x1_41ef_24c0, // hkbRigidBodyRagdollControlsModifier
-    0x1_41f6_9370, // BSLimbCycleModifier
-    0x1_41f7_1770, // BSPassByTargetTriggerModifier
-    0x1_41f7_64b0, // BSTweenerModifier
-    0x1_4200_ce40, // BSOffsetAnimationGeneratorUtils::generateInternal, a shift that is no modifier
 ];
 
 /// Takes the place of what changes bones.
@@ -53,16 +47,25 @@ impl Character<'_> {
 
     /// Lets time pass like [`step`](Self::step), and gives how the character moved too, seen from where it was.
     pub fn play(&mut self, seconds: f32) -> (Vec<Event>, Bone) {
+        self.play_at(Vec3::ZERO, Quat::IDENTITY, seconds)
+    }
+
+    /// The same for a character that is somewhere in the world, for what depends on that. Gives where it is afterwards.
+    pub fn play_at(&mut self, place: Vec3, rotation: Quat, seconds: f32) -> (Vec<Event>, Bone) {
         let origin = Place {
-            translation: Vec3::ZERO.into(),
-            rotation: super::Vector([0.0, 0.0, 0.0, 1.0]),
+            translation: place.into(),
+            rotation: super::Vector(rotation.into()),
             scale: super::Vector([1.0; 4]),
         };
         // SAFETY: the place belongs to the character, and nothing else uses it now.
         unsafe { self.place_of_character(place::POSE).write(origin) };
         let events = self.step(seconds);
         // SAFETY: as above.
-        let Place { translation, rotation, scale } = unsafe { self.place_of_character(place::OUTPUT).read() };
+        // What begins before the next step takes one of these for where the character is.
+        let Place { translation, rotation, scale } = unsafe {
+            self.place_of_character(place::POSE).write(origin);
+            self.place_of_character(place::OUTPUT).replace(origin)
+        };
         let motion = Bone {
             name: String::new(),
             translation: translation.into(),

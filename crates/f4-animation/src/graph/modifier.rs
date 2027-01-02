@@ -243,7 +243,7 @@ impl Graph {
     pub(super) fn activate_modifier(&mut self, node: NodeId) {
         if let Some((is_enabled, modifier, memory)) = self.nodes.modifier_mut(node) {
             if let Modifier::Bones(bones) = modifier {
-                bones.activate(&Surroundings { skeleton: &self.body.skeleton, around: &self.around, is_enabled });
+                bones.activate(&Surroundings::new(&self.body, &self.around, is_enabled));
             }
             *memory = modifier.activate(is_enabled, &mut self.dice);
         }
@@ -287,8 +287,7 @@ impl Graph {
         let assignments =
             if let Modifier::Expressions(assignments) = modifier { Some(assignments.clone()) } else { None };
         if let Modifier::Bones(bones) = modifier {
-            let surroundings = Surroundings { skeleton: &self.body.skeleton, around: &self.around, is_enabled };
-            bones.update(seconds, &surroundings);
+            bones.update(seconds, &Surroundings::new(&self.body, &self.around, is_enabled));
         }
         let events = modifier.update(memory, is_enabled, seconds, &mut self.dice);
         for event in events {
@@ -385,8 +384,9 @@ impl Graph {
         self.response.has_changed = true;
     }
 
-    /// Lets a modifier, and those in it, work on what was played. Without an output only variables change.
-    pub(super) fn modify(&mut self, node: NodeId, mut output: Option<&mut Output>) {
+    /// Lets a modifier, and those in it, work on what was played, which takes `played` seconds. Without an output only
+    /// variables change, and events come.
+    pub(super) fn modify(&mut self, node: NodeId, mut output: Option<&mut Output>, played: f32) {
         let Some(running) = self.nodes.get(node).filter(|running| running.is_activated) else { return };
         let home = running.home.clone();
         let changes_what_played = match &running.state {
@@ -403,7 +403,7 @@ impl Graph {
         match home.kind() {
             Some(Kind::Modifiers { modifiers, .. }) => {
                 for modifier in modifiers {
-                    self.modify(home.node(*modifier), output.as_deref_mut());
+                    self.modify(home.node(*modifier), output.as_deref_mut(), played);
                 }
             }
             Some(Kind::Driven(driven)) => {
@@ -412,20 +412,20 @@ impl Graph {
                     .get(node)
                     .is_some_and(|running| matches!(running.state, State::Holder { is_on: true, .. }));
                 if let Some(modifier) = driven.modifier.filter(|_| is_on) {
-                    self.modify(home.node(modifier), output);
+                    self.modify(home.node(modifier), output, played);
                 }
             }
             _ => {
-                let event = match (self.nodes.modifier_mut(node), output) {
-                    (Some((is_enabled, Modifier::Bones(bones), _)), Some(output)) => {
-                        let (skeleton, around) = (&self.body.skeleton, &self.around);
-                        bones.modify(output, &Surroundings { skeleton, around, is_enabled })
+                let event = match self.nodes.modifier_mut(node) {
+                    Some((is_enabled, Modifier::Bones(bones), _)) => {
+                        let surroundings = Surroundings::new(&self.body, &self.around, is_enabled);
+                        bones.modify(output, &Surroundings { played, ..surroundings })
                     }
-                    (Some((_, modifier, memory)), _) => {
+                    Some((_, modifier, memory)) => {
                         modifier.modify(memory);
                         None
                     }
-                    (None, _) => None,
+                    None => None,
                 };
                 if let Some(event) = event {
                     self.emit(&home, &event);

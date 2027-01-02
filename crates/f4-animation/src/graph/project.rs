@@ -41,6 +41,8 @@ pub(super) struct Properties {
     values: Vec<i32>,
     /// Weights of bones, by the values of properties that stand for them.
     weights: Vec<Option<Arc<[f32]>>>,
+    /// The numbers of bones, in the same way.
+    bones: Vec<Option<Arc<[i16]>>>,
 }
 
 impl Properties {
@@ -48,8 +50,9 @@ impl Properties {
         let mut properties = Self::default();
         let Some(values) = character.object("characterPropertyValues")? else { return Ok(properties) };
         for value in Members(values).list("variantVariableValues")?.iter() {
-            let object = value.as_object().filter(|object| object.is_a("hkbBoneWeightArray"));
-            properties.weights.push(object.map(|object| read::bone_weights(Members(object))).transpose()?);
+            let of_class = |class| value.as_object().filter(|object| object.is_a(class)).map(Members);
+            properties.weights.push(of_class("hkbBoneWeightArray").map(read::bone_weights).transpose()?);
+            properties.bones.push(of_class("hkbBoneIndexArray").map(read::bone_numbers).transpose()?);
         }
         let values = Members(values).objects("wordVariableValues")?;
         for (name, value) in strings.texts("characterPropertyNames")?.iter().zip(values) {
@@ -70,6 +73,11 @@ impl Properties {
     /// The weights of bones that the value of a property stands for.
     pub fn weights(&self, value: i32) -> Option<&Arc<[f32]>> {
         self.weights.get(usize::try_from(value).ok()?)?.as_ref()
+    }
+
+    /// The numbers of bones that the value of a property stands for.
+    pub fn bones(&self, value: i32) -> Option<&Arc<[i16]>> {
+        self.bones.get(usize::try_from(value).ok()?)?.as_ref()
     }
 }
 

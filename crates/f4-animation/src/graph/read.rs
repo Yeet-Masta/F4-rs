@@ -179,6 +179,12 @@ pub(super) fn bone_weights(members: Members) -> Result<Arc<[f32]>> {
     Ok(members.reals("boneWeights")?.into())
 }
 
+/// Reads the numbers of a `hkbBoneIndexArray`.
+pub(super) fn bone_numbers(members: Members) -> Result<Arc<[i16]>> {
+    let number = |number: i64| number.try_into().map_err(|_| members.invalid(format!("no bone {number}")));
+    members.integers("boneIndices")?.into_iter().map(number).collect()
+}
+
 /// Reads an animation, and the events in it. There is none if the file has no animation.
 pub(super) fn source(file: &Packfile, events: &Names) -> Result<Option<Source>> {
     let Some(binding) = file.objects().find(|object| object.is_a("hkaAnimationBinding")).map(Members) else {
@@ -230,6 +236,7 @@ fn member(class: &str, path: &str) -> Option<Member> {
         ("hkbClipGenerator", "cropStartAmountLocalTime") => Member::Cropped(0),
         ("hkbClipGenerator", "cropEndAmountLocalTime") => Member::Cropped(1),
         ("hkbManualSelectorGenerator", "selectedGeneratorIndex") => Member::Selected,
+        ("BSOffsetAnimationGenerator", "fOffsetVariable") => Member::OffsetPlace,
         ("hkbStateMachine", "startStateId") => Member::StartState,
         ("hkbStateMachine", "currentStateId") => Member::CurrentState,
         ("hkbStateMachine", "isActive") => Member::IsRunning,
@@ -421,6 +428,8 @@ impl Reader<'_> {
             "BSOffsetAnimationGenerator" => Kind::Offset {
                 child: self.link(members, "pDefaultGenerator")?,
                 clip: self.link(members, "pOffsetClipGenerator")?,
+                place: members.real("fOffsetVariable")?,
+                range: [members.real("fOffsetRangeStart")?, members.real("fOffsetRangeEnd")?],
             },
             "BSBoneSwitchGenerator" => {
                 let mut children: Vec<_> = self.link(members, "pDefaultGenerator")?.into_iter().collect();
@@ -451,7 +460,7 @@ impl Reader<'_> {
             "hkbBlendingTransitionEffect" | "hkbGeneratorTransitionEffect" => {
                 Kind::Transition(self.transition(members)?)
             }
-            _ if members.0.is_a("hkbModifier") => self.modifier(members)?,
+            _ if members.0.is_a("hkbModifier") => self.modifier(members, parts)?,
             other => return Err(members.invalid(format!("graphs with a {other} are not known"))),
         })
     }
@@ -736,7 +745,7 @@ impl Reader<'_> {
         })
     }
 
-    fn modifier(&mut self, members: Members) -> Result<Kind> {
+    fn modifier(&mut self, members: Members, parts: &mut Vec<Binding>) -> Result<Kind> {
         let is_enabled = members.flag("enable")?;
         let modifier = match members.0.class_name() {
             "hkbModifierList" => {
@@ -826,12 +835,22 @@ impl Reader<'_> {
                 ranges: self.ranges(members)?,
             },
             class => {
-                let out_of_reach = if class == "BSLookAtModifier" {
-                    self.signal(members, "targetOutOfLimitEvent")?
-                } else {
-                    Signal::default()
+                let sent = match class {
+                    "BSLookAtModifier" => self.signal(members, "targetOutOfLimitEvent")?,
+                    "BSPassByTargetTriggerModifier" => self.signal(members, "triggerEvent")?,
+                    _ => Signal::default(),
                 };
-                let bones = BoneModifier::read(members, |event| self.event(members, event), out_of_reach)?;
+                if class == "hkbJigglerModifier" {
+                    for (index, group) in members.objects("jigglerGroups")?.into_iter().enumerate() {
+                        let bones = Member::OfBones(aim::Setting::Jiggled(index));
+                        parts.extend(self.bindings(Members(group), |path| (path == "boneIndices").then_some(bones))?);
+                    }
+                }
+                let event = |name: &str| match members.0.get(name) {
+                    Some(Value::Struct(event)) => self.event(Members(event), "id"),
+                    _ => self.event(members, name),
+                };
+                let bones = BoneModifier::read(members, event, sent)?;
                 bones.map_or(Modifier::Ragdoll, Modifier::Bones)
             }
         };

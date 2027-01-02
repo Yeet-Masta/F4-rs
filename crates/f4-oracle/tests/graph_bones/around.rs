@@ -2,10 +2,10 @@
 
 use std::{
     ffi::c_void,
-    sync::{Mutex, PoisonError},
+    sync::{Mutex, Once, PoisonError},
 };
 
-use f4_animation::graph::Around;
+use f4_animation::graph::{Around, Passing};
 use f4_oracle::game::Game;
 use glam::{Vec3, Vec4};
 
@@ -58,6 +58,39 @@ unsafe extern "win64" fn direct(
     }
 }
 
+/// `BSPassByTargetTriggerModifierInterface::GetEnabledImpl`, which would ask whether the player is in the vertibird.
+extern "win64" fn can_pass(_this: usize, _context: usize) -> bool {
+    now().passing.is_some()
+}
+
+/// `BSPassByTargetTriggerModifierInterface::GetInfoImpl`, which would take the places of the vertibird and of the camera.
+///
+/// # Safety
+///
+/// As for [`look`].
+unsafe extern "win64" fn passed(_this: usize, _context: usize, place: *mut Vec4, target: *mut Vec4) {
+    let Around { place: character, passing, .. } = now();
+    // SAFETY: the caller vouches for both.
+    unsafe {
+        place.write(character.translation.extend(0.0));
+        if let Some(Passing { target: there, .. }) = passing {
+            target.write(there.extend(0.0));
+        }
+    }
+}
+
+/// `BSPassByTargetTriggerModifierInterface::GetMovementDirectionImpl`, which would ask the actor.
+///
+/// # Safety
+///
+/// As for [`look`].
+unsafe extern "win64" fn way(_this: usize, _context: usize, direction: *mut Vec4) {
+    if let Some(Passing { direction: way, .. }) = now().passing {
+        // SAFETY: the caller vouches for it.
+        unsafe { direction.write(way.extend(0.0)) };
+    }
+}
+
 /// # Safety
 ///
 /// Both must be valid for writes.
@@ -91,10 +124,20 @@ pub fn stand_in(game: &mut Game) {
     const LOOK: usize = 0x1_4083_4960;
     const DIRECT: usize = 0x1_40f9_ac50;
     const SEE: usize = 0x1_40f9_2b90;
-    // SAFETY: each has the signature of the function that it replaces.
+    const CAN_PASS: usize = 0x1_40f9_b6b0;
+    const PASSED: usize = 0x1_40f9_b750;
+    const WAY: usize = 0x1_40f9_b800;
+    /// Makes the last of the interfaces, which the tests of whole graphs do without.
+    const START_PASSING: usize = 0x1_40f9_9550;
+    static STARTED: Once = Once::new();
+    // SAFETY: each has the signature of the function that it replaces, and the last one has no arguments.
     unsafe {
         game.replace(LOOK, look as *const c_void);
         game.replace(DIRECT, direct as *const c_void);
         game.replace(SEE, see as *const c_void);
+        game.replace(CAN_PASS, can_pass as *const c_void);
+        game.replace(PASSED, passed as *const c_void);
+        game.replace(WAY, way as *const c_void);
+        STARTED.call_once(|| game.function::<unsafe extern "win64" fn()>(START_PASSING)());
     }
 }

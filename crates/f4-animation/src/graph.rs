@@ -27,6 +27,7 @@ mod machines;
 mod modifier;
 mod names;
 mod node;
+mod offset;
 mod project;
 mod random;
 mod read;
@@ -55,7 +56,7 @@ use self::{
     variables::Values,
 };
 pub use self::{
-    aim::Around,
+    aim::{Around, Passing},
     blend::Played,
     family::Files,
     look::{PlayedClip, PlayedSequence, SequencePlace, State},
@@ -345,13 +346,13 @@ impl Graph {
             Some(Kind::Selector(selector)) => self.update_selector(node, selector),
             Some(Kind::Cyclic(cyclic)) => self.update_cyclic(node, cyclic, seconds),
             Some(Kind::Sequence(sequence)) => self.update_sequence(node, sequence, seconds),
+            Some(Kind::Offset { .. }) => self.update_offset(node),
             Some(Kind::Transition(_)) => self.update_transition(node, seconds),
             Some(
                 Kind::Graph { .. }
                 | Kind::Reference { .. }
                 | Kind::Modified { .. }
                 | Kind::Wrapper { .. }
-                | Kind::Offset { .. }
                 | Kind::Bones { .. }
                 | Kind::Rest
                 | Kind::Modifiers { .. }
@@ -381,7 +382,8 @@ impl Graph {
             }
             if let Some(Kind::Modified { modifier: Some(modifier), .. }) = home.kind() {
                 let output = outputs.as_mut().and_then(|outputs| outputs.get_mut(node));
-                self.modify(home.node(*modifier), output);
+                let played = self.nodes.get(node).map_or(0.0, |running| running.sync.duration);
+                self.modify(home.node(*modifier), output, played);
             }
             if has_output {
                 self.bind(node, Direction::FromNode);

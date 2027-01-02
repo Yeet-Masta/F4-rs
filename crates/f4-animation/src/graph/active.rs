@@ -1,5 +1,7 @@
 //! Which parts of a graph are active: those that are children of others that are.
 
+use std::sync::Arc;
+
 use super::{
     Graph,
     blend::{BlendState, CyclicState, LayersState, SelectorState},
@@ -7,6 +9,7 @@ use super::{
     machine::MachineState,
     modifier::Memory,
     node::{Kind, Machine, Member, Source, Transition},
+    offset::OffsetState,
     running::{Child, Home, NodeId, Running, State},
     transition::TransitionState,
     variables::Slot,
@@ -29,6 +32,7 @@ fn first_state(kind: &Kind) -> State {
         Kind::Layers(layers) => State::Layers(LayersState::new(layers)),
         Kind::Selector(selector) => State::Selector(SelectorState::new(selector)),
         Kind::Cyclic(cyclic) => State::Cyclic(CyclicState::new(cyclic)),
+        Kind::Offset { place, .. } => State::Offset(OffsetState::new(*place)),
         Kind::Sequence(sequence) => State::Sequence { part: sequence.part, time_part: sequence.time_part, time: None },
         Kind::Modifiers { is_enabled, .. } | Kind::Once { is_enabled, .. } => {
             State::Holder { is_enabled: *is_enabled, is_on: false }
@@ -41,7 +45,6 @@ fn first_state(kind: &Kind) -> State {
         | Kind::Reference { .. }
         | Kind::Modified { .. }
         | Kind::Wrapper { .. }
-        | Kind::Offset { .. }
         | Kind::Bones { .. }
         | Kind::Rest
         | Kind::Transition(_) => State::Nothing,
@@ -117,6 +120,14 @@ impl Graph {
                     if let Source::Variable(variable) = binding.source { part.variable(variable) } else { None };
                 let value = place.and_then(|place| self.values.vector(place));
                 value.into_iter().for_each(|value| *vector = value);
+                continue;
+            }
+            if let Slot::Bones(bones) = slot {
+                if let Source::Property(property) = binding.source
+                    && let Some(found) = part.property(property).and_then(|value| self.properties.bones(value))
+                {
+                    *bones = Arc::clone(found);
+                }
                 continue;
             }
             match (direction, binding.source) {
@@ -334,7 +345,12 @@ impl Graph {
                     self.run_once(home.node(*modifier));
                 }
             }
-            State::Nothing | State::Layers(_) | State::Selector(_) | State::Cyclic(_) | State::Sequence { .. } => {}
+            State::Nothing
+            | State::Layers(_)
+            | State::Selector(_)
+            | State::Cyclic(_)
+            | State::Offset(_)
+            | State::Sequence { .. } => {}
         }
     }
 

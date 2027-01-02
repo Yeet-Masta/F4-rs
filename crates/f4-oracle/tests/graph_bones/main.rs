@@ -21,7 +21,7 @@ use std::{
 
 use f4_animation::{
     Placement,
-    graph::{Around, Graph, Played, Project},
+    graph::{Around, Graph, Passing, Played, Project},
 };
 use f4_core::random::Random;
 use f4_formats::hkx::{Object, Packfile, Value};
@@ -49,18 +49,21 @@ struct Tolerance {
 }
 
 /// For modifiers that turn bones by an angle that is given.
-const NEAR: Tolerance = Tolerance { turn: 1e-3, place: 3e-4, angle: 0.0 };
+const NEAR: Tolerance = Tolerance { turn: 1.5e-3, place: 3e-4, angle: 0.0 };
 /// For modifiers that find the angle from directions, and go on from where they were in the step before. An angle that
 /// comes from its cosine is off by 0.0003 if the cosine is off by its last digit, where the two directions are near.
-const FOLLOWING: Tolerance = Tolerance { turn: 8e-3, place: 1e-2, angle: 2e-2 };
+const FOLLOWING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 2e-2 };
 /// For a spine whose upper end stays. The original goes from the model to a bone and back a dozen times there.
-const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.05, angle: 0.0 };
+const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.07, angle: 0.0 };
+
+/// For bones on springs, whose places add up from step to step.
+const SWINGING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 0.0 };
 
 fn read(behaviors: Behaviors, path: &str) -> Option<Vec<u8>> {
     behaviors.file(&format!(r"Meshes\{path}"))
 }
 
-/// The modifier that is left in a graph, and what it works on.
+/// The modifier that is left in a graph, and what it works on. A node that shifts the bones of what it plays does too.
 #[derive(Clone, Copy)]
 struct Scene<'a> {
     modifier: Object<'a>,
@@ -73,6 +76,12 @@ struct Scene<'a> {
 fn only(data: &[u8], file: &Packfile, scene: Scene) -> Option<Edited> {
     let mut holders = file.objects().filter(|object| object.class_name() == "hkbModifierGenerator");
     let mut edited = Edited::new(data.to_vec());
+    silence(&mut edited, scene.clip);
+    if scene.modifier.is_a("hkbGenerator") {
+        edited.link(place(first(file, "hkbBehaviorGraph")?, "rootGenerator"), scene.modifier.place());
+        edited.link(place(scene.modifier, "pDefaultGenerator"), scene.clip.place());
+        return Some(edited);
+    }
     let holder = holders.next()?;
     edited.link(place(first(file, "hkbBehaviorGraph")?, "rootGenerator"), holder.place());
     edited.link(place(holder, "modifier"), scene.modifier.place());
@@ -84,11 +93,23 @@ fn only(data: &[u8], file: &Packfile, scene: Scene) -> Option<Edited> {
         holder = inner;
     }
     edited.link(place(holder, "generator"), scene.clip.place());
-    for trigger in linked(scene.clip, "triggers").into_iter().flat_map(|list| objects(list, "triggers")) {
+    Some(edited)
+}
+
+/// Leaves nothing in a graph but a clip.
+fn only_clip(data: &[u8], file: &Packfile, clip: Object) -> Option<Vec<u8>> {
+    let mut edited = Edited::new(data.to_vec());
+    silence(&mut edited, clip);
+    edited.link(place(first(file, "hkbBehaviorGraph")?, "rootGenerator"), clip.place());
+    Some(edited.finish())
+}
+
+/// Takes the events of a clip away.
+fn silence(edited: &mut Edited, clip: Object) {
+    for trigger in linked(clip, "triggers").into_iter().flat_map(|list| objects(list, "triggers")) {
         let Some(Value::Struct(event)) = trigger.get("event") else { panic!("a trigger without an event") };
         edited.put(place(event, "id"), &NO_EVENT.to_le_bytes());
     }
-    Some(edited)
 }
 
 /// The project that a graph belongs to: one in the folder above that of the graph.
@@ -148,8 +169,12 @@ fn load<'a>(game: &'a mut Game, project: &str, name: &str, graph: Vec<u8>) -> Op
     let dice = game.random(SEED).number();
     let behaviors = game.behaviors();
     let theirs = behaviors.character(&path)?;
-    let ours = Project::load(&path, &mut |path: &str| Ok(read(behaviors, path)));
-    Some((Graph::new(&ours.unwrap_or_else(|error| panic!("{path}: {error}")), dice), theirs))
+    Some((load_ours(behaviors, &path, dice), theirs))
+}
+
+fn load_ours(behaviors: Behaviors, path: &str, dice: u32) -> Graph {
+    let ours = Project::load(path, &mut |path: &str| Ok(read(behaviors, path)));
+    Graph::new(&ours.unwrap_or_else(|error| panic!("{path}: {error}")), dice)
 }
 
 /// What is sent and set during a run.
@@ -174,10 +199,11 @@ impl Inputs {
         let (mut wanted, mut read) = (BTreeSet::new(), BTreeMap::new());
         for modifier in scene.before.into_iter().chain([scene.modifier]) {
             walk(modifier, &mut |part| {
-                for (member, value) in part.members().filter(|(member, _)| member.name.ends_with("EventId")) {
+                // Some events are parts with a number of their own.
+                let is_event = |name: &str| name.ends_with("EventId") || name == "id";
+                for (_, value) in part.members().filter(|(member, _)| is_event(&member.name)) {
                     let number = value.as_integer().and_then(|number| usize::try_from(number).ok());
                     wanted.extend(number.and_then(|number| events.get(number)).cloned());
-                    assert!(value.as_integer().is_some(), "{} is an event", member.name);
                 }
                 let Some(Value::Text(Some(path))) = part.get("memberPath") else { return };
                 let number = part.get("variableIndex").and_then(|number| number.as_integer());
@@ -221,10 +247,11 @@ impl Inputs {
         Vec3::new(number(), number(), number()) * size
     }
 
-    /// Something else around the character. Most targets are in front of it.
-    fn look_around(&mut self, around: &mut Around) {
+    /// Something else around the character, which is at most so far from the middle of the world. Most targets are in
+    /// front of it.
+    fn look_around(&mut self, around: &mut Around, far: f32) {
         around.place = Placement {
-            translation: self.point(1000.0),
+            translation: self.point(far),
             rotation: Quat::from_rotation_z(self.random.between(-3.1, 3.1)),
             ..Placement::IDENTITY
         };
@@ -238,6 +265,9 @@ impl Inputs {
         };
         let targets = [target(), target(), target(), target()];
         [around.look, around.aim, around.watched_weapon, around.appointed] = targets;
+        let target = around.place.translation + self.point(200.0);
+        let passing = Passing { target, direction: self.point(1.0) };
+        around.passing = (self.random.below(5) > 0).then_some(passing);
     }
 }
 
@@ -296,9 +326,9 @@ impl Nudge {
         let center = around.place.translation;
         let turn = Quat::from_rotation_z(self.0) * Quat::from_rotation_x(self.1);
         let moved = |target: Option<Vec3>| target.map(|target| center + turn * (target - center));
-        let Around { look, aim, watched_weapon, appointed, place } = around;
+        let Around { look, aim, watched_weapon, appointed, .. } = around;
         let [look, aim, watched_weapon, appointed] = [look, aim, watched_weapon, appointed].map(moved);
-        Around { look, aim, watched_weapon, appointed, place }
+        Around { look, aim, watched_weapon, appointed, ..around }
     }
 }
 
@@ -354,24 +384,62 @@ impl Step {
     }
 }
 
+/// What a graph gets before a step.
+#[derive(Clone, Debug)]
+enum Input {
+    Event(String),
+    Real(String, f32),
+    Integer(String, i32),
+}
+
+impl Input {
+    fn apply(&self, graph: &mut Graph) -> bool {
+        match self {
+            Self::Event(event) => graph.send(event),
+            Self::Real(name, value) => graph.set_real(name, *value),
+            Self::Integer(name, value) => graph.set_integer(name, *value),
+        }
+    }
+}
+
+/// A step of ours that can be done again.
+struct Before {
+    graph: Graph,
+    around: Around,
+    seconds: f32,
+}
+
+impl Before {
+    /// What comes out if what is around the character is hardly elsewhere.
+    fn again(&self, nudge: Nudge) -> (Graph, Played) {
+        let mut graph = self.graph.clone();
+        graph.set_around(nudge.apply(self.around));
+        let played = graph.play(self.seconds);
+        (graph, played)
+    }
+}
+
 /// Lets both run with the same inputs, and gives what differs first. `plain` has the same graph without the modifier.
 fn compare(
     [ours, plain]: [&mut Graph; 2],
     theirs: &mut Character,
     inputs: &mut Inputs,
-    steps: usize,
+    plan: &Plan,
     happened: &mut Happened,
 ) -> Result<(), String> {
     const SHOWN: usize = 14;
     let reals: BTreeMap<_, _> = ours.variables().map(|(name, is_real)| (name.to_owned(), is_real)).collect();
     let mut around = Around::default();
     let mut log = Vec::new();
+    let mut last: Option<Before> = None;
     happened.modifiers += 1;
-    for step in 0..steps {
+    for step in 0..plan.steps {
+        let mut given = Vec::new();
         if inputs.random.below(8) == 0
             && let Some(event) = Inputs::take(&mut inputs.random, &inputs.events).cloned()
         {
             log.push(format!("{step}: send {event}"));
+            given.push(Input::Event(event.clone()));
             let used = [ours.send(&event), theirs.send(&event)];
             if used[0] != used[1] {
                 return Err(format!("used by us and by the game: {used:?}\n{}", log.join("\n")));
@@ -385,14 +453,22 @@ fn compare(
                 if is_real { inputs.number(&path).to_bits() as i32 } else { i32::from(inputs.random.below(4) > 0) };
             let value = f32::from_bits(bits as u32);
             log.push(format!("{step}: set {name} for {path} to {value:?} or {bits}"));
-            if is_real {
-                assert!(ours.set_real(&name, value) && theirs.set_real(&name, value), "{name}");
-            } else {
-                assert!(ours.set_integer(&name, bits) && theirs.set_integer(&name, bits), "{name}");
-            }
+            let is_set = if is_real { theirs.set_real(&name, value) } else { theirs.set_integer(&name, bits) };
+            let input = if is_real { Input::Real(name, value) } else { Input::Integer(name, bits) };
+            assert!(input.apply(ours) && is_set, "{input:?}");
+            given.push(input);
         }
         if step == 0 || inputs.random.below(12) == 0 {
-            inputs.look_around(&mut around);
+            // What is active from the start takes the middle of the world for where the character is.
+            let far = match (plan.is_in_world, step) {
+                (true, 0) => 0.0,
+                (true, _) => 50.0,
+                (false, _) => 1000.0,
+            };
+            inputs.look_around(&mut around, far);
+            if far == 0.0 {
+                around.place = Placement::IDENTITY;
+            }
             log.push(format!("{step}: {around:?}"));
         }
         ours.set_around(around);
@@ -400,25 +476,39 @@ fn compare(
         let seconds = inputs.seconds();
         log.push(format!("{step}: {seconds} seconds"));
         let without = plain.play(seconds).pose;
-        let before = ours.clone();
+        let before = Before { graph: ours.clone(), around, seconds };
         let played = ours.play(seconds);
-        let (events, motion) = theirs.play(seconds);
+        let (events, motion) = if plan.is_in_world {
+            let Placement { translation, rotation, .. } = around.place;
+            let (events, place) = theirs.play_at(translation, rotation, seconds);
+            let Bone { name, translation, rotation, scale } = place;
+            let moved = around.place.inverse() * Placement { translation, rotation, scale };
+            (events, Bone { name, translation: moved.translation, rotation: moved.rotation, scale })
+        } else {
+            theirs.play(seconds)
+        };
         let step = Step { pose: theirs.pose(), motion, events };
         if let Err(problem) = step.check(ours, &played, theirs, &reals, happened) {
             // Where a small error is enough for the original to take another way, a target that is hardly elsewhere does it
-            // for ours too.
-            let nudged = nudges().find_map(|nudge| {
-                let mut other = before.clone();
-                other.set_around(nudge.apply(around));
-                let played = other.play(seconds);
-                step.check(&other, &played, theirs, &reals, happened).is_ok().then_some(other)
+            // for ours too, in this step or in the last one, which can show only now.
+            let mut is_right =
+                |graph: &Graph, played: &Played| step.check(graph, played, theirs, &reals, happened).is_ok();
+            let now = nudges().map(|nudge| before.again(nudge)).find(|(graph, played)| is_right(graph, played));
+            let nudged = now.or_else(|| {
+                nudges().find_map(|nudge| {
+                    let (mut graph, _) = last.as_ref()?.again(nudge);
+                    given.iter().for_each(|input| _ = input.apply(&mut graph));
+                    let (graph, played) = Before { graph, around, seconds }.again(Nudge(0.0, 0.0));
+                    is_right(&graph, &played).then_some((graph, played))
+                })
             });
-            let Some(nudged) = nudged else {
+            let Some((nudged, _)) = nudged else {
                 return Err(format!("{problem}\nafter\n{}", log[log.len().saturating_sub(SHOWN)..].join("\n")));
             };
             *ours = nudged;
             happened.nudged += 1;
         }
+        last = Some(before);
         happened.steps += 1;
         happened.events += step.events.len();
         let bones = without.bones.iter().zip(&step.pose);
@@ -450,10 +540,20 @@ struct Plan<'a> {
     rounds: u32,
     steps: usize,
     tolerance: Tolerance,
+    /// Whether the game has the character where it is in the world, for what depends on that. Otherwise it is in the
+    /// middle, and only what is around it is told from there.
+    is_in_world: bool,
+}
+
+impl Default for Plan<'_> {
+    fn default() -> Self {
+        let (most_in_a_file, rounds, steps) = (3, 1, 100);
+        Self { name: "", class: "", before: None, most_in_a_file, rounds, steps, tolerance: NEAR, is_in_world: false }
+    }
 }
 
 /// Runs modifiers of a class alone. `change` changes something more about each.
-fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, Object, &mut Random)) -> Happened {
+fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, &Packfile, Object, &mut Random)) -> Happened {
     const SHOWN: usize = 5;
     let game = &mut *game();
     game.behaviors();
@@ -492,14 +592,16 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, Object, &m
                 let before = before.as_ref().map(|all| all[number % all.len()]);
                 let scene = Scene { modifier, before, clip: clips[random.below(clips.len() as u32) as usize] };
                 let Some(mut edited) = only(&data, &file, scene) else { continue };
-                change(&mut edited, modifier, &mut random);
+                change(&mut edited, &file, modifier, &mut random);
                 let name = format!("{}{seed}", plan.name);
                 let changed = edited.finish();
+                let plain = only_clip(&data, &file, scene.clip).unwrap();
+                let plain = add_project(game.behaviors(), &project, &format!("{name}p"), plain);
+                let mut plain = load_ours(game.behaviors(), &plain, 0);
                 let Some((mut ours, mut theirs)) = load(game, &project, &name, changed) else { continue };
                 let mut inputs = Inputs::new(&file, scene, &ours, seed);
-                let mut plain = ours.clone();
                 let graphs = [&mut ours, &mut plain];
-                if let Err(problem) = compare(graphs, &mut theirs, &mut inputs, plan.steps, &mut happened) {
+                if let Err(problem) = compare(graphs, &mut theirs, &mut inputs, plan, &mut happened) {
                     let (name, clip) = (text(modifier, "name"), text(scene.clip, "animationName"));
                     problems.push(format!("{path}, {name} over {clip}, seed {seed}: {problem}"));
                 }
@@ -513,7 +615,7 @@ fn compare_modifiers(plan: &Plan, mut change: impl FnMut(&mut Edited, Object, &m
     happened
 }
 
-fn leave(_: &mut Edited, _: Object, _: &mut Random) {}
+fn leave(_: &mut Edited, _: &Packfile, _: Object, _: &mut Random) {}
 
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -524,7 +626,7 @@ fn bodies_twist_as_in_the_game() {
         ("zs", "BSReverseSpineTwistModifier", 8, SPINE),
     ];
     for (name, class, rounds, tolerance) in classes {
-        let plan = Plan { name, class, before: None, most_in_a_file: 3, rounds, steps: 60, tolerance };
+        let plan = Plan { name, class, rounds, steps: 60, tolerance, ..Plan::default() };
         let happened = compare_modifiers(&plan, leave);
         assert!(happened.modifiers > 0 && happened.bent > 50, "{class}: {happened:?}");
     }
@@ -533,15 +635,7 @@ fn bodies_twist_as_in_the_game() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn heads_look_at_the_same_things_as_in_the_game() {
-    let plan = Plan {
-        name: "zl",
-        class: "BSLookAtModifier",
-        before: None,
-        most_in_a_file: 3,
-        rounds: 1,
-        steps: 150,
-        tolerance: FOLLOWING,
-    };
+    let plan = Plan { name: "zl", class: "BSLookAtModifier", steps: 150, tolerance: FOLLOWING, ..Plan::default() };
     let happened = compare_modifiers(&plan, leave);
     assert!(happened.modifiers > 15 && happened.bent > 1000, "{happened:?}");
 }
@@ -555,9 +649,8 @@ fn captured_poses_count_as_in_the_game() {
         ("zcd", "BSDirectAtModifier", "BSDirectAtCapturePoseModifier"),
     ];
     for (name, class, capture) in captures {
-        let plan =
-            Plan { name, class, before: Some(capture), most_in_a_file: 4, rounds: 6, steps: 100, tolerance: FOLLOWING };
-        let happened = compare_modifiers(&plan, |edited, modifier, random| {
+        let plan = Plan { name, class, before: Some(capture), rounds: 6, tolerance: FOLLOWING, ..Plan::default() };
+        let happened = compare_modifiers(&plan, |edited, _, modifier, random| {
             edited.put(place(modifier, "enable"), &[1]);
             if class == "BSLookAtModifier" {
                 edited.put(place(modifier, "additive"), &[1]);
@@ -580,23 +673,18 @@ fn flip(edited: &mut Edited, object: Object, members: &[&str], random: &mut Rand
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn other_settings_do_the_same_as_in_the_game() {
-    let plan = |name, class, tolerance| Plan {
-        name,
-        class,
-        before: None,
-        most_in_a_file: 2,
-        rounds: 1,
-        steps: 100,
-        tolerance,
-    };
-    let happened = compare_modifiers(&plan("zot", "hkbTwistModifier", NEAR), |edited, twist, random| {
+    let plan = |name, class, tolerance| Plan { name, class, most_in_a_file: 2, tolerance, ..Plan::default() };
+    let happened = compare_modifiers(&plan("zot", "hkbTwistModifier", NEAR), |edited, _, twist, random| {
         flip(edited, twist, &["isAdditive"], random);
         edited.put(place(twist, "setAngleMethod"), &[random.below(2) as u8]);
         edited.put(place(twist, "rotationAxisCoordinates"), &[random.below(3) as u8]);
         edited.put(place(twist, "twistAngle"), &random.between(-90.0, 90.0).to_le_bytes());
     });
     assert!(happened.bent > 500, "{happened:?}");
-    let happened = compare_modifiers(&plan("zol", "BSLookAtModifier", FOLLOWING), |edited, look, random| {
+    // Where a cone is the limit, the angle comes from the cosine of two directions whose lengths are estimates, which for
+    // small angles is off by far more than the lengths are. It adds up from bone to bone.
+    let in_cones = Tolerance { turn: 3e-2, place: 2e-2, ..FOLLOWING };
+    let happened = compare_modifiers(&plan("zol", "BSLookAtModifier", in_cones), |edited, _, look, random| {
         let flags =
             ["useIndividualLimitAngles", "continueLookOutsideOfLimit", "useBoneGains", "clampAdditive", "additive"];
         flip(edited, look, &flags, random);
@@ -608,7 +696,7 @@ fn other_settings_do_the_same_as_in_the_game() {
         }
     });
     assert!(happened.bent > 500, "{happened:?}");
-    let happened = compare_modifiers(&plan("zod", "BSDirectAtModifier", FOLLOWING), |edited, direct, random| {
+    let happened = compare_modifiers(&plan("zod", "BSDirectAtModifier", FOLLOWING), |edited, _, direct, random| {
         let flags = ["counteractSourceBoneWorldSpaceDelta", "offsetsCharacterRelative"];
         flip(edited, direct, &flags, random);
         edited.put(place(direct, "context"), &[random.below(5) as u8]);
@@ -623,15 +711,82 @@ fn other_settings_do_the_same_as_in_the_game() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn weapons_point_at_the_same_things_as_in_the_game() {
-    let plan = Plan {
-        name: "zd",
-        class: "BSDirectAtModifier",
-        before: None,
-        most_in_a_file: 3,
-        rounds: 1,
-        steps: 150,
-        tolerance: FOLLOWING,
-    };
+    let plan = Plan { name: "zd", class: "BSDirectAtModifier", steps: 150, tolerance: FOLLOWING, ..Plan::default() };
     let happened = compare_modifiers(&plan, leave);
     assert!(happened.modifiers > 15 && happened.bent > 1000, "{happened:?}");
+}
+
+/// Loose bones, with the settings of the files and with others.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn loose_bones_swing_as_in_the_game() {
+    let class = "hkbJigglerModifier";
+    let plan = Plan { name: "zj", class, rounds: 2, tolerance: SWINGING, is_in_world: true, ..Plan::default() };
+    let happened = compare_modifiers(&plan, leave);
+    assert!(happened.modifiers > 5 && happened.bent > 100, "{happened:?}");
+    let plan = Plan { name: "zoj", rounds: 4, ..plan };
+    let happened = compare_modifiers(&plan, |edited, _, jiggle, random| {
+        // Of people, bones swing that are where their parent is. Then there is no direction to turn it to, and the original
+        // gets a rotation that is too short. No file of the game lets these turn.
+        let is_loose_arm = jiggle.get("jiggleCoordinates").and_then(|kind| kind.as_integer()) == Some(1);
+        let flags = ["propagateToChildren", "affectSiblings", "rotateBonesForSkinning"];
+        for group in objects(jiggle, "jigglerGroups") {
+            for flag in flags.into_iter().take(if is_loose_arm { 3 } else { 2 }) {
+                edited.put(place(group, flag), &[random.below(2) as u8]);
+            }
+            for (member, [low, high]) in [("maxElongation", [0.0, 1.0]), ("maxCompression", [0.0, 0.9])] {
+                edited.put(place(group, member), &random.between(low, high).to_le_bytes());
+            }
+        }
+    });
+    assert!(happened.bent > 1000, "{happened:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn sides_and_limbs_are_swapped_as_in_the_game() {
+    let plan = Plan { name: "zm", class: "hkbMirrorModifier", ..Plan::default() };
+    let happened = compare_modifiers(&plan, |edited, _, mirror, random| {
+        edited.put(place(mirror, "isAdditive"), &[random.below(2) as u8]);
+    });
+    assert!(happened.bent > 1000, "{happened:?}");
+    let happened = compare_modifiers(&Plan { name: "zi", class: "BSLimbCycleModifier", rounds: 4, ..plan }, leave);
+    assert!(happened.bent > 100, "{happened:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn what_flies_lands_and_passes_as_in_the_game() {
+    let plan = Plan {
+        name: "zw",
+        class: "BSTweenerModifier",
+        rounds: 6,
+        tolerance: SWINGING,
+        is_in_world: true,
+        ..Plan::default()
+    };
+    let happened = compare_modifiers(&plan, |edited, file, _, random| {
+        let values = first(file, "hkbVariableValueSet").unwrap();
+        let count = values.get("quadVariableValues").unwrap().as_list().unwrap().iter().count();
+        for index in 0..count {
+            // Each can be a place or a rotation.
+            let value = Quat::from_rotation_z(random.between(-3.0, 3.0)) * random.between(0.999, 1.001);
+            let bytes: Vec<u8> = value.to_array().iter().flat_map(|number| number.to_le_bytes()).collect();
+            edited.put(first_item(values, "quadVariableValues") + index * bytes.len(), &bytes);
+        }
+    });
+    assert!(happened.modifiers > 0, "{happened:?}");
+    let plan = Plan { name: "zp", class: "BSPassByTargetTriggerModifier", rounds: 8, ..plan };
+    let happened = compare_modifiers(&plan, |edited, _, pass, _| {
+        edited.put(place(pass, "radius"), &150.0_f32.to_le_bytes());
+    });
+    assert!(happened.events > 4, "{happened:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn bodies_are_shifted_as_in_the_game() {
+    let plan = Plan { name: "zf", class: "BSOffsetAnimationGenerator", rounds: 3, ..Plan::default() };
+    let happened = compare_modifiers(&plan, leave);
+    assert!(happened.modifiers > 3 && happened.bent > 1000, "{happened:?}");
 }

@@ -1,5 +1,7 @@
 //! Variables, and how their values get into nodes and back.
 
+use std::sync::Arc;
+
 use glam::Vec4;
 
 /// What a file says that a variable holds.
@@ -35,6 +37,8 @@ pub(super) enum Slot<'a> {
     Real(&'a mut f32),
     /// Four numbers, which [`Values::vector`] gives.
     Vector(&'a mut Vec4),
+    /// The numbers of bones, which a property of the character stands for.
+    Bones(&'a mut Arc<[i16]>),
 }
 
 /// The whole number that an x86 processor makes of a number with a fraction. All that do not fit become the lowest one.
@@ -102,7 +106,7 @@ impl Slot<'_> {
             Self::Short(slot) => *slot = kind.whole(bits) as i16,
             Self::Integer(slot) => *slot = kind.whole(bits),
             Self::Real(slot) => *slot = kind.real(bits),
-            Self::Vector(_) => {}
+            Self::Vector(_) | Self::Bones(_) => {}
         }
         false
     }
@@ -115,7 +119,7 @@ impl Slot<'_> {
             Self::Byte(slot) => return give_whole(i32::from(*slot), kind),
             Self::Short(slot) => return give_whole(i32::from(*slot), kind),
             Self::Integer(slot) => return give_whole(*slot, kind),
-            Self::Vector(_) => return None,
+            Self::Vector(_) | Self::Bones(_) => return None,
         };
         if kind == Kind::Real && !number.is_finite() { None } else { kind.bits(number) }
     }

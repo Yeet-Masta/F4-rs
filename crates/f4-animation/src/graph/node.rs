@@ -66,6 +66,8 @@ pub(super) enum Member {
     /// How much of an animation is left out, at its start and at its end.
     Cropped(usize),
     Selected,
+    /// Where in its range an offset for bones is.
+    OffsetPlace,
     StartState,
     CurrentState,
     IsRunning,
@@ -132,6 +134,9 @@ pub(super) enum Kind {
     Offset {
         child: Option<LocalNode>,
         clip: Option<LocalNode>,
+        /// Where in its range the offset is, and the range.
+        place: f32,
+        range: [f32; 2],
     },
     /// Several things that play, each for its own bones. The first one is for all others.
     Bones {

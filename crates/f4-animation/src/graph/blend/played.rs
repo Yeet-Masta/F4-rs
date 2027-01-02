@@ -107,6 +107,11 @@ impl Graph {
                 }
                 output
             }
+            (Some(Kind::Offset { child: Some(child), .. }), State::Offset(offset)) => {
+                let mut output = outputs.take(home.node(*child));
+                output.iter_mut().for_each(|output| offset.apply(output));
+                output
+            }
             (_, State::Transition(transition)) => output_of_transition(transition, outputs),
             // The others play what is in them. Some have only modifiers besides, which play nothing.
             _ => running.children.iter().find_map(|child| outputs.take(child.node)),

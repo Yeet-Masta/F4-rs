@@ -102,7 +102,9 @@ impl Mirror {
     }
 
     /// Where `bone` has to be if its partner is at `place`, both in the space of their parents.
-    fn place(&self, place: &Placement, bone: usize, kind: Mirrored) -> Placement {
+    ///
+    /// `bone` has to be one of the skeleton.
+    pub(crate) fn place(&self, place: &Placement, bone: usize, kind: Mirrored) -> Placement {
         let MirroredBone { parent, half_turn, .. } = self.bones[bone];
         let around = parent.map_or(self.axis, |parent| self.bones[parent].half_turn);
         mirrored(
