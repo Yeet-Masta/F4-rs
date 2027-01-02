@@ -24,6 +24,9 @@ pub(super) fn lower_side(shape: &Arc<Shape>, hangs: bool, foot: f32, rules: &Rul
     const STEP: f32 = 0.25;
     /// How many radii a ball begins away from the shape.
     const AWAY: f32 = 4.0;
+    /// Something that moves stops a millimeter after it has touched something. Here it counts where it touches, as rows
+    /// of balls often do that only just.
+    const TOUCHING: f32 = 1e-3;
 
     let mut bounds = bounds_of(shape);
     if bounds.is_empty() {
@@ -38,6 +41,7 @@ pub(super) fn lower_side(shape: &Arc<Shape>, hangs: bool, foot: f32, rules: &Rul
     let radius = steps[0].min(steps[1]) * 0.5;
     let ball = Arc::new(Shape::Sphere { center: Vec3::ZERO, radius });
 
+    let probe = Shape::Sphere { center: Vec3::ZERO, radius: radius + meters(TOUCHING) };
     let mut world = World::new(Layers { collides: [u64::MAX; 64], triggers: 0 });
     let body = Body {
         shape: Arc::clone(shape),
@@ -61,7 +65,7 @@ pub(super) fn lower_side(shape: &Arc<Shape>, hangs: bool, foot: f32, rules: &Rul
         let above = below.with_z(bounds.max.z + radius * AWAY);
         let [from, to] = if hangs { [above, below] } else { [below, above] };
         let from = Pose { position: from, rotation: Quat::IDENTITY };
-        let hit = world.sweep(&Sweep { shape: &ball, from, to, sought: Sought::default() })?;
+        let hit = world.sweep(&Sweep { shape: &probe, from, to, sought: Sought::default() })?;
         Some(below.with_z(hit.point.z))
     };
     let places = (0..counts[0]).flat_map(|column| (0..counts[1]).map(move |row| (column, row)));

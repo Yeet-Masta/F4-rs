@@ -178,7 +178,7 @@ impl<T: Copy + PartialEq> Footing<T> {
         let mut found = Self::default();
         let Some(side) = item.side() else {
             // Nothing is asked about what has no solid parts at all.
-            found.fits_depth = item.sides.is_empty();
+            found.fits_depth = item.sides().is_empty();
             return found;
         };
         let (falls, ignored) = match purpose {
@@ -230,8 +230,8 @@ impl<T: Copy + PartialEq> Footing<T> {
 
     /// How much higher the search for the ground begins, for a side that would go through the ceiling.
     ///
-    /// The original wants to begin lower by as much as is above the ceiling, but takes units for meters. So it begins some
-    /// 70 times deeper, and finds no ground there.
+    /// The original wants to begin lower by as much as is above the ceiling, but multiplies with the units of a meter
+    /// where it should divide. So it begins thousands of times deeper, and finds no ground below the thing.
     fn evasion(&self, side: &Shape, at: &Transform, eyes: f32) -> f32 {
         let Some(ceiling) = self.ceiling.as_ref().map(|ceiling| ceiling.height) else { return 0.0 };
         let top = bounds_at(side, &Transform { scale: 1.0, ..*at }).max.z;
@@ -355,7 +355,7 @@ fn ceiling<S: Surroundings>(
 
 /// The corners of the part of a thing that needs support, one after the other.
 fn corners(item: &Item<'_>, rules: &Rules) -> [Vec3; 4] {
-    let [min, max] = [item.extent.min, item.extent.max].map(|corner| corner * rules.support_part);
+    let [min, max] = [item.extent().min, item.extent().max].map(|corner| corner * rules.support_part);
     [(min.x, min.y), (min.x, max.y), (max.x, max.y), (max.x, min.y)].map(|(x, y)| Vec3::new(x, y, 0.0))
 }
 

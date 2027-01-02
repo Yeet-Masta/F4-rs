@@ -204,7 +204,7 @@ pub(super) fn hang<S: Surroundings>(
     let Some(block) = item.blocks.iter().reduce(|best, block| if top(block) > top(best) { block } else { best }) else {
         return lean;
     };
-    let Some(side) = item.sides.first() else { return lean };
+    let Some(side) = item.sides().first() else { return lean };
     let Some(side) = side.as_ref() else { return lean };
     let at = standing(place, heading) * block.place;
     let from = Pose { position: at.translation, rotation: Quat::from_mat3(&at.rotation) };

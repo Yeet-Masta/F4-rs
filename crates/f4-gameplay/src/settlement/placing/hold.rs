@@ -32,7 +32,7 @@ pub struct Hold {
     pub offset: Vec3,
     /// How it is turned about the vertical axis, in radians, besides the turning of the view.
     pub heading: f32,
-    /// How far it was turned for this picture.
+    /// How far it was turned last. The original does not forget this, so a thing that was turned stays one step ahead.
     pub turned: f32,
     /// Whether it moves along the ground and straight up, instead of with the view.
     pub is_level: bool,

@@ -1,17 +1,20 @@
-//! Building: things of the owner stand, snap and fall at the same places as in the game.
-#[test]
-#[ignore = "probe"]
-fn probe() {
-    let game = f4_oracle::game::game();
-    for address in (0x1_436c_b000_usize..0x1_4673_7000).step_by(8) {
-        unsafe {
-            let table = *game.global::<usize>(address);
-            if ![0x1_42c4_a918, 0x1_42c4_a930, 0x1_42c5_56f0].contains(&table) { continue }
-            let name = f4_oracle::game::text(*game.global(address + 16));
-            if name.contains("orkshop") || name.contains("PushAway") || name.contains("BuildArea") {
-                let bits = *game.global::<u32>(address + 8);
-                println!("{address:#x} {table:#x} {name} {} {}", f32::from_bits(bits), bits);
-            }
-        }
-    }
-}
+//! Building: real parts of buildings and other things of the owner go to the same places as in the game, on a made-up
+//! ground.
+//!
+//! The game's own functions ask its own physics engine, and ours ask [`f4_physics::Engine`] about the same bodies.
+//! Stand-ins answer what has nothing to do with places: actor values, forms, sounds and colors.
+
+mod frames;
+mod grounds;
+#[expect(dead_code, reason = "the tests of bodies use the rest")]
+#[path = "../bodies/original.rs"]
+mod havok;
+mod items;
+#[expect(dead_code, reason = "the tests of settlements use the rest")]
+#[path = "../settlements/original.rs"]
+mod original;
+#[expect(dead_code, reason = "the tests of meshes use the rest")]
+#[path = "../scene_bodies/original.rs"]
+mod scenes;
+mod stage;
+mod world;

@@ -118,12 +118,9 @@ pub struct Item<'a> {
     pub points: Vec<Point<'a>>,
     /// What it is made of.
     pub blocks: &'a [Block],
-    /// The side of each block that is put on something, as many small balls.
-    pub(super) sides: Vec<Option<Shape>>,
-    /// The block whose side counts for the ground: the flattest one.
-    pub(super) flattest: usize,
-    /// The box around all sides.
-    pub(super) extent: Bounds,
+    sides: Vec<Option<Shape>>,
+    flattest: usize,
+    extent: Bounds,
 }
 
 /// Names of points that say how a thing stands.
@@ -191,6 +188,21 @@ impl<'a> Item<'a> {
     /// Whether something about it can sink into the ground.
     pub fn can_sink(&self) -> bool {
         self.sink_depth > 0.0
+    }
+
+    /// The side of each block that is put on something, as many small balls. What has no size has none.
+    pub fn sides(&self) -> &[Option<Shape>] {
+        &self.sides
+    }
+
+    /// The box around all sides.
+    pub fn extent(&self) -> Bounds {
+        self.extent
+    }
+
+    /// The block whose side is put on the ground, which is the one of its own that is the least high.
+    pub fn flattest(&self) -> usize {
+        self.flattest
     }
 
     /// The side that is put on the ground.
