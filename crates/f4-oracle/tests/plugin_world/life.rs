@@ -12,7 +12,10 @@ use f4_ai::{
         HealthView, LastTurn, Near, Whereabouts, in_other_conversations, is_close_to_ground, is_guide_behind,
         left_behind, sort_by_distance,
     },
-    packages::rules::kind::{Action, Kind},
+    packages::{
+        choose::{Content, MadePackage},
+        rules::kind::{Action, Kind},
+    },
     values::Known,
 };
 use f4_core::{
@@ -22,7 +25,13 @@ use f4_core::{
     },
     random::Random,
 };
-use f4_forms::{FormId, FormType, Link, item::MiscItem, magic::Spell, person::Person};
+use f4_forms::{
+    FormId, FormType, Link,
+    item::MiscItem,
+    magic::Spell,
+    package::{Package, PackagePlace, PackageTarget, PlaceChoice, TargetChoice},
+    person::Person,
+};
 use f4_gameplay::{
     extra::{SafeToSave, WarningTime, Warnings},
     magic::extra::{StartSpells, all_usable},
@@ -930,4 +939,73 @@ fn the_same_spells_are_there_from_the_start() {
     unsafe { *game.global::<usize>(ALL_FORMS) = 0 };
     println!("{learned} learned and {lost} lost");
     assert!(learned > 200 && lost > 200);
+}
+
+/// The next package that the game makes, and the last one that somebody got.
+static PACKAGE_MADE: Mutex<usize> = Mutex::new(0);
+static GIVEN: Mutex<usize> = Mutex::new(0);
+
+extern "win64" fn make_package(_: i32) -> usize {
+    *lock(&PACKAGE_MADE)
+}
+
+extern "win64" fn give_package(_: usize, package: usize) {
+    *lock(&GIVEN) = package;
+}
+
+extern "win64" fn ignore(_: usize) {}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_warn_of_pickpockets_with_the_same_package() {
+    const FLAGS: usize = 0x20;
+    let mut game = with_facts();
+    // SAFETY: the signatures are those of the originals, as far as the stand-ins look at what they get.
+    unsafe {
+        game.replace(0x1_4071_7660, make_package as *const c_void);
+        game.replace(0x1_40e2_bb90, ignore as *const c_void);
+        game.replace(0x1_40e4_54a0, ignore as *const c_void);
+    }
+    let mut random = Random::new(1);
+    // SAFETY: the game has a pointer there.
+    unsafe { *game.global::<usize>(PLAYER) = zeros(0x1000) };
+    for _ in 0..200 {
+        let mut stage = Stage::new(&game, &[(MiscItem::TAG, Vec::new())]);
+        let thief = stage.add(Some(0));
+        let actor = somebody();
+        let mut functions = vec![ignore as *const () as usize; 0x200];
+        functions[0x7f0 / 8] = it::is_fighting as *const () as usize;
+        functions[0x7d0 / 8] = give_package as *const () as usize;
+        put(actor, 0, functions.leak().as_ptr());
+        let is_fighting = random.below(4) == 0;
+        lock(&FACTS).is_fighting = is_fighting;
+        let flags = random.number();
+        let does: usize = get(actor, DOES);
+        put(get(does, PACKAGE), FLAGS, flags);
+        *lock(&PACKAGE_MADE) = game.create_form(Package::TAG).unwrap().address;
+        *lock(&GIVEN) = 0;
+        call!(game, 0x1_40d9_5e40, fn(usize, usize), actor, stage.theirs[thief]);
+
+        let theirs = *lock(&GIVEN);
+        assert_eq!(theirs == 0, is_fighting);
+        if is_fighting {
+            continue;
+        }
+        let mut before = Package::default();
+        before.flags = flags;
+        let whom = stage.link(thief);
+        let ours = MadePackage::pickpocket_warning(FormId(0xff00_0000), whom, Some(&before)).unwrap();
+        let Content::Older(older) = &ours.content else { panic!("it has no steps") };
+        assert_eq!((older.kind().number(), ours.action.number()), (get(theirs, KIND), get(theirs, ACTION)));
+        assert_eq!(older.flags.bits(), get::<u32>(theirs, FLAGS));
+        // The place is the thief, with a radius of 0, and so is the target.
+        let place: usize = get(theirs, 0x38);
+        let handle = stage.handle(thief);
+        assert_eq!((get::<u8>(place, 8), get::<u32>(place, 0xc), get::<u32>(place, 0x18)), (0, 0, handle));
+        let PackagePlace { at, radius, .. } = older.place.unwrap();
+        assert_eq!((at, radius), (PlaceChoice::Reference(Some(whom)), 0));
+        let target: usize = get(theirs, 0x40);
+        assert_eq!((get::<u8>(target, 0), get::<u32>(target, 8), get::<i32>(target, 0x10)), (0, handle, 0));
+        assert_eq!(older.target, Some(PackageTarget { who: TargetChoice::Reference(Some(whom)), value: 0 }));
+    }
 }

@@ -17,7 +17,7 @@ use f4_forms::{
     load_order::{Plugin, Slot},
     material::TextureSet,
     person::Person,
-    race::{BodyShapes, Head, Race, extra::bone_limits_file},
+    race::{Head, Race, extra::bone_limits_file},
 };
 use f4_oracle::{
     game::{Game, game},
