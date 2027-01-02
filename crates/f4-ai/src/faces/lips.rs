@@ -175,8 +175,7 @@ impl Line {
         let ends_at = length - settings.end;
         if is_long && time > ends_at {
             let part = (time - ends_at) / settings.end;
-            let left = if time - ends_at < settings.end { 1.0 - part } else { 0.0 };
-            self.shape.iter_mut().for_each(|strength| *strength *= left);
+            self.shape.iter_mut().for_each(|strength| *strength *= 1.0 - part);
             self.emotion = Emotion::Returns(part);
             return true;
         }
@@ -234,7 +233,7 @@ fn in_seconds(position: Duration) -> f32 {
 
 /// Gives a face the shape that it has at a time of the sound, and says whether it moves.
 ///
-/// For computed movement that is always true.
+/// Computed movement counts as such until its last frame, also if the face rests.
 fn show(lips: &Lips, origin: Origin, time: f32, pronunciation: &Pronunciation, shape: &mut Expressions) -> bool {
     /// Frames in a second, as the original has it. That is not quite 30.
     const RATE: f32 = 29.999_998;

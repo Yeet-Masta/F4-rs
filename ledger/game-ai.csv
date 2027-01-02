@@ -6507,7 +6507,7 @@ address,status,rust_path,note
 0x1409c25f0,ported,f4_formats::face::read_emotions,
 0x1409c27e0,dropped,,"the table of emotions is a value that its owner keeps, and not the bytes of the file"
 0x1409c28e0,dropped,,nothing in the executable refers to it
-0x1409c2a40,todo,,
+0x1409c2a40,ported,f4_ai::faces::lips::pronunciation::Pronunciation::new,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x1409c2bd0,ported,f4_formats::face::read_emotions,crates/f4-oracle/tests/faces.rs::every_face_can_be_read
 0x1409c2d90,generated,,
 0x1409c2e90,todo,,
@@ -11437,7 +11437,7 @@ address,status,rust_path,note
 0x140e63060,ported,f4_ai::looking::attention::Attention::forget_missing,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e63150,todo,,
 0x140e63190,dropped,,nothing in the executable refers to it
-0x140e631c0,todo,,
+0x140e631c0,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x140e63220,todo,,
 0x140e634a0,todo,,
 0x140e63520,todo,,

@@ -41,7 +41,7 @@ Which file belongs to a sound (`LipSynchAnimDB::Request`) is for the slice that 
 
 The tests take one of 20 to 800 files. With `F4_ALL_LIPS` set they took all: 116,101 lines of the main archive against the game, and all 158,065 and more to their end.
 
-**Planted errors:** PLANTS
+**Planted errors:** 32, of which tests found 31. The last one was in code that could not change any result, so I took it out.
 
 **Not tested**
 
@@ -69,7 +69,27 @@ The tests take one of 20 to 800 files. With `F4_ALL_LIPS` set they took all: 116
 
 ## Ledger
 
-LEDGER
+20 rows are closed, with `cargo xtask mark -`:
+
+```text
+ported	f4_ai::faces::lips::show crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths	0x1401d5ba0
+ported	f4_ai::faces::lips::Line::update crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths	0x140669050
+ported	f4_ai::faces::lips::Line::fade crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths	0x1406696a0 0x140669840
+ported	f4_ai::faces::lips::Line::is_over crates/f4-oracle/tests/lips.rs::whole_faces_say_made_up_lines	0x140668040
+ported	f4_ai::faces::Face::begin_line crates/f4-oracle/tests/lips.rs::whole_faces_say_made_up_lines	0x140668e70
+ported	f4_ai::faces::lips::Origin::of crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths	0x1401d5b80
+ported	f4_ai::faces::lips::pronunciation::Pronunciation::add_sounds crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths	0x1401d7370
+ported	f4_ai::faces::lips::pronunciation::Pronunciation::add_gestures crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths	0x1401d74d0
+ported	f4_ai::faces::lips::pronunciation::Pronunciation::new crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths	0x1409c2a40 0x1401d5180 0x1401d51f0
+ported	f4_ai::faces::lips::things::opening crates/f4-oracle/tests/lips.rs::things_talk_the_same	0x1404095a0
+dropped	Line::update takes what it needs as arguments	0x140668fa0
+dropped	nothing calls it, as its code is in the functions that need it	0x140668ff0
+dropped	nobody reads what it works out	0x140669660
+dropped	whoever needs the setting reads it	0x140668770
+dropped	the numbers of a file stay in one list, without pointers to each frame	0x1401d5260
+dropped	whoever has such a face keeps it, so there is no list of them	0x140e631c0
+generated		0x1406685f0
+```
 
 Functions of other slices that these tests prove, and whose rows have no test yet: `0x1401d5600`, `0x1401d6480` and `0x1401d6810` (`f4_formats::voice`), by `the_owners_lines_have_the_same_strengths`.
 
