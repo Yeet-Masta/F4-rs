@@ -9,6 +9,8 @@ mod original;
 #[expect(dead_code, reason = "another test needs more of it")]
 #[path = "avoid/people.rs"]
 mod people;
+#[path = "walker_parts/plans.rs"]
+mod plans;
 #[path = "walker_parts/saves.rs"]
 mod saves;
 #[path = "walker_parts/theirs.rs"]
