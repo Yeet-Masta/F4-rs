@@ -6,6 +6,7 @@ pub mod changes;
 pub mod handling;
 pub mod menu;
 pub mod placement;
+pub mod placing;
 pub mod power;
 pub mod questions;
 pub mod recipes;

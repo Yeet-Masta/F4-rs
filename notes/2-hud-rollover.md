@@ -1,6 +1,6 @@
 # 2-hud-rollover: what one looks at, and the small list of a container (U13, U14)
 
-Slices 13 (`hud-rollover`) and 14 (`quick-container`) of `2-map-interface.md`. **No new dependency.** Begun at `claude/2-train12`. It contains `claude/2-hud-compass`, which is finished and gives `Aim` and `IsCrime`, the two values that the crosshair waits for.
+Slices 13 (`hud-rollover`) and 14 (`quick-container`) of `2-map-interface.md`. **No new dependency.** Begun at `claude/2-train12`. It contains `claude/2-hud-whole`, which has joined all other parts of the HUD, and with it a state of `claude/2-train14`. Both have to be merged first.
 
 ## Result
 
@@ -18,7 +18,7 @@ Slices 13 (`hud-rollover`) and 14 (`quick-container`) of `2-map-interface.md`. *
 
 ## For who joins this with the game
 
-Nothing was added to `hud::kind`, which takes its parts from the caller:
+Nothing was added to `hud::parts` and `Facts`. `2-hud-whole.md` has the three steps for that. The parts are:
 
 ```rust
 (Place::QuickContainer, |scene, clip| Box::new(QuickContainer::new(scene, clip))),
@@ -42,13 +42,13 @@ Nothing was added to `hud::kind`, which takes its parts from the caller:
 
 | File | Why |
 |---|---|
-| `f4-ui/src/hud.rs` | `Widget::recolor`, with what `Hud::recolor` did as its default. `2-hud-compass.md` proposes the same. The list needs it: only its parts have colors, and its things keep the color for warnings |
+| `f4-ui/src/hud.rs` | Only the two modules. `Widget::recolor`, which the list needs, is the same in `2-hud-whole` |
 | `f4-ui/src/items/figures.rs` | `armor_rating` is `pub(crate)`, for the order of the list |
 | `f4-oracle/tests/item_cards/{main,lists,player,moves,menus}.rs` | The list needs the same world of things as the menu of a container, so its test is a module there, `quick.rs`. The others only got a line each to let it hear of alarms and of the damage of ammunition |
 
 ## Proof
 
-All C1, profiles `exe base plugins`. Each takes less than 20 seconds in debug.
+All C1, profiles `exe base plugins`. Each takes less than 30 seconds in debug.
 
 | Test | What is equal |
 |---|---|
@@ -57,7 +57,7 @@ All C1, profiles `exe base plugins`. Each takes less than 20 seconds in debug.
 | `words_are_those_of_the_game`, `contexts_have_their_numbers` | The 21 settings with their defaults; the contexts of the keys |
 | `the_list_does_the_same` | `HUDQuickContainerDataModel` as a whole, with changes, buttons and time: 2,000 series of 60 steps, and 20,000 once by hand |
 | `the_movie_shows_the_same` | Both widgets of the game and ours in the real `HUDMenu.swf`, in the game's own player: 60 series of 20 steps. Every number, text and color of both parts |
-| `item_cards::quick::the_small_list_does_the_same` | Containers with things of the plugins: the same entries in the same order, the same lines while scrolling, the same deeds when one is taken. 1,000 containers, and many more with `F4_ALL_ITEMS`, which was run |
+| `item_cards::quick::the_small_list_does_the_same` | Containers with things of the plugins: the same entries in the same order, the same lines while scrolling, the same deeds when one is taken. 500 containers, and many more with `F4_ALL_ITEMS`, which was run |
 | `item_cards::quick::the_best_core_goes_into_the_frame` | Which fusion core it is |
 
 Six small tests in `f4-ui` run without the game.
@@ -98,7 +98,7 @@ Found and **not** changed:
 
 ## Ledger
 
-193 rows: 141 `ported`, 52 `generated`, with one list, `cargo xtask mark -`. Four of them are not in the slices, but done here: the order of the list (`ItemSorter` 0x140af0a60, 0x140af0b00, `CompareItem` 0x140af0630) and the words of commands (0x1412be630). That the tests run each `ported` function was checked with a debugger.
+192 rows: 141 `ported`, 51 `generated`, with one list, `cargo xtask mark -`. Four of them are not in the slices, but done here: the order of the list (`ItemSorter` 0x140af0a60, 0x140af0b00, `CompareItem` 0x140af0630) and the words of commands (0x1412be630). That the tests run each `ported` function was checked with a debugger.
 
 ```text
 ported	f4_ui::hud::rollover::rules::Sight::shown crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said	0x140ab8d10 …

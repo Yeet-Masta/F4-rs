@@ -74,6 +74,8 @@ struct Strike<'a> {
     caster: Option<ActorKey>,
     release: Release,
     place: Vec3,
+    /// Where the player wants whom it summons. Others call somebody to where there is room near them.
+    room: Option<Vec3>,
 }
 
 /// Counts to how many effects somebody is immune.
@@ -116,7 +118,9 @@ impl<'a, S: Scene> AtWork<'a, S> {
         let goal = self.find_goal(item, magic, &choice)?;
         let near = self.explode(item, magic, &choice, goal.place);
         // For an object, only who is hit in an area knows whom to blame.
-        let strike = Strike { magic, item, caster: self.channel.who.caster(), release, place: goal.place };
+        let is_player = self.channel.who.person().is_some_and(|person| self.scene.player() == Some(person));
+        let room = (goal.summons && is_player).then_some(goal.place);
+        let strike = Strike { magic, item, caster: self.channel.who.caster(), release, place: goal.place, room };
         let hits = if goal.target.is_some() || !near.is_empty() { self.hit_all(&strike, &goal, &near) } else { 0 };
         let with_both_hands = self.channel.with_both_hands;
         let (who, target) = (self.channel.who, self.channel.target);
@@ -344,6 +348,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
             with_both_hands,
             both_hands_strength: self.both_hands_strength(strike),
             is_loaded: strike.release.is_loaded,
+            cloak: None,
         };
         let hit = Hit {
             magic: strike.magic,
@@ -353,6 +358,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
             object: strike.release.object,
             cast,
             is_from_afar,
+            room: strike.room,
         };
         self.scene.hit(target, &hit)
     }
@@ -384,7 +390,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
         let near =
             if finds_itself || radius == 0.0 { Vec::new() } else { self.people_near(item, landing.place, radius) };
         let release = Release { strength: landing.strength, ..Release::default() };
-        let strike = Strike { magic: landing.magic, item, caster, release, place: landing.place };
+        let strike = Strike { magic: landing.magic, item, caster, release, place: landing.place, room: None };
         // The original blames the owner of the channel for the rest, who is the same unless scripts shot it.
         let around = Strike { caster: self.channel.who.person(), ..strike };
         let owner = self.channel.who.reference();

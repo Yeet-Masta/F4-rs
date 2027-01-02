@@ -17,17 +17,20 @@ use f4_platform::input::{
 };
 use f4_ui::{
     hud::{
+        modes::{Mode as HudMode, Part},
         quick_container::{
             Deed, Inventory, Keeper, Kind, Now, Picked,
             opening::{Candidate, Container, Situation, What},
         },
-        rollover::sight::Choice,
     },
     items::{
         list::{Entry, List, Rules},
         shown::{Pages, Shown, Wearing},
     },
-    menus::container::Mode,
+    menus::{
+        container::Mode,
+        prompt::choices::{Choice, Slot},
+    },
     names::{GameMenu, Named},
 };
 use f4_world::ReferenceKey;
@@ -639,7 +642,7 @@ struct Scene {
     picked: Option<usize>,
     situation: Situation,
     holds_something: bool,
-    choices: Vec<Choice<'static>>,
+    choices: Vec<Choice<()>>,
 }
 
 impl Scene {
@@ -797,11 +800,13 @@ impl Scene {
             9 => {
                 let count = random.below(4) as usize;
                 let text = |random: &mut Random| one_of(&["Hotwire", "Charm", "Eat"], random);
-                let choice = |random: &mut Random| Choice { text: text(random).into(), is_enabled: once_in(2, random) };
-                self.choices = (0..count).map(|_| choice(random)).collect();
-                let are_shown = once_in(2, random);
-                self.situation.choices = are_shown.then_some(count);
-                set(self.manager, 0xe0, are_shown);
+                let choice = |slot| {
+                    let (text, is_enabled) = (text(random).into(), once_in(2, random));
+                    Choice { slot, text, is_enabled, source: () }
+                };
+                self.choices = Slot::ALL.into_iter().take(count).map(choice).collect();
+                // They are shown as soon as there are any.
+                set(self.manager, 0xe0, count > 0);
                 set(self.manager, 0xc0, count as u32);
                 self.things.answers.choices =
                     self.choices.iter().map(|one| (CString::new(&*one.text).unwrap(), one.is_enabled)).collect();
@@ -838,11 +843,9 @@ impl Scene {
                 }
             }
             13 => {
-                let fits_mode = !once_in(4, random);
-                set(self.model, 0x24c, fits_mode);
-                // `UpdateRolloverSuppressed`
-                call!(0x1_40a9_1950, (Address), self.model);
-                self.keeper.set_fitting(fits_mode);
+                let count = if once_in(3, random) { 1 + random.below(3) } else { 0 };
+                let modes: Vec<_> = (0..count).map(|_| one_of(HudMode::ALL, random)).collect();
+                self.change_modes(&modes);
                 self.compare_suppression();
             }
             14 => {
@@ -933,7 +936,7 @@ impl Scene {
         })
     }
 
-    fn now(&self) -> Now<'_> {
+    fn now(&self) -> Now {
         let answers = &self.things.answers;
         Now {
             situation: Situation {
@@ -941,7 +944,6 @@ impl Scene {
                 is_menu_coming: answers.is_menu_coming,
                 ..self.situation
             },
-            choices: &self.choices,
             may_press: answers.may_press,
             may_use: answers.may_use,
             holds_something: self.holds_something,
@@ -951,13 +953,25 @@ impl Scene {
         }
     }
 
+    /// The HUD says that the player does something else.
+    fn change_modes(&mut self, modes: &[HudMode]) {
+        let (event, list) = (memory(8), memory(0x18));
+        let names: Vec<_> = modes.iter().map(|mode| name(mode.text())).collect();
+        set(event, 0, list);
+        set(list, 0, names.as_ptr());
+        set(list, 0x10, names.len() as u32);
+        // `ProcessEvent` for a `HUDModeEvent`
+        call!(0x1_40a9_1600, (Address, Address) -> u32, self.model.wrapping_byte_add(0x18), event);
+        self.keeper.set_fitting(Part::ActivatePrompt.shown().is_shown(modes));
+    }
+
     /// Lets both look again.
     fn look(&mut self) {
         self.tell_answers();
         call!(0x1_40a9_03a0, (Address), self.model);
         let (mut keeper, mut things) = (std::mem::take(&mut self.keeper), self.take_things());
         let (picked, now) = (self.picked(), self.now());
-        let deeds = keeper.look(picked.as_ref(), &now, &mut things);
+        let deeds = keeper.look(picked.as_ref(), &now, &self.choices, &mut things);
         things.note(deeds);
         (self.keeper, self.things) = (keeper, things);
     }
@@ -1108,9 +1122,7 @@ fn the_list_does_the_same() {
         // A round that fails can be made again alone.
         let random = &mut Random::new(round);
         let mut scene = Scene::new();
-        scene.keeper.set_fitting(true);
-        set(scene.model, 0x24c, true);
-        call!(0x1_40a9_1950, (Address), scene.model);
+        scene.change_modes(&[]);
         for place in 0..3 {
             let thing = scene.some_thing(random);
             scene.set_thing(place, thing);

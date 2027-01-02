@@ -1,7 +1,7 @@
 //! What the player tells companions to do.
 
 use f4_forms::{FormId, Link, package::Package};
-use f4_world::ReferenceKey;
+use f4_world::{CommandKind, ReferenceKey};
 
 use super::{
     chosen::Chosen,
@@ -10,64 +10,10 @@ use super::{
 };
 use crate::packages::inputs::Subject;
 
-macro_rules! commands {
-    ($($(#[$doc:meta])* $name:ident)*) => {
-        /// What the player can tell somebody to do.
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-        pub enum CommandKind {
-            $($(#[$doc])* $name,)*
-        }
-
-        impl CommandKind {
-            /// All of them, in the order of their numbers in the game, which begin with 1.
-            pub const ALL: &[Self] = &[$(Self::$name,)*];
-        }
-    };
-}
-
-commands! {
-    /// To come here.
-    Call
-    /// To follow the player.
-    Follow
-    /// To go somewhere.
-    Move
-    /// To attack somebody.
-    Attack
-    /// To look at something.
-    Inspect
-    /// To get something.
-    Retrieve
-    /// To stay where they are.
-    Stay
-    /// To do as they like.
-    Release
-    /// To heal somebody.
-    Heal
-    /// To work at something in a settlement.
-    Assign
-    /// To ride.
-    Ride
-    /// To get into something, such as power armor.
-    Enter
-}
-
-impl CommandKind {
-    /// The one with this number. 0 is for none.
-    pub fn from_number(number: u32) -> Option<Self> {
-        Self::ALL.get(usize::try_from(number).ok()?.checked_sub(1)?).copied()
-    }
-
-    /// Its number in the game and in saves.
-    pub const fn number(self) -> u32 {
-        self as u32 + 1
-    }
-
-    /// Whether people look for other packages again once they are done with it. They never do that for other commands,
-    /// until they forget the command.
-    pub(super) const fn ends_by_itself(self) -> bool {
-        matches!(self, Self::Assign | Self::Enter)
-    }
+/// Whether people look for other packages again once they are done with a command. They never do that for other commands,
+/// until they forget the command.
+pub(super) const fn ends_by_itself(kind: CommandKind) -> bool {
+    matches!(kind, CommandKind::Assign | CommandKind::Enter)
 }
 
 /// From where the player gives commands.

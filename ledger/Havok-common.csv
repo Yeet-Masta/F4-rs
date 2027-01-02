@@ -3353,7 +3353,7 @@ address,status,rust_path,note
 0x1418717b0,todo,,
 0x1418717e0,todo,,
 0x141890830,dropped,,only functions that nothing reaches refer to it
-0x141890ac0,todo,,
+0x141890ac0,ported,f4_physics::engine::contact::capsules::near,crates/f4-oracle/tests/solver/steps.rs::capsules_push_each_other_as_in_the_game
 0x141891260,dropped,,nothing in the executable refers to it
 0x141891320,dropped,,nothing in the executable refers to it
 0x141891520,dropped,,nothing in the executable refers to it
@@ -3552,17 +3552,17 @@ address,status,rust_path,note
 0x1418e36c0,dropped,,nothing in the executable refers to it
 0x1418e3780,dropped,,only functions that nothing reaches refer to it
 0x1418e37b0,dropped,,nothing in the executable refers to it
-0x1418e3870,todo,,
-0x1418e38a0,todo,,
-0x1418e38f0,todo,,
-0x1418e39e0,todo,,
-0x1418e3ae0,todo,,
+0x1418e3870,dropped,,crate std
+0x1418e38a0,dropped,,crate std
+0x1418e38f0,ported,f4_physics::engine::sleep::groups::Groups::join,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x1418e39e0,ported,f4_physics::engine::sleep::groups::Groups::all,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x1418e3ae0,ported,f4_physics::engine::sleep::groups::Groups::all,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x1418e3c60,dropped,,only functions that nothing reaches refer to it
 0x1418e3e10,dropped,,nothing in the executable refers to it
-0x1418e3fd0,todo,,
+0x1418e3fd0,ported,f4_physics::engine::sleep::groups::Groups::first,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x1418e4030,dropped,,nothing in the executable refers to it
 0x1418e40a0,dropped,,only functions that nothing reaches refer to it
-0x1418e4110,todo,,
+0x1418e4110,ported,f4_physics::engine::sleep::groups::Groups::all,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x1418e4220,dropped,,nothing in the executable refers to it
 0x1418e42a0,dropped,,nothing in the executable refers to it
 0x1418e4300,dropped,,nothing in the executable refers to it

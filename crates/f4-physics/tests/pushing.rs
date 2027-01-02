@@ -94,6 +94,8 @@ fn a_block_lies_on_the_floor_with_its_whole_weight() {
     let mut engine = engine();
     let floor = add_floor(&mut engine, surface(0.5, 0.0));
     let lies = add(&mut engine, body(block(Vec3::ONE), Motion::Dynamic, surface(0.5, 0.0)), Vec3::Z * 0.5);
+    // What rests is not pushed any more.
+    engine.allow_rest(lies, false);
     steps(&mut engine, 1);
     assert!(engine.pushes()[0].begins);
     steps(&mut engine, 120);
@@ -211,6 +213,8 @@ impl Hold for Hook {
 fn a_joint_can_hold_something_in_each_round() {
     let mut engine = engine();
     let hangs = add(&mut engine, body(ball(0.1), Motion::Dynamic, surface(0.5, 0.0)), Vec3::ZERO);
+    // It would rest soon, as it does not move.
+    engine.allow_rest(hangs, false);
     let mut hook = Hook { body: Some(1), ..Hook::default() };
     for _ in 0..30 {
         engine.begin_step(SECONDS, &mut Vec::new());
@@ -233,8 +237,10 @@ fn many_things_come_to_lie_in_several_cells() {
             add(&mut engine, body(block(Vec3::ONE), Motion::Dynamic, surface(0.5, 0.2)), place)
         })
         .collect();
-    steps(&mut engine, 200);
+    steps(&mut engine, 30);
     assert!(engine.cells().filter(|(_, motions)| !motions.is_empty()).count() > 1);
+    steps(&mut engine, 200);
+    assert!(engine.awake().is_empty());
     for (index, block) in blocks.into_iter().enumerate() {
         let (height, motion) = (0.5 + (index / 20) as f32, engine.motion(block).unwrap());
         assert!((motion.center.z - height).abs() < 0.03 && motion.velocity.length() < 0.02, "{index}: {motion:?}");

@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, light::Color, model::Model, record::Field};
+use crate::{Any, FormType, Forms, Link, light::Color, model::Model, record::Field};
 
 /// How something looks while an effect is on it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -122,6 +122,10 @@ impl FormType for EffectShader {
             b"DNAM" => self.read_data(field),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_sound(&mut self.sound);
     }
 }
 

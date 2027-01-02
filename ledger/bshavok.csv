@@ -158,8 +158,8 @@ address,status,rust_path,note
 0x141d6d9a0,todo,,
 0x141d6db40,todo,,
 0x141d6dc20,todo,,
-0x141d6dfb0,todo,,
-0x141d6e000,todo,,
+0x141d6dfb0,ported,f4_physics::engine::joint::Engine::joined,crates/f4-physics/tests/joints.rs::bodies_know_with_whom_they_are_joined
+0x141d6e000,dropped,,"joints that go with their bodies are removed with the group of their system, and no list of who holds whom is kept (engine/joint.rs)"
 0x141d6e130,todo,,
 0x141d6e1c0,todo,,
 0x141d6e3b0,todo,,
@@ -237,7 +237,7 @@ address,status,rust_path,note
 0x141d73190,todo,,
 0x141d731c0,todo,,
 0x141d731f0,todo,,
-0x141d73220,todo,,
+0x141d73220,ported,f4_physics::engine::joint::Engine::remember_joints,crates/f4-oracle/tests/joints/long.rs::joints_break_as_in_the_game
 0x141d73240,todo,,
 0x141d73250,dropped,,nothing in the executable refers to it
 0x141d732b0,todo,,
@@ -1053,7 +1053,7 @@ address,status,rust_path,note
 0x141d99010,todo,,
 0x141d99080,todo,,
 0x141d990f0,todo,,
-0x141d99310,todo,,
+0x141d99310,ported,f4_ai::movement::body::fall::distance,crates/f4-oracle/tests/body_speeds/falls.rs::falls_cost_the_same
 0x141d99390,todo,,
 0x141d993a0,todo,,
 0x141d993f0,todo,,
@@ -2235,9 +2235,9 @@ address,status,rust_path,note
 0x141dd7130,dropped,,nothing in the executable refers to it
 0x141dd7160,dropped,,nothing in the executable refers to it
 0x141dd7180,todo,,
-0x141dd71f0,todo,,
-0x141dd75f0,todo,,
-0x141dd7600,todo,,
+0x141dd71f0,ported,f4_physics::engine::contact::pair::is_behind,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
+0x141dd75f0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x141dd7600,ported,f4_physics::engine::contact::pair::Engine::update_group,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
 0x141dd76e0,ported,f4_scene::collision::shape::Surfaces::listed,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141e14a70,todo,,
 0x141e14a80,todo,,

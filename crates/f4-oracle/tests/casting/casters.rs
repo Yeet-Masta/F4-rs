@@ -14,6 +14,7 @@ use f4_oracle::{game::Game, records::GameForm};
 use crate::{
     original::{self, id_of, place, read, with, write, zeros},
     stage::{self, Did},
+    theirs,
     world::World as Plugins,
 };
 
@@ -24,6 +25,7 @@ mod part {
     pub const STATE: usize = 0x30;
     pub const TIMER: usize = 0x34;
     pub const COST: usize = 0x38;
+    pub const NEXT_HIT: usize = 0x40;
     pub const NEXT_SHOT: usize = 0x44;
     pub const CHARGED: usize = 0xf0;
     pub const SOURCE: usize = 0xf4;
@@ -88,7 +90,7 @@ pub fn begin(game: &Game, people: &[usize]) {
 }
 
 /// The caster of somebody for a source.
-fn of(actor: usize, source: usize) -> usize {
+pub fn of(actor: usize, source: usize) -> usize {
     // SAFETY: `make` put them there.
     unsafe { read(actor + CASTERS + 8 * source) }
 }
@@ -135,7 +137,7 @@ extern "win64" fn is_heard(caster: usize, _: usize) {
 /// The reason why one cannot cast is a text of a setting. What else the player reads here is put together.
 extern "win64" fn read_message(text: *const c_char, _: *const c_char, _: bool, _: bool) {
     const PROGRAM: Range<usize> = 0x1_4000_0000..0x1_5000_0000;
-    if PROGRAM.contains(&text.addr()) {
+    if !theirs::show_message(text.addr()) && PROGRAM.contains(&text.addr()) {
         log(Did::Read);
     }
 }
@@ -209,8 +211,10 @@ unsafe extern "win64" fn aim(caster: usize, to: &mut Vector, _: usize, _: usize)
 }
 
 /// Whether an archetype lets somebody cast an effect.
-extern "win64" fn lets_cast(_: usize, _: usize, _: usize, reason: &mut u32) -> bool {
-    with(|it| match it.stage.obstacle {
+extern "win64" fn lets_cast(caster: usize, _: usize, _: usize, reason: &mut u32) -> bool {
+    // SAFETY: the game gives a caster.
+    let goes_on = unsafe { read::<f32>(caster + part::NEXT_HIT) } != 0.0;
+    with(|it| match it.stage.obstacle.filter(|&obstacle| !(goes_on && obstacle == stage::AT_FIRST)) {
         Some(obstacle) => {
             *reason = obstacle;
             false
@@ -249,6 +253,10 @@ unsafe extern "win64" fn explode(caster: usize, place: &Vector, _: usize, magic:
     // SAFETY: the game gives magic and one of its effects.
     let index = unsafe { original::effects_of(magic) }.iter().position(|&other| other == effect);
     log(Did::Exploded { who: who(caster), place: index.expect("an effect"), at: *place });
+}
+
+extern "win64" fn push(_: usize, actor: usize, from: &Vector, force: f32) {
+    log(Did::Pushed { who: with(|it| it.index(actor)), from: *from, force });
 }
 
 extern "win64" fn is_used(actor: usize, power: usize) -> bool {
@@ -337,7 +345,7 @@ unsafe extern "win64" fn release_at_once(_: usize, actor: usize, parameters: usi
 
 /// Cuts casters off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 50] = [
+    const FUNCTIONS: [(usize, *const c_void); 51] = [
         (0x1_40d5_c590, release_at_once as *const c_void),
         // The list of objects that cast.
         (0x1_40c7_7730, nothing as *const c_void),
@@ -361,6 +369,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_41d7_2fd0, aims_at_something as *const c_void),
         (0x1_40f1_0960, people_near as *const c_void),
         (0x1_40c6_50e0, explode as *const c_void),
+        (0x1_40e7_3f40, push as *const c_void),
         (0x1_40e1_1e80, is_used as *const c_void),
         (0x1_40e1_18e0, use_power as *const c_void),
         (0x1_40e1_55b0, reveal as *const c_void),

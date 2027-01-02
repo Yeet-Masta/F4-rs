@@ -56,7 +56,11 @@ fn sorting_text(active: &ActiveEffect, effect: &Effect<'_>) -> Vec<u8> {
     let duration = if flags.contains(EffectFlags::NO_DURATION) { NO_NUMBER } else { active.duration };
     let name = effect.base.data.title.as_deref().unwrap_or_default().as_bytes();
     let mut text = name[..name.len().min(LONGEST_NAME)].to_vec();
-    text.extend(format!("{magnitude:.1}{duration:.1}").bytes());
+    text.extend([magnitude, duration].into_iter().flat_map(|number| {
+        // A number that is undefined has a sign as well here, and Rust leaves it out.
+        let sign = if number.is_nan() && number.is_sign_negative() { "-" } else { "" };
+        format!("{sign}{number:.1}").into_bytes()
+    }));
     text.make_ascii_lowercase();
     text
 }

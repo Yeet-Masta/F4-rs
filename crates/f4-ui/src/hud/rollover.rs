@@ -21,7 +21,7 @@ pub use self::{
     rules::Prompt,
 };
 use super::{
-    Scene, Widget,
+    Make, Place, Scene, Widget,
     crosshair::IsCrime,
     modes::Part,
     panel::Panel,
@@ -46,6 +46,11 @@ pub trait Host: super::Host + Knows<Remapped> {
     /// The pictures of the buttons for an action. A gamepad has the same name for both makers: see
     /// [`ButtonNames`](crate::hints::ButtonNames).
     fn icons(&self, action: Name) -> Icons;
+}
+
+/// The part for what one looks at, with its place.
+pub fn parts<E: Host + Knows<Prompt> + Knows<IsCrime>>() -> [(Place, Make<E>); 1] {
+    [(Place::Rollover, |scene, clip| Box::new(Rollover::new(scene, clip)))]
 }
 
 /// One of the buttons in a prompt, a `BSButtonHintData` of the movie.

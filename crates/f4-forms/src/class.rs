@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, actor_value::ActorValue, record::Field};
+use crate::{FormType, Forms, Link, actor_value::ActorValue, record::Field};
 
 /// What an actor is good at.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -51,6 +51,11 @@ impl FormType for Class {
 pub struct Properties(pub Vec<(Link<ActorValue>, f32)>);
 
 impl Properties {
+    /// Leaves out what does not exist. The original does not look whether the rest are actor values.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.0.retain(|&(value, _)| forms.exists(value));
+    }
+
     /// Reads them up to the end of the field. If a value is there again, the last one counts.
     pub fn read(field: &mut Field<'_>) -> Self {
         // Old versions have whole numbers.
