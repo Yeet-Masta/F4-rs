@@ -17,6 +17,8 @@ The part of a save about scripts (number 1001) is read to the last byte and give
 
 The test program `script_saves` takes 15 seconds in debug. The largest save is only loaded by both with `F4_ALL_SAVES=1`, which takes 16 seconds in release; it was run. Reading and writing it is always done.
 
+Since it was joined with the other script slices, `script_saves` has 14 tests, see "Joined with the other slices" at the end. Where that says something else than the text before it, it counts.
+
 Plain tests without the game are in `f4-save/src/scripts/tests.rs` (bytes written by hand, every shorter piece, every byte broken) and `f4-script/src/machine/saved/tests.rs`.
 
 ## What freezing does to the order of stacks
@@ -43,7 +45,7 @@ Stacks that wait for the game, for memory or for another stack keep their places
 
 | Function | Who knows it |
 |---|---|
-| `is_from_plugin` | Whoever puts scripts on things (S1c): whether a plugin has the script |
+| `given` | The store of forms: what forms say about the scripts of a thing |
 | `callback`, `ticket` | Whoever asks for results: who gets the result of a stack, as `f4_save::scripts::Callback` |
 | `handle` | The store of forms: what a thing of the save is today. By itself the same |
 | `moved_from` | The same: where its scripts were before. By itself nowhere |
@@ -51,10 +53,9 @@ Stacks that wait for the game, for memory or for another stack keep their places
 
 ### What comes in and goes out as plain data
 
-- `Loaded`: the objects by their numbers in the save, which objects are new, which come from plugins, which had no `OnInit` yet, and the problems.
+- `Loaded`: the objects by their numbers in the save, and the problems.
 - `Machine::number_of`: the number that a save has for an object.
-- `resets`, `unbindings` and `relays` of the machine's part: they belong to events (S1c). `Machine::save` leaves them empty, and whoever has them adds them with `number_of`. The same is so for `Object::properties_left`, `Stack::kind` and `Stack::unbinds`.
-- All of `Waiting`: waits, timers, registrations, what is done between two frames, logs. Names and numbers in it have types, but nothing is turned into something that runs. Timers and registrations belong to `2-script-timers`.
+- All of `Waiting` but `custom_events`, which the machine has itself: waits, timers, registrations, what is done between two frames, logs. Names and numbers in it have types, but nothing is turned into something that runs.
 
 ## Decisions, with reasons
 
@@ -93,7 +94,6 @@ The first version did all but the crash and the last two as the original does, a
 - **The running game**: no save that the port made was given back to it. Only its machine has loaded what the port wrote.
 - **30 deeds between two frames and 6 kinds of results for the game**: none of the four saves has any. They are read from the C++, and the tests have their lengths and bytes counted by hand. The same is so for lists of what waits that are empty in all four.
 - Whether the game itself finds the same for handles that were moved or renumbered: the tests have made-up ones.
-- Objects that are being reset (the flag `RESETTING`): the original puts stacks that wait for them in another order after loading. Resets do not exist here yet, so this is not ported. It belongs to S1c (`DeadlockedStacksCollectionFunctor`, 0x14274ead0).
 - If a class cannot be used because its parent is missing, what the original keeps depends on where texts are in memory: sometimes the object stays without variables. The port always drops it. The test uses a file whose classes are in a fixed order.
 - A step behind the end of a function, which only a damaged save has: the original reads whatever is there.
 
@@ -117,7 +117,7 @@ The marks were made with two calls of `cargo xtask mark -`, in three columns. Al
 
 `ported` for deeds is only their `SaveImpl` and `LoadImpl`: how they are written. What they do stays `todo`.
 
-These stay `todo` although their format is done: `SaveEventRelays`, `LoadEventRelays`, `SaveQueuedUnbindArray`, `LoadQueuedUnbindArray` and the class `EventRelay` (they turn into something with S1c); `SaveGame` and `LoadGame` of all in `src/game/script/eventhandlers` (`2-script-timers`, and who makes the callbacks for animations, paths, quests and sounds); `GameVM::SaveGameImpl` and `LoadGameImpl`, which call all of these; `HandleLoadedBinding`, `DropAllRunningData`.
+These stay `todo` although their format is done: `SaveGame` and `LoadGame` of all in `src/game/script/eventhandlers` (`2-script-timers`, and who makes the callbacks for animations, paths, quests and sounds); `GameVM::SaveGameImpl` and `LoadGameImpl`, which call all of these; `DropAllRunningData`.
 
 ## Planted errors
 
@@ -132,9 +132,102 @@ The others: the order of stopped stacks, who forgets to stop, the order of waits
 
 Before that, the random games found what reading had missed: stacks that stop once more, results that come between two saves, and that a second save does not stop anything again. Once, all tests with random games ran with about ten times as many games. That found the two kinds of stacks that the original cannot save.
 
+## Joined with the other slices
+
+The branch has `claude/2-train9` in it, and then `main` with `2-script-timers`. No new dependency. What the files of `f4-script` had on both sides is all there. In 16 rows of the ledger both had another mark: the one of the train stays, which says that nothing leads to these functions.
+
+### What saves have now
+
+| What | In a save | How it was compared |
+|---|---|---|
+| Whether an object is ready, and how many of its properties functions still have to set | Yes | A, B |
+| What a stack is for: a property, `OnInit`, or anything else | Yes | A, B |
+| Who is to begin anew, and that nobody gets in until then | Yes. What its properties begin with is not: `Keeper::given` says it again | A, B, C |
+| Who listens to events of things | Yes | A, B, D |
+| Who listens to events that scripts make up | Yes, in `Waiting::custom_events`, which the original's `CustomEventHandler` has | A, B, D |
+| Whether a script is on its thing because of a plugin | Yes. The machine knows it itself now | A, B |
+| Objects that are only on a thing while stacks run (`unbindings`, `Stack::unbinds`) | Yes. Only saves of the original have any, as fragments are not ported. They go when the last stack ends | E |
+| Properties that wait until all things have their scripts, and aliases that could not get theirs (`hold_properties`) | No. Nobody saves in the middle of loading. What is still waiting then stays in the machine | not compared |
+| The order in which listeners began | No: the original has hash tables. They are told in the order of the file after loading | |
+
+- **A**, `any_life_is_saved_as_by_the_game`: the made-up games of `2-script-events`, saved by both at any moment.
+- **B**, `any_life_goes_on_after_loading`: the same games, loaded three times each into new machines, half from bytes of the port. Both go on the same. Half of the new machines already have the scripts of their forms, as in the game.
+- **C**, `a_crowd_waits_for_an_object_that_begins_anew` and `who_is_in_an_object_that_begins_anew_comes_first`: up to 400 stacks.
+- **D**, `damaged_wishes_do_the_same`: ten kinds of damage, with the same log.
+- **E**, `objects_go_when_their_stacks_end`: made by changing saves, as no function here makes such objects.
+
+An ordinary run plays 80 games in A and in B, and 600 to 800 were played before the last changes of tests. `real_saves_are_loaded_as_by_the_game` now loads the listeners, resets and unbindings of the four real saves too.
+
+### Found in the original, and done the same
+
+- **Loading changes the order of crowds** if a stack is in an object that is to begin anew. Such stacks go to the front if they came when the queue of 128 was full. In any case, one of each queue, or more, goes to the end.
+- **New objects get what never changes from plugins** before the calls of the save. If forms have more scripts for the same thing than the save, these come there too, and their `OnInit` runs before everything that waits in the save.
+- That counts their properties once more. So a new object that waits for a function to set a property can lose its `OnInit`, as in "giving scripts" (`2-script-events`).
+- If somebody listened to a thing before loading and the save says nothing about it, they still do.
+
+### Repaired on the way
+
+- **Events without arguments that scripts make up** gave listeners an empty array. The original gives `None`. This was in `events.rs` of `2-script-events`, and a run of 450 games with saves found it.
+- **The names of the lists of deeds were the wrong way round.** The first one of each pair is what the last frame had no time for, and the second one is what the next frame does. They are `left_over_deeds` and `new_deeds` now.
+
+### Who has to call what, and when
+
+Nothing calls these yet. `f4_world::saved` and `f4_gameplay::saved` have the world, and scripts come **after all of it**: the part `Scripts` is the last one in the original too, as it names forms and references that have to be there.
+
+**Saving**, between two frames:
+
+1. `frame::Scripts::freeze`, which stops the clocks.
+2. `Machine::save` with the natives, the engine and a `Keeper`. It gives `f4_save::scripts::Scripts`, in which `waiting` only has `custom_events`.
+3. Whoever has the rest of `Waiting` adds it. Objects are named by `Machine::number_of`, and names with `texts.add` of the machine:
+   - `left_over_deeds` and `new_deeds` are the two `Later::parts` of `Line::Casts`, in this order. Those with `_after_drawing` are the parts of `Line::Changes`.
+   - `logs` are `Logs::users`.
+   - Waits, timers and registrations are in `f4_script::timers` and `registrations` (`2-script-timers`). Times are what is left of them.
+4. `Scripts::write` into `Part::Scripts`. Then `thaw`. Stacks go on with the next `Machine::update`.
+
+**Loading**:
+
+1. `frame::Scripts::begin_anew`, as `Machine::load` is for a machine in which nothing runs. Then `freeze`, and `Machine::hold_properties`.
+2. All forms and the world from the save. Each form that has scripts gets them by `Machine::attach`, and so does each reference in the cells around the player.
+3. `Machine::fill_properties`.
+4. `Machine::load`. `Keeper::handle` needs the numbers of forms that the game has made, and `Keeper::given` what `attach` was given.
+5. The rest of `Waiting`, with `Loaded::objects`: timers and waits, `Logs::open_user`, `Later::restore`, then registrations. If a deed cannot be loaded, its stack gets nothing by `Machine::resume`.
+6. What `Loaded::problems` says goes into the log. Then `thaw`.
+
+`frame::Host::Deed` has to be `f4_save::scripts::Deed`: a `PutOff` with it has the two fields of a `DelayedDeed`. That is for whoever implements `Host` for the engine (`2-wire`), as the trait has no implementation outside of tests, and its files were not this task's.
+
+### Files outside of the brief
+
+- `crates/f4-script/src/machine/events.rs`, `events/listeners.rs`, `binding.rs` and `heap.rs`: what saves need from them, and the repair above.
+- `crates/f4-oracle/tests/script_events/`: the generator of made-up games moved from `life.rs` into a file of its own, `play.rs`, as `script_saves` plays them too. In `world.rs`, a function is public now. The same 60 games pass.
+- `crates/f4-oracle/tests/script_machine/both.rs`: a function is public, and what the original says when it goes on after a save is left out.
+
+### Rows for CHANGES.md
+
+| What | The original | Here | Who could notice | Test |
+|---|---|---|---|---|
+| A save while a script still has something to do whose thing is gone, such as an effect of magic that is over | The script is not in the save. If one of its functions runs, that ends. If one is still to be called, the save cannot be loaded at all | It is in the save, on nothing, and goes on | Who would lose a save. The original loads what the port writes then | `any_life_goes_on_after_loading`, `scripts_go_on_without_their_thing` |
+| A stack whose call cannot be loaded, as its class is gone | If nothing else makes up for it, the save cannot be loaded | The stack goes away, and the log says so | Who loads a save without one of its mods | `a_call_that_cannot_be_loaded_ends_its_stack` |
+| The order in which things get scripts that are not in the save yet | That of a hash table | That of the save | Mods whose new scripts depend on each other | none: made-up games have one such thing at most |
+| Who listens to events of no thing at all. One real save has one | Stays in every save | Goes away when it is loaded | Nobody: nothing ever happens to it | none |
+
+### Planted errors
+
+26 in what is new, one at a time. 21 were found at once, and four more after tests were added for them: which of two queues comes first, objects that only the list of `unbindings` has, stacks that stay after their call was lost, and scripts of plugins that begin after the calls of the save. One changes nothing: whether stacks forget that they were to stop before or after objects begin anew.
+
+### Ledger
+
+24 more rows: 23 `ported` and one `dropped`. They are the saving and loading of listeners (also those of events that scripts make up) and of `unbindings`, `HandleLoadedBinding`, and the order of crowds (`DeadlockedStacksCollectionFunctor`). `EnsureBaseDataLoaded` (0x14131c7c0) stays `todo`: `Loader::refresh` does it, but not for fragments.
+
+### Not tested
+
+- Two things that get new scripts while a game is loaded, as said above.
+- Saves while properties are held back.
+- Real fragments. Their objects were made by changing saves.
+- As before, the running game: nobody gave a save of the port back to it.
+
 ## Slices that should follow
 
-1. **S1c** (`2-script-events`): implements `Keeper::is_from_plugin`, gives `resets`, `unbindings` and `relays` to the save and takes them back, and runs `OnInit` for `Loaded::uninitialized`. New objects in `Loaded::created` get their properties from plugins before the save fills them.
-2. **S1e** (`2-script-timers`): turns the timers, waits and registrations of `Waiting` into what it has, and back. Objects have the numbers of `Loaded::objects` and `Machine::number_of`.
-3. **Deeds between two frames and results for the game**: whoever makes them run implements `Keeper::callback` and `ticket`, and takes `deeds` of `Waiting`.
-4. **The block in a whole save** (M7): `Part::Scripts` through `f4_save::Saved`, and `PartContents::Scripts` in `f4_save::state`, which says that it is not known yet, in the order of the original: forms first, scripts last. Then a save of the port can be given back to the original game, which is the real proof.
+1. **Timers, waits and registrations** of `Waiting` become `f4_script::timers` and `registrations`, and back.
+2. **Deeds between two frames and results for the game**: whoever makes them run implements `Keeper::callback` and `ticket`, and takes the deeds.
+3. **Fragments** (`DispatchUnboundMethodCall`, 0x1427369d0): they put an object on a thing for as long as stacks run. The machine has the end of that (`end_loan`), and needs the beginning.
+4. **The block in a whole save** (M7): `Part::Scripts` through `f4_save::Saved`, in the order above. Then a save of the port can be given back to the original game, which is the real proof.
