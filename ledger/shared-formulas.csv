@@ -76,20 +76,20 @@ address,status,rust_path,note
 0x14065edf0,dropped,,nothing in the executable refers to it
 0x14065ef90,ported,f4_core::formulas::damage::SkillDamage::factor,
 0x14065f010,todo,,
-0x14065f030,todo,,
+0x14065f030,ported,f4_gameplay::hit::strength::Bout::damage_of,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x14065f2f0,todo,,
 0x14065f340,todo,,
 0x14065f6d0,ported,f4_gameplay::vats::chance::WeaponAccuracy::of,crates/f4-oracle/tests/vats/chance.rs::all_weapons_against_all_parts
 0x14065f920,todo,,
 0x14065fa90,todo,,
 0x14065fbe0,ported,f4_core::formulas::damage::Resistance::part_let_through,
-0x14065fcf0,todo,,
+0x14065fcf0,ported,f4_gameplay::hit::make::Bout::bash,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x14065fef0,dropped,,nothing in the executable refers to it
 0x14065ff70,ported,f4_core::formulas::damage::Blocking::part_blocked,
 0x14065fff0,ported,f4_core::formulas::combat::Reach::distance,
-0x140660010,todo,,
-0x1406601f0,todo,,
-0x140660220,todo,,
+0x140660010,ported,f4_gameplay::hit::strength::Bout::stagger,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x1406601f0,ported,f4_gameplay::hit::strength::Bout::stagger,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140660220,ported,f4_gameplay::hit::strength::Bout::stagger,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x140660370,todo,,
 0x1406604c0,ported,f4_core::formulas::hits::BlockCost::action_points,
 0x140660500,ported,f4_core::formulas::hits::Knockdown::happens,
@@ -101,7 +101,7 @@ address,status,rust_path,note
 0x1406607d0,ported,f4_core::formulas::archery::Bow::speed_from_bow,
 0x140660850,ported,f4_core::formulas::hits::DeathForce::of,
 0x1406608f0,ported,f4_core::formulas::combat::TargetScoring::initial_score,
-0x140660980,todo,,
+0x140660980,ported,f4_gameplay::hit::strength::Bout::critical_chance,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x1406609c0,ported,f4_core::formulas::hits::Dismemberment::decide,
 0x140660af0,ported,f4_core::formulas::explosions::Falloff::power,
 0x140660b30,ported,f4_core::formulas::explosions::Falloff::distance_of_power,
@@ -110,7 +110,7 @@ address,status,rust_path,note
 0x140660bd0,dropped,,nothing in the executable refers to it
 0x140660be0,dropped,,nothing in the executable refers to it
 0x140660c80,ported,f4_core::formulas::hits::ScreenBlood::splatters,
-0x140660cf0,todo,,
+0x140660cf0,ported,f4_gameplay::hit::limb::Bout::limb_damage,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x140660e70,ported,f4_gameplay::vats::chance::ChanceSettings::of,crates/f4-oracle/tests/vats/chance.rs::all_weapons_against_all_parts
 0x140661300,todo,,
 0x140661380,todo,,
@@ -118,10 +118,10 @@ address,status,rust_path,note
 0x140661530,todo,,
 0x140661640,dropped,,nothing in the executable refers to it
 0x1406616d0,todo,,
-0x140661790,todo,,
+0x140661790,ported,f4_gameplay::hit::strength::crippled_arms,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x1406617f0,todo,,
 0x140661a00,dropped,,nothing in the executable refers to it
-0x140661ac0,todo,,
+0x140661ac0,ported,f4_gameplay::hit::strength::Bout::part_at_distance,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x140661be0,todo,,
 0x140661c40,todo,,
 0x140661dd0,todo,,
@@ -135,7 +135,7 @@ address,status,rust_path,note
 0x140662100,dropped,,nothing in the executable refers to it
 0x140662120,ported,f4_gameplay::equipment::choosing::unarmed,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140662210,ported,f4_core::formulas::damage,
-0x140662580,todo,,
+0x140662580,ported,f4_gameplay::hit::limb::Bout::limb_damage,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x140662680,dropped,,nothing in the executable refers to it
 0x140662740,dropped,,nothing in the executable refers to it
 0x1406627a0,dropped,,nothing in the executable refers to it

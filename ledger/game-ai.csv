@@ -7203,21 +7203,21 @@ address,status,rust_path,note
 0x1409e5100,dropped,,nothing in the executable refers to it
 0x140d20090,dropped,,nothing in the executable refers to it
 0x140d200e0,dropped,,nothing in the executable refers to it
-0x140d20130,todo,,
-0x140d20330,todo,,
-0x140d204a0,todo,,
-0x140d204c0,todo,,
-0x140d20550,todo,,
-0x140d20770,todo,,
-0x140d208a0,todo,,
-0x140d208b0,todo,,
-0x140d208c0,todo,,
-0x140d20990,todo,,
-0x140d20ab0,todo,,
-0x140d20ac0,todo,,
-0x140d20b90,todo,,
-0x140d20e50,todo,,
-0x140d20ef0,todo,,
+0x140d20130,ported,f4_gameplay::explosion::chain::Chain::new,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
+0x140d20330,dropped,,explosions are dropped by Rust
+0x140d204a0,ported,f4_gameplay::explosion::list::Explosions::add,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140d204c0,ported,f4_gameplay::explosion::chain::Explosion::go_on,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
+0x140d20550,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140d20770,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140d208a0,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140d208b0,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140d208c0,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140d20990,ported,f4_gameplay::explosion::chain::Chain::arrive,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
+0x140d20ab0,dropped,,a chain reaches nobody by itself
+0x140d20ac0,ported,f4_gameplay::explosion::chain::Explosion::follow,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
+0x140d20b90,ported,f4_gameplay::explosion::chain::Explosion::choose_next,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
+0x140d20e50,ported,f4_gameplay::explosion::chain::Chain::go_to,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
+0x140d20ef0,ported,f4_gameplay::explosion::chain::Explosion::send_to_next,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
 0x140d21240,dropped,,nothing in the executable refers to it
 0x140d212c0,dropped,,nothing in the executable refers to it
 0x140d21350,dropped,,nothing in the executable refers to it
@@ -7234,16 +7234,16 @@ address,status,rust_path,note
 0x140d217b0,dropped,,nothing in the executable refers to it
 0x140d21820,dropped,,nothing in the executable refers to it
 0x140d21900,generated,,
-0x140d21950,todo,,
+0x140d21950,dropped,,"a chain is a field of an explosion, and not a class with a factory"
 0x140d219c0,generated,,
 0x140d21a10,generated,,
 0x140d21a70,generated,,
 0x140d21ad0,dropped,,nothing in the executable refers to it
 0x140d21b30,dropped,,nothing in the executable refers to it
-0x140d21b70,todo,,
+0x140d21b70,dropped,,"a chain is a field of an explosion, and not a class with a factory"
 0x140d21bd0,merged,,0x14000a8a0
 0x140d21dc0,dropped,,nothing in the executable refers to it
-0x140d21e00,todo,,
+0x140d21e00,ported,f4_gameplay::explosion::chain::Explosion::can_go_to,crates/f4-oracle/tests/explosions/bursts.rs::chains_go_on_the_same
 0x140d22040,generated,,
 0x140d220b0,merged,,0x140025040
 0x140d22260,generated,,
@@ -18885,65 +18885,65 @@ address,status,rust_path,note
 0x140fa9c70,dropped,,nothing in the executable refers to it
 0x140fa9cb0,generated,,
 0x140fa9cd0,dropped,,nothing in the executable refers to it
-0x140fa9d10,todo,,
-0x140fa9d50,todo,,
-0x140fa9d90,todo,,
+0x140fa9d10,dropped,,"a chain is a field of an explosion, and not a class with a factory"
+0x140fa9d50,dropped,,"a chain is a field of an explosion, and not a class with a factory"
+0x140fa9d90,ported,f4_gameplay::explosion::list::Explosions::add,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140fa9ed0,dropped,,nothing in the executable refers to it
 0x140faa010,dropped,,nothing in the executable refers to it
-0x140faa0b0,todo,,
-0x140faa140,todo,,
-0x140faa160,todo,,
+0x140faa0b0,ported,f4_gameplay::explosion::list::Explosions::let_fade,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140faa140,dropped,,passes its arguments on to Explosions::update
+0x140faa160,ported,f4_gameplay::explosion::list::Explosions::update,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140faa520,ported,f4_save::people::Explosions,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140faa620,ported,f4_save::people::Explosions,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
-0x140faa6c0,todo,,
+0x140faa6c0,ported,f4_gameplay::explosion::list::Explosions::clear,crates/f4-gameplay/src/explosion/tests.rs::saves_have_what_fades
 0x140faa6f0,dropped,,nothing that the game calls leads to it
 0x140faa7d0,dropped,,nothing in the executable refers to it
-0x140faa830,todo,,
-0x140faa9c0,todo,,
-0x140fab6c0,todo,,
-0x140fab970,todo,,
-0x140fabc60,todo,,
-0x140fac070,todo,,
-0x140fac0c0,todo,,
-0x140fac400,todo,,
+0x140faa830,dropped,,"an empty explosion, which only loading a save needs"
+0x140faa9c0,ported,f4_gameplay::explosion::start::Explosion::new,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fab6c0,dropped,,explosions are dropped by Rust
+0x140fab970,ported,f4_gameplay::explosion::list::Explosions::explode,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fabc60,ported,f4_gameplay::explosion::start::Explosion::leave_object,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fac070,ported,f4_gameplay::explosion::Explosion::end,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fac0c0,ported,f4_gameplay::explosion::appear::Explosion::appear,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fac400,dropped,,"tells physics that the thing moves, which whoever has the model knows"
 0x140fac420,dropped,,nothing in the executable refers to it
-0x140fac490,todo,,
-0x140fac5d0,todo,,
-0x140fac5e0,todo,,
-0x140fac5f0,todo,,
-0x140fac600,todo,,
+0x140fac490,ported,f4_gameplay::explosion::Explosion::update,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fac5d0,dropped,,reads a field
+0x140fac5e0,dropped,,gives a constant
+0x140fac5f0,dropped,,gives a constant
+0x140fac600,dropped,,gives a constant
 0x140fac610,dropped,,nothing in the executable refers to it
-0x140fac640,todo,,
-0x140faca20,todo,,
-0x140facd20,todo,,
-0x140facd70,todo,,
-0x140facda0,todo,,
-0x140facf90,todo,,
-0x140fad0d0,todo,,
-0x140fad130,todo,,
-0x140fad140,todo,,
-0x140fad200,todo,,
-0x140fad790,todo,,
-0x140fad9b0,todo,,
-0x140fae220,todo,,
-0x140fae490,todo,,
-0x140faf550,todo,,
-0x140faf910,todo,,
-0x140faf950,todo,,
-0x140fafa90,todo,,
-0x140fafba0,todo,,
-0x140fafc30,todo,,
-0x140fafd30,todo,,
+0x140fac640,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140faca20,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140facd20,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140facd70,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140facda0,dropped,,"explosions have no kind among what saves have, so that nothing calls it"
+0x140facf90,ported,f4_gameplay::explosion::Explosion::damage,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fad0d0,dropped,,reads a field
+0x140fad130,dropped,,reads a field
+0x140fad140,dropped,,"the owner is to blame, which is a field"
+0x140fad200,ported,f4_gameplay::explosion::target::Explosion::find_targets,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fad790,ported,f4_gameplay::explosion::target::Explosion::add_target,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fad9b0,ported,f4_gameplay::explosion::target::Explosion::hurt,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fae220,ported,f4_gameplay::explosion::push::Explosion::push,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fae490,ported,f4_gameplay::explosion::mark::Explosion::mark,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140faf550,ported,f4_gameplay::explosion::sight::Explosion::is_in_sight,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140faf910,ported,f4_gameplay::explosion::target::Explosion::hurt_person,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140faf950,dropped,,"plays a sound, which whoever gets Surroundings::play does"
+0x140fafa90,ported,f4_gameplay::explosion::appear::Explosion::sound,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fafba0,dropped,,"stops sounds, which whoever plays them does"
+0x140fafc30,ported,f4_gameplay::explosion::Explosion::update,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fafd30,ported,f4_gameplay::explosion::appear::Explosion::appear,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140fafe70,dropped,,nothing in the executable refers to it
-0x140fafed0,todo,,
-0x140faff50,todo,,
-0x140faff70,todo,,
-0x140fb00a0,todo,,
-0x140fb0510,todo,,
-0x140fb0520,todo,,
-0x140fb05d0,todo,,
-0x140fb0a60,todo,,
-0x140fb1090,todo,,
+0x140fafed0,ported,f4_gameplay::explosion::target::Explosion::limbs_of,crates/f4-gameplay/src/explosion/tests.rs::the_two_nearest_limbs_are_damaged
+0x140faff50,dropped,,reads a field
+0x140faff70,dropped,,"takes the model and its light away, which whoever shows them does"
+0x140fb00a0,ported,f4_gameplay::explosion::appear::Explosion::is_under_water,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fb0510,dropped,,gives a constant
+0x140fb0520,ported,f4_gameplay::explosion::appear::Explosion::appear,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fb05d0,ported,f4_gameplay::explosion::push::Explosion::push_at,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fb0a60,ported,f4_gameplay::explosion::appear::Explosion::appear,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
+0x140fb1090,ported,f4_gameplay::explosion::target::Target::add_limb,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140fb11c0,dropped,,nothing in the executable refers to it
 0x140fb11f0,dropped,,nothing in the executable refers to it
 0x140fb1280,merged,,0x1409e0660
@@ -18951,12 +18951,12 @@ address,status,rust_path,note
 0x140fb1f20,merged,,0x1409e1300
 0x140fb2260,dropped,,nothing in the executable refers to it
 0x140fb22d0,dropped,,nothing in the executable refers to it
-0x140fb2ee0,todo,,
+0x140fb2ee0,ported,f4_gameplay::explosion::target::TouchedLimb::reached,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140fb34c0,dropped,,nothing in the executable refers to it
 0x140fb34f0,dropped,,nothing that the game calls leads to it
 0x140fb3540,dropped,,nothing in the executable refers to it
 0x140fb35a0,dropped,,nothing in the executable refers to it
-0x140fb35f0,todo,,
+0x140fb35f0,ported,f4_gameplay::explosion::target::Target::add_limb,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140fb3680,merged,,0x140008400
 0x140fb3700,dropped,,nothing in the executable refers to it
 0x140fb3780,dropped,,nothing in the executable refers to it
@@ -18971,17 +18971,17 @@ address,status,rust_path,note
 0x140fb3ae0,dropped,,nothing in the executable refers to it
 0x140fb3b10,generated,,
 0x140fb3ba0,dropped,,nothing in the executable refers to it
-0x140fb3c00,todo,,
+0x140fb3c00,dropped,,a container of the C++ library
 0x140fb3d90,dropped,,nothing in the executable refers to it
 0x140fb3e50,dropped,,nothing in the executable refers to it
 0x140fb3ea0,dropped,,nothing that the game calls leads to it
 0x140fb3f60,dropped,,nothing in the executable refers to it
-0x140fb3fc0,todo,,
+0x140fb3fc0,dropped,,a container of the C++ library
 0x140fb4060,dropped,,nothing in the executable refers to it
-0x140fb4100,todo,,
+0x140fb4100,dropped,,a container of the C++ library
 0x140fb41b0,dropped,,nothing in the executable refers to it
 0x140fb4240,dropped,,nothing in the executable refers to it
-0x140fb42c0,todo,,
+0x140fb42c0,dropped,,a container of the C++ library
 0x140fb45a0,dropped,,nothing in the executable refers to it
 0x140fb4680,dropped,,nothing in the executable refers to it
 0x140fb4720,dropped,,nothing in the executable refers to it
@@ -18989,7 +18989,7 @@ address,status,rust_path,note
 0x140fb47e0,dropped,,nothing that the game calls leads to it
 0x140fb4860,dropped,,nothing in the executable refers to it
 0x140fb4880,dropped,,nothing in the executable refers to it
-0x140fb48c0,todo,,
+0x140fb48c0,dropped,,walks through a model for the parts that Surroundings::touch_limbs gives
 0x140fb49a0,dropped,,nothing in the executable refers to it
 0x140fb4a50,dropped,,nothing in the executable refers to it
 0x140fb4ca0,dropped,,nothing in the executable refers to it
@@ -18999,12 +18999,12 @@ address,status,rust_path,note
 0x140fb4d90,dropped,,nothing in the executable refers to it
 0x140fb4de0,dropped,,nothing in the executable refers to it
 0x140fb4e30,dropped,,nothing in the executable refers to it
-0x140fb4f40,todo,,
+0x140fb4f40,ported,f4_gameplay::explosion::sight::Explosion::is_in_sight,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140fb50a0,dropped,,nothing in the executable refers to it
 0x140fb5110,merged,,0x14001fbd0
 0x140fb51b0,dropped,,nothing in the executable refers to it
 0x140fb51f0,dropped,,nothing in the executable refers to it
-0x140fb5240,todo,,
+0x140fb5240,dropped,,a container of the C++ library
 0x140fb5320,dropped,,nothing in the executable refers to it
 0x140fb53e0,dropped,,nothing in the executable refers to it
 0x140fb5430,dropped,,nothing in the executable refers to it
@@ -19017,10 +19017,10 @@ address,status,rust_path,note
 0x140fb5600,generated,,
 0x140fb560c,generated,,
 0x140fb5620,dropped,,nothing in the executable refers to it
-0x140fb5680,todo,,
+0x140fb5680,dropped,,"a chain is a field of an explosion, and not a class with a factory"
 0x140fb5710,dropped,,nothing in the executable refers to it
 0x140fb5760,generated,,
-0x140fb57c0,todo,,
+0x140fb57c0,dropped,,frees an object of C++
 0x140fb5800,dropped,,nothing in the executable refers to it
 0x140fb58a0,dropped,,nothing in the executable refers to it
 0x140fb5900,dropped,,nothing in the executable refers to it
@@ -19028,33 +19028,33 @@ address,status,rust_path,note
 0x140fb5a30,dropped,,nothing in the executable refers to it
 0x140fb5a70,dropped,,nothing in the executable refers to it
 0x140fb5ab0,dropped,,nothing in the executable refers to it
-0x140fb5af0,todo,,
+0x140fb5af0,dropped,,a container of the C++ library
 0x140fb5b50,dropped,,nothing in the executable refers to it
 0x140fb5b80,dropped,,nothing in the executable refers to it
 0x140fb5bc0,dropped,,nothing in the executable refers to it
 0x140fb5c20,generated,,
-0x140fb5c50,todo,,
+0x140fb5c50,dropped,,"a chain is a field of an explosion, and not a class with a factory"
 0x140fb5cb0,merged,,0x14000a8a0
 0x140fb5e30,dropped,,nothing in the executable refers to it
 0x140fb5e70,dropped,,nothing that the game calls leads to it
-0x140fb5fd0,todo,,
+0x140fb5fd0,dropped,,"finds a default object, which whoever gets Event::FilledImage does"
 0x140fb6020,dropped,,nothing in the executable refers to it
 0x140fb6150,generated,,
 0x140fb61e0,dropped,,nothing in the executable refers to it
 0x140fb6240,dropped,,nothing in the executable refers to it
 0x140fb6270,dropped,,nothing in the executable refers to it
-0x140fb62a0,todo,,
-0x140fb6330,todo,,
+0x140fb62a0,dropped,,a container of the C++ library
+0x140fb6330,dropped,,a container of the C++ library
 0x140fb63a0,dropped,,nothing that the game calls leads to it
 0x140fb6580,dropped,,nothing in the executable refers to it
 0x140fb65c0,merged,,0x140025760
 0x140fb66a0,dropped,,nothing in the executable refers to it
 0x140fb6700,dropped,,nothing in the executable refers to it
 0x140fb6760,dropped,,nothing in the executable refers to it
-0x140fb6830,todo,,
+0x140fb6830,dropped,,a container of the C++ library
 0x140fb6a30,merged,,0x14087dc00
-0x140fb6ae0,todo,,
-0x140fb6b50,todo,,
+0x140fb6ae0,dropped,,a container of the C++ library
+0x140fb6b50,ported,f4_gameplay::explosion::sight::Explosion::is_in_sight,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x140fb6d60,dropped,,nothing in the executable refers to it
 0x140fb6db0,dropped,,nothing in the executable refers to it
 0x140fb6e00,generated,,
@@ -19139,48 +19139,48 @@ address,status,rust_path,note
 0x140fba8f0,todo,,
 0x140fba9c0,dropped,,nothing in the executable refers to it
 0x140fbaa10,dropped,,nothing in the executable refers to it
-0x140fbaa60,todo,,
-0x140fbab40,todo,,
+0x140fbaa60,ported,f4_gameplay::hazard::spawn::Spawn::inherit,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbab40,ported,f4_gameplay::hazard::Hazards::add,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
 0x140fbac50,dropped,,nothing in the executable refers to it
 0x140fbad50,dropped,,nothing in the executable refers to it
-0x140fbadc0,todo,,
-0x140fbade0,todo,,
-0x140fbaf50,todo,,
+0x140fbadc0,dropped,,passes its arguments on to Hazards::update
+0x140fbade0,ported,f4_gameplay::hazard::life::Hazards::update,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbaf50,ported,f4_gameplay::hazard::spawn::Hazards::end_oldest,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
 0x140fbb120,dropped,,nothing that the game calls leads to it
 0x140fbb1d0,dropped,,nothing in the executable refers to it
-0x140fbb230,todo,,
-0x140fbb2f0,todo,,
-0x140fbb430,todo,,
-0x140fbb520,todo,,
-0x140fbb810,todo,,
-0x140fbb840,todo,,
-0x140fbb8d0,todo,,
-0x140fbb980,todo,,
-0x140fbbab0,todo,,
-0x140fbbac0,todo,,
+0x140fbb230,ported,f4_gameplay::hazard::Hazard::placed,crates/f4-oracle/tests/explosions/dangers.rs::placed_hazards_stay
+0x140fbb2f0,ported,f4_gameplay::hazard::spawn::Hazards::spawn,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbb430,dropped,,explosions are dropped by Rust
+0x140fbb520,ported,f4_gameplay::hazard::spawn::Hazards::spawn,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbb810,ported,f4_gameplay::hazard::Hazards::end,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbb840,dropped,,"asks for the model, which whoever answers Surroundings::presence does"
+0x140fbb8d0,dropped,,"takes the model and its light away, which whoever shows them does"
+0x140fbb980,ported,f4_gameplay::hazard::life::Hazard::update,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbbab0,dropped,,gives a constant
+0x140fbbac0,ported,f4_gameplay::hazard::Hazard::placed,crates/f4-oracle/tests/explosions/dangers.rs::placed_hazards_stay
 0x140fbbb30,ported,f4_save::projectile::ChangedHazard::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140fbbcc0,ported,f4_save::projectile::ChangedHazard::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140fbbdd0,todo,,
-0x140fbbe30,todo,,
-0x140fbbea0,todo,,
-0x140fbbec0,todo,,
-0x140fbbef0,todo,,
-0x140fbbf90,todo,,
-0x140fbc000,todo,,
+0x140fbbdd0,ported,f4_gameplay::hazard::Hazards::resume,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbbe30,dropped,,"empties a hazard before a save is loaded, for which Hazards::clear forgets all"
+0x140fbbea0,ported,f4_gameplay::hazard::Hazards::finish,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbbec0,dropped,,"the owner is to blame, which is a field"
+0x140fbbef0,ported,f4_gameplay::hazard::life::Hazard::appear,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbbf90,ported,f4_gameplay::hazard::life::Hazard::update,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbc000,dropped,,"takes the model and its light away, which whoever shows them does"
 0x140fbc060,dropped,,nothing in the executable refers to it
 0x140fbc090,dropped,,nothing in the executable refers to it
-0x140fbc0c0,todo,,
-0x140fbc120,todo,,
-0x140fbc3c0,todo,,
-0x140fbc430,todo,,
-0x140fbc440,todo,,
-0x140fbc540,todo,,
+0x140fbc0c0,ported,f4_gameplay::hazard::Hazards::expire,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbc120,ported,f4_gameplay::hazard::life::Hazard::appear,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbc3c0,ported,f4_gameplay::hazard::life::Hazards::update,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbc430,dropped,,gives a constant
+0x140fbc440,ported,f4_gameplay::hazard::life::Hazard::appear,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbc540,ported,f4_gameplay::hazard::life::Hazard::harm,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
 0x140fbc610,dropped,,nothing in the executable refers to it
-0x140fbc680,todo,,
-0x140fbc700,todo,,
+0x140fbc680,ported,f4_gameplay::hazard::life::Hazard::stop,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbc700,ported,f4_gameplay::hazard::life::Hazard::update,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
 0x140fbc7e0,dropped,,nothing in the executable refers to it
 0x140fbc810,dropped,,nothing in the executable refers to it
-0x140fbc840,todo,,
+0x140fbc840,ported,f4_gameplay::hazard::spawn::Hazards::has_one_near,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
 0x140fbc8f0,dropped,,nothing in the executable refers to it
 0x140fbc970,dropped,,nothing in the executable refers to it
 0x140fbc9f0,dropped,,nothing in the executable refers to it
@@ -19194,15 +19194,15 @@ address,status,rust_path,note
 0x140fbcda0,dropped,,nothing in the executable refers to it
 0x140fbce00,dropped,,nothing that the game calls leads to it
 0x140fbce90,merged,,0x140fbce00
-0x140fbcf20,todo,,
+0x140fbcf20,ported,f4_gameplay::hazard::life::Hazard::harm_one,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
 0x140fbd1c0,dropped,,nothing in the executable refers to it
 0x140fbd220,dropped,,nothing in the executable refers to it
 0x140fbd280,dropped,,nothing in the executable refers to it
 0x140fbd310,dropped,,nothing in the executable refers to it
 0x140fbd400,dropped,,nothing in the executable refers to it
 0x140fbd460,dropped,,nothing that the game calls leads to it
-0x140fbd510,todo,,
-0x140fbd760,todo,,
+0x140fbd510,ported,f4_gameplay::hazard::life::Hazard::harm_one,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
+0x140fbd760,ported,f4_gameplay::hazard::spawn::Hazards::has_one_near,crates/f4-oracle/tests/explosions/dangers.rs::hazards_do_the_same
 0x140fbd8a0,generated,,
 0x140fbd900,dropped,,nothing in the executable refers to it
 0x140fbd960,merged,,0x140fb5e70
@@ -19211,38 +19211,38 @@ address,status,rust_path,note
 0x140fbdc00,dropped,,nothing in the executable refers to it
 0x140fbdd80,dropped,,nothing in the executable refers to it
 0x140fbddd0,dropped,,nothing in the executable refers to it
-0x140fbde20,todo,,
-0x140fbde80,todo,,
-0x140fbdef0,todo,,
-0x140fbdf70,todo,,
-0x140fbe050,todo,,
-0x140fbe1d0,todo,,
-0x140fbe300,todo,,
-0x140fbea70,todo,,
-0x140fbed90,todo,,
-0x140fbee30,todo,,
-0x140fbef10,todo,,
-0x140fbf0e0,todo,,
-0x140fbf360,todo,,
-0x140fbf390,todo,,
-0x140fbf4e0,todo,,
-0x140fbf8f0,todo,,
-0x140fbfc00,todo,,
-0x140fbfd40,todo,,
-0x140fbfd70,todo,,
-0x140fbfdb0,todo,,
-0x140fbfde0,todo,,
-0x140fbff70,todo,,
-0x140fc00b0,todo,,
-0x140fc0980,todo,,
-0x140fc1290,todo,,
-0x140fc17e0,todo,,
-0x140fc1b00,todo,,
+0x140fbde20,ported,f4_gameplay::hit::Hit::default,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fbde80,dropped,,"copies a hit, as Clone does"
+0x140fbdef0,dropped,,explosions are dropped by Rust
+0x140fbdf70,ported,f4_gameplay::hit::Hit::default,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fbe050,ported,f4_gameplay::hit::make::Bout::blow,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fbe1d0,ported,f4_gameplay::hit::make::Bout::trap,crates/f4-oracle/tests/explosions/hits.rs::traps_and_falling_things_hurt_the_same
+0x140fbe300,ported,f4_gameplay::hit::make::Bout::blow,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fbea70,ported,f4_gameplay::hit::make::Bout::shot,crates/f4-oracle/tests/explosions/hits.rs::shots_do_the_same
+0x140fbed90,ported,f4_gameplay::hit::make::Bout::harm,crates/f4-oracle/tests/explosions/hits.rs::traps_and_falling_things_hurt_the_same
+0x140fbee30,ported,f4_gameplay::hit::make::Bout::explosion,crates/f4-oracle/tests/explosions/hits.rs::explosions_hurt_the_same
+0x140fbef10,ported,f4_gameplay::hit::make::Bout::explosion,crates/f4-oracle/tests/explosions/hits.rs::explosions_hurt_the_same
+0x140fbf0e0,ported,f4_gameplay::hit::make::Bout::collision,crates/f4-oracle/tests/explosions/hits.rs::traps_and_falling_things_hurt_the_same
+0x140fbf360,ported,f4_gameplay::hit::Hit::take_damage_away,crates/f4-oracle/tests/explosions/hits.rs::commands_do_the_same
+0x140fbf390,ported,f4_gameplay::hit::make::Bout::predict_command,crates/f4-oracle/tests/explosions/hits.rs::commands_do_the_same
+0x140fbf4e0,ported,f4_gameplay::hit::make::Bout::predict,crates/f4-oracle/tests/explosions/hits.rs::weapons_are_as_strong
+0x140fbf8f0,ported,f4_gameplay::hit::strength::Bout::stagger_of_attack,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fbfc00,ported,f4_gameplay::hit::Hit::damage_to_thing,crates/f4-oracle/tests/explosions/hits.rs::weapons_damage_things_the_same
+0x140fbfd40,dropped,,writes a field
+0x140fbfd70,dropped,,writes a field
+0x140fbfdb0,dropped,,writes a field
+0x140fbfde0,dropped,,"copies a hit, as Clone does"
+0x140fbff70,ported,f4_gameplay::hit::adjust::Bout::add_kinds,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fc00b0,ported,f4_gameplay::hit::reduce::Bout::reduce,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fc0980,ported,f4_gameplay::hit::limb::Bout::meet_limb,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fc1290,ported,f4_gameplay::hit::adjust::Bout::adjust,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fc17e0,ported,f4_gameplay::hit::outcome::Bout::decide,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x140fc1b00,ported,f4_gameplay::hit::adjust::Bout::critical_damage,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x140fc1e70,dropped,,nothing in the executable refers to it
 0x140fc1ea0,dropped,,nothing in the executable refers to it
-0x140fc1ed0,todo,,
+0x140fc1ed0,ported,f4_gameplay::hit::make::Bout::add_enchantment,crates/f4-oracle/tests/explosions/hits.rs::weapons_are_as_strong
 0x140fc2030,dropped,,nothing that the game calls leads to it
-0x140fc2110,todo,,
+0x140fc2110,ported,f4_gameplay::hit::adjust::Bout::add_kind,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x140fc24c0,dropped,,nothing in the executable refers to it
 0x140fc2530,dropped,,nothing in the executable refers to it
 0x140fc25b0,dropped,,nothing in the executable refers to it
@@ -19261,7 +19261,7 @@ address,status,rust_path,note
 0x140fc2ab0,dropped,,nothing in the executable refers to it
 0x140fc2b60,dropped,,nothing that the game calls leads to it
 0x140fc2c00,dropped,,nothing that the game calls leads to it
-0x140fc2d60,todo,,
+0x140fc2d60,ported,f4_gameplay::hit::limb::Bout::count_limb,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x140fc2e40,dropped,,nothing in the executable refers to it
 0x140fc2f10,ported,f4_ai::values::known::Known::link,crates/f4-oracle/tests/plugin_world/life.rs::the_same_values_have_names
 0x140fc2f30,dropped,,nothing in the executable refers to it
@@ -37766,8 +37766,8 @@ address,status,rust_path,note
 0x142a9ece0,generated,,
 0x142a9ed00,generated,,
 0x142a9ed20,generated,,
-0x142a9ed40,todo,,
-0x142a9ed70,todo,,
+0x142a9ed40,dropped,,"a chain is a field of an explosion, and not a class with a factory"
+0x142a9ed70,dropped,,a constant
 0x142a9eda0,generated,,
 0x142aa4bb0,dropped,,nothing in the executable refers to it
 0x142aa4be0,dropped,,nothing in the executable refers to it
@@ -39096,7 +39096,7 @@ address,status,rust_path,note
 0x142ab4ec0,generated,,
 0x142ab4ee0,generated,,
 0x142ab4f00,generated,f4_core::settings::Settings,
-0x142ab4f60,todo,,
+0x142ab4f60,dropped,,"a chain is a field of an explosion, and not a class with a factory"
 0x142ab4fa0,generated,,
 0x142ab4fd0,generated,,
 0x142ab5000,generated,,
@@ -41026,7 +41026,7 @@ address,status,rust_path,note
 0x142bc6bf0,generated,f4_core::settings::Settings,
 0x142bd9410,dropped,,nothing that the game calls leads to it
 0x142bd94a0,generated,f4_core::settings::Settings,
-0x142bd94e0,todo,,
+0x142bd94e0,dropped,,"a chain is a field of an explosion, and not a class with a factory"
 0x142bdcfb0,dropped,,nothing in the executable refers to it
 0x142bdd010,generated,,
 0x142bdd020,dropped,,nothing in the executable refers to it
@@ -41953,7 +41953,7 @@ address,status,rust_path,note
 0x142be8620,generated,f4_core::settings::Settings,
 0x142be8660,generated,f4_core::settings::Settings,
 0x142be86a0,generated,f4_core::settings::Settings,
-0x142be86e0,todo,,
+0x142be86e0,dropped,,"a chain is a field of an explosion, and not a class with a factory"
 0x142be8730,generated,,
 0x142be8790,dropped,,nothing in the executable refers to it
 0x142be87a0,dropped,,nothing in the executable refers to it
