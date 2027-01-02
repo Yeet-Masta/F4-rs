@@ -27,6 +27,7 @@ use f4_ui::{
         values::survival::Delay,
         widgets::{Condition, Explosive, ExplosiveKind, Explosives, Face, Hit, Hits, Limbs},
     },
+    names::Named,
     pipboy::person::effects::EffectKey,
 };
 use f4_world::{Reference, ReferenceKey, References};
