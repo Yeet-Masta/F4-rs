@@ -117,3 +117,30 @@ impl StandardSettings {
         fighter.distance_squared(&target.place).is_some_and(|distance| distance < reach * reach)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Bounds, Clock, Place, Standard, StandardFacts, StandardSettings, TargetFacts};
+    use glam::Vec3;
+
+    #[test]
+    fn it_reaches_beyond_the_target() {
+        let settings = StandardSettings::default();
+        let at = |x: f32| Place { position: Vec3::X * x, space: None };
+        let mut bounds = Bounds::around(at(0.0), settings.least_radius);
+        let mut standard = Standard::default();
+        let target = TargetFacts { place: at(6000.0), view_angle: 3.0, extents: 0.0 };
+        let mut facts = StandardFacts { is_near: true, is_flying: false, fighter: at(0.0), target: Some(target) };
+        let mut update = |facts: &StandardFacts| {
+            let is_changed = standard.update(&mut bounds, facts, None, true, &settings, Clock::default());
+            (is_changed, bounds)
+        };
+        assert_eq!(update(&facts), (true, Bounds::around(at(0.0), 6512.0)));
+        // Nobody looks at the fighter, so it stays where it is.
+        facts.fighter = at(1000.0);
+        assert_eq!(update(&facts), (false, Bounds::around(at(0.0), 6512.0)));
+        // The target does, from a distance at which that counts.
+        facts.target = Some(TargetFacts { place: at(4000.0), view_angle: 0.0, extents: 0.0 });
+        assert_eq!(update(&facts), (true, Bounds::around(at(1000.0), 4096.0)));
+    }
+}

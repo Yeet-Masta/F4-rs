@@ -6,6 +6,7 @@ mod combat_targets {
     #[path = "../combat_groups/buffers.rs"]
     mod buffers;
     mod fight;
+    mod fighters;
     mod names;
     #[path = "../combat_groups/original.rs"]
     #[expect(dead_code, reason = "this needs less of it than groups")]

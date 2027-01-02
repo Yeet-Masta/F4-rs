@@ -26,12 +26,13 @@ pub use self::{
         ThreatScore, TurningLimits,
     },
     search::{
-        Approach, ApproachSettings, ApproachState, AvoidedBall, Goal, Ground, Journey, Landing, Plan, TriangleId, Walk,
+        Approach, ApproachSettings, ApproachState, AvoidedBall, Goal, Ground, Journey, Landing, Plan, TriangleId,
+        Waiting, Walk,
     },
 };
 use super::{
     area::{Areas, Places},
-    controller::{Fighter, SelectorKey},
+    controller::{Fighter, Group, SelectorKey},
     group::{Scene, Squad},
 };
 
@@ -48,6 +49,36 @@ settings! {
     pub struct ZoneSettings {
         /// Whether people stay out of some encounter zones when they choose a target.
         is_restricted: bool = Ini("bEncounterZoneTargetRestrict:Combat", true),
+    }
+}
+
+settings! {
+    /// What packages can let somebody attack.
+    pub struct QuarrySettings {
+        /// A thing has to be farther away than this.
+        least_distance: f32 = Game("fCombatTargetRefValidMinDistance", 256.0),
+    }
+}
+
+/// What a package wants a fighter to attack.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Quarry {
+    /// Somebody.
+    Somebody(ActorKey),
+    /// Something that does not live.
+    Thing {
+        /// The square of the distance from the fighter to the box around it.
+        distance_squared: f32,
+    },
+}
+
+impl Quarry {
+    /// Whether a fighter of a group can attack it.
+    pub fn is_valid(self, squad: &Squad, settings: &QuarrySettings) -> bool {
+        match self {
+            Self::Somebody(target) => squad.is_target(target),
+            Self::Thing { distance_squared } => distance_squared > settings.least_distance * settings.least_distance,
+        }
     }
 }
 

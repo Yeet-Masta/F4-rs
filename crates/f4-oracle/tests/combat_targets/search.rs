@@ -7,16 +7,21 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-use f4_ai::combat::{
-    controller::Saved,
-    target::{
-        Angle, Approach, ApproachSettings, ApproachState, AvoidedBall, Ground, Here, Journey, Landing, Plan, Rings,
-        RingsSettings, TriangleId, Walk,
+use f4_ai::{
+    combat::{
+        controller::{Class, Loaded, Saved, Thing, Things},
+        target::{
+            Angle, Approach, ApproachSettings, ApproachState, AvoidedBall, Ground, Here, Journey, Landing, Plan, Rings,
+            RingsSettings, TriangleId, Waiting, Walk,
+        },
     },
+    packages::places::Space,
 };
 use f4_core::random::Random;
+use f4_forms::FormId;
 use f4_oracle::game::{Game, game};
-use f4_world::time::Clock;
+use f4_save::{Reader, Writer};
+use f4_world::{ActorKey, ReferenceKey, time::Clock};
 use glam::Vec3;
 use proptest::prelude::*;
 
@@ -400,7 +405,7 @@ proptest! {
         let data = save_ours(&ours);
         let mut names = Names { gone: vec![] };
         let (mut back, waits) = read(&data, |reader| {
-            Approach::load(&mut names, &mut f4_ai::combat::controller::Loaded::default(), Clock::default(), reader)
+            Approach::load(&mut names, &mut Loaded::default(), Clock::default(), reader)
         });
         prop_assert!(waits.is_none() && !back.is_wanted);
         back.is_wanted = true;
@@ -474,4 +479,94 @@ proptest! {
             prop_assert_eq!(rings.stand(stand_here).unwrap().offset.to_array(), offset);
         }
     }
+}
+
+/// Things that are only a number: the search is 0, and the place 1.
+struct Numbers(Names);
+
+const CLASSES: [&str; 2] = ["CombatTargetLocationSearch", "CombatTargetLocation"];
+
+fn thing(index: usize) -> Thing {
+    Thing::Kept(slotmap::KeyData::from_ffi((1 << 32) | (index as u64 + 1)).into())
+}
+
+fn index(wanted: Thing) -> usize {
+    [0, 1].into_iter().find(|&index| thing(index) == wanted).unwrap()
+}
+
+impl Things for Numbers {
+    fn id(&self, reference: ReferenceKey) -> FormId {
+        self.0.id(reference)
+    }
+    fn reference(&self, id: FormId) -> Option<ReferenceKey> {
+        self.0.reference(id)
+    }
+    fn actor(&self, id: FormId) -> Option<ActorKey> {
+        self.0.actor(id)
+    }
+    fn space(&self, id: FormId) -> Option<Space> {
+        self.0.space(id)
+    }
+    fn class(&self, thing: Thing) -> Class {
+        Class::named(CLASSES[index(thing)])
+    }
+    fn save(&self, thing: Thing, _: &mut Saved, _: Clock, writer: &mut Writer<'_>) {
+        writer.bytes([index(thing) as u8]);
+    }
+    fn create(&mut self, class: Class) -> Option<Thing> {
+        CLASSES.iter().position(|&name| Class::named(name) == class).map(thing)
+    }
+    fn load(&mut self, thing: Thing, _: &mut Loaded, _: Clock, reader: &mut Reader<'_>) -> f4_formats::Result<()> {
+        assert_eq!(reader.read::<u8>()?, index(thing) as u8);
+        Ok(())
+    }
+}
+
+/// Whoever waits for a search has it in front of the place that it found.
+#[test]
+#[ignore = "needs the game's executable"]
+fn who_waits_for_a_search_is_in_saves() {
+    extern "win64" fn save(buffer: &mut Saving, object: usize) {
+        buffer.push(&[object as u8]);
+    }
+    extern "win64" fn load(buffer: &mut Loading<'_>) -> usize {
+        let [object] = buffer.take::<1>();
+        OBJECTS.get()[usize::from(object)]
+    }
+    thread_local! {
+        static OBJECTS: std::cell::Cell<[usize; 2]> = const { std::cell::Cell::new([0; 2]) };
+    }
+
+    let mut game = game();
+    let (mut result, back) = (Object::new(0x20), Object::new(0x20));
+    let objects = [Object::new(0x80), Object::new(0x80)];
+    OBJECTS.set(objects.each_ref().map(Object::address));
+    // What is written of a thing here is its number, which the stand-in gets in place of an address.
+    result.set(0x10, [0_usize, 1]);
+    let (mut saving, data) = (Saving::new(), [0, 1]);
+    let mut loading = Loading::new(&data, NEWEST);
+    let functions: [(usize, *const c_void); 2] = [(0x1_4108_bbf0, save as _), (0x1_4108_b190, load as _)];
+    let pointer = ptr::from_ref(&*game);
+    // SAFETY: `CombatObjectT::Save` and `Load` are replaced, and then `SaveGame` and `LoadGame` of what waits for a search.
+    unsafe {
+        replaced(&mut game, &functions, || {
+            let game = &*pointer;
+            game.function::<unsafe extern "win64" fn(usize, &mut Saving)>(0x1_4109_3df0)(result.address(), &mut saving);
+            game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(0x1_4109_3e30)(
+                back.address(),
+                &mut loading,
+            );
+        });
+    }
+    assert_eq!(saving.written(), data);
+    assert_eq!(back.get::<[usize; 2]>(0x10), OBJECTS.get());
+
+    let mut names = Numbers(Names { gone: vec![] });
+    let waiting = Waiting { search: Some(thing(0)), stand: Some(thing(1)) };
+    let ours = written(|writer| waiting.save(&names, &mut Saved::default(), Clock::default(), writer));
+    // In front of each are its number in the save and its class.
+    const ONE: usize = 8 + 4 + 1;
+    assert_eq!([ours[ONE - 1], ours[2 * ONE - 1]], data);
+    let back = read(&ours, |reader| Waiting::load(&mut names, &mut Loaded::default(), Clock::default(), reader));
+    assert_eq!(back, waiting);
 }

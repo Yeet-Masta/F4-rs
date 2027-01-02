@@ -3,13 +3,14 @@
 use std::{ffi::c_void, ptr};
 
 use f4_ai::combat::{
-    area::{Crowd, LineOfFire, Places, PlacesSettings, Purpose, Way},
-    events::PathState,
+    area::{Crowd, LineOfFire, PlaceKeeper, Places, PlacesSettings, Purpose, Way},
+    controller::{Class, Entry, FightSettings, Fighter, GroupId, Stance},
+    events::{EventKind, Listener, PathState},
     shapes::{Body, CapsuleSizes},
 };
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
-use f4_world::ActorKey;
+use f4_world::{ActorKey, time::Clock};
 use glam::Vec3;
 use proptest::prelude::*;
 
@@ -521,6 +522,99 @@ proptest! {
     }
 }
 
+proptest! {
+    #![proptest_config(cases(300))]
+
+    /// What somebody has from the beginning of a fight to its end.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn fighters_have_a_place_while_they_fight(seed: u32, rounds in 0_usize..3) {
+        type Begin = unsafe extern "win64" fn(usize, usize);
+        type Move = unsafe extern "win64" fn(usize, &mut c_void);
+        type Hear = unsafe extern "win64" fn(&[usize; 2], *const u8);
+
+        /// Somebody moves to a place.
+        #[repr(C)]
+        struct Moved(usize, [f32; 3]);
+
+        let mut game = game();
+        prepare(&mut game);
+        let mut random = Random::new(seed);
+        let settings: PlacesSettings = game.settings(0);
+        let mut world = World::new(&mut random);
+        let who = 1 + random.below(PEOPLE);
+        let me = &mut world.people[who as usize - 1];
+        me.is_there = true;
+        me.fight.get_or_insert((true, None));
+        let (here, radius) = (me.position, me.radius);
+        let (mut ours, mut theirs) = (Places::default(), Original::new(&game, &world.people));
+        let mut fighter = Fighter::new(
+            actor(who), GroupId(1), Entry { stance: Stance::Normal, is_ignoring_combat: false, can_tunnel: false },
+            &FightSettings::default(), &mut Random::new(1), Clock::default(),
+        );
+        let tracker = Object::new(0x18);
+        let functions: [(usize, *const c_void); 2] =
+            [(0x1_4087_a350, theirs::listen as _), (0x1_4087_ecd0, theirs::leave as _)];
+        let names = Names { gone: vec![] };
+        let pointer = ptr::from_mut(&mut *game);
+
+        let keeper = PlaceKeeper::begin(&mut fighter, here, radius, &mut ours, &settings);
+        // SAFETY: the signatures are those of what both replace. Then the constructor of `CombatPositionTracker`, what hears
+        // of a movement, `SaveGame`, `LoadGame` and the destructor.
+        unsafe {
+            let same = |ours: &Places, theirs: &Original, game: &Game| {
+                (1..=PEOPLE).flat_map(|who| PURPOSES.map(|purpose| (who, purpose))).all(|(who, purpose)| {
+                    !world.people[who as usize - 1].is_there
+                        || ours.of(actor(who), purpose).map(|it| it.to_array()) == theirs.of(game, who, purpose)
+                })
+            };
+            with_people(&mut *pointer, |_| replaced(&mut *pointer, &functions, || {
+                let game = &*pointer;
+                theirs::HEARD.set(0);
+                let controller = *ptr::with_exposed_provenance_mut::<usize>(theirs.address(who) + 0x328);
+                *ptr::with_exposed_provenance_mut::<u32>(controller + 0x68) = who;
+                game.function::<Begin>(0x1_408c_1d10)(tracker.address(), controller);
+                prop_assert!(same(&ours, &theirs, game));
+                prop_assert_eq!(theirs::HEARD.get(), 2);
+
+                fill(&mut ours, &mut theirs, &world, &settings, game, &mut random);
+                for _ in 0..rounds {
+                    let to = position(&mut random, 500.0);
+                    ours.take(actor(who), Purpose::Main, to, radius, &settings);
+                    let event = Moved(theirs.address(who), to.to_array());
+                    let delegate = [tracker.address(), u32::MAX as usize];
+                    game.function::<Hear>(0x1_408c_28b0)(&delegate, ptr::from_ref(&event).cast());
+                    prop_assert!(same(&ours, &theirs, game));
+                }
+
+                let data = written(|writer| keeper.save(&names, writer));
+                let (mut saving, mut loading) = (Saving::new(), Loading::new(&data, NEWEST));
+                game.function::<Move>(0x1_408c_2090)(tracker.address(), &mut *(&raw mut saving).cast());
+                prop_assert_eq!(saving.written(), &*data);
+                prop_assert_eq!(read(&data, |reader| PlaceKeeper::load(&names, reader)), keeper);
+                let other = Object::new(0x18);
+                theirs::HEARD.set(0);
+                game.function::<Move>(0x1_408c_2110)(other.address(), &mut *(&raw mut loading).cast());
+                prop_assert_eq!((other.get::<u32>(0x10), theirs::HEARD.get()), (who, 2));
+                let class = game.function::<unsafe extern "win64" fn() -> u32>(0x1_408c_2210)();
+                prop_assert_eq!(PlaceKeeper::class(), Class(class));
+
+                let is_heard = |fighter: &Fighter| {
+                    [EventKind::PathChanged, EventKind::Moved].map(|kind| fighter.listeners.listens(kind, Listener::Places))
+                };
+                prop_assert_eq!(is_heard(&fighter), [true; 2]);
+                keeper.end(&mut fighter, &mut ours);
+                prop_assert_eq!(is_heard(&fighter), [false; 2]);
+                theirs::HEARD.set(2);
+                game.function::<unsafe extern "win64" fn(usize)>(0x1_408c_1e20)(tracker.address());
+                prop_assert!(same(&ours, &theirs, game));
+                prop_assert_eq!(theirs::HEARD.get(), 0);
+                Ok(())
+            }))
+        }?;
+    }
+}
+
 /// A way as the game has it.
 mod theirs {
     use super::{Game, Object, Way, c_void};
@@ -584,6 +678,18 @@ mod theirs {
             object.set(NOTES + 0x1c, way.destination.is_some());
             Self { object, has_request: !lacks_request, _request: request, _table: table }
         }
+    }
+
+    thread_local! {
+        /// To how many kinds of events the game's map listens.
+        pub static HEARD: std::cell::Cell<i32> = const { std::cell::Cell::new(0) };
+    }
+
+    pub extern "win64" fn listen(_: usize, _: u32, _: usize) {
+        HEARD.set(HEARD.get() + 1);
+    }
+    pub extern "win64" fn leave(_: usize, _: u32, _: usize) {
+        HEARD.set(HEARD.get() - 1);
     }
 
     /// Tells the game's map what happened to a way.

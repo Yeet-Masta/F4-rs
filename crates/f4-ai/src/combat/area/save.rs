@@ -10,7 +10,7 @@ use f4_world::{
 use glam::Vec3;
 
 use super::{
-    Area, Areas, Bounds, Follow, HeldArea, Hold, Kind, Places, Standard,
+    Area, Areas, Bounds, Follow, HeldArea, Hold, Kind, PlaceKeeper, Places, Standard,
     hold::Patience,
     places::{Purpose, TakenPlace},
 };
@@ -125,6 +125,27 @@ impl Areas {
         .into_iter()
         .find_map(|(name, kind)| (Class::named(name) == class).then_some(kind))?;
         Some(self.insert(Area::new(Bounds { shape: None, space: None }, kind)))
+    }
+}
+
+impl PlaceKeeper {
+    /// The class that saves have for it.
+    pub fn class() -> Class {
+        Class::named("CombatPositionTracker")
+    }
+
+    /// Writes whose it is.
+    pub fn save(self, things: &dyn Things, writer: &mut Writer<'_>) {
+        writer.form(self.actor.map_or(FormId(0), |actor| things.id(actor.into())));
+    }
+
+    /// Reads what [`save`](Self::save) wrote. The caller lets it [listen](Self::listen) again.
+    ///
+    /// # Errors
+    ///
+    /// If the data is broken.
+    pub fn load(things: &dyn Things, reader: &mut Reader<'_>) -> Result<Self> {
+        Ok(Self { actor: things.actor(reader.form()?) })
     }
 }
 

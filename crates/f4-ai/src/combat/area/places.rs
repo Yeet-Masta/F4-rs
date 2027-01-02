@@ -17,7 +17,8 @@ use glam::Vec3;
 
 use crate::{
     combat::{
-        events::PathState,
+        controller::Fighter,
+        events::{EventKind, Listener, PathState},
         shapes::{Body, Capsule, CapsuleSizes, Segment, Shape, Solid},
     },
     detection::cones::turn,
@@ -102,11 +103,52 @@ pub struct Arc {
     pub right: f32,
 }
 
+/// Lets a fighter have a place in [`Places`] as long as they fight. It is one of the things that they
+/// [keep](Fighter::kept).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlaceKeeper {
+    /// The fighter, if they are still there.
+    pub actor: Option<ActorKey>,
+}
+
 /// The places that people have in fights.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Places {
     /// In an order that does not change from run to run.
     pub(super) taken: BTreeMap<(ActorKey, Purpose), TakenPlace>,
+}
+
+impl PlaceKeeper {
+    /// What the map has to hear of a fighter: [ways](Places::follow_way), and that they [move](Places::take) somewhere
+    /// without one.
+    const EVENTS: [EventKind; 2] = [EventKind::PathChanged, EventKind::Moved];
+
+    /// Takes the place where a fighter with a radius is when their fight begins.
+    pub fn begin(
+        fighter: &mut Fighter,
+        here: Vec3,
+        radius: f32,
+        places: &mut Places,
+        settings: &PlacesSettings,
+    ) -> Self {
+        let this = Self { actor: Some(fighter.actor) };
+        this.listen(fighter);
+        places.take(fighter.actor, Purpose::Main, here, radius, settings);
+        this
+    }
+
+    /// Lets the map hear of what the fighter does. That has to be done again after loading.
+    pub fn listen(self, fighter: &mut Fighter) {
+        Self::EVENTS.into_iter().for_each(|event| fighter.listeners.listen(event, Listener::Places));
+    }
+
+    /// Gives up all places of the fighter when their fight is over.
+    pub fn end(self, fighter: &mut Fighter, places: &mut Places) {
+        Self::EVENTS.into_iter().for_each(|event| fighter.listeners.leave(event, Listener::Places));
+        if let Some(actor) = self.actor {
+            places.leave_all(actor);
+        }
+    }
 }
 
 impl Places {
@@ -429,4 +471,50 @@ fn crossing(start: Vec3, line: Vec3, radius: f32, last: bool) -> f32 {
     let root = (missing * per_length).max(0.0).sqrt();
     let nearest = along * per_length;
     if last { nearest + root } else { nearest - root }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::Sphere;
+    use slotmap::KeyData;
+
+    use super::{ActorKey, PathState, Places, PlacesSettings, Purpose, Vec3, Way};
+
+    fn actor(number: u64) -> ActorKey {
+        KeyData::from_ffi((1 << 32) | number).into()
+    }
+
+    #[test]
+    fn nobody_stands_where_somebody_goes() {
+        let (settings, mut places) = (PlacesSettings::default(), Places::default());
+        places.take(actor(1), Purpose::Main, Vec3::ZERO, 20.0, &settings);
+        assert_eq!(places.taken[&(actor(1), Purpose::Main)], Sphere { center: Vec3::ZERO, radius: 28.0 });
+        // Both bodies have a radius of 20 and 8 units around them.
+        let is_empty = |who, x| places.is_empty(actor(who), 20.0, Vec3::X * x, &settings);
+        assert_eq!([is_empty(2, 55.0), is_empty(2, 56.0), is_empty(1, 0.0)], [false, true, true]);
+    }
+
+    #[test]
+    fn who_follows_a_way_has_its_end() {
+        let (settings, mut places) = (PlacesSettings::default(), Places::default());
+        let way = Way {
+            from: PathState::Building,
+            to: PathState::Following,
+            destination: Some(Vec3::X),
+            is_part: false,
+            lacks_part: false,
+            is_animated: false,
+        };
+        let mut follow = |way: Way| {
+            places.follow_way(actor(1), &way, Vec3::Y, 1.0, &settings);
+            places.of(actor(1), Purpose::Main)
+        };
+        assert_eq!(follow(way), Some(Vec3::X));
+        let failed = Way { from: PathState::Following, to: PathState::Failed, ..way };
+        // While an animation moves them, they are not where they are.
+        assert_eq!(follow(Way { is_animated: true, ..failed }), Some(Vec3::X));
+        assert_eq!(follow(failed), Some(Vec3::Y));
+        places.leave_all(actor(1));
+        assert_eq!(places, Places::default());
+    }
 }

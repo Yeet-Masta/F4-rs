@@ -10,7 +10,7 @@ use f4_world::ActorKey;
 use glam::{Vec2, Vec3};
 
 use super::ring::{Angle, Rings, RingsSettings, StandKey};
-use crate::detection::cones::turn;
+use crate::{combat::controller::Thing, detection::cones::turn};
 
 const DEGREE: f32 = PI / 180.0;
 
@@ -70,6 +70,15 @@ pub struct Approach {
     pub(super) chosen: Option<usize>,
     /// The place that was taken, until somebody asks for it.
     pub(super) stand: Option<StandKey>,
+}
+
+/// Whoever waits for what comes of an [`Approach`], in saves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Waiting {
+    /// The search.
+    pub search: Option<Thing>,
+    /// The place that it found, until somebody asks for it.
+    pub stand: Option<Thing>,
 }
 
 /// A place beside a target where somebody could go.
@@ -356,13 +365,11 @@ impl Approach {
     /// whether the search is over.
     pub fn arrive(&mut self, triangle: TriangleId, from: Vec3, rings: &mut Rings) -> bool {
         if self.state == ApproachState::Searching {
-            let mut reached: Vec<_> = (self.goals.iter().enumerate())
-                .filter(|(_, goal)| goal.triangle == triangle)
-                .map(|(index, goal)| (index, (goal.position - from).length_squared()))
-                .collect();
-            // Of two that are as far away, the original tries the later one first.
-            reached.reverse();
-            reached.sort_by(|(_, one), (_, other)| one.total_cmp(other));
+            let mut reached: Vec<(usize, f32)> = Vec::new();
+            for (index, goal) in self.goals.iter().enumerate().filter(|(_, goal)| goal.triangle == triangle) {
+                let far = (goal.position - from).length_squared();
+                reached.insert(place_in_order(&reached, far), (index, far));
+            }
             let _ = reached.into_iter().any(|(index, _)| self.take_goal(index, rings));
         }
         self.state != ApproachState::Searching
@@ -381,6 +388,21 @@ impl Approach {
         }
         self.state == ApproachState::Found
     }
+}
+
+/// Where a distance belongs in a list that is in order. Of several that are the same, it belongs before the one that
+/// halving the list finds first, so that the same goal is tried first as in the original.
+fn place_in_order(sorted: &[(usize, f32)], far: f32) -> usize {
+    let (mut start, mut end) = (0, sorted.len());
+    while start < end {
+        let middle = start + (end - 1 - start) / 2;
+        match sorted[middle].1 {
+            other if far > other => start = middle + 1,
+            other if other > far => end = middle,
+            _ => return middle,
+        }
+    }
+    start
 }
 
 /// The place that the searcher has already.
@@ -411,4 +433,96 @@ fn angle_at(from: Vec3, one: Vec3, other: Vec3) -> f32 {
 /// The unit vector in a direction, or zero if that is shorter than a millionth.
 fn flat_direction(vector: Vec2) -> Vec2 {
     direction(vector.extend(0.0)).truncate()
+}
+
+#[cfg(test)]
+mod tests {
+    use slotmap::KeyData;
+
+    use super::{
+        ActorKey, Approach, ApproachSettings, ApproachState, Ground, Journey, Landing, Plan, Rings, RingsSettings,
+        TriangleId, Vec3, Walk, place_in_order,
+    };
+
+    /// A plane with a wall at `x` 50, on which each quarter is a triangle.
+    struct Plane {
+        is_straight: bool,
+    }
+
+    const WALL: f32 = 50.0;
+
+    impl Ground for Plane {
+        fn is_connected(&self, _: Vec3, _: Vec3) -> bool {
+            true
+        }
+        fn footing(&self, target: Vec3) -> Option<Vec3> {
+            Some(target)
+        }
+        fn height_gap(&self, _: Vec3, _: Vec3) -> f32 {
+            0.0
+        }
+        fn walk(&self, footing: Vec3, to: Vec3) -> Walk {
+            let way = to - footing;
+            let part = if to.x > WALL { (WALL - footing.x) / way.x } else { 1.0 };
+            let position = footing + way * part;
+            let triangle = TriangleId(u32::from(position.x > 0.0) | u32::from(position.y > 0.0) << 1);
+            Walk { is_complete: part >= 1.0, end: Landing { position, triangle: Some(triangle) } }
+        }
+        fn can_go_straight(&self, _: &Landing) -> bool {
+            self.is_straight
+        }
+        fn settle(&self, position: Vec3, _: &Landing) -> Vec3 {
+            position
+        }
+    }
+
+    fn actor(number: u64) -> ActorKey {
+        KeyData::from_ffi((1 << 32) | number).into()
+    }
+
+    fn journey() -> Journey {
+        let start = Vec3::new(-500.0, 1.0, 0.0);
+        Journey { start, goal: Vec3::ZERO, target: Vec3::ZERO, radius: 20.0, allows_straight: true }
+    }
+
+    #[test]
+    fn nobody_goes_into_a_wall() {
+        let (settings, sizes, mut rings) = (ApproachSettings::default(), RingsSettings::default(), Rings::default());
+        let mut search = Approach::new(actor(1), actor(9), 100.0, 50.0);
+        let plan = search.plan(&journey(), &mut rings, &Plane { is_straight: false }, &settings, &sizes);
+        assert!(matches!(plan, Plan::Goals { avoided: Some(avoided), .. } if avoided.len() == 1));
+        assert_eq!(search.state(), ApproachState::Searching);
+        assert!(!search.goals().is_empty() && search.goals().len() < 24);
+        assert!(search.goals().iter().all(|goal| goal.position.x < WALL));
+        // Nothing is on this triangle.
+        assert!(!search.arrive(TriangleId(7), Vec3::ZERO, &mut rings));
+        assert!(search.arrive(TriangleId(2), Vec3::new(-500.0, 1.0, 0.0), &mut rings));
+        let end = search.end().unwrap();
+        assert!(end.x < 0.0 && end.y > 0.0 && end.y < 30.0, "{end}");
+        assert!(search.take_stand().is_some() && search.take_stand().is_none());
+    }
+
+    #[test]
+    fn straight_ways_end_in_front_of_the_target() {
+        let (settings, sizes, mut rings) = (ApproachSettings::default(), RingsSettings::default(), Rings::default());
+        let mut search = Approach::new(actor(1), actor(9), 100.0, 50.0);
+        assert!(search.find_goals(&journey(), &mut rings, &Plane { is_straight: true }, &settings, &sizes));
+        let end = search.end().unwrap();
+        assert!((end - Vec3::new(-100.0, 0.2, 0.0)).length() < 0.01, "{end}");
+    }
+
+    #[test]
+    fn nobody_waits_for_a_place_any_more() {
+        let (settings, sizes, mut rings) = (ApproachSettings::default(), RingsSettings::default(), Rings::default());
+        let mut search = Approach::new(actor(1), actor(9), 100.0, 50.0);
+        search.is_wanted = false;
+        let plan = search.plan(&journey(), &mut rings, &Plane { is_straight: true }, &settings, &sizes);
+        assert_eq!((plan, search.state()), (Plan::Target, ApproachState::Failed));
+    }
+
+    #[test]
+    fn of_equal_distances_halving_finds_one() {
+        let sorted = [(0, 1.0), (1, 2.0), (2, 2.0), (3, 4.0)];
+        assert_eq!([0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0].map(|far| place_in_order(&sorted, far)), [0, 0, 1, 1, 3, 3, 4]);
+    }
 }

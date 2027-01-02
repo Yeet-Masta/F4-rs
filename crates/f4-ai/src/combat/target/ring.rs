@@ -367,3 +367,66 @@ pub enum Here {
     /// Somebody else is there.
     Full,
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::{FRAC_PI_2, PI, TAU};
+
+    use slotmap::KeyData;
+
+    use super::{ActorKey, Angle, Here, Rings, RingsSettings, Vec3};
+
+    fn actor(number: u64) -> ActorKey {
+        KeyData::from_ffi((1 << 32) | number).into()
+    }
+
+    #[test]
+    fn people_stand_beside_each_other() {
+        let mut rings = Rings::default();
+        let target = actor(9);
+        let quarter = |middle| Angle::new(middle, FRAC_PI_2);
+        let first = rings.take(target, actor(1), quarter(0.0), Vec3::Y).unwrap();
+        assert!(!rings.can_take(target, actor(2), &quarter(1.0)));
+        assert!(rings.can_take(target, actor(1), &quarter(1.0)));
+        assert!(rings.take(target, actor(2), quarter(PI), Vec3::NEG_Y).is_some());
+        // Of the four directions, those of the other one and right beside them are left.
+        let free: Vec<_> = rings.directions(target, actor(3), 4).iter().map(|it| it.middle).collect();
+        assert_eq!(free, [FRAC_PI_2, 3.0 * FRAC_PI_2]);
+        rings.release(first);
+        let gap = rings.gap_around(target, actor(3), 0.0).unwrap();
+        assert!((gap.width - 3.0 * FRAC_PI_2).abs() < 1.0e-5);
+        assert_eq!(rings.angle_of(target, actor(1)), None);
+    }
+
+    #[test]
+    fn the_last_one_leaves_a_free_circle() {
+        let mut rings = Rings::default();
+        let stand = rings.take(actor(9), actor(1), Angle::new(1.0, 1.0), Vec3::Y).unwrap();
+        assert_eq!(rings.stand_of(actor(9), actor(1)), Some(stand));
+        rings.release(stand);
+        assert!(rings.rings.is_empty() && rings.stand(stand).is_none());
+        assert_eq!(rings.gap_around(actor(9), actor(1), 2.0), Some(Angle::new(2.0, TAU)));
+    }
+
+    #[test]
+    fn who_is_near_needs_more_of_the_circle() {
+        let settings = RingsSettings::default();
+        assert_eq!(settings.size(20.0, 20.0), 50.0);
+        assert_eq!(settings.size(20.0, 30.0), 60.0);
+        assert_eq!(settings.width(50.0, 100.0), 0.5);
+        assert_eq!(settings.width(50.0, 1.0), PI);
+        assert_eq!(settings.width(1.0, 1000.0), 10.0 * (PI / 180.0));
+    }
+
+    #[test]
+    fn who_stands_somewhere_asks_before_they_look_at_the_ground() {
+        let (settings, mut rings) = (RingsSettings::default(), Rings::default());
+        let mut take = |who, is_open: Option<bool>| {
+            rings.take_here([actor(who), actor(9)], [Vec3::Y * 100.0, Vec3::ZERO], 50.0, 0.0, &settings, || is_open)
+        };
+        assert_eq!(take(1, None), Here::Unknown);
+        assert_eq!(take(1, Some(false)), Here::Blocked);
+        assert!(matches!(take(1, Some(true)), Here::Taken(_)));
+        assert_eq!(take(2, Some(true)), Here::Full);
+    }
+}

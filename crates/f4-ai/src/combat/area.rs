@@ -22,7 +22,7 @@ use slotmap::SlotMap;
 
 pub use self::{
     hold::{HeldArea, Hold, HoldFacts, HoldSettings},
-    places::{Arc, Crowd, LineOfFire, Places, PlacesSettings, Purpose, TakenPlace, Way},
+    places::{Arc, Crowd, LineOfFire, PlaceKeeper, Places, PlacesSettings, Purpose, TakenPlace, Way},
     standard::{Standard, StandardFacts, StandardSettings, TargetFacts},
 };
 use super::{
@@ -380,8 +380,8 @@ impl Areas {
         Some(key)
     }
 
-    /// Lets a fighter no longer hold a position for a package. Says whether another area counts now, which the fighter has
-    /// to be [told](Event::AreaChanged).
+    /// Lets a fighter no longer hold a position for a package. Says whether that one counted. Then another area does now,
+    /// or none, which the fighter has to be [told](Event::AreaChanged).
     pub fn stop_holding(&mut self, fighter: &mut Fighter, package: Option<Link<Package>>) -> bool {
         let is_meant = |area: &Area| area.package == package && matches!(area.kind, Kind::Hold(_));
         let Some(key) = fighter.areas.all().iter().copied().find(|&key| self.get(key).is_some_and(is_meant)) else {
@@ -389,7 +389,10 @@ impl Areas {
         };
         self.remove(key);
         let was_best = fighter.areas.remove(key);
-        was_best && self.choose(fighter)
+        if was_best {
+            self.choose(fighter);
+        }
+        was_best
     }
 
     /// Lets the area with the highest rank count. Says whether it is another one than before.
@@ -404,5 +407,51 @@ impl Areas {
                 area.timer = Timer::STOPPED;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Area, Areas, Bounds};
+    use crate::combat::state::Place;
+    use glam::Vec3;
+
+    fn ball() -> Bounds {
+        Bounds::around(Place { position: Vec3::new(10.0, 0.0, 0.0), space: None }, 5.0)
+    }
+
+    #[test]
+    fn ways_end_where_an_area_does() {
+        let (inside, outside) = (Vec3::new(10.0, 0.0, 0.0), Vec3::new(30.0, 0.0, 0.0));
+        assert_eq!(ball().cut_way(outside, inside), None);
+        assert_eq!(ball().cut_way(inside, outside), Some(Vec3::new(15.0, 0.0, 0.0)));
+        // A way beside the area does not even begin.
+        let beside = Vec3::new(0.0, 50.0, 0.0);
+        assert_eq!(ball().cut_way(beside, beside + Vec3::X * 40.0), Some(beside));
+    }
+
+    #[test]
+    fn who_is_near_an_area_can_count_as_in_it() {
+        let beside = Vec3::new(18.0, 0.0, 0.0);
+        assert_eq!([0.0, 2.0, 4.0].map(|margin| ball().contains_position(beside, margin)), [false, false, true]);
+        assert!(!Bounds { shape: None, space: None }.contains_position(Vec3::ZERO, 9.0));
+    }
+
+    #[test]
+    fn searches_are_only_limited_from_inside() {
+        assert!(ball().search_limit(Vec3::new(10.0, 1.0, 0.0), 1.0).is_some());
+        assert!(ball().search_limit(Vec3::ZERO, 1.0).is_none());
+    }
+
+    #[test]
+    fn who_gave_an_area_up_has_none() {
+        let mut area = Area::fixed(ball());
+        assert_eq!(area.current_rank(), Some(1));
+        area.is_active = false;
+        assert_eq!(area.current_rank(), None);
+        let mut areas = Areas::default();
+        let key = areas.insert(area.clone());
+        assert_eq!(areas.remove(key), Some(area));
+        assert!(areas.get(key).is_none());
     }
 }

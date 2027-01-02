@@ -225,17 +225,29 @@ thread_local! {
     static IS_SEARCHING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-fn settings(game: &Game, seed: u32) -> AreaSettings {
+pub fn settings(game: &Game, seed: u32) -> AreaSettings {
     let mut shared = Shared::default();
     AreaSettings { standard: shared.vary(game, seed), hold: shared.vary(game, seed), ranged: shared.vary(game, seed) }
 }
 
-const PURPOSES: [HoldArea; 3] = [HoldArea::Hold, HoldArea::Preferred, HoldArea::UntilEngaged];
+pub const PURPOSES: [HoldArea; 3] = [HoldArea::Hold, HoldArea::Preferred, HoldArea::UntilEngaged];
+
+/// The size of an area for the constructor of `CombatAreaHoldPosition`.
+pub const HELD_SIZE: usize = 0xb0;
+
+/// Where the game has the handle of the player.
+pub const PLAYER_HANDLE: usize = 0x1_45aa_4390;
+
+/// Notes on both sides whether the group searches.
+pub fn note_search(group: usize, is_searching: bool) {
+    IS_SEARCHING.with(|it| it.set(is_searching));
+    // SAFETY: a group of the game.
+    unsafe { *at::<u32>(group + 0x98) = u32::from(is_searching) };
+}
 
 /// Areas to hold, on both sides.
-fn held(sides: &Fight, game: &Game, random: &mut Random) -> ([Option<HeldArea>; 3], Object) {
-    /// The size of an area for the constructor of `CombatAreaHoldPosition`.
-    const SIZE: usize = 0xb0;
+pub fn held(sides: &Fight, game: &Game, random: &mut Random) -> ([Option<HeldArea>; 3], Object) {
+    const SIZE: usize = HELD_SIZE;
 
     let mut theirs = Object::new(3 * SIZE);
     let areas = [0, 1, 2].map(|index| {
@@ -269,7 +281,7 @@ fn told(news: Vec<AreaNews>) -> Vec<Told> {
 }
 
 /// The references of areas that the group of the game has lost.
-fn lost_by_group(game: &Game, group: usize) -> Vec<u32> {
+pub fn lost_by_group(game: &Game, group: usize) -> Vec<u32> {
     const KEY: usize = 0x1_45ad_7328;
     // SAFETY: the board of a group, `Get` for the set of areas, and a question to it.
     unsafe {
@@ -289,8 +301,6 @@ proptest! {
         type MakeStandard = unsafe extern "win64" fn(usize, usize, &([f32; 4], usize));
         type MakeAround = unsafe extern "win64" fn(usize, usize, usize, &Memory);
         type MakeHold = unsafe extern "win64" fn(usize, usize, usize);
-        /// Where the game has the handle of the player.
-        const PLAYER_HANDLE: usize = 0x1_45aa_4390;
 
         let mut game = game();
         let mut random = Random::new(!seed);
@@ -345,13 +355,11 @@ proptest! {
 
         for round in 0..rounds {
             facts(|facts| facts.told.clear());
-            let is_searching = random.below(3) == 0;
-            IS_SEARCHING.with(|it| it.set(is_searching));
+            note_search(sides.group, random.below(3) == 0);
             let clock = sides.world.clock;
             let events = [random.below(4), random.below(PEOPLE as u32)];
             // SAFETY: a group, a controller and an area of the game, with the events that the area listens to.
             unsafe {
-                *at::<u32>(sides.group + 0x98) = u32::from(is_searching);
                 // Without a target the game would look at nobody.
                 let has_target = sides.fighter.target().is_some();
                 let news = if !has_target {

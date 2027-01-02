@@ -12,7 +12,7 @@ use glam::Vec3;
 use super::{
     Marks, Selector, SelectorKind, Selectors,
     ring::{Angle, Rings, Stand, StandKey},
-    search::{Approach, ApproachState, Goal, TriangleId},
+    search::{Approach, ApproachState, Goal, TriangleId, Waiting},
 };
 use crate::{
     combat::{
@@ -157,12 +157,8 @@ impl Approach {
         Class::named("CombatTargetLocationSearch")
     }
 
-    /// The class of what saves have for who waits for a search. It has the search and then the place that was found.
-    pub fn result_class() -> Class {
-        Class::named("CombatTargetLocationSearchResult")
-    }
-
-    /// Writes all but the place that was found. That belongs to `result`, which is there as long as somebody waits for it.
+    /// Writes all but the place that was found. That belongs to `result`, the [`Waiting`] that is there as long as
+    /// somebody waits for it.
     pub fn save(
         &self,
         result: Option<Thing>,
@@ -229,6 +225,28 @@ impl Approach {
         let approach =
             Self { actor, target, distance, size, is_wanted, target_place, goals, state, chosen, stand: None };
         Ok((approach, result))
+    }
+}
+
+impl Waiting {
+    /// The class that saves have for it.
+    pub fn class() -> Class {
+        Class::named("CombatTargetLocationSearchResult")
+    }
+
+    /// Writes the search and the place.
+    pub fn save(self, things: &dyn Things, saved: &mut Saved, clock: Clock, writer: &mut Writer<'_>) {
+        saved.save(self.search, things, clock, writer);
+        saved.save(self.stand, things, clock, writer);
+    }
+
+    /// Reads what [`save`](Self::save) wrote.
+    ///
+    /// # Errors
+    ///
+    /// If the data is broken.
+    pub fn load(things: &mut dyn Things, loaded: &mut Loaded, clock: Clock, reader: &mut Reader<'_>) -> Result<Self> {
+        Ok(Self { search: loaded.load(things, clock, reader)?, stand: loaded.load(things, clock, reader)? })
     }
 }
 

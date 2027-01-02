@@ -385,3 +385,84 @@ impl Area {
         news
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use slotmap::KeyData;
+
+    use super::{Area, AreaNews, Bounds, Clock, HeldArea, HoldArea, HoldSettings, Patience, Place, ReferenceKey, Vec3};
+
+    fn reference(number: u64) -> ReferenceKey {
+        KeyData::from_ffi((1 << 32) | number).into()
+    }
+
+    fn held(purpose: HoldArea, number: u64) -> Option<HeldArea> {
+        let place = Place { position: Vec3::X * number as f32 * 100.0, space: None };
+        Some(HeldArea { purpose, bounds: Bounds::around(place, 10.0), reference: Some(reference(number)) })
+    }
+
+    fn all() -> [Option<HeldArea>; 3] {
+        [held(HoldArea::Hold, 1), held(HoldArea::Preferred, 2), held(HoldArea::UntilEngaged, 3)]
+    }
+
+    fn current(area: &Area) -> Option<HoldArea> {
+        area.held().map(|held| held.purpose)
+    }
+
+    #[test]
+    fn the_narrowest_position_counts_until_somebody_dies_there() {
+        let mut area = Area::hold(all(), &[], reference(9), Clock::default()).unwrap();
+        assert_eq!((area.rank, current(&area)), (3, Some(HoldArea::UntilEngaged)));
+        assert_eq!(area.hear_death(Vec3::X * 100.0), []);
+        let news = area.hear_death(Vec3::X * 305.0);
+        let given_up = AreaNews::GivenUp { area: Some(reference(3)), purpose: HoldArea::UntilEngaged };
+        assert_eq!(news, [AreaNews::Moved, given_up]);
+        assert_eq!(current(&area), Some(HoldArea::Preferred));
+        assert_eq!(area.bounds.place().position, Vec3::X * 200.0);
+    }
+
+    #[test]
+    fn what_the_group_lost_does_not_count() {
+        let area = Area::hold(all(), &[reference(3)], reference(9), Clock::default()).unwrap();
+        assert_eq!(current(&area), Some(HoldArea::Preferred));
+        let only = [None, None, held(HoldArea::UntilEngaged, 3)];
+        let area = Area::hold(only, &[reference(3)], reference(9), Clock::default()).unwrap();
+        assert_eq!((area.is_enabled, current(&area)), (false, None));
+        assert!(Area::hold([None; 3], &[], reference(9), Clock::default()).is_none());
+    }
+
+    #[test]
+    fn a_command_of_the_player_ranks_higher() {
+        let area = Area::hold(all(), &[], reference(1), Clock::default()).unwrap();
+        assert_eq!(area.rank, 5);
+    }
+
+    #[test]
+    fn others_give_up_the_same_position() {
+        let mut area = Area::hold(all(), &[], reference(9), Clock::default()).unwrap();
+        assert_eq!(area.hear_given_up(Some(reference(2)), HoldArea::UntilEngaged), []);
+        assert_eq!(area.hear_given_up(Some(reference(3)), HoldArea::UntilEngaged), [AreaNews::Moved]);
+        // Without a reason of their own, they stay where they would rather be.
+        assert_eq!(area.hear_given_up(Some(reference(2)), HoldArea::Preferred), []);
+        assert_eq!(current(&area), Some(HoldArea::Preferred));
+    }
+
+    #[test]
+    fn patience_ends_but_never_at_once() {
+        let settings = HoldSettings::default();
+        let clock = |seconds| {
+            let mut clock = Clock::default();
+            clock.advance(seconds);
+            clock
+        };
+        let mut patience = Patience::ENDLESS;
+        assert!(patience.go_on(None, &settings, clock(0.0)));
+        assert!(patience.go_on(Some(60.0), &settings, clock(1.0)));
+        // Now it would be over, but three seconds are left.
+        assert!(patience.go_on(Some(5.0), &settings, clock(11.0)));
+        assert_eq!(patience.seconds, 13.0);
+        assert!(!patience.go_on(Some(5.0), &settings, clock(14.5)));
+        assert!(patience.go_on(None, &settings, clock(15.0)));
+        assert!(patience.is_endless());
+    }
+}

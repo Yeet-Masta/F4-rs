@@ -1,20 +1,23 @@
 //! Whom selectors choose.
 
 use f4_ai::combat::{
-    area::{Area, Areas, Bounds, Places, PlacesSettings, Purpose, StandardSettings},
+    area::{Area, Areas, Bounds, HeldArea, Places, PlacesSettings, Purpose, StandardSettings},
+    controller::Class,
+    events::HoldArea,
     group::Scene,
-    target::{Choosing, Opponents, Selector, SelectorSettings, Selectors},
+    state::Place,
+    target::{Approach, Choosing, Opponents, Selector, SelectorSettings, Selectors, Stand, Waiting},
 };
 use f4_core::{maths::Sphere, random::Random};
 use f4_oracle::game::{Game, game};
-use f4_world::ActorKey;
+use f4_world::{ActorKey, time::Clock};
 use glam::Vec3;
 use proptest::prelude::*;
 
 use super::{
     buffers::{Loading, Saving},
     fight::{FIGHTER, Fight, fight},
-    names::{NEWEST, bits, cases, read, written},
+    names::{NEWEST, bits, cases, read, reference, space, written},
     original::{at, listed, same_number, squad},
     stage::{Object, Shared},
     world::{PEOPLE, Store, actor},
@@ -308,4 +311,49 @@ proptest! {
 
 fn actor_of(handle: u32) -> Option<ActorKey> {
     handle.checked_sub(1).map(|who| actor(who as usize))
+}
+
+/// Saves have the same numbers for what there is here as the game.
+#[test]
+#[ignore = "needs the game's executable"]
+fn classes_have_the_same_numbers() {
+    let game = game();
+    let clock = Clock::default();
+    let place = Place { position: Vec3::ZERO, space: Some(space(0)) };
+    let bounds = Bounds::around(place, 1.0);
+    let held = HeldArea { purpose: HoldArea::Hold, bounds, reference: None };
+    let areas = [
+        Area::fixed(bounds),
+        Area::following(reference(1), bounds, clock),
+        Area::standard(place, &StandardSettings::default()),
+        Area::hold([Some(held), None, None], &[], reference(1), clock).unwrap(),
+    ];
+    let selectors = [
+        Selector::best(1),
+        Selector::preferring(actor(1), 1),
+        Selector::fixed(actor(1), 1),
+        Selector::random(1, 1.0, 1.0),
+    ];
+    let ours = areas.iter().map(Area::class).chain(selectors.iter().map(Selector::class)).chain([
+        Stand::class(),
+        Approach::class(),
+        Waiting::class(),
+    ]);
+    // `GetObjectType` of each.
+    let theirs = [
+        0x1_40ff_ba80_usize,
+        0x1_40ff_c090,
+        0x1_40ff_c6b0,
+        0x1_40ff_d4a0,
+        0x1_410a_3120,
+        0x1_410a_3f10,
+        0x1_410a_40a0,
+        0x1_410a_4450,
+        0x1_4109_2440,
+        0x1_4109_3be0,
+        0x1_4109_3ec0,
+    ];
+    // SAFETY: they look at nothing.
+    let theirs = theirs.map(|address| unsafe { game.function::<unsafe extern "win64" fn() -> u32>(address)() });
+    assert_eq!(ours.map(|Class(number)| number).collect::<Vec<_>>(), theirs);
 }
