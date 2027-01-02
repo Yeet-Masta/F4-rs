@@ -527,14 +527,16 @@ impl Drop for TheirGraph<'_> {
     }
 }
 
+/// A line that a face says.
+#[derive(Debug)]
+struct Said {
+    bytes: Vec<u8>,
+    turns: Vec<(f32, Turn)>,
+    is_female: bool,
+}
+
 /// Plays lines one after the other on a face of each side.
-fn say(
-    game: &Game,
-    table: &Table,
-    lines: &[(Vec<u8>, Vec<(f32, Turn)>, bool)],
-    seed: u32,
-    settings_seed: u32,
-) -> Result<u32, String> {
+fn say(game: &Game, table: &Table, lines: &[Said], seed: u32, settings_seed: u32) -> Result<u32, String> {
     const SEX: usize = 0x2dc;
 
     let settings: LipSettings = LipSettings { weakens_emotions: false, ..game.settings(settings_seed) };
@@ -547,7 +549,7 @@ fn say(
     let theirs = TheirFace::new(game);
     let mut ours = Face::new(rules, &mut random);
     let mut finished = 0;
-    for (bytes, turns, is_female) in lines {
+    for Said { bytes, turns, is_female } in lines {
         let their_lips = TheirLips::read(game, bytes.clone());
         let mut line = Some(Line::new(Voice::read(bytes).unwrap().lips));
         theirs.face.set(SEX, u32::from(*is_female));
@@ -593,7 +595,7 @@ fn say(
 /// Files of the owner from the archive that every copy of the game has in English: each one of `step`, or all if
 /// `F4_ALL_LIPS` is set.
 fn spoken(step: usize) -> (Archive, Vec<usize>) {
-    let archive = Archive::open(&folder().join("Fallout4 - Voices.ba2")).unwrap();
+    let archive = Archive::open(folder().join("Fallout4 - Voices.ba2")).unwrap();
     let step = if env::var_os("F4_ALL_LIPS").is_some() { 1 } else { step };
     let is_line = |index: &usize| path_of(&archive.entries()[*index]).to_ascii_lowercase().ends_with(".fuz");
     let lines = (0..archive.entries().len()).filter(is_line).step_by(step).collect();
@@ -649,7 +651,7 @@ proptest! {
         let mut game = game();
         prepare(&mut game);
         let table = Table::made_up(&game, &mut Random::new(seed));
-        let lines: Vec<_> = lines.into_iter().map(|(file, turns, is_female)| (bytes(&file), turns, is_female)).collect();
+        let lines: Vec<_> = lines.into_iter().map(|(file, turns, is_female)| Said { bytes: bytes(&file), turns, is_female }).collect();
         let result = say(&game, &table, &lines, seed, seed % 8);
         prop_assert!(result.is_ok(), "{:?}", result);
     }
@@ -855,7 +857,7 @@ fn whole_faces_say_the_owners_lines() {
                 _ => (1.0 / 30.0, Turn::Ends),
             });
             let turns = turns.collect();
-            (shapes != Some(EXPRESSIONS - 1)).then(|| (bytes, turns, random.below(2) == 1))
+            (shapes != Some(EXPRESSIONS - 1)).then(|| Said { bytes, turns, is_female: random.below(2) == 1 })
         });
         let lines: Vec<_> = lines.collect();
         finished += say(&game, &table, &lines, seed, 0).unwrap();
