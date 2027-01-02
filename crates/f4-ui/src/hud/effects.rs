@@ -121,7 +121,7 @@ impl EffectIcons {
     }
 
     /// The numbers of the pictures in their order, each with the most urgent color that it has.
-    fn iter(&self) -> impl DoubleEndedIterator<Item = (u32, Urgency)> {
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = (u32, Urgency)> {
         const ALL: [Urgency; 4] = [Urgency::None, Urgency::Low, Urgency::Medium, Urgency::High];
         (0..u64::BITS).filter_map(|icon| {
             let has = |urgency: &Urgency| self.0[*urgency as usize] & 1 << icon != 0;

@@ -24,6 +24,29 @@ pub struct Throwables {
     pub count: u32,
 }
 
+impl Throwables {
+    /// The first grenades or mines among the weapons that the player has ready, each with how many of it they have.
+    pub fn first(weapons: impl IntoIterator<Item = (WeaponKind, u32)>) -> Option<Self> {
+        weapons.into_iter().find_map(|(weapon, count)| {
+            let kind = match weapon {
+                WeaponKind::Grenade => ThrowableKind::Grenade,
+                WeaponKind::Mine => ThrowableKind::Mine,
+                WeaponKind::HandToHand
+                | WeaponKind::OneHandSword
+                | WeaponKind::Dagger
+                | WeaponKind::OneHandAxe
+                | WeaponKind::Mace
+                | WeaponKind::TwoHandSword
+                | WeaponKind::TwoHandAxe
+                | WeaponKind::Bow
+                | WeaponKind::Staff
+                | WeaponKind::Gun => return None,
+            };
+            Some(Self { kind, count })
+        })
+    }
+}
+
 /// What is thrown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ThrowableKind {

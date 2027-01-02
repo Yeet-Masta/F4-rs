@@ -126,8 +126,8 @@ pub struct Exposure<K> {
     pub sources: Fact<RadiationSources>,
     /// Effects of what is around the player.
     around: Vec<K>,
-    /// How much radiation was in what the player ate.
-    eaten: Vec<f32>,
+    /// Effects of what the player ate, with their radiation. They count also if they have ended since.
+    eaten: Vec<(K, f32)>,
     /// When the food does not count any more.
     eaten_until: u64,
     /// Until when one sees the number, although there is no radiation any more.
@@ -165,7 +165,7 @@ impl<K: Copy + PartialEq> Exposure<K> {
                 if !dosage.adds_up {
                     self.eaten.clear();
                 }
-                self.eaten.push(source.radiation());
+                self.eaten.push((key, source.radiation()));
                 self.eaten_until = now + u64::from(dosage.food_counts);
             }
             (Change::Began | Change::Switched, true) => {
@@ -197,7 +197,10 @@ impl<K: Copy + PartialEq> Exposure<K> {
         }
 
         if shows_around || !self.eaten.is_empty() {
-            let mut radiation = self.eaten.iter().sum();
+            for (key, radiation) in &mut self.eaten {
+                *radiation = find(*key).map_or(*radiation, |source| source.radiation());
+            }
+            let mut radiation = self.eaten.iter().map(|(_, radiation)| radiation).sum();
             if shows_around {
                 let strength = if wears_power_armor { dosage.in_power_armor } else { 1.0 };
                 radiation += self.radiation_around(find) * strength;
