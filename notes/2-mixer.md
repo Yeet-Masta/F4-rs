@@ -47,6 +47,8 @@ Here such a block is silent. Only a run over all 529 long sounds found it, in on
 - **The echo of a place is our own.** It has the delays, levels and times of the record. Loudness was set by measuring `FAudio`'s, whose own echo is no copy of Microsoft's either. Only ears can judge it.
 - **The rate** is changed along a curve through four samples.
 
+**Run over all files too**, with `F4_ALL_SOUNDS`: the 529 long sounds decoded in parts (17 minutes, 13.8 hours of sound), and the lengths of all 166,959 sounds and lines (37 minutes beside other work).
+
 Without files, 60 tests in `f4-audio` and 2 in `f4` check the rest: a sound pauses, fades, makes room, gives way and comes back, broken numbers are silent and do no harm, and it makes no difference how many samples one asks for at once.
 
 **The output was tested with a PulseAudio server** with an empty device: what it recorded from `f4 play` is what the mixer makes, within 0.000016 over 8 seconds (half a step of 16 bits, which that device has). The code for Windows was only compiled.
