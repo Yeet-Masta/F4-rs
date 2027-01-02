@@ -7,6 +7,8 @@ mod flashes;
 mod lives;
 #[path = "projectile_kinds/looks.rs"]
 mod looks;
+#[path = "projectile_kinds/saves.rs"]
+mod saves;
 #[path = "projectile_kinds/trace.rs"]
 mod trace;
 

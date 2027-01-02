@@ -774,8 +774,8 @@ mod tests {
     use glam::Vec3;
 
     use super::{
-        Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Projectile, Projectiles, Rules, Shot, Struck,
-        Surroundings, flight::GRAVITY,
+        Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Projectile, Projectiles, Rules, Shot, Start, Struck,
+        Surroundings, Throw, flight::GRAVITY,
     };
 
     /// Nothing but perhaps a wall, which whatever flies north meets here.
@@ -897,6 +897,30 @@ mod tests {
             .collect();
         assert_eq!(hits, [Vec3::new(0.0, 250.0, 0.0)]);
         assert_eq!(done.iter().filter(|&event| *event == Event::Ended).count(), 1);
+    }
+
+    /// Lets something start again that has just hit a wall, and gives what it does.
+    fn start_again(flags: u32) -> Vec<Event> {
+        let record = Record { flags: Record::MISSILE | flags, ..missile(1_600.0, 0.0, 10_000.0) };
+        let (projectile, _) = fly(&record, Some(250.0), 4);
+        let (mut projectile, mut events) = (projectile.unwrap(), Vec::new());
+        projectile.resume(&mut Moment {
+            seconds: 0.0,
+            rules: &Rules::default(),
+            surroundings: &Wall(None),
+            random: &mut Random::new(1),
+            events: &mut events,
+        });
+        events
+    }
+
+    #[test]
+    fn what_was_saved_after_a_hit_stays_there() {
+        let start = Event::Started(Start { flashes: false, is_shown: true });
+        let lies_around = start_again(Record::CAN_BE_PICKED_UP);
+        assert_eq!(lies_around, [start.clone(), Event::Sounded, Event::Dropped(Throw::default())]);
+        // The wall has no body to stick in, as the ground of a part of the world that is not there yet.
+        assert_eq!(start_again(Record::PINS_LIMBS), [start, Event::Sounded]);
     }
 
     #[test]

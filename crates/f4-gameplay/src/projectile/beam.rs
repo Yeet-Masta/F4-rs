@@ -171,10 +171,10 @@ mod tests {
     #[test]
     fn lines_sound_from_where_they_are_nearest() {
         let flight = Flight { near_miss: 50.0, ..Flight::default() };
-        let way = [Vec3::ZERO, Vec3::Y * 100.0];
-        assert_eq!(passing_sound(way, Vec3::new(30.0, 60.0, 40.0), &flight), Some((Vec3::Y * 60.0, 50.0)));
-        assert_eq!(passing_sound(way, Vec3::new(51.0, 60.0, 0.0), &flight), None);
-        assert_eq!(passing_sound(way, Vec3::Y * 130.0, &flight), Some((Vec3::Y * 100.0, 30.0)));
+        let way = [Vec3::ZERO, Vec3::Y * 128.0];
+        assert_eq!(passing_sound(way, Vec3::new(30.0, 64.0, 40.0), &flight), Some((Vec3::Y * 64.0, 50.0)));
+        assert_eq!(passing_sound(way, Vec3::new(51.0, 64.0, 0.0), &flight), None);
+        assert_eq!(passing_sound(way, Vec3::Y * 158.0, &flight), Some((Vec3::Y * 128.0, 30.0)));
         assert_eq!(passing_sound([Vec3::ZERO; 2], Vec3::Y, &flight), Some((Vec3::ZERO, 1.0)));
     }
 
