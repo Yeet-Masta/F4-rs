@@ -285,7 +285,13 @@ fn who_blocks_a_danger_waits_a_while_after_it() {
     assert_eq!(who.after(1.0, |turn| blocking.update(turn)), Next::Stay);
     assert!(blocking.calm_timer.is_started());
     who.after(4.0, |turn| blocking.update(turn));
+    let mut surprised = blocking;
     assert_eq!(who.after(0.1, |turn| blocking.update(turn)), Next::Ascend);
+
+    // Another danger in the last moment begins it all again.
+    who.is_danger_ahead = true;
+    assert_eq!(who.after(0.0, |turn| surprised.update(turn)), Next::Stay);
+    assert!(!surprised.calm_timer.is_started());
 }
 
 #[test]

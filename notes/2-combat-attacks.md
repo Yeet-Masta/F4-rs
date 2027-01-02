@@ -61,7 +61,7 @@ Two tests, C1. They need the profile `exe`; `built.rs` of `combat_tree`, which p
 
 The game's functions run for everything in the slice. What is about the rest of the world comes from stand-ins for some 170 functions, which answer from a made-up scene, as our `Combatant` does. Formulas give the same numbers on both sides there, because they have tests of their own.
 
-The fights reach every branch of the code but those that only broken saves, or trees that do not exist, would take.
+The fights reach every branch of the code but those that only broken saves, or trees that do not exist, would take, and one: a new danger that comes in the moment in which somebody would stop to block. A test in the crate has that.
 
 ### Planted errors
 
