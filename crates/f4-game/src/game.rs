@@ -24,6 +24,7 @@ use glam::Vec2;
 
 use crate::{
     day::{Day, cell_of, here},
+    debris::{self, Debris},
     doors,
     footing::Footing,
     hands::Hands,
@@ -79,6 +80,8 @@ pub struct Game {
     pub solids: Solids,
     /// What was hit, by the marks on it.
     pub hits: Hits,
+    /// What flies off things that are hit. There is none until somebody puts [one that is on](Debris::new) here.
+    pub debris: Debris,
     /// Whether the player wanted to leave in the last frame. There is no menu yet that would ask.
     pub wants_to_leave: bool,
     /// What happened to cells since the last picture.
@@ -113,6 +116,7 @@ impl Game {
             footing: Footing::default(),
             solids,
             hits,
+            debris: Debris::default(),
             wants_to_leave: false,
             changes: Vec::new(),
             has_arrived: false,
@@ -191,7 +195,12 @@ impl Game {
                         physics.step(seconds, &mut self.engine.physics_events);
                     }
                 }
-                Stage::Surroundings => self.day.go_on(&mut self.engine, pace.of_world(seconds)),
+                Stage::Surroundings => {
+                    let seconds = pace.of_world(seconds);
+                    self.day.go_on(&mut self.engine, seconds);
+                    let moment = debris::Moment { seconds, time_scale: 1.0, player: self.viewpoint.place };
+                    self.debris.go_on(moment, &self.solids.world);
+                }
                 Stage::Picture => self.show(pace.of_world(seconds), screen)?,
                 // What they call does not exist yet.
                 Stage::Actors
@@ -285,6 +294,7 @@ impl Game {
     fn arrive(&mut self, viewpoint: Viewpoint, changes: Vec<Change>) {
         self.viewpoint = viewpoint;
         self.footing.arrive();
+        self.debris.clear();
         self.follow(changes);
         // Else one would fall through the floor that is not there yet.
         self.solids.wait();
@@ -320,10 +330,12 @@ impl Game {
     /// Shows what everything is now.
     fn show<S: Screen>(&mut self, seconds: f32, screen: &mut S) -> Result<(), S::Error> {
         let changes = mem::take(&mut self.changes);
+        let debris = self.debris.pieces();
         screen.show(&Picture {
             engine: &self.engine,
             changes: &changes,
             marks: &self.hits.marks,
+            debris: &debris,
             has_arrived: mem::take(&mut self.has_arrived),
             viewpoint: self.viewpoint,
             day: &self.day,

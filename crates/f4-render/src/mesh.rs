@@ -131,8 +131,13 @@ pub(crate) struct Drawing {
 
 impl Drawing {
     pub fn run(&self, pass: &mut RenderPass<'_>, mesh: &Mesh) {
+        self.run_copies(pass, mesh, 1);
+    }
+
+    /// Draws the mesh so many times at once. The shader tells the copies apart by their numbers.
+    pub fn run_copies(&self, pass: &mut RenderPass<'_>, mesh: &Mesh, copies: u32) {
         self.begin(pass, mesh);
-        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+        pass.draw_indexed(0..mesh.index_count, 0, 0..copies);
     }
 
     /// Draws the mesh once for each plant.

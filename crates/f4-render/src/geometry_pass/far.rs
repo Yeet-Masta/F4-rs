@@ -29,7 +29,7 @@ impl Kept {
     pub fn object(&self) -> Object<'_> {
         let Self { depth, drawing, mesh, stage, bound } = self;
         let (depth, drawing) = (depth.clone(), drawing.clone());
-        Object { depth, drawing, mesh, patches: Vec::new(), stage: *stage, bound: *bound }
+        Object { depth, drawing, mesh, patches: Vec::new(), copies: 1, stage: *stage, bound: *bound }
     }
 
     /// The same, if a camera sees it.

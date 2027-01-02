@@ -4,6 +4,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod day;
+pub mod debris;
 mod doors;
 pub mod footing;
 pub mod game;
@@ -20,6 +21,7 @@ pub mod viewpoint;
 
 pub use self::{
     day::Day,
+    debris::Debris,
     game::{Game, Sources},
     picture::{Picture, Screen},
     saved::SavedGame,

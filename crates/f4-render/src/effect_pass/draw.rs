@@ -220,6 +220,7 @@ impl<'a> EffectPass<'a> {
                 drawing,
                 mesh,
                 patches: Vec::new(),
+                copies: 1,
                 stage,
                 bound: seen_bound(mesh, pose),
             })

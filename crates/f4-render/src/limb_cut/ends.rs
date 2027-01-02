@@ -295,7 +295,15 @@ impl<'a> Ends<'a> {
         groups.push(self.frame.group(&self.device, &self.corner_layout, &[(0, Given::Buffer(&mesh.corners))]));
         let bound = seen_bound(&mesh.flesh, now);
         let drawing = Drawing { pipeline, groups };
-        Ok(Object { depth: None, drawing, mesh: &mesh.flesh, patches: Vec::new(), stage: When::Solid, bound })
+        Ok(Object {
+            depth: None,
+            drawing,
+            mesh: &mesh.flesh,
+            patches: Vec::new(),
+            copies: 1,
+            stage: When::Solid,
+            bound,
+        })
     }
 
     fn cuff<'mesh>(
@@ -331,7 +339,7 @@ impl<'a> Ends<'a> {
         let groups = vec![bind(0, of_corners)?, bind(1, vec![(group::GEOMETRY, of_pixels)])?];
         let bound = seen_bound(&mesh.cuff, now);
         let drawing = Drawing { pipeline, groups };
-        Ok(Object { depth: None, drawing, mesh: &mesh.cuff, patches: Vec::new(), stage: When::Mixed, bound })
+        Ok(Object { depth: None, drawing, mesh: &mesh.cuff, patches: Vec::new(), copies: 1, stage: When::Mixed, bound })
     }
 }
 
