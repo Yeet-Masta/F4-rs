@@ -52,6 +52,8 @@ const FIRST_HAZARD: u32 = 1_000;
 /// How strong the light of a hazard is.
 const LIGHT: f32 = 0.7;
 const NO_ONE: u32 = 0;
+/// Where only these tests write what somebody casts with, behind the fields of the game.
+const CASTER: usize = 0x910;
 
 /// What the game asks about the room, and what it did.
 #[derive(Default)]
@@ -98,7 +100,9 @@ impl Scene {
 
     fn ground(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
         let part = mixed(&[self.seed, from.x.to_bits()]) % 1_000;
-        (part > 300).then(|| from.lerp(to, part as f32 / 1_000.0))
+        // The game gets it in the units of physics and turns it back, which rounds it.
+        let to_game: f32 = read(TO_GAME, 0);
+        (part > 300).then(|| from.lerp(to, part as f32 / 1_000.0) / to_game * to_game)
     }
 
     fn is_enemy(&self, who: u32, owner: u32) -> bool {
@@ -311,8 +315,8 @@ mod answers {
     pub extern "win64" fn look(_: Address, pick: Address) -> Address {
         let [from, to] = LINE.get();
         if let Some(ground) = scene(|scene| scene.ground(from, to)) {
-            let in_game: f32 = read(TO_GAME, 0);
-            write_vector(pick, 0x60, ground / in_game);
+            let to_game: f32 = read(TO_GAME, 0);
+            write_vector(pick, 0x60, ground / to_game);
             write(pick, 0xbc, 1_u32);
         }
         0
@@ -331,10 +335,14 @@ mod answers {
         scene(|scene| scene.is_target(id(part - 0x110), id(spell)))
     }
 
-    /// What somebody casts with has their number.
     pub extern "win64" fn caster(who: Address) -> Address {
+        read(who, CASTER)
+    }
+
+    /// What somebody casts with. It has their number.
+    pub fn make_caster(number: u32) -> Address {
         let caster = object(0x40, &[(0x10, cast_by as *const c_void)]);
-        write(caster, at::ID, id(who));
+        write(caster, at::ID, number);
         caster
     }
 
@@ -456,6 +464,7 @@ impl Theater {
         for &(number, thing) in things.iter().filter(|(number, _)| PEOPLE.contains(number)) {
             let functions: Address = read(thing, 0);
             write(functions, 0x3e0, answers::caster as *const c_void);
+            write(thing, CASTER, answers::make_caster(number));
             assert_eq!(id(thing), number);
         }
         Self { both, things, cell: stage.cell, _changes: changes }
@@ -795,7 +804,7 @@ impl<'a> Show<'a> {
             let is_same = numbers.iter().zip(&their_numbers).all(|(&a, &b)| same(a, b));
             assert!(is_same, "{hazard:?}: {their_numbers:?} in the game");
             assert_eq!(hazard.state, State::from_bits_retain(read(address, field::STATE)));
-            assert!(hazard.place.distance(vector(address, at::PLACE)) < 0.01);
+            assert_eq!(hazard.place, vector(address, at::PLACE));
             assert_eq!(hazard.owner.map_or(0, number_of), read::<u32>(address, field::OWNER));
             assert_eq!(hazard.record.id.0, id(read(address, field::RECORD)));
             assert_eq!(saved_by_game(self.game, address), saved_by_ours(hazard));
@@ -842,8 +851,6 @@ fn saved_by_ours(hazard: &Hazard) -> Vec<u8> {
 
 fn compare(ours: &[(u32, Event)], theirs: &[(u32, Event)]) {
     let is_same = |ours: &Event, theirs: &Event| match (ours, theirs) {
-        // The place comes back from the units of physics.
-        (Event::Appeared(a), Event::Appeared(b)) => a.distance(*b) < 0.01,
         (Event::Cast(a), Event::Cast(b)) => {
             let near = (a.effectiveness - b.effectiveness).abs() <= 1.0e-5 * a.effectiveness.abs();
             (near || same(a.effectiveness, b.effectiveness)) && Cast { effectiveness: b.effectiveness, ..*a } == *b

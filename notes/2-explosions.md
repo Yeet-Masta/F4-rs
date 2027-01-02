@@ -27,7 +27,7 @@ Small changes outside the paths of the brief: `projectile::any_spin` and `magic:
 
 ## Proof (C1)
 
-`crates/f4-oracle/tests/explosions/`, run as `--test explosions`: 12 tests, at most 10 s each in debug. Profiles: exe, plugins, saves. The game's own functions run. Stand-ins are physics, models, sounds, perks and what people are asked.
+`crates/f4-oracle/tests/explosions/`, run as `--test explosions`: 12 tests, at most 12 s each in debug. Profiles: exe, plugins, saves. The game's own functions run. Stand-ins are physics, models, sounds, perks and what people are asked.
 
 | Test | Compared |
 |---|---|
@@ -37,13 +37,18 @@ Small changes outside the paths of the brief: `projectile::any_spin` and `magic:
 | `dangers::hazards_do_the_same` | The owner's hazards in the same way, and after each frame the bytes that the game saves of each |
 | `dangers::placed_hazards_stay`, `hazards_come_back_from_saves` | All hazards as if put there by hand, and the 37 in the owner's saves |
 
-Long runs in release: LONGRUN
+Long runs in release, all without a difference at the end: 300,000 situations in each test of hits, and 1,500 rooms of 300 frames each for explosions, for chains and for hazards, which takes 5 to 10 s for each test. `F4_HITS` sets the number. The tests also pass together in one process in four shuffled orders, and each alone.
 
-Everything is the same bit for bit, but for these: places and pushes that physics has in its own units (5 in 10,000), angles of what flies out (a thousandth), the sign of 0, and distances whose squares are too long for a number, as the original adds them up in another order.
+Everything is the same bit for bit, but for these: pushes and lines that physics has in its own units (5 in 10,000), turns and angles of what flies out (one or two thousandths), the limb distances and times of an explosion (2 in 100,000), the effect of a hazard at a distance (1 in 100,000), the sign of 0, and distances whose squares are too long for a number, as the original adds them up in another order.
 
-27 tests in `f4-gameplay` need no game.
+28 tests in `f4-gameplay` need no game.
 
-PLANTED
+**75 planted errors**, one at a time, each only against its own group of tests (hits, explosions, hazards). 72 were found at once. Of the other three:
+
+- One was no error: a condition that is always true. It is gone from the code.
+- Two are found now, as the tests were sharpened: walls that are very near below a ceiling, and how fast things fade.
+
+Comparing with the game also found errors in the first version of ours, which are repaired: who is spared (the owner, and not what exploded), harmless magic that did damage, the size of decals that comes from their textures, chains after a beam has arrived, and the animation that says when a hazard has stopped.
 
 ## Not tested
 
