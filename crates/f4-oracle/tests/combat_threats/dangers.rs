@@ -1,6 +1,6 @@
 //! Threats: how they come, move and end, whom they reach, and what saves have of them.
 
-use std::{collections::BTreeMap, ffi::c_void};
+use std::{collections::BTreeMap, ffi::c_void, sync::Mutex};
 
 use f4_ai::combat::{
     shapes::{CapsuleSizes, Segment, Shape, Solid, Sweep},
@@ -12,14 +12,17 @@ use f4_forms::{explosion::Explosion, projectile::Projectile};
 use f4_navigation::HazardKind;
 use f4_oracle::game::{Game, game};
 use f4_save::{FormNumbers, Reader, Writer};
-use f4_world::time::{Clock, TimeStamp};
+use f4_world::{
+    ActorKey,
+    time::{Clock, TimeStamp},
+};
 use glam::Vec3;
 use proptest::prelude::*;
 
 use super::{
     saving::{Lists, Loading, NEWEST, NUMBERS, Saving, prepare},
     stage::{Object, Shared, replaced, set_player, set_time},
-    world::{FLAMES, IS_CONE, Numbers, PEOPLE, STAND_INS, THINGS, World, answer, at, cases, cause, key, vector},
+    world::{FLAMES, IS_CONE, Numbers, PEOPLE, STAND_INS, THINGS, World, actor_key, answer, at, cases, cause, key, vector},
 };
 
 const CONSTRUCT: usize = 0x1_410a_7a60;
@@ -35,6 +38,8 @@ const SCORE_OF_SHAPE: usize = 0x1_410a_8ea0;
 const SCORE_OF_BALL: usize = 0x1_410a_8f90;
 const THREATEN_PLACE: usize = 0x1_410a_90d0;
 const ADD_HAZARDS: usize = 0x1_410a_92f0;
+/// `CombatState::UpdateMissedThreats`.
+const MISSES: usize = 0x1_4108_dda0;
 const SAVE: usize = 0x1_410a_93f0;
 const LOAD: usize = 0x1_410a_9450;
 const DIRECTION: usize = 0x1_410a_6580;
@@ -140,6 +145,11 @@ fn numbers(mut threat: &[u8]) -> Vec<String> {
     fields.push(format!("{:?} {:?} {:?}", take(3), take(3), take(4)));
     assert!(threat.is_empty());
     fields
+}
+
+/// The number of somebody.
+fn cause_of(person: ActorKey) -> u32 {
+    (1..=PEOPLE).find(|&index| actor_key(index) == person).map(|index| cause(index).id.0).unwrap()
 }
 
 /// Something that explodes, for both.
@@ -325,7 +335,7 @@ impl Both {
 
     fn watcher(&self, index: u32) -> Watcher {
         Watcher {
-            person: super::world::actor_key(index),
+            person: actor_key(index),
             place: self.world.place_of(index),
             heading: self.world.get(index, answer::EYE_HEADING),
             health: self.world.get(index, answer::HEALTH),
@@ -468,8 +478,48 @@ impl Both {
         }
     }
 
+    /// Compares who counts as somebody who only just missed a fighter, and what a whole report has.
+    fn compare_misses(&self, game: &mut Game, random: &mut Random) {
+        static ATTACKERS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+        /// Everybody is an opponent but one.
+        extern "win64" fn is_opponent(_fighter: usize, person: usize) -> bool {
+            // SAFETY: somebody of the test, who has their number there.
+            unsafe { at::<u32>(person, 0x14) != 0x100 + PEOPLE }
+        }
+        extern "win64" fn be_attacked(_fighter: usize, person: usize) {
+            // SAFETY: as above.
+            ATTACKERS.lock().unwrap().push(unsafe { at(person, 0x14) });
+        }
+
+        let index = 1 + random.below(PEOPLE);
+        let (mut state, mut fighter) = (Object::new(0x40), Object::new(0x180));
+        fighter.set(0x178, self.world.thing(index).address());
+        state.set(0x18, fighter.address());
+        ATTACKERS.lock().unwrap().clear();
+        let mut functions = stand_ins(&self.world);
+        functions.push((0x1_4089_df50, is_opponent as *const c_void));
+        functions.push((0x1_4089_da50, be_attacked as *const c_void));
+        // SAFETY: a state of a fight, of which the game only looks at who it is.
+        unsafe {
+            let look: unsafe extern "win64" fn(usize) = game.function(MISSES);
+            replaced(game, &functions, || look(state.address()));
+        }
+        let watcher = self.watcher(index);
+        let opponent = |person| (1..PEOPLE).find(|&index| key(index) == person).map(actor_key);
+        let report = self.ours.report(&watcher, opponent, &self.sizes, &self.settings, self.clock);
+        let mut ours: Vec<_> =
+            report.near_misses.iter().map(|&person| cause_of(person)).collect();
+        let mut theirs = ATTACKERS.lock().unwrap().clone();
+        ours.sort_unstable();
+        theirs.sort_unstable();
+        assert_eq!(ours, theirs);
+        let expected = self.ours.expected(&watcher, &self.sizes, &self.settings, self.clock);
+        assert_eq!(report.score, score(&expected, watcher.health));
+        assert!(report.dangers.iter().map(|danger| danger.id).eq(expected.iter().map(|threat| threat.id)));
+    }
+
     fn compare_hazards(&self, game: &mut Game, random: &mut Random) {
-        static HAZARDS: std::sync::Mutex<Vec<[u32; 9]>> = std::sync::Mutex::new(Vec::new());
+        static HAZARDS: Mutex<Vec<[u32; 9]>> = Mutex::new(Vec::new());
         unsafe extern "win64" fn add(_request: usize, hazard: *const [u32; 9]) {
             // SAFETY: the game gives a hazard of this size.
             HAZARDS.lock().unwrap().push(unsafe { *hazard });
@@ -595,6 +645,7 @@ proptest! {
                 });
             }
             both.compare_hazards(&mut game, random);
+            both.compare_misses(&mut game, random);
         }
     }
 
