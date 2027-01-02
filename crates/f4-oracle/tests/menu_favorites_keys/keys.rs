@@ -368,15 +368,6 @@ impl<'a> Test<'a> {
         write(list, 0, stacks.as_ptr());
         write(list, 0x10, number.min(stacks.len() as u32));
         let handle = handle_of(object, self.loaded, game);
-        eprintln!(
-            "DBG {object} {stacks:?} {key:?} {:?} {:?}",
-            self.belongings
-                .stacks
-                .iter()
-                .map(|(o, s)| (o.0, s.count, s.particulars.item.favorite_key))
-                .collect::<Vec<_>>(),
-            self.ours
-        );
         // The number that the game has for no key.
         const NO_KEY: i32 = -2;
         let number = key.map_or(NO_KEY, i32::from);
