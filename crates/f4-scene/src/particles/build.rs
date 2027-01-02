@@ -115,6 +115,7 @@ impl<'a> Builder<'a> {
         for (number, modifier, common) in modifiers {
             if let Some(origin) = self.origin(number, modifier, body) {
                 origins.push(origin);
+                steps.push(Step { block: number, active: common.active, change: Change::Rest, tie: None });
                 names.push((common.name, number));
             } else if let Some((change, tie)) = self.change(modifier, data) {
                 steps.push(Step { block: number, active: common.active, change, tie });

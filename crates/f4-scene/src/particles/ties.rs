@@ -29,6 +29,13 @@ impl Places {
         Self { world: places(mesh, place), turns: mesh.blocks.iter().map(turn).collect() }
     }
 
+    /// Puts a block somewhere else in the world, such as a bone that an animation moves. What is in it stays.
+    pub fn set(&mut self, block: usize, place: Transform) {
+        if let Some(world) = self.world.get_mut(block) {
+            *world = Some(place);
+        }
+    }
+
     /// Where a block is in the world.
     pub fn get(&self, block: usize) -> Option<Transform> {
         *self.world.get(block)?
@@ -127,7 +134,8 @@ impl Tie {
             Change::Recycle { corner, .. } => *corner = self.corner(frame).unwrap_or(*corner),
             Change::Inherit(speed) => speed.place = self.speed_place(frame).unwrap_or(speed.place),
             Change::Carry(speed) => speed.place = self.speed_place(frame).unwrap_or(speed.place),
-            Change::Age
+            Change::Rest
+            | Change::Age
             | Change::Move
             | Change::Color(_)
             | Change::Scale(_)

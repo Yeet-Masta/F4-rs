@@ -45,6 +45,9 @@ pub enum Symmetry {
 /// One kind of change.
 #[derive(Clone, Debug)]
 pub enum Change {
+    /// Ends the turn if there are no particles. Each emitter is such a step. So what measures speed stands still while
+    /// there are none, and the first ones get none.
+    Rest,
     /// Lets particles get older, and takes away those that are too old.
     Age,
     /// Moves them as fast as they are.
@@ -191,7 +194,7 @@ impl Change {
                 }
             }
             Self::Collide(colliders) => Collider::bounce_all(colliders, particles, moment),
-            Self::Distance { .. } => {}
+            Self::Distance { .. } | Self::Rest => {}
             Self::Inherit(speed) => speed.measure(now),
             Self::Carry(speed) => speed.carry(particles, now),
             Self::Recycle { corner, size } => recycle(corner, *size, particles),

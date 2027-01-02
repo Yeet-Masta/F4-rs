@@ -348,6 +348,7 @@ impl Cloud {
         for Step { active, change, .. } in &mut self.steps {
             match change {
                 _ if !*active => {}
+                Change::Rest if self.particles.is_empty() => break,
                 &mut Change::Distance { range: [begin, end], number, size } => {
                     /// What counts as a distance of 1.
                     const UNIT: f32 = 7200.0;
