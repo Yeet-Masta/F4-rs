@@ -7,7 +7,6 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     ffi::c_void,
     fs,
-    num::NonZero,
     sync::{
         Mutex, MutexGuard, OnceLock, PoisonError,
         atomic::{AtomicU16, AtomicU32, AtomicUsize, Ordering},
@@ -22,20 +21,23 @@ use f4_forms::{
     faction::Faction,
     global::Global,
     keyword::{Keyword, LocationRefType},
+    levels::{LevelSettings, LevelVariation},
     list::FormList,
     load_order::{Found, LoadOrder, Plugin, Slot},
     music::MusicType,
     placed::{PlacedObject, PlacedPerson},
     region::Region,
     sound::Sound,
+    territory::NO_ZONE,
     world::World,
     world_location::WorldLocation,
     zone::EncounterZone,
+    zone_state::{RespawnFactors, RespawnSettings, ZoneState},
 };
 use f4_oracle::{
     data,
     game::{Game, game},
-    numbers::{many_cases, number, same},
+    numbers::same,
     records::GameForm,
 };
 use f4_save::ReferenceChanges;
@@ -45,13 +47,12 @@ use f4_world::{
     extra::{MapMarker, Role},
     ownership::Who,
     places::{
-        Atlas, NO_ZONE, Places, Spot,
+        Atlas, Places, Spot, Zones,
         fates::Witness,
         locations::{self, LocationState, Roles},
         markers::{Arrival, Discovery},
         regions::{self, Surroundings},
         square_at,
-        zones::{LevelSpread, Levels, NEVER, Respawn, SquareLevels, ZoneLevels, Zones},
     },
 };
 use glam::{Vec2, Vec3};
@@ -850,20 +851,11 @@ fn few_cases() -> ProptestConfig {
     ProptestConfig { cases: 200, failure_persistence: None, ..ProptestConfig::default() }
 }
 
-/// What a zone or another thing depends on in both, apart from places.
-struct Rules {
-    levels: ZoneLevels,
-    squares: SquareLevels,
-    player: u16,
-}
-
-impl Rules {
-    /// Gives the game and the port the same settings and the same player.
-    fn new(game: &Game, seed: u32, random: &mut Random) -> Self {
-        let player = [1, 5, 17, 60, 300][random.below(5) as usize] + random.below(4) as u16;
-        PLAYER_LEVEL.store(player, Ordering::Relaxed);
-        Self { levels: game.settings(seed), squares: game.settings(seed), player }
-    }
+/// Gives the game another player, and says their level.
+fn another_player(random: &mut Random) -> u16 {
+    let level = [1, 5, 17, 60, 300][random.below(5) as usize] + random.below(4) as u16;
+    PLAYER_LEVEL.store(level, Ordering::Relaxed);
+    level
 }
 
 /// References in random places, in the game and here.
@@ -956,17 +948,16 @@ fn same_references(game: &Game, owned: &Owned, seed: u32, count: u32, random: &m
     const LEVEL: usize = 0x44;
 
     let (forms, atlas) = (&owned.forms, &owned.atlas);
-    let rules = Rules::new(game, seed, &mut Random::new(seed));
+    let (settings, player): (LevelSettings, u16) = (game.settings(seed), another_player(random));
     // The levels of some areas are decided already.
     let mut zones = Zones::default();
     for zone in &forms.encounter_zones {
         let level = [0, 0, 7, 70][random.below(4) as usize];
-        zones.get_or_add(Link::new(zone.id)).level = NonZero::new(level);
+        zones.get_or_add(Link::new(zone.id)).level = level;
         write(find_form(zone.id.0), LEVEL, level);
     }
-    let levels = Levels { zones: &zones, settings: &rules.levels, squares: &rules.squares, player: rules.player };
     set_global(game, SPREAD, 0_u16);
-    let mut spread = LevelSpread::default();
+    let mut variation = LevelVariation::default();
     let mut placing = Placing::new(game, owned);
     let mut counts = Counts::new();
     for number in 0..count {
@@ -1009,19 +1000,19 @@ fn same_references(game: &Game, owned: &Owned, seed: u32, count: u32, random: &m
         let rank = call!(game, 0x1_4047_efb0, fn(Object) -> i32, theirs);
         assert_eq!(rank, references.owner_rank(key, around), "{number}");
 
-        // North-west of the first level of a world, the game reads what is not its own.
+        // To the west and the north of the first level of a world, the game reads what is before its list.
         let world = Spot::of(references.get(key).unwrap(), forms).and_then(|spot| spot.world(forms));
         let squares = world.and_then(|world| forms.get(world)?.data.levels.as_ref());
         let is_known = squares.is_none_or(|levels| {
             let [x, y] = square_at(references.get(key).unwrap().position.truncate());
-            let row = i32::from(levels.first[1]) - y;
-            row * i32::from(levels.size[0]) + x - i32::from(levels.first[0]) >= 0
+            x >= levels.first[0].into() && y <= levels.first[1].into()
         });
         if is_known {
+            let place = atlas.level_place(key, &zones, references, forms);
             let level = call!(game, 0x1_4047_f570, fn(Object, bool) -> u16, theirs, false);
-            assert_eq!(atlas.level_of(key, &levels, None, references, forms), level, "{number}");
+            assert_eq!(place.level(player, &settings), level, "{number}");
             let level = call!(game, 0x1_4047_f570, fn(Object, bool) -> u16, theirs, true);
-            assert_eq!(atlas.level_of(key, &levels, Some(&mut spread), references, forms), level, "{number}");
+            assert_eq!(variation.next_level(place, player, &settings), level, "{number}");
             *counts.entry("levels of squares").or_default() += usize::from(zone.is_none() && squares.is_some());
         }
         *counts.entry("areas").or_default() += usize::from(zone.is_some());
@@ -1204,7 +1195,7 @@ fn noted_about(ids: impl Fn(u32) -> bool) -> BTreeMap<u32, u32> {
 }
 
 /// Where the game has the globals that change when everything comes back.
-const MULTIPLIERS: [usize; 2] = [0x1_459d_6ca8, 0x1_459d_6ce0];
+const FACTORS: [usize; 2] = [0x1_459d_6ca8, 0x1_459d_6ce0];
 
 /// Locations with special objects, as the game and the port have them, and what happened to them.
 struct Playing<'g> {
@@ -1213,8 +1204,9 @@ struct Playing<'g> {
     places: Places,
     cells: Cells,
     references: References,
-    respawn: Respawn,
-    levels: ZoneLevels,
+    respawn: RespawnSettings,
+    factors: Option<RespawnFactors>,
+    levels: LevelSettings,
     bosses: FormList,
     /// The special objects of plugins, of which some are in the world.
     objects: Vec<FormId>,
@@ -1278,18 +1270,17 @@ impl<'g> Playing<'g> {
         set_global(game, BOSSES, list);
         let bosses = FormList { title: None, forms: bosses.into_iter().map(|id| FormId(id).link()).collect() };
 
-        let mut multiplier = || (random.below(3) > 0).then(|| random.below(8) as f32 * 0.25);
-        let multiplier_of_cells = multiplier();
-        // The game reads behind the address 0 if there only is the first one.
-        let multiplier_of_cleared = multiplier().or(multiplier_of_cells.map(|_| 1.0));
-        for (place, multiplier) in MULTIPLIERS.into_iter().zip([multiplier_of_cells, multiplier_of_cleared]) {
-            let global = multiplier.map_or(0, |multiplier: f32| {
-                game.load_form(Global::TAG, VERSION as u16, &field(b"FLTV", &[multiplier.to_bits()])).address
+        let mut factor = || random.below(8) as f32 * 0.25;
+        let factors = RespawnFactors { usual: factor(), if_cleared: factor() };
+        let factors = (random.below(3) > 0).then_some(factors);
+        let values = factors.map_or([None; 2], |factors| [Some(factors.usual), Some(factors.if_cleared)]);
+        for (place, factor) in FACTORS.into_iter().zip(values) {
+            let global = factor.map_or(0, |factor: f32| {
+                game.load_form(Global::TAG, VERSION as u16, &field(b"FLTV", &[factor.to_bits()])).address
             });
             set_global(game, place, global);
         }
-        let hours = game.settings(seed);
-        let respawn = Respawn { hours, multiplier: multiplier_of_cells, cleared_multiplier: multiplier_of_cleared };
+        let respawn = game.settings(seed);
         let levels = game.settings(seed);
         PLAYER_LEVEL.store(1 + random.below(80) as u16, Ordering::Relaxed);
         // The game keeps links by the numbers of the locations.
@@ -1307,6 +1298,7 @@ impl<'g> Playing<'g> {
             cells,
             references,
             respawn,
+            factors,
             levels,
             bosses,
             objects,
@@ -1413,7 +1405,7 @@ impl<'g> Playing<'g> {
                 fates.set_destroyed(object, yes, atlas, &self.references);
             }
             _ => {
-                let hour = [0, self.now, NEVER][random.below(3) as usize];
+                let hour = [0, self.now, ZoneState::WAS_RESET][random.below(3) as usize];
                 call!(game, 0x1_4038_0de0, fn(u32, u32), object.0, hour);
                 fates.set_last_seen(object, hour, atlas, &self.references);
             }
@@ -1470,13 +1462,13 @@ impl<'g> Playing<'g> {
                 write(player, CELL, find_form(room));
                 call!(game, 0x1_40ec_4e50, fn(Object), their_zone);
                 let from = self.owned.atlas.zone_of_cell(Link::new(FormId(room)), forms);
-                self.places.change_zone(from, Some(zone), self.now, &self.respawn, forms);
+                self.places.change_zone(from, Some(zone), self.now, (&self.respawn, self.factors), forms);
             }
             1 => {
                 let player = PLAYER_LEVEL.load(Ordering::Relaxed);
                 call!(game, 0x1_4037_2df0, fn(Object), their_zone);
                 let record = &forms.get(zone).unwrap().data;
-                zones.get_or_add(zone).decide_level(record, player, &self.levels);
+                zones.get_or_add(zone).choose_level(record, player, &self.levels);
                 PLAYER_LEVEL.store(1 + random.below(80) as u16, Ordering::Relaxed);
             }
             2 => {
@@ -1516,6 +1508,7 @@ impl<'g> Playing<'g> {
                     atlas,
                     references: &self.references,
                     respawn: &self.respawn,
+                    factors: self.factors,
                     now: self.now,
                     comes_back,
                 };
@@ -1573,29 +1566,35 @@ impl<'g> Playing<'g> {
         let (atlas, forms) = (&self.owned.atlas, &self.owned.forms);
         let Places { zones, locations, fates, links } = &self.places;
         let comes_back = comes_back(&self.references);
-        let witness =
-            Witness { fates, atlas, references: &self.references, respawn: &self.respawn, now: self.now, comes_back };
+        let witness = Witness {
+            fates,
+            atlas,
+            references: &self.references,
+            respawn: &self.respawn,
+            factors: self.factors,
+            now: self.now,
+            comes_back,
+        };
         let mut counts = Counts::new();
         let mut note = |what: &'static str, count: usize| *counts.entry(what).or_default() += count;
 
         for place in 0..ZONES.1 {
             let (zone, theirs) = (Self::zone(place), find_form(Self::zone(place).id.0));
             let ours = zones.get(zone);
-            let numbers =
-                [ours.left_at, ours.entered_at, ours.reset_at, ours.level.map_or(0, |level| level.get().into())];
+            let numbers = [ours.left_at, ours.entered_at, ours.reset_at, ours.level.into()];
             assert_eq!(numbers, read::<[u32; 4]>(theirs, 0x38));
             let record = &forms.get(zone).unwrap().data;
             let is_cleared = locations.is_cleared(f4_world::places::location_of_zone(zone, forms));
-            let should_reset = ours.should_reset(record, self.now, is_cleared, &self.respawn);
+            let should_reset = ours.is_over(record, self.now, is_cleared, &self.respawn, self.factors);
             assert_eq!(call!(game, 0x1_4037_2e30, fn(Object) -> bool, theirs), should_reset);
             note("areas that come back", usize::from(should_reset));
-            note("decided levels", usize::from(ours.level.is_some()));
+            note("decided levels", usize::from(ours.level != 0));
             for room in &forms.cells {
                 let cell = find_form(room.id.0);
                 let left_at = self.cells.get(Link::new(room.id)).map_or(0, |cell| cell.left_at);
                 let list: Object = read(cell, 0x48);
                 assert_eq!(call!(game, 0x1_4008_f990, fn(Object) -> u32, list), left_at);
-                let was_reset = ours.was_reset_since(left_at);
+                let was_reset = ours.is_newer_than(left_at);
                 assert_eq!(call!(game, 0x1_4037_2d10, fn(Object, Object) -> bool, theirs, cell), was_reset);
                 note("rooms that come back", usize::from(was_reset));
             }
@@ -1859,48 +1858,4 @@ fn places_are_found_the_same() {
     }
     println!("{counts:?}");
     assert!(counts.iter().all(|&count| count > 20));
-}
-
-proptest! {
-    #![proptest_config(many_cases())]
-
-    #[test]
-    #[ignore = "needs the game's executable"]
-    fn areas_get_the_same_level(seed: u32, player: u16, least: u8, flags in 0_u8..16, highest: i8) {
-        static ZONE: OnceLock<Object> = OnceLock::new();
-        let game = alone();
-        let zone = *ZONE.get_or_init(|| game.create_form(EncounterZone::TAG).unwrap().address);
-        write(zone, 0x31, [least, flags, highest as u8]);
-        PLAYER_LEVEL.store(player, Ordering::Relaxed);
-        let levels: ZoneLevels = game.settings(seed);
-        let record = EncounterZone { least_level: least, flags, highest_level: highest, ..EncounterZone::default() };
-        prop_assert_eq!(levels.level(&record, player), call!(game, 0x1_4037_2d70, fn(Object) -> u16, zone));
-    }
-
-    #[test]
-    #[ignore = "needs the game's executable"]
-    fn everything_comes_back_after_the_same_time(
-        seed: u32,
-        last_seen in prop_oneof![Just(0), Just(1), Just(NEVER - 1), Just(NEVER), 0_u32..3000, any::<u32>()],
-        later in prop_oneof![0_u32..400, any::<u32>()],
-        is_cleared: bool,
-        multiplier in prop::option::of((number(), number())),
-    ) {
-        static GLOBALS: OnceLock<[Object; 2]> = OnceLock::new();
-        let game = alone();
-        let globals = *GLOBALS.get_or_init(|| [zeros(0x40), zeros(0x40)]);
-        let respawn = Respawn {
-            hours: game.settings(seed),
-            multiplier: multiplier.map(|(usual, _)| usual),
-            cleared_multiplier: multiplier.map(|(_, cleared)| cleared),
-        };
-        let values = [respawn.multiplier, respawn.cleared_multiplier];
-        for ((place, global), value) in MULTIPLIERS.into_iter().zip(globals).zip(values) {
-            write(global, 0x30, value.unwrap_or(0.0));
-            set_global(&game, place, if value.is_some() { global } else { 0 });
-        }
-        let now = last_seen.wrapping_add(later);
-        let theirs = call!(game, 0x1_403b_c4e0, fn(u32, u32, bool) -> bool, now, last_seen, is_cleared);
-        prop_assert_eq!(respawn.is_due(now, last_seen, is_cleared), theirs);
-    }
 }

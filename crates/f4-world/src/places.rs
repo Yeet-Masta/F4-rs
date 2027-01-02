@@ -15,14 +15,16 @@ use f4_formats::{
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     cell::Cell,
+    levels::Place,
     load_order::Plugin,
+    territory::NO_ZONE,
     world::World,
     world_location::{self, WorldLocation},
     zone::EncounterZone,
+    zone_state::{RespawnFactors, RespawnSettings, ZoneState},
 };
 use glam::Vec2;
 
-use self::zones::{LevelSpread, Levels, NEVER, Respawn};
 use crate::{Reference, ReferenceKey, References, cell::Cells, ownership::Around};
 
 pub mod fates;
@@ -37,10 +39,7 @@ pub mod zones;
 pub use fates::{Fate, Fates};
 pub use linked::LocationLinks;
 pub use locations::{LocationState, Locations};
-pub use zones::{ZoneState, Zones};
-
-/// The area with enemies that the game itself makes. What belongs to it is in none, whatever is around it.
-pub const NO_ZONE: FormId = FormId(0x1e);
+pub use zones::Zones;
 
 /// What changes about places while the game runs.
 #[derive(Clone, Debug, Default)]
@@ -62,18 +61,18 @@ impl Places {
         from: Option<Link<EncounterZone>>,
         to: Option<Link<EncounterZone>>,
         now: u32,
-        respawn: &Respawn,
+        (respawn, factors): (&RespawnSettings, Option<RespawnFactors>),
         forms: &Forms,
     ) {
         if from == to {
             return;
         }
         if let Some(from) = from {
-            self.zones.get_or_add(from).leave(now);
+            self.zones.get_or_add(from).left_at = now;
         }
         if let Some(to) = to {
             let is_cleared = self.locations.is_cleared(location_of_zone(to, forms));
-            self.zones.get_or_add(to).enter(now, is_cleared, respawn);
+            self.zones.get_or_add(to).enter(now, is_cleared, respawn, factors);
         }
     }
 
@@ -89,14 +88,14 @@ impl Places {
     pub fn reset_location(&mut self, location: Link<WorldLocation>, atlas: &Atlas, cells: &mut Cells, forms: &Forms) {
         for zone in &forms.encounter_zones {
             if location_of_record(&zone.data, forms) == Some(location) {
-                self.zones.get_or_add(Link::new(zone.id)).leave(NEVER);
+                self.zones.get_or_add(Link::new(zone.id)).left_at = ZoneState::WAS_RESET;
             }
         }
         for room in forms.cells.iter().filter(|cell| cell.data.is_room()) {
             let link = Link::new(room.id);
             let was_there = cells.get(link).is_some_and(|cell| cell.left_at != 0);
             if was_there && atlas.location_of_cell(link, forms) == Some(location) {
-                cells.get_or_add(room).left_at = NEVER;
+                cells.get_or_add(room).left_at = ZoneState::WAS_RESET;
             }
         }
     }
@@ -301,29 +300,24 @@ impl Atlas {
         }
     }
 
-    /// The level of a thing or a person without one of their own, which is that of their place. It is at least 1.
-    ///
-    /// With a `spread`, it differs a little from one to the next.
-    pub fn level_of(
+    /// What the level of a thing or a person follows from that has none of its own.
+    pub fn level_place<'a>(
         &self,
         key: ReferenceKey,
-        levels: &Levels<'_>,
-        spread: Option<&mut LevelSpread>,
+        zones: &Zones,
         references: &References,
-        forms: &Forms,
-    ) -> u16 {
+        forms: &'a Forms,
+    ) -> Place<'a> {
         let zone = self.zone_of(key, references, forms).filter(|&zone| zone.id != NO_ZONE);
-        let of_zone = zone.and_then(|zone| levels.of_zone(zone, forms));
-        let level = of_zone.unwrap_or_else(|| {
-            let reference = references.get(key);
-            let world = reference.and_then(|reference| Spot::of(reference, forms)?.world(forms));
-            let squares = world.and_then(|world| forms.get(world)?.data.levels.as_ref());
-            match (squares, reference) {
-                (Some(squares), Some(reference)) => levels.at(squares, reference.position.truncate()),
-                _ => levels.player,
-            }
-        });
-        spread.map_or(level, |spread| spread.next(level, levels.settings)).max(1)
+        if let Some((link, zone)) = zone.and_then(|zone| Some((zone, forms.get(zone)?))) {
+            return Place::Zone(&zone.data, zones.get(link));
+        }
+        let Some(reference) = references.get(key) else { return Place::Anywhere };
+        let world = Spot::of(reference, forms).and_then(|spot| forms.get(spot.world(forms)?));
+        match world.and_then(|world| world.data.levels.as_ref()) {
+            Some(levels) => Place::Cell(levels, square_at(reference.position.truncate())),
+            None => Place::Anywhere,
+        }
     }
 
     /// What a special object is only there with, and whether it is there when that is not.

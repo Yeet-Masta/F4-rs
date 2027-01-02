@@ -430,10 +430,10 @@ pub fn bosses(forms: &Forms) -> Option<&FormList> {
 
 #[cfg(test)]
 mod tests {
-    use f4_forms::{FormId, Link, list::FormList};
+    use f4_forms::{FormId, Link, list::FormList, zone_state::RespawnSettings};
 
     use super::{
-        super::{Atlas, Fates, fates::Witness, made_up::*, zones::Respawn},
+        super::{Atlas, Fates, fates::Witness, made_up::*},
         LocationChange, LocationState, Locations, PlayerLocation, have_common_parent, is_boss, is_within, nearest_with,
     };
     use crate::{Reference, References};
@@ -486,7 +486,7 @@ mod tests {
         let bosses = FormList { title: None, forms: vec![Some(link(BOSS))] };
         assert!(is_boss([link(BOSS)], &bosses) && !is_boss([link(0x811)], &bosses));
 
-        let (atlas, references, respawn) = (Atlas::default(), References::default(), Respawn::default());
+        let (atlas, references, respawn) = (Atlas::default(), References::default(), RespawnSettings::default());
         let mut fates = Fates::default();
         let mut state = LocationState::default();
         let mut check = |fates: &Fates, now: u32| {
@@ -495,6 +495,7 @@ mod tests {
                 atlas: &atlas,
                 references: &references,
                 respawn: &respawn,
+                factors: None,
                 now,
                 comes_back: |_| false,
             };

@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 
-use f4_forms::FormId;
-
-use super::{
-    Atlas,
-    zones::{NEVER, Respawn},
+use f4_forms::{
+    FormId,
+    zone_state::{RespawnFactors, RespawnSettings, ZoneState},
 };
+
+use super::Atlas;
 use crate::{ActorKey, Reference, References};
 
 /// What the game remembers of an object with a role in a location.
@@ -19,7 +19,8 @@ pub struct Fate {
     pub is_disabled: bool,
     /// Whether it was destroyed.
     pub is_destroyed: bool,
-    /// When the player was near it last, in hours since the beginning of the game, 0, or [`NEVER`].
+    /// When the player was near it last, in hours since the beginning of the game, 0, or
+    /// [`ZoneState::WAS_RESET`].
     pub last_seen: u32,
 }
 
@@ -93,7 +94,9 @@ pub struct Witness<'a, F> {
     /// What is in the world.
     pub references: &'a References,
     /// When people come back.
-    pub respawn: &'a Respawn,
+    pub respawn: &'a RespawnSettings,
+    /// What changes that.
+    pub factors: Option<RespawnFactors>,
     /// The time, in hours since the beginning of the game.
     pub now: u32,
     /// Says of a dead actor in the world whether they would come back now.
@@ -112,7 +115,10 @@ impl<F: Fn(ActorKey) -> bool> Witness<'_, F> {
         match self.references.key(object) {
             // Things in the world are never dead.
             Some(key) => self.references.actor(key).is_some_and(|actor| !(self.comes_back)(actor)),
-            None => fate.last_seen == NEVER || !self.respawn.is_due(self.now, fate.last_seen, true),
+            None => {
+                fate.last_seen == ZoneState::WAS_RESET
+                    || !self.respawn.is_over(self.now, fate.last_seen, true, self.factors)
+            }
         }
     }
 }
