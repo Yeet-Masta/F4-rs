@@ -608,31 +608,31 @@ address,status,rust_path,note
 0x1427d02e0,dropped,,nothing in the executable refers to it
 0x1427d02f0,todo,,
 0x1427d0370,todo,,
-0x1427d0380,todo,,
-0x1427d0450,todo,,
-0x1427d04c0,todo,,
-0x1427d0560,todo,,
-0x1427d0a00,todo,,
-0x1427d0ab0,todo,,
-0x1427d0ba0,todo,,
-0x1427d1000,todo,,
-0x1427d12f0,todo,,
-0x1427d1310,todo,,
-0x1427d1370,todo,,
-0x1427d1660,todo,,
-0x1427d1870,todo,,
+0x1427d0380,generated,,
+0x1427d0450,generated,,
+0x1427d04c0,generated,,
+0x1427d0560,generated,,
+0x1427d0a00,generated,,
+0x1427d0ab0,ported,f4_scene::fade::Fading::new,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d0ba0,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d1000,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d12f0,ported,f4_scene::fade::Fading::note_seen,crates/f4-oracle/tests/swaying/fading.rs::things_are_found_again_the_same
+0x1427d1310,ported,f4_scene::fade::Fading::show_if_forgotten,crates/f4-oracle/tests/swaying/fading.rs::things_are_found_again_the_same
+0x1427d1370,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d1660,ported,f4_scene::fade::detail::Detail::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d1870,ported,f4_scene::fade::detail::DetailSettings::distances,crates/f4-oracle/tests/swaying/fading.rs::distances_for_details_are_the_same
 0x1427d1970,todo,,
 0x1427d1aa0,todo,,
 0x1427d1b60,todo,,
 0x1427d1bf0,todo,,
-0x1427d1c20,todo,,
-0x1427d1cf0,todo,,
-0x1427d1d40,todo,,
-0x1427d1d50,todo,,
+0x1427d1c20,ported,f4_scene::fade::Fading::is_in_range,crates/f4-oracle/tests/swaying/fading.rs::things_are_found_again_the_same
+0x1427d1cf0,ported,f4_scene::fade::Range::new,crates/f4-oracle/tests/swaying/fading.rs::ranges_are_the_same
+0x1427d1d40,generated,,
+0x1427d1d50,ported,f4_scene::fade::Fading::enter,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
 0x1427d1f40,todo,,
-0x1427d1f80,todo,,
-0x1427d2190,todo,,
-0x1427d2240,todo,,
+0x1427d1f80,generated,,
+0x1427d2190,generated,,
+0x1427d2240,ported,f4_scene::fade::detail::DetailSettings::distances,crates/f4-oracle/tests/swaying/fading.rs::distances_for_details_are_the_same
 0x1427d2470,dropped,,nothing in the executable refers to it
 0x1427d24a0,dropped,,nothing in the executable refers to it
 0x1427d24d0,dropped,,nothing in the executable refers to it
@@ -641,11 +641,11 @@ address,status,rust_path,note
 0x1427d2570,todo,,
 0x1427d25f0,todo,,
 0x1427d26b0,todo,,
-0x1427d2710,todo,,
+0x1427d2710,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
 0x1427d2840,todo,,
 0x1427d28d0,todo,,
 0x1427d2950,todo,,
-0x1427d2a50,todo,,
+0x1427d2a50,generated,,
 0x1427d2a70,dropped,,nothing in the executable refers to it
 0x1427d2a90,dropped,,nothing in the executable refers to it
 0x1427d2aa0,dropped,,nothing in the executable refers to it
@@ -680,39 +680,39 @@ address,status,rust_path,note
 0x1427d3330,dropped,,nothing in the executable refers to it
 0x1427d3340,todo,,
 0x1427d3750,generated,,
-0x1427d38b0,todo,,
-0x1427d3940,todo,,
+0x1427d38b0,generated,,
+0x1427d3940,generated,,
 0x1427d3950,ported,f4_formats::nif::object::Node,
 0x1427d3960,ported,f4_formats::nif::Nif::get,
 0x1427d3970,todo,,
 0x1427d3990,todo,,
 0x1427d39a0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x1427d39b0,dropped,,nothing in the executable refers to it
-0x1427d3a10,todo,,
+0x1427d3a10,generated,,
 0x1427d3a80,dropped,,nothing in the executable refers to it
 0x1427d3af0,generated,,
 0x1427d3b10,todo,,
-0x1427d3bc0,todo,,
+0x1427d3bc0,ported,f4_scene::wind::Leaves::reach,crates/f4-oracle/tests/swaying/wind.rs::leaves_move_the_same
 0x1427d3be0,generated,,
 0x1427d3c30,generated,,
 0x1427d3c90,generated,,
-0x1427d3ca0,todo,,
-0x1427d3cb0,todo,,
-0x1427d3cc0,todo,,
+0x1427d3ca0,generated,,
+0x1427d3cb0,generated,,
+0x1427d3cc0,generated,,
 0x1427d3d90,dropped,,nothing in the executable refers to it
 0x1427d3e00,ported,f4_formats::nif::object::TreeNode,
-0x1427d3f80,todo,,
+0x1427d3f80,ported,f4_scene::wind::branches::Branches::of_mesh,crates/f4-oracle/tests/swaying/wind.rs::trees_have_the_same_branches
 0x1427d4020,todo,,
 0x1427d40d0,todo,,
 0x1427d41c0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x1427d41d0,dropped,,nothing in the executable refers to it
-0x1427d4230,todo,,
+0x1427d4230,generated,,
 0x1427d4310,dropped,,nothing in the executable refers to it
 0x1427d4410,generated,,
 0x1427d44b0,todo,,
 0x1427d44c0,dropped,,nothing in the executable refers to it
 0x1427d44f0,todo,,
-0x1427d4510,todo,,
+0x1427d4510,generated,,
 0x1427d4710,dropped,,nothing in the executable refers to it
 0x1427d4750,generated,,
 0x1427d47b0,dropped,,nothing in the executable refers to it
@@ -724,7 +724,7 @@ address,status,rust_path,note
 0x1427d4c80,generated,,
 0x1427d4ce0,generated,,
 0x1427d4cf0,dropped,,nothing in the executable refers to it
-0x1427d4d30,todo,,
+0x1427d4d30,generated,,
 0x1427d4d40,dropped,,nothing in the executable refers to it
 0x1427d4d50,dropped,,nothing in the executable refers to it
 0x1427d4d80,dropped,,nothing in the executable refers to it

@@ -27,6 +27,7 @@ pub mod shadow_pass;
 pub mod skin;
 pub mod sky_pass;
 pub mod surface;
+pub mod sway;
 pub mod texture;
 pub mod visibility;
 pub mod water_pass;
