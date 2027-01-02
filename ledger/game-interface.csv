@@ -1455,16 +1455,16 @@ address,status,rust_path,note
 0x140a1b500,ported,f4_ui::hud::values::Fact::update,crates/f4-oracle/tests/hud_frame/facts.rs::everybody_learns_of_the_same_news
 0x140a1b6c0,dropped,,nothing in the executable refers to it
 0x140a1b710,dropped,,nothing in the executable refers to it
-0x140a1b760,todo,,
-0x140a1bcf0,todo,,
-0x140a1bd20,todo,,
-0x140a1be10,todo,,
-0x140a1c8e0,todo,,
-0x140a1c990,todo,,
-0x140a1cad0,todo,,
-0x140a1cba0,todo,,
-0x140a1cbe0,todo,,
-0x140a1cc50,todo,,
+0x140a1b760,ported,f4_ui::hud::compass::Compass::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1bcf0,ported,f4_ui::hud::compass::Compass::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1bd20,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1be10,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1c8e0,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1c990,ported,f4_ui::hud::compass::Compass::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cad0,ported,f4_ui::hud::compass::Compass::is_allowed,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cba0,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cbe0,ported,f4_ui::hud::compass::Compass::is_allowed,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a1cc50,ported,f4_ui::hud::compass::Compass::in_cockpit,crates/f4-oracle/tests/hud_frame/movie.rs::the_compass_of_the_cockpit_shows_the_same
 0x140a1cd10,dropped,,nothing in the executable refers to it
 0x140a1cd90,dropped,,nothing in the executable refers to it
 0x140a1ce20,dropped,,nothing in the executable refers to it
@@ -1477,7 +1477,7 @@ address,status,rust_path,note
 0x140a1d0c0,dropped,,nothing in the executable refers to it
 0x140a1d120,generated,,
 0x140a1d180,dropped,,nothing in the executable refers to it
-0x140a1d1e0,todo,,
+0x140a1d1e0,ported,f4_ui::hud::compass::add_part,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a1d2a0,dropped,,nothing in the executable refers to it
 0x140a1d5a0,dropped,,nothing in the executable refers to it
 0x140a1d620,generated,,
@@ -1522,11 +1522,11 @@ address,status,rust_path,note
 0x140a1e8a0,generated,,
 0x140a1e9c0,generated,,
 0x140a1ea60,generated,,
-0x140a1eb00,todo,,
+0x140a1eb00,generated,,
 0x140a1ec80,dropped,,nothing in the executable refers to it
 0x140a1ecd0,dropped,,nothing in the executable refers to it
 0x140a1ed00,dropped,,nothing in the executable refers to it
-0x140a1ed80,todo,,
+0x140a1ed80,generated,,
 0x140a1edf0,generated,,
 0x140a1f140,generated,,
 0x140a1f190,merged,,0x140a052e0
@@ -1590,13 +1590,13 @@ address,status,rust_path,note
 0x140a20f30,dropped,,nothing in the executable refers to it
 0x140a211c0,dropped,,nothing in the executable refers to it
 0x140a21210,dropped,,nothing in the executable refers to it
-0x140a21260,todo,,
-0x140a21450,todo,,
+0x140a21260,ported,f4_ui::hud::compass::Scale::place,crates/f4-oracle/tests/hud_compass/places.rs::directions_are_at_the_same_places
+0x140a21450,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a21470,dropped,,nothing in the executable refers to it
-0x140a214c0,todo,,
-0x140a21620,todo,,
-0x140a216c0,todo,,
-0x140a21d80,todo,,
+0x140a214c0,ported,f4_ui::hud::compass::Compass::make,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a21620,ported,f4_ui::hud::compass::pointer::Pointer::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a216c0,ported,f4_ui::hud::compass::pointer::Pointer::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a21d80,ported,f4_ui::hud::compass::pointer::Pointer::clear,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a21da0,dropped,,nothing in the executable refers to it
 0x140a21db0,dropped,,nothing in the executable refers to it
 0x140a21e30,dropped,,nothing in the executable refers to it
@@ -1605,7 +1605,7 @@ address,status,rust_path,note
 0x140a21f90,dropped,,nothing in the executable refers to it
 0x140a21fb0,merged,,0x1409edf00
 0x140a22000,dropped,,nothing in the executable refers to it
-0x140a220e0,todo,,
+0x140a220e0,generated,,
 0x140a221a0,dropped,,nothing in the executable refers to it
 0x140a221d0,dropped,,nothing in the executable refers to it
 0x140a22240,dropped,,nothing in the executable refers to it
@@ -1615,26 +1615,26 @@ address,status,rust_path,note
 0x140a22360,generated,,
 0x140a223d0,generated,,
 0x140a22470,generated,,
-0x140a224e0,todo,,
-0x140a224f0,todo,,
-0x140a22500,todo,,
-0x140a22510,todo,,
+0x140a224e0,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a224f0,ported,f4_ui::hud::compass::Pointers::place,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a22500,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a22510,ported,f4_ui::hud::compass::Pointers::place,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a22520,dropped,,nothing in the executable refers to it
 0x140a22560,dropped,,nothing in the executable refers to it
 0x140a22570,dropped,,nothing in the executable refers to it
 0x140a22580,dropped,,nothing in the executable refers to it
-0x140a22590,todo,,
-0x140a225a0,todo,,
+0x140a22590,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a225a0,ported,f4_ui::hud::compass::Pointers::place,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a225b0,dropped,,nothing in the executable refers to it
-0x140a225c0,todo,,
-0x140a225d0,todo,,
+0x140a225c0,ported,f4_ui::hud::compass::Compass::show_markers,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a225d0,ported,f4_ui::hud::compass::Pointers::place,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a225e0,dropped,,nothing in the executable refers to it
 0x140a225f0,dropped,,nothing in the executable refers to it
 0x140a22600,dropped,,nothing in the executable refers to it
 0x140a22610,dropped,,nothing in the executable refers to it
 0x140a22630,merged,,0x140a18c60
 0x140a22660,dropped,,nothing in the executable refers to it
-0x140a227b0,todo,,
+0x140a227b0,generated,,
 0x140a22920,dropped,,nothing in the executable refers to it
 0x140a229d0,merged,,0x1409f8a10
 0x140a22a20,dropped,,nothing in the executable refers to it
@@ -1678,19 +1678,19 @@ address,status,rust_path,note
 0x140a23830,generated,,
 0x140a23970,dropped,,nothing in the executable refers to it
 0x140a239c0,dropped,,nothing in the executable refers to it
-0x140a23a10,todo,,
-0x140a23c80,todo,,
-0x140a23d00,todo,,
-0x140a23dc0,todo,,
-0x140a23e40,todo,,
-0x140a24010,todo,,
+0x140a23a10,ported,f4_ui::hud::crosshair::Crosshair::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a23c80,ported,f4_ui::hud::crosshair::Crosshair::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a23d00,ported,f4_ui::hud::crosshair::Crosshair::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a23dc0,ported,f4_ui::hud::crosshair::Crosshair::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a23e40,ported,f4_ui::hud::crosshair::Crosshair::request,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a24010,ported,f4_ui::hud::crosshair::Measure::radius,crates/f4-oracle/tests/hud_compass/places.rs::the_crosshair_is_as_wide
 0x140a24200,dropped,,nothing in the executable refers to it
 0x140a24330,dropped,,nothing in the executable refers to it
-0x140a24390,todo,,
-0x140a243f0,todo,,
-0x140a24450,todo,,
-0x140a244b0,todo,,
-0x140a24510,todo,,
+0x140a24390,ported,f4_ui::hud::crosshair::Aim::picture,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a243f0,ported,f4_ui::hud::crosshair::Aim::picture,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a24450,ported,f4_ui::hud::crosshair::Aim::picture,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a244b0,ported,f4_ui::hud::crosshair::Aim::picture,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a24510,ported,f4_ui::hud::crosshair::Aim::picture,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a24580,dropped,,nothing in the executable refers to it
 0x140a24600,merged,,0x1409f8a10
 0x140a24690,dropped,,nothing in the executable refers to it
@@ -1720,8 +1720,8 @@ address,status,rust_path,note
 0x140a24fc0,merged,,0x140a04740
 0x140a25080,merged,,0x140a00870
 0x140a25130,merged,,0x140a00870
-0x140a25210,todo,,
-0x140a25370,todo,,
+0x140a25210,ported,f4_ui::hud::crosshair::with_parts,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a25370,ported,f4_ui::hud::crosshair::with_parts,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a255b0,dropped,,nothing in the executable refers to it
 0x140a255f0,dropped,,nothing in the executable refers to it
 0x140a25660,generated,,
@@ -1731,7 +1731,7 @@ address,status,rust_path,note
 0x140a25880,dropped,,nothing in the executable refers to it
 0x140a258c0,generated,,
 0x140a25930,dropped,,nothing in the executable refers to it
-0x140a25980,todo,,
+0x140a25980,generated,,
 0x140a25b00,generated,,
 0x140a25b50,merged,,0x140a052e0
 0x140a25be0,generated,,
@@ -1766,11 +1766,11 @@ address,status,rust_path,note
 0x140a26ca0,dropped,,nothing in the executable refers to it
 0x140a26d10,dropped,,nothing in the executable refers to it
 0x140a26d70,dropped,,nothing in the executable refers to it
-0x140a26db0,todo,,
-0x140a26e60,todo,,
-0x140a26f60,todo,,
-0x140a27690,todo,,
-0x140a276b0,todo,,
+0x140a26db0,generated,,
+0x140a26e60,generated,,
+0x140a26f60,ported,f4_ui::hud::indicators::Attackers::update,crates/f4-oracle/tests/hud_compass/warnings.rs::arrows_show_the_same_hits
+0x140a27690,dropped,,nobody registers for events: the modes come with each call
+0x140a276b0,ported,f4_ui::hud::indicators::Attackers::hit,crates/f4-oracle/tests/hud_compass/warnings.rs::arrows_show_the_same_hits
 0x140a27820,dropped,,nothing in the executable refers to it
 0x140a27940,dropped,,nothing in the executable refers to it
 0x140a279c0,dropped,,nothing in the executable refers to it
@@ -1778,7 +1778,7 @@ address,status,rust_path,note
 0x140a27aa0,merged,,0x1409ede60
 0x140a27b20,dropped,,nothing in the executable refers to it
 0x140a27b40,merged,,0x1409edf00
-0x140a27b70,todo,,
+0x140a27b70,generated,,
 0x140a27e60,dropped,,nothing in the executable refers to it
 0x140a27fa0,generated,,
 0x140a28150,dropped,,nothing in the executable refers to it
@@ -1806,7 +1806,7 @@ address,status,rust_path,note
 0x140a287e0,dropped,,nothing in the executable refers to it
 0x140a28800,dropped,,nothing in the executable refers to it
 0x140a28820,dropped,,nothing in the executable refers to it
-0x140a28840,todo,,
+0x140a28840,generated,,
 0x140a28950,dropped,,nothing in the executable refers to it
 0x140a289e0,dropped,,nothing in the executable refers to it
 0x140a28a50,dropped,,nothing in the executable refers to it
@@ -1862,7 +1862,7 @@ address,status,rust_path,note
 0x140a2a130,dropped,,nothing in the executable refers to it
 0x140a2a160,dropped,,nothing in the executable refers to it
 0x140a2a1a0,ported,f4_ui::hud::values::Fact::clear,crates/f4-oracle/tests/hud_frame/facts.rs::everybody_learns_of_the_same_news
-0x140a2a240,todo,,
+0x140a2a240,generated,,
 0x140a2a280,dropped,,nothing in the executable refers to it
 0x140a2a330,dropped,,nothing in the executable refers to it
 0x140a2a370,dropped,,nothing in the executable refers to it
@@ -2049,12 +2049,12 @@ address,status,rust_path,note
 0x140a30950,dropped,,nothing in the executable refers to it
 0x140a309c0,dropped,,nothing in the executable refers to it
 0x140a30a20,dropped,,nothing in the executable refers to it
-0x140a30a60,todo,,
-0x140a30ae0,todo,,
-0x140a30ba0,todo,,
-0x140a30eb0,todo,,
-0x140a30ef0,todo,,
-0x140a310c0,todo,,
+0x140a30a60,generated,,
+0x140a30ae0,generated,,
+0x140a30ba0,ported,f4_ui::hud::indicators::find_explosives,crates/f4-oracle/tests/hud_compass/warnings.rs::the_same_explosives_are_near
+0x140a30eb0,dropped,,nobody registers for events: the modes come with each call
+0x140a30ef0,ported,f4_ui::hud::indicators::find_explosives,crates/f4-oracle/tests/hud_compass/warnings.rs::the_same_explosives_are_near
+0x140a310c0,ported,f4_ui::hud::indicators::find_explosives,crates/f4-oracle/tests/hud_compass/warnings.rs::the_same_explosives_are_near
 0x140a31320,dropped,,nothing in the executable refers to it
 0x140a313a0,dropped,,nothing in the executable refers to it
 0x140a31430,dropped,,nothing in the executable refers to it
@@ -2064,16 +2064,16 @@ address,status,rust_path,note
 0x140a31560,dropped,,nothing in the executable refers to it
 0x140a315c0,dropped,,nothing in the executable refers to it
 0x140a31640,generated,,
-0x140a316d0,todo,,
-0x140a31860,todo,,
-0x140a318f0,todo,,
+0x140a316d0,generated,,
+0x140a31860,generated,,
+0x140a318f0,generated,,
 0x140a31b70,generated,,
 0x140a31cf0,dropped,,nothing in the executable refers to it
 0x140a31d40,dropped,,nothing in the executable refers to it
 0x140a31d90,dropped,,nothing in the executable refers to it
 0x140a31de0,dropped,,nothing in the executable refers to it
 0x140a31e40,dropped,,nothing in the executable refers to it
-0x140a31ee0,todo,,
+0x140a31ee0,generated,,
 0x140a31fd0,dropped,,nothing in the executable refers to it
 0x140a32170,dropped,,nothing in the executable refers to it
 0x140a321b0,dropped,,nothing in the executable refers to it
@@ -2089,7 +2089,7 @@ address,status,rust_path,note
 0x140a324c0,dropped,,nothing in the executable refers to it
 0x140a32530,dropped,,nothing in the executable refers to it
 0x140a32550,dropped,,nothing in the executable refers to it
-0x140a32570,todo,,
+0x140a32570,generated,,
 0x140a32670,dropped,,nothing in the executable refers to it
 0x140a326f0,dropped,,nothing in the executable refers to it
 0x140a32760,dropped,,nothing in the executable refers to it
@@ -2224,12 +2224,12 @@ address,status,rust_path,note
 0x140a369c0,merged,,0x140a02c50
 0x140a36c20,dropped,,nothing in the executable refers to it
 0x140a36c70,dropped,,nothing in the executable refers to it
-0x140a36cc0,todo,,
-0x140a36d50,todo,,
-0x140a36db0,todo,,
-0x140a36e10,todo,,
+0x140a36cc0,ported,f4_ui::hud::compass::floating::FloatingMarkers::new,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a36d50,ported,f4_ui::hud::compass::floating::FloatingMarkers::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a36db0,ported,f4_ui::objects::color::Colored::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
+0x140a36e10,ported,f4_ui::hud::compass::floating::FloatingMarkers::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a37360,dropped,,nothing in the executable refers to it
-0x140a373c0,todo,,
+0x140a373c0,ported,f4_ui::hud::compass::floating::FloatingMarkers::show,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a37520,dropped,,nothing in the executable refers to it
 0x140a375a0,dropped,,nothing in the executable refers to it
 0x140a37620,dropped,,nothing in the executable refers to it
@@ -2239,7 +2239,7 @@ address,status,rust_path,note
 0x140a377a0,merged,,0x1409edf00
 0x140a377d0,dropped,,nothing in the executable refers to it
 0x140a37830,dropped,,nothing in the executable refers to it
-0x140a37890,todo,,
+0x140a37890,ported,f4_ui::hud::compass::add_part,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x140a37a20,dropped,,nothing in the executable refers to it
 0x140a37a90,dropped,,nothing in the executable refers to it
 0x140a37b00,dropped,,nothing in the executable refers to it
@@ -2391,17 +2391,17 @@ address,status,rust_path,note
 0x140a3bcd0,dropped,,nothing in the executable refers to it
 0x140a3bd20,dropped,,nothing in the executable refers to it
 0x140a3bd70,dropped,,nothing in the executable refers to it
-0x140a3bdb0,todo,,
-0x140a3be70,todo,,
-0x140a3bff0,todo,,
-0x140a3c050,todo,,
-0x140a3c150,todo,,
-0x140a3c260,todo,,
-0x140a3c750,todo,,
-0x140a3c910,todo,,
+0x140a3bdb0,ported,f4_ui::hud::compass::nearby::Showing::reach_for_enemies,crates/f4-oracle/tests/hud_compass/nearby.rs::perception_reaches_as_far
+0x140a3be70,ported,f4_ui::hud::compass::nearby::find_places,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
+0x140a3bff0,generated,,
+0x140a3c050,ported,f4_ui::hud::compass::nearby::Adding::add,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
+0x140a3c150,ported,f4_ui::hud::compass::nearby::add_quests,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
+0x140a3c260,ported,f4_ui::hud::compass::nearby::find_places,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
+0x140a3c750,ported,f4_ui::hud::compass::nearby::Nearby::update,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
+0x140a3c910,ported,f4_ui::hud::compass::nearby::Nearby::update,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
 0x140a3c9d0,dropped,,nothing in the executable refers to it
 0x140a3ca00,merged,,0x1409fb6c0
-0x140a3ca50,todo,,
+0x140a3ca50,ported,f4_ui::hud::compass::nearby::add_quests,crates/f4-oracle/tests/hud_compass/nearby.rs::the_same_things_are_on_the_compass
 0x140a3cbd0,dropped,,nothing that the game calls leads to it
 0x140a3cd00,dropped,,nothing in the executable refers to it
 0x140a3cdd0,dropped,,nothing in the executable refers to it
@@ -2410,14 +2410,14 @@ address,status,rust_path,note
 0x140a3cf00,merged,,0x1409edf00
 0x140a3cf50,dropped,,nothing in the executable refers to it
 0x140a3cfa0,merged,,0x1409ede60
-0x140a3d000,todo,,
+0x140a3d000,generated,,
 0x140a3d0f0,merged,,0x140a31860
 0x140a3d180,dropped,,nothing in the executable refers to it
 0x140a3d2f0,dropped,,nothing in the executable refers to it
 0x140a3d370,dropped,,nothing that the game calls leads to it
 0x140a3d3e0,dropped,,nothing in the executable refers to it
 0x140a3d470,merged,,0x140a32440
-0x140a3d540,todo,,
+0x140a3d540,generated,,
 0x140a3d640,generated,,
 0x140a3d6d0,generated,,
 0x140a3d800,generated,,
@@ -6914,9 +6914,9 @@ address,status,rust_path,note
 0x140ae2690,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae26e0,todo,,
 0x140ae2730,dropped,,who draws the HUD reads its opacity in each frame: f4_ui::hud::colors::Look
-0x140ae2750,todo,,
-0x140ae2790,todo,,
-0x140ae2840,todo,,
+0x140ae2750,ported,f4_ui::hud::markers::square,crates/f4-oracle/tests/ui_names/markers.rs::markers_say_the_same
+0x140ae2790,ported,f4_ui::hud::markers::View::place,crates/f4-oracle/tests/hud_compass/places.rs::the_camera_sees_the_same
+0x140ae2840,ported,f4_ui::hud::markers::View::place,crates/f4-oracle/tests/hud_compass/places.rs::the_camera_sees_the_same
 0x140ae2900,dropped,,nothing in the executable refers to it
 0x140ae2950,dropped,,nothing in the executable refers to it
 0x140ae29a0,todo,,
@@ -10559,14 +10559,14 @@ address,status,rust_path,note
 0x140bb6bd0,dropped,,nothing in the executable refers to it
 0x140bb6d50,dropped,,nothing in the executable refers to it
 0x140bb6da0,dropped,,nothing in the executable refers to it
-0x140bb6df0,todo,,
-0x140bb7160,todo,,
-0x140bb7290,todo,,
-0x140bb76f0,todo,,
-0x140bb77b0,todo,,
-0x140bb78a0,todo,,
-0x140bb79c0,todo,,
-0x140bb7aa0,todo,,
+0x140bb6df0,ported,f4_ui::menus::scope::kind,crates/f4-oracle/tests/hud_compass/scope.rs::the_menu_behaves_the_same
+0x140bb7160,ported,f4_ui::menus::scope::ScopeMenu::close,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
+0x140bb7290,ported,f4_ui::menus::scope::ScopeMenu::receive,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
+0x140bb76f0,ported,f4_ui::menus::scope::ScopeMenu::update,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
+0x140bb77b0,ported,f4_ui::menus::scope::ScopeMenu::act,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
+0x140bb78a0,ported,f4_ui::menus::scope::ScopeMenu::look_through,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
+0x140bb79c0,ported,f4_ui::menus::scope::ScopeMenu::stop_looking,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
+0x140bb7aa0,ported,f4_ui::menus::scope::sight_sound,crates/f4-oracle/tests/hud_compass/scope.rs::weapons_sound_the_same
 0x140bb7b70,dropped,,nothing in the executable refers to it
 0x140bb7bf0,dropped,,nothing in the executable refers to it
 0x140bb7c80,dropped,,nothing in the executable refers to it
@@ -10575,18 +10575,18 @@ address,status,rust_path,note
 0x140bb7d70,merged,,0x1409edf00
 0x140bb7dc0,dropped,,nothing in the executable refers to it
 0x140bb7e00,dropped,,nothing in the executable refers to it
-0x140bb7e60,todo,,
+0x140bb7e60,ported,f4_ui::menus::scope::ScopeMenu::enter,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
 0x140bb7ee0,dropped,,nothing in the executable refers to it
 0x140bb7f10,generated,,
 0x140bb7f50,dropped,,nothing in the executable refers to it
 0x140bb7fe4,generated,,
-0x140bb7ff0,todo,,
+0x140bb7ff0,generated,,
 0x140bb8060,generated,,
 0x140bb80b0,generated,,
-0x140bb8130,todo,,
-0x140bb8190,todo,,
+0x140bb8130,ported,f4_ui::menus::scope::ScopeMenu::enter,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
+0x140bb8190,ported,f4_ui::menus::scope::ScopeMenu::go_on,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
 0x140bb8260,dropped,,nothing in the executable refers to it
-0x140bb8340,todo,,
+0x140bb8340,ported,f4_ui::menus::scope::ScopeMenu::enter,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
 0x140bb85b0,dropped,,nothing in the executable refers to it
 0x140bb8600,dropped,,nothing in the executable refers to it
 0x140bb8650,todo,,
@@ -15922,7 +15922,7 @@ address,status,rust_path,note
 0x142a78760,generated,,
 0x142a78780,generated,,
 0x142a787b0,generated,,
-0x142a787e0,todo,,
+0x142a787e0,generated,,
 0x142a78800,generated,,
 0x142a78830,dropped,,nothing in the executable refers to it
 0x142a78840,dropped,,nothing in the executable refers to it
@@ -15962,7 +15962,7 @@ address,status,rust_path,note
 0x142a78d80,generated,,
 0x142a78da0,generated,,
 0x142a78dc0,generated,,
-0x142a78df0,todo,,
+0x142a78df0,generated,,
 0x142a78e20,generated,,
 0x142a78e50,dropped,,nothing in the executable refers to it
 0x142a78e60,dropped,,nothing in the executable refers to it
@@ -17102,7 +17102,7 @@ address,status,rust_path,note
 0x142a8a6a0,generated,,
 0x142a8a6c0,generated,,
 0x142a8a6e0,generated,,
-0x142a8a700,todo,,
+0x142a8a700,ported,f4_ui::menus::scope::kind,crates/f4-oracle/tests/hud_compass/scope.rs::the_menu_behaves_the_same
 0x142a8a740,generated,,
 0x142a8a770,generated,,
 0x142a8a7a0,dropped,,nothing in the executable refers to it

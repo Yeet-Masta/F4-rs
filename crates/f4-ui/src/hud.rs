@@ -9,6 +9,9 @@
 //! [values]: values
 
 pub mod colors;
+pub mod compass;
+pub mod crosshair;
+pub mod indicators;
 pub mod markers;
 pub mod message;
 pub mod meter;
