@@ -166,12 +166,6 @@ pub fn can_strafe(speeds: &Speeds) -> bool {
     })
 }
 
-/// Whether somebody can go backward.
-pub fn can_back_up(speeds: &Speeds) -> bool {
-    let Gaits { walking, running, .. } = Gaits::of(speeds, Way::Back);
-    walking >= SLOWEST || running >= SLOWEST
-}
-
 /// The fastest that somebody turns around each axis at a pace.
 pub fn fastest_turn(speeds: &Speeds, pace: f32) -> Vec3 {
     Vec3::from([Way::Pitch, Way::Roll, Way::Heading].map(|way| Gaits::of(speeds, way).at_most(pace)))
