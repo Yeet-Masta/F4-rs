@@ -5,7 +5,8 @@
 //! - **[Natives](native)** are functions of the game that scripts call. Each script class has its own in a file of
 //!   its own, and everyone who has the table can add more, also for classes that the game does not have.
 //! - **[Requests](request)** are what the game wants from scripts: an event, a function to run, or the end of a wait.
-//!   The game puts them in a list, and the machine takes them in that order. It does not yet.
+//!   The game puts them in a list, and hands them to the machine in that order with [`Machine::run`] and
+//!   [`Machine::resume`]. Events come later.
 //! - **[Surroundings](Surroundings)** say where scripts come from, and what the things are that they are on.
 //! - **[Handles](handle)** name what a script is on. They are numbers of saves and plugins, never keys.
 
@@ -20,6 +21,7 @@ pub mod native;
 pub mod report;
 pub mod request;
 mod surroundings;
+mod time;
 pub mod value;
 
 pub use self::{
@@ -29,7 +31,8 @@ pub use self::{
     machine::{Machine, PropertyError},
     native::{Call, Native, Natives, Waiting},
     report::Report,
-    request::{Event, Request, StackId},
+    request::{Event, Finished, Request, Run, StackId, Ticket},
     surroundings::Surroundings,
+    time::{Limits, Time},
     value::{Class, Object, Value, ValueType},
 };
