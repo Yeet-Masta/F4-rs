@@ -18,7 +18,7 @@ use f4_oracle::{
     game::{Game, game},
     shading::Memory,
 };
-use f4_physics::{Body, Bounds, Hit, METER, Near, Ray, Shape, Sought, Sweep, System, World};
+use f4_physics::{Body, BodyKey, Bounds, Hit, METER, Near, Ray, Shape, Sought, Sweep, System, World};
 use f4_scene::collision;
 use glam::Vec3;
 
@@ -271,10 +271,16 @@ impl<'a> Both<'a> {
         hits.iter().map(answer).collect()
     }
 
-    fn our_answers(&self, hits: &[Hit], unit: f32) -> Vec<Answer> {
+    /// Our quarters, in the order of the game.
+    fn all_bodies(&self) -> Vec<BodyKey> {
         let mut bodies = Vec::new();
         let all = Bounds { min: Vec3::MIN, max: Vec3::MAX };
         self.ours.bodies_in(all, Sought::default(), &mut bodies);
+        bodies
+    }
+
+    fn our_answers(&self, hits: &[Hit], unit: f32) -> Vec<Answer> {
+        let bodies = self.all_bodies();
         let answer = |hit: &Hit| {
             let Hit { body, point, normal, distance, surface, .. } = *hit;
             let body = bodies.iter().position(|&own| own == body).unwrap();
@@ -466,6 +472,7 @@ fn moving_shapes_meet_the_same_ground() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_ground_is_near() {
+    let [mut boxes, mut larger] = [0; 2];
     let visitors = visitors();
     let mut found = [Found::default(); 2];
     each_ground(499, |both, game, random| {
@@ -490,8 +497,20 @@ fn the_same_ground_is_near() {
                 }
                 (None, None) => {}
             });
+            // Which quarters have a box that touches one. Those of the game are a bit larger.
+            let half_size = any_vector(random).abs() * 30.0;
+            let [low, high] = [place.translation - half_size, place.translation + half_size];
+            let mut ours = Vec::new();
+            both.ours.bodies_in(Bounds { min: low * METER, max: high * METER }, Sought::default(), &mut ours);
+            let all = both.all_bodies();
+            let theirs = both.theirs.bodies_in(low, high);
+            assert!(ours.iter().all(|own| theirs.iter().any(|&their| all[their] == *own)), "{ours:?}, {theirs:?}");
+            boxes += ours.len();
+            larger += theirs.len() - ours.len();
         }
     });
+    println!("{boxes} quarters are in boxes, and {larger} only for the game");
+    assert!(boxes > 5000 && larger * 50 < boxes);
     let [solids, capsules] = found;
     solids.check(2e-3, 2e-3);
     capsules.check(1e-2, 1e-2);

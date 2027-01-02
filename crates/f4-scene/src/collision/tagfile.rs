@@ -354,8 +354,8 @@ mod tests {
         data.extend([1 << 1, b'v', 4 << 1, 1 << 1, b'o', 8 << 1, 3 << 1 | 1]);
         // An object of the second class that has all but `n`.
         data.extend([4 << 1, 2 << 1, 0b11_1110]);
-        // `l` has 3 numbers of 4 bytes: 1, -64 and 300.
-        data.extend([3 << 1, 4 << 1, 1 << 1, 0x81, 1, 0x80 | (300_u32 & 0x3f) as u8 * 2, (300 >> 6) as u8]);
+        // `l` has 3 numbers of 4 bytes: 1, -64, which needs a second byte, and 300, which is 4 times 64 and 44.
+        data.extend([3 << 1, 4 << 1, 1 << 1, 0x81, 1, 0x80 | 44 << 1, 4]);
         // `a` only has `n`, which is 7.
         data.extend([0b01, 7 << 1]);
         // `s` has two objects with `n`: 8 and 9.
