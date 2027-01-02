@@ -611,6 +611,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | To look ahead without going anywhere | Gives angles without an end | Looks where the body looks | Nobody | None |
 | Somebody who only ever followed a fixed path is saved, loaded and saved again | The game crashes, as a list is missing | It goes on | Who has such a save | None |
 | "Close to a door" waits in a save | Cannot be read again | Is read | Nobody: it lasts for a part of a frame | None |
+| Somebody has two stacks of a kind with the same parts and particulars, and wears one | Once it comes off, both join. Then the game does not find the one that it was told, and uses what the form says without its parts | The stack is found | Who wears one of two equal things with parts: its figures are right | None |
+| Everything comes off somebody who wears two stacks of a kind, or has a weapon out whose ammunition only stands for other things, as for the Junk Jet | Goes on from a stack that is gone by then: it leaves things on, or never ends | All comes off | Who uses the command, or the function for scripts | None |
+| Something that cannot be taken off is taken away | Goes without coming off: its magic and its slot stay in use | Comes off first | Who loses such a thing by a script | `what_cannot_be_taken_off_comes_off_when_it_is_taken_away` |
+| A change of clothes waits for a stack that is gone when its turn comes | Can use things without extra data, and crashes when stacks are compared | Uses another stack of the kind, or none | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -780,3 +784,4 @@ Mistakes that mods may rely on:
 - **The world of a cell** (`2-cell-physics`): limp bodies in furniture should go through everything that is slow, by the original's own code, and do not, as a rule that is added later changes the same bit for all that can be moved.
 - **Going somewhere** (`2-actor-travel`): who acts in the air on a target right below them turns to their own height, read as an angle.
 - **The parts of somebody who walks** (`2-walker-parts`): a cancelled path tells that it has failed. Who turns by themselves while an animation moves them stops doing so once the player's hands or the AI take over. A script that moved somebody does not go on after loading. Who turns where they stand for about 2 seconds can give up their path only because of rounding.
+- **What people wear and hold** (`2-equipment`): who drops one of several weapons or pieces of armor with parts loses for good what the next one would give to actor values, even if none was worn. A lamp in the hand counts as worn on every part of the body, so that putting on armor can take the lamp off. Where new armor covers several parts, only the last one decides whether something that cannot be taken off is in its way. Things without parts are only known by their place, and another one is put on if stacks moved meanwhile. Who can carry less than nothing by some magic is never overloaded.

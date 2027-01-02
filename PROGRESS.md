@@ -436,6 +436,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **The world of physics for a cell** (`2-cell-physics`): `f4_world::physics::CellPhysics` with its steps, listeners, winds, springs for what is carried, and what happens when a thing wakes or rests. The game's own `bhkWorld` runs in tests now.
 - **The parts of somebody who walks** (`2-walker-parts`): one controller with its 30 parts, the 17 sets of them, the order in a frame, messages, and saves. All 5,039 controllers of real saves come back with the same bytes.
 - **Going somewhere** (`2-actor-travel`): the request for a path, flying, landing and crashing, doors, leaps, and a safe place for who is lost. The frame of an actor, which joins all of it with a body, is still missing.
+- **What people wear and hold** (`2-equipment`): putting on and taking off with all rules and slots, changes that wait, the best weapon and ammunition, outfits, dropping, losing and picking up, protection and weight. Spells in the hands, changing animations and the queue in saves are still missing.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
