@@ -432,6 +432,32 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | `ShowQuestVars` about a quest that was stopped while its references were loaded | `Waiting For Promotion` | `Stopped` | Nobody | None |
 | The command `ShowQuestTargets` | Also names the door on the way | Does not yet | Whoever types it | None |
 | `selected` as an argument of a called function | What was selected in the console | What the line is about, which is the same unless the line names something else | Nobody | None |
+| How fast somebody comes nearer to the place where they are | Not a number | 0 | Nobody, as every comparison with it is false either way | `who_comes_and_who_goes` in `crates/f4-ai/src/combat/questions/motion.rs` |
+| A save has a kind of threat, or of maneuver under covering fire, that there is not | Crashes, or reads beside a list | Loading gives an error | Who loads a broken save | None: there is nothing to compare |
+| Two threats are equally bad | Their place in memory decides which counts first | The older one does | Nobody | `threats_come_and_go` in `crates/f4-oracle/tests/combat_threats/dangers.rs` |
+| A command about people that fails without a word | Says nothing | Says that it failed | Whoever types it | `no_command_says_nothing` |
+| `SetObjectiveCompleted`, `SetObjectiveDisplayed` and `SetObjectiveFailed` with `0` for the quest | Read what is left in memory | Do nothing | Nobody | None, as the original reads anything |
+| `Wait` and `StopWaiting` for somebody who is far away | Crash | Do nothing | Whoever types it | None, as the original crashes |
+| `EquipSpell`, `DualCast`, `SetCrimeFaction`, `SetActorsAI`, `EvaluateSpellConditions`, `PushActorAway`, `SetActorFullName` and `SetVATSTarget` about nothing | Crash | Do nothing | Nobody | None, for the same reason |
+| `PlayMagicShaderVisuals` for an effect without a shader | Hands on a shader that is not there | Shows nothing | Nobody | None, for the same reason |
+| `SetWeather` and `ForceWeather` with `0` | Take away the weather, so that there is none | Do nothing | Whoever types it | None |
+| `CenterOnCell` with a name of one letter, or none | Hands `go("x")` to a console for scripts that the released game does not have | Says that there is no such cell | Nobody | None |
+| `CenterOnCell` with a name that there is not | Says nothing | Says so | Whoever types it | `cells_are_found_by_name` in `crates/f4-oracle/tests/commands/changing/asks.rs` |
+| `MarkForDelete` | The thing stays until its cell comes again, or the next frame if the game made it | It is out of the world at once, and remembered as deleted | Nobody, once pictures follow | `commands_change_the_same` in `crates/f4-oracle/tests/commands/changing/things.rs` |
+| `PurgeCellBuffers`, `SetAudioMultithreading`, `CopySaves` | Free memory, pause a thread, copy saves of a console | Say in a line why there is nothing to do | Whoever types them | `no_command_says_nothing` in `crates/f4-oracle/tests/commands/running.rs` |
+| A rest whose steps take no time, as a mod can set `iSecondsToSleepPerUpdate` to 0 | `PassTime` never ends | Ends at once | Nobody | None |
+| Two sequences with beats at the very start and end of a round | Divides 0 by 0 at that moment | The beat itself | Plugins of the script extender | None |
+| A morph without any time | Takes the end of an earlier fade | Ends at once | Plugins of the script extender | None |
+| A leader that has not run yet | Is asked for the beat before everything | Its time begins first | Plugins of the script extender | None |
+| A leader or a pose that was taken out | Is used after it is gone | Is forgotten | Plugins of the script extender | `sequences_go_over_into_others` for the numbers of leaders |
+| A sequence that goes over into itself | Starts, and is refused then | Is refused | Plugins of the script extender | None |
+| Replacing a part of a text with a shorter one | Stops before the end | Replaces all | Plugins of the script extender | None |
+| The time of an empty text in a sequence | Never ends | There is none | Plugins of the script extender | None |
+| A text without any word as a point or a color | Reads past its end | Nothing | Plugins of the script extender | None |
+| A triangle of a mesh that is in no group | Is in group 0 | Is in none | Plugins of the script extender | `segments_answer` |
+| The file with bones for a mesh without an ending, in a folder with a dot | Cuts the name of the folder | Only looks for the ending in the name | Plugins of the script extender | `files_are_beside_meshes` in `crates/f4-formats/src/body/extra.rs` |
+| Smaller levels of a texture below one pixel | Reads beyond the picture | Ends | Plugins of the script extender | `levels_are_made_from_the_one_before` in `crates/f4-formats/src/texture/extra.rs` |
+| Nodes of a mesh in a circle | Never ends | Each is looked at once | Plugins of the script extender | `nodes_in_circles_end` in `crates/f4-scene/src/mesh/extra.rs` |
 
 ## Found, and not changed yet
 
@@ -553,3 +579,5 @@ Mistakes that mods may rely on:
 - The clip's own speed does not count for where furniture leads, and people who stand nearly in the same place turn the long way around if their angles are on both sides of half a turn.
 - **Commands about what one sees** (`2-commands-show`): `tll` hides the water far away every second time only. `slod` ignores its third distance. `tws` counts as failed when it has switched the water off. The first two numbers of `RumbleManager` are for the light motor, although the original calls them those of the left one. `tfxc` brings back a camera that flies already, and stops time anyway.
 - **Commands about scripts and quests** (`2-commands-state`): `ShowQuestLog` shows all entries of each quest but the newest one. It looks as if it was meant to show only the newest. If an argument of a called function is wrong, only the last one decides whether the function runs. It then gets nothing in the place of the wrong one, although the console says that it failed.
+- **Commands about people** (`2-commands-people`): `EquipSpell` gives the spell to the player, whoever is selected. `DualCast` loses its target. `MatchRace` gives nobody the race of somebody else. `KillActor` adds to the condition of the torso what it should take. `SetActorRefraction` divides a strength between 0 and 1 by 100.
+- Whether the lamps of a cell are sorted for plugins only depends on the last two (`2-plugin-scene`).

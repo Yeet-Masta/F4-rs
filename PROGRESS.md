@@ -377,6 +377,11 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Commands that are empty in the released game** (`2-empty-commands`): 55 do what their help says, 79 say what they wait for, and 69 why they do nothing. Pictures over the game, which 33 of them need, wait for the view.
 - **Smooth edges, focus, blur, and what bends the picture** (`2-smooth-edges`): TAA and FXAA, depth of field, double vision, heat, glass and the Stealth Boy. The view does not call it yet.
 - **Commands that show scripts, quests, forms and settings** (`2-commands-state`). The console of the running game still has to lend them its quests, scripts and settings.
+- **What fighters keep away from** (`2-combat-threats`): threats such as grenades, and the questions that fighters ask about each other.
+- **Commands that change people, things, places, weather and time** (`2-commands-people`, `2-commands-world`): 146 and 53 do what they do in the game. Much of the rest waits for values, spells and an inventory of each actor in `Engine`.
+- **Flash** (`2-flash-crate`): `f4-flash` opens all 46 menus with our Ruffle and runs their frames, without a picture yet. Building needs Java.
+- **Fine depths** (`2-fine-depth`): signs no longer fight with their walls.
+- **What plugins ask of the scene** (`2-plugin-scene`): sequences, meshes, materials and textures. 75 functions wait for types that are not there.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
