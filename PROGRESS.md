@@ -389,6 +389,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Compass, crosshair, hits and scopes** (`2-hud-compass`): markers on the compass and in the world, also in power armor, the crosshair with its spread, and the view through a scope. Nobody calls them in the program yet.
 - **Keeping out of each other's way** (`2-avoid`): people slow down, go around others and edges, open doors, and give up if they cannot get through. The controller that puts all of it together comes next.
 - **Constants that stay** (`2-constants`): no picture makes or drops a buffer any more, if the things in it are those of the one before. That was why walking was choppy. Without a graphics card, the processor needs less than half of the time for a picture; it is not measured with one yet.
+- **What the HUD tells** (`2-hud-messages`): messages in the corner, news of quests, places, experience and perks, help, and subtitles. With `2-hud-meters` and `2-hud-compass`, all parts of the HUD are there but for what one looks at. A HUD with all of them comes next.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
