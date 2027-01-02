@@ -5,6 +5,7 @@
 
 #[expect(dead_code, reason = "the made-up worlds of the other tests use the rest")]
 mod asking;
+mod changing;
 mod display;
 mod made_up;
 mod printed;
