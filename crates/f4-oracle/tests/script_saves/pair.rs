@@ -142,6 +142,13 @@ extern "win64" fn no_handle(_: usize, _: u64) -> u64 {
     Handle::NONE
 }
 
+/// Stands in for `IObjectHandlePolicy::GetHandleType`: all things are of the first kind.
+extern "win64" fn kind_of_thing(_: usize, _: u64, kind: *mut u32) -> bool {
+    // SAFETY: the game has room for a number.
+    unsafe { *kind = 0 };
+    true
+}
+
 /// Where a made-up callback has the number that it was given.
 const NUMBER: usize = 0x18;
 
@@ -250,6 +257,10 @@ impl Keeper for Tickets {
             GameCallback::Event(_) => None,
         }
     }
+
+    fn class_of(&self, _: Handle) -> Option<Name> {
+        Some(Name::new("Pawn"))
+    }
 }
 
 /// The same object in both machines.
@@ -301,7 +312,7 @@ impl<'a> Pair<'a> {
             functions.into_iter().enumerate().collect()
         };
         // `GetHandleScriptsMovedFrom` and `GetSaveRemappedHandle`.
-        known.extend([(10, no_handle as _), (11, no_handle as _)]);
+        known.extend([(2, kind_of_thing as _), (10, no_handle as _), (11, no_handle as _)]);
         // SAFETY: fields of the machine that was just made and of the made-up object that it was given. All that they point
         // to stays until the process ends.
         unsafe {
@@ -464,6 +475,17 @@ impl<'a> Pair<'a> {
         [storage.data, ours]
     }
 
+    /// The original counts stopped stacks that it could not load, and then crashes when it saves with none of them left.
+    fn count_frozen(&self) {
+        /// The first stopped stack, and how many there are.
+        const FIRST: usize = 0xbde8;
+        const COUNT: usize = 0xbdf0;
+        if original::get::<usize>(self.address, FIRST) == 0 {
+            // SAFETY: a number of the machine, which nobody uses now.
+            unsafe { *((self.address + COUNT) as *mut u32) = 0 };
+        }
+    }
+
     /// Loads the same bytes into both machines. Returns what became of them in the port.
     pub fn load(&mut self, data: &[u8]) -> Loaded {
         const LOAD: usize = 2;
@@ -480,10 +502,12 @@ impl<'a> Pair<'a> {
         assert_eq!(storage.position, data.len(), "the original has not read everything");
         call_virtual!(interface, CLEAN_UP => usize);
         STANDS_STILL.set(false);
+        self.count_frozen();
 
         let saved = read_machine(data);
         let loaded = self.machine.load(&self.natives, &mut self.world, &mut Tickets, &saved);
-        assert_eq!(loaded.problems.is_empty(), is_valid, "{:?}", loaded.problems);
+        // The original only says so for some of the problems. The texts of all are in its log.
+        assert!(is_valid || !loaded.problems.is_empty());
         loaded
     }
 }

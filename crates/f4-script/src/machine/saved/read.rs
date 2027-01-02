@@ -1,6 +1,9 @@
 //! Turns what a save has into a machine, with the scripts of today.
 
-use std::collections::{HashMap, HashSet, hash_map::Entry};
+use std::{
+    collections::{HashMap, HashSet, hash_map::Entry},
+    sync::Arc,
+};
 
 use f4_core::name::Name;
 use f4_formats::script::FunctionKind;
@@ -189,10 +192,12 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             return kind;
         }
         let name = self.name(id);
-        let class = class_of_struct(&name).map(Name::new);
-        let class = class.and_then(|class| self.machine.find_class(self.engine, class));
+        if let Some(class) = class_of_struct(&name) {
+            // The struct can be there even if something else is wrong with the class.
+            self.machine.find_class(self.engine, Name::new(class));
+        }
         let classes = &self.machine.classes;
-        let kind = class.and_then(|_| classes.find_struct(name)).filter(|&kind| classes.is_struct_linked(kind));
+        let kind = classes.find_struct(name).filter(|&kind| classes.is_struct_linked(kind));
         self.struct_types.insert(id, kind);
         kind
     }
@@ -207,8 +212,8 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let element = Name::new(element);
         match class_of_struct(&element) {
             Some(class) => {
-                let is_class = self.machine.find_class(self.engine, Name::new(class)).is_some();
-                is_class && self.machine.classes.find_struct(element).is_some()
+                self.machine.find_class(self.engine, Name::new(class));
+                self.machine.classes.find_struct(element).is_some()
             }
             None => self.machine.find_class(self.engine, element).is_some(),
         }
@@ -221,7 +226,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         for class in &saved.classes {
             let name = self.name(class.name);
             let Some(id) = self.class(class.name) else {
-                self.problem(LoadProblem::Type(name));
+                self.problem(LoadProblem::Type { what: "Objects", name });
                 continue;
             };
             let places = class.variables.0.iter().map(|member| {
@@ -248,7 +253,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         for kind in &saved.struct_types {
             let name = self.name(kind.name);
             let Some(id) = self.struct_type(kind.name) else {
-                self.problem(LoadProblem::Type(name));
+                self.problem(LoadProblem::Type { what: "Structs", name });
                 continue;
             };
             let places = kind.members.0.iter().map(|member| {
@@ -316,7 +321,8 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             match self.loaded.objects.entry(object.number) {
                 Entry::Vacant(entry) => _ = entry.insert(id),
                 Entry::Occupied(_) => {
-                    self.problem(LoadProblem::Duplicate { what: "object", number: object.number.0 });
+                    let (what, number) = ("object", object.number.0);
+                    self.problem(LoadProblem::Duplicate { what, section: "", number });
                 }
             }
         }
@@ -334,7 +340,10 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         }
         match self.loaded.objects.entry(number) {
             Entry::Vacant(entry) => _ = entry.insert(id),
-            Entry::Occupied(_) => self.problem(LoadProblem::Duplicate { what: "object", number: number.0 }),
+            Entry::Occupied(_) => {
+                let (what, section) = ("object", " (detached section)");
+                self.problem(LoadProblem::Duplicate { what, section, number: number.0 });
+            }
         }
     }
 
@@ -366,7 +375,9 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             let record = self.machine.heap.add_record(&self.machine.classes, kind);
             match self.structs.entry(number) {
                 Entry::Vacant(entry) => _ = entry.insert((kind, record)),
-                Entry::Occupied(_) => self.problem(LoadProblem::Duplicate { what: "struct", number: number.0 }),
+                Entry::Occupied(_) => {
+                    self.problem(LoadProblem::Duplicate { what: "struct", section: "", number: number.0 });
+                }
             }
         }
     }
@@ -381,7 +392,9 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             let array = self.machine.heap.arrays.insert(Array { element, items: Vec::new() });
             match self.arrays.entry(number) {
                 Entry::Vacant(entry) => _ = entry.insert(array),
-                Entry::Occupied(_) => self.problem(LoadProblem::Duplicate { what: "array", number: number.0 }),
+                Entry::Occupied(_) => {
+                    self.problem(LoadProblem::Duplicate { what: "array", section: "", number: number.0 });
+                }
             }
         }
     }
@@ -423,8 +436,12 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         match *value {
             Value::None => whole(Variable::None),
             Value::Object { class, object } => {
-                let Some(kind) = self.class(class) else { return self.unknown("object", class) };
+                let kind = self.class(class);
+                if kind.is_none() {
+                    self.unknown("object", class);
+                }
                 let Partly { value: object, is_whole } = self.object(object, kind);
+                let Some(kind) = kind else { return Partly { value: Variable::None, is_whole: false } };
                 Partly { value: Variable::Object(kind, object), is_whole }
             }
             Value::Text(text) => whole(Variable::Text(self.saved.texts.get(text).into())),
@@ -436,48 +453,52 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 Partly { value: if is_whole { value.into_any() } else { Variable::Any(None) }, is_whole }
             }
             Value::Struct { kind, record } => {
-                let Some(id) = self.struct_type(kind) else { return self.unknown("struct", kind) };
+                let id = self.struct_type(kind);
+                if id.is_none() {
+                    self.unknown("struct", kind);
+                }
                 let found = self.structs.get(&record).map(|&(_, record)| record);
                 let is_whole = found.is_some() || record == StructNumber::default();
                 if !is_whole {
                     self.problem(LoadProblem::NoStruct(record));
                 }
+                let Some(id) = id else { return Partly { value: Variable::None, is_whole: false } };
                 Partly { value: Variable::Struct(id, found), is_whole }
             }
             Value::Array { of, array } => {
-                let Some(element) = self.element(of) else {
-                    return match of {
-                        ElementType::Struct(kind) => self.unknown("struct", kind),
-                        ElementType::Object(class) => self.unknown("object", class),
-                        _ => Partly { value: Variable::None, is_whole: false },
-                    };
-                };
+                let element = self.element(of);
+                match of {
+                    _ if element.is_some() => {}
+                    ElementType::Struct(kind) => self.unknown("struct", kind),
+                    ElementType::Object(class) => self.unknown("object", class),
+                    _ => {}
+                }
                 let found = self.arrays.get(&array).copied();
                 let is_whole = found.is_some() || array == ArrayNumber::default();
                 if !is_whole {
                     self.problem(LoadProblem::NoArray(array));
                 }
+                let Some(element) = element else { return Partly { value: Variable::None, is_whole: false } };
                 Partly { value: Variable::Array(element, found), is_whole }
             }
         }
     }
 
-    fn unknown(&mut self, what: &'static str, name: TextId) -> Partly<Variable> {
+    fn unknown(&mut self, what: &'static str, name: TextId) {
         let name = self.name(name);
         self.problem(LoadProblem::UnknownType { what, name });
-        Partly { value: Variable::None, is_whole: false }
     }
 
     /// The object with a number, for a variable of a class. If its own class is gone, another script on the same thing
     /// takes its place that fits the variable.
-    fn object(&mut self, number: ObjectNumber, class: ClassId) -> Partly<Option<ObjectId>> {
+    fn object(&mut self, number: ObjectNumber, class: Option<ClassId>) -> Partly<Option<ObjectId>> {
         let found = self.loaded.objects.get(&number).copied();
         if found.is_some() || number == ObjectNumber::default() {
             return Partly { value: found, is_whole: true };
         }
         let handle = self.gone.get(&number).copied();
-        let other = handle.and_then(|handle| self.machine.attached(handle, class, false));
-        if other.is_some() {
+        let other = handle.zip(class).and_then(|(handle, class)| self.machine.attached(handle, class, false));
+        if let (Some(_), Some(class)) = (other, class) {
             let (class, thing) = (self.machine.classes.class(class).name, self.engine.describe(handle));
             self.problem(LoadProblem::Substituted { number, class, thing });
         } else {
@@ -502,8 +523,11 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let saved = self.saved;
         let stacks: HashSet<_> = saved.stacks.iter().map(|stack| stack.id).collect();
         for object in &saved.objects {
-            let Some(&id) = self.loaded.objects.get(&object.number) else { continue };
             let Partly { value: variables, mut is_whole } = self.variables(&object.variables.0);
+            let Some(&id) = self.loaded.objects.get(&object.number) else {
+                self.problem(LoadProblem::NotFound { what: "Object", number: object.number.0 });
+                continue;
+            };
             let inside = object.inside.filter(|stack| stacks.contains(stack)).map(StackId);
             is_whole &= inside.is_some() == object.inside.is_some();
             let (state, name) = (self.name(object.state), self.name(object.class));
@@ -533,8 +557,11 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
     fn fill_structs(&mut self) {
         let saved = self.saved;
         for structure in &saved.structs {
-            let Some(&(kind, record)) = self.structs.get(&structure.number) else { continue };
             let Partly { value: variables, is_whole } = self.variables(&structure.members.0);
+            let Some(&(kind, record)) = self.structs.get(&structure.number) else {
+                self.problem(LoadProblem::NotFound { what: "Struct", number: structure.number.0 });
+                continue;
+            };
             let name = self.name(structure.kind);
             let places = self.places.get(&name).map_or(&[][..], Vec::as_slice);
             let members: &[Field] = &self.machine.classes.structure(kind).members;
@@ -556,8 +583,11 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
     fn fill_arrays(&mut self) {
         let saved = self.saved;
         for array in &saved.arrays {
-            let Some(&id) = self.arrays.get(&array.number) else { continue };
             let Partly { value: items, is_whole } = self.variables(&array.items);
+            let Some(&id) = self.arrays.get(&array.number) else {
+                self.problem(LoadProblem::NotFound { what: "Array", number: array.number.0 });
+                continue;
+            };
             if let Some(found) = self.machine.heap.arrays.get_mut(id) {
                 found.items = items;
             }
@@ -616,7 +646,10 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             freezing: saved.freezing,
         };
         for (index, frame) in saved.frames.0.iter().enumerate() {
-            is_whole &= self.frame(id, index, frame, &mut stack);
+            if !self.frame(id, index, frame, &mut stack) {
+                self.problem(LoadProblem::Frame { frame: index, stack: id });
+                is_whole = false;
+            }
         }
         Partly { value: stack, is_whole }
     }
@@ -626,30 +659,50 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let (class, owner) = (self.class(saved.class), self.class(saved.owner));
         let receiver = self.variable(&saved.receiver);
         let Partly { value: variables, is_whole } = self.variables(&saved.variables);
-        let function = self.function(id, index, saved);
+        let Partly { value: function, is_whole: is_function } = self.function(id, index, saved);
+        if !self.has_variables(function.as_deref(), &variables, index, id) {
+            let [owner, name] = [saved.owner, saved.name].map(|id| self.name(id));
+            let state = self.name(saved.state.unwrap_or_default());
+            let state = if state.is_empty() { "the empty state".into() } else { format!("the \"{state}\" state") };
+            self.problem(LoadProblem::FunctionStopped { function: format!("{owner}.{name}"), state });
+            return false;
+        }
+
         // If only the class of the object is gone, another script can have taken its place.
         let (Some(class), Some(function)) = (class.or(owner), function) else { return false };
-
-        let kinds = function.parameters.iter().chain(function.locals()).map(|&(_, kind)| kind);
-        let kinds: Vec<_> = kinds.collect();
-        if kinds.len() != variables.len() {
-            return false;
-        }
-        if let Some(variable) = variables.iter().zip(kinds).position(|(variable, kind)| variable.kind() != kind) {
-            self.problem(LoadProblem::FunctionVariable { variable, frame: index, stack: id });
-            return false;
-        }
         let Some(mark) = self.machine.memory.reserve(&mut stack.pages, variables.len()) else { return false };
         let first = stack.variables.len();
         stack.variables.extend(variables);
         let step = saved.step as usize;
         stack.frames.push(Frame { function, receiver: receiver.value, class, first, step, mark });
-        is_whole && receiver.is_whole
+        is_function && is_whole && receiver.is_whole
+    }
+
+    /// Whether variables have the types that a function wants. If there is none, it can only be that they have no type.
+    fn has_variables(
+        &mut self,
+        function: Option<&Function>,
+        variables: &[Variable],
+        frame: usize,
+        stack: StackId,
+    ) -> bool {
+        let kinds = function.map(|function| function.parameters.iter().chain(function.locals()).map(|&(_, kind)| kind));
+        let kinds: Vec<_> = kinds.map_or_else(|| vec![Type::None; variables.len()], Iterator::collect);
+        if kinds.len() != variables.len() {
+            return false;
+        }
+        let other = variables.iter().zip(kinds).position(|(variable, kind)| variable.kind() != kind);
+        if let Some(variable) = other {
+            self.problem(LoadProblem::FunctionVariable { variable, frame, stack });
+        }
+        other.is_none()
     }
 
     /// The function that a stack goes on with: that of today, if it is still the same, or the one of the save.
-    fn function(&mut self, stack: StackId, frame: usize, saved: &scripts::Frame) -> Option<std::sync::Arc<Function>> {
-        let owner = self.class(saved.owner)?;
+    fn function(&mut self, stack: StackId, frame: usize, saved: &scripts::Frame) -> Partly<Option<Arc<Function>>> {
+        let whole = |function| Partly { value: Some(function), is_whole: true };
+        let lost = Partly { value: None, is_whole: false };
+        let Some(owner) = self.class(saved.owner) else { return lost };
         let name = self.name(saved.name);
         let state = self.name(saved.state.unwrap_or_default());
         let classes = &self.machine.classes;
@@ -679,13 +732,13 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
 
         let function = || format!("{}.{state}.{name}", self.machine.classes.class(owner).name);
         let problem = match (today, before) {
-            (_, None) => return None,
+            (today, None) => return Partly { value: today, is_whole: false },
             (None, Some(before)) => {
                 let problem = LoadProblem::FunctionGone { function: function(), frame, stack };
                 self.problem(problem);
-                return Some(before);
+                return whole(before);
             }
-            (Some(today), Some(before)) if today.is_same_as(&before) => return Some(today),
+            (Some(today), Some(before)) if today.is_same_as(&before) => return whole(today),
             (Some(today), Some(before)) => {
                 let is_native = |function: &Function| !matches!(function.body, Body::Script(_));
                 if is_native(&before) && !is_native(&today) {
@@ -693,12 +746,12 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 } else {
                     let problem = LoadProblem::FunctionDiffers { function: function(), frame, stack };
                     self.problem(problem);
-                    return Some(before);
+                    return whole(before);
                 }
             }
         };
         self.problem(problem);
-        None
+        lost
     }
 
     fn fill_queues(&mut self) {
@@ -742,18 +795,14 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
 
     /// Tells a stack what to call, if it is to call something. Returns whether both are there.
     fn request(&mut self, id: StackId, call: Option<&Call>) -> bool {
-        if !self.machine.stacks.contains_key(&id) {
-            return false;
-        }
-        let Some(call) = call else { return true };
-        let class_name = self.name(call.class);
-        let class = self.class(call.class);
-        if class.is_none() && !class_name.is_empty() {
-            return false;
-        }
+        let is_there = self.machine.stacks.contains_key(&id);
+        let Some(call) = call else { return is_there };
+        let (class_name, class) = (self.name(call.class), self.class(call.class));
+        // All problems are told, also if the first one is enough.
         let receiver = self.variable(&call.receiver);
         let arguments = self.variables(&call.arguments.0);
-        if !receiver.is_whole || !arguments.is_whole {
+        let is_class = class.is_some() || class_name.is_empty();
+        if !is_there || !is_class || !receiver.is_whole || !arguments.is_whole {
             return false;
         }
         let (receiver, object) = match receiver.value {

@@ -121,6 +121,7 @@ fn worker() -> Class {
             ("notes", "Worker#Note[]", ""),
             ("numbers", "int[]", ""),
             ("others", "Worker[]", ""),
+            ("anyone", "ScriptObject", ""),
             ("const fixed", "int", "7"),
         ],
         structs: vec![("Note", vec![("text", "string", "\"empty\""), ("number", "int", "3"), ("about", "Pawn", "")])],
@@ -149,6 +150,22 @@ fn helper() -> Class {
         parent: "Pawn",
         variables: vec![("rank", "int", "5"), ("visits", "string", "\"hidden\"")],
         states: vec![("", functions.map(|(signature, locals, code)| Function::new(signature, locals, code)).into())],
+        ..Class::default()
+    }
+}
+
+/// Has others in variables of their parents' types.
+fn friend() -> Class {
+    let property = |name, kind, variable| Property { name, kind, access: Access::Variable(variable, true, true) };
+    Class {
+        name: "Friend",
+        parent: "Pawn",
+        variables: vec![("best", "Pawn", ""), ("any", "ScriptObject", ""), ("worker", "Worker", "")],
+        properties: vec![
+            property("Best", "Pawn", "best"),
+            property("Any", "ScriptObject", "any"),
+            property("Worker", "Worker", "worker"),
+        ],
         ..Class::default()
     }
 }
@@ -223,6 +240,7 @@ const KEEP: &str = r#"
     ArrayAdd many note 1
     Assign notes many
     Cast anything note
+    Cast anyone other
     CallStatic Game Wait r who number
     StructSet note number r
     Assign note None
@@ -281,10 +299,13 @@ const FUNCTIONS: [&str; 15] = [
 const PLENTY: f32 = 1e6;
 const KINDS: [&str; 1] = ["Pawn"];
 
-fn files() -> Files {
+fn classes() -> Vec<Class> {
     let base = Class { name: "ScriptObject", ..Class::default() };
-    let classes = deeds::classes().into_iter().chain([base, helper(), worker()]);
-    files_by_name(classes.map(|class| (class.name.to_owned(), class.file())))
+    deeds::classes().into_iter().chain([base, helper(), worker(), friend()]).collect()
+}
+
+fn files() -> Files {
+    files_by_name(classes().iter().map(|class| (class.name.to_owned(), class.file())))
 }
 
 /// The form of a worker. All are of the kind that the game has.
@@ -409,4 +430,160 @@ fn machines_go_on_after_loading() {
     }
     println!("{stacks} stacks were loaded, {events} calls of the game");
     assert!(stacks > 100 && events > 1000);
+}
+
+/// What a mod can do to its scripts. Each has a name for the report.
+type Change = (&'static str, fn(&mut Vec<Class>));
+
+fn class<'a>(classes: &'a mut [Class], name: &str) -> &'a mut Class {
+    classes.iter_mut().find(|class| class.name == name).unwrap()
+}
+
+/// Gives a function of the worker another code.
+fn rewrite(classes: &mut [Class], name: &str, locals: &str, code: &str) {
+    let functions = &mut class(classes, "Worker").states[0].1;
+    let function = functions.iter_mut().find(|function| function.name == name).unwrap();
+    let signature = format!("{} {name}(string who, int number)", function.returns);
+    *function = Function::new(&signature, locals, code);
+}
+
+fn remove_function(classes: &mut [Class], name: &str) {
+    class(classes, "Worker").states[0].1.retain(|function| function.name != name);
+}
+
+fn remove_variable(classes: &mut [Class], owner: &str, name: &str) {
+    class(classes, owner).variables.retain(|&(variable, ..)| variable != name);
+}
+
+fn retype_variable(classes: &mut [Class], name: &str, kind: &'static str, value: &'static str) {
+    let variables = &mut class(classes, "Worker").variables;
+    *variables.iter_mut().find(|(variable, ..)| *variable == name).unwrap() = (name.to_owned().leak(), kind, value);
+}
+
+/// Without the variable for notes and what uses it.
+const KEEP_LESS: &str = "CallStatic Game Wait r who number\nReturn r";
+
+const CHANGES: [Change; 20] = [
+    ("nothing", |_| {}),
+    ("the order of variables", |classes| class(classes, "Worker").variables.reverse()),
+    ("one more variable", |classes| class(classes, "Worker").variables.insert(0, ("new", "float", "4.5"))),
+    ("no variable of the parent", |classes| remove_variable(classes, "Helper", "visits")),
+    ("no variable that a function had", |classes| {
+        rewrite(classes, "Keep", "int r", KEEP_LESS);
+        remove_variable(classes, "Worker", "notes");
+    }),
+    ("another type of a variable", |classes| {
+        rewrite(classes, "Keep", "int r", KEEP_LESS);
+        retype_variable(classes, "anything", "int", "12");
+        retype_variable(classes, "others", "Helper[]", "");
+    }),
+    ("a variable that never changes", |classes| {
+        class(classes, "Worker").variables.retain(|(name, ..)| *name != "numbers");
+        class(classes, "Worker").variables.push(("const numbers", "int[]", ""));
+        rewrite(classes, "Keep", "int r", KEEP_LESS);
+    }),
+    ("another function", |classes| rewrite(classes, "Visit", "int r", "CallStatic Game Tell r who 77\nReturn r")),
+    ("other variables of a function", |classes| rewrite(classes, "Wait", "float f, int r", WAIT)),
+    ("no function", |classes| remove_function(classes, "Visit")),
+    ("no function that the game waits for", |classes| {
+        let game = class(classes, "Game");
+        game.states[0].1.retain(|function| function.name != "Wait");
+    }),
+    ("no state", |classes| class(classes, "Worker").states.truncate(1)),
+    ("no property", |classes| class(classes, "Worker").properties.retain(|property| property.name != "Slow")),
+    ("a member less", |classes| {
+        class(classes, "Worker").structs[0].1.pop();
+        rewrite(classes, "Keep", "int r", KEEP_LESS);
+    }),
+    ("another type of a member", |classes| class(classes, "Worker").structs[0].1[2] = ("about", "Helper", "")),
+    ("another name of the struct", |classes| {
+        let worker = class(classes, "Worker");
+        worker.structs[0].0 = "Paper";
+        worker.variables.retain(|(name, ..)| !["note", "notes"].contains(name));
+        remove_function(classes, "Give");
+        remove_function(classes, "Take");
+        rewrite(classes, "Keep", "int r", KEEP_LESS);
+    }),
+    ("another parent", |classes| {
+        class(classes, "Worker").parent = "Pawn";
+        remove_function(classes, "Turn");
+    }),
+    ("no class", |classes| classes.retain(|class| class.name != "Worker")),
+    ("a class with an error", |classes| class(classes, "Worker").variables.push(("bad", "Nowhere", ""))),
+    ("no parent", |classes| classes.retain(|class| class.name != "Helper")),
+];
+
+/// The form that knows a worker. It is of the same kind.
+const FRIEND: u32 = 0x1001;
+
+/// Scripts can have changed since the game was saved. Both machines find the same problems, keep the same and go on the
+/// same.
+#[test]
+#[ignore = "needs the game's executable"]
+fn changed_scripts_keep_the_same() {
+    let mut game = game();
+    let files = files();
+    let (mut stacks, mut problems) = (0, 0);
+    for (index, (change, apply)) in (0..).zip(CHANGES) {
+        let mut classes = classes();
+        apply(&mut classes);
+        let changed = files_by_name(classes.iter().map(|class| (class.name.to_owned(), class.file())));
+        for seed in 0..6 {
+            let mut random = Random::new(5000 + 100 * index + seed);
+            let count = 1 + seed as u32 % 3;
+            let (mut pair, twins) = workers(&mut game, &files, count);
+            let friend = pair.object("Friend", FRIEND);
+            for name in ["Best", "Any", "Worker"] {
+                pair.give(friend, name, twins[0]);
+            }
+            let mut next = 0;
+            for frame in 0..6 + seed {
+                any_frame(&mut pair, &twins, &mut random, &mut next, &format!("frame {frame} before {change}"));
+            }
+            // The original writes classes in the order of addresses. If a parent is missing, it depends on that whether it
+            // still makes objects, which then have no variables. The port writes parents first.
+            let [theirs, ours] = pair.save();
+            let bytes = if change == "no parent" || seed % 2 == 1 { ours } else { theirs };
+            stacks += read_machine(&bytes).stacks.len();
+            let waiting = OURS.with_borrow(|diary| diary.waiting.clone());
+            drop(pair);
+
+            let mut pair = Pair::new(&mut game, &changed, &KINDS);
+            [&OURS, &THEIRS].map(|diary| diary.with_borrow_mut(|diary| diary.waiting.clone_from(&waiting)));
+            let what = format!("{change}, game {seed}");
+            pair.take_logs();
+            let loaded = pair.load(&bytes);
+            let [ours, theirs] = pair.take_logs();
+            let texts = loaded.problems.iter().map(|problem| problem.to_string().to_lowercase());
+            let mut ours: Vec<_> = ours.into_iter().chain(texts).collect();
+            let mut theirs = theirs;
+            // The original says everything as often as it finds it, and this twice in other words.
+            theirs.retain(|text| !text.starts_with("error: failed to read stack frame"));
+            // The port says this once somebody calls the function.
+            theirs.retain(|text| !text.contains("could find no matching static function"));
+            for texts in [&mut ours, &mut theirs] {
+                texts.sort();
+                texts.dedup();
+            }
+            let differences = |some: &[String], others: &[String]| -> Vec<_> {
+                some.iter().filter(|one| !others.contains(one)).cloned().collect()
+            };
+            let differences = [differences(&ours, &theirs), differences(&theirs, &ours)];
+            assert!(differences.iter().all(Vec::is_empty), "only ours and only theirs for {what}: {differences:#?}");
+            problems += ours.len();
+            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_machine(&data)));
+            plain::compare(&ours, &theirs, &format!("the save after {what}"));
+
+            let things = (0..count).map(|number| Handle::Form(FormId(form(number))));
+            let workers: Vec<_> = things.filter_map(|thing| pair.find("Worker", thing)).collect();
+            for frame in 0..4 {
+                end_waits(&mut pair, &mut random);
+                let what = format!("frame {frame} after {what}");
+                pair.frame(PLENTY, PLENTY, &what);
+                workers.iter().for_each(|&worker| pair.compare_object(worker, &what));
+            }
+        }
+    }
+    println!("{stacks} stacks, {problems} problems");
+    assert!(stacks > 1000 && problems > 500);
 }
