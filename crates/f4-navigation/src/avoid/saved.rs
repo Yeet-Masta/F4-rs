@@ -187,12 +187,16 @@ impl Saved for Totals {
 impl Saved for History {
     fn visit(&mut self, archive: &mut impl Archive) {
         archive.number(&mut self.window);
-        let mut marks: Vec<_> = self.in_saved_order().copied().collect();
+        let written: Vec<_> = self.in_saved_order().copied().collect();
+        let mut marks = written.clone();
         visit_list(&mut marks, Mark::default, archive, |mark, archive| mark.visit(archive));
         self.totals.visit(archive);
-        self.is_full = marks.len() == Self::room(self.window);
-        self.newest = if self.is_full { 0 } else { marks.len().saturating_sub(1) };
-        self.marks = marks;
+        // Somebody of whom a save is written goes on as before.
+        if marks != written {
+            self.is_full = marks.len() == Self::room(self.window);
+            self.newest = if self.is_full { 0 } else { marks.len().saturating_sub(1) };
+            self.marks = marks;
+        }
     }
 }
 

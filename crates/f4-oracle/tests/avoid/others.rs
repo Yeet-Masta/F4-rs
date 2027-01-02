@@ -392,7 +392,7 @@ fn compare_saves(
     const SAVE: usize = 0x1_4254_4b90;
     const LOAD: usize = 0x1_4254_4c20;
     let values = tape::saved(|tape| ours.visit(tape));
-    assert_eq!(values, tape::save(game, SAVE, original.helper), "{when}");
+    tape::compare(&values, &tape::save(game, SAVE, original.helper), &when);
     if !choices.one_in(40) {
         return;
     }
@@ -401,7 +401,7 @@ fn compare_saves(
     assert!(tape::load(game, LOAD, original.helper, &values, &world), "{when}");
     *ours = Others::new(ME);
     tape::loaded(&values, &world, |tape| ours.visit(tape));
-    assert_eq!(tape::save(game, SAVE, original.helper), values, "{when}");
+    tape::compare(&values, &tape::save(game, SAVE, original.helper), &when);
 }
 
 #[test]

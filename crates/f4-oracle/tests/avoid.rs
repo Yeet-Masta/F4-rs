@@ -1,5 +1,7 @@
 //! Lets made-up people keep out of each other's way, in the game and here.
 
+#[path = "avoid/bounds.rs"]
+mod bounds;
 #[path = "avoid/choice.rs"]
 mod choice;
 #[path = "avoid/doors.rs"]
@@ -17,6 +19,8 @@ mod original;
 mod others;
 #[path = "avoid/people.rs"]
 mod people;
+#[path = "avoid/progress.rs"]
+mod progress;
 #[path = "avoid/shapes.rs"]
 mod shapes;
 #[path = "avoid/tape.rs"]

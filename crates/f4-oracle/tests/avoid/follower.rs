@@ -3,12 +3,12 @@
 use std::{cell::RefCell, ffi::c_void};
 
 use f4_navigation::{
-    Action, PathPoint,
+    Action, Footing, PathPoint,
     walk::choice::{Path, PathPlace, TurnInPlace},
 };
 use glam::Vec3;
 
-use super::original::{Address, answer, get, memory, object, put};
+use super::original::{Address, Choices, MANY_USERS, answer, get, memory, object, put};
 
 /// A straight path, and what comes on it.
 #[derive(Clone, Debug, Default)]
@@ -232,4 +232,42 @@ pub fn planner() -> Address {
 /// `IMovementQueryPathingState`.
 pub fn path_state() -> Address {
     object(&[(7, answers::request_state as *const c_void)])
+}
+
+/// A point of a path.
+pub fn point(position: Vec3, tangent: Vec3) -> PathPoint {
+    let footing = Footing::Unknown;
+    PathPoint { footing, position, tangent, is_in_water: false, action: None, is_not_loaded: false }
+}
+
+/// A path with curves, as the builder makes them. It begins at a position.
+pub fn any_points(choices: &mut Choices, start: Vec3) -> Vec<PathPoint> {
+    let count = choices.0.below(6) + 2;
+    let (mut position, mut heading) = (start, choices.between(-3.0, 3.0));
+    let mut points = Vec::new();
+    for _ in 0..count {
+        let length = choices.between(30.0, 300.0);
+        points.push(point(position, Vec3::new(heading.sin(), heading.cos(), 0.0) * length * choices.between(0.3, 1.5)));
+        heading += if choices.one_in(3) { 0.0 } else { choices.between(-1.5, 1.5) };
+        position += Vec3::new(heading.sin(), heading.cos(), choices.between(-0.1, 0.1)) * length;
+    }
+    points
+}
+
+/// A `BSPathingSolution` with these points, and without stops.
+pub fn solution(points: &[PathPoint]) -> Address {
+    /// The size of a `BSPathingNode`.
+    const NODE: usize = 0x48;
+    let solution = memory(0xb0);
+    put(solution, 0, MANY_USERS);
+    let nodes = memory(NODE * points.len().max(1));
+    for (number, point) in points.iter().enumerate() {
+        put(nodes, NODE * number, point.position.to_array());
+        put(nodes, NODE * number + 0x28, u16::MAX);
+        put(nodes, NODE * number + 0x38, point.tangent.to_array());
+    }
+    put(solution, 0x90, nodes);
+    put(solution, 0x98, points.len() as u32);
+    put(solution, 0xa0, points.len() as u32);
+    solution
 }

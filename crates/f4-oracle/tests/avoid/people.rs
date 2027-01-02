@@ -62,7 +62,7 @@ fn person<R>(ask: impl FnOnce(&Person) -> R) -> R {
 /// The number of the one whose helpers run.
 pub const ME: u32 = 7;
 /// Where a `BSPathingLocation` has its cell.
-const CELL: usize = 0x18;
+pub const CELL: usize = 0x20;
 
 mod state {
     use super::*;
@@ -124,6 +124,14 @@ pub fn state() -> Address {
 pub unsafe extern "win64" fn direction(_: Address, place: Address, _: bool) {
     // SAFETY: the game passes a place for a vector that is aligned in memory.
     unsafe { answer(place, person(|person| person.direction).to_array()) };
+}
+
+/// Takes the place of `BSPathingLocation` from a position and a place close to it, which asks for cells and meshes.
+pub unsafe extern "win64" fn location(place: Address, position: *const Vec3, near: Address) -> Address {
+    (0..0x30).step_by(8).for_each(|offset| put(place, offset, get::<usize>(near, offset)));
+    // SAFETY: the game passes a position.
+    put(place, 0, unsafe { position.read() });
+    place
 }
 
 /// Where the game has the names of what a controller can have.

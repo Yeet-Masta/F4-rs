@@ -290,3 +290,10 @@ pub fn loaded(values: &[Value], world: &World, visit: impl FnOnce(&mut Tape)) {
     visit(&mut tape);
     assert!(!tape.is_broken && tape.place == tape.values.len(), "{values:?}");
 }
+
+/// Two saves have to be the same. Otherwise, this says where they begin to differ.
+pub fn compare(ours: &[Value], theirs: &[Value], when: &str) {
+    let different = ours.iter().zip(theirs).position(|(ours, theirs)| ours != theirs);
+    assert_eq!(different.map(|place| (place, ours[place], theirs[place])), None, "{when}: of {}", ours.len());
+    assert_eq!(ours.len(), theirs.len(), "{when}");
+}
