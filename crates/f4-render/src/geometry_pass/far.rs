@@ -8,6 +8,8 @@ use wgpu::{Buffer, Device, Queue};
 
 use super::{GeometryPass, Object, Technique, draw::Stage};
 use crate::{
+    View,
+    camera::sees,
     distant::Surroundings,
     mesh::{Drawing, Mesh},
     resources::{bytes, changing},
@@ -28,6 +30,11 @@ impl Kept {
         let Self { depth, drawing, mesh, stage, bound } = self;
         let (depth, drawing) = (depth.clone(), drawing.clone());
         Object { depth, drawing, mesh, patches: Vec::new(), stage: *stage, bound: *bound }
+    }
+
+    /// The same, if a camera sees it.
+    pub fn seen_from(&self, view: &View) -> Option<Object<'_>> {
+        sees(&view.planes(), self.bound).then(|| self.object())
     }
 }
 

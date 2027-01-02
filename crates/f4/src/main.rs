@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use self::{
     play::Way,
-    view::{Guest, Options, Wish},
+    view::{Guest, Options, Script, Wish},
 };
 
 const USAGE: &str = "\
@@ -47,7 +47,13 @@ usage: f4 inspect <file> [<path in it>]
   Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
   player's own controls and settings: one moves with W, A, S and D, up with Space, down with the
   left Ctrl, and faster with the left Shift. A click on the window lets the mouse turn the view,
-  until Escape. T makes time go faster, and one more Escape ends the program.
+  until Escape. E goes through the door before one. T makes time go faster, and one more Escape
+  ends the program.
+
+       f4 walk ... by <list of keys> <folder for pictures>
+
+  Does the same without a window, as a file says, and tells how long the pictures took. Its lines
+  are such as `hold 2.5 W Shift`, `look 90 0`, `mouse 100 -20` and `picture street`.
 
   Without a Data folder, the game is the one in the current folder, beside this program, or in
   Steam. Both load what the player has chosen: settings, plugins, archives and loose files of
@@ -73,9 +79,14 @@ fn main() -> Result<()> {
             view::picture(&mut out, &wish(options, cell, rest)?, picture.as_ref())
         }
         ["walk", ref rest @ ..] => {
-            let (options, rest) = take_options(rest)?;
+            let (script, rest) = take_script(rest)?;
+            let (options, rest) = take_options(&rest)?;
             let [cell, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            view::walk(&mut out, &wish(options, cell, rest)?)
+            let wish = wish(options, cell, rest)?;
+            match script {
+                Some(script) => view::follow(&mut out, &wish, &script),
+                None => view::walk(&mut out, &wish),
+            }
         }
         _ => bail!("{USAGE}"),
     };
@@ -94,6 +105,13 @@ fn played<'a>(words: &[&'a str]) -> Option<(Option<&'a str>, Way)> {
         [path, way] => Some((Some(path), Way::named(way)?)),
         _ => None,
     }
+}
+
+/// Takes the list of keys and the folder for pictures from the end of the arguments, if the word `by` is before them.
+fn take_script<'a>(args: &[&'a str]) -> Result<(Option<Script<'a>>, Vec<&'a str>)> {
+    let [ref rest @ .., "by", keys, pictures] = *args else { return Ok((None, args.to_vec())) };
+    folder(pictures)?;
+    Ok((Some(Script { keys: keys.as_ref(), pictures: pictures.as_ref() }), rest.to_vec()))
 }
 
 /// Takes the options out of the arguments, and the `Data` folder if the first of the others is a folder.

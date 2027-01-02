@@ -35,7 +35,7 @@ pub struct Tables<'a> {
 }
 
 impl Default for Tables<'_> {
-    /// A few keys for walking and looking, for whoever has no `Fallout4.exe`.
+    /// A few keys for walking, looking and doors, for whoever has no `Fallout4.exe`.
     fn default() -> Self {
         /// The action, its key, its button of the mouse and of the gamepad, which of them can be changed, and its group.
         const CONTROLS: &str = "\
@@ -50,6 +50,7 @@ SecondaryAttack\t0xff\t0x1\t0x9\t1\t1\t1\t0x40
 Jump\t0x20\t0xff\t0x8000\t1\t1\t1\t0x401
 Sprint\t0xa0\t0xff\t0x40\t1\t1\t1\t0x1
 Sneak\t0xa2\t0xff\t0x80\t1\t1\t1\t0x81
+Activate\t0x45\t0xff\t0x1000\t1\t1\t1\t0x4
 Pause\t0x1b\t0xff\t0x10\t1\t1\t1\t0x8
 ";
         let none = Cow::Borrowed("");
