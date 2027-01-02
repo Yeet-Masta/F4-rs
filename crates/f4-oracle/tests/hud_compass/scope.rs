@@ -237,6 +237,9 @@ struct Engine {
     messages: Vec<Message>,
     layers: Layers,
     is_steady: bool,
+    /// What the game keeps in variables: see [`Theirs::switches`].
+    looks_through: bool,
+    simplifies: bool,
     deeds: Vec<Deed>,
 }
 
@@ -309,11 +312,28 @@ impl Host for Engine {
     }
 
     fn change(&mut self, change: Change) {
-        self.deeds.push(Deed::Did(change));
+        match change {
+            Change::LooksThrough(is_so) => self.looks_through = is_so,
+            Change::SimplifyFarThings(is_so) => self.simplifies = is_so,
+            _ => self.deeds.push(Deed::Did(change)),
+        }
     }
 }
 
 impl Engine {
+    fn new() -> Self {
+        Self {
+            answers: Answers::default(),
+            settings: Settings::default(),
+            messages: Vec::new(),
+            layers: Layers::default(),
+            is_steady: false,
+            looks_through: false,
+            simplifies: true,
+            deeds: Vec::new(),
+        }
+    }
+
     fn take_deeds(&mut self) -> Vec<Deed> {
         // Messages have a list of their own, and in the game their order among the other deeds does not matter.
         let messages = std::mem::take(&mut self.messages);
@@ -329,15 +349,11 @@ impl Engine {
     }
 }
 
-/// Both lists of deeds in an order that can be compared, and what the last deeds say about two switches.
+/// Deeds in an order that can be compared: messages come last, as ours are in a list of their own.
 fn in_order(deeds: Vec<Deed>) -> Vec<Deed> {
     let is_message = |deed: &Deed| matches!(deed, Deed::Mode(_) | Deed::Hide);
     let (messages, others): (Vec<_>, Vec<_>) = deeds.into_iter().partition(is_message);
-    // The game keeps these two in variables, which are compared after each step.
-    let others = others
-        .into_iter()
-        .filter(|deed| !matches!(deed, Deed::Did(Change::LooksThrough(_) | Change::SimplifyFarThings(_))));
-    others.chain(messages).collect()
+    others.into_iter().chain(messages).collect()
 }
 
 /// The frames of everything in a movie, but for the bar with buttons: only ours has taken it over here. Bars are
@@ -356,7 +372,16 @@ fn frames(movie: &mut Running, object: &Object, found: &mut Vec<(String, u32)>) 
     }
 }
 
-/// Things that are kept between messages in the game.
+/// Lets a movie go on, and reads it.
+fn frames_after_a_frame(movie: &mut Running) -> Vec<(String, u32)> {
+    movie.advance(0.03, &mut Nobody);
+    let root = movie.variable("root1").object().unwrap().clone();
+    let mut found = Vec::new();
+    frames(movie, &root, &mut found);
+    found
+}
+
+/// The game's menu, with the player whom it changes.
 struct Theirs {
     menu: Address,
     player: Address,
@@ -364,6 +389,43 @@ struct Theirs {
 
 impl Theirs {
     const SIMPLIFIES: usize = 0x1_438c_4e46;
+
+    fn new(movie: &mut Running, player: Address) -> Self {
+        let menu = memory(0x200);
+        let root = movie.variable("root1.ScopeMenuInstance");
+        assert!(root.object().is_some(), "the movie has the menu");
+        let raw: Raw = movie.raw(&root);
+        set(menu, 0x20, raw);
+        // So many users that it is never let go.
+        set(menu, 0x8, 1_000_u32);
+        set(player, 0xe01, 0_u8);
+        // SAFETY: a `bool` in the image, which is on when the game begins.
+        unsafe { (Self::SIMPLIFIES as *mut bool).write(true) };
+        VISITS.store(0, Ordering::Relaxed);
+        lock(&CALLBACKS).clear();
+        lock(&DEEDS).clear();
+        Self { menu, player }
+    }
+
+    /// Gives a key to the menu, and says whether that was for it.
+    fn press(&self, action: &Action) -> bool {
+        let (event, table, word) = (memory(0x80), memory(0x20), memory(0x10));
+        set(table, 0x10, part_of::<0x60> as *const c_void);
+        set(event, 0, table);
+        set(word, 0, name(&action.name));
+        set(event, 0x60, word);
+        set(event, 0x38, [action.value, action.held]);
+        call!(0x1_40bb_77b0, (Address, Address), self.menu.wrapping_byte_add(0x10), event);
+        get::<u32>(event, 0x24) == 2
+    }
+
+    /// Does what `ScopeMenu::~ScopeMenu` does to the game.
+    fn close(&self) {
+        if get::<usize>(self.menu, 0xf0) != 0 {
+            end_effect(self.menu);
+        }
+        set(self.player, 0xe01, get::<u8>(self.player, 0xe01) & !8);
+    }
 
     fn give(&self, kind: u32, request: Option<Request>) -> Reaction {
         let (message, table) = (memory(0x20), memory(0x20));
@@ -484,34 +546,12 @@ fn both_menus_look_through_the_scope() {
 /// Lets both do the same for a while, from opening to closing.
 fn compare(round: u32, random: &mut Random, player: Address, vats: Address, counts: &mut [u32; 4]) {
     let [mut our_movie, mut their_movie] = [(); 2].map(|()| Running::open(r"Interface\ScopeMenu.swf"));
-    let menu = memory(0x200);
-    let root = their_movie.variable("root1.ScopeMenuInstance");
-    assert!(root.object().is_some(), "the movie has the menu");
-    let raw: Raw = their_movie.raw(&root);
-    set(menu, 0x20, raw);
-    // So many users that it is never let go.
-    set(menu, 0x8, 1_000_u32);
-    let theirs = Theirs { menu, player };
-    set(player, 0xe01, 0_u8);
-    // SAFETY: a `bool` in the image, which is on when the game begins.
-    unsafe { (Theirs::SIMPLIFIES as *mut bool).write(true) };
-    VISITS.store(0, Ordering::Relaxed);
-    lock(&CALLBACKS).clear();
-    lock(&DEEDS).clear();
+    let theirs = Theirs::new(&mut their_movie, player);
 
     let kind = scope::kind::<Engine>();
     let mut behavior: Behavior = kind.behavior;
-    let mut engine = Engine {
-        answers: Answers::default(),
-        settings: Settings::default(),
-        messages: Vec::new(),
-        layers: Layers::default(),
-        is_steady: false,
-        deeds: Vec::new(),
-    };
+    let mut engine = Engine::new();
     let mut ours = (kind.open)(&mut engine);
-    let mut simplifies = true;
-    let mut looks_through = false;
 
     let first = if random.below(5) == 0 { Request::ShowAtOnce } else { Request::Enter };
     for step in 0..40 {
@@ -561,23 +601,15 @@ fn compare(round: u32, random: &mut Random, player: Address, vats: Address, coun
             }
             7..9 => {
                 let (value, held) = ([0.0, 1.0][random.below(2) as usize], [0.0, 0.3][random.below(2) as usize]);
-                let (event, table) = (memory(0x80), memory(0x20));
-                set(table, 0x10, part_of::<0x60> as *const c_void);
-                set(event, 0, table);
-                let words = memory(0x10);
-                set(words, 0, name(["Steady", "Jump"][usize::from(random.below(5) == 0)]));
-                let is_mine = text(get(words, 0)) == "Steady";
-                set(event, 0x60, words);
-                set(event, 0x38, [value, held]);
-                call!(0x1_40bb_77b0, (Address, Address), menu.wrapping_byte_add(0x10), event);
-                let action = Action { name: Name::new(&text(get(words, 0))), value, held, is_forbidden: false };
-                assert_eq!(ours.act(&action, reach), get::<u32>(event, 0x24) == 2);
-                format!("the key {is_mine} {value} {held}")
+                let name = Name::new(["Steady", "Jump"][usize::from(random.below(5) == 0)]);
+                let action = Action { name, value, held, is_forbidden: false };
+                assert_eq!(ours.act(&action, reach), theirs.press(&action));
+                format!("{action:?}")
             }
             9..11 => {
                 ours.update(0.03, reach);
                 // `ScopeMenu::AdvanceMovie`
-                call!(0x1_40bb_76f0, (Address, f32, u64), menu, 0.03, 0);
+                call!(0x1_40bb_76f0, (Address, f32, u64), theirs.menu, 0.03, 0);
                 "a frame".into()
             }
             _ => {
@@ -591,38 +623,21 @@ fn compare(round: u32, random: &mut Random, player: Address, vats: Address, coun
                 counts[3] += u32::from(reaction == Reaction::Refused);
                 is_over = reaction != Reaction::Refused;
                 if is_over {
-                    // What `ScopeMenu::~ScopeMenu` does to the game.
-                    if get::<usize>(menu, 0xf0) != 0 {
-                        end_effect(menu);
-                    }
-                    set(player, 0xe01, get::<u8>(player, 0xe01) & !8);
+                    theirs.close();
                 }
                 format!("hide {request:?}")
             }
         };
 
         let deeds = engine.take_deeds();
-        for deed in &deeds {
-            match deed {
-                Deed::Did(Change::SimplifyFarThings(is)) => simplifies = *is,
-                Deed::Did(Change::LooksThrough(is)) => looks_through = *is,
-                _ => {}
-            }
-        }
         let where_it_is = format!("round {round}, step {step}: {what}, {answers:?}");
         assert_eq!(in_order(deeds), in_order(std::mem::take(&mut *lock(&DEEDS))), "{where_it_is}");
-        let switches = [!behavior.is_hidden, engine.is_steady, looks_through, simplifies];
+        let switches = [!behavior.is_hidden, engine.is_steady, engine.looks_through, engine.simplifies];
         assert_eq!(switches, theirs.switches(), "{where_it_is}");
         for (count, is) in counts.iter_mut().zip(switches).take(3) {
             *count += u32::from(is);
         }
-        let [ours, theirs] = [&mut our_movie, &mut their_movie].map(|movie| {
-            movie.advance(0.03, &mut Nobody);
-            let root = movie.variable("root1").object().unwrap().clone();
-            let mut found = Vec::new();
-            frames(movie, &root, &mut found);
-            found
-        });
+        let [ours, theirs] = [&mut our_movie, &mut their_movie].map(frames_after_a_frame);
         assert_eq!(ours, theirs, "{where_it_is}");
         if is_over {
             assert_eq!(engine.layers.held().count(), 0);
@@ -633,8 +648,10 @@ fn compare(round: u32, random: &mut Random, player: Address, vats: Address, coun
     }
 }
 
-/// What `ScopeMenu::ScopeMenu` asked for: file, root, button bar, what is not allowed.
-static ASKED: Mutex<(Vec<String>, Vec<(u32, bool, u32)>)> = Mutex::new((Vec::new(), Vec::new()));
+/// Texts, and what is allowed or not: which bits, whether, and who says so.
+type Asked = (Vec<String>, Vec<(u32, bool, u32)>);
+/// What `ScopeMenu::ScopeMenu` asked for: file, root, button bar, and the layer for the input.
+static ASKED: Mutex<Asked> = Mutex::new((Vec::new(), Vec::new()));
 
 unsafe extern "win64" fn load_movie(
     _: Address,

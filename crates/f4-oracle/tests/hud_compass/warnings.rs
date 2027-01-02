@@ -218,6 +218,114 @@ extern "win64" fn tell(_: Address) {
     TOLD.fetch_add(1, Ordering::Relaxed);
 }
 
+/// The explosives of a frame, for both.
+struct Scene {
+    things: Things,
+    /// The functions of a projectile.
+    charge_table: Address,
+    /// A cell that is there, and one that is not.
+    cells: [Address; 2],
+    keywords: Address,
+}
+
+extern "win64" fn is_car(_: Address, _: usize, _: usize) -> bool {
+    true
+}
+
+impl Scene {
+    fn new() -> Self {
+        let (charge_table, cells, keywords) = (memory(0x800), [memory(0x80), memory(0x80)], memory(0x20));
+        set(charge_table, 0x638, yes as *const c_void);
+        set(charge_table, 0x690, is_mine as *const c_void);
+        set(cells[0], 0x44, 8_u8);
+        set(cells[1], 0x44, 7_u8);
+        set(keywords, 0x8, is_car as *const c_void);
+        Self { things: Things::new(), charge_table, cells, keywords }
+    }
+
+    /// Puts projectiles into the game's list. Ours has only those whose cell is there.
+    fn charges(&mut self, random: &mut Random, projectiles: Address) -> Vec<Charge> {
+        let (list, count) = (memory(0x80), random.below(6));
+        set(projectiles, 0x8, list);
+        set(projectiles, 0x18, count);
+        (0..count as usize)
+            .filter_map(|index| {
+                let charge = self.things.add(position(random, 900.0)).address();
+                let (is_there, has_explosion) = (random.below(8) > 0, random.below(8) > 0);
+                let (base, explosion) = (memory(0x100), memory(0x140));
+                let ours = Charge {
+                    position: Vec3::from(get::<[f32; 3]>(charge, 0xd0)),
+                    is_mine: random.below(2) == 0,
+                    reach: has_explosion.then(|| random.unit() * 700.0),
+                    seconds_left: [0.0, -1.0, 0.1, 3.0, 9.0, f32::MAX][random.below(6) as usize],
+                    is_harmless: random.below(6) == 0,
+                };
+                set(explosion, 0x128, ours.reach.unwrap_or(0.0));
+                set(base, 0xe8, if has_explosion { explosion } else { std::ptr::null_mut() });
+                set(charge, 0, self.charge_table);
+                set(charge, 0xb8, self.cells[usize::from(!is_there)]);
+                set(charge, 0xe0, base);
+                set(charge, 0x230, ours.seconds_left);
+                // Either of two flags.
+                set(charge, 0x260, if ours.is_harmless { 1_u64 << [9, 25][random.below(2) as usize] } else { 0 });
+                set(charge, place_of::IS_MINE, ours.is_mine);
+                set(list, index * 8, charge);
+                is_there.then_some(ours)
+            })
+            .collect()
+    }
+
+    /// Puts cars into the game's table of loaded references. Each has its address and its answer.
+    fn cars(&mut self, random: &mut Random, loaded: Address) -> Vec<(Car, usize, Option<f32>)> {
+        let table = memory(0x10 * 8);
+        set(loaded, 0x2b0 + 0x4, 8_u32);
+        set(loaded, 0x2b0 + 0x20, table);
+        (0..random.below(7) as usize)
+            .map(|index| {
+                let thing = self.things.add(position(random, 1_200.0));
+                let (address, burns) = (thing.address(), random.below(3) > 0);
+                let car = Car {
+                    reference: thing.key,
+                    position: Vec3::from(get::<[f32; 3]>(address, 0xd0)),
+                    health: random.unit() * 120.0,
+                    full_health: random.below(200),
+                };
+                let seconds = [-1.0, 0.0, 1.5, 2.9, 3.0, 60.0][random.below(6) as usize];
+                set(address, 0xe0, address);
+                set(address, 0x100, address);
+                // The form's keywords are 8 bytes into it, where the game has nothing else to look for here.
+                set(address, 0x8, self.keywords);
+                set(address, place_of::HEALTH, car.health);
+                set(address, place_of::FULL_HEALTH, car.full_health);
+                set(address, place_of::SECONDS, seconds);
+                set(address, place_of::BURNS, burns);
+                // An entry of the table: key, handle, and anything that is not nothing for one that is used.
+                let entry = table.wrapping_byte_add(index * 0x10);
+                set(entry, 0, [thing.handle; 2]);
+                set(entry, 0x8, 1_usize);
+                (car, address as usize, burns.then_some(seconds))
+            })
+            .collect()
+    }
+}
+
+/// What the game's model of explosives says: kinds and angles.
+fn explosives_of(model: Address) -> Option<Vec<(u32, u32)>> {
+    let (data, count) = (get::<Address>(model, 0x10), get::<u32>(model, 0x20));
+    let item = |index: u32| data.wrapping_byte_add(index as usize * 0xc);
+    get::<bool>(model, 0x28)
+        .then(|| (0..count).map(item).map(|item| (get::<u32>(item, 0), get::<u32>(item, 0x8))).collect())
+}
+
+fn numbers(Explosives(all): &Explosives) -> Vec<(u32, u32)> {
+    let number = |kind| match kind {
+        ExplosiveKind::Grenade => 0,
+        ExplosiveKind::Car => 1,
+        ExplosiveKind::Mine => 2,
+    };
+    all.iter().map(|explosive| (number(explosive.kind), explosive.angle.to_bits())).collect()
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn the_same_explosives_are_near() {
@@ -247,20 +355,10 @@ fn the_same_explosives_are_near() {
     world.set_global(PROJECTILES, projectiles as u64);
     world.set_global(LOADED, loaded as u64);
     world.set_global(CAR_KEYWORD, memory(0x40) as u64);
-    let (charge_table, cell, far_cell, keywords) = (memory(0x800), memory(0x80), memory(0x80), memory(0x20));
-    set(charge_table, 0x638, yes as *const c_void);
-    set(charge_table, 0x690, is_mine as *const c_void);
-    set(cell, 0x44, 8_u8);
-    set(far_cell, 0x44, 7_u8);
-    extern "win64" fn is_car(_: Address, _: usize, _: usize) -> bool {
-        true
-    }
-    set(keywords, 0x8, is_car as *const c_void);
-
     let (mut random, mut kinds, mut told) = (Random::new(4), [0; 3], 0);
     for round in 0..500_u32 {
         let warning: Warning = game.settings(round * (round % 2));
-        let (model, mut things, mut fact) = (memory(0x80), Things::new(), Fact::<Explosives>::default());
+        let (model, mut scene, mut fact) = (memory(0x80), Scene::new(), Fact::<Explosives>::default());
         for frame in 0..12 {
             // In some frames, nothing is different.
             let modes = MODES[usize::from(random.below(12) > 0)];
@@ -268,66 +366,8 @@ fn the_same_explosives_are_near() {
             let stance = move_player(&mut random, world.player);
             let repeats = 1 + random.below(2);
 
-            let (mut charges, mut addresses) = (Vec::new(), Vec::new());
-            for _ in 0..random.below(6) {
-                let charge = things.add(position(&mut random, 900.0)).address();
-                let (is_there, has_explosion) = (random.below(8) > 0, random.below(8) > 0);
-                let (base, explosion) = (memory(0x100), memory(0x140));
-                let ours = Charge {
-                    position: Vec3::from(get::<[f32; 3]>(charge, 0xd0)),
-                    is_mine: random.below(2) == 0,
-                    reach: has_explosion.then(|| random.unit() * 700.0),
-                    seconds_left: [0.0, -1.0, 0.1, 3.0, 9.0, f32::MAX][random.below(6) as usize],
-                    is_harmless: random.below(6) == 0,
-                };
-                set(explosion, 0x128, ours.reach.unwrap_or(0.0));
-                set(base, 0xe8, if has_explosion { explosion } else { std::ptr::null_mut() });
-                set(charge, 0, charge_table);
-                set(charge, 0xb8, if is_there { cell } else { far_cell });
-                set(charge, 0xe0, base);
-                set(charge, 0x230, ours.seconds_left);
-                // Either of two flags.
-                set(charge, 0x260, if ours.is_harmless { 1_u64 << [9, 25][random.below(2) as usize] } else { 0 });
-                set(charge, place_of::IS_MINE, ours.is_mine);
-                addresses.push(charge as usize);
-                charges.extend(is_there.then_some(ours));
-            }
-            let list = memory(0x80);
-            for (index, address) in addresses.iter().enumerate() {
-                set(list, index * 8, *address);
-            }
-            set(projectiles, 0x8, list);
-            set(projectiles, 0x18, addresses.len() as u32);
-
-            let (table, mut cars, mut answers) = (memory(0x10 * 8), Vec::new(), Vec::new());
-            for index in 0..random.below(7) as usize {
-                let thing = things.add(position(&mut random, 1_200.0));
-                let (address, burns) = (thing.address(), random.below(3) > 0);
-                let car = Car {
-                    reference: thing.key,
-                    position: Vec3::from(get::<[f32; 3]>(address, 0xd0)),
-                    health: random.unit() * 120.0,
-                    full_health: random.below(200),
-                };
-                let seconds = [-1.0, 0.0, 1.5, 2.9, 3.0, 60.0][random.below(6) as usize];
-                set(address, 0xe0, address);
-                set(address, 0x100, address);
-                // The form's keywords are 8 bytes into it, where the game has nothing else to look for here.
-                set(address, 0x8, keywords);
-                set(address, place_of::HEALTH, car.health);
-                set(address, place_of::FULL_HEALTH, car.full_health);
-                set(address, place_of::SECONDS, seconds);
-                set(address, place_of::BURNS, burns);
-                // An entry of the table: key, handle, and anything that is not nothing for one that is used.
-                let entry = table.wrapping_byte_add(index * 0x10);
-                set(entry, 0, [thing.handle; 2]);
-                set(entry, 0x8, 1_usize);
-                cars.push(car);
-                answers.push((address as usize, burns.then_some(seconds)));
-            }
-            set(loaded, 0x2b0 + 0x4, 8_u32);
-            set(loaded, 0x2b0 + 0x20, table);
-
+            let charges = scene.charges(&mut random, projectiles);
+            let cars = scene.cars(&mut random, loaded);
             for _ in 0..repeats {
                 lock(&QUESTIONS).clear();
                 TOLD.store(0, Ordering::Relaxed);
@@ -335,37 +375,17 @@ fn the_same_explosives_are_near() {
                 let mut watch = f4_ui::hud::values::Watch::default();
                 watch.news(&fact);
                 let answer = |danger: &Danger| {
-                    let index = cars.iter().position(|car| car.reference == danger.car).unwrap();
-                    let (address, answer) = answers[index];
+                    let (_, address, answer) = *cars.iter().find(|(car, ..)| car.reference == danger.car).unwrap();
                     questions.push((address, danger.health, danger.distance.to_bits(), danger.least_damage.to_bits()));
                     answer
                 };
-                find_explosives(
-                    &mut fact,
-                    modes,
-                    &stance,
-                    charges.iter().copied(),
-                    cars.iter().copied(),
-                    &warning,
-                    answer,
-                );
+                let (charges, cars) = (charges.iter().copied(), cars.iter().map(|(car, ..)| *car));
+                find_explosives(&mut fact, modes, &stance, charges, cars, &warning, answer);
                 // `HUDExplosivesDataModel::UpdateHUDModel`
                 call!(0x1_40a3_0ba0, (Address), model);
 
                 assert_eq!(questions, *lock(&QUESTIONS), "round {round}, frame {frame}");
-                let (data, count) = (get::<Address>(model, 0x10), get::<u32>(model, 0x20));
-                let theirs: Option<Vec<_>> = get::<bool>(model, 0x28).then(|| {
-                    let item = |index: u32| data.wrapping_byte_add(index as usize * 0xc);
-                    (0..count).map(item).map(|item| (get::<u32>(item, 0), get::<u32>(item, 0x8))).collect()
-                });
-                let number = |kind| match kind {
-                    ExplosiveKind::Grenade => 0,
-                    ExplosiveKind::Car => 1,
-                    ExplosiveKind::Mine => 2_u32,
-                };
-                let ours = fact.get().map(|Explosives(all)| {
-                    all.iter().map(|explosive| (number(explosive.kind), explosive.angle.to_bits())).collect()
-                });
+                let (ours, theirs) = (fact.get().map(numbers), explosives_of(model));
                 assert_eq!(ours, theirs, "round {round}, frame {frame}");
                 if theirs.is_some() {
                     assert_eq!(watch.news(&fact).is_some(), TOLD.load(Ordering::Relaxed) > 0, "{theirs:?}");

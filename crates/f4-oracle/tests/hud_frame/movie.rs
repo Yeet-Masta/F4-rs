@@ -561,6 +561,21 @@ impl Drop for Theirs {
     }
 }
 
+/// Something new about the compass, the crosshair, or what floats.
+#[derive(Clone, Debug)]
+enum Sight {
+    /// What there is to find, and where the camera looks and north is.
+    Mark(Vec<marks::Seen>, [f32; 2]),
+    LongSubtitle(Option<LongSubtitle>),
+    Waits(bool),
+    Aim(Option<Aim>),
+    Crime(Option<IsCrime>),
+    /// Who aims: whether one sees it with their eyes, and whether they ride.
+    Spread(Option<Spread>, Lens, [bool; 2]),
+    /// What the player wants to see of the compass, the crosshair and what floats, and how much of the crosshair.
+    Wish([bool; 3], f32),
+}
+
 /// Something that happens to both.
 #[derive(Clone, Debug)]
 enum Step {
@@ -575,16 +590,7 @@ enum Step {
     Die(bool),
     Recolor(GameColors),
     Label(&'static str),
-    /// What there is to find, and where the camera looks and north is.
-    Mark(Vec<marks::Seen>, [f32; 2]),
-    LongSubtitle(Option<LongSubtitle>),
-    Waits(bool),
-    Aim(Option<Aim>),
-    Crime(Option<IsCrime>),
-    /// Who aims: whether one sees it with their eyes, and whether they ride.
-    Spread(Option<Spread>, Lens, [bool; 2]),
-    /// What the player wants to see of the compass, the crosshair and what floats, and how much of the crosshair.
-    Wish([bool; 3], f32),
+    Sight(Sight),
     /// So many frames pass, each with so many milliseconds.
     Wait(u32, u32),
 }
@@ -643,6 +649,24 @@ fn angle() -> impl Strategy<Value = f32> {
     prop_oneof![-7.0..7.0_f32, prop::sample::select(vec![0.0, std::f32::consts::PI])]
 }
 
+fn any_sight() -> impl Strategy<Value = Sight> {
+    let direction = prop::array::uniform2(angle());
+    let lens = (prop::sample::select(vec![1280, 1920]), 30.0..110.0_f32)
+        .prop_map(|(picture_width, field_of_view)| Lens { picture_width, field_of_view });
+    let wish = prop::array::uniform3(prop::bool::weighted(0.8));
+    let alpha = prop_oneof![-20.0..130.0_f32, Just(100.0_f32)];
+    prop_oneof![
+        6 => (prop::collection::vec(marks::any_seen(), 0..14), direction).prop_map(|(seen, at)| Sight::Mark(seen, at)),
+        1 => prop::option::of(any::<bool>().prop_map(LongSubtitle)).prop_map(Sight::LongSubtitle),
+        1 => any::<bool>().prop_map(Sight::Waits),
+        3 => prop::option::weighted(0.9, marks::any_aim()).prop_map(Sight::Aim),
+        2 => prop::option::of(any::<bool>().prop_map(IsCrime)).prop_map(Sight::Crime),
+        3 => (prop::option::weighted(0.9, marks::any_spread()), lens, any::<[bool; 2]>())
+            .prop_map(|(spread, lens, who)| Sight::Spread(spread, lens, who)),
+        1 => (wish, alpha).prop_map(|(wish, alpha)| Sight::Wish(wish, alpha)),
+    ]
+}
+
 fn any_step() -> impl Strategy<Value = Step> {
     let word = prop::sample::select(vec!["HIDDEN", "CAUTION", "Caution", "DANGER"]);
     let percent = prop_oneof![-20.0..130.0_f32, prop::sample::select(vec![0.0, 100.0, f32::NAN])];
@@ -657,23 +681,8 @@ fn any_step() -> impl Strategy<Value = Step> {
     let kind = prop::sample::select(vec![ExplosiveKind::Grenade, ExplosiveKind::Car, ExplosiveKind::Mine]);
     let explosive = (kind, angle()).prop_map(|(kind, angle)| Explosive { kind, angle });
     let hit = (angle(), any::<bool>()).prop_map(|(angle, is_new)| Hit { angle, is_new });
-    let direction = prop::array::uniform2(angle());
-    let lens = (prop::sample::select(vec![1280, 1920]), 30.0..110.0_f32)
-        .prop_map(|(picture_width, field_of_view)| Lens { picture_width, field_of_view });
-    let wish = prop::array::uniform3(prop::bool::weighted(0.8));
-    let alpha = prop_oneof![-20.0..130.0_f32, Just(100.0_f32)];
-    let sights = prop_oneof![
-        6 => (prop::collection::vec(marks::any_seen(), 0..14), direction).prop_map(|(seen, at)| Step::Mark(seen, at)),
-        1 => prop::option::of(any::<bool>().prop_map(LongSubtitle)).prop_map(Step::LongSubtitle),
-        1 => any::<bool>().prop_map(Step::Waits),
-        3 => prop::option::weighted(0.9, marks::any_aim()).prop_map(Step::Aim),
-        2 => prop::option::of(any::<bool>().prop_map(IsCrime)).prop_map(Step::Crime),
-        3 => (prop::option::weighted(0.9, marks::any_spread()), lens, any::<[bool; 2]>())
-            .prop_map(|(spread, lens, who)| Step::Spread(spread, lens, who)),
-        1 => (wish, alpha).prop_map(|(wish, alpha)| Step::Wish(wish, alpha)),
-    ];
     prop_oneof![
-        12 => sights,
+        12 => any_sight().prop_map(Step::Sight),
         8 => any_order().prop_map(Step::Order),
         3 => prop::option::weighted(0.8, stealth).prop_map(Step::Stealth),
         3 => prop::option::weighted(0.8, condition).prop_map(Step::Condition),
@@ -804,12 +813,11 @@ impl Both {
         }
     }
 
-    /// Lets both know what is new, before the next frame.
-    fn tell(&mut self, step: &Step) {
-        let Self { ours, our_movie, theirs, world, objects, targets } = self;
+    fn tell_sight(&mut self, sight: &Sight) {
+        let Self { ours, theirs, objects, targets, .. } = self;
         let engine = &mut ours.engine;
-        match step {
-            Step::Mark(seen, direction) => {
+        match sight {
+            Sight::Mark(seen, direction) => {
                 let sights = &mut engine.sights;
                 sights.direction = *direction;
                 sights.view = marks::view(direction[0]);
@@ -817,15 +825,15 @@ impl Both {
                 sights.markers = seen.iter().map(|seen| seen.marker(targets, &settings)).collect();
                 objects.tell(sights);
             }
-            Step::LongSubtitle(subtitle) => {
+            Sight::LongSubtitle(subtitle) => {
                 theirs.tell(Place::Compass, 0x568, 0x1_40a2_0440, yes_or_no(subtitle.map(|LongSubtitle(is)| is)));
                 match subtitle {
                     Some(subtitle) => engine.long_subtitle.tell(*subtitle),
                     None => engine.long_subtitle.clear(),
                 }
             }
-            Step::Waits(is_waiting) => engine.sights.is_waiting = *is_waiting,
-            Step::Aim(aim) => {
+            Sight::Waits(is_waiting) => engine.sights.is_waiting = *is_waiting,
+            Sight::Aim(aim) => {
                 let event = memory(0x10);
                 match aim {
                     Some(aim) => {
@@ -837,26 +845,38 @@ impl Both {
                 }
                 theirs.tell(Place::Crosshair, 0x5c8, 0x1_40a1_76b0, event);
             }
-            Step::Crime(crime) => {
+            Sight::Crime(crime) => {
                 theirs.tell(Place::Crosshair, 0x5e8, 0x1_40a2_6540, yes_or_no(crime.map(|IsCrime(is)| is)));
                 match crime {
                     Some(crime) => engine.crime.tell(*crime),
                     None => engine.crime.clear(),
                 }
             }
-            Step::Spread(spread, lens, [is_first_person, is_mounted]) => {
+            Sight::Spread(spread, lens, [is_first_person, is_mounted]) => {
                 let sights = &mut engine.sights;
                 (sights.spread, sights.lens) = (*spread, *lens);
                 (sights.is_first_person, sights.is_mounted) = (*is_first_person, *is_mounted);
                 objects.tell(sights);
             }
-            Step::Wish([compass, crosshair, floating], alpha) => {
+            Sight::Wish([compass, crosshair, floating], alpha) => {
                 let sights = &mut engine.sights;
                 sights.compass.strip.is_shown = *compass;
                 sights.compass.floating.is_shown = *floating;
                 (sights.crosshair.is_shown, sights.crosshair.alpha) = (*crosshair, *alpha);
                 objects.tell(sights);
             }
+        }
+    }
+
+    /// Lets both know what is new, before the next frame.
+    fn tell(&mut self, step: &Step) {
+        if let Step::Sight(sight) = step {
+            return self.tell_sight(sight);
+        }
+        let Self { ours, our_movie, theirs, world, .. } = self;
+        let engine = &mut ours.engine;
+        match step {
+            Step::Sight(_) => unreachable!("`tell_sight` has them"),
             Step::Order(order) => {
                 let reaction = ours.take(our_movie, &order.message());
                 assert_eq!(orders::give(theirs.menu, 0, Some(orders::data_of(order))), reaction);

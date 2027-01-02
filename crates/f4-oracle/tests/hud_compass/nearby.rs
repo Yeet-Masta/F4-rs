@@ -9,7 +9,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_oracle::game::game;
+use f4_oracle::game::{Game, game};
 use f4_ui::{
     hud::{
         compass::{Enemy, Landmark, Nearby, QuestPlace, QuestTarget, Showing, Surroundings},
@@ -267,15 +267,12 @@ fn ours(marker: &Marker, handle_of: impl Fn(&Marker) -> u32) -> Entry {
     (handle_of(marker), [icon, marker.height as u32 + 1, known, kind], numbers, [marker.floats, marker.is_hostile])
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn the_same_things_are_on_the_compass() {
-    let mut game = game();
-    let _things = things::stand_ins(&mut game);
+/// Lets the game ask this, until it is dropped.
+fn stand_ins(game: &mut Game) -> Replaced {
     // SAFETY: the signatures, as far as arguments are looked at.
-    let _replaced = unsafe {
+    unsafe {
         Replaced::new(
-            &mut game,
+            game,
             [
                 // `RefreshQuestTargets` and `FindActorsToDisplayOnTheHUD` belong to the player.
                 (0x1_40ea_4e80, nothing as *const c_void),
@@ -293,7 +290,14 @@ fn the_same_things_are_on_the_compass() {
                 (0x1_41b1_14b0, nothing as *const c_void),
             ],
         )
-    };
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_things_are_on_the_compass() {
+    let mut game = game();
+    let (_things, _replaced) = (things::stand_ins(&mut game), stand_ins(&mut game));
     let mut world = World::new(Given::default());
     let null: u32 = {
         // SAFETY: the handle of nothing.
