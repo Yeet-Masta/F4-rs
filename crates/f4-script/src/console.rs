@@ -86,7 +86,7 @@ impl Console {
             return None;
         }
         world.print(line);
-        let mut expanded = None;
+        let mut text = line.to_owned();
         if !AS_TYPED.iter().any(|start| starts_with(line, start)) {
             if starts_with(line, READ_MACROS) {
                 return Some(Wish::ReadMacros);
@@ -96,12 +96,13 @@ impl Console {
                 self.macros.change(&line[CHANGE_MACROS.len()..]).iter().for_each(|answer| world.print(answer));
                 return (self.macros != before).then_some(Wish::WriteMacros);
             }
-            expanded = self.macros.expand(line);
+            let (expanded, has_macros) = self.macros.expand(line);
+            if has_macros {
+                world.print(&format!("Command: {expanded}"));
+            }
+            text = expanded;
         }
-        if let Some(expanded) = &expanded {
-            world.print(&format!("Command: {expanded}"));
-        }
-        self.carry_out(&expanded.as_deref().unwrap_or(line).replace(';', "\n").replace('#', " "), world);
+        self.carry_out(&text.replace(';', "\n").replace('#', " "), world);
         std::mem::take(&mut self.session.is_cleared).then_some(Wish::Clear)
     }
 
