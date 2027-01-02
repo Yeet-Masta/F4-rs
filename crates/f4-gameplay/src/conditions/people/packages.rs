@@ -82,7 +82,7 @@ pub(super) fn function<W: Packages>(id: u16) -> Option<Function<W>> {
         325 => Function::<W>::whether_asked("GetWithinPackageLocation", is_at_place).with(one(Number)),
         429 => Function::<W>::whether("IsScenePackageRunning", W::has_scene_package),
         611 => Function::<W>::whether_asked("IsNullPackageData", lacks_value).with(one(Number)),
-        612 => Function::<W>::asked("GetNumericPackageData", number_of_input).with(one(Number)),
+        612 => Function::<W>::asked("GetNumericPackageData", |_, question| number_of_input(question)).with(one(Number)),
         770 => Function::<W>::whether("IsPackageRequestingBlockedIdles", W::wants_blocked_idles),
         _ => return None,
     })
@@ -188,7 +188,7 @@ fn lacks_value(world: &impl Packages, question: &Question<'_>) -> bool {
 }
 
 /// The number in an input. What is no number is 0.
-fn number_of_input(_: &impl Packages, question: &Question<'_>) -> f32 {
+fn number_of_input(question: &Question<'_>) -> f32 {
     input(question).map_or(0.0, |input| match input.value {
         InputValue::Int(value) => value as f32,
         InputValue::Float(value) => value,
@@ -199,4 +199,32 @@ fn number_of_input(_: &impl Packages, question: &Question<'_>) -> f32 {
         | InputValue::Topic(_)
         | InputValue::Objects(_) => 0.0,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_ai::conditions::{Argument, Scope};
+    use f4_forms::package::PackagePlace;
+
+    use super::{Input, InputValue, Question, number_of_input};
+
+    #[test]
+    fn inputs_with_a_number_have_it() {
+        let values = [
+            InputValue::Int(-3),
+            InputValue::Float(0.5),
+            InputValue::Bool(true),
+            InputValue::Place(PackagePlace::default()),
+        ];
+        let inputs = [10, 11, 12, 13].into_iter().zip(values).map(|(number, value)| Input { number, value });
+        let inputs: Vec<_> = inputs.collect();
+        let scope = Scope { inputs: Some(&inputs), ..Scope::default() };
+        let number = |place: u32| {
+            let arguments = [Argument::Number(place), Argument::Nothing];
+            number_of_input(&Question { subject: None, target: None, arguments, scope: &scope })
+        };
+        assert_eq!([10, 11, 12, 13, 14].map(number), [-3.0, 0.5, 1.0, 0.0, 0.0]);
+        // Only the lowest byte counts.
+        assert_eq!(number(0x70a), -3.0);
+    }
 }

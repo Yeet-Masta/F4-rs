@@ -309,3 +309,24 @@ fn matches_change(world: &impl Movement, question: &Question<'_>) -> bool {
         .zip(path(world, question))
         .is_some_and(|((from, to), path)| path.change == MovementChange { from, to })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Vec3, angle_from_level, in_degrees, within};
+
+    #[test]
+    fn angles_are_within_a_turn() {
+        assert_eq!(within(-90.0, 360.0), 270.0);
+        assert_eq!(within(450.0, 360.0), 90.0);
+        // A whole turn stays one, as in the original.
+        assert_eq!(within(360.0, 360.0), 360.0);
+        assert!((in_degrees(-std::f32::consts::FRAC_PI_2) - 270.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn steepness_is_measured_from_the_ground() {
+        assert_eq!(angle_from_level(Vec3::new(3.0, 4.0, 0.0)), 0.0);
+        assert!((angle_from_level(Vec3::new(0.0, 5.0, -5.0)).to_degrees() - 45.0).abs() < 0.001);
+        assert_eq!(angle_from_level(Vec3::ZERO), std::f32::consts::PI);
+    }
+}

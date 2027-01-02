@@ -78,3 +78,14 @@ fn is_parent(world: &impl Relationships, question: &Question<'_>) -> bool {
         .and_then(|bond| bond.parent)
         .is_some_and(|parent| subject(world, question).and_then(|actor| world.identity(actor)) == Some(parent))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Bond;
+
+    #[test]
+    fn lovers_have_the_highest_rank() {
+        let rank = |level| Bond { level, ..Bond::default() }.rank();
+        assert_eq!([0, 4, 8].map(rank), [4.0, 0.0, -4.0]);
+    }
+}

@@ -140,3 +140,100 @@ fn number(question: &Question<'_>, place: usize) -> u32 {
         Argument::Nothing | Argument::Reference(_) | Argument::Form(_) | Argument::Text(_) => 0,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_ai::conditions::Scope;
+    use f4_forms::{FormId, condition::Condition, global::Global, keyword::Keyword, package::Input, quest::Quest};
+    use f4_world::{Reference, References};
+
+    use super::{ActorKey, Argument, Function, Link, Question, ReferenceKey, Signature, Surroundings};
+
+    /// A world of which only the references are known.
+    #[derive(Default)]
+    struct Place {
+        references: References,
+        looks: usize,
+    }
+
+    impl Surroundings for Place {
+        fn reference(&self, id: FormId) -> Option<ReferenceKey> {
+            self.references.key(id)
+        }
+
+        fn actor(&self, reference: ReferenceKey) -> Option<ActorKey> {
+            self.references.actor(reference)
+        }
+
+        fn linked(&self, _: ReferenceKey, _: Option<Link<Keyword>>) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn combat_target(&self, _: ActorKey) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn killer(&self, _: ActorKey) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn command_target(&self) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn camera_subject(&self) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn alias(&self, _: Link<Quest>, _: u32) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn event_member(&self, _: &Scope<'_>, _: u32) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn target_of_input(&self, _: &Input, _: Option<ReferenceKey>, _: Option<Link<Quest>>) -> Option<ReferenceKey> {
+            None
+        }
+
+        fn global(&self, _: Link<Global>) -> f32 {
+            0.0
+        }
+
+        fn signature(&self, _: &Condition) -> Option<Signature> {
+            None
+        }
+
+        fn ask(&mut self, _: u16, _: &Question<'_>) -> Option<f32> {
+            None
+        }
+    }
+
+    #[test]
+    fn what_is_no_actor_has_the_answer_0() {
+        let mut place = Place::default();
+        let somebody = place.references.add(Reference::actor(FormId(1))).unwrap();
+        let thing = place.references.add(Reference::object(FormId(2))).unwrap();
+        let scope = Scope::default();
+        let about = |subject| Question { subject, target: None, arguments: [Argument::Nothing; 2], scope: &scope };
+        let whether = Function::<Place>::whether("IsSomebody", |_, _| true);
+        let how_much = Function::<Place>::how_much("GetFingers", |_, _| 10.0);
+        for (subject, answers) in [(Some(somebody), [1.0, 10.0]), (Some(thing), [0.0; 2]), (None, [0.0; 2])] {
+            let asked = [&whether, &how_much].map(|function| function.ask(&mut place, &about(subject)));
+            assert_eq!(asked, answers.map(Some));
+        }
+    }
+
+    #[test]
+    fn a_function_can_have_no_answer_and_change_the_world() {
+        let function = Function::<Place>::special("Look", |place, _| {
+            place.looks += 1;
+            (place.looks > 1).then_some(3.0)
+        });
+        let mut place = Place::default();
+        let scope = Scope::default();
+        let question = Question { subject: None, target: None, arguments: [Argument::Nothing; 2], scope: &scope };
+        assert_eq!([(); 2].map(|()| function.ask(&mut place, &question)), [None, Some(3.0)]);
+    }
+}
