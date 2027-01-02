@@ -406,7 +406,7 @@ address,status,rust_path,note
 0x141741bd0,todo,,
 0x141741c70,ported,f4_animation::graph::Graph::sync_all,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141741eb0,dropped,,only functions that nothing reaches refer to it
-0x141741fb0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x141741fb0,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1417422c0,ported,f4_animation::graph::transition::Graph::jump_below,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x141742480,ported,f4_animation::graph::transition::Graph::restart_below,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1417425d0,ported,f4_animation::graph::transition::Graph::list_below,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
@@ -1168,8 +1168,8 @@ address,status,rust_path,note
 0x1418b0ec0,dropped,,only functions that nothing reaches refer to it
 0x1418b1510,dropped,,nothing in the executable refers to it
 0x1418b1570,dropped,,nothing in the executable refers to it
-0x1418b15d0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
-0x1418b1790,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1418b15d0,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1418b1790,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1418b1890,dropped,,only functions that nothing reaches refer to it
 0x1418b1960,dropped,,only functions that nothing reaches refer to it
 0x1418b1a30,dropped,,nothing in the executable refers to it

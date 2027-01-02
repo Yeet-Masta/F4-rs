@@ -3,7 +3,7 @@
 use std::{collections::HashMap, num::NonZeroU32, sync::Arc};
 
 use super::{
-    Event, Graph, PlayedClip, Project,
+    Behavior, Event, Graph, PlayedClip, Project,
     curve::Curve,
     family::{Family, Source},
     machines::Machines,
@@ -537,4 +537,77 @@ fn graphs_within_themselves_are_refused() {
         last = node(&mut family, "Deeper", Kind::Wrapper { child: Some(last) });
     }
     assert!(family.check_depth().is_err());
+}
+
+/// A graph that others can be added to, and one such graph with a clip of this name, which `Go` leads to.
+fn with_place_for_others() -> Project {
+    project(|family| {
+        let rest = clip(family, "Rest", 1.0);
+        let place = node(family, "Others", Kind::Added { rest });
+        family.added = Some(place);
+        place
+    })
+}
+
+fn other(name: &str) -> Behavior {
+    let other = project(|family| {
+        let clip = clip(family, name, 1.0);
+        machine(family, name, vec![state(1, name, clip, Vec::new())], vec![way(GO, 1, None, WayFlags::IS_GLOBAL)])
+    });
+    Behavior(other.family)
+}
+
+fn playing(graph: &mut Graph) -> Vec<String> {
+    graph.step(0.25);
+    weights(graph).into_iter().map(|(name, ..)| name).collect()
+}
+
+#[test]
+fn graphs_come_and_go_while_others_play() {
+    let mut graph = Graph::new(&with_place_for_others(), 1);
+    let [walk, rifle, pistol] = ["Walk", "Rifle", "Pistol"].map(other);
+    assert!(graph.takes_others());
+    assert_eq!(playing(&mut graph), ["Rest"]);
+    assert!(!graph.send("Go"));
+    assert!(graph.add(&walk) && graph.add(&rifle));
+    // Both know the event, and the last one gets it.
+    assert!(graph.send("Go"));
+    assert_eq!(playing(&mut graph), ["Rifle"]);
+    assert!(graph.is_playing(&rifle) && !graph.is_playing(&walk));
+
+    // It goes on although it was taken away, but nothing leads to it any more.
+    assert!(graph.remove(&rifle));
+    assert!(!graph.remove(&rifle));
+    assert_eq!(playing(&mut graph), ["Rifle"]);
+    assert!(graph.send("Go"));
+    assert_eq!(playing(&mut graph), ["Walk"]);
+    assert!(!graph.is_playing(&rifle));
+
+    // Another one takes its place.
+    assert!(graph.add(&pistol));
+    assert_eq!(graph.parts.len(), 3);
+    assert!(graph.send("Go"));
+    assert_eq!(playing(&mut graph), ["Pistol"]);
+}
+
+#[test]
+fn a_graph_stays_for_all_who_want_it() {
+    let mut graph = Graph::new(&with_place_for_others(), 1);
+    let walk = other("Walk");
+    assert!(graph.add(&walk) && graph.add(&walk));
+    assert!(graph.remove(&walk));
+    assert!(graph.send("Go"));
+    assert_eq!(playing(&mut graph), ["Walk"]);
+    assert!(graph.remove(&walk));
+    // Somebody wants it again before it has ended.
+    assert!(graph.add(&walk));
+    assert_eq!(graph.parts.len(), 2);
+    assert!(graph.remove(&walk) && !graph.remove(&walk));
+}
+
+#[test]
+fn graphs_without_a_place_take_no_others() {
+    let mut graph = Graph::new(&project(|family| clip(family, "Rest", 1.0)), 1);
+    let walk = other("Walk");
+    assert!(!graph.takes_others() && !graph.add(&walk) && !graph.remove(&walk) && !graph.is_playing(&walk));
 }

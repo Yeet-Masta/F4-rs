@@ -92,3 +92,32 @@ fn within_half_turn(angle: f32) -> f32 {
         angle
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Build, within_half_turn};
+
+    #[test]
+    fn thin_people_stand_differently_than_heavy_ones() {
+        let build = |weight| Build {
+            is_player: false,
+            is_female: false,
+            weight,
+            is_crippled: false,
+            is_sneaking: false,
+            is_sighted: false,
+            puts_feet_down: true,
+        };
+        // The height of the triangle is 0.866, a quarter of which is 0.2165.
+        assert_eq!(build([1.0, 0.0, 0.0]).stance(), 0.0);
+        assert_eq!(build([0.0, 1.0, 0.0]).stance(), 0.5);
+        assert_eq!(build([0.0, 0.0, 1.0]).stance(), 1.0);
+    }
+
+    #[test]
+    fn angles_come_back_within_half_a_turn() {
+        for (angle, expected) in [(4.0, 4.0 - 6.283_185), (-4.0, 6.283_185 - 4.0), (1.0, 1.0)] {
+            assert!((within_half_turn(angle) - expected).abs() < 1e-5, "{angle}");
+        }
+    }
+}

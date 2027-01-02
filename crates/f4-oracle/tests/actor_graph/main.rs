@@ -9,6 +9,7 @@ mod files;
 #[path = "../clips/original.rs"]
 mod original;
 mod parts;
+mod sets;
 mod starts;
 #[expect(dead_code, reason = "the tests of clips use more of it")]
 #[path = "../clips/world.rs"]

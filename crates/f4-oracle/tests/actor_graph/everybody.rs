@@ -16,6 +16,7 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, Header, Tag};
 use f4_forms::{
     FormId, FormType, Forms,
+    activator::Furniture,
     class::Class,
     equipment::Weapon,
     inheritance::People,
@@ -40,7 +41,7 @@ const PLUGINS: [&str; 5] = ["Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm",
 /// The groups of a plugin that matter here.
 fn with_people(data: &[u8]) -> Vec<u8> {
     const HEAD: usize = 24;
-    let kinds = [Keyword::TAG, Race::TAG, Weapon::TAG, Class::TAG, Tag(*b"LVLN"), Person::TAG];
+    let kinds = [Keyword::TAG, Race::TAG, Weapon::TAG, Furniture::TAG, Class::TAG, Tag(*b"LVLN"), Person::TAG];
     let number = |at: usize| u32::from_le_bytes(data[at..at + 4].try_into().unwrap()) as usize;
     let mut kept = data[..HEAD + number(4)].to_vec();
     let mut at = kept.len();
@@ -54,7 +55,8 @@ fn with_people(data: &[u8]) -> Vec<u8> {
     kept
 }
 
-fn forms() -> Forms {
+/// The people, races, weapons and furniture of the game and its add-ons.
+pub fn forms() -> Forms {
     let contents = PLUGINS.map(|name| (name, with_people(&fs::read(data::folder().join(name)).unwrap())));
     let found = contents.iter().map(|(name, data)| {
         let header: Header = plugin::read(data).unwrap().0;

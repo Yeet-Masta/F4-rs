@@ -175,3 +175,42 @@ impl Sum {
         rest + self.0
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Axis, ChannelSettings, Circling, Looking, Smoothed, Sum, usual};
+
+    #[test]
+    fn numbers_fade_out_when_somebody_stops() {
+        let settings = ChannelSettings::default();
+        let mut turn = Smoothed::NEW;
+        turn.restart(100.0);
+        // Half of the time of 1.5 seconds: slow at the start and at the end, and half of it gone in the middle.
+        let half = turn.next(0.0, usual(&settings), 0.75);
+        assert_eq!(half, 50.0);
+        assert_eq!(turn.next(0.0, usual(&settings), 0.75), 0.0);
+        assert_eq!(turn.next(0.5, usual(&settings), 0.1), 0.0, "less than 1 is nothing");
+    }
+
+    #[test]
+    fn directions_go_the_short_way_around() {
+        let settings = ChannelSettings::default();
+        let mut direction = Circling::NEW;
+        // Nearly a whole turn to the right is a bit to the left.
+        let next = direction.next(6.0, &settings, 0.1);
+        assert!(next > 0.9 && next <= 1.0, "{next}");
+    }
+
+    #[test]
+    fn the_pip_boy_follows_only_while_one_looks_at_it() {
+        let settings = ChannelSettings::default();
+        let looking = Looking { input: [1.0, 1.0], ..Looking::default() };
+        let mut sum = Sum::NEW;
+        let aside = sum.next(Axis::Aside, looking, true, &settings, 0.1);
+        assert!((aside - 0.59).abs() < 1e-6, "{aside}");
+        assert_eq!(sum.next(Axis::Aside, looking, true, &settings, 9.0), 1.0, "it has a limit");
+        assert_eq!(sum.next(Axis::Aside, looking, false, &settings, 0.1), 0.5);
+        let up = Sum::NEW.next(Axis::Up, looking, true, &settings, 0.1);
+        assert!((up - 0.443_75).abs() < 1e-6, "looking up moves it the other way: {up}");
+    }
+}
