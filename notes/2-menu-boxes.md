@@ -50,7 +50,7 @@ Places and limits of the model are equal to a thousandth and a hundredth of a un
 
 ## Planted errors
 
-66 errors were planted. 56 were found at once. Four more were found after the tests got what they lacked: all menus that hide a prompt, parts of a thousandth of a second, a prompt that begins anew, and hints without models whose lines end as in Windows. What is still missed:
+64 errors were planted. 50 were found by the tests as they were, and seven more after the tests got what they lacked: all menus that hide a prompt, parts of a thousandth of a second, a prompt that begins anew, hints without models whose lines end as in Windows, and a level bar below zero. One was in code that did nothing, which is gone. What is still missed:
 
 | Error | Why |
 |---|---|
@@ -59,8 +59,6 @@ Places and limits of the model are equal to a thousandth and a hundredth of a un
 | The third light of the loading screen has the angle of the second | Both are 10 |
 | The background of `SleepWaitMenu` is half as dark | The renderer does this, and the movie does not say it |
 | `canLand` of the vertibird is the wrong way round | The movie takes the value and shows nothing of it. The machine code was read for it |
-
-The level bar below zero and the keys before the first frame were missed too. The first has a test without the game now. The code for the second was removed, as there is no model yet by then.
 
 ## What the comparison found
 
@@ -109,4 +107,4 @@ All of these were ours, and are repaired: a second fade tells who waited for the
 
 ## Ledger
 
-`cargo xtask mark` was run for the rows of slices 7 and 8 and five senders in `UIMessageData`: `ported` with the function that took over and its test, `generated` for lists, singletons and factories of menus, and `dropped` for `TutorialMenu` and for two functions that only listen to what ours does not need.
+`cargo xtask mark` was run for the rows of slices 7 and 8 and four senders in `UIMessageData`: `ported` with the function that took over and its test, `generated` for lists, singletons and factories of menus, and `dropped` for `TutorialMenu` and for two functions that only listen to what ours does not need.
