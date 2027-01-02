@@ -4,6 +4,7 @@
 //! answer if they ask the same. Questions with numbers in them are noted, and the notes of both sides compared.
 
 use std::{
+    f32::consts::TAU,
     ffi::c_void,
     sync::{Mutex, PoisonError},
 };
@@ -175,11 +176,11 @@ fn stand(seconds: f32) -> Stand {
         Vec2::new(between("arms", 0, 0, -0.9, 0.9), between("arms", 0, 1, -0.7, 0.7))
     };
     let place = scene(|scene| scene.places[FIGHTER] + scene.velocities[FIGHTER] * seconds);
-    Stand { place, rotation: lean.extend(between("heading", 0, 9, 0.0, 6.28)), aim }
+    Stand { place, rotation: lean.extend(between("heading", 0, 9, 0.0, TAU)), aim }
 }
 
 fn direction(who: u32) -> Vec2 {
-    Vec2::new(between("heading", who, 0, 0.0, 6.28), between("looking", who, 0, -0.8, 0.8))
+    Vec2::new(between("heading", who, 0, 0.0, TAU), between("looking", who, 0, -0.8, 0.8))
 }
 
 fn looks_at(who: u32) -> Option<Vec3> {
@@ -342,7 +343,7 @@ impl Surroundings for World {
         direction(number(person))
     }
     fn heading(&self) -> f32 {
-        between("body", 0, 0, 0.0, 6.28)
+        between("body", 0, 0, 0.0, TAU)
     }
     fn looks_at(&self, person: ActorKey) -> Option<Vec3> {
         looks_at(number(person))
@@ -489,7 +490,7 @@ mod theirs {
         super::direction(who(actor)).y
     }
     pub extern "win64" fn body_heading(_actor: usize) -> f32 {
-        super::between("body", 0, 0, 0.0, 6.28)
+        super::between("body", 0, 0, 0.0, super::TAU)
     }
     pub extern "win64" fn height(actor: usize) -> f32 {
         super::height(who(actor))

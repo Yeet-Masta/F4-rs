@@ -24,6 +24,8 @@ mod save;
 mod shoot;
 mod spread;
 mod surroundings;
+#[cfg(test)]
+mod tests;
 mod view;
 
 use bitflags::bitflags;

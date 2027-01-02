@@ -277,3 +277,73 @@ pub fn eighth(turn: f32) -> i32 {
 
     ((turn + FRAC_PI_4 * 0.5).rem_euclid(TAU) / FRAC_PI_4).floor() as i32
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use f4_core::random::Random;
+    use glam::{Mat3, Vec3};
+
+    use super::{Clip, Motion, Playing, Turns, Wanted, choose, eighth, time_until};
+
+    /// Goes so far to the right in a second.
+    struct Sidestep(f32);
+
+    impl Clip for Sidestep {
+        fn way(&self) -> Option<Vec3> {
+            Some(self.way_until(1.0))
+        }
+        fn way_until(&self, seconds: f32) -> Vec3 {
+            Vec3::X * self.0 * seconds
+        }
+        fn time_of(&self, distance: f32) -> Option<f32> {
+            (distance <= self.0).then_some(distance / self.0)
+        }
+        fn seconds(&self) -> f32 {
+            1.0
+        }
+    }
+
+    #[test]
+    fn large_people_go_farther() {
+        let clip = Sidestep(50.0);
+        let motion = Motion { clip: &clip, scale: 2.0 };
+        assert_eq!((motion.distance(), motion.direction()), (100.0, FRAC_PI_2));
+        let wanted = Wanted { min_distance: 90.0, max_distance: 110.0, direction: FRAC_PI_2, tolerance: 0.1 };
+        assert!(motion.fits(&wanted) && !Motion { clip: &clip, scale: 1.0 }.fits(&wanted));
+        assert!(!motion.fits(&Wanted { direction: 0.0, ..wanted }));
+        assert!(motion.fits(&Wanted { direction: 0.0, tolerance: 4.0, ..wanted }), "any direction will do");
+        assert_eq!(motion.place_after(25.0, Mat3::IDENTITY, Vec3::Z), Some((0.5, Vec3::new(50.0, 0.0, 1.0))));
+    }
+
+    #[test]
+    fn who_wants_to_go_north_turns_to_the_left_first() {
+        let clip = Sidestep(50.0);
+        let turning = Motion { clip: &clip, scale: 1.0 }.turning(0.0, 0.0, &Turns::default());
+        assert_eq!(turning.angle, -FRAC_PI_2);
+        // 180 degrees take a second.
+        assert!((turning.seconds - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn only_what_fits_is_chosen() {
+        let mut random = Random::new(3);
+        let chosen: Vec<_> = (0..20).filter_map(|_| choose(vec![1, 2, 3, 4], &mut random, |it| it % 2 == 0)).collect();
+        assert!(chosen.len() == 20 && chosen.contains(&2) && chosen.contains(&4) && !chosen.contains(&1));
+        assert_eq!(choose(Vec::<i32>::new(), &mut random, |_| true), None);
+    }
+
+    #[test]
+    fn the_next_event_counts() {
+        let playing = |event, position, speed| Playing { event, position, speed };
+        let all = [playing(1.0, 2.0, 1.0), playing(3.0, 1.0, 1.0), playing(3.0, 2.0, 2.0), playing(3.0, 2.0, 0.0)];
+        assert_eq!(time_until(all), Some(0.5));
+        assert_eq!(time_until([all[0], all[3]]), None);
+    }
+
+    #[test]
+    fn directions_have_numbers_clockwise() {
+        assert_eq!([0.0, 0.3, 0.5, 1.6, 3.1, -1.6, -0.5, -0.3].map(eighth), [0, 0, 1, 2, 4, 6, 7, 0]);
+    }
+}

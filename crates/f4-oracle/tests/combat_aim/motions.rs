@@ -1,7 +1,7 @@
 //! Which animations fighters choose, and how far these move them.
 
 use std::{
-    f32::consts::PI,
+    f32::consts::{PI, TAU},
     ffi::c_void,
     sync::{Mutex, PoisonError},
 };
@@ -12,7 +12,7 @@ use f4_core::{
     random::Random,
 };
 use f4_oracle::game::{Game, game};
-use glam::Vec3;
+use glam::{Mat3, Vec3};
 use proptest::prelude::*;
 
 use super::{
@@ -232,9 +232,87 @@ fn any_wanted(random: &mut Random) -> Wanted {
     Wanted {
         min_distance: random.between(0.0, 150.0),
         max_distance: random.between(50.0, 500.0),
-        direction: random.between(0.0, 6.28),
+        direction: random.between(0.0, TAU),
         tolerance: [random.between(0.0, 2.0), PI, 6.0][random.below(3) as usize],
     }
+}
+
+/// A function of `CombatAnimation` that is asked for what [`Wanted`] says.
+type Ask = unsafe extern "win64" fn(usize, f32, f32, f32, f32) -> bool;
+
+/// What both sides say about one clip.
+fn compare_clip(
+    game: &Game,
+    address: usize,
+    first: &Motion<'_, Made>,
+    is_there: bool,
+    wanted: &Wanted,
+    turned: Mat3,
+    place: Vec3,
+) -> Result<(), TestCaseError> {
+    // SAFETY: functions of `CombatAnimation` with their signatures.
+    unsafe {
+        let number = |function| game.function::<unsafe extern "win64" fn(usize) -> f32>(function)(address);
+        let or_zero = |value: f32| if is_there { value } else { 0.0 };
+        prop_assert_eq!(or_zero(first.distance()), number(0x1_40ff_9f50));
+        prop_assert_eq!(or_zero(first.direction()), number(0x1_40ff_9fd0));
+        prop_assert_eq!(or_zero(first.clip.seconds), number(0x1_40ff_9f20));
+        let mut way = [0.0_f32; 3];
+        let moves =
+            game.function::<unsafe extern "win64" fn(usize, &mut [f32; 3]) -> bool>(0x1_40ff_9c50)(address, &mut way);
+        prop_assert_eq!(first.way().filter(|_| is_there).map(<[f32; 3]>::from), moves.then_some(way));
+        let &Wanted { min_distance, max_distance, direction: wanted_direction, tolerance } = wanted;
+        let fits =
+            game.function::<Ask>(0x1_40ff_a780)(address, min_distance, max_distance, wanted_direction, tolerance);
+        prop_assert_eq!(is_there && first.fits(wanted), fits, "{:?} {:?}", first.clip, wanted);
+
+        type Place = unsafe extern "win64" fn(usize, f32, &mut f32, &mut [f32; 3]) -> bool;
+        let (mut seconds, mut at) = (0.0, [0.0; 3]);
+        let is_reached = game.function::<Place>(0x1_40ff_9d80)(address, 50.0, &mut seconds, &mut at);
+        let ours = first.place_after(50.0, turned, place).filter(|_| is_there);
+        prop_assert_eq!(ours.is_some(), is_reached);
+        if let Some((our_seconds, our_place)) = ours {
+            prop_assert_eq!(our_seconds, seconds);
+            let are_close = our_place.to_array().iter().zip(at).all(|(&a, b)| is_close(a, b));
+            prop_assert!(are_close, "{our_place} {at:?}");
+        }
+    }
+    Ok(())
+}
+
+/// Which clip both sides choose, with the same random numbers: one that fits, and any.
+fn compare_choice(
+    game: &Game,
+    animation: &Object,
+    clips: &[Made],
+    wanted: &Wanted,
+    scale: f32,
+    chance: u32,
+) -> Result<(), TestCaseError> {
+    let address = animation.address();
+    let &Wanted { min_distance, max_distance, direction: wanted_direction, tolerance } = wanted;
+    // SAFETY: as above.
+    unsafe {
+        game.random(chance);
+        let mut same_chance = Random::new(chance);
+        let has_any =
+            game.function::<Ask>(0x1_40ff_a080)(address, min_distance, max_distance, wanted_direction, tolerance);
+        let chosen = choose((0..clips.len()).collect(), &mut same_chance, |&clip| {
+            clips[clip].is_there && Motion { clip: &clips[clip], scale }.fits(wanted)
+        });
+        prop_assert_eq!(chosen.is_some(), has_any);
+        if let Some(chosen) = chosen {
+            prop_assert_eq!(chosen, animation.get::<usize>(EVENT));
+        }
+        game.random(chance);
+        let has_any = game.function::<unsafe extern "win64" fn(usize) -> bool>(0x1_40ff_a070)(address);
+        let chosen = choose((0..clips.len()).collect(), &mut Random::new(chance), |&clip| clips[clip].is_there);
+        prop_assert_eq!(chosen.is_some(), has_any);
+        if let Some(chosen) = chosen {
+            prop_assert_eq!(chosen, animation.get::<usize>(EVENT));
+        }
+    }
+    Ok(())
 }
 
 fn run(seed: u32) -> Result<(), TestCaseError> {
@@ -298,7 +376,7 @@ fn run(seed: u32) -> Result<(), TestCaseError> {
         };
     });
     let wanted = any_wanted(&mut random);
-    let direction = random.between(0.0, 6.28);
+    let direction = random.between(0.0, TAU);
     let chance = random.number();
     let first = Motion { clip: &clips[0], scale };
     let is_there = clips[0].is_there;
@@ -308,33 +386,8 @@ fn run(seed: u32) -> Result<(), TestCaseError> {
     unsafe {
         replaced(&mut game, &stand_ins(), || {
             let game = &*pointer;
-            let number = |function| game.function::<unsafe extern "win64" fn(usize) -> f32>(function)(address);
             let close = |ours: f32, theirs: f32| (ours - theirs).abs() < 1e-5 * ours.abs().max(1.0);
-            let or_zero = |value: f32| if is_there { value } else { 0.0 };
-            prop_assert_eq!(or_zero(first.distance()), number(0x1_40ff_9f50));
-            prop_assert_eq!(or_zero(first.direction()), number(0x1_40ff_9fd0));
-            prop_assert_eq!(or_zero(clips[0].seconds), number(0x1_40ff_9f20));
-            let mut way = [0.0_f32; 3];
-            let moves = game.function::<unsafe extern "win64" fn(usize, &mut [f32; 3]) -> bool>(0x1_40ff_9c50)(
-                address, &mut way,
-            );
-            prop_assert_eq!(first.way().filter(|_| is_there).map(<[f32; 3]>::from), moves.then_some(way));
-            type Check = unsafe extern "win64" fn(usize, f32, f32, f32, f32) -> bool;
-            let Wanted { min_distance, max_distance, direction: wanted_direction, tolerance } = wanted;
-            let fits =
-                game.function::<Check>(0x1_40ff_a780)(address, min_distance, max_distance, wanted_direction, tolerance);
-            prop_assert_eq!(is_there && first.fits(&wanted), fits, "{:?} {:?}", clips[0], wanted);
-
-            type Place = unsafe extern "win64" fn(usize, f32, &mut f32, &mut [f32; 3]) -> bool;
-            let (mut seconds, mut at) = (0.0, [0.0; 3]);
-            let is_reached = game.function::<Place>(0x1_40ff_9d80)(address, 50.0, &mut seconds, &mut at);
-            let ours = first.place_after(50.0, turned, place).filter(|_| is_there);
-            prop_assert_eq!(ours.is_some(), is_reached);
-            if let Some((our_seconds, our_place)) = ours {
-                prop_assert_eq!(our_seconds, seconds);
-                let are_close = our_place.to_array().iter().zip(at).all(|(&a, b)| is_close(a, b));
-                prop_assert!(are_close, "{our_place} {at:?}");
-            }
+            compare_clip(game, address, &first, is_there, &wanted, turned, place)?;
 
             // Nobody can move the actor here, so they never really begin.
             let heading = scale;
@@ -348,33 +401,15 @@ fn run(seed: u32) -> Result<(), TestCaseError> {
                 );
             }
 
-            // In both, it is the same idle that fits first.
-            game.random(chance);
-            let mut same_chance = Random::new(chance);
-            type Find = unsafe extern "win64" fn(usize, f32, f32, f32, f32) -> bool;
-            let has_any =
-                game.function::<Find>(0x1_40ff_a080)(address, min_distance, max_distance, wanted_direction, tolerance);
-            let chosen = choose((0..clips.len()).collect(), &mut same_chance, |&clip| {
-                clips[clip].is_there && Motion { clip: &clips[clip], scale }.fits(&wanted)
-            });
-            prop_assert_eq!(chosen.is_some(), has_any);
-            if let Some(chosen) = chosen {
-                prop_assert_eq!(chosen, animation.get::<usize>(EVENT));
-            }
-            game.random(chance);
-            let has_any = game.function::<unsafe extern "win64" fn(usize) -> bool>(0x1_40ff_a070)(address);
-            let chosen = choose((0..clips.len()).collect(), &mut Random::new(chance), |&clip| clips[clip].is_there);
-            prop_assert_eq!(chosen.is_some(), has_any);
-            if let Some(chosen) = chosen {
-                prop_assert_eq!(chosen, animation.get::<usize>(EVENT));
-            }
+            compare_choice(game, &animation, &clips, &wanted, scale, chance)?;
 
             // With a way of its own, it also says where that leads.
             let way = Vec3::new(random.between(-1.0, 1.0), random.between(-1.0, 1.0), 0.0);
             animation.set(0x88, way.to_array());
             game.random(chance);
+            let Wanted { min_distance, max_distance, direction: wanted_direction, tolerance } = wanted;
             let has_any =
-                game.function::<Find>(0x1_40ff_a940)(address, min_distance, max_distance, wanted_direction, tolerance);
+                game.function::<Ask>(0x1_40ff_a940)(address, min_distance, max_distance, wanted_direction, tolerance);
             if has_any {
                 let clip = &clips[animation.get::<usize>(EVENT)];
                 let goal = Motion { clip, scale }.goal(way, place);

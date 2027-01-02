@@ -92,6 +92,64 @@ fn are_same(ours: &[u8], theirs: &[u8], class: usize) -> bool {
             && (&ours[..TIME.start], &ours[TIME.end..]) == (&theirs[..TIME.start], &theirs[TIME.end..])
 }
 
+/// A new view of both sides, as its constructor makes it.
+fn new_view(
+    game: &Game,
+    stage: &mut Stage,
+    class: usize,
+    theirs: &mut Object,
+    settings: &ViewSettings,
+    random: &mut Random,
+    clock: Clock,
+) -> View {
+    let rank = random.below(6);
+    let chance = random.number();
+    let our_rank = RANKS[rank as usize];
+    let [delay, seconds] = [random.between(0.0, 1.0), random.between(-0.5, 1.0)];
+    game.random(chance);
+    let (address, controller) = (theirs.address(), stage.controller.address());
+    // SAFETY: the constructors of these classes. What they call to be found again does nothing here.
+    unsafe {
+        match class {
+            0 => {
+                game.function::<unsafe extern "win64" fn(usize, usize, u32)>(0x1_409b_c040)(address, controller, rank);
+            }
+            1 => {
+                game.function::<unsafe extern "win64" fn(usize, usize, u32, &u32, f32, f32)>(0x1_409b_c4a0)(
+                    address,
+                    controller,
+                    rank,
+                    &stage.people[THING].handle(),
+                    delay,
+                    seconds,
+                );
+            }
+            _ => {
+                game.function::<unsafe extern "win64" fn(usize, usize, u32)>(0x1_409b_c7b0)(address, controller, rank);
+            }
+        }
+    }
+    match class {
+        0 => View::of_target(our_rank),
+        1 => {
+            let random = &mut Random::new(chance);
+            View::glance(reference(THING), delay, Some(seconds), our_rank, settings, random, clock)
+        }
+        _ => View::of_way(our_rank),
+    }
+}
+
+fn change_their_way(game: &Game, theirs: &mut Object, from: usize, to: usize) {
+    let mut event = Object::new(0x18);
+    event.set(0x10, from as u32);
+    event.set(0x14, to as u32);
+    // SAFETY: `CombatViewControllerPath::OnPathStateChange`, whose first argument holds on to the view. What
+    // it asks for that is replaced by the view itself.
+    unsafe {
+        game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_409b_ced0)(theirs.address(), event.address());
+    }
+}
+
 fn run(seed: u32, class: usize) -> Result<(), TestCaseError> {
     let mut game = game();
     prepare(&mut game);
@@ -109,50 +167,7 @@ fn run(seed: u32, class: usize) -> Result<(), TestCaseError> {
         theirs.set(0, CLASSES[class].1);
         theirs.set(8, 1000_u32);
         if random.below(3) == 0 {
-            // A new one, as its constructor makes it.
-            let rank = random.below(6);
-            let chance = random.number();
-            let random_here = &mut Random::new(chance);
-            let our_rank = RANKS[rank as usize];
-            let [delay, seconds] = [random.between(0.0, 1.0), random.between(-0.5, 1.0)];
-            game.random(chance);
-            let (address, controller) = (theirs.address(), stage.controller.address());
-            // SAFETY: the constructors of these classes. What they call to be found again does nothing here.
-            unsafe {
-                match class {
-                    0 => {
-                        ours = View::of_target(our_rank);
-                        game.function::<unsafe extern "win64" fn(usize, usize, u32)>(0x1_409b_c040)(
-                            address, controller, rank,
-                        );
-                    }
-                    1 => {
-                        ours = View::glance(
-                            reference(THING),
-                            delay,
-                            Some(seconds),
-                            our_rank,
-                            &settings,
-                            random_here,
-                            clock,
-                        );
-                        game.function::<unsafe extern "win64" fn(usize, usize, u32, &u32, f32, f32)>(0x1_409b_c4a0)(
-                            address,
-                            controller,
-                            rank,
-                            &stage.people[THING].handle(),
-                            delay,
-                            seconds,
-                        );
-                    }
-                    _ => {
-                        ours = View::of_way(our_rank);
-                        game.function::<unsafe extern "win64" fn(usize, usize, u32)>(0x1_409b_c7b0)(
-                            address, controller, rank,
-                        );
-                    }
-                }
-            }
+            ours = new_view(game, &mut stage, class, &mut theirs, &settings, &mut random, clock);
         } else {
             let data = made_up(class, &mut random);
             ours = View::of_class(Class::named(CLASSES[class].0)).unwrap();
@@ -196,17 +211,7 @@ fn run(seed: u32, class: usize) -> Result<(), TestCaseError> {
                 (class == 2 && random.below(3) == 0).then(|| [random.below(10) as usize, random.below(10) as usize]);
             if let Some([from, to]) = way {
                 ours.change_way(WAYS[from], WAYS[to]);
-                let mut event = Object::new(0x18);
-                event.set(0x10, from as u32);
-                event.set(0x14, to as u32);
-                // SAFETY: `CombatViewControllerPath::OnPathStateChange`, whose first argument holds on to the view. What
-                // it asks for that is replaced by the view itself.
-                unsafe {
-                    game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_409b_ced0)(
-                        theirs.address(),
-                        event.address(),
-                    );
-                }
+                change_their_way(game, &mut theirs, from, to);
             } else {
                 // The frame does not update what does not count.
                 if theirs.get::<u32>(0x2c) & 2 != 0 {

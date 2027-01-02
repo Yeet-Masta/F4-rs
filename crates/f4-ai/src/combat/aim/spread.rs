@@ -374,3 +374,68 @@ impl Astray {
         rotation::from_angles(AngleOrder::Zyx, Vec3 { x: self.angle, y: self.side, z: 0.0 }) * Vec3::Y
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use f4_forms::equipment::AimModel;
+    use glam::Vec2;
+
+    use super::{Handling, Holder, Shooter, Spread};
+    use crate::combat::formulas::Injuries;
+
+    /// The player, who stands still and shoots from the hip.
+    const PLAYER: Holder = Holder {
+        is_sighted: false,
+        is_sneaking: false,
+        is_sprinting: false,
+        pace: 0.0,
+        injuries: Injuries::None,
+        has_head_injury: false,
+        perks: 1.0,
+        shooter: Shooter::Player { is_seen_from_behind: false },
+    };
+
+    #[test]
+    fn cones_grow_with_shots_and_shrink_after_them() {
+        let (settings, mut random) = (Handling::default(), Random::new(1));
+        let mut spread = Spread::new(AimModel::default());
+        let narrowest = spread.radius(&PLAYER, &settings);
+        // The record has 2 degrees from side to side.
+        assert!((narrowest - 1_f32.to_radians()).abs() < 1e-6);
+        (0..3).for_each(|_| spread.shoot(&PLAYER, &settings, &mut random));
+        assert!((spread.width - 0.9).abs() < 1e-6);
+        spread.update(&PLAYER, &settings, 0.05);
+        assert!((spread.width - 0.9).abs() < 1e-6, "it takes longer until it shrinks");
+        spread.update(&PLAYER, &settings, 0.1);
+        assert!((spread.width - 0.7).abs() < 1e-6);
+        spread.update(&Holder { pace: 2.0, ..PLAYER }, &settings, 0.1);
+        assert_eq!(spread.width, 1.0, "who runs cannot aim");
+    }
+
+    #[test]
+    fn a_kick_goes_up_and_comes_back() {
+        let (settings, mut random) = (Handling::default(), Random::new(1));
+        let mut spread = Spread::new(AimModel::default());
+        spread.shoot(&PLAYER, &settings, &mut random);
+        let mut height = 0.0;
+        let mut highest = 0.0_f32;
+        for _ in 0..200 {
+            spread.update(&PLAYER, &settings, 0.02);
+            height += spread.take_kick(None).y;
+            highest = highest.max(height);
+        }
+        assert!(highest > 0.001 && height.abs() < highest * 0.01, "{highest} {height}");
+    }
+
+    #[test]
+    fn projectiles_stay_in_the_cone_and_apart() {
+        let (settings, mut random) = (Handling::default(), Random::new(1));
+        let spread = Spread { width: 1.0, ..Spread::new(AimModel::default()) };
+        let radius = spread.radius(&PLAYER, &settings);
+        let all = spread.directions(Vec2::ZERO, 1.0, 3, &PLAYER, &settings, &mut random);
+        assert!(all.iter().all(|it| it.length() <= radius * 1.001), "{all:?}");
+        assert!(all[0].distance(all[1]) > radius * 0.2 && all[1].distance(all[2]) > radius * 0.2, "{all:?}");
+        assert!(spread.directions(Vec2::ZERO, 1.0, 0, &PLAYER, &settings, &mut random).is_empty());
+    }
+}
