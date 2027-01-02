@@ -161,11 +161,14 @@ impl Output {
         let is_added = |part: &Part| part.output.pose.layer != Layer::Replaces;
         let are_all_added = !parts.is_empty() && parts.iter().all(is_added);
         let layer = if are_all_added { common_layer(&parts) } else { Layer::Replaces };
-        let (added, replacing): (Vec<_>, Vec<_>) =
-            parts.into_iter().filter(|part| part.weight > LEAST_WEIGHT).partition(is_added);
+        let counts = |part: &Part| part.weight > LEAST_WEIGHT;
+        let (added, mut replacing): (Vec<_>, Vec<_>) =
+            parts.into_iter().filter(|part| counts(part) || !is_added(part)).partition(is_added);
 
+        // Graphs have parts that play only to capture a pose, with next to no weight.
         let captured = Captured::of(replacing.iter().chain(&added).map(|part| &part.output.captured));
         let controls = Controls::of(replacing.iter().chain(&added), false);
+        replacing.retain(counts);
 
         let mut motion = Sum::NOTHING;
         let mut pose = if are_all_added {

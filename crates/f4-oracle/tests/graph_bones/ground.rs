@@ -2,11 +2,15 @@
 
 use std::cell::{Cell, RefCell};
 
-use f4_animation::{Placement, feet::Ground};
+use f4_animation::{
+    Placement,
+    feet::Ground,
+    graph::{Played, Stand},
+};
 use f4_oracle::havok::{Bone, Character};
 use glam::{Quat, Vec3};
 
-use super::{BENT, Happened, Inputs, Ours, Plan, distance, reals};
+use super::{BENT, Happened, Inputs, Ours, Plan, Tolerance, distance, reals};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Limbs {
@@ -36,6 +40,62 @@ fn cast(start: Vec3, end: Vec3) -> Option<(f32, Vec3)> {
 fn bone(place: &Placement) -> Bone {
     let Placement { translation, rotation, scale } = *place;
     Bone { name: String::new(), translation, rotation, scale }
+}
+
+/// Lets feet stand on the ground in both, and gives the pose of the game and what ours says about it. There is nothing if
+/// neither has feet that can.
+pub fn stand(
+    ours: &mut Ours,
+    theirs: &mut Character,
+    played: &mut Played,
+    place: &Placement,
+    seconds: f32,
+    tolerance: Tolerance,
+) -> Result<Option<(Vec<Bone>, Stand)>, String> {
+    // At the edge of a square, rounding could decide which one is hit, so both get the same answers.
+    let casts = RefCell::new(Vec::new());
+    let stood = theirs.stand(&bone(place), seconds, &|start, end| {
+        let hit = cast(start, end);
+        casts.borrow_mut().push((start, end, hit));
+        hit
+    });
+    let casts = casts.into_inner();
+    let Some((pose, shift, turn)) = stood else {
+        assert!(ours.feet.is_none(), "only ours has feet");
+        return Ok(None);
+    };
+    let Some(feet) = &mut ours.feet else {
+        // The game refuses them as well.
+        assert!(casts.is_empty(), "only the game has feet");
+        return Ok(None);
+    };
+    let (next, other) = (Cell::new(0), RefCell::new(None));
+    let stand = feet.stand(played, place, seconds, |start, end| {
+        let Some((from, to, hit)) = casts.get(next.replace(next.get() + 1)) else {
+            *other.borrow_mut() = Some(format!("one more at {start}"));
+            return None;
+        };
+        if !(from.abs_diff_eq(start, 0.5) && to.abs_diff_eq(end, 0.5)) {
+            other.borrow_mut().get_or_insert_with(|| format!("{start} to {end}, not {from} to {to}"));
+        }
+        hit.map(|(part, normal)| Ground { part, normal })
+    });
+    if next.get() < casts.len() {
+        return Err(format!("only {} of {} casts", next.get(), casts.len()));
+    }
+    if let Some(other) = other.into_inner() {
+        return Err(format!("another cast: {other}"));
+    }
+    if !stand.shift.abs_diff_eq(shift, 0.05) || !super::angle(stand.turn, turn).le(&tolerance.turn) {
+        return Err(format!("{stand:?}, not {shift} and {turn}"));
+    }
+    Ok(Some((pose, stand)))
+}
+
+/// A place on the ground for somebody who is about there.
+pub fn somewhere(place: Placement) -> Placement {
+    let height = ground(place.translation).map_or(0.0, |(height, _)| height);
+    Placement { translation: place.translation.with_z(height), ..place }
 }
 
 /// Lets a graph and then the feet or hands work in both, and gives what differs first.
@@ -75,44 +135,10 @@ pub fn compare(
         let when = |log: &[String]| log[log.len().saturating_sub(14)..].join("\n");
         let pose = match limbs {
             Limbs::Feet => {
-                // At the edge of a square, rounding could decide which one is hit, so both get the same answers.
-                let casts = RefCell::new(Vec::new());
-                let stood = theirs.stand(&bone(&place), seconds, &|start, end| {
-                    let hit = cast(start, end);
-                    casts.borrow_mut().push((start, end, hit));
-                    hit
-                });
-                let Some((pose, shift, turn)) = stood else {
-                    assert!(ours.feet.is_none(), "only ours has feet");
+                let stood = stand(ours, theirs, &mut played, &place, seconds, plan.tolerance);
+                let Some((pose, stand)) = stood.map_err(|problem| format!("{problem}\n{}", when(&log)))? else {
                     return Ok(());
                 };
-                if ours.feet.is_none() {
-                    // The game refuses them as well.
-                    assert!(casts.borrow().is_empty(), "only the game has feet");
-                    return Ok(());
-                }
-                let (casts, next) = (casts.into_inner(), Cell::new(0));
-                let other = RefCell::new(None);
-                let feet = ours.feet.as_mut().expect("the game has feet");
-                let stand = feet.stand(&mut played, &place, seconds, |start, end| {
-                    let Some((from, to, hit)) = casts.get(next.replace(next.get() + 1)) else {
-                        *other.borrow_mut() = Some(format!("one more at {start}"));
-                        return None;
-                    };
-                    if !(from.abs_diff_eq(start, 0.5) && to.abs_diff_eq(end, 0.5)) {
-                        other.borrow_mut().get_or_insert_with(|| format!("{start} to {end}, not {from} to {to}"));
-                    }
-                    hit.map(|(part, normal)| Ground { part, normal })
-                });
-                if next.get() < casts.len() {
-                    return Err(format!("only {} of {} casts\n{}", next.get(), casts.len(), when(&log)));
-                }
-                if let Some(other) = other.into_inner() {
-                    return Err(format!("another cast: {other}\n{}", when(&log)));
-                }
-                if !stand.shift.abs_diff_eq(shift, 0.05) || !super::angle(stand.turn, turn).le(&plan.tolerance.turn) {
-                    return Err(format!("{stand:?}, not {shift} and {turn}\n{}", when(&log)));
-                }
                 happened.events += usize::from(stand.is_grounded);
                 pose
             }

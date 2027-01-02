@@ -14,6 +14,7 @@ mod around;
 #[expect(dead_code, reason = "graph_rules uses more of it")]
 mod edited;
 mod ground;
+mod whole;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
