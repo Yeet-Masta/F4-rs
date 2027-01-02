@@ -244,11 +244,26 @@ pub struct Chooser<'a> {
     pub has_node: &'a dyn Fn(&str) -> bool,
 }
 
+/// The [kinds](f4_forms::body::BodyPartNumbers::kind) of parts that can be hit. Among the others are the point that others
+/// look at, and the weapon.
+const KINDS: [u8; 16] = [0, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20];
+
+/// Whether a part can be hurt on its own.
+fn has_condition(part: &BodyPart, forms: &Forms) -> bool {
+    let value = part.numbers.actor_value.and_then(|value| forms.get(value));
+    value.is_some_and(|value| value.data.kind == ActorValueKind::Condition)
+}
+
+/// The limbs that a blow can hit, by their kinds, with how easy each is to hit. See
+/// [`Plan::commands`](super::plan::Plan::commands).
+pub fn limbs_for_blows(body: &BodyParts, forms: &Forms) -> Vec<(u8, u8)> {
+    let limbs = KINDS.iter().filter_map(|&kind| body.part(kind)).filter(|part| has_condition(part, forms));
+    limbs.map(|part| (part.numbers.kind, part.numbers.hit_chance)).collect()
+}
+
 impl Chooser<'_> {
     /// The parts of a body, in the order in which one goes through them.
     pub fn parts<'b>(&self, body: &'b BodyParts, forms: &Forms) -> Vec<Part<'b>> {
-        /// The kinds that can be chosen. Among the others are the point that others look at, and the weapon.
-        const KINDS: [u8; 16] = [0, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20];
         const HEAD: u8 = 1;
 
         let mut parts: Vec<Part<'b>> = Vec::new();
@@ -273,9 +288,8 @@ impl Chooser<'_> {
     }
 
     fn can_choose(&self, part: &BodyPart, forms: &Forms) -> bool {
-        let condition = part.numbers.actor_value.and_then(|value| forms.get(value));
         part.target.as_ref().is_some_and(|target| !target.is_empty())
-            && (self.is_restricted || condition.is_some_and(|value| value.data.kind == ActorValueKind::Condition))
+            && (self.is_restricted || has_condition(part, forms))
             && !(self.is_lost)(part.numbers.kind)
     }
 }

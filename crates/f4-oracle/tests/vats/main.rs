@@ -12,6 +12,7 @@ mod chance;
 mod critical;
 mod hunts;
 mod layout;
+mod menu;
 mod original;
 mod owned;
 mod perks;

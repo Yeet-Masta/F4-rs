@@ -9,6 +9,7 @@ use std::{
 use f4_formats::plugin::{self, Fields, Item, Items, Tag};
 use f4_forms::{
     Form, FormId, FormType, Forms, Link,
+    actor_value::ActorValue,
     body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
     equipment::{AimModel, Weapon},
@@ -20,7 +21,7 @@ use f4_oracle::{data, game::Game, records::GameForm, shading::Memory};
 use super::kept;
 
 /// The types of records that matter here.
-const READ: [Tag; 7] = [Projectile::TAG, Weapon::TAG, AimModel::TAG, Zoom::TAG, BodyParts::TAG, CameraPath::TAG, CameraShot::TAG];
+const READ: [Tag; 8] = [ActorValue::TAG, Projectile::TAG, Weapon::TAG, AimModel::TAG, Zoom::TAG, BodyParts::TAG, CameraPath::TAG, CameraShot::TAG];
 
 /// A record with its fields.
 struct Raw {
@@ -43,6 +44,20 @@ pub fn owned() -> &'static Owned {
     OWNED.get_or_init(Owned::load)
 }
 
+/// Gives the parts of bodies names that need no other file: three letters that stand for the number of the text. Without
+/// them, all parts would have the same name.
+fn name_parts(file: &mut [u8]) {
+    const HEAD: &[u8] = b"BPTN\x04\0";
+    for place in 0..file.len() - HEAD.len() - 4 {
+        if file[place..].starts_with(HEAD) {
+            let text = &mut file[place + HEAD.len()..][..4];
+            let number = u32::from_le_bytes(text.try_into().unwrap());
+            let letter = |shift: u32| b'0' + (number >> shift & 63) as u8;
+            text.copy_from_slice(&[letter(0), letter(6), letter(12), 0]);
+        }
+    }
+}
+
 /// A plugin without the groups that nobody needs here.
 fn only_needed(file: &[u8]) -> Vec<u8> {
     let number = |place: usize| u32::from_le_bytes(file[place..place + 4].try_into().unwrap()) as usize;
@@ -60,7 +75,7 @@ fn only_needed(file: &[u8]) -> Vec<u8> {
 
 fn find_records(items: Items<'_>, plugin: &Plugin, records: &mut HashMap<FormId, Raw>) {
     /// Texts are in other files, scripts need a machine, and templates need parts.
-    const LEFT_OUT: [&[u8; 4]; 9] = [b"VMAD", b"FULL", b"DESC", b"OBTE", b"OBTF", b"OBTS", b"STOP", b"ONAM", b"BPTN"];
+    const LEFT_OUT: [&[u8; 4]; 8] = [b"VMAD", b"FULL", b"DESC", b"OBTE", b"OBTF", b"OBTS", b"STOP", b"ONAM"];
     for item in items {
         match item.unwrap() {
             Item::Group(group) => find_records(group.items, plugin, records),
@@ -82,8 +97,10 @@ impl Owned {
     fn load() -> Self {
         let mut contents = BTreeMap::new();
         let found = data::files("esm").into_iter().map(|path| {
-            let data = only_needed(&fs::read(&path).unwrap());
-            let (header, _) = plugin::read(&data).unwrap();
+            let mut data = only_needed(&fs::read(&path).unwrap());
+            name_parts(&mut data);
+            let (mut header, _) = plugin::read(&data).unwrap();
+            header.localized = false;
             let written = path.metadata().unwrap().modified().unwrap();
             let name = path.file_name().unwrap().to_string_lossy().into_owned();
             contents.insert(name.clone(), data);

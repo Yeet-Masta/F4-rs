@@ -49,7 +49,7 @@ pub static SPELL: AtomicUsize = AtomicUsize::new(0);
 fn arguments_before(place: Place) -> usize {
     match place.0 {
         0x6c | 0x6d | 0x6f | 0x7b | 0x87 | 0x89..=0x8c => 0,
-        0x6b => 2,
+        0x4f | 0x6b => 2,
         _ => 1,
     }
 }
