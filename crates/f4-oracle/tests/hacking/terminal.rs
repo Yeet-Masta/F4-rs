@@ -1215,7 +1215,7 @@ impl<'a> Pair<'a> {
         let mode = field::<u32>(self.theirs.menu, menu::MODE);
         let keys = ["Accept", "Activate", "Cancel", "Cancel", "XButton", "Pipboy", "Jump"];
         match choices.below(if mode == HACKING { 40 } else { 20 }) {
-            0..8 => Step::Wait([125, 250, 500, 1000, 2500][choices.below(5) as usize]),
+            0..8 => Step::Wait([125, 75, 500, 1000, 2500][choices.below(5) as usize]),
             8..10 => Step::Call(3, "OnMenuItemSelect", vec![]),
             10 if mode != HACKING || choices.below(4) == 0 => Step::Key(keys[choices.below(7) as usize], 0.0, 0.25),
             11 => Step::Key(keys[choices.below(3) as usize], 1.0, [0.0, 0.25, 0.5][choices.below(3) as usize]),
