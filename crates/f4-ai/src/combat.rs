@@ -7,4 +7,5 @@ pub mod events;
 pub mod formulas;
 pub mod shapes;
 pub mod state;
+pub mod threat;
 pub mod tree;
