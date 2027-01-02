@@ -825,6 +825,42 @@ fn stages_are_drawn_in_the_same_order() {
     }
 }
 
+#[test]
+#[ignore = "needs the game's executable"]
+fn stages_know_whether_they_show_something() {
+    /// `Interface3D::Renderer::GetHasOffscreen3D`
+    const HAS_THING: usize = 0x1_40ae_5e20;
+    let game = prepared();
+    set_size(&game, SIZES[0]);
+    // Those of other tests stay out of this.
+    let (list, count) = stages_of_the_game();
+    let others = Vec::from_iter((0..count).map(|index| read::<Address>(list, index * 8)));
+    let were_on = Vec::from_iter(others.iter().map(|&stage| read::<bool>(stage, field::IS_ON)));
+    others.iter().for_each(|&stage| write(stage, field::IS_ON, false));
+    let names = ["Shows A", "Shows B"];
+    let theirs = names.map(|name| create(&game, name, 7, 0.0));
+    let view = View::new(None, false, &CameraSettings::default());
+    for state in 0..64_u32 {
+        let mut ours = Stages::default();
+        let mut with_thing = Vec::new();
+        for ((number, name), &stage) in names.iter().enumerate().zip(&theirs) {
+            let [is_on, shows_thing, has_thing] = [0, 1, 2].map(|bit| state >> (number * 3 + bit) & 1 != 0);
+            write(stage, field::IS_ON, is_on);
+            write(stage, field::SHOWS_THING, shows_thing);
+            write(stage, field::THING, usize::from(has_thing));
+            ours.set(Stage { is_on, shows_thing, ..Stage::new(Name::new(name), Depth::Standard, view) });
+            with_thing.extend(has_thing.then(|| Name::new(name)));
+        }
+        let shows = ours.show_something(|name| with_thing.contains(&name));
+        assert_eq!(call!(game, HAS_THING, fn() -> bool), shows, "{state:b}");
+    }
+    for stage in theirs {
+        write(stage, field::THING, 0_usize);
+        call!(game, 0x1_40ae_5ad0, fn(Address), stage);
+    }
+    others.iter().zip(were_on).for_each(|(&stage, is_on)| write(stage, field::IS_ON, is_on));
+}
+
 /// The list of all stages, which the game does not show otherwise.
 fn stages_of_the_game() -> (Address, usize) {
     const STAGES: usize = 0x1_45a6_6b58;

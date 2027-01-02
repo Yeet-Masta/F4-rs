@@ -290,6 +290,11 @@ impl Stages {
     pub fn drawn(&self, is_sharp: bool) -> impl Iterator<Item = &Stage> {
         self.stages.iter().filter(move |stage| !self.are_off && stage.is_on && stage.is_sharp == is_sharp)
     }
+
+    /// Whether a menu shows a thing at the moment. `has_thing` says whether the model of one is on the stage with a name.
+    pub fn show_something(&self, has_thing: impl Fn(Name) -> bool) -> bool {
+        self.stages.iter().any(|stage| stage.is_on && stage.shows_thing && has_thing(stage.name))
+    }
 }
 
 #[cfg(test)]
