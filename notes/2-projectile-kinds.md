@@ -34,7 +34,7 @@ New events: `Started` (with light and flash), `Sounded`, `Silenced`, `Poisoned`,
 
 ## Proof
 
-`crates/f4-oracle/tests/projectile_kinds.rs`, 11 tests, with the profiles `exe`, `plugins` and `saves`. 13 seconds in debug.
+`crates/f4-oracle/tests/projectile_kinds.rs`, 11 tests, with the profiles `exe`, `plugins` and `saves`. 13 seconds in debug, and 47 in release.
 
 | Test | What it compares |
 |---|---|
