@@ -213,6 +213,7 @@ impl From<BindGroup> for Group {
 impl Drop for Bound {
     fn drop(&mut self) {
         let Some(Borrowed { key, mut loan, picture }) = self.borrowed.take() else { return };
+        // This is unlocked before the loan is dropped, which locks it again.
         let pages = loan.pages.clone();
         let mut state = pages.state();
         // What was there for longer does not come again with the next picture, and nobody should keep its textures.
