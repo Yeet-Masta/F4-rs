@@ -6,7 +6,7 @@ use f4_ai::{
 };
 use f4_save::actor::Attention;
 
-use super::{Animated, Animation, Change, Deed, Mover, Others, Walker};
+use super::{Animated, Animation, Change, Deed, Mover, Others, Rising, Walker};
 
 impl<O: Others> Animated<'_, O> {
     pub(super) fn move_by(&mut self, after: Mover) {
@@ -65,9 +65,6 @@ impl<O: Others> Animated<'_, O> {
     }
 
     pub(super) fn begin_to_get_up(&mut self) {
-        /// What `GetUpType` has for who was in water.
-        const FROM_WATER: i32 = 2;
-
         if self.body.has_walker {
             self.act(Deed::PlaceWalker);
             if self.body.has_physics && self.body.is_supported {
@@ -78,7 +75,7 @@ impl<O: Others> Animated<'_, O> {
                 Walker::InAir
             } else if self.body.only_swims {
                 Walker::OnlySwims
-            } else if self.body.get_up_type == FROM_WATER {
+            } else if self.body.rising == Rising::FromWater {
                 if self.body.is_player {
                     self.act(Deed::TellSwims);
                 }
@@ -89,10 +86,10 @@ impl<O: Others> Animated<'_, O> {
             self.act(Deed::SetWalker(walker));
             self.act(Deed::AddWalker(self.body.has_physics));
         }
-        match self.body.get_up_type {
-            0 => self.posture.is_reanimating = true,
-            1 | FROM_WATER => self.posture.knocked = KnockedDown::GettingUp,
-            _ => {}
+        match self.body.rising {
+            Rising::FromDeath => self.posture.is_reanimating = true,
+            Rising::FromGround | Rising::FromWater => self.posture.knocked = KnockedDown::GettingUp,
+            Rising::Unknown => {}
         }
     }
 
@@ -108,13 +105,13 @@ impl<O: Others> Animated<'_, O> {
             self.act(Deed::MoveWalker);
         }
         self.act(Deed::RemoveBodies);
-        match self.body.get_up_type {
-            0 => {
+        match self.body.rising {
+            Rising::FromDeath => {
                 self.act(Deed::FinishReanimating);
                 self.act(Deed::FollowAnimations);
             }
-            1 | 2 => self.act(Deed::ClearKnocked),
-            _ => {}
+            Rising::FromGround | Rising::FromWater => self.act(Deed::ClearKnocked),
+            Rising::Unknown => {}
         }
     }
 

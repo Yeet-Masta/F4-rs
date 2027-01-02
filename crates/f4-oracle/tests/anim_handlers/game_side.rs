@@ -10,7 +10,8 @@ use f4_ai::movement::body::fall::Jumps;
 use f4_core::name::Name;
 use f4_forms::{FormId, Link};
 use f4_gameplay::triggers::{
-    Animation, AwakeSound, Channel, Deed, Furniture, Mover, Others, Rules, Trigger, View, VoiceStep, Walker, Weapon,
+    Animation, AwakeSound, Channel, Deed, Furniture, Mover, Others, Rising, Rules, Trigger, View, VoiceStep, Walker,
+    Weapon,
 };
 use f4_oracle::game::Game;
 use glam::Vec3;
@@ -236,7 +237,12 @@ extern "win64" fn graphs(_: usize, to: &mut usize) -> bool {
 
 extern "win64" fn graph_integer(_: usize, variable: usize, to: &mut i32) -> bool {
     assert_eq!(variable, 0x1_458d_5248);
-    *to = stage(|stage| stage.body.get_up_type);
+    *to = stage(|stage| match stage.body.rising {
+        Rising::FromDeath => 0,
+        Rising::FromGround => 1,
+        Rising::FromWater => 2,
+        Rising::Unknown => 3,
+    });
     true
 }
 

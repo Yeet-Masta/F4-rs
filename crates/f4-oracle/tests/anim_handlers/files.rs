@@ -199,7 +199,7 @@ fn random_file(random: &mut Random) -> Vec<u8> {
     const EVENTS: [&str; 6] = ["weaponFire", "WEAPONFIRE", "HitFrame", "sneakState", "a", "Exit"];
     const GAPS: [&str; 6] = [" : ", " : ", " : ", " :  ", "  :", "::x"];
     const ENDS: [&str; 5] = ["\r\n", "\r\n", "\n", " \t\r\n", "\r\n\r\n"];
-    const STARTS: [&str; 5] = ["", "", "", " ", ": "];
+    const STARTS: [&str; 6] = ["", "", "", " ", ": ", "\r"];
     let pick = |random: &mut Random, list: &[&'static str]| list[random.below(list.len() as u32) as usize];
     let mut file = String::new();
     for _ in 0..random.below(12) {

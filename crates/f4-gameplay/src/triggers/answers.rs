@@ -76,9 +76,6 @@ fn entry(line: &[u8]) -> Option<(Name, Name)> {
     /// What is between the first name and the second, apart from the space that ends the first one.
     const GAP: usize = 2;
 
-    if line.starts_with(b"\r") {
-        return None;
-    }
     let line = String::from_utf8_lossy(line);
     let line = line.trim_start_matches([' ', ':']);
     let (event, rest) = line.split_once([' ', ':'])?;

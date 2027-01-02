@@ -269,7 +269,7 @@ pub enum Deed {
     EndMounting(ActorKey),
 
     // The camera.
-    /// Follow the animation with the camera, or no longer.
+    /// Let animations alone move the camera in the first person, or no longer.
     OverrideCamera(bool),
     /// Look at the drawn weapon as the camera does then.
     ShowWeaponDrawn,
@@ -291,7 +291,7 @@ pub enum Deed {
     },
     /// No longer let it follow an animation.
     EndCameraAnimation,
-    /// Let the animation say how far the player looks up and down, or no longer.
+    /// Let the arms take over how far the player looks up and down in the first person, or no longer.
     OverridePitch(bool),
     /// Look straight ahead.
     LevelCamera,
@@ -341,7 +341,7 @@ pub enum Deed {
         /// Where they look, in radians from north.
         heading: f32,
     },
-    /// Nobody else falls on this marker.
+    /// Note on this marker that somebody has fallen there. The meaning of the flag for it is not known.
     UseCrashMarker(ReferenceKey),
     /// Plough the ground where they slide along.
     PloughGround,
@@ -516,6 +516,32 @@ pub enum Deed {
     TellPicksIdle,
     /// Begin once more what they did before.
     RepeatIdle,
+}
+
+/// Where somebody lies who gets up, as the behavior graph has it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Rising {
+    /// They were dead, and magic lets them stand up.
+    #[default]
+    FromDeath,
+    /// On the ground.
+    FromGround,
+    /// In water.
+    FromWater,
+    /// Nobody knows.
+    Unknown,
+}
+
+impl Rising {
+    /// What the graph's variable `GetUpType` says.
+    pub fn from_number(number: i32) -> Self {
+        match number {
+            0 => Self::FromDeath,
+            1 => Self::FromGround,
+            2 => Self::FromWater,
+            _ => Self::Unknown,
+        }
+    }
 }
 
 /// How far a shout has come.

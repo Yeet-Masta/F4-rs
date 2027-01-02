@@ -11,7 +11,7 @@ use f4_core::{name::Name, random::Random};
 use f4_forms::{FormId, Link, furnishing::AnimationObject};
 use f4_gameplay::triggers::{
     Animated, Animation, Body, Casting, Channel, Deed, Fetched, Furniture, Landing, Mover, Opponent, Others, Player,
-    Prey, Rules, Shout, Trigger, View, VoiceStep, Weapon,
+    Prey, Rising, Rules, Shout, Trigger, View, VoiceStep, Weapon,
 };
 use f4_save::actor::Attention;
 use f4_world::{ActorKey, ReferenceKey};
@@ -216,7 +216,6 @@ fn random_flags(random: &mut Random) -> Body {
         is_ragdoll_in_physics: flag(),
         knows_physics: flag(),
         graph_runs: flag(),
-        get_up_type: 0,
         should_aim: flag().then(&mut flag),
         mover: None,
         is_in_combat: flag(),
@@ -259,7 +258,7 @@ fn random_body(random: &mut Random) -> Body {
     let opponent = Opponent { key: actor(who::OPPONENT), can_fall: !chance(random, 3), attention: attention(random) };
     Body {
         attention: attention(random),
-        get_up_type: random.below(4) as i32,
+        rising: Rising::from_number(random.below(4) as i32),
         scale: random.between(0.1, 3.0),
         mover: MOVERS.get(random.below(4) as usize).copied(),
         rest: RESTS[random.below(9) as usize],

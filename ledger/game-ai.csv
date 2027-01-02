@@ -8845,7 +8845,7 @@ address,status,rust_path,note
 0x140ddd460,merged,,0x140ddc470
 0x140ddd590,todo,,
 0x140ddd680,merged,,0x14001e370
-0x140ddd7f0,todo,,
+0x140ddd7f0,crate,,std::collections::HashMap
 0x140ddd9a0,dropped,,nothing in the executable refers to it
 0x140ddda40,dropped,,nothing in the executable refers to it
 0x140dddb00,todo,,
@@ -9233,7 +9233,7 @@ address,status,rust_path,note
 0x140dea020,dropped,,nothing in the executable refers to it
 0x140dea090,dropped,,nothing in the executable refers to it
 0x140dea170,dropped,,nothing in the executable refers to it
-0x140dea210,todo,,
+0x140dea210,crate,,std::collections::HashMap
 0x140dea260,dropped,,nothing in the executable refers to it
 0x140dea300,dropped,,nothing in the executable refers to it
 0x140dea360,dropped,,nothing in the executable refers to it
@@ -9655,7 +9655,7 @@ address,status,rust_path,note
 0x140df54f0,ported,f4_ai::packages::choose::daily::Candidates::missable,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
 0x140df5520,ported,f4_ai::packages::choose::Candidates::everyday,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140df57f0,dropped,,nothing in the executable refers to it
-0x140df5bf0,todo,,
+0x140df5bf0,dropped,,"Loads answers when somebody asks for them first; there are two files, which Answers::read reads together"
 0x140df5ce0,dropped,,nothing in the executable refers to it
 0x140df5d00,todo,,
 0x140df5e20,dropped,,nothing in the executable refers to it
@@ -15138,11 +15138,11 @@ address,status,rust_path,note
 0x140f1e5a0,dropped,,nothing in the executable refers to it
 0x140f1e6c0,dropped,,nothing in the executable refers to it
 0x140f1e710,dropped,,nothing in the executable refers to it
-0x140f1e760,todo,,
-0x140f1e820,todo,,
-0x140f1e850,todo,,
-0x140f1e860,todo,,
-0x140f1e880,todo,,
+0x140f1e760,generated,,
+0x140f1e820,dropped,,"Gives a part of an action that whoever has the action knows, or always 0"
+0x140f1e850,dropped,,"Gives a part of an action that whoever has the action knows, or always 0"
+0x140f1e860,dropped,,"Gives a part of an action that whoever has the action knows, or always 0"
+0x140f1e880,dropped,,"Only hands the action to ActorMediator::DoAction, which has a row of its own"
 0x140f1e8a0,dropped,,nothing in the executable refers to it
 0x140f1e8b0,dropped,,nothing in the executable refers to it
 0x140f1e930,dropped,,nothing in the executable refers to it
@@ -16806,15 +16806,15 @@ address,status,rust_path,note
 0x140f645d0,generated,,
 0x140f64620,generated,,
 0x140f64670,generated,,
-0x140f646f0,todo,,
-0x140f64710,todo,,
+0x140f646f0,ported,f4_gameplay::triggers::answers::Answers::read,crates/f4-oracle/tests/anim_handlers/files.rs::the_same_events_trigger_the_same
+0x140f64710,ported,f4_gameplay::triggers::answers::Answers::read,crates/f4-oracle/tests/anim_handlers/files.rs::the_same_events_trigger_the_same
 0x140f648c0,dropped,,nothing in the executable refers to it
-0x140f64960,todo,,
+0x140f64960,crate,,std::collections::HashMap
 0x140f64a80,dropped,,nothing in the executable refers to it
 0x140f64af0,merged,,0x140010160
-0x140f64b90,todo,,
-0x140f64c80,todo,,
-0x140f65360,todo,,
+0x140f64b90,crate,,std::collections::HashMap
+0x140f64c80,ported,f4_gameplay::triggers::answers::Table::read,crates/f4-oracle/tests/anim_handlers/files.rs::made_up_files_are_read_the_same
+0x140f65360,ported,f4_gameplay::triggers::answers::Table::read,crates/f4-oracle/tests/anim_handlers/files.rs::made_up_files_are_read_the_same
 0x140f65af0,merged,,0x140ddd7f0
 0x140f65ca0,dropped,,nothing in the executable refers to it
 0x140f65d30,dropped,,nothing in the executable refers to it
@@ -16822,7 +16822,7 @@ address,status,rust_path,note
 0x140f65e40,dropped,,nothing in the executable refers to it
 0x140f65ec0,dropped,,nothing in the executable refers to it
 0x140f65f40,dropped,,nothing in the executable refers to it
-0x140f65fa0,todo,,
+0x140f65fa0,crate,,std::collections::HashMap
 0x140f660a0,dropped,,nothing in the executable refers to it
 0x140f660e0,dropped,,nothing in the executable refers to it
 0x140f66280,dropped,,nothing in the executable refers to it
@@ -16833,7 +16833,7 @@ address,status,rust_path,note
 0x140f66570,dropped,,nothing in the executable refers to it
 0x140f66610,dropped,,nothing in the executable refers to it
 0x140f66640,dropped,,nothing in the executable refers to it
-0x140f666a0,todo,,
+0x140f666a0,generated,,
 0x140f66740,dropped,,nothing in the executable refers to it
 0x140f667a0,dropped,,nothing in the executable refers to it
 0x140f66820,generated,,
@@ -16848,8 +16848,8 @@ address,status,rust_path,note
 0x140f66c00,merged,,0x140011ca0
 0x140f66cf0,merged,,0x140004eb0
 0x140f66d00,merged,,0x140004eb0
-0x140f66d10,todo,,
-0x140f66ea0,todo,,
+0x140f66d10,dropped,,Makes the table of names when it is first needed; the names are a constant here
+0x140f66ea0,crate,,std::collections::HashMap
 0x140f66ff0,merged,,0x1400126d0
 0x140f67140,dropped,,nothing that the game calls leads to it
 0x140f67260,dropped,,nothing in the executable refers to it
@@ -16857,167 +16857,167 @@ address,status,rust_path,note
 0x140f673f0,merged,,0x140699110
 0x140f67460,dropped,,nothing in the executable refers to it
 0x140f674c0,dropped,,nothing in the executable refers to it
-0x140f67500,todo,,
+0x140f67500,ported,f4_gameplay::triggers::trigger::Trigger::named,crates/f4-oracle/tests/anim_handlers/handlers.rs::the_game_has_the_same_triggers
 0x140f6b180,dropped,,nothing in the executable refers to it
 0x140f6b1b0,dropped,,nothing in the executable refers to it
-0x140f6b1d0,todo,,
-0x140f6b2b0,todo,,
-0x140f6b300,todo,,
-0x140f6b350,todo,,
-0x140f6b3b0,todo,,
-0x140f6b3d0,todo,,
-0x140f6b420,todo,,
-0x140f6b470,todo,,
-0x140f6b590,todo,,
-0x140f6b5e0,todo,,
-0x140f6b630,todo,,
-0x140f6b6c0,todo,,
-0x140f6b7b0,todo,,
-0x140f6b860,todo,,
-0x140f6b880,todo,,
-0x140f6b8a0,todo,,
-0x140f6b8e0,todo,,
-0x140f6b920,todo,,
-0x140f6b9a0,todo,,
-0x140f6b9d0,todo,,
-0x140f6b9f0,todo,,
-0x140f6bbc0,todo,,
-0x140f6be60,todo,,
-0x140f6bfc0,todo,,
-0x140f6c060,todo,,
-0x140f6c0c0,todo,,
-0x140f6c190,todo,,
-0x140f6c250,todo,,
-0x140f6c3b0,todo,,
-0x140f6c420,todo,,
-0x140f6c440,todo,,
-0x140f6c460,todo,,
-0x140f6c480,todo,,
-0x140f6c4a0,todo,,
-0x140f6c4d0,todo,,
-0x140f6c500,todo,,
-0x140f6c530,todo,,
-0x140f6c560,todo,,
-0x140f6c590,todo,,
-0x140f6c5b0,todo,,
-0x140f6c5d0,todo,,
-0x140f6c610,todo,,
-0x140f6c630,todo,,
-0x140f6c650,todo,,
-0x140f6c670,todo,,
-0x140f6c690,todo,,
-0x140f6c8e0,todo,,
-0x140f6c9a0,todo,,
-0x140f6ca60,todo,,
-0x140f6cb30,todo,,
-0x140f6cc10,todo,,
-0x140f6cd40,todo,,
-0x140f6cdd0,todo,,
-0x140f6ce00,todo,,
-0x140f6ce20,todo,,
-0x140f6cfb0,todo,,
-0x140f6d010,todo,,
-0x140f6d030,todo,,
-0x140f6d110,todo,,
-0x140f6d1a0,todo,,
-0x140f6d250,todo,,
-0x140f6d360,todo,,
-0x140f6d370,todo,,
-0x140f6d390,todo,,
-0x140f6d3c0,todo,,
-0x140f6d5e0,todo,,
-0x140f6d6f0,todo,,
-0x140f6d800,todo,,
-0x140f6d910,todo,,
-0x140f6d970,todo,,
-0x140f6dce0,todo,,
-0x140f6dcf0,todo,,
-0x140f6dd00,todo,,
-0x140f6dd50,todo,,
-0x140f6ddc0,todo,,
-0x140f6de80,todo,,
-0x140f6dea0,todo,,
-0x140f6dec0,todo,,
-0x140f6dee0,todo,,
-0x140f6df00,todo,,
-0x140f6df20,todo,,
-0x140f6df40,todo,,
-0x140f6df60,todo,,
-0x140f6dfe0,todo,,
-0x140f6e060,todo,,
-0x140f6e090,todo,,
-0x140f6e0d0,todo,,
-0x140f6e180,todo,,
-0x140f6e190,todo,,
-0x140f6e250,todo,,
-0x140f6e280,todo,,
-0x140f6e2b0,todo,,
-0x140f6e2d0,todo,,
-0x140f6e310,todo,,
-0x140f6e350,todo,,
-0x140f6e370,todo,,
-0x140f6e4e0,todo,,
-0x140f6e560,todo,,
-0x140f6e640,todo,,
-0x140f6e660,todo,,
-0x140f6e6c0,todo,,
-0x140f6e760,todo,,
-0x140f6e7f0,todo,,
-0x140f6e810,todo,,
-0x140f6e830,todo,,
-0x140f6e850,todo,,
-0x140f6e870,todo,,
-0x140f6e890,todo,,
-0x140f6e8f0,todo,,
-0x140f6e950,todo,,
-0x140f6e9b0,todo,,
-0x140f6ea10,todo,,
-0x140f6ea60,todo,,
-0x140f6eac0,todo,,
-0x140f6eaf0,todo,,
-0x140f6ebd0,todo,,
-0x140f6ebf0,todo,,
-0x140f6ecb0,todo,,
-0x140f6ed70,todo,,
-0x140f6edb0,todo,,
-0x140f6edf0,todo,,
-0x140f6ef10,todo,,
-0x140f6ef40,todo,,
-0x140f6f0d0,todo,,
-0x140f6f120,todo,,
-0x140f6f150,todo,,
-0x140f6f270,todo,,
-0x140f6f430,todo,,
-0x140f6f450,todo,,
-0x140f6f590,todo,,
-0x140f6f5b0,todo,,
-0x140f6f5d0,todo,,
-0x140f6f5f0,todo,,
-0x140f6f770,todo,,
-0x140f6f870,todo,,
+0x140f6b1d0,ported,f4_gameplay::triggers::attacks::Animated::swing,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6b2b0,ported,f4_gameplay::triggers::attacks::Animated::allow_next_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6b300,ported,f4_gameplay::triggers::attacks::Animated::follow_through,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6b350,ported,f4_gameplay::triggers::attacks::Animated::stop_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6b3b0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6b3d0,ported,f4_gameplay::triggers::magic::Animated::release,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6b420,ported,f4_gameplay::triggers::magic::Animated::release,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6b470,ported,f4_gameplay::triggers::magic::Animated::release_shout,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6b590,ported,f4_gameplay::triggers::magic::Animated::charge,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6b5e0,ported,f4_gameplay::triggers::magic::Animated::charge,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6b630,ported,f4_gameplay::triggers::magic::Animated::charge_shout,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6b6c0,ported,f4_gameplay::triggers::attacks::Animated::begin_draw,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6b7b0,ported,f4_gameplay::triggers::attacks::Animated::begin_sheathe,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6b860,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6b880,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6b8a0,ported,f4_gameplay::triggers::things::Animated::override_camera,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6b8e0,ported,f4_gameplay::triggers::things::Animated::override_camera,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6b920,ported,f4_gameplay::triggers::attacks::Animated::hit,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6b9a0,ported,f4_gameplay::triggers::attacks::Animated::announce_strike,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6b9d0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6b9f0,ported,f4_gameplay::triggers::furniture::Animated::sit,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6bbc0,ported,f4_gameplay::triggers::furniture::Animated::sit_as_player,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6be60,ported,f4_gameplay::triggers::furniture::Animated::use_terminal,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6bfc0,ported,f4_gameplay::triggers::furniture::Animated::sleep,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6c060,ported,f4_gameplay::triggers::furniture::Animated::sleep_as_player,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6c0c0,ported,f4_gameplay::triggers::furniture::Animated::leave_seat,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6c190,ported,f4_gameplay::triggers::furniture::Animated::leave_bed,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6c250,ported,f4_gameplay::triggers::furniture::Animated::leave_as_player,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6c3b0,ported,f4_gameplay::triggers::falls::Animated::be_killed,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6c420,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6c440,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6c460,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6c480,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6c4a0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6c4d0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6c500,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6c530,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6c560,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6c590,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6c5b0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6c5d0,ported,f4_gameplay::triggers::flight::Animated::begin_flight_action,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6c610,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6c630,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6c650,ported,f4_gameplay::triggers::flight::Animated::grab,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6c670,ported,f4_gameplay::triggers::flight::Animated::grab,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6c690,ported,f4_gameplay::triggers::flight::Animated::crash,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6c8e0,ported,f4_gameplay::triggers::attacks::Animated::set_bow,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6c9a0,ported,f4_gameplay::triggers::attacks::Animated::set_bow,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6ca60,ported,f4_gameplay::triggers::attacks::Animated::attach_arrow,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6cb30,ported,f4_gameplay::triggers::attacks::Animated::detach_arrow,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6cc10,ported,f4_gameplay::triggers::attacks::Animated::zoom_bow,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6cd40,ported,f4_gameplay::triggers::attacks::Animated::end_bow_zoom,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6cdd0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6ce00,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6ce20,ported,f4_gameplay::triggers::furniture::Animated::pick_idle,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6cfb0,ported,f4_gameplay::triggers::things::Animated::switch_interruptible,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6d010,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6d030,ported,f4_gameplay::triggers::things::Animated::open_door,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6d110,ported,f4_gameplay::triggers::furniture::Animated::stop_riding,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6d1a0,ported,f4_gameplay::triggers::furniture::Animated::stop_pairing,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6d250,ported,f4_gameplay::triggers::things::Animated::shake_camera,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6d360,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6d370,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6d390,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6d3c0,ported,f4_gameplay::triggers::falls::Animated::add_ragdoll,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6d5e0,ported,f4_gameplay::triggers::falls::Animated::move_by,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6d6f0,ported,f4_gameplay::triggers::falls::Animated::move_by,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6d800,ported,f4_gameplay::triggers::falls::Animated::move_by,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6d910,ported,f4_gameplay::triggers::falls::Animated::remove_ragdoll,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6d970,ported,f4_gameplay::triggers::falls::Animated::turn_limp,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6dce0,ported,f4_gameplay::triggers::falls::Animated::begin_to_get_up,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6dcf0,ported,f4_gameplay::triggers::falls::Animated::finish_getting_up,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6dd00,ported,f4_gameplay::triggers::falls::Animated::get_up_after_ragdoll,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6dd50,ported,f4_gameplay::triggers::furniture::Animated::end_mounting,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6ddc0,ported,f4_gameplay::triggers::furniture::Animated::attach_to_furniture,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6de80,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6dea0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6dec0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6dee0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6df00,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6df20,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6df40,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6df60,ported,f4_gameplay::triggers::things::Animated::act_on_object,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6dfe0,ported,f4_gameplay::triggers::things::Animated::act_on_object,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6e060,ported,f4_gameplay::triggers::falls::Animated::allow_pitch,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6e090,ported,f4_gameplay::triggers::falls::Animated::allow_pitch,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6e0d0,ported,f4_gameplay::triggers::falls::Animated::jump,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e180,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6e190,ported,f4_gameplay::triggers::things::Animated::repeat_idle,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6e250,ported,f4_gameplay::triggers::things::Animated::animate_camera,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6e280,ported,f4_gameplay::triggers::things::Animated::animate_camera,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e2b0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6e2d0,ported,f4_gameplay::triggers::things::Animated::override_pitch,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e310,ported,f4_gameplay::triggers::things::Animated::override_pitch,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6e350,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6e370,ported,f4_gameplay::triggers::attacks::Animated::fire,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6e4e0,ported,f4_gameplay::triggers::attacks::Animated::change_reload,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e560,ported,f4_gameplay::triggers::attacks::Animated::reload,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6e640,ported,f4_gameplay::triggers::attacks::Animated::change_sights,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6e660,ported,f4_gameplay::triggers::attacks::Animated::change_players_sights,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6e6c0,ported,f4_gameplay::triggers::attacks::Animated::change_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e760,ported,f4_gameplay::triggers::attacks::Animated::change_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e7f0,ported,f4_gameplay::triggers::attacks::Animated::change_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6e810,ported,f4_gameplay::triggers::attacks::Animated::change_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6e830,ported,f4_gameplay::triggers::attacks::Animated::change_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6e850,ported,f4_gameplay::triggers::attacks::Animated::change_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e870,ported,f4_gameplay::triggers::attacks::Animated::change_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6e890,ported,f4_gameplay::triggers::attacks::Animated::change_gun,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6e8f0,ported,f4_gameplay::triggers::attacks::Animated::change_gun,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6e950,ported,f4_gameplay::triggers::attacks::Animated::change_gun,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6e9b0,ported,f4_gameplay::triggers::attacks::Animated::change_gun,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6ea10,ported,f4_gameplay::triggers::attacks::Animated::change_sneaking,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6ea60,ported,f4_gameplay::triggers::attacks::Animated::change_players_sneaking,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6eac0,ported,f4_gameplay::triggers::things::Animated::go_on_activating,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6eaf0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6ebd0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6ebf0,ported,f4_gameplay::triggers::furniture::Animated::hide_furniture_bone,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6ecb0,ported,f4_gameplay::triggers::furniture::Animated::hide_furniture_bone,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6ed70,ported,f4_gameplay::triggers::things::Animated::hide_weapons,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6edb0,ported,f4_gameplay::triggers::things::Animated::hide_weapons,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6edf0,ported,f4_gameplay::triggers::things::Animated::make_gesture,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6ef10,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6ef40,ported,f4_gameplay::triggers::things::Animated::take_fetched,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6f0d0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6f120,ported,f4_gameplay::triggers::things::Animated::show_feeling,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6f150,ported,f4_gameplay::triggers::things::Animated::use_stimpak,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6f270,ported,f4_gameplay::triggers::things::Animated::use_stealth_boy,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6f430,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6f450,ported,f4_gameplay::triggers::things::Animated::fade_awake_sound,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6f590,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6f5b0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6f5d0,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6f5f0,ported,f4_gameplay::triggers::things::Animated::say_paired_attack,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6f770,ported,f4_gameplay::triggers::attacks::Animated::attach_weapon,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6f870,ported,f4_gameplay::triggers::attacks::Animated::detach_weapon,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
 0x140f6f980,ported,f4_gameplay::talking::speaker::Speaker::start_voice,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
-0x140f6fa70,todo,,
-0x140f6fb70,todo,,
-0x140f6fba0,todo,,
-0x140f6fd00,todo,,
-0x140f6fde0,todo,,
-0x140f6fe40,todo,,
-0x140f6fe60,todo,,
-0x140f6ff00,todo,,
-0x140f6ff20,todo,,
-0x140f6ffa0,todo,,
-0x140f70050,todo,,
+0x140f6fa70,ported,f4_gameplay::triggers::attacks::Animated::eject_shell,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6fb70,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6fba0,ported,f4_gameplay::triggers::falls::Animated::be_knocked_down,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f6fd00,ported,f4_gameplay::triggers::falls::Animated::knock_down_opponent,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6fde0,ported,f4_gameplay::triggers::falls::Animated::hold_death,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6fe40,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6fe60,ported,f4_gameplay::triggers::attacks::Animated::play_fast_equip,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
+0x140f6ff00,ported,f4_gameplay::triggers::Animated::trigger,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_3
+0x140f6ff20,ported,f4_gameplay::triggers::attacks::Animated::update_sights,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f6ffa0,ported,f4_gameplay::triggers::attacks::Animated::slot,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f70050,ported,f4_gameplay::triggers::attacks::Animated::striking_slot,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
 0x140f70120,dropped,,nothing in the executable refers to it
 0x140f70160,dropped,,nothing in the executable refers to it
 0x140f701c0,dropped,,nothing that the game calls leads to it
 0x140f70250,dropped,,nothing that the game calls leads to it
 0x140f702d0,dropped,,nothing in the executable refers to it
-0x140f70350,todo,,
-0x140f704b0,todo,,
+0x140f70350,ported,f4_gameplay::triggers::furniture::Animated::finish_leaving,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f704b0,ported,f4_gameplay::triggers::flight::Animated::grab,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
 0x140f707e0,dropped,,nothing in the executable refers to it
-0x140f70850,todo,,
-0x140f70ad0,todo,,
-0x140f70c00,todo,,
+0x140f70850,ported,f4_gameplay::triggers::falls::Animated::begin_to_get_up,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
+0x140f70ad0,ported,f4_gameplay::triggers::falls::Animated::finish_getting_up,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
+0x140f70c00,ported,f4_gameplay::triggers::attacks::Animated::change_sights,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
 0x140f70d90,dropped,,nothing in the executable refers to it
 0x140f70df0,dropped,,nothing in the executable refers to it
 0x140f70e70,dropped,,nothing in the executable refers to it
@@ -17037,16 +17037,16 @@ address,status,rust_path,note
 0x140f713c0,dropped,,nothing in the executable refers to it
 0x140f71400,dropped,,nothing in the executable refers to it
 0x140f71530,dropped,,nothing in the executable refers to it
-0x140f71790,todo,,
+0x140f71790,ported,f4_gameplay::triggers::attacks::Animated::begin_sheathe,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_1
 0x140f71870,dropped,,nothing in the executable refers to it
-0x140f718f0,todo,,
+0x140f718f0,ported,f4_gameplay::triggers::attacks::Animated::begin_draw,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_4
 0x140f719d0,merged,,0x140dd4f80
 0x140f71ab0,dropped,,nothing in the executable refers to it
 0x140f71b00,merged,,0x140dd4f80
 0x140f71be0,dropped,,nothing in the executable refers to it
-0x140f71c30,todo,,
+0x140f71c30,ported,f4_gameplay::triggers::attacks::Animated::is_any_weapon,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
 0x140f71cd0,merged,,0x1406a5190
-0x140f71da0,todo,,
+0x140f71da0,ported,f4_gameplay::triggers::attacks::Animated::is_any_weapon,crates/f4-oracle/tests/anim_handlers/handlers.rs::people_do_the_same_2
 0x140f71e90,dropped,,nothing in the executable refers to it
 0x140f71f40,dropped,,nothing in the executable refers to it
 0x140f71ff0,dropped,,nothing in the executable refers to it
@@ -18220,13 +18220,13 @@ address,status,rust_path,note
 0x140f8bee0,dropped,,nothing in the executable refers to it
 0x140f8bf70,ported,f4_ai::values::known::Known::link,crates/f4-oracle/tests/plugin_world/life.rs::the_same_values_have_names
 0x140f8bfa0,dropped,,nothing in the executable refers to it
-0x140f8bfc0,todo,,
+0x140f8bfc0,crate,,std::collections::HashMap
 0x140f8c080,merged,,0x1400126d0
-0x140f8c1d0,todo,,
+0x140f8c1d0,crate,,std::collections::HashMap
 0x140f8c2a0,dropped,,nothing in the executable refers to it
-0x140f8c370,todo,,
-0x140f8c390,todo,,
-0x140f8c3b0,todo,,
+0x140f8c370,dropped,,"Notes that the one object of a class without any fields is there, or gone"
+0x140f8c390,dropped,,"Notes that the one object of a class without any fields is there, or gone"
+0x140f8c3b0,dropped,,"Only hands the event of an action to the graph, as f4_animation::graph::Graph::send does"
 0x140f8c3e0,dropped,,nothing in the executable refers to it
 0x140f8c3f0,dropped,,nothing in the executable refers to it
 0x140f8c470,dropped,,nothing in the executable refers to it
@@ -18242,19 +18242,19 @@ address,status,rust_path,note
 0x140f8c8f0,todo,,
 0x140f8ca60,dropped,,nothing in the executable refers to it
 0x140f8cb00,todo,,
-0x140f8cc10,todo,,
-0x140f8cc60,todo,,
-0x140f8cce0,todo,,
-0x140f8cfb0,todo,,
-0x140f8d1c0,todo,,
-0x140f8d410,todo,,
+0x140f8cc10,generated,,
+0x140f8cc60,generated,,
+0x140f8cce0,ported,f4_gameplay::triggers::props::Props::load,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
+0x140f8cfb0,ported,f4_gameplay::triggers::props::Props::draw,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
+0x140f8d1c0,ported,f4_gameplay::triggers::props::Props::release,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
+0x140f8d410,ported,f4_gameplay::triggers::props::Props::release_all,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
 0x140f8d510,dropped,,nothing in the executable refers to it
-0x140f8d5d0,todo,,
-0x140f8dc70,todo,,
+0x140f8d5d0,ported,f4_gameplay::triggers::props::Props::arrive,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
+0x140f8dc70,ported,f4_gameplay::triggers::props::Props::hear,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
 0x140f8de20,dropped,,nothing in the executable refers to it
-0x140f8df20,todo,,
-0x140f8e0f0,todo,,
-0x140f8e2f0,todo,,
+0x140f8df20,ported,f4_gameplay::triggers::props::Props::save,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
+0x140f8e0f0,ported,f4_gameplay::triggers::props::Props::restore,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
+0x140f8e2f0,ported,f4_gameplay::triggers::props::Props::finish_loading,crates/f4-oracle/tests/anim_handlers/props.rs::people_hold_the_same
 0x140f8e370,todo,,
 0x140f8e510,todo,,
 0x140f8e750,todo,,

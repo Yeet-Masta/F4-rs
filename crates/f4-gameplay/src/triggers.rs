@@ -39,7 +39,8 @@ use self::payload::Change;
 pub use self::{
     answers::Answers,
     deeds::{
-        Animation, AwakeSound, Casting, Channel, Deed, Furniture, Mover, Others, Prey, View, VoiceStep, Walker, Weapon,
+        Animation, AwakeSound, Casting, Channel, Deed, Furniture, Mover, Others, Prey, Rising, View, VoiceStep, Walker,
+        Weapon,
     },
     trigger::Trigger,
 };
@@ -106,9 +107,8 @@ pub struct Body {
     pub knows_physics: bool,
     /// Whether their behavior graph goes on by itself.
     pub graph_runs: bool,
-    /// What the graph's variable `GetUpType` has: 0 for who was dead, 1 for who lay on the ground, 2 for who was in
-    /// water.
-    pub get_up_type: i32,
+    /// From where they get up.
+    pub rising: Rising,
     /// What the graph's variable `SyncSightedState` has, if it has one: whether they should aim.
     pub should_aim: Option<bool>,
     /// What moves them. Nobody knows if they have nothing that moves them.
@@ -123,7 +123,7 @@ pub struct Body {
     pub only_swims: bool,
     /// Whether they float above the ground and do not walk.
     pub floats: bool,
-    /// Whether they stay in their furniture when they die.
+    /// Whether they stay in their furniture when they die, until they turn limp.
     pub stays_in_furniture: bool,
     /// Whether they sit, sleep or stand.
     pub rest: Rest,
