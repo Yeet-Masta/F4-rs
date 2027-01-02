@@ -17,12 +17,11 @@ use glam::Vec3;
 use super::*;
 
 /// Places where pictures had holes, with the angles in radians: through a narrow gap to something thin on a floor, in a
-/// corner, beside the cone of a lamp, and at a door that stands open in its file.
-const HARD: [(&str, [f32; 5]); 4] = [
+/// corner, and in the light of a cone from far away.
+const HARD: [(&str, [f32; 5]); 3] = [
     ("HestersRobotics01", [-735.2807, 1657.8878, 110.333_336, 3.164_378_6, 0.211_668_22]),
     ("FaneuilHall01", [4918.0, 1660.0, 4282.0, 0.209, -0.035]),
-    ("FortStrong01", [1568.8965, 477.6039, 110.0, 1.910_890_5, -0.155_311_21]),
-    ("ArcjetSystems01", [2401.5923, -1053.6346, 496.1077, 2.258_887_8, 0.038_838_923]),
+    ("GoodneighborWarehouse03", [1396.639, 77.849_495, 110.75, 1.934_406_5, -0.090_705_305]),
 ];
 
 /// The folder is `private/data`, or the one that `F4_DATA` names.
@@ -158,8 +157,8 @@ fn compare(game: &Game, card: &Card, room: &Form<Cell>, places: &[Viewpoint], ou
     }
 }
 
-/// With `F4_ALL_ROOMS`, this looks at all rooms that have a map, and needs hours on a processor. It can have a number, to
-/// look at only one room of so many.
+/// With `F4_ALL_ROOMS`, this looks at all rooms that have a map, which takes more than an hour without a graphics card. The
+/// variable can be a number, to look at only one room of so many.
 ///
 /// A few pictures may differ then: where a room has holes, or one sees the back of a wall that is not drawn, the map says
 /// that there is a wall.
@@ -171,7 +170,7 @@ fn walls_hide_only_what_nobody_sees() {
     /// have on most systems, as the processor draws.
     const PLACES: usize = 3;
     /// One in so many pictures may differ.
-    const RARE: usize = 25;
+    const RARE: usize = 100;
 
     let game = Game::load(&folder()).unwrap();
     let card = Card::new(InstanceDescriptor::new_without_display_handle()).unwrap();

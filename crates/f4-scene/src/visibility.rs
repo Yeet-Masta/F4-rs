@@ -28,7 +28,7 @@ use crate::cell;
 /// The map of a room, for the things that are in it now.
 ///
 /// It also has numbers for things, and for the pieces of combined meshes. Nothing here needs them: asking for the box of
-/// each thing hides nearly as much, and leaves out the distances from which on the game does not show small things.
+/// each thing hides nearly as much, and does without the distances from which on the game does not show small things.
 #[derive(Clone, Debug)]
 pub struct RoomMap {
     map: VisibilityMap,
