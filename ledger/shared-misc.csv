@@ -1596,7 +1596,7 @@ address,status,rust_path,note
 0x1401aba00,todo,,
 0x1401aba60,todo,,
 0x1401abb40,ported,f4_gameplay::inventory::Inventory::count,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401abbb0,todo,,
+0x1401abbb0,ported,f4_gameplay::inventory::Inventory::count_needed_by_quests,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x1401abc40,ported,f4_gameplay::inventory::Inventory::get,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401abcc0,todo,,
 0x1401abde0,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks

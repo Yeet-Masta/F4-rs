@@ -650,6 +650,7 @@ dependencies = [
 name = "f4-animation"
 version = "0.0.0"
 dependencies = [
+ "bitflags 2.13.3",
  "f4-core",
  "f4-formats",
  "glam",
@@ -719,6 +720,7 @@ name = "f4-gameplay"
 version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
+ "f4-ai",
  "f4-core",
  "f4-formats",
  "f4-forms",
@@ -764,6 +766,7 @@ dependencies = [
  "f4-save",
  "f4-scene",
  "f4-script",
+ "f4-ui",
  "f4-world",
  "flate2",
  "glam",
@@ -858,6 +861,7 @@ version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
  "f4-core",
+ "f4-platform",
  "f4-world",
 ]
 
