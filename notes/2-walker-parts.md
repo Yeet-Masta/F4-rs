@@ -1,6 +1,6 @@
 # 2-walker-parts: the parts of somebody who walks (N4, slice 22 of 2-map-rest, slice 9 of 2-ai-map)
 
-No new dependency, and no shared type is changed. **The branch contains `claude/2-train14`**, which was not in `main` when this began: it has the parts that are put together here.
+No new dependency, and no shared type is changed. The branch began at `claude/2-train14`, which has the parts that are put together here and is in `main` now.
 
 ## What is there
 
