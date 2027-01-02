@@ -636,6 +636,8 @@ fn the_game_forgets_a_second_line_at_one_end_only() {
         let rest = (b.0, a.0, wires[3].0);
         assert!(theirs[1].lines().contains(&rest));
         assert!(!lines_of(&settlement.ours.grids()[1]).contains(&rest));
+        let rest = (a.0, b.0, wires[3].0);
+        assert!(!lines_of(&settlement.ours.grids()[0]).contains(&rest));
         // Taking away that line would crash the game.
     });
 }

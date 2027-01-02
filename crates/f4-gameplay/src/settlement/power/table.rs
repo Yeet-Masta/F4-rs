@@ -96,14 +96,12 @@ impl<K: Key, V> Table<K, V> {
         let mut taken = Vec::new();
         let mut place = 0;
         while let Some(slot) = self.slots.get(place) {
-            let Some(slot) = slot.as_ref().filter(|slot| wanted(slot.key)) else {
+            if slot.as_ref().is_some_and(|slot| wanted(slot.key)) {
+                // The next one of the chain can move here, so this place is looked at again.
+                taken.extend(self.take(place));
+            } else {
                 place += 1;
-                continue;
-            };
-            // The next one of the chain moves here. It is looked at now, unless that has happened already.
-            let has_new = slot.next.is_some_and(|next| next > place);
-            taken.extend(self.take(place));
-            place += usize::from(!has_new);
+            }
         }
         taken
     }

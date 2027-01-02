@@ -222,12 +222,15 @@ proptest! {
     fn the_same_places_are_in_a_settlement(
         place in place(),
         workbench in place(),
-        location in prop::option::of((0.0_f32..128.0, prop::option::of(place()))),
+        location in prop::option::of((coordinate().prop_map(f32::abs), prop::option::of(place()))),
         // What each border is, its size, where it is, how it is turned and scaled, and whether it is switched off.
         borders in prop::collection::vec(
             (1_i32..6, place(), place(), [-3.0_f32..3.0, -3.0..3.0, -3.0..3.0], 50_u16..200, any::<bool>()),
             0..4,
         ),
+        // Most places are far from every edge. These are on that of a location, or close to the bottom of a box.
+        is_on_edge in any::<bool>(),
+        above_bottom in prop::option::of(-6.0_f32..2.0),
         seed in any::<u32>(),
     ) {
         const BORDER: usize = 0x1_458e_0218;
@@ -239,7 +242,13 @@ proptest! {
             write(BORDER, 0, game.create_form(Keyword::TAG).unwrap().address);
         }
         let limits: AreaLimits = game.settings(seed);
-        let (place, workbench) = (place * SCALE, workbench * SCALE);
+        let (mut place, workbench) = (place * SCALE, workbench * SCALE);
+        let mut borders = borders;
+        if let (Some(above), Some((kind, size, middle, angles, scale, _))) = (above_bottom, borders.first_mut()) {
+            const BOX: i32 = 1;
+            (*kind, *angles, *scale) = (BOX, [0.0; 3], 100);
+            place = *middle * SCALE + Vec3::Z * (above - size.z.abs() * 2.0 * SCALE);
+        }
         let mut next = 0x0100_0100;
         let mut make = |game: &Game, place: Vec3| {
             next += 1;
@@ -283,6 +292,9 @@ proptest! {
             radius: radius * SCALE,
             marker: marker.map(|marker| marker * SCALE),
         });
+        if let Some(location) = location.filter(|_| is_on_edge && borders.is_empty()) {
+            place = location.marker.unwrap_or(workbench) + Vec3::X * location.radius;
+        }
         let their_location = location.map_or(0, |location| {
             let theirs = room(0x100);
             write(theirs, 0x70, location.marker.map_or(0, |marker| handle(&game, make(&game, marker))));

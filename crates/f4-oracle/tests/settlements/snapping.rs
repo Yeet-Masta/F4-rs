@@ -29,7 +29,7 @@ fn name() -> impl Strategy<Value = String> {
 
 /// Shared strings keep the case of the first one. So no other test may have names with the same letters.
 fn name_in_any_case() -> impl Strategy<Value = String> {
-    prop_oneof![name(), "P-(Roof|roof)(-(Dif|dif|dif2)[0-2]?)?"]
+    prop_oneof![name(), "P-(Roof|roof)(-(Dif|dif|dif2)[0-2]?){0,2}"]
 }
 
 /// Places that lie on each other now and then.
@@ -56,6 +56,16 @@ fn transform() -> impl Strategy<Value = Transform> {
         rotation: from_angles(AngleOrder::Zxy, angles),
         translation,
         scale,
+    })
+}
+
+/// Points of a thing, now and then all of them twice.
+fn points() -> impl Strategy<Value = Vec<Named>> {
+    (prop::collection::vec(point(), 0..5), any::<bool>()).prop_map(|(mut points, twice)| {
+        if twice {
+            points.extend_from_within(..);
+        }
+        points
     })
 }
 
@@ -215,7 +225,7 @@ proptest! {
     fn parts_snap_to_the_same_points(
         own in point(),
         own_transform in transform(),
-        things in prop::collection::vec((transform(), prop::collection::vec(point(), 0..5)), 1..4),
+        things in prop::collection::vec((transform(), points()), 1..4),
         reach in 5.0_f32..40.0,
         heading in angle(),
         unusable in prop::collection::vec((0_usize..3, 0_usize..5, 0_usize..2), 0..5),
