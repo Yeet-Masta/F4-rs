@@ -255,7 +255,7 @@ fn lamps_throw_shadows() {
 fn far_lamps_use_smaller_images() {
     let scene = Scene::new(20.0);
     let (lamp, _) = scene.tests(40.0)[0];
-    assert!((500..1500).contains(&lamp.shadow_size(scene.camera.translation)));
+    assert!((500..1500).contains(&lamp.shadow_image_size(scene.camera.translation, 2048)));
     throw_shadows_of_lamps(&scene, 40.0);
 }
 

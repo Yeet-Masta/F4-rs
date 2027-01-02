@@ -27,7 +27,8 @@ use f4_oracle::{
 use f4_render::{
     View,
     light::Lights,
-    water_pass::{self, Part, Technique, WaterFlags, WaterPass},
+    light::reach::MOST_ON_WATER,
+    water_pass::{self, Part, Technique, WaterFlags},
 };
 use f4_scene::{
     sky::Sky,
@@ -124,7 +125,7 @@ fn part() -> impl Strategy<Value = Part> {
         Just(Part::Tint),
         Just(Part::Surface),
         Just(Part::Distant),
-        (1..=WaterPass::LAMPS).prop_map(Part::Shine)
+        (1..=MOST_ON_WATER).prop_map(Part::Shine)
     ]
 }
 
@@ -199,7 +200,7 @@ proptest! {
         const SET_UP_GEOMETRY: usize = 0x14288d100;
         const ACCUMULATOR: usize = 0x1467_21ab0;
         const ON_WATER: usize = 0x176;
-        lights.lamps.truncate(WaterPass::LAMPS);
+        lights.lamps.truncate(MOST_ON_WATER);
         for (number, lamp) in lights.lamps.iter_mut().enumerate() {
             lamp.shines_on_water = dark >> number & 1 == 0;
         }

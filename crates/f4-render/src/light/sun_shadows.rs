@@ -91,7 +91,7 @@ impl SunPart {
     }
 
     /// What its camera sees.
-    pub(crate) fn camera(&self) -> View {
+    pub fn camera(&self) -> View {
         View::new(&self.place, &self.frustum)
     }
 

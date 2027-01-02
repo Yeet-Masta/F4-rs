@@ -12,15 +12,18 @@ use crate::{
     resources::{Constants, Resources, group},
     screen_pass::{Area, ScreenPass, begin, resume},
     shader::{Error, Result},
-    shadow_pass::{self, Caster, ShadowPass},
+    shadow_pass::{self, ShadowPass},
 };
-pub(crate) use lamps::CONE_WIDTH;
-use lamps::LampPass;
+use focus::{Casters, Focus};
+use focus_pass::FocusPass;
+pub use focus_pass::sharper_shadow;
+use lamps::{CONE_WIDTH, LampPass};
 pub use lamps::{Lamp, LampFeatures, LampShape, lamp};
 pub use sun_shadows::SunPart;
 
 pub mod brightness;
 pub mod focus;
+mod focus_pass;
 mod lamps;
 pub mod reach;
 mod sun_shadows;
@@ -167,12 +170,43 @@ fn find<'a>(shaders: &'a [Shader<'a>], number: u32) -> Result<&'a Shader<'a>> {
     found.ok_or_else(|| Error::Unsupported(format!("a package without the shader {number:#x}")))
 }
 
+/// What falls on the whole picture at once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Everywhere {
+    /// The sun without shadows, and light from all sides.
+    Plain,
+    /// The same with shadows.
+    Shadows,
+    /// The sun with shadows that are not complete yet. Light from all sides has to come after the others.
+    SunWithShadows,
+    /// Only light from all sides.
+    Ambient,
+}
+
+impl Everywhere {
+    /// The number of its shader.
+    fn shader(self) -> u32 {
+        /// The whole screen, and a light with a direction.
+        const SUN: u32 = 0x201;
+        /// The same with shadows, whose two images mix where they meet, and with their smoothest edges.
+        const SUN_WITH_SHADOWS: u32 = 0x202 | 1 << 24 | 1 << 21;
+        const AMBIENT: u32 = 1 << 17;
+        match self {
+            Self::Plain => SUN | AMBIENT,
+            Self::Shadows => SUN_WITH_SHADOWS | AMBIENT,
+            Self::SunWithShadows => SUN_WITH_SHADOWS,
+            Self::Ambient => AMBIENT,
+        }
+    }
+}
+
 /// Lights what the geometry pass has drawn: by the sun, by lamps, and from all sides.
 pub struct LightPass<'a> {
     device: Device,
     frame: FrameBuffer,
-    /// The sun without shadows, and with them.
-    suns: [(&'a Shader<'a>, ScreenPass); 2],
+    /// For the sun and for light from all sides.
+    suns: [(&'a Shader<'a>, ScreenPass); 4],
+    sharper_shadows: FocusPass<'a>,
     composite_shader: &'a Shader<'a>,
     lamps: LampPass<'a>,
     /// Prepares what throws shadows.
@@ -191,19 +225,22 @@ impl<'a> LightPass<'a> {
     /// If a shader that it always needs is missing or cannot be translated.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         const COMPOSITES: usize = 10;
-        /// The whole screen, a light with a direction, and light from all sides with it.
-        const SUN: u32 = 0x201 | 1 << 17;
-        /// The same with shadows, whose two images mix where they meet, and with their smoothest edges.
-        const SUN_WITH_SHADOWS: u32 = 0x202 | 1 << 17 | 1 << 24 | 1 << 21;
         /// The whole image at once, with reflections of what is around, without decals.
         const COMPOSITE: u32 = 0x8 | 0x20 | 0x40;
         let pixel = |group: usize| groups.get(group).map_or(&[][..], |group| &group.pixel);
-        let sun = |number| {
-            let shader = find(pixel(LIGHTS), number)?;
+        let sun = |kind: Everywhere| {
+            let shader = find(pixel(LIGHTS), kind.shader())?;
             let pass = ScreenPass::new(device, shader, &[LIGHT_FORMAT; 2], Some(light_slot::DEPTH), Area::Things)?;
             Ok::<_, Error>((shader, pass))
         };
-        let suns = [sun(SUN)?, sun(SUN_WITH_SHADOWS)?];
+        // In the order of the enum.
+        let suns = [
+            sun(Everywhere::Plain)?,
+            sun(Everywhere::Shadows)?,
+            sun(Everywhere::SunWithShadows)?,
+            sun(Everywhere::Ambient)?,
+        ];
+        let sharper_shadows = FocusPass::new(device, pixel(LIGHTS))?;
         let composite_shader = find(pixel(COMPOSITES), COMPOSITE)?;
         let composite =
             ScreenPass::new(device, composite_shader, &[LIGHT_FORMAT], Some(composite_slot::DEPTH), Area::Screen)?;
@@ -226,10 +263,21 @@ impl<'a> LightPass<'a> {
         });
         let (lamps, shadows) = (LampPass::new(device, groups), ShadowPass::new(device, groups)?);
         let (device, frame) = (device.clone(), frame.clone());
-        Ok(Self { device, frame, suns, composite_shader, lamps, shadows, composite, point, no_reflections })
+        Ok(Self {
+            device,
+            frame,
+            suns,
+            sharper_shadows,
+            composite_shader,
+            lamps,
+            shadows,
+            composite,
+            point,
+            no_reflections,
+        })
     }
 
-    /// Draws the light and then the finished image. `casters` throw shadows.
+    /// Draws the light and then the finished image. `casters` throw shadows, and some of them can have sharper ones.
     ///
     /// # Errors
     ///
@@ -241,46 +289,41 @@ impl<'a> LightPass<'a> {
         lit: &LightTargets,
         view: &View,
         lights: &Lights,
-        casters: impl IntoIterator<Item = &'casters Caster>,
+        casters: impl Into<Casters<'casters>>,
     ) -> Result<()> {
-        let casters: Vec<_> = casters.into_iter().collect();
-        let Lights { sun, ambient, lamps, masks } = lights;
+        let casters = casters.into();
+        let Lights { sun, lamps, masks, .. } = lights;
         let size = [lit.image.width(), lit.image.height()];
         let [color, normal, surroundings, material, own_light, _] = drawn.images.each_ref().map(view_of);
         let [light, reflection, image] = [&lit.light, &lit.reflection, &lit.image].map(view_of);
         let depth = depth_view(&drawn.depth);
         let sampler = |_| &self.point;
-        if sun.has_shadows {
-            self.shadows.draw_sun(&self.device, commands, &sun.parts(view), &casters);
-        }
 
         let textures = [
             (light_slot::COLOR, &color),
             (light_slot::NORMAL, &normal),
             (light_slot::MATERIAL, &material),
             (light_slot::DEPTH, &depth),
+            (light_slot::SHADOW, &self.shadows.image),
         ];
-        let with_shadows = [&textures[..], &[(light_slot::SHADOW, &self.shadows.image)]].concat();
-        let (sun_shader, sun_pass) = &self.suns[usize::from(sun.has_shadows)];
-        let constants = vec![(group::GEOMETRY, self::sun(sun_shader, size, view, sun, ambient))];
         let compare = self.lamps.compare.clone();
         let sampler_of_light = |slot| if slot == light_slot::SHADOW { &compare } else { &self.point };
-        let of_sun = Resources { frame: &self.frame, constants, textures: &with_shadows, sampler: &sampler_of_light };
-        let resources = Resources { constants: Vec::new(), textures: &textures, sampler: &sampler, ..of_sun };
+        let resources =
+            Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler_of_light };
         let stencil = view_of(&drawn.depth);
-        let mut pass = begin(commands, &[&light, &reflection], Some(&stencil));
-        use_world_depths(&mut pass, drawn.depth.size());
-        sun_pass.draw(&self.device, &mut pass, None, &of_sun)?;
-        for lamp in lamps.iter().filter(|lamp| lamp.shadow.is_none()) {
+        let images = LightImages { targets: [&light, &reflection], stencil: &stencil, size: drawn.depth.size() };
+        self.draw_sun(commands, &images, &resources, (size, view), lights, &casters)?;
+        let [plain, shadowy] = seen_lamps(lamps, view);
+        let mut pass = images.resume(commands);
+        for lamp in plain {
             self.lamps.draw(&self.device, &mut pass, &resources, (size, view), (lamp, masks))?;
         }
         drop(pass);
         // All lamps use the same images for their shadows, one after the other.
-        let resources = Resources { constants: Vec::new(), textures: &with_shadows, ..resources };
-        for lamp in lamps.iter().filter(|lamp| lamp.shadow.is_some() && lamp.is_near(view.position)) {
+        let casters = casters.of_lamps();
+        for lamp in shadowy {
             self.shadows.draw(&self.device, commands, lamp, view.position, &casters);
-            let mut pass = resume(commands, &[&light, &reflection], &stencil);
-            use_world_depths(&mut pass, drawn.depth.size());
+            let mut pass = images.resume(commands);
             self.lamps.draw(&self.device, &mut pass, &resources, (size, view), (lamp, masks))?;
         }
 
@@ -298,6 +341,73 @@ impl<'a> LightPass<'a> {
         let constants = vec![(group::GEOMETRY, composite(self.composite_shader, size, view, sun))];
         let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
         self.composite.draw(&self.device, &mut begin(commands, &[&image], None), None, &resources)
+    }
+
+    /// Draws the light of the sun, and that from all sides. The images are black before. `drawn` is for shaders of light,
+    /// without their constants.
+    fn draw_sun(
+        &self,
+        commands: &mut CommandEncoder,
+        images: &LightImages<'_>,
+        drawn: &Resources<'_>,
+        (size, view): ([u32; 2], &View),
+        Lights { sun, ambient, .. }: &Lights,
+        casters: &Casters<'_>,
+    ) -> Result<()> {
+        let draw = |pass: &mut RenderPass<'_>, kind: Everywhere| {
+            let (shader, screen) = &self.suns[kind as usize];
+            let constants = vec![(group::GEOMETRY, self::sun(shader, size, view, sun, ambient))];
+            screen.draw(&self.device, pass, None, &Resources { constants, ..*drawn })
+        };
+        if !sun.has_shadows {
+            return draw(&mut images.begin(commands), Everywhere::Plain);
+        }
+        let parts = sun.parts(view);
+        self.shadows.draw_sun(&self.device, commands, &parts, &casters.usual);
+        let sharper: Vec<_> = casters.sharper.iter().filter(|subject| !subject.casters.is_empty()).collect();
+        if sharper.is_empty() {
+            return draw(&mut images.begin(commands), Everywhere::Shadows);
+        }
+        draw(&mut images.begin(commands), Everywhere::SunWithShadows)?;
+        let [SunPart { place: of_sun, .. }, _] = parts;
+        for subject in sharper {
+            let focus = Focus::new(of_sun.rotation, subject.bound, subject.place, view.position, shadow_pass::SIZE);
+            self.shadows.draw_focus(&self.device, commands, &focus, subject.casters);
+            self.sharper_shadows.draw(&self.device, &mut images.resume(commands), drawn, (size, view), &focus)?;
+        }
+        draw(&mut images.resume(commands), Everywhere::Ambient)
+    }
+}
+
+/// The lamps that the camera sees anything of: those without shadows, and those with them. Each of the latter costs images.
+fn seen_lamps<'a>(lamps: &'a [Lamp], view: &View) -> [Vec<&'a Lamp>; 2] {
+    let seen = lamps.iter().filter(|lamp| lamp.is_in_view(view));
+    let (shadowy, plain) = seen.partition(|lamp| lamp.shadow.is_some());
+    [plain, shadowy]
+}
+
+/// The images that light is drawn into.
+struct LightImages<'a> {
+    /// Light that falls on things, and light that they reflect.
+    targets: [&'a TextureView; 2],
+    /// What is there, with room for marks.
+    stencil: &'a TextureView,
+    size: Extent3d,
+}
+
+impl LightImages<'_> {
+    /// Starts to draw into them. They are black at first.
+    fn begin<'a>(&self, commands: &'a mut CommandEncoder) -> RenderPass<'a> {
+        let mut pass = begin(commands, &self.targets, Some(self.stencil));
+        use_world_depths(&mut pass, self.size);
+        pass
+    }
+
+    /// Starts to change what is in them.
+    fn resume<'a>(&self, commands: &'a mut CommandEncoder) -> RenderPass<'a> {
+        let mut pass = resume(commands, &self.targets, self.stencil);
+        use_world_depths(&mut pass, self.size);
+        pass
     }
 }
 
@@ -328,4 +438,25 @@ mod composite_slot {
 
 fn view_of(texture: &Texture) -> TextureView {
     texture.create_view(&TextureViewDescriptor::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::{Frustum, Transform};
+
+    use super::*;
+    use crate::shadow_pass::Shadow;
+
+    #[test]
+    fn lamps_behind_the_camera_cost_nothing() {
+        let sees = Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 5.0, far: 1e4, orthographic: false };
+        let view = View::new(&Transform::IDENTITY, &sees);
+        let shadow = Some(Shadow { near: 1.0, bias: 1.0, never_fades: false });
+        let lamp = |x, shadow| Lamp { position: Vec3::X * x, radius: 100.0, shadow, ..Lamp::default() };
+        let lamps = [500.0, -50.0, -150.0].map(|x| [lamp(x, None), lamp(x, shadow)]);
+        let places = seen_lamps(lamps.as_flattened(), &view)
+            .map(|lamps| lamps.iter().map(|lamp| (lamp.position.x, lamp.shadow.is_some())).collect::<Vec<_>>());
+        // The second one shines on things before the camera.
+        assert_eq!(places, [false, true].map(|has_shadow| vec![(500.0, has_shadow), (-50.0, has_shadow)]));
+    }
 }

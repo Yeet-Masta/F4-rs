@@ -17,8 +17,11 @@ use crate::{
     FrameBuffer, View,
     blend::BlendMode,
     geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Object, Stage, TARGET_FORMATS, depth_view},
-    layer::{Layer, bound, distance, near_lamps, seen_bound},
-    light::{LIGHT_FORMAT, Lights},
+    layer::{Layer, bound, distance, seen_bound},
+    light::{
+        LIGHT_FORMAT, Lights,
+        reach::{MOST_ON_EFFECTS, lamps_on},
+    },
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Resources, group},
     shader::{BONES, Error, Program, Result, translate},
@@ -193,7 +196,8 @@ impl<'a> EffectPass<'a> {
         };
 
         let bound = bound(mesh, pose);
-        let near = Lights { lamps: near_lamps(&lights.lamps, bound), masks: Vec::new(), ..*lights };
+        let lamps = lamps_on(&lights.lamps, bound, MOST_ON_EFFECTS).into_iter().copied().collect();
+        let near = Lights { lamps, masks: Vec::new(), ..*lights };
         let [vertex, pixel] = shaders;
         let [corner_material, pixel_material] = material(shaders, parts, look, view);
         let [_, bones_now] = BONES;

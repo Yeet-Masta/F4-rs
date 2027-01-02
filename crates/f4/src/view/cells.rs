@@ -13,7 +13,10 @@ use std::{
 };
 
 use anyhow::Result;
-use f4_core::maths::{AngleOrder, Transform, rotation};
+use f4_core::{
+    maths::{AngleOrder, Transform, rotation},
+    random::Random,
+};
 use f4_forms::{Form, FormId, Link, inheritance::People, placed::PlacedObject, world::FromParent, world::World};
 use f4_gameplay::Engine;
 use f4_render::{
@@ -34,6 +37,7 @@ use super::{
     canvas::Preparer,
     clouds::Clouds,
     draw::{Painter, Things},
+    lamps::PlacedLamp,
     library::Library,
     load::Game,
     people::Heads,
@@ -47,7 +51,7 @@ pub struct Scenery<'a> {
     pub solid: Vec<Kept>,
     pub casters: Vec<Caster>,
     pub clouds: Clouds,
-    lamps: Vec<Lamp>,
+    lamps: Vec<PlacedLamp<'a>>,
     /// The pictures in front of the lamps.
     masks: Vec<TextureView>,
     /// How many things and how many heads of people it has.
@@ -132,8 +136,11 @@ pub struct Around<'a> {
     done: Receiver<Done<'a>>,
     cells: BTreeMap<Place, Visited<'a>>,
     last_visit: u64,
+    /// As they are at this moment.
     lamps: Vec<Lamp>,
     masks: Vec<TextureView>,
+    /// For lamps that flicker.
+    random: Random,
 }
 
 impl<'a> Around<'a> {
@@ -159,7 +166,8 @@ impl<'a> Around<'a> {
             let (to_do, results, workshop) = (Arc::clone(&to_do), results.clone(), Arc::clone(&workshop));
             scope.spawn(move || workshop.work(&to_do, &results));
         }
-        Self { tasks, done, cells: BTreeMap::new(), last_visit: 0, lamps: Vec::new(), masks: Vec::new() }
+        let random = Random::new(1);
+        Self { tasks, done, cells: BTreeMap::new(), last_visit: 0, lamps: Vec::new(), masks: Vec::new(), random }
     }
 
     /// Follows what happened to cells. What came is there as soon as somebody has made it ready.
@@ -187,9 +195,6 @@ impl<'a> Around<'a> {
         while let Ok(done) = self.done.try_recv() {
             self.keep(done);
         }
-        if !changes.is_empty() {
-            self.collect_lamps();
-        }
     }
 
     fn show(&mut self, place: Place, is_attached: bool) {
@@ -201,10 +206,7 @@ impl<'a> Around<'a> {
     /// Keeps what is ready, if it is still wanted.
     fn keep(&mut self, Done { place, visit, scenery }: Done<'a>) {
         match self.cells.get_mut(&place).filter(|cell| cell.visit == visit) {
-            Some(cell) => {
-                cell.scenery = Some(scenery);
-                self.collect_lamps();
-            }
+            Some(cell) => cell.scenery = Some(scenery),
             None => self.put_away(Some(scenery)),
         }
     }
@@ -230,13 +232,15 @@ impl<'a> Around<'a> {
         self.cells.values().all(|cell| !cell.is_attached || cell.scenery.is_some())
     }
 
-    /// Lets what changes by itself go on for some seconds, such as smoke.
+    /// Lets what changes by itself go on for some seconds, such as smoke and lamps.
     pub fn go_on(&mut self, seconds: f32, camera: Vec3, wind: Vec3) {
         for cell in self.cells.values_mut().filter(|cell| cell.is_attached) {
             if let Some(scenery) = &mut cell.scenery {
                 scenery.clouds.go_on(seconds, camera, wind);
+                scenery.lamps.iter_mut().for_each(|lamp| lamp.go_on(seconds, &mut self.random));
             }
         }
+        self.collect_lamps();
     }
 
     /// What the player can see and what is ready, with the cells.
@@ -251,7 +255,7 @@ impl<'a> Around<'a> {
         self.cells.keys().copied()
     }
 
-    /// The lamps of all of that, and the pictures in front of them.
+    /// The lamps of all of that as they were when it last went on, and the pictures in front of them.
     pub fn lamps(&self) -> (&[Lamp], &[TextureView]) {
         (&self.lamps, &self.masks)
     }
@@ -260,8 +264,8 @@ impl<'a> Around<'a> {
         let (mut lamps, mut masks) = (Vec::new(), Vec::new());
         for (_, scenery) in self.seen() {
             let before = masks.len();
-            let of_all = |lamp: &Lamp| Lamp { mask: lamp.mask.map(|mask| mask + before), ..*lamp };
-            lamps.extend(scenery.lamps.iter().map(of_all));
+            let of_all = |lamp: Lamp| Lamp { mask: lamp.mask.map(|mask| mask + before), ..lamp };
+            lamps.extend(scenery.lamps.iter().map(|lamp| of_all(lamp.now())));
             masks.extend_from_slice(&scenery.masks);
         }
         (self.lamps, self.masks) = (lamps, masks);
@@ -385,7 +389,7 @@ impl<'a> Workshop<'a> {
 struct Builder<'a> {
     game: &'a Game,
     painter: Painter<'a>,
-    lamps: Vec<Lamp>,
+    lamps: Vec<PlacedLamp<'a>>,
     masks: Vec<TextureView>,
 }
 
@@ -412,7 +416,8 @@ impl Builder<'_> {
             let area = light::lamp_box(thing, forms, boxes);
             if let Some(found) = light::lamp(&lamp.data, thing, flags, &source, area) {
                 let mask = lamp.data.gobo.as_deref().and_then(|name| self.painter.library.mask(name));
-                self.lamps.push(Lamp { mask: mask.is_some().then_some(self.masks.len()), ..found });
+                let found = Lamp { mask: mask.is_some().then_some(self.masks.len()), ..found };
+                self.lamps.push(PlacedLamp::new(found, &lamp.data, source));
                 self.masks.extend(mask);
             }
         }
