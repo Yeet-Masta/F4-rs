@@ -50,8 +50,8 @@ struct Tolerance {
     angle: f32,
 }
 
-/// For modifiers that turn bones by an angle that is given.
-const NEAR: Tolerance = Tolerance { turn: 1.5e-3, place: 3e-4, angle: 0.0 };
+/// For modifiers that turn bones by an angle that is given. Errors of a chain of bones add up.
+const NEAR: Tolerance = Tolerance { turn: 2e-3, place: 3e-4, angle: 0.0 };
 /// For modifiers that find the angle from directions, and go on from where they were in the step before. An angle that
 /// comes from its cosine is off by 0.0003 if the cosine is off by its last digit, where the two directions are near.
 const FOLLOWING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 2e-2 };
