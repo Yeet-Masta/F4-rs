@@ -3,6 +3,7 @@
 mod walk_speeds {
     mod formulas;
     mod original;
+    mod player;
     mod stage;
     mod steering;
 }

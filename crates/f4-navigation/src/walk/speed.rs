@@ -171,6 +171,17 @@ pub fn fastest_turn(speeds: &Speeds, pace: f32) -> Vec3 {
     Vec3::from([Way::Pitch, Way::Roll, Way::Heading].map(|way| Gaits::of(speeds, way).at_most(pace)))
 }
 
+/// The fastest that somebody turns who stands.
+pub fn fastest_standing_turn(speeds: &Speeds) -> Vec3 {
+    let [.., pitch, roll, heading] = speeds;
+    Vec3::new(pitch[0], roll[0], heading[0])
+}
+
+/// The fastest that somebody turns who sprints.
+pub fn fastest_sprinting_turn(speeds: &Speeds) -> Vec3 {
+    Vec3::from([Way::Pitch, Way::Roll, Way::Heading].map(|way| Gaits::of(speeds, way).sprinting))
+}
+
 /// How fast turning gets faster or slower, for somebody who does so at a part of their fastest turn per second.
 pub fn turn_acceleration(speeds: &Speeds, speed: f32, part: f32) -> f32 {
     fastest_turn(speeds, pace(speeds, speed)).z * part

@@ -313,6 +313,13 @@ pub struct Asked {
 
 const _: () = assert!(size_of::<Asked>() == 0xf0);
 
+impl Asked {
+    /// All vectors, in the order of the game.
+    pub fn vectors(&self) -> [Vec3; 6] {
+        [self.velocity, self.turn, self.position, self.turned_by, self.wanted, self.wanted_turn].map(Vec3::from)
+    }
+}
+
 impl From<&Request> for Asked {
     fn from(request: &Request) -> Self {
         Self {
@@ -398,15 +405,6 @@ impl Arena {
             count: candidates.len() as u32,
             pages,
         }
-    }
-
-    /// Which of the items this is.
-    pub fn place(&self, item: *const Idle) -> Option<usize> {
-        let mut pages = self.pages.iter().rev().enumerate();
-        pages.find_map(|(page, items)| {
-            let place = items.items.iter().position(|other| ptr::eq(other, item))?;
-            Some(page * PAGE + place)
-        })
     }
 }
 
@@ -750,9 +748,9 @@ unsafe extern "win64" fn find_part(_: Address, name: usize) -> Address {
     let has_path = with(|stage| stage.path.is_some());
     let has_last = with(|stage| stage.last.is_some());
     let part = REGISTRY.with_borrow(|registry| {
-        registry.parts.iter().find(|(other, _)| *other == name).map_or(ptr::null_mut(), |(_, part)| *part)
+        registry.parts.iter().find(|(other, _)| *other == name).map(|(_, part)| *part)
     });
-    if part.is_null() {
+    if part.is_none() {
         eprintln!("the game looks for a part that is not there: {name:#x}");
         answers::UNKNOWN.fetch_add(1, Ordering::Relaxed);
     }
@@ -761,7 +759,7 @@ unsafe extern "win64" fn find_part(_: Address, name: usize) -> Address {
         LAST_STEP => has_last,
         _ => true,
     };
-    if is_there { part } else { ptr::null_mut() }
+    part.filter(|_| is_there).unwrap_or(ptr::null_mut())
 }
 
 unsafe extern "win64" fn give_request(_: Address, place: *mut Address) {
@@ -857,6 +855,20 @@ impl Parts {
         // SAFETY: the game keeps its address there.
         unsafe { *game.global(0x1_4659_3dc0) = memory(0x100) };
         Self { state, registry, request, parameters }
+    }
+
+    /// Gives a part that others do not have, by the address of its name, or takes it away.
+    pub fn set_part(&mut self, name: usize, part: Option<Address>) {
+        let part = part.unwrap_or(ptr::null_mut());
+        REGISTRY.with_borrow_mut(|registry| match registry.parts.iter_mut().find(|(other, _)| *other == name) {
+            Some((_, place)) => *place = part,
+            None => registry.parts.push((name, part)),
+        });
+    }
+
+    /// Adds another function to the state.
+    pub fn add_to_state(&mut self, index: usize, function: *const c_void) {
+        put(get(self.state, 0), index * 8, function);
     }
 
     /// Prepares what the game reads without asking.

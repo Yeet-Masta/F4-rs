@@ -6,6 +6,7 @@
 pub mod angles;
 pub mod choice;
 pub mod correction;
+pub mod player;
 pub mod smoothing;
 pub mod speed;
 pub mod steering;
@@ -74,6 +75,18 @@ impl Body {
             speed::sprinting_at_pace(&self.speeds, pace)
         } else {
             speed::at_pace(&self.speeds, pace)
+        }
+    }
+
+    /// The fastest that they turn around each axis now, in radians per second.
+    pub fn fastest_turn(&self) -> Vec3 {
+        let speed = self.motion.speed;
+        if self.is_sprinting {
+            speed::fastest_sprinting_turn(&self.speeds)
+        } else if speed >= speed::SLOWEST {
+            speed::fastest_turn(&self.speeds, speed::pace(&self.speeds, speed))
+        } else {
+            speed::fastest_standing_turn(&self.speeds)
         }
     }
 }

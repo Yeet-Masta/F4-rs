@@ -14,7 +14,7 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use super::{
-    original::{Aligned, Choices, assert_vectors, call, many},
+    original::{Aligned, Choices, assert_vectors, call},
     stage::{Address, Arc, Asked, Corrected, Done, Event, Parts, Stage, act, get, memory, put},
 };
 
@@ -54,35 +54,29 @@ pub fn plan_of_game(plan: &Plan) -> Address {
 /// Fails a test if the game and we did not ask the animations for the same, or told them something else.
 ///
 /// Rotations come from another formula for sines in the game, so corrections can differ in the last digits.
-macro_rules! assert_same_events {
-    ($ours:expr, $theirs:expr) => {
-        let (ours, theirs): (&[Event], &[Done]) = ($ours, $theirs);
-        prop_assert_eq!(ours.len(), theirs.len(), "{:?} here, {:?} in the game", ours, theirs);
-        for (ours, theirs) in ours.iter().zip(theirs) {
-            match (ours, theirs) {
-                (Event::Asked(ours), Done::Asked(theirs)) => {
-                    let ours = Asked::from(ours);
-                    prop_assert_eq!((ours.kind, ours.is_quick), (theirs.kind, theirs.is_quick));
-                    prop_assert_eq!(ours.speeds, theirs.speeds);
-                    assert_vectors!(Vec3::from(ours.velocity), theirs.velocity);
-                    assert_vectors!(Vec3::from(ours.turn), theirs.turn);
-                    assert_vectors!(Vec3::from(ours.position), theirs.position);
-                    assert_vectors!(Vec3::from(ours.turned_by), theirs.turned_by);
-                    assert_vectors!(Vec3::from(ours.wanted), theirs.wanted);
-                    assert_vectors!(Vec3::from(ours.wanted_turn), theirs.wanted_turn);
+pub fn assert_same_events(ours: &[Event], theirs: &[Done]) -> Result<(), TestCaseError> {
+    prop_assert_eq!(ours.len(), theirs.len(), "{:?} here, {:?} in the game", ours, theirs);
+    for (ours, theirs) in ours.iter().zip(theirs) {
+        match (ours, theirs) {
+            (Event::Asked(ours), Done::Asked(theirs)) => {
+                let ours = Asked::from(ours);
+                prop_assert_eq!((ours.kind, ours.is_quick), (theirs.kind, theirs.is_quick));
+                prop_assert_eq!(ours.speeds, theirs.speeds);
+                for (ours, theirs) in ours.vectors().into_iter().zip(theirs.vectors()) {
+                    assert_vectors!(ours, theirs);
                 }
-                (Event::Played(ours, correction), Done::Played(theirs, corrected)) => {
-                    prop_assert_eq!(ours, theirs);
-                    super::steering::assert_same_correction(correction, corrected)?;
-                }
-                (Event::Forgotten, Done::Forgotten) => {}
-                (Event::Stopped(ours), Done::Stopped(theirs)) => prop_assert_eq!(ours, theirs),
-                _ => prop_assert!(false, "{:?} here, {:?} in the game", ours, theirs),
             }
+            (Event::Played(ours, correction), Done::Played(theirs, corrected)) => {
+                prop_assert_eq!(ours, theirs);
+                assert_same_correction(correction, corrected)?;
+            }
+            (Event::Forgotten, Done::Forgotten) => {}
+            (Event::Stopped(ours), Done::Stopped(theirs)) => prop_assert_eq!(ours, theirs),
+            _ => prop_assert!(false, "{:?} here, {:?} in the game", ours, theirs),
         }
-    };
+    }
+    Ok(())
 }
-pub(crate) use assert_same_events;
 
 pub fn assert_same_correction(
     ours: &f4_navigation::walk::correction::Correction,
@@ -287,7 +281,7 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
         assert_vectors!(ours.motion.direction, theirs.direction);
         assert_vectors!(ours.turn, theirs.turn);
         assert_vectors!(steering.swing, get::<Aligned>(original.agent, 0x60));
-        assert_same_events!(&stage.events, &done);
+        assert_same_events(&stage.events, &done)?;
         let blend = blend.map_or(vec![], |blend| vec![(0, blend.from), (1, blend.to)]);
         prop_assert_eq!(&blend, &blends);
 
