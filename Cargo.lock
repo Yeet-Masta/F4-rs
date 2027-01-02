@@ -641,6 +641,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "f4-forms",
+ "f4-navigation",
  "f4-save",
  "f4-world",
  "glam",
