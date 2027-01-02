@@ -43,7 +43,7 @@ In `crates/f4-gameplay/src/graphs/`:
 
 ## Proof
 
-`crates/f4-oracle/tests/actor_graph/`, 9 tests, about 70 s in debug all together, each alone less than 20 s. Profiles: `exe base plugins meshes dlc`.
+`crates/f4-oracle/tests/actor_graph/`, 8 tests, about 45 s in debug all together. Profiles: `exe base plugins meshes dlc`.
 
 | Test | Oracle | Compared |
 |---|---|---|
@@ -118,7 +118,15 @@ PLANTED
 
 ## Review
 
-REVIEW
+The whole diff was read against the categories `own`, `err`, `name`, `pat`, `num`, `type`, `api`, `doc`, `test`, `unsafe`, `coll`, `closure`, `trait`, `lint` and `anti`.
+
+Repaired: the choice between the places for walking and for the weapon stood in four functions of `parts.rs` and is now in `place` and `place_mut`; a `View` became an index by a cast and now does so in a `match` (`num-cast-try-from`, `pat-exhaustive-enum`); four tests were too long and have functions of their own for what they do and compare; a unit test changed a constant.
+
+Left aside, with the reason:
+
+- `err-no-unwrap-prod` only in tests. What ships has neither `unwrap` nor `expect`.
+- `test-no-tautological` for the finding of sets in `parts`: our code answers for both sides there, and `sets` compares it with the game.
+- `within_half_turn` is also in `f4_ai::combat::questions::directions`, where it is private. Both belong into `f4-core`, but that file is not of this task.
 
 ## `mark` commands
 
