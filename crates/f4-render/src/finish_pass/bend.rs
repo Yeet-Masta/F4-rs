@@ -11,7 +11,7 @@ use f4_formats::{
 use glam::{Vec2, Vec3};
 use wgpu::*;
 
-use super::{Step, view};
+use super::{Step, samplers, view};
 use crate::{
     Features, FrameBuffer, View,
     camera::sees,
@@ -151,21 +151,15 @@ impl<'a> BendPass<'a> {
         const DIRECTIONS: usize = 6;
         const BEND: usize = 23;
         let missing = || Error::Unsupported("a package without shaders that bend pictures".into());
-        let sampler = |filter| {
-            device.create_sampler(&SamplerDescriptor {
-                mag_filter: filter,
-                min_filter: filter,
-                ..SamplerDescriptor::default()
-            })
-        };
+        let [point, smooth] = samplers(device);
         Ok(Self {
             device: device.clone(),
             frame: frame.clone(),
             group: groups.get(DIRECTIONS).ok_or_else(missing)?,
             pipelines: Pipelines::default(),
             bend: Step::new(device, groups, BEND, LIGHT_FORMAT)?,
-            point: sampler(FilterMode::Nearest),
-            smooth: sampler(FilterMode::Linear),
+            point,
+            smooth,
         })
     }
 

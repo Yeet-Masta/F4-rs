@@ -5,7 +5,7 @@ use wgpu::*;
 
 use crate::{
     FrameBuffer,
-    finish_pass::{Step, quarter, square, view},
+    finish_pass::{Step, quarter, samplers, square, view},
     geometry_pass::new_target,
     shader::Result,
 };
@@ -88,20 +88,14 @@ impl<'a> BlurPass<'a> {
         const SHRINK: usize = 46;
         const BLUR: usize = 58;
         let step = |group| Step::new(device, groups, group, FORMAT);
-        let sampler = |filter| {
-            device.create_sampler(&SamplerDescriptor {
-                mag_filter: filter,
-                min_filter: filter,
-                ..SamplerDescriptor::default()
-            })
-        };
+        let [point, smooth] = samplers(device);
         Ok(Self {
             device: device.clone(),
             frame: frame.clone(),
             shrink: step(SHRINK)?,
             blur: (BLUR..BLUR + MOST).map(step).collect::<Result<_>>()?,
-            point: sampler(FilterMode::Nearest),
-            smooth: sampler(FilterMode::Linear),
+            point,
+            smooth,
         })
     }
 

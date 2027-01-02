@@ -222,13 +222,7 @@ impl<'a> FinishPass<'a> {
         const SPREAD: usize = 64;
         const SPREAD_BRIGHT: usize = 81;
         let step = |group, format| Step::new(device, groups, group, format);
-        let sampler = |filter| {
-            device.create_sampler(&SamplerDescriptor {
-                mag_filter: filter,
-                min_filter: filter,
-                ..SamplerDescriptor::default()
-            })
-        };
+        let [point, smooth] = samplers(device);
         Ok(Self {
             device: device.clone(),
             frame: frame.clone(),
@@ -240,8 +234,8 @@ impl<'a> FinishPass<'a> {
             spread: step(SPREAD, LIGHT_FORMAT)?,
             curve: step(CURVE, LIGHT_FORMAT)?,
             exchange: step(EXCHANGE, SCREEN_FORMAT)?,
-            point: sampler(FilterMode::Nearest),
-            smooth: sampler(FilterMode::Linear),
+            point,
+            smooth,
             curve_and_fade: step(CURVE_AND_FADE, LIGHT_FORMAT)?,
             cover: step(COVER, LIGHT_FORMAT)?,
             covers: Covers::default(),
@@ -407,6 +401,17 @@ impl<'a> FinishPass<'a> {
 
 fn view(image: &Texture) -> TextureView {
     image.create_view(&TextureViewDescriptor::default())
+}
+
+/// One that reads a pixel as it is, and one that reads between pixels.
+fn samplers(device: &Device) -> [Sampler; 2] {
+    [FilterMode::Nearest, FilterMode::Linear].map(|filter| {
+        device.create_sampler(&SamplerDescriptor {
+            mag_filter: filter,
+            min_filter: filter,
+            ..SamplerDescriptor::default()
+        })
+    })
 }
 
 #[cfg(test)]

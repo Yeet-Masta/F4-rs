@@ -25,6 +25,8 @@ struct Film<'a> {
     pass: SmoothPass<'a>,
     history: History,
     smoothing: Smoothing,
+    /// Whether everything in the picture is marked as water.
+    is_water: bool,
 }
 
 impl<'a> Film<'a> {
@@ -36,17 +38,31 @@ impl<'a> Film<'a> {
         smoothing: Smoothing,
     ) -> Self {
         let pass = SmoothPass::new(&card.device, &card.queue, groups, frame).unwrap();
-        Self { card, scene: Scene::new(card, groups, frame, squares), pass, history: History::default(), smoothing }
+        let scene = Scene::new(card, groups, frame, squares);
+        Self { card, scene, pass, history: History::default(), smoothing, is_water: false }
     }
 
     /// The next picture, before and after its edges got smooth.
     fn next(&mut self, view: View) -> [Pixels; 2] {
+        self.next_of(view, None)
+    }
+
+    /// The same with other colors, from a formula for [`Card::paint`].
+    fn next_of(&mut self, view: View, colors: Option<&str>) -> [Pixels; 2] {
         let card = self.card;
         let mut commands = card.commands();
         let frame = self.history.begin(&Frame::still(&view, Fog::default()), [SIZE; 2], self.smoothing);
-        let drawn = self.scene.draw(&mut commands, &frame, Vec3::ZERO);
+        let mut drawn = self.scene.draw(&mut commands, &frame, Vec3::ZERO);
+        if self.is_water {
+            const WATER: &str = "vec4<f32>(0.0, 0.0, 0.0, 2.0 / 255.0)";
+            let material = &mut drawn.images[3];
+            *material = card.paint(&mut commands, [SIZE; 2], material.format(), WATER);
+        }
         self.pass.move_sky(&mut commands, &drawn, &frame);
-        let picture = self.scene.colors(&mut commands, &drawn);
+        let picture = match colors {
+            Some(colors) => card.paint(&mut commands, [SIZE; 2], wgpu::TextureFormat::Rgba8Unorm, colors),
+            None => self.scene.colors(&mut commands, &drawn),
+        };
         let smooth = self.pass.draw(&mut commands, &mut self.history, &picture, &drawn).unwrap();
         let smooth = card.pixels(commands, &smooth);
         // Nothing of a screen is clear, whatever the last part says.
@@ -208,14 +224,14 @@ fn nothing_is_left_of_another_place() {
     });
 }
 
-#[test]
-#[ignore = "needs the game's files, and llvmpipe"]
-fn edges_get_colors_between_their_sides() {
-    /// How far the edge is from the middle, in pixels. It covers a quarter of that pixel.
-    const EDGE: f32 = 20.25;
+/// How far the edge of [`edge`] is from the middle, in pixels. It covers a quarter of that pixel.
+const EDGE: f32 = 20.25;
+
+/// A dark square in front of a bright one.
+fn edge() -> [Square; 2] {
     const DISTANCE: f32 = 256.0;
     let unit = DISTANCE / SIZE as f32;
-    let squares = [
+    [
         Square { middle: Vec3::new(400.0, 0.0, 0.0), half: [300.0; 2], color: BRIGHT, has_holes: false },
         Square {
             middle: Vec3::new(DISTANCE, 0.0, (EDGE - 200.0) * unit),
@@ -223,24 +239,66 @@ fn edges_get_colors_between_their_sides() {
             color: DARK,
             has_holes: false,
         },
-    ];
+    ]
+}
+
+/// The pixel in the middle row that is so far to the right of the middle.
+fn beside(picture: &Pixels, right: u32) -> [u8; 4] {
+    picture[(SIZE / 2 * SIZE + SIZE / 2 + right) as usize]
+}
+
+/// The pixel on that edge in pictures of somebody who stands still, from 0 as dark to 1 as bright. It had time to come to
+/// rest.
+fn on_edge(pictures: &[Pixels]) -> Vec<f32> {
+    let [dark, bright] = [DARK, BRIGHT].map(|[red, green, blue]| brightness([red, green, blue, 255]));
+    let share = |picture| (brightness(beside(picture, EDGE as u32)) - dark) / (bright - dark);
+    pictures[24..].iter().map(share).collect()
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn edges_get_colors_between_their_sides() {
     with_shaders(|card, groups, frame| {
-        let pixel = |picture: &Pixels, right: u32| picture[(SIZE / 2 * SIZE + SIZE / 2 + right) as usize];
         let solid = |[red, green, blue]: [u8; 3]| [red, green, blue, 255];
-        let mut film = Film::new(card, groups, frame, &squares, Smoothing::OverTime);
-        let pictures: Vec<_> = (0..40).map(|_| film.next(at(0.0, 0.0, 0.0))[1].clone()).collect();
-        // Away from the edge, nothing changes.
-        for picture in &pictures {
-            assert_eq!([0, 17, 24, 60].map(|right| pixel(picture, right)), [DARK, DARK, BRIGHT, BRIGHT].map(solid));
+        for smoothing in [Smoothing::OverTime, Smoothing::OverTimeInMenu] {
+            let mut film = Film::new(card, groups, frame, &edge(), smoothing);
+            let pictures: Vec<_> = (0..40).map(|_| film.next(at(0.0, 0.0, 0.0))[1].clone()).collect();
+            // Away from the edge, nothing changes.
+            for picture in &pictures {
+                assert_eq!(
+                    [0, 17, 24, 60].map(|right| beside(picture, right)),
+                    [DARK, DARK, BRIGHT, BRIGHT].map(solid)
+                );
+            }
+            // On it, the color comes to rest between both, closer to the side that covers more of it.
+            let last = on_edge(&pictures);
+            let middle = last.iter().sum::<f32>() / last.len() as f32;
+            println!("{smoothing:?}: {middle} of the bright side, {last:?}");
+            assert!((0.55..0.95).contains(&middle), "{smoothing:?}: {middle}");
+            assert!(last.iter().all(|share| (share - middle).abs() < 0.15), "{smoothing:?}: {last:?}");
         }
-        // On it, the color comes to rest between both, closer to the side that covers more of it.
-        let last: Vec<_> = pictures[24..].iter().map(|picture| brightness(pixel(picture, 20))).collect();
-        let [dark, bright] = [DARK, BRIGHT].map(|color| brightness(solid(color)));
-        let share = |value: f32| (value - dark) / (bright - dark);
-        let middle = last.iter().sum::<f32>() / last.len() as f32;
-        println!("{} of the bright side, {last:?}", share(middle));
-        assert!((0.55..0.95).contains(&share(middle)), "{}", share(middle));
-        assert!(last.iter().all(|value| share((value - middle).abs() + dark) < 0.15), "{last:?}");
+    });
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn waves_of_water_leave_no_trail() {
+    // For the shader, water is near up to 40 times as far away as the camera sees at the least.
+    let wall = Square { middle: Vec3::new(20.0, 0.0, 0.0), half: [30.0; 2], color: BRIGHT, has_holes: false };
+    with_shaders(|card, groups, frame| {
+        // Soft waves that go to the side, which the image of movement does not know.
+        let [solid, water] = [false, true].map(|is_water| {
+            let mut film = Film::new(card, groups, frame, &[wall], Smoothing::OverTime);
+            film.is_water = is_water;
+            let changes = (0..BEFORE + 5).map(|picture| {
+                let waves = format!("vec4<f32>(vec3<f32>(0.5 + 0.3 * sin(place.x * 60.0 + {picture}.0 * 0.5)), 1.0)");
+                let [before, smooth] = film.next_of(at(0.0, 0.0, 0.0), Some(&waves));
+                difference(&before, &smooth)
+            });
+            changes.skip(BEFORE).sum::<f32>() / 5.0
+        });
+        println!("smoothing changes water by {water} of 255, and solid things by {solid}");
+        assert!(water < solid * 0.5, "{water}, and {solid}");
     });
 }
 

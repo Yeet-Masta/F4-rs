@@ -6,7 +6,7 @@ use glam::{Mat4, Vec2};
 use wgpu::*;
 
 use super::{
-    SCREEN_FORMAT, Step,
+    SCREEN_FORMAT, Step, samplers,
     screens::shapes::{Given, SQUARE, ShapePass},
     view,
 };
@@ -208,13 +208,7 @@ impl<'a> SmoothPass<'a> {
             let formats = [HISTORY_FORMAT, SCREEN_FORMAT];
             Step::with_targets(device, groups, group, &formats, Some(DEPTH_SLOT))
         };
-        let sampler = |filter| {
-            device.create_sampler(&SamplerDescriptor {
-                mag_filter: filter,
-                min_filter: filter,
-                ..SamplerDescriptor::default()
-            })
-        };
+        let [point, smooth] = samplers(device);
         Ok(Self {
             device: device.clone(),
             frame: frame.clone(),
@@ -224,8 +218,8 @@ impl<'a> SmoothPass<'a> {
             over_time_in_menu: over_time(OVER_TIME_IN_MENU)?,
             sky: SkyMovement::new(device),
             from_outside: sky::from_outside(device, queue),
-            point: sampler(FilterMode::Nearest),
-            smooth: sampler(FilterMode::Linear),
+            point,
+            smooth,
         })
     }
 

@@ -8,7 +8,7 @@ use glam::{Vec2, Vec3, Vec4Swizzles};
 use wgpu::*;
 
 use super::{
-    Step,
+    Step, samplers,
     screens::{
         look::{Change, Focus, RadialBlur},
         shapes::{Given, SQUARE, ShapePass},
@@ -185,13 +185,7 @@ impl<'a> FocusPass<'a> {
         const DEPTH_SLOT: u32 = 2;
         let step = |group| Step::new(device, groups, group, LIGHT_FORMAT);
         let focus = |group| Step::with_targets(device, groups, group, &[LIGHT_FORMAT], Some(DEPTH_SLOT));
-        let sampler = |filter| {
-            device.create_sampler(&SamplerDescriptor {
-                mag_filter: filter,
-                min_filter: filter,
-                ..SamplerDescriptor::default()
-            })
-        };
+        let [point, smooth] = samplers(device);
         let over =
             ColorTargetState { format: LIGHT_FORMAT, blend: BlendMode::Standard.state(), write_mask: ColorWrites::ALL };
         Ok(Self {
@@ -203,8 +197,8 @@ impl<'a> FocusPass<'a> {
             enlarge: ShapePass::new(device, frame, groups, ENLARGE, over, None)?,
             radial: [step(RADIAL[0])?, step(RADIAL[1])?, step(RADIAL[2])?],
             twice: step(TWICE)?,
-            point: sampler(FilterMode::Nearest),
-            smooth: sampler(FilterMode::Linear),
+            point,
+            smooth,
         })
     }
 
