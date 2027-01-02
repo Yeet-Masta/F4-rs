@@ -10,7 +10,7 @@ use f4_core::maths;
 use f4_world::{ActorKey, ReferenceKey};
 use glam::Vec3;
 
-use super::{Function, axis, number, objects::Objects, one, reference, subject, two};
+use super::{DEGREES_IN_RADIAN, Function, axis, number, objects::Objects, one, reference, subject, two};
 
 /// What these questions have to know.
 pub trait Positions: Objects {
@@ -63,11 +63,8 @@ pub struct Reach {
     pub counts_other_spaces: bool,
 }
 
-/// Something for which it does not matter whether it is in the same worldspace. What else the flag means is not known.
-const IS_ANYWHERE: u32 = 1 << 14;
-/// As the game has it, which is a little less than it should be.
-const DEGREES_IN_RADIAN: f32 = 57.295_776;
-
+/// Something that is never saved, such as what the game only puts somewhere to ask about it.
+const IS_TEMPORARY: u32 = 1 << 14;
 /// The function with this number, if it is about these.
 pub(super) fn function<W: Positions>(id: u16) -> Option<Function<W>> {
     about_positions(id).or_else(|| about_distances(id))
@@ -76,12 +73,12 @@ pub(super) fn function<W: Positions>(id: u16) -> Option<Function<W>> {
 fn about_positions<W: Positions>(id: u16) -> Option<Function<W>> {
     Some(match id {
         6 => Function::<W>::asked("GetPos", |world, question| {
-            on_axis(question, 0, question.subject.map_or(Vec3::ZERO, |whose| place(world, whose)[0]))
+            on_axis(question, 0, question.subject.map_or(Vec3::ZERO, |whose| position(world, whose)))
         })
         .with(one(Number)),
         8 => Function::<W>::asked("GetAngle", |world, question| {
-            let angle = question.subject.map_or(Vec3::ZERO, |whose| place(world, whose)[1]);
-            DEGREES_IN_RADIAN * on_axis(question, 0, angle)
+            let turned = question.subject.map_or(Vec3::ZERO, |whose| angle(world, whose));
+            DEGREES_IN_RADIAN * on_axis(question, 0, turned)
         })
         .with(one(Number)),
         10 => Function::<W>::asked("GetStartingPos", |world, question| {
@@ -99,12 +96,12 @@ fn about_positions<W: Positions>(id: u16) -> Option<Function<W>> {
         }),
         584 => Function::<W>::asked("GetRelativeAngle", |world, question| {
             let Some((one, other)) = question.subject.zip(reference(question, 0)) else { return 0.0 };
-            let turned = place(world, one)[1] - place(world, other)[1];
+            let turned = angle(world, one) - angle(world, other);
             DEGREES_IN_RADIAN * within_turn(on_axis(question, 1, turned))
         })
         .with(two(Reference, Number)),
         801 => Function::<W>::whether_asked("IsInWater", |world, question| {
-            question.subject.is_some_and(|whose| world.water_height(whose) > place(world, whose)[0].z)
+            question.subject.is_some_and(|whose| world.water_height(whose) > position(world, whose).z)
         }),
         803 => Function::<W>::whether("IsUnderWater", W::is_under_water),
         _ => return None,
@@ -112,13 +109,11 @@ fn about_positions<W: Positions>(id: u16) -> Option<Function<W>> {
 }
 
 fn about_distances<W: Positions>(id: u16) -> Option<Function<W>> {
-    /// Close things are in the same place, also if they are not there for now.
-    const NEAR: Reach = Reach { counts_disabled: true, counts_other_spaces: false };
-
     Some(match id {
         1 => Function::<W>::asked("GetDistance", |world, question| {
             let Some((from, to)) = question.subject.zip(reference(question, 0)) else { return 0.0 };
-            let counts_other_spaces = [from, to].into_iter().any(|one| is_anywhere(world, one));
+            // For something temporary it does not matter where it is.
+            let counts_other_spaces = [from, to].into_iter().any(|one| is_temporary(world, one));
             world.distance_to(from, to, Reach { counts_disabled: true, counts_other_spaces })
         })
         .with(one(Reference)),
@@ -137,27 +132,32 @@ fn about_distances<W: Positions>(id: u16) -> Option<Function<W>> {
         // The original takes the bits of the distance for a whole number. That is right for conditions that have one,
         // but 1000.0 becomes more than a billion, and so everything in the same place is near enough.
         639 => Function::<W>::whether_asked("GetWithinDistance", |world, question| {
-            is_near(world, question, NEAR, number(question, 1) as f32)
+            is_near(world, question, number(question, 1) as f32)
         })
         .with(two(Reference, Number)),
         799 => Function::<W>::asked("GetTransmitterDistance", |world, question| {
             question.subject.map_or(f32::MAX, |station| world.distance_to_transmitter(station))
         }),
         802 => Function::<W>::whether_asked("GetWithinActivateDistance", |world, question| {
-            is_near(world, question, NEAR, world.activation_distance())
+            is_near(world, question, world.activation_distance())
         })
         .with(one(Reference)),
         _ => return None,
     })
 }
 
-/// Where something is, and how it is turned.
-fn place(world: &impl Positions, whose: ReferenceKey) -> [Vec3; 2] {
-    world.references().get(whose).map_or([Vec3::ZERO; 2], |thing| [thing.position, thing.angle])
+/// Where something is.
+fn position(world: &impl Positions, whose: ReferenceKey) -> Vec3 {
+    world.references().get(whose).map_or(Vec3::ZERO, |thing| thing.position)
 }
 
-fn is_anywhere(world: &impl Positions, whose: ReferenceKey) -> bool {
-    world.references().get(whose).is_some_and(|thing| thing.flags & IS_ANYWHERE != 0)
+/// How something is turned around each axis, in radians.
+fn angle(world: &impl Positions, whose: ReferenceKey) -> Vec3 {
+    world.references().get(whose).map_or(Vec3::ZERO, |thing| thing.angle)
+}
+
+fn is_temporary(world: &impl Positions, whose: ReferenceKey) -> bool {
+    world.references().get(whose).is_some_and(|thing| thing.flags & IS_TEMPORARY != 0)
 }
 
 /// The part of a vector on the axis that a parameter names, or 0 if it names none.
@@ -171,17 +171,20 @@ fn within_turn(angle: f32) -> f32 {
     if rest < 0.0 { rest + TAU } else { rest }
 }
 
-fn is_near(world: &impl Positions, question: &Question<'_>, reach: Reach, distance: f32) -> bool {
+/// Whether the first parameter is nearer to the subject than this, in the same place. It does not have to be there now.
+fn is_near(world: &impl Positions, question: &Question<'_>, distance: f32) -> bool {
+    const REACH: Reach = Reach { counts_disabled: true, counts_other_spaces: false };
+
     question
         .subject
         .zip(reference(question, 0))
-        .is_some_and(|(from, to)| world.distance_squared(from, to, reach) < distance * distance)
+        .is_some_and(|(from, to)| world.distance_squared(from, to, REACH) < distance * distance)
 }
 
 /// How far somebody has to turn to look at something, in degrees between -180 and 180. Less than 0 is to the left.
 fn heading_to(world: &impl Positions, question: &Question<'_>) -> f32 {
     let Some((actor, target)) = subject(world, question).zip(reference(question, 0)) else { return 0.0 };
-    let way = place(world, target)[0] - place(world, actor.into())[0];
+    let way = position(world, target) - position(world, actor.into());
     let Some(direction) = maths::heading(way) else { return 0.0 };
     let mut turn = direction - world.heading(actor);
     while turn < -PI {

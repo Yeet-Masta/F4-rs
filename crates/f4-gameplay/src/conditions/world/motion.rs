@@ -7,7 +7,7 @@ use f4_core::maths;
 use f4_world::ActorKey;
 use glam::Vec3;
 
-use super::{Function, axis, one, people::movement::Movement, subject};
+use super::{DEGREES_IN_RADIAN, Function, axis, one, people::movement::Movement, subject};
 
 /// What these questions have to know. Most of it says [`Movement`].
 pub trait Motion: Movement {
@@ -65,9 +65,6 @@ pub enum Landing {
     /// They fall.
     Crash,
 }
-
-/// As the game has it, which is a little less than it should be.
-const DEGREES_IN_RADIAN: f32 = 57.295_776;
 
 /// The function with this number, if it is about these.
 pub(super) fn function<W: Motion>(id: u16) -> Option<Function<W>> {

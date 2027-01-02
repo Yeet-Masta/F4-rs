@@ -359,8 +359,8 @@ fn who_changes_is_somebody_else_at_once() {
     /// `GetIsID` and `GetIsVoiceType`, the types of forms that they ask for, and what somebody is now.
     const CASES: [(u16, u8, usize); 2] = [(72, kinds::PERSON, key::CHOSEN_FROM), (426, kinds::VOICE, key::VOICE)];
     const SOMEBODY: u32 = 2;
-    /// The game does not keep it for who has this flag.
-    const IS_ANYWHERE: u32 = 1 << 14;
+    /// The game does not keep it for who is never saved.
+    const IS_TEMPORARY: u32 = 1 << 14;
 
     let game = made_up_game();
     for (id, kind, fact) in CASES {
@@ -372,7 +372,7 @@ fn who_changes_is_somebody_else_at_once() {
         };
         let is_kept = |number| {
             facts::set_world(number);
-            facts::bits(key::FLAGS, SOMEBODY, 0) & IS_ANYWHERE == 0
+            facts::bits(key::FLAGS, SOMEBODY, 0) & IS_TEMPORARY == 0
         };
         // Who was chosen from nothing is what their base is, which is left out here.
         let is_other = |number| !is_one(number) && form(fact, SOMEBODY, 0, kind) != 0;

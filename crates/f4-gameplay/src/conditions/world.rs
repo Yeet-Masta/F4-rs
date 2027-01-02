@@ -52,6 +52,9 @@ use super::{
     reference, subject, truth, two,
 };
 
+/// As the game has it, which is a little less than it should be.
+const DEGREES_IN_RADIAN: f32 = 57.295_776;
+
 /// Everything that the functions here have to know about the world.
 pub trait World:
     behavior::Behavior
