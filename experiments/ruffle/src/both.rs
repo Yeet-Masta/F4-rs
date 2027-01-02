@@ -153,6 +153,7 @@ impl<'a> Both<'a> {
         menu: &Menu,
         opening: &Opening,
     ) -> Result<Self, String> {
+        clock::begin_movie();
         let functions = scaleform.functions(menu);
         let game =
             scaleform.open_menu_with(menu, opening).map_err(|error| format!("the game: {:?}", error.messages))?;
@@ -167,6 +168,7 @@ impl<'a> Both<'a> {
     ///
     /// As for [`Self::open_menu`].
     pub fn open(scaleform: &'a mut Scaleform, files: &Arc<Files>, path: &str) -> Result<Self, String> {
+        clock::begin_movie();
         let game = scaleform.open(path).map_err(|error| format!("the game: {:?}", error.messages))?;
         let ruffle = Movie::open(files, path).map_err(|error| format!("Ruffle: {error}"))?;
         Ok(Self { game, ruffle })
@@ -248,6 +250,15 @@ impl<'a> Both<'a> {
         [self.game.take_requests(), self.ruffle.take_requests()].map(|requests| {
             let paths = requests.into_iter().map(|request| request.path.replace('/', "\\"));
             paths.filter(|path| !path.contains("fonts_")).collect()
+        })
+    }
+
+    /// The same for files that were there. Ruffle also asks for what a movie wants no longer when its turn comes.
+    pub fn take_found_files(&mut self) -> [Vec<String>; 2] {
+        let [mut game, mut ruffle] = [self.game.take_requests(), self.ruffle.take_requests()];
+        [&mut game, &mut ruffle].map(|requests| {
+            requests.retain(|request| request.is_found && !request.path.contains("fonts_"));
+            requests.iter().map(|request| request.path.replace('/', "\\")).collect()
         })
     }
 }

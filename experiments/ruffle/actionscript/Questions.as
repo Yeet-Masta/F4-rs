@@ -23,6 +23,12 @@ package {
         /** How many objects within each other are looked at. */
         private static const DEEPEST:int = 5;
 
+        /**
+         * The classes of the menus that have the function for setting a variable before the one for reading it. Nothing
+         * here tells their order.
+         */
+        private static const SET_FIRST:Array = ["ListInfoObject"];
+
         /** Stands for a child that the player does not give out. */
         private static const MISSING:Array = ["(missing)", "", false, [0, 0, 0, 0, 0, 0], null, -1, []];
 
@@ -289,7 +295,10 @@ package {
                 members.push([name, encode(object[name], depth)]);
             }
             var description:XML = describeType(object);
-            for each (var declared:XML in description.variable + description.accessor.(@access != "writeonly")) {
+            // The game does not list what can be set and read if its class has the function for setting first.
+            var isSetFirst:Boolean = SET_FIRST.indexOf(String(description.@name)) >= 0;
+            var accessors:XMLList = description.accessor.(@access == "readonly" || (@access == "readwrite" && !isSetFirst));
+            for each (var declared:XML in description.variable + description.constant + accessors) {
                 members.push([String(declared.@name), encode(object[declared.@name], depth)]);
             }
             return members;

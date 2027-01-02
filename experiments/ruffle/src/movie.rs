@@ -16,6 +16,7 @@ use ruffle_core::{
     backend::navigator::NullExecutor,
     events::{MouseButton, MouseWheelDelta},
     external::Value,
+    limits::ExecutionLimit,
     swf::Color,
     tag_utils::SwfMovieData,
 };
@@ -24,7 +25,7 @@ use crate::{
     additions::with_questions,
     canvas::Canvas,
     clock::{self, Clock},
-    files::{Archives, address},
+    files::{Archives, Waiting, address},
     fonts::give_fonts,
     game::Game,
     keys::key,
@@ -39,6 +40,8 @@ pub struct Movie {
     executor: NullExecutor,
     game: Game,
     requests: Rc<RefCell<Vec<Request>>>,
+    /// Whatever the movie has asked for since the last step.
+    waiting: Waiting,
 }
 
 impl Movie {
@@ -73,7 +76,16 @@ impl Movie {
         let extender = opening.extender.clone().map(Rc::new);
         let game = Game { texts: Rc::new(Texts::read(files)), extender, ..Game::default() };
         opening.answers.iter().for_each(|answers| game.answer(answers));
-        let archives = Archives::new(Arc::clone(files), url, opening.pictures.clone(), Rc::clone(&requests), &executor);
+        let waiting = Waiting::default();
+        let archives = Archives::new(
+            Arc::clone(files),
+            url,
+            opening.pictures.clone(),
+            Rc::clone(&requests),
+            &contents,
+            waiting.clone(),
+            &executor,
+        );
         let scale = match scale {
             Scale::None => StageScaleMode::NoScale,
             Scale::ShowAll => StageScaleMode::ShowAll,
@@ -92,7 +104,7 @@ impl Movie {
             .with_external_interface(Box::new(game.clone()))
             .with_locale(Clock { is_started: Rc::clone(&is_started) })
             .with_timer_clock(TimerClock::Ticks)
-            .with_tick_mode(TickMode::Scheduling)
+            .with_tick_mode(TickMode::Pictures)
             .with_load_behavior(LoadBehavior::Blocking)
             .with_scale_mode(scale, false)
             .with_viewport_dimensions(SCREEN[0], SCREEN[1], 1.0)
@@ -102,11 +114,12 @@ impl Movie {
         is_started.set(true);
         give_fonts(&mut lock(&player), files);
         drop(listen);
-        let mut movie = Self { player, executor, game, requests };
+        let mut movie = Self { player, executor, game, requests, waiting };
         // The first frame comes when all files are there from which the movie imports something.
         for _ in 0..MOST_ATTEMPTS {
             movie.with_player(Player::run_frame);
             if movie.game.is_asked.get() {
+                movie.load();
                 movie.with_player(Player::render_no_draw);
                 movie.check_answers();
                 return Ok(movie);
@@ -160,6 +173,17 @@ impl Movie {
         result
     }
 
+    /// Reads what the movie has asked for and lets it begin, as Scaleform does at the end of each step, so that it has its
+    /// first frame by the next.
+    fn load(&mut self) {
+        self.waiting.end();
+        self.executor.run();
+        while self.waiting.end_data() {
+            self.executor.run();
+        }
+        self.with_player(|player| player.preload(&mut ExecutionLimit::none()));
+    }
+
     /// Asks `Questions.as`.
     fn ask<const N: usize>(&mut self, question: &str, arguments: [Value; N]) -> Value {
         let answer = self.with_player(|player| player.call_internal_interface(question, arguments));
@@ -175,13 +199,8 @@ impl Movie {
 
     /// Lets so many seconds pass.
     pub fn advance(&mut self, seconds: f32) {
-        // Ruffle skips frames if the computer is slow, but never the only one of a tick. No menu has more than 60 frames
-        // in a second.
-        const TICKS: u32 = 2;
-        for _ in 0..TICKS {
-            let time = FloatDuration::from_secs(f64::from(seconds) / f64::from(TICKS));
-            self.with_player(|player| player.tick(time));
-        }
+        self.with_player(|player| player.tick(FloatDuration::from_secs(seconds.into())));
+        self.load();
         // Many things of the menus arrange themselves only when they are told that they will be drawn.
         self.with_player(Player::render_no_draw);
         self.check_answers();
@@ -268,7 +287,7 @@ impl Movie {
         self.requests.take()
     }
 
-    /// Tells the movie what somebody does.
+    /// Tells the movie what somebody does, which reaches it in its next step.
     pub fn handle(&mut self, input: Input) {
         let button = MouseButton::Left;
         let place = |x: f32, y: f32| (f64::from(x), f64::from(y));
@@ -294,7 +313,7 @@ impl Movie {
             // Flash knows no sticks, and no menu of the game listens to them.
             Input::Stick { .. } => return,
         };
-        self.with_player(|player| player.handle_event(event));
+        self.with_player(|player| player.handle_event_in_tick(event));
     }
 }
 

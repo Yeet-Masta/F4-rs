@@ -21,9 +21,9 @@ fn is_without_chance(menu: &&Menu) -> bool {
 }
 
 /// A text that can be seen: the way to it by the places of things within each other, and where it begins on the screen.
-struct Seen {
-    way: Vec<usize>,
-    place: [f64; 2],
+pub struct Seen {
+    pub way: Vec<usize>,
+    pub place: [f64; 2],
 }
 
 /// All texts that can be seen in `shown`. Nothing in menus is turned, so that it is enough to add and multiply.
@@ -43,7 +43,7 @@ fn texts(shown: &Shown, way: &mut Vec<usize>, [x, y]: [f64; 2], [width, height]:
     }
 }
 
-fn all_texts(shown: &Shown) -> Vec<Seen> {
+pub fn all_texts(shown: &Shown) -> Vec<Seen> {
     let mut found = Vec::new();
     texts(shown, &mut Vec::new(), [0.0; 2], [1.0; 2], &mut found);
     found
