@@ -135,7 +135,8 @@ impl Shooter<'_> {
         self.room.find(self, place, walker.radius, walker.moves)
     }
 
-    /// Numbers for the direction in which a place is, as seen from the target.
+    /// Numbers for the direction in which a place is, as seen from the target. All that counts is whether two are the
+    /// same.
     fn direction_of(&self, place: Vec3) -> [i32; 2] {
         let aim = aim_along(place - self.aims_at);
         let steps = 1.0 / self.settings.same_direction;

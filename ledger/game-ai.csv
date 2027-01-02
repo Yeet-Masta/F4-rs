@@ -648,7 +648,7 @@ address,status,rust_path,note
 0x140859c00,dropped,,nothing in the executable refers to it
 0x140859dc0,dropped,,nothing in the executable refers to it
 0x140859e90,dropped,,nothing in the executable refers to it
-0x140859f80,todo,,
+0x140859f80,ported,f4_ai::combat::ways::search::Search::way_to,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x14085a180,dropped,,finds the part of a search by the number of its class; here it is an argument
 0x14085a1f0,dropped,,finds the part of a search by the number of its class; here it is an argument
 0x14085a260,todo,,
@@ -671,7 +671,7 @@ address,status,rust_path,note
 0x14085ac10,todo,,
 0x14085adb0,todo,,
 0x14085ae10,dropped,,nothing that the game calls leads to it
-0x14085aeb0,todo,,
+0x14085aeb0,ported,f4_ai::combat::ways::search::Search::run,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x14085af90,merged,,0x14001e370
 0x14085b100,merged,,0x14001e370
 0x14085b270,todo,,
@@ -1138,8 +1138,8 @@ address,status,rust_path,note
 0x140869090,todo,,
 0x140869310,merged,,0x140868e10
 0x140869590,merged,,0x140869090
-0x140869810,todo,,
-0x140869890,todo,,
+0x140869810,ported,f4_navigation::queue::Queue::push,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x140869890,ported,f4_ai::combat::ways::search::Search::add,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x140869a20,todo,,
 0x140869bb0,todo,,
 0x140869d30,todo,,
@@ -1184,8 +1184,8 @@ address,status,rust_path,note
 0x14086bac0,merged,,0x14086ba70
 0x14086bad0,todo,,
 0x14086bae0,merged,,0x14086ba70
-0x14086baf0,todo,,
-0x14086bb70,todo,,
+0x14086baf0,ported,f4_ai::combat::ways::search::Search::begin,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x14086bb70,ported,f4_ai::combat::ways::search::Search::run,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x14086bd30,todo,,
 0x14086be20,todo,,
 0x14086bf00,dropped,,nothing in the executable refers to it
@@ -33525,7 +33525,7 @@ address,status,rust_path,note
 0x1411e83d0,dropped,,nothing in the executable refers to it
 0x1411e8460,todo,,
 0x1411e8520,merged,,0x140e32560
-0x1411e85b0,todo,,
+0x1411e85b0,ported,f4_ai::combat::ways::search::Search::follow_old,crates/f4-oracle/tests/combat_ways/known.rs::better_ways_are_the_same
 0x1411e8a30,dropped,,nothing in the executable refers to it
 0x1411e8a90,merged,,0x140856210
 0x1411e8b80,dropped,,nothing in the executable refers to it
@@ -33609,7 +33609,7 @@ address,status,rust_path,note
 0x1411eb970,dropped,,nothing in the executable refers to it
 0x1411eb9d0,generated,,
 0x1411eba20,generated,,
-0x1411eba60,todo,,
+0x1411eba60,ported,f4_ai::combat::ways::search::Search::step_on_old,crates/f4-oracle/tests/combat_ways/known.rs::better_ways_are_the_same
 0x1411ebad0,dropped,,nothing in the executable refers to it
 0x1411ebae0,generated,,
 0x1411ebaf0,generated,,

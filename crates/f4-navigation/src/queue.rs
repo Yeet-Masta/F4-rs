@@ -82,7 +82,7 @@ impl Queue {
     }
 
     /// Adds a node that comes after all that are not late.
-    pub fn push_late(&mut self, node: usize, estimate: f32) {
+    pub(crate) fn push_late(&mut self, node: usize, estimate: f32) {
         self.add(node, estimate, true);
     }
 

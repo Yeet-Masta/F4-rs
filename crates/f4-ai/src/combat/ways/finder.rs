@@ -1,18 +1,21 @@
 //! From a request to a path: tries the simple things first, then searches, and straightens what was found.
 
-use std::{collections::HashSet, fmt::Debug, ops::RangeInclusive};
+mod ends;
+mod old;
+
+use std::{fmt::Debug, ops::RangeInclusive};
 
 use f4_core::maths;
-use f4_forms::{Link, navigation::Navigation, navmesh::Place};
-use f4_navigation::follow::track::{Nearness, Track};
+use f4_forms::{Link, navmesh::Place};
 use f4_navigation::{
-    Action, Allowance, Destination, EdgeAt, EdgeKind, Facing, Footing, Goal, Hazard, Location, MapSearch, MeshKey,
-    Outcome as Reached, Path, PathBuilder, PathPoint, Presence, Reach, Route, Start, Stop, Surface, place_around,
+    Action, Allowance, Destination, EdgeAt, EdgeKind, Facing, Footing, Goal, Hazard, Location, Outcome as Reached,
+    Path, PathBuilder, PathPoint, Reach, Route, Start, Stop, Surface, place_around,
 };
 use glam::Vec3;
 
+use self::old::OldWay;
 use super::{
-    self as ways, Digging, Request, SearchSettings, Way,
+    self as ways, Request, SearchSettings, Way,
     costs::distance_squared,
     goals::{GoTo, Manner, Purpose, Usual},
     search::{Found, Outcome, Search, Spot, can_be_on, is_blocked},
@@ -69,13 +72,6 @@ const CLOSE: f32 = 10.0;
 /// There is no way.
 #[derive(Clone, Copy, Debug)]
 struct NoWay;
-
-/// What is left of an old way: where the fighter is, and where it leads from there.
-#[derive(Debug)]
-struct OldWay {
-    start: Location,
-    others: Vec<Location>,
-}
 
 /// The work on one request.
 #[derive(Debug)]
@@ -257,169 +253,6 @@ impl<'a> Job<'a> {
         self.try_to_go()
     }
 
-    /// Finds the way over whole meshes. Says whether the start is where people move.
-    fn find_stops(&mut self) -> Result<bool, NoWay> {
-        let (Some(from), Some(to)) = (self.start.mesh, self.goal.mesh) else { return Err(NoWay) };
-        if self.request.digging != Digging::Never {
-            // Under the ground, nobody has to go over whole meshes.
-            return Ok(true);
-        }
-        if from == to {
-            self.path.stops = self.end_stops().to_vec();
-        } else if !self.route_to(self.goal.position, to) {
-            self.route_to_edge(self.target_radius)?;
-        }
-        let ground = self.finder.ground;
-        let is_there = |stop: &Stop| ground.surroundings.presence(stop.place) == Presence::Attached;
-        if !is_there(&self.start) {
-            return Ok(false);
-        }
-        let ends = |stop: &Stop| !is_there(stop) || stop.door.is_some();
-        let stops = &self.path.stops;
-        let end = stops.iter().skip(1).position(ends).map(|number| number + 1);
-        if let Some(end) = end {
-            /// So close one has to get to a door.
-            const AT_DOOR: f32 = 80.0;
-            let stop = stops[end];
-            self.goal = Stop { is_exact: true, door: None, ..stop };
-            ground.find_mesh(&mut self.goal, &ground.reach_in_water(stop.position, stop.place));
-            self.target = stop.position;
-            if stop.door.is_some() {
-                self.target_radius = AT_DOOR;
-            }
-        }
-        self.path.loaded = Some(0..=end.unwrap_or(self.path.stops.len() - 1));
-        Ok(true)
-    }
-
-    /// The first stop and the last one. They say on which triangle they are even if the fighter cannot be there.
-    fn end_stops(&self) -> [Stop; 2] {
-        [self.start, self.goal].map(|mut stop| {
-            self.finder.ground.find_mesh(&mut stop, &Reach::USUAL);
-            stop
-        })
-    }
-
-    /// Finds the way over whole meshes to a position on one. Says whether there is one.
-    fn route_to(&mut self, position: Vec3, mesh: Link<Navigation>) -> bool {
-        let PathBuilder { map, meshes, surroundings, settings, walker } = self.finder.ground;
-        let search = MapSearch { map, meshes, surroundings, settings, closed_doors: walker.closed_doors };
-        let Some(from) = self.start.mesh else { return false };
-        let route = search.short_route(self.start.position, from, position, mesh);
-        let ends = self.end_stops();
-        let mut stops = Vec::new();
-        // An edge close to the goal can be on the mesh of the start.
-        let is_here = from == mesh;
-        let is_whole = is_here || self.finder.ground.add_stops(&route, ends, &mut stops);
-        if is_here {
-            stops.extend(ends);
-        }
-        if is_whole {
-            self.path.stops = stops;
-        }
-        is_whole
-    }
-
-    /// Finds the way over whole meshes to an edge close to the goal, if one does not get to the mesh of the goal itself.
-    fn route_to_edge(&mut self, radius: f32) -> Result<(), NoWay> {
-        for edge in self.edges_near(self.goal, radius) {
-            if !self.is_within(edge.position, self.goal.position, radius) {
-                continue;
-            }
-            let mesh = Link::new(self.finder.ground.meshes.id(edge.at.mesh()));
-            if self.route_to(edge.position, mesh) {
-                self.goal = self.stop_on(edge);
-                return Ok(());
-            }
-        }
-        Err(NoWay)
-    }
-
-    fn stop_on(&self, place: Location) -> Stop {
-        let PathBuilder { map, meshes, .. } = self.finder.ground;
-        let mesh = Link::new(meshes.id(place.at.mesh()));
-        let space = map.info(mesh).and_then(|info| info.place).unwrap_or(self.start.place);
-        Stop { mesh: Some(mesh), triangle: Some(place.at.triangle()), ..Stop::at(place.position, space) }
-    }
-
-    /// Places at the edges of meshes close to a stop that one can get to from the start.
-    fn edges_near(&self, stop: Stop, radius: f32) -> Vec<Location> {
-        let PathBuilder { map, meshes, .. } = self.finder.ground;
-        let mut near = map.meshes_near(meshes, stop.position, stop.place, radius);
-        if let Some(start) = self.start.mesh {
-            let joined = self.meshes_joined_to(start);
-            near.retain(|mesh| joined.contains(mesh));
-        }
-        self.finder.ground.closest_edges(stop.position, &near, radius)
-    }
-
-    /// The loaded meshes to which one gets from a mesh without leaving those that are loaded.
-    fn meshes_joined_to(&self, start: Link<Navigation>) -> HashSet<MeshKey> {
-        let PathBuilder { map, meshes, .. } = self.finder.ground;
-        let (mut joined, mut waiting) = (HashSet::new(), vec![start]);
-        while let Some(mesh) = waiting.pop() {
-            if let Some(key) = meshes.key(mesh)
-                && joined.insert(key)
-                && let Some(info) = map.info(mesh)
-            {
-                waiting.extend(info.neighbors.iter().chain(&info.preferred_neighbors).flatten());
-            }
-        }
-        joined
-    }
-
-    /// Goes straight to the goal over the ground beside the meshes, if the fighter is on none.
-    fn go_beside_meshes(&mut self) -> bool {
-        let farthest = self.finder.settings.straight_beside_meshes;
-        let Some(off_meshes) = self.finder.off_meshes else { return false };
-        if self.location_of(&self.start).is_some()
-            || distance_squared(self.start.position, self.goal.position) > farthest * farthest
-        {
-            return false;
-        }
-        let way = off_meshes.way(&self.start, &self.goal);
-        let is_open = way.is_some();
-        self.path.points.extend(way.into_iter().flatten());
-        is_open
-    }
-
-    /// Lets the way begin on a mesh. Whoever is beside them goes to an edge first.
-    fn get_onto_meshes(&mut self) -> Result<(), NoWay> {
-        if self.location_of(&self.start).is_none() {
-            let (place, points) = self.way_beside_meshes(self.start, self.finder.settings.start_beside_meshes)?;
-            (self.start, self.before_meshes) = (place, points);
-        }
-        Ok(())
-    }
-
-    /// Lets the way end on a mesh. If the goal is beside them, either an edge is close enough, or the way goes on from
-    /// there.
-    fn leave_meshes(&mut self) -> Result<(), NoWay> {
-        if self.location_of(&self.goal).is_some() {
-            return Ok(());
-        }
-        let radius = self.finder.settings.goal_beside_meshes;
-        let edges = self.edges_near(self.goal, radius);
-        if let Some(edge) = self.closest_of(self.start.position, &edges, self.target, self.target_radius) {
-            self.goal = self.stop_on(edge);
-            return Ok(());
-        }
-        let (place, mut points) = self.way_beside_meshes(self.goal, radius)?;
-        points.reverse();
-        (self.goal, self.after_meshes) = (place, points);
-        Ok(())
-    }
-
-    /// The place on a mesh to which one gets from a stop beside them, and the points before that.
-    fn way_beside_meshes(&self, stop: Stop, radius: f32) -> Result<(Stop, Vec<PathPoint>), NoWay> {
-        let edges = self.edges_near(stop, radius);
-        let way = self.finder.off_meshes.filter(|_| !edges.is_empty()).and_then(|ways| ways.way_to_mesh(&stop, &edges));
-        let mut points = way.ok_or(NoWay)?;
-        let last = points.pop().ok_or(NoWay)?;
-        let Footing::Triangle(at) = last.footing else { return Err(NoWay) };
-        Ok((self.stop_on(Location { at, position: last.position }), points))
-    }
-
     fn point_at(&self, stop: &Stop) -> PathPoint {
         point(self.finder.ground.footing(stop), stop.position)
     }
@@ -451,15 +284,15 @@ impl<'a> Job<'a> {
             crossing.kind != Some(EdgeKind::LedgeUp) && can_be_on(&self.finder.ground, crossing.to.triangle())
         });
         let Ok(mut end) = end else { return false };
-        let is_large = walker.is_large(settings);
         // Large fighters look at several lines, so that nothing small is between them.
-        let lines = if is_large { (walker.radius / settings.obstacle_width).ceil() } else { 1.0 };
+        let needs_more = walker.is_large(settings) && settings.obstacle_width > 0.0;
+        let lines = if needs_more { (walker.radius / settings.obstacle_width).ceil() } else { 1.0 };
         let way = goal.position - start.position;
         let step = maths::direction(way.cross(Vec3::Z)) * (walker.radius / lines);
-        let hints = [(self.start, start.position), (self.goal, goal.position)];
+        let here = self.point_at(&self.start);
         let is_open = |side: Vec3| {
-            let [from, to] = hints.map(|(_, position)| position + side);
-            let place = self.finder.ground.place_beside(&self.point_at(&hints[0].0), from, self.start.place);
+            let [from, to] = [start, goal].map(|end| end.position + side);
+            let place = self.finder.ground.place_beside(&here, from, self.start.place);
             self.finder.ground.go(place, from, to).is_ok()
         };
         let mut offset = Vec3::ZERO;
@@ -573,66 +406,6 @@ impl<'a> Job<'a> {
         result
     }
 
-    /// Finds out where the fighter is on their old way, if all of the rest is still on meshes. They go on to its last
-    /// station in any case, so the points up to there belong to the new way, too.
-    fn take_up_old_way(&mut self) -> Option<OldWay> {
-        let old = self.finder.old?;
-        let Start { position, place, .. } = self.request.path.start;
-        let points = &old.path.points;
-        let here = Track::new(points).closest(position, 0.0, Nearness::Straight);
-        let start = self.stop_at(position, place);
-        let on_way = self.beside(&start, here.position);
-        let next = if here.mark > 0.0 { here.mark.ceil() as usize } else { 1 };
-        let station = old.stations.iter().copied().max().filter(|&station| station >= next);
-        let start = match station {
-            Some(station) => self.location_of_point(points.get(station)?),
-            None => {
-                let mut stop = if self.location_of(&start).is_some() { start } else { on_way };
-                self.finder.ground.find_mesh(&mut stop, &self.finder.ground.reach());
-                self.location_of(&stop)
-            }
-        }?;
-        let first = station.map_or(next, |station| station + 1);
-        let rest = points.get(first..)?;
-        let is_door = |point: &PathPoint| matches!(point.action, Some(Action::Door(_)));
-        let others = rest.iter().map(|point| self.location_of_point(point).filter(|_| !is_door(point)));
-        let others = others.collect::<Option<Vec<_>>>()?;
-        if let Some(kept) = points.get(next..first).filter(|kept| !kept.is_empty()) {
-            self.path.points.push(self.point_at(&on_way));
-            let shift = |number: &usize| (next..first).contains(number).then(|| number - next + self.path.points.len());
-            self.stations.extend(old.stations.iter().filter_map(shift));
-            self.digs_in.extend(old.digs_in.iter().filter_map(shift));
-            self.path.points.extend(kept);
-        }
-        Some(OldWay { start, others })
-    }
-
-    /// A position close to a stop, with the mesh there as far as nobody has to look for it.
-    fn beside(&self, hint: &Stop, position: Vec3) -> Stop {
-        let ground = self.finder.ground;
-        let stop = Stop::at(position, place_around(position, hint.place));
-        if let Some(at) = ground.triangle_beside(&self.point_at(hint), position) {
-            let mesh = Some(Link::new(ground.meshes.id(at.mesh())));
-            return Stop { mesh, triangle: Some(at.triangle()), ..stop };
-        }
-        let mesh = if let [only] = ground.map.meshes_in(stop.place) { Some(*only) } else { None };
-        Stop { mesh, ..stop }
-    }
-
-    /// Where a point of a path is on its mesh.
-    fn location_of_point(&self, point: &PathPoint) -> Option<Location> {
-        let ground = self.finder.ground;
-        let mesh = match point.footing {
-            Footing::Triangle(at) => Some(Link::new(ground.meshes.id(at.mesh()))),
-            Footing::Mesh(mesh) => Some(mesh),
-            Footing::Unknown => None,
-        };
-        let space = place_around(point.position, self.request.path.start.place);
-        let mut stop = Stop { mesh, ..Stop::at(point.position, space) };
-        ground.find_mesh(&mut stop, &ground.reach());
-        self.location_of(&stop)
-    }
-
     /// Searches from several goals to the start. Also gives the number of the goal to which the way leads.
     fn search_backward(&mut self, goals: &[PossibleGoal]) -> ((Outcome, Found), Option<usize>) {
         let Some(&start) = self.starts().first() else { return ((Outcome::Failed, Found::default()), None) };
@@ -657,27 +430,6 @@ impl<'a> Job<'a> {
             found.dig_in_the_middle(self.finder.ground.meshes);
         }
         ((outcome, found), chosen)
-    }
-
-    /// The place on a mesh where somebody gets to a goal: the goal itself, or an edge that is close enough.
-    fn place_of_goal(&self, goal: &PossibleGoal) -> Option<Location> {
-        if goal.radius < 0.0 {
-            return None;
-        }
-        let ground = &self.finder.ground;
-        let mut stop = Stop::at(goal.position, goal.place);
-        ground.find_mesh(&mut stop, &ground.reach());
-        self.location_of(&stop).or_else(|| {
-            let edges = self.edges_near(stop, goal.radius);
-            self.closest_of(self.request.path.start.position, &edges, goal.position, goal.radius)
-        })
-    }
-
-    /// The place closest to the start among those that are close enough to a goal.
-    fn closest_of(&self, start: Vec3, edges: &[Location], goal: Vec3, radius: f32) -> Option<Location> {
-        let is_near = |edge: &&Location| self.is_within(edge.position, goal, radius);
-        let from_start = |edge: &Location| distance_squared(start, edge.position);
-        edges.iter().filter(is_near).min_by(|one, other| from_start(one).total_cmp(&from_start(other))).copied()
     }
 
     /// Whether another try can find a way around edges that were too narrow. Then the points of this one are forgotten.
