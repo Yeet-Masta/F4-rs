@@ -524,3 +524,6 @@ impl<E: Host> Menu<E> for LockMenu {
         self.bar.set_on_top(self.is_on_top, reach);
     }
 }
+
+#[cfg(test)]
+mod tests;

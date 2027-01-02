@@ -26,14 +26,17 @@ use f4_oracle::{
     records::GameForm,
 };
 use f4_ui::{
-    Menu,
+    Menu, Reaction,
+    buttons::Request,
     cursor::Cursor,
     menu::{Action, Reach},
+    menus::lock::BarHost,
     menus::terminal::{
         self, Access, Answer, Content, Direction, Entry, Host, Lit, LitKind, Outcome, Pace, Place, Tape, TerminalMenu,
-        Word,
+        Word, buttons::TerminalButtons,
     },
     movie::{Input, Value},
+    objects::color::GameColors,
 };
 use f4_world::{Message, MessageKind, Payload};
 
@@ -98,6 +101,25 @@ struct World {
     /// Whether conditions are always true.
     holds_all: bool,
 }
+
+/// A terminal where nothing is going on.
+const QUIET: World = World {
+    place: Place::World,
+    first: FIRST,
+    attached: [None; 4],
+    access: Access::Free,
+    has_slot: false,
+    plays_at_once: false,
+    tape: None,
+    tape_page: FIRST,
+    is_playing: false,
+    has_question: false,
+    is_pipboy_moving: false,
+    can_load_pictures: true,
+    asked: 0,
+    seed: 1,
+    holds_all: true,
+};
 
 thread_local! {
     static WORLD: Cell<Option<World>> = const { Cell::new(None) };
@@ -176,10 +198,7 @@ impl Host for Ours<'_> {
 
     fn send(&mut self, message: Message) {
         match &message.payload {
-            Payload::Text(text) if *message.menu == *"TerminalMenu" => {
-                assert_eq!(&**text, "TerminalRunResults");
-                self.is_ready = true;
-            }
+            Payload::Text(text) if **text == *"TerminalRunResults" => self.is_ready = true,
             Payload::Text(text) => say(format!("{} {text}", message.menu)),
             Payload::Named(name, value) => {
                 let Payload::Bool(value) = **value else { panic!("{value:?}") };
@@ -368,6 +387,15 @@ impl Host for Ours<'_> {
     }
 }
 
+impl BarHost for Ours<'_> {
+    fn colors(&self) -> GameColors {
+        GameColors::default()
+    }
+    fn ask_bar(&mut self, request: Request) {
+        panic!("the movie has no bar, and {request:?} is for one")
+    }
+}
+
 // The game's side.
 
 mod instead {
@@ -430,6 +458,9 @@ mod instead {
         set_field(made_up(TAPE), 0x100, kind);
         set_field(made_up(TAPE), 0x14, tape_page);
         made_up(TAPE)
+    }
+    pub extern "win64" fn tape_name(_: Address) -> *const u8 {
+        c"Tape".as_ptr().cast()
     }
     pub extern "win64" fn tape_page(_: Address) -> Address {
         form_of(world().tape_page)
@@ -498,7 +529,8 @@ mod instead {
         name_at(menu) == "MessageBoxMenu" && world().has_question
     }
     pub extern "win64" fn load_movie(_: Address, menu: Address, _: Address, file: Address, root: Address) -> bool {
-        assert_eq!((text_at(file).as_str(), text_at(root).as_str()), ("TerminalMenu", "root1.TerminalBase_mc"));
+        let known = [("TerminalMenu", "root1.TerminalBase_mc"), ("TerminalButtons", "root1.TerminalMenuButtons_mc")];
+        assert!(known.contains(&(text_at(file).as_str(), text_at(root).as_str())));
         value::set_object(menu + 0x20, MENU_OBJECT);
         true
     }
@@ -665,6 +697,10 @@ fn replacements() -> Vec<Replacement> {
         (0x1_420c_74f0, border::clear as *const c_void),
         (0x1_412c_1230, border::managed_text as *const c_void),
         (0x1_420b_9c80, nothing),
+        // The colors and the bar of the second menu.
+        (0x1_40b0_6da0, nothing),
+        (0x1_420f_1d90, nothing),
+        (0x1_40b3_26d0, border::set_up_buttons as *const c_void),
         // `IMenu::AdvanceMovie` and `IMenu::ProcessMessage`, and the texture of pictures.
         (0x1_4210_eed0, nothing),
         (0x1_4210_ee50, nothing),
@@ -799,6 +835,8 @@ fn make_objects(game: &Game) {
     set_field(objects[ITEMS], 0x4a8, objects[LOCK]);
     set_field(objects[ITEMS], 0x4b8, 1_u32);
     set_field(objects[NAME], 0, border::fixed(game, "Game.swf"));
+    let tape_functions = Box::leak(Box::new([instead::tape_name as *const () as usize; 9]));
+    set_field(objects[TAPE], 0xb8, tape_functions.as_ptr());
     MADE_UP.set(objects);
     set_field(global::PLAYER, 0, objects[PLAYER]);
     set_field(global::TO_UPPER_CASE, 0, instead::to_upper_case as *const ());
@@ -1026,35 +1064,30 @@ enum Step {
     InsertTape,
 }
 
-impl Pair<'_> {
-    fn with_reach<R>(&mut self, action: impl FnOnce(&mut TerminalMenu<FormId>, &mut Reach<'_, Ours<'_>>) -> R) -> R {
-        let mut behavior = f4_ui::menu::Behavior {
-            depth: f4_ui::Depth::Terminal,
-            features: f4_ui::Features::empty(),
-            keys: None,
-            surface: f4_ui::menu::Surface::Screen,
-            is_hidden: false,
-        };
-        let (mut cursor, mut movie) = (Cursor::default(), border::Movie);
-        let open = [Name::new("MessageBoxMenu")];
-        let mut reach = Reach {
-            movie: &mut movie,
-            engine: &mut self.ours,
-            behavior: &mut behavior,
-            cursor: &mut cursor,
-            open: if world().has_question { &open } else { &[] },
-            functions: &[],
-            added: &[],
-        };
-        action(&mut self.menu, &mut reach)
-    }
+/// Lets a menu of ours work.
+fn with_reach<'a, R>(ours: &mut Ours<'a>, action: impl FnOnce(&mut Reach<'_, Ours<'a>>) -> R) -> R {
+    let mut behavior = terminal::kind::<Ours<'static>>().behavior;
+    let (mut cursor, mut movie) = (Cursor::default(), border::Movie);
+    let open = [Name::new("MessageBoxMenu")];
+    let mut reach = Reach {
+        movie: &mut movie,
+        engine: ours,
+        behavior: &mut behavior,
+        cursor: &mut cursor,
+        open: if world().has_question { &open } else { &[] },
+        functions: &[],
+        added: &[],
+    };
+    action(&mut reach)
+}
 
+impl<'a> Pair<'a> {
     /// Lets both sides do something from the same moment on, and compares what they say. Gives the lines.
     fn both<A: PartialEq + std::fmt::Debug>(
         &mut self,
         what: &dyn std::fmt::Debug,
         theirs: impl FnOnce(&Theirs<'_>) -> A,
-        ours: impl FnOnce(&mut TerminalMenu<FormId>, &mut Reach<'_, Ours<'_>>) -> A,
+        ours: impl FnOnce(&mut TerminalMenu<FormId>, &mut Reach<'_, Ours<'a>>) -> A,
     ) -> Vec<String> {
         let before = (world(), SHOWN.get());
         heard();
@@ -1067,7 +1100,8 @@ impl Pair<'_> {
         WORLD.set(Some(before.0));
         SHOWN.set(before.1);
         self.ours.is_ready = false;
-        let our_answer = self.with_reach(ours);
+        let menu = &mut self.menu;
+        let our_answer = with_reach(&mut self.ours, |reach| ours(menu, reach));
         let our_lines = tidy(heard());
         assert_eq!(our_lines, their_lines, "{what:?} in {:?}", world());
         assert_eq!(our_answer, their_answer, "{what:?} in {:?}", world());
@@ -1292,7 +1326,7 @@ fn use_terminal(
     seen: &mut Seen,
 ) {
     let mut choices = Random::new(seed.wrapping_mul(0x9e37_79b9) | 1);
-    words::CASE.set(words::Case { level: choices.below(4), words: 6 + choices.below(15), allowed: 4.0 });
+    words::CASE.set(words::Case { level: choices.below(4), words: 3 + choices.below(15), allowed: 4.0 });
     let is_longer = choices.below(2) == 0;
     WORLD.set(Some(first));
     set_field(made_up(THING), 0x14, u32::from(is_longer));
@@ -1371,23 +1405,7 @@ fn every_terminal_has_the_same_pages() {
         let mut seen = Seen::default();
         for first in FIRST..FIRST + count {
             for holds_all in [true, false] {
-                let world = World {
-                    place: Place::World,
-                    first,
-                    attached: [None; 4],
-                    access: Access::Free,
-                    has_slot: false,
-                    plays_at_once: false,
-                    tape: None,
-                    tape_page: first,
-                    is_playing: false,
-                    has_question: false,
-                    is_pipboy_moving: false,
-                    can_load_pictures: true,
-                    asked: 0,
-                    seed: first,
-                    holds_all,
-                };
+                let world = World { first, tape_page: first, seed: first, holds_all, ..QUIET };
                 use_terminal(game, forms, dictionary, world, first, 0, &mut seen);
             }
         }
@@ -1402,7 +1420,7 @@ fn every_terminal_has_the_same_pages() {
 fn terminals_answer_the_same() {
     with_terminals(&mut |game, forms, count, dictionary| {
         let mut seen = Seen::default();
-        for seed in 1..1500 {
+        for seed in 1..2000 {
             let mut choices = Random::new(seed * 77);
             let any = |choices: &mut Random| FIRST + choices.below(count);
             let attached =
@@ -1456,24 +1474,7 @@ fn fit(mut world: World) -> World {
 #[ignore = "needs the game's files"]
 fn the_menu_is_like_the_game_s() {
     with_terminals(&mut |game, _, _, _| {
-        let first = World {
-            place: Place::World,
-            first: FIRST,
-            attached: [None; 4],
-            access: Access::Free,
-            has_slot: false,
-            plays_at_once: false,
-            tape: None,
-            tape_page: FIRST,
-            is_playing: false,
-            has_question: false,
-            is_pipboy_moving: false,
-            can_load_pictures: false,
-            asked: 0,
-            seed: 1,
-            holds_all: true,
-        };
-        WORLD.set(Some(first));
+        WORLD.set(Some(QUIET));
         let theirs = Theirs::new(game);
         heard();
         let mut ours = terminal::kind::<Ours<'static>>().behavior;
@@ -1482,6 +1483,67 @@ fn the_menu_is_like_the_game_s() {
         // The game adds the keys by itself, and not as those of the menu.
         ours.keys = None;
         assert_eq!(border::behavior(theirs.menu, menu::FLAGS, menu::DEPTH, menu::KEYS), ours);
+    });
+}
+
+/// The second menu, which says what the keys do.
+#[test]
+#[ignore = "needs the game's files"]
+fn the_buttons_say_the_same() {
+    with_terminals(&mut |game, forms, _, dictionary| {
+        let mut ours = Ours {
+            forms,
+            dictionary,
+            random: Random::new(1),
+            game: None,
+            address: 0,
+            is_longer: false,
+            is_ready: false,
+        };
+        for tape in [None, Some(1)] {
+            WORLD.set(Some(World { tape, has_slot: true, ..QUIET }));
+            set_field(global::TERMINAL, 0, made_up(THING));
+            let menu = Box::leak(Box::new([0_u64; 0x40])).as_mut_ptr() as usize;
+            call!(game, 0x1_40bc_b060, (Address, Address) -> Address, menu, 0);
+            let functions = [instead::data_of as *const () as usize; 3];
+            let mut buttons = TerminalButtons::default();
+            let kind = terminal::buttons::kind::<Ours<'static>>();
+            assert_eq!(border::behavior(menu, menu::FLAGS, menu::DEPTH, menu::KEYS), kind.behavior);
+
+            let message = |kind, payload| Message { menu: Name::new("TerminalMenuButtons"), kind, payload };
+            with_reach(&mut ours, |reach| {
+                let _ = buttons.receive(&message(MessageKind::Show, Payload::None), reach);
+            });
+            heard();
+            let text = |text: &str| Payload::Text(text.into());
+            let exit = |goes_back| Payload::Named(Name::new("SetExitButtonText"), Box::new(Payload::Bool(goes_back)));
+            for (name, number, payload) in [
+                ("SetExitButtonText", 0, exit(false)),
+                ("SetExitButtonText", 1, exit(true)),
+                ("SetHolotapeButtonText", 0, text("SetHolotapeButtonText")),
+                ("ToggleHolotapeButtonState", 0, text("ToggleHolotapeButtonState")),
+                ("Something", 0, text("Something")),
+            ] {
+                const CUSTOM: usize = 6;
+                let data = [0_usize, 0, 0, 0, border::fixed(game, name), number];
+                let their_message = [functions.as_ptr() as usize, 0, CUSTOM, data.as_ptr() as usize];
+                let reaction = call!(game, 0x1_40bc_b230, (Address, *const usize) -> u32, menu, their_message.as_ptr());
+                let their_lines = heard();
+                let our_reaction =
+                    with_reach(&mut ours, |reach| buttons.receive(&message(MessageKind::Custom, payload), reach));
+                assert_eq!(heard(), their_lines, "{name}");
+                let reactions = [Reaction::Handled, Reaction::Refused, Reaction::PassOn];
+                assert_eq!(our_reaction, reactions[reaction as usize], "{name}");
+            }
+            for (number, function) in [(10_usize, "BackLevel"), (13, "HolotapeActivate")] {
+                let parameters = [0, 0, 0, 0, 0, 0, number];
+                call!(game, 0x1_40bc_b1d0, (Address, *const usize), menu, parameters.as_ptr());
+                let their_lines = heard();
+                with_reach(&mut ours, |reach| buttons.call(function, &[], reach));
+                assert_eq!(heard(), their_lines, "{function}");
+                assert_eq!(their_lines, [format!("TerminalMenu {function}")]);
+            }
+        }
     });
 }
 

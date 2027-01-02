@@ -296,11 +296,12 @@ pub const MENU_OBJECT: u64 = 7;
 
 /// How a menu of the game behaves among others, from its fields. Only what the menus of these tests have is known.
 pub fn behavior(menu: Address, flags: usize, depth: usize, keys: usize) -> Behavior {
-    const FEATURES: [(u32, Features); 7] = [
+    const FEATURES: [(u32, Features); 8] = [
         (0x1, Features::PAUSES),
         (0x8, Features::NAVIGATES),
         (0x20, Features::FREEZES_WORLD),
         (0x400, Features::CURSOR_WITHOUT_GAMEPAD),
+        (0x4000, Features::LEAVES_CURSOR),
         (0x4_0000, Features::HAS_BUTTONS),
         (0x40_0000, Features::BLURS_WORLD),
         (0x800_0000, Features::WALKING_IS_DIRECTION),

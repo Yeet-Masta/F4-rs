@@ -5,7 +5,7 @@ use f4_world::{Message, MessageKind, Payload};
 
 use super::{Host, Word, told};
 use crate::{
-    menu::{Behavior, Depth, Display, Features, Menu, MenuKind, Reach, Reaction},
+    menu::{Depth, Display, Features, Menu, MenuKind, Reach, Reaction},
     menus::lock::{Bar, BarHost},
     movie::{Object, Value},
 };
@@ -77,10 +77,7 @@ pub struct TerminalButtons {
 pub fn kind<E: Host + BarHost>() -> MenuKind<E> {
     let features = Features::LEAVES_CURSOR | Features::HAS_BUTTONS;
     let functions = [told::BACK, told::TAPE];
-    let mut kind =
-        MenuKind::new(MOVIE, ROOT, Depth::Standard, features, functions, |_| Box::new(TerminalButtons::default()));
-    kind.behavior = Behavior { ..kind.behavior };
-    kind
+    MenuKind::new(MOVIE, ROOT, Depth::Standard, features, functions, |_| Box::new(TerminalButtons::default()))
 }
 
 impl TerminalButtons {
