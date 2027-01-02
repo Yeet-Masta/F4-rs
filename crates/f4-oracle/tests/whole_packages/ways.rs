@@ -1,5 +1,7 @@
 //! The ways that somebody asked for, on one of the two sides.
 
+use std::collections::HashMap;
+
 use f4_ai::packages::tree::{
     walk::order::{OnWay, WayKey},
     whole::Journey,
@@ -19,6 +21,8 @@ pub struct Ways {
     pub new: u32,
     /// The way that they look for while they go another one.
     pub late: u32,
+    /// How fast they are to go on the ways for which that was said.
+    pub paces: HashMap<u32, f32>,
     /// How often something was asked in this frame.
     pub questions: u32,
 }

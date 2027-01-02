@@ -40,7 +40,10 @@ unsafe extern "win64" fn look_ahead(_: Address) {
     deed(Deed::LookAhead);
 }
 
-unsafe extern "win64" fn nothing(_: Address) {}
+/// Stands for `AIProcess::ClearDefaultHeadTrackTarget`.
+unsafe extern "win64" fn stop_looking_around(_: Address, _: Address) {
+    deed(Deed::StopLookingAround);
+}
 
 /// What replaces functions of the game.
 pub const STAND_INS: StandIns = &[
@@ -49,7 +52,7 @@ pub const STAND_INS: StandIns = &[
     (0x1_40e4_5650, watch_nobody as _),
     (0x1_40e4_5250, look_at as _),
     (0x1_40e4_54a0, look_away as _),
-    (0x1_40e4_5440, nothing as _),
+    (0x1_40e4_5440, stop_looking_around as _),
     (0x1_40da_fad0, face as _),
     (0x1_40da_fed0, look_ahead as _),
 ];

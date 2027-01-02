@@ -15,6 +15,10 @@ pub enum Event {
     Go(Box<Journey>, u32),
     /// The same for one that begins where they are after so many seconds.
     GoSoon(Box<Journey>, f32, u32),
+    /// They look for a way while they are still on another one.
+    LooksFor(Box<Journey>, u32),
+    /// They take another way with so many points, which joins the one before at a place.
+    ChangesTo(Box<Journey>, u32, Option<f32>, u32),
     /// Something with an answer, with its numbers.
     Did(&'static str, Vec<f32>),
     /// A guard warns somebody, as they came near to a thing: whether only some are suspected, and the areas.
@@ -51,9 +55,9 @@ pub fn was(deed: &Deed) -> bool {
     THEIRS.with_borrow(|events| matches!(events.last(), Some(Event::Deed(last)) if last == deed))
 }
 
-/// Whether the last was that somebody joins the player.
-pub fn has_joined_player() -> bool {
-    THEIRS.with_borrow(|events| matches!(events.last(), Some(Event::Deed(Deed::FollowPlayer { .. }))))
+/// Whether two numbers are the same but for the last digits.
+pub fn is_close(ours: f32, theirs: f32) -> bool {
+    ours == theirs || (ours - theirs).abs() <= 1e-3 + ours.abs().max(theirs.abs()) * 2e-6
 }
 
 /// Whether two texts are the same but for the last digits of their numbers.
@@ -76,7 +80,7 @@ fn is_same(ours: &str, theirs: &str) -> bool {
         && ours.iter().zip(&theirs).all(|(ours, theirs)| {
             ours == theirs
                 || match (ours.parse::<f32>(), theirs.parse::<f32>()) {
-                    (Ok(ours), Ok(theirs)) => (ours - theirs).abs() <= 1e-3 + ours.abs().max(theirs.abs()) * 2e-6,
+                    (Ok(ours), Ok(theirs)) => is_close(ours, theirs),
                     _ => false,
                 }
         })

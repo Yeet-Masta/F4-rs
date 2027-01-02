@@ -1,11 +1,17 @@
 //! What people ask for in the game when they want to go somewhere.
 
-use std::cell::{Cell, RefCell};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+};
 
-use f4_ai::packages::tree::{
-    guard::{Maneuver, Turning},
-    walk::order::{Aim, Curves, Order, Where},
-    whole::{Journey, Leads},
+use f4_ai::packages::{
+    places::Space,
+    tree::{
+        guard::{Maneuver, Turning},
+        walk::order::{Aim, Curves, Order, Where},
+        whole::{Journey, Leads},
+    },
 };
 use f4_navigation::{ClosedDoors, Facing, Hazard, HazardKind};
 use glam::Vec3;
@@ -15,7 +21,7 @@ use crate::{
     answers,
     events::{Event, did, note},
     memory::{Address, MANY, get, object, put, room, stop},
-    scene::{ME, key, scene},
+    scene::{FIRST_ID, ME, key, scene},
 };
 
 /// Where a `BSPathingRequest` has these things.
@@ -28,7 +34,7 @@ const GOAL_BITS: usize = 0x83;
 const RADIUS: usize = 0x8c;
 const END_PACE: usize = 0x90;
 const GOES_ON: usize = 0x13a;
-/// Whom somebody does not avoid, and how many these are.
+/// The numbers that those have in saves whom somebody does not avoid, and how many these are.
 const IGNORED: usize = 0xe8;
 const IGNORED_COUNT: usize = 0xf0;
 /// Bits for the search, and for what happens on the way.
@@ -43,6 +49,8 @@ const DOOR: usize = 0x20;
 const PARAMETERS: usize = 0x100;
 
 thread_local! {
+    /// The objects for cells, by the square and the door behind which they are.
+    static CELLS: RefCell<HashMap<([i32; 2], Option<usize>), Address>> = RefCell::default();
     /// The requests of this frame.
     static NEW: RefCell<Vec<Address>> = const { RefCell::new(Vec::new()) };
     /// Where somebody looks who hovers next.
@@ -58,11 +66,12 @@ thread_local! {
 
 pub fn forget() {
     REQUESTS.take();
+    CELLS.take();
 }
 
 /// The number of a request, or 0 if it was refused.
 pub fn number(request: Address) -> u32 {
-    REQUESTS.with_borrow(|all| all.iter().position(|&one| one == request)).map_or(0, |index| index as u32 + 1)
+    REQUESTS.with_borrow(|all| all.iter().rposition(|&one| one == request)).map_or(0, |index| index as u32 + 1)
 }
 
 pub fn request(number: u32) -> Address {
@@ -103,26 +112,62 @@ fn keep(request: Address) {
     REQUESTS.with_borrow_mut(|all| all.push(request));
 }
 
+/// Keeps what is only looked for, and gives the number of the way.
+pub fn keep_search(request: Address, journey: &Journey) -> u32 {
+    keep(request);
+    ways(|ways| ways.add(Some(journey.clone())))
+}
+
+/// Lets somebody take another way, which was found before. Gives its number.
+pub fn go_on_with(request: Address, journey: &Journey) -> u32 {
+    keep(request);
+    let way = ways(|ways| ways.go(Some(journey.clone())));
+    sync();
+    way
+}
+
+/// How fast somebody is to go a way, if that was said.
+pub fn pace(request: Address) -> Option<f32> {
+    const PACE: usize = 0x1c;
+    let parameters: Address = get(request, PARAMETERS);
+    (parameters != 0).then(|| get(parameters, PACE))
+}
+
 pub fn vector(address: Address) -> Vec3 {
     Vec3::from_array(get(address, 0))
+}
+
+/// The object for the cell of a location, which the game compares with others. Worlds have one for each square.
+fn cell_of(place: Where, door: Option<usize>) -> Address {
+    const SQUARE: f32 = 4096.0;
+    let square = match place.space {
+        None => return 0,
+        Some(Space::Room(_)) => [0; 2],
+        Some(Space::World(_)) => (place.position.truncate() / SQUARE).floor().to_array().map(|number| number as i32),
+    };
+    CELLS.with_borrow_mut(|cells| {
+        *cells.entry((square, door)).or_insert_with(|| {
+            let cell = object(0x30);
+            put(cell, 8, MANY);
+            put(cell, 0x10, objects_of(place.space));
+            put(cell, DOOR, handle(door));
+            cell
+        })
+    })
 }
 
 /// Fills a `BSPathingLocation`.
 pub fn write_where(location: Address, place: Where) {
     put(location, 0, [0_u64; 6]);
     put(location, 0, place.position.to_array());
-    if place.space.is_some() {
-        let cell = object(0x30);
-        put(cell, 8, MANY);
-        put(cell, 0x10, objects_of(place.space));
-        put(location, CELL, cell);
-    }
+    put(location, CELL, cell_of(place, None));
 }
 
 /// Lets a location be the one behind a door.
 pub fn write_behind(location: Address, door: usize) {
-    write_where(location, scene().place_of(ME));
-    put(get(location, CELL), DOOR, handle(Some(door)));
+    let here = scene().place_of(ME);
+    write_where(location, here);
+    put(location, CELL, cell_of(here, Some(door)));
 }
 
 fn door_of(location: Address) -> Option<usize> {
@@ -188,7 +233,7 @@ fn hazards(request: Address) -> Vec<Hazard> {
 }
 
 /// What a request asks for.
-fn read(request: Address) -> Journey {
+pub fn read(request: Address) -> Journey {
     let (kind, bits) = (kind(request), get::<u8>(request, GOAL_BITS));
     let target: [f32; 3] = get(request, TARGET);
     let at = match bits & 0xc {
@@ -212,7 +257,8 @@ fn read(request: Address) -> Journey {
         start: (start.space.is_some() && start != scene().place_of(ME)).then_some(start),
         start_heading: (start_heading != f32::MAX).then_some(start_heading),
         starts_moving: get::<u8>(request, START_BITS) & 8 != 0,
-        ignores: (get::<u32>(request, IGNORED_COUNT) > 0).then(|| by_handle(get(request, IGNORED))).flatten().map(key),
+        ignores: (get::<u32>(request, IGNORED_COUNT) > 0)
+            .then(|| key((get::<u32>(request, IGNORED) - FIRST_ID) as usize)),
         prefers_roads: get::<u16>(request, SEARCH_BITS) & 8 != 0,
         waits_for_player: get::<u32>(request, MORE_BITS) & 0x80 != 0,
         may_warp: get::<u32>(request, MORE_BITS) & 0x400 != 0,
@@ -376,8 +422,31 @@ unsafe extern "win64" fn in_cell(
     location
 }
 
+/// Stands for `BSPathingLocation::IsCloseTo`.
+unsafe extern "win64" fn is_close(one: Address, other: Address, distance: f32) -> bool {
+    let (one, other) = (read_where(one), read_where(other));
+    one.space.is_some()
+        && one.space == other.space
+        && one.position.distance_squared(other.position) <= distance * distance
+}
+
+/// Stands for the constructor of a location from a position, near another one.
+unsafe extern "win64" fn with_hint(location: Address, position: Address, hint: Address) -> Address {
+    write_where(location, Where { position: vector(position), ..read_where(hint) });
+    location
+}
+
+/// Stands for the functions that look for the navigation mesh at a location. There is none.
+unsafe extern "win64" fn has_no_mesh(_: Address, _: Address) -> bool {
+    false
+}
+
 /// What replaces functions of the game.
 pub const STAND_INS: StandIns = &[
+    (0x1_4248_af80, is_close as _),
+    (0x1_4248_9110, with_hint as _),
+    (0x1_4248_9ab0, has_no_mesh as _),
+    (0x1_4248_9830, has_no_mesh as _),
     (0x1_40da_e310, go as _),
     (0x1_4000_c5a0, go_soon as _),
     (0x1_4000_c7b0, take_way as _),

@@ -8,9 +8,9 @@ use f4_ai::packages::tree::{
 
 use super::{StandIns, areas, by_handle, inputs, number, requests::vector, space_of, watching::speed_of, ways};
 use crate::{
-    events::{deed, did, has_joined_player, was},
+    events::{deed, did, was},
     memory::{Address, stop},
-    scene::{ME, PLAYER, key},
+    scene::{ME, key},
 };
 
 pub unsafe extern "win64" fn get_up(who: Address) {
@@ -120,19 +120,18 @@ unsafe extern "win64" fn join(_: Address, leader: *const u32, _: *const u32, dis
     // SAFETY: the game passes two handles.
     let leader = by_handle(unsafe { *leader });
     match leader {
-        Some(PLAYER) => deed(Deed::FollowPlayer { distance }),
         Some(leader) => deed(Deed::Join { leader: key(leader), distance }),
         None => stop(format_args!("somebody follows nobody")),
     }
 }
 
-/// Some procedures note their leader twice when they begin, and who joins the player is told so as well. Ours do not do
-/// that, as it makes no difference.
+/// Some procedures note their leader twice when they begin. Ours do not do that, as it makes no
+/// difference.
 unsafe extern "win64" fn follow(_: Address, leader: *const u32) {
     // SAFETY: the game passes a handle.
     let leader = by_handle(unsafe { *leader });
     let follows = Deed::Follow(leader.map(key));
-    if !was(&follows) && !(leader == Some(PLAYER) && has_joined_player()) {
+    if !was(&follows) {
         deed(follows);
     }
 }

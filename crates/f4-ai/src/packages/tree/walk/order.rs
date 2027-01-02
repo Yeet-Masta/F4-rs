@@ -158,6 +158,13 @@ pub struct OnWay {
     pub has_failed: bool,
 }
 
+impl OnWay {
+    /// Whether they are on a way that was found, and not only wait for it.
+    pub const fn is_found(self) -> bool {
+        self.walks && !self.waits
+    }
+}
+
 /// Somebody who carries out what procedures decide.
 pub trait Walker {
     /// The way that they go now, or wait for, whoever has asked for it.

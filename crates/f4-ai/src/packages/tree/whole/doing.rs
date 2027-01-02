@@ -26,7 +26,7 @@ use super::{
 };
 use crate::{
     detection::{Awareness, BodyPart},
-    life::{Flight, Gun, Interacting, Movement, Weapon},
+    life::{Flight, Gun, Movement, Weapon},
     packages::{
         choose::Closeness,
         inputs::{Inputs, Value},
@@ -1173,6 +1173,10 @@ impl<W: World, P: Somebody> Patroller for Patrolling<'_, '_, W, P> {
         }
     }
 
+    fn is_way_valid(&self) -> bool {
+        self.doing.limbs.person.on_way().is_found()
+    }
+
     fn take_off(&mut self) {
         self.doing.act(Deed::BeginFlight(Flight::Cruising));
     }
@@ -1199,7 +1203,6 @@ impl<W: World, P: Somebody> Patroller for Patrolling<'_, '_, W, P> {
 
     pass! { doing.limbs.person =>
         fn count_search(&mut self);
-        fn is_way_valid(&self) -> bool;
         fn go_straight(&mut self, points: &[ReferenceKey]) -> Option<WayKey>;
     }
 }

@@ -151,9 +151,12 @@ fn address_of<T>(value: &T) -> usize {
 
 /// The functions of a procedure and of what is remembered of it that tell when it begins and ends.
 mod noting {
+    use std::cell::Cell;
+
     use super::{Event, THEIR_STEPS, events::note, get, put, room, their_step};
 
     const BEGIN: usize = 8 * 8;
+    const PROCESS: usize = 12 * 8;
     const STOP: usize = 8;
     const CLASS_SIZE: usize = 40;
     /// Where the copies of classes have the class that they are from, and the number of the step.
@@ -170,10 +173,26 @@ mod noting {
         class
     }
 
+    thread_local! {
+        /// Whether a procedure is done now.
+        static IS_RUNNING: Cell<bool> = const { Cell::new(false) };
+    }
+
     /// Lets a procedure say when it begins.
     pub fn listen(procedure: usize, step: u32) {
-        change_class(procedure, BEGIN, (begin as *const ()).expose_provenance());
+        let class = change_class(procedure, BEGIN, (begin as *const ()).expose_provenance());
+        put(class, PROCESS, (process as *const ()).expose_provenance());
         THEIR_STEPS.with_borrow_mut(|steps| steps.insert(procedure, step));
+    }
+
+    unsafe extern "win64" fn process(procedure: usize, context: usize) {
+        IS_RUNNING.set(true);
+        // SAFETY: this is the function that stood there before.
+        unsafe {
+            let process: usize = get(get(get(procedure, 0), ORIGINAL), PROCESS);
+            std::mem::transmute::<usize, unsafe extern "win64" fn(usize, usize)>(process)(procedure, context);
+        }
+        IS_RUNNING.set(false);
     }
 
     unsafe extern "win64" fn begin(procedure: usize) -> usize {
@@ -191,7 +210,10 @@ mod noting {
 
     unsafe extern "win64" fn stop(state: usize, context: usize) {
         let class: usize = get(state, 0);
-        note(Event::Ends(get(class, STEP)));
+        // Some clean up by themselves before they end.
+        if !IS_RUNNING.get() {
+            note(Event::Ends(get(class, STEP)));
+        }
         // SAFETY: as above.
         unsafe {
             let stop: usize = get(get(class, ORIGINAL), STOP);
@@ -315,6 +337,10 @@ fn compare(
         turns_to_look: scene.facts.turns_to_look,
         flight: None,
         door_timer: 0.0,
+        counts_as_escort: false,
+        is_complete: false,
+        searches: Vec::new(),
+        measures: [0; 2],
     };
     let (mut inputs, settings) = (Inputs::from(ours), Settings::default());
     let mut progress = None;
@@ -353,8 +379,14 @@ fn compare(
         let turn = Turn { rechecks, keeps_speed_at_goal: keeps_speed, ..Turn::default() };
         let mut noted = Noted { doer, steps: &our_steps };
         let turn = go_on(ours, step, &mut progress, &mut noted, turn);
+        us.finish();
         let our_events = std::mem::take(&mut us.events);
 
+        if let Ok(one) = std::env::var("F4_TRACE")
+            && context().contains(&one)
+        {
+            eprintln!("TRACE {} ours {our_events:?} theirs {their_events:?} {progress:?}", context());
+        }
         let what = || {
             let facts = format!("{:?}", scene.facts);
             let is_known = |fact: &&str| !fact.ends_with("false") && !fact.ends_with("0]") && !fact.ends_with("0.0");
@@ -367,7 +399,17 @@ fn compare(
         assert_eq!(us.manner, their_package.manner(), "{}", what());
         assert_eq!(us.ways.current, theirs::ways(|ways| ways.current), "{}", what());
         assert_eq!(us.turns_to_look, theirs::turns_to_look(), "{}", what());
+        let notes = [us.counts_as_escort, std::mem::take(&mut us.is_complete)];
+        assert_eq!(notes, theirs::take_notes(), "{}", what());
         assert_eq!(us.door_timer, theirs::watching::seconds_until_door(), "{}", what());
+        let request = theirs::requests::request(us.ways.current);
+        if let Some(Some(journey)) = us.ways.journeys.get((us.ways.current as usize).wrapping_sub(1)) {
+            let theirs = theirs::requests::read(request);
+            assert_eq!(journey.order.goes_on, theirs.order.goes_on, "{}", what());
+            assert!((journey.order.end_pace - theirs.order.end_pace).abs() < 1e-3, "{}", what());
+            let paces = [us.ways.paces.get(&us.ways.current).copied(), theirs::requests::pace(request)];
+            assert!(events::is_close(paces[0].unwrap_or(-1.0), paces[1].unwrap_or(-1.0)), "{paces:?}, {}", what());
+        }
         keeps_speed = turn.keeps_speed_at_goal;
         for event in our_events {
             let text = format!("{event:?}");
@@ -389,6 +431,10 @@ const KNOWN: &[ProcedureName] = &[
     ProcedureName::HoldPosition,
     ProcedureName::Flee,
     ProcedureName::KeepAnEyeOn,
+    ProcedureName::Follow,
+    ProcedureName::FollowTo,
+    ProcedureName::Escort,
+    ProcedureName::Wander,
 ];
 
 #[test]
@@ -426,6 +472,7 @@ fn people_do_the_same_packages() {
 #[test]
 #[ignore = "needs private/kit"]
 fn ways_have_these_stages() {
+    const IS_VALID: usize = 0x1_40da_f7a0;
     const QUESTIONS: [usize; 4] = [0x1_40da_f7e0, 0x1_40da_f800, 0x1_40da_f7c0, 0x1_40da_f860];
     let game = made_up_world();
     let scene = Rc::new(Scene::new(1));
@@ -440,5 +487,8 @@ fn ways_have_these_stages() {
             game.function::<unsafe extern "win64" fn(usize) -> bool>(question)(theirs::thing(ME))
         });
         assert_eq!([waits, walks, is_done, has_failed], theirs, "{number}");
+        // SAFETY: as above.
+        let is_valid = unsafe { game.function::<unsafe extern "win64" fn(usize) -> bool>(IS_VALID)(theirs::thing(ME)) };
+        assert_eq!(is_valid, stage.is_found(), "{number}");
     }
 }

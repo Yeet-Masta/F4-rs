@@ -11,7 +11,7 @@ use f4_ai::{
 };
 use f4_core::random::Random;
 
-use super::{RANDOM, StandIns, by_handle, number, objects_of, process, requests::vector};
+use super::{RANDOM, StandIns, by_handle, number, objects_of, process, requests::vector, walking::motion};
 use crate::{
     answers,
     events::{deed, did},
@@ -33,8 +33,19 @@ pub const OF_THINGS: &[(usize, *const c_void)] = &[
     (0x7f0, is_in_combat as _),
 ];
 /// Those of how somebody moves.
-pub const OF_MOVEMENT: &[(usize, *const c_void)] =
-    &[(0x58, body_radius as _), (0x100, is_hovering as _), (0x120, posture as _)];
+pub const OF_MOVEMENT: &[(usize, *const c_void)] = &[
+    (0x20, motion::angles as _),
+    (0x28, motion::speed as _),
+    (0x40, motion::turn as _),
+    (0x48, motion::direction as _),
+    (0x50, motion::speeds as _),
+    (0xe0, motion::stop_distance as _),
+    (0xf8, motion::is_sprinting as _),
+    (0x118, super::walking::set_posture as _),
+    (0x58, body_radius as _),
+    (0x100, is_hovering as _),
+    (0x120, posture as _),
+];
 /// Those of what things are made from.
 pub const OF_BASES: &[(usize, *const c_void)] = &[(0x280, yes as _)];
 
@@ -110,10 +121,6 @@ unsafe extern "win64" fn posture(movement: Address) -> u32 {
     answers::posture(&scene(), number(movement - super::MOVEMENT)) as u32
 }
 
-unsafe extern "win64" fn is_way_valid(_: Address) -> bool {
-    answers::is_way_valid(&scene())
-}
-
 unsafe extern "win64" fn has_time_to_search(_: Address) -> bool {
     answers::has_time_to_search(&scene())
 }
@@ -150,8 +157,11 @@ unsafe extern "win64" fn movement_for(
     answers::movement_for(&scene(), errand).bits().into()
 }
 
-unsafe extern "win64" fn follows(_: Address, _: Address) -> bool {
-    scene().facts.follows_player
+unsafe extern "win64" fn follows(who: Address, _: Address) -> bool {
+    match number(who) {
+        ME => scene().facts.follows_player,
+        other => answers::follows_escort(&scene(), other),
+    }
 }
 
 /// Everybody is in the same room or world.
@@ -250,7 +260,6 @@ pub const STAND_INS: StandIns = &[
     (0x1_40e4_5df0, looks_at_something as _),
     (0x1_40e3_b0b0, command as _),
     (0x1_40db_8920, level as _),
-    (0x1_40da_f7a0, is_way_valid as _),
     (0x1_406a_2db0, has_time_to_search as _),
     (0x1_406a_2e00, may_search as _),
     (0x1_406c_0d00, mount as _),

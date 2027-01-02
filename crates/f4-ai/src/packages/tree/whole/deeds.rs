@@ -13,7 +13,6 @@ use crate::{
         inputs::{Value, made},
         places::{Area, Space},
         tree::{
-            behavior::Request,
             guard::{self, watch::Warning},
             live::{self, Animation, Posture},
             simple::HoldPosition,
@@ -112,14 +111,14 @@ pub enum Deed {
     // What they look at.
     /// They look at somebody or something.
     LookAt(ReferenceKey),
-    /// They look at it while they do something else, as their package wants it.
-    Glance(ReferenceKey),
     /// Their head turns to somebody for their package, as when they aim at them, or to nobody for a while.
     WatchTarget(Option<ReferenceKey>),
     /// They do not watch anybody for their package any more, and their body does not turn to where their head looks.
     StopWatching,
     /// They do not look any more at what they used, or went to.
     LookAway,
+    /// They forget what they look at while there is nothing else, such as who passes by.
+    StopLookingAround,
     /// They do not look at anything special any more.
     LookAhead,
     /// The body turns to where the head looks.
@@ -175,8 +174,6 @@ pub enum Deed {
     SetGait(Movement),
     /// They move as fast as the package says from now on.
     TakeSpeed,
-    /// They run from now on.
-    Run,
     /// The movement that they are in ends.
     EndMovement,
     /// Their animations know how fast they fly.
@@ -307,11 +304,6 @@ pub enum Deed {
     Release(ReferenceKey),
     /// They interrupt the sleep of the player.
     WakePlayer,
-    /// They follow the player, as a step asks for it.
-    FollowPlayer {
-        /// How far behind, in game units.
-        distance: f32,
-    },
 }
 
 /// How somebody is put elsewhere.
@@ -323,18 +315,6 @@ pub enum Warp {
     Together,
     /// They alone, as soon as nothing else uses them.
     Queued,
-}
-
-impl From<Request> for Deed {
-    fn from(request: Request) -> Self {
-        match request {
-            Request::TakeSpeed => Self::Move { movement: Movement::WALKS, as_package_says: true },
-            Request::PutWeaponAway => Self::DrawWeapon(false),
-            Request::FollowPlayer { distance } => Self::FollowPlayer { distance },
-            Request::StopFollowing => Self::Follow(None),
-            Request::StopMoving => Self::Stop,
-        }
-    }
 }
 
 impl From<activation::Deed> for Deed {
@@ -361,7 +341,7 @@ impl From<activation::Deed> for Deed {
             From::EnterArmor(armor) => Self::EnterArmor(armor),
             From::ForgetWay => Self::ForgetWay,
             From::GiveUpWay => Self::BeBlocked,
-            From::Run => Self::Run,
+            From::Run => Self::SetGait(Movement::RUNS),
             From::TakeSpeed => Self::TakeSpeed,
             From::PickUp(target) => Self::PickUp(target),
         }

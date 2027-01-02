@@ -263,6 +263,12 @@ pub struct Us {
     /// How they fly since something in this frame changed it.
     pub flight: Option<Flight>,
     pub door_timer: f32,
+    /// Whether they escort the player, and whether their package is complete.
+    pub counts_as_escort: bool,
+    pub is_complete: bool,
+    /// What they look for, and the two ways that they measure.
+    pub searches: Vec<u32>,
+    pub measures: [u32; 2],
 }
 
 impl Us {
@@ -274,6 +280,18 @@ impl Us {
     fn tries(&mut self, what: &'static str, about: &[u32], one_in: u32) -> bool {
         self.did(what, &about.iter().map(|&number| number as f32).collect::<Vec<_>>());
         self.scene.is(what, about, one_in)
+    }
+}
+
+impl Us {
+    /// What was asked for in this frame can be changed until its end.
+    pub fn finish(&mut self) {
+        for event in &mut self.events {
+            if let Event::Go(journey, way @ 1..) = event {
+                **journey = self.ways.journeys[*way as usize - 1].clone().expect("what was asked for");
+                journey.keeps_speed = self.ways.paces.contains_key(way);
+            }
+        }
     }
 }
 
@@ -301,6 +319,25 @@ impl Mind for Us {
         match &deed {
             Deed::TakeWay(way) => self.ways.current = ways::number(*way),
             Deed::ForgetWay => self.ways.current = 0,
+            // To note the same leader twice makes no difference. Each side does it at other places.
+            Deed::Follow(_) if self.events.last() == Some(&Event::Deed(deed.clone())) => return,
+            Deed::CountAsEscort(counts) => {
+                self.counts_as_escort = *counts;
+                return;
+            }
+            Deed::Complete => {
+                self.is_complete = true;
+                return;
+            }
+            // This is a part of what was asked for, and compared with that.
+            Deed::SetPace(pace) => {
+                self.ways.paces.insert(self.ways.current, *pace);
+                return;
+            }
+            Deed::ForgetSearches => {
+                self.searches.clear();
+                return;
+            }
             Deed::BeginFlight(flight) | Deed::SetFlight(flight) => self.flight = Some(*flight),
             // The game does these by itself. Whether it does the same is compared after the frame.
             Deed::FollowHead => {
@@ -432,9 +469,6 @@ impl Legs for Us {
     fn on_way(&self) -> OnWay {
         self.ways.on_way(&self.scene)
     }
-    fn is_way_valid(&self) -> bool {
-        answers::is_way_valid(&self.scene)
-    }
     fn journey(&self, way: WayKey) -> Option<&Journey> {
         self.ways.journeys.get(ways::number(way) as usize - 1)?.as_ref()
     }
@@ -465,7 +499,11 @@ impl Legs for Us {
         journey.may_end_early.get_or_insert(true);
         assert!(again.is_none());
         let is_refused = self.ways.ask_again(&self.scene, "go", 8);
+        let keeps_speed = journey.keeps_speed;
         let way = if is_refused { self.ways.add(Some(journey.clone())) } else { self.ways.go(Some(journey.clone())) };
+        if keeps_speed {
+            self.ways.paces.insert(way, self.scene.facts.pace);
+        }
         self.events.push(Event::Go(Box::new(journey), if is_refused { 0 } else { way }));
         (ways::key(way), !is_refused)
     }
@@ -508,40 +546,55 @@ impl Legs for Us {
         self.did("turn", &[heading, tolerance]);
         true
     }
-    fn look_for(&mut self, journey: Journey) -> WayKey {
+    fn look_for(&mut self, mut journey: Journey) -> WayKey {
+        journey.may_end_early.get_or_insert(true);
         let way = self.ways.add(Some(journey.clone()));
-        self.events.push(Event::Go(Box::new(journey), way));
+        self.searches.push(way);
+        self.events.push(Event::LooksFor(Box::new(journey), way));
         ways::key(way)
     }
-    fn answer(&mut self, _: Option<WayKey>) -> Option<(WayKey, Option<Found>)> {
-        None
+    fn answer(&mut self, search: Option<WayKey>) -> Option<(WayKey, Option<Found>)> {
+        let scene = Rc::clone(&self.scene);
+        let is_ready = |&way: &u32| {
+            search.is_none_or(|search| search == ways::key(way)) && answers::search_result(&scene, way).is_some()
+        };
+        let way = self.searches.remove(self.searches.iter().position(is_ready)?);
+        let points = answers::search_result(&scene, way)?;
+        let found = points.map(|points| Found {
+            path: Path { points: points.to_vec(), ..Path::default() },
+            starts: vec![(scene.place_of(ME).position, None)],
+        });
+        Some((ways::key(way), found))
     }
-    fn change_to(&mut self, journey: Journey, _: Option<Path>, _: Option<Mark>) -> WayKey {
-        ways::key(self.ways.go(Some(journey)))
+    fn change_to(&mut self, journey: Journey, path: Option<Path>, joins_at: Option<Mark>) -> WayKey {
+        let count = path.map_or(0, |path| path.points.len()) as u32;
+        let way = self.ways.go(Some(journey.clone()));
+        self.events.push(Event::ChangesTo(Box::new(journey), count, joins_at, way));
+        ways::key(way)
     }
     fn had_time(&self) -> bool {
         answers::had_time(&self.scene)
     }
     fn points(&self) -> &[PathPoint] {
-        &[]
+        if self.ways.current == 0 { &[] } else { answers::points(&self.scene, self.ways.current) }
     }
     fn place_on_way(&self) -> Mark {
-        0.0
+        answers::place_on_way(&self.scene, self.ways.current)
     }
-    fn closest_on_way(&self, _: Vec3) -> Option<(Mark, Vec3)> {
-        None
+    fn closest_on_way(&self, position: Vec3) -> Option<(Mark, Vec3)> {
+        answers::closest_on_way(&self.scene, self.ways.current, position)
     }
-    fn after(&self, _: f32) -> Option<(Vec3, Vec3)> {
-        None
+    fn after(&self, distance: f32) -> Option<(Vec3, Vec3)> {
+        answers::after(&self.scene, self.ways.current, distance)
     }
     fn way_left(&self) -> Option<f32> {
         answers::way_left(&self.scene, self.ways.current)
     }
     fn way_end(&self) -> Option<Vec3> {
-        None
+        answers::way_end(&self.scene, self.ways.current)
     }
     fn way_pace(&self) -> f32 {
-        0.0
+        self.ways.paces.get(&self.ways.current).copied().unwrap_or(0.0)
     }
     fn can_go_straight_to(&self, position: Vec3) -> bool {
         answers::can_go_straight_to(&self.scene, position)
@@ -555,9 +608,18 @@ impl Legs for Us {
     fn distance_through_doors(&self, _: ReferenceKey) -> Option<f32> {
         None
     }
-    fn measure(&mut self, _: ReferenceKey, _: Where, _: Option<f32>) {}
+    fn measure(&mut self, other: ReferenceKey, goal: Where, radius: Option<f32>) {
+        for who in [ME, number(other)] {
+            let (start, goal) = (self.scene.things[who].position, goal.position);
+            self.did("measure", &[start.x, start.y, goal.x, goal.y, radius.unwrap_or(f32::MAX)]);
+        }
+        self.measures = [(); 2].map(|()| self.ways.add(None));
+    }
     fn measured(&mut self) -> Option<[Option<f32>; 2]> {
-        None
+        let result = |way| answers::search_result(&self.scene, way);
+        let length = |way| Some(result(way)?.map(|_| answers::length(&self.scene, way)));
+        let [own, other] = self.measures.map(length);
+        Some([own?, other?])
     }
     fn movement_for(&self, errand: Errand) -> Movement {
         answers::movement_for(&self.scene, errand)
@@ -571,10 +633,11 @@ impl Legs for Us {
         true
     }
     fn catch_up(&mut self, _: &mut Patience) -> bool {
-        false
+        self.did("catch up", &[]);
+        self.ways.ask_again(&self.scene, "catch up", 8)
     }
-    fn behind_others(&self, leader: ReferenceKey) -> f32 {
-        answers::behind_others(&self.scene, number(leader))
+    fn behind_others(&self) -> f32 {
+        0.0
     }
     fn keep_post(&mut self, point: ReferenceKey) {
         self.did("keep", &[number(point) as f32]);

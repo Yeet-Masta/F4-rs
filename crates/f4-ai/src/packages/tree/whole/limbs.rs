@@ -184,7 +184,17 @@ impl<W: World, P: Somebody> Person for Limbs<'_, W, P> {
     }
 
     fn request(&mut self, request: Request) {
-        self.act(request);
+        match request {
+            Request::TakeSpeed => self.act(Deed::Move { movement: Movement::WALKS, as_package_says: true }),
+            Request::PutWeaponAway => self.act(Deed::DrawWeapon(false)),
+            Request::FollowPlayer { distance } => {
+                let leader = self.world.player();
+                self.act(Deed::Join { leader, distance });
+                self.act(Deed::Follow(Some(leader)));
+            }
+            Request::StopFollowing => self.act(Deed::Follow(None)),
+            Request::StopMoving => self.act(Deed::Stop),
+        }
     }
 }
 
@@ -243,7 +253,7 @@ impl<W: World, P: Somebody> Traveler for Limbs<'_, W, P> {
     }
 
     fn is_way_valid(&self) -> bool {
-        self.person.is_way_valid()
+        self.person.on_way().is_found()
     }
 
     fn is_sky_marker(&self, reference: ReferenceKey) -> bool {
@@ -399,8 +409,7 @@ impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
 
     fn follower(&self) -> Follower {
         let facts = self.person.facts();
-        // Nobody asks for it but to find out how far away they are from whom they follow.
-        let behind_others = self.person.behind_others(self.me);
+        let behind_others = self.person.behind_others();
         Follower {
             place: facts.place,
             body: facts.body,
@@ -441,7 +450,7 @@ impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
     }
 
     fn look_at(&mut self, target: ReferenceKey) {
-        self.act(Deed::Glance(target));
+        self.act(Deed::LookAt(target));
     }
 
     fn prepare(&mut self, order: &Order) -> WayKey {
@@ -489,14 +498,17 @@ impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
 
 impl<W: World, P: Somebody> Escorter for Limbs<'_, W, P> {
     fn guide(&self) -> Guide {
+        /// How they move who have nowhere to go: the distance is 0, which is below any limit.
+        const AT_EASE: Errand = Errand::Approach { distance: 0.0, limits: [1.0, 2.0] };
+
         let facts = self.person.facts();
         Guide {
             place: facts.place,
             heading: facts.body.angles.z,
             is_on_furniture: facts.is_resting(),
-            is_busy_with_furniture: facts.posture.is_changing(),
+            is_busy_with_furniture: facts.posture != Posture::Up,
             is_moving: facts.is_moving,
-            usual_movement: self.person.movement_for(Errand::Approach { distance: 0.0, limits: [0.0; 2] }),
+            usual_movement: self.person.movement_for(AT_EASE),
             movement: facts.movement,
             package_speed: self.package_speed(),
             must_run: facts.must_run,
@@ -556,16 +568,24 @@ impl<W: World, P: Somebody> Escorter for Limbs<'_, W, P> {
         self.person.journey(way).map_or(0.0, |journey| journey.order.end_pace)
     }
 
+    fn gets_up_slowly(&self, _: bool) -> bool {
+        self.person.facts().closeness.is_some_and(Closeness::is_near)
+    }
+
     fn stand(&mut self) {
         self.act(Deed::Pose(Posture::Up));
     }
 
     fn look_ahead(&mut self) {
+        self.act(Deed::StopLookingAround);
+        self.act(Deed::LookAway);
         self.act(Deed::LookAhead);
     }
 
     fn end_idle(&mut self) {
-        self.act(Deed::StopIdle);
+        if self.person.facts().must_end_idle {
+            self.act(Deed::StopIdle);
+        }
     }
 
     fn be_blocked(&mut self) {

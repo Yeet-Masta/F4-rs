@@ -196,6 +196,12 @@ pub trait Escorter: Walker {
     /// How fast they are to be at the end of a way.
     fn end_pace(&self, way: WayKey) -> f32;
 
+    /// Whether they get up with an animation, and not at once. That is so near the player, and a bit farther around: where
+    /// the game still looks after them [often](crate::packages::choose::Closeness::is_near).
+    fn gets_up_slowly(&self, is_near_player: bool) -> bool {
+        is_near_player
+    }
+
     /// Is on their feet at once if they sat or slept, without an animation.
     fn stand(&mut self);
 

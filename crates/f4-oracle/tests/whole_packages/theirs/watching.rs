@@ -14,11 +14,11 @@ use f4_ai::{
 use f4_forms::FormId;
 use f4_world::time::Clock;
 
-use super::{StandIns, areas, base, by_handle, number, number_of_extra, requests::vector, thing};
+use super::{StandIns, areas, base, by_handle, number, number_of_extra, requests::vector, thing, walking};
 use crate::{
     answers,
     events::{Event, deed, did, note},
-    memory::{Address, class, get, object, put, room, stop},
+    memory::{Address, class, get, object, put, stop},
     scene::{COUNT, FIRST_ID, ME, key, scene},
 };
 
@@ -50,7 +50,6 @@ unsafe extern "win64" fn movement_for(_: Address, speed: u32) -> u16 {
 unsafe extern "win64" fn set_movement(_: Address, movement: u16) -> bool {
     deed(match speed_of(movement) {
         _ if movement & OTHER_BITS == AS_PACKAGE_SAYS => Deed::TakeSpeed,
-        Movement::RUNS => Deed::Run,
         gait => Deed::SetGait(gait),
     });
     true
@@ -169,6 +168,11 @@ unsafe extern "win64" fn body_radius(_: Address) -> f32 {
 
 unsafe extern "win64" fn one(_: Address) -> f32 {
     1.0
+}
+
+/// Stands for `Actor::GetNormalizedSpeedFromMoveMode`.
+unsafe extern "win64" fn pace(_: Address, _: bool, _: bool) -> f32 {
+    scene().facts.pace
 }
 
 unsafe extern "win64" fn mover(_: Address) -> Address {
@@ -342,36 +346,46 @@ unsafe extern "win64" fn watch(_: Address, person: Address, while_in: Address, u
     did("watch", &[number(person) as f32, while_in, until_in]);
 }
 
+/// Where a controller and its parts have the number of whom they belong to.
+pub const OWNER: usize = 0x18;
+
 /// Stands for `MovementControllerNPC`, which has all that moves somebody.
-pub fn controller() -> Address {
+pub fn controller(owner: usize) -> Address {
     thread_local! {
         static CLASS: Address = class("a controller", &[(0x18, part_of_movement as _)]);
     }
     let controller = object(0x20);
     put(controller, 0, CLASS.with(|&it| it));
     put(controller, 8, crate::memory::MANY);
+    put(controller, OWNER, owner);
     controller
 }
 
-unsafe extern "win64" fn part_of_movement(_: Address, name: Address) -> Address {
+unsafe extern "win64" fn part_of_movement(controller: Address, name: Address) -> Address {
     const WAYS: usize = 0x1_4659_4838;
     const FOLLOWING: usize = 0x1_4659_48e0;
+    const GOALS: usize = 0x1_4659_4830;
     thread_local! {
-        static FOLLOWER: Address = {
-            let follower = room(0x10);
-            put(follower, 0, class("a follower", &[(0x48, way_left as _), (0x90, way_left as _)]));
-            follower
-        };
+        static FOLLOWER: Address = class("who follows a way", &[
+            (0x18, walking::place_on_way as _), (0x38, walking::follower_way as _), (0x40, walking::way_end as _),
+            (0x48, way_left as _), (0x70, walking::after as _), (0x80, walking::closest as _), (0x90, way_left as _),
+        ]);
+        static GOAL: Address = class("who takes ways", &[(0x18, walking::change_to as _)]);
     }
-    match name {
-        WAYS => super::requests::arbiter(),
+    let class = match name {
+        WAYS => return super::requests::arbiter(),
         FOLLOWING => FOLLOWER.with(|&it| it),
+        GOALS => GOAL.with(|&it| it),
         _ => stop(format_args!("the game asks for the part {name:#x} of a controller")),
-    }
+    };
+    let part = object(0x20);
+    put(part, 0, class);
+    put(part, OWNER, get::<usize>(controller, OWNER));
+    part
 }
 
-unsafe extern "win64" fn way_left(_: Address, left: *mut f32) -> bool {
-    let way = super::ways(|ways| ways.current);
+unsafe extern "win64" fn way_left(part: Address, left: *mut f32) -> bool {
+    let way = if get::<usize>(part, OWNER) == ME { super::ways(|ways| ways.current) } else { 0 };
     let Some(length) = answers::way_left(&scene(), way) else { return false };
     // SAFETY: the game passes room for a number.
     unsafe { left.write(length) };
@@ -411,8 +425,7 @@ pub const STAND_INS: StandIns = &[
     (0x1_40dc_36b0, body_radius as _),
     (0x1_40d8_75d0, one as _),
     (0x1_40d8_75a0, one as _),
-    (0x1_40d8_7570, one as _),
-    (0x1_40d8_72f0, one as _),
+    (0x1_40d8_72f0, pace as _),
     (0x1_40da_dfb0, mover as _),
     (0x1_406e_63c0, animate_speed as _),
     (0x1_40d7_1c70, can_fly as _),

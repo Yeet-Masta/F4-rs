@@ -45,7 +45,7 @@ impl Escort {
         targets: impl FnOnce() -> Targets,
         escorter: &mut impl Escorter,
     ) {
-        if scene.is_near_player {
+        if escorter.gets_up_slowly(scene.is_near_player) {
             let guide = escorter.guide();
             if guide.is_on_furniture {
                 escorter.get_up();

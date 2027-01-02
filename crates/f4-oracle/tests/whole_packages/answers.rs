@@ -1,5 +1,7 @@
 //! What is true in the made-up world, for both sides.
 
+use std::{cell::RefCell, collections::HashMap};
+
 use f4_ai::{
     detection::{Awareness, Levels},
     life::{KnockedDown, LifeState, Movement},
@@ -13,7 +15,12 @@ use f4_ai::{
         },
     },
 };
-use f4_navigation::walk::{Body, Motion};
+use f4_core::random::Random;
+use f4_navigation::{
+    Footing, PathPoint,
+    follow::track::Mark,
+    walk::{Body, Motion},
+};
 use f4_world::time::TimeStamp;
 use glam::Vec3;
 
@@ -119,10 +126,6 @@ pub fn may_warn(scene: &Scene) -> bool {
     scene.is("may warn", &[], 2)
 }
 
-pub fn is_way_valid(scene: &Scene) -> bool {
-    !scene.is("way is not valid", &[], 5)
-}
-
 pub fn has_time_to_search(scene: &Scene) -> bool {
     !scene.is("has no time", &[], 4)
 }
@@ -142,10 +145,6 @@ pub fn had_time(scene: &Scene) -> bool {
 
 pub fn rough_distance(from: Vec3, goal: Vec3) -> f32 {
     from.distance(goal) * 1.25
-}
-
-pub fn behind_others(_: &Scene, _: usize) -> f32 {
-    0.0
 }
 
 /// How fast somebody is for something. What they want depends on the limits, so it shows if these differ.
@@ -264,4 +263,64 @@ pub fn would_fight_back(scene: &Scene, number: usize) -> bool {
 pub fn way_left(scene: &Scene, way: u32) -> Option<f32> {
     let mut random = scene.ask("way left", &[way]);
     (way != 0).then(|| if random.below(3) == 0 { 0.0 } else { random.between(0.0, 800.0) })
+}
+
+/// The points of a way, which stay the same.
+pub fn points(scene: &Scene, way: u32) -> &'static [PathPoint] {
+    type Known = HashMap<(u32, u32), &'static [PathPoint]>;
+    thread_local!(static KNOWN: RefCell<Known> = RefCell::default());
+    let make = || {
+        let mut random = Random::new(scene.seed ^ way.wrapping_mul(0x0001_0013));
+        let random = &mut random;
+        let any = |random: &mut Random, size: f32| {
+            Vec3::new(random.between(-size, size), random.between(-size, size), random.between(-9.0, 9.0))
+        };
+        let points: Vec<_> = (0..2 + random.below(5))
+            .map(|_| PathPoint {
+                footing: Footing::Unknown,
+                position: any(random, 400.0),
+                tangent: if random.below(4) == 0 { Vec3::ZERO } else { any(random, 200.0) },
+                is_in_water: false,
+                action: None,
+                is_not_loaded: false,
+            })
+            .collect();
+        &*Vec::leak(points)
+    };
+    KNOWN.with_borrow_mut(|known| *known.entry((scene.seed, way)).or_insert_with(make))
+}
+
+/// What came of a search, once there is an answer: a way, or that there is none.
+pub fn search_result(scene: &Scene, way: u32) -> Option<Option<&'static [PathPoint]>> {
+    let is_ready = scene.ask("is ready", &[way]).below(3) == 0;
+    let is_found = Random::new(scene.seed.wrapping_add(way * 77)).below(5) != 0;
+    is_ready.then(|| is_found.then(|| points(scene, way)))
+}
+
+pub fn length(scene: &Scene, way: u32) -> f32 {
+    Random::new(scene.seed ^ way.wrapping_mul(911)).between(0.0, 3000.0)
+}
+
+pub fn place_on_way(scene: &Scene, way: u32) -> Mark {
+    let count = points(scene, way).len() as f32;
+    scene.ask("place on way", &[way]).between(0.0, count - 1.0)
+}
+
+/// The closest place on a way, and where it leads from there.
+pub fn closest_on_way(scene: &Scene, way: u32, position: Vec3) -> Option<(Mark, Vec3)> {
+    let mut random = scene.ask("closest", &[way, position.x.to_bits() >> 8]);
+    let direction = Vec3::new(random.between(-1.0, 1.0), random.between(-1.0, 1.0), 0.01).normalize();
+    let count = points(scene, way).len() as f32;
+    (way != 0 && random.below(5) != 0).then(|| (random.between(0.0, count - 1.0), direction))
+}
+
+/// Where somebody is after so many units on a way, and where it leads from there.
+pub fn after(scene: &Scene, way: u32, distance: f32) -> Option<(Vec3, Vec3)> {
+    let mut random = scene.ask("after", &[way, distance.round() as u32]);
+    let mut any = |size: f32| Vec3::new(random.between(-size, size), random.between(-size, size), 0.0);
+    (way != 0).then(|| (any(400.0), any(50.0)))
+}
+
+pub fn way_end(scene: &Scene, way: u32) -> Option<Vec3> {
+    (way != 0).then(|| points(scene, way).last().expect("points").position)
 }

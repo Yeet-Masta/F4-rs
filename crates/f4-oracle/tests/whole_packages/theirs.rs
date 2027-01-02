@@ -6,6 +6,7 @@ pub mod doing;
 pub mod inputs;
 pub mod looking;
 pub mod requests;
+pub mod walking;
 pub mod watching;
 
 use std::{
@@ -75,7 +76,9 @@ pub fn handle(number: Option<usize>) -> u32 {
 /// What a handle stands for, if it is not gone.
 pub fn by_handle(handle: u32) -> Option<usize> {
     let number = handle.checked_sub(FIRST_HANDLE)? as usize;
-    (!scene().things[number].is_gone).then_some(number)
+    let scene = scene();
+    let thing = scene.things.get(number).unwrap_or_else(|| stop(format_args!("nobody has the handle {handle:#x}")));
+    (!thing.is_gone).then_some(number)
 }
 
 pub fn thing(number: usize) -> Address {
@@ -140,6 +143,11 @@ pub fn build(scene: &Scene) {
             put(thing, 0xe0, base);
             put(thing, EXTRA, object(0x80));
             put(thing, RACE, race);
+            put(thing, 0x318, watching::controller(number));
+            // The others have a package as well, which can be one that the game has made to let them follow.
+            let (process, package) = (object(0x200), object(0xd0));
+            put(process, 0x20, package);
+            put(thing, PROCESS, process);
             put(thing, MOVEMENT, MOVEMENT_CLASS.with(|&it| it));
             put(base, 0, BASE_CLASS.with(|&it| it));
             put(base, 0x14, scene::base(number).0);
@@ -149,10 +157,10 @@ pub fn build(scene: &Scene) {
     let process = object(0x200);
     put(things[ME], PROCESS, process);
     put(things[ME], 0x2d0, u32::from(scene.facts.turns_to_look) << 22);
-    put(things[ME], 0x318, watching::controller());
     // What somebody has who fights. Whoever does not is told nothing of the positions that they are to hold.
     put(things[ME], 0x328, object(0x200));
     watching::begin();
+    walking::begin();
     THINGS.set(things);
     BASES.set(bases);
     PROCESS_OF_ME.set(process);
@@ -177,6 +185,7 @@ pub fn update(game: &Game, scene: &Scene) {
     const PLAYERS: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
     const PLAYER_HANDLE: usize = 0x1_45aa_4390;
     const CLOCK: usize = 0x1_45ac_7a08;
+    const SECONDS_OF_FRAME: usize = 0x1_45b5_b6d0;
     /// Where the game has its table of handles.
     const HANDLES: usize = 0x1_438c_d030;
 
@@ -187,6 +196,7 @@ pub fn update(game: &Game, scene: &Scene) {
         }
         *game.global(PLAYER_HANDLE) = handle(Some(PLAYER));
         *game.global(CLOCK) = scene.facts.now;
+        *game.global(SECONDS_OF_FRAME) = crate::SECONDS;
     }
     for (number, it) in scene.things.iter().enumerate() {
         let (object, base) = (thing(number), base(number));
@@ -197,6 +207,10 @@ pub fn update(game: &Game, scene: &Scene) {
         put(object, 0x14, FIRST_ID + number as u32);
         put(object, 0x1a, if is_actor { 0x41_u8 } else { 0x40 });
         // The number of its handle, and a count of users, which the game leaves as it was.
+        if is_actor && number != ME {
+            let follows = crate::answers::follows_escort(scene, number);
+            put(get(get(object, PROCESS), 0x20), 0x20, u32::from(follows) << 11);
+        }
         if is_actor {
             let Bearing { life, knocked_down, is_paralyzed } = crate::answers::bearing(scene, number);
             put(object, 0x130, u32::from(life.number()) << 17 | (knocked_down as u32) << 21);
@@ -222,7 +236,7 @@ pub fn update(game: &Game, scene: &Scene) {
         }
     }
     let (me, facts) = (thing(ME), &scene.facts);
-    put(me, 0x130, (facts.flight as u32) << 14 | u32::from(facts.movement.bits()));
+    put(me, 0x130, u32::from(facts.must_run) << 29 | (facts.flight as u32) << 14 | u32::from(facts.movement.bits()));
     let weapon = (facts.weapon as u32) << 1;
     put(me, 0x134, weapon | (facts.posture.interacting() as u32) << 18);
     let switches: u32 = get(me, 0x2d0);
@@ -236,6 +250,16 @@ pub fn update(game: &Game, scene: &Scene) {
 /// Whether the body of somebody turns to where their head looks.
 pub fn turns_to_look() -> bool {
     get::<u32>(thing(ME), 0x2d0) >> 22 & 1 != 0
+}
+
+/// Whether somebody escorts the player, and whether their package is complete since the last time.
+pub fn take_notes() -> [bool; 2] {
+    const ESCORTS: usize = 0xe3;
+    const SWITCHES: usize = 0xde;
+    const IS_COMPLETE: u8 = 2;
+    let switches: u8 = get(process(), SWITCHES);
+    put(process(), SWITCHES, switches & !IS_COMPLETE);
+    [get(process(), ESCORTS), switches & IS_COMPLETE != 0]
 }
 
 /// The package that somebody does in the game.
@@ -325,6 +349,7 @@ pub fn prepare(game: &mut Game) {
         *game.global::<usize>(SAVING) = room(0x800);
         game.function::<unsafe extern "win64" fn()>(REGISTER_CLASSES)();
     }
+    walking::prepare(game);
     for stand_ins in [
         areas::STAND_INS,
         asking::STAND_INS,
@@ -332,6 +357,7 @@ pub fn prepare(game: &mut Game) {
         inputs::STAND_INS,
         looking::STAND_INS,
         requests::STAND_INS,
+        walking::STAND_INS,
         watching::STAND_INS,
     ] {
         for &(address, function) in stand_ins {

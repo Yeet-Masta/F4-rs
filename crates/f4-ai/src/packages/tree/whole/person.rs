@@ -189,6 +189,8 @@ pub struct Facts {
     pub is_deleted: bool,
     /// Whether they have a model. Without one, nobody sees them.
     pub has_model: bool,
+    /// Whether idles of their race have to be ended before they walk.
+    pub must_end_idle: bool,
     /// Whether they attack, cast, recoil, or play an animation that should not end.
     pub is_busy: bool,
 
@@ -421,8 +423,6 @@ pub trait Legs: Mind {
     fn way(&self) -> Option<WayKey>;
     /// How far they are with it.
     fn on_way(&self) -> OnWay;
-    /// Whether it is still good.
-    fn is_way_valid(&self) -> bool;
     /// What was asked for a way. Nothing if it was not asked for with [`go`](Self::go), or is long gone.
     fn journey(&self, way: WayKey) -> Option<&Journey>;
     /// The same to change it. Who goes that way already has to follow the change.
@@ -507,7 +507,7 @@ pub trait Legs: Mind {
     fn catch_up(&mut self, patience: &mut Patience) -> bool;
     /// How much further away from a leader they are because others follow as well, see
     /// [`behind_others`](crate::packages::tree::walk::follow::distance::behind_others).
-    fn behind_others(&self, leader: ReferenceKey) -> f32;
+    fn behind_others(&self) -> f32;
 
     /// Notes that they go to a point of a patrol, so that it stays in the world.
     fn keep_post(&mut self, point: ReferenceKey);
