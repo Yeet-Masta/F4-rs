@@ -114,6 +114,7 @@ impl Projectile {
         if moment.seconds > 0.0 {
             let way = self.velocity * moment.seconds;
             self.fall(way, moment);
+            self.state |= State::HAS_MOVED;
             self.move_between([self.reached, self.reached + way], moment);
         }
     }
@@ -301,6 +302,10 @@ impl Projectile {
 
     /// Falls off what it hit, and lies around from then on.
     fn drop_off(&mut self, moment: &mut Moment<'_>) {
+        self.state |= State::IS_MOVED_BY_PHYSICS;
+        if self.leave_cargo(moment) {
+            return;
+        }
         let Some(impact) = self.impacts.first() else { return };
         let normal = impact.contact.normal.normalize_or_zero();
         let back = self.direction * -1.0;

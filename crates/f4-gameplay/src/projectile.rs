@@ -16,13 +16,18 @@
 //! | [Cones](Kind::Cone) | moving a ball that grows on its way |
 //! | [Barriers](Kind::Barrier) | standing there |
 
+pub mod barrier;
+pub mod beam;
 mod cone;
 pub mod contact;
+pub mod flash;
 pub mod flight;
 pub mod fuse;
 pub mod launch;
 mod line;
 mod list;
+pub mod saved;
+pub mod stuck;
 pub mod thrown;
 
 use bitflags::bitflags;
@@ -37,12 +42,16 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 pub use self::{
+    barrier::Barriers,
+    beam::Drawn,
     cone::Cones,
     contact::{Contact, Impact, OnHit, Person, Struck},
     flight::{Flight, Wobble},
     fuse::{Blast, Mines, Passerby},
     launch::{Shooter, Shot, SpellCarried, Surface, Tracer, next_tracer, power_of_charge},
     list::{Limits, ProjectileKey, Projectiles},
+    saved::{Known, Stance},
+    stuck::{FiredWith, LeftBehind, Pinned, Pins},
     thrown::{Grenades, Throw},
 };
 
@@ -147,7 +156,7 @@ pub struct Target {
 bitflags! {
     /// What is true of a projectile at the moment.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub struct State: u32 {
+    pub struct State: u64 {
         /// It leaves a trace that one sees.
         const TRACER = 1;
         /// It finds what it hits with a line, and not by moving.
@@ -206,6 +215,20 @@ bitflags! {
         const WILL_IMPALE = 1 << 27;
         /// A perk of its shooter's keeps it from getting weaker with what it goes through.
         const KEEPS_POWER = 1 << 28;
+        /// It has no model that one sees, such as beams without a trace and what is in a pocket.
+        const HAS_NO_MODEL = 1 << 29;
+        /// Physics moves it.
+        const IS_MOVED_BY_PHYSICS = 1 << 30;
+        /// It was fired in a fight, by somebody else than the player.
+        const FIRED_IN_FIGHT = 1 << 31;
+        /// The camera of V.A.T.S. that follows it saw it come near its target.
+        const IS_NEAR_TARGET = 1 << 32;
+        /// It has moved by itself.
+        const HAS_MOVED = 1 << 33;
+        /// Its sound has stopped.
+        const IS_QUIET = 1 << 35;
+        /// Another projectile hit it.
+        const WAS_HIT = 1 << 34;
     }
 }
 
@@ -237,6 +260,8 @@ pub enum Kind {
 /// What a beam remembers.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Beam {
+    /// Where its model is, once it has one.
+    pub drawn: Option<Drawn>,
     /// The line whose answer comes in the next frame: its two ends.
     pub asked: Option<[Vec3; 2]>,
     /// Whether it lies where it should.
@@ -288,8 +313,6 @@ pub struct Cone {
     pub met: Vec<(Option<f4_physics::BodyKey>, Option<ReferenceKey>)>,
     /// Seconds since it last raised dust or water.
     pub since_dust: f32,
-    /// How much one can still see of it, from 0 to 1.
-    pub opacity: f32,
 }
 
 /// Something that flies.
@@ -349,10 +372,21 @@ pub struct Projectile {
     pub timer: Option<f32>,
     /// The seconds until its lamp blinks again.
     pub blink: f32,
+    /// How much one can still see of it and how bright its light is, from 0 to 1.
+    pub opacity: f32,
     /// What it has hit.
     pub impacts: Vec<Impact>,
     /// Where it is in what it sticks in, if that can move.
+    ///
+    /// For beams and flames, it is how the model is turned when the weapon points to the north. For beams of somebody that
+    /// stay on, it takes places in the world to where the shooter saw them when the beam last looked for what it hits.
     pub hold: Transform,
+    /// How the limb lies that it has pinned.
+    pub pinned: Pinned,
+    /// What was shot, if that is a thing that one can pick up again, such as junk.
+    pub cargo: Option<ReferenceKey>,
+    /// What it was fired with.
+    pub fired_with: FiredWith,
     /// What is true of it now.
     pub state: State,
 }
@@ -426,6 +460,7 @@ impl Projectile {
             self.forget_impacts();
         }
         if !self.state.contains(State::ENDED) {
+            self.fade();
             match self.kind {
                 Kind::Missile(_) | Kind::Arrow(_) => self.fly(moment),
                 Kind::Grenade { .. } => self.roll(moment),
@@ -437,6 +472,25 @@ impl Projectile {
             self.age += moment.seconds;
         }
         self.handle_impacts(moment);
+        if let Kind::Arrow(_) = self.kind
+            && self.state.contains(State::SETTLED)
+            && !self.state.contains(State::IS_QUIET)
+        {
+            self.state |= State::IS_QUIET;
+            moment.events.push(Event::Silenced);
+        }
+    }
+
+    /// Lets beams and cones that are there at once fade at the end of their time.
+    fn fade(&mut self) {
+        let fades = match self.kind {
+            Kind::Beam(_) => !self.design.is(Record::IS_UPDATED_ALWAYS),
+            Kind::Cone(_) => self.design.is(Record::HITS_AT_ONCE),
+            _ => false,
+        };
+        if fades && self.design.fade_time > 0.0 {
+            self.opacity = ((self.design.lifetime - self.age) / self.design.fade_time).clamp(0.0, 1.0);
+        }
     }
 
     /// Lets a barrier stand there until its time is up.
@@ -471,6 +525,10 @@ pub struct Rules {
     pub mines: Mines,
     /// Cones.
     pub cones: Cones,
+    /// Limbs that are pinned to walls.
+    pub pins: Pins,
+    /// Walls that spells make.
+    pub barriers: Barriers,
     /// Hits that are thrown back.
     pub ricochets: contact::Ricochets,
     /// How many there can be.
@@ -486,6 +544,8 @@ impl Settings for Rules {
         self.grenade_fuse.visit(visit);
         self.mines.visit(visit);
         self.cones.visit(visit);
+        self.pins.visit(visit);
+        self.barriers.visit(visit);
         self.ricochets.visit(visit);
         self.limits.visit(visit);
     }
@@ -537,6 +597,12 @@ pub trait Surroundings {
 
     /// Where something stands, its middle above that, and its top.
     fn heights(&self, reference: ReferenceKey) -> Option<[Vec3; 3]>;
+
+    /// Where somebody stands and looks who fires a beam that stays on. Without an answer, such a beam goes straight on
+    /// from the weapon.
+    fn stance(&self, _shooter: ReferenceKey) -> Option<Stance> {
+        None
+    }
 
     /// How high the water is at a place.
     fn water_level(&self, place: Vec3) -> Option<f32>;
@@ -590,6 +656,16 @@ pub enum Event {
     Blinked,
     /// The one who has it in their pocket finds out.
     Noticed(ReferenceKey),
+    /// It starts, and is a danger that others notice from now on.
+    Started(Start),
+    /// It makes the sound of its record from now on, which goes along with it.
+    Sounded,
+    /// The sound that it makes while it flies stops, as it hit something.
+    Silenced,
+    /// It put down what was shot with it.
+    Left(LeftBehind),
+    /// It lies still, and physics does not move it any more.
+    Fixed,
     /// It fell off what it hit, and lies around from now on.
     Dropped(Throw),
     /// It was thrown, or hit something while it was.
@@ -636,6 +712,15 @@ pub enum Event {
     },
     /// It stops, and will be taken away.
     Ended,
+}
+
+/// What one sees of a projectile when it starts.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Start {
+    /// Whether the weapon flashes.
+    pub flashes: bool,
+    /// Whether its model is there, and its light if the record has one.
+    pub is_shown: bool,
 }
 
 /// How a cone pushes something that can move.

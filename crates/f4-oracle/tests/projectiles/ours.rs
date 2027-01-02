@@ -202,6 +202,7 @@ impl Around {
                 kind: Link::<MaterialType>::new(FormId(3)),
                 holds_arrows: wall.material == 2,
                 result: None,
+                mark_widths: None,
             }),
             struck,
         }
@@ -345,7 +346,14 @@ pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
                 seen.push(Seen::Spun { spin: push.spin * push.force });
             }
             // Only ours says these in this way. Where they matter, a test looks at them itself.
-            Event::PassedBy { .. } | Event::ShowedTrail | Event::Cast { .. } => {}
+            Event::PassedBy { .. }
+            | Event::ShowedTrail
+            | Event::Cast { .. }
+            | Event::Started(_)
+            | Event::Sounded
+            | Event::Silenced
+            | Event::Left(_)
+            | Event::Fixed => {}
         }
     }
     seen

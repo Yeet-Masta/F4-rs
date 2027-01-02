@@ -10,7 +10,9 @@ use f4_forms::projectile::Projectile as Record;
 use f4_world::ReferenceKey;
 use glam::{Mat3, Vec3};
 
-use super::{Beam, Charge, Cone, Design, Flames, Kind, Moment, OnHit, Projectile, State, Target};
+use super::{
+    Beam, Charge, Cone, Design, Event, FiredWith, Flames, Kind, Moment, OnHit, Pinned, Projectile, Start, State, Target,
+};
 
 /// Everything that is known when one projectile leaves a weapon or a hand.
 ///
@@ -53,6 +55,10 @@ pub struct Shot {
     pub tracer: Tracer,
     /// Whether it was in the world from the start, such as a mine that the plugins placed.
     pub is_placed: bool,
+    /// What fires it.
+    pub fired_with: FiredWith,
+    /// The thing that is shot, if one can pick it up again. It is kept aside until then.
+    pub cargo: Option<ReferenceKey>,
 }
 
 /// A spell that flies.
@@ -120,6 +126,8 @@ impl Default for Shot {
             state: State::empty(),
             tracer: Tracer::default(),
             is_placed: false,
+            fired_with: FiredWith::default(),
+            cargo: None,
         }
     }
 }
@@ -197,14 +205,37 @@ impl Projectile {
             },
             timer: None,
             blink: 0.0,
+            opacity: 1.0,
             impacts: Vec::new(),
             hold: Transform::IDENTITY,
+            pinned: Pinned::default(),
+            cargo: shot.cargo,
+            fired_with: shot.fired_with,
             state: shot.state,
         };
         projectile.state.set(State::TRACER, shot.leaves_trace(&design, moment.random));
+        projectile.state.set(State::HAS_NO_MODEL, projectile.has_no_model());
+        moment.events.push(Event::Started(Start {
+            flashes: design.is(Record::HAS_MUZZLE_LIGHT) && projectile.shooter.is_some(),
+            is_shown: !projectile.state.contains(State::HAS_NO_MODEL),
+        }));
         projectile.prepare(shot, moment);
+        if let Kind::Missile(_) | Kind::Arrow(_) | Kind::Grenade { .. } = projectile.kind {
+            moment.events.push(Event::Sounded);
+        }
         projectile.reset_velocity();
         Some(projectile)
+    }
+
+    /// Whether one does not see it: what is in a pocket, beams without a trace, and cones that hit at once, whose shooter
+    /// shows them.
+    fn has_no_model(&self) -> bool {
+        match self.kind {
+            Kind::Grenade { .. } => self.state.contains(State::PLANTED),
+            Kind::Beam(_) => !self.state.contains(State::TRACER),
+            Kind::Cone(_) => self.design.is(Record::HITS_AT_ONCE),
+            Kind::Missile(_) | Kind::Arrow(_) | Kind::Flames(_) | Kind::Barrier { .. } => false,
+        }
     }
 
     /// Does what each kind does in its first instant.
@@ -234,7 +265,7 @@ impl Projectile {
                     self.lie_on(&surface);
                 }
                 let explodes_by_hit = self.design.is(Record::EXPLODES) && !self.design.is(Record::HAS_OTHER_TRIGGER);
-                self.state |= State::ENDS_WITH_EXPLOSION;
+                self.state |= State::ENDS_WITH_EXPLOSION | State::IS_MOVED_BY_PHYSICS;
                 self.state.set(State::EXPLODES_AT_HIT, explodes_by_hit);
                 if !self.state.contains(State::PLANTED) {
                     self.throw(moment);
@@ -248,6 +279,7 @@ impl Projectile {
                     first_power: shot.power / f32::from(shot.pellets.max(1)),
                     ..Beam::default()
                 });
+                self.note_stance(moment);
             }
             Kind::Cone(_) => {
                 self.state |= State::IS_SILENT;
@@ -343,7 +375,6 @@ impl Kind {
                     widening,
                     first_radius: design.radius,
                     radius: design.radius,
-                    opacity: 1.0,
                     ..Cone::default()
                 })
             }
