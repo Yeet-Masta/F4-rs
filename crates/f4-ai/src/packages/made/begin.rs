@@ -166,7 +166,7 @@ impl Flight {
         escape.knows_danger = self.knows_danger;
         escape.is_from_fight = self.is_from_fight;
         escape.has_escaped = false;
-        escape.silence *= 0.0;
+        escape.safe_seconds *= 0.0;
         package.action = Action::Flee;
         if self.is_from_fight {
             older.flags.remove(NOT_IN_FIGHT);

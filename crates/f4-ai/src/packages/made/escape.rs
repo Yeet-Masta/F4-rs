@@ -33,8 +33,8 @@ pub struct Escape {
     pub avoided: Vec<ReferenceKey>,
     /// A position that only saves have. Nothing in the original reads or changes it.
     pub unused_position: Vec3,
-    /// How many seconds it takes until they can shout again. Below zero, they can.
-    pub silence: f32,
+    /// For how many seconds they have been safe. It is below zero as long as they never were.
+    pub safe_seconds: f32,
     /// The door through which they flee.
     pub door: Option<ReferenceKey>,
     /// To whom or what they flee.
@@ -56,7 +56,7 @@ impl Default for Escape {
         Self {
             avoided: Vec::new(),
             unused_position: Vec3::ZERO,
-            silence: -1.0,
+            safe_seconds: -1.0,
             door: None,
             refuge: None,
             finds_own_goal: true,

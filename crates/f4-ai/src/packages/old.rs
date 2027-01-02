@@ -5,6 +5,7 @@
 
 pub mod aside;
 pub mod deeds;
+pub mod flee;
 pub mod follow;
 pub mod followers;
 pub mod guard;

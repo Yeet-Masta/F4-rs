@@ -142,7 +142,7 @@ impl Escape {
         save_flag(self.finds_own_goal, writer);
         save_flag(self.is_from_fight, writer);
         save_numbers(&self.unused_position.to_array(), writer);
-        save_numbers(&[self.silence], writer);
+        save_numbers(&[self.safe_seconds], writer);
         for flag in [self.has_escaped, self.knows_danger, self.rides] {
             save_flag(flag, writer);
         }
@@ -159,7 +159,7 @@ impl Escape {
             finds_own_goal: load_flag(reader)?,
             is_from_fight: load_flag(reader)?,
             unused_position: load_position(reader)?,
-            silence: reader.read()?,
+            safe_seconds: reader.read()?,
             has_escaped: load_flag(reader)?,
             knows_danger: load_flag(reader)?,
             rides: load_flag(reader)?,

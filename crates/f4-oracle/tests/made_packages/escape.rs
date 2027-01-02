@@ -28,7 +28,7 @@ pub mod field {
     pub const AVOIDED: usize = 0xc8;
     pub const AVOIDED_COUNT: usize = 0xd8;
     pub const POSITION: usize = 0xe0;
-    pub const SILENCE: usize = 0xec;
+    pub const SAFE_SECONDS: usize = 0xec;
     pub const DOOR: usize = 0xf0;
     pub const REFUGE: usize = 0xf4;
     /// Whether they find their goal, flee from a fight, have escaped, know the danger, and ride.
@@ -44,7 +44,7 @@ pub fn theirs(package: Object) -> Escape {
     Escape {
         avoided: (0..count).map(person).collect(),
         unused_position: Vec3::from_array(read(package, field::POSITION)),
-        silence: read(package, field::SILENCE),
+        safe_seconds: read(package, field::SAFE_SECONDS),
         door: things().key_of_handle(read(package, field::DOOR)),
         refuge: things().key_of_handle(read(package, field::REFUGE)),
         finds_own_goal,

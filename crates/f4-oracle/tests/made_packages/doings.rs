@@ -40,6 +40,7 @@ pub mod own {
     pub const PUT_PACKAGE: usize = 9;
     pub const IS_IN_FIGHT: usize = 10;
     pub const FLEE: usize = 11;
+    pub const CASTER: usize = 12;
 }
 
 pub const GO_ON: usize = 0x1_40e2_a800;
@@ -245,6 +246,7 @@ pub fn as_made_up(action: impl FnOnce(&Me)) {
         (0x600, stub::<{ own::IS_DEAD }> as *const c_void),
         (0x308, stub::<0x1_5000_0004> as *const c_void),
         (0x290, stub::<0x1_5000_0005> as *const c_void),
+        (0x3e0, stub::<{ own::CASTER }> as *const c_void),
         (0x638, instead::heading as *const c_void),
         (0x648, stub::<{ own::DRAW_WEAPON }> as *const c_void),
     ];

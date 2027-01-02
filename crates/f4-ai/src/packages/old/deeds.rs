@@ -99,6 +99,19 @@ pub enum Deed {
     PutWeaponAway,
     /// [Begin to flee](Flight::begin).
     Flee(Flight),
+    /// Look for a [door](crate::packages::made::Escape::find_door) through which to flee.
+    FindDoor,
+    /// Run away from everybody [whom they avoid](crate::packages::made::Escape::hazards), wherever that leads.
+    RunAway {
+        /// How far, in game units.
+        distance: f32,
+        /// How near to the end of the way is enough.
+        radius: f32,
+    },
+    /// Load what their next spell needs.
+    PrepareSpell,
+    /// Cast it on themselves, and have no next one any more.
+    CastSpell,
     /// Flee from somebody else too.
     Avoid(ReferenceKey),
     /// Be done with what they do for the package, and look for another one.

@@ -306,13 +306,13 @@ fn people_begin_to_flee_the_same() {
         let (theirs, mut older, escape) = escape::begin(game, there, 300);
         older.flags = Flags::from_bits_retain(6 | random.below(4) << 25);
         write(theirs, package::FLAGS, older.flags.bits());
-        write(theirs, escape::field::SILENCE, 3.0_f32);
+        write(theirs, escape::field::SAFE_SECONDS, 3.0_f32);
         write(theirs, escape::field::FLAGS + 2, true);
         let mut made = Flight::package(FormId(0xff00_0001)).unwrap();
         if flees_already {
             made = MadePackage::older(made.id, older, Action::Travel);
             let mut escape = escape;
-            (escape.silence, escape.has_escaped) = (3.0, true);
+            (escape.safe_seconds, escape.has_escaped) = (3.0, true);
             made.memory = Some(Memory::Escape(escape));
         }
         let (danger, refuge) = (any(random), any(random));

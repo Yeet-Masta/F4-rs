@@ -50,7 +50,7 @@ fn any_memory(kind: Kind, world: &World, random: &mut Random) -> Memory {
         Kind::Flee => Memory::Escape(Escape {
             avoided: some(random),
             unused_position: position(random),
-            silence: random.between(-1.0, 5.0),
+            safe_seconds: random.between(-1.0, 5.0),
             door: anybody(world, random),
             refuge: anybody(world, random),
             finds_own_goal: chance(random, 2),
