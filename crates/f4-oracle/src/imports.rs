@@ -72,6 +72,7 @@ fn find_for_text(name: &str) -> Option<*const c_void> {
         "_stricmp" => stricmp as *const c_void,
         "strstr" => strstr as *const c_void,
         "strchr" => strchr as *const c_void,
+        "strpbrk" => strpbrk as *const c_void,
         "strrchr" => strrchr as *const c_void,
         _ => return None,
     };
@@ -362,6 +363,7 @@ from_libc! {
     stricmp(a: *const c_char, b: *const c_char) -> c_int = libc::strcasecmp;
     strstr(text: *const c_char, part: *const c_char) -> *mut c_char = libc::strstr;
     strchr(text: *const c_char, letter: c_int) -> *mut c_char = libc::strchr;
+    strpbrk(text: *const c_char, letters: *const c_char) -> *mut c_char = libc::strpbrk;
     strrchr(text: *const c_char, letter: c_int) -> *mut c_char = libc::strrchr;
     strncpy(to: *mut c_char, from: *const c_char, size: usize) -> *mut c_char = libc::strncpy;
     strcpy(to: *mut c_char, from: *const c_char) -> *mut c_char = libc::strcpy;

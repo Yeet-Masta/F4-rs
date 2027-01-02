@@ -6,6 +6,7 @@
 mod blend;
 mod camera;
 mod depths;
+pub mod camera;
 pub mod distant;
 pub mod effect_pass;
 mod features;

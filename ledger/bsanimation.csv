@@ -2755,7 +2755,7 @@ address,status,rust_path,note
 0x14170e460,dropped,,nothing in the executable refers to it
 0x14170e470,dropped,,nothing in the executable refers to it
 0x14170e480,dropped,,nothing in the executable refers to it
-0x14170e490,todo,,
+0x14170e490,ported,f4_scene::mesh::extra::has_no_animation_sync_y,crates/f4-oracle/tests/plugin_scene/meshes.rs::objects_change_as_in_the_game
 0x14170e4a0,dropped,,nothing in the executable refers to it
 0x14170e4b0,dropped,,nothing in the executable refers to it
 0x14170e4c0,dropped,,nothing in the executable refers to it
