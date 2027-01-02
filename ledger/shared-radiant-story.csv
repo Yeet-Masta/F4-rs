@@ -5,7 +5,7 @@ address,status,rust_path,note
 0x1407ee6b0,generated,,
 0x1407ee740,ported,f4_gameplay::quests::story::Quests::find_quests,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407eebb0,todo,,
-0x1407eebe0,dropped,,writes into the log or the console
+0x1407eebe0,todo,,
 0x1407ef070,ported,f4_gameplay::quests::story::Story::new,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407ef130,dropped,,nothing in the executable refers to it
 0x1407ef270,ported,f4_gameplay::quests::story::Story::new,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives

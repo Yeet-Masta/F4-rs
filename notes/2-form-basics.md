@@ -21,9 +21,9 @@ Names, descriptions and their language were there already (`Field::translated`, 
 
 ## Ledger
 
-Of the 568 open rows of slices 2 and 3, 485 are closed: 155 ported, 129 generated, 201 dropped. `cargo xtask mark -` got one file with a line for each Rust path or reason; nothing was marked in another way. Eight of the ported ones have `untested:` with the reason. Seven of these read texts from the files of a plugin, which the game of the test does not open; the eighth only calls a function that is tested.
+Of the 568 open rows of slices 2 and 3, 482 are closed: 157 ported, 129 generated, 196 dropped. `cargo xtask mark -` got one file with a line for each Rust path or reason. Five that describe things were opened again after that, as the owner wants the tools for developers. Two are about the confidence of people, whose odds `f4_ai` has from `2-combat-frame`; only the comparison with the game was missing. Eight of the ported ones have `untested:` with the reason. Seven of these read texts from the files of a plugin, which the game of the test does not open; the eighth only calls a function that is tested.
 
-83 rows stay `todo`. None of them is about forms alone:
+86 rows stay `todo`. None of them is about forms alone:
 
 | Rows | What it is | Slice that should take it |
 |---|---|---|
@@ -34,7 +34,7 @@ Of the 568 open rows of slices 2 and 3, 485 are closed: 155 ported, 129 generate
 | 7 | Plants without their fruit, as the scene shows them | the scene, `f4-scene` |
 | 6 | Nodes that a keyword moves to another place (`ModelCall` says which) | weapons in the hand |
 | 7 | Forms that scripts add to lists | `2-script-classes` has it in its pull request (`AddedForms`) |
-| 2 | Confidence of people in a fight | `2-combat-frame` has it in its pull request |
+| 5 | Describe forms and tasks, and name the build | tools for developers |
 | 1 | Value of a variable in a text | calendar and variables |
 | 1 | The type of form that the console's words name | console |
 | 1 | Copies a form while the game runs | whoever first needs one; `MadeNumbers` gives it its number |
@@ -54,7 +54,7 @@ Nothing is called by the running game yet, except by what uses `f4_forms` alread
 
 ## Proof
 
-Profiles: `exe`, `plugins`, `base`; `pdb` only to read. The tests let the game read records of `Fallout4.esm` with its own `Load`, and ask its functions and ours the same. 60 forms of each type are taken, and all forms with `F4_ALL_FORMS=1`. All 24 tests together take under 3 s in debug.
+Profiles: `exe`, `plugins`, `base`; `pdb` only to read. The tests let the game read records of `Fallout4.esm` with its own `Load`, and ask its functions and ours the same. 60 forms of each type are taken, and all forms with `F4_ALL_FORMS=1`. All 25 tests together take about 3 s in debug.
 
 | Tests | What they compare |
 |---|---|
@@ -64,12 +64,12 @@ Profiles: `exe`, `plugins`, `base`; `pdb` only to read. The tests let the game r
 | `objects::` (3) | sizes, also of boxes too large for their numbers; markers; names of files |
 | `shared::` (2) | parts, titles and sounds of forms of all types but those below |
 | `keywords::` (3) | keywords of each form, their kinds, and 3,000 made-up names that move nodes |
-| `lists::` (7) | containers, what can be carried, reactions, packages, animations, spells |
+| `lists::` (8) | containers, what can be carried, reactions, packages, animations, spells, the odds at which people flee |
 | `worn::` (2) | slots, also of a weapon that was changed; covered places; models of armor |
 
 In `f4-forms`, unit tests without the game are beside the code.
 
-**Planted errors:** 64 different ones, one at a time, in all 19 new files. 57 were found at first. For six more the tests were made sharper, and they are found now: the number of markers of rooms, letters of another case in the name of a marker's model, a keyword of another kind with the name of a moving one, an object that a list names and nobody has, the slot of a changed weapon, and a slot that is missing. One is not found, as it changes nothing that one can see: a number in a text that is too large becomes none at once, and not the largest number, which no form has.
+**Planted errors:** 65 different ones, one at a time, in all 19 new files and in the odds of fleeing. 58 were found at first. For six more the tests were made sharper, and they are found now: the number of markers of rooms, letters of another case in the name of a marker's model, a keyword of another kind with the name of a moving one, an object that a list names and nobody has, the slot of a changed weapon, and a slot that is missing. One is not found, as it changes nothing that one can see: a number in a text that is too large becomes none at once, and not the largest number, which no form has.
 
 ### Not tested
 

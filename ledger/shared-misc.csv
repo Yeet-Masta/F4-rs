@@ -1442,7 +1442,7 @@ address,status,rust_path,note
 0x1401a5980,todo,,
 0x1401a5a00,ported,f4_gameplay::saved::inventory::SavedInventory::saved,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
 0x1401a5aa0,ported,f4_gameplay::saved::inventory::SavedInventory::load,crates/f4-gameplay/src/saved/tests.rs::things_of_plugins_that_are_gone_are_gone
-0x1401a5bb0,dropped,,nothing in the executable refers to it
+0x1401a5bb0,todo,,
 0x1401a5ca0,dropped,,nothing in the executable refers to it
 0x1401a5db0,todo,,
 0x1401a5e80,todo,,
@@ -1473,7 +1473,7 @@ address,status,rust_path,note
 0x1401a6ca0,todo,,
 0x1401a6cd0,todo,,
 0x1401a6d20,todo,,
-0x1401a6dc0,dropped,,nothing that the game calls leads to it
+0x1401a6dc0,todo,,
 0x1401a6e50,todo,,
 0x1401a6e90,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a6fd0,ported,f4_gameplay::inventory::Inventory::put_on,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
@@ -1537,8 +1537,8 @@ address,status,rust_path,note
 0x1401a9670,dropped,,nothing in the executable refers to it
 0x1401a96e0,todo,,
 0x1401a97b0,dropped,,nothing in the executable refers to it
-0x1401a9830,dropped,,nothing in the executable refers to it
-0x1401a9890,dropped,,nothing in the executable refers to it
+0x1401a9830,todo,,
+0x1401a9890,todo,,
 0x1401a9940,dropped,,nothing in the executable refers to it
 0x1401a99a0,dropped,,nothing in the executable refers to it
 0x1401a9a00,dropped,,nothing in the executable refers to it
@@ -1549,7 +1549,7 @@ address,status,rust_path,note
 0x1401a9f30,dropped,,nothing in the executable refers to it
 0x1401a9f70,dropped,,nothing in the executable refers to it
 0x1401aa030,dropped,,nothing in the executable refers to it
-0x1401aa0b0,dropped,,nothing in the executable refers to it
+0x1401aa0b0,todo,,
 0x1401aa170,dropped,,nothing in the executable refers to it
 0x1401aa1a0,dropped,,nothing in the executable refers to it
 0x1401aa210,dropped,,nothing in the executable refers to it
@@ -2042,9 +2042,9 @@ address,status,rust_path,note
 0x1401bd460,dropped,,nothing in the executable refers to it
 0x1401bd480,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bd4a0,dropped,,nothing in the executable refers to it
-0x1401bd4b0,dropped,,names of the build for messages to who looks for errors
-0x1401bd4c0,dropped,,names of the build for messages to who looks for errors
-0x1401bd4d0,dropped,,names of the build for messages to who looks for errors
+0x1401bd4b0,todo,,
+0x1401bd4c0,todo,,
+0x1401bd4d0,todo,,
 0x1401bd4e0,dropped,,nothing in the executable refers to it
 0x1401bd500,dropped,,nothing in the executable refers to it
 0x1401bd540,dropped,,nothing in the executable refers to it
@@ -2261,7 +2261,7 @@ address,status,rust_path,note
 0x1401c9750,generated,,
 0x1401c9810,todo,,
 0x1401c9820,dropped,,nothing in the executable refers to it
-0x1401c9830,dropped,,nothing in the executable refers to it
+0x1401c9830,todo,,
 0x1401c9840,dropped,,nothing in the executable refers to it
 0x1401c9860,dropped,,nothing in the executable refers to it
 0x1401c99d0,dropped,,nothing in the executable refers to it
@@ -2797,7 +2797,7 @@ address,status,rust_path,note
 0x1401def90,todo,,
 0x1401df080,dropped,,nothing that the game calls leads to it
 0x1401df130,merged,,0x1401df080
-0x1401df1e0,dropped,,nothing in the executable refers to it
+0x1401df1e0,todo,,
 0x1401df270,merged,,0x1401df1e0
 0x1401df300,merged,,0x14001df00
 0x1401df380,dropped,,nothing in the executable refers to it
@@ -3158,7 +3158,7 @@ address,status,rust_path,note
 0x1401ed3e0,generated,,
 0x1401ed3f0,dropped,,nothing in the executable refers to it
 0x1401ed400,dropped,,nothing in the executable refers to it
-0x1401ed410,dropped,,nothing in the executable refers to it
+0x1401ed410,todo,,
 0x1401ed420,dropped,,nothing in the executable refers to it
 0x1401ed430,dropped,,nothing in the executable refers to it
 0x1401ed450,dropped,,nothing in the executable refers to it
@@ -3232,7 +3232,7 @@ address,status,rust_path,note
 0x1401f3000,ported,f4_gameplay::settlement::resources::Member::has_resources,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
 0x1401f30f0,todo,,
 0x1401f3100,todo,,
-0x1401f3180,dropped,,nothing in the executable refers to it
+0x1401f3180,todo,,
 0x1401f3b50,todo,,
 0x1401f3b70,todo,,
 0x1401f3be0,todo,,
@@ -3282,8 +3282,8 @@ address,status,rust_path,note
 0x1401f54f0,todo,,
 0x1401f5540,ported,f4_gameplay::settlement::building::scrap,crates/f4-oracle/tests/settlements/building.rs::scrap_is_the_same
 0x1401f5610,todo,,
-0x1401f56c0,dropped,,nothing in the executable refers to it
-0x1401f5770,dropped,,nothing in the executable refers to it
+0x1401f56c0,todo,,
+0x1401f5770,todo,,
 0x1401f5800,todo,,
 0x1401f5820,todo,,
 0x1401f5860,todo,,

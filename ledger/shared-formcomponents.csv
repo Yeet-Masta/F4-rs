@@ -118,11 +118,11 @@ address,status,rust_path,note
 0x14004a280,ported,f4_forms::template::Attachment,
 0x14004a320,dropped,,nothing in the executable refers to it
 0x14004a400,ported,f4_forms::template::Modifications,
-0x14004a490,dropped,,nothing that the game calls leads to it
+0x14004a490,todo,,
 0x14004a580,dropped,,nothing in the executable refers to it
 0x14004a5d0,dropped,,nothing in the executable refers to it
 0x14004a6c0,todo,,
-0x14004a7d0,dropped,,nothing in the executable refers to it
+0x14004a7d0,todo,,
 0x14004a8d0,ported,f4_forms::instance::choice::Assembler::assemble,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004b000,dropped,,nothing in the executable refers to it
 0x14004b070,dropped,,nothing in the executable refers to it
@@ -217,22 +217,22 @@ address,status,rust_path,note
 0x14004edf0,dropped,,nothing in the executable refers to it
 0x14004ee30,dropped,,nothing in the executable refers to it
 0x14004f010,dropped,,only functions and tables that nothing uses refer to it
-0x14004f1e0,dropped,,nothing that the game calls leads to it
+0x14004f1e0,todo,,
 0x14004f200,dropped,,nothing in the executable refers to it
 0x14004f210,dropped,,nothing in the executable refers to it
-0x14004f340,dropped,,nothing that the game calls leads to it
-0x14004f380,dropped,,nothing that the game calls leads to it
-0x14004f3c0,dropped,,nothing that the game calls leads to it
-0x14004f400,dropped,,nothing in the executable refers to it
-0x14004f420,dropped,,nothing that the game calls leads to it
-0x14004f480,dropped,,nothing that the game calls leads to it
-0x14004f4e0,dropped,,nothing that the game calls leads to it
-0x14004f590,dropped,,nothing that the game calls leads to it
-0x14004f6f0,dropped,,nothing that the game calls leads to it
-0x14004fc60,dropped,,nothing that the game calls leads to it
-0x1400501b0,dropped,,nothing that the game calls leads to it
+0x14004f340,todo,,
+0x14004f380,todo,,
+0x14004f3c0,todo,,
+0x14004f400,todo,,
+0x14004f420,todo,,
+0x14004f480,todo,,
+0x14004f4e0,todo,,
+0x14004f590,todo,,
+0x14004f6f0,todo,,
+0x14004fc60,todo,,
+0x1400501b0,todo,,
 0x140050470,dropped,,nothing in the executable refers to it
-0x1400504d0,dropped,,nothing in the executable refers to it
+0x1400504d0,todo,,
 0x140050580,ported,f4_forms::template::Template,
 0x140050720,dropped,,nothing in the executable refers to it
 0x140050810,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
@@ -361,7 +361,7 @@ address,status,rust_path,note
 0x1400547d0,dropped,,only functions and tables that nothing uses refer to it
 0x140054850,dropped,,nothing in the executable refers to it
 0x140054870,dropped,,only functions and tables that nothing uses refer to it
-0x1400548c0,dropped,,nothing that the game calls leads to it
+0x1400548c0,todo,,
 0x140054950,dropped,,nothing in the executable refers to it
 0x140054980,generated,,
 0x1400549d0,dropped,,"opens the factory of a type or the function that finds a part of a form; types are generic here, and parts are fields"
@@ -510,9 +510,9 @@ address,status,rust_path,note
 0x140139bd0,todo,,
 0x140139e00,todo,,
 0x140139e60,ported,f4_forms::destructible::Destructible,
-0x140139f90,dropped,,nothing in the executable refers to it
+0x140139f90,todo,,
 0x14013a090,dropped,,nothing in the executable refers to it
-0x14013a1a0,dropped,,nothing in the executable refers to it
+0x14013a1a0,todo,,
 0x14013a2f0,ported,f4_forms::form::parts::Parts,crates/f4-oracle/tests/form_basics/shared.rs::forms_have_the_same_parts
 0x14013a330,dropped,,nothing in the executable refers to it
 0x14013a360,ported,f4_forms::form::parts::Parts,crates/f4-oracle/tests/form_basics/shared.rs::forms_have_the_same_parts
@@ -522,11 +522,11 @@ address,status,rust_path,note
 0x14013a5e0,ported,f4_gameplay::furnishings::destruction::Danger::hit,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013b870,ported,f4_gameplay::furnishings::destruction::resisted,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013b930,todo,,
-0x14013bb60,dropped,,nothing in the executable refers to it
+0x14013bb60,todo,,
 0x14013bc50,todo,,
-0x14013bd90,dropped,,nothing in the executable refers to it
+0x14013bd90,todo,,
 0x14013be80,todo,,
-0x14013bf40,dropped,,nothing in the executable refers to it
+0x14013bf40,todo,,
 0x14013c030,ported,f4_gameplay::furnishings::destruction::shown_damage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013c160,ported,f4_gameplay::furnishings::destruction::burnt_out,crates/f4-oracle/tests/using_things/themselves.rs::things_burn_out_the_same
 0x14013c2e0,todo,,
@@ -871,7 +871,7 @@ address,status,rust_path,note
 0x140148800,todo,,
 0x140148820,dropped,,nothing in the executable refers to it
 0x140148850,ported,f4_forms::inheritance::People::template,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140148880,dropped,,nothing in the executable refers to it
+0x140148880,todo,,
 0x140148890,ported,f4_forms::inheritance::People::template,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1401488e0,dropped,,nothing in the executable refers to it
 0x1401488f0,ported,f4_forms::inheritance::People::take_parts,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
@@ -881,8 +881,8 @@ address,status,rust_path,note
 0x140148b50,ported,f4_forms::legendary::LegendaryOdds::is_next,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x140148c40,todo,,
 0x140149340,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x140149410,dropped,,nothing that the game calls leads to it
-0x1401495d0,dropped,,nothing that the game calls leads to it
+0x140149410,todo,,
+0x1401495d0,todo,,
 0x140149690,ported,f4_forms::inheritance::People::list_for,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140149700,todo,,
 0x140149720,todo,,
@@ -892,7 +892,7 @@ address,status,rust_path,note
 0x1401498b0,todo,,
 0x1401498d0,todo,,
 0x1401498f0,todo,,
-0x140149910,dropped,,nothing in the executable refers to it
+0x140149910,todo,,
 0x140149a80,todo,,
 0x140149ad0,ported,f4_forms::person::Person,
 0x140149c80,todo,,
@@ -1018,8 +1018,8 @@ address,status,rust_path,note
 0x14014cab0,ported,f4_forms::vitals::KnownValues::base_value,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x14014cac0,dropped,,sets a field and says that the form has to go into the save; changes are beside the form here
 0x14014caf0,dropped,,nothing in the executable refers to it
-0x14014cb20,todo,,
-0x14014cb50,todo,,
+0x14014cb20,ported,f4_ai::combat::state::courage::ConfidenceLevels::of,crates/f4-oracle/tests/form_basics/lists.rs::people_flee_at_the_same_odds
+0x14014cb50,ported,f4_ai::combat::state::courage::ConfidenceLevels::between,crates/f4-oracle/tests/form_basics/lists.rs::people_flee_at_the_same_odds
 0x14014cbf0,ported,f4_forms::vitals::KnownValues::base_value,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x14014cc00,dropped,,sets a field and says that the form has to go into the save; changes are beside the form here
 0x14014cc40,ported,f4_forms::vitals::KnownValues::base_value,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
@@ -1094,10 +1094,10 @@ address,status,rust_path,note
 0x14014e590,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x14014e700,todo,,
 0x14014e890,generated,,
-0x14014e9d0,dropped,,nothing in the executable refers to it
+0x14014e9d0,todo,,
 0x14014eba0,ported,f4_forms::item::Contents::read,
-0x14014ed70,dropped,,nothing in the executable refers to it
-0x14014ee70,dropped,,nothing in the executable refers to it
+0x14014ed70,todo,,
+0x14014ee70,todo,,
 0x14014eff0,ported,f4_forms::list::contents::Contents::has,crates/f4-oracle/tests/form_basics/lists.rs::containers_hold_the_same
 0x14014f040,dropped,,nothing in the executable refers to it
 0x14014f090,ported,f4_forms::list::contents::Contents::weight,crates/f4-oracle/tests/form_basics/lists.rs::containers_hold_the_same
@@ -1106,8 +1106,8 @@ address,status,rust_path,note
 0x14014f1f0,ported,f4_forms::added::can_be_in,crates/f4-oracle/tests/record_values/added.rs::lists_can_have_the_same_types
 0x14014f2a0,ported,f4_forms::list::contents::Forms::can_be_carried,crates/f4-oracle/tests/form_basics/lists.rs::the_same_can_be_carried
 0x14014f320,ported,f4_forms::list::contents::FormId::CAP,crates/f4-oracle/tests/form_basics/lists.rs::containers_hold_the_same
-0x14014f340,dropped,,nothing in the executable refers to it
-0x14014f430,dropped,,nothing that the game calls leads to it
+0x14014f340,todo,,
+0x14014f430,todo,,
 0x14014f520,dropped,,nothing in the executable refers to it
 0x14014f5a0,dropped,,nothing in the executable refers to it
 0x14014f630,dropped,,nothing in the executable refers to it
@@ -1212,7 +1212,7 @@ address,status,rust_path,note
 0x1401523a0,ported,f4_forms::record::Field::set,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x140152520,dropped,,nothing in the executable refers to it
 0x140152600,todo,,
-0x140152770,dropped,,nothing in the executable refers to it
+0x140152770,todo,,
 0x140152950,dropped,,"says that the form has to go into the save; changes are in the world here, beside the form"
 0x140152980,dropped,,"says that the form has to go into the save; changes are in the world here, beside the form"
 0x1401529b0,dropped,,"says that the form has to go into the save; changes are in the world here, beside the form"
@@ -1243,7 +1243,7 @@ address,status,rust_path,note
 0x1401537f0,dropped,,turns letters of a type into text for messages; Tag does that here
 0x140153840,todo,,
 0x1401538c0,dropped,,turns letters of a type into text for messages; Tag does that here
-0x1401538f0,dropped,,turns letters of a type into text for messages; Tag does that here
+0x1401538f0,todo,,
 0x140153940,dropped,,fills the lists of all forms; f4_forms::Forms does that while it reads
 0x140153ae0,ported,f4_forms::form::flags::FormFlags::switch,crates/f4-oracle/tests/form_basics/flags.rs::flags_switch_the_same
 0x140153b00,ported,f4_forms::form::flags::FormFlags::switch,crates/f4-oracle/tests/form_basics/flags.rs::flags_switch_the_same
@@ -1304,7 +1304,7 @@ address,status,rust_path,note
 0x140154b40,dropped,,"opens the factory of a type or the function that finds a part of a form; types are generic here, and parts are fields"
 0x140154b60,dropped,,"opens the factory of a type or the function that finds a part of a form; types are generic here, and parts are fields"
 0x140154b80,dropped,,fills the lists of all forms; f4_forms::Forms does that while it reads
-0x140154db0,dropped,,nothing that the game calls leads to it
+0x140154db0,todo,,
 0x140154e40,ported,f4_forms::equipment::slots::Forms::body_parts_covered,crates/f4-oracle/tests/form_basics/worn.rs::armor_covers_and_looks_the_same
 0x140154e80,dropped,,always the same answer: only other classes have a real one
 0x140154e90,dropped,,always the same answer: only other classes have a real one
@@ -1316,7 +1316,7 @@ address,status,rust_path,note
 0x140154fb0,ported,f4_forms::vitals::Properties::of,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x140155000,ported,f4_forms::record::Field::links_with_numbers,
 0x140155140,ported,f4_forms::class::Properties::read,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
-0x140155280,dropped,,nothing in the executable refers to it
+0x140155280,todo,,
 0x1401553b0,generated,,
 0x140155450,ported,f4_forms::record::Field::links_with_numbers,
 0x1401554f0,dropped,,gives out a field
@@ -1405,7 +1405,7 @@ address,status,rust_path,note
 0x1401582a0,dropped,,nothing in the executable refers to it
 0x1401582f0,dropped,,nothing in the executable refers to it
 0x140158380,dropped,,nothing in the executable refers to it
-0x140158420,dropped,,reads scripts in the background; f4_script reads them before they run
+0x140158420,todo,,
 0x1401584b0,generated,,
 0x140158530,generated,,
 0x140158590,generated,,
@@ -1762,8 +1762,8 @@ address,status,rust_path,note
 0x1401652e0,todo,,
 0x140165490,todo,,
 0x140165600,generated,,
-0x140165710,dropped,,nothing in the executable refers to it
-0x1401657b0,dropped,,nothing in the executable refers to it
+0x140165710,todo,,
+0x1401657b0,todo,,
 0x140165850,ported,f4_forms::list::reactions::set_liking,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
 0x1401659e0,ported,f4_forms::list::reactions::liking,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
 0x140165a20,ported,f4_forms::list::reactions::change_liking,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
@@ -1771,7 +1771,7 @@ address,status,rust_path,note
 0x140165be0,ported,f4_forms::list::reactions::set_in_fight,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
 0x140165d30,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140165e20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140165fd0,dropped,,nothing in the executable refers to it
+0x140165fd0,todo,,
 0x1401660f0,merged,,0x14001fbd0
 0x140166190,dropped,,nothing in the executable refers to it
 0x1401661f0,generated,,

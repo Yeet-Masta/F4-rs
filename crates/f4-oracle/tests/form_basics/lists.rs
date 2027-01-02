@@ -6,6 +6,7 @@ use std::{
     sync::atomic::{AtomicU32, Ordering::Relaxed},
 };
 
+use f4_ai::combat::state::ConfidenceLevels;
 use f4_core::random::Random;
 use f4_formats::plugin::{Header, Tag};
 use f4_forms::{
@@ -423,4 +424,25 @@ fn people_learn_the_same_spells() {
     }
     // SAFETY: as above.
     unsafe { *game.global::<Object>(PLAYER) = old };
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_flee_at_the_same_odds() {
+    const LEVEL: usize = 0x1_4014_cb20;
+    const BETWEEN: usize = 0x1_4014_cb50;
+
+    let game = alone();
+    // The values of the original's settings, as no file has changed them.
+    let levels = ConfidenceLevels::default();
+    for confidence in 0..=u8::MAX {
+        let theirs = call!(game, LEVEL, fn(u8) -> f32, confidence);
+        assert_eq!(levels.of(confidence).to_bits(), theirs.to_bits(), "{confidence}");
+    }
+    let mut random = Random::new(17);
+    let whole = (-2..7).map(|confidence| confidence as f32);
+    for confidence in whole.chain((0..10_000).map(|_| random.between(-1.0, 5.0))) {
+        let theirs = call!(game, BETWEEN, fn(f32) -> f32, confidence);
+        assert_eq!(levels.between(confidence).to_bits(), theirs.to_bits(), "{confidence}");
+    }
 }
