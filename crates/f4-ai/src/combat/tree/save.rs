@@ -5,7 +5,7 @@
 
 use f4_core::name::Name;
 use f4_formats::{Error, Result};
-use f4_save::{FormNumbers, Reader, Writer};
+use f4_save::{Reader, Writer};
 use f4_world::time::{Clock, TimeStamp, Timer};
 
 use super::{
@@ -61,13 +61,8 @@ impl<M: Mind> Machine<M> {
 
     /// Writes a thread with its length in front.
     fn save_sized(&self, key: ThreadKey, saving: &Saving<'_, M>, writer: &mut Writer<'_>) {
-        // The length comes first and depends on all the rest, so everything is written twice. Which numbers forms get
-        // does not change it, as each takes three bytes.
-        let mut forms = FormNumbers::default();
-        let mut trial = Writer::new(&mut forms);
-        self.save_thread(key, saving, &mut trial);
-        write_length(writer, trial.finish().len());
-        self.save_thread(key, saving, writer);
+        // A mind may note what it has written, so everything is written only once.
+        writer.sized(|writer| self.save_thread(key, saving, writer));
     }
 
     fn save_thread(&self, key: ThreadKey, saving: &Saving<'_, M>, writer: &mut Writer<'_>) {

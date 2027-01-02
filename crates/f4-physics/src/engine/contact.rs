@@ -25,14 +25,13 @@ mod touch;
 use std::{mem, sync::Arc};
 
 pub use self::{
-    pieces::{PieceKey, Seams},
+    pieces::PieceKey,
     touch::{Contact, Mark, Plate, Point, PointMemory},
 };
 
 use self::{
     pair::{Output, Pair},
     pieces::{Pieces, digits},
-    solid::Corners,
     touch::{Surface, Touch},
 };
 use super::{
@@ -42,7 +41,7 @@ use super::{
     quality::{Care, Quality},
     touches::Touches,
 };
-use crate::{BodyKey, shape::Shape};
+use crate::{BodyKey, query::Hit, shape::Shape};
 
 /// All pairs of bodies that are near each other.
 #[derive(Clone, Debug, Default)]
@@ -87,21 +86,29 @@ pub struct Found {
 }
 
 impl Contacts {
-    /// Takes the corners of the sides of a [`Shape::Convex`] as its file has them, in the order of its sides. Without them,
-    /// they are found from the points, which mostly has the same result. It has to come before the shape touches something.
-    pub fn know_corners(&mut self, shape: &Arc<Shape>, corners: Vec<Corners>) {
-        self.pieces.know_corners(shape, corners);
-    }
-
-    /// Takes what the file of a [`Shape::Mesh`] says about its triangles. Without it, no triangle lies inside of a surface,
-    /// and those that belong together are found from their corners. It has to come before the shape touches something.
-    pub fn know_seams(&mut self, shape: &Arc<Shape>, seams: Seams) {
-        self.pieces.know_seams(shape, seams);
-    }
-
     /// Lets go of what was worked out for shapes that no body has any more.
     pub(super) fn clean(&mut self) {
         self.pieces.clean();
+    }
+
+    /// Which piece of a body a question has hit. Two triangles can be one.
+    pub(super) fn piece_of(&mut self, shape: &Arc<Shape>, hit: &Hit) -> PieceKey {
+        let triangles = |shape: &Shape| match shape {
+            Shape::Mesh(mesh) => mesh.triangles.len() as u32,
+            _ => 0,
+        };
+        let piece = match (hit.triangle, hit.solid) {
+            (Some(triangle), _) => triangle,
+            (None, None) => 0,
+            (None, Some(solid)) => {
+                let part = hit.part.and_then(|part| match &**shape {
+                    Shape::Compound(parts) => parts.get(part as usize).map(|part| &*part.shape),
+                    _ => None,
+                });
+                triangles(part.unwrap_or(shape)) + solid
+            }
+        };
+        self.pieces.key(shape, hit.part, piece)
     }
 
     /// What touches in this step, in the order in which the solver takes it. Triggers touch nothing.

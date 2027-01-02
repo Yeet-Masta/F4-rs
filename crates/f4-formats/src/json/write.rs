@@ -43,7 +43,7 @@ fn write_short(text: &mut String, value: &Value) {
         }
         Value::Object(members) => {
             text.push('{');
-            for (index, (name, value)) in members.iter().enumerate() {
+            for (index, (name, value)) in by_name(members).into_iter().enumerate() {
                 if index > 0 {
                     text.push(',');
                 }
@@ -70,9 +70,17 @@ fn write_indented(text: &mut String, value: &Value, depth: usize) {
     }
 }
 
+/// All members, sorted by their names as in the original. `serde_json` has them in the order in which they came if any
+/// crate of the program asks it to.
+fn by_name(members: &Map<String, Value>) -> Vec<(&String, &Value)> {
+    let mut members: Vec<_> = members.iter().collect();
+    members.sort_unstable_by_key(|&(name, _)| name);
+    members
+}
+
 fn write_members(text: &mut String, members: &Map<String, Value>, depth: usize) {
     text.push('{');
-    for (index, (name, value)) in members.iter().enumerate() {
+    for (index, (name, value)) in by_name(members).into_iter().enumerate() {
         if index > 0 {
             text.push(',');
         }

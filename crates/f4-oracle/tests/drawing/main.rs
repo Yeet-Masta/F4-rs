@@ -8,6 +8,7 @@ mod lamps;
 mod land;
 mod limbs;
 mod marks;
+mod menus;
 mod particles;
 mod shadows;
 mod sky;
