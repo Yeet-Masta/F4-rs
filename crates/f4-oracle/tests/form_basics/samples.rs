@@ -62,7 +62,7 @@ impl Samples {
             .flat_map(|record| {
                 let data = record.data().unwrap();
                 let field = Fields::new(&data).map(Result::unwrap).find(|field| field.tag == Tag(*b"DNAM")).unwrap();
-                let entries = field.data.chunks_exact(8);
+                let entries = field.data.as_chunks::<8>().0.iter();
                 entries.map(|entry| FormId(u32::from_le_bytes(entry[4..].try_into().unwrap()))).collect::<Vec<_>>()
             })
             .collect();
@@ -104,7 +104,7 @@ fn name_usual_keywords(records: &mut [Raw]) {
     let objects = records.iter_mut().find(|raw| raw.tag == DefaultObjects::TAG).unwrap();
     // Only its name is before the list.
     let start = objects.data.windows(4).position(|letters| letters == b"DNAM").unwrap() + 6;
-    for entry in objects.data[start..].chunks_exact_mut(8).filter(|entry| entry.starts_with(b"TK")) {
+    for entry in objects.data[start..].as_chunks_mut::<8>().0.iter_mut().filter(|entry| entry.starts_with(b"TK")) {
         entry[4..].copy_from_slice(&keywords.pop().unwrap().0.to_le_bytes());
     }
 }

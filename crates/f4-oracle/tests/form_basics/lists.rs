@@ -168,23 +168,24 @@ fn the_same_can_be_carried() {
 #[ignore = "needs the game's executable"]
 fn lamps_and_shots_say_whether_they_can_be_carried() {
     const CAN_HOLD: usize = 0x1_4014_f2a0;
-    /// Where both have their flags in the game, and in their fields.
-    const PLACES: [(&[u8; 4], usize, &[u8; 4], usize, usize); 2] =
-        [(b"LIGH", 0x154, b"DATA", 48, 12), (b"PROJ", 0xC0, b"DNAM", 93, 0)];
+    /// A type, where its forms have their flags in the game, and the field with them, its size and their place.
+    type Place = (Tag, usize, Tag, usize, usize);
+    const PLACES: [Place; 2] =
+        [(Tag(*b"LIGH"), 0x154, Tag(*b"DATA"), 48, 12), (Tag(*b"PROJ"), 0xC0, Tag(*b"DNAM"), 93, 0)];
 
     let game = alone();
     let mut random = Random::new(11);
     for (tag, offset, field, size, at) in PLACES {
-        let form = game.create_form(Tag(*tag)).unwrap().address;
+        let form = game.create_form(tag).unwrap().address;
         for _ in 0..200 {
             let flags = random.number();
             write(form, offset, flags);
             let mut data = vec![0; size];
             data[at..at + 4].copy_from_slice(&flags.to_le_bytes());
-            let data = [field, &(size as u16).to_le_bytes()[..], &data].concat();
-            let ours = forms(&[(Tag(*tag), 0x900, 0, data)]);
+            let data = [&field.0, &(size as u16).to_le_bytes()[..], &data].concat();
+            let ours = forms(&[(tag, 0x900, 0, data)]);
             let theirs = call!(game, CAN_HOLD, fn(Object) -> bool, form);
-            assert_eq!(ours.can_be_carried(FormId(0x900)), theirs, "{} {flags:#x}", Tag(*tag));
+            assert_eq!(ours.can_be_carried(FormId(0x900)), theirs, "{tag} {flags:#x}");
         }
     }
 }
@@ -199,6 +200,7 @@ fn factions_think_the_same_of_others() {
     const CHANGE_LIKING: usize = 0x1_4016_5a20;
     const SET_IN_FIGHT: usize = 0x1_4016_5be0;
     const LIST: usize = 8;
+    type Change = fn(&mut Vec<Reaction>, Link<Any>, i32);
 
     let game = alone();
     let others: Vec<Object> = (1..=5).map(|id| make(&game, Tag(*b"FACT"), id)).collect();
@@ -211,7 +213,7 @@ fn factions_think_the_same_of_others() {
             let place = random.below(others.len() as u32) as usize;
             let (to, form) = (Link::<Any>::new(FormId(place as u32 + 1)), others[place]);
             let value = random.integer_between(-2, 2);
-            let (change, address): (fn(&mut Vec<Reaction>, Link<Any>, i32), usize) = match random.below(3) {
+            let (change, address): (Change, _) = match random.below(3) {
                 0 => (reactions::set_liking, SET_LIKING),
                 1 => (reactions::change_liking, CHANGE_LIKING),
                 _ => (reactions::set_in_fight, SET_IN_FIGHT),

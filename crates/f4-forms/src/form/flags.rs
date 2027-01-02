@@ -67,9 +67,12 @@ impl FormFlags {
     /// What a form without a model takes from a save.
     const LOADED: Self = Self::IS_DELETED.union(Self::HAS_SPOKEN).union(Self::IS_DISABLED).union(Self::DIED_BY_PHYSICS);
 
-    /// What something in the world with a model takes from a save. The meaning of the bits 13, 18 and 20 to 23 is known
-    /// as far as they have a name above.
-    const LOADED_WITH_MODEL: Self = Self::from_bits_retain(0x00D1_2860);
+    /// What something in the world with a model takes from a save.
+    const LOADED_WITH_MODEL: Self = Self::LOADED
+        .union(Self::IS_EMPTY)
+        .union(Self::IGNORES_FRIENDLY_HITS)
+        .union(Self::KEEPS_NUMBER)
+        .union(Self::IS_DESTROYED);
 
     /// Sets or clears flags, and says whether a save has to know of it. `has_model` says whether one sees the form: if so,
     /// [`KEEPS_NUMBER`](Self::KEEPS_NUMBER) is saved as well.

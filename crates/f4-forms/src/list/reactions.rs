@@ -20,7 +20,9 @@ pub fn in_fight(reactions: &[Reaction], to: Link<Any>) -> i32 {
 /// Changes how much those with this list like somebody. What says nothing any more is taken out.
 pub fn set_liking(reactions: &mut Vec<Reaction>, to: Link<Any>, liking: i32) {
     match place(reactions, to) {
-        Some(place) if liking == 0 && reactions[place].in_fight == 0 => drop(reactions.remove(place)),
+        Some(place) if liking == 0 && reactions[place].in_fight == 0 => {
+            reactions.remove(place);
+        }
         Some(place) => reactions[place].reaction = liking,
         None if liking != 0 => reactions.push(Reaction { to: Some(to), reaction: liking, in_fight: 0 }),
         None => {}
