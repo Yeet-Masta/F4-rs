@@ -17,6 +17,8 @@ settings! {
     }
 }
 
+/// The number of the layer that the camera has.
+const LAYER: u8 = 39;
 /// The group that the camera belongs to. Nothing else has it.
 const GROUP: u16 = 9;
 /// The layer of walls and everything else that never moves.
@@ -65,8 +67,6 @@ pub struct Solid<'a> {
     pub bystanders: &'a dyn Bystanders,
     /// See there.
     pub settings: &'a SolidSettings,
-    /// What the layer of the camera collides with, one bit for each layer.
-    pub layers: u64,
     /// What the camera sees past.
     pub ignored: Ignored,
 }
@@ -152,11 +152,8 @@ impl Near {
 }
 
 impl Solid<'_> {
-    /// The number of the layer that the camera has.
-    pub const LAYER: u8 = 39;
-
     fn sought(&self, layers: Option<u64>) -> Sought {
-        Sought { filter: Filter { layer: Self::LAYER, group: GROUP, ..Filter::default() }, layers }
+        Sought { filter: Filter { layer: LAYER, group: GROUP, ..Filter::default() }, layers }
     }
 
     /// What a ball meets on its way, with how far away it is, the nearest first.
@@ -194,7 +191,8 @@ impl Walls for Solid<'_> {
     }
 
     fn ray(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
-        let sought = self.sought(Some(self.layers & !NOT_FOR_RAYS));
+        let layers = self.physics.layers().collides[usize::from(LAYER)];
+        let sought = self.sought(Some(layers & !NOT_FOR_RAYS));
         self.physics.ray(&Ray { from, to, sought }).map(|hit| hit.point)
     }
 
@@ -211,5 +209,63 @@ impl Walls for Solid<'_> {
 
     fn visibility(&self, person: ReferenceKey) -> Visibility {
         self.bystanders.visibility(person)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use f4_core::maths::Transform;
+    use f4_physics::{
+        Body, Layers, Motion, System,
+        body::{Damping, Mass, TopSpeed},
+    };
+
+    use super::*;
+
+    struct Nobody;
+
+    impl Bystanders for Nobody {
+        fn owner(&self, _: BodyKey) -> Option<Owner> {
+            None
+        }
+
+        fn touches_followed(&self, _: Vec3, _: f32) -> bool {
+            false
+        }
+
+        fn visibility(&self, _: ReferenceKey) -> Visibility {
+            Visibility::Visible
+        }
+    }
+
+    /// Whether something of a layer stops a ray of the camera, if the camera collides with these.
+    fn stops_ray(layer: u8, of_camera: u64) -> bool {
+        let mut collides = [0; 64];
+        collides[usize::from(LAYER)] = of_camera;
+        let mut world = World::new(Layers { collides, triggers: 0 });
+        let block = Body {
+            shape: Arc::new(Shape::block(Vec3::splat(10.0))),
+            materials: Vec::new(),
+            pose: Pose { position: Vec3::Y * 50.0, rotation: Quat::IDENTITY },
+            motion: Motion::Fixed,
+            mass: Mass::default(),
+            damping: Damping::default(),
+            top_speed: TopSpeed::default(),
+            filter: Filter { layer, ..Filter::default() },
+            is_trigger: false,
+        };
+        world.add(&System { bodies: vec![block], joints: Vec::new() }, &Transform::IDENTITY);
+        let (settings, ignored) = (SolidSettings::default(), Ignored::default());
+        let solid = Solid { physics: &world, bystanders: &Nobody, settings: &settings, ignored };
+        solid.ray(Vec3::ZERO, Vec3::Y * 100.0).is_some()
+    }
+
+    #[test]
+    fn rays_meet_what_stops_the_camera_but_not_all_of_it() {
+        let found = [STATIC, GROUND, 30, 33].map(|layer| stops_ray(layer, u64::MAX));
+        assert_eq!(found, [true, true, false, false]);
+        assert!(!stops_ray(STATIC, !(1 << STATIC)));
     }
 }

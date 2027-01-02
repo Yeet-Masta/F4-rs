@@ -160,12 +160,10 @@ impl Camera {
             shaking: None,
         };
         let others = Others { solids, footing, feet, is_player_hidden: self.is_in_player };
-        let world = &solids.world;
         let walls = Solid {
-            physics: world,
+            physics: &solids.world,
             bystanders: &others,
             settings: &self.solid,
-            layers: world.layers().collides[usize::from(Solid::LAYER)],
             ignored: Ignored { player: Some(player), ..Ignored::default() },
         };
         let mut effects = Vec::new();
