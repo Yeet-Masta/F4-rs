@@ -56,22 +56,17 @@ impl FlightArc {
         self.samples.last().map_or(0.0, |&(_, length)| length)
     }
 
-    /// Where something is that has flown so far. Nothing without a curve.
+    /// Where something is that has flown so far: the start or the end if that is not on the curve. Nothing without a curve.
     pub fn position(&self, distance: f32) -> Option<Vec3> {
+        let (first, last) = (self.points.first()?, self.points.last()?);
+        let Some(next) = self.samples.iter().position(|&(_, length)| distance < length) else { return Some(*last) };
+        let Some(number) = next.checked_sub(1) else { return Some(*first) };
         let step = 1.0 / (self.samples.len() as f32 - 1.0);
-        let next = self.samples.iter().position(|&(_, length)| distance < length);
-        let part = match next {
-            Some(next) => {
-                let number = next.saturating_sub(1);
-                let (before, after) = (self.samples[number].1, self.samples[next].1);
-                number as f32 * step + (distance - before) / (after - before) * step
-            }
-            None => 1.0,
-        };
+        let (before, after) = (self.samples[number].1, self.samples[next].1);
+        let part = number as f32 * step + (distance - before) / (after - before) * step;
         Some(match part {
-            0.0 => *self.points.first()?,
-            1.0 => *self.points.last()?,
-            part if self.points.is_empty() => return Some(Vec3::ZERO * part),
+            0.0 => *first,
+            1.0 => *last,
             part => self.at(part),
         })
     }
@@ -113,5 +108,9 @@ mod tests {
         let way = arc.way(arc.length() / 2.0).unwrap();
         assert!(way.x > 0.0 && way.y.abs() < 0.1, "{way}");
         assert_eq!(FlightArc::default().position(1.0), None);
+        assert_eq!(
+            [-1.0, 1000.0].map(|distance| arc.position(distance)),
+            [arc.points.first(), arc.points.last()].map(|end| end.copied())
+        );
     }
 }
