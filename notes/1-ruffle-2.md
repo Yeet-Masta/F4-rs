@@ -181,7 +181,7 @@ The owner has to make that repository. **Until then, nothing of Ruffle can go in
 | `05-colors` | The four of FallUI, and the one for colors |
 | `06-patterns` | The four of FallUI, and `scripts_can_do_what_flash_does_not_allow` |
 | `07-goto` | Two of FallUI |
-| `08-text-fields` | More than 14, among them all conversations |
+| `08-text-fields` | 21 of 29, among them all conversations |
 | `09-capitals` | `mods_in_the_hud_do_the_same`, and the one for HUDFramework in FallUI |
 
 `10-wgpu` has Ruffle's own tests and the pictures before and after.
