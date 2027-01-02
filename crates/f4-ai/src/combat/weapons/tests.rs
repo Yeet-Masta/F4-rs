@@ -19,7 +19,7 @@ use super::{
     rating::{AttackRates, UseRanges},
     slots::{Hands, Slots},
 };
-use crate::combat::{controller::KeptKey, formulas::Range};
+use crate::combat::{controller::KeptKey, formulas::Range, magic::Arms};
 
 const RIGHT: u32 = 0x801;
 const LEFT: u32 = 0x802;
@@ -233,7 +233,7 @@ impl Wielder for Somebody {
     fn lasts_for_good(&self, _: Object, _: &Magic) -> bool {
         false
     }
-    fn should_cast(&self, _: &Item) -> bool {
+    fn should_cast(&self, _: &Item, _: &Arms) -> bool {
         false
     }
     fn price(&self, _: &Item) -> Option<Price> {
@@ -395,6 +395,17 @@ fn the_distance_says_which_weapon() {
     let weapons = prepared(&mut somebody);
     assert_eq!(chosen(&weapons), [KNIFE]);
     assert!(weapons.has(Object::plain(link::<Any>(RIFLE))));
+}
+
+#[test]
+fn magic_learns_of_the_other_weapons() {
+    let mut somebody = Somebody::new(&[KNIFE, RIFLE, BULLETS], 2_000.0);
+    let weapons = prepared(&mut somebody);
+    let arms = weapons.arms(&somebody);
+    assert_eq!((arms.nearest, arms.best), (2_000.0, Some(Kind::Ranged)));
+    assert_eq!(arms.best_score, weapons.item(weapons.current().items[0]).unwrap().score);
+    // The bullet flies 5,000 units.
+    assert!(arms.farthest > 2_000.0 && arms.farthest <= 5_000.0, "{}", arms.farthest);
 }
 
 #[test]

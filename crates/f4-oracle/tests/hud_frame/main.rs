@@ -3,12 +3,16 @@
 
 mod cockpit;
 mod facts;
+mod marks;
 mod meters;
+#[path = "../hud_messages/models.rs"]
+mod models;
 mod movie;
 mod orders;
 #[path = "../scaleform/objects/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
+mod whole;
 mod world;
 
 use f4_oracle::game::game;

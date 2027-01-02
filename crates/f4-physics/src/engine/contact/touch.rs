@@ -11,6 +11,7 @@ use crate::{
     engine::{
         body::{Drift, Place},
         motion::Motion,
+        solver::Memory,
     },
 };
 
@@ -80,6 +81,8 @@ pub struct Surface {
     /// Whether nothing slid in the last step, as the solver says. As long as that is so, the contact can stay however far
     /// both move together.
     pub sticks: bool,
+    /// What else the solver remembers.
+    pub memory: Memory,
     /// The contact as it was last worked out.
     pub contact: Contact,
 }
@@ -93,6 +96,15 @@ pub struct PointMemory {
     pub offset: f32,
     /// What distance was left for the solver in the last step.
     pub last: f32,
+}
+
+/// Which corner of which sides a point of a contact is. The same corner has the same mark in the next step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Mark {
+    /// The sides that touch. Something round has none.
+    pub faces: Option<[Face; 2]>,
+    /// Its place among the corners that both have in common.
+    pub corner: u8,
 }
 
 /// Points at which two pieces touch, in the world.
@@ -294,6 +306,7 @@ impl Surface {
             count: 0,
             points: [PointMemory::default(); Overlap::MOST],
             sticks: false,
+            memory: Memory::default(),
             contact,
         }
     }
@@ -323,6 +336,15 @@ impl Surface {
     /// The corner that was the nearest to a triangle inside of a surface, if there were four points.
     pub(super) fn start(&self) -> Option<u8> {
         self.start
+    }
+
+    /// Which corner each point is.
+    pub fn point_marks(&self) -> [Option<Mark>; Overlap::MOST] {
+        let mut marks = [None; Overlap::MOST];
+        for (mark, &corner) in marks.iter_mut().zip(self.marks()) {
+            *mark = Some(Mark { faces: self.faces, corner });
+        }
+        marks
     }
 
     /// The corners that became points.

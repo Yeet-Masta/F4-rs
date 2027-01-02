@@ -556,7 +556,8 @@ fn shapes_of_files_weigh_the_same() {
 
 /// A shape of some points, in our world and in the game's.
 fn both(game: &Game, points: &[Vec3], radius: f32) -> (Weight, Weight) {
-    let ours = Shape::Convex { points: in_units(points), sides: Vec::new(), radius: radius * METER };
+    let ours =
+        Shape::Convex { points: in_units(points), sides: Vec::new(), corners: Vec::new(), radius: radius * METER };
     (Weight::ours(&Mass::of(&ours).unwrap()), GameShape::of_points(game, points, radius).weight(game))
 }
 
@@ -674,7 +675,7 @@ fn blocks_are_made_the_same() {
         let theirs = GameShape::block(&game, bounds, RADIUS);
         let (corners, radius) = theirs.corners();
         let ours = Shape::block_in(Bounds { min: bounds.min * METER, max: bounds.max * METER }, RADIUS * METER);
-        let Shape::Convex { points, sides, radius: own_radius } = &ours else { panic!("no block") };
+        let Shape::Convex { points, sides, radius: own_radius, .. } = &ours else { panic!("no block") };
         assert!((own_radius / METER - radius).abs() < 1e-8 && sides.len() == 6);
         for corner in &corners {
             let near = points.iter().map(|point| (*point / METER).distance(*corner)).fold(f32::INFINITY, f32::min);

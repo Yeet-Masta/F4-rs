@@ -136,7 +136,7 @@ fn same_part(ours: &Form<Part>, theirs: &GameForm) {
     same_swapped_model(&data.model, theirs, 0x48);
     same_modifications(&data.modifications, &GameForm { address: theirs.address + 0x88 });
     same_places(&data.attach_points, ATTACH_POINT, theirs, 0xa0);
-    same_places(&data.fits, 4, theirs, 0xb0);
+    same_places(&data.labels, 4, theirs, 0xb0);
     // SAFETY: the places and types are those of the original's classes, and the signatures those of its functions.
     unsafe {
         assert_eq!(data.description.is_some(), theirs.get::<u32>(0x30 + 0xc) != 0);
@@ -152,9 +152,9 @@ fn same_part(ours: &Form<Part>, theirs: &GameForm) {
         assert_eq!(raw(data.loose_item), find(LOOSE_ITEM) as u64);
         let associations = find(ASSOCIATIONS);
         if associations == 0 {
-            assert!(data.associations.is_empty());
+            assert!(data.needed_labels.is_empty());
         } else {
-            same_places(&data.associations, 5, &GameForm { address: associations }, 0);
+            same_places(&data.needed_labels, 5, &GameForm { address: associations }, 0);
         }
         let labels = LABELS.with_borrow(|labels| {
             let labels = labels.as_ref().unwrap().iter();

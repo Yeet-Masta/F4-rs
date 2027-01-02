@@ -186,6 +186,12 @@ fn allocate(game: &Game, size: u32) -> Object {
     call!(game, 0x1_4000_30d0, fn(u32) -> Object, size)
 }
 
+/// Whether the game has what it calculates from parts beside them. That counts when things are compared, but the tests do
+/// not look into it.
+fn has_calculated(assembly: &Assembly) -> bool {
+    assembly.template.is_some() || !assembly.parts.is_empty()
+}
+
 /// A new list of extra data of the game that says the same.
 fn make_particulars(game: &Game, particulars: &Particulars) -> Object {
     let list = call!(game, 0x1_4008_0750, fn(Object) -> Object, allocate(game, 0x28));
@@ -252,6 +258,9 @@ fn make_particulars(game: &Game, particulars: &Particulars) -> Object {
         for (place, attached) in assembly.parts.iter().enumerate() {
             write(read(read(extra, 0x18), 0), place * 8 + 6, attached.is_disabled);
         }
+        if has_calculated(assembly) {
+            add(call!(game, 0x1_400c_5bf0, fn(Object) -> Object, allocate(game, 0x28)));
+        }
         add(extra);
     }
     if let Some(rank) = part_rank {
@@ -303,6 +312,11 @@ fn extras_there(list: Object) -> Extras {
                 let parts = (0..(count & 0xff_ffff) as usize / 8).map(|place| read::<u64>(read(values, 0), place * 8));
                 let parts = parts.map(|part| part & 0xff_ffff_ffff_ffff);
                 [u64::from(read::<u16>(next, 0x20))].into_iter().chain(parts).collect()
+            }
+            // What is calculated from parts.
+            0xba => {
+                next = read(next, 8);
+                continue;
             }
             other => panic!("nobody gave anything {other:#x}"),
         };

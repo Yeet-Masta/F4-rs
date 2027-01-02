@@ -33,7 +33,10 @@ pub enum Shape {
         /// Its sides, whose normals point outward. Rays need them: without any, they hit what is within the radius
         /// of the points, and with them the sides moved out by it, which are sharp at the edges.
         sides: Vec<Plane>,
-        /// How far it reaches beyond them.
+        /// The corners of each side, in the same order. Without them, contacts find them from the points, which takes
+        /// longer and mostly has the same result.
+        corners: Vec<Corners>,
+        /// How far it reaches beyond the points.
         radius: f32,
     },
     /// Triangles. Only things that do not fall have them.
@@ -42,6 +45,16 @@ pub enum Shape {
     Heights(Heights),
     /// Several shapes that move as one.
     Compound(Vec<Part>),
+}
+
+/// The corners of a side of a [`Shape::Convex`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Corners {
+    /// Their places among the points, counterclockwise if one looks at the side from outside.
+    pub corners: Vec<u16>,
+    /// Half of the smallest angle to what is beside it, in steps of half a turn divided by 510. If something is turned by
+    /// less, it still lies on this side. 0 if that is not known.
+    pub spread: u8,
 }
 
 /// The triangles of a [`Shape::Mesh`].
@@ -55,6 +68,19 @@ pub struct Mesh {
     pub solids: Vec<Part>,
     /// How far from the triangles other shapes stop. Rays go on to the triangles themselves.
     pub radius: f32,
+    /// How the triangles lie beside each other, if somebody knows. Without it, contacts find out from the corners which of
+    /// them are one piece, and no triangle lies inside of a surface: what slides over a floor then feels the edges.
+    pub seams: Option<Seams>,
+}
+
+/// How each triangle of a [`Mesh`] lies beside others, in the order of its triangles. Those for which something is missing
+/// have nothing special.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seams {
+    /// Whether it is one piece with the next one, as both are on one plane.
+    pub joined: Vec<bool>,
+    /// Whether it lies inside of a surface, so that its edges do not count for what has a care for that.
+    pub interior: Vec<bool>,
 }
 
 /// A triangle of a [`Mesh`].
@@ -146,6 +172,13 @@ impl Heights {
 }
 
 impl Shape {
+    /// How much of the radius of a capsule is round, unless it is one of the solids of a [`Mesh`].
+    ///
+    /// Havok puts a thin block around the line of each, and takes the thickness of that away from the radius. Together
+    /// they are as thick as the capsule should be, and that is what touches others. Rays and weights forget the block, and
+    /// files only have the radius that is left. Those of a mesh are not made like this: everything meets all of them.
+    pub const ROUND_PART_OF_CAPSULE: f32 = 0.99;
+
     /// A block around the origin, with these distances from there to its sides.
     pub fn block(half_size: Vec3) -> Self {
         let corner = |index: u8| {
@@ -154,7 +187,7 @@ impl Shape {
         };
         let side = |normal: Vec3| Plane { normal, distance: half_size.dot(normal.abs()) };
         let sides = [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z].map(side);
-        Self::Convex { points: (0..8).map(corner).collect(), sides: sides.to_vec(), radius: 0.0 }
+        Self::Convex { points: (0..8).map(corner).collect(), sides: sides.to_vec(), corners: Vec::new(), radius: 0.0 }
     }
 }
 
@@ -213,6 +246,17 @@ impl Bounds {
     /// Whether two boxes touch.
     pub fn touches(&self, other: &Self) -> bool {
         self.min.cmple(other.max).all() && other.min.cmple(self.max).all()
+    }
+}
+
+impl Corners {
+    /// The corners of a side of a solid that gets so many times as large along each axis.
+    ///
+    /// Angles change if that is not the same along all of them. As in the original, nobody knows them then, and contacts
+    /// look for the side that touches in each step.
+    #[must_use]
+    pub fn stretched(self, by: Vec3) -> Self {
+        if by == Vec3::splat(by.x) { self } else { Self { spread: 0, ..self } }
     }
 }
 

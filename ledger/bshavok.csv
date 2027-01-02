@@ -218,7 +218,7 @@ address,status,rust_path,note
 0x141d72860,todo,,
 0x141d728a0,todo,,
 0x141d729e0,todo,,
-0x141d72a30,todo,,
+0x141d72a30,ported,f4_physics::engine::solver::Pace::new,"untested: it needs a world of the game's own, and the numbers were checked by hand"
 0x141d72b30,todo,,
 0x141d72be0,todo,,
 0x141d72c70,todo,,
@@ -1764,62 +1764,62 @@ address,status,rust_path,note
 0x141dc2100,todo,,
 0x141dc2640,dropped,,nothing in the executable refers to it
 0x141dc2690,todo,,
-0x141dc27e0,todo,,
+0x141dc27e0,ported,f4_physics::engine::walker::shape::Gait::default,untested: all but the highest speed are those of the constructor of hknpCharacterProxyCinfo
 0x141dc2860,generated,,
-0x141dc2890,todo,,
-0x141dc28a0,todo,,
-0x141dc28b0,todo,,
-0x141dc28c0,todo,,
-0x141dc28e0,todo,,
-0x141dc2900,todo,,
+0x141dc2890,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc28a0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc28b0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc28c0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc28e0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc2900,dropped,,it always gives 1
 0x141dc2910,todo,,
 0x141dc2a90,todo,,
 0x141dc2c50,todo,,
-0x141dc2d00,todo,,
+0x141dc2d00,dropped,,the filter of a walker is a field of its own (engine/walker/shape.rs)
 0x141dc2d30,todo,,
 0x141dc2df0,todo,,
-0x141dc2eb0,todo,,
+0x141dc2eb0,ported,f4_physics::engine::walker::footing::Footing::arrange,crates/f4-oracle/tests/walkers/footing.rs::the_game_treats_what_is_touched_in_the_same_way
 0x141dc3f60,todo,,
 0x141dc4000,todo,,
-0x141dc4040,todo,,
-0x141dc4060,todo,,
-0x141dc4160,todo,,
+0x141dc4040,ported,f4_physics::engine::walker::footing::Footing::shove,"untested: it hands over to whoever knows the walker, as the original does"
+0x141dc4060,ported,f4_physics::engine::walker::shape::ShapeWalker::meet_others,untested: two_people_cannot_walk_through_each_other checks it without the game
+0x141dc4160,dropped,,what triggers notice is in a list of Notice (engine/walker/shape.rs)
 0x141dc4350,todo,,
-0x141dc46c0,todo,,
+0x141dc46c0,ported,f4_physics::engine::walker::shape::ShapeWalker::stay,untested: triggers_are_told_of_who_comes_and_goes checks it without the game
 0x141dc4890,todo,,
 0x141dc4ae0,todo,,
-0x141dc4d50,todo,,
+0x141dc4d50,ported,f4_physics::engine::walker::shape::ShapeWalker::leave_triggers,untested: triggers_are_told_of_who_comes_and_goes checks it without the game
 0x141dc4d70,todo,,
 0x141dc4eb0,todo,,
 0x141dc50c0,todo,,
 0x141dc5130,todo,,
-0x141dc5460,todo,,
-0x141dc54b0,todo,,
-0x141dc54c0,todo,,
+0x141dc5460,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc54b0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc54c0,ported,f4_physics::engine::walker::shape::ShapeWalker::set_shape,untested: it only hands over
 0x141dc5500,todo,,
-0x141dc5590,todo,,
-0x141dc5600,todo,,
-0x141dc5610,todo,,
+0x141dc5590,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc5600,dropped,,only colors of debug drawing
+0x141dc5610,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc5630,todo,,
 0x141dc56a0,todo,,
-0x141dc5720,todo,,
-0x141dc5b30,todo,,
+0x141dc5720,ported,f4_physics::engine::walker::shape::ShapeWalker::predicted,untested: moving_ground_takes_them_along checks it without the game
+0x141dc5b30,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc5b70,todo,,
-0x141dc5c50,todo,,
-0x141dc5c80,todo,,
-0x141dc5ca0,todo,,
+0x141dc5c50,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc5c80,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc5ca0,ported,f4_physics::engine::walker::shape::ShapeWalker::go,crates/f4-oracle/tests/walkers/scenes.rs::things_are_pushed_as_hard
 0x141dc5e70,todo,,
-0x141dc5ec0,todo,,
-0x141dc5ef0,todo,,
+0x141dc5ec0,ported,f4_physics::engine::walker::shape::ShapeWalker::ground,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141dc5ef0,ported,f4_physics::engine::walker::shape::ShapeWalker::touches,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
 0x141dc6040,todo,,
 0x141dc61f0,todo,,
-0x141dc6200,todo,,
-0x141dc6220,todo,,
+0x141dc6200,dropped,,what touches somebody without carrying them is in a list of Encounter (engine/walker/footing.rs)
+0x141dc6220,ported,f4_physics::engine::walker::shape::ShapeWalker::forget,untested: it only empties a list
 0x141dc6260,todo,,
-0x141dc6280,todo,,
-0x141dc62a0,todo,,
-0x141dc62e0,todo,,
-0x141dc6320,todo,,
+0x141dc6280,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141dc62a0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141dc62e0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141dc6320,dropped,,nothing has to hold bodies for a step: keys of what is gone are no error
 0x141dc6340,dropped,,nothing in the executable refers to it
 0x141dc6380,dropped,,nothing in the executable refers to it
 0x141dc6430,dropped,,nothing in the executable refers to it
@@ -1833,7 +1833,7 @@ address,status,rust_path,note
 0x141dc69c0,dropped,,nothing in the executable refers to it
 0x141dc6aa0,dropped,,nothing in the executable refers to it
 0x141dc6c30,dropped,,nothing in the executable refers to it
-0x141dc6ce0,todo,,
+0x141dc6ce0,ported,f4_physics::engine::walker::shape::ShapeWalker::new,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
 0x141dc6d90,dropped,,nothing in the executable refers to it
 0x141dc6db0,dropped,,nothing in the executable refers to it
 0x141dc6e90,dropped,,nothing in the executable refers to it
@@ -1850,8 +1850,8 @@ address,status,rust_path,note
 0x141dc74c0,dropped,,nothing in the executable refers to it
 0x141dc7520,dropped,,nothing in the executable refers to it
 0x141dc7590,dropped,,nothing in the executable refers to it
-0x141dc7610,todo,,
-0x141dc7690,todo,,
+0x141dc7610,dropped,,lists and sets of the standard library
+0x141dc7690,dropped,,lists and sets of the standard library
 0x141dc7730,dropped,,nothing in the executable refers to it
 0x141dc7770,dropped,,nothing in the executable refers to it
 0x141dc77b0,dropped,,nothing in the executable refers to it
@@ -1861,35 +1861,35 @@ address,status,rust_path,note
 0x141dc78b0,dropped,,nothing in the executable refers to it
 0x141dc78f0,generated,,
 0x141dc7900,dropped,,nothing in the executable refers to it
-0x141dc7910,todo,,
+0x141dc7910,ported,f4_physics::engine::walker::shape::ShapeWalker::ground,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
 0x141dc7a30,dropped,,nothing in the executable refers to it
 0x141dc7ab0,generated,,
 0x141dc7ac0,dropped,,nothing in the executable refers to it
 0x141dc7ad0,dropped,,does nothing
-0x141dc7ae0,todo,,
+0x141dc7ae0,dropped,,Rust has no class descriptions
 0x141dc7af0,dropped,,nothing in the executable refers to it
 0x141dc7b00,dropped,,nothing in the executable refers to it
 0x141dc7b10,dropped,,only functions that nothing reaches refer to it
 0x141dc7b50,dropped,,nothing in the executable refers to it
 0x141dc7b70,dropped,,nothing in the executable refers to it
-0x141dc7b90,todo,,
+0x141dc7b90,ported,f4_physics::engine::walker::shape::ShapeWalker::go,crates/f4-oracle/tests/walkers/scenes.rs::things_are_pushed_as_hard
 0x141dc7d00,dropped,,nothing in the executable refers to it
 0x141dc7d30,dropped,,nothing in the executable refers to it
 0x141dc7d70,todo,,
-0x141dc8070,todo,,
+0x141dc8070,dropped,,what touches somebody without carrying them is in a list of Encounter (engine/walker/footing.rs)
 0x141dc8420,generated,,
 0x141dc8450,dropped,,nothing in the executable refers to it
 0x141dc8480,todo,,
-0x141dc8640,todo,,
+0x141dc8640,dropped,,lists and sets of the standard library
 0x141dc86a0,dropped,,nothing in the executable refers to it
 0x141dc8710,dropped,,nothing in the executable refers to it
 0x141dc8770,todo,,
-0x141dc8860,todo,,
+0x141dc8860,dropped,,lists and sets of the standard library
 0x141dc89a0,todo,,
 0x141dc8c60,dropped,,does nothing
 0x141dc8c70,dropped,,does nothing
 0x141dc8c80,dropped,,nothing in the executable refers to it
-0x141dc8c90,todo,,
+0x141dc8c90,ported,f4_physics::engine::walker::shape::ShapeWalker::leave_triggers,untested: triggers_are_told_of_who_comes_and_goes checks it without the game
 0x141dc8d70,dropped,,does nothing
 0x141dc8d80,dropped,,does nothing
 0x141dc8d90,dropped,,nothing in the executable refers to it
@@ -1902,9 +1902,9 @@ address,status,rust_path,note
 0x141dc9070,dropped,,nothing in the executable refers to it
 0x141dc90a0,dropped,,nothing in the executable refers to it
 0x141dc90b0,dropped,,only functions that nothing reaches refer to it
-0x141dc9100,todo,,
+0x141dc9100,dropped,,the world of a walker is an argument (engine/walker.rs)
 0x141dc91a0,dropped,,does nothing
-0x141dc91b0,todo,,
+0x141dc91b0,dropped,,the filter of a walker is a field of its own (engine/walker/shape.rs)
 0x141dc9240,dropped,,nothing in the executable refers to it
 0x141dc9270,dropped,,does nothing
 0x141dc9280,dropped,,nothing in the executable refers to it
@@ -1932,23 +1932,23 @@ address,status,rust_path,note
 0x141dc9420,dropped,,only functions that nothing reaches refer to it
 0x141dc9770,dropped,,nothing in the executable refers to it
 0x141dc9850,dropped,,nothing in the executable refers to it
-0x141dc98f0,todo,,
+0x141dc98f0,generated,f4_physics::engine::walker::shape::ShapeWalker,
 0x141dc9950,generated,,
-0x141dc9980,todo,,
-0x141dc9990,todo,,
+0x141dc9980,dropped,,a body that walks leaves no gap before what it touches: it always gives 0
+0x141dc9990,dropped,,a body that walks leaves no gap before what it touches: it always gives 0
 0x141dc99a0,dropped,,does nothing
-0x141dc99b0,todo,,
-0x141dc99d0,todo,,
-0x141dc99f0,todo,,
+0x141dc99b0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc99d0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dc99f0,dropped,,it always gives 1
 0x141dc9a00,todo,,
 0x141dc9ab0,todo,,
-0x141dc9c10,todo,,
-0x141dc9c30,todo,,
+0x141dc9c10,dropped,,it empties a list that is made anew in each step (engine/walker/footing.rs)
+0x141dc9c30,ported,f4_physics::engine::walker::footing::Steps::keep,crates/f4-oracle/tests/walkers/footing.rs::the_game_sorts_contacts_in_the_same_way
 0x141dc9f10,todo,,
 0x141dca010,todo,,
 0x141dca050,todo,,
 0x141dca1a0,todo,,
-0x141dca470,todo,,
+0x141dca470,ported,f4_physics::engine::walker::footing::Steps::bumped,untested: it only adds to a list
 0x141dca560,dropped,,does nothing
 0x141dca570,todo,,
 0x141dca640,todo,,
@@ -1956,33 +1956,33 @@ address,status,rust_path,note
 0x141dca7d0,todo,,
 0x141dca900,dropped,,nothing in the executable refers to it
 0x141dca960,todo,,
-0x141dcadd0,todo,,
-0x141dcadf0,todo,,
+0x141dcadd0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dcadf0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcae00,todo,,
 0x141dcaeb0,todo,,
-0x141dcaf70,todo,,
-0x141dcafe0,todo,,
-0x141dcaff0,todo,,
+0x141dcaf70,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dcafe0,dropped,,only colors of debug drawing
+0x141dcaff0,dropped,,a body that walks leaves no gap before what it touches: it always gives 0
 0x141dcb000,todo,,
 0x141dcb240,todo,,
 0x141dcb3a0,todo,,
-0x141dcb440,todo,,
+0x141dcb440,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcb480,todo,,
-0x141dcb520,todo,,
-0x141dcb580,todo,,
-0x141dcb5e0,todo,,
+0x141dcb520,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
+0x141dcb580,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
+0x141dcb5e0,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
 0x141dcb610,todo,,
-0x141dcb650,todo,,
+0x141dcb650,ported,f4_physics::engine::walker::body::BodyWalker::ground,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
 0x141dcb6a0,todo,,
 0x141dcba60,todo,,
 0x141dcbb40,todo,,
-0x141dcbe20,todo,,
+0x141dcbe20,dropped,,what touches somebody without carrying them is in a list of Encounter (engine/walker/footing.rs)
 0x141dcbfe0,dropped,,does nothing
-0x141dcbff0,todo,,
-0x141dcc010,todo,,
-0x141dcc040,todo,,
+0x141dcbff0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141dcc010,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141dcc040,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
 0x141dcc070,dropped,,does nothing
-0x141dcc080,todo,,
+0x141dcc080,dropped,,nothing has to hold bodies for a step: keys of what is gone are no error
 0x141dcc0a0,todo,,
 0x141dcc1f0,todo,,
 0x141dccd30,dropped,,nothing in the executable refers to it
@@ -1990,7 +1990,7 @@ address,status,rust_path,note
 0x141dccdd0,dropped,,nothing in the executable refers to it
 0x141dcce20,dropped,,nothing in the executable refers to it
 0x141dcce90,merged,,0x1418d8f30
-0x141dccf20,todo,,
+0x141dccf20,dropped,,signals became lists that are returned (engine/walker/shape.rs)
 0x141dccf40,dropped,,nothing in the executable refers to it
 0x141dccfb0,dropped,,nothing in the executable refers to it
 0x141dcd070,dropped,,nothing in the executable refers to it
@@ -2009,12 +2009,12 @@ address,status,rust_path,note
 0x141dcd5a0,dropped,,only functions that nothing reaches refer to it
 0x141dcd610,merged,,0x141dc7610
 0x141dcd690,dropped,,nothing in the executable refers to it
-0x141dcd720,todo,,
+0x141dcd720,dropped,,Rust has no class descriptions
 0x141dcd730,dropped,,only functions that nothing reaches refer to it
-0x141dcd7b0,todo,,
+0x141dcd7b0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcd850,dropped,,only functions that nothing reaches refer to it
 0x141dcd8e0,todo,,
-0x141dcd9a0,todo,,
+0x141dcd9a0,dropped,,signals became lists that are returned (engine/walker/shape.rs)
 0x141dcd9b0,dropped,,nothing in the executable refers to it
 0x141dcd9c0,dropped,,only functions that nothing reaches refer to it
 0x141dcd9d0,dropped,,nothing in the executable refers to it
@@ -2074,7 +2074,7 @@ address,status,rust_path,note
 0x141dd2070,todo,,
 0x141dd2220,todo,,
 0x141dd22b0,todo,,
-0x141dd2330,todo,,
+0x141dd2330,dropped,,lists and sets of the standard library
 0x141dd2380,todo,,
 0x141dd2750,todo,,
 0x141dd28e0,todo,,
@@ -2084,8 +2084,8 @@ address,status,rust_path,note
 0x141dd2ac0,dropped,,nothing in the executable refers to it
 0x141dd2b10,dropped,,nothing in the executable refers to it
 0x141dd2b60,dropped,,only functions that nothing reaches refer to it
-0x141dd2bd0,todo,,
-0x141dd2d40,todo,,
+0x141dd2bd0,dropped,,lists and sets of the standard library
+0x141dd2d40,dropped,,lists and sets of the standard library
 0x141dd2eb0,dropped,,nothing in the executable refers to it
 0x141dd2f50,dropped,,nothing in the executable refers to it
 0x141dd3040,dropped,,nothing in the executable refers to it
@@ -2098,25 +2098,25 @@ address,status,rust_path,note
 0x141dd3330,dropped,,nothing in the executable refers to it
 0x141dd3390,dropped,,nothing in the executable refers to it
 0x141dd33d0,dropped,,nothing in the executable refers to it
-0x141dd3450,todo,,
+0x141dd3450,dropped,,lists and sets of the standard library
 0x141dd3510,dropped,,nothing in the executable refers to it
 0x141dd3580,generated,,
 0x141dd35e0,dropped,,only functions that nothing reaches refer to it
 0x141dd3670,dropped,,nothing in the executable refers to it
 0x141dd36b0,dropped,,nothing in the executable refers to it
 0x141dd3720,dropped,,only functions that nothing reaches refer to it
-0x141dd37b0,todo,,
+0x141dd37b0,dropped,,lists and sets of the standard library
 0x141dd38c0,dropped,,nothing in the executable refers to it
 0x141dd3920,dropped,,nothing in the executable refers to it
 0x141dd3950,dropped,,nothing in the executable refers to it
 0x141dd39b0,dropped,,nothing in the executable refers to it
-0x141dd3a20,todo,,
+0x141dd3a20,dropped,,lists and sets of the standard library
 0x141dd3b80,dropped,,nothing that the game calls leads to it
 0x141dd3c20,dropped,,only functions that nothing reaches refer to it
-0x141dd3cb0,todo,,
+0x141dd3cb0,dropped,,lists and sets of the standard library
 0x141dd3dd0,todo,,
-0x141dd3ec0,todo,,
-0x141dd3ed0,todo,,
+0x141dd3ec0,dropped,,it only names a task for a tool that measures
+0x141dd3ed0,dropped,,it only names a task for a tool that measures
 0x141dd3ee0,todo,,
 0x141dd3fd0,todo,,
 0x141dd40c0,generated,,
@@ -2144,7 +2144,7 @@ address,status,rust_path,note
 0x141dd5150,dropped,,nothing in the executable refers to it
 0x141dd51b0,dropped,,nothing in the executable refers to it
 0x141dd51f0,dropped,,nothing in the executable refers to it
-0x141dd5270,todo,,
+0x141dd5270,dropped,,lists and sets of the standard library
 0x141dd5310,dropped,,nothing in the executable refers to it
 0x141dd5380,generated,,
 0x141dd53e0,dropped,,nothing in the executable refers to it
@@ -2159,8 +2159,8 @@ address,status,rust_path,note
 0x141dd5830,merged,,0x141dd3a20
 0x141dd5990,merged,,0x141dd3b80
 0x141dd5a30,dropped,,only functions that nothing reaches refer to it
-0x141dd5ac0,todo,,
-0x141dd5be0,todo,,
+0x141dd5ac0,dropped,,lists and sets of the standard library
+0x141dd5be0,dropped,,it only names a task for a tool that measures
 0x141dd5bf0,todo,,
 0x141dd5d30,todo,,
 0x141dd5d80,dropped,,nothing in the executable refers to it
@@ -2326,37 +2326,37 @@ address,status,rust_path,note
 0x141e1cb10,dropped,,only functions that nothing reaches refer to it
 0x141e1cbc0,dropped,,nothing in the executable refers to it
 0x141e1ccf0,dropped,,nothing in the executable refers to it
-0x141e1cda0,todo,,
-0x141e1ce60,todo,,
+0x141e1cda0,generated,f4_physics::engine::walker::shape::ShapeWalker,
+0x141e1ce60,generated,f4_physics::engine::walker::shape::ShapeWalker,
 0x141e1cf30,todo,,
-0x141e1d040,todo,,
+0x141e1d040,dropped,,the world of a walker is an argument (engine/walker.rs)
 0x141e1d060,dropped,,nothing in the executable refers to it
 0x141e1d080,dropped,,nothing in the executable refers to it
-0x141e1d0c0,todo,,
-0x141e1d100,todo,,
-0x141e1d110,todo,,
+0x141e1d0c0,dropped,,nothing has to hold bodies for a step: keys of what is gone are no error
+0x141e1d100,dropped,,nothing has to hold bodies for a step: keys of what is gone are no error
+0x141e1d110,dropped,,nothing has to hold bodies for a step: keys of what is gone are no error
 0x141e1d120,dropped,,nothing in the executable refers to it
 0x141e1d170,dropped,,nothing in the executable refers to it
 0x141e1d1a0,dropped,,nothing in the executable refers to it
-0x141e1d1f0,todo,,
-0x141e1d260,todo,,
-0x141e1d3f0,todo,,
-0x141e1d4a0,todo,,
-0x141e1db20,todo,,
-0x141e1e1a0,todo,,
-0x141e1e240,todo,,
-0x141e1e2b0,todo,,
+0x141e1d1f0,generated,f4_physics::engine::walker::shape::ShapeWalker,
+0x141e1d260,generated,f4_physics::engine::walker::shape::ShapeWalker,
+0x141e1d3f0,dropped,,the world of a walker is an argument (engine/walker.rs)
+0x141e1d4a0,ported,f4_physics::engine::walker::body::BodyWalker::ground,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141e1db20,ported,f4_physics::engine::walker::body::BodyWalker::mean_of,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141e1e1a0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141e1e240,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141e1e2b0,ported,f4_physics::engine::walker::body::Extra::add,untested: bodies_go_up_steps and nobody_pushes_who_cannot_be_moved check it without the game
 0x141e1e560,todo,,
-0x141e1e7e0,todo,,
+0x141e1e7e0,generated,f4_physics::engine::walker::shape::ShapeWalker,
 0x141e1e8c0,todo,,
-0x141e1e9b0,todo,,
-0x141e1eae0,todo,,
+0x141e1e9b0,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
+0x141e1eae0,ported,f4_physics::engine::walker::body::Extra::add,untested: bodies_go_up_steps and nobody_pushes_who_cannot_be_moved check it without the game
 0x141e1eca0,dropped,,nothing in the executable refers to it
 0x141e1efa0,dropped,,nothing in the executable refers to it
 0x141e1f0f0,merged,,0x1414c7680
 0x141e1f180,merged,,0x1414c7680
-0x141e1f210,todo,,
-0x141e1f410,todo,,
+0x141e1f210,dropped,,signals became lists that are returned (engine/walker/shape.rs)
+0x141e1f410,dropped,,signals became lists that are returned (engine/walker/shape.rs)
 0x141e1f500,dropped,,nothing in the executable refers to it
 0x141e1f530,dropped,,nothing in the executable refers to it
 0x141e1f560,dropped,,nothing in the executable refers to it
@@ -2365,7 +2365,7 @@ address,status,rust_path,note
 0x141e1f600,dropped,,nothing in the executable refers to it
 0x141e1f640,dropped,,nothing in the executable refers to it
 0x141e1f680,dropped,,nothing in the executable refers to it
-0x141e1f788,todo,,
+0x141e1f788,generated,f4_physics::engine::walker::shape::ShapeWalker,
 0x141e1f790,generated,,
 0x141e1f7d0,generated,,
 0x141e1f810,generated,,
@@ -2647,7 +2647,7 @@ address,status,rust_path,note
 0x142c00640,generated,f4_core::settings::Settings,
 0x142c00680,generated,f4_core::settings::Settings,
 0x142c006c0,generated,f4_core::settings::Settings,
-0x142c00700,todo,,
+0x142c00700,dropped,,lists and sets of the standard library
 0x142c00760,generated,,
 0x142c007c0,generated,f4_core::settings::Settings,
 0x142c00800,generated,f4_core::settings::Settings,

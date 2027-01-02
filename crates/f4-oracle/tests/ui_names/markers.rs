@@ -118,6 +118,8 @@ fn markers_say_the_same() {
         // Every other group of markers has the settings as they are.
         let group = round / 100;
         let settings: Settings = game.settings(group * (group % 2));
+        // `HUDMenuUtils::InitializeMarkerDistances`, which the HUD calls when it opens.
+        call!(game, 0x1_40ae_2750, (),);
         let far = [1.0, 300.0, 3_000.0, 20_000.0][random.below(4) as usize];
         let mut any = |size: f32| if random.below(12) == 0 { 0.0 } else { random.signed_unit() * size };
         let mut viewer = Viewer { position: Vec3::new(any(5_000.0), any(5_000.0), any(900.0)), north: any(3.0) };

@@ -2,4 +2,5 @@
 
 pub mod container;
 pub mod lock;
+pub mod scope;
 pub mod terminal;

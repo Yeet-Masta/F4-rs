@@ -6,7 +6,7 @@ use wgpu::*;
 use crate::{
     FrameBuffer,
     finish_pass::Source,
-    resources::{Constants, Resources, buffer, bytes, group},
+    resources::{Constants, Group, Resources, bytes, group},
     shader::{Error, Program, Result, Stage, Translation, translate, translate_for_picture},
 };
 
@@ -56,7 +56,7 @@ impl<'a> Half<'a> {
         device.create_shader_module(ShaderModuleDescriptor { label: None, source })
     }
 
-    fn bind(&self, device: &Device, constants: Given<'_>, mut resources: Resources<'_>) -> Result<BindGroup> {
+    fn bind(&self, device: &Device, constants: Given<'_>, mut resources: Resources<'_>) -> Result<Group> {
         let values = match constants {
             Given::Numbered(constants) => {
                 let mut values = Constants::new(self.shader, group::GEOMETRY);
@@ -141,10 +141,10 @@ impl<'a> ShapePass<'a> {
         let sampler = |slot| sources.iter().find(|&&(place, ..)| place == slot).map_or(sampler, |&(.., own)| own);
         let resources = || Resources { frame, constants: Vec::new(), textures: &textures, sampler: &sampler };
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &self.corners.bind(device, for_corners, resources())?, &[]);
-        pass.set_bind_group(1, &self.pixels.bind(device, for_pixels, resources())?, &[]);
-        let corners = buffer(device, &bytes(shapes.as_flattened().as_flattened()), BufferUsages::VERTEX);
-        pass.set_vertex_buffer(0, corners.slice(..));
+        pass.set_bind_group(0, self.corners.bind(device, for_corners, resources())?.ready(), &[]);
+        pass.set_bind_group(1, self.pixels.bind(device, for_pixels, resources())?.ready(), &[]);
+        let corners = frame.stretch(device, &bytes(shapes.as_flattened().as_flattened()));
+        pass.set_vertex_buffer(0, corners.slice());
         pass.draw(0..shapes.len() as u32, 0..1);
         Ok(())
     }
