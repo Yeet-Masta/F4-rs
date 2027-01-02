@@ -142,6 +142,7 @@ static FORM_KINDS: &[FormKind] = &[
     // Commands want the markers that older games had for sounds, and so always fail.
     FormKind { number: 12, complaint: "sound ", fits: Fits::Types(&[b"SNDR"]), is_readable: Fits::Types(&[b"SOUN"]) },
     of(13, "topic ", &[b"DIAL"]),
+    // Quests, whatever the complaint says.
     of(14, "info ", &[b"QUST"]),
     of(15, "race ", &[b"RACE"]),
     of(16, "class ", &[b"CLAS"]),

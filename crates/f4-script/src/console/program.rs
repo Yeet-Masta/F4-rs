@@ -25,6 +25,7 @@ impl<'a> Program<'a> {
         const OPTIONAL: usize = 0x18;
         const IMAGE_BASE: usize = 0x30;
         const SECTION_SIZE: usize = 0x28;
+        const HIGHEST: u64 = 1 << 47;
 
         let broken = || Error::Invalid { position: 0, problem: "this is no 64-bit program for Windows".to_owned() };
         let read = || {
@@ -33,6 +34,10 @@ impl<'a> Program<'a> {
                 return None;
             }
             let base = u64::from_le_bytes(array(file, header + IMAGE_BASE)?);
+            // Windows has no place higher up, and sums with this one cannot be too large.
+            if base > HIGHEST {
+                return None;
+            }
             let count = usize::from(u16::from_le_bytes(array(file, header + SECTION_COUNT)?));
             let first = header + OPTIONAL + usize::from(u16::from_le_bytes(array(file, header + OPTIONAL_SIZE)?));
             let sections = (0..count).map(|index| {
@@ -94,4 +99,59 @@ fn array<const N: usize>(file: &[u8], position: usize) -> Option<[u8; N]> {
 
 fn number(file: &[u8], position: usize) -> Option<u32> {
     array(file, position).map(u32::from_le_bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Program;
+
+    const BASE: u64 = 0x1_0000_0000;
+    /// Where the only section lies, in the file and for pointers.
+    const IN_FILE: usize = 0x200;
+    const PLACE: u64 = BASE + 0x1000;
+
+    /// A program with this section.
+    fn program(contents: &[u8]) -> Vec<u8> {
+        let mut file = vec![0; IN_FILE];
+        let mut put = |at: usize, bytes: &[u8]| file[at..at + bytes.len()].copy_from_slice(bytes);
+        put(0x3c, &[0x40]);
+        put(0x40, b"PE\0\0");
+        put(0x46, &[1]);
+        put(0x54, &[0x40]);
+        put(0x70, &BASE.to_le_bytes());
+        // The section: where it comes to lie, its size, and where it is in the file.
+        put(0xa4, &0x1000_u32.to_le_bytes());
+        put(0xa8, &(contents.len() as u32).to_le_bytes());
+        put(0xac, &(IN_FILE as u32).to_le_bytes());
+        [&file, contents].concat()
+    }
+
+    #[test]
+    fn pointers_lead_to_texts() {
+        let contents = [b"\0Show\0\0\0", &(PLACE + 1).to_le_bytes()[..], b"more"].concat();
+        let file = program(&contents);
+        let program = Program::new(&file).unwrap();
+        assert_eq!(program.pointers_to("Show").collect::<Vec<_>>(), [PLACE + 8]);
+        assert_eq!(program.pointers_to("Sho").count(), 0);
+        assert_eq!(program.text(PLACE + 1).as_deref(), Some("Show"));
+        assert_eq!(program.text(0).as_deref(), Some(""));
+        assert_eq!(program.bytes(PLACE + 16), Some(*b"more"));
+        assert_eq!(program.bytes::<4>(PLACE + 17), None);
+        assert_eq!(program.bytes::<1>(PLACE - 1), None);
+    }
+
+    #[test]
+    fn broken_programs_are_errors() {
+        let file = program(b"contents");
+        assert!((0..0xb0).all(|length| Program::new(&file[..length]).is_err()));
+        // Any byte of the header can be wrong, without a panic.
+        for (place, value) in (0..0xc0).flat_map(|place| [0, 1, 0x7f, 0xff].map(|value| (place, value))) {
+            let mut broken = file.clone();
+            broken[place] = value;
+            if let Ok(program) = Program::new(&broken) {
+                assert!(program.pointers_to("contents").count() < 2);
+                let _ = (program.bytes::<8>(u64::MAX), program.text(PLACE));
+            }
+        }
+    }
 }
