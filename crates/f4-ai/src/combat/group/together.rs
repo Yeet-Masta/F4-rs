@@ -44,53 +44,65 @@ impl Fights<Squad> {
         Joining::Refused
     }
 
-    /// Lets a fighter of a group fight one more target. Gives the group that they are in then: if the target is the
+    /// Lets a fighter of a group fight one more target. Gives the group that they are in then. If the target is the
     /// player, who was in the same group, the two part.
     pub fn turn_against(
         &mut self,
         member: ActorKey,
         own: GroupId,
         target: ActorKey,
-        is_companion: impl Fn(ActorKey) -> bool,
         moment: &mut Moment<'_, impl Scene>,
     ) -> GroupId {
         let is_with_player = target == moment.scene.player() && self.group(own).is_some_and(|it| it.is_member(target));
-        let own = if is_with_player { self.part_from_player(own, member, is_companion, moment) } else { own };
+        let own = if is_with_player { self.part_from_player(own, member, moment) } else { own };
         self.target(own, target, moment);
-        own
+        // Those who may not attack the new target have got another group by that.
+        let mut others = self.groups().filter(|(_, squad)| squad.is_member(member)).map(|(id, _)| id);
+        others.next().unwrap_or(own)
     }
 
     /// Lets a member of the player's group leave it, to fight the player. Gives their new group.
     ///
-    /// This is [`split`](Self::split) for squads: the player's group goes on with what it knows.
-    fn part_from_player(
-        &mut self,
-        own: GroupId,
-        member: ActorKey,
-        is_companion: impl Fn(ActorKey) -> bool,
-        moment: &mut Moment<'_, impl Scene>,
-    ) -> GroupId {
-        let known = self.group(own).map(|squad| squad.targets.clone()).unwrap_or_default();
+    /// If others were in the group, they keep it, and the player gets another one that knows the same of all targets.
+    /// The player's companions go with the player. [`split`](Self::split) does the same for groups that only know
+    /// names.
+    fn part_from_player(&mut self, own: GroupId, member: ActorKey, moment: &mut Moment<'_, impl Scene>) -> GroupId {
+        let (times, clock) = (&moment.settings.times, moment.clock);
         let player = moment.scene.player();
-        let [new, players] = self.split(own, member, player, is_companion);
-        for id in [new, players] {
-            if id != own
-                && let Some(squad) = self.group_mut(id)
-            {
-                squad.begin(&moment.settings.times, moment.clock);
-            }
-        }
-        if players != own
-            && let Some(squad) = self.group_mut(players)
-        {
-            for target in &mut squad.targets {
-                if let Some(known) = known.iter().find(|known| known.actor == target.actor) {
-                    target.clone_from(known);
+        let mut players = own;
+        if let Some(squad) = self.group_mut(own) {
+            squad.remove_member(member);
+            if squad.members.len() > 1 {
+                squad.remove_member(player);
+                let targets = squad.targets.clone();
+                players = self.begin_squad(times, clock);
+                self.enlist(players, player, moment.scene);
+                moment.scene.change_group(player, players);
+                if let Some(squad) = self.group_mut(players) {
+                    squad.targets = targets;
                 }
+                self.move_companions(own, players, moment.scene);
             }
-            squad.members().collect::<Vec<_>>().into_iter().for_each(|it| moment.scene.change_group(it, players));
         }
+        self.target(players, member, moment);
+        let new = self.begin_squad(times, clock);
+        self.enlist(new, member, moment.scene);
         new
+    }
+
+    /// Lets the player's companions change from one group to another, if they may attack its targets.
+    fn move_companions(&mut self, from: GroupId, to: GroupId, scene: &mut impl Scene) {
+        let mut index = 0;
+        while let Some(member) = self.group(from).and_then(|squad| squad.members.get(index)).map(|it| it.actor) {
+            if scene.is_there(member) && scene.is_companion(member) && self.enlist(to, member, scene) {
+                if let Some(squad) = self.group_mut(from) {
+                    squad.remove_member_at(index);
+                }
+                scene.change_group(member, to);
+            } else {
+                index += 1;
+            }
+        }
     }
 
     /// Takes somebody into a group, unless they are one of its targets or may not attack all of them. Says whether
@@ -241,6 +253,21 @@ impl Fights<Squad> {
             });
         }
         self.clean_up(Squad::is_empty);
+    }
+
+    /// Who of those far from the player has to walk now, and for how many seconds, in their order. `walk_seconds` gives
+    /// [that of a fighter](crate::combat::controller::Fighter::walk_seconds), which is 0 then. Who is on no way stays
+    /// where they are.
+    pub fn take_walks<'a>(
+        &self,
+        scene: &impl Scene,
+        mut walk_seconds: impl FnMut(ActorKey) -> Option<&'a mut f32>,
+    ) -> Vec<(ActorKey, f32)> {
+        self.fighters()
+            .filter(|&member| scene.is_there(member))
+            .filter_map(|member| Some((member, walk_seconds(member).filter(|seconds| **seconds > 0.0)?)))
+            .map(|(member, seconds)| (member, std::mem::take(seconds)))
+            .collect()
     }
 
     /// The groups that fight somebody.

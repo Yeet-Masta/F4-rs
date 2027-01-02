@@ -83,7 +83,7 @@ impl Both {
             let HuntSettings { alert_score, lost_score, event_score, attack_score, center_score, .. } = hunt;
             let scores = [alert_score, lost_score, event_score, attack_score, center_score];
             let weight = game.settings::<ClusterSettings>(seed).gaze_weight;
-            if scores.iter().all(|&score| score > 0.0) && hunt.member_distance != 0.0 && weight != 0.0 {
+            if scores.iter().all(|&score| score > 0.0) && hunt.member_distance != 0.0 && weight > 0.0 {
                 break seed;
             }
         };
@@ -178,11 +178,6 @@ impl Both {
                     (squad.members().map(who).collect::<Vec<_>>(), squad.targets().map(who).collect::<Vec<_>>())
                 };
                 let first = ours.iter().zip(&theirs).position(|(one, other)| one != other);
-                eprintln!(
-                    "gone {:?} doors {:?}",
-                    self.store.gone,
-                    self.world.doors.iter().map(|it| it.1).collect::<Vec<_>>()
-                );
                 prop_assert!(
                     false,
                     "group {} after {}: {} and {} bytes, other from {:?} on; members {:?}, targets {:?}\n{}",
@@ -295,7 +290,7 @@ fn other_than(one: usize, dice: &mut Random) -> usize {
     (one + 1 + dice.below(PEOPLE as u32 - 1) as usize) % PEOPLE
 }
 
-/// Does one thing on both sides.
+/// Does one thing on both sides. Gives its name.
 fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, TestCaseError> {
     let one = dice.below(PEOPLE as u32) as usize;
     let other = other_than(one, dice);
@@ -495,6 +490,20 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
                 both.with(|fights, moment, _| fights.group(id).unwrap().watch_targets(actor(one), moment.scene));
                 "ChangeMemberProcessLevel"
             }
+            (34 | 35, Some(_)) => {
+                let (Some(own), true) = (own, both.world.people[other].is_there) else { return Ok("nothing".into()) };
+                // Now and then somebody turns against the player, with whom they may be.
+                let target = if dice.below(2) == 0 { PLAYER } else { other };
+                if one == PLAYER || target == one || !both.world.people[target].is_there {
+                    return Ok("nothing".into());
+                }
+                let people = (both.theirs.controller(one), both.theirs.person(target));
+                play(game, |game| game.function::<Two>(0x1_4089_de40)(people.0, people.1));
+                let new = both.with(|fights, moment, _| fights.turn_against(actor(one), own, actor(target), moment));
+                both.world.people[one].group = Some(new.0);
+                both.theirs.note_group(one);
+                "AddTarget of CombatController"
+            }
             (33, _) => {
                 // Who comes back gets into nobody's lists by that.
                 let person = &mut both.world.people[one];
@@ -505,6 +514,11 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
                 }
                 both.sync(game);
                 "nobody"
+            }
+            (36 | 37, Some(_)) => {
+                play(game, |game| game.function::<Two>(0x1_4108_4610)(manager, 0));
+                both.with(|fights, moment, milliseconds| fights.update_squads(moment, milliseconds));
+                "Update of CombatManager"
             }
             (_, Some(_)) => {
                 let groups = both.theirs.groups();
@@ -524,6 +538,19 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
     }
 }
 
+/// Lets so many things happen, and compares both sides after each.
+pub fn go_through(both: &mut Both, game: &mut Game, dice: &mut Random, steps: usize) -> Result<(), TestCaseError> {
+    let mut history = Vec::new();
+    for _ in 0..steps {
+        let seconds = [0.0, 0.1, dice.between(0.0, 2.0), dice.between(0.0, 15.0)][dice.below(4) as usize];
+        both.go_on(game, seconds, dice);
+        let name = step(both, game, dice)?;
+        history.push(name.clone());
+        both.compare(game, &name).map_err(|error| TestCaseError::fail(format!("{error}\nafter {history:?}")))?;
+    }
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(cases(1_000))]
 
@@ -533,15 +560,6 @@ proptest! {
         let mut game = game();
         let mut dice = Random::new(seed);
         let mut both = Both::new(&mut game, seed);
-        let mut history = Vec::new();
-        for _ in 0..steps {
-            let seconds = [0.0, 0.1, dice.between(0.0, 2.0), dice.between(0.0, 15.0)][dice.below(4) as usize];
-            both.go_on(&game, seconds, &mut dice);
-            let name = step(&mut both, &mut game, &mut dice)?;
-            history.push(name.clone());
-            both.compare(&mut game, &name).map_err(|error| {
-                TestCaseError::fail(format!("{error}\nafter {history:?}"))
-            })?;
-        }
+        go_through(&mut both, &mut game, &mut dice, steps)?;
     }
 }

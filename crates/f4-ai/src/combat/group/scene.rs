@@ -77,6 +77,8 @@ pub trait Scene {
     fn is_sneaking(&self, actor: ActorKey) -> bool;
     /// Whether somebody is invisible.
     fn is_invisible(&self, actor: ActorKey) -> bool;
+    /// Whether somebody is a companion of the player.
+    fn is_companion(&self, actor: ActorKey) -> bool;
     /// Whether somebody is a guard.
     fn is_guard(&self, actor: ActorKey) -> bool;
     /// Whether somebody began their fight themselves.

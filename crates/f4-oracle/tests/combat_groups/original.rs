@@ -672,6 +672,9 @@ mod stand_ins {
             (0x1_4108_55c0, nothing as _),
             (0x1_4108_5d30, nothing as _),
             (0x1_4108_56b0, nothing as _),
+            (0x1_40fe_3ab0, nothing as _),
+            (0x1_40ef_bcc0, nothing as _),
+            (0x1_410a_7ae0, nothing as _),
             (0x1_41b1_58f0, ticks as _),
             (0x1_4089_c630, make_fighter as _),
             (0x1_4015_2c90, form_by_id as _),
@@ -820,6 +823,13 @@ impl Original {
         }
     }
 
+    /// Notes in which group somebody is now, as their controller says.
+    pub fn note_group(&self, who: usize) {
+        // SAFETY: as above.
+        let group = unsafe { *at::<usize>(self.controller(who) + 0x40) };
+        self.join(who, group);
+    }
+
     /// Notes that somebody is in no group now.
     pub fn leave(&self, who: usize) {
         // SAFETY: a controller of the test.
@@ -855,7 +865,7 @@ impl Original {
             it.actor.set(0x10, bit(person.is_deleted, 5) | bit(person.is_disabled, 11));
             it.actor.set(0x130, if person.is_unconscious { 3_u32 << 17 } else { 0 });
             it.actor.set(0x134, person.stance << 11 | person.gun_state << 14);
-            it.actor.set(0x2d0, bit(person.is_guard, 30));
+            it.actor.set(0x2d0, bit(person.is_companion, 26) | bit(person.is_guard, 30));
             it.actor.set(0x380, person.target.map_or(0, |target| target as u32 + 1));
             it.actor.set(0x328, if person.has_fighter { self.controllers[who].address() } else { 0 });
             self.controllers[who].set(0x6c, person.target.map_or(0, |target| target as u32 + 1));

@@ -82,6 +82,7 @@ pub struct Person {
     pub is_sneaking: bool,
     pub is_invisible: bool,
     pub is_guard: bool,
+    pub is_companion: bool,
     pub is_aggressor: bool,
     pub has_fighter: bool,
     pub is_initializing: bool,
@@ -121,6 +122,7 @@ impl Person {
             is_sneaking: false,
             is_invisible: false,
             is_guard: false,
+            is_companion: false,
             is_aggressor: false,
             has_fighter: false,
             is_initializing: false,
@@ -150,6 +152,7 @@ impl Person {
         [self.is_fleeing, self.is_sneaking, self.is_invisible] = [one_in(8), one_in(3), one_in(8)];
         [self.is_invulnerable, self.is_guard, self.is_aggressor] = [one_in(3), one_in(5), one_in(2)];
         self.is_initializing = one_in(6);
+        self.is_companion = one_in(2);
         self.flees = [one_in(4), !one_in(3)];
         self.way = [one_in(5), !one_in(3)];
         self.is_noticed = one_in(2);
@@ -420,6 +423,9 @@ impl Scene for World {
     }
     fn is_guard(&self, actor: ActorKey) -> bool {
         self.people[who(actor)].is_guard
+    }
+    fn is_companion(&self, actor: ActorKey) -> bool {
+        self.people[who(actor)].is_companion
     }
     fn is_aggressor(&self, actor: ActorKey) -> bool {
         self.people[who(actor)].is_aggressor
