@@ -6,6 +6,7 @@ mod life {
     mod deaths;
     mod fading;
     mod original;
+    mod posture;
     mod stage;
     mod states;
     mod water;

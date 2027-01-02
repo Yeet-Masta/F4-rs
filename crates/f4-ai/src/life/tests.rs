@@ -91,6 +91,15 @@ fn a_death_takes_three_seconds() {
     case.log.deeds.clear();
     case.kill();
     assert_eq!(case.log.deeds, [], "nobody dies twice");
+
+    // The largest number means that they are dead already.
+    case.life = Life {
+        state: LifeState::Dying,
+        close: Some(Close { dying_seconds: f32::MAX, ..Close::default() }),
+        ..Life::default()
+    };
+    case.actor().wait_to_die(0.5);
+    assert_eq!(case.life.state, LifeState::Dead);
 }
 
 #[test]

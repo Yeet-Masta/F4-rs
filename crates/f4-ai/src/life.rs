@@ -14,6 +14,8 @@
 //! [`Dead`](LifeState::Dead), by [`finish_death`](ActorLife::finish_death). Far away from the player, the last two
 //! happen at once.
 //!
+//! [`Posture`] is what else an actor does with their body, and saves have it together with the state of life.
+//!
 //! Beside that, this module has who [commands](Commands) whom, how long somebody can [hold their breath](Wetness), which
 //! dead bodies are [removed](BodyRemover), and how they [vanish](Visibility).
 
@@ -25,6 +27,7 @@ mod dying;
 mod fading;
 mod harm;
 mod killing;
+mod posture;
 mod protection;
 mod returning;
 mod state;
@@ -39,7 +42,8 @@ pub use self::{
     fading::{FadeTimes, Faded, Fader, Fading, Visibility},
     harm::{Harm, full_recovery},
     killing::{Interaction, Kill, Knock, Scene},
-    protection::{Protection, Sources},
+    posture::{Flight, Gun, Interacting, KnockedDown, Movement, Posture, Recoil, Stance, Weapon},
+    protection::{Immunity, PlayerImmunity, Protection, Sources, note_ghost},
     returning::{BodyUse, Reset, ResetGuard, Return},
     state::LifeState,
     water::{Depths, Splash, SwimTraits, Swimmer, Wetness},

@@ -283,8 +283,7 @@ pub enum Deed {
     ForgetMovement,
     /// Stop where they are.
     Halt,
-    /// Be in no special way at all: not flying, sitting, sneaking, staggering, knocked down, aiming or drawing a
-    /// weapon.
+    /// Be in no special way at all, as somebody new: [`Posture::default`](super::Posture::default).
     ForgetPosture,
     /// Not count as knocked down.
     ForgetKnock,

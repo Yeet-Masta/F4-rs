@@ -332,7 +332,7 @@ fn the_same_may_swim() {
     set_stage(stage.clone());
     cast.set(&game, &stage, &life);
     let combat = zeros(0x200);
-    for bits in 0..1 << 9 {
+    for bits in 0..1 << 10 {
         let bit = |place: u32| bits >> place & 1 == 1;
         let traits = SwimTraits {
             swims: bit(0),
@@ -340,7 +340,8 @@ fn the_same_may_swim() {
             flies: bit(2),
             is_in_water: bit(3),
             is_alarmed: bit(4),
-            avoids_fighting_in_water: bit(5),
+            is_fighting: bit(8),
+            avoids_fights_in_water: bit(5),
             package: bit(6).then(|| bit(7)),
         };
         SWIMS.set(traits);
@@ -349,18 +350,19 @@ fn the_same_may_swim() {
         unsafe {
             let flag = |is_set: bool, place: u32| u32::from(is_set) << place;
             // One of two notes says that they are in water.
-            write(actor + place::FLAGS, flag(traits.is_in_water && bit(8), 18));
-            write(actor + place::MORE_FLAGS, flag(traits.is_in_water && !bit(8), 11));
+            write(actor + place::FLAGS, flag(traits.is_in_water && bit(9), 18));
+            write(actor + place::MORE_FLAGS, flag(traits.is_in_water && !bit(9), 11));
             let race: usize = at(actor + place::RACE);
             // Nobody flees here, so it is for the race to say whether they fight in water.
             let moves = flag(traits.swims, 6) | flag(traits.flies, 7) | flag(traits.walks, 8);
-            write(race + 0x1a0, moves | flag(traits.avoids_fighting_in_water, 11));
-            write(actor + place::COMBAT, if traits.avoids_fighting_in_water || bit(8) { combat } else { 0 });
+            write(race + 0x1a0, moves | flag(traits.avoids_fights_in_water, 11));
+            write(actor + place::COMBAT, if traits.is_fighting { combat } else { 0 });
             write(actor + place::PROCESS, cast.process());
             write(cast.process() + 0x20, if traits.package.is_some() { combat } else { 0 });
             write(cast.process() + 0x3c, flag(traits.package == Some(true), 18));
             let ask = |address| game.function::<unsafe extern "win64" fn(usize) -> bool>(address)(actor);
             assert_eq!(ask(0x1_40d7_2600), traits.may_swim(), "{traits:?}");
+            assert_eq!(ask(0x1_40d7_1ad0), traits.fights_in_water(), "{traits:?}");
             assert_eq!(ask(0x1_40d7_19a0), traits.only_swims(), "{traits:?}");
             assert_eq!(ask(0x1_40d7_1890), !traits.only_swims(), "{traits:?}");
             assert_eq!(ask(0x1_40d7_19e0), traits.swims, "{traits:?}");

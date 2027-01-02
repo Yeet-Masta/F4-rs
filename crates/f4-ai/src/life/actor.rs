@@ -190,10 +190,8 @@ impl<O: Others> ActorLife<'_, O> {
             self.act(Deed::Save(Saved::Life));
         }
         self.life.state = state;
-        // Somebody dead can only begin to die again. All else is for those who bring them back.
-        let counts =
-            before != state && (before != LifeState::Dead || state == LifeState::Dying) && state != LifeState::Dead;
-        if counts {
+        // Who was dead gets up in another way, by `resurrect`.
+        if before != state && before != LifeState::Dead && state != LifeState::Dead {
             self.fall_or_rise(before, state);
         }
         if self.who.is_player() {

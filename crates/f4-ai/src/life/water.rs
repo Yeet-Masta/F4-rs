@@ -160,8 +160,10 @@ pub struct SwimTraits {
     pub is_in_water: bool,
     /// Whether they fight or are alarmed.
     pub is_alarmed: bool,
-    /// Whether they fight, do not flee, and their race does not fight in water.
-    pub avoids_fighting_in_water: bool,
+    /// Whether they fight, and do not flee.
+    pub is_fighting: bool,
+    /// Whether their race does not fight in water, though it swims.
+    pub avoids_fights_in_water: bool,
     /// Whether their package lets them swim, if they have one.
     pub package: Option<bool>,
 }
@@ -172,12 +174,17 @@ impl SwimTraits {
         self.swims && !self.walks && !self.flies
     }
 
+    /// Whether they fight in water.
+    pub fn fights_in_water(self) -> bool {
+        self.swims && !self.avoids_fights_in_water
+    }
+
     /// Whether they may go where they have to swim.
     pub fn may_swim(self) -> bool {
         if self.is_in_water || self.only_swims() {
             true
         } else if self.is_alarmed {
-            self.swims && !self.avoids_fighting_in_water
+            self.swims && (!self.is_fighting || self.fights_in_water())
         } else {
             self.swims && self.package.unwrap_or(true)
         }

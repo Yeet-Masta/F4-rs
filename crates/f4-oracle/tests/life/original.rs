@@ -767,7 +767,7 @@ fn counted() -> usize {
 
 // Functions of an actor's own tables.
 
-extern "win64" fn add_change(_: usize, change: u32) {
+pub extern "win64" fn add_change(_: usize, change: u32) {
     did(Deed::Save(saved(change)));
 }
 

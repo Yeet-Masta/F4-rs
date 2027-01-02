@@ -56,3 +56,45 @@ impl Protection {
             || !self.is_essential && !is_child && (!self.is_protected || attacker == Some(player))
     }
 }
+
+/// What keeps somebody from losing health at all.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Immunity {
+    /// Their record says so.
+    pub by_record: bool,
+    /// They are a ghost, whom everything passes through.
+    pub is_ghost: bool,
+    /// They are a child.
+    pub is_child: bool,
+}
+
+impl Immunity {
+    /// Whether nothing harms them.
+    pub fn holds(self) -> bool {
+        self.by_record || self.is_ghost || self.is_child
+    }
+}
+
+/// What keeps the player from losing health.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PlayerImmunity {
+    /// The cheat against all harm is on, and the difficulty is not the hardest one, in which it does nothing.
+    pub by_cheat: bool,
+    /// They are a ghost.
+    pub is_ghost: bool,
+    /// For how many more seconds nothing harms them, such as after traveling.
+    pub seconds: f32,
+}
+
+impl PlayerImmunity {
+    /// Whether nothing harms them.
+    pub fn holds(self) -> bool {
+        self.by_cheat || self.is_ghost || self.seconds > 0.0
+    }
+}
+
+/// What has to be noted so that somebody is a ghost from now on, or is none, when their record says `by_record`.
+/// Nothing if no note is necessary. Whoever asks looks for the note first, and then at the record.
+pub fn note_ghost(by_record: bool, is_ghost: bool) -> Option<bool> {
+    (by_record != is_ghost).then_some(is_ghost)
+}
