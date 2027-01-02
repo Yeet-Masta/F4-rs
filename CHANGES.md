@@ -497,6 +497,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A script complains about an item | Writes the name that it had in the editor, which the game does not know, so it is empty | Writes the title | Authors of mods | None |
 | `RemoveAllMods` on something in the world | The numbers stay as they were with the parts until it is loaded again | They change at once | Mods | None |
 | Which places a workbench shows | The answer is that of the last recipe looked at if none fits, which is always no | Just no | Nobody | `the_same_places_are_shown` |
+| Looking for a way into furniture when none is left: all are too near, or the person has moved since | Takes a way whose number it reads from memory that it never wrote | Gives up this furniture | Somebody who tries to sit where they cannot | None: the original's answer is chance |
+| Ways into furniture that are equally far away | In the order of a heap | In the order of the furniture | Nobody | `people_spend_their_time_alike` |
+| Appointments with settings beyond all measure | Endless loop | They end after 1,000 days | Mods with such settings: the game does not hang | `appointments_without_an_end_do_not_take_forever` |
+| A sandbox in a save at a stage that there is not, or that does something that nobody does in a sandbox | Goes on with it, or crashes | An error | Damaged saves | None |
 
 ## Found, and not changed yet
 
@@ -630,3 +634,4 @@ Mistakes that mods may rely on:
 - **Particles on skins and in motion** (`2-particle-forces`): where particles fly off at a right angle to a skin, that direction is not turned with the bones, so fire flies off as in the pose that the mesh was made in. An emitter without particles ends the turn of its system, so the first particles of a blast that moves get none of its speed. The box that brings particles back to the other side is in the world, also if the system is larger or moves them along.
 - **Places around a target** (`2-combat-targets`): if a friend shoots straight up or down, nobody goes around their target to the right.
 - **Workbenches and parts** (`2-workbench`): a place for which there are only loose parts is mostly not shown, as loose parts only count if they come first in the list, and the list has them at the end. When a save is loaded, the original takes parts off things in a container that do not fit to the container; that is not ported, as all parts in the owner's saves stay here. Who wears one of a kind and lets a script change another one of it puts the first one on again.
+- **How people spend their time** (`2-procedures-live`): at the end of a sandbox, the reserved place is freed in the name of nobody, so it stays reserved. After a place that somebody uses, the next way in is passed over as well. What is in another room or world keeps its weight without being in the sum, so it can be chosen, and the last things cannot. A sandbox that only allows things of a kind, such as beds, allows nothing. Who may only eat finds no chair, and food of a kind is looked for but never eaten up.
