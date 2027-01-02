@@ -1,1 +1,6 @@
-//! What people did for packages before these had steps.
+//! What people do for packages that have no steps of their own.
+//!
+//! No plugin has such packages any more, but the game still [makes some](super::made) itself. What somebody does is an
+//! [`Action`](super::rules::kind::Action), and that is a few [`Step`](steps::Step)s, one after the other.
+
+pub mod steps;
