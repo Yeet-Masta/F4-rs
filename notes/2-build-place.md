@@ -24,10 +24,10 @@ The game's own functions run in the test process (C1). 24 meshes of the owner (w
 | What | How much | Result |
 |---|---|---|
 | A thing that is taken into the hand | 72 | The same points, depth, and side for walls. Of 12,500 balls, about 150 are there on one side only, where a ball touches an edge |
-| Ground, ceiling, support | 1,250 places, a third with ground | 5 differ, where a ball meets an edge. 520 more begin inside of something, see below |
-| The whole update of a picture, 25 in a row, with keys | 2,940 pictures, 600 snapped | 12 differ, and 47 more that begin inside of something or have no ground at all. Each is a place, a heading, a reason, what it is snapped to and what it would belong to |
+| Ground, ceiling, support | 1,270 places, a third with ground | 4 differ, where a ball meets an edge. 550 more begin inside of something, see below |
+| The whole update of a picture, 25 in a row, with keys | 3,180 pictures, 770 snapped | 7 differ, and 42 more that begin inside of something or have no ground at all. Each is a place, a heading, a reason, what it is snapped to and what it would belong to |
 | Choosing everything that touches | 150 settlements | The same in 143. In the others the game chooses more |
-| Taken up alone or in a group, moved for 8 pictures, put down or back | 1,800 pictures | 15 pictures differ, and 78 that begin inside of something. What happens at the end is always the same |
+| Taken up alone or in a group, moved for 8 pictures, put down or back | 1,880 pictures | 12 pictures differ, and 69 that begin inside of something. What happens at the end is always the same |
 | Things that fall | 200 | All the same: order, place, what they stand on then, and what is stored. All 16 cases of what becomes of them |
 | What is at a point | 2,400 | The same, but for which one of several things it is |
 | What something costs | 64 cases | The same |
@@ -46,7 +46,7 @@ The game's own functions run in the test process (C1). 24 meshes of the owner (w
 - **The nearest thing counts.** The original keeps what it met last in its tree of boxes, and sometimes a thing and a joined mesh at once. Which one that is depends on the order in which cells were loaded.
 - **Touching means that the meshes touch.** The original compares boxes around single triangles, turned into the space of the body, so it also chooses what is a little further away.
 - **The steps are lists**, as in `2-build-rules`. Navigation meshes, scripts and drawing are not there yet.
-- **The tests know how many pictures differ at edges, and allow three more.** A share would hide an error in something rare.
+- **The tests know how many pictures differ at edges, and allow two or three more.** Each reason and each way to stand also has to be the same in most scenes. A share of all pictures alone hid planted errors in things that are rare.
 
 ## Rows for CHANGES.md
 
@@ -80,6 +80,19 @@ Found and not changed:
 - Undoing connections without wires when something is taken up is one step here, `StopSharingPower`. `Network::disconnect` does it.
 - Whole `Workshop::Update` is not marked as ported: `session` in `2-build-rules` has the other half.
 - General queries of Havok that the compiler put into the same file are left open, for whoever closes those of `f4_physics`.
+
+## Planted errors
+
+One at a time, each taken out again. 30 were found: 24 in `hold`, `proxy`, `ground`, `snap`, `wall`, `magnet`, `frame`, `group`, `support` and `deal`, and 6 in `steps`. Several were missed at first, and the tests were made stricter until they found them. These are still missed:
+
+- That something that hangs compares its rise with the height of the ground: it only matters for a ceiling that the first search does not find.
+- That the joined mesh of a ceiling may be touched: too rare in these scenes.
+- The order of things that wait at the same height: only the unit test has such.
+- The sign of a depth: no mesh here has its deepest point above its lowest.
+
+## Ledger
+
+145 rows of `shared-misc` closed with `cargo xtask mark`: 65 ported, 2 of them without a test, 20 dropped, 41 generated, 19 merged.
 
 ## Slices that should follow
 
