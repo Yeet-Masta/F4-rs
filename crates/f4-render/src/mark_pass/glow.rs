@@ -9,7 +9,7 @@ use f4_formats::{
     nif::shape::VertexLayout,
     shader::{Shader, ShaderGroup},
 };
-use glam::{Mat4, Vec2, Vec3, Vec4};
+use glam::{Mat4, Vec2, Vec4};
 use wgpu::*;
 
 use crate::{
@@ -184,8 +184,8 @@ pub fn vertex_geometry(shader: &Shader, look: &Look, surface: &Surface, place: &
         constants.set_matrix(PLACE_IN_PICTURE, view.combined() * from_camera);
     }
     constants.set_matrix(WORLD, from_camera);
-    // Bones have places relative to the camera.
-    let eye = if has_bones { Vec3::ZERO } else { place.inverse().point(view.position) };
+    // Also with bones, the shader compares this with corners that no bone has moved.
+    let eye = place.inverse().point(view.position);
     constants.set(EYE, &eye.extend(1.0).to_array());
     constants.set(TEXTURE_TRANSFORM, &[look.uv_offset.x, look.uv_offset.y, look.uv_scale.x, look.uv_scale.y]);
     let Sphere { center, radius } = surface.body;
@@ -263,7 +263,8 @@ impl<'a> GlowPass<'a> {
         })
     }
 
-    /// Prepares a glow on a mesh to be drawn over the finished picture. Its pose is that of the mesh.
+    /// Prepares a glow on a mesh to be drawn over the finished picture. Its pose is that of the mesh. Its edges need the
+    /// place in that also if the mesh has bones.
     ///
     /// # Errors
     ///

@@ -237,12 +237,16 @@ fn later_marks_are_over_earlier_ones() {
         let textures = textures.each_ref().map(|all| all.each_ref().map(|(slot, texture)| (*slot, texture)));
         let [red, green] = textures.each_ref().map(|textures| Material { look: Look::default(), textures });
         let at = |material, right: f32| mark(material, wall.translation + Vec3::Z * right, Vec3::splat(20.0));
-        // More than the first shader works on at once, and all of them with their own places.
-        let many = (0..70).map(|number| at(&green, 30.0 + (number as f32 - 69.0) * 100.0));
-        let few = [at(&red, -24.0), at(&green, -20.0), at(&red, 0.0), at(&red, 2.0), at(&green, -2.0)];
-        let marks: Vec<_> = few.into_iter().chain(many).collect();
+        // The first shader works on 64 at once. These are in a row above the others, and the last one is below it.
+        let row = (0..69).map(|number| {
+            let place = wall.translation + Vec3::new(0.0, 35.0, number as f32 - 34.0);
+            Mark { place, ..at(&green, 0.0) }
+        });
+        // The middle of the last of these is outside the picture.
+        let few = [at(&red, -24.0), at(&green, -20.0), at(&red, 0.0), at(&red, 2.0), at(&green, -2.0), at(&red, 55.0)];
+        let marks: Vec<_> = few.into_iter().chain(row).chain([at(&green, 30.0)]).collect();
         let images = studio.draw(&studio.frame, &solids, &marks);
-        for (right, color) in [(-32.0, 0), (-22.0, 1), (-3.0, 1), (10.0, 0), (30.0, 1)] {
+        for (right, color) in [(-32.0, 0), (-22.0, 1), (-3.0, 1), (10.0, 0), (30.0, 1), (47.0, 0)] {
             let ours = color_at(&images[0], wall.translation + Vec3::Z * right);
             let expected = linear(COLORS[color]);
             assert!(ours.abs_diff_eq(expected, 0.01), "{right}: {ours} instead of {expected}");
@@ -251,7 +255,7 @@ fn later_marks_are_over_earlier_ones() {
 }
 
 /// A thing with a mark goes from one place to another. Behind it is a wall whose own mark reaches through the thing, and
-/// so does that of the thing through the wall. Somebody with bones stands there too.
+/// so does that of the thing through the wall. Somebody with bones stands before both.
 #[test]
 #[ignore = "needs the game's files, and llvmpipe"]
 fn marks_stay_on_what_moves() {
@@ -268,7 +272,7 @@ fn marks_stay_on_what_moves() {
         let textures = textures.each_ref().map(|all| all.each_ref().map(|(slot, texture)| (*slot, texture)));
         let [red, green] = textures.each_ref().map(|textures| Material { look: Look::default(), textures });
         let wall = Transform { translation: CAMERA + Vec3::X * 100.0, ..Transform::IDENTITY };
-        let bone = Transform { translation: CAMERA + Vec3::new(90.0, 0.0, 24.0), ..Transform::IDENTITY };
+        let bone = Transform { translation: CAMERA + Vec3::new(80.0, 0.0, 4.0), ..Transform::IDENTITY };
         let places = [
             Transform { translation: CAMERA + Vec3::new(92.0, 4.0, -10.0), ..Transform::IDENTITY },
             Transform {
@@ -283,12 +287,13 @@ fn marks_stay_on_what_moves() {
             let body = Solid { bones: vec![Transform::IDENTITY, bone], ..solid(body, BODY, Transform::IDENTITY) };
             let solids = [
                 solid(studio.square(70.0, 70.0), OTHER_COLOR, wall),
-                solid(studio.square(HALF, HALF), THING, thing),
                 body,
+                // After what hides a part of it.
+                solid(studio.square(HALF, HALF), THING, thing),
             ];
             let marks = [
                 mark(&red, wall.translation, ON_WALL),
-                Mark { on: Some(0), ..mark(&green, Vec3::new(0.0, 0.0, MARK_AT), ON_THING) },
+                Mark { on: Some(1), ..mark(&green, Vec3::new(0.0, 0.0, MARK_AT), ON_THING) },
                 // On something that is not there.
                 Mark { on: Some(9), ..mark(&green, Vec3::ZERO, ON_WALL) },
             ];

@@ -274,10 +274,9 @@ proptest! {
         let has_bones = surface.features.contains(Features::SKINNED);
         let corners = glow::vertex_geometry(&shader, &glow, &surface, &place, &view);
         let pixels = glow::pixel_geometry(&shader, &glow, &surface);
-        let mut compared = vec![(1, 12), (8, 4), (10, 3)];
+        let mut compared = vec![(1, 12), (4, 3), (8, 4), (10, 3)];
         if !has_bones {
             compared.push((0, 16));
-            compared.push((4, 3));
         }
         for (constant, count) in compared {
             let start = usize::from(shader.constants[constant]);
