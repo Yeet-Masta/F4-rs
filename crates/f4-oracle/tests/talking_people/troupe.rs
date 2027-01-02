@@ -58,7 +58,6 @@ pub struct Somebody {
     pub is_in_small_talk: bool,
     /// Whether they take part in an action, which only the player knows.
     pub takes_part: bool,
-    pub cannot_fight: bool,
     /// The frame in which they have said it all.
     until: u32,
 }
@@ -124,7 +123,7 @@ pub struct Troupe {
 }
 
 impl Troupe {
-    pub fn new(seed: u32, forms: &'static Forms, world: Option<World>, numbers: &[u32], not_player: &[u32]) -> Self {
+    pub fn new(seed: u32, forms: &'static Forms, world: Option<World>, numbers: &[u32]) -> Self {
         let mut keys: SlotMap<ReferenceKey, ()> = SlotMap::with_key();
         let mut troupe = Self {
             seed,
@@ -144,10 +143,7 @@ impl Troupe {
             if number == u32::MAX || troupe.numbers.contains_key(&number) {
                 continue;
             }
-            let place = if kind == 1
-                && !not_player.contains(&number)
-                && !troupe.numbers.values().skip(1).any(|&place| place == THE_PLAYER)
-            {
+            let place = if kind == 1 && !troupe.numbers.values().skip(1).any(|&place| place == THE_PLAYER) {
                 THE_PLAYER
             } else {
                 troupe.people.push(Somebody { is_actor: !(2..4).contains(&kind), ..Somebody::default() });
@@ -303,11 +299,6 @@ impl Troupe {
                     Direction::TakePart(takes_part) => {
                         somebody.takes_part = takes_part;
                         return;
-                    }
-                    Direction::ForbidFighting(forbids) => {
-                        if std::mem::replace(&mut somebody.cannot_fight, forbids) == forbids {
-                            return;
-                        }
                     }
                     Direction::MeetPlayer if chance(seed ^ frame, 0x0777_0000) % 4 != 0 => {
                         self.menu.is_open = true;

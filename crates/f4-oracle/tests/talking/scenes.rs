@@ -183,6 +183,8 @@ impl Cast for Actors {
         true
     }
 
+    fn forget(&mut self, _: &mut Performance, _: usize) {}
+
     fn is_talking(&self, _: &Performance, _: usize) -> bool {
         true
     }

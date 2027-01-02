@@ -58,24 +58,34 @@ impl<W: People> Company<'_, W> {
             return Doing::IsOver;
         }
         if !person.is_actor {
-            return self.let_thing_reply(scene, place, who, dice);
+            self.let_thing_reply(scene, place, who, dice);
+            return Doing::GoesOn;
         }
-        // Only people other than the player can reply.
-        if person.is_commanded || !person.has_process || self.is_player(who) {
+        if person.is_commanded || !person.has_process {
             return Doing::IsOver;
         }
-        let (is_with_player, speaker) = (scene.plan().is_with_player, self.people.menu().speaker);
-        if is_with_player && !scene.has_lost_player() && !self.people.menu().is_open {
+        if self.is_player(who) {
+            // The player cannot reply, but looks at somebody all the same.
+            scene.end_talk(self, place, dice);
+        } else {
+            self.meet_player(scene, place, who);
+        }
+        self.sound_like(who, Self::reply_output(scene, place));
+        let player = self.people.player();
+        self.look_in_talk(scene, place, who, player, dice);
+        Doing::GoesOn
+    }
+
+    /// Lets the menu for talking open for somebody, or turn to them.
+    fn meet_player(&mut self, scene: &Performance, place: usize, who: ReferenceKey) {
+        let speaker = self.people.menu().speaker;
+        if scene.plan().is_with_player && !scene.has_lost_player() && !self.people.menu().is_open {
             self.people.direct(who, Direction::MeetPlayer);
         }
         if !Self::has_flag(scene, place, flags::IS_ASIDE) && speaker != Some(who) {
             self.people.direct(who, Direction::HeedPlayer);
             self.people.tell_menu(MenuCue::TalkWith(who));
         }
-        self.sound_like(who, Self::reply_output(scene, place));
-        let player = self.people.player();
-        self.look_in_talk(scene, place, who, player, dice);
-        Doing::GoesOn
     }
 
     /// Lets an actor look at the player, if the action wants that, or at one of their targets. `listener` is for whom
@@ -102,18 +112,21 @@ impl<W: People> Company<'_, W> {
         self.note_turning(scene, place, has_target);
     }
 
-    fn let_thing_reply(&mut self, scene: &Performance, place: usize, who: ReferenceKey, dice: &mut Random) -> Doing {
+    fn let_thing_reply(&mut self, scene: &mut Performance, place: usize, who: ReferenceKey, dice: &mut Random) {
         if !self.people.menu().is_open && scene.plan().is_with_player {
             self.people.tell_menu(MenuCue::Open(who));
         }
-        if let Some(topic) = self.reply_topic(scene, place, who, dice) {
-            self.people.speak(who, Some(topic), Self::reply_output(scene, place));
+        let topic = self.reply_topic(scene, place, who, dice);
+        scene.deed(place).said = topic;
+        if topic.is_some() {
+            self.people.speak(who, topic, Self::reply_output(scene, place));
         }
-        let speaks = self.people.person(who).is_given;
+        if !self.people.person(who).is_given {
+            scene.end_talk(self, place, dice);
+        }
         if !Self::has_flag(scene, place, flags::IS_ASIDE) {
             self.people.tell_menu(MenuCue::TalkWith(who));
         }
-        if speaks { Doing::GoesOn } else { Doing::IsOver }
     }
 
     pub(super) fn update_reply(&mut self, scene: &mut Performance, place: usize, dice: &mut Random) -> Doing {
@@ -161,7 +174,7 @@ impl<W: People> Company<'_, W> {
         }
         let Some(answer) = self.reply(scene, place, who, dice) else { return Doing::IsOver };
         scene.deed(place).has_spoken = true;
-        scene.deed(place).topic = self.forms.get(answer).and_then(|answer| answer.data.topic);
+        scene.deed(place).said = self.forms.get(answer).and_then(|answer| answer.data.topic);
         if !person.has_process || !self.people.say(who, answer) {
             return Doing::IsOver;
         }

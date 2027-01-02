@@ -413,6 +413,10 @@ impl<W: People> Cast for Company<'_, W> {
         true
     }
 
+    fn forget(&mut self, scene: &mut Performance, place: usize) {
+        self.allow_fighting(scene, place);
+    }
+
     fn is_talking(&self, scene: &Performance, place: usize) -> bool {
         let who = self.member(scene.plan(), scene.plan().actions[place].actor);
         who.map(|who| self.people.person(who)).is_some_and(|person| person.is_actor && person.is_talking)

@@ -241,6 +241,11 @@ impl Performance {
         self.actions[place].is_complete
     }
 
+    /// Notes that the action in this place is complete, though it goes on.
+    pub(super) fn complete(&mut self, place: usize) {
+        self.actions[place].is_complete = true;
+    }
+
     /// Whether the player has walked away.
     pub(super) fn has_lost_player(&self) -> bool {
         self.player_walked_away
@@ -516,6 +521,7 @@ impl Performance {
         self.is_ending = false;
         self.is_active = false;
         self.is_paused = false;
+        self.should_end = false;
         self.lingers = None;
         self.disturbances.clear();
         self.player_walked_away = false;
@@ -855,6 +861,9 @@ impl Performance {
             return;
         }
         if scene == self.plan.scene {
+            for place in 0..self.actions.len() {
+                director.cast.forget(self, place);
+            }
             self.start_in(usize::from(first_phase));
         } else {
             self.should_end = true;

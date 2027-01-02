@@ -86,7 +86,7 @@ impl<W: People> Company<'_, W> {
                 }
                 speech.line.topic
             }
-            ActionKind::PlayerChoice { .. } | ActionKind::Replies(_) => scene.deed_at(place).topic,
+            ActionKind::PlayerChoice { .. } | ActionKind::Replies(_) => scene.deed_at(place).said,
             ActionKind::Radio(_) => return true,
             ActionKind::Speech(_) | ActionKind::Packages(_) | ActionKind::Timer(_) | ActionKind::StartScenes { .. } => {
                 None

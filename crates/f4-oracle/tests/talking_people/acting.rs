@@ -364,6 +364,9 @@ impl Both<'_> {
             let phases = (action.first_phase, action.last_phase);
             println!("action {} {phases:?} {:#x} {:?}", action.number, action.flags, action.kind);
         }
+        if env::var_os("F4_TRACE").is_some() {
+            println!("{:#?}", self.ours);
+        }
         println!("phase {:?}, with the player: {}", self.ours.phase(), self.ours.plan().is_with_player);
         for (number, &who) in &self.troupe.numbers {
             println!("{number} is {who}: {:?}", self.troupe.person(self.troupe.keys[who]));
@@ -439,12 +442,6 @@ fn numbers(plan: &Plan) -> Vec<u32> {
     all
 }
 
-/// The numbers of those who answer the player, and cannot be the player.
-fn answering(plan: &Plan) -> Vec<u32> {
-    let replies = plan.actions.iter().filter(|action| matches!(action.kind, ActionKind::Replies(_)));
-    replies.map(|action| action.actor).collect()
-}
-
 /// Loads a scene for a life, with the scenes that can follow, and two others that some of its people are in.
 fn begin<'a>(
     stage: &mut Stage,
@@ -513,7 +510,7 @@ fn begin<'a>(
     let is_said = |action: &Action| !matches!(action.kind, ActionKind::Packages(_));
     let has_talk = plan.actions.iter().any(is_said);
     let troupes = [Some(world), None].map(|world| {
-        let mut troupe = Troupe::new(seed, forms, world, &numbers(&plan), &answering(&plan));
+        let mut troupe = Troupe::new(seed, forms, world, &numbers(&plan));
         troupe.has_talk = has_talk;
         for who in 0..troupe.people.len() {
             let other = others.get(chance(seed ^ 0x0aaa_0000, who as u32) as usize % 8).map(|(scene, _)| *scene);
@@ -661,9 +658,10 @@ fn people_do_the_same_in_scenes() {
     const FRAMES: u32 = 80;
     const ROUNDS: u32 = 2;
     /// At most so many can be in a scene.
-    const PEOPLE: usize = 100;
+    const PEOPLE: usize = 160;
 
     let sample = if env::var_os("F4_ALL_SCENES").is_some() { 1 } else { SAMPLE };
+    let world: u32 = env::var("F4_LIVES").map_or(0, |world| world.parse().unwrap());
     let from: usize = env::var("F4_FROM").map_or(0, |from| from.parse().unwrap());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
     let mut occasions = BTreeSet::new();
@@ -682,7 +680,7 @@ fn people_do_the_same_in_scenes() {
                     stage.load_quest(plugins, &mut World::new(), quest);
                 }
                 for place in (from + round as usize..scenes.len()).step_by(sample) {
-                    let seed = place as u32 * ROUNDS + round;
+                    let seed = place as u32 * ROUNDS + round + world * 1_000_003;
                     let three = [0, 1, 2].map(|next| scenes[(place + next) % scenes.len()]);
                     play(stage, plugins, &mut actors, (topics, &quests), three, seed, FRAMES, &mut seen);
                     occasions.extend(actors.end());

@@ -246,6 +246,7 @@ impl<W: People> Company<'_, W> {
             return Doing::IsOver;
         };
         scene.deed(place).player_has_spoken = true;
+        scene.deed(place).said = scene.deed(place).topic;
         self.people.tell_menu(MenuCue::AllowSkipping(false));
         self.begins_anew(scene, place, answer)
     }
@@ -274,7 +275,7 @@ impl<W: People> Company<'_, W> {
         let speaks = scene.deed_at(place).choice.and_then(|choice| Speaks::reply(&scene.plan().actions[place], choice));
         let Some(answer) = self.choose(speaks, talk, dice) else { return Doing::IsOver };
         let topic = self.forms.get(answer).and_then(|answer| answer.data.topic);
-        scene.deed(place).topic = topic;
+        (scene.deed(place).topic, scene.deed(place).said) = (topic, topic);
         let output = parts(&scene.plan().actions[place]).and_then(|(conversation, _)| conversation.output);
         let ends_alone = Self::has_flag(scene, place, flags::LETS_PHASE_END);
         let number = scene.plan().actions[place].actor;

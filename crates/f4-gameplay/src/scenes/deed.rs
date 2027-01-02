@@ -27,6 +27,10 @@ pub struct Deed {
     pub choice: Option<Choice>,
     /// Whether what it sent on the radio has ended on its own.
     pub is_off_air: bool,
-    /// What is said, if the occasion decides over it.
+    /// What the player or the actor is about to say after the player has chosen.
     pub topic: Option<Link<Topic>>,
+    /// What was said last, or is being said.
+    pub said: Option<Link<Topic>>,
+    /// Whether the player cannot fight until the action ends.
+    pub forbids_fighting: bool,
 }

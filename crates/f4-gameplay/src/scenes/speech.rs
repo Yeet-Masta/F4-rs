@@ -4,6 +4,7 @@ use f4_core::random::Random;
 use f4_forms::{
     Link,
     answer::Answer,
+    dialogue::Topic,
     scene::{ActionKind, Scene},
     sound::SoundOutput,
 };
@@ -160,10 +161,15 @@ impl<W: People> Company<'_, W> {
         }
     }
 
+    /// What the line is about that somebody has.
+    fn topic_of_line(&self, person: &Person) -> Option<Link<Topic>> {
+        self.forms.get(person.answer?)?.data.topic
+    }
+
     /// Whether somebody is saying something that scenes wait for, such as a greeting.
     pub(super) fn is_greeting(&self, person: &Person) -> bool {
-        let topic = person.answer.and_then(|answer| self.forms.get(answer)?.data.topic);
-        let occasion = topic.and_then(|topic| self.forms.get(topic)).map(|topic| topic.data.occasion.0);
+        let occasion =
+            self.topic_of_line(person).and_then(|topic| self.forms.get(topic)).map(|topic| topic.data.occasion.0);
         occasion.is_some_and(|occasion| matches!(&occasion, b"HELO" | b"SCEN" | b"GREE"))
     }
 
@@ -283,12 +289,21 @@ impl<W: People> Company<'_, W> {
     }
 
     /// Lets the player turn to whom they talk to, and keeps them from fighting.
-    fn turn_player(&mut self, scene: &Performance, place: usize, player: ReferenceKey) {
+    fn turn_player(&mut self, scene: &mut Performance, place: usize, player: ReferenceKey) {
         let Some(target) = self.head_target(scene, place) else { return };
         self.people.tell_menu(MenuCue::TurnTo(target));
         self.people.direct(player, Direction::StopFighting);
-        if Self::has_flag(scene, place, flags::FORBIDS_FIGHTING) {
+        if Self::has_flag(scene, place, flags::FORBIDS_FIGHTING) && !scene.deed_at(place).forbids_fighting {
+            scene.deed(place).forbids_fighting = true;
             self.people.direct(player, Direction::ForbidFighting(true));
+        }
+    }
+
+    /// Lets the player fight again, as far as an action has forbidden it.
+    pub(super) fn allow_fighting(&mut self, scene: &mut Performance, place: usize) {
+        let forbids = std::mem::take(&mut scene.deed(place).forbids_fighting);
+        if let Some(player) = self.people.player().filter(|_| forbids) {
+            self.people.direct(player, Direction::ForbidFighting(false));
         }
     }
 
@@ -456,7 +471,7 @@ impl<W: People> Company<'_, W> {
             } else {
                 if self.is_player(who) {
                     if Self::has_flag(scene, place, flags::FORBIDS_FIGHTING) {
-                        self.people.direct(who, Direction::ForbidFighting(false));
+                        self.allow_fighting(scene, place);
                     }
                     self.people.direct(who, Direction::TakePart(false));
                     self.people.direct(who, Direction::LookAway);
@@ -465,7 +480,8 @@ impl<W: People> Company<'_, W> {
                     if self.still_turns(scene, place, who) {
                         return false;
                     }
-                    self.fall_silent(scene, place, who, person.topic == topic);
+                    let is_own = self.topic_of_line(&person) == topic;
+                    self.fall_silent(scene, place, who, is_own);
                 }
             }
             self.note_turning(scene, place, true);

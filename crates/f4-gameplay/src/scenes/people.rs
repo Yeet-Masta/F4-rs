@@ -147,7 +147,8 @@ pub enum Direction {
     Broadcast,
     /// They end what they do in a fight.
     StopFighting,
-    /// They cannot fight until the action is over, or can again.
+    /// They cannot fight until the action is over, or can again. This counts for each action on its own: they can once
+    /// none of them forbids it any more.
     ForbidFighting(bool),
     /// They take part in an action of a scene, which only the player has to know, or do not any more.
     TakePart(bool),

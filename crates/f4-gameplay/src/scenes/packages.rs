@@ -44,7 +44,17 @@ impl<W: People> Company<'_, W> {
         if package.is_some() {
             self.people.direct(who, Direction::KeepPackage(true));
         }
-        let is_done = package.is_none_or(|package| self.people.progress(who, package) == Following::IsDone);
+        if package.is_some_and(|package| self.people.progress(who, package) == Following::IsDone)
+            && person.scene == Some(scene.plan().scene)
+        {
+            // This is another action if its phase has just ended.
+            let places = 0..scene.plan().actions.len();
+            let mut own =
+                places.filter(|&other| scene.is_action_active(other) && self.has_packages_for(scene, other, who));
+            if let Some(done) = own.next() {
+                scene.complete(done);
+            }
+        }
         self.people.direct(who, Direction::CanBeInterrupted(!is_firm));
         if !person.has_process {
             return Doing::IsOver;
@@ -61,7 +71,7 @@ impl<W: People> Company<'_, W> {
                 self.people.direct(who, Direction::ChoosePackage);
             }
         }
-        if is_done { Doing::IsOver } else { Doing::GoesOn }
+        if package.is_none() { Doing::IsOver } else { Doing::GoesOn }
     }
 
     pub(super) fn update_packages(&mut self, scene: &mut Performance, place: usize) -> Doing {
@@ -95,6 +105,11 @@ impl<W: People> Company<'_, W> {
         if scene.plan().actions[place].flags & IS_FIRM == 0 {
             self.people.direct(who, Direction::ChoosePackage);
         }
+    }
+
+    /// Whether somebody follows packages in an action.
+    fn has_packages_for(&self, scene: &Performance, place: usize, who: ReferenceKey) -> bool {
+        matches!(scene.plan().actions[place].kind, ActionKind::Packages(_)) && self.actor(scene, place) == Some(who)
     }
 
     /// Who follows which package in an action.

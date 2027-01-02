@@ -122,6 +122,9 @@ pub trait Cast: Circumstances {
     /// Lets an actor end an action, and tells whether they do. Somebody who still turns to another one goes on.
     fn end(&mut self, scene: &mut Performance, place: usize, dice: &mut Random) -> bool;
 
+    /// Takes back what an action forbids, as all that was done in it is forgotten.
+    fn forget(&mut self, scene: &mut Performance, place: usize);
+
     /// Whether an actor is talking. What is said again and again only begins anew if not.
     fn is_talking(&self, scene: &Performance, place: usize) -> bool;
 
