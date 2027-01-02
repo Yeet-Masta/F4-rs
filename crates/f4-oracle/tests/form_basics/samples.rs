@@ -9,6 +9,7 @@ use std::{
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, Tag};
 use f4_forms::{
     FormId, FormType, Forms,
+    activator::Activator,
     keyword::Keyword,
     list::DefaultObjects,
     load_order::{MAIN, Plugin, Slot},
@@ -69,12 +70,14 @@ impl Samples {
         let mut records = Vec::new();
         for all in by_type.values() {
             let step = if env::var_os("F4_ALL_FORMS").is_some() { 1 } else { all.len().div_ceil(ENOUGH) };
-            let chosen = all
-                .iter()
-                .enumerate()
-                .filter(|(place, record)| place % step == 0 || needed.contains(&FormId(record.id)));
+            let chosen = all.iter().enumerate().filter(|(place, record)| {
+                place % step == 0 || needed.contains(&FormId(record.id)) || FormId(record.id).is_built_in()
+            });
             records.extend(chosen.map(|(_, record)| Raw::new(record)));
         }
+        // The model of markers, in letters that the owner's plugin does not use.
+        let model = b"MODL\x11\0editorMARKER.nif\0".to_vec();
+        records.push(Raw { id: FormId(0xFF_FFF0), tag: Activator::TAG, flags: 0, version: 131, data: model });
         name_usual_keywords(&mut records);
         let mut file = [&b"TES4"[..], &[0; 20]].concat();
         records.iter().for_each(|record| file.extend(record.bytes()));

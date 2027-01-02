@@ -186,11 +186,12 @@ fn keywords_do_the_same_with_models() {
     }
     println!("{count} move nodes");
 
-    // Made-up names for a keyword of the right kind.
+    // Made-up names for a keyword of the right kind, and for one of another.
     let mut ours = f4_forms::Form::<Keyword>::default();
-    ours.data.kind = KeywordKind::FunctionCall;
-    let kind = [&b"TNAM\x04\0"[..], &(KeywordKind::FunctionCall as u32).to_le_bytes()].concat();
-    let theirs = game.load_form(Keyword::TAG, 131, &kind).address;
+    let kinds = [KeywordKind::FunctionCall, KeywordKind::AttachPoint].map(|kind| {
+        let data = [&b"TNAM\x04\0"[..], &(kind as u32).to_le_bytes()].concat();
+        (kind, game.load_form(Keyword::TAG, 131, &data).address)
+    });
     let mut random = Random::new(8);
     let parts = ["remapNode", "REMAPNODE", "remapnodes", "_", "__", "CMuzzle", "P-Muzzle", " ", "x"];
     let mut count = 0;
@@ -198,8 +199,11 @@ fn keywords_do_the_same_with_models() {
         let name: String = (0..random.below(7)).map(|_| parts[random.below(parts.len() as u32) as usize]).collect();
         ours.name = Some(Name::new(&name));
         let c_name = CString::new(name).unwrap();
-        call!(game, SET_NAME, fn(Object, *const c_char) -> bool, theirs, c_name.as_ptr());
-        count += usize::from(check(ModelCall::of(&ours), theirs));
+        for (kind, theirs) in kinds {
+            ours.data.kind = kind;
+            call!(game, SET_NAME, fn(Object, *const c_char) -> bool, theirs, c_name.as_ptr());
+            count += usize::from(check(ModelCall::of(&ours), theirs));
+        }
     }
     assert!(count > 100, "{count}");
 }

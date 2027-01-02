@@ -59,3 +59,28 @@ impl Armor {
         if is_female && has_own { female } else { male }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        FormId, FormType, Link,
+        combat::EquipSlot,
+        equipment::Weapon,
+        made_up::{forms, numbers, record},
+    };
+
+    #[test]
+    fn a_slot_that_is_missing_is_like_none() {
+        let forms = forms(&[
+            record(EquipSlot::TAG, 1, &[]),
+            record(EquipSlot::TAG, 2, &[]),
+            record(Weapon::TAG, 3, &[(b"ETYP", numbers(&[1]))]),
+            record(Weapon::TAG, 4, &[(b"ETYP", numbers(&[9]))]),
+            record(Weapon::TAG, 5, &[]),
+        ]);
+        let place = |id, slot| forms.place_of_slot(FormId(id), None, Link::new(FormId(slot)));
+        assert_eq!([place(3, 1), place(3, 2)], [Some(0), None]);
+        // The original says the first place for what takes no slot.
+        assert_eq!([place(4, 1), place(5, 1)], [Some(0); 2]);
+    }
+}

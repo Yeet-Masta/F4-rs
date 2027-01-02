@@ -120,7 +120,7 @@ fn the_same_objects_are_markers() {
         let ours = samples.forms.is_marker(raw.id);
         assert_eq!(ours, call!(game, IS_MARKER, fn(Object) -> bool, form), "{} {}", raw.tag, raw.id);
         let hides = call!(game, HIDES_WHAT_IS_BEHIND, fn(Object) -> bool, form);
-        assert_eq!(WALLS.iter().any(|&(_, id)| id == raw.id.0), hides);
+        assert_eq!(raw.id.is_for_visibility(), hides);
         *(if ours { &mut markers } else { &mut others }) += 1;
     }
     println!("{markers} markers, {others} others");

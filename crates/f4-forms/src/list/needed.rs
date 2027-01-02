@@ -11,3 +11,24 @@ impl Forms {
         self.get(link).map(|_| link)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        FormId, FormType, Link,
+        keyword::Keyword,
+        list::DefaultObjects,
+        made_up::{forms, record},
+    };
+
+    #[test]
+    fn objects_that_are_missing_are_not_given() {
+        let entries = [(b"TKAM", 1_u32), (b"TKAR", 9)].map(|(letters, id)| [*letters, id.to_le_bytes()].concat());
+        let forms =
+            forms(&[record(Keyword::TAG, 1, &[]), record(DefaultObjects::TAG, 2, &[(b"DNAM", entries.concat())])]);
+        let needed = |letters: &[u8; 4]| forms.needed::<Keyword>(*letters);
+        assert_eq!(needed(b"TKAM"), Some(Link::new(FormId(1))));
+        // No form has the number 9, and nothing has the third letters.
+        assert_eq!([needed(b"TKAR"), needed(b"TKBK")], [None, None]);
+    }
+}

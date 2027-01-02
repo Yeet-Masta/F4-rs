@@ -2,7 +2,11 @@
 
 use std::{collections::BTreeMap, ffi::c_char};
 
-use f4_forms::{FormId, FormType, Link, combat::EquipSlot, equipment::Armor};
+use f4_forms::{
+    FormId, FormType, Link,
+    combat::EquipSlot,
+    equipment::{Armor, Weapon},
+};
 
 use super::{
     ID, Object, alone, call, memory, read,
@@ -22,6 +26,8 @@ fn things_take_the_same_slots() {
     /// Where the part with the slot has it, and where a slot has the list of what it is made of and its length.
     const LINK: usize = 8;
     const PARENTS: (usize, usize) = (0x20, 0x30);
+    /// Where what changes a weapon has its slot.
+    const CHANGED_SLOT: usize = 0x70;
 
     let samples = &*SAMPLES;
     let game = alone();
@@ -64,6 +70,27 @@ fn things_take_the_same_slots() {
             let place = samples.forms.place_of_slot(raw.id, None, Link::new(FormId(id)));
             let theirs = call!(game, PLACE, fn(Object, Object) -> i32, object, slot);
             assert_eq!(place.map_or(-1, |place| place as i32), theirs, "{who} {id:#x}");
+        }
+
+        // A weapon that was changed can have another slot.
+        if raw.tag != Weapon::TAG {
+            continue;
+        }
+        let change = memory(0x200);
+        write(object, 8, change);
+        for (&instead, &slot) in &slots {
+            write(change, CHANGED_SLOT, slot);
+            let instead = Some(Link::new(FormId(instead)));
+            let ours = samples.forms.slots_taken(raw.id, instead);
+            for place in 0..3_u32 {
+                let theirs = id_of(call!(game, BASE_SLOT, fn(Object, u32) -> Object, object, place));
+                assert_eq!(ours.get(place as usize).map(|slot| slot.id), theirs, "{who} {instead:?} {place}");
+            }
+            for (&id, &slot) in &slots {
+                let place = samples.forms.place_of_slot(raw.id, instead, Link::new(FormId(id)));
+                let theirs = call!(game, PLACE, fn(Object, Object) -> i32, object, slot);
+                assert_eq!(place.map_or(-1, |place| place as i32), theirs, "{who} {instead:?} {id:#x}");
+            }
         }
     }
     println!("{numbers:?}, {with_two} take two slots");
