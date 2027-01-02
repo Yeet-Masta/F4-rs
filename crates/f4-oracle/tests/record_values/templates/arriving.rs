@@ -59,6 +59,7 @@ fn people_become_the_same_when_they_come() {
                 game.set_settings::<ChallengeSettings>(settings.group());
                 game.set_settings::<LevelSettings>(settings.group());
                 game.set_settings::<LegendarySettings>(settings.group());
+                game.set_settings::<DifficultyFactors>(settings.group());
                 for (place, level) in LEVELS.into_iter().filter(|&level| level > 0).enumerate() {
                     set_level(level);
                     engine.set_player_level(level);

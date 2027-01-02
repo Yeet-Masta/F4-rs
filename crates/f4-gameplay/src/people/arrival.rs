@@ -31,8 +31,8 @@ impl Engine {
     /// Lets people and containers follow what happened to cells: those that came are made, or are as they were when they
     /// left, and nothing is left of those that are gone.
     ///
-    /// Whoever loads a save has to put into the world what it says about them before this, and call
-    /// [`load_person`](Self::load_person) after it.
+    /// Whoever loads a save has to call [`load_person`](Self::load_person) and [`load_items`](Self::load_items) for those
+    /// that came before this.
     pub fn let_people_follow(&mut self, changes: &[Change]) {
         self.choose_level_of_zone();
         for change in changes {
@@ -88,8 +88,13 @@ impl Engine {
 
     /// Makes somebody from their record. What a save has said of them already stays.
     fn make_person(&mut self, who: ActorKey, territories: &Territories<'_>) {
-        // As in the original, the dice choose parts twice for those who become somebody else.
-        self.assemble(who, &Conditions::default());
+        let parts = self.references.extra.assemblies.get(who.into()).cloned();
+        if parts.is_some() {
+            self.set_parts(who.into(), parts);
+        } else if !self.people.appeared.contains_key(who) {
+            // As in the original, the dice choose parts twice for those who become somebody else.
+            self.assemble(who, &Conditions::default());
+        }
         if !self.people.appeared.contains_key(who)
             && let Some(appeared) = self.choose_person(who, territories)
         {
@@ -142,7 +147,7 @@ impl Engine {
         let now = |global| Globals::get(globals, global, calendar, forms);
         let luck = Luck { forms, globals: &now };
         let draw = luck.draw(people);
-        let (factors, legendary) = (DifficultyFactors::default(), settings.group::<LegendarySettings>());
+        let (factors, legendary) = (settings.group::<DifficultyFactors>(), settings.group::<LegendarySettings>());
         let choice = Choice {
             draw: &draw,
             place,
