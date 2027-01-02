@@ -140,7 +140,7 @@ fn changes_of_faces_have_the_same_names() {
         let entries =
             archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
         let faces = entries.filter(|(_, entry)| path_of(entry).to_ascii_lowercase().ends_with(".tri")).step_by(4);
-        let files = faces.map(|(archive, entry)| archive.read(entry).unwrap().into());
+        let files = faces.map(|(archive, entry)| archive.read(entry).unwrap());
         for contents in files.chain([face_with_changes(200)]) {
             let Ok(ours) = FaceShape::read(&contents) else { continue };
             let mut functions = [0; 16];

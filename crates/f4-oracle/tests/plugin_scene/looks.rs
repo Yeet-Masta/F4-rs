@@ -273,7 +273,7 @@ fn lamps_and_matrices_are_those_of_the_game() {
         let mut lamps: Vec<_> = (0..random.below(4)).map(|_| lamp(&mut random)).collect();
         match random.below(4) {
             // Two that are as near as each other, and one that is far inside.
-            0 if lamps.len() > 1 => lamps[0] = lamps[1].clone(),
+            0 if lamps.len() > 1 => lamps[0] = lamps[1],
             1 => lamps.iter_mut().for_each(|lamp| {
                 lamp.position = thing.center;
                 lamp.radius = 0.1 + random.unit();

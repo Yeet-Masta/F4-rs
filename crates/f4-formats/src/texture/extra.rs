@@ -104,7 +104,7 @@ mod tests {
         let texture = Texture::filled(64, 64, Filling::Noise(&mut Random::new(1)));
         let grays: HashSet<u8> = texture.data.iter().copied().collect();
         assert_eq!(grays.len(), 256);
-        assert!(texture.data.chunks_exact(PIXEL).all(|pixel| pixel == [pixel[0]; PIXEL]));
+        assert!(texture.data.as_chunks().0.iter().all(|pixel| *pixel == [pixel[0]; PIXEL]));
     }
 
     #[test]

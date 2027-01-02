@@ -120,6 +120,7 @@ impl<'a> Both<'a> {
             mesh: mesh.clone(),
         };
         both.mark_beats(&mut mesh, random);
+        both.set_priorities(&mut mesh, random);
         let ours = Moving::new(&mesh);
         (ours.sequences().len() == both.sequences.len()).then(|| Self { ours, mesh, ..both })
     }
@@ -157,6 +158,33 @@ impl<'a> Both<'a> {
                 unsafe { theirs.at(0x20).set(index * 16 + 8, name(self.game, beat)) };
             }
         }
+    }
+
+    /// Gives some changes a priority of their own, which those in the game's files do not have.
+    fn set_priorities(&self, mesh: &mut Nif, random: &mut Random) {
+        let sequences = mesh.blocks.iter().find_map(|block| match block {
+            Block::NiControllerManager(manager) => Some(manager.sequences.clone()),
+            _ => None,
+        });
+        let there = sequences.unwrap().into_iter().filter(|link| link.0.is_some());
+        for (link, &theirs) in there.zip(&self.sequences) {
+            let Some(Block::NiControllerSequence(sequence)) = mesh.blocks.get_mut(link.0.unwrap()) else { continue };
+            for (number, item) in sequence.items.iter_mut().enumerate() {
+                item.priority = [0, 1, 2, u8::MAX, u8::MAX, u8::MAX][random.below(6) as usize];
+                // SAFETY: the list of its changes, each with its priority here.
+                unsafe { self.object(theirs).at(0x20).set(number * 0x20 + 0x19, item.priority) };
+            }
+        }
+    }
+
+    /// Takes a sequence out. Says whether ours was there, or what the game did instead.
+    fn remove(&mut self, number: usize) -> Result<bool, String> {
+        type Function = unsafe extern "win64" fn(usize, usize, &mut usize);
+        let (address, mut removed) = (self.sequences.remove(number), 0);
+        // SAFETY: the signature of `NiControllerManager::RemoveSequence`.
+        unsafe { self.game.function::<Function>(0x1_41c0_d690)(self.manager.address(), address, &mut removed) };
+        let is_gone = self.ours.remove(number).is_some();
+        if is_gone == (removed == address) { Ok(is_gone) } else { Err(format!("{number} is gone: {is_gone}")) }
     }
 
     fn object(&self, address: usize) -> SceneObject<'a> {
@@ -225,7 +253,8 @@ impl<'a> Both<'a> {
             ];
             let expected = states.get(state as usize).copied().unwrap_or(State::Joining);
             let is_near = |a: f32, b: f32| (a - b).abs() <= 1e-4 * b.abs().max(1.0);
-            let has_time = ours.state() != State::Stopped;
+            // A pose is the same at all times. When the game uses one again, it goes on with the time of the last use.
+            let has_time = ours.state() != State::Stopped && &*ours.name != POSE;
             // The last digit of a sum decides whether a round has just begun or is about to.
             let is_edge = ours.repeats && is_near((ours.now() - time).abs(), ours.end - ours.start);
             is_at_edge |= has_time && is_edge;
@@ -297,6 +326,12 @@ fn disturb(both: &mut Both, random: &mut Random) -> Result<&'static str, String>
     let count = both.sequences.len() as u32;
     let [from, other, third] = [(); 3].map(|()| random.below(count) as usize);
     let to = if other == from { (from + 1) % count as usize } else { other };
+    // Often one that can lead, and the last one of those, as then others before it can go.
+    let leads = |number: &usize| {
+        let all = both.ours.sequences();
+        *number != to && both.have_run.contains(&both.sequences[*number]) && all[to].can_join(&all[*number])
+    };
+    let third = (0..count as usize).rev().find(leads).filter(|_| random.below(2) == 0).unwrap_or(third);
     // The game starts a sequence that goes over into itself, and then finds that it runs.
     if from == to || ![from, to, third].iter().all(|&number| both.is_found(number)) {
         return Ok("nothing");
@@ -329,8 +364,8 @@ fn disturb(both: &mut Both, random: &mut Random) -> Result<&'static str, String>
     both.set_playing();
     // SAFETY: these are the signatures of the functions of `NiControllerManager` and of `NiControllerSequence`.
     unsafe {
-        match random.below(20) {
-            0 | 18 | 19 => {
+        match random.below(24) {
+            0 | 18.. => {
                 type Function = unsafe extern "win64" fn(Manager, Text, Text, f32, f32, i32, f32, f32, Text) -> bool;
                 let theirs = game.function::<Function>(0x1_41c0_dfc0)(
                     manager,
@@ -343,11 +378,18 @@ fn disturb(both: &mut Both, random: &mut Random) -> Result<&'static str, String>
                     other_weight,
                     &leader_name,
                 );
-                same(
-                    if leader.is_some() { "a blend with a leader" } else { "a blend" },
-                    both.ours.blend_beside(from, to, &blend, leader),
-                    theirs,
-                )
+                let ours = both.ours.blend_beside(from, to, &blend, leader);
+                // Those behind one that goes get other numbers, also the one that leads.
+                let can_go = |&number: &usize| {
+                    ![from, to].contains(&number)
+                        && !both.leaders.contains(&both.sequences[number])
+                        && &*both.ours.sequences()[number].name != POSE
+                };
+                if let Some(other) = leader.filter(|_| ours && theirs).and_then(|leader| (0..leader).find(can_go)) {
+                    both.remove(other)?;
+                    return Ok("a blend with a leader, and one less");
+                }
+                same(if leader.is_some() { "a blend with a leader" } else { "a blend" }, ours, theirs)
             }
             1 => {
                 type Function = unsafe extern "win64" fn(Manager, Text, Text, f32, Text, i32, f32, f32, Text) -> bool;
@@ -478,11 +520,8 @@ fn disturb(both: &mut Both, random: &mut Random) -> Result<&'static str, String>
             // The game would use a pose again that is not in its list any more, and follow one that is gone.
             14 if both.leaders.contains(&from_address) => Ok("nothing"),
             14 if count > 2 && &*both.ours.sequences()[from].name != POSE => {
-                type Function = unsafe extern "win64" fn(Manager, usize, &mut usize);
-                let mut removed = 0;
-                game.function::<Function>(0x1_41c0_d690)(manager, from_address, &mut removed);
-                both.sequences.remove(from);
-                same("one less", both.ours.remove(from).is_some(), removed == from_address)
+                both.remove(from)?;
+                Ok("one less")
             }
             15 => {
                 type Function = unsafe extern "win64" fn(Manager, usize, Text, f32, i32, usize) -> bool;
@@ -518,7 +557,7 @@ fn disturb(both: &mut Both, random: &mut Random) -> Result<&'static str, String>
 #[ignore = "needs the game's executable and files"]
 fn sequences_go_over_into_others_as_in_the_game() {
     const ONE_OF: u32 = 8;
-    const STEPS: u32 = 200;
+    const STEPS: u32 = 400;
     let game = game();
     let mut done: HashMap<&str, u32> = HashMap::new();
     let mut count = 0;
@@ -541,7 +580,7 @@ fn sequences_go_over_into_others_as_in_the_game() {
         count += 1;
     }
     println!("{count} meshes: {done:?}");
-    assert!(count > 50 && done.len() == 17 && done.values().all(|&times| times > 5), "{done:?}");
+    assert!(count > 50 && done.len() == 18 && done.values().all(|&times| times > 5), "{done:?}");
 }
 
 /// The file that [`load_named`] gives for any name.
