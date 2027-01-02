@@ -49,7 +49,7 @@ It shows a chance of 95 percent at most.
 | `the_same_people_are_targets` | 20,000 | Whether somebody can be a target |
 | `targets_have_the_same_order` | 4,000 | Order, first choice, left and right |
 | `a_stick_and_the_middle_of_the_picture_choose_the_same` | 10,000 | The other two ways to choose |
-| `bodies_have_the_same_parts` | 6,000 | Parts of the bodies, and the next one |
+| `bodies_have_the_same_parts` | 6,000 | Parts of the bodies, also of the same name, and the next one |
 | `the_same_is_planned` | 10,565 steps | Adding, refusing, taking back, loading, costs, commands |
 | `perks_help_the_same_way` | 9,208 attacks | More damage and critical hits |
 | `charging`, `hits_charge_the_meter`, `using` | 10,000 each | The meter |
@@ -63,7 +63,9 @@ It shows a chance of 95 percent at most.
 
 29 tests in `f4-gameplay` show the same without the game, with values worked out by hand.
 
-@@PLANTED@@
+All of it takes 19 s in debug in one process. Each test also passes alone, and all do in a random order.
+
+**Planted errors:** 30, each on its own. 26 were caught at once. The other four were: a meter that is exactly full, looking through the sights before a spell, shots that go through people without the perk, and parts of a body with the same name. The tests had no such cases. Now they have, and catch all four.
 
 ## Not tested
 
