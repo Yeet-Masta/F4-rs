@@ -8,14 +8,17 @@ mod deal;
 mod frame;
 mod ground;
 mod group;
+pub mod hands;
 mod hold;
 mod item;
+pub mod looking;
 mod magnet;
 mod proxy;
 mod snap;
 pub mod steps;
 mod support;
 mod wall;
+pub mod wire;
 
 use std::fmt::Debug;
 
@@ -177,6 +180,7 @@ mod layer {
     pub const TREES: u8 = 9;
     pub const PROPS: u8 = 10;
     pub const WATER: u8 = 11;
+    pub const TRIGGER: u8 = 12;
     pub const TERRAIN: u8 = 13;
     pub const NOT_COLLIDABLE: u8 = 15;
     pub const GROUND: u8 = 17;
