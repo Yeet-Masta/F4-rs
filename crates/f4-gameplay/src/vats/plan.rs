@@ -559,7 +559,7 @@ mod tests {
     use f4_forms::equipment::{Weapon, WeaponKind};
     use slotmap::KeyData;
 
-    use super::{Arm, Arsenal, Boosts, Plan, PlanSettings, Refusal, Wish};
+    use super::{Arm, Arsenal, Boosts, Plan, PlanSettings, Refusal, Wish, health_left};
 
     const GUN: Arm = Arm { flags: 0, kind: Some(WeaponKind::Gun), capacity: 2, has_long_bursts: false };
     const ARSENAL: Arsenal =
@@ -623,5 +623,22 @@ mod tests {
         plan.strengthen(&boosts, |_| 0.0);
         let steps: Vec<_> = plan.steps().map(|step| (step.damage_factor, step.is_critical)).collect();
         assert_eq!(steps, [(1.0, false), (1.25, false), (1.5, true)]);
+    }
+
+    #[test]
+    fn the_menu_knows_what_perks_do_next() {
+        let mut plan = Plan::default();
+        assert_eq!(add(&mut plan, &ARSENAL, wish(1, 0)), Ok(()));
+        let boosts = Boosts { same_limb: 1.25, targets: [1.5, 2.0, 3.0], critical_from: Some(1), afar: None };
+        let next = |target, part| plan.boost_of_next(&boosts, wish(target, 0).target, Some(part));
+        assert_eq!([next(1, 0), next(1, 1), next(2, 0)], [(1.25, false), (1.0, false), (1.5, true)]);
+    }
+
+    #[test]
+    fn health_ends_at_nothing() {
+        assert_eq!(health_left(50.0, 100.0, 25.0), 0.25);
+        assert_eq!(health_left(50.0, 100.0, 75.0), 0.0);
+        // Chems can give more than somebody has in full.
+        assert_eq!(health_left(200.0, 100.0, 50.0), 0.75);
     }
 }

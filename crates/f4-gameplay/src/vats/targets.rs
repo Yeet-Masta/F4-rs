@@ -328,7 +328,7 @@ mod tests {
     use glam::{Mat3, Vec3};
     use slotmap::KeyData;
 
-    use super::{Target, TargetSettings, Targets, View, next_part};
+    use super::{Extent, Target, TargetSettings, Targets, View, next_part};
 
     fn targets(places: [(f32, f32); 3]) -> Targets {
         let list = (1..).zip(places).map(|(number, (x, y))| Target {
@@ -371,5 +371,13 @@ mod tests {
     #[test]
     fn a_single_part_has_no_next_one() {
         assert_eq!([next_part(0, 1, true), next_part(2, 3, true), next_part(0, 3, false)], [None, Some(0), Some(2)]);
+    }
+
+    #[test]
+    fn a_model_has_some_room_around_it() {
+        let corners = [Vec3::new(-10.0, -20.0, 0.0), Vec3::new(10.0, 20.0, 30.0)];
+        let bounds = Extent::Model(Vec3::X, corners).bounds().unwrap();
+        assert_eq!((bounds.middle, bounds.size), (Vec3::new(1.0, 0.0, 15.0), 70.0));
+        assert!(Extent::Pose(None).bounds().is_none());
     }
 }

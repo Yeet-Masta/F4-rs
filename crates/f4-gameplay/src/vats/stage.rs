@@ -323,7 +323,7 @@ pub enum Order {
     View(View),
     /// Opens the scope, if `true`, or closes it.
     Scope(bool),
-    /// Whether shots of the camera change how wide one sees.
+    /// The shot of the camera does not change how wide one sees.
     KeepWidth,
     /// Forgets how shots of the camera went on from each other.
     ForgetShots,
@@ -391,7 +391,7 @@ pub enum Order {
     },
     /// Closes the menu in which the player chose the targets.
     CloseMenu,
-    /// Whoever is lit follows the target: where the attacker is, and who the target is.
+    /// The light follows the target: where the attacker is, and who the target is.
     Light(Vec3, ReferenceKey),
     /// The faces of these look as always again.
     CalmFace(ReferenceKey),

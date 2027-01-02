@@ -126,12 +126,20 @@ impl Both<'_> {
 
     /// Plans some commands, and begins.
     fn begin(&mut self) {
-        const DEEDS: [Act; 7] =
-            [Act::Shot, Act::Shot, Act::Shot, Act::Unarmed, Act::OneHanded, Act::TwoHanded, Act::DrawWeapon];
+        const DEEDS: [Act; 8] = [
+            Act::Shot,
+            Act::Shot,
+            Act::Shot,
+            Act::Unarmed,
+            Act::OneHanded,
+            Act::TwoHanded,
+            Act::DrawWeapon,
+            Act::Spell,
+        ];
         // Most rounds are about one kind of weapon.
-        let usual = DEEDS[self.walk.below(7) as usize];
+        let usual = DEEDS[self.walk.below(8) as usize];
         for _ in 0..1 + self.walk.below(5) {
-            let deed = if self.one_in(8) { DEEDS[self.walk.below(7) as usize] } else { usual };
+            let deed = if self.one_in(8) { DEEDS[self.walk.below(8) as usize] } else { usual };
             let target = 2 + self.walk.below(3) as usize;
             let aim = match self.walk.below(12) {
                 0 => None,
@@ -261,9 +269,19 @@ impl Both<'_> {
         }
     }
 
+    /// Keeps those there who are in an animation with the player. The game crashes if they are gone.
+    fn keep_partners(&mut self) {
+        for command in self.ours.queue.iter().filter(|command| command.is(State::PAIRED)) {
+            if let Some(target) = command.target {
+                self.world.people[person(target)].is_gone = false;
+            }
+        }
+    }
+
     fn step(&mut self, paths: &[Link<CameraPath>]) {
         self.world.change(&mut self.walk, paths);
         let seconds = if self.one_in(6) { self.walk.unit() } else { 0.01 + self.walk.unit() * 0.1 };
+        self.keep_partners();
         self.avoid_empty_chain();
         self.theirs.show(&self.world, seconds);
         if !self.ours.is_on() {

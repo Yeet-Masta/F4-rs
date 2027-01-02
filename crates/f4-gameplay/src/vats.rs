@@ -168,3 +168,28 @@ impl Vats {
 pub fn center_of_detail(looked_at: Option<Vec3>, attacker: Option<(Vec3, f32)>) -> Option<Vec3> {
     looked_at.or_else(|| attacker.map(|(place, eyes)| place + Vec3::Z * eyes))
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+    use slotmap::KeyData;
+
+    use super::{Vats, center_of_detail};
+
+    #[test]
+    fn the_first_stranger_counts() {
+        let [first, second] = [1, 2].map(|number| KeyData::from_ffi(1 << 32 | number).into());
+        let mut vats = Vats::default();
+        vats.meet_stranger(first);
+        vats.meet_stranger(second);
+        assert_eq!(vats.stranger, Some(first));
+    }
+
+    #[test]
+    fn detail_is_where_one_looks_or_at_the_eyes() {
+        let attacker = Some((Vec3::X, 120.0));
+        assert_eq!(center_of_detail(Some(Vec3::Y), attacker), Some(Vec3::Y));
+        assert_eq!(center_of_detail(None, attacker), Some(Vec3::new(1.0, 0.0, 120.0)));
+        assert_eq!(center_of_detail(None, None), None);
+    }
+}

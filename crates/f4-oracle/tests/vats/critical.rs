@@ -1,6 +1,6 @@
 //! The meter for critical hits.
 
-use std::{cell::Cell, ffi::c_void};
+use std::{cell::Cell, ffi::c_void, ops::Range};
 
 use f4_core::random::Random;
 use f4_gameplay::vats::critical::{Meter, MeterSettings, places};
@@ -84,12 +84,22 @@ mod stand_ins {
     }
 }
 
+/// Half of the seeds have the real settings, for which a full meter is at 100.
+fn seed() -> impl Strategy<Value = u32> {
+    prop_oneof![Just(0), any::<u32>()]
+}
+
+/// Charges. Half of them fill the meter exactly, or half of it.
+fn charge(range: Range<f32>) -> impl Strategy<Value = f32> {
+    prop_oneof![range, (0u32..5).prop_map(|halves| halves as f32 * 50.0)]
+}
+
 fn meter() -> impl Strategy<Value = Meter> {
-    (-20f32..300.0, 0u32..5, 0u32..5).prop_map(|(charge, saved, room)| Meter { charge, saved, room })
+    (charge(-20.0..300.0), 0u32..5, 0u32..5).prop_map(|(charge, saved, room)| Meter { charge, saved, room })
 }
 
 fn perks() -> impl Strategy<Value = Perks> {
-    (0f32..2.0, 0f32..1.0).prop_map(|(factor, bonus)| Perks { factor, bonus })
+    (0f32..2.0, prop_oneof![Just(0.0), 0f32..1.0]).prop_map(|(factor, bonus)| Perks { factor, bonus })
 }
 
 proptest! {
@@ -97,7 +107,7 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn charging(seed: u32, before in meter(), perks in perks(), amount in -50f32..500.0, fills: bool) {
+    fn charging(seed in seed(), before in meter(), perks in perks(), amount in charge(-50.0..500.0), fills: bool) {
         compare(seed, before, perks, |game| {
             // SAFETY: the signature of `IncreaseCriticalCharge`.
             unsafe { game.function::<unsafe extern "win64" fn(f32, bool)>(0x1_40fe_7690)(amount, fills) };
@@ -108,7 +118,7 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn hits_charge_the_meter(seed: u32, before in meter(), perks in perks(), amount in 0f32..250.0) {
+    fn hits_charge_the_meter(seed in seed(), before in meter(), perks in perks(), amount in charge(0.0..250.0)) {
         const WHAT: [(usize, *const c_void); 4] = [
             (0x1_40df_fd00, stand_ins::weapon as *const c_void),
             (0x1_40df_fd80, stand_ins::weapon as *const c_void),
@@ -129,7 +139,7 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn using(seed: u32, before in meter(), perks in perks()) {
+    fn using(seed in seed(), before in meter(), perks in perks()) {
         compare(seed, before, perks, |game| {
             // SAFETY: the signature of `SpendCriticalCharge`.
             unsafe { game.function::<unsafe extern "win64" fn()>(0x1_40fe_7990)() };

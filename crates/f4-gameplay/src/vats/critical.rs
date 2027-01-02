@@ -126,7 +126,7 @@ fn limited(charge: f32, full: f32) -> f32 {
 mod tests {
     use f4_core::random::Random;
 
-    use super::{Meter, MeterSettings};
+    use super::{Meter, MeterSettings, places};
 
     #[test]
     fn a_full_meter_is_put_aside_if_there_is_room() {
@@ -152,5 +152,19 @@ mod tests {
         meter.spend(&settings, |_| -1.0, &mut random);
         assert_eq!((meter.charge, meter.saved), (0.0, 0));
         assert!(!meter.is_ready(&settings));
+    }
+
+    #[test]
+    fn a_perk_fills_the_meter_at_a_hit() {
+        let settings = MeterSettings::default();
+        let mut random = Random::new(1);
+        let lucky = |place| if place == places::FILL_ON_HIT { 1.0 } else { -1.0 };
+        let mut meter = Meter { charge: 10.0, saved: 0, room: 0 };
+        assert!(!meter.add_hit(&settings, 5.0, |_| -1.0, &mut random));
+        assert_eq!(meter.charge, 15.0);
+        assert!(meter.add_hit(&settings, 5.0, lucky, &mut random));
+        assert_eq!(meter.charge, 100.0);
+        // Nobody is told of a meter that was full already.
+        assert!(!meter.add_hit(&settings, 5.0, lucky, &mut random));
     }
 }
