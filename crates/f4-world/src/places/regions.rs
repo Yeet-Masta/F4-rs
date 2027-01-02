@@ -82,10 +82,15 @@ fn regions_of(world: Link<World>, forms: &Forms) -> impl Iterator<Item = &Form<R
     regions.filter(move |region| is_in(&region.data, world))
 }
 
+/// The regions that players of a world cannot leave, if there are some.
+pub fn borders_of(world: Link<World>, forms: &Forms) -> impl Iterator<Item = &Form<Region>> {
+    regions_of(world, forms).filter(|region| region.flags & IS_BORDER != 0)
+}
+
 /// Whether a player may be at a point of a world. They may be anywhere if it has no borders.
 pub fn is_within_borders(world: Link<World>, point: Vec2, forms: &Forms) -> bool {
     let mut has_borders = false;
-    for region in regions_of(world, forms).filter(|region| region.flags & IS_BORDER != 0) {
+    for region in borders_of(world, forms) {
         has_borders = true;
         if is_in_region(&region.data, point) {
             return true;

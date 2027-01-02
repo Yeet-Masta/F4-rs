@@ -41,9 +41,9 @@ extern "win64" fn add_change(reference: usize, changes: u32) -> bool {
     true
 }
 
-/// Stands in for what finds a form by its number.
+/// Stands in for what finds a form by its number: the newest one, as each stage has the same numbers.
 extern "win64" fn find_form(id: u32) -> usize {
-    lock(&KNOWN).iter().find(|&&(known, _)| known == id).map_or(0, |&(_, form)| form)
+    lock(&KNOWN).iter().rev().find(|&&(known, _)| known == id).map_or(0, |&(_, form)| form)
 }
 
 /// The game, which has no saves and no forms but those of one test.

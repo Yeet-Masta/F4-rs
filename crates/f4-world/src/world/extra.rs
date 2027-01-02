@@ -1,0 +1,60 @@
+//! More questions about worlds and cells.
+
+use f4_core::maths::rotation;
+use f4_forms::{Form, FormId, Forms, Link, region::Region, world::World};
+use glam::{Vec2, Vec3};
+
+use crate::{
+    ReferenceKey, References,
+    places::{regions, square_at},
+};
+
+/// How many squares one sees beyond the borders of a world, if nobody says it.
+pub const USUAL_MARGIN: i32 = 10;
+
+/// The squares of a world that somebody can get to: the one in the south-west and the one in the north-east.
+///
+/// With `margin`, those are the squares within the borders and so many more in each direction. Without, or if the world
+/// has no borders, they are all squares of the world.
+pub fn visitable_squares(world: &Form<World>, margin: Option<i32>, forms: &Forms) -> [[i16; 2]; 2] {
+    let all = world.data.bounds.map(|corner| narrow(square_at(Vec2::from(corner))));
+    let Some(margin) = margin else { return all };
+    let sides = |region: &Form<Region>| {
+        // A border without an area goes around the middle of the world, as in the original.
+        let nowhere = [Vec2::MAX, Vec2::MIN];
+        let corners = region.data.areas.iter().flat_map(|area| &area.corners).map(|&corner| Vec2::from(corner));
+        corners.fold(nowhere, |[least, greatest], corner| [least.min(corner), greatest.max(corner)])
+    };
+    let mut borders = regions::borders_of(Link::new(world.id), forms).map(sides).map(|[least, greatest]| {
+        [square_at(least).map(|place| place - margin), square_at(greatest).map(|place| place + margin)]
+    });
+    let Some(first) = borders.next() else { return all };
+    borders.fold(first.map(narrow), |[least, greatest], [other_least, other_greatest]| {
+        let pick = |choose: fn(i32, i32) -> i32, [x, y]: [i16; 2], [u, v]: [i32; 2]| {
+            narrow([choose(x.into(), u), choose(y.into(), v)])
+        };
+        [pick(i32::min, least, other_least), pick(i32::max, greatest, other_greatest)]
+    })
+}
+
+/// Squares have small numbers. Those of a world without a size are cut off, as in the original.
+fn narrow(square: [i32; 2]) -> [i16; 2] {
+    square.map(|place| place as i16)
+}
+
+/// Turns a place as if the north of the map were where a cell says. `north` is how far it is turned there, in radians:
+/// that of a room, or that of the world. Compasses turn places the one way, and maps the other way.
+pub fn turned_to_north(place: Vec3, north: f32, is_clockwise: bool) -> Vec3 {
+    let angle = if is_clockwise { -north } else { north };
+    if angle == 0.0 { place } else { rotation::from_axis(Vec3::Z, angle).transpose() * place }
+}
+
+impl References {
+    /// The reference with this number, if it is drawn as a part of a [mesh](f4_forms::cell::CombinedObjects) that the
+    /// editor made from many.
+    pub fn combined(&self, id: FormId, forms: &Forms) -> Option<ReferenceKey> {
+        let key = self.key(id)?;
+        let cell = forms.get(self.get(key)?.cell?)?;
+        cell.data.combined.references.contains_key(&Link::new(id)).then_some(key)
+    }
+}

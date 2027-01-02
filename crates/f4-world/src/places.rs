@@ -27,6 +27,7 @@ use glam::Vec2;
 
 use crate::{Reference, ReferenceKey, References, cell::CellStates, ownership::Around};
 
+pub mod extra;
 pub mod fates;
 pub mod linked;
 pub mod locations;

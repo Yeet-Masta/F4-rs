@@ -18,6 +18,7 @@ use f4_forms::{
     sound::PlacedSound,
     world::World,
 };
+use f4_oracle::game::Game;
 use f4_world::{ownership::Ownership, references::Lit};
 
 use crate::{
@@ -221,27 +222,26 @@ fn light_treats_things_the_same() {
     stage.add(Some(0));
     let (base, thing) = (stage.bases[0], stage.theirs[0]);
     let mut seen = [0; 7];
+    let compare = |game: &Game| {
+        for &tag in tags.iter() {
+            let number = call!(game, 0x1_4015_37f0, fn(Tag) -> u32, tag);
+            assert_ne!(number, 0, "{tag}");
+            put(base, TYPE, number as u8);
+            let theirs = call!(game, 0x1_403f_3420, fn(usize) -> u32, thing);
+            let ours = match Lit::of(tag) {
+                Lit::Building => 1,
+                Lit::Furnishing => 2,
+                Lit::Person => 3,
+                Lit::Gear => 4,
+                Lit::Item => 5,
+                Lit::Other => 6,
+            };
+            assert_eq!(ours, theirs, "{tag}");
+            seen[ours as usize] += 1;
+        }
+    };
     // SAFETY: the stand-in has the signature of `FindReferenceFor3D`, and gets the thing itself as its model.
-    unsafe {
-        game.with_replaced(0x1_4040_8580, same as *const c_void, |game| {
-            for &tag in tags.iter() {
-                let number = call!(game, 0x1_4015_37f0, fn(Tag) -> u32, tag);
-                assert_ne!(number, 0, "{tag}");
-                put(base, TYPE, number as u8);
-                let theirs = call!(game, 0x1_403f_3420, fn(usize) -> u32, thing);
-                let ours = match Lit::of(tag) {
-                    Lit::Building => 1,
-                    Lit::Furnishing => 2,
-                    Lit::Person => 3,
-                    Lit::Gear => 4,
-                    Lit::Item => 5,
-                    Lit::Other => 6,
-                };
-                assert_eq!(ours, theirs, "{tag}");
-                seen[ours as usize] += 1;
-            }
-        });
-    }
+    unsafe { game.with_replaced(0x1_4040_8580, same as *const c_void, compare) };
     assert!(seen[1..].iter().all(|&count| count > 0));
 }
 
