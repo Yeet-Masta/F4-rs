@@ -10,14 +10,14 @@ No new dependency, and no shared type is changed.
 
 ## Proof
 
-`crates/f4-oracle/tests/drawing/limbs/`, profiles `exe base meshes` (pictures of `f4 view` also `plugins textures`), with `llvmpipe`. All of it takes 21 s in debug on 4 cores.
+`crates/f4-oracle/tests/drawing/limbs/`, profiles `exe base meshes dlc` (pictures of `f4 view` also `plugins textures`), with `llvmpipe`. All of it takes 27 s in debug on 4 cores.
 
 | Test | What |
 |---|---|
-| `each_triangle_is_in_one_piece_or_divided` | All bodies, clothes and armor with bones, each cut at all places that they allow and one more: 14,263 cuts, 281,641 divided triangles. Each triangle is once in one piece, on the right side of the plane, or is divided. Areas agree, whole and on each side, and so do the middle and the thickness |
-| `the_shader_is_told_the_same` | The game's own `DoCut` runs on these meshes: the 84 numbers for the shader agree for 2,531 shapes, 611 of them in meshes with several. This also proves `cut::find` and `Cut::plane`, which `2-dismember` could only work out by hand |
+| `each_triangle_is_in_one_piece_or_divided` | All bodies, clothes and armor with bones, each cut at all places that they allow and one more: 16,996 cuts, 333,484 divided triangles. Each triangle is once in one piece, on the right side of the plane, or is divided. Areas agree, whole and on each side, and so do the middle and the thickness |
+| `the_shader_is_told_the_same` | The game's own `DoCut` runs on these meshes: the 84 numbers for the shader agree for 2,948 shapes, 700 of them in meshes with several. This also proves `cut::find` and `Cut::plane`, which `2-dismember` could only work out by hand |
 | `ends_are_told_the_same` | 2,000 random cases: the constants of flesh and torn skin against `BSDFPrePassShader::SetupGeometry` |
-| `cut_limbs_are_closed_and_fit_together` | Pictures of 36 shapes, far from the middle of the world, with bones a little out of place, and once more with four bones for each corner. Body, limb and both ends together look as before the cut; flesh closes both holes and stands out as far as it is told; torn skin ends 10 units from the cut |
+| `cut_limbs_are_closed_and_fit_together` | Pictures of 40 shapes, far from the middle of the world, with bones a little out of place, and once more with four bones for each corner. Body, limb and both ends together look as before the cut; flesh closes both holes and stands out as far as it is told; torn skin ends 10 units from the cut |
 
 9 tests in `f4-render` and 2 in `f4` do without the game.
 
