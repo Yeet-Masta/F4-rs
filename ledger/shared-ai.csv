@@ -1278,8 +1278,8 @@ address,status,rust_path,note
 0x14002a000,dropped,,empty
 0x14002a010,dropped,,nobody fills scenes: what should add people to the list is empty
 0x14002a090,dropped,,nobody fills scenes: what should add people to the list is empty
-0x14002a210,ported,f4_ai::packages::places::saves::SceneFillers::save,crates/f4-oracle/tests/package_places.rs::nobody_fills_scenes
-0x14002a290,ported,f4_ai::packages::places::saves::SceneFillers::load,crates/f4-oracle/tests/package_places.rs::nobody_fills_scenes
+0x14002a210,ported,f4_ai::packages::places::saves::SceneFillers::saved,crates/f4-oracle/tests/package_places.rs::nobody_fills_scenes
+0x14002a290,ported,f4_save::people::SceneFillers,crates/f4-oracle/tests/package_places.rs::nobody_fills_scenes
 0x14002a350,dropped,,nobody fills scenes: what should add people to the list is empty
 0x14002a390,dropped,,nothing in the executable refers to it
 0x14002a410,dropped,,nothing in the executable refers to it
@@ -1321,7 +1321,7 @@ address,status,rust_path,note
 0x140699720,merged,,0x1400014f0
 0x140699820,dropped,,nothing in the executable refers to it
 0x140699870,dropped,,nothing in the executable refers to it
-0x1406998c0,ported,f4_ai::packages::rules::causes::Causes::load,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
+0x1406998c0,ported,f4_ai::packages::rules::causes::Causes::from,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x1406999d0,ported,f4_ai::packages::rules::causes::Causes::retain,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x140699ae0,ported,f4_ai::packages::rules::causes::Causes::add,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x140699c30,ported,f4_world::references::References::key,untested: an actor is there if their number is found
@@ -1329,10 +1329,10 @@ address,status,rust_path,note
 0x140699cc0,ported,f4_ai::packages::rules::causes::Causes::retain,untested: nothing counts who uses a cause; whoever cleans up asks
 0x140699d50,ported,f4_ai::packages::rules::causes::Causes::get,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x140699e20,dropped,,nothing in the executable refers to it
-0x140699f60,ported,f4_ai::packages::rules::causes::Cause::save,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
+0x140699f60,ported,f4_ai::packages::rules::causes::Causes::saved,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x14069a080,dropped,,nothing in the executable refers to it
-0x14069a0e0,ported,f4_ai::packages::rules::causes::Causes::save,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
-0x14069a1b0,ported,f4_ai::packages::rules::causes::Causes::load,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
+0x14069a0e0,ported,f4_ai::packages::rules::causes::Causes::saved,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
+0x14069a1b0,ported,f4_ai::packages::rules::causes::Causes::from,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x14069a290,ported,f4_ai::packages::rules::causes::Causes::retain,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x14069a420,ported,f4_ai::packages::rules::causes::Causes::revert,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike
 0x14069a450,ported,f4_ai::packages::rules::causes::Causes::retain,crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike

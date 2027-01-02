@@ -138,6 +138,21 @@ impl Zones {
         self.times.get(&zone.id)
     }
 
+    /// The area where the player is.
+    pub fn here(&self) -> Option<Link<EncounterZone>> {
+        self.here
+    }
+
+    /// When the player was in each area where they ever were, in no order that means something.
+    pub(crate) fn all_times(&self) -> impl Iterator<Item = (Link<EncounterZone>, &ZoneTimes)> {
+        self.times.iter().map(|(&zone, times)| (Link::new(zone), times))
+    }
+
+    /// Notes when the player was in an area, as a save has it.
+    pub(crate) fn set_times(&mut self, zone: Link<EncounterZone>, times: ZoneTimes) {
+        self.times.insert(zone.id, times);
+    }
+
     /// Lets an area be reset as soon as the player comes back.
     pub fn reset_at_once(&mut self, zone: Link<EncounterZone>) {
         self.times.entry(zone.id).or_default().left = AT_ONCE;
@@ -271,7 +286,7 @@ pub fn respawns(reference: &Reference, forms: &Forms) -> bool {
 
 /// What a reset does to a reference depends on this.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Kind {
+pub(crate) enum Kind {
     Container,
     Door,
     /// A door that opens by itself, which has no lock.
@@ -284,7 +299,7 @@ pub(super) enum Kind {
 }
 
 impl Kind {
-    pub(super) fn of(reference: &Reference, forms: &Forms) -> Self {
+    pub(crate) fn of(reference: &Reference, forms: &Forms) -> Self {
         match reference.base.and_then(|base| forms.type_of(base.id)) {
             Some(Container::TAG) => Self::Container,
             Some(Door::TAG) => {
@@ -300,7 +315,7 @@ impl Kind {
 }
 
 /// Whether the game made something, and no plugin.
-pub(super) fn is_created(id: FormId) -> bool {
+pub(crate) fn is_created(id: FormId) -> bool {
     id.0 >> 24 == 0xff
 }
 
@@ -328,7 +343,7 @@ pub(super) fn reset_fixed(
 }
 
 /// Does the same to something that is in the world.
-pub(super) fn reset_in_world(key: ReferenceKey, kind: Kind, record: Option<&PlacedThing>, references: &mut References) {
+pub(crate) fn reset_in_world(key: ReferenceKey, kind: Kind, record: Option<&PlacedThing>, references: &mut References) {
     let leads_somewhere = references.extra.doors.contains_key(key);
     let mut lock = references.extra.locks.remove(key);
     if let Some(reference) = references.get_mut(key) {

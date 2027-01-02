@@ -1,5 +1,10 @@
 //! Races: what people and creatures have in common.
 
+pub mod attack;
+pub mod face;
+pub mod figure;
+pub mod movement;
+
 use f4_formats::plugin::Tag;
 
 use crate::{
@@ -699,6 +704,22 @@ impl Head {
             _ => {}
         }
     }
+}
+
+/// What is left of a list when forms that do not exist are taken out of it.
+///
+/// As in the original, the last one takes the place of each that goes. This can be seen where the first of two counts.
+fn existing<T>(list: &[T], exists: impl Fn(&T) -> bool) -> Vec<&T> {
+    let mut left: Vec<_> = list.iter().collect();
+    let mut place = 0;
+    while let Some(item) = left.get(place) {
+        if exists(item) {
+            place += 1;
+        } else {
+            left.swap_remove(place);
+        }
+    }
+    left
 }
 
 /// Adds something that is there and not in the list yet.

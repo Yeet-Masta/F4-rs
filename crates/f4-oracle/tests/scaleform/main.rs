@@ -4,6 +4,7 @@ mod answers;
 mod menus;
 mod mods;
 mod movies;
+mod objects;
 mod swf;
 mod talking;
 

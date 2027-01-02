@@ -118,33 +118,16 @@ impl Group {
     /// If there is not enough data, or it has a shape that is not known.
     pub fn load(reader: &mut Reader<'_>) -> Result<Self> {
         let mut members = Vec::new();
-        for _ in 0..load_count(reader)? {
+        for _ in 0..reader.count()? {
             members.extend(Member::load(reader)?);
         }
         Ok(Self { members })
     }
 }
 
-/// The lowest two bits of a count say how long it is: 0 for one byte, 1 for two and 2 for four.
+/// Writes how many there are. Nobody has more than a save can count.
 fn save_count(count: usize, writer: &mut Writer<'_>) {
-    match count << 2 {
-        short @ 0..=0xff => writer.bytes([short as u8]),
-        middle @ 0x100..=0xffff => writer.bytes((middle as u16 | 1).to_le_bytes()),
-        long => writer.bytes((long as u32 | 2).to_le_bytes()),
-    }
-}
-
-/// Reads what [`save_count`] wrote. The game never writes the length 3.
-fn load_count(reader: &mut Reader<'_>) -> Result<u32> {
-    let first: u8 = reader.read()?;
-    let mut bytes = [first, 0, 0, 0];
-    match first & 3 {
-        0 => {}
-        1 => bytes[1] = reader.read()?,
-        2 => bytes[1..].copy_from_slice(reader.bytes(3)?),
-        _ => return Err(reader::Reader::new(&[first]).invalid("no count is this long")),
-    }
-    Ok(u32::from_le_bytes(bytes) >> 2)
+    writer.count(u32::try_from(count).unwrap_or(u32::MAX));
 }
 
 impl Member {
@@ -336,7 +319,7 @@ mod tests {
     use f4_save::{FormNumbers, Reader, Writer};
     use glam::Vec3;
 
-    use super::{load_count, save_count};
+    use super::save_count;
     use crate::combat::shapes::{Group, Member, Shape, Solid, Sweep};
 
     fn saved(group: &Group) -> Vec<u8> {
@@ -399,7 +382,7 @@ mod tests {
             let mut writer = Writer::new(&mut forms);
             save_count(count, &mut writer);
             assert_eq!(writer.finish(), bytes, "{count}");
-            assert_eq!(load_count(&mut Reader::new(bytes, &forms, 0)).unwrap() as usize, count);
+            assert_eq!(Reader::new(bytes, &forms, 0).count().unwrap() as usize, count);
         }
     }
 }
