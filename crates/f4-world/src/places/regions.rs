@@ -304,7 +304,7 @@ mod tests {
     fn the_map_shows_the_region_that_counts_most() {
         let world = record(b"WRLD", 0x860, 0, &[bytes_field(b"FULL", b"World\0")]);
         let usual = [region(0x870, 0, 100.0, false, 60), region(0x871, 0, 200.0, false, 50)];
-        let forms_with = |more: &[Vec<u8>]| forms(&[&[world.clone()], &usual[..], more].concat());
+        let forms_with = |more: &[Vec<u8>]| forms(&[std::slice::from_ref(&world), &usual, more].concat());
         let name = |forms: &_, x: f32| map_name(link(0x860), None, Vec2::splat(x), forms).to_owned();
         let forms = forms_with(&[]);
         assert_eq!([50.0, 150.0, 250.0].map(|x| name(&forms, x)), ["870", "871", "World"]);

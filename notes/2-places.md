@@ -78,7 +78,18 @@ It could not know this branch. `cells::reset` there has its own `ResetHours`, `Z
 
 `2-cells` also renames `Cells` to `CellStates`. `Places::reset_location` and `Atlas::around` use its `get` and `get_or_add`, which stay as they are.
 
-PLANTED
+## Planted errors
+
+40 were planted one at a time, and all tests of `places.rs` ran for each. 36 were found at first. The other four:
+
+- The highest level of the ninth kind of squares as 999: no player of the test was that strong. That code is now the one of `f4-forms`, so it is for `2-who-appears`.
+- The priority of two regions together as the higher one of both, and of two kinds of music with the same priority the later one: regions in the same place were too rare. Half of the made-up ones are around everything now, and both are found.
+- A 0 that a script writes down where there was nothing: now the whole list is compared, and it is found.
+
+## Review with the skill rust-port
+
+Categories: `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `num-`, `coll-`, `mem-`, `doc-`, `test-`, `unsafe-`, `anti-`. Repaired: an `Option` in an `Option` became `LocationChange`; a test for keywords that stood in three places is one function; a comment said a purpose that nobody knows; a second version of levels and respawning went away.
+Left aside: `coll-map-choice` wants no `HashMap` whose order one can see. Those here are only asked by key, or changed in all entries alike.
 
 ## Slices that should follow
 
@@ -91,6 +102,63 @@ PLANTED
 
 ```text
 cargo xtask mark - <<'END'
-MARKS
+ported	f4_world::places::Atlas::follow crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140372bd0 0x140496450
+ported	f4_world::places::Atlas::zone_of_location crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x14037f080
+ported	f4_world::places::Atlas::zone_of_cell crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x1403b3400 0x1403b3420
+ported	f4_world::places::Atlas::location_of_cell crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x1403af4d0
+ported	f4_world::places::Atlas::zone_of_world crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140493450
+ported	f4_world::places::Atlas::location_of_world crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140493890
+ported	f4_world::places::Atlas::location_at crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x140496360
+ported	f4_world::places::locations::music crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x14037f3b0
+ported	f4_world::places::locations::nearest_with crates/f4-oracle/tests/places.rs::places_of_plugins_are_the_same	0x14037f0b0
+ported	f4_world::places::Atlas::zone_of crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14047f420
+ported	f4_world::places::Atlas::location_of crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14040eff0
+ported	f4_world::places::Atlas::first_location_of crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14040f080
+ported	f4_world::places::locations::is_within crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14037fd10
+ported	f4_world::places::locations::crime_faction crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x140380ee0
+ported	f4_world::places::regions::is_inside crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same	0x1402982e0 0x140296c10 0x140297b10 0x140297b50 0x140297b90 0x140297bd0
+ported	f4_world::places::regions::is_within_borders crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same	0x140497fe0 0x14028b620 0x140493200 0x140493220
+ported	f4_world::places::regions::map_name crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same	0x1404939f0 0x1402928c0
+ported	f4_world::places::regions::blended_name crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same	0x140292930 0x14028e8a0
+ported	f4_world::places::regions::entry crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same	0x14028da80
+ported	f4_world::places::regions::Surroundings::at crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same	0x140f01e40
+ported	f4_world::places::regions::Surroundings::hear crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same	0x14028f9e0
+ported	f4_world::places::Places::change_zone crates/f4-oracle/tests/places.rs::places_change_the_same	0x140ec4e50
+ported	f4_world::places::Places::reset_location crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037f1b0 0x140385400
+ported	f4_world::places::Places::forget_made crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380a10
+ported	f4_world::places::locations::LocationState::set_cleared crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037f130
+ported	f4_world::places::locations::LocationState::check crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037ffc0
+ported	f4_world::places::locations::LocationState::count_dead crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037ff60 0x140385880 0x140388a30
+ported	f4_world::places::locations::LocationState::available crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037fcb0 0x140382a20 0x140385660 0x140384b90
+ported	f4_world::places::locations::LocationState::value crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037fd70
+ported	f4_world::places::locations::LocationState::set_value crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037fe10
+ported	f4_world::places::locations::Locations::give_role crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380450 0x140383830
+ported	f4_world::places::locations::LocationState::forget_role crates/f4-oracle/tests/places.rs::places_change_the_same	0x140383b40
+ported	f4_world::places::locations::Locations::keep_loaded crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380320
+ported	f4_world::places::locations::Locations::forget_elsewhere crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380570 0x140383260
+ported	f4_world::places::locations::Locations::load_cell crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037f750
+ported	f4_world::places::locations::Locations::unload_cell crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037f900
+ported	f4_world::places::locations::is_boss crates/f4-oracle/tests/places.rs::places_change_the_same	0x14037f2a0
+ported	f4_world::places::fates::Fates::is_disabled crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380600
+ported	f4_world::places::fates::Witness::is_dead crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380820 0x140382bb0
+ported	f4_world::places::fates::Fates::get crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380900
+ported	f4_world::places::fates::Fates::set_dead crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380cd0 0x140380be0
+ported	f4_world::places::fates::Fates::set_last_seen crates/f4-oracle/tests/places.rs::places_change_the_same	0x140380de0
+ported	f4_world::places::linked::LocationLinks::add crates/f4-oracle/tests/places.rs::places_change_the_same	0x1403810b0
+ported	f4_world::places::linked::LocationLinks::remove crates/f4-oracle/tests/places.rs::places_change_the_same	0x140381330
+ported	f4_world::places::linked::LocationLinks::are_linked crates/f4-oracle/tests/places.rs::places_change_the_same	0x140381530
+ported	f4_world::places::linked::LocationLinks::reachable crates/f4-oracle/tests/places.rs::places_change_the_same	0x140381630 0x1403830e0 0x140384d40 0x1403851a0
+ported	f4_world::places::linked::LocationLinks::pairs crates/f4-oracle/tests/places.rs::places_change_the_same	0x1403818a0
+ported	f4_world::places::markers::References::arrive_at crates/f4-oracle/tests/places.rs::places_are_found_the_same	0x140ebdf00 0x1400dea40 0x1400dea50 0x1400dea70 0x1400dea80
+ported	f4_forms::levels::CellLevels::level_for crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x1404980d0
+ported	f4_forms::levels::EncounterZone::level_for crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372d70
+ported	f4_forms::zone_state::RespawnSettings::is_over crates/f4-oracle/tests/places.rs::places_change_the_same	0x1403bc4e0
+ported	f4_world::places::Places::change_zone crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372c90
+ported	f4_forms::zone_state::ZoneState::enter crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372cb0
+ported	f4_forms::zone_state::ZoneState::is_newer_than crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372d10
+ported	f4_forms::zone_state::ZoneState::reset crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372d50
+ported	f4_forms::zone_state::ZoneState::choose_level crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372df0
+ported	f4_forms::zone_state::ZoneState::is_over crates/f4-oracle/tests/places.rs::places_change_the_same	0x140372e30
+ported	f4_world::places::Atlas::level_place crates/f4-oracle/tests/places.rs::made_up_places_are_the_same	0x14047f570
 END
 ```

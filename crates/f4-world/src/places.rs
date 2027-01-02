@@ -441,7 +441,7 @@ mod tests {
             [[5000.0, 1.0], [5000.0, 5000.0], [-1.0, 1.0]]
                 .map(|point| atlas.location_at(link(0x860), Vec2::from(point), &forms).map(|location| location.id.0))
         };
-        assert_eq!(places(load(&[first.clone()])), [Some(0x901), Some(0x901), Some(0x900)]);
+        assert_eq!(places(load(std::slice::from_ref(&first))), [Some(0x901), Some(0x901), Some(0x900)]);
         assert_eq!(places(load(&[first, second])), [Some(0x900), Some(0x0100_0902), Some(0x900)]);
     }
 
