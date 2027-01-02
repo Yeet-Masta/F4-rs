@@ -9,6 +9,7 @@
 //! [`Judge`], as this crate does not know the rules of the game.
 
 pub mod card;
+pub mod extra_worn;
 pub mod figures;
 pub mod list;
 pub mod order;

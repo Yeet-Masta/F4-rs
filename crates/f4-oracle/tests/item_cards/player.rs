@@ -113,7 +113,14 @@ fn accuracy_of(id: FormId, bonus: u8) -> f32 {
 }
 
 extern "win64" fn damage(weapon: &Instance, ammo: Address, health: f32) -> f32 {
-    damage_of(id_of(weapon.form), read(weapon.weapon(), 0x132), id_of(ammo), health)
+    // Ammunition can be without a weapon.
+    let own = if weapon.form == 0 { 0 } else { read(weapon.weapon(), 0x132) };
+    damage_of(id_of(weapon.form), own, id_of(ammo), health)
+}
+
+/// How much damage ammunition does without a weapon.
+pub fn damage_of_ammo(ammo: FormId, health: Option<f32>) -> f32 {
+    damage_of(FormId(0), 0, ammo, health.unwrap_or(-1.0))
 }
 
 extern "win64" fn rate(form: Address, data: Address) -> f32 {

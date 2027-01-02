@@ -12,6 +12,7 @@ mod menus;
 mod moves;
 mod player;
 mod values;
+mod worn;
 
 /// An object of the game.
 type Address = usize;
