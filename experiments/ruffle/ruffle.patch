@@ -23,6 +23,31 @@ index 89816247..ab9055f2 100644
          // Statically verify all non-variadic, provided parameters.
          for (i, param_config) in signature.iter().enumerate().take(user_arguments.len()) {
              let arg = user_arguments.get_at(i);
+diff --git a/core/src/avm2/error.rs b/core/src/avm2/error.rs
+index ec984511..e37895b7 100644
+--- a/core/src/avm2/error.rs
++++ b/core/src/avm2/error.rs
+@@ -1102,20 +1102,6 @@ make_error_fn!(make_error_2094, 2094, error);
+ make_error_fn!(make_error_2097, 2097, argument_error);
+ make_error_fn!(make_error_2099, 2099, error);
+ 
+-#[inline(never)]
+-#[cold]
+-pub fn make_error_2109<'gc>(
+-    activation: &mut Activation<'_, 'gc>,
+-    frame_label: AvmString<'gc>,
+-    scene: AvmString<'gc>,
+-) -> Error<'gc> {
+-    make_error!(argument_error(
+-        activation,
+-        error_message!(2109, frame_label, scene),
+-        2109,
+-    ))
+-}
+-
+ make_error_fn!(make_error_2126, 2126, argument_error);
+ make_error_fn!(make_error_2130, 2130, error);
+ make_error_fn!(make_error_2134, 2134, error);
 diff --git a/core/src/avm2/globals/flash/display/display_object.rs b/core/src/avm2/globals/flash/display/display_object.rs
 index 5820dff6..682d9ebb 100644
 --- a/core/src/avm2/globals/flash/display/display_object.rs
@@ -95,8 +120,87 @@ index 5820dff6..682d9ebb 100644
      }
  
      Ok(Value::Undefined)
+diff --git a/core/src/avm2/globals/flash/display/movie_clip.rs b/core/src/avm2/globals/flash/display/movie_clip.rs
+index 9db9ecf2..faafe9aa 100644
+--- a/core/src/avm2/globals/flash/display/movie_clip.rs
++++ b/core/src/avm2/globals/flash/display/movie_clip.rs
+@@ -2,7 +2,7 @@
+ 
+ use crate::avm2::Error;
+ use crate::avm2::activation::Activation;
+-use crate::avm2::error::{make_error_2001, make_error_2109};
++use crate::avm2::error::make_error_2001;
+ use crate::avm2::function::FunctionArgs;
+ use crate::avm2::object::ArrayObject;
+ use crate::avm2::parameters::ParametersExt;
+@@ -417,34 +417,13 @@ pub fn goto_frame<'gc>(
+                     .wrapping_add(scene)
+                     .saturating_add(1)
+             } else {
+-                if let Some(scene_str) = scene_str {
+-                    //If the user specified a scene, we need to validate that
+-                    //the requested frame exists within that scene.
+-                    if !mc.frame_exists_within_scene(
+-                        &frame_or_label,
+-                        &scene_str,
+-                        activation.context,
+-                    ) {
+-                        return Err(make_error_2109(activation, frame_or_label, scene_str));
+-                    }
+-                }
+-
+-                let frame = mc.frame_label_to_number(&frame_or_label, activation.context);
+-
+-                if activation.caller_movie_or_root().version() >= 11 {
+-                    if let Some(frame) = frame {
+-                        frame as i32
+-                    } else {
+-                        return Err(make_error_2109(
+-                            activation,
+-                            frame_or_label,
+-                            // For some reason Flash uses the frame label as the
+-                            // name of the scene
+-                            frame_or_label,
+-                        ));
+-                    }
+-                } else {
+-                    frame.unwrap_or(0) as i32 // Old swf versions silently jump to frame 1 for invalid labels.
++                // Scaleform reports nothing if there is no such frame.
++                let in_scene = scene_str.is_none_or(|scene| {
++                    mc.frame_exists_within_scene(&frame_or_label, &scene, activation.context)
++                });
++                match mc.frame_label_to_number(&frame_or_label, activation.context) {
++                    Some(frame) if in_scene => frame as i32,
++                    _ => return Ok(()),
+                 }
+             }
+         }
+diff --git a/core/src/avm2/globals/flash/geom/transform.rs b/core/src/avm2/globals/flash/geom/transform.rs
+index 8ac5bedd..2ab2e35a 100644
+--- a/core/src/avm2/globals/flash/geom/transform.rs
++++ b/core/src/avm2/globals/flash/geom/transform.rs
+@@ -35,14 +35,16 @@ pub fn get_color_transform<'gc>(
+ }
+ 
+ pub fn set_color_transform<'gc>(
+-    activation: &mut Activation<'_, 'gc>,
++    _activation: &mut Activation<'_, 'gc>,
+     this: Value<'gc>,
+     args: FunctionArgs<'_, 'gc>,
+ ) -> Result<Value<'gc>, Error<'gc>> {
+     let this = this.as_object().unwrap();
+ 
+-    let ct = args.get_object(activation, 0, "colorTransform")?;
+-    let ct = object_to_color_transform(ct);
++    // For Scaleform, `null` stands for the colors as they are.
++    let ct = args
++        .try_get_object(0)
++        .map_or_else(ColorTransform::default, object_to_color_transform);
+ 
+     let dobj = get_display_object(this);
+     dobj.set_color_transform(ct);
 diff --git a/core/src/display_object/edit_text.rs b/core/src/display_object/edit_text.rs
-index 9d05971c..9c7894bb 100644
+index 9d05971c..ff21982f 100644
 --- a/core/src/display_object/edit_text.rs
 +++ b/core/src/display_object/edit_text.rs
 @@ -22,6 +22,7 @@ use crate::events::{
@@ -141,7 +245,32 @@ index 9d05971c..9c7894bb 100644
              self.relayout(context);
          } else {
              self.set_text(text, context);
-@@ -2584,6 +2602,8 @@ impl<'gc> TDisplayObject<'gc> for EditText<'gc> {
+@@ -2290,7 +2308,8 @@ impl<'gc> EditText<'gc> {
+             leading: line.leading(),
+             width: bounds.width(),
+             height: bounds.height() + line.leading(),
+-            x: bounds.offset_x(),
++            // Scaleform gives the place of the line within the text, without the gutter.
++            x: line.bounds().offset_x(),
+         })
+     }
+ 
+@@ -2434,7 +2453,13 @@ impl<'gc> EditText<'gc> {
+         }
+ 
+         let line = layout.lines().get(line_index)?;
+-        let bounds = line.char_bounds(position)?;
++        // Scaleform gives the place within the line, and not where the line or the field begins.
++        let mut bounds = line.char_bounds(position)?;
++        let start = line.bounds().offset_x();
++        bounds.x_min -= start;
++        bounds.x_max -= start;
++        let field = self.0.bounds.get();
++        let bounds = Matrix::translate(-field.x_min, -field.y_min) * bounds;
+         let bounds = self.layout_to_local_matrix() * bounds;
+ 
+         // FP does not apply hscroll to char boundaries, so just revert it.
+@@ -2584,6 +2609,8 @@ impl<'gc> TDisplayObject<'gc> for EditText<'gc> {
          _run_frame: bool,
      ) {
          self.set_default_instance_name(context);
@@ -150,7 +279,7 @@ index 9d05971c..9c7894bb 100644
  
          if !self.movie().is_action_script_3() {
              self.construct_as_avm1_object(context);
-@@ -3167,7 +3187,8 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
+@@ -3167,7 +3194,8 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
      }
  
      fn is_focusable_by_mouse(self, _context: &mut UpdateContext<'gc>) -> bool {

@@ -11,6 +11,8 @@ const SCALE: f64 = 1e-3;
 const ANGLE: f64 = 0.1;
 /// Flash keeps transparency in 256 steps.
 const ALPHA: f64 = 1.0 / 256.0 + 1e-6;
+/// How many frames a clip of a script may be behind, and then all in it.
+const LATE: u32 = 2;
 
 /// Something that the two players show differently.
 #[derive(Clone, Debug)]
@@ -25,6 +27,8 @@ pub struct Difference {
     pub ruffle: String,
     /// How far apart they are, if they are numbers.
     pub distance: f64,
+    /// Whether the clip, or one around it, is a frame or two behind the other.
+    pub is_late: bool,
 }
 
 /// Why a [`Difference`] is no surprise.
@@ -34,7 +38,11 @@ pub enum Reason {
     Letters,
     /// A text field that grows with its text is two pixels higher in Flash, and so is the area for the mouse around it.
     HeightOfText,
-    /// A clip that a script has made starts one or two frames later in Flash.
+    /// A text of nothing but spaces has no width for Flash.
+    Spaces,
+    /// The bounds of a shape are a 20th of a pixel wider in Flash.
+    Edge,
+    /// A clip that a script has made starts one or two frames later in Flash. What its frames change is late with it.
     LateStart,
     /// Text at the bottom of its field, `TextFieldEx.setVerticalAlign`. In Ruffle, it stays at the top.
     BottomOfField,
@@ -51,8 +59,10 @@ impl Difference {
         const LETTERS: f64 = 8.0;
         const WIDTH: f64 = 3.0;
         const HEIGHT: f64 = 2.01;
-        /// In frames.
-        const LATE: f64 = 2.0;
+        /// A space in the largest letters of a menu.
+        const SPACE: f64 = 12.0;
+        /// A 20th of a pixel in a bar of 40 pixels, drawn at twice its width.
+        const EDGE: f64 = 0.0025;
         /// How much a clip fades in so many frames.
         const FADED: f64 = 0.1;
 
@@ -62,9 +72,14 @@ impl Difference {
             "y" if self.path.ends_with(".windowEventMc.descriptionTxt") => Some(Reason::BottomOfField),
             "scaleY" if is_hit_area && self.distance <= HEIGHT => Some(Reason::HeightOfText),
             "x" | "y" if self.distance <= LETTERS => Some(Reason::Letters),
+            // The Pip-Boy's names of the tabs beside the chosen one, if there is none.
+            "x" if self.path.ends_with("Two") && self.distance <= SPACE => Some(Reason::Spaces),
+            "scaleX" if self.path.ends_with("_Meter.Fill_mc") && self.distance <= EDGE => Some(Reason::Edge),
             // These are made of one pixel, so that their scale is their width.
             "scaleX" if is_hit_area && self.distance <= WIDTH => Some(Reason::Letters),
-            "scaleX" | "scaleY" if self.path.ends_with("Border_mc") || self.path.ends_with("bg_mc") => {
+            "scaleX" | "scaleY"
+                if ["Border_mc", "bg_mc", ".Background_mc"].iter().any(|name| self.path.ends_with(name)) =>
+            {
                 (self.distance <= 0.1).then_some(Reason::Letters)
             }
             "scaleX"
@@ -74,7 +89,7 @@ impl Difference {
             {
                 (self.distance <= 0.5).then_some(Reason::Letters)
             }
-            "frame" if self.distance <= LATE => Some(Reason::LateStart),
+            "frame" | "alpha" | "children" if self.is_late => Some(Reason::LateStart),
             "alpha" if self.distance <= FADED => Some(Reason::LateStart),
             "text" if self.ruffle.starts_with("Some(\"<") => Some(Reason::Tag),
             "text" if self.game == self.ruffle.replace("\\n", "\\r") => Some(Reason::EndOfLine),
@@ -93,16 +108,20 @@ impl fmt::Display for Difference {
 /// What differs between two trees.
 pub fn shown(game: &Shown, ruffle: &Shown) -> Vec<Difference> {
     let mut differences = Vec::new();
-    compare(game, ruffle, "stage", &mut differences);
+    compare(game, ruffle, "stage", false, &mut differences);
     differences
 }
 
-fn compare(game: &Shown, ruffle: &Shown, path: &str, differences: &mut Vec<Difference>) {
+fn compare(game: &Shown, ruffle: &Shown, path: &str, is_late: bool, differences: &mut Vec<Difference>) {
+    // A clip that a script has made is in its first frame for Scaleform, and in none for Flash.
+    let frames = [game.frame, ruffle.frame.map(|frame| frame.max(1))];
+    let is_late =
+        is_late || matches!(frames, [Some(game), Some(ruffle)] if (1..=LATE).contains(&game.abs_diff(ruffle)));
     let mut differ = |what, game: &dyn fmt::Debug, ruffle: &dyn fmt::Debug, distance| {
         let (game, ruffle) = (format!("{game:?}"), format!("{ruffle:?}"));
-        differences.push(Difference { path: path.to_owned(), what, game, ruffle, distance });
+        differences.push(Difference { path: path.to_owned(), what, game, ruffle, distance, is_late });
     };
-    if !is_made_up(&game.name) && game.name != ruffle.name && path != "stage" {
+    if !is_same_name(&game.name, &ruffle.name) && path != "stage" {
         differ("name", &game.name, &ruffle.name, f64::NAN);
     }
     // Scaleform does not name shapes that change their form in any other way than other shapes.
@@ -115,8 +134,6 @@ fn compare(game: &Shown, ruffle: &Shown, path: &str, differences: &mut Vec<Diffe
     if game.text != ruffle.text {
         differ("text", &game.text, &ruffle.text, f64::NAN);
     }
-    // A clip that a script has made is in its first frame for Scaleform, and in none for Flash.
-    let frames = [game.frame, ruffle.frame.map(|frame| frame.max(1))];
     match frames {
         [Some(game), Some(ruffle)] if game != ruffle => differ("frame", &game, &ruffle, game.abs_diff(ruffle).into()),
         [Some(_), None] | [None, Some(_)] => differ("frame", &game.frame, &ruffle.frame, f64::NAN),
@@ -143,13 +160,18 @@ fn compare(game: &Shown, ruffle: &Shown, path: &str, differences: &mut Vec<Diffe
     }
     for (game, ruffle) in game.children.iter().zip(&ruffle.children) {
         let name = if is_made_up(&game.name) { &game.class } else { &game.name };
-        compare(game, ruffle, &format!("{path}.{name}"), differences);
+        compare(game, ruffle, &format!("{path}.{name}"), is_late, differences);
     }
 }
 
 /// Whether the player gave this name to something that has none. Both count them in their own order.
 fn is_made_up(name: &str) -> bool {
     name.strip_prefix("instance").is_some_and(|number| number.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// Whether a thing has the name that it has in the game. Scaleform gives a picture that a script has loaded no name.
+fn is_same_name(game: &str, ruffle: &str) -> bool {
+    game == ruffle || is_made_up(game) || (game.is_empty() && is_made_up(ruffle))
 }
 
 /// The calls of each player that the other does not have, in their order.
@@ -229,6 +251,22 @@ mod tests {
         assert!(shown(&at(0.0), &at(0.5)).is_empty());
         assert_eq!(shown(&at(0.0), &at(2.0))[0].reason(), Some(Reason::Letters));
         assert_eq!(shown(&at(0.0), &at(9.0))[0].reason(), None);
+    }
+
+    #[test]
+    fn what_is_in_a_late_clip_is_late_with_it() {
+        let at = |frame, alpha| {
+            let mut child = thing("a", 0.0, vec![]);
+            child.place.alpha = alpha;
+            Shown { frame: Some(frame), ..thing("root1", 0.0, vec![child]) }
+        };
+        let reasons = |game: &Shown, ruffle: &Shown| {
+            shown(game, ruffle).iter().map(|difference| (difference.what, difference.reason())).collect::<Vec<_>>()
+        };
+        let late = Some(Reason::LateStart);
+        assert_eq!(reasons(&at(5, 1.0), &at(4, 0.0)), [("frame", late), ("alpha", late)]);
+        assert_eq!(reasons(&at(5, 1.0), &at(5, 0.0)), [("alpha", None)]);
+        assert_eq!(reasons(&at(5, 1.0), &at(1, 0.0)), [("frame", None), ("alpha", None)]);
     }
 
     #[test]

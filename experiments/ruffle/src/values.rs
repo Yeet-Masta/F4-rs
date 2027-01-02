@@ -3,7 +3,7 @@
 //! Each is a list that begins with the name of its kind, because Ruffle's interface for programs knows neither things on
 //! the screen nor functions, and cannot tell what it does not know from `null`.
 
-use f4_oracle::player::{Data, Place, Shown};
+use f4_oracle::player::{Action, Answer, Data, Place, Shown, Start, Target};
 use ruffle_core::external::Value;
 
 /// What a movie gets.
@@ -24,8 +24,45 @@ pub fn encoded(data: &Data) -> Value {
                 |(name, member): &(String, Data)| Value::List(vec![Value::String(name.clone()), encoded(member)]);
             list("object", Some(Value::List(members.iter().map(member).collect())))
         }
-        other => panic!("{other:?} cannot be given to a movie"),
+        Data::GameFunction(name) => list("gameFunction", Some(Value::String(name.clone()))),
+        Data::New { class, arguments } => Value::List(vec![
+            Value::String("new".to_owned()),
+            Value::String(class.clone()),
+            Value::List(arguments.iter().map(encoded).collect()),
+        ]),
+        Data::Shown(_) | Data::Function | Data::TooDeep => panic!("{data:?} cannot be given to a movie"),
     }
+}
+
+/// What the game does when it is called, and what it gives back.
+pub fn answer(answer: &Answer) -> Value {
+    Value::List(vec![Value::List(answer.actions.iter().map(action).collect()), encoded(&answer.result)])
+}
+
+/// Something that the game does with objects of the movie.
+pub fn action(action: &Action) -> Value {
+    let text = |text: &str| Value::String(text.to_owned());
+    let (kind, object, rest) = match action {
+        Action::Keep { object, name } => ("keep", object, vec![text(name)]),
+        Action::Set { object, variables } => {
+            let variable = |(name, value): &(String, Data)| Value::List(vec![text(name), encoded(value)]);
+            ("set", object, vec![Value::List(variables.iter().map(variable).collect())])
+        }
+        Action::Fill { list, items } => ("fill", list, vec![Value::List(items.iter().map(encoded).collect())]),
+        Action::Call { object, function, arguments } => {
+            ("call", object, vec![text(function), Value::List(arguments.iter().map(encoded).collect())])
+        }
+    };
+    Value::List([text(kind), target(object)].into_iter().chain(rest).collect())
+}
+
+fn target(Target { start, path }: &Target) -> Value {
+    let (kind, start) = match start {
+        Start::Movie => ("movie", Value::Null),
+        Start::Argument(index) => ("argument", Value::Number(*index as f64)),
+        Start::Kept(name) => ("kept", Value::String(name.clone())),
+    };
+    Value::List(vec![Value::String(kind.to_owned()), start, Value::String(path.clone())])
 }
 
 /// What a movie gives.

@@ -1,8 +1,10 @@
 //! The menus of the game and of mods do the same in Ruffle as in the game's own player.
 
+mod extender;
 mod menus;
 mod mods;
 mod movies;
+mod scripts;
 mod talking;
 
 use f4_oracle::player::Message;

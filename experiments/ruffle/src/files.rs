@@ -3,7 +3,10 @@
 use std::{borrow::Cow, cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use async_channel::{Receiver, Sender};
-use f4_oracle::scaleform::{Files, Request as Asked};
+use f4_oracle::{
+    player::Picture,
+    scaleform::{Files, Request as Asked},
+};
 use ruffle_core::{
     backend::navigator::{
         ErrorResponse, NavigationMethod, NavigatorBackend, NullExecutor, NullSpawner, OwnedFuture, Request,
@@ -31,13 +34,21 @@ pub struct Archives {
     files: Arc<Files>,
     /// What the movie opened at the beginning is, by its path. It is not asked for.
     movie: Url,
+    /// The pictures that the game lends to the movie.
+    pictures: Vec<Picture>,
     asked: Rc<RefCell<Vec<Asked>>>,
     spawner: NullSpawner,
 }
 
 impl Archives {
-    pub fn new(files: Arc<Files>, movie: Url, asked: Rc<RefCell<Vec<Asked>>>, executor: &NullExecutor) -> Self {
-        Self { files, movie, asked, spawner: executor.spawner() }
+    pub fn new(
+        files: Arc<Files>,
+        movie: Url,
+        pictures: Vec<Picture>,
+        asked: Rc<RefCell<Vec<Asked>>>,
+        executor: &NullExecutor,
+    ) -> Self {
+        Self { files, movie, pictures, asked, spawner: executor.spawner() }
     }
 }
 
@@ -45,16 +56,16 @@ impl NavigatorBackend for Archives {
     fn navigate_to_url(&self, _: &str, _: &str, _: Option<(NavigationMethod, IndexMap<String, String>)>) {}
 
     fn fetch(&self, request: Request) -> OwnedFuture<Box<dyn SuccessResponse>, ErrorResponse> {
+        if let Some(name) = request.url().strip_prefix("img://") {
+            let picture = self.pictures.iter().find(|picture| picture.name == name);
+            return found_at(request.url(), picture.map(|picture| blank(picture.size)));
+        }
         let Some(path) = self.resolve_url(request.url()).ok().and_then(|url| path_of(url.as_str())) else {
             return async_return(Err(create_fetch_error(request.url(), "not a file")));
         };
         let contents = self.files.read(&path);
         self.asked.borrow_mut().push(Asked { path, is_found: contents.is_some() });
-        let url = request.url().to_owned();
-        async_return(match contents {
-            Some(contents) => Ok(Box::new(Found { url, contents: Some(contents) }) as Box<dyn SuccessResponse>),
-            None => Err(create_fetch_error(&url, "there is no such file")),
-        })
+        found_at(request.url(), contents)
     }
 
     fn resolve_url(&self, url: &str) -> Result<Url, ParseError> {
@@ -81,6 +92,24 @@ impl NavigatorBackend for Archives {
         // If nobody listens, nobody has to be told.
         let _ = sender.try_send(SocketAction::Connect(handle, ConnectionState::Failed));
     }
+}
+
+fn found_at(url: &str, contents: Option<Vec<u8>>) -> OwnedFuture<Box<dyn SuccessResponse>, ErrorResponse> {
+    async_return(match contents {
+        Some(contents) => Ok(Box::new(Found { url: url.to_owned(), contents: Some(contents) })),
+        None => Err(create_fetch_error(url, "there is no such file")),
+    })
+}
+
+/// A file with a picture of this size on which nothing is.
+fn blank([width, height]: [u32; 2]) -> Vec<u8> {
+    let mut file = Vec::new();
+    let mut picture = png::Encoder::new(&mut file, width, height);
+    picture.set_color(png::ColorType::Grayscale);
+    let pixels = vec![0; width as usize * height as usize];
+    let written = picture.write_header().and_then(|mut writer| writer.write_image_data(&pixels));
+    written.expect("there is room for a picture in memory");
+    file
 }
 
 /// A file that was there.

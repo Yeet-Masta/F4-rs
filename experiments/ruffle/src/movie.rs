@@ -8,7 +8,7 @@ use std::{
 
 use chrono::{DateTime, FixedOffset};
 use f4_oracle::{
-    player::{Call, Data, Input, Message, Shown},
+    player::{Action, Answers, Call, Controls, Data, Input, Message, Opening, Shown, Target},
     scaleform::{Files, Menu, Request, SCREEN, Scale},
 };
 use ruffle_core::{
@@ -26,7 +26,7 @@ use crate::{
     game::Game,
     keys::key,
     texts::Texts,
-    values::{encoded, optional, shown},
+    values::{self, encoded, optional, shown},
 };
 
 /// A running movie, which is asked the same as `f4_oracle::scaleform::Movie`.
@@ -45,10 +45,11 @@ impl Movie {
     ///
     /// If there is no such file, or it is not a movie.
     pub fn open(files: &Arc<Files>, path: &str) -> Result<Self, String> {
-        Self::open_scaled(files, path, Scale::ShowAll)
+        Self::begin(files, path, Scale::ShowAll, &Opening::default())
     }
 
-    fn open_scaled(files: &Arc<Files>, path: &str, scale: Scale) -> Result<Self, String> {
+    /// Makes a movie that has its first frame, and nothing of the game but the answers and pictures that it may ask for.
+    fn begin(files: &Arc<Files>, path: &str, scale: Scale, opening: &Opening) -> Result<Self, String> {
         /// Imported files can import from others.
         const MOST_ATTEMPTS: u32 = 10;
 
@@ -61,6 +62,8 @@ impl Movie {
         let executor = NullExecutor::new();
         let requests = Rc::new(RefCell::new(vec![Request { path: path.to_owned(), is_found: true }]));
         let game = Game { texts: Rc::new(Texts::read(files)), ..Game::default() };
+        opening.answers.iter().for_each(|answers| game.answer(answers));
+        let archives = Archives::new(Arc::clone(files), url, opening.pictures.clone(), Rc::clone(&requests), &executor);
         let scale = match scale {
             Scale::None => StageScaleMode::NoScale,
             Scale::ShowAll => StageScaleMode::ShowAll,
@@ -70,7 +73,7 @@ impl Movie {
         let listen = tracing::subscriber::set_default(game.heard.clone());
         let player = PlayerBuilder::new()
             .with_log(game.heard.clone())
-            .with_navigator(Archives::new(Arc::clone(files), url, Rc::clone(&requests), &executor))
+            .with_navigator(archives)
             .with_external_interface(Box::new(game.clone()))
             .with_locale(DeterministicLocaleBackend::new(date()))
             .with_timer_clock(TimerClock::Ticks)
@@ -101,24 +104,44 @@ impl Movie {
     /// # Errors
     ///
     /// As for [`Self::open`].
-    pub fn open_menu(files: &Arc<Files>, menu: &Menu, functions: &[String]) -> Result<Self, String> {
-        /// The other numbers are those of gamepads.
-        const MOUSE_AND_KEYBOARD: Data = Data::Number(0.0);
+    ///
+    /// # Panics
+    ///
+    /// If an answer of the game could not be given, as for [`Self::act`].
+    pub fn open_menu(files: &Arc<Files>, menu: &Menu, functions: &[String], opening: &Opening) -> Result<Self, String> {
         /// The defaults of `fSafeZoneXWide` and `fSafeZoneYWide`.
         const SAFE_EDGE: [Data; 2] = [Data::Number(64.0), Data::Number(36.0)];
 
-        let mut movie = Self::open_scaled(files, menu.movie, menu.scale)?;
+        let mut movie = Self::begin(files, menu.movie, menu.scale, opening)?;
+        if let Some(extender) = &opening.extender {
+            movie.extend(extender);
+        }
         let Some(object) = menu.object.filter(|object| movie.variable(object).is_some()) else { return Ok(movie) };
         let code = format!("{object}.BGSCodeObj");
         if matches!(movie.variable(&code), Some(Data::Object(_))) {
-            for name in functions {
-                movie.ask("offer", [text(&code), text(name)]);
-            }
+            let variables = functions.iter().map(|name| (name.clone(), Data::GameFunction(name.clone()))).collect();
+            movie.act(&Action::Set { object: Target::movie(&code), variables });
             movie.call(&format!("{object}.onCodeObjCreate"), &[]);
         }
-        movie.call(&format!("{object}.SetPlatform"), &[MOUSE_AND_KEYBOARD, Data::Bool(false)]);
+        let controls = match opening.controls {
+            Controls::MouseAndKeyboard => 0.0,
+            Controls::Gamepad => 1.0,
+        };
+        movie.call(&format!("{object}.SetPlatform"), &[controls.into(), false.into()]);
         movie.call(&format!("{object}.SetSafeRect"), &SAFE_EDGE);
         Ok(movie)
+    }
+
+    /// Puts an object named `f4se` at the root, and tells the movie of it, as the script extender F4SE does.
+    ///
+    /// # Panics
+    ///
+    /// If the root cannot take it.
+    pub fn extend(&mut self, extender: &Data) {
+        if let Some(failure) = as_text(&self.ask("extend", [encoded(extender)])) {
+            panic!("the object of the script extender has no place: {failure}");
+        }
+        self.check_answers();
     }
 
     /// Lets Ruffle do something, and listens to it.
@@ -132,9 +155,14 @@ impl Movie {
     /// Asks `Questions.as`.
     fn ask<const N: usize>(&mut self, question: &str, arguments: [Value; N]) -> Value {
         let answer = self.with_player(|player| player.call_internal_interface(question, arguments));
-        // Our own class catches its errors, so that this is only if it is not there.
-        assert!(answer != Value::Null, "{question} has no answer: {:?}", self.take_messages());
+        self.check_answers();
         answer
+    }
+
+    /// Ends the test if an answer could not be given as it was wanted.
+    fn check_answers(&self) {
+        let failures = self.game.failures.take();
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
     /// Lets so many seconds pass.
@@ -148,6 +176,7 @@ impl Movie {
         }
         // Many things of the menus arrange themselves only when they are told that they will be drawn.
         self.with_player(Player::render_no_draw);
+        self.check_answers();
     }
 
     /// Everything that the movie shows, from its stage.
@@ -174,9 +203,20 @@ impl Movie {
         optional(&self.ask("call", [text(object), text(name), arguments]))
     }
 
-    /// What a function of the game answers from now on, by its name. Without this it gives [`Data::Nothing`].
-    pub fn answer(&mut self, function: &str, answer: Data) {
-        self.game.answers.borrow_mut().insert(function.to_owned(), answer);
+    /// What a function of the game answers from now on. Without this it does nothing and gives [`Data::Nothing`].
+    pub fn answer(&mut self, answers: &Answers) {
+        self.game.answer(answers);
+    }
+
+    /// Lets the game do something with objects of the movie.
+    ///
+    /// # Panics
+    ///
+    /// If the object or the function is not there, or the object cannot have such a variable.
+    pub fn act(&mut self, action: &Action) {
+        if let Some(failure) = as_text(&self.ask("act", [values::action(action)])) {
+            panic!("{failure}, for {action:?}");
+        }
     }
 
     /// Which functions of the game the movie called since this was last asked.
@@ -217,6 +257,8 @@ impl Movie {
             Input::KeyDown(number) => PlayerEvent::KeyDown { key: key(number) },
             Input::KeyUp(number) => PlayerEvent::KeyUp { key: key(number) },
             Input::Letter(codepoint) => PlayerEvent::TextInput { codepoint },
+            // Flash knows no sticks, and no menu of the game listens to them.
+            Input::Stick { .. } => return,
         };
         self.with_player(|player| player.handle_event(event));
     }
@@ -230,6 +272,13 @@ fn date() -> DateTime<FixedOffset> {
 
 fn lock(player: &Mutex<Player>) -> MutexGuard<'_, Player> {
     player.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn as_text(value: &Value) -> Option<&str> {
+    match value {
+        Value::String(text) => Some(text),
+        _ => None,
+    }
 }
 
 fn text(text: &str) -> Value {

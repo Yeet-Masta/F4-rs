@@ -8,6 +8,7 @@ package {
     import flash.external.ExternalInterface;
     import flash.text.TextField;
     import flash.utils.describeType;
+    import flash.utils.getDefinitionByName;
 
     import scaleform.gfx.Extensions;
     import scaleform.gfx.FocusManager;
@@ -41,7 +42,8 @@ package {
             ExternalInterface.addCallback("variable", variable);
             ExternalInterface.addCallback("set", setVariable);
             ExternalInterface.addCallback("call", callFunction);
-            ExternalInterface.addCallback("offer", offer);
+            ExternalInterface.addCallback("act", act);
+            ExternalInterface.addCallback("extend", extend);
             if (stage != null) {
                 begin(null);
             } else {
@@ -72,6 +74,10 @@ package {
             if (found == null) {
                 return [];
             }
+            return follow(found, names);
+        }
+
+        private static function follow(found:*, names:Array):Array {
             for each (var name:String in names) {
                 if (!has(found, name)) {
                     return [];
@@ -121,16 +127,109 @@ package {
             return [];
         }
 
-        /** Gives an object a function that calls the game. */
-        private function offer(path:String, name:String):Boolean {
-            var found:Array = find(path);
-            if (found.length == 0 || found[0] === null || found[0] === undefined) {
-                return false;
+        /** What the game has kept from its calls, by the names that it gave. */
+        private const kept:Object = {};
+
+        /** Does what the game wants, and gives an error as text if it cannot be done. */
+        private function act(action:Array):String {
+            return perform(action, []);
+        }
+
+        private function perform(action:Array, values:Array):String {
+            try {
+                var found:Array = target(action[1], values);
+                if (found.length == 0 || found[0] === null || found[0] === undefined) {
+                    return "there is no object at " + action[1];
+                }
+                var object:* = found[0];
+                switch (action[0]) {
+                    case "keep":
+                        kept[action[2]] = object;
+                        break;
+                    case "set":
+                        for each (var variable:Array in action[2]) {
+                            object[variable[0]] = decode(variable[1]);
+                        }
+                        break;
+                    case "fill":
+                        object.length = 0;
+                        for each (var item:Array in action[2]) {
+                            object.push(decode(item));
+                        }
+                        break;
+                    case "call":
+                        object[action[2]].apply(object, action[3].map(decoded));
+                        break;
+                }
+                return null;
+            } catch (error:Error) {
+                return error.toString();
             }
-            found[0][name] = function(...values):* {
-                return decode(ExternalInterface.call("game", name, values.map(encoded)));
+            return null;
+        }
+
+        /** An object as the game names it: where the way to it begins, and the names on the way. */
+        private function target(way:Array, values:Array):Array {
+            if (way[0] == "movie") {
+                return find(way[2]);
+            }
+            var start:* = way[0] == "argument" ? values[way[1]] : kept[way[1]];
+            return follow(start, way[2] == "" ? [] : way[2].split("."));
+        }
+
+        /** Puts the object of a script extender at the root, and tells the movie of it. */
+        private function extend(value:Array):String {
+            const CREATED:String = "onF4SEObjCreated";
+            try {
+                var root:* = screen.getChildAt(0);
+                var extender:* = decode(value);
+                root["f4se"] = extender;
+                if (has(root, CREATED)) {
+                    root[CREATED](extender);
+                }
+                for (var index:int = 0; index < root.numChildren; index++) {
+                    var child:* = root.getChildAt(index);
+                    if (has(child, CREATED)) {
+                        child[CREATED](extender);
+                    }
+                }
+                root.dispatchEvent(new Event("F4SE::Initialized", true, false));
+                return null;
+            } catch (error:Error) {
+                return error.toString();
+            }
+            return null;
+        }
+
+        /** A function that calls the game, which does something and then gives a result. */
+        private static function gameFunction(name:String):Function {
+            return function(...values):* {
+                var answer:Array = ExternalInterface.call("game", name, values.map(encoded));
+                for each (var action:Array in answer[0]) {
+                    var failure:String = asked.perform(action, values);
+                    if (failure != null) {
+                        ExternalInterface.call("failure", name, failure);
+                    }
+                }
+                return decode(answer[1]);
             };
-            return true;
+        }
+
+        /** A new object. Classes of ActionScript take their arguments one by one only. */
+        private static function make(name:String, values:Array):* {
+            const kind:Class = Class(getDefinitionByName(name));
+            switch (values.length) {
+                case 0:
+                    return new kind();
+                case 1:
+                    return new kind(values[0]);
+                case 2:
+                    return new kind(values[0], values[1]);
+                case 3:
+                    return new kind(values[0], values[1], values[2]);
+                default:
+                    throw new ArgumentError("no class here needs so much: " + name);
+            }
         }
 
         private static function complain(error:Error):void {
@@ -198,6 +297,10 @@ package {
                     return undefined;
                 case "null":
                     return null;
+                case "gameFunction":
+                    return gameFunction(value[1]);
+                case "new":
+                    return make(value[1], value[2].map(decoded));
                 case "list":
                     return value[1].map(decoded);
                 case "object":

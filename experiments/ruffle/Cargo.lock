@@ -652,6 +652,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-animation"
+version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "glam",
+]
+
+[[package]]
 name = "f4-core"
 version = "0.0.0"
 dependencies = [
@@ -676,6 +685,7 @@ dependencies = [
 name = "f4-oracle"
 version = "0.0.0"
 dependencies = [
+ "f4-animation",
  "f4-core",
  "f4-formats",
  "glam",
@@ -1805,8 +1815,8 @@ dependencies = [
  "asc",
  "async-channel",
  "chrono",
- "f4-formats",
  "f4-oracle",
+ "png",
  "ruffle_core",
  "tempfile",
  "tracing",

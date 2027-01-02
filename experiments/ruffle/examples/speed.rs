@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use f4_oracle::{
-    player::Data,
+    player::{Data, Opening},
     scaleform::{Files, MENUS},
 };
 use ruffle_experiment::{
@@ -59,7 +59,7 @@ fn main() {
             let start = Instant::now();
             drop(scaleform.open_menu(menu));
             let middle = Instant::now();
-            drop(ruffle_experiment::Movie::open_menu(files, menu, functions));
+            drop(ruffle_experiment::Movie::open_menu(files, menu, functions, &Opening::default()));
             println!("{name} opens: the game {:?}, Ruffle {:?}", middle - start, middle.elapsed());
         }
         let menu = MENUS.iter().find(|menu| menu.name == "HUDMenu").expect("the game has a HUD");

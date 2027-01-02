@@ -1,8 +1,7 @@
 //! Runs a movie in both players at once, and tells where they differ.
 
 use std::{
-    ffi::{CStr, CString, c_char, c_void},
-    process,
+    ffi::c_void,
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -11,17 +10,14 @@ use std::{
 
 use f4_oracle::{
     game::{self, Game},
-    player::{Call, Data, Input, Message},
-    scaleform::{self, Files, Menu, Scaleform},
+    player::{Call, Data, Input, Message, Opening, Step},
+    scaleform::{self, FRAME, Files, Menu, Scaleform},
 };
 
 use crate::{
     Movie,
     compare::{self, Difference},
 };
-
-/// Time from one frame of the game to the next.
-const FRAME: f32 = 1.0 / 30.0;
 
 /// A movie in the game's own player and in Ruffle.
 pub struct Both<'a> {
@@ -35,7 +31,6 @@ pub struct Both<'a> {
 pub fn with_scaleform<R>(files: &Arc<Files>, action: impl FnOnce(&mut Scaleform) -> R) -> R {
     let mut game = game::game();
     let_time_pass(&mut game);
-    let_write_numbers(&mut game);
     game.with_scaleform(Arc::clone(files), action)
 }
 
@@ -55,34 +50,6 @@ fn let_time_pass(game: &mut Game) {
     unsafe { game.replace(TICKS, ticks as *const c_void) };
 }
 
-/// Lets the game's player write numbers as text, which HUDFramework needs. It does this with a function of Windows' C
-/// library that `f4_oracle` does not have yet.
-fn let_write_numbers(game: &mut Game) {
-    /// `Scaleform::SFsprintf`
-    const PRINT: usize = 0x1_420c_d730;
-
-    /// # Safety
-    ///
-    /// Only for the game, which gives room for a text and a format that ends with a zero byte.
-    unsafe extern "win64" fn print(to: *mut u8, room: usize, format: *const c_char, number: i32) -> usize {
-        // SAFETY: the caller vouches for the format.
-        let format = unsafe { CStr::from_ptr(format) };
-        if format != c"%d" {
-            eprintln!("the game writes more than numbers: {format:?}");
-            process::abort();
-        }
-        let text = CString::new(number.to_string()).expect("numbers have no zero byte");
-        let bytes = text.as_bytes_with_nul();
-        assert!(bytes.len() <= room, "the game gives room for a number");
-        // SAFETY: just checked that there is room.
-        unsafe { to.copy_from_nonoverlapping(bytes.as_ptr(), bytes.len()) };
-        bytes.len() - 1
-    }
-
-    // SAFETY: the signature of the function, as far as it is used with a number.
-    unsafe { game.replace(PRINT, print as *const c_void) };
-}
-
 impl<'a> Both<'a> {
     /// Opens a menu as the game does.
     ///
@@ -90,9 +57,25 @@ impl<'a> Both<'a> {
     ///
     /// If either player cannot open it: what the game's has to say, and then what Ruffle has.
     pub fn open_menu(scaleform: &'a mut Scaleform, files: &Arc<Files>, menu: &Menu) -> Result<Self, String> {
+        Self::open_menu_with(scaleform, files, menu, &Opening::default())
+    }
+
+    /// The same, with a game that answers what the movie calls in the meantime, with a gamepad, or with a script
+    /// extender.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::open_menu`].
+    pub fn open_menu_with(
+        scaleform: &'a mut Scaleform,
+        files: &Arc<Files>,
+        menu: &Menu,
+        opening: &Opening,
+    ) -> Result<Self, String> {
         let functions = scaleform.functions(menu);
-        let game = scaleform.open_menu(menu).map_err(|error| format!("the game: {:?}", error.messages))?;
-        let ruffle = Movie::open_menu(files, menu, functions).map_err(|error| format!("Ruffle: {error}"))?;
+        let game =
+            scaleform.open_menu_with(menu, opening).map_err(|error| format!("the game: {:?}", error.messages))?;
+        let ruffle = Movie::open_menu(files, menu, functions, opening).map_err(|error| format!("Ruffle: {error}"))?;
         Ok(Self { game, ruffle })
     }
 
@@ -113,6 +96,26 @@ impl<'a> Both<'a> {
             CLOCK.fetch_add((f64::from(FRAME) * 1e6) as u64, Ordering::Relaxed);
             self.game.advance(FRAME);
             self.ruffle.advance(FRAME);
+        }
+    }
+
+    /// Does one step of a conversation. A [`Step::Look`] does nothing here, as looking is up to the test.
+    pub fn step(&mut self, step: &Step) {
+        match step {
+            Step::Game(action) => {
+                self.game.act(action);
+                self.ruffle.act(action);
+            }
+            Step::Answer(answers) => {
+                self.game.answer(answers);
+                self.ruffle.answer(answers);
+            }
+            Step::Input(input) => {
+                self.game.handle(*input);
+                self.ruffle.handle(*input);
+            }
+            Step::Frames(frames) => self.run(*frames),
+            Step::Look => {}
         }
     }
 

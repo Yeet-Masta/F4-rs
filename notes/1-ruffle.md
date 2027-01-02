@@ -4,9 +4,9 @@ Dependencies: none for the workspace. The experiment is a workspace of its own i
 
 ## Recommendation
 
-**Use Ruffle, and do not port Scaleform.** All 46 menus that the game itself can open do the same in Ruffle as in the game's own player, and so do the two mods. Ruffle needs small changes for this: 62 lines so far, in four files. A port would be 18,532 functions.
+**Use Ruffle, and do not port Scaleform.** All 46 menus that the game itself can open do the same in Ruffle as in the game's own player, and so do the two mods. With a made-up game behind them, so do all tabs of the Pip-Boy, a container, the list of saves and messages in the HUD. Ruffle needs small changes for this: 84 lines so far, in six files. A port would be 18,532 functions.
 
-"The same" means what scripts do: what is shown where, which functions of the game are called with what, which files are loaded, which errors happen. **Pictures were not compared**, and neither were the pages of the Pip-Boy with things in them. Nothing that we saw speaks against them, but they are what the next session has to settle.
+"The same" means what scripts do: what is shown where, which functions of the game are called with what, which files are loaded, which errors happen. **Pictures were not compared.** Nothing that we saw speaks against them, but they are what the next session has to settle.
 
 What it costs:
 
@@ -16,7 +16,7 @@ What it costs:
 
 ## Which menus work
 
-Each menu was opened in both players as the game does it, ran for a second, and then got clicks on every text and keys. Nothing of the game was behind them, so that lists are empty.
+Each menu was opened in both players as the game does it, ran for a second, and then got clicks on every text and keys. Nothing of the game was behind them in this, so that lists are empty. The next section fills them.
 
 | Result | Menus |
 |---|---|
@@ -38,6 +38,21 @@ BarterMenu and ContainerMenu also need the change of focus: without it, a click 
 
 Of the five that do not run in both, four do not run in the game. `TextEntry.gfx` runs there and not in Ruffle, as its file does not say that it has ActionScript 3. No menu of ours opens it by itself.
 
+## Menus with things in them
+
+The scripts of `f4_oracle::scaleform::scripts` hold whole conversations with both players: the game answers the calls of the movie, puts items into its lists and presses keys. At each look, everything that is shown and every call was compared.
+
+| Conversation | Looked at | Things shown | Result |
+|---|---|---:|---|
+| Pip-Boy, with mouse and keyboard, and with a gamepad | All 16 tabs, each time | 126 to 508 | The same with four changes of Ruffle, below |
+| Container | 2 times | 471 | The same |
+| Main menu with its saves and settings | 3 times | 781 to 817 | The same |
+| HUD with messages | 2 times | 332 and 339 | The same |
+
+They found four things that empty menus do not show, each of which would have broken the Pip-Boy: a frame that is not there ended the script of the quests, `colorTransform = null` ended another one, and two measures of texts put the title and its brackets up to 81 pixels too far right.
+
+**The script extender:** the object `f4se` that F4SE puts at the root, with a made-up plugin that has one function, works in PipboyMenu, HUDMenu, MainMenu and ContainerMenu.
+
 ## Mods
 
 | Mod | How it gets into the HUD | Result |
@@ -54,7 +69,7 @@ Of the five that do not run in both, four do not run in the game. `TextEntry.gfx
 
 **One difference:** HUDFramework has a picture that it links to the class `bg` and makes as `BG`. Scaleform finds it, Flash and Ruffle do not, and show an empty clip. The mod puts it where it cannot be seen. If more mods do this, it is a small change.
 
-**What no menu here can show:** neither mod replaces a whole menu, as FallUI or DEF_UI do. Nor was a plugin of F4SE there, or a movie that uses the object `f4se`. Menus of the game's own size and kind work, so that I expect others to, but that is a guess until one was tried.
+**What no menu here can show:** neither mod replaces a whole menu, as FallUI or DEF_UI do. Nor was a movie of a mod there that uses the object `f4se`. Menus of the game's own size and kind work, so that I expect others to, but that is a guess until one was tried.
 
 ## What had to be added
 
@@ -68,24 +83,28 @@ Of the five that do not run in both, four do not run in the game. `TextEntry.gfx
 | Fonts | The movies of `FontConfig.txt`, whose fonts Ruffle takes under the names that menus use, such as `$MAIN_Font` |
 | The event `render` | `Player::render_no_draw` after each frame. Most menus arrange themselves only then |
 
-**In Ruffle** (`experiments/ruffle/ruffle.patch`, 62 lines added and 10 removed):
+**In Ruffle** (`experiments/ruffle/ruffle.patch`, 84 lines added and 58 removed):
 
 | What Scaleform does | Lines |
 |---|---:|
 | Translates text that begins with `$` when it is set | 20 |
 | Ignores a place, scale, turn or transparency that is not a number. Flash takes it, and the meters of the HUD vanish | 25 |
+| Reports nothing if a script goes to a frame that is not there. It does not even look whether the name was found | 8, and 43 removed |
+| Takes `colorTransform = null` for the colors as they are | 5 |
+| Counts the places of letters (`getCharBoundaries`) from the beginning of their line, and that of a line (`getLineMetrics`) from the beginning of the text | 9 |
 | Stops clips that are hidden, if the movie asks for it | 10 |
 | Lets functions have more arguments than they take | 1, and 6 removed |
 | Does not give the focus to text that one can only read, when it is clicked | 2 |
 | (A mistake of Ruffle: a counter goes below zero if a movie imports from one with scripts, as all menus do for their fonts. This stops a debug build) | 4 |
 
-The first five could not stay outside: translation would need a look at every text in every frame, and the others change what the machine for scripts does.
+All but the last could not stay outside: translation would need a look at every text in every frame, and the others change what the machine for scripts does.
 
 **Still different, and not changed yet:**
 
 - `TextFieldEx.setVerticalAlign`, `setVerticalAutoSize` and `setTextAutoSize` are kept but do nothing. Names of things that one looks at stand 62 pixels too high in the HUD. Long texts are not made smaller. This is the largest piece that is left, and it has to go into Ruffle's text fields.
 - Widths of texts differ by up to a pixel each, so that a bar of eight buttons is 6.5 pixels wider. Flash rounds to whole pixels. Areas for the mouse around text are 2 pixels higher.
 - A clip that a script makes starts one or two frames later.
+- A text of nothing but spaces has no width in Ruffle. In the Pip-Boy, this moves only names of tabs that are empty.
 - A variable called `null` on a clip is an error in Ruffle. CreationClubMenu has 16 of them in its first second, and nothing else comes of it.
 - `FocusManager.findFocus` and `moveFocus` find nothing. Only the parts of CLIK use them, for gamepads.
 - **Ruffle has no limit for functions that call themselves.** In Flash this is an error of the script. In Ruffle the whole program ends. A mod with such a mistake would crash the game, so this should be added.
@@ -116,7 +135,7 @@ Ruffle takes three times as long. Of the 16.7 ms that a frame has at 60 a second
 
 ## Proof
 
-12 tests in `experiments/ruffle/tests/players`, all ignored as they need the game's files, and two of them the mods. They compare with the game's own player and not with values of ours:
+17 tests in `experiments/ruffle/tests/players`, all ignored as they need the game's files, and two of them the mods. They compare with the game's own player and not with values of ours:
 
 | Test | What is the same |
 |---|---|
@@ -128,28 +147,32 @@ Ruffle takes three times as long. Of the 16.7 ms that a frame has at 60 a second
 | `texts_are_translated`, `what_flash_does_not_allow_is_no_error` | The changes in Ruffle one by one |
 | `movies_do_the_same` | One of eight movies, or all 349 with `F4_ALL_MOVIES` |
 | `credits_roll_with_their_fonts`, `letters_are_added_to_a_story` | Text that is put together from pieces of HTML |
+| `every_tab_of_the_pipboy_is_the_same`, `a_container_is_the_same`, `saves_are_the_same`, `a_message_in_the_hud_is_the_same` | See "Menus with things in them" |
+| `menus_can_use_what_the_script_extender_adds` | What `f4se` has, and two functions of it |
 | `mods_in_the_hud_do_the_same`, `the_hud_without_changes_refuses_the_mod` | See "Mods" |
 
-Differences whose reason is known are let through by `Difference::reason` in `compare.rs`, each with its limit: widths of texts, heights of text fields, clips that start late, text at the bottom of its field, and ends of lines. Everything else fails.
+Differences whose reason is known are let through by `Difference::reason` in `compare.rs`, each with its limit: widths of texts, heights of text fields, clips that start late and what is in them, edges of a 20th of a pixel, spaces, text at the bottom of its field, and ends of lines. Everything else fails.
 
 9 more tests need no files: they check the comparison itself, the translations, and the values on their way.
 
-**Planted errors.** With Ruffle as it is, 9 of the 10 tests that there were then fail, and only the one for the console passes. 13 errors were planted in the experiment: no fonts, no event `render`, the safe edge turned, no functions of the game, the wheel turned, hidden clips that go on, the rest of a `$$` text lost, half as many frames, the screen turned, calls without arguments, Enter as Escape, HTML added as Flash does it, and a file of the mod that is not found. 12 of them made a test fail at once.
+**Planted errors.** With Ruffle as it is, 9 of the 10 tests that there were at first failed, and only the one for the console passed. 13 errors were planted in the experiment: no fonts, no event `render`, the safe edge turned, no functions of the game, the wheel turned, hidden clips that go on, the rest of a `$$` text lost, half as many frames, the screen turned, calls without arguments, Enter as Escape, HTML added as Flash does it, and a file of the mod that is not found. 12 of them made a test fail at once.
 The one for HTML was missed. The test that I wrote for it also found a mistake of mine: line breaks were lost. Both are repaired.
 
-**The game's player needed two things** to be compared: a clock that goes on, as it stands still in tests, and `_vsnprintf_s`, without which the process ends when a movie is loaded in the first frame.
+Five more were planted for the conversations: objects that the game does not keep, lists that are not emptied first, answers in the wrong order, no `f4se`, and no pictures. All five were found.
 
-**To run them:** `experiments/ruffle/get-ruffle.sh` gets Ruffle into `private/ruffle` and changes it, and then `F4_MODS=<folder> cargo test --release -- --include-ignored` there. CI does not build the experiment. `cargo run --release --example menus`, `movies` and `speed` show the numbers above.
+**The game's player needed one thing** to be compared: a clock that goes on, as it stands still in tests.
 
-**Run:** `cargo fmt --check` and clippy with `-D warnings` for the experiment and the workspace's format; the 12 tests and the 9 small ones in debug (28 seconds for the 12 in one process, on 4 cores) and release, in one process and each alone; `movies_do_the_same` over all 349 movies; `xtask tidy` and `xtask ledger`. Profiles: exe, base, dlc. Nothing of the workspace was changed, so that its own tests were left to CI.
+**To run them:** `experiments/ruffle/get-ruffle.sh` gets Ruffle into `private/ruffle` and changes it, and then `F4_MODS=<folder> cargo test --release -- --include-ignored` there. CI does not build the experiment. `cargo run --release --example menus`, `scripts`, `movies` and `speed` show the numbers above.
+
+**Run:** `cargo fmt --check` and clippy with `-D warnings` for the experiment and the workspace's format; the 17 tests and the 9 small ones in debug (12 seconds, four at once) and release, each in a process of its own; `movies_do_the_same` over all 349 movies; `xtask tidy` and `xtask ledger`. Profiles: exe, base, dlc. Nothing of the workspace was changed, so that its own tests were left to CI.
 
 **Checked against the skill rust-port:** `test-`, `unsafe-`, `num-`, `err-`, `api-`, `name-`, `doc-`, `lint-`, `proj-` and `anti-`. Repaired: missing documentation of public fields, a function that was public for no reason, tests without files beside the code, and dependencies built without optimization in debug. Left aside: `err-custom-type` and `err-no-unwrap-prod`, as the experiment is only for tests and its errors are only printed; `api-avoid-statics` for the clock, as the game's function for it has no arguments; `test-integration-dir`, as tests in `f4-oracle` would bring Ruffle into every build; and the rule that only `f4-oracle` has `unsafe`, see "Decisions".
 
 ## Not tested
 
-- What is drawn: no pixels, no filters, no pictures of the game (`img://`), no shader of the Pip-Boy's screen.
-- Menus with things in their lists. What the game puts into objects that a movie hands over (`PopulatePipboyInfoObj` and the like) came after this was begun: `2-scaleform-answers` makes it possible, and its `Script` can run in both players.
-- Gamepads, sound, several menus at once, languages other than English.
+- What is drawn: no pixels, no filters, no pictures of the game (`img://`, for which an empty one is loaded), no shader of the Pip-Boy's screen.
+- Conversations with the other menus, such as workshop, terminal, barter and crafting: `f4-oracle` has no scripts for them yet.
+- Sticks of a gamepad, sound, several menus at once, languages other than English.
 - The games of holotapes only run side by side for a second and with some input. They roll dice, and each player has its own.
 - Whether the real HUDFramework for players works, as its `HUDMenu.swf` is not here.
 - Windows. Wine was not used.
@@ -159,7 +182,7 @@ The one for HTML was missed. The test that I wrote for it also found a mistake o
 - **One process for both players.** `f4_oracle::player` was made for it, and `compare.rs` can look at both trees at once.
 - **The questions are asked by ActionScript** (`Questions.as`) that is put into each movie and leaves the screen in the first frame. Ruffle gives programs no other way to objects of a script.
 - **The changes ask the program through `ExternalInterface`**, so that the experiment also builds with Ruffle as it is. In the real thing this should be an interface of its own.
-- **`unsafe` in the experiment** (`both.rs`): the game's player needs a clock that goes on and a function that writes numbers. `imports.rs` of `f4-oracle` has neither, and was not mine to change. M8.2 should put them there: `_vsnprintf_s`, and `GetTickCount64`, which always gives 0. Everything that moves by `getTimer` stands still in tests of `f4-oracle` until then.
+- **`unsafe` in the experiment** (`both.rs`): the game's player needs a clock that goes on. `imports.rs` of `f4-oracle` answers `GetTickCount64` always with 0, and was not mine to change. M8.2 should give it a clock that tests can move. Everything that moves by `getTimer` stands still in tests of `f4-oracle` until then.
 
 ## For other files
 
@@ -169,7 +192,7 @@ The one for HTML was missed. The test that I wrote for it also found a mistake o
 ## What should follow
 
 1. **Pictures (session 2 of M8.1, or the start of M8.2).** Draw the HUD and the main menu with Ruffle into a picture of our renderer, and let the owner compare them with the game by eye. This decides between moving Ruffle's renderer to `wgpu` 31 and writing one. It is the only thing left that could still speak against Ruffle.
-2. The Pip-Boy and a container with things in them, with the scripts of `2-scaleform-answers` in both players.
-3. Text fields: alignment at the bottom, and texts that shrink.
-4. A limit for functions that call themselves.
+2. Text fields: alignment at the bottom, and texts that shrink.
+3. A limit for functions that call themselves.
+4. Conversations with the menus that have none yet.
 5. A mod that replaces a whole menu, as soon as the owner has one for the tests, and the HUDFramework that players install.
