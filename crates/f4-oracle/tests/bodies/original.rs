@@ -168,6 +168,11 @@ pub mod lists {
 pub struct Collision(*const c_void);
 
 impl Collision {
+    /// Where its `hknpPhysicsSystemData` is.
+    pub fn address(self) -> *const c_void {
+        self.0
+    }
+
     /// Lets the game read such data. What it makes stays as long as the process.
     pub fn load(game: &Game, file: &[u8]) -> Self {
         const SOURCE: usize = 0x398;
