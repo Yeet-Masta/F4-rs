@@ -1,35 +1,35 @@
 address,status,rust_path,note
-0x141dced60,todo,,
-0x141dced70,todo,,
-0x141dcee20,todo,,
-0x141dcf0e0,todo,,
-0x141dcf1c0,todo,,
-0x141dcf340,todo,,
+0x141dced60,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dced70,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dcee20,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dcf0e0,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dcf1c0,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dcf340,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
 0x141dcf4f0,dropped,,nothing in the executable refers to it
 0x141dcf5e0,dropped,,only functions that nothing reaches refer to it
-0x141dcf6e0,todo,,
+0x141dcf6e0,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
 0x141dcf8e0,dropped,,only functions that nothing reaches refer to it
 0x141dcfae0,dropped,,only functions that nothing reaches refer to it
-0x141dcfd70,todo,,
+0x141dcfd70,dropped,,does nothing
 0x141dcfd80,dropped,,nothing in the executable refers to it
-0x141dcfd90,todo,,
+0x141dcfd90,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
 0x141dcfdc0,dropped,,nothing in the executable refers to it
 0x141dcfec0,dropped,,nothing in the executable refers to it
 0x141dd0000,dropped,,only functions that nothing reaches refer to it
 0x141dd0120,dropped,,only functions that nothing reaches refer to it
-0x141dd0240,todo,,
-0x141dd02c0,todo,,
-0x141dd0350,todo,,
-0x141dd03d0,todo,,
+0x141dd0240,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dd02c0,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dd0350,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dd03d0,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
 0x141dd03e0,dropped,,nothing in the executable refers to it
-0x141dd0400,todo,,
+0x141dd0400,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
 0x141dd0570,dropped,,nothing in the executable refers to it
-0x141dd0700,todo,,
-0x141dd0940,todo,,
+0x141dd0700,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dd0940,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
 0x141dd0b20,dropped,,only functions that nothing reaches refer to it
-0x141dd0b40,todo,,
-0x141dd0be0,todo,,
-0x141dd0d70,todo,,
+0x141dd0b40,dropped,,cloth is not in a world: who wears it has it and lets its steps go by
+0x141dd0be0,dropped,,does nothing
+0x141dd0d70,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141dd10c0,dropped,,nothing in the executable refers to it
 0x141dd1120,dropped,,nothing in the executable refers to it
 0x141dd1180,dropped,,nothing in the executable refers to it
@@ -78,22 +78,22 @@ address,status,rust_path,note
 0x141dd1cc0,dropped,,nothing in the executable refers to it
 0x141dd1e00,dropped,,nothing in the executable refers to it
 0x141dd9500,todo,,
-0x141dd9bb0,todo,,
-0x141dd9c90,todo,,
-0x141dd9cd0,todo,,
-0x141dd9d80,todo,,
-0x141dda250,todo,,
-0x141dda810,todo,,
-0x141dda970,todo,,
+0x141dd9bb0,ported,f4_physics::cloth::fabric::Rule::softened,crates/f4-oracle/tests/cloth/bones.rs::rules_get_softer_with_more_parts
+0x141dd9c90,ported,f4_scene::cloth::Worn::frame,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
+0x141dd9cd0,ported,f4_scene::cloth::Worn::frame,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
+0x141dd9d80,ported,f4_physics::cloth::Cloth::new,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
+0x141dda250,dropped,,"makes, fills or frees memory; Rust does that work"
+0x141dda810,dropped,,"the particles are vertices like all others, see f4_physics::cloth::Cloth::vertices"
+0x141dda970,dropped,,"the particles are vertices like all others, see f4_physics::cloth::Cloth::vertices"
 0x141dda9a0,dropped,,nothing in the executable refers to it
-0x141ddaad0,todo,,
-0x141ddab90,todo,,
+0x141ddaad0,ported,f4_physics::cloth::Cloth::bounds,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
+0x141ddab90,ported,f4_physics::cloth::Cloth::bounds,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
 0x141ddad80,dropped,,nothing in the executable refers to it
-0x141ddaf30,todo,,
+0x141ddaf30,dropped,,nothing in the game gives a cloth other settings than those of its file
 0x141ddaf50,dropped,,nothing in the executable refers to it
 0x141ddb040,dropped,,nothing in the executable refers to it
 0x141ddb050,dropped,,only functions that nothing reaches refer to it
-0x141ddb240,todo,,
+0x141ddb240,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
 0x141ddb330,dropped,,nothing in the executable refers to it
 0x141ddb480,dropped,,nothing in the executable refers to it
 0x141ddb560,dropped,,nothing in the executable refers to it
@@ -119,20 +119,20 @@ address,status,rust_path,note
 0x141ddbdb0,dropped,,nothing in the executable refers to it
 0x141ddbe10,dropped,,nothing in the executable refers to it
 0x141ddbe70,dropped,,nothing in the executable refers to it
-0x141ddbf60,todo,,
+0x141ddbf60,dropped,,nothing tells cloth where the ground is
 0x141ddbfd0,dropped,,nothing in the executable refers to it
-0x141ddc030,todo,,
-0x141ddc230,todo,,
-0x141ddc510,todo,,
-0x141ddc6e0,todo,,
-0x141ddc7a0,todo,,
+0x141ddc030,ported,f4_physics::cloth::Cloth::new,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
+0x141ddc230,dropped,,"makes, fills or frees memory; Rust does that work"
+0x141ddc510,ported,f4_physics::cloth::Cloth::set_mode,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
+0x141ddc6e0,dropped,,"makes, fills or frees memory; Rust does that work"
+0x141ddc7a0,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141ddc850,todo,,
-0x141ddc960,todo,,
+0x141ddc960,dropped,,each cloth in the files of the game has one simulated part
 0x141ddca30,dropped,,only functions that nothing reaches refer to it
-0x141ddcbf0,todo,,
-0x141ddcd00,todo,,
-0x141ddd090,todo,,
-0x141ddd2f0,todo,,
+0x141ddcbf0,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
+0x141ddcd00,ported,f4_scene::cloth::Worn::step,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
+0x141ddd090,ported,f4_scene::cloth::Worn::step,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
+0x141ddd2f0,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141ddd6a0,dropped,,nothing in the executable refers to it
 0x141ddd700,dropped,,nothing in the executable refers to it
 0x141ddd760,dropped,,only functions that nothing reaches refer to it
@@ -153,21 +153,21 @@ address,status,rust_path,note
 0x141ddde00,dropped,,nothing in the executable refers to it
 0x141dddea0,dropped,,nothing in the executable refers to it
 0x141dddfa0,dropped,,only functions that nothing reaches refer to it
-0x141dde070,todo,,
-0x141dde0d0,todo,,
+0x141dde070,ported,f4_physics::cloth::Cloth::place_colliders,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
+0x141dde0d0,ported,f4_physics::cloth::Cloth::place_colliders,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
 0x141dde270,dropped,,only functions that nothing reaches refer to it
 0x141dde2f0,dropped,,nothing in the executable refers to it
-0x141dde340,todo,,
+0x141dde340,ported,f4_physics::cloth::Cloth::let_go,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
 0x141dde3d0,dropped,,only functions that nothing reaches refer to it
-0x141dde490,todo,,
-0x141dde560,todo,,
+0x141dde490,ported,f4_physics::cloth::Cloth::start_to_carry,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
+0x141dde560,ported,f4_physics::cloth::Cloth::teleport,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
 0x141dde5e0,dropped,,nothing in the executable refers to it
 0x141dde630,dropped,,nothing in the executable refers to it
 0x141dde680,dropped,,nothing in the executable refers to it
-0x141dde820,todo,,
+0x141dde820,ported,f4_physics::cloth::Cloth::let_go,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
 0x141ddecd0,dropped,,only functions that nothing reaches refer to it
-0x141dded60,todo,,
-0x141ddef00,todo,,
+0x141dded60,ported,f4_scene::cloth::bones::Bones::take_targets,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
+0x141ddef00,ported,f4_physics::cloth::Cloth::teleport,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
 0x141ddf130,dropped,,only functions that nothing reaches refer to it
 0x141ddf230,dropped,,nothing in the executable refers to it
 0x141df3ef0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
@@ -991,38 +991,38 @@ address,status,rust_path,note
 0x141e0a3f0,dropped,,nothing in the executable refers to it
 0x141e0a430,dropped,,nothing in the executable refers to it
 0x141e18060,dropped,,nothing in the executable refers to it
-0x141e180f0,todo,,
+0x141e180f0,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141e184d0,dropped,,nothing in the executable refers to it
 0x141e18570,dropped,,nothing in the executable refers to it
 0x141e185f0,dropped,,nothing in the executable refers to it
-0x141e18700,todo,,
-0x141e18750,todo,,
+0x141e18700,dropped,,"makes, fills or frees memory; Rust does that work"
+0x141e18750,ported,f4_physics::cloth::Cloth::new,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
 0x141e189f0,dropped,,nothing in the executable refers to it
-0x141e18a80,todo,,
+0x141e18a80,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141e18b50,generated,,
 0x141e18b60,dropped,,nothing in the executable refers to it
 0x141e18b70,dropped,,nothing in the executable refers to it
 0x141e18b90,generated,,
-0x141e18bf0,todo,,
-0x141e18c00,todo,,
-0x141e18c10,todo,,
-0x141e19050,todo,,
-0x141e190b0,todo,,
-0x141e19110,todo,,
-0x141e19400,todo,,
-0x141e196f0,todo,,
-0x141e19750,todo,,
+0x141e18bf0,dropped,,does nothing
+0x141e18c00,dropped,,does nothing
+0x141e18c10,ported,f4_physics::cloth::Cloth::new,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
+0x141e19050,dropped,,"no cloth in the files of the game moves the corners of a mesh, only bones; this makes meshes ready for that"
+0x141e190b0,dropped,,"no cloth in the files of the game moves the corners of a mesh, only bones; this makes meshes ready for that"
+0x141e19110,dropped,,"messages, timers and checks for developers"
+0x141e19400,dropped,,"messages, timers and checks for developers"
+0x141e196f0,dropped,,"makes, fills or frees memory; Rust does that work"
+0x141e19750,ported,f4_physics::cloth::Cloth::vertices,crates/f4-oracle/tests/cloth/bones.rs::cloth_goes_where_the_body_goes
 0x141e19830,dropped,,nothing in the executable refers to it
-0x141e19910,todo,,
+0x141e19910,dropped,,"no cloth in the files of the game moves the corners of a mesh, only bones; this makes meshes ready for that"
 0x141e19970,dropped,,nothing in the executable refers to it
 0x141e199c0,dropped,,nothing in the executable refers to it
 0x141e199f0,dropped,,nothing in the executable refers to it
 0x141e19a20,dropped,,nothing in the executable refers to it
-0x141e19a50,todo,,
+0x141e19a50,dropped,,"a matrix of a bone here only turns and moves, so it also turns normals"
 0x141e19b20,dropped,,only functions that nothing reaches refer to it
-0x141e19c00,todo,,
+0x141e19c00,dropped,,"a matrix of a bone here only turns and moves, so it also turns normals"
 0x141e19cf0,dropped,,only functions that nothing reaches refer to it
-0x141e19df0,todo,,
+0x141e19df0,dropped,,does nothing
 0x141e1ffc0,todo,,
 0x141e201f0,todo,,
 0x141e202f0,dropped,,nothing in the executable refers to it
@@ -1768,14 +1768,14 @@ address,status,rust_path,note
 0x141ec1630,dropped,,only functions that nothing reaches refer to it
 0x141ec17b0,dropped,,only functions that nothing reaches refer to it
 0x141ec1880,dropped,,only functions that nothing reaches refer to it
-0x141ec1b40,todo,,
+0x141ec1b40,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141ec2100,dropped,,nothing in the executable refers to it
 0x141ec2230,dropped,,nothing in the executable refers to it
 0x141ec23e0,dropped,,nothing in the executable refers to it
 0x141ec26d0,dropped,,only functions that nothing reaches refer to it
 0x141ec2700,dropped,,only functions that nothing reaches refer to it
 0x141ec2820,dropped,,nothing in the executable refers to it
-0x141ec29a0,todo,,
+0x141ec29a0,ported,f4_physics::cloth::Cloth::new,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
 0x141ec2a00,dropped,,nothing in the executable refers to it
 0x141ec2b20,dropped,,only functions that nothing reaches refer to it
 0x141ec2b50,dropped,,only functions that nothing reaches refer to it
@@ -1898,10 +1898,10 @@ address,status,rust_path,note
 0x141f80330,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f803c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f80440,dropped,,nothing in the executable refers to it
-0x141f804a0,todo,,
-0x141f80560,todo,,
-0x141f80710,todo,,
-0x141f80740,todo,,
+0x141f804a0,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
+0x141f80560,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
+0x141f80710,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
+0x141f80740,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
 0x141f80770,dropped,,nothing in the executable refers to it
 0x141f80780,dropped,,nothing in the executable refers to it
 0x141f80790,dropped,,nothing in the executable refers to it
@@ -1916,7 +1916,7 @@ address,status,rust_path,note
 0x141f80ac0,dropped,,only functions that nothing reaches refer to it
 0x141f80b90,dropped,,only functions that nothing reaches refer to it
 0x141f80c80,dropped,,nothing in the executable refers to it
-0x141f80ce0,todo,,
+0x141f80ce0,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141f80e60,dropped,,nothing in the executable refers to it
 0x141f80eb0,dropped,,nothing in the executable refers to it
 0x141f80f20,generated,,
@@ -2017,7 +2017,7 @@ address,status,rust_path,note
 0x141f89830,todo,,
 0x141f898b0,todo,,
 0x141f898e0,dropped,,nothing in the executable refers to it
-0x141f89930,todo,,
+0x141f89930,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
 0x141f89c80,dropped,,nothing in the executable refers to it
 0x141f89cd0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f89d90,todo,,
@@ -2056,7 +2056,7 @@ address,status,rust_path,note
 0x141f8f040,todo,,
 0x141f8f170,dropped,,only functions that nothing reaches refer to it
 0x141f8f200,dropped,,nothing in the executable refers to it
-0x141f8f240,todo,,
+0x141f8f240,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
 0x141f8f340,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141f8f400,dropped,,only functions that nothing reaches refer to it
 0x141f8f4a0,dropped,,nothing in the executable refers to it
@@ -2099,19 +2099,19 @@ address,status,rust_path,note
 0x141f92360,dropped,,nothing in the executable refers to it
 0x141f92390,dropped,,nothing in the executable refers to it
 0x141f923e0,todo,,
-0x141fadd10,todo,,
+0x141fadd10,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141faddf0,generated,,
-0x141fade60,todo,,
-0x141fadea0,todo,,
+0x141fade60,dropped,,"makes, fills or frees memory; Rust does that work"
+0x141fadea0,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141fadef0,dropped,,nothing in the executable refers to it
 0x141fadf40,generated,,
-0x141fadfa0,todo,,
+0x141fadfa0,dropped,,"no cloth in the files of the game moves the corners of a mesh, only bones; this makes meshes ready for that"
 0x141fae0b0,generated,,
-0x141fae120,todo,,
-0x141fae170,todo,,
+0x141fae120,dropped,,"no cloth in the files of the game moves the corners of a mesh, only bones; this makes meshes ready for that"
+0x141fae170,dropped,,"no cloth in the files of the game moves the corners of a mesh, only bones; this makes meshes ready for that"
 0x141fae1d0,dropped,,nothing in the executable refers to it
 0x141fae220,generated,,
-0x141fae280,todo,,
+0x141fae280,dropped,,"no cloth in the files of the game moves the corners of a mesh, only bones; this makes meshes ready for that"
 0x141fae340,generated,,
 0x141fae350,dropped,,nothing in the executable refers to it
 0x141fae3a0,generated,,
