@@ -60,7 +60,7 @@ Packages that interrupt others are made by slice 31 with `MadePackage`, and get 
 
 72 errors were planted one by one in `choose`, and the tests find all of them now. At first they missed 15: three in the rules for missed days and for what was done today, and twelve that need something rare in the files. For these the tests got made-up schedules, and packages changed as above.
 
-Five more changed nothing, as the line that they changed had no effect. Three of these lines were taken out (who is on a mount was asked twice, the workshop mode was set again, and the marks of a package were joined with an empty one), and so were two others that noted the start again right after it was forgotten.
+Five more changed nothing, as the lines that they changed had no effect, so these were taken out: who is on a mount was asked twice, the workshop mode was set again, the marks of a package were joined with an empty one, the start was noted again right after it was forgotten, and packages that the game made were told apart before their inputs, of which their records have none.
 
 The wider tests also found a real one: somebody who is put elsewhere keeps the heading that was noted when they began.
 

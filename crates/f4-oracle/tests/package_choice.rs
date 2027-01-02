@@ -511,10 +511,12 @@ fn vary(package: u32, data: &mut Vec<u8>) {
                 value[HOUR] = 0xff;
             }
             (b"PLDT", Rarity::About(subject)) => {
-                [PLACE, subject.number()].into_iter().zip([0, 4]).for_each(|(n, at)| put(at, n))
+                put(0, PLACE);
+                put(4, subject.number());
             }
             (b"PTDA", Rarity::About(subject)) => {
-                [TARGET, subject.number()].into_iter().zip([0, 4]).for_each(|(n, at)| put(at, n))
+                put(0, TARGET);
+                put(4, subject.number());
             }
             (b"INAM", Rarity::PlaysEnd) if is_end => put(0, 1),
             _ => {}
