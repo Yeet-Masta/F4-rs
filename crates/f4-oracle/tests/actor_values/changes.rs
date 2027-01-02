@@ -41,6 +41,7 @@ enum Act {
     Recover(f32),
     ForgetDerived,
     ForgetSkills,
+    ForgetAll,
 }
 
 /// A value that the game knows: mostly one that something follows from.
@@ -79,6 +80,7 @@ fn act() -> impl Strategy<Value = Act> {
         2 => seconds.prop_map(Act::Recover),
         1 => Just(Act::ForgetDerived),
         1 => Just(Act::ForgetSkills),
+        1 => Just(Act::ForgetAll),
     ]
 }
 
@@ -201,6 +203,7 @@ fn act_there(game: &Game, infos: &Infos, made: &Made, act: Act, source: usize) {
                 let forget = if matches!(act, Act::ForgetDerived) { 0x140df8ac0 } else { 0x140df8c50 };
                 game.with_actor_values(|| game.function::<unsafe extern "win64" fn(usize)>(forget)(actor));
             }
+            Act::ForgetAll => game.function::<unsafe extern "win64" fn(usize, bool)>(0x140df7510)(actor, true),
         }
     }
 }
@@ -217,6 +220,7 @@ fn act_here(values: &mut ActorValues<'_, World>, act: Act, source: ActorKey) {
         Act::Recover(seconds) => values.recover(seconds),
         Act::ForgetDerived => values.forget_derived(),
         Act::ForgetSkills => values.forget_skills(),
+        Act::ForgetAll => values.forget_bases(),
     }
 }
 

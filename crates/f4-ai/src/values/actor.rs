@@ -310,6 +310,11 @@ impl<O: Owner> ActorValues<'_, O> {
         });
     }
 
+    /// Forgets all bases, as when somebody is made anew from their records.
+    pub fn forget_bases(&mut self) {
+        self.values.stored.forget_bases();
+    }
+
     /// Forgets the bases that are worked out from other values, as when somebody gets another race.
     pub fn forget_derived(&mut self) {
         self.forget_bases_of(|value| Traits::from_bits_retain(value.flags).contains(Traits::DERIVED));

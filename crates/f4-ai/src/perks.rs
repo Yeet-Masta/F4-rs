@@ -125,6 +125,7 @@ impl Perks {
 
     /// Takes a perk that was given for good, unless something still gives it for a time. Gives what its entries do
     /// when they end.
+    #[must_use = "the actor has to get and lose these abilities, and the quests have to start"]
     pub fn remove(&mut self, forms: &Forms, perk: Link<Perk>) -> Vec<PerkResult> {
         let is_temporary = self.temporary.iter().any(|(link, _)| *link == perk);
         let results = if is_temporary { Vec::new() } else { self.take(forms, perk) };
@@ -135,6 +136,7 @@ impl Perks {
     }
 
     /// Takes a perk that something gave for a time, if nothing else gives it.
+    #[must_use = "the actor has to get and lose these abilities, and the quests have to start"]
     pub fn remove_temporary(&mut self, forms: &Forms, perk: Link<Perk>) -> Vec<PerkResult> {
         let Some(place) = self.temporary.iter().position(|(link, _)| *link == perk) else { return Vec::new() };
         let count = &mut self.temporary[place].1;
@@ -148,6 +150,7 @@ impl Perks {
 
     /// Ends the entries of the old rank and begins those of the new one. Afterwards, values have to be told:
     /// [`ActorValues::forget_for_perks`](crate::values::ActorValues::forget_for_perks).
+    #[must_use = "the actor has to get and lose these abilities, and the quests have to start"]
     pub fn apply(&mut self, forms: &Forms, change: RankChange) -> Vec<PerkResult> {
         let mut results = Vec::new();
         for (index, entry) in entries_of(forms, change.perk) {
