@@ -63,9 +63,19 @@ In `f4_ai::combat::area`:
 - **`search`:** the whole search on made-up ground, with what it avoids, which goal it takes, and saves both ways.
 - **Tests without the game** are in the modules and run in CI.
 
-With 40,000 cases each, 18 of the 20 passed in the final form of what they test. `areas_and_selectors_listen` and `places_look_in_one_direction` came later and ran with their usual number.
+With 40,000 cases each, 19 of them passed. The one of the circles failed once in them; after that was repaired it passed 240,000.
 
-MUTANTS
+### Planted errors
+
+140 errors were put in by chance, one at a time, all over `area*` and `target*`: turned comparisons, `&&` for `||`, other numbers and signs, left for right. The tests with the game found 116 of them with their usual number of cases. The 24 others:
+
+- **No difference is possible** (9): `None` written in another way, arms that are never reached, and limits where both sides give the same number.
+- **Limits that only matter if two numbers are exactly the same** (11), such as seconds or distances. They were read again in the C++ and are the same there.
+- **`Angle::points_to`** (4): a real gap. It had no test, though its row in the ledger would have named one. `places_look_in_one_direction` finds these now.
+
+12 more were chosen for what was written last: who listens to what, `renew`, `Quarry`, `Waiting`, and which of several equally far goals comes first. The tests with the game found 10, and the compiler one. The last one, another middle when a list is halved, is left to `of_equal_distances_halving_finds_one` in `search.rs`, and to very many cases.
+
+Before that, the comparison itself found errors of the port, among them: `stop_holding` did not say that no area counts any more, areas and selectors did not listen to events at all, and a division instead of a multiplication lost a direction about once in 20,000 cases.
 
 ## What was not tested
 
@@ -103,7 +113,131 @@ MUTANTS
 
 ## The ledger
 
-ROWS
+Of the 220 open rows of this slice, 194 are closed: 154 `ported`, 34 `generated`, 6 `dropped`. None is `untested:`. They were marked with `cargo xtask mark -` from a list with these lines (the number says how many rows; proofs are in the ledger):
+
+```text
+ported    f4_ai::combat::target::Quarry::is_valid  1
+ported    f4_ai::combat::area::Areas::finish_load  2
+ported    f4_ai::combat::area::Areas::allows  3
+ported    f4_ai::combat::area::Areas::renew  1
+ported    f4_ai::combat::area::Areas::hold  1
+ported    f4_ai::combat::area::Areas::stop_holding  5
+ported    f4_ai::combat::area::Areas::allows_position  1
+ported    f4_ai::combat::area::Areas::allows_way  1
+ported    f4_ai::combat::area::Areas::can_reach_target  1
+ported    f4_ai::combat::area::Areas::add  1
+ported    f4_ai::combat::area::places::PlaceKeeper::begin  1
+ported    f4_ai::combat::area::places::PlaceKeeper::end  1
+ported    f4_ai::combat::area::places::Places::follow_way  1
+ported    f4_ai::combat::area::save::PlaceKeeper::save  1
+ported    f4_ai::combat::area::save::PlaceKeeper::load  1
+ported    f4_ai::combat::area::save::PlaceKeeper::class  1
+ported    f4_ai::combat::area::places::Places::take  2
+ported    f4_ai::combat::area::places::Places::is_free  1
+ported    f4_ai::combat::area::places::Places::is_empty  1
+ported    f4_ai::combat::area::places::Places::is_good_to_shoot  1
+ported    f4_ai::combat::area::places::Places::is_out_of_fire  1
+ported    f4_ai::combat::area::places::Places::of  1
+ported    f4_ai::combat::area::places::Places::leave  1
+ported    f4_ai::combat::area::places::Places::leave_all  1
+ported    f4_ai::combat::area::places::Places::free_arc  1
+ported    f4_ai::combat::area::places::PlacesSettings::fire  1
+ported    f4_ai::combat::area::save::Places::save  2
+ported    f4_ai::combat::area::save::Places::load  1
+ported    f4_ai::combat::area::save::Area::save  5
+ported    f4_ai::combat::area::save::Area::load  5
+ported    f4_ai::combat::area::Bounds::contains_position  1
+ported    f4_ai::combat::area::Bounds::contains  2
+ported    f4_ai::combat::area::Bounds::cut_way  1
+ported    f4_ai::combat::area::Bounds::place  1
+ported    f4_ai::combat::area::Bounds::search_limit  3
+ported    f4_ai::combat::area::Bounds::distance  1
+ported    f4_ai::combat::area::save::Area::class  5
+ported    f4_ai::combat::area::standard::Standard::update  2
+ported    f4_ai::combat::area::Follow::update  2
+ported    f4_ai::combat::area::Area::standard  1
+ported    f4_ai::combat::area::hold::HeldArea::new  1
+ported    f4_ai::combat::area::hold::Area::hold  1
+ported    f4_ai::combat::area::hold::Area::update_hold  1
+ported    f4_ai::combat::area::hold::Area::can_be_held  1
+ported    f4_ai::combat::area::hold::Area::change_held  1
+ported    f4_ai::combat::area::hold::Area::give_up  1
+ported    f4_ai::combat::area::hold::Area::seconds_to_wait  1
+ported    f4_ai::combat::area::hold::Area::hear_death  1
+ported    f4_ai::combat::area::hold::Area::hear_merge  1
+ported    f4_ai::combat::area::hold::Area::hear_given_up  1
+ported    f4_ai::combat::board::keys  1
+ported    f4_ai::combat::target::ring::Angle::new  1
+ported    f4_ai::combat::target::save::Stand::save  2
+ported    f4_ai::combat::target::save::Rings::load_stand  2
+ported    f4_ai::combat::target::ring::Angle::points_to  1
+ported    f4_ai::combat::target::save::Stand::class  1
+ported    f4_ai::combat::target::search::Approach::new  1
+ported    f4_ai::combat::target::search::Approach::arrive  2
+ported    f4_ai::combat::target::search::Approach::find_goals  1
+ported    f4_ai::combat::target::search::Approach::take_goal  1
+ported    f4_ai::combat::target::ring::RingsSettings::size  1
+ported    f4_ai::combat::target::ring::RingsSettings::width  2
+ported    f4_ai::combat::target::save::Approach::save  1
+ported    f4_ai::combat::target::save::Approach::load  1
+ported    f4_ai::combat::target::save::Approach::class  1
+ported    f4_ai::combat::target::save::Waiting::save  1
+ported    f4_ai::combat::target::save::Waiting::load  1
+ported    f4_ai::combat::target::save::Waiting::class  1
+ported    f4_ai::combat::target::search::Approach::take_stand  1
+ported    f4_ai::combat::target::ring::Ring::directions  2
+ported    f4_ai::combat::target::ring::Rings::can_take  2
+ported    f4_ai::combat::target::ring::Rings::take  2
+ported    f4_ai::combat::target::ring::Rings::release  2
+ported    f4_ai::combat::target::ring::Rings::restore  2
+ported    f4_ai::combat::target::ring::Rings::angle_of  2
+ported    f4_ai::combat::target::ring::Rings::gap_around  2
+ported    f4_ai::combat::target::ring::Rings::stand_of  2
+ported    f4_ai::combat::target::ring::Ring::take  1
+ported    f4_ai::combat::target::ring::Ring::free  2
+ported    f4_ai::combat::target::ring::Rings::take_here  1
+ported    f4_ai::combat::target::search::Approach::plan  2
+ported    f4_ai::combat::target::ring::Rings::others  2
+ported    f4_ai::combat::target::search::Approach::end  1
+ported    f4_ai::combat::target::Choosing::is_valid  1
+ported    f4_ai::combat::target::save::Selector::save  4
+ported    f4_ai::combat::target::save::Selector::load  4
+ported    f4_ai::combat::target::save::Selector::class  4
+ported    f4_ai::combat::target::Selector::best  1
+ported    f4_ai::combat::target::Selector::preferring  1
+ported    f4_ai::combat::target::Selector::fixed  1
+ported    f4_ai::combat::target::Selector::random  1
+ported    f4_ai::combat::target::Selector::select  3
+ported    f4_ai::combat::target::Selector::update  1
+ported    f4_ai::combat::target::Selector::hear_unreachable  1
+ported    f4_ai::combat::target::Selectors::remove  1
+ported    f4_ai::combat::target::Selectors::finish_load  1
+ported    f4_ai::combat::target::Choosing::best_target  2
+ported    f4_ai::combat::target::score::Choosing::score  1
+ported    f4_ai::combat::target::score::Choosing::is_going_to_last_trace  1
+ported    f4_ai::combat::target::Choosing::any_target  1
+ported    f4_ai::combat::target::score::Choosing::candidate  1
+dropped   does nothing  4
+dropped   forgets a pointer to the fighter, which selectors here do not have  1
+dropped   names the class of all selectors, of which the game never makes an object  1
+generated f4_ai::combat::area::places::Places  6
+generated f4_ai::combat::area::hold::HeldArea  3
+generated f4_ai::combat::area::hold::Hold  1
+generated f4_ai::combat::area::save::Areas::create  3
+generated f4_ai::combat::target::save::Selectors::create  3
+generated f4_ai::combat::board::Value  3
+generated f4_ai::combat::target::ring::Rings  2
+generated f4_ai::combat::target::ring::Ring  2
+generated f4_ai::combat::target::ring::Stand  1
+generated f4_ai::combat::target::search::Approach  3
+generated f4_ai::combat::target::search::Waiting  2
+generated f4_ai::combat::target::Selector  5
+```
+
+26 rows stay `todo`, as nothing took them over:
+
+- **25 parts of templates for ways**, which the original's compiler put into the file of this slice, as they have the search for a place as their goal. Who ports `CombatPathT`, `CombatPathingRequestGeneric` and `CombatNavmeshSearchT` closes them: `0x141096310`, `0x141096330`, `0x141098250`, `0x141099a60`, `0x141099b20`, `0x141099c60`, `0x141099e00`, `0x141099ed0`, `0x141099fb0`, `0x14109aa90`, `0x14109d470`, `0x14109d600`, `0x14109d810`, `0x14109e270`, `0x14109e730`, `0x14109ea90`, `0x14109ecb0`, `0x1410a0270`, `0x1410a04b0`, `0x1410a0b90`, `0x1410a1350`, `0x1410a1740`, `0x1410a1780`, `0x1410a2550`, `0x142abaae0`.
+- **`0x1408c3f30`**, the largest range of an inventory without the size of the fighter. It belongs to 39.
 
 ## Slices that should follow
 

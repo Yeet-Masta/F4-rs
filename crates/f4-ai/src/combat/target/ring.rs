@@ -214,7 +214,8 @@ impl Ring {
         if self.arcs.is_empty() {
             return (0..count).map(|index| Angle::new(index as f32 * step, TAU)).collect();
         }
-        let place = |angle: f32| angle * count as f32 / TAU;
+        // Not a division, which rounds another way just where an arc begins in one of the directions.
+        let place = |angle: f32| angle * count as f32 * TAU.recip();
         let mut directions = Vec::new();
         for (_, free) in self.free_arcs() {
             let mut first = place(free.start).ceil() as i64;
