@@ -79,22 +79,22 @@ address,status,rust_path,note
 0x140648d30,dropped,,nothing in the executable refers to it
 0x140648d50,dropped,,nothing in the executable refers to it
 0x140648db0,dropped,,nothing in the executable refers to it
-0x140648df0,todo,,
+0x140648df0,ported,f4_render::falling_pass::FallingPass::draw_shelter,crates/f4-oracle/tests/effects_draw_seen/falling.rs::roofs_keep_the_rain_out
 0x140648f80,todo,,
 0x140648fb0,dropped,,nothing in the executable refers to it
 0x140648fd0,todo,,
 0x140649090,todo,,
 0x140649110,todo,,
 0x140649190,todo,,
-0x140649290,todo,,
-0x140649400,todo,,
+0x140649290,ported,f4_render::falling_pass::FallingPass::new,crates/f4-oracle/tests/effects_draw_seen/falling.rs::roofs_keep_the_rain_out
+0x140649400,dropped,,Rust frees what a pass has
 0x140649480,ported,f4_world::weather::downpour::Downpour::go_on,crates/f4-oracle/tests/sky/sounds.rs::rain_makes_the_world_as_wet
 0x140649a70,todo,,
 0x140649b20,ported,f4_world::weather::downpour::falling,crates/f4-oracle/tests/sky/sounds.rs::rain_makes_the_world_as_wet
-0x140649be0,todo,,
-0x14064a050,todo,,
-0x14064a610,todo,,
-0x14064a720,todo,,
+0x140649be0,ported,f4_render::falling_pass::FallingPass::draw_shelter,crates/f4-oracle/tests/effects_draw_seen/falling.rs::roofs_keep_the_rain_out
+0x14064a050,ported,f4_render::falling_pass::Shelter::new,crates/f4-oracle/tests/effects_draw/falling.rs::shelters_are_seen_from_the_same_place
+0x14064a610,ported,f4_scene::effects::draw::fall::Fall::shelter,"untested: it only adds the wind to the fall, and the test of the shelter sets the sum"
+0x14064a720,ported,f4_scene::effects::draw::fall::Fall::go_on,untested: it only hands on the wind and the camera to the function that is compared
 0x14064a830,dropped,,nothing in the executable refers to it
 0x14064a8b0,dropped,,nothing in the executable refers to it
 0x14064a940,dropped,,nothing in the executable refers to it
