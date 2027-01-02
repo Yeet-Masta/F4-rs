@@ -43,7 +43,6 @@ package {
             ExternalInterface.addCallback("set", setVariable);
             ExternalInterface.addCallback("call", callFunction);
             ExternalInterface.addCallback("act", act);
-            ExternalInterface.addCallback("extend", extend);
             if (stage != null) {
                 begin(null);
             } else {
@@ -55,6 +54,10 @@ package {
             screen = stage;
             Extensions.begin(screen);
             FocusManager.begin(screen);
+            var extender:* = ExternalInterface.call("extender");
+            if (extender != null) {
+                extend(extender);
+            }
             leave(event);
         }
 
@@ -177,8 +180,11 @@ package {
             return follow(start, way[2] == "" ? [] : way[2].split("."));
         }
 
-        /** Puts the object of a script extender at the root, and tells the movie of it. */
-        private function extend(value:Array):String {
+        /**
+         * Puts the object of a script extender at the root, and tells the movie of it. In the game, this comes before the
+         * first frame. Here it comes with it, and still before any file that the movie asks for.
+         */
+        private function extend(value:Array):void {
             const CREATED:String = "onF4SEObjCreated";
             try {
                 var root:* = screen.getChildAt(0);
@@ -194,11 +200,9 @@ package {
                     }
                 }
                 root.dispatchEvent(new Event("F4SE::Initialized", true, false));
-                return null;
             } catch (error:Error) {
-                return error.toString();
+                ExternalInterface.call("failure", "extend", error.toString());
             }
-            return null;
         }
 
         /** A function that calls the game, which does something and then gives a result. */

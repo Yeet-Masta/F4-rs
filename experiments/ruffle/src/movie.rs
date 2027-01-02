@@ -1,26 +1,29 @@
 //! A movie that runs in Ruffle.
 
 use std::{
-    cell::RefCell,
+    any::Any,
+    cell::{Cell, RefCell},
     rc::Rc,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
-use chrono::{DateTime, FixedOffset};
 use f4_oracle::{
-    player::{Action, Answers, Call, Controls, Data, Input, Message, Opening, Shown, Target},
-    scaleform::{Files, Menu, Request, SCREEN, Scale},
+    player::{Action, Answers, Call, Controls, Data, Input, Message, Opening, Shown, Step, Target},
+    scaleform::{FRAME, Files, Menu, Request, SCREEN, Scale},
 };
 use ruffle_core::{
     FloatDuration, LoadBehavior, Player, PlayerBuilder, PlayerEvent, StageScaleMode, TickMode, TimerClock,
-    backend::{locale::DeterministicLocaleBackend, navigator::NullExecutor},
+    backend::navigator::NullExecutor,
     events::{MouseButton, MouseWheelDelta},
     external::Value,
+    swf::Color,
     tag_utils::SwfMovieData,
 };
 
 use crate::{
     additions::with_questions,
+    canvas::Canvas,
+    clock::{self, Clock},
     files::{Archives, address},
     fonts::give_fonts,
     game::Game,
@@ -45,11 +48,17 @@ impl Movie {
     ///
     /// If there is no such file, or it is not a movie.
     pub fn open(files: &Arc<Files>, path: &str) -> Result<Self, String> {
-        Self::begin(files, path, Scale::ShowAll, &Opening::default())
+        Self::begin(files, path, Scale::ShowAll, &Opening::default(), None)
     }
 
     /// Makes a movie that has its first frame, and nothing of the game but the answers and pictures that it may ask for.
-    fn begin(files: &Arc<Files>, path: &str, scale: Scale, opening: &Opening) -> Result<Self, String> {
+    fn begin(
+        files: &Arc<Files>,
+        path: &str,
+        scale: Scale,
+        opening: &Opening,
+        canvas: Option<Canvas>,
+    ) -> Result<Self, String> {
         /// Imported files can import from others.
         const MOST_ATTEMPTS: u32 = 10;
 
@@ -61,7 +70,8 @@ impl Movie {
 
         let executor = NullExecutor::new();
         let requests = Rc::new(RefCell::new(vec![Request { path: path.to_owned(), is_found: true }]));
-        let game = Game { texts: Rc::new(Texts::read(files)), ..Game::default() };
+        let extender = opening.extender.clone().map(Rc::new);
+        let game = Game { texts: Rc::new(Texts::read(files)), extender, ..Game::default() };
         opening.answers.iter().for_each(|answers| game.answer(answers));
         let archives = Archives::new(Arc::clone(files), url, opening.pictures.clone(), Rc::clone(&requests), &executor);
         let scale = match scale {
@@ -70,12 +80,17 @@ impl Movie {
             Scale::ExactFit => StageScaleMode::ExactFit,
             Scale::NoBorder => StageScaleMode::NoBorder,
         };
+        let is_started = Rc::new(Cell::new(false));
         let listen = tracing::subscriber::set_default(game.heard.clone());
-        let player = PlayerBuilder::new()
+        let mut builder = PlayerBuilder::new();
+        if let Some(canvas) = canvas {
+            builder = builder.with_renderer(canvas);
+        }
+        let player = builder
             .with_log(game.heard.clone())
             .with_navigator(archives)
             .with_external_interface(Box::new(game.clone()))
-            .with_locale(DeterministicLocaleBackend::new(date()))
+            .with_locale(Clock { is_started: Rc::clone(&is_started) })
             .with_timer_clock(TimerClock::Ticks)
             .with_tick_mode(TickMode::Scheduling)
             .with_load_behavior(LoadBehavior::Blocking)
@@ -84,6 +99,7 @@ impl Movie {
             .with_autoplay(true)
             .with_movie(data)
             .build();
+        is_started.set(true);
         give_fonts(&mut lock(&player), files);
         drop(listen);
         let mut movie = Self { player, executor, game, requests };
@@ -92,6 +108,7 @@ impl Movie {
             movie.with_player(Player::run_frame);
             if movie.game.is_asked.get() {
                 movie.with_player(Player::render_no_draw);
+                movie.check_answers();
                 return Ok(movie);
             }
         }
@@ -99,7 +116,7 @@ impl Movie {
     }
 
     /// Opens the movie of a menu and does with it what the game does before the menu is there. `functions` are the names
-    /// of those that the game offers to it.
+    /// of those that the game offers to it. It can only be drawn if there is a canvas.
     ///
     /// # Errors
     ///
@@ -108,14 +125,17 @@ impl Movie {
     /// # Panics
     ///
     /// If an answer of the game could not be given, as for [`Self::act`].
-    pub fn open_menu(files: &Arc<Files>, menu: &Menu, functions: &[String], opening: &Opening) -> Result<Self, String> {
+    pub fn open_menu(
+        files: &Arc<Files>,
+        menu: &Menu,
+        functions: &[String],
+        opening: &Opening,
+        canvas: Option<Canvas>,
+    ) -> Result<Self, String> {
         /// The defaults of `fSafeZoneXWide` and `fSafeZoneYWide`.
         const SAFE_EDGE: [Data; 2] = [Data::Number(64.0), Data::Number(36.0)];
 
-        let mut movie = Self::begin(files, menu.movie, menu.scale, opening)?;
-        if let Some(extender) = &opening.extender {
-            movie.extend(extender);
-        }
+        let mut movie = Self::begin(files, menu.movie, menu.scale, opening, canvas)?;
         let Some(object) = menu.object.filter(|object| movie.variable(object).is_some()) else { return Ok(movie) };
         let code = format!("{object}.BGSCodeObj");
         if matches!(movie.variable(&code), Some(Data::Object(_))) {
@@ -130,18 +150,6 @@ impl Movie {
         movie.call(&format!("{object}.SetPlatform"), &[controls.into(), false.into()]);
         movie.call(&format!("{object}.SetSafeRect"), &SAFE_EDGE);
         Ok(movie)
-    }
-
-    /// Puts an object named `f4se` at the root, and tells the movie of it, as the script extender F4SE does.
-    ///
-    /// # Panics
-    ///
-    /// If the root cannot take it.
-    pub fn extend(&mut self, extender: &Data) {
-        if let Some(failure) = as_text(&self.ask("extend", [encoded(extender)])) {
-            panic!("the object of the script extender has no place: {failure}");
-        }
-        self.check_answers();
     }
 
     /// Lets Ruffle do something, and listens to it.
@@ -177,6 +185,32 @@ impl Movie {
         // Many things of the menus arrange themselves only when they are told that they will be drawn.
         self.with_player(Player::render_no_draw);
         self.check_answers();
+    }
+
+    /// Draws the movie as it is now, in front of one color. Gives red, green, blue and alpha of each pixel of the
+    /// [`SCREEN`], or nothing if there is no canvas.
+    pub fn picture(&mut self, background: Color) -> Option<Vec<u8>> {
+        self.with_player(|player| {
+            player.set_background_color(Some(background));
+            player.render();
+            <dyn Any>::downcast_ref::<Canvas>(player.renderer())?.capture_frame().map(|image| image.into_raw())
+        })
+    }
+
+    /// Does one step of a script.
+    pub fn step(&mut self, step: &Step) {
+        match step {
+            Step::Game(action) => self.act(action),
+            Step::Answer(answers) => self.answer(answers),
+            Step::Input(input) => self.handle(*input),
+            Step::Frames(frames) => {
+                for _ in 0..*frames {
+                    clock::advance(FRAME);
+                    self.advance(FRAME);
+                }
+            }
+            Step::Look => {}
+        }
     }
 
     /// Everything that the movie shows, from its stage.
@@ -262,12 +296,6 @@ impl Movie {
         };
         self.with_player(|player| player.handle_event(event));
     }
-}
-
-/// A day that is always the same, as random numbers begin with it. They never change if that is the year 1970.
-fn date() -> DateTime<FixedOffset> {
-    const SECONDS: i64 = 1_000_000_000;
-    DateTime::from_timestamp(SECONDS, 0).expect("the year 2001 is no problem").fixed_offset()
 }
 
 fn lock(player: &Mutex<Player>) -> MutexGuard<'_, Player> {

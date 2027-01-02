@@ -1,5 +1,10 @@
 //! What plays several things at once, or one of several.
 
+mod mix;
+mod played;
+
+pub(super) use self::mix::{Output, PartialPose, Sum};
+pub use self::played::Played;
 use super::{
     Graph,
     names::LocalEvent,
@@ -649,7 +654,10 @@ impl Graph {
 
 #[cfg(test)]
 mod tests {
-    use super::{super::node::BlendChild, *};
+    use super::{
+        super::node::{BlendChild, Mask},
+        *,
+    };
 
     #[test]
     fn places_on_a_circle_are_between_two() {
@@ -662,7 +670,7 @@ mod tests {
 
     #[test]
     fn smooth_weights_are_slow_at_both_ends() {
-        let child = |weight| BlendChild { generator: None, weight, motion_weight: 1.0 };
+        let child = |weight| BlendChild { generator: None, weight, motion_weight: 1.0, mask: Mask::default() };
         let mut blend = Blend {
             children: [child(0.25), child(2.0)].into(),
             place: 0.0,
@@ -681,6 +689,7 @@ mod tests {
         let layer = Layer {
             generator: None,
             weight: 0.5,
+            mask: Mask::default(),
             fade_in,
             fade_out,
             on: Some(LocalEvent(1)),
@@ -689,7 +698,7 @@ mod tests {
             moves: true,
             fades_fully,
         };
-        let layers = Layers { layers: [layer].into(), leader: None, keeps_step: false };
+        let layers = Layers { layers: [layer.clone()].into(), leader: None, keeps_step: false };
         (layer, LayersState::new(&layers).layers[0])
     }
 

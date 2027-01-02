@@ -330,7 +330,10 @@ impl<'a> World<'a> {
     }
 
     /// Adds the bodies of a mesh at a place, in the order of the file.
-    pub fn add(&mut self, collision: Collision, pose: Pose, is_resting: bool) -> System {
+    ///
+    /// They get a group before they are in the world, as `bhkWorld::AddObject` gives it to them. Which one that is has
+    /// its test in `havok`.
+    pub fn add(&mut self, collision: Collision, pose: Pose, group: u16, is_resting: bool) -> System {
         const DO_NOT_ADD: i32 = 0;
         let place = Columns::place(pose);
         let system = Box::leak(Memory::new());
@@ -343,6 +346,10 @@ impl<'a> World<'a> {
             create(system, collision.0, self.address(), &raw const place, DO_NOT_ADD, 0, 0);
         }
         let system = System(system);
+        for &body in system.bodies() {
+            let filter = self.body(body).filter & 0xffff | u32::from(group) << 16;
+            self.set_filter(body, filter);
+        }
         self.show(&system, is_resting);
         system
     }
@@ -644,11 +651,12 @@ impl<'a> World<'a> {
         }
     }
 
-    pub fn set_filter(&mut self, body: Number, filter: Filter) {
+    /// Lets a body collide with other things, by the [`bits`] of a filter.
+    pub fn set_filter(&mut self, body: Number, filter: u32) {
         // SAFETY: the signature of `setBodyCollisionFilterInfo`.
         unsafe {
             let set: unsafe extern "win64" fn(*mut Memory, Number, u32, i32) = self.game.function(0x1_414b_4b10);
-            set(self.address(), body, bits(filter), 0);
+            set(self.address(), body, filter, 0);
         }
     }
 

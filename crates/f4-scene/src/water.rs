@@ -4,9 +4,7 @@ use std::array;
 
 use f4_core::maths::Transform;
 use f4_forms::{
-    Forms,
     cell::{Cell, CellKind},
-    form::FormId,
     light::Color,
     water::{Water, WaterLook},
     weather::SkyColor,
@@ -94,12 +92,6 @@ pub fn place(cell: &Cell, lowest: f32, usual: f32) -> Option<Transform> {
     let [x, y] = own.position.map(|place| place as f32 * Cell::SIZE + Cell::SIZE / 2.0);
     let place = Transform { translation: Vec3::new(x, y, height), ..Transform::IDENTITY };
     (cell.flags & Cell::HAS_WATER != 0 && lowest < height).then_some(place)
-}
-
-/// The water that is where nothing says which it is.
-pub fn usual(forms: &Forms) -> Option<&Water> {
-    const USUAL: FormId = FormId(0x18);
-    forms.waters.get(USUAL).map(|form| &form.data)
 }
 
 #[cfg(test)]

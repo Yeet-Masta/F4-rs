@@ -89,6 +89,12 @@ impl Mirror {
         mirrored
     }
 
+    /// The bone on the other side of one, and where it has to be if this one is at `place`.
+    pub(crate) fn bone(&self, bone: usize, place: &Placement, kind: Mirrored) -> Option<(usize, Placement)> {
+        let partner = self.partner(bone)?;
+        Some((partner, self.place(place, partner, kind)))
+    }
+
     /// The way that the whole actor moves, mirrored.
     #[must_use]
     pub fn motion(&self, motion: &Placement) -> Placement {

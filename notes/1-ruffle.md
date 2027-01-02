@@ -1,10 +1,12 @@
 # 1-ruffle: can Ruffle run the menus? (U0b, M8.1, session 1)
 
+**`1-ruffle-2.md` goes on from here.** What was open then is settled there: pictures, a mod that replaces whole menus, text fields, and functions that call themselves. Where this note says that something still differs, that one counts.
+
 Dependencies: none for the workspace. The experiment is a workspace of its own in `experiments/ruffle`, with Ruffle (HANDOFF.md section 4) at commit `895b360e` of 1 January 2027 and what it brings along.
 
 ## Recommendation
 
-**Use Ruffle, and do not port Scaleform.** All 46 menus that the game itself can open do the same in Ruffle as in the game's own player, and so do the two mods. With a made-up game behind them, so do all tabs of the Pip-Boy, a container, the list of saves and messages in the HUD. Ruffle needs small changes for this: 84 lines so far, in six files. A port would be 18,532 functions.
+**Use Ruffle, and do not port Scaleform.** All 46 menus that the game itself can open do the same in Ruffle as in the game's own player, and so does a mod. With a made-up game behind them, so do all tabs of the Pip-Boy, a container, the list of saves and messages in the HUD. Ruffle needs small changes for this: 84 lines so far, in six files. A port would be 18,532 functions.
 
 "The same" means what scripts do: what is shown where, which functions of the game are called with what, which files are loaded, which errors happen. **Pictures were not compared.** Nothing that we saw speaks against them, but they are what the next session has to settle.
 
@@ -58,18 +60,13 @@ They found four things that empty menus do not show, each of which would have br
 | Mod | How it gets into the HUD | Result |
 |---|---|---|
 | HUDFramework 1.0f | See below | Loads, finds its place, takes messages, keeps those that come too early, moves, scales and fades what it has loaded, switches to power armor and back, and runs the scripts that come within messages with a compiler of its own. The same log in both players |
-| Immersive HUD 3.0 | HUDFramework loads its movie, and passes its messages on | Hides and shows the parts of the HUD by its settings, as in the game's player |
 
-**How they talk to it.** The scripts of both use nothing of F4SE for menus. HUDFramework asks for its version once and then does the same either way ("TODO" in its source). So there is one way, and it was tried in both players:
+**How they talk to it.** The scripts of HUDFramework use nothing of F4SE for menus. It asks for its version once and then does the same either way ("TODO" in its source). So there is one way, and it was tried in both players:
 
 1. Numbers go as `Message.Show`, whose text begins with `|`. Words go through `Game.ShowPerkVaultBoyOnHUD`, which takes any text and passes it to `SWFLoad` of the HUD's `PerkVaultBoy_mc`.
-2. In the movie, HUDFramework gets them in `callback`. Immersive HUD gets its own in `processMessage`.
+2. In the movie, HUDFramework gets them in `callback`. A movie that it has loaded gets its own in `processMessage`.
 
 **What is missing in the package that we have:** nothing in it loads `HUDFramework.swf` or calls `callback`. `SWFLoad` of the game's HUD does load the file, but then wants to write the variable `SwfLoaderURL` into it and fails, in both players with the same error. So I conclude that the package for players has a changed `HUDMenu.swf`. I have not seen it. In its place, a few lines of our own load the mod into a copy of the HUD (`Injector.as`), also in both players, and the class `HUDMenu` in this copy allows new variables. The tests call `callback` themselves.
-
-**One difference:** HUDFramework has a picture that it links to the class `bg` and makes as `BG`. Scaleform finds it, Flash and Ruffle do not, and show an empty clip. The mod puts it where it cannot be seen. If more mods do this, it is a small change.
-
-**What no menu here can show:** neither mod replaces a whole menu, as FallUI or DEF_UI do. Nor was a movie of a mod there that uses the object `f4se`. Menus of the game's own size and kind work, so that I expect others to, but that is a guess until one was tried.
 
 ## What had to be added
 
@@ -99,15 +96,7 @@ They found four things that empty menus do not show, each of which would have br
 
 All but the last could not stay outside: translation would need a look at every text in every frame, and the others change what the machine for scripts does.
 
-**Still different, and not changed yet:**
-
-- `TextFieldEx.setVerticalAlign`, `setVerticalAutoSize` and `setTextAutoSize` are kept but do nothing. Names of things that one looks at stand 62 pixels too high in the HUD. Long texts are not made smaller. This is the largest piece that is left, and it has to go into Ruffle's text fields.
-- Widths of texts differ by up to a pixel each, so that a bar of eight buttons is 6.5 pixels wider. Flash rounds to whole pixels. Areas for the mouse around text are 2 pixels higher.
-- A clip that a script makes starts one or two frames later.
-- A text of nothing but spaces has no width in Ruffle. In the Pip-Boy, this moves only names of tabs that are empty.
-- A variable called `null` on a clip is an error in Ruffle. CreationClubMenu has 16 of them in its first second, and nothing else comes of it.
-- `FocusManager.findFocus` and `moveFocus` find nothing. Only the parts of CLIK use them, for gamepads.
-- **Ruffle has no limit for functions that call themselves.** In Flash this is an error of the script. In Ruffle the whole program ends. A mod with such a mistake would crash the game, so this should be added.
+**Still different:** see the next note, which has the patches for what stood here.
 
 ## Building
 
@@ -127,7 +116,7 @@ Release, 2,000 frames of the HUD with both meters moving, without drawing, on th
 |---|---|---|
 | HUD, half of the frames below | 0.16 and 0.24 ms | 0.51 and 0.74 ms |
 | HUD, 99 % below | 0.33 and 0.31 ms | 0.93 and 0.99 ms |
-| HUD with both mods, half below | 0.23 and 0.32 ms | 0.63 and 0.88 ms |
+| HUD with HUDFramework, half below (session 2) | 0.15 ms | 0.46 ms |
 | Opening the HUD | 26 ms | 102 ms |
 | Opening the main menu | 22 to 33 ms | 115 ms |
 

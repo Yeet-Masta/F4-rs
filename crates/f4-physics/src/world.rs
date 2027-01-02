@@ -12,6 +12,7 @@ use crate::{
     cast::Line,
     distance::Hull,
     form::{Form, Forms, Piece, Search},
+    layers::Groups,
     query::{Hit, Near, Ray, Sought, Sweep},
     question::{Answer, Moving, Near as Nearby, Question, Visitor},
     shape::{Bounds, Material, Shape},
@@ -19,11 +20,10 @@ use crate::{
 };
 
 /// Bodies and where they are. This is the part of [`Physics`](crate::Physics) that needs no time.
-///
-/// Ground with the shape [`Heights`](Shape::Heights) can be added, but no question finds it yet.
 #[derive(Debug)]
 pub struct World {
     layers: Layers,
+    groups: Groups,
     bodies: SlotMap<BodyKey, Placed>,
     systems: SlotMap<SystemKey, Vec<BodyKey>>,
     forms: Forms,
@@ -62,6 +62,7 @@ impl World {
     pub fn new(layers: Layers) -> Self {
         Self {
             layers,
+            groups: Groups::default(),
             bodies: SlotMap::with_key(),
             systems: SlotMap::with_key(),
             forms: Forms::default(),
@@ -70,12 +71,17 @@ impl World {
     }
 
     /// Adds bodies. `place` moves, turns and scales all of them.
+    ///
+    /// All of them get one [group](Filter::group), as what belongs together does not collide. It is that of the first
+    /// body if it has one. So what has several systems, such as some meshes, should be added as one.
     pub fn add(&mut self, system: &System, place: &Transform) -> SystemKey {
+        let first = system.bodies.first().map(|body| body.filter).unwrap_or_default();
+        let group = self.groups.of(first);
         let keys = system.bodies.iter().map(|body| {
             let form = self.forms.of(&body.shape);
             let place = *place * transform(body.pose);
             let bounds = form.bounds_at(&place);
-            let (materials, filter) = (body.materials.clone(), body.filter);
+            let (materials, filter) = (body.materials.clone(), Filter { group, ..body.filter });
             self.bodies.insert_with_key(|key| {
                 let leaf = Some(self.tree.add(bounds, key));
                 Placed { form, place, materials, filter, bounds, leaf }
@@ -153,7 +159,7 @@ impl World {
         &self.layers
     }
 
-    /// What a body collides with.
+    /// What a body collides with, with the group that it got here.
     pub fn filter(&self, body: BodyKey) -> Option<Filter> {
         self.bodies.get(body).map(|body| body.filter)
     }

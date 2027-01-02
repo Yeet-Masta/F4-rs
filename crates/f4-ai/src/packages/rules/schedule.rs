@@ -125,7 +125,7 @@ fn hours(minutes: i32) -> f32 {
 }
 
 /// How many days a month has. The game has no leap years.
-fn days_in(month: u8) -> u8 {
+pub(crate) fn days_in(month: u8) -> u8 {
     match month {
         2 => 28,
         4 | 6 | 9 | 11 => 30,

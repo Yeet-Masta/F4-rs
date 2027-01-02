@@ -150,7 +150,7 @@ impl<'scope, 'env, 'a: 'scope> Walk<'scope, 'env, 'a> {
     pub fn finish(self, out: &mut impl Write) -> Result<()> {
         writeln!(out, "{}", self.costs)?;
         self.viewer.report(out)?;
-        writeln!(out, "left at {} at {:.1} hours", self.game.viewpoint, self.game.calendar.hour)?;
+        super::farewell(out, &self.game)?;
         self.problem.map_or(Ok(()), Err)
     }
 

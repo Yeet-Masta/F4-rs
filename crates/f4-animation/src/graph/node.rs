@@ -1,6 +1,6 @@
 //! What the files say about each part of a graph, which never changes while it runs.
 
-use std::sync::Arc;
+use std::{num::NonZeroU32, sync::Arc};
 
 use super::{
     curve::Curve,
@@ -135,6 +135,8 @@ pub(super) enum Kind {
     /// Several things that play, each for its own bones. The first one is for all others.
     Bones {
         children: Box<[LocalNode]>,
+        /// The bones of each child but the first. Without a mask, a child has none.
+        masks: Box<[Mask]>,
     },
     /// A blend on a circle that events can freeze.
     Cyclic(Cyclic),
@@ -448,12 +450,22 @@ pub(super) struct FindsPose {
     pub find: Option<LocalEvent>,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct BlendChild {
     pub generator: Option<LocalNode>,
     /// How much of it there is, or where on the line it is.
     pub weight: f32,
     pub motion_weight: f32,
+    pub mask: Mask,
+}
+
+/// How much of each bone counts, in the order of the skeleton. Bones beyond its end, or all without one, do in full.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Mask {
+    /// That of the file.
+    pub own: Option<Arc<[f32]>>,
+    /// The property of the character that has one in its place.
+    pub property: Option<u32>,
 }
 
 bitflags::bitflags! {
@@ -467,6 +479,8 @@ bitflags::bitflags! {
         /// The children are on a line, and the two around a place are blended.
         const IS_LINE = 1 << 4;
         const IS_CIRCLE = 1 << 5;
+        /// Bones that no child moves count as if they were at rest.
+        const HAS_ALL_BONES = 1 << 6;
     }
 }
 
@@ -478,10 +492,11 @@ pub(super) struct Layers {
 }
 
 /// Something that plays over others, and that events fade in and out.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Layer {
     pub generator: Option<LocalNode>,
     pub weight: f32,
+    pub mask: Mask,
     pub fade_in: f32,
     pub fade_out: f32,
     pub on: Option<LocalEvent>,
@@ -542,9 +557,11 @@ pub(super) enum Modifier {
     EveryNth {
         wanted: Option<LocalEvent>,
         sent: Signal,
+        /// The most and the fewest events that dice ask for.
         count: i8,
         least: i8,
-        is_random: bool,
+        /// How many events it always takes, unless dice say so. Variables do not change it.
+        period: Option<NonZeroU32>,
     },
     AtEnd {
         sent: Signal,
@@ -570,6 +587,8 @@ pub(super) enum Modifier {
         after: f32,
         sent: Signal,
         repeats: bool,
+        /// Whether it begins anew whenever it was off. Others go on, unless an event came while they were off.
+        ends_when_off: bool,
     },
     RandomAlarm {
         least: f32,

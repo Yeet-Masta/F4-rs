@@ -13,6 +13,7 @@ pub mod conditions;
 pub mod detection;
 pub mod faces;
 pub mod looking;
+pub mod movement;
 pub mod packages;
 pub mod perks;
 pub mod values;

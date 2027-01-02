@@ -6,8 +6,8 @@ use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_oracle::game::Game;
 use f4_script::{
-    Handle, Machine, Natives, ObjectId, PropertyError, Report, Run, StackId, Surroundings, Ticket, Time, Value,
-    native::Severity,
+    Handle, Machine, Natives, NoScript, ObjectId, PropertyError, Report, Run, StackId, Surroundings, Ticket, Time,
+    Value, native::Severity,
 };
 
 use super::{
@@ -24,8 +24,9 @@ pub struct World {
 }
 
 impl Surroundings for World {
-    fn script(&mut self, class: Name) -> Option<Script> {
-        Some(Script::read(self.files.get(&class.to_lowercase())?).unwrap())
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        let data = self.files.get(&class.to_lowercase()).ok_or(NoScript::Missing)?;
+        Ok(Script::read(data).unwrap())
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {
@@ -44,7 +45,8 @@ impl Surroundings for World {
     }
 }
 
-fn describe(handle: Option<Handle>) -> String {
+/// What both machines call a thing.
+pub fn describe(handle: Option<Handle>) -> String {
     format!("{:08X}", handle.map_or(Handle::NONE, Handle::bits))
 }
 
@@ -418,8 +420,9 @@ impl<'a> Both<'a> {
             let marks = [" attached to ", "unable to bind", "property skipped"];
             marks.iter().any(|mark| text.contains(mark)) && !is_from_a_run(text)
         };
-        let theirs =
-            self.original.log().into_iter().map(|(severity, text)| format!("{severity} {text}").to_lowercase());
+        // The port has no such state that it could tell of: the next update just goes on after a save.
+        let theirs = self.original.log().into_iter().filter(|(_, text)| text != "VM is thawing...");
+        let theirs = theirs.map(|(severity, text)| format!("{severity} {text}").to_lowercase());
         let (mut their_forms, theirs): (Vec<_>, Vec<_>) = theirs.partition(is_from_a_form);
         let (theirs, mut their_links): (Vec<_>, Vec<_>) = theirs.into_iter().partition(is_from_a_run);
 

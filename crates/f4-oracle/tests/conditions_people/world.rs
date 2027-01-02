@@ -2,7 +2,7 @@
 
 use f4_ai::{
     conditions::{Question, Scope, Signature, Surroundings},
-    packages::rules::kind::Kind,
+    packages::{inputs::Inputs, rules::kind::Kind},
 };
 use f4_forms::{
     Any, FormId, Link,
@@ -18,7 +18,6 @@ use f4_forms::{
     keyword::{Keyword, LocationRefType},
     location::Location,
     magic::{Casting, MagicEffect, SpellKind},
-    package::Input,
     perk::Perk,
     quest::Quest,
     race::Race,
@@ -221,7 +220,13 @@ impl Surroundings for World {
         None
     }
 
-    fn target_of_input(&self, _: &Input, _: Option<ReferenceKey>, _: Option<Link<Quest>>) -> Option<ReferenceKey> {
+    fn target_of_input(
+        &self,
+        _: &Inputs,
+        _: u8,
+        _: Option<ReferenceKey>,
+        _: Option<Link<Quest>>,
+    ) -> Option<ReferenceKey> {
         None
     }
 
@@ -1125,21 +1130,22 @@ impl Packages for World {
         self.busy(actor).map_or(0, |number| stage::signed(key::NOTICED_ACTION, number, 0))
     }
 
-    fn has_value(&self, input: &Input, user: ReferenceKey, quest: Option<Link<Quest>>) -> bool {
+    fn has_value(&self, _: &Inputs, input: u8, user: ReferenceKey, quest: Option<Link<Quest>>) -> bool {
         let quest = quest.map_or(0, |quest| quest.id.0);
-        whether(key::HAS_VALUE, u32::from(input.number) + 1, self.number(user) << 16 ^ quest)
+        whether(key::HAS_VALUE, u32::from(input) + 1, self.number(user) << 16 ^ quest)
     }
 
     fn is_at(
         &self,
         reference: Option<ReferenceKey>,
-        input: &Input,
+        _: &Inputs,
+        input: u8,
         user: ReferenceKey,
         quest: Option<Link<Quest>>,
     ) -> bool {
         let quest = quest.map_or(0, |quest| quest.id.0);
         let question = stage::is_at_key(self.optional(reference), self.number(user), quest);
-        whether(key::IS_AT, u32::from(input.number) + 1, question)
+        whether(key::IS_AT, u32::from(input) + 1, question)
     }
 }
 

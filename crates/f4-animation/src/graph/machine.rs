@@ -8,6 +8,7 @@ use super::{
     node::{Condition, Kind, Machine, Restart, Start, State, Tag, Way, WayFlags, Window},
     running::{Home, NodeId},
     sync::Sync,
+    variables::is_yes,
 };
 
 /// The state of a state machine.
@@ -588,7 +589,7 @@ impl Graph {
 
     /// Whether a condition is true now. Throws the dice if it has some.
     fn is_true(&mut self, home: &Home, condition: &Condition) -> bool {
-        condition.0.as_ref().is_some_and(|expression| self.value_of(home, expression) != 0.0)
+        condition.0.as_ref().is_some_and(|expression| is_yes(self.value_of(home, expression)))
     }
 
     /// The value of an expression in the graph of a part.

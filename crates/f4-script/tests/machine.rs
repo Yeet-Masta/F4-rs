@@ -7,7 +7,7 @@ use f4_formats::script::{
 };
 use f4_forms::FormId;
 use f4_script::{
-    Call, Class, Handle, LinkProblem, Machine, Natives, Report, Surroundings, Value, Waiting,
+    Call, Class, Handle, LinkProblem, Machine, Natives, NoScript, Report, Surroundings, Value, Waiting,
     native::Severity,
     report::{CallProblem, Problem},
 };
@@ -20,8 +20,8 @@ struct Shop {
 }
 
 impl Surroundings for Shop {
-    fn script(&mut self, class: Name) -> Option<Script> {
-        self.scripts.iter().find(|script| script.objects[0].name == class).cloned()
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        self.scripts.iter().find(|script| script.objects[0].name == class).cloned().ok_or(NoScript::Missing)
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {
