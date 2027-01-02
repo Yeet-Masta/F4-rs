@@ -153,6 +153,15 @@ fn hinges_turn_by_themselves_as_in_the_game() {
     differences.check();
 }
 
+/// A rotation for the motors of a limb, and how a file has it. Many files have none that fits their joint: then the limb is
+/// half a turn away from it, and the last digit decides which way it goes.
+fn any_target() -> (Quat, Vec<u8>) {
+    let turn = Quat::from_scaled_axis(Vec3::new(0.3, 0.5, -0.4));
+    let columns = Mat3::from_quat(turn).to_cols_array_2d();
+    let numbers = columns.iter().flat_map(|[x, y, z]| [*x, *y, *z, 0.0]);
+    (turn, numbers.flat_map(f32::to_le_bytes).collect())
+}
+
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn limbs_move_by_themselves_as_in_the_game() {
@@ -160,10 +169,7 @@ fn limbs_move_by_themselves_as_in_the_game() {
     let game = game();
     let mut random = Random::new(7);
     let mut differences = Differences::default();
-    let turn = Quat::from_scaled_axis(Vec3::new(0.3, 0.5, -0.4));
-    let columns = Mat3::from_quat(turn).to_cols_array_2d();
-    let bytes: Vec<u8> =
-        columns.iter().flat_map(|[x, y, z]| [*x, *y, *z, 0.0]).flat_map(|number| number.to_le_bytes()).collect();
+    let (turn, bytes) = any_target();
     let samples = changed(&[kind, samples::MOTOR], 15, |sample| {
         sample.change(kind, &["atoms", "ragdollMotors", "target_bRca"], |_| bytes.clone());
     });
@@ -180,6 +186,34 @@ fn limbs_move_by_themselves_as_in_the_game() {
         });
     });
     differences.check();
+}
+
+/// The motors pull and the joints rub, as the files say both. If somebody switches motors on, joints stop rubbing.
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn files_switch_motors_on_as_in_the_game() {
+    let game = game();
+    let mut random = Random::new(17);
+    for (kind, motor) in [(samples::LIMITED_HINGE, "angMotor"), (samples::LIMB, "ragdollMotors")] {
+        let samples = changed(&[kind, samples::MOTOR], 15, |sample| {
+            sample.change(kind, &["atoms", motor, "isEnabled"], |_| vec![1]);
+            sample.set_number(kind, &["atoms", "angFriction", "maxFrictionTorque"], 0.5);
+            if kind == samples::LIMB {
+                sample.change(kind, &["atoms", motor, "target_bRca"], |_| any_target().1);
+            } else {
+                sample.set_number(kind, &["atoms", motor, "targetAngle"], 0.4);
+            }
+        });
+        let mut differences = Differences::default();
+        with_single(&samples, kind, |sample, joint| {
+            let mut twins = Twins::with_joint(&game, sample, joint, any_turn(&mut random));
+            if twins.held().joint.motor.is_some() {
+                assert!(twins.held().joint.pull.is_some());
+                compare_twins(&mut twins, &mut random, &mut differences);
+            }
+        });
+        differences.check();
+    }
 }
 
 #[test]

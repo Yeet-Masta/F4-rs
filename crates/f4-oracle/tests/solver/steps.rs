@@ -199,7 +199,7 @@ impl Differences {
         let held = parts.map(|part| below(held, part));
         println!("friction held {held:?}");
 
-        assert!(*same > *others, "most contacts are others");
+        assert!(*same > *others * 3, "too many contacts are others");
         assert!(touching[0].len() > 300 && *pushes > 300 && *slid > 100, "nothing happened");
         assert!(free[0] < 1e-4 && free[1] < 1e-3 && free[2] < 1e-5, "{free:?}");
         assert!(velocity[0] < 1e-6 && velocity[1] < 2e-4 && velocity[2] < 1e-3, "{velocity:?}");

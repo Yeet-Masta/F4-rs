@@ -4,6 +4,16 @@ use glam::Vec3;
 
 use crate::{BodyKey, CharacterKey, character::Stance};
 
+/// A joint that broke.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Broken {
+    /// The bodies that it held. Without the second one, it held the first to the world.
+    pub bodies: (BodyKey, Option<BodyKey>),
+    /// Its place in the [joints](crate::System::joints) of the system that it came with. Two joints can hold the same
+    /// bodies.
+    pub joint: usize,
+}
+
 /// Something that happened in a [step](crate::Physics::step).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Event {
@@ -24,10 +34,7 @@ pub enum Event {
         body: BodyKey,
     },
     /// A joint broke.
-    Broke {
-        /// The first body that it held.
-        body: BodyKey,
-    },
+    Broke(Broken),
     /// A character came against a body.
     Bumped {
         /// The character.

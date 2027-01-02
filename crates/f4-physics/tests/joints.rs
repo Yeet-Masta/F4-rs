@@ -7,8 +7,8 @@ use std::{
 
 use f4_core::maths::Transform;
 use f4_physics::{
-    Body, BodyKey, Change, Drive, Engine, Event, Filter, Joint, Layers, METER, Material, Motion, Physics, Pose, Shape,
-    System, SystemKey, Velocity,
+    Body, BodyKey, Broken, Change, Drive, Engine, Event, Filter, Joint, Layers, METER, Material, Motion, Physics, Pose,
+    Shape, System, SystemKey, Velocity,
     body::{Damping, Lean, Limit, Mass, Motor, TopSpeed},
     engine::{Space, Start},
 };
@@ -59,6 +59,7 @@ fn joint(second: Option<usize>, places: [Vec3; 2]) -> Joint {
         stiffness: 1.0,
         friction: 0.0,
         motor: None,
+        pull: None,
         strength: None,
     }
 }
@@ -123,7 +124,7 @@ fn a_joint_breaks_if_it_has_to_hold_too_much() {
     let (engine, body, events) = hanging(Some(weight * 1.1));
     assert!(events.is_empty() && position(&engine, body).z > -0.01, "{events:?}");
     let (engine, body, events) = hanging(Some(weight * 0.9));
-    assert_eq!(events, [Event::Broke { body }]);
+    assert_eq!(events, [Event::Broke(Broken { bodies: (body, None), joint: 0 })]);
     // It falls for almost all of the second then, which is nearly 4.9 meters.
     assert!(position(&engine, body).z < -4.0, "{}", position(&engine, body));
     assert!(engine.broken().is_empty());

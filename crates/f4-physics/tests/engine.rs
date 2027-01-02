@@ -223,6 +223,7 @@ fn a_limb_that_comes_off_has_no_joints() {
         stiffness: 1.0,
         friction: 0.0,
         motor: None,
+        pull: None,
         strength: None,
     };
     let bodies = vec![block(Motion::Dynamic); 3];

@@ -77,7 +77,7 @@ fn compare(game: &mut Game, way: Way) -> Counts {
     const PAIRS: usize = 400;
     const STEPS: usize = 12;
 
-    let movers = samples(game, 7, Kind::Solid);
+    let movers = samples(game, 17, Kind::Solid);
     let mut counts = Counts::default();
     theirs::without_solver(game, |game| {
         let mut random = Random::new(5);
@@ -127,40 +127,37 @@ impl Counts {
                     continue;
                 }
             }
-            if std::env::var_os("DIAG").is_some() {
-                eprintln!(
-                    "DIFF {bodies:?} #{} new {:?}/{:?} n {:?} {:?}",
-                    self.contacts,
-                    own.found.contact.is_new_side,
-                    wanted.is_new_side,
-                    own.found.contact.normal,
-                    wanted.normal
-                );
-                for (i, p) in own.found.contact.points().iter().enumerate() {
-                    eprintln!("  own {:?} {} {:?}", p.position, p.distance, own.memory[i].impulse);
-                }
-                for (i, p) in wanted.positions.iter().enumerate() {
-                    eprintln!("  the {:?} {} {:?}", p, wanted.distances[i], wanted.memory[i][0]);
-                }
-            }
         }
     }
+}
+
+/// Stops if more contacts have other points, or the same in another order, than is known to be so.
+///
+/// On sides that are flat on each other, all distances are the same but for the last digits. Most of these are those of the
+/// game. But one in twenty of our lengths loses its last digit on the way from meters to units of the game and back, and
+/// the original divides with fast instructions whose last digits depend on the processor.
+fn check(way: Way) {
+    let counts = compare(&mut game(), way);
+    println!("{way:?}: {counts:?}");
+    assert!(counts.contacts > 1000 && counts.with_four * 3 > counts.contacts * 2, "{counts:?}");
+    assert!(counts.same * 100 > counts.contacts * 90, "{counts:?}");
+    assert!((counts.same + counts.other_order) * 100 > counts.contacts * 96, "{counts:?}");
 }
 
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn sides_that_rest_have_the_points_of_the_game() {
-    println!("rests: {:?}", compare(&mut game(), Way::Rests));
+    check(Way::Rests);
 }
 
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn sides_that_slide_have_the_points_of_the_game() {
-    println!("slides: {:?}", compare(&mut game(), Way::Slides));
+    check(Way::Slides);
 }
 
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn sides_that_turn_have_the_points_of_the_game() {
-    println!("turns: {:?}", compare(&mut game(), Way::Turns));
+    check(Way::Turns);
 }

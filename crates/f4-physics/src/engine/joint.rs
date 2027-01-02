@@ -41,7 +41,7 @@ use super::{
     motion::Motion,
     solver::{self, End, Mover, Movers, Pace},
 };
-use crate::{BodyKey, Drive, METER, SystemKey, body::Joint};
+use crate::{BodyKey, Broken, Drive, METER, SystemKey, body::Joint};
 
 /// A joint with the bodies that it holds.
 #[derive(Clone, Debug, PartialEq)]
@@ -52,6 +52,8 @@ pub struct Held {
     pub joint: Joint,
     /// Whether it holds them at all. One that broke does not.
     pub is_on: bool,
+    /// Its place in the joints of its system.
+    place: usize,
     /// Which joint of the world it is, counted from the first that was ever made.
     age: u64,
     memory: Memory,
@@ -86,8 +88,8 @@ struct Job {
 
 impl Held {
     /// A joint that has not held anything yet.
-    pub(super) fn new(bodies: (BodyKey, Option<BodyKey>), joint: Joint, age: u64) -> Self {
-        Self { bodies, joint, is_on: true, age, memory: Memory::default() }
+    pub(super) fn new(bodies: (BodyKey, Option<BodyKey>), joint: Joint, place: usize, age: u64) -> Self {
+        Self { bodies, joint, is_on: true, place, age, memory: Memory::default() }
     }
 
     /// Whether it holds a body.
@@ -152,8 +154,8 @@ impl Engine {
         pairs.filter_map(|held| Some([held.bodies.0, held.bodies.1?])).filter(move |pair| pair.iter().all(moves))
     }
 
-    /// The first bodies of the joints that broke in the last step.
-    pub fn broken(&self) -> &[BodyKey] {
+    /// The joints that broke in the last step.
+    pub fn broken(&self) -> &[Broken] {
         &self.broken
     }
 
@@ -166,8 +168,12 @@ impl Engine {
                 let Some(motions) = self.motions_of(held) else { continue };
                 let places = motions.map(|motion| movers.place_of(motion));
                 let ties = Ties::new(&held.joint, self.places_of(held), places.map(|place| ends[place]));
-                let drive = drive.as_ref().filter(|drive| drive.strength > 0.0 && held.joint.motor.is_some());
-                let pull = drive.and_then(|drive| self.pull(system, held, drive));
+                let own = held.joint.pull.map(|apart| Pull { apart, strength: 1.0, rubs: true });
+                let pull = match drive {
+                    Some(drive) if drive.strength > 0.0 => self.pull(system, held, drive),
+                    _ => own,
+                };
+                let pull = pull.filter(|_| held.joint.motor.is_some());
                 let parts = parts::all(&held.joint, &mut held.memory, &ties, pull.as_ref(), pace);
                 let turn = solver::turn_of(motions.map(|motion| motion.map(|motion| motion.cell)));
                 jobs.push((turn, Job { age: held.age, parts, movers: places }));
@@ -201,7 +207,7 @@ impl Engine {
         let members = self.world.bodies(system);
         let turned = |body: BodyKey| drive.rotations.get(members.iter().position(|member| *member == body)?).copied();
         let second = held.bodies.1.map_or(Some(Quat::IDENTITY), turned)?;
-        Some(Pull { apart: second.conjugate() * turned(held.bodies.0)?, strength: drive.strength })
+        Some(Pull { apart: second.conjugate() * turned(held.bodies.0)?, strength: drive.strength, rubs: false })
     }
 
     /// Writes down what each joint did, and lets those break that had to hold too much.
@@ -217,7 +223,7 @@ impl Engine {
             let most = held.breaks_at();
             if parts.iter().map(Part::impulse_squared).sum::<f32>() > most * most {
                 held.is_on = false;
-                self.broken.push(held.bodies.0);
+                self.broken.push(Broken { bodies: held.bodies, joint: held.place });
             }
         }
     }

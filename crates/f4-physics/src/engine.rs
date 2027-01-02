@@ -79,7 +79,7 @@ use self::{
     touches::Touches,
 };
 use crate::{
-    BodyKey, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
+    BodyKey, Broken, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
     body::{self as description, BodyState, Change, Pose, System},
     character::{Character, CharacterState, Steering},
     event::Event,
@@ -126,7 +126,7 @@ pub struct Engine {
     /// What pushed in the last step.
     pushes: Vec<Push>,
     /// The first bodies of the joints that broke in the last step.
-    broken: Vec<BodyKey>,
+    broken: Vec<Broken>,
     /// How many joints there ever were.
     joints_made: u64,
     /// What surfaces do besides the usual.
@@ -488,8 +488,11 @@ impl Physics for Engine {
     fn drive(&mut self, system: SystemKey, drive: Option<&Drive>) {
         if let Some(group) = self.groups.get_mut(system) {
             let last = std::mem::replace(&mut group.drive, drive.cloned());
-            if last.is_some() || drive.is_some() {
-                group.joints.iter_mut().for_each(Held::switch_motors);
+            for held in &mut group.joints {
+                let pulled = held.joint.pull.take();
+                if pulled.is_some() || last.is_some() || drive.is_some() {
+                    held.switch_motors();
+                }
             }
         }
     }
@@ -547,7 +550,7 @@ impl Physics for Engine {
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
         self.solve(&mut ());
-        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
+        events.extend(self.broken.iter().copied().map(Event::Broke));
         self.finish();
     }
 }

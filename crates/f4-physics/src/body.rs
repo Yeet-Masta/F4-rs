@@ -166,9 +166,14 @@ pub struct Joint {
     /// How hard it rubs against being turned, as the highest torque, or against sliding, as the highest force. 0 for
     /// not at all.
     pub friction: f32,
-    /// What can move it by itself. It does nothing before somebody [drives](crate::Physics::drive) it.
+    /// What can move it by itself. It does nothing before somebody [drives](crate::Physics::drive) it, unless there is a
+    /// [pull](Self::pull).
     pub motor: Option<Motor>,
-    /// How hard one must pull to break it. Most cannot break.
+    /// Where its motor pulls from the beginning, until somebody drives the joint or switches all motors off: how the
+    /// first body should be turned, seen from the second one.
+    pub pull: Option<Quat>,
+    /// How much it can hold in a single step before it breaks: an impulse, in kilograms times units a second. A force that
+    /// lasts for a step of 1/60 second counts for a sixtieth of it. Most cannot break.
     pub strength: Option<f32>,
 }
 

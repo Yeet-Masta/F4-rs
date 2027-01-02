@@ -131,47 +131,55 @@ fn rods_hold_as_in_the_game() {
     compare(&game(), &samples::with(samples::ROD, 1), 4).check();
 }
 
+/// Its joint presses wide sides together, so the order of their points shows in the speeds: another one changes them by up
+/// to half a meter a second.
+///
+/// In some directions the sides are so flat on each other that the game itself comes to other speeds if all is turned by
+/// a millionth of a radian. So ours have to be those of the game in one of these worlds.
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn a_lunch_box_has_the_speeds_of_the_game() {
+    const DIRECTIONS: usize = 16;
+    const WORLDS: usize = 60;
+    const LIMIT: f32 = 5e-4;
+
     let game = game();
     let sample = samples::of_mesh("LunchBoxKids01Dest");
     let mut random = Random::new(1);
-    for _ in 0..8 {
+    let mut same_at_once = 0;
+    for direction in 0..DIRECTIONS {
         let rotation = any_turn(&mut random);
-        let speeds = Random::new(random.below(1000).into());
-        let mut firsts = Vec::new();
-        let mut apart = Vec::new();
-        for turn in 0..40 {
-            let more = if turn == 0 {
-                Quat::IDENTITY
-            } else {
-                Quat::from_scaled_axis(any_vector(&mut random) * 1e-6).normalize()
-            };
+        let speeds = random.clone();
+        let apart = (0..WORLDS).map(|world| {
+            let more = if world == 0 { Vec3::ZERO } else { any_vector(&mut random) * 1e-6 };
+            let more = Quat::from_scaled_axis(more);
             let mut twins = Twins::that_touch_turned(&game, &sample, [rotation, more * rotation]);
-            let mut random = speeds.clone();
+            let mut speeds = speeds.clone();
             for body in twins.moving() {
-                twins.set_speed(body, any_vector(&mut random), any_vector(&mut random) * 2.0);
+                twins.set_speed(body, any_vector(&mut speeds), any_vector(&mut speeds) * 2.0);
             }
             twins.step();
-            let states: Vec<_> = twins.moving().into_iter().map(|body| twins.states(body)).collect();
-            apart.push(states.iter().map(|[a, b]| a.velocity.distance(b.velocity)).fold(0.0, f32::max));
-            firsts.push(states.iter().map(|[_, b]| b.velocity).collect::<Vec<_>>());
-        }
-        let own: Vec<_> =
-            firsts.iter().map(|f| f.iter().zip(&firsts[0]).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max)).collect();
-        let show = |v: &[f32]| v.iter().map(|v| format!("{v:.0e}")).collect::<Vec<_>>().join(" ");
-        println!("BOX ours {}\n  BOX game itself {}", show(&apart), show(&own));
+            assert!(twins.ours.contacts().found().len() > 1);
+            let apart = twins.moving().into_iter().map(|body| {
+                let [ours, theirs] = twins.states(body);
+                ours.velocity.distance(theirs.velocity)
+            });
+            apart.fold(0.0, f32::max)
+        });
+        let apart: Vec<_> = apart.collect();
+        same_at_once += usize::from(apart[0] < LIMIT);
+        assert!(apart.iter().any(|&apart| apart < LIMIT), "direction {direction}: {apart:?}");
     }
+    println!("{same_at_once} of {DIRECTIONS} are the same in the first world");
+    assert!(same_at_once * 4 >= DIRECTIONS * 3, "only {same_at_once}");
 }
 
 /// Joined bodies overlap in many files, so their joint pulls one way and their contact pushes the other way. Who comes
 /// last in a round wins.
 ///
-/// Only half of the bodies have to be the same. Where wide sides overlap, we put their four points in another order than
-/// the game or take others of them, and as the joint presses them together all the time, that shows. With the order of the
-/// game, the speeds are the same. Skeletons are left out, as their bones are so deep in each other that a millionth of a
-/// radian changes the speeds in the game itself by a meter a second.
+/// Seven of ten bodies have to be the same. As the joint presses them together all the time, it shows if the last digits
+/// let one world begin with another point. Skeletons are left out, as their bones are so deep in each other that a millionth
+/// of a radian changes the speeds in the game itself by a meter a second.
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn joints_hold_what_touches_as_in_the_game() {
@@ -190,7 +198,7 @@ fn joints_hold_what_touches_as_in_the_game() {
         }
     }
     assert!(touched > 20, "only {touched} contacts");
-    let halves = [differences.velocities, differences.spins, differences.centers].map(|mut all| below(&mut all, 0.5));
-    println!("half differ by less than {halves:?}");
-    assert!(halves[0] < 1.5e-4 && halves[1] < 2e-3 && halves[2] < 5e-6, "{halves:?}");
+    let most = [differences.velocities, differences.spins, differences.centers].map(|mut all| below(&mut all, 0.7));
+    println!("seven of ten differ by less than {most:?}");
+    assert!(most[0] < 1.5e-4 && most[1] < 2e-3 && most[2] < 5e-6, "{most:?}");
 }

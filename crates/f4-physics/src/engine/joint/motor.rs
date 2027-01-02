@@ -11,6 +11,8 @@ pub struct Pull {
     pub apart: Quat,
     /// How much of their force the motors use, from 0 to 1.
     pub strength: f32,
+    /// Whether the joint rubs all the same. It does if its file switched the motors on, and not if somebody did.
+    pub rubs: bool,
 }
 
 /// What a joint remembers of a motor.

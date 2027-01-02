@@ -38,7 +38,7 @@ pub use self::{
     body::{Body, BodyState, Change, Filter, Joint, Motion, Pose, System, Velocity},
     character::{Character, CharacterState, Stance, Steering},
     engine::Engine,
-    event::Event,
+    event::{Broken, Event},
     hull::Polyhedron,
     layers::Layers,
     query::{Hit, Near, Ray, Sought, Sweep},

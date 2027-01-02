@@ -18,8 +18,8 @@ use f4_gameplay::{
     furnishings::opening::{is_open, set_open},
 };
 use f4_physics::{
-    BodyKey, BodyState, Bounds, Change as PhysicsChange, Character, CharacterKey, CharacterState, Drive, Event, Hit,
-    Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
+    BodyKey, BodyState, Bounds, Broken, Change as PhysicsChange, Character, CharacterKey, CharacterState, Drive, Event,
+    Hit, Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
 };
 use f4_platform::{
     files::Files,
@@ -324,7 +324,7 @@ impl Physics for Steps {
     fn replace_character(&mut self, _: CharacterKey, _: &Character, _: Pose) {}
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         note(&self.0, format!("step of {seconds}"));
-        events.push(Event::Broke { body: BodyKey::default() });
+        events.push(Event::Broke(Broken { bodies: (BodyKey::default(), None), joint: 0 }));
     }
 }
 

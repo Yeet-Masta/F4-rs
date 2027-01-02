@@ -57,8 +57,10 @@ impl Engine {
             // A joint whose bodies do not exist holds nothing.
             second.is_none_or(|second| second.is_some()).then_some(((*bodies.get(first)?, second.flatten()), joint))
         };
-        let joints = system.joints.iter().filter_map(keys).zip(self.joints_made..);
-        let joints: Vec<_> = joints.map(|((bodies, joint), age)| Held::new(bodies, joint, age)).collect();
+        let joints = system.joints.iter().enumerate().filter_map(|(place, joint)| Some((place, keys(joint)?)));
+        let joints = joints.zip(self.joints_made..);
+        let joints: Vec<_> =
+            joints.map(|((place, (bodies, joint)), age)| Held::new(bodies, joint, place, age)).collect();
         self.joints_made += joints.len() as u64;
         for held in &joints {
             if let (first, Some(second)) = held.bodies {

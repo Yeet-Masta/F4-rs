@@ -276,8 +276,8 @@ impl Counts {
         assert!(part(self.new_in_one) < limits.other_points, "{summary}");
         assert!(part(self.other_points) < limits.other_points, "{summary}");
         assert!(part(self.other_order) < limits.other_order, "{summary}");
-        assert!(often.iter().all(|&difference| difference < 1e-5), "{often:?}");
-        assert!(mostly[..3].iter().all(|&difference| difference < 1e-3), "{mostly:?}");
+        assert!(often.iter().all(|&difference| difference < 3e-6), "{often:?}");
+        assert!(mostly[..3].iter().all(|&difference| difference < 5e-4), "{mostly:?}");
         assert!(mostly[3] < 0.05, "{mostly:?}");
     }
 }
@@ -288,7 +288,7 @@ fn solid_bodies_touch_at_the_same_points() {
     let mut game = game();
     let movers = samples(&game, 29, Kind::Solid);
     let counts = compare_scenes(&mut game, &Scene { floors: &[], movers: &movers, count: 8, worlds: 60 });
-    counts.check(&Limits { by_one: 0.01, other_points: 0.04, other_order: 0.08 });
+    counts.check(&Limits { by_one: 0.01, other_points: 0.02, other_order: 0.07 });
 }
 
 #[test]
@@ -297,7 +297,7 @@ fn solid_bodies_touch_meshes_at_the_same_points() {
     let mut game = game();
     let [floors, movers] = [Kind::Mesh, Kind::Solid].map(|kind| samples(&game, 29, kind));
     let counts = compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 5, worlds: 60 });
-    counts.check(&Limits { by_one: 0.05, other_points: 0.04, other_order: 0.1 });
+    counts.check(&Limits { by_one: 0.02, other_points: 0.02, other_order: 0.05 });
 }
 
 #[test]
@@ -306,7 +306,7 @@ fn compounds_touch_at_the_same_points() {
     let mut game = game();
     let movers = samples(&game, 29, Kind::Compound);
     let counts = compare_scenes(&mut game, &Scene { floors: &[], movers: &movers, count: 6, worlds: 60 });
-    counts.check(&Limits { by_one: 0.03, other_points: 0.04, other_order: 0.1 });
+    counts.check(&Limits { by_one: 0.02, other_points: 0.025, other_order: 0.08 });
 }
 
 #[test]
@@ -315,7 +315,7 @@ fn compounds_touch_meshes_at_the_same_points() {
     let mut game = game();
     let [floors, movers] = [Kind::Mesh, Kind::Compound].map(|kind| samples(&game, 29, kind));
     let counts = compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 4, worlds: 60 });
-    counts.check(&Limits { by_one: 0.07, other_points: 0.04, other_order: 0.1 });
+    counts.check(&Limits { by_one: 0.06, other_points: 0.025, other_order: 0.06 });
 }
 
 /// Buildings are put together from blocks in other sizes than those that they are made from.
@@ -329,7 +329,7 @@ fn solid_bodies_touch_stretched_ones_at_the_same_points() {
     let movers = samples(&game, 29, Kind::Solid);
     let counts = compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 5, worlds: 60 });
     assert!(counts.loose_pairs * 5 < counts.pairs);
-    counts.check(&Limits { by_one: 0.01, other_points: 0.04, other_order: 0.08 });
+    counts.check(&Limits { by_one: 0.01, other_points: 0.025, other_order: 0.05 });
 }
 
 /// How long the game and our engine take to find the contacts of a step, in microseconds. Only a release build says much.

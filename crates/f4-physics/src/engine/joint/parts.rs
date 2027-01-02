@@ -126,8 +126,7 @@ pub fn all(joint: &Joint, memory: &mut Memory, ties: &Ties, pull: Option<&Pull>,
     if let (Some(motor), Some(pull)) = (&joint.motor, pull) {
         motors(joint, motor, memory, ties, pull, pace, &mut parts);
     }
-    // A joint that pulls by itself does not rub.
-    if joint.friction > 0.0 && pull.is_none() {
+    if joint.friction > 0.0 && pull.is_none_or(|pull| pull.rubs) {
         let axes = if is_slider { joint.slide } else { joint.turn };
         for axis in (0..3).filter(|&axis| axes[axis] != Limit::Locked) {
             let rubbed = memory.slipped[axis];
