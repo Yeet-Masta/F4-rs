@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod cell;
+pub mod distant;
 pub mod facing;
 pub mod grass;
 pub mod image;
