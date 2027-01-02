@@ -12,6 +12,7 @@ use super::{
     build::{colors, controllers_of, numbers},
     clock::{Clock, value},
 };
+use crate::moving::changes::EffectNumber;
 
 /// What changes the look of particles or of another effect with time.
 #[derive(Clone, Debug)]
@@ -20,58 +21,23 @@ pub struct LookChanges(Vec<(Clock, LookChange)>);
 /// What changes one thing of a look.
 #[derive(Clone, Debug)]
 enum LookChange {
-    Number(Number, Keys<f32>),
+    Number(EffectNumber, Keys<f32>),
     Color(Keys<Vec3>),
 }
 
-/// A number of a look that can change.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Number {
-    ColorScale,
-    /// The angles at which how solid it is starts and stops to change, in degrees.
-    FalloffStart,
-    FalloffStop,
-    /// How solid it is at these angles.
-    StartAlpha,
-    StopAlpha,
-    Alpha,
-    OffsetU,
-    ScaleU,
-    OffsetV,
-    ScaleV,
-}
-
-impl Number {
-    fn new(number: u32) -> Option<Self> {
-        Some(match number {
-            0 => Self::ColorScale,
-            1 => Self::FalloffStart,
-            2 => Self::FalloffStop,
-            3 => Self::StartAlpha,
-            4 => Self::StopAlpha,
-            5 => Self::Alpha,
-            6 => Self::OffsetU,
-            7 => Self::ScaleU,
-            8 => Self::OffsetV,
-            9 => Self::ScaleV,
-            _ => return None,
-        })
-    }
-
-    fn set(self, look: &mut Look, value: f32) {
-        match self {
-            Self::ColorScale => look.color_scale = value,
-            // Looks have the cosines.
-            Self::FalloffStart => look.falloff.start = value.to_radians().cos(),
-            Self::FalloffStop => look.falloff.stop = value.to_radians().cos(),
-            Self::StartAlpha => look.falloff.start_alpha = value,
-            Self::StopAlpha => look.falloff.stop_alpha = value,
-            Self::Alpha => look.alpha = value.max(0.0),
-            Self::OffsetU => look.uv_offset.x = value,
-            Self::ScaleU => look.uv_scale.x = value,
-            Self::OffsetV => look.uv_offset.y = value,
-            Self::ScaleV => look.uv_scale.y = value,
-        }
+fn set(number: EffectNumber, look: &mut Look, value: f32) {
+    match number {
+        EffectNumber::ColorScale => look.color_scale = value,
+        // Looks have the cosines.
+        EffectNumber::FalloffStart => look.falloff.start = value.to_radians().cos(),
+        EffectNumber::FalloffStop => look.falloff.stop = value.to_radians().cos(),
+        EffectNumber::StartAlpha => look.falloff.start_alpha = value,
+        EffectNumber::StopAlpha => look.falloff.stop_alpha = value,
+        EffectNumber::Alpha => look.alpha = value.max(0.0),
+        EffectNumber::OffsetU => look.uv_offset.x = value,
+        EffectNumber::ScaleU => look.uv_scale.x = value,
+        EffectNumber::OffsetV => look.uv_offset.y = value,
+        EffectNumber::ScaleV => look.uv_scale.y = value,
     }
 }
 
@@ -82,7 +48,7 @@ impl LookChanges {
             Some(match block {
                 Block::BSEffectShaderPropertyFloatController(controller) => {
                     let ShaderController { controller, variable } = &**controller;
-                    LookChange::Number(Number::new(*variable)?, numbers(mesh, controller.interpolator)?)
+                    LookChange::Number(EffectNumber::new(*variable)?, numbers(mesh, controller.interpolator)?)
                 }
                 Block::BSEffectShaderPropertyColorController(controller) => {
                     // An effect has only one color.
@@ -106,7 +72,7 @@ impl LookChanges {
         for (clock, change) in &mut self.0 {
             let time = clock.at(now);
             match change {
-                LookChange::Number(number, values) => number.set(look, value(values, time)),
+                LookChange::Number(number, values) => set(*number, look, value(values, time)),
                 LookChange::Color(values) => look.color = value(values, time).max(Vec3::ZERO),
             }
         }
