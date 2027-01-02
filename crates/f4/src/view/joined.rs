@@ -31,8 +31,6 @@ pub fn add(
     things: &[Placed],
 ) -> HashSet<FormId> {
     let mut drawn = HashSet::new();
-        return drawn;
-    }
     let Some(cell) = cell_at(game, place).filter(|cell| !cell.data.combined.meshes.is_empty()) else { return drawn };
     let standing = Standing::of(game.plugins(), cell.id);
     let Some(standing) = painter.library.noted("joined meshes", standing.map_err(Into::into)) else { return drawn };
