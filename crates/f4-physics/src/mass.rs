@@ -3,14 +3,14 @@
 use std::{f64::consts::PI, iter::Sum, ops::Add};
 
 use f4_core::maths::Transform;
-use glam::{DMat3, DQuat, DVec3, Vec3};
+use glam::{DMat3, DQuat, DVec3, Mat3, Vec3};
 
 use crate::{
     METER,
     body::Mass,
     form::Form,
     hull::Polyhedron,
-    shape::{Bounds, Shape},
+    shape::{Bounds, Part, Shape},
 };
 
 /// What something is made of, as sums over all that is in it. Everything is in meters, and a cubic meter weighs 1 kg.
@@ -117,27 +117,29 @@ impl Matter {
         Self::new(normal.length() * 0.5 * thickness, center, spread)
     }
 
-    /// Everything within a polyhedron: the sum of a tetrahedron from a point to each triangle.
+    /// Everything within a polyhedron: the sum of a tetrahedron from the middle to each triangle.
     fn within(solid: &Polyhedron) -> Option<Self> {
         /// The original does not trust the numbers of anything smaller, which is some centimeters large.
         const SMALLEST_VOLUME: f64 = f32::EPSILON as f64;
         const SMALLEST_SQUARE: f64 = f32::EPSILON as f64 / 60.0;
 
-        let triangles = || solid.triangles().map(|corners| corners.map(|corner| corner / f64::from(METER)));
-        let start = triangles().next()?[0];
+        let (count, sum) =
+            solid.corners().fold((0.0, DVec3::ZERO), |(count, sum), corner| (count + 1.0, sum + meters(corner)));
+        let middle = sum / count;
         let tetrahedron = |corners: [DVec3; 3]| {
-            let [a, b, c] = corners.map(|corner| corner - start);
+            let [a, b, c] = corners.map(|corner| corner / f64::from(METER) - middle);
             let kilograms = a.dot(b.cross(c)) / 6.0;
             let sum = a + b + c;
             let squares = (outer(sum) + outer(a) + outer(b) + outer(c)) * (kilograms / 20.0);
             Self { kilograms, places: sum * (kilograms / 4.0), squares }
         };
-        let all: Self = triangles().map(tetrahedron).sum();
+        let all: Self = solid.triangles().map(tetrahedron).sum();
+        let smallest = diagonal(&all.squares).min_element();
+        if all.kilograms <= SMALLEST_VOLUME || smallest <= SMALLEST_SQUARE {
+            return None;
+        }
         let center = all.places / all.kilograms;
-        let spread = all.squares * all.kilograms.recip() - outer(center);
-        let smallest = DVec3::new(spread.x_axis.x, spread.y_axis.y, spread.z_axis.z).min_element() * all.kilograms;
-        let is_trusted = all.kilograms > SMALLEST_VOLUME && smallest > SMALLEST_SQUARE;
-        if is_trusted { Self::new(all.kilograms, start + center, spread) } else { None }
+        Self::new(all.kilograms, middle + center, all.squares * all.kilograms.recip() - outer(center))
     }
 
     /// Something with a mass around a center. `spread` is the average product of each place with itself, as seen from
@@ -185,10 +187,29 @@ impl Sum for Matter {
     }
 }
 
-/// The box around a shape. Around one with several pieces it is around all of them.
+/// The box around a shape. For a mesh that is part of another shape, it is that around its own box, as in the original.
 fn bounds(shape: &Shape) -> Bounds {
+    let of_part = |part: &Part| match &*part.shape {
+        mesh @ Shape::Mesh(_) if part.place.rotation != Mat3::IDENTITY => {
+            let inner = bounds(mesh);
+            if inner.is_empty() {
+                inner
+            } else {
+                Bounds::around(inner.corners().map(|corner| part.place.point(corner)))
+            }
+        }
+        solid => solid_bounds(solid, &part.place),
+    };
+    match shape {
+        Shape::Compound(parts) => parts.iter().map(of_part).fold(Bounds::EMPTY, Bounds::with),
+        _ => solid_bounds(shape, &Transform::IDENTITY),
+    }
+}
+
+/// The smallest box around all pieces of a shape at a place.
+fn solid_bounds(shape: &Shape, place: &Transform) -> Bounds {
     let mut bounds = Bounds::EMPTY;
-    Form::each_solid(shape, &Transform::IDENTITY, &mut |solid, place| {
+    Form::each_solid(shape, place, &mut |solid, place| {
         let points = solid.points.iter().map(|&point| place.point(point));
         bounds = bounds.with(Bounds::around(points).grown(solid.radius * place.scale));
     });
@@ -214,6 +235,10 @@ fn outer(vector: DVec3) -> DMat3 {
     DMat3::from_cols(vector * vector.x, vector * vector.y, vector * vector.z)
 }
 
+fn diagonal(matrix: &DMat3) -> DVec3 {
+    DVec3::new(matrix.x_axis.x, matrix.y_axis.y, matrix.z_axis.z)
+}
+
 /// The axes along which a symmetric matrix only stretches, and by how much.
 ///
 /// Turns until the numbers outside of the diagonal are gone, one pair of axes after the other (Jacobi's method).
@@ -237,12 +262,12 @@ fn principal_axes(mut matrix: DMat3) -> (DVec3, DQuat) {
             axes *= turn;
         }
     }
-    (DVec3::new(matrix.x_axis.x, matrix.y_axis.y, matrix.z_axis.z), DQuat::from_mat3(&axes).normalize())
+    (diagonal(&matrix), DQuat::from_mat3(&axes).normalize())
 }
 
 #[cfg(test)]
 mod tests {
-    use std::f32::consts::PI;
+    use std::{f32::consts::PI, sync::Arc};
 
     use glam::Quat;
 
@@ -335,6 +360,18 @@ mod tests {
         assert_is(of(&Shape::Mesh(mesh)), 48.0, Vec3::new(0.5, 1.5, 2.5), inertia);
         assert_eq!(Mass::of(&Shape::Mesh(Mesh::default())), None);
         assert_eq!(Mass::of(&Shape::Convex { points: Vec::new(), sides: Vec::new(), radius: 1.0 }), None);
+    }
+
+    #[test]
+    fn turned_meshes_bring_their_boxes() {
+        // The box is 2 * 2 * 1 meters. Turned by an eighth, it needs 8 square meters of ground.
+        let corners = [Vec3::ZERO, Vec3::X * 2.0, Vec3::new(0.0, 2.0, 1.0)].map(|corner| corner * METER);
+        let triangle = crate::shape::Triangle { corners: [0, 1, 2], material: 0 };
+        let mesh = Mesh { points: corners.to_vec(), triangles: vec![triangle], ..Mesh::default() };
+        let place = Transform { rotation: Mat3::from_rotation_z(PI * 0.25), ..Transform::IDENTITY };
+        let part = Part { shape: Arc::new(Shape::Mesh(mesh)), place, material: 0 };
+        let center = Vec3::new(0.0, 2.0_f32.sqrt(), 0.5);
+        assert_is(of(&Shape::Compound(vec![part])), 8.0, center, Vec3::new(9.0, 9.0, 16.0) * (8.0 / 12.0 * 1.5));
     }
 
     /// The original does not trust its own sums for them.

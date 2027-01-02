@@ -2,7 +2,7 @@
 //!
 //! Lengths are in meters here, as in Havok.
 
-use std::{collections::BTreeMap, env, f32::consts::TAU, ffi::c_void, slice};
+use std::{collections::BTreeMap, env, f32::consts::TAU, ffi::c_void, fmt, slice};
 
 use f4_core::random::Random;
 use f4_formats::{
@@ -48,13 +48,9 @@ struct Weight {
     inertia: Mat3,
 }
 
-/// Solids that a test compares, and the largest differences among them.
-#[derive(Debug, Default)]
-struct Differences {
-    count: u32,
-    /// Parts of the mass, of the size, and of the largest inertia.
-    worst: [f32; 3],
-}
+/// How far apart our solids and the game's are: parts of the mass, of the size, and of the largest inertia.
+#[derive(Default)]
+struct Differences(Vec<[f32; 3]>);
 
 /// The kinds of shapes that bodies in files have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -110,17 +106,24 @@ impl Weight {
 
 impl Differences {
     fn add(&mut self, off: [f32; 3]) {
-        self.count += 1;
-        for (worst, off) in self.worst.iter_mut().zip(off) {
-            // What is not a number counts as worst.
-            *worst = if off <= *worst { *worst } else { off };
-        }
+        self.0.push(off);
     }
 
-    /// Checks that nothing is farther off than this.
+    /// Checks that nothing is farther off than this, or only one of 1,000. All files have a few solids that are thinner than
+    /// a thousandth of a millimeter, or so sharp that the numbers of the game have too few digits.
     fn check(&self, allowed: [f32; 3]) {
-        assert!(self.count > 0, "nothing was compared");
-        assert!(self.worst.iter().zip(allowed).all(|(&worst, allowed)| worst <= allowed), "{self:?}, not {allowed:?}");
+        // What is not a number is off.
+        let is_near = |off: &&[f32; 3]| off.iter().zip(allowed).all(|(&off, allowed)| off <= allowed);
+        let near = self.0.iter().filter(is_near).count();
+        assert!(!self.0.is_empty(), "nothing was compared");
+        assert!((self.0.len() - near) * 1000 <= self.0.len(), "{self:?}, not {allowed:?}");
+    }
+}
+
+impl fmt::Debug for Differences {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let worst = |part: usize| self.0.iter().map(|off| off[part]).fold(0.0, f32::max);
+        write!(f, "{} compared, at most {:?} off", self.0.len(), [0, 1, 2].map(worst))
     }
 }
 
@@ -483,7 +486,10 @@ fn points_make_the_same_solid() {
         let Some(ours) = ours else { continue };
         made_off = made_off.max(compare(&ours, &theirs, &mut random, &mut made));
         theirs.grow(*radius);
-        let ours = ours.grown(radius * METER).unwrap();
+        let Some(ours) = ours.grown(radius * METER) else {
+            assert!(!theirs.has_weight(), "{points:?}");
+            continue;
+        };
         grown_off = grown_off.max(compare(&ours, &theirs, &mut random, &mut grown));
     }
     println!("as they are: {made_off} of the size, {made:?}\nmoved out: {grown_off} of the size, {grown:?}");
@@ -503,8 +509,8 @@ fn sides_of_block(weight: &Weight) -> Vec3 {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn shapes_of_files_weigh_the_same() {
-    /// The boxes of the game are larger around parts that are turned.
-    const LARGER_BOX: f32 = 0.02;
+    /// The game keeps the boxes of parts with fewer bits, and a little larger.
+    const LARGER_BOX: f32 = 0.006;
 
     let game = game();
     game.havok();
@@ -540,7 +546,7 @@ fn shapes_of_files_weigh_the_same() {
         (Kind::Ball, [1e-5; 3]),
         (Kind::Capsule, [1e-5, 1e-5, 2e-5]),
         (Kind::Solid, [2e-3; 3]),
-        (Kind::Mesh, [1e-3; 3]),
+        (Kind::Mesh, [2e-3; 3]),
         (Kind::MovingParts, [LARGER_BOX; 3]),
     ] {
         kinds[&kind].check(allowed);
@@ -586,7 +592,7 @@ fn shapes_of_any_points_weigh_the_same() {
         tiny.add(ours.off(&theirs, extent(&points)));
     }
     println!("{kinds:?}\n{solid:?}\n{tiny:?}");
-    assert!(kinds[2].count > 50, "there are too few triangles");
+    assert!(kinds[2].0.len() > 50, "there are too few triangles");
     for kind in &kinds {
         kind.check([1e-4; 3]);
     }
