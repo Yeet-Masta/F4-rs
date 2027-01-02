@@ -326,6 +326,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Lamps** (`2-lamps`): which lamps light what, how bright a place is, flickering, and sharper shadows of the sun for people. What draws the picture does not use it yet.
 - **Solid shapes** (`2-solids`): solids around points, blocks, and how heavy and how hard to turn any shape is.
 - **Inputs of packages** (`2-ai-package-data`): what a package gives its procedures, the packages that the game makes itself, and both in saves.
+- **Timers and registrations** (`2-script-timers`): what scripts ask to be told later: timers, who sees whom, distances, hits, items, menus. The running game does not call it yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
