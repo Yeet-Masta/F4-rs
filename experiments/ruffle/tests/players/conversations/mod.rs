@@ -18,7 +18,7 @@ mod workshop;
 use std::{collections::BTreeSet, env, mem, str::FromStr, sync::Arc};
 
 use f4_oracle::{
-    player::{Action, Answers, Call, Data, Input, Opening, Shown, Step, Target},
+    player::{Action, Answers, Data, Input, Opening, Shown, Step, Target},
     scaleform::{Files, MENUS, Menu, SCREEN, Scaleform},
 };
 use ruffle_experiment::{
@@ -34,10 +34,6 @@ use super::{errors, surprises};
 const STEPS: u32 = 60;
 /// How many conversations there are for each menu, if nobody asks for more.
 const SEEDS: u64 = 2;
-
-/// Most edges are at whole 20ths of a pixel, and there Ruffle and the game can take different sides. So the mouse is
-/// always a little beside them.
-const BESIDE: f32 = 0.25 / 20.0;
 
 /// A menu, and what can happen to it.
 struct Conversation {
@@ -114,7 +110,7 @@ impl Conversation {
             5..=8 if !self.keys.is_empty() => vec![Move::Key(dice.pick(self.keys), dice.pick(&HELD))],
             9 if dice.is_lucky() => vec![Move::Wheel(dice.pick(&[-1, 1, -3, 3]))],
             10 => {
-                let [x, y] = SCREEN.map(|size| dice.below(size) as f32 + 0.5 + BESIDE);
+                let [x, y] = SCREEN.map(|size| dice.below(size) as f32 + 0.5);
                 vec![Move::Mouse { x, y, is_clicked: dice.is_lucky() }]
             }
             9 => vec![Move::Wait(1 + dice.below(30))],
@@ -131,19 +127,8 @@ struct Running<'a> {
     mouse: [[f32; 2]; 2],
     /// The names of the functions that the movie called.
     called: BTreeSet<String>,
-    /// What the players did since they last were the same.
-    news: [News; 2],
-    /// How often one of them was the same a step later only.
-    late: u32,
-}
-
-/// What a player did.
-#[derive(Default)]
-struct News {
-    calls: Vec<Call>,
-    /// The files that the movie asked for and that were there.
-    files: Vec<String>,
-    errors: usize,
+    /// How many errors scripts had in each player since they were last compared.
+    errors: [usize; 2],
 }
 
 impl Running<'_> {
@@ -159,7 +144,7 @@ impl Running<'_> {
                 }
                 self.take_errors();
                 let has_to_be_there = matches!(next, Move::Call(..));
-                if has_to_be_there && game.is_none() && self.news[0].errors == 0 {
+                if has_to_be_there && game.is_none() && self.errors[0] == 0 {
                     return Err(format!("{function} is not there"));
                 }
             }
@@ -226,50 +211,32 @@ impl Running<'_> {
         }
     }
 
-    /// Where the players differ now, and in what they have done since they last were the same. What one of them does a step
-    /// later than the other is no difference, but is counted.
-    fn differences(&mut self) -> Vec<String> {
-        let found = self.differences_now();
-        if found.is_empty() {
-            return found;
-        }
-        self.both.run(1);
-        if self.differences_now().is_empty() {
-            self.late += 1;
-            return Vec::new();
-        }
-        found
-    }
-
     fn take_errors(&mut self) {
-        for (news, errors) in self.news.iter_mut().zip(errors(&mut self.both)) {
-            news.errors += errors;
+        for (sum, errors) in self.errors.iter_mut().zip(errors(&mut self.both)) {
+            *sum += errors;
         }
     }
 
-    fn differences_now(&mut self) -> Vec<String> {
+    /// What is different now, or what the players have done differently since the last time.
+    fn differences(&mut self) -> Vec<String> {
+        self.take_errors();
+        let errors = mem::take(&mut self.errors);
         let calls = self.both.take_calls();
         let files = self.both.take_found_files();
-        for (news, (calls, files)) in self.news.iter_mut().zip(calls.into_iter().zip(files)) {
-            news.calls.extend(calls);
-            news.files.extend(files);
-        }
-        self.take_errors();
 
         let mut found = Vec::new();
-        let [game, ruffle] = &self.news;
-        let [only_game, only_ruffle] = compare::calls(&game.calls, &ruffle.calls);
+        let [only_game, only_ruffle] = compare::calls(&calls[0], &calls[1]);
+        let names = calls.each_ref().map(|calls| calls.iter().map(|call| &call.name).collect::<Vec<_>>());
         if !only_game.is_empty() || !only_ruffle.is_empty() {
             found.push(format!("calls: {only_game:?} {only_ruffle:?}"));
-        } else if !game.calls.iter().map(|call| &call.name).eq(ruffle.calls.iter().map(|call| &call.name)) {
-            let names = [game, ruffle].map(|news| news.calls.iter().map(|call| &call.name).collect::<Vec<_>>());
+        } else if names[0] != names[1] {
             found.push(format!("the order of calls: {names:?}"));
         }
-        if game.files != ruffle.files {
-            found.push(format!("files: {:?} {:?}", game.files, ruffle.files));
+        if files[0] != files[1] {
+            found.push(format!("files: {files:?}"));
         }
-        if game.errors != ruffle.errors {
-            found.push(format!("errors: {} {}", game.errors, ruffle.errors));
+        if errors[0] != errors[1] {
+            found.push(format!("errors: {errors:?}"));
         }
         // Where keys go.
         let [game, ruffle] = self.both.variable("root1.stage.focus");
@@ -277,10 +244,8 @@ impl Running<'_> {
             found.push(format!("the focus is on {game:?} {ruffle:?}"));
         }
         found.extend(surprises(&mut self.both));
-        if found.is_empty() {
-            let [game, _] = mem::take(&mut self.news);
-            self.called.extend(game.calls.into_iter().map(|call| call.name));
-        }
+        let [game, _] = calls;
+        self.called.extend(game.into_iter().map(|call| call.name));
         found
     }
 }
@@ -296,7 +261,7 @@ fn same_answers(game: Option<&Data>, ruffle: Option<&Data>) -> bool {
 
 /// Where the texts that can be seen begin on the screen, with a few pixels into their letters.
 fn visible_texts(shown: &Shown) -> Vec<[f32; 2]> {
-    const INTO: f64 = 6.0 + BESIDE as f64;
+    const INTO: f64 = 6.0;
     super::talking::all_texts(shown).iter().map(|seen| seen.place.map(|edge| (edge + INTO) as f32)).collect()
 }
 
@@ -311,8 +276,6 @@ struct Held {
     called: BTreeSet<String>,
     /// How many moves there were.
     moves: usize,
-    /// After how many of them one player was a step behind.
-    late: u32,
 }
 
 /// Holds one conversation, or tells what went wrong.
@@ -331,19 +294,13 @@ fn hold(
     let menu = menu(conversation);
     let mut dice = Dice::new(seed);
     let both = Both::open_menu_with(scaleform, files, menu, &conversation.opening)?;
-    let mut running = Running {
-        both,
-        object: conversation.object,
-        mouse: [[0.0; 2]; 2],
-        called: BTreeSet::new(),
-        news: Default::default(),
-        late: 0,
-    };
+    let mut running =
+        Running { both, object: conversation.object, mouse: [[0.0; 2]; 2], called: BTreeSet::new(), errors: [0; 2] };
     for step in &conversation.begin {
         running.both.step(step);
     }
     // The wheel turns where the mouse is, and that has to be somewhere.
-    running.point([SCREEN.map(|size| size as f32 / 2.0 + BESIDE); 2], false);
+    running.point([SCREEN.map(|size| size as f32 / 2.0); 2], false);
     let mut made = Vec::new();
     let tell = |found: &[String], made: &[Move]| {
         // Texts of whole pages are in some of them.
@@ -369,7 +326,7 @@ fn hold(
             }
         }
     }
-    Ok(Held { called: running.called, moves: made.len(), late: running.late })
+    Ok(Held { called: running.called, moves: made.len() })
 }
 
 fn menu(conversation: &Conversation) -> &'static Menu {
@@ -379,9 +336,6 @@ fn menu(conversation: &Conversation) -> &'static Menu {
 /// Holds several conversations of each kind, and ends the test if the players differ in one. `never_called` are the
 /// functions of the game that no movie calls in as many steps as are usual, so that none is forgotten.
 fn hold_all(conversations: &[Conversation], never_called: &[&str]) {
-    /// How many of a hundred moves may leave one player a step behind.
-    const MOST_LATE: usize = 2;
-
     let steps = wanted("F4_STEPS", STEPS);
     let seeds = wanted("F4_SEEDS", SEEDS);
     let first_seed = wanted("F4_FIRST_SEED", 0);
@@ -389,7 +343,7 @@ fn hold_all(conversations: &[Conversation], never_called: &[&str]) {
     let mut failures = Vec::new();
     let mut called = BTreeSet::new();
     let mut offered = BTreeSet::new();
-    let (mut moves, mut late) = (0, 0);
+    let mut moves = 0;
     with_scaleform(&files, |scaleform| {
         for conversation in conversations {
             offered.extend(scaleform.functions(menu(conversation)).iter().cloned());
@@ -398,7 +352,6 @@ fn hold_all(conversations: &[Conversation], never_called: &[&str]) {
                     Ok(held) => {
                         called.extend(held.called);
                         moves += held.moves;
-                        late += held.late as usize;
                     }
                     Err(failure) => failures.push(failure),
                 }
@@ -408,8 +361,7 @@ fn hold_all(conversations: &[Conversation], never_called: &[&str]) {
     assert!(failures.is_empty(), "{} conversations differ:\n{}", failures.len(), failures.join("\n"));
 
     let name = conversations[0].menu;
-    println!("{name}: {moves} moves, and after {late} of them one player was a step behind");
-    assert!(late * 100 <= moves * MOST_LATE, "{name}: {late} of {moves} moves");
+    println!("{name}: {moves} moves");
     let missing: Vec<&str> = offered.difference(&called).map(String::as_str).collect();
     println!("{name}: never called {missing:?}");
     if (steps, seeds, first_seed) == (STEPS, SEEDS, 0) {

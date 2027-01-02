@@ -192,6 +192,22 @@ fn scripts_hear_of_the_mouse_in_the_same_order() {
     });
 }
 
+/// A list that is filled anew selects what came under the mouse, and a key of the same step is still for the old entry.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn keys_come_before_what_comes_under_the_mouse() {
+    /// Of the arrow to the left.
+    const LEFT: u32 = 37;
+    with_trials(|both| {
+        send(both, Input::MouseMove { x: 150.0, y: 150.0 });
+        ask(both, "watchKeys", &[]);
+        ask(both, "watchMouse", &[false.into()]);
+        send(both, Input::KeyDown(LEFT));
+        let event = |name: &str| format!("{name} flash.events::MouseEvent");
+        assert_eq!(heard(both), ["key".to_owned(), event("rollOver"), event("mouseOver")]);
+    });
+}
+
 /// Once a movie has switched the additions of Scaleform on, events of the mouse tell which button it was. The grid of
 /// perks asks each click for it.
 #[test]

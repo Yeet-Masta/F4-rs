@@ -566,6 +566,13 @@ package {
                 [" ", extended.buttonIdx, extended.mouseIdx, extended.nestingIdx].join(" ") : ""));
         }
 
+        /** Remembers keys too. */
+        public function watchKeys():void {
+            stage.addEventListener("keyDown", function(event:Object):void {
+                events.push("key");
+            });
+        }
+
         /** Gives what was remembered, and forgets it. */
         public function takeEvents():Array {
             var taken:Array = events;
