@@ -49,11 +49,15 @@ fn block(engine: &mut Engine, half_size: Vec3, place: Vec3) {
 
 /// A floor of two triangles, at a height of 0.
 fn floor(engine: &mut Engine) {
+    floor_at(engine, 0.0);
+}
+
+fn floor_at(engine: &mut Engine, height: f32) {
     const SIZE: f32 = 30.0 * METER;
     let points = [[-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]].map(|[x, y]| Vec3::new(x, y, 0.0) * SIZE);
     let triangles = [[0, 1, 2], [1, 3, 2]].map(|corners| Triangle { corners, material: 0 });
     let mesh = Mesh { points: points.to_vec(), triangles: triangles.to_vec(), ..Mesh::default() };
-    add(engine, Shape::Mesh(mesh), Vec3::ZERO, Quat::IDENTITY, 0.0);
+    add(engine, Shape::Mesh(mesh), Vec3::Z * height, Quat::IDENTITY, 0.0);
 }
 
 fn person(kind: Kind) -> Character {
@@ -441,6 +445,21 @@ fn shapes_go_through_the_back_of_a_floor() {
         walk(&mut engine, who, &Steering::default(), 90);
         assert_eq!(feet(&engine, who).z > -0.5, stands, "{kind:?}");
     }
+}
+
+#[test]
+fn a_solid_just_under_a_floor_is_not_touched() {
+    let mut engine = world();
+    // The nearest triangle before a solid does not hide it, so there are two. Solids are only looked at again when another
+    // triangle is found, which is the lowest floor.
+    for height in [0.0, 0.0, -0.01] {
+        floor_at(&mut engine, height);
+    }
+    let under = add(&mut engine, Shape::block(Vec3::new(5.0, 5.0, 0.5) * METER), Vec3::Z * -0.505, Quat::IDENTITY, 0.0);
+    let who = put(&mut engine, &person(Kind::Shape), Vec3::Z * 0.01);
+    walk(&mut engine, who, &Steering::default(), 30);
+    let touches = engine.actor(who).unwrap().touches();
+    assert!(!touches.is_empty() && touches.iter().all(|touch| touch.body != under));
 }
 
 #[test]
