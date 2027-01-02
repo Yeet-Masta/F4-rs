@@ -6,6 +6,7 @@ mod remapping;
 
 use std::{
     ffi::{CStr, CString, c_char, c_void},
+    fmt::Debug,
     slice,
 };
 
@@ -17,7 +18,7 @@ use f4_ui::{
         markers::Kind,
         modes::{Mode, Part, Shown, shows_cockpit},
     },
-    names::{BenchUse, GameMenu, News, Pauses, Word, Workbench},
+    names::{BenchUse, GameMenu, Named, News, Pauses, Word, Workbench},
 };
 
 type Address = *mut c_void;
@@ -68,14 +69,10 @@ fn text(game: &Game, name: *const usize) -> String {
 }
 
 /// Compares every name of a table, and checks that the table has all of ours.
-fn compare_names<T: Copy + PartialEq + std::fmt::Debug>(
-    table: &[(usize, T)],
-    all: &[T],
-    text_of: impl Fn(T) -> &'static str,
-) {
+fn compare_names<T: Named + PartialEq + Debug>(table: &[(usize, T)], all: &[T]) {
     let game = game();
     for &(address, ours) in table {
-        assert_eq!(text(&game, call!(game, address, () -> *const usize,)), text_of(ours), "{address:x}");
+        assert_eq!(text(&game, call!(game, address, () -> *const usize,)), ours.text(), "{address:x}");
     }
     for one in all {
         assert!(table.iter().any(|(_, other)| other == one), "{one:?} is not compared");
@@ -85,8 +82,8 @@ fn compare_names<T: Copy + PartialEq + std::fmt::Debug>(
 #[test]
 #[ignore = "needs the game's executable"]
 fn menus_have_the_same_names() {
-    compare_names(MENUS, GameMenu::ALL, GameMenu::text);
-    compare_names(WORDS, Word::ALL, Word::text);
+    compare_names(MENUS, GameMenu::ALL);
+    compare_names(WORDS, Word::ALL);
     for menu in GameMenu::ALL {
         assert_eq!(GameMenu::find(Name::new(&menu.text().to_lowercase())), Some(*menu));
     }
@@ -95,7 +92,7 @@ fn menus_have_the_same_names() {
 #[test]
 #[ignore = "needs the game's executable"]
 fn modes_have_the_same_names() {
-    compare_names(MODES, Mode::ALL, Mode::text);
+    compare_names(MODES, Mode::ALL);
     let game = game();
     for number in 0..6 {
         let theirs = text(&game, call!(game, 0x1_40a4_f4a0, (u32) -> *const usize, number));
@@ -106,7 +103,7 @@ fn modes_have_the_same_names() {
 #[test]
 #[ignore = "needs the game's executable"]
 fn actions_have_the_same_names() {
-    compare_names(ACTIONS, Known::ALL, Known::text);
+    compare_names(ACTIONS, Known::ALL);
 }
 
 #[test]
@@ -115,7 +112,7 @@ fn markers_have_the_same_names() {
     // Two kinds have the name of another one.
     let all: Vec<_> =
         Kind::ALL.iter().copied().filter(|kind| !matches!(kind, Kind::OtherDoor | Kind::OtherQuest)).collect();
-    compare_names(KINDS, &all, Kind::text);
+    compare_names(KINDS, &all);
 }
 
 /// An array of the game.

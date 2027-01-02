@@ -154,10 +154,10 @@ macro_rules! parts {
             /// All of them.
             pub const ALL: &[Self] = &[$(Self::$part,)*];
 
-            /// When it can be shown.
-            pub const fn shown(self) -> Shown<'static> {
+            /// How it gets on with the cockpit, and the modes in which it can be shown.
+            const fn rule(self) -> (Cockpit, &'static [Mode]) {
                 match self {
-                    $(Self::$part => Shown { modes: &[$(Mode::$mode,)*], cockpit: Cockpit::$cockpit },)*
+                    $(Self::$part => (Cockpit::$cockpit, &[$(Mode::$mode,)*]),)*
                 }
             }
         }
@@ -249,6 +249,14 @@ parts! {
     ],
     /// The Vault Boy that shows hurt limbs.
     VaultBoyCondition: Never [All ActivateType SitWait Vertibird IronSights Scope],
+}
+
+impl Part {
+    /// When it can be shown.
+    pub fn shown(self) -> Shown<'static> {
+        let (cockpit, modes) = self.rule();
+        Shown { modes, cockpit }
+    }
 }
 
 #[cfg(test)]

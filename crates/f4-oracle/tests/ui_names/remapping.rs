@@ -22,7 +22,7 @@ use f4_ui::{
 };
 
 use super::{
-    Address, call, get,
+    Address, call,
     keys::{OriginalEvent, connect_gamepad, original, our_input},
     memory, name, set, text,
 };
@@ -114,7 +114,9 @@ mod scaleform {
         }
     }
 
-    pub const REPLACED: [(usize, *const c_void); 10] = [
+    pub const REPLACED: [(usize, *const c_void); 11] = [
+        // Forgets the events that came before.
+        (0x1_41b2_d3a0, nothing as *const c_void),
         (0x1_420f_f480, create_object as *const c_void),
         (0x1_420f_f490, create_text as *const c_void),
         (0x1_420d_05e0, set_member as *const c_void),
@@ -202,6 +204,9 @@ fn compare_names(game: &Game, controls: &Input, actions: &[Name]) {
 #[test]
 #[ignore = "needs the game's executable"]
 fn keys_are_changed_the_same() {
+    /// The one object of the game that waits for a key.
+    const HANDLER: usize = 0x1_4378_2490;
+
     let mut game = game();
     original(&mut game);
     for (address, function) in scaleform::REPLACED {
@@ -227,7 +232,11 @@ fn keys_are_changed_the_same() {
         .map(|mapping| mapping.action)
         .collect();
 
-    let (movie, handler) = (memory(0x100), memory(0x80));
+    // The menu with its movie and what it is in there, and the list of the movie.
+    let (menu, list) = (memory(0x300), memory(0x20));
+    set(menu, 0x40, memory(0x100));
+    set(menu, 0x28, OBJECT);
+    set(list, 0x8, ARRAY);
     let mut results = [0; 2];
     for seed in 0..40 {
         let mut random = Random::new(seed);
@@ -243,10 +252,9 @@ fn keys_are_changed_the_same() {
             let action = changeable[random.below(changeable.len() as u32) as usize];
             let mut remapping = remap::Remapping::default();
             remapping.start(action);
-            set(handler, 0x10, movie);
-            set(handler, 0x18, CString::new(&*action).unwrap().into_raw());
-            set(handler, 0x28, ARRAY);
-            set(handler, 0x48, OBJECT);
+            let their_action = CString::new(&*action).unwrap();
+            call!(game, 0x1_40bb_f730, (Address, *const c_char, Address), menu, their_action.as_ptr(), list);
+            assert_eq!(call!(game, 0x1_40bb_fa10, () -> bool,), remapping.is_waiting());
 
             // A few keys that go down or up. The first one that goes up counts.
             let events: Vec<_> = (0..random.below(4) + 1)
@@ -263,7 +271,7 @@ fn keys_are_changed_the_same() {
                 .collect();
             let mut theirs: Vec<_> = events.iter().map(|event| OriginalEvent::new(&game, event)).collect();
             OriginalEvent::link(&mut theirs);
-            call!(game, 0x1_40bc_0bf0, (Address, *mut OriginalEvent), handler, theirs.as_mut_ptr());
+            call!(game, 0x1_40bc_0bf0, (Address, *mut OriginalEvent), HANDLER as Address, theirs.as_mut_ptr());
             let their_log = LOG.take();
 
             let answer = remapping.follow(&events, &mut input);
@@ -273,7 +281,7 @@ fn keys_are_changed_the_same() {
                 results[usize::from(is_changed)] += 1;
             }
             assert_eq!(LOG.take(), their_log, "{action} with {events:?}");
-            assert_eq!(remapping.is_waiting(), get::<usize>(handler, 0x10) != 0);
+            assert_eq!(call!(game, 0x1_40bb_fa10, () -> bool,), remapping.is_waiting());
         }
         compare_names(&game, &input, &changeable);
     }

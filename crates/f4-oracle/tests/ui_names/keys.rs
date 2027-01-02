@@ -26,6 +26,7 @@ use f4_platform::input::{
 use f4_ui::{
     controls::{Commanded, Keys, Known, Pipboy, Player, Request, Situation, moves_cursor},
     movie::Input as ForMovie,
+    names::Named,
 };
 
 use super::{Address, bench, call, get, memory, name, set};
@@ -564,7 +565,9 @@ fn told(game: &Game, request: &Request) -> Vec<String> {
         Request::PipboyUnavailable => one("unavailable"),
         Request::ToggleLight => one("light"),
         Request::EndCommand => one("end command"),
-        Request::OpenPipboy(action) => vec!["picture".into(), format!("page {}", name(game, &action)), "pipboy".into()],
+        Request::OpenPipboy(action) => {
+            vec!["picture".into(), format!("page {}", name(game, action.text())), "pipboy".into()]
+        }
     }
 }
 

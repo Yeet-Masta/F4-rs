@@ -1,13 +1,32 @@
 //! Names of menus and of what they tell each other.
 //!
 //! Scripts, movies and mods know all of these, so none can be spelled in another way. Mods add menus with names of their
-//! own, which is why the rest of the crate takes any [`Name`](f4_core::name::Name). [`GameMenu`] has those that the game itself looks for.
+//! own, which is why the rest of the crate takes any [`Name`]. [`GameMenu`] has those that the game itself looks for.
 
-use f4_core::settings::settings;
+use f4_core::{name::Name, settings::settings};
 
 use crate::hud::markers::Kind;
 
-/// Makes an enum whose variants have names.
+/// A closed set of things that other programs know by name: movies, scripts and mods.
+pub trait Named: Copy + 'static {
+    /// All of them, in order.
+    const ALL: &'static [Self];
+
+    /// Its name, in the spelling of the original.
+    fn text(self) -> &'static str;
+
+    /// Its name, as the rest of the game compares it.
+    fn name(self) -> Name {
+        Name::new(self.text())
+    }
+
+    /// The one with this name, in any case.
+    fn find(name: Name) -> Option<Self> {
+        Self::ALL.iter().copied().find(|one| one.text().eq_ignore_ascii_case(&name))
+    }
+}
+
+/// Makes an enum whose variants have names, and which is [`Named`].
 macro_rules! named {
     ($(#[$about:meta])* pub enum $type:ident { $($(#[doc = $doc:literal])* $variant:ident = $name:literal,)* }) => {
         $(#[$about])*
@@ -16,32 +35,13 @@ macro_rules! named {
             $($(#[doc = $doc])* $variant,)*
         }
 
-        impl $type {
-            /// All of them, in order.
-            pub const ALL: &[Self] = &[$(Self::$variant,)*];
+        impl $crate::names::Named for $type {
+            const ALL: &'static [Self] = &[$(Self::$variant,)*];
 
-            /// Its name, in the spelling of the original.
-            pub const fn text(self) -> &'static str {
+            fn text(self) -> &'static str {
                 match self {
                     $(Self::$variant => $name,)*
                 }
-            }
-
-            /// Its name, as the rest of the game compares it.
-            pub fn name(self) -> f4_core::name::Name {
-                Self::names()[self as usize]
-            }
-
-            /// The one with this name, in any case.
-            pub fn find(name: f4_core::name::Name) -> Option<Self> {
-                Self::names().iter().position(|other| *other == name).map(|index| Self::ALL[index])
-            }
-
-            fn names() -> &'static [f4_core::name::Name] {
-                static NAMES: std::sync::LazyLock<Vec<f4_core::name::Name>> = std::sync::LazyLock::new(|| {
-                    $type::ALL.iter().map(|one| f4_core::name::Name::new(one.text())).collect()
-                });
-                &NAMES
             }
         }
     };
@@ -342,7 +342,7 @@ impl News {
 mod tests {
     use f4_core::name::Name;
 
-    use super::{BenchUse, GameMenu, Kind, News, Workbench};
+    use super::{BenchUse, GameMenu, Kind, Named, News, Workbench};
 
     #[test]
     fn menus_are_found_by_name() {

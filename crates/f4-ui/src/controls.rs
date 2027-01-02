@@ -9,7 +9,7 @@ pub mod remap;
 
 use std::mem;
 
-use f4_core::{name::Name, settings::settings};
+use f4_core::settings::settings;
 use f4_platform::input::{
     Input,
     buttons::{Button, Device},
@@ -18,7 +18,10 @@ use f4_platform::input::{
     layers::{Actions, Features, LayerId, Layers, Sender},
 };
 
-use crate::{movie, names::named};
+use crate::{
+    movie,
+    names::{Named, named},
+};
 
 named! {
     /// An action of the control map that menus know, or that opens one.
@@ -184,7 +187,7 @@ settings! {
 pub struct Situation {
     /// Whether the player types text somewhere.
     pub is_typing: bool,
-    /// Whether a video plays over everything. It can be skipped, but nothing else happens.
+    /// Whether a video plays over everything. Keys do nothing else then.
     pub plays_video: bool,
     /// Whether [an open menu stops time](crate::stack::Stack::is_paused).
     pub is_paused: bool,
@@ -306,8 +309,9 @@ pub enum Request {
     ToggleLight,
     /// The companion does not wait for a command any more. The player says so, unless one is carried out.
     EndCommand,
-    /// The player lifts the Pip-Boy. The action says [which page](crate::pipboy) it has, and is that of the key.
-    OpenPipboy(Name),
+    /// The player lifts the Pip-Boy, after the picture of the world was kept for a save. The action of the key says which page it has.
+    /// With [`Known::Pipboy`], that is the last one.
+    OpenPipboy(Known),
 }
 
 /// What became of the events of a frame.
@@ -556,7 +560,7 @@ impl Keys {
                 }
                 fate = Fate::Ends;
             } else if !is_blocked && !is_unavailable {
-                desk.requests.push(Request::OpenPipboy(known.name()));
+                desk.requests.push(Request::OpenPipboy(known));
                 fate = Fate::Ends;
             }
         }
@@ -669,7 +673,6 @@ fn can_use_pipboy(situation: &Situation) -> bool {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use f4_core::name::Name;
     use f4_platform::input::{
         self, Input,
         buttons::{Button, Device},
@@ -680,7 +683,7 @@ pub(crate) mod tests {
     };
 
     use super::{Keys, Known, Player, Request, Situation, moves_cursor};
-    use crate::movie;
+    use crate::{movie, names::Named};
 
     /// A few made-up actions and buttons.
     pub(crate) fn input() -> Input {
@@ -751,7 +754,7 @@ pub(crate) mod tests {
             keys.hand_out(&[event], 0.1, &situation, &mut input).requests
         };
         assert_eq!(press(1.0, 0.0), []);
-        assert_eq!(press(0.0, 0.1), [Request::OpenPipboy(Name::new("Pipboy"))]);
+        assert_eq!(press(0.0, 0.1), [Request::OpenPipboy(Known::Pipboy)]);
         assert_eq!(press(1.0, 0.0), []);
         assert_eq!(press(1.0, 0.3), [Request::ToggleLight]);
         assert_eq!(press(1.0, 0.4), []);
@@ -766,7 +769,7 @@ pub(crate) mod tests {
         let zoom = key(0x7c, Some(Known::ZoomIn), 0.0, 0.1);
         keys.hand_out(&[zoom], 0.1, &situation, &mut input);
         assert_eq!(keys.hand_out(&short, 0.1, &situation, &mut input).requests, [Request::PipboyUnavailable]);
-        let opens = [Request::OpenPipboy(Name::new("Pipboy"))];
+        let opens = [Request::OpenPipboy(Known::Pipboy)];
         assert_eq!(keys.hand_out(&short, 0.1, &situation, &mut input).requests, opens);
         assert_eq!(input.layers.held().count(), 0);
     }

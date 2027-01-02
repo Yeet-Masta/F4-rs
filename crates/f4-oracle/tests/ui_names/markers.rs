@@ -6,7 +6,10 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, Item, Items};
 use f4_forms::FormId;
 use f4_oracle::{data, game::game};
-use f4_ui::hud::markers::{Area, Height, Icon, Kind, Marker, Place, Settings, Target, Viewer};
+use f4_ui::{
+    hud::markers::{Area, Height, Icon, Kind, Marker, Place, Settings, Target, Viewer},
+    names::Named,
+};
 use f4_world::{Reference, ReferenceKey, References};
 use glam::Vec3;
 

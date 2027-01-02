@@ -10,7 +10,7 @@ use f4_core::{maths::raw_heading, settings::settings};
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use crate::names::named;
+use crate::names::{Named, named};
 
 named! {
     /// What a marker of the map stands for. Its name is that of the symbol in the movie.
