@@ -213,15 +213,20 @@ fn it_gets_pictures_texts_and_fonts_of_the_game() {
     let import = Tag::ImportAssets { url: SwfStr::from_utf8_str("fonts.swf"), imports: Vec::new() };
     let mut movie = Flash::open_with("Interface/Small.swf", &small(Some(import)), &shared).unwrap();
     let mut seen = Vec::new();
-    for _ in 0..4 {
+    for _ in 0..5 {
         movie.advance(FRAME);
         for request in movie.take_requests() {
             seen.push(request.wanted().clone());
-            request.answer_from(&files, &pictures);
+            if *request.wanted() == file("Interface/same") {
+                request.answer(Some(Vec::new()));
+            } else {
+                request.answer_from(&files, &pictures);
+            }
         }
     }
     assert!(!seen.contains(&file("Interface/fonts.swf")), "{seen:?}");
-    for expected in ["text Fine", "map 2 x 1 with ff102030", "text 10 and 30 wide"] {
+    assert_eq!(seen.iter().filter(|wanted| **wanted == file("Interface/same")).count(), 1);
+    for expected in ["text Fine", "map 2 x 1 with ff102030", "text 10 and 30 wide, 19.5 high", "loaded 2 times"] {
         assert!(seen.contains(&file(&format!("Interface/{expected}"))), "{expected}: {seen:?}");
     }
 }
