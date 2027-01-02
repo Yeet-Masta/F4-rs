@@ -203,22 +203,27 @@ mod tests {
         Nif { blocks, roots: vec![Link(Some(0))] }
     }
 
-    fn seen(mesh: &Nif) -> Vec<(&str, f32)> {
+    fn seen(mesh: &Nif) -> Vec<(Name, f32)> {
         let mut seen = Vec::new();
         visit(mesh, &mut |number, place| {
-            seen.push((&*mesh.blocks[number].node().unwrap().placed.object.name, place.rest.translation.x));
+            seen.push((mesh.blocks[number].node().unwrap().placed.object.name, place.rest.translation.x));
         });
         seen
+    }
+
+    /// Names have no case, and are spelled as the first test does that has them.
+    fn named((name, x): (&str, f32)) -> (Name, f32) {
+        (Name::new(name), x)
     }
 
     #[test]
     fn only_what_is_visible_is_there() {
         let [root, switch, chosen, light] =
-            [("Root", 1.0), ("Switch", 21.0), ("Chosen", 4021.0), ("attachlight", 201.0)];
+            [("Root", 1.0), ("Switch", 21.0), ("Chosen", 4021.0), ("attachlight", 201.0)].map(named);
         assert_eq!(seen(&mesh(0x20)), [root, switch, chosen, light]);
         // Without the bit, names do not matter.
-        let marker = ("SomeEditorMarker01", 3.0);
-        assert_eq!(seen(&mesh(0)), [root, marker, ("Never", 3.0), switch, chosen, light]);
+        let [marker, never] = [("SomeEditorMarker01", 3.0), ("Never", 3.0)].map(named);
+        assert_eq!(seen(&mesh(0)), [root, marker, never, switch, chosen, light]);
     }
 
     #[test]
