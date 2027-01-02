@@ -559,7 +559,7 @@ fn any_scene(choices: &mut Choices, actor: &Actor) -> Scene {
         |reach| Neighbor { position: actor.position + choices.vector(reach), radius: choices.between(5.0, 90.0) };
     Scene {
         others: (0..3).map(|_| neighbor(250.0)).collect(),
-        player: Some(neighbor(900.0)).filter(|_| !is_away),
+        player: (!is_away).then_some(neighbor(900.0)),
         meshes: MadeUp(choices.0.number()),
         sits: u32::from(is_seated) * 3,
         can_move: !is_held,
