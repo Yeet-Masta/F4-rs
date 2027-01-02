@@ -13,7 +13,7 @@ use super::{
     stack::{Asker, Errand, Frame, State},
 };
 use crate::{
-    Call, Finished, Surroundings, Value, ValueType,
+    Call, Finished, Scripted, Surroundings, Value, ValueType,
     class::{Body, Callee, ClassId, Function, Operand, Property, Step, Type},
     heap::{ObjectId, Variable},
     native::{CallError, Native, Outcome, Severity},
@@ -461,7 +461,9 @@ impl<E: Surroundings> Execution<'_, E> {
         let name = function.name;
         let Some(frame) = self.stack.frames.last() else { return Err(CallProblem::Unknown.into()) };
         let (object, first) = (frame.object(), frame.first);
-        let target = object.and_then(|object| self.machine.heap.objects.get(object)?.handle);
+        let script = object
+            .and_then(|object| self.machine.heap.objects.get(object))
+            .map(|object| Scripted { handle: object.handle, class: self.machine.classes.class(object.class).name });
         let arguments = self.stack.variables[first..].iter().map(|argument| self.machine.value_of(argument)).collect();
         let Some(native) = self.native_for(function) else {
             self.complain(Problem::Unbound(name));
@@ -469,7 +471,7 @@ impl<E: Surroundings> Execution<'_, E> {
         };
 
         let (is_latent, mut complaints) = (native.is_latent(), Vec::new());
-        let outcome = native.call(&mut Call::new(self.id, &mut complaints), self.engine, target, arguments);
+        let outcome = native.call(&mut Call::new(self.id, &mut complaints), self.engine, script, arguments);
         if is_latent {
             self.stack.state = State::Latent;
             self.leave(object);
@@ -484,12 +486,7 @@ impl<E: Surroundings> Execution<'_, E> {
             }
             Ok(Outcome::Waiting) => return Ok(None),
             Err(CallError::NotStarted) => format!("Latent function {name} did not successfully start - aborting call"),
-            Err(CallError::NoObject) => {
-                format!(
-                    "Unable to call {name} - no native object bound to the script object, or object is of incorrect type"
-                )
-            }
-            Err(error @ (CallError::Argument(_) | CallError::Count { .. })) => {
+            Err(error @ (CallError::NoObject | CallError::Argument(_) | CallError::Count { .. })) => {
                 format!("Unable to call {name} - {error}")
             }
         };

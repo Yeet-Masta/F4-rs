@@ -101,7 +101,7 @@ pub fn make_text(text: &str) -> usize {
 }
 
 /// The text of a `BSFixedString`.
-fn text(place: *const usize) -> String {
+pub fn text(place: *const usize) -> String {
     let text = call!(TEXT, place => *const c_char);
     // SAFETY: the game gives text that ends with a zero, or nothing.
     if text.is_null() { String::new() } else { reader::text(unsafe { CStr::from_ptr(text) }.to_bytes()).into_owned() }
@@ -368,6 +368,11 @@ impl<'a> Original<'a> {
         call!(0x1_4271_db30, loader, &raw const store => usize);
         call!(0x1_4273_16d0, machine, loader => usize);
         Self { machine, keeper, _game: game }
+    }
+
+    /// Where the machine is.
+    pub fn address(&self) -> usize {
+        self.machine
     }
 
     /// Says that a class is one of the game, whose handles have the bit `number`.

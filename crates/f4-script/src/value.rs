@@ -2,12 +2,27 @@
 //!
 //! [`Value`] is any of them. Functions of the game have ordinary Rust types instead: [`Argument`] and [`Answer`]
 //! say which those are, and which type scripts see.
+//!
+//! | A function takes or gives | Scripts see |
+//! |---|---|
+//! | `i32` | `int` |
+//! | `u32`, where a negative number counts as 0 | `int` |
+//! | `f32`, `bool`, `Arc<str>` | `float`, `bool`, `string` |
+//! | `Option<Object<K>>`, which is nothing if it is no `K` or is gone | the class `K` |
+//! | `Option<ReferenceOrItem>` | `ObjectReference` |
+//! | `Option<FormOrItem>` | `Form` |
+//! | `Option<Scripted>`, a script and not only what it is on | `ScriptObject` |
+//! | [`Value`] | `Var` |
+//! | `Vec` of any of them | an array |
 
-use std::{fmt, marker::PhantomData, sync::Arc};
+mod thing;
+
+use std::sync::Arc;
 
 use f4_core::name::Name;
 
-use crate::Handle;
+pub use self::thing::{Carried, FormOrItem, Object, Receiver, ReferenceOrItem, Scripted};
+use crate::{Handle, Surroundings};
 
 /// A value of a script.
 ///
@@ -75,50 +90,31 @@ pub trait Class: 'static {
     const NAME: &'static str;
 }
 
-/// Something that has a script of class `K`, or of one that extends it.
-pub struct Object<K> {
-    /// What it is.
-    pub handle: Handle,
-    class: PhantomData<fn() -> K>,
-}
-
-impl<K> Object<K> {
-    /// The thing with this handle. Nobody checks whether it is a `K`.
-    pub fn new(handle: Handle) -> Self {
-        Self { handle, class: PhantomData }
-    }
-}
-
-// Derived ones would need `K` to have the same trait.
-impl<K> Clone for Object<K> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<K> Copy for Object<K> {}
-
-impl<K> PartialEq for Object<K> {
-    fn eq(&self, other: &Self) -> bool {
-        self.handle == other.handle
-    }
-}
-
-impl<K> Eq for Object<K> {}
-
-impl<K> fmt::Debug for Object<K> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.handle.fmt(f)
-    }
-}
-
 /// A Rust type that functions of the game can take from scripts.
 pub trait Argument: Sized {
+    /// How a value is read, where its type does not say all.
+    const READING: Reading = Reading::Plain;
+
     /// What scripts see.
     fn value_type() -> ValueType;
 
-    /// The value, if it has the right type. The machine has already converted what scripts may mix up.
-    fn from_value(value: Value) -> Option<Self>;
+    /// The value, if it has the right type. The machine has already converted what scripts may mix up. The world says
+    /// what became of things since the script got to know them.
+    fn from_value(value: Value, world: &dyn Surroundings) -> Option<Self>;
+}
+
+/// How a function reads what it is given, where the type that scripts see does not say it. Scripts cannot tell, but the
+/// function gets something else, so it has to be as in the original.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Reading {
+    /// As the type says. Things that are of another kind or gone are nothing.
+    Plain,
+    /// A whole number that is 0 if it is negative.
+    Unsigned,
+    /// A thing that can also be an item in an inventory.
+    MaybeCarried,
+    /// A script itself, whatever it is on.
+    Script,
 }
 
 /// A Rust type that functions of the game can give to scripts.
@@ -137,7 +133,7 @@ macro_rules! plain_values {
                 ValueType::$variant
             }
 
-            fn from_value(value: Value) -> Option<Self> {
+            fn from_value(value: Value, _: &dyn Surroundings) -> Option<Self> {
                 if let Value::$variant(value) = value { Some(value) } else { None }
             }
         }
@@ -160,12 +156,36 @@ plain_values! {
     bool: Bool;
 }
 
+/// A negative number becomes 0 on the way in.
+impl Argument for u32 {
+    const READING: Reading = Reading::Unsigned;
+
+    fn value_type() -> ValueType {
+        ValueType::Integer
+    }
+
+    fn from_value(value: Value, world: &dyn Surroundings) -> Option<Self> {
+        i32::from_value(value, world).map(|number| number.max(0).cast_unsigned())
+    }
+}
+
+/// Numbers that are too high for scripts become negative.
+impl Answer for u32 {
+    fn value_type() -> ValueType {
+        ValueType::Integer
+    }
+
+    fn into_value(self) -> Value {
+        Value::Integer(self.cast_signed())
+    }
+}
+
 impl Argument for Value {
     fn value_type() -> ValueType {
         ValueType::Any
     }
 
-    fn from_value(value: Value) -> Option<Self> {
+    fn from_value(value: Value, _: &dyn Surroundings) -> Option<Self> {
         Some(value)
     }
 }
@@ -190,41 +210,18 @@ impl Answer for () {
     }
 }
 
-/// Scripts can always give nothing in the place of an object, so a function must be ready for it.
-impl<K: Class> Argument for Option<Object<K>> {
-    fn value_type() -> ValueType {
-        ValueType::Object(Name::new(K::NAME))
-    }
-
-    fn from_value(value: Value) -> Option<Self> {
-        match value {
-            Value::None => Some(None),
-            Value::Object { handle, .. } => Some(Some(Object::new(handle))),
-            _ => None,
-        }
-    }
-}
-
-impl<K: Class> Answer for Option<Object<K>> {
-    fn value_type() -> ValueType {
-        ValueType::Object(Name::new(K::NAME))
-    }
-
-    fn into_value(self) -> Value {
-        self.map_or(Value::None, |object| Value::Object { handle: object.handle, class: Name::new(K::NAME) })
-    }
-}
-
 /// Nothing counts as an empty list.
 impl<T: Argument> Argument for Vec<T> {
+    const READING: Reading = T::READING;
+
     fn value_type() -> ValueType {
         ValueType::List(Box::new(T::value_type()))
     }
 
-    fn from_value(value: Value) -> Option<Self> {
+    fn from_value(value: Value, world: &dyn Surroundings) -> Option<Self> {
         match value {
             Value::None => Some(Self::new()),
-            Value::List(values) => values.into_iter().map(T::from_value).collect(),
+            Value::List(values) => values.into_iter().map(|value| T::from_value(value, world)).collect(),
             _ => None,
         }
     }

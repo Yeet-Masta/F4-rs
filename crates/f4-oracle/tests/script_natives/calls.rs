@@ -1,0 +1,480 @@
+//! Calls each of the game's functions through the game's own machine, and hands the same values to the port.
+
+use std::{collections::HashMap, rc::Rc, sync::Arc};
+
+use f4_core::{name::Name, random::Random};
+use f4_oracle::game::game;
+use f4_script::{
+    FormOrItem, Handle, Reading, ReferenceOrItem, Scripted, Surroundings as _, Value, ValueType,
+    value::{Answer as _, Argument as _},
+};
+
+use super::{
+    classes,
+    original::{self, Original, Variable, get, make_text},
+    table::{self, Signature},
+    trap::{Arrived, CALLS, Call, Given, PLAN, Plan, keep},
+    world::World,
+};
+
+/// Numbers of plain types in the original.
+const TEXT: usize = 2;
+const INTEGER: usize = 3;
+const NUMBER: usize = 4;
+const BOOL: usize = 5;
+const ANY: usize = 6;
+
+/// A value of a script, for both.
+#[derive(Clone, Debug)]
+struct Both {
+    theirs: Variable,
+    ours: Value,
+}
+
+/// The game with its functions, and the same things for the port.
+struct Bench<'a> {
+    original: Original<'a>,
+    world: World,
+    random: Random,
+    handles: Vec<Handle>,
+    /// Scripts on things, which are made only once.
+    objects: HashMap<(Name, Option<Handle>), original::Object>,
+    /// How many calls there were.
+    calls: u32,
+}
+
+impl Bench<'_> {
+    /// A handle that a script of a class could have: mostly of the right kind and there, but not always.
+    fn handle(&mut self, class: Name) -> Option<Handle> {
+        let is_right = |handle: &Handle| self.world.is_kind(*handle, class) != Some(false);
+        let wanted: Vec<_> = match self.random.below(8) {
+            0 => return None,
+            1 | 2 => self.handles.clone(),
+            _ => self.handles.iter().copied().filter(is_right).collect(),
+        };
+        wanted.get(self.random.below(wanted.len() as u32) as usize).copied()
+    }
+
+    /// A script of a class on something, which counts one more user.
+    fn object(&mut self, class: Name, handle: Option<Handle>) -> Variable {
+        const COUNT: usize = 0x28;
+        let original = &self.original;
+        let object = *self.objects.entry((class, handle)).or_insert_with(|| {
+            let object = original.object(&class).unwrap_or_else(|| panic!("no {class}: {:?}", original.log()));
+            if let Some(handle) = handle {
+                original.bind(object, handle.bits());
+            }
+            object
+        });
+        // SAFETY: the object counts its users there.
+        unsafe { *((object.0 + COUNT) as *mut u32) += 1 };
+        Variable { kind: get(object.0, 8), value: object.0 }
+    }
+
+    /// Something that a script could give for a type.
+    fn value(&mut self, kind: &ValueType) -> Both {
+        const NUMBERS: [i32; 6] = [0, 1, -1, i32::MIN, i32::MAX, i32::MIN + 1];
+        const TEXTS: [&str; 4] = ["", "OnHit", "a longer text with spaces", "Ünïcode"];
+        let plain = |kind, value| Variable { kind, value };
+        match kind {
+            ValueType::Integer => {
+                let number = match self.random.below(3) {
+                    0 => NUMBERS[self.random.below(6) as usize],
+                    _ => self.random.number().cast_signed(),
+                };
+                Both { theirs: plain(INTEGER, number.cast_unsigned() as usize), ours: Value::Integer(number) }
+            }
+            ValueType::Number => {
+                let number = self.random.between(-1000.0, 1000.0);
+                Both { theirs: plain(NUMBER, number.to_bits() as usize), ours: Value::Number(number) }
+            }
+            ValueType::Bool => {
+                let yes = self.random.below(2) == 1;
+                Both { theirs: plain(BOOL, usize::from(yes)), ours: Value::Bool(yes) }
+            }
+            ValueType::Text => {
+                let text = TEXTS[self.random.below(3) as usize];
+                Both { theirs: plain(TEXT, make_text(text)), ours: Value::Text(text.into()) }
+            }
+            ValueType::Object(class) => {
+                let handle = self.handle(*class);
+                let theirs = self.object(*class, handle);
+                // A variable without any object is another way to have nothing.
+                let theirs = match handle {
+                    None if self.random.below(2) == 0 => Variable { value: 0, ..theirs },
+                    _ => theirs,
+                };
+                let ours = handle.map_or(Value::None, |handle| Value::Object { handle, class: *class });
+                Both { theirs, ours }
+            }
+            ValueType::Any => {
+                let kinds =
+                    [ValueType::Integer, ValueType::Text, ValueType::Number, ValueType::Object(Name::new("Actor"))];
+                let Both { theirs, ours } = match self.random.below(5) {
+                    4 => Both { theirs: Variable::default(), ours: Value::None },
+                    kind => self.value(&kinds[kind as usize]),
+                };
+                // SAFETY: the game frees it with `free` of the C library, as its own functions for memory are replaced.
+                let inner = unsafe {
+                    let inner = libc::malloc(size_of::<Variable>()).cast::<Variable>();
+                    inner.write(theirs);
+                    inner
+                };
+                Both { theirs: plain(ANY, inner.expose_provenance()), ours }
+            }
+            ValueType::List(element) => self.list(element),
+            ValueType::None | ValueType::Struct(_) => panic!("no function takes {kind:?}"),
+        }
+    }
+
+    fn list(&mut self, element: &ValueType) -> Both {
+        /// How much more the number of a list is than that of what it has.
+        const LIST: usize = 10;
+        /// Where the machine makes lists, and where they have their items.
+        const MAKE: usize = 25 * 8;
+        const ITEMS: usize = 0x18;
+        assert_eq!(*element, ValueType::Any, "functions take no other lists");
+        let kind = ANY + LIST;
+        let count = self.random.below(4);
+        if count == 0 && self.random.below(2) == 0 {
+            return Both { theirs: Variable { kind, value: 0 }, ours: Value::None };
+        }
+        let (machine, mut made) = (self.original.address(), 0_usize);
+        // SAFETY: the signature of `CreateArray`.
+        let is_made = unsafe {
+            let make: unsafe extern "win64" fn(usize, *const usize, u32, *mut usize) -> bool =
+                std::mem::transmute(get::<usize>(get(machine, 0), MAKE));
+            make(machine, &raw const kind, count, &raw mut made)
+        };
+        assert!(is_made);
+        let first: usize = get(made, ITEMS);
+        let mut ours = Vec::new();
+        for index in 0..count as usize {
+            let item = self.value(element);
+            // SAFETY: the list has as many items, and nobody else uses it yet.
+            unsafe { *(first as *mut Variable).add(index) = item.theirs };
+            ours.push(item.ours);
+        }
+        Both { theirs: Variable { kind, value: made }, ours: Value::List(ours) }
+    }
+
+    /// Something that a function could give for its type, and what it is for the port.
+    fn answer(&mut self, signature: &Signature) -> (Given, Value) {
+        if signature.is_latent {
+            return (Given::Plain(1), Value::None);
+        }
+        // What is in the rest of a register means nothing.
+        let noise = u64::from(self.random.number()) << 32;
+        match &signature.result {
+            ValueType::None => (Given::Plain(noise), ().into_value()),
+            ValueType::Integer => {
+                let number = self.random.number();
+                (Given::Plain(noise | u64::from(number)), number.into_value())
+            }
+            ValueType::Number => {
+                let number = self.random.between(-1e6, 1e6);
+                (Given::Plain(noise | u64::from(number.to_bits())), number.into_value())
+            }
+            ValueType::Bool => {
+                let yes = self.random.below(2) == 1;
+                (Given::Plain(noise | u64::from(yes)), yes.into_value())
+            }
+            ValueType::Text => {
+                let text = ["", "Mojave", "Diamond City"][self.random.below(3) as usize];
+                (Given::Counted(make_text(text)), Arc::<str>::from(text).into_value())
+            }
+            ValueType::Any => {
+                let Both { theirs, ours } = self.value(&ValueType::Integer);
+                (Given::Variable(theirs), ours)
+            }
+            ValueType::Object(class) if *class == Name::new("ScriptObject") => {
+                let handle = self.handle(*class);
+                let script = handle.map(|handle| Scripted { handle: Some(handle), class: *class });
+                let place = handle.map_or(0, |_| self.object(*class, handle).value);
+                (Given::Counted(place), script.into_value())
+            }
+            ValueType::Object(class) => {
+                let (place, value) = self.thing_to_give(*class);
+                (Given::Plain(place), value)
+            }
+            ValueType::List(element) => self.list_to_give(element),
+            ValueType::Struct(name) => panic!("no function gives {name}"),
+        }
+    }
+
+    /// Something that is there and of the right kind, or nothing.
+    fn thing_to_give(&mut self, class: Name) -> (u64, Value) {
+        let found = self
+            .handle(class)
+            .filter(|&handle| self.world.is_kind(handle, class) == Some(true) && self.world.place(handle).is_some());
+        let Some(handle) = found else { return (0, Value::None) };
+        let place = self.world.place(handle).unwrap() as u64;
+        // As the machine does it when it gets the answer.
+        let handle = match handle {
+            Handle::Form(form) => self.world.item_of(form).map_or(handle, f4_script::Carried::handle),
+            _ => handle,
+        };
+        (place, Value::Object { handle, class })
+    }
+
+    fn list_to_give(&mut self, element: &ValueType) -> (Given, Value) {
+        /// `ArrayWrapper::ReplaceArray` for each type that functions give.
+        const MAKERS: [(&str, usize); 4] = [
+            ("Actor", 0x1_4139_4f80),
+            ("Location", 0x1_413a_bd90),
+            ("LocationRefType", 0x1_4141_fdf0),
+            ("ObjectReference", 0x1_4141_ff50),
+        ];
+        const MAKE_NUMBERS: usize = 0x1_4141_fc60;
+        let count = self.random.below(4);
+        let (items, ours): (Vec<_>, Vec<_>);
+        let make = match element {
+            ValueType::Number => {
+                let numbers: Vec<_> = (0..count).map(|_| self.random.between(-9.0, 9.0)).collect();
+                // Two of them are in each word.
+                items = numbers
+                    .chunks(2)
+                    .map(|pair| {
+                        u64::from(pair[0].to_bits()) | pair.get(1).map_or(0, |next| u64::from(next.to_bits()) << 32)
+                    })
+                    .collect();
+                ours = numbers.into_iter().map(Value::Number).collect();
+                MAKE_NUMBERS
+            }
+            ValueType::Object(class) => {
+                (items, ours) = (0..count).map(|_| self.thing_to_give(*class)).unzip();
+                MAKERS.iter().find(|(name, _)| *class == Name::new(name)).expect("there is a maker").1
+            }
+            other => panic!("no function gives a list of {other:?}"),
+        };
+        let given = Given::List { make, items: keep(&items), count };
+        // The game gives no list instead of an empty one, which is the same for scripts.
+        (given, if count == 0 { Value::None } else { Value::List(ours) })
+    }
+
+    /// Lets the game's machine call a function. Gives what arrived, if it was called at all, and what came back.
+    fn call(
+        &mut self,
+        signature: &Signature,
+        script: Option<Variable>,
+        arguments: &[Variable],
+        given: Given,
+    ) -> (Option<Call>, Value) {
+        /// A call is begun in one update and ended in the next ones.
+        const ROUNDS: u32 = 6;
+        const TIME: f32 = 1e6;
+        self.calls += 1;
+        PLAN.set(Some(Plan {
+            original: (&raw const self.original).cast(),
+            machine: self.original.address(),
+            signature: signature.clone(),
+            given,
+        }));
+        CALLS.take();
+        let object = script.map(|script| original::Object(script.value));
+        self.original.start(self.calls, &signature.class, object, &signature.name, arguments);
+        let (mut result, mut call) = (None, None);
+        for _ in 0..ROUNDS {
+            self.original.run_scripts(TIME);
+            self.original.update(TIME);
+            if let Some(found) = CALLS.take().pop() {
+                if let (true, Some(stack)) = (signature.is_latent, found.stack) {
+                    self.original.end_wait(stack, &Variable::default());
+                }
+                call = Some(found);
+            }
+            result = result.or(self.original.ended().pop());
+            if result.is_some() {
+                break;
+            }
+        }
+        PLAN.set(None);
+        let (number, result) = result.unwrap_or_else(|| panic!("{signature:?} did not end: {:?}", self.original.log()));
+        assert_eq!(number, self.calls);
+        (call, result)
+    }
+
+    /// Finds out how a function reads what it is given, by what arrives.
+    fn learn(&mut self, signature: &mut Signature) {
+        let right = |bench: &Self, class: Name| {
+            let mut things = bench.handles.iter().copied();
+            things.find(|&handle| {
+                bench.world.is_kind(handle, class) != Some(false) && bench.world.place(handle).is_some()
+            })
+        };
+        let script = signature.is_method.then(|| {
+            let class = Name::new(&signature.class);
+            let handle = right(self, class);
+            self.object(class, handle)
+        });
+        let arguments: Vec<_> = signature
+            .parameters
+            .iter()
+            .map(|kind| match kind {
+                ValueType::Integer => Variable { kind: INTEGER, value: u32::MAX as usize },
+                ValueType::Object(class) => {
+                    let handle = right(self, *class);
+                    self.object(*class, handle)
+                }
+                _ => self.value(kind).theirs,
+            })
+            .collect();
+        let (given, _) = self.answer(signature);
+        let (call, _) = self.call(signature, script, &arguments, given);
+        let call = call.unwrap_or_else(|| panic!("{signature:?} is not called: {:?}", self.original.log()));
+        let reading = |arrived: &Arrived| match arrived {
+            Arrived::Value(Value::Integer(0)) => Reading::Unsigned,
+            Arrived::Value(_) | Arrived::Thing(_) => Reading::Plain,
+            Arrived::Carried { .. } => Reading::MaybeCarried,
+            Arrived::Script(_) => Reading::Script,
+        };
+        signature.readings = call.arguments.iter().map(reading).collect();
+        signature.receiver = call.receiver.as_ref().map(reading);
+    }
+}
+
+/// What a function of the port gets.
+fn arrives(kind: &ValueType, reading: Reading, value: Value, world: &World) -> Arrived {
+    fn plain<T: f4_script::value::Argument + f4_script::value::Answer>(value: Value, world: &World) -> Arrived {
+        Arrived::Value(T::from_value(value, world).expect("it has the right type").into_value())
+    }
+
+    match (kind, reading) {
+        (ValueType::Integer, Reading::Unsigned) => plain::<u32>(value, world),
+        (ValueType::Integer, _) => plain::<i32>(value, world),
+        (ValueType::Number, _) => plain::<f32>(value, world),
+        (ValueType::Bool, _) => plain::<bool>(value, world),
+        (ValueType::Text, _) => plain::<Arc<str>>(value, world),
+        (ValueType::Any, _) => plain::<Value>(value, world),
+        (ValueType::List(_), _) => plain::<Vec<Value>>(value, world),
+        (ValueType::Object(_), Reading::Script) => {
+            Arrived::Script(Option::<Scripted>::from_value(value, world).expect("it is an object"))
+        }
+        (ValueType::Object(class), Reading::MaybeCarried) if *class == Name::new("Form") => {
+            carried(match Option::<FormOrItem>::from_value(value, world).expect("it is an object") {
+                None => (None, None),
+                Some(FormOrItem::Form(form)) => (Some(form), None),
+                Some(FormOrItem::Item(item)) => (None, Some(item)),
+            })
+        }
+        (ValueType::Object(_), Reading::MaybeCarried) => {
+            carried(match Option::<ReferenceOrItem>::from_value(value, world).expect("it is an object") {
+                None => (None, None),
+                Some(ReferenceOrItem::Reference(reference)) => (Some(reference), None),
+                Some(ReferenceOrItem::Item { item, reference }) => (reference, Some(item)),
+            })
+        }
+        (ValueType::Object(class), _) => classes::thing(*class, value, world),
+        (ValueType::None | ValueType::Struct(_), _) => panic!("no function takes {kind:?}"),
+    }
+}
+
+fn carried((thing, item): (Option<f4_forms::FormId>, Option<f4_script::Carried>)) -> Arrived {
+    Arrived::Carried { thing, owner: item.map(|item| item.owner), item: item.map_or(0, |item| item.item) }
+}
+
+/// Whether two results are the same for scripts. Which script on a thing it is, other tests look at.
+fn is_same(ours: &Value, theirs: &Value) -> bool {
+    match (ours, theirs) {
+        (Value::Object { handle: ours, .. }, Value::Object { handle: theirs, .. }) => ours == theirs,
+        (Value::List(ours), Value::List(theirs)) => {
+            ours.len() == theirs.len() && ours.iter().zip(theirs).all(|(ours, theirs)| is_same(ours, theirs))
+        }
+        _ => ours == theirs,
+    }
+}
+
+/// Runs `action` with all functions of the game, of which is known how they read what they get.
+fn with_functions(action: impl FnOnce(&mut Bench<'_>, &[Signature])) {
+    let mut game = game();
+    World::replace_lookups(&mut game);
+    let files = table::scripts();
+    let original = Original::new(&mut game, Rc::clone(&files));
+    let mut functions = table::register(&original);
+    let named = functions.iter().flat_map(|function| {
+        let mentioned = function.parameters.iter().chain([&function.result]).filter_map(|kind| match kind {
+            ValueType::Object(class) => Some(*class),
+            ValueType::List(element) => match **element {
+                ValueType::Object(class) => Some(class),
+                _ => None,
+            },
+            _ => None,
+        });
+        mentioned.chain([Name::new(&function.class)])
+    });
+    let world = World::new(&original, files, named);
+    let handles = world.handles();
+    let random = Random::new(7);
+    let mut bench = Bench { original, world, random, handles, objects: HashMap::new(), calls: 0 };
+    for function in &mut functions {
+        bench.learn(function);
+    }
+    action(&mut bench, &functions);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_arrives_and_comes_back() {
+    /// How often each function is called.
+    const TIMES: u32 = 40;
+    with_functions(|bench, functions| {
+        let (mut refused, mut without_thing, mut differences) = (0, 0, Vec::new());
+        for signature in functions {
+            for _ in 0..TIMES {
+                let class = Name::new(&signature.class);
+                let handle = bench.handle(class);
+                let script = signature.is_method.then(|| bench.object(class, handle));
+                let given: Vec<_> = signature.parameters.iter().map(|kind| bench.value(kind)).collect();
+                let (answer, expected) = bench.answer(signature);
+                let theirs: Vec<_> = given.iter().map(|value| value.theirs).collect();
+                let (call, result) = bench.call(signature, script, &theirs, answer);
+
+                let ours = ours(signature, Scripted { handle, class }, &given, &bench.world);
+                let expected = if ours.is_some() { expected } else { Value::None };
+                refused += u32::from(ours.is_none());
+                let mut theirs = call.map(|call| (call.receiver, call.arguments));
+                for argument in theirs.iter_mut().flat_map(|(_, arguments)| arguments) {
+                    // A `Value` cannot be a script that is on nothing, so the port gives nothing at all.
+                    if matches!(argument, Arrived::Script(Some(Scripted { handle: None, .. }))) {
+                        *argument = Arrived::Script(None);
+                        without_thing += 1;
+                    }
+                }
+                if ours != theirs || !is_same(&expected, &result) {
+                    differences.push(format!(
+                        "{}.{} on {handle:?} with {given:?}:\nours   {ours:?} {expected:?}\ntheirs {theirs:?} {result:?}",
+                        signature.class, signature.name
+                    ));
+                }
+            }
+        }
+        println!("{} calls, {refused} on nothing that is there", bench.calls);
+        assert!(refused > 1000 && without_thing > 20, "{refused} on what is gone, {without_thing} without a thing");
+        let first = differences.iter().take(10).cloned().collect::<Vec<_>>().join("\n");
+        assert!(differences.is_empty(), "{} differ:\n{first}", differences.len());
+    });
+}
+
+/// What the port hands to a function: what it is called on, and the arguments. Nothing if it is not called.
+fn ours(
+    signature: &Signature,
+    script: Scripted,
+    given: &[Both],
+    world: &World,
+) -> Option<(Option<Arrived>, Vec<Arrived>)> {
+    let receiver = match signature.receiver {
+        None => None,
+        Some(Reading::Script) => Some(Arrived::Script(Some(script))),
+        Some(reading) => {
+            let value = script.handle.map_or(Value::None, |handle| Value::Object { handle, class: script.class });
+            let receiver = arrives(&ValueType::Object(script.class), reading, value, world);
+            if matches!(receiver, Arrived::Thing(None) | Arrived::Carried { thing: None, owner: None, .. }) {
+                return None;
+            }
+            Some(receiver)
+        }
+    };
+    let arguments = signature.parameters.iter().zip(&signature.readings).zip(given);
+    let arguments = arguments.map(|((kind, &reading), value)| arrives(kind, reading, value.ours.clone(), world));
+    Some((receiver, arguments.collect()))
+}
