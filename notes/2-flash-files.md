@@ -48,7 +48,7 @@ Release, 4 cores in the cloud, from the archive to the first frame, the fastest 
 | `StreamingInstallMenu` | 99 ms | 52 ms |
 | `LevelUpMenu` | 186 ms | 71 ms |
 
-**42 of 46 menus open in less than 20 milliseconds.** The others are the last three above and, by a hair, `MainMenu` (20.1). What is left is Ruffle's: 9 ms to make its own classes for each player, scripts of the HUD, and for the level-up menu 4.6 MB of shapes and unpacking them. The test counts the time that its own thread works, so that other tests do not disturb it, and wants 30 of 46.
+**42 of 46 menus open in less than 20 milliseconds.** The others are the last three above and, by a hair, `MainMenu` (20.1). What is left is Ruffle's: 9 ms to make its own classes for each player, scripts of the HUD, and for the level-up menu 4.6 MB of shapes and unpacking them. The test counts the time that its own thread works, keeps the other tests of its program waiting, and wants 30 of 46, as the machine can have other work.
 
 What made the difference: fonts read once (about 16 ms for each menu), and movies that are not packed again after `scaleform.gfx` is put in.
 
@@ -65,6 +65,10 @@ What made the difference: fonts read once (about 16 ms for each menu), and movie
 **Planted errors:** 31. 29 were found at once. Two were missed, and are found since the tests are stricter: somebody who waits for a file and gets nothing, and the height of letters.
 
 **The game's player asks for no picture in these 46 menus,** as nothing of the game is behind them. That ours asks by the same names is in the small movie only. Conversations with `2-flash-movie` can show it for the map and saves.
+
+**Run:** `cargo fmt --all --check`, `xtask tidy`, `xtask ledger`, clippy with `-D warnings`; all tests without the game in debug and release (2,321 pass in each); with the game `flash_files`, `flash`, `scaleform` and `translations` in debug and release. All of `flash_files` takes 8 seconds. Profiles: exe, base, and dlc, as `HolotapeMenu (Automatron)` has its movie in an add-on. `every_archived_file_is_found` in `files.rs` fails on this machine, as it wants the archives of all profiles; `f4-platform` was not changed.
+
+**Checked against the skill rust-port:** by their lines in the rule index, `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `trait-`, `conv-`, `closure-`, `coll-`, `mem-`, `num-`, `test-`, `unsafe-`, `doc-`, `proj-`, `lint-` and `anti-`. Repaired: a copy of each opened movie that nobody needed, a comment on kerning that had it the wrong way around, and a test of time that others could disturb. Left aside: `type-no-stringly` for the files with problems, which are paths to show to somebody; `own-rc-single-thread` and `own-refcell-interior`, as Ruffle's traits work through `&self` and a player stays on its thread.
 
 ## Decisions
 
