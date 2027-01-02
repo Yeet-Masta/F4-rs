@@ -25,8 +25,8 @@ use f4_forms::{
     person::Person,
 };
 use f4_gameplay::inventory::{
-    Inventory, Particulars, Stack,
-    filling::Source,
+    Inventory, Marks, Particulars, Wearing,
+    filling::{Source, is_filled_at_once},
     moving::{CAPS, Delivery, Event, Exchange, Holder, HolderKind, Moved, Reason, Removal, Supply},
     stack::UniqueNumber,
 };
@@ -35,7 +35,7 @@ use f4_world::ownership::{Owner, Who};
 use proptest::prelude::*;
 
 use super::{
-    Extras, FORMS, Object, SLOT, any_part, any_particulars, extras_here, extras_there, few_cases, find_form, known, list_here,
+    Extras, FORMS, Object, SLOT, any_part, any_particulars, extras_here, extras_there, few_cases, field, find_form, known, list_here,
     list_there, load, make_particulars, nothing, read, write,
 };
 
@@ -60,8 +60,7 @@ const THINGS: [FormId; 7] = [WHOLE, LABELED, BUILT, ARMOR, AMMO, SINGLE, CAPS];
 const IS_UNIQUE: u32 = 1 << 22;
 
 /// The forms, with the flags and the fields of their records.
-fn records() -> Vec<(Tag, FormId, u32, Vec<u8>)> {
-    let field = |tag: &[u8; 4], data: &[u8]| [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat();
+fn records() -> Vec<(Tag, FormId, u32, u16, Vec<u8>)> {
     let links = |ids: &[FormId]| ids.iter().flat_map(|id| id.0.to_le_bytes()).collect::<Vec<u8>>();
     let label = [field(b"KSIZ", &1_u32.to_le_bytes()), field(b"KWDA", &links(&[LABEL]))].concat();
     // A single template without parts: counts, levels, parent, default, labels, tiers.
@@ -93,7 +92,7 @@ fn records() -> Vec<(Tag, FormId, u32, Vec<u8>)> {
         (Person::TAG, SOMEBODY, 0, vec![]),
         (Tag(*b"KYWD"), LABEL, 0, vec![]),
     ];
-    others.chain(own).collect()
+    others.chain(own).map(|(tag, id, flags, data)| (tag, id, flags, 131, data)).collect()
 }
 
 fn forms() -> &'static Forms {
@@ -358,9 +357,9 @@ fn alone() -> MutexGuard<'static, Game> {
     }
     IS_READY.get_or_init(|| {
         call!(game, 0x1_40d4_d320, fn());
-        for (tag, id, flags, data) in records() {
+        for (tag, id, flags, version, data) in records() {
             if !known().contains_key(&id.0) {
-                let form = game.load_form_with(tag, flags, 131, &data).address;
+                let form = game.load_form_with(tag, flags, version, &data).address;
                 write(form, 0x14, id.0);
                 known().insert(id.0, form);
             }
@@ -380,7 +379,7 @@ fn alone() -> MutexGuard<'static, Game> {
 ///
 /// Somebody is one that says that it is an actor, and has room for what the game looks for there, as only functions
 /// for all references are called.
-fn make_reference(game: &Game, id: FormId, base: Object, is_actor: bool) -> Object {
+pub fn make_reference(game: &Game, id: FormId, base: Object, is_actor: bool) -> Object {
     /// The type that the game sees in actors, and their size.
     const ACTOR: u8 = 0x41;
     const ACTOR_SIZE: usize = 0x490;
@@ -389,12 +388,11 @@ fn make_reference(game: &Game, id: FormId, base: Object, is_actor: bool) -> Obje
 
     let place = Box::leak(vec![0_u128; ACTOR_SIZE / 16].into_boxed_slice()).as_mut_ptr().expose_provenance();
     let has_no_number = game.thread_local::<bool>(HAS_NO_NUMBER);
-    // SAFETY: the game has a flag there, and the constructor is for the place of a reference, which is smaller.
-    unsafe {
-        let before = has_no_number.replace(true);
-        call!(game, 0x1_403e_b590, fn(Object) -> Object, place);
-        has_no_number.write(before);
-    }
+    // SAFETY: the game has a flag there.
+    let before = unsafe { has_no_number.replace(true) };
+    call!(game, 0x1_403e_b590, fn(Object) -> Object, place);
+    // SAFETY: as above.
+    unsafe { has_no_number.write(before) };
     if is_actor {
         write(place, 0x1a, ACTOR);
     }
@@ -622,9 +620,9 @@ proptest! {
                     let list = make_particulars(&game, &like);
                     call!(game, 0x1_401a_6fd0, fn(Object, bool, Object, Object, u32, bool, bool),
                         item, true, list, 0, u32::MAX, false, false);
-                    let wearing = f4_gameplay::inventory::Wearing {
+                    let wearing = Wearing {
                         like: Some(&like),
-                        slot: f4_gameplay::inventory::Marks::FIRST_SLOT,
+                        slot: Marks::FIRST_SLOT,
                         is_fixed: false,
                         is_forced: false,
                     };
@@ -725,7 +723,7 @@ proptest! {
         let exchange = &mut Exchange { forms, supply: chance, events: &mut events };
         let is_filled = call!(game, 0x1_403f_d7c0, fn(Object, bool) -> bool, theirs, false);
         if !is_person {
-            assert_eq!(f4_gameplay::inventory::filling::is_filled_at_once(&contents, forms), is_filled, "{contents:?}");
+            assert_eq!(is_filled_at_once(&contents, forms), is_filled, "{contents:?}");
         } else if !is_filled {
             // Only somebody in a cell that is loaded is filled without a reason, and that is not here.
             return Ok(());
@@ -764,4 +762,3 @@ fn any_thing(random: &mut Random) -> Particulars {
     particulars
 }
 
-const _: fn(u32, Particulars) -> Stack = Stack::new;

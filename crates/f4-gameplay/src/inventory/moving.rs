@@ -81,7 +81,8 @@ pub struct Dice<'a> {
 impl Supply for Dice<'_> {
     fn assemble(&mut self, object: FormId, conditions: Option<&Conditions>) -> Option<Assembly> {
         let object = Buildable::find(self.assembler.draw.forms, object)?;
-        self.assembler.choose(object, conditions, Wanted::Fitting, self.random)
+        let anything = Conditions::default();
+        self.assembler.choose(object, conditions.unwrap_or(&anything), Wanted::Fitting, self.random)
     }
 
     fn draw(&mut self, list: FormId, level: u16, count: u16) -> Vec<Taken<'_>> {

@@ -5,12 +5,12 @@ use std::borrow::Cow;
 use f4_core::formulas::{items::Condition, trade::EnchantedValue};
 use f4_forms::{
     Form, FormId, Forms, Link,
-    equipment::{Ammo, Armor, Weapon},
+    equipment::{Ammo, Armor, Equipment, Weapon},
     instance::{Assembly, MadeArmor, MadeWeapon},
     item::{Book, Holotape, Key, MiscItem},
     keyword::Keyword,
     light::Light,
-    magic::{Casting, Enchantment, Ingestible, Ingredient},
+    magic::{Casting, Ingestible, Ingredient},
 };
 
 use super::{
@@ -177,14 +177,13 @@ impl<'a> Carried<'a> {
         of_any!(self, form => form.id)
     }
 
-    /// The magic that it has by its form, and how much of it.
-    fn enchantment(self) -> Option<(Link<Enchantment>, u16)> {
-        let equipment = match self {
-            Self::Armor(form) => &form.data.equipment,
-            Self::Weapon(form) => &form.data.equipment,
-            _ => return None,
-        };
-        Some((equipment.enchantment?, equipment.enchantment_amount))
+    /// What weapons and armor have in common.
+    fn equipment(self) -> Option<&'a Equipment> {
+        match self {
+            Self::Armor(form) => Some(&form.data.equipment),
+            Self::Weapon(form) => Some(&form.data.equipment),
+            _ => None,
+        }
     }
 }
 
@@ -253,14 +252,17 @@ pub fn price(object: Carried<'_>, particulars: &Particulars, rules: &PriceRules<
     let price = rules.condition.value((rules.deal)(whole as f32), condition);
     let caps = to_caps(if price > 0.0 && price < 1.0 { price.ceil() } else { price });
 
-    let (of_form, own) = (object.enchantment(), particulars.item.enchantment);
-    let enchantment = of_form.or(own).and_then(|(enchantment, _)| forms.get(enchantment));
-    let Some(enchantment) = enchantment.filter(|_| caps > 0) else { return caps };
+    let (equipment, own) = (object.equipment(), particulars.item.enchantment);
+    // Only weapons and armor have magic of their form, but all can have some of their own.
+    let enchantment = equipment.and_then(|equipment| equipment.enchantment).or(own.map(|(enchantment, _)| enchantment));
+    let Some(enchantment) = enchantment.and_then(|enchantment| forms.get(enchantment)).filter(|_| caps > 0) else {
+        return caps;
+    };
     let cost = (rules.magic_cost)(enchantment.id);
     if enchantment.data.casting == Some(Casting::AsLongAsWorn) {
         return caps.wrapping_add(to_caps(cost));
     }
-    let amount = of_form.map(|(_, amount)| amount).filter(|&amount| amount != 0);
+    let amount = equipment.map(|equipment| equipment.enchantment_amount).filter(|&amount| amount != 0);
     let amount = amount.or(own.map(|(_, amount)| amount)).unwrap_or(0);
     to_whole(rules.enchanted.of(caps as f32, amount.into(), cost))
 }
@@ -272,35 +274,6 @@ impl Held {
         let of_stack =
             |stack: &Stack| price(object, &stack.particulars, rules, forms).wrapping_mul(stack.count.cast_signed());
         self.stacks().iter().map(of_stack).fold(0, i32::wrapping_add)
-    }
-
-    /// What they cost that are stolen if somebody takes so many of them, beginning with a stack. All count as much as
-    /// those of that one.
-    ///
-    /// `is_stolen` says whether things with these particulars belong to somebody else.
-    pub fn stolen_price(
-        &self,
-        stack: usize,
-        count: u32,
-        is_stolen: impl Fn(&Particulars) -> bool,
-        rules: &PriceRules<'_>,
-        forms: &Forms,
-    ) -> u32 {
-        let object = Carried::find(forms, self.object());
-        let single = object.zip(self.stacks().get(stack));
-        let single = single.map_or(0, |(object, stack)| price(object, &stack.particulars, rules, forms));
-        let mut left = i64::from(count);
-        let mut price: u32 = 0;
-        for stack in self.stacks() {
-            if is_stolen(&stack.particulars) {
-                price = price.wrapping_add(stack.count.wrapping_mul(single.cast_unsigned()));
-            }
-            left -= i64::from(stack.count);
-            if left <= 0 {
-                break;
-            }
-        }
-        price
     }
 
     /// What all of them weigh. Things that a quest needs weigh nothing.

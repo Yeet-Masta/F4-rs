@@ -56,6 +56,7 @@ macro_rules! call {
 }
 
 mod things;
+mod worth;
 
 /// Writes into an object of the game.
 fn write<T>(object: Object, offset: usize, value: T) {
@@ -122,20 +123,20 @@ const FORMS: [(Tag, FormId, u32); 18] = [
 /// The forms from a plugin that is made here.
 fn forms() -> &'static Forms {
     static FORMS_HERE: OnceLock<Forms> = OnceLock::new();
-    FORMS_HERE.get_or_init(|| load(&FORMS.map(|(tag, id, flags)| (tag, id, flags, Vec::new()))))
+    FORMS_HERE.get_or_init(|| load(&FORMS.map(|(tag, id, flags)| (tag, id, flags, 131, Vec::new()))))
 }
 
-/// Forms from a plugin that is made here, by their type, number, flags and fields.
-fn load(records: &[(Tag, FormId, u32, Vec<u8>)]) -> Forms {
+/// Forms from a plugin that is made here, by their type, number, flags, version and fields.
+fn load(records: &[(Tag, FormId, u32, u16, Vec<u8>)]) -> Forms {
     let header = |tag: &[u8; 4], size: u32, numbers: [u32; 4]| {
         let numbers = [size].into_iter().chain(numbers).flat_map(u32::to_le_bytes);
         tag.iter().copied().chain(numbers).collect::<Vec<u8>>()
     };
     let mut plugin = header(b"TES4", 0, [1, 0, 0, 131]);
-    for (tag, id, flags, data) in records {
+    for (tag, id, flags, version, data) in records {
         let size = data.len() as u32;
         plugin.extend(header(b"GRUP", 48 + size, [u32::from_le_bytes(tag.0), 0, 0, 0]));
-        plugin.extend(header(&tag.0, size, [*flags, id.0, 0, 131]));
+        plugin.extend(header(&tag.0, size, [*flags, id.0, 0, (*version).into()]));
         plugin.extend(data);
     }
     let made_up =
@@ -144,6 +145,15 @@ fn load(records: &[(Tag, FormId, u32, Vec<u8>)]) -> Forms {
     forms.load(&made_up, &plugin, None).unwrap();
     assert!(records.iter().all(|(tag, id, ..)| forms.type_of(*id) == Some(*tag)));
     forms
+}
+
+/// A field of a record.
+fn field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    let Ok(size) = u16::try_from(data.len()) else {
+        // Another field in front has the size.
+        return [b"XXXX\x04\0", &(data.len() as u32).to_le_bytes()[..], tag, &[0; 2], data].concat();
+    };
+    [&tag[..], &size.to_le_bytes(), data].concat()
 }
 
 /// The game with the same forms, and without menus.
