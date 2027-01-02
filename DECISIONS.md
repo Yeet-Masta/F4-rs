@@ -259,13 +259,13 @@ comparison with the game goes on catching mistakes.
   After the first session (`notes/1-ruffle.md`), Ruffle is what we build on: all 46 menus do the same in it. It needs a patch of our own, as Scaleform differs from Flash on purpose in about ten points. What is open is how its pictures look and get onto the screen, and mods that replace a whole menu.
 - **Mods have to work**, and after the port also those that need F4SE, with its plugins: HANDOFF.md, section 7, M11. Running the original's code for plugins was considered, as it would answer every call at once. It was left out: that code would work on its own copy of
   the game's state, which the Rust program does not keep.
+- **The Pip-Boy's app for phones is left out** (150 rows), and so are the 16 functions that tell Nvidia's driver about two cards in one computer, which `wgpu` has no use for.
 - **Bethesda.net is dropped.** What the rest of the game asks of it (which add-ons are there, whether one is signed in) needs an answer where it is asked.
-- **More is ported than the game needs.** The owner went through all that was `dropped` and wants six groups after all. Their 6,182 rows are `todo` again:
+- **More is ported than the game needs.** The owner went through all that was `dropped` and wants five groups after all. Their 6,166 rows are `todo` again:
   - **Debris** (`bNVFlexEnable`, 242 rows), with a solver of our own in place of Nvidia's library.
   - **Tools for developers** (313): how long scripts take, pictures and messages for finding errors, and what describes things.
   - **Commands of the console that are empty** in the released game (202). There is no code to port, so they are written anew by what their names say.
   - **What nothing in the game calls but plugins of F4SE may** (605), see `notes/2-unreachable.md`.
-  - **Extras for cards of Nvidia** (16): they only tell its driver about two cards that work together.
   - **The rest of Havok**, and a few other formats that no file of the game has (4,804). **This comes last**, as M12: Havok as a whole moves into a repository of its own, which this one then takes in as a submodule.
 - **This repository stays public.**
 - **Crates may come before their first slice**, unlike in M0: agents that work at once would otherwise all change `Cargo.toml` and `Cargo.lock`.
@@ -474,7 +474,7 @@ General code that others use lies **among** it in the folders that are still to 
 | `BSShaderData` (3) | Materials in JSON | ported, with `serde_json` |
 | `BSGeometrySegmentData` (2), `BSGraphicsUtility` (2) | Segments of meshes (`.ssf`) | the first is ported |
 | `TESRace` (2), `TESObjectARMA` (1), with a helper in `GlobalFunc` (1) | Regions of the face (`<race>FacialBoneRegions<sex>.txt`) and how bones scale with armour (`.sclp`) and the shape of the body | `todo` |
-| Pip-Boy data, its phone app and `bscompanion` (35) | Messages to and from the app on a phone | `todo`; no decision yet whether the app is ported |
+| Pip-Boy data, its phone app and `bscompanion` (35) | Messages to and from the app on a phone | The app is left out (the owner); the data are `todo` |
 | `bsdiag/JSONMetaData` (5) | Describes types and ranges of values as JSON. What for was not looked into | `todo` |
 | `facegen/lastError` (1) | Only `std::string::append`, whose one copy is filed under jsoncpp | |
 

@@ -245,6 +245,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | `IsActivateChild` of things that use each other in a circle | Never ends | Answers | Mods that do so | `circles_come_to_an_end` in `crates/f4-oracle/tests/script_things/main.rs` |
 | `GetNthLinkedRef` with a high number, and links in a circle | Takes that many steps, for seconds | The same answer at once | Nobody, but for the time | `circles_come_to_an_end`, as above |
 | `SetLinkedRef` on something that an alias links to something else for the same keyword | What its own link led to goes on counting it as linked. What the alias links it to may forget it | The own link is forgotten, and no other | `GetLinkedRefChildren` and its relatives, for things in such aliases | `the_game_forgets_the_wrong_link` and `the_own_link_is_forgotten_although_an_alias_has_one` in `crates/f4-oracle/tests/script_things/main.rs` |
+| The Pip-Boy on a phone (`bPipboyCompanionEnabled`) | A phone in the same network shows the Pip-Boy, if the setting is on | Is not there | Who uses the app | None |
 
 ## Found, and not changed yet
 

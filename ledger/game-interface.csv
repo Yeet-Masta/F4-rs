@@ -379,8 +379,8 @@ address,status,rust_path,note
 0x1409f75b0,dropped,,nothing in the executable refers to it
 0x1409f7840,dropped,,nothing in the executable refers to it
 0x1409f7890,dropped,,nothing in the executable refers to it
-0x1409f78e0,todo,,
-0x1409f7910,todo,,
+0x1409f78e0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f7910,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f7a00,dropped,,nothing in the executable refers to it
 0x1409f7a80,dropped,,nothing in the executable refers to it
 0x1409f7b10,dropped,,nothing in the executable refers to it
@@ -388,16 +388,16 @@ address,status,rust_path,note
 0x1409f7b80,dropped,,nothing in the executable refers to it
 0x1409f7bd0,merged,,0x1409ede60
 0x1409f7c40,generated,,
-0x1409f7ca0,todo,,
-0x1409f7cb0,todo,,
-0x1409f7ce0,todo,,
+0x1409f7ca0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f7cb0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f7ce0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f7d60,generated,,
 0x1409f7e40,dropped,,nothing in the executable refers to it
 0x1409f7e90,dropped,,nothing in the executable refers to it
-0x1409f7ee0,todo,,
-0x1409f7f30,todo,,
-0x1409f8070,todo,,
-0x1409f8140,todo,,
+0x1409f7ee0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f7f30,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f8070,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f8140,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f81d0,dropped,,nothing in the executable refers to it
 0x1409f8250,dropped,,nothing in the executable refers to it
 0x1409f82e0,dropped,,nothing in the executable refers to it
@@ -408,13 +408,13 @@ address,status,rust_path,note
 0x1409f8450,generated,,
 0x1409f8560,dropped,,nothing in the executable refers to it
 0x1409f85b0,dropped,,nothing in the executable refers to it
-0x1409f8600,todo,,
-0x1409f8630,todo,,
-0x1409f8660,todo,,
-0x1409f8790,todo,,
-0x1409f88b0,todo,,
-0x1409f88e0,todo,,
-0x1409f8910,todo,,
+0x1409f8600,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f8630,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f8660,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f8790,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f88b0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f88e0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f8910,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f8a10,dropped,,nothing in the executable refers to it
 0x1409f8a90,dropped,,nothing in the executable refers to it
 0x1409f8b20,dropped,,nothing in the executable refers to it
@@ -423,15 +423,15 @@ address,status,rust_path,note
 0x1409f8be0,merged,,0x1409ede60
 0x1409f8c60,generated,,
 0x1409f8cc0,generated,,
-0x1409f8d30,todo,,
-0x1409f8da0,todo,,
+0x1409f8d30,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f8da0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f8e60,generated,,
 0x1409f8ef0,generated,,
 0x1409f8f50,generated,,
 0x1409f9010,merged,,0x1409f8a10
 0x1409f9060,dropped,,nothing in the executable refers to it
-0x1409f90b0,todo,,
-0x1409f90e0,todo,,
+0x1409f90b0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f90e0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f9160,dropped,,nothing in the executable refers to it
 0x1409f91e0,dropped,,nothing in the executable refers to it
 0x1409f9270,dropped,,nothing in the executable refers to it
@@ -441,11 +441,11 @@ address,status,rust_path,note
 0x1409f93a0,generated,,
 0x1409f9470,dropped,,nothing in the executable refers to it
 0x1409f94c0,dropped,,nothing in the executable refers to it
-0x1409f9510,todo,,
+0x1409f9510,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f9540,generated,,
-0x1409f9590,todo,,
-0x1409f9630,todo,,
-0x1409f9650,todo,,
+0x1409f9590,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f9630,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f9650,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f96d0,dropped,,nothing in the executable refers to it
 0x1409f9750,dropped,,nothing in the executable refers to it
 0x1409f97e0,dropped,,nothing in the executable refers to it
@@ -453,12 +453,12 @@ address,status,rust_path,note
 0x1409f9850,dropped,,nothing in the executable refers to it
 0x1409f98a0,merged,,0x1409ede60
 0x1409f9900,generated,,
-0x1409f99a0,todo,,
-0x1409f99c0,todo,,
+0x1409f99a0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f99c0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f9ad0,dropped,,nothing in the executable refers to it
 0x1409f9b20,dropped,,nothing in the executable refers to it
-0x1409f9b70,todo,,
-0x1409f9ba0,todo,,
+0x1409f9b70,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409f9ba0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409f9c20,dropped,,nothing in the executable refers to it
 0x1409f9ca0,dropped,,nothing in the executable refers to it
 0x1409f9d30,dropped,,nothing in the executable refers to it
@@ -468,9 +468,9 @@ address,status,rust_path,note
 0x1409f9e60,generated,,
 0x1409f9f30,dropped,,nothing in the executable refers to it
 0x1409f9f80,dropped,,nothing in the executable refers to it
-0x1409f9fd0,todo,,
-0x1409fa000,todo,,
-0x1409fa080,todo,,
+0x1409f9fd0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fa000,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fa080,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fa1a0,merged,,0x1409f8a10
 0x1409fa220,dropped,,nothing in the executable refers to it
 0x1409fa2b0,dropped,,nothing in the executable refers to it
@@ -480,10 +480,10 @@ address,status,rust_path,note
 0x1409fa420,generated,,
 0x1409fa4f0,dropped,,nothing in the executable refers to it
 0x1409fa540,dropped,,nothing in the executable refers to it
-0x1409fa590,todo,,
-0x1409fa5e0,todo,,
-0x1409fa720,todo,,
-0x1409fa810,todo,,
+0x1409fa590,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fa5e0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fa720,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fa810,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fa8c0,dropped,,nothing in the executable refers to it
 0x1409fa940,dropped,,nothing in the executable refers to it
 0x1409fa9d0,dropped,,nothing in the executable refers to it
@@ -494,10 +494,10 @@ address,status,rust_path,note
 0x1409fab40,generated,,
 0x1409fac70,dropped,,nothing in the executable refers to it
 0x1409facc0,merged,,0x1409f8b90
-0x1409fad10,todo,,
-0x1409fad40,todo,,
-0x1409fada0,todo,,
-0x1409fae30,todo,,
+0x1409fad10,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fad40,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fada0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fae30,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409faeb0,dropped,,nothing in the executable refers to it
 0x1409faf30,dropped,,nothing in the executable refers to it
 0x1409fafc0,dropped,,nothing in the executable refers to it
@@ -507,10 +507,10 @@ address,status,rust_path,note
 0x1409fb0f0,generated,,
 0x1409fb1c0,dropped,,nothing in the executable refers to it
 0x1409fb210,dropped,,nothing in the executable refers to it
-0x1409fb260,todo,,
-0x1409fb290,todo,,
-0x1409fb2e0,todo,,
-0x1409fb370,todo,,
+0x1409fb260,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fb290,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fb2e0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fb370,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fb3f0,dropped,,nothing in the executable refers to it
 0x1409fb470,merged,,0x1409f8a10
 0x1409fb500,dropped,,nothing in the executable refers to it
@@ -520,17 +520,17 @@ address,status,rust_path,note
 0x1409fb630,generated,,
 0x1409fb690,dropped,,nothing in the executable refers to it
 0x1409fb6c0,dropped,,nothing that the game calls leads to it
-0x1409fb6f0,todo,,
-0x1409fb720,todo,,
-0x1409fb790,todo,,
-0x1409fb850,todo,,
+0x1409fb6f0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fb720,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fb790,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fb850,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fb8d0,generated,,
 0x1409fb9b0,dropped,,nothing in the executable refers to it
 0x1409fba00,dropped,,nothing in the executable refers to it
-0x1409fba50,todo,,
-0x1409fba80,todo,,
-0x1409fbab0,todo,,
-0x1409fbb40,todo,,
+0x1409fba50,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fba80,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fbab0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fbb40,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fbcf0,dropped,,nothing in the executable refers to it
 0x1409fbd70,dropped,,nothing in the executable refers to it
 0x1409fbdf0,dropped,,nothing in the executable refers to it
@@ -547,17 +547,17 @@ address,status,rust_path,note
 0x1409fc1a0,dropped,,nothing in the executable refers to it
 0x1409fc1c0,merged,,0x1409edf00
 0x1409fc210,dropped,,nothing in the executable refers to it
-0x1409fc280,todo,,
+0x1409fc280,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fc310,merged,,0x1409fc280
 0x1409fc3d0,generated,,
 0x1409fc440,dropped,,nothing in the executable refers to it
 0x1409fc4a0,generated,,
 0x1409fc640,dropped,,nothing in the executable refers to it
 0x1409fc690,dropped,,nothing in the executable refers to it
-0x1409fc6e0,todo,,
-0x1409fc710,todo,,
-0x1409fc780,todo,,
-0x1409fc840,todo,,
+0x1409fc6e0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fc710,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fc780,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fc840,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fca10,dropped,,nothing in the executable refers to it
 0x1409fca90,dropped,,nothing in the executable refers to it
 0x1409fcb10,dropped,,nothing in the executable refers to it
@@ -576,21 +576,21 @@ address,status,rust_path,note
 0x1409fcf20,generated,,
 0x1409fd020,dropped,,nothing in the executable refers to it
 0x1409fd070,dropped,,nothing in the executable refers to it
-0x1409fd0c0,todo,,
-0x1409fd130,todo,,
-0x1409fd170,todo,,
-0x1409fd1a0,todo,,
-0x1409fd2d0,todo,,
-0x1409fd380,todo,,
-0x1409fd490,todo,,
-0x1409fd6f0,todo,,
-0x1409fd750,todo,,
-0x1409fd9f0,todo,,
+0x1409fd0c0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd130,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd170,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd1a0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd2d0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd380,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd490,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd6f0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd750,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fd9f0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fda00,dropped,,nothing in the executable refers to it
 0x1409fda30,dropped,,nothing in the executable refers to it
-0x1409fda70,todo,,
-0x1409fdd40,todo,,
-0x1409fdee0,todo,,
+0x1409fda70,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fdd40,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fdee0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fdf80,merged,,0x1409fb690
 0x1409fdfb0,merged,,0x1409fb6c0
 0x1409fdff0,dropped,,nothing in the executable refers to it
@@ -600,10 +600,10 @@ address,status,rust_path,note
 0x1409fe170,dropped,,nothing in the executable refers to it
 0x1409fe1c0,merged,,0x1409ede60
 0x1409fe220,dropped,,nothing in the executable refers to it
-0x1409fe280,todo,,
-0x1409fe410,todo,,
-0x1409fe560,todo,,
-0x1409fe5e0,todo,,
+0x1409fe280,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fe410,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fe560,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fe5e0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fe698,generated,,
 0x1409fe6a4,generated,,
 0x1409fe6b0,generated,,
@@ -612,25 +612,25 @@ address,status,rust_path,note
 0x1409fe7b0,generated,,
 0x1409fe800,generated,,
 0x1409fe860,generated,,
-0x1409fe8c0,todo,,
+0x1409fe8c0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409fe9e0,dropped,,nothing in the executable refers to it
 0x1409fea70,dropped,,nothing in the executable refers to it
 0x1409feae0,dropped,,nothing in the executable refers to it
 0x1409feb10,dropped,,nothing in the executable refers to it
-0x1409feb40,todo,,
+0x1409feb40,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409febd0,dropped,,nothing in the executable refers to it
 0x1409fec10,dropped,,nothing in the executable refers to it
 0x1409fec40,dropped,,nothing in the executable refers to it
-0x1409fec70,todo,,
-0x1409fec80,todo,,
-0x1409fec90,todo,,
-0x1409feca0,todo,,
-0x1409fee00,todo,,
-0x1409feec0,todo,,
-0x1409fef30,todo,,
-0x1409fefa0,todo,,
-0x1409fefc0,todo,,
-0x1409ff0a0,todo,,
+0x1409fec70,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fec80,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fec90,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409feca0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fee00,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409feec0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fef30,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fefa0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409fefc0,dropped,,the Pip-Boy's app for phones is left out (the owner)
+0x1409ff0a0,dropped,,the Pip-Boy's app for phones is left out (the owner)
 0x1409ff160,dropped,,nothing in the executable refers to it
 0x1409ff200,dropped,,nothing that the game calls leads to it
 0x1409ff5b0,dropped,,nothing that the game calls leads to it
