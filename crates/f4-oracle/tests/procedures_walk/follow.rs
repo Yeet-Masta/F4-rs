@@ -34,6 +34,7 @@ use crate::{
     handle, handle_of, key, made_up_world,
     memory::{Address, get, object, put},
     package::{self, People, Theirs},
+    patrol,
     people::{self, Person},
     places, thing, walks_as_us,
     wander::{any_area, any_on_way, any_position},
@@ -192,7 +193,7 @@ unsafe extern "win64" fn may_warn(_: Address) -> bool {
 }
 
 unsafe extern "win64" fn find_words(_: Address, _: u32, _: u32, _: Address, target: Address) -> Address {
-    if yes_or_no("find words", [handle_of(target) as f32], 2) { object(0x40) } else { 0 }
+    if yes_or_no("find words", [handle_of(target) as f32], 4) { object(0x40) } else { 0 }
 }
 
 unsafe extern "win64" fn no(_: Address) -> bool {
@@ -217,6 +218,10 @@ unsafe extern "win64" fn prepare(_: Address, request: *const Address, _: Address
         escort::measure(request);
         return true;
     }
+    if patrol::IS_RUNNING.get() {
+        patrol::prepare(request);
+        return true;
+    }
     did("prepare", ways::numbers(&ways::read(request)));
     PREPARED.set(request);
     true
@@ -231,6 +236,9 @@ fn answer() -> Option<bool> {
 unsafe extern "win64" fn take_answer(_: Address, message: Address) -> bool {
     if escort::IS_MEASURING.get() {
         return escort::take_measured(message);
+    }
+    if patrol::IS_RUNNING.get() {
+        return patrol::take_answer(message);
     }
     let Some(is_valid) = answer() else { return false };
     let request = PREPARED.get();
@@ -494,7 +502,7 @@ impl Companion for Ours<'_> {
     }
 
     fn finds_warning(&mut self, leader: ReferenceKey) -> bool {
-        yes_or_no("find words", [handle(Some(leader)) as f32], 2)
+        yes_or_no("find words", [handle(Some(leader)) as f32], 4)
     }
 
     fn warn(&mut self) {
@@ -569,6 +577,16 @@ fn any_points(random: &mut Random) -> Vec<PathPoint> {
             is_not_loaded: false,
         })
         .collect()
+}
+
+/// Whom the package is about.
+fn any_targets(random: &mut Random) -> Option<Vec<Option<ReferenceKey>>> {
+    match random.below(12) {
+        0 => None,
+        1 => Some(vec![None]),
+        2 => Some(vec![None, Some(key(LEADER))]),
+        _ => Some(vec![Some(key(LEADER))]),
+    }
 }
 
 /// The three procedures: how they begin, how they go on, and where they have their inputs.
@@ -676,7 +694,7 @@ fn people_follow_in_the_same_way() {
         ways::forget();
         let mut random = Random::new(seed);
         let random = &mut random;
-        let kind = [Kind::Follow, Kind::Follow, Kind::FollowTo, Kind::Pursue][random.below(4) as usize];
+        let kind = [Kind::Follow, Kind::FollowTo, Kind::Pursue, Kind::Pursue][random.below(4) as usize];
         let inputs = kind.any_inputs(random);
         let mut people = [any_person(random), any_person(random)];
         people[1].is_thing = random.below(15) == 0;
@@ -730,12 +748,7 @@ fn people_follow_in_the_same_way() {
                 // What was there is from the frame before.
                 put(state, offset, area.as_ref().map_or(0, |area: &Area| package::build_area(area)));
             }
-            let targets = match random.below(12) {
-                0 => None,
-                1 => Some(vec![None]),
-                2 => Some(vec![None, Some(key(LEADER))]),
-                _ => Some(vec![Some(key(LEADER))]),
-            };
+            let targets = any_targets(random);
             kind.give_inputs(&theirs, &inputs, targets.as_deref());
 
             if random.below(25) == 0 {
@@ -744,7 +757,7 @@ fn people_follow_in_the_same_way() {
             let on_way = any_on_way(random, &us.ways);
             us.ways.on_way = on_way;
             ways::theirs(|ways: &mut Ways| ways.on_way = on_way);
-            FLAGS.set([random.below(2) == 0, random.below(4) != 0]);
+            FLAGS.set([random.below(4) != 0; 2]);
             let next = any_points(random);
             NEXT.set(next.clone());
             let (seconds, is_near_player) = (random.between(0.01, 1.5), random.below(8) != 0);

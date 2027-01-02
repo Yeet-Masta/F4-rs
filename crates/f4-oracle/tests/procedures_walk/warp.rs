@@ -225,119 +225,159 @@ fn read(util: Address) -> Patience {
     Patience { failures: get(util, 4), frames_left: get(util, 8) }
 }
 
+fn one_in(random: &mut Random, count: u32) -> bool {
+    random.below(count) == 0
+}
+
+/// The points of a way.
+fn any_points(distance: f32, random: &mut Random) -> Vec<PathPoint> {
+    (0..random.below(9))
+        .map(|index| PathPoint {
+            footing: if one_in(random, 5) { Footing::Unknown } else { Footing::Mesh(Link::new(FormId(index + 1))) },
+            position: any_point(random, distance),
+            tangent: Vec3::ZERO,
+            is_in_water: one_in(random, 3),
+            action: None,
+            is_not_loaded: false,
+        })
+        .collect()
+}
+
+fn any_person(distance: f32, count_of_points: usize, random: &mut Random) -> Person {
+    let position = any_point(random, distance);
+    Person {
+        position,
+        space: -1,
+        surface: position + Vec3::Z * if one_in(random, 2) { 0.0 } else { random.between(0.0, 90.0) },
+        angles: if one_in(random, 2) {
+            Vec3::new(0.0, 0.0, random.signed_angle())
+        } else {
+            Vec3::new(random.between(-0.5, 0.5), random.between(-0.5, 0.5), random.signed_angle())
+        },
+        speed: [0.0, 4.99, 5.0, 300.0][random.below(4) as usize],
+        radius: random.between(10.0, 60.0),
+        width: random.between(10.0, 60.0),
+        float_height: random.between(0.0, 60.0),
+        water: (!one_in(random, 2)).then(|| position.z + random.between(-50.0, 50.0)),
+        is_in_air: one_in(random, 25),
+        is_flying: one_in(random, 25),
+        is_indoors: one_in(random, 4),
+        cell_is_closed: one_in(random, 10),
+        world_is_closed: one_in(random, 10),
+        way_left: if one_in(random, 9) { 0.0 } else { random.between(0.0, 2.0 * distance) },
+        way_place: random.between(0.0, count_of_points as f32 + 0.5),
+        ..Person::default()
+    }
+}
+
+/// What our code knows of two people. The points are those of the way of the first one, if they have one.
+fn scene_of<'a>(
+    [companion, leader]: [&Person; 2],
+    points: Option<&'a [PathPoint]>,
+    leader_has_ground: bool,
+    is_player: bool,
+) -> Scene<'a> {
+    let is_out_of_bounds = |person: &Person| person.cell_is_closed || person.world_is_closed;
+    Scene {
+        companion: Companion {
+            position: companion.position,
+            surface_position: companion.surface,
+            angles: companion.angles,
+            radius: companion.radius,
+            width: companion.width,
+            float_height: companion.float_height,
+            is_in_air: companion.is_in_air || companion.is_flying,
+            is_out_of_bounds: is_out_of_bounds(companion),
+            is_moving: companion.speed >= 5.0,
+            way_left: companion.way_left,
+            way: points.map(|points| (points, companion.way_place as usize)),
+        },
+        leader: Leader {
+            position: leader.position,
+            surface_position: leader.surface,
+            angles: leader.angles,
+            ground: leader_has_ground.then_some(Spot { position: leader.position, place: places::place(PLACE) }),
+            width: leader.width,
+            is_indoors: leader.is_indoors,
+            water: leader.water,
+            is_in_air: leader.is_in_air || leader.is_flying,
+            is_out_of_bounds: is_player && is_out_of_bounds(leader),
+        },
+    }
+}
+
+/// A `CompanionWarpUtil` of the game.
+struct Theirs<'a> {
+    game: &'a Game,
+    util: Address,
+}
+
+impl Theirs<'_> {
+    fn set_up(&self, settings: &WarpSettings, both: bool) {
+        const SET_UP: usize = 0x1_4083_7540;
+        // SAFETY: the signature is that of the original.
+        let set_up = unsafe { self.game.function::<unsafe extern "win64" fn(Address, u16, f32, u16, bool)>(SET_UP) };
+        // SAFETY: as above.
+        unsafe { set_up(self.util, settings.failures as u16, settings.longest_detour, 150, both) };
+    }
+
+    /// Looks after the companion, or notes that there was no way, with the distance and whether they hide. Says whether
+    /// they were moved.
+    fn go_on(&self, fails: Option<(f32, bool)>, settings: &WarpSettings) -> bool {
+        const IS_TIME: usize = 0x1_4083_7590;
+        const LOOK: usize = 0x1_4083_7680;
+        const FAIL: usize = 0x1_4083_75b0;
+        type Look = unsafe extern "win64" fn(Address, Address, Address, bool) -> bool;
+        type Fail = unsafe extern "win64" fn(Address, Address, Address, f32, bool) -> bool;
+        let (companion, leader) = (thing(COMPANION), thing(LEADER));
+        // SAFETY: the signatures are those of the original.
+        unsafe {
+            if let Some((distance, hides)) = fails {
+                return self.game.function::<Fail>(FAIL)(self.util, companion, leader, distance, hides);
+            }
+            let is_time = self.game.function::<unsafe extern "win64" fn(Address) -> bool>(IS_TIME)(self.util);
+            is_time && {
+                self.set_up(settings, false);
+                self.game.function::<Look>(LOOK)(self.util, companion, leader, false)
+            }
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs private/kit"]
 fn companions_are_put_to_the_same_places() {
-    const SET_UP: usize = 0x1_4083_7540;
-    const IS_TIME: usize = 0x1_4083_7590;
-    const LOOK: usize = 0x1_4083_7680;
-    const FAIL: usize = 0x1_4083_75b0;
     let game = made_up_world();
     prepare(&game);
     let settings = WarpSettings::default();
-    // SAFETY: the signatures are those of the original.
-    let (set_up, is_time, look, fail) = unsafe {
-        (
-            game.function::<unsafe extern "win64" fn(Address, u16, f32, u16, bool)>(SET_UP),
-            game.function::<unsafe extern "win64" fn(Address) -> bool>(IS_TIME),
-            game.function::<unsafe extern "win64" fn(Address, Address, Address, bool) -> bool>(LOOK),
-            game.function::<unsafe extern "win64" fn(Address, Address, Address, f32, bool) -> bool>(FAIL),
-        )
-    };
     let mut seen = [0; 4];
     for seed in 1..20_000 {
         crate::memory::forget();
         let mut random = Random::new(seed);
         let random = &mut random;
         let distance = [500.0, 3000.0, 5000.0][random.below(3) as usize];
-        let one_in = |random: &mut Random, count| random.below(count) == 0;
-        let points: Vec<_> = (0..random.below(9))
-            .map(|index| PathPoint {
-                footing: if one_in(random, 5) { Footing::Unknown } else { Footing::Mesh(Link::new(FormId(index + 1))) },
-                position: any_point(random, distance),
-                tangent: Vec3::ZERO,
-                is_in_water: one_in(random, 3),
-                action: None,
-                is_not_loaded: false,
-            })
-            .collect();
+        let points = any_points(distance, random);
         let has_way = !one_in(random, 6);
-        let mesh = Mesh::build();
-        let someone = |random: &mut Random, way: Address| {
-            let position = any_point(random, distance);
-            Person {
-                position,
-                space: -1,
-                surface: position + Vec3::Z * if one_in(random, 2) { 0.0 } else { random.between(0.0, 90.0) },
-                angles: if one_in(random, 2) {
-                    Vec3::new(0.0, 0.0, random.signed_angle())
-                } else {
-                    Vec3::new(random.between(-0.5, 0.5), random.between(-0.5, 0.5), random.signed_angle())
-                },
-                speed: [0.0, 4.99, 5.0, 300.0][random.below(4) as usize],
-                radius: random.between(10.0, 60.0),
-                width: random.between(10.0, 60.0),
-                float_height: random.between(0.0, 60.0),
-                water: (!one_in(random, 2)).then(|| position.z + random.between(-50.0, 50.0)),
-                is_in_air: one_in(random, 25),
-                is_flying: one_in(random, 25),
-                is_indoors: one_in(random, 4),
-                cell_is_closed: one_in(random, 10),
-                world_is_closed: one_in(random, 10),
-                way_left: if one_in(random, 9) { 0.0 } else { random.between(0.0, 2.0 * distance) },
-                way_place: random.between(0.0, points.len() as f32 + 0.5),
-                way,
-                ..Person::default()
-            }
-        };
-        let companion = someone(random, if has_way { places::way(&points, mesh) } else { 0 });
+        let way = if has_way { places::way(&points, Mesh::build()) } else { 0 };
+        let companion = Person { way, ..any_person(distance, points.len(), random) };
         // Another space, as each has a cell of its own.
-        let leader = Person { space: -2, ..someone(random, 0) };
+        let leader = Person { space: -2, ..any_person(distance, points.len(), random) };
         let (leader_has_ground, is_player) = (!one_in(random, 20), !one_in(random, 4));
         people::build(&[companion.clone(), leader.clone()]);
         people::set_player(&game, if is_player { thing(LEADER) } else { 0 });
         put(thing(LEADER), 0x4b8, leader_has_ground);
         places::set_triangles(!one_in(random, 8));
+        let way = has_way.then_some(&points[..]);
+        let scene = scene_of([&companion, &leader], way, leader_has_ground, is_player);
 
-        let is_out_of_bounds = |person: &Person| person.cell_is_closed || person.world_is_closed;
-        let scene = Scene {
-            companion: Companion {
-                position: companion.position,
-                surface_position: companion.surface,
-                angles: companion.angles,
-                radius: companion.radius,
-                width: companion.width,
-                float_height: companion.float_height,
-                is_in_air: companion.is_in_air || companion.is_flying,
-                is_out_of_bounds: is_out_of_bounds(&companion),
-                is_moving: companion.speed >= 5.0,
-                way_left: companion.way_left,
-                way: has_way.then_some((&points[..], companion.way_place as usize)),
-            },
-            leader: Leader {
-                position: leader.position,
-                surface_position: leader.surface,
-                angles: leader.angles,
-                ground: leader_has_ground.then_some(Spot { position: leader.position, place: places::place(PLACE) }),
-                width: leader.width,
-                is_indoors: leader.is_indoors,
-                water: leader.water,
-                is_in_air: leader.is_in_air || leader.is_flying,
-                is_out_of_bounds: is_player && is_out_of_bounds(&leader),
-            },
-        };
-        let util = object(0x10);
-        let set_up = |both: bool| {
-            // SAFETY: as above.
-            unsafe { set_up(util, settings.failures as u16, settings.longest_detour, 150, both) };
-        };
-        set_up(true);
+        let theirs = Theirs { game: &game, util: object(0x10) };
+        theirs.set_up(&settings, true);
         let mut ours = Patience::default();
-        assert_eq!(ours, read(util));
+        assert_eq!(ours, read(theirs.util));
         if !one_in(random, 20) {
             ours = Patience { failures: random.below(24) as u16, frames_left: random.below(3) as u16 };
-            put(util, 4, ours.failures);
-            put(util, 8, ours.frames_left);
+            put(theirs.util, 4, ours.failures);
+            put(theirs.util, 8, ours.frames_left);
         }
         for frame in 0..4 {
             let context = format!("seed {seed}, frame {frame}");
@@ -354,22 +394,10 @@ fn companions_are_put_to_the_same_places() {
             let our_events = events::take();
 
             events::begin(seed);
-            let (companion, leader) = (thing(COMPANION), thing(LEADER));
-            // SAFETY: as above.
-            let is_moved = unsafe {
-                match fails {
-                    Some((distance, hides)) => fail(util, companion, leader, distance, hides),
-                    None => {
-                        is_time(util) && {
-                            set_up(false);
-                            look(util, companion, leader, false)
-                        }
-                    }
-                }
-            };
+            let is_moved = theirs.go_on(fails, &settings);
             events::compare(&our_events, &events::take(), &format!("{context}, {outcome:?}"));
             assert_eq!(outcome != Outcome::Stays, is_moved, "{context}");
-            assert_eq!(ours, read(util), "{context}");
+            assert_eq!(ours, read(theirs.util), "{context}");
             seen[match outcome {
                 Outcome::Stays => 0,
                 Outcome::Moves { goes_on_at: Some(_), .. } => 1,

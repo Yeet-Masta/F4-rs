@@ -32,6 +32,11 @@ impl Where {
             && self.position.distance_squared(other.position) <= distance * distance
     }
 
+    /// The square of the distance to another position. In another space, everything is at the greatest distance.
+    pub fn distance_squared(&self, other: &Self) -> f32 {
+        if self.space == other.space { self.position.distance_squared(other.position) } else { f32::MAX }
+    }
+
     /// Whether another position is in the same cell.
     pub fn is_same_cell(&self, other: &Self) -> bool {
         let cell = |it: &Self| (it.position.truncate() / Self::CELL_SIZE).floor();
@@ -73,6 +78,10 @@ pub struct Order {
     pub may_warp: bool,
     /// The curves in which they go, if they do not go straight.
     pub curves: Option<Curves>,
+    /// Whether the way leads through the air, for those who fly.
+    pub flies: bool,
+    /// Whether the goal floats in the water or the air, as they do. Then its height counts.
+    pub floats: bool,
 }
 
 /// How somebody goes in curves.
@@ -111,6 +120,8 @@ impl Order {
             waits_for_player: false,
             may_warp: true,
             curves: None,
+            flies: false,
+            floats: false,
         }
     }
 

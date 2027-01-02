@@ -33,17 +33,17 @@ const NUMBER: usize = 0x14;
 const EXTRA: usize = 0x100;
 
 #[derive(Clone, Debug, PartialEq)]
-struct Post {
-    is_there: bool,
-    next: Option<u32>,
+pub struct Post {
+    pub is_there: bool,
+    pub next: Option<u32>,
     position: Vec3,
     space: u32,
-    user: User,
+    pub user: User,
     is_kept: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum User {
+pub enum User {
     Nobody,
     /// The one whose patrol it is.
     Person,
@@ -54,7 +54,7 @@ enum User {
 
 /// All points. The person has the handle after the last one.
 #[derive(Clone, Debug, Default, PartialEq)]
-struct Made(Vec<Post>);
+pub struct Made(pub Vec<Post>);
 
 impl Made {
     fn post(&self, point: ReferenceKey) -> &Post {
@@ -109,7 +109,7 @@ impl Posts for Made {
 }
 
 thread_local! {
-    static MADE: RefCell<Made> = RefCell::default();
+    pub static MADE: RefCell<Made> = RefCell::default();
 }
 
 fn made<R>(action: impl FnOnce(&mut Made) -> R) -> R {
@@ -147,7 +147,7 @@ unsafe extern "win64" fn space_of(thing: Address) -> Address {
     get::<u32>(thing, NUMBER) as Address
 }
 
-fn made_up(random: &mut Random) -> Made {
+pub fn made_up(random: &mut Random) -> Made {
     let count = random.below(6) + 1;
     let any = |random: &mut Random| Post {
         is_there: random.below(12) != 0,
@@ -222,9 +222,7 @@ impl Theirs<'_> {
     }
 
     fn save(&self) -> Vec<u8> {
-        const SAVE: usize = 0x1_40f5_79c0;
         // Only the numbers: what comes behind them needs a list of forms.
-        assert!(SAVE != 0);
         let number = |offset| get::<u32>(self.data, offset).to_le_bytes();
         let mut bytes = Vec::new();
         bytes.extend([number(8), number(0xc), number(0x38)].concat());

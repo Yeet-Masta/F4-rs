@@ -3,6 +3,7 @@
 pub mod escort;
 pub mod follow;
 pub mod order;
+pub mod patrol;
 pub mod route;
 pub mod wander;
 pub mod warp;

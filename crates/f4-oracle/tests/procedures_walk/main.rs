@@ -5,6 +5,7 @@ mod events;
 mod follow;
 mod memory;
 mod package;
+mod patrol;
 mod people;
 mod places;
 mod route;
@@ -102,6 +103,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
                 escort::STAND_INS,
                 follow::STAND_INS,
                 route::STAND_INS,
+                patrol::STAND_INS,
                 people::STAND_INS,
                 places::STAND_INS,
                 warp::STAND_INS,

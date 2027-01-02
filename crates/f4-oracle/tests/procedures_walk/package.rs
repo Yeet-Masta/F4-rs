@@ -157,7 +157,7 @@ pub fn build_area(area: &Area) -> Address {
         object,
         8,
         AREAS.with_borrow_mut(|areas| {
-            areas.push(area.clone());
+            areas.push(*area);
             areas.len() - 1
         }),
     );

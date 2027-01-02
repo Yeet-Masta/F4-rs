@@ -8,18 +8,19 @@ use std::{
 use f4_ai::{
     life::Movement,
     packages::{
-        places::Nearness,
+        places::{Area, Nearness},
         rules::flags::Speed,
         tree::{
             Outcome,
             walk::{
                 escort::{Escort, EscortSettings, Escorted, Escorter, Guide, Inputs, Lead, Scene, Targets},
-                order::{Curves, Order, WayKey, Where},
+                order::{Curves, OnWay, Order, WayKey, Where},
             },
         },
     },
 };
 use f4_core::random::Random;
+use f4_oracle::game::Game;
 use f4_world::ReferenceKey;
 
 use crate::{
@@ -28,6 +29,7 @@ use crate::{
     handle, handle_of, handles, key, made_up_world,
     memory::{Address, class, get, object, put},
     package::{self, People, Theirs},
+    patrol,
     people::{self, PROCESS, Person, STATE},
     places, thing, walks_as_us,
     wander::{any_area, any_on_way, any_position},
@@ -42,9 +44,9 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_4043_5b30, tell_waits as _),
     (0x1_4043_5bf0, tell_goes_on as _),
     (0x1_4076_b7e0, rough_distance as _),
-    (0x1_40e4_5440, look_ahead as _),
+    (0x1_40e4_5440, nothing as _),
     (0x1_40e4_54a0, nothing as _),
-    (0x1_40da_fed0, nothing as _),
+    (0x1_40da_fed0, look_ahead as _),
     (0x1_40d7_1da0, has_to_end_idle as _),
     (0x1_40e3_58c0, end_idle as _),
     (0x1_40d8_1060, be_blocked as _),
@@ -82,7 +84,7 @@ thread_local! {
     static MEASURED: Cell<Option<Measured>> = const { Cell::new(None) };
     static THEIRS: RefCell<Vec<Traits>> = const { RefCell::new(Vec::new()) };
     /// How the one who leads moves as usual.
-    static USUAL: Cell<Movement> = const { Cell::new(Movement::empty()) };
+    pub static USUAL: Cell<Movement> = const { Cell::new(Movement::empty()) };
 }
 
 /// What is true of somebody, besides what all tests know.
@@ -144,7 +146,7 @@ unsafe extern "win64" fn rough_distance(_: Address, start: Address, goal: Addres
     found > 0.0
 }
 
-unsafe extern "win64" fn look_ahead(_: Address, _: Address) {
+unsafe extern "win64" fn look_ahead(_: Address) {
     did("look ahead", []);
 }
 
@@ -166,7 +168,18 @@ unsafe extern "win64" fn wave(_: Address, action: Address, _: bool) {
     did("wave", [handle_of(get(action, TARGET)) as f32]);
 }
 
-unsafe extern "win64" fn usual_movement(_: Address, _: Address, _: f32, _: f32, _: f32, _: bool, _: bool) -> u32 {
+unsafe extern "win64" fn usual_movement(
+    _: Address,
+    _: Address,
+    distance: f32,
+    short: f32,
+    long: f32,
+    _: bool,
+    _: bool,
+) -> u32 {
+    if patrol::IS_RUNNING.get() {
+        did("movement for", [distance, short, long]);
+    }
     USUAL.get().bits().into()
 }
 
@@ -460,7 +473,7 @@ fn change(people: &mut [Person], traits: &mut [Traits], player: Option<u32>, ran
         person.angles.z = random.signed_angle();
         person.is_moving = random.below(2) == 0;
         person.is_sitting = random.below(25) == 0;
-        person.is_about_to_sit = random.below(25) == 0;
+        person.sitting = if random.below(25) == 0 { 1 + random.below(7) } else { 0 };
         person.is_disabled = index > 0 && random.below(25) == 0;
         person.is_deleted = index > 0 && random.below(25) == 0;
         person.is_gone |= index > 0 && player != Some(index as u32 + 1) && random.below(80) == 0;
@@ -511,165 +524,204 @@ fn compare(ours: &Escort, state: Address, context: &str) {
     assert_eq!(flags, get::<[bool; 5]>(state, 0x78), "{context}: the flags");
 }
 
+/// Somebody who escorts others, on both sides.
+struct Pair {
+    seed: u32,
+    inputs: Inputs,
+    goal: Option<Area>,
+    targets: Targets,
+    /// The one who leads, and then the others.
+    people: Vec<Person>,
+    traits: Vec<Traits>,
+    player: Option<u32>,
+    /// The state of the game.
+    state: Address,
+    ours: Escort,
+    us: Us,
+    now: f32,
+}
+
+impl Pair {
+    fn new(game: &Game, seed: u32, random: &mut Random) -> Self {
+        const NEW: usize = 0x1_406d_0110;
+        let player = Some(random.below(COUNT) + 1).filter(|&player| player != GUIDE);
+        let mut people: Vec<_> = (1..=COUNT)
+            .map(|number| Person {
+                space: -3,
+                path_radius: random.between(10.0, 60.0),
+                is_thing: random.below(20) == 0 && number != GUIDE && player != Some(number),
+                ..Person::default()
+            })
+            .collect();
+        people[0].position = any_position(random, 200.0);
+        let any_traits = |_| Traits { needs_room: random.below(4) == 0, ..Traits::default() };
+        let traits = (0..COUNT).map(any_traits).collect();
+        let state = object(0x80);
+        // SAFETY: the signature is that of the original.
+        unsafe { game.function::<unsafe extern "win64" fn(Address)>(NEW)(state) };
+        Self {
+            seed,
+            inputs: any_inputs(random),
+            goal: (random.below(15) != 0).then(|| any_area(random, -3, 500.0)),
+            targets: any_targets(random),
+            people,
+            traits,
+            player,
+            state,
+            ours: Escort::default(),
+            us: Us::default(),
+            now: random.between(0.0, 100.0),
+        }
+    }
+
+    /// Our escort, and who leads.
+    fn ours(&mut self, guide: Guide) -> (&mut Escort, Ours<'_>) {
+        let Self { us, people, traits, player, .. } = self;
+        let escorter = Ours { us, people, traits, guide, player: *player, escorts_player: false, is_complete: false };
+        (&mut self.ours, escorter)
+    }
+
+    /// Changes the world for a frame, and makes that of the game, with its procedure.
+    fn theirs(&mut self, game: &Game, seconds: f32, random: &mut Random) -> (Theirs, Guide) {
+        const BEGIN: usize = 0x1_406c_d410;
+        change(&mut self.people, &mut self.traits, self.player, random);
+        let package_speed = (random.below(3) == 0).then(|| random.below(4) as u8);
+        let must_run = random.below(4) == 0;
+        self.people[0].movement = [Movement::WALKS, Movement::RUNS][random.below(2) as usize].bits();
+        people::build(&self.people);
+        package::set_people(&self.people);
+        finish_actors(&self.traits, package_speed, must_run);
+        THEIRS.set(self.traits.clone());
+        USUAL.set([Movement::WALKS, Movement::RUNS][random.below(2) as usize]);
+        people::set_player(game, self.player.map_or_else(|| object(0x4c0), thing));
+        package::set_clock(game, self.now);
+        let wave_action = object(0x40);
+        put(wave_action, 0x1a, 6_u8);
+        // SAFETY: the game has these there.
+        unsafe {
+            *game.global(SECONDS) = seconds;
+            *game.global(PLAYER_HANDLE) = self.player.unwrap_or(0x1000);
+            *game.global(WAVE) = wave_action;
+        }
+
+        let theirs = Theirs::new(thing(GUIDE), self.state, BEGIN);
+        give_inputs(&theirs, &self.inputs, random);
+        theirs.set_input(0, build_targets(&self.targets));
+        theirs.set_area(2, self.goal.as_ref());
+        put(self.state, 8, self.ours.goal.as_ref().map_or(0, package::build_area));
+        let (package, of_actor) = (object(0x80), object(0x20));
+        put(of_actor, 8, package);
+        put(theirs.shared, 0x18, of_actor);
+        put(theirs.shared, 8, package);
+
+        let own = &self.people[0];
+        let guide = Guide {
+            place: place_of(own),
+            heading: own.angles.z,
+            is_on_furniture: own.is_sitting,
+            is_busy_with_furniture: own.sitting != 0,
+            is_moving: own.is_moving,
+            usual_movement: USUAL.get(),
+            movement: Movement::from_bits_retain(own.movement),
+            package_speed: package_speed.and_then(Speed::from_number),
+            must_run,
+        };
+        (theirs, guide)
+    }
+
+    /// Lets somebody else interfere, and decides how far the person is with their way. Both sides see the same.
+    fn change_way(&mut self, random: &mut Random) -> OnWay {
+        if random.below(12) == 0 {
+            self.us.send_away(random.below(2) == 0);
+        }
+        let current = self.us.ways.current;
+        if let Some((order, _)) = self.us.current()
+            && random.below(6) == 0
+        {
+            order.end_pace = 1.0;
+            put(ways::request(current), ways::END_PACE, 1.0_f32);
+        }
+        let on_way = any_on_way(random, &self.us.ways);
+        self.us.ways.on_way = on_way;
+        ways::theirs(|ways: &mut Ways| ways.on_way = on_way);
+        on_way
+    }
+
+    /// Lets both go on for a frame, and compares them. Gives how it went, and what happened.
+    fn go_on(&mut self, game: &Game, frame: u32, random: &mut Random) -> (Outcome, Guide, Vec<events::Event>) {
+        const GO_ON: usize = 0x1_406c_d600;
+        let (seconds, is_near_player) = (random.between(0.01, 1.2), random.below(8) != 0);
+        self.now += seconds;
+        people::IS_NEAR.set(is_near_player);
+        let (theirs, guide) = self.theirs(game, seconds, random);
+        let on_way = self.change_way(random);
+
+        let seed = self.seed + frame;
+        let context = format!("seed {}, frame {frame}, near {is_near_player}, {on_way:?}", self.seed);
+        events::begin(seed);
+        let (inputs, world) = (self.inputs.clone(), People(self.people.clone()));
+        let (goal, targets) = (self.goal, self.targets.clone());
+        let scene = Scene {
+            person: key(GUIDE),
+            inputs: &inputs,
+            world: &world,
+            seconds,
+            is_near_player,
+            now: self.now,
+            nearness: &Nearness::default(),
+            settings: &EscortSettings::default(),
+        };
+        let (ours, mut escorter) = self.ours(guide);
+        let outcome = ours.go_on(&scene, || goal, || targets, &mut escorter, &mut Random::new(seed));
+        let notes = [escorter.escorts_player, escorter.is_complete];
+        let our_events = events::take();
+
+        events::begin(seed);
+        ways::RANDOM.set(Random::new(seed));
+        let (their_outcome, _) = theirs.go_on(game, GO_ON, seconds, is_near_player);
+        events::compare(&our_events, &events::take(), &context);
+        assert_eq!(outcome, their_outcome, "{context}");
+        let process: Address = get(thing(GUIDE), PROCESS);
+        assert_eq!(notes, [get(process, 0xe3), get::<u8>(process, 0xde) & 2 != 0], "{context}: the notes");
+        compare(&self.ours, self.state, &context);
+        (outcome, guide, our_events)
+    }
+
+    /// Ends it on both sides.
+    fn stop(&mut self, game: &Game, guide: Guide) {
+        const CLEAN_UP: usize = 0x1_406d_0960;
+        let context = format!("seed {} at the end", self.seed);
+        events::begin(self.seed);
+        let (ours, mut escorter) = self.ours(guide);
+        ours.stop(&mut escorter);
+        let our_events = events::take();
+        let who = object(0x10);
+        put(who, 0, [thing(GUIDE), 0]);
+        // SAFETY: the signature is that of the original.
+        unsafe { game.function::<unsafe extern "win64" fn(Address, Address)>(CLEAN_UP)(self.state, who) };
+        events::compare(&our_events, &events::take(), &context);
+        compare(&self.ours, self.state, &context);
+    }
+}
+
 #[test]
 #[ignore = "needs private/kit"]
 fn people_escort_in_the_same_way() {
-    const NEW: usize = 0x1_406d_0110;
-    const BEGIN: usize = 0x1_406c_d410;
-    const GO_ON: usize = 0x1_406c_d600;
-    const CLEAN_UP: usize = 0x1_406d_0960;
     let game = made_up_world();
-    let (settings, nearness) = (EscortSettings::default(), Nearness::default());
     let mut seen = std::collections::BTreeMap::<String, u32>::new();
     IS_MEASURING.set(true);
     for seed in 1..3000 {
         crate::memory::forget();
         ways::forget();
         let mut random = Random::new(seed);
-        let random = &mut random;
-        let inputs = any_inputs(random);
-        let mut people: Vec<_> = (0..COUNT)
-            .map(|_| Person {
-                space: -3,
-                path_radius: random.between(10.0, 60.0),
-                is_thing: random.below(20) == 0,
-                ..Person::default()
-            })
-            .collect();
-        people[0].is_thing = false;
-        let mut traits = vec![Traits::default(); COUNT as usize];
-        for traits in &mut traits {
-            traits.needs_room = random.below(4) == 0;
-        }
-        let player = Some(random.below(COUNT) + 1).filter(|&player| player != GUIDE);
-        if let Some(player) = player {
-            people[player as usize - 1].is_thing = false;
-        }
-        let goal = (random.below(15) != 0).then(|| any_area(random, -3, 500.0));
-        let targets = any_targets(random);
-        let state = object(0x80);
-        // SAFETY: the signature is that of the original.
-        unsafe { game.function::<unsafe extern "win64" fn(Address)>(NEW)(state) };
-        let (mut us, mut ours) = (Us::default(), Escort::default());
-        let mut now = random.between(0.0, 100.0);
+        let mut pair = Pair::new(&game, seed, &mut random);
         for frame in 0..40 {
-            change(&mut people, &mut traits, player, random);
-            people::build(&people);
-            package::set_people(&people);
-            let package_speed = (random.below(3) == 0).then(|| random.below(4) as u8);
-            let must_run = random.below(4) == 0;
-            people[0].movement = [Movement::WALKS, Movement::RUNS][random.below(2) as usize].bits();
-            people::build(&people);
-            finish_actors(&traits, package_speed, must_run);
-            THEIRS.set(traits.clone());
-            USUAL.set([Movement::WALKS, Movement::RUNS][random.below(2) as usize]);
-            people::set_player(&game, player.map_or_else(|| object(0x4c0), thing));
-            let (seconds, is_near_player) = (random.between(0.01, 1.2), random.below(8) != 0);
-            now += seconds;
-            package::set_clock(&game, now);
-            let wave_action = object(0x40);
-            put(wave_action, 0x1a, 6_u8);
-            // SAFETY: the game has these there.
-            unsafe {
-                *game.global(SECONDS) = seconds;
-                *game.global(PLAYER_HANDLE) = player.unwrap_or(0x1000);
-                *game.global(WAVE) = wave_action;
+            let (outcome, guide, events) = pair.go_on(&game, frame, &mut random);
+            for event in events {
+                *seen.entry(event.what).or_default() += 1;
             }
-            people::IS_NEAR.set(is_near_player);
-
-            let theirs = Theirs::new(thing(GUIDE), state, BEGIN);
-            give_inputs(&theirs, &inputs, random);
-            theirs.set_input(0, build_targets(&targets));
-            theirs.set_area(2, goal.as_ref());
-            put(state, 8, ours.goal.as_ref().map_or(0, package::build_area));
-            let package = object(0x80);
-            put(theirs.shared, 0x18, object(0x20));
-            put(get(theirs.shared, 0x18), 8, package);
-            put(theirs.shared, 0x8, package);
-
-            if random.below(12) == 0 {
-                us.send_away(random.below(2) == 0);
-            }
-            if let Some((order, _)) = us.current()
-                && random.below(6) == 0
-            {
-                // Others change what was asked for as well.
-                order.end_pace = 1.0;
-                put(ways::request(us.ways.current), ways::END_PACE, 1.0_f32);
-            }
-            let on_way = any_on_way(random, &us.ways);
-            us.ways.on_way = on_way;
-            ways::theirs(|ways: &mut Ways| ways.on_way = on_way);
-
-            let context = format!("seed {seed}, frame {frame}, near {is_near_player}, {on_way:?}");
-            events::begin(seed + frame);
-            let world = People(people.clone());
-            let scene = Scene {
-                person: key(GUIDE),
-                inputs: &inputs,
-                world: &world,
-                seconds,
-                is_near_player,
-                now,
-                nearness: &nearness,
-                settings: &settings,
-            };
-            let own = &people[0];
-            let guide = Guide {
-                place: place_of(own),
-                heading: own.angles.z,
-                is_on_furniture: own.is_sitting,
-                is_busy_with_furniture: own.is_about_to_sit,
-                is_moving: own.is_moving,
-                usual_movement: USUAL.get(),
-                movement: Movement::from_bits_retain(own.movement),
-                package_speed: package_speed.and_then(Speed::from_number),
-                must_run,
-            };
-            let mut escorter = Ours {
-                us: &mut us,
-                people: &people,
-                traits: &traits,
-                guide,
-                player,
-                escorts_player: false,
-                is_complete: false,
-            };
-            let mut our_random = Random::new(seed + frame);
-            let outcome = ours.go_on(&scene, || goal.clone(), || targets.clone(), &mut escorter, &mut our_random);
-            let notes = [escorter.escorts_player, escorter.is_complete];
-            let our_events = events::take();
-            for event in &our_events {
-                *seen.entry(event.what.clone()).or_default() += 1;
-            }
-
-            events::begin(seed + frame);
-            ways::RANDOM.set(Random::new(seed + frame));
-            let (their_outcome, _) = theirs.go_on(&game, GO_ON, seconds, is_near_player);
-            events::compare(&our_events, &events::take(), &context);
-            assert_eq!(outcome, their_outcome, "{context}");
-            let process: Address = get(thing(GUIDE), PROCESS);
-            assert_eq!(notes, [get(process, 0xe3), get::<u8>(process, 0xde) & 2 != 0], "{context}: the notes");
-            compare(&ours, state, &context);
             if outcome != Outcome::Continues || random.below(50) == 0 {
-                let mut escorter = Ours {
-                    us: &mut us,
-                    people: &people,
-                    traits: &traits,
-                    guide,
-                    player,
-                    escorts_player: true,
-                    is_complete: false,
-                };
-                events::begin(seed);
-                ours.stop(&mut escorter);
-                let our_events = events::take();
-                let who = object(0x10);
-                put(who, 0, [thing(GUIDE), 0]);
-                // SAFETY: the signature is that of the original.
-                unsafe { game.function::<unsafe extern "win64" fn(Address, Address)>(CLEAN_UP)(state, who) };
-                events::compare(&our_events, &events::take(), &context);
-                compare(&ours, state, &context);
+                pair.stop(&game, guide);
                 break;
             }
         }

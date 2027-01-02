@@ -21,6 +21,7 @@ const FLAGS: usize = 0x10;
 const NUMBER: usize = 0x14;
 const TYPE: usize = 0x1a;
 const CELL: usize = 0xb8;
+const ANGLES: usize = 0xc0;
 pub const POSITION: usize = 0xd0;
 const EXTRA: usize = 0x100;
 pub const MOVEMENT: usize = 0x128;
@@ -44,9 +45,11 @@ pub struct Person {
     pub space: i32,
     /// Whether they are on furniture, or on the way to it.
     pub is_sitting: bool,
-    /// Whether they are about to sit down, or to get up.
-    pub is_about_to_sit: bool,
+    /// How far they are with furniture, as the game numbers it. 0 is not at all.
+    pub sitting: u32,
     pub swims_only: bool,
+    pub floats: bool,
+    pub has_model: bool,
     pub avoids_roads: bool,
     pub energy: u8,
     /// The position at the surface of the water.
@@ -163,6 +166,8 @@ pub fn build(people: &[Person]) {
         (0x638, heading as _),
         (0x7c8, crate::ways::get_up as _),
         (0x7f0, is_player as _),
+        (0x2d0, floats as _),
+        (0x460, model as _),
     ]);
     let mut cells = Vec::new();
     let things: Vec<_> = people
@@ -177,6 +182,7 @@ pub fn build(people: &[Person]) {
             put(actor, EXTRA, actor);
             put(actor, NUMBER, number);
             put(actor, HOLDERS, 0x100_u32);
+            put(actor, ANGLES, person.angles.to_array());
             put(actor, POSITION, person.position.to_array());
             put(actor, SURFACE, person.surface.to_array());
             let cell = match cells.iter().find(|&&(space, _)| space == person.space) {
@@ -230,7 +236,6 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_40da_e910, way as _),
     (0x1_4002_4370, no as _),
     (0x1_40e0_f2c0, no_mount as _),
-    (0x1_40da_dfb0, same as _),
     (0x1_40d7_0650, rotation as _),
     (0x1_4040_f290, world as _),
     (0x1_4049_31d0, is_world_closed as _),
@@ -278,10 +283,6 @@ unsafe extern "win64" fn is_cell_closed(cell: Address) -> bool {
 
 unsafe extern "win64" fn no(_: Address) -> bool {
     false
-}
-
-unsafe extern "win64" fn same(address: Address) -> Address {
-    address
 }
 
 unsafe extern "win64" fn no_mount(_: Address, mount: *mut Address) -> bool {
@@ -352,6 +353,14 @@ unsafe extern "win64" fn is_dead(actor: Address, _: bool) -> bool {
     of(actor, 0, |person| person.is_dead)
 }
 
+unsafe extern "win64" fn floats(actor: Address) -> bool {
+    of(actor, 0, |person| person.floats)
+}
+
+unsafe extern "win64" fn model(actor: Address) -> Address {
+    of(actor, 0, |person| person.has_model.into())
+}
+
 unsafe extern "win64" fn heading(actor: Address) -> f32 {
     of(actor, 0, |person| person.angles.z)
 }
@@ -394,7 +403,7 @@ unsafe extern "win64" fn stop_distance(movement: Address, _: f32, distance: *mut
 }
 
 unsafe extern "win64" fn sitting(movement: Address) -> u32 {
-    of(movement, MOVEMENT, |person| person.is_about_to_sit.into())
+    of(movement, MOVEMENT, |person| person.sitting)
 }
 
 unsafe extern "win64" fn set_sitting(_: Address, state: u32) {

@@ -34,6 +34,8 @@ const IGNORED_COUNT: usize = 0xf0;
 const SEARCH_BITS: usize = 0xba;
 const MORE_BITS: usize = 0xd8;
 const CURVES: usize = 0x108;
+/// The virtual functions of requests of those who fly.
+const FLYING_REQUEST: usize = 0x1_42d0_0958;
 /// Where the speed of somebody on the way is.
 const PARAMETERS: usize = 0x100;
 const PACE: usize = 0x1c;
@@ -104,8 +106,11 @@ pub fn request(number: u32) -> Address {
     REQUESTS.with_borrow(|all| number.checked_sub(1).and_then(|index| all.get(index as usize).copied())).unwrap_or(0)
 }
 
+/// Who has just asked for a way waits for it. Otherwise people could go on and on to the next place at once.
+const WAITS: OnWay = OnWay { waits: true, walks: false, is_done: false, has_failed: false };
+
 /// What somebody else asks for.
-const ORDER: Order = Order {
+pub const ORDER: Order = Order {
     goal: Where { position: Vec3::ZERO, space: None },
     radius: 0.0,
     is_soft: false,
@@ -120,6 +125,8 @@ const ORDER: Order = Order {
     waits_for_player: false,
     may_warp: false,
     curves: None,
+    flies: false,
+    floats: false,
 };
 
 /// The pace of a request of the game, if it has one.
@@ -132,7 +139,7 @@ pub fn pace(request: Address) -> Option<f32> {
 pub fn numbers(order: &Order) -> Vec<f32> {
     let Order { goal, radius, is_soft, aim, end_pace, goes_on, start, start_heading, starts_moving, ignores, .. } =
         order;
-    let Order { prefers_roads, waits_for_player, may_warp, curves, .. } = order;
+    let Order { prefers_roads, waits_for_player, may_warp, curves, flies, floats, .. } = order;
     let (kind, target) = match aim.map(|aim| aim.at) {
         None => (0.0, Vec3::ZERO),
         Some(Facing::Heading(heading)) => (1.0, Vec3::new(heading, 0.0, 0.0)),
@@ -143,7 +150,7 @@ pub fn numbers(order: &Order) -> Vec<f32> {
     numbers.extend(places::numbers(goal));
     numbers.extend([kind, target.x, target.y, target.z, tolerance, start_heading.unwrap_or(f32::MAX)]);
     numbers.extend([f32::from(*starts_moving), crate::handle(*ignores) as f32]);
-    numbers.extend([prefers_roads, waits_for_player, may_warp].map(|flag| f32::from(*flag)));
+    numbers.extend([prefers_roads, waits_for_player, may_warp, flies, floats].map(|flag| f32::from(*flag)));
     numbers.extend(curves.iter().flat_map(|Curves { width, length }| [*width, *length].concat()));
     numbers.extend(start.iter().flat_map(places::numbers));
     numbers
@@ -179,6 +186,8 @@ pub fn read(request: Address) -> Order {
             let [width, length] = get(request, CURVES + 4);
             Curves { width, length }
         }),
+        flies: get::<Address>(request, 0) == FLYING_REQUEST,
+        floats: bits & 0x10 != 0,
     }
 }
 
@@ -195,6 +204,8 @@ pub struct Us {
     pub orders: Vec<(Order, Option<f32>)>,
     /// The ways for which they only stop.
     pub stops: Vec<u32>,
+    /// The handle of the person, or 0 for 1.
+    pub number: u32,
 }
 
 impl Walker for Us {
@@ -211,6 +222,7 @@ impl Walker for Us {
     }
 
     fn go(&mut self, order: &Order) -> Option<WayKey> {
+        self.ways.on_way = WAITS;
         is_accepted(order).then(|| self.add(*order))
     }
 
@@ -219,7 +231,7 @@ impl Walker for Us {
     }
 
     fn get_up(&mut self) {
-        did("get up", [1.0]);
+        did("get up", [self.number.max(1) as f32]);
     }
 
     fn mount(&mut self, rides: bool) -> bool {
@@ -317,6 +329,11 @@ unsafe extern "win64" fn kind_of_stops(_: Address) -> u32 {
     unsafe { std::mem::transmute::<usize, unsafe extern "win64" fn() -> u32>(KIND)() }
 }
 
+/// The virtual functions of a request that only is there.
+pub fn no_functions() -> Address {
+    class(&[(8, no_kind as _)])
+}
+
 unsafe extern "win64" fn no_kind(_: Address) -> u32 {
     u32::MAX
 }
@@ -376,6 +393,9 @@ unsafe extern "win64" fn go(_: Address, request: *const Address) -> bool {
         (request, kind(request) == search())
     };
     put(request, 8, get::<u32>(request, 8) + USERS);
+    if !is_search {
+        theirs(|ways| ways.on_way = WAITS);
+    }
     if is_search {
         let center = where_of_game(request + START).position;
         let on_road = match get::<[bool; 2]>(request, 0x180) {

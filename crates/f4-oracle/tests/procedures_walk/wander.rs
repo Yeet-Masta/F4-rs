@@ -149,12 +149,23 @@ fn read(state: Address, ours: &Wander) -> Wander {
         _ => Asked::Way(number),
     });
     Wander {
-        area: ours.area.clone(),
+        area: ours.area,
         pause: f4_ai::packages::range::Moment::after(0.0, get(state, 0x10)),
         least_distance: get(state, 0x14),
         prefers_roads: get(state, 0x28),
         asked,
         frames_waited: get(state, 0x18),
+    }
+}
+
+fn any_person(space: i32, random: &mut Random) -> Person {
+    Person {
+        position: any_position(random, 600.0),
+        space,
+        swims_only: random.below(3) == 0,
+        avoids_roads: random.below(3) == 0,
+        energy: random.below(101) as u8,
+        ..Person::default()
     }
 }
 
@@ -174,14 +185,7 @@ fn people_wander_in_the_same_way() {
         let mut random = Random::new(seed);
         let random = &mut random;
         let space = [-3, 5][random.below(2) as usize];
-        let mut person = Person {
-            position: any_position(random, 600.0),
-            space,
-            swims_only: random.below(3) == 0,
-            avoids_roads: random.below(3) == 0,
-            energy: random.below(101) as u8,
-            ..Person::default()
-        };
+        let mut person = any_person(space, random);
         let inputs = Inputs {
             prefers_roads: random.below(2) == 0,
             rides: random.below(3) == 0,
@@ -246,7 +250,7 @@ fn people_wander_in_the_same_way() {
                 pauses: &pauses,
             };
             let mut our_random = Random::new(seed + frame);
-            ours.go_on(&scene, || given.clone(), &mut Ours { us: &mut us, person: &person }, &mut our_random);
+            ours.go_on(&scene, || given, &mut Ours { us: &mut us, person: &person }, &mut our_random);
             let our_events = events::take();
             for event in &our_events {
                 seen[match &*event.what {
