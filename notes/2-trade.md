@@ -118,10 +118,11 @@ dropped	looks into the form of a container that has no inventory yet; here every
 
 `SaveGame` and `LoadGame` of `ExtraInvestedGold` name `ChangedReference`, as `Extra` is made by a macro and the check does not find it. `TESObjectREFR::CopyInventoryList` and `SetItemOriginalReference` are behind `Offer` too, but their rows were not in the brief.
 
-## Rules that were left aside
+## Review against the rules
 
-- `num-overflow-explicit`: none left aside; what is invested starts again from 0 as in the original.
-- `test-no-tautological`: numbers in `merchants_colors.rs` are those of the game's enums, which `tests/scaleform/objects.rs` compares with colors.
+Read for the whole diff: `own-`, `err-`, `num-`, `type-`, `api-`, `coll-`, `name-`, `doc-`, `test-`, `unsafe-`, `pat-`, `anti-`. Repaired: `Shop::buy` and `receive` have to be used (`api-must-use`), as things would stay in the world otherwise, and looking for a stack copied every stack (`own-borrow-over-clone`).
+
+Left aside: `coll-set-membership` in `containers`, which are a handful and keep their order; `pat-exhaustive-enum` for the places of a faction, as every kind but seven means that nobody is ever there.
 
 ## What should follow
 

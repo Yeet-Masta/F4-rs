@@ -256,7 +256,8 @@ fn buy(
         locked(&world::EVENTS).clear();
         world.trade(shop, theirs, object, &chosen, Deal::Buy);
         let events = shop.deal(|ours, exchange| {
-            ours.buy(offer, object, chosen.iter().copied(), exchange);
+            // `deal` takes what lay there away.
+            let _ = ours.buy(offer, object, chosen.iter().copied(), exchange);
         });
         same_everywhere(shop, &events, &format!("{context}: bought {object} {chosen:?}"));
         bought += 1;

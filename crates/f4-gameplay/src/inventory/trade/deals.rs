@@ -55,6 +55,7 @@ impl<'a> Shop<'a> {
     ///
     /// The original also takes as many of the same kind out of the chest if the things were not in there. Here only
     /// what was bought goes.
+    #[must_use = "what lay in the shop has to go from the world"]
     pub fn buy(
         &mut self,
         offer: &Offer,
@@ -145,6 +146,7 @@ impl<'a> Shop<'a> {
     }
 
     /// Gives the player so many caps of a stack of the offer. Whoever really has them pays, or they are picked up.
+    #[must_use = "what lay in the shop has to go from the world"]
     pub fn receive(&mut self, offer: &Offer, stack: usize, caps: u32, exchange: &mut Exchange<'_>) -> Option<Taken> {
         let lender = offer.stack(CAPS, stack)?.particulars.lent_by?;
         if let Some(place) = self.lying.iter().position(|lying| lying.reference == lender) {
@@ -190,10 +192,8 @@ fn stock_of<'s, 'a>(
 
 /// The place of the stack that is the same as an offered one, among those of whoever has it.
 fn real_stack(things: &Inventory, object: FormId, offered: &Stack, forms: &Forms) -> Option<usize> {
-    let same = |stack: &Stack| {
-        // A container can have things that somebody else lent in turn.
-        let particulars = Particulars { lent_by: offered.particulars.lent_by, ..stack.particulars.clone() };
-        offered.can_join(&Stack { particulars, ..stack.clone() }, forms)
-    };
-    things.get(object)?.stacks().iter().position(same)
+    // Only an offer says who has things.
+    let particulars = Particulars { lent_by: None, ..offered.particulars.clone() };
+    let wanted = Stack { particulars, ..*offered };
+    things.get(object)?.stacks().iter().position(|stack| wanted.can_join(stack, forms))
 }
