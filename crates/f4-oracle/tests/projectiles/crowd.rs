@@ -6,8 +6,8 @@ use std::{cell::RefCell, collections::HashMap, ffi::c_void};
 use f4_core::random::Random;
 use f4_forms::projectile::Projectile as Record;
 use f4_gameplay::projectile::{
-    Design, Event, Kind, Moment, ProjectileKey, Projectiles, Rules, Shot, SpellCarried, State, Surface, Tracer,
-    next_tracer, power_of_charge,
+    Design, Event, Kind, Moment, Projectile, ProjectileKey, Projectiles, Rules, Shot, SpellCarried, State, Surface,
+    Tracer, next_tracer, power_of_charge,
 };
 use f4_oracle::game::{Game, game};
 use glam::Vec3;
@@ -202,21 +202,156 @@ impl Weapon {
     }
 }
 
+/// A shot that the original and ours get to launch.
+struct Launched<'a> {
+    pair: Pair,
+    design: Design,
+    shooter: usize,
+    source: Option<u32>,
+    angles: [f32; 2],
+    origin: Vec3,
+    /// What fired it, if it was no spell and nobody forgot it.
+    weapon: Option<&'a Weapon>,
+    spell: Option<SpellCarried>,
+    power: f32,
+    scale: f32,
+}
+
+/// What is launched again now and then, so that flames and beams are fed.
+type Recent = (Pair, Design, usize, Option<u32>);
+
+impl<'a> Launched<'a> {
+    fn new(
+        game: &Game,
+        around: &Around,
+        weapons: &'a [Weapon],
+        recent: Option<Recent>,
+        number: u32,
+        random: &mut Random,
+    ) -> Self {
+        let (pair, design, shooter, source) = match recent {
+            Some((pair, design, shooter, source)) if random.below(3) > 0 => {
+                let source = if random.below(4) == 0 { Some(random.below(3)) } else { source };
+                let shooter = if random.below(4) == 0 { random.below(3) as usize } else { shooter };
+                (pair, design, shooter, source)
+            }
+            _ => anything(game, around, number, random),
+        };
+        let carries_spell = random.below(3) == 0;
+        let normal = match random.below(4) {
+            0 => Vec3::Z,
+            1 => Vec3::new(random.signed_unit(), random.signed_unit(), 0.0).normalize(),
+            _ => place(random, 1.0).normalize(),
+        };
+        let surface = Some(Surface { normal, cast_from: CAST_FROM });
+        Self {
+            pair,
+            design,
+            shooter,
+            source,
+            angles: [random.angle(), random.between(-1.4, 1.4)],
+            origin: place(random, 5_000.0),
+            weapon: (!carries_spell && random.below(2) == 0)
+                .then(|| &weapons[random.below(weapons.len() as u32) as usize]),
+            spell: carries_spell.then_some(SpellCarried { surface, explosion: None }),
+            // Only spells have a power of their own.
+            power: if carries_spell { random.unit() } else { 1.0 },
+            scale: random.between(0.5, 2.0),
+        }
+    }
+
+    /// What the original gets.
+    fn data(&self, references: &[usize]) -> usize {
+        const NORMAL: usize = 0xc;
+        const WEAPON: usize = 0x30;
+        const SPELL: usize = 0x68;
+        const SOURCE: usize = 0x70;
+        const AREA_OF_SPELL: usize = 0x80;
+        const POWER: usize = 0x84;
+        const SCALE: usize = 0x88;
+        const NO_SOURCE: u32 = 4;
+
+        let data = launch_data(&self.pair, self.origin, self.angles, references[self.shooter], 0);
+        put(data, WEAPON, self.weapon.map_or(0, |weapon| weapon.form));
+        put(data, SPELL, if self.spell.is_some() { stage::node(0) } else { 0 });
+        put(data, SOURCE, self.source.unwrap_or(NO_SOURCE));
+        put(data, AREA_OF_SPELL, AREA);
+        put(data, SCALE, self.scale);
+        if let Some(surface) = self.spell.and_then(|spell| spell.surface) {
+            put(data, NORMAL, surface.normal.to_array());
+        }
+        put(data, POWER, self.power);
+        data
+    }
+
+    /// What ours gets. `shots_since_tracer` is of those who are looked at closely.
+    fn shot(&self, around: &Around, shots_since_tracer: &mut [u8; 2]) -> Shot {
+        let charged = self.weapon.filter(|weapon| {
+            around.is_person[self.shooter]
+                && (7..=9).contains(&weapon.kind)
+                && (weapon.can_be_charged || weapon.kind == Weapon::BOW)
+        });
+        let damage = self.weapon.map_or(0.0, |_| DAMAGE);
+        Shot {
+            power: self.power,
+            scale: self.scale,
+            pellets: self.weapon.map_or(1, |weapon| weapon.pellets),
+            charge: charged.map_or(1.0, |weapon| power_of_charge(CHARGE, weapon.least_power)),
+            bow_speed: self.weapon.filter(|weapon| weapon.kind == Weapon::BOW).map(|weapon| weapon.speed),
+            spell: self.spell,
+            source: self.source,
+            area: AREA,
+            tracer: match shots_since_tracer.get_mut(self.shooter) {
+                Some(shots) => next_tracer(shots, &self.design),
+                None => Tracer::ByChance,
+            },
+            ..around.shot(self.origin, self.angles, Some(self.shooter), None, damage, State::empty())
+        }
+    }
+
+    /// Compares what both sides made of it.
+    fn compare(&self, ours: &Projectile, theirs: usize, case: &str) {
+        const WIDTH_OF_BARRIER: usize = 0x270;
+        assert_eq!(ours.impacts.len(), 0);
+        let is_arrow = matches!(ours.kind, Kind::Arrow(_));
+        // How fast arrows of other weapons fly would hang on their animation.
+        if self.weapon.is_none_or(|weapon| weapon.kind == Weapon::BOW || !is_arrow) {
+            let is_laid = matches!(ours.kind, Kind::Grenade { .. }) && self.design.is_mine() && self.spell.is_some();
+            let precision = if is_laid { Precision::Near(1e-3) } else { Precision::Exact };
+            assert_same_state(ours, theirs, precision, case);
+        }
+        let numbers = [ours.power, ours.damage, ours.scale];
+        let theirs_numbers = [at::POWER, at::DAMAGE, at::SCALE].map(|offset| get::<f32>(theirs, offset));
+        Precision::Near(1e-6).assert_same("power", &numbers, &theirs_numbers, case);
+        if let Kind::Barrier { width } = ours.kind {
+            assert_eq!(width, get::<f32>(theirs, WIDTH_OF_BARRIER), "{case}");
+        }
+    }
+}
+
+/// A projectile of any kind that somebody may fire.
+fn anything(game: &Game, around: &Around, number: u32, random: &mut Random) -> Recent {
+    const MOTIONS: [u32; 7] =
+        [Record::MISSILE, Record::ARROW, Record::GRENADE, Record::BEAM, Record::FLAMES, Record::CONE, Record::BARRIER];
+    const TRACER_INTERVAL: usize = 0x148;
+    let mut pair = pair(game, random, &MOTIONS);
+    // What they hit at once is compared elsewhere.
+    pair.set_flags(pair.record.flags & !Record::HITS_AT_ONCE);
+    let tracer_interval = [0_u8, 1, 3, 200][random.below(4) as usize];
+    put(pair.form.address, TRACER_INTERVAL, tracer_interval);
+    let record = Record { tracer_interval, ..pair.record.clone() };
+    let design = around.design_numbered(&record, false, number + 10);
+    (pair, design, random.below(3) as usize, [None, Some(random.below(3))][random.below(2) as usize])
+}
+
+/// The area of the spells, in feet.
+const AREA: i32 = 15;
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn shots_become_the_same_projectiles() {
     const SHOTS: u32 = 4_000;
-    const MOTIONS: [u32; 7] =
-        [Record::MISSILE, Record::ARROW, Record::GRENADE, Record::BEAM, Record::FLAMES, Record::CONE, Record::BARRIER];
     const PROCESS: usize = 0x300;
-    const WEAPON: usize = 0x30;
-    const NORMAL: usize = 0xc;
-    const SPELL: usize = 0x68;
-    const SOURCE: usize = 0x70;
-    const AREA: usize = 0x80;
-    const POWER: usize = 0x84;
-    const SCALE: usize = 0x88;
-    const WIDTH_OF_BARRIER: usize = 0x270;
 
     let mut game = game();
     prepare(&mut game);
@@ -238,104 +373,32 @@ fn shots_become_the_same_projectiles() {
     let mut ours = Projectiles::default();
     let mut keys = HashMap::<usize, ProjectileKey>::new();
     let mut fed = 0;
-    let mut recent: Option<(Pair, Design, usize, Option<u32>)> = None;
-    for shot_number in 0..SHOTS {
-        // Now and then the same again, so that flames and beams are fed.
-        let (pair, design, shooter, source) = match recent.take() {
-            Some((pair, design, shooter, source)) if random.below(3) > 0 => {
-                let source = if random.below(4) == 0 { Some(random.below(3)) } else { source };
-                let shooter = if random.below(4) == 0 { random.below(3) as usize } else { shooter };
-                (pair, design, shooter, source)
-            }
-            _ => {
-                let mut pair = pair(&game, &mut random, &MOTIONS);
-                // What they hit at once is compared elsewhere.
-                pair.set_flags(pair.record.flags & !Record::HITS_AT_ONCE);
-                put(pair.form.address, 0x148, [0_u8, 1, 3, 200][random.below(4) as usize]);
-                let record = Record { tracer_interval: get(pair.form.address, 0x148), ..pair.record.clone() };
-                let design = around.design_numbered(&record, false, shot_number + 10);
-                (pair, design, random.below(3) as usize, [None, Some(random.below(3))][random.below(2) as usize])
-            }
-        };
-        let angles = [random.angle(), random.between(-1.4, 1.4)];
-        let origin = place(&mut random, 5_000.0);
-        let data = launch_data(&pair, origin, angles, references[shooter], 0);
-        let carries_spell = random.below(3) == 0;
-        let weapon = (!carries_spell && random.below(2) == 0).then(|| &weapons[random.below(20) as usize]);
-        let scale = random.between(0.5, 2.0);
-        put(data, WEAPON, weapon.map_or(0, |weapon| weapon.form));
-        put(data, SPELL, if carries_spell { stage::node(0) } else { 0 });
-        put(data, SOURCE, source.unwrap_or(4));
-        put(data, AREA, 15_i32);
-        put(data, SCALE, scale);
-        let normal = match random.below(4) {
-            0 => Vec3::Z,
-            1 => Vec3::new(random.signed_unit(), random.signed_unit(), 0.0).normalize(),
-            _ => place(&mut random, 1.0).normalize(),
-        };
-        put(data, NORMAL, normal.to_array());
-        let surface = Some(Surface { normal, cast_from: CAST_FROM });
-        // Only spells have a power of their own.
-        let power = if carries_spell { random.unit() } else { 1.0 };
-        put(data, POWER, power);
-        let case = format!("shot {shot_number} of {shooter} from {source:?}, flags {:x}", pair.record.flags);
-
-        let seed = random.number();
-        let mut own_random = game.random(seed);
-        let theirs = launch(&game, data);
+    let mut recent = None;
+    for number in 0..SHOTS {
+        let launched = Launched::new(&game, &around, &weapons, recent.take(), number, &mut random);
+        let Launched { shooter, source, design, .. } = launched;
+        let case = format!("shot {number} of {shooter} from {source:?}, flags {:x}", design.flags);
+        let mut own_random = game.random(random.number());
+        let theirs = launch(&game, launched.data(&references));
         // The spin of grenades comes from the same numbers, but later in the original.
         stage::seen();
 
-        let charged = weapon.filter(|weapon| {
-            is_person[shooter]
-                && (7..=9).contains(&weapon.kind)
-                && (weapon.can_be_charged || weapon.kind == Weapon::BOW)
-        });
-        let shot = Shot {
-            power,
-            scale,
-            pellets: weapon.map_or(1, |weapon| weapon.pellets),
-            charge: charged.map_or(1.0, |weapon| power_of_charge(CHARGE, weapon.least_power)),
-            bow_speed: weapon.filter(|weapon| weapon.kind == Weapon::BOW).map(|weapon| weapon.speed),
-            spell: carries_spell.then_some(SpellCarried { surface, explosion: None }),
-            source,
-            area: 15,
-            tracer: match shots_since_tracer.get_mut(shooter) {
-                Some(shots) => next_tracer(shots, &design),
-                None => Tracer::ByChance,
-            },
-            ..around.shot(origin, angles, Some(shooter), None, weapon.map_or(0.0, |_| DAMAGE), State::empty())
-        };
+        let shot = launched.shot(&around, &mut shots_since_tracer);
         let mut events = Vec::new();
-        let mut moment =
-            Moment { seconds: 0.0, rules: &rules, surroundings: &around, random: &mut own_random, events: &mut events };
-        let key = ours.launch(design, &shot, &mut moment).expect("all kinds are known");
-        match keys.insert(theirs, key) {
-            Some(before) => {
-                assert_eq!(before, key, "{case}");
-                fed += 1;
-            }
-            None => {
-                let projectile = ours.get(key).unwrap();
-                assert_eq!(projectile.impacts.len(), 0);
-                assert!(!keys.iter().any(|(&other, &known)| other != theirs && known == key), "{case}");
-                if weapon.is_none_or(|weapon| weapon.kind == Weapon::BOW || !matches!(projectile.kind, Kind::Arrow(_)))
-                {
-                    let is_laid = matches!(projectile.kind, Kind::Grenade { .. }) && design.is_mine() && carries_spell;
-                    let precision = if is_laid { Precision::Near(1e-3) } else { Precision::Exact };
-                    assert_same_state(projectile, theirs, precision, &case);
-                }
-                let numbers = [projectile.power, projectile.damage, projectile.scale];
-                let theirs_numbers = [at::POWER, at::DAMAGE, at::SCALE].map(|offset| get::<f32>(theirs, offset));
-                Precision::Near(1e-6).assert_same("power", &numbers, &theirs_numbers, &case);
-                if let Kind::Barrier { width } = projectile.kind {
-                    assert_eq!(width, get::<f32>(theirs, WIDTH_OF_BARRIER));
-                }
-            }
+        let key = ours
+            .launch(design, &shot, &mut around.moment(0.0, &rules, &mut own_random, &mut events))
+            .expect("all kinds are known");
+        let projectile = ours.get(key).unwrap();
+        if let Some(before) = keys.insert(theirs, key) {
+            assert_eq!(before, key, "{case}");
+            fed += 1;
+        } else {
+            assert!(!keys.iter().any(|(&other, &known)| other != theirs && known == key), "{case}");
+            launched.compare(projectile, theirs, &case);
         }
         let is_tracer = get::<u64>(theirs, at::FLAGS) & bit::IS_TRACER != 0;
-        assert_eq!(ours.get(key).unwrap().state.contains(State::TRACER), is_tracer, "{case}");
-        recent = Some((pair, design, shooter, source));
+        assert_eq!(projectile.state.contains(State::TRACER), is_tracer, "{case}");
+        recent = Some((launched.pair, design, shooter, source));
     }
     assert!(fed > 200, "only {fed} were fed");
 }

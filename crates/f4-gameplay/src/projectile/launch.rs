@@ -342,6 +342,7 @@ impl Kind {
                     widening,
                     first_radius: design.radius,
                     radius: design.radius,
+                    opacity: 1.0,
                     ..Cone::default()
                 })
             }

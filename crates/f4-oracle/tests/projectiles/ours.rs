@@ -23,6 +23,7 @@ pub fn record_of(form: usize) -> Record {
         range: get(form, 0xcc),
         explosion_distance: get(form, 0xe0),
         explosion_time: get(form, 0xe4),
+        fade_time: get(form, 0xfc),
         force: get(form, 0x100),
         spread: get(form, 0x120),
         radius: get(form, 0x124),
@@ -33,6 +34,7 @@ pub fn record_of(form: usize) -> Record {
 }
 
 /// The same table as the original has, for ours.
+#[derive(Debug)]
 pub struct Around {
     pub walls: Vec<Wall>,
     pub has_lost_limb: bool,
@@ -55,10 +57,10 @@ pub struct Around {
     pub holder: Option<Transform>,
     /// Whether somebody fired, and not a trap or nobody.
     pub has_person_as_shooter: bool,
-    references: Vec<usize>,
-    is_person: Vec<bool>,
-    keys: Vec<ReferenceKey>,
-    bodies: Vec<BodyKey>,
+    pub references: Vec<usize>,
+    pub is_person: Vec<bool>,
+    pub keys: Vec<ReferenceKey>,
+    pub bodies: Vec<BodyKey>,
 }
 
 impl Around {
@@ -111,7 +113,6 @@ impl Around {
         Vec3::from_array(get(self.references[index], at::PLACE))
     }
 
-    #[expect(clippy::too_many_arguments, reason = "each is one thing that the tests vary")]
     pub fn shot(
         &self,
         origin: Vec3,
@@ -249,7 +250,7 @@ impl Surroundings for Around {
 
     /// Nobody in the test has a height, so that cones see only where they met somebody.
     fn heights(&self, reference: ReferenceKey) -> Option<[Vec3; 3]> {
-        Some([self.place_of(self.index(reference)); 3]).filter(|_| self.has_heights)
+        self.has_heights.then(|| [self.place_of(self.index(reference)); 3])
     }
 
     fn water_level(&self, _place: Vec3) -> Option<f32> {

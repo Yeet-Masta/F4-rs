@@ -73,6 +73,8 @@ pub struct Design {
     pub force: f32,
     /// How many seconds it is there.
     pub lifetime: f32,
+    /// Within how many seconds it fades at the end of that time. 0 if it does not.
+    pub fade_time: f32,
     /// Each how many shots one leaves a trace. 0 means never.
     pub tracer_interval: u8,
 }
@@ -115,6 +117,7 @@ impl Design {
             radius: record.radius,
             force: record.force,
             lifetime: record.lifetime,
+            fade_time: record.fade_time,
             tracer_interval: record.tracer_interval,
         }
     }
@@ -285,6 +288,8 @@ pub struct Cone {
     pub met: Vec<(Option<f4_physics::BodyKey>, Option<ReferenceKey>)>,
     /// Seconds since it last raised dust or water.
     pub since_dust: f32,
+    /// How much one can still see of it, from 0 to 1.
+    pub opacity: f32,
 }
 
 /// Something that flies.

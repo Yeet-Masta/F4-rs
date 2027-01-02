@@ -4,7 +4,10 @@
 //! of the game is answered here, and what they do to others is written down. Positions are in game units on both sides
 //! of Havok, as its scale is set to 1.
 
-use std::{cell::RefCell, ffi::c_void};
+use std::{
+    cell::{Cell, RefCell},
+    ffi::c_void,
+};
 
 use f4_core::maths::{AngleOrder, rotation};
 use f4_formats::plugin::Tag;
@@ -19,15 +22,12 @@ pub mod at {
     pub const PLACE: usize = 0xd0;
     pub const IMPACTS: usize = 0x110;
     pub const IMPACT_COUNT: usize = 0x120;
-    pub const HOLD: usize = 0x130;
     pub const BODY: usize = 0x170;
     pub const DIRECTION: usize = 0x180;
     pub const VELOCITY: usize = 0x18c;
-    pub const SHOOTER: usize = 0x1a8;
     pub const TARGET: usize = 0x1ac;
     pub const EXPLOSION: usize = 0x1c0;
     pub const POWER: usize = 0x218;
-    pub const SPEED_FACTOR: usize = 0x21c;
     pub const RANGE: usize = 0x220;
     pub const AGE: usize = 0x224;
     pub const DAMAGE: usize = 0x228;
@@ -43,12 +43,10 @@ pub mod at {
 /// Bits of the flags of the game's projectiles.
 pub mod bit {
     pub const IS_LINE: u64 = 1;
-    pub const IS_OFF: u64 = 1 << 9;
     pub const PLANTED: u64 = 1 << 10;
     pub const ALWAYS_HITS: u64 = 1 << 12;
     pub const SETTLED: u64 = 1 << 22;
     pub const ENDED: u64 = 1 << 25;
-    pub const EXPLODES_NOW: u64 = 1 << 30;
     pub const MISSES: u64 = 1 << 34;
     pub const ONLY_TARGET: u64 = 1 << 35;
     pub const PENETRATES: u64 = 1 << 38;
@@ -141,13 +139,23 @@ impl Seen {
         }
     }
 
-    /// The numbers that may differ in their last bits.
+    /// Where it happened.
+    pub fn place(&self) -> Option<Vec3> {
+        match *self {
+            Self::Shown { point, .. }
+            | Self::Pushed { point, .. }
+            | Self::Splashed { point, .. }
+            | Self::Sprayed { point, .. }
+            | Self::Exploded { place: point, .. } => Some(point),
+            _ => None,
+        }
+    }
+
+    /// The other numbers that may differ in their last bits.
     pub fn numbers(&self) -> Vec<f32> {
         match *self {
-            Self::Shown { point, normal, .. } => [point.to_array(), normal.to_array()].concat(),
-            Self::Pushed { point, direction } => [point.to_array(), direction.to_array()].concat(),
-            Self::Splashed { point, size } | Self::Sprayed { point, size } => point.extend(size).to_array().to_vec(),
-            Self::Exploded { place, scale, .. } => place.extend(scale).to_array().to_vec(),
+            Self::Shown { normal: vector, .. } | Self::Pushed { direction: vector, .. } => vector.to_array().to_vec(),
+            Self::Splashed { size, .. } | Self::Sprayed { size, .. } | Self::Exploded { scale: size, .. } => vec![size],
             Self::Thrown { velocity: vector } | Self::Spun { spin: vector } => vector.to_array().to_vec(),
             Self::Damped(damping) => damping.to_vec(),
             Self::Stretched(part) | Self::Hurt { distance: part, .. } => vec![part],
@@ -212,6 +220,16 @@ thread_local! {
     pub static STAGE: RefCell<Stage> = RefCell::default();
 }
 
+thread_local! {
+    static WAS_CLOSE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether, since the last question, a line met a wall, missed it, or met it before another one by so little that the
+/// last bits of its direction decide.
+pub fn was_close() -> bool {
+    WAS_CLOSE.replace(false)
+}
+
 /// Everything that a line meets, the nearest first.
 pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
     /// How many hits the game's list has room for without asking for memory.
@@ -219,6 +237,8 @@ pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
     /// A line at a flatter angle than this, as a cosine, meets nothing. Otherwise the place where it does would hang on
     /// the last bits of its direction.
     const FLATTEST: f32 = 0.05;
+    /// What counts as close, as a part of the way and as a cosine.
+    const CLOSE: f32 = 2e-5;
 
     let way = to - from;
     let mut found: Vec<_> = walls
@@ -227,7 +247,11 @@ pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
         .filter_map(|(index, wall)| {
             let part = (wall.point - from).dot(wall.normal) / way.dot(wall.normal);
             let is_inside = way.dot(wall.normal) > 0.0;
-            let is_flat = way.dot(wall.normal).abs() < FLATTEST * way.length();
+            let slope = way.dot(wall.normal).abs() / way.length();
+            let is_flat = slope < FLATTEST;
+            if [slope - FLATTEST, part, part - 1.0].iter().any(|difference| difference.abs() < CLOSE) {
+                WAS_CLOSE.set(true);
+            }
             (!is_flat && part > 0.0 && part <= 1.0).then(|| Crossing {
                 wall: index,
                 part,
@@ -237,6 +261,9 @@ pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
         })
         .collect();
     found.sort_by(|a, b| a.part.total_cmp(&b.part));
+    if found.array_windows().any(|[first, second]| second.part - first.part < CLOSE) {
+        WAS_CLOSE.set(true);
+    }
     found.truncate(MOST);
     found
 }
@@ -1080,7 +1107,7 @@ pub fn prepare(game: &mut Game) {
         *game.global(TO_HAVOK) = 1.0_f32;
         *game.global(FROM_HAVOK) = [1.0_f32; 4];
         *game.global(FROM_HAVOK_FOR_CONES) = 1.0_f32;
-        TO_HAVOK_ELSEWHERE.map(|address| *game.global(address) = 1.0_f32);
+        TO_HAVOK_ELSEWHERE.into_iter().for_each(|address| *game.global(address) = 1.0_f32);
         *game.global(TO_HAVOK_FOR_BEAMS) = [1.0_f32; 4];
         *game.global(VATS) = zeros(0x100);
     }
@@ -1196,7 +1223,7 @@ pub fn meet(game: &Game, people: &[usize], player: usize) {
     // SAFETY: pointers of the game to these objects.
     unsafe {
         *game.global(LISTS) = lists;
-        PLAYER.map(|place| *game.global(place) = player);
+        PLAYER.into_iter().for_each(|place| *game.global(place) = player);
     }
 }
 
