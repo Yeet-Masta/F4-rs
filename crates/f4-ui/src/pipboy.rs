@@ -4,7 +4,10 @@
 //! - [`arm`]: the arm that carries it, which opens and closes it.
 //! - [`menu`]: its menu, and what the movie of the menu can call.
 //! - [`pages`]: which page is shown.
+//! - [`person`]: the player's health, effects, attributes and what they wear.
+//! - [`perks`]: the player's perks.
 //! - [`screen`]: how the picture flickers.
+//! - [`status`]: whether there is anything to show.
 //!
 //! In a frame, [`Arm::update`](arm::Arm::update) and [`Arm::move_on`](arm::Arm::move_on) let the arm move, each
 //! [`Source`](data::Source) takes over what changed in the game, and the menu hands that to its movie.
@@ -13,7 +16,10 @@ pub mod arm;
 pub mod data;
 pub mod menu;
 pub mod pages;
+pub mod perks;
+pub mod person;
 pub mod screen;
+pub mod status;
 
 /// What the game keeps of the Pip-Boy, whether it is open or not.
 #[derive(Debug, Default)]
