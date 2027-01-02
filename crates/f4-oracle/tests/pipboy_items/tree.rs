@@ -23,8 +23,8 @@ use super::{
     player::{ARMOR_FACTOR, HAS_LOADED_THINGS},
     read, rounds,
     stage::{
-        Belongings, IS_SURVIVAL, LOOKS_FOR, Listener, PLAYER, PLAYS_HOLOTAPE, Shelf, Theirs, is_thing, made_up, rules,
-        some_object, their_form, with_stage,
+        Belongings, IS_SURVIVAL, LOOKS_FOR, Listener, PLAYER, PLAYS_HOLOTAPE, Shelf, Theirs, default_object, is_thing,
+        made_up, rules, some_object, their_form, with_stage,
     },
     write, zeros,
 };
@@ -332,6 +332,10 @@ struct ThingsEvent {
     stack: u32,
 }
 
+extern "win64" fn kind_of_entry(_: Address) -> u32 {
+    2
+}
+
 /// Whether the game hears of a thing. It does not hear of stacks that are only there for a menu.
 fn hears(belongings: &Belongings, object: FormId) -> bool {
     let held = belongings.both.ours.held().iter().find(|held| held.object() == object);
@@ -448,7 +452,13 @@ impl Both<'_> {
             (Step::Favorite, Some(object)) => self.favor(object, belongings, random, loaded, player),
             (Step::Perks, _) => {
                 ARMOR_FACTOR.store([0.0_f32, 1.0, 1.35, 2.5][random.below(4) as usize].to_bits(), Relaxed);
-                self.theirs.tell(Listener::Perks, &[0, PLAYER]);
+                if random.below(2) == 0 {
+                    self.theirs.tell(Listener::Perks, &[0, PLAYER]);
+                } else {
+                    // The entry of a perk, whose fifth function says of which kind it is. Those of kind 1 do not count.
+                    let entry = [vec![kind_of_entry as *const () as usize; 8].leak().as_ptr() as usize];
+                    self.theirs.tell(Listener::Entries, &[PLAYER as usize, entry.as_ptr() as usize]);
+                }
                 vec![Change::Perks]
             }
             (Step::Difficulty, _) => {
@@ -706,7 +716,10 @@ fn all_armor_is_worn_in_the_same_places() {
     with_stage(|loaded, game, player| {
         let forms = &loaded.forms;
         let mut kinds = BTreeSet::new();
+        let frame = default_object("PowerArmorFrameKeyword_DO", forms).map(Link::new);
         for armor in forms.armor.iter() {
+            let covered = call!(game, 0x1_40c0_a960, fn(Address) -> u32, loaded.address(armor.id));
+            assert_eq!(items::body::covered_places(Object::Armor(armor), frame), covered as usize, "{}", armor.id);
             let mut belongings = Belongings::new(game);
             let marks = Marks::from_bits_retain(1);
             belongings.stacks.push((armor.id, Stack { count: 1, marks, particulars: Default::default() }));

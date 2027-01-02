@@ -3,6 +3,7 @@
 use f4_forms::{
     FormId,
     actor_value::ActorValue,
+    equipment::Ammo,
     magic::{AppliedEffect, Archetype, MagicEffect},
 };
 
@@ -86,7 +87,7 @@ fn rewrite(card: Card, thing: &Thing<'_>, stock: &dyn Stock) -> Vec<Row> {
         values.filter(|value| has_short_name(&value.data)).count()
     });
     let ammo = thing.weapon(forms).and_then(|weapon| forms.get(weapon.stats.ammo?));
-    let is_playable = ammo.is_none_or(|ammo| ammo.data.flags & f4_forms::equipment::Ammo::IS_NOT_PLAYABLE == 0);
+    let is_playable = ammo.is_none_or(|ammo| ammo.data.flags & Ammo::IS_NOT_PLAYABLE == 0);
 
     // The values that armor changes come before those of its magic.
     let mut whole = changed;

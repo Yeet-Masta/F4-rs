@@ -219,3 +219,18 @@ mod names {
         OWNERS = "componentOwners";
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Choices, SortBy};
+    use crate::pipboy::Pipboy;
+
+    #[test]
+    fn another_game_has_other_lines_but_the_same_sorting() {
+        let mut pipboy = Pipboy::default();
+        pipboy.items.lines[2] = 5;
+        pipboy.items.sorting[1] = SortBy::Weight;
+        pipboy.begin_game(&mut [], &(), false);
+        assert_eq!((pipboy.items.lines, pipboy.items.sorting[1]), (Choices::default().lines, SortBy::Weight));
+    }
+}

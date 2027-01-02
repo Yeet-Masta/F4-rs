@@ -550,6 +550,7 @@ pub enum Listener {
     Things = 0x98,
     Worn = 0xa0,
     Values = 0xa8,
+    Entries = 0xb0,
     Perks = 0xb8,
     Favorites = 0xc0,
     Holotape = 0xc8,

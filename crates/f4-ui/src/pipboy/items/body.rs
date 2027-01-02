@@ -14,7 +14,7 @@ pub(super) fn parts(object: Object<'_>) -> u32 {
 
 /// Which parts of the figure light up for armor, in the order in which the movie has them: all that is below armor, the
 /// left leg, the right leg, the left arm, the right arm, the torso, the head, the eyes and the face.
-pub(super) fn figure(object: Object<'_>, power_armor_frame: Option<Link<Keyword>>) -> [bool; 9] {
+pub fn figure(object: Object<'_>, power_armor_frame: Option<Link<Keyword>>) -> [bool; 9] {
     const TORSO: u32 = 1 << 11;
     const LEFT_ARM: u32 = 1 << 12;
     const RIGHT_ARM: u32 = 1 << 13;
@@ -40,6 +40,15 @@ pub(super) fn figure(object: Object<'_>, power_armor_frame: Option<Link<Keyword>
         is_on(EYES),
         worn & FACE == FACE,
     ]
+}
+
+/// How many of the six places for armor are covered: torso, arms, legs and head. What is worn below armor covers all but
+/// the head. The page about the player counts this.
+pub fn covered_places(object: Object<'_>, power_armor_frame: Option<Link<Keyword>>) -> usize {
+    let [below, limbs_and_head @ ..] = figure(object, power_armor_frame);
+    let (limbs, head) = limbs_and_head.split_at(5);
+    let limbs = if below { limbs.len() } else { limbs.iter().filter(|is_covered| **is_covered).count() };
+    limbs + usize::from(head.contains(&true))
 }
 
 /// What the player wears below armor, with the numbers that the movie has for it.
