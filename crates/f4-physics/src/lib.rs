@@ -23,6 +23,7 @@ mod mass;
 pub mod query;
 mod question;
 pub mod shape;
+mod size;
 mod tree;
 mod world;
 

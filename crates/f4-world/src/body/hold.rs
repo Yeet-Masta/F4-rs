@@ -31,12 +31,13 @@ impl Bodies {
         }
         physics.hold_joints(&bodies, false);
         physics.attach(*first, others);
-        if mass != JoinedMass::First {
-            physics.weigh(*first);
-        }
-        if mass == JoinedMass::Sum {
-            physics.change(*first, Change::Mass(sum));
-        }
+        let mass = match mass {
+            JoinedMass::First => return,
+            JoinedMass::Anew => own_mass_of_all(physics, *first),
+            JoinedMass::Sum => sum,
+        };
+        physics.weigh(*first);
+        physics.change(*first, Change::Mass(mass));
     }
 
     /// Lets the bodies of an object and of all that is below it move by themselves again, after they were

@@ -188,7 +188,7 @@ fn bodies_in_saves_are_read_and_written_again() {
 /// Compares two numbers of a save.
 #[track_caller]
 fn close(what: &str, ours: Vec3, theirs: Vec3, tolerance: f32) {
-    assert!(ours.abs_diff_eq(theirs, tolerance * theirs.length().max(1.0)), "{what}: ours {ours}, theirs {theirs}");
+    assert!(ours.abs_diff_eq(theirs, tolerance), "{what}: ours {ours}, theirs {theirs}");
 }
 
 #[test]
@@ -225,8 +225,9 @@ fn bodies_are_saved_and_come_back_as_in_the_game() {
                 assert!(ours.rotation.dot(theirs.rotation).abs() > 0.9999, "ours {ours:?}, theirs {theirs:?}");
             }
             if let Some((ours, theirs)) = ours.velocity.zip(theirs.velocity) {
-                close("velocity", ours.linear, theirs.linear, 0.02);
-                close("spin", ours.angular / METER, theirs.angular / METER, 0.02);
+                close("velocity", ours.linear, theirs.linear, 0.05 + theirs.linear.length() * 1e-3);
+                let spin = theirs.angular / METER;
+                close("spin", ours.angular / METER, spin, 2e-3 + spin.length() * 1e-3);
             }
             saved += 1;
             animated += usize::from(ours.state.is_some_and(|state| state.contains(BodyState::ANIMATED)));

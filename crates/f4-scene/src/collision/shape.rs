@@ -34,8 +34,9 @@ struct Surface {
 /// The surfaces of a body that parts and triangles name by their places here.
 #[derive(Clone, Debug)]
 pub struct Surfaces<'a> {
-    /// The list that the shape itself has. Triangles and parts have numbers in it.
-    own: Option<Fields<'a>>,
+    /// The list that the shape itself has, and its own number for those that have none in it. Triangles and parts have
+    /// numbers in the list.
+    own: Option<(Fields<'a>, u32)>,
     /// Those that something has.
     found: Vec<Surface>,
 }
@@ -70,19 +71,27 @@ impl<'a> Surfaces<'a> {
     pub fn listed(&mut self, number: u16) -> Result<Option<u16>> {
         /// Stands for no surface.
         const NONE: u16 = u16::MAX;
-        let Some(list) = self.own.filter(|_| number != NONE) else { return Ok(None) };
+        let Some((list, own)) = self.own.filter(|_| number != NONE) else { return Ok(None) };
         if list.list("MaterialA")?.is_empty() {
             return Ok(None);
         }
         let surface = list.at("MaterialA", number.into())?;
         let filter = filter(surface.number("uiFilterInfo")? as u32);
-        let surface = Surface { number: surface.number("uiMaterialCRC")? as u32, filter: Some(filter) };
+        let number = match surface.number("uiMaterialCRC")? as u32 {
+            0 => own,
+            number => number,
+        };
+        let surface = Surface { number, filter: Some(filter) };
         self.add(surface).map(Some).map_err(|problem| invalid(&list.0, problem))
     }
 
     /// Lets `read` use the list of a shape.
     fn with_list_of<T>(&mut self, shape: Fields<'a>, read: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
-        let outer = std::mem::replace(&mut self.own, surface_list(shape)?);
+        let own = match surface_list(shape)? {
+            Some(list) => Some((list, surface(shape)?.number)),
+            None => None,
+        };
+        let outer = std::mem::replace(&mut self.own, own);
         let read = read(self);
         self.own = outer;
         read

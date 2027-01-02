@@ -280,9 +280,9 @@ impl Engine {
             (Mover::Fixed, Some(_)) => self.hold_still(key),
             (Mover::Keyframed, Some(false)) => self.set_mass(key, 0.0),
             (Mover::Keyframed, None) => {
-                // No file says where the center of something is that never moves.
-                let shape = if weight.is_known() { None } else { self.weight_of_shape(key) };
-                let weight = Weight { center: shape.unwrap_or(weight).center, ..Weight::NONE };
+                // What the file says of its motion is not asked, and no file has that for something that never moves.
+                let shape = self.weight_of_shape(key).unwrap_or(weight);
+                let weight = Weight { center: shape.center, ..Weight::NONE };
                 self.let_move(key, &weight, Properties::KEYFRAMED);
             }
             // What has no weight cannot be moved by anything else than the game.

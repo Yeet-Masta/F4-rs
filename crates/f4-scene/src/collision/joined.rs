@@ -45,6 +45,16 @@ fn bounds(bodies: &[Body]) -> Bounds {
     world.bodies(all).iter().filter_map(|&body| world.bounds(body)).fold(Bounds::EMPTY, Bounds::with)
 }
 
+/// A solid as it is within a mesh, which only has the corners of it. Rays then meet round edges.
+fn without_sides(shape: &Arc<Shape>) -> Arc<Shape> {
+    match &**shape {
+        Shape::Convex { points, sides, radius } if !sides.is_empty() => {
+            Arc::new(Shape::Convex { points: points.clone(), sides: Vec::new(), radius: *radius })
+        }
+        _ => Arc::clone(shape),
+    }
+}
+
 /// What was found so far.
 #[derive(Debug, Default)]
 struct Pieces {
@@ -70,7 +80,7 @@ impl Pieces {
             Shape::Compound(parts) => self.add_parts(parts, place, body),
             Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } => {
                 let material = self.material(material, body);
-                self.mesh.solids.push(Part { shape: Arc::clone(shape), place: *place, material });
+                self.mesh.solids.push(Part { shape: without_sides(shape), place: *place, material });
             }
             // Ground is never a part of anything.
             Shape::Heights(_) => {}

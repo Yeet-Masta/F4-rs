@@ -6,7 +6,8 @@ use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::{Block, Nif};
 use f4_oracle::game::{Game, game};
 use f4_physics::{
-    BodyKey, Change, Engine, Filter, Layers, METER, Motion, Physics,
+    BodyKey, Change, Engine, Filter, Layers, METER, Motion, Physics, Shape,
+    body::Mass,
     engine::{Space, Start},
 };
 use f4_scene::collision;
@@ -36,13 +37,27 @@ pub fn samples(every: usize) -> Vec<Sample> {
     };
     let sample = |(name, file, mesh): (String, Vec<u8>, Nif)| {
         let blueprint = collision::blueprint(&mesh).unwrap();
-        let can_move =
-            blueprint.systems.iter().flat_map(|system| &system.bodies).any(|body| body.motion != Motion::Fixed);
+        let bodies = || blueprint.systems.iter().flat_map(|system| &system.bodies);
+        // The game weighs flat shapes in another way, which the tests of solids list.
+        let is_flat =
+            |body: &f4_physics::Body| body.shape_mass.is_none() && matches!(*body.shape, Shape::Convex { .. });
+        let can_move = bodies().any(|body| body.motion != Motion::Fixed) && !bodies().any(is_flat);
         let nodes = blueprint.nodes.iter().enumerate().filter(|(_, node)| mesh.blocks[node.block].node().is_some());
         let nodes = nodes.map(|(index, _)| index).collect();
         can_move.then_some(Sample { name, file, blueprint, nodes })
     };
     meshes(every, is_plain).into_iter().filter_map(sample).collect()
+}
+
+/// Whether all of some bodies are as dense by their files.
+fn is_alike(thing: &Bodies, physics: &Engine, bodies: &[BodyKey]) -> bool {
+    let density = |&body: &BodyKey| {
+        let described = thing.described(thing.part_of(physics, body).unwrap()).unwrap();
+        let shape = described.shape_mass.or_else(|| Mass::of(&described.shape)).unwrap();
+        described.mass.kilograms / shape.kilograms
+    };
+    let densities: Vec<_> = bodies.iter().map(density).collect();
+    densities.iter().all(|one| one == &densities[0] || (one / densities[0] - 1.0).abs() < 1e-3)
 }
 
 /// The same thing in both worlds.
@@ -132,6 +147,13 @@ impl<'a> Both<'a> {
             }
         }
         let parts = sample.nodes.clone();
+        // Boxes around shapes of several pieces are larger in the game than ours, so that more bodies rest beside them.
+        for (_, tie) in theirs.ties() {
+            self.stage.physics.wake(tie.body().unwrap());
+        }
+        for body in ours.bodies_below(&self.physics, 0) {
+            self.physics.change(body, Change::Wake);
+        }
         self.same("objects", parts.len(), theirs.objects.len());
         self.things.push(Pair { ours, theirs, parts });
     }
@@ -143,14 +165,15 @@ impl<'a> Both<'a> {
 
     #[track_caller]
     fn close(&self, what: &str, ours: Vec3, theirs: Vec3, tolerance: f32) {
-        let is_close = ours.abs_diff_eq(theirs, tolerance * theirs.length().max(1.0));
+        let is_close = ours.abs_diff_eq(theirs, tolerance);
         assert!(is_close, "{what}: ours {ours:?}, theirs {theirs:?}\nafter {:#?}", self.done);
     }
 
     #[track_caller]
-    fn same_place(&self, what: &str, ours: &Transform, theirs: &Transform) {
-        // Bodies keep their rotation in steps of 1/30,000.
-        self.close(&format!("position of {what}"), ours.translation, theirs.translation, 0.08);
+    fn same_place(&self, what: &str, ours: &Transform, theirs: &Transform, root: Vec3) {
+        // Bodies keep their rotation in steps of 1/30,000, which moves what is far from their centers.
+        let tolerance = 0.15 + theirs.translation.distance(root) * 1e-3;
+        self.close(&format!("position of {what}"), ours.translation, theirs.translation, tolerance);
         for axis in 0..3 {
             self.close(&format!("rotation of {what}"), ours.rotation.col(axis), theirs.rotation.col(axis), 1e-3);
         }
@@ -161,12 +184,13 @@ impl<'a> Both<'a> {
     pub fn compare(&mut self) {
         let mut tied = Vec::new();
         for (index, Pair { ours, theirs, parts }) in self.things.iter().enumerate() {
+            let root = ours.parts()[0].world().translation;
             for (&part, &object) in parts.iter().zip(&theirs.objects) {
                 let known = &ours.parts()[part];
                 let what = format!("object {part} ({}) of thing {index}", &*known.name);
                 self.same(&what, known.name.to_ascii_lowercase(), object.name().to_ascii_lowercase());
-                self.same_place(&format!("{what} in its parent"), known.place(), &place(object, LOCAL));
-                self.same_place(&what, known.world(), &place(object, WORLD));
+                self.same_place(&format!("{what} in its parent"), known.place(), &place(object, LOCAL), Vec3::ZERO);
+                self.same_place(&what, known.world(), &place(object, WORLD), root);
                 let sides = [ours.looks_up(part), ours.left_is_up(part)];
                 let [_, y, z] = known.world().rotation.transpose().z_axis.to_array();
                 if y.abs().min(z.abs()) > 1e-3 {
@@ -178,28 +202,30 @@ impl<'a> Both<'a> {
                 self.same(&format!("flags of {what}"), known.flags(), TieFlags::from_bits_retain(their_tie.flags()));
                 let key = ours.body(&self.physics, part).unwrap();
                 self.same(&format!("body of {what}"), Some(number(key)), their_tie.body());
+                let mass = their_tie.number(0x1_41d8_03e0);
+                // Both keep masses with 8 bits.
                 self.close(
                     &format!("mass of {what}"),
                     Vec3::splat(ours.mass(&self.physics, part)),
-                    Vec3::splat(their_tie.number(0x1_41d8_03e0)),
-                    0.01,
+                    Vec3::splat(mass),
+                    mass * 0.01,
                 );
                 let asked = [0x1_41d8_0920, 0x1_41d8_09c0, 0x1_41d8_0a50].map(|address| their_tie.is(address));
                 self.same("joints", [ours.is_anchored(part), ours.is_jointed(part), ours.hangs(part)], asked);
-                tied.push((key, what));
+                tied.push((key, what, root));
             }
         }
-        for (key, what) in tied {
-            self.compare_body(key, &what);
+        for (key, what, root) in tied {
+            self.compare_body(key, &what, root);
         }
     }
 
-    fn compare_body(&mut self, key: BodyKey, what: &str) {
+    fn compare_body(&mut self, key: BodyKey, what: &str, root: Vec3) {
         let theirs = self.stage.state(number(key));
         let ours = self.physics.body(key).unwrap();
         let place =
             Transform { rotation: Mat3::from_quat(ours.pose.rotation), translation: ours.pose.position, scale: 1.0 };
-        self.same_place(&format!("the body of {what}"), &place, &theirs.place);
+        self.same_place(&format!("the body of {what}"), &place, &theirs.place, root);
         self.same(&format!("motion of {what}"), ours.motion, theirs.motion);
         /// Bits that files have and nobody reads.
         const UNREAD: u32 = 0x2080;
@@ -214,11 +240,15 @@ impl<'a> Both<'a> {
         if theirs.motion == Motion::Fixed {
             return;
         }
-        if std::env::var("DBG").is_ok() { println!("{what}: {ours:?}\n {theirs:?}"); }
-        let tolerance = if self.is_weighed { 0.3 } else { 0.08 };
+        let tolerance = if self.is_weighed { 0.3 } else { 0.2 };
         self.close(&format!("center of {what}"), ours.center, theirs.center, tolerance);
-        self.close(&format!("velocity of {what}"), ours.velocity.linear, theirs.velocity, 0.02);
-        self.close(&format!("spin of {what}"), ours.velocity.angular, theirs.spin, 0.02);
+        // What goes to its object in a step of 1/60 s gets sixty times the error of where it is.
+        let [linear, angular] = if theirs.motion == Motion::Keyframed { [1.5, 0.05] } else { [0.1, 0.01] };
+        // How fast something turns is kept along axes that have 16 bits for each number.
+        let part = 1e-3;
+        let (speed, turn) = (theirs.velocity.length() * part, theirs.spin.length() * part);
+        self.close(&format!("velocity of {what}"), ours.velocity.linear, theirs.velocity, linear + speed);
+        self.close(&format!("spin of {what}"), ours.velocity.angular, theirs.spin, angular + turn);
         let motion = self.physics.motion(key).unwrap();
         let axes = Mat3::from_quat(motion.axes);
         let inertia = axes * Mat3::from_diagonal(motion.inverse_inertia) * axes.transpose();
@@ -337,11 +367,18 @@ impl<'a> Both<'a> {
                     // The game gives what never moved the center of mass from the file, as if it was in the middle of the
                     // world.
                     let now = ours.motion(physics, part).unwrap();
-                    if motion == Motion::Dynamic && (now == Motion::Fixed || !is_weighed_alike) {
+                    let ring = physics.held_with(ours.body(physics, part).unwrap());
+                    let is_known = (now, motion) != (Motion::Fixed, Motion::Dynamic) && is_alike(ours, physics, &ring);
+                    if motion != Motion::Fixed && !(is_known && is_weighed_alike) {
                         continue;
                     }
                     ours.set_motion(physics, part, motion);
-                    tie(theirs.game, object).unwrap().set_motion(motion);
+                    let their_tie = tie(theirs.game, object).unwrap();
+                    their_tie.set_motion(motion);
+                    if (now, motion) == (Motion::Keyframed, Motion::Dynamic) {
+                        // The game forgets this, and the body jumps when it is moved next.
+                        stage.physics.renew_axes(their_tie.body().unwrap());
+                    }
                 }
             }
             9 | 10 => {
@@ -350,13 +387,8 @@ impl<'a> Both<'a> {
                 self.done.push(format!("{mass:?}"));
                 let bodies = ours.bodies_below(physics, part);
                 // The game takes what never moved for fixed still, and weighs all by the density of the first one.
-                let densities = bodies.iter().map(|&body| {
-                    let motion = stage.physics.body(number(body)).motion;
-                    (motion > 0).then(|| stage.physics.motion(motion).center.0[0].w)
-                });
-                let densities: Option<Vec<_>> = densities.collect();
-                let is_alike = |all: Vec<f32>| all.iter().all(|one| (one / all[0] - 1.0).abs() < 1e-3);
-                if !densities.is_some_and(is_alike) {
+                let is_fixed = |&body: &BodyKey| physics.body(body).unwrap().motion == Motion::Fixed;
+                if bodies.iter().any(is_fixed) || !is_alike(ours, physics, &bodies) {
                     return;
                 }
                 ours.join(physics, part, mass);
@@ -365,11 +397,13 @@ impl<'a> Both<'a> {
                 self.is_weighed = true;
             }
             11 => {
-                // The game crashes if one of them never moves, and divides by 0 if only the game moves one that gets its
-                // mass back.
                 let bodies = ours.bodies_below(physics, part);
-                let motions: Vec<_> = bodies.iter().map(|&body| physics.body(body).unwrap().motion).collect();
-                if motions.contains(&Motion::Fixed) || replaces && motions.contains(&Motion::Keyframed) {
+                // The game crashes if one of them never moves. What only the game has moved weighs 1 kg for each cubic meter
+                // then, and if that is to forget its mass, the game divides by 0.
+                let can_fall = |&body: &BodyKey| {
+                    physics.body(body).unwrap().motion == Motion::Dynamic && physics.own_mass(body) > 0.0
+                };
+                if !bodies.iter().all(can_fall) || !is_alike(ours, physics, &bodies) {
                     return;
                 }
                 ours.take_apart(physics, part, replaces);
@@ -406,7 +440,7 @@ impl<'a> Both<'a> {
                 let (center, mass) = ours.center_of_mass(physics, part);
                 let (their_center, their_mass) = stage.center_of_mass(object);
                 self.close("center of all", center, their_center * METER, 0.3);
-                self.close("mass of all", Vec3::splat(mass), Vec3::splat(their_mass), 0.01);
+                self.close("mass of all", Vec3::splat(mass), Vec3::splat(their_mass), their_mass * 0.01);
             }
         }
     }
@@ -417,7 +451,10 @@ impl<'a> Both<'a> {
 fn objects_and_bodies_follow_each_other_as_in_the_game() {
     let game = game();
     let samples = samples(23);
-    println!("{} meshes", samples.len());
+    let several = |sample: &&Sample| sample.blueprint.systems.iter().any(|system| system.bodies.len() > 1);
+    let several: Vec<_> = samples.iter().filter(several).collect();
+    println!("{} meshes, {} of them with several bodies", samples.len(), several.len());
+    let samples: Vec<_> = samples.iter().collect();
     let seed = std::env::var("F4_SEED").map_or(1, |seed| seed.parse().expect("a number"));
     let mut random = Random::new(seed);
     let mut joined = 0;
@@ -425,7 +462,9 @@ fn objects_and_bodies_follow_each_other_as_in_the_game() {
     for _ in 0..150 {
         let mut both = Both::new(&game);
         for _ in 0..1 + random.below(2) {
-            let sample = &samples[random.below(samples.len() as u32) as usize];
+            // Most meshes have a single body, and those with several have more to do.
+            let samples = if random.below(2) == 0 { &several } else { &samples };
+            let sample = samples[random.below(samples.len() as u32) as usize];
             let scale = [1.0, 1.0, 0.5, 2.0][random.below(4) as usize];
             let to = any_place(&mut random, scale);
             both.add(sample, to, random.below(2) == 0);

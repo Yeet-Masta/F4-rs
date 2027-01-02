@@ -30,7 +30,7 @@ use std::sync::Arc;
 
 use bitflags::bitflags;
 use f4_core::{maths::Transform, name::Name};
-use f4_physics::{BodyKey, Filter, Motion, Pose, System, SystemKey, engine::Start};
+use f4_physics::{BodyKey, Motion, Pose, System, SystemKey, engine::Start};
 use glam::Quat;
 
 pub use self::{
@@ -166,7 +166,10 @@ impl Bodies {
             world: Transform::IDENTITY,
             link: node.tie.map_or(Link::None, Link::Body),
         };
-        let added = |system: &Arc<System>| Added { system: Arc::clone(system), key: None };
+        let added = |system: &Arc<System>| {
+            let system = if size == 1.0 { Arc::clone(system) } else { Arc::new(system.for_size(size)) };
+            Added { system, key: None }
+        };
         let mut bodies = Self {
             parts: blueprint.nodes.iter().map(part).collect(),
             systems: blueprint.systems.iter().map(added).collect(),
@@ -197,7 +200,7 @@ impl Bodies {
     /// Brings the bodies into the world of physics, to where their objects are. Those that are [hidden](BodyWorld::hide)
     /// do not come back.
     ///
-    /// All bodies come into one [group](Filter::group), so that they do not collide with each other: that of the first
+    /// All bodies come into one [group](f4_physics::Filter::group), so that they do not collide with each other: that of the first
     /// one, or a `new` one if it has none.
     pub fn enter(&mut self, physics: &mut dyn BodyWorld, start: Start, leader: Leader, new: u16) {
         self.place_all();

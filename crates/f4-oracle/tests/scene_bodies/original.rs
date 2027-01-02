@@ -347,26 +347,8 @@ impl Tie<'_> {
 
     /// Gives the whole system another size with the game's `ScaleSystem`.
     fn scale_system(self, size: f32) {
-        #[repr(C, align(16))]
-        struct Number([f32; 4]);
-        let size = Number([size; 4]);
-        // The system stays as long as the process.
-        let new = Box::leak(Memory::new());
-        // SAFETY: the signatures of the constructor of `hknpPhysicsSystemData` and of `ScaleSystem`.
-        unsafe {
-            self.game.function::<unsafe extern "win64" fn(*mut Memory) -> usize>(0x1_4005_de80)(new);
-            let system = self.object.at(Self::SYSTEM);
-            let scale: unsafe extern "win64" fn(*mut Memory, usize, *const Number) -> usize =
-                self.game.function(0x1_41d8_5e50);
-            let scaled = scale(new, system.get(Self::DATA), &raw const size);
-            system.set(Self::DATA, scaled);
-        }
-    }
-
-    /// The index of its body in its system.
-    pub fn index(self) -> u32 {
-        // SAFETY: a `bhkNPCollisionObject` has it here.
-        unsafe { self.object.get(Self::BODY) }
+        // SAFETY: a `bhkPhysicsSystem` has its data here.
+        unsafe { self.object.at(Self::SYSTEM).set(Self::DATA, scaled(self.game, self.data(), size)) };
     }
 
     /// Its `hknpPhysicsSystemData`.
@@ -374,6 +356,71 @@ impl Tie<'_> {
         // SAFETY: as above.
         unsafe { self.object.at(Self::SYSTEM).get(Self::DATA) }
     }
+}
+
+/// A `hknpPhysicsSystemData` in another size. It stays as long as the process.
+pub fn scaled(game: &Game, data: *const c_void, size: f32) -> *const c_void {
+    #[repr(C, align(16))]
+    struct Number([f32; 4]);
+    let size = Number([size; 4]);
+    let new = Box::leak(Memory::new());
+    // SAFETY: the signatures of the constructor of `hknpPhysicsSystemData` and of `ScaleSystem`.
+    unsafe {
+        game.function::<unsafe extern "win64" fn(*mut Memory) -> usize>(0x1_4005_de80)(new);
+        let scale: unsafe extern "win64" fn(*mut Memory, *const c_void, *const Number) -> *const c_void =
+            game.function(0x1_41d8_5e50);
+        scale(new, data, &raw const size)
+    }
+}
+
+/// `bhkUtilFunctions::CanAddToCombinedShape`, for all bodies of a `hknpPhysicsSystemData`.
+pub fn can_be_joined(game: &Game, data: *const c_void) -> bool {
+    const BODIES: usize = 0x40;
+    const SIZE_OF_BODY: usize = 0x60;
+    // SAFETY: its signature. The data has a list of `hknpBodyCinfo` here, which begin with their shapes.
+    unsafe {
+        let can_be: unsafe extern "win64" fn(*const c_void) -> bool = game.function(0x1_41d8_c7c0);
+        let bodies: &[[u8; SIZE_OF_BODY]] = havok::list(data, BODIES);
+        bodies.iter().all(|body| can_be(body.as_ptr().cast::<*const c_void>().read_unaligned()))
+    }
+}
+
+/// One body with all shapes of some others, by the game's `TGenerateCombinedShape`. They are those of a
+/// `hknpPhysicsSystemData`, and so is what comes out.
+pub fn joined(game: &Game, data: *const c_void) -> Option<*const c_void> {
+    /// Where the data has its `hkArray` of `hknpBodyCinfo`.
+    const BODIES: usize = 0x40;
+    const CONSTRAINTS: usize = 0x50;
+    const SIZE_OF_DATA: usize = 0x78;
+    const SIZE_OF_BODY: usize = 0x60;
+    const SHAPE: usize = 0x00;
+    const MOTION: usize = 0x0c;
+    const POSITION: usize = 0x30;
+    const ORIENTATION: usize = 0x40;
+
+    let mut middle = vector(Vec3::ZERO);
+    let [new, body] = [(); 2].map(|()| Box::leak(Memory::new()));
+    // SAFETY: the signature of `TGenerateCombinedShape`, for a list with the layout of a `hkLocalArray`. The new data is a
+    // copy with one body, which is that of the first in all but its shape and place.
+    unsafe {
+        let bodies = data.byte_add(BODIES);
+        let join: unsafe extern "win64" fn(*const c_void, *mut Columns<1>) -> *const c_void =
+            game.function(0x1_41d9_1a30);
+        let shape = join(bodies, &raw mut middle);
+        if shape.is_null() {
+            return None;
+        }
+        std::ptr::from_mut(new).cast::<u8>().copy_from(data.cast(), SIZE_OF_DATA);
+        std::ptr::from_mut(body).cast::<u8>().copy_from(*bodies.cast::<*const u8>(), SIZE_OF_BODY);
+        body.set(SHAPE, shape);
+        body.set(MOTION, havok::NONE);
+        body.set(POSITION, middle);
+        body.set(ORIENTATION, [0.0_f32, 0.0, 0.0, 1.0]);
+    }
+    new.set(BODIES, body.address());
+    new.set(BODIES + 8, 1_i32);
+    new.set(CONSTRAINTS + 8, 0_i32);
+    Some(std::ptr::from_ref(new).cast())
 }
 
 /// What a body of the game is like, in units of the game.

@@ -192,6 +192,13 @@ impl Collision {
     }
 }
 
+impl Collision {
+    /// Its `hknpPhysicsSystemData`.
+    pub fn data(self) -> *const c_void {
+        self.0
+    }
+}
+
 /// An island of bodies that rest.
 #[derive(Clone, Debug)]
 pub struct Island {
@@ -525,6 +532,11 @@ impl<'a> World<'a> {
         if !is_held || kilograms <= 0.0 {
             return;
         }
+        self.renew_axes(body);
+    }
+
+    /// Tells all bodies that are held together with one how the axes of their mass are turned.
+    pub fn renew_axes(&mut self, body: Number) {
         let mut member = body;
         loop {
             let Body { motion, next, .. } = self.body(member);

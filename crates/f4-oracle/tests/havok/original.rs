@@ -95,7 +95,7 @@ const _: () = assert!(size_of::<RawMotion>() == 0x80);
 
 /// The data of a `bhkPhysicsSystem`.
 #[derive(Clone, Copy, Debug)]
-pub struct Collision(*const c_void);
+pub struct Collision(pub *const c_void);
 
 /// The bits of a filter, as files and the game have them.
 pub fn bits(filter: Filter) -> u32 {

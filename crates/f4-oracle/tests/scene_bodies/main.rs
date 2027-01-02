@@ -6,5 +6,8 @@ mod commands;
 #[path = "../bodies/original.rs"]
 mod havok;
 mod original;
+#[expect(dead_code, reason = "the tests of shapes use the rest")]
+#[path = "../havok/original.rs"]
+mod questions;
 mod saves;
 mod shapes;
