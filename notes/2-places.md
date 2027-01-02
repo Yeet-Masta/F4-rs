@@ -80,7 +80,7 @@ It could not know this branch. `cells::reset` there has its own `ResetHours`, `Z
 
 ## Planted errors
 
-40 were planted one at a time, and all tests of `places.rs` ran for each. 36 were found at first. The other four:
+36 were planted one at a time, and all tests of `places.rs` ran for each. 32 were found at first. The other four:
 
 - The highest level of the ninth kind of squares as 999: no player of the test was that strong. That code is now the one of `f4-forms`, so it is for `2-who-appears`.
 - The priority of two regions together as the higher one of both, and of two kinds of music with the same priority the later one: regions in the same place were too rare. Half of the made-up ones are around everything now, and both are found.
