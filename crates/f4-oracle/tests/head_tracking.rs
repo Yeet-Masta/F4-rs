@@ -376,6 +376,8 @@ struct World {
     keys: Vec<ReferenceKey>,
     things: Vec<State>,
     player: usize,
+    /// Whether they spend most of their life in scenes, in which time flies.
+    lives_in_scenes: bool,
     observer: Observer,
     walker: Walker,
     in_third_person: bool,
@@ -462,6 +464,7 @@ impl World {
         Self {
             keys,
             player,
+            lives_in_scenes: chance(random, 33),
             observer: Observer {
                 position: things[0].position,
                 heading: 0.0,
@@ -534,6 +537,9 @@ impl World {
                 [thing.position, thing.looked_at] = [place(random), place(random)];
             }
         }
+        if self.lives_in_scenes {
+            self.things[0].in_scene = chance(random, 98);
+        }
         if chance(random, 10) {
             self.partner = Some(1 + random.below(THINGS as u32 - 1) as usize).filter(|_| chance(random, 70));
             self.life = if chance(random, 80) { 0 } else { random.below(16) };
@@ -559,8 +565,9 @@ impl World {
         self.path_start = place(random);
         self.path_direction = place(random) * 0.001;
         self.path_length = random.between(0.0, 800.0);
-        self.world_seconds = if chance(random, 5) { 0.0 } else { random.between(0.0, 0.4) };
-        self.seconds = if chance(random, 80) { self.world_seconds } else { random.between(0.0, 0.4) };
+        let longest = if self.lives_in_scenes { 1.5 } else { 0.4 };
+        self.world_seconds = if chance(random, 5) { 0.0 } else { random.between(0.0, longest) };
+        self.seconds = if chance(random, 80) { self.world_seconds } else { random.between(0.0, longest) };
         let best = random.below(THINGS as u32) as usize;
         self.best = (chance(random, 70) && !self.things[best].is_missing).then_some(best);
         self.head = Mat3::from_euler(EulerRot::XYZ, random.angle(), random.angle(), random.angle());
@@ -1090,7 +1097,8 @@ impl<'a> Both<'a> {
         let index = random.below(THINGS as u32) as usize;
         let (key, thing) = (world.keys[index], theirs.things.address() + index * SIZE);
         let handle = index as u32 + 1;
-        match random.below(16) {
+        let wish = random.below(16);
+        match if world.lives_in_scenes && chance(random, 50) { 2 } else { wish } {
             0 => {
                 theirs.call(0x140e451f0, thing);
                 ours.attend(look, |attention| attention.look_at(Reason::Default, key, viewer));
@@ -1111,11 +1119,13 @@ impl<'a> Both<'a> {
                 theirs.call(0x140e45500, false);
                 ours.stop_looking_only(viewer, look);
             }
-            7 => {
+            // Not with somebody who vanished in this moment. Then the game keeps the old default target, and `Attention`
+            // has none.
+            7 if ours.attention().target_for(Reason::Dialogue).is_none_or(|partner| world.is_there(partner)) => {
                 theirs.call(0x140e455d0, true);
                 ours.attend(look, |attention| attention.end_slowly(Reason::Dialogue, viewer, look));
             }
-            8 | 9 => {
+            7..=9 => {
                 theirs.call(0x140e45650, false);
                 ours.attend(look, |attention| attention.end(Reason::Procedure, viewer));
             }
