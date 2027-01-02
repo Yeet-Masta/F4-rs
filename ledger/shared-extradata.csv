@@ -1,27 +1,27 @@
 address,status,rust_path,note
 0x14003b520,dropped,,nothing in the executable refers to it
 0x14003b570,dropped,,nothing in the executable refers to it
-0x14003b5c0,todo,,
+0x14003b5c0,ported,f4_forms::instance::choice::Assembler::assemble,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14003b7f0,todo,,
 0x14003b8c0,todo,,
-0x14003b950,todo,,
+0x14003b950,ported,f4_forms::instance::Buildable::lineage,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14003b9a0,todo,,
 0x14003b9e0,todo,,
 0x14003ba30,todo,,
 0x14003ba90,todo,,
 0x14003bae0,dropped,,nothing in the executable refers to it
 0x14003bc90,todo,,
-0x14003bf70,todo,,
+0x14003bf70,ported,f4_forms::instance::Assembly::attach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x14003c3b0,todo,,
-0x14003c3f0,todo,,
-0x14003c640,todo,,
+0x14003c3f0,ported,f4_forms::instance::Assembly::detach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
+0x14003c640,ported,f4_forms::instance::Assembly::remove_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x14003c840,todo,,
 0x14003c8f0,dropped,,nothing in the executable refers to it
 0x14003c970,todo,,
 0x14003ca20,todo,,
 0x14003ca50,todo,,
 0x14003cd00,todo,,
-0x14003cdc0,todo,,
+0x14003cdc0,ported,f4_forms::naming::name_of,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14003ce90,todo,,
 0x14003d120,todo,,
 0x14003d600,todo,,
@@ -29,8 +29,8 @@ address,status,rust_path,note
 0x14003d9b0,todo,,
 0x14003da00,todo,,
 0x14003dba0,todo,,
-0x14003dbe0,todo,,
-0x14003dc10,todo,,
+0x14003dbe0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
+0x14003dc10,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x14003dc40,dropped,,nothing in the executable refers to it
 0x14003dc50,dropped,,nothing in the executable refers to it
 0x14003dc70,dropped,,nothing in the executable refers to it
@@ -49,11 +49,11 @@ address,status,rust_path,note
 0x14003e2c0,dropped,,nothing in the executable refers to it
 0x14003e2e0,dropped,,nothing in the executable refers to it
 0x14003e310,dropped,,nothing in the executable refers to it
-0x14003e330,dropped,,nothing in the executable refers to it
+0x14003e330,ported,f4_forms::instance::Assembly::first_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x14003e490,dropped,,nothing in the executable refers to it
-0x14003e510,todo,,
-0x14003e6f0,todo,,
-0x14003e7f0,todo,,
+0x14003e510,ported,f4_forms::instance::Assembly::first_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
+0x14003e6f0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
+0x14003e7f0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x14003e900,dropped,,nothing in the executable refers to it
 0x14003e970,dropped,,nothing in the executable refers to it
 0x14003e9e0,dropped,,nothing in the executable refers to it
@@ -107,7 +107,7 @@ address,status,rust_path,note
 0x1400402d0,dropped,,nothing in the executable refers to it
 0x140040340,dropped,,nothing in the executable refers to it
 0x1400403f0,todo,,
-0x1400404c0,todo,,
+0x1400404c0,ported,f4_forms::instance::Assembly::first_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140040650,dropped,,nothing in the executable refers to it
 0x140040670,dropped,,nothing in the executable refers to it
 0x140040690,dropped,,nothing in the executable refers to it
@@ -122,19 +122,19 @@ address,status,rust_path,note
 0x1400407b0,dropped,,nothing in the executable refers to it
 0x1400407d0,todo,,
 0x1400408a0,todo,,
-0x1400409a0,todo,,
-0x140040aa0,todo,,
+0x1400409a0,ported,f4_forms::instance::Assembly::first_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
+0x140040aa0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x140040b60,todo,,
-0x140040c30,todo,,
+0x140040c30,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x140040d50,todo,,
 0x140040e30,dropped,,nothing that the game calls leads to it
 0x140040f00,dropped,,nothing that the game calls leads to it
 0x140040fd0,dropped,,nothing in the executable refers to it
 0x140041080,merged,,0x1400407d0
-0x140041150,todo,,
+0x140041150,ported,f4_forms::instance::Assembly::detach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140041220,todo,,
 0x1400412b0,todo,,
-0x1400413d0,todo,,
+0x1400413d0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x1400414d0,todo,,
 0x140041590,dropped,,nothing in the executable refers to it
 0x140041630,dropped,,nothing in the executable refers to it
@@ -242,7 +242,7 @@ address,status,rust_path,note
 0x1400436a0,crate,,slotmap
 0x140043770,todo,,
 0x140043780,crate,,std
-0x140043820,todo,,
+0x140043820,ported,f4_scene::limbs::segments::ShownSegments::len,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
 0x140043830,dropped,,nothing in the executable refers to it
 0x140043840,dropped,,nothing in the executable refers to it
 0x140043850,dropped,,nothing in the executable refers to it
@@ -379,7 +379,7 @@ address,status,rust_path,note
 0x14007ec20,dropped,,nothing in the executable refers to it
 0x14007ec40,dropped,,nothing in the executable refers to it
 0x14007ec60,dropped,,nothing in the executable refers to it
-0x14007ec90,todo,,
+0x14007ec90,ported,f4_gameplay::inventory::filling::own,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x14007ede0,todo,,
 0x14007ee10,dropped,,nothing in the executable refers to it
 0x14007ee20,dropped,,nothing in the executable refers to it
@@ -474,9 +474,9 @@ address,status,rust_path,note
 0x140082310,todo,,
 0x1400824e0,todo,,
 0x140082610,todo,,
-0x140082770,todo,,
-0x1400828b0,todo,,
-0x1400828d0,todo,,
+0x140082770,ported,f4_gameplay::inventory::stack::Particulars::is_alike,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
+0x1400828b0,ported,f4_gameplay::inventory::stack::Particulars::can_join,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
+0x1400828d0,ported,f4_gameplay::inventory::stack::Particulars::looks_like,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x1400828f0,todo,,
 0x140084700,todo,,
 0x140085bb0,todo,,
@@ -1074,8 +1074,8 @@ address,status,rust_path,note
 0x1400a2280,dropped,,nothing in the executable refers to it
 0x1400a22b0,dropped,,nothing in the executable refers to it
 0x1400a22e0,dropped,,nothing in the executable refers to it
-0x1400a2310,todo,,
-0x1400a2330,todo,,
+0x1400a2310,ported,f4_gameplay::inventory::stack::Particulars::can_join,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
+0x1400a2330,ported,f4_gameplay::inventory::stack::Particulars::looks_like,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x1400a2500,todo,,
 0x1400a2630,todo,,
 0x1400a2800,todo,,
@@ -1250,7 +1250,7 @@ address,status,rust_path,note
 0x1400a8870,dropped,,nothing in the executable refers to it
 0x1400a88a0,dropped,,nothing in the executable refers to it
 0x1400a88d0,dropped,,nothing in the executable refers to it
-0x1400a8bb0,todo,,
+0x1400a8bb0,generated,,
 0x1400a8c70,todo,,
 0x1400a8db0,todo,,
 0x1400a8e10,todo,,
@@ -1921,12 +1921,12 @@ address,status,rust_path,note
 0x1400b71e0,todo,,
 0x1400b7250,todo,,
 0x1400b72a0,todo,,
-0x1400b72e0,todo,,
-0x1400b7350,todo,,
-0x1400b7490,todo,,
-0x1400b76a0,todo,,
-0x1400b76f0,todo,,
-0x1400b7760,todo,,
+0x1400b72e0,generated,,
+0x1400b7350,generated,,
+0x1400b7490,ported,f4_scene::limbs::lost::LostLimbs::add,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
+0x1400b76a0,ported,f4_scene::limbs::lost::LostLimbs::set_removed,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
+0x1400b76f0,ported,f4_scene::limbs::lost::LostLimbs::get,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
+0x1400b7760,ported,f4_scene::limbs::lost::LostLimbs::has_burst,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
 0x1400b77a0,dropped,,nothing in the executable refers to it
 0x1400b7860,todo,,
 0x1400b78e0,generated,,
@@ -2236,7 +2236,7 @@ address,status,rust_path,note
 0x1400bfe00,todo,,
 0x1400bff60,todo,,
 0x1400c0050,todo,,
-0x1400c0110,todo,,
+0x1400c0110,ported,f4_gameplay::inventory::stack::QuestAlias::is_needed,crates/f4-gameplay/src/inventory/worth.rs::what_a_quest_needs_weighs_nothing
 0x1400c01b0,todo,,
 0x1400c0260,todo,,
 0x1400c0300,todo,,
@@ -2494,7 +2494,7 @@ address,status,rust_path,note
 0x1400cbfa0,dropped,,nothing in the executable refers to it
 0x1400cc000,dropped,,nothing in the executable refers to it
 0x1400cc060,dropped,,nothing in the executable refers to it
-0x1400cc0d0,todo,,
+0x1400cc0d0,generated,,
 0x1400cc140,dropped,,nothing in the executable refers to it
 0x1400cc1b0,dropped,,nothing in the executable refers to it
 0x1400cc220,todo,,

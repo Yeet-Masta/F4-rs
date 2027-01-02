@@ -1303,14 +1303,14 @@ address,status,rust_path,note
 0x140c7bbb0,todo,,
 0x140c7be70,todo,,
 0x140c7bed0,todo,,
-0x140c7bf20,todo,,
+0x140c7bf20,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140c7c020,todo,,
 0x140c7c0f0,todo,,
 0x140c7c100,todo,,
 0x140c7c110,todo,,
 0x140c7c120,todo,,
 0x140c7c130,todo,,
-0x140c7c190,todo,,
+0x140c7c190,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140c7c1c0,todo,,
 0x140c7c280,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140c7c390,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
@@ -1500,7 +1500,7 @@ address,status,rust_path,note
 0x140c800b0,todo,,
 0x140c80250,todo,,
 0x140c80350,todo,,
-0x140c80570,todo,,
+0x140c80570,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140c80900,todo,,
 0x140c80ae0,todo,,
 0x140c80bd0,todo,,
@@ -1512,8 +1512,8 @@ address,status,rust_path,note
 0x140c81140,todo,,
 0x140c81290,todo,,
 0x140c812a0,todo,,
-0x140c812d0,todo,,
-0x140c812f0,todo,,
+0x140c812d0,ported,f4_scene::temporary::glow::Glow::cover,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
+0x140c812f0,ported,f4_scene::temporary::glow::Glow::uncover,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140c813f0,todo,,
 0x140c81400,todo,,
 0x140c81520,todo,,

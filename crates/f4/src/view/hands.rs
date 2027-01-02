@@ -9,18 +9,17 @@ use std::{
 use anyhow::{Context as _, Result};
 use f4_core::{name::Name, settings::settings};
 use f4_gameplay::controls::{self, Hand, Looking, Situation};
-use f4_platform::{
-    input::{
-        Hardware, Input, Settings,
-        buttons::{Button, Device},
-        controls::Context,
-        event::{Event, Meaning, Press, Signal},
-        rumble::Motor,
-        tables::Tables,
-    },
-    settings::{SettingsFiles, folders::Folders},
+use f4_platform::input::{
+    Hardware, Input, Settings,
+    buttons::{Button, Device},
+    controls::Context,
+    event::{Event, Meaning, Press, Signal},
+    rumble::Motor,
+    tables::Tables,
 };
 use glam::Vec2;
+
+use super::load::Installed;
 
 settings! {
     /// Whether the gamepad shakes.
@@ -61,12 +60,10 @@ pub struct Hands {
 }
 
 impl Hands {
-    /// Finds the controls and settings for the game with this `Data` folder. Says so if the game's own controls are not
-    /// there, or the player's own ones cannot be used.
-    pub fn load(out: &mut impl Write, data: &Path, fastest: Vec2) -> Result<Self> {
-        let game = data.parent().filter(|game| !game.as_os_str().is_empty()).unwrap_or(Path::new("."));
-        let folders = Folders::find(game);
-        let files = folders.map(|folders| SettingsFiles::read(folders.documents)).transpose()?.unwrap_or_default();
+    /// Finds the controls of the game, and the player's own. Says so if the first are not there, or the second cannot be
+    /// used.
+    pub fn load(out: &mut impl Write, installed: &Installed, fastest: Vec2) -> Result<Self> {
+        let (game, files) = (installed.folder(), &installed.settings);
         let settings = Settings { gamepad: files.group(), rumble: files.group(), light: files.group() };
 
         let program = read(&game.join(PROGRAM))?;

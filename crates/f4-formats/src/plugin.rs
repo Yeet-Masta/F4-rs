@@ -210,6 +210,18 @@ impl<'a> Record<'a> {
     }
 }
 
+impl<'a> Items<'a> {
+    /// Goes through the records and groups in a part of a plugin that was found before.
+    pub fn new(data: &'a [u8]) -> Self {
+        Self { reader: Reader::new(data) }
+    }
+
+    /// How many bytes are still to come. With it, one can find out where in the plugin a group is.
+    pub fn left(&self) -> usize {
+        self.reader.left()
+    }
+}
+
 impl<'a> Iterator for Items<'a> {
     type Item = Result<Item<'a>>;
 

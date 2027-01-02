@@ -1,15 +1,17 @@
-//! Where the files are that belong to the player and not to the game: settings, saves and the list of plugins.
+//! Where the game is, and where the files are that belong to the player: settings, saves and the list of plugins.
+//!
+//! The game is where the program is started, where the program itself is, or in a library of Steam.
 //!
 //! On Windows, the system knows. On Linux, the game has so far run with Proton, which keeps a folder that looks like
 //! a Windows drive, called a prefix. Its files are used if there is one, so that the player finds their settings and
 //! saves again.
 
-#[cfg(not(windows))]
-use std::env;
 use std::{
-    fs,
+    env, fs,
     path::{Path, PathBuf},
 };
+
+use crate::files::{find_file, find_folder};
 
 #[cfg(windows)]
 mod windows;
@@ -81,6 +83,53 @@ impl Folders {
     }
 }
 
+/// The plugin that a `Data` folder needs to be that of the game.
+const PLUGIN: &str = "Fallout4.esm";
+
+/// Finds the folder of the game: the current one, that of this program, or one that Steam has installed.
+///
+/// This looks for `Fallout4.esm` in its folder `Data`.
+pub fn find_game() -> Option<PathBuf> {
+    let here = env::current_dir().ok();
+    let program = env::current_exe().ok().and_then(|program| Some(program.parent()?.to_owned()));
+    let in_steam = steam_folders(|name| env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from))
+        .into_iter()
+        .flat_map(|steam| libraries(&steam))
+        .map(|library| library.join("steamapps/common/Fallout 4"));
+    here.into_iter().chain(program).chain(in_steam).find(|folder| is_game(folder))
+}
+
+/// Whether this is the folder of the game.
+fn is_game(folder: &Path) -> bool {
+    data_folder(folder).is_some_and(|data| find_file(&data, PLUGIN).is_some())
+}
+
+/// The `Data` folder of the game.
+pub fn data_folder(game: &Path) -> Option<PathBuf> {
+    find_folder(game, "Data")
+}
+
+/// Where Steam itself can be.
+fn steam_folders(variable: impl Fn(&str) -> Option<PathBuf>) -> Vec<PathBuf> {
+    let home = variable("HOME");
+    let on_windows =
+        ["ProgramFiles(x86)", "ProgramFiles"].iter().filter_map(|name| Some(variable(name)?.join("Steam")));
+    // The last one is Steam as a Flatpak.
+    let on_linux = [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam"];
+    on_windows.chain(on_linux.iter().filter_map(|name| Some(home.as_ref()?.join(name)))).collect()
+}
+
+/// The folders in which Steam installs games: its own, and those that the player has added.
+fn libraries(steam: &Path) -> Vec<PathBuf> {
+    let list = find_file(steam, "steamapps/libraryfolders.vdf").and_then(|path| fs::read_to_string(path).ok());
+    // A line such as `"path"  "D:\\Games"`. The other lines say nothing about folders.
+    let paths = list.iter().flat_map(|list| list.lines()).filter_map(|line| {
+        let path = line.trim().strip_prefix("\"path\"")?.trim().strip_prefix('"')?.strip_suffix('"')?;
+        Some(PathBuf::from(path.replace(r"\\", r"\")))
+    });
+    [steam.to_owned()].into_iter().chain(paths).collect()
+}
+
 /// The prefix of the game in `steamapps/common/Fallout 4`. Only the folder `steamapps` decides, as the game's own
 /// folder can be a link or have another name.
 #[cfg(any(not(windows), test))]
@@ -93,27 +142,6 @@ fn steam_prefix(game: &Path) -> Option<PathBuf> {
         Some(library.join("compatdata").join(NUMBER).join("pfx")).filter(|prefix| prefix.is_dir())
     };
     in_library(game).or_else(|| in_library(&game.canonicalize().ok()?))
-}
-
-/// A file with this name in a folder. Upper and lower case are the same, as on Windows.
-pub(super) fn find_file(folder: &Path, name: &str) -> Option<PathBuf> {
-    find(folder, name, Path::is_file)
-}
-
-fn find_folder(folder: &Path, name: &str) -> Option<PathBuf> {
-    find(folder, name, Path::is_dir)
-}
-
-fn find(folder: &Path, name: &str, is_wanted: impl Fn(&Path) -> bool) -> Option<PathBuf> {
-    let mut found: Vec<_> = (fs::read_dir(folder).ok()?.filter_map(Result::ok))
-        .filter(|entry| entry.file_name().eq_ignore_ascii_case(name))
-        .map(|entry| entry.path())
-        .filter(|path| is_wanted(path))
-        .collect();
-    // Linux can have several. The one with the exact name counts, or else the first by name, not by chance.
-    found.sort();
-    let exact = found.iter().position(|path| path.ends_with(name)).unwrap_or(0);
-    (exact < found.len()).then(|| found.swap_remove(exact))
 }
 
 #[cfg(test)]
@@ -167,10 +195,17 @@ mod tests {
     }
 
     #[test]
-    fn the_exact_name_wins() {
-        let folder = Folder::new(&[("A.ini", b""), ("a.INI", b""), ("a.ini", b""), ("b/x", b"")]);
-        assert_eq!(find_file(&folder.0, "a.ini"), Some(folder.0.join("a.ini")));
-        assert_eq!(find_file(&folder.0, "a.Ini"), Some(folder.0.join("A.ini")));
-        assert_eq!(find_file(&folder.0, "b"), None);
+    fn the_game_is_in_a_library_of_steam() {
+        let list = "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"/one\"\n\t\t\"label\"\t\"\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"D:\\\\Games\"\n\t}\n}\n";
+        let test = Folder::new(&[
+            ("home/.local/share/Steam/steamapps/libraryfolders.vdf", list.as_bytes()),
+            ("game/data/fallout4.ESM", b""),
+            ("other/Data/Fallout4.exe", b""),
+        ]);
+        let steam = steam_folders(|name| (name == "HOME").then(|| test.0.join("home")));
+        assert_eq!(steam.len(), 3);
+        assert_eq!(libraries(&steam[0]), [steam[0].clone(), "/one".into(), r"D:\Games".into()]);
+        assert_eq!(libraries(&steam[1]), [steam[1].clone()]);
+        assert!(is_game(&test.0.join("game")) && !is_game(&test.0.join("other")) && !is_game(&test.0));
     }
 }
