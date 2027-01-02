@@ -304,6 +304,7 @@ fn walls(random: &mut Random, origin: Vec3, way: Vec3, is_person: &[bool]) -> Ve
                 },
                 piece: random.below(1_000),
                 is_movable: random.below(2) == 0,
+                is_shield: random.below(2) == 0,
                 material: random.below(3) as u8,
                 ..Wall::default()
             }
@@ -369,6 +370,7 @@ impl<'a> Life<'a> {
             walls: walls(random, origin, forward * reach, &is_person[..3]),
             traits: vec![Traits::default(); 4],
             muzzle: Some(Muzzle { position: origin, heading: angles[0], pitch: angles[1] }),
+            shield_chance: [0.0, 50.0, 200.0][random.below(3) as usize],
             has_person_as_shooter: shooter.is_some_and(|index| is_person[index]),
             water: (random.below(3) == 0).then(|| origin.z + random.between(-600.0, 600.0)),
             ..Around::new(game, &is_person, references.clone())
@@ -747,7 +749,7 @@ fn set_stage(game: &Game, class: &Class, around: &Around, theirs: usize, shooter
     stage::STAGE.with_borrow_mut(|stage| {
         stage.traits.clone_from(&around.traits);
         // How often a shield lets arrows fall down, and how fast somebody throws.
-        stage.perks = vec![(0x28, 0, 0.0), (0x67, 0, 1.0)];
+        stage.perks = vec![(0x28, 0, around.shield_chance), (0x67, 0, 1.0)];
         stage.flying = theirs;
         stage.shooter = stage::handle(game, shooter);
         stage.water = around.water;

@@ -230,7 +230,7 @@ bitflags! {
         /// It comes from a save, and its model is not there yet. Nothing happens to it until it
         /// [starts again](Projectile::resume).
         const WAITS_FOR_MODEL = 1 << 36;
-        /// Another projectile hit it.
+        /// Another projectile hit it. Whoever handles that [hit](Event::Hit) says so.
         const WAS_HIT = 1 << 34;
     }
 }
@@ -491,7 +491,7 @@ impl Projectile {
         let fades = match self.kind {
             Kind::Beam(_) => !self.design.is(Record::IS_UPDATED_ALWAYS),
             Kind::Cone(_) => self.design.is(Record::HITS_AT_ONCE),
-            _ => false,
+            Kind::Missile(_) | Kind::Arrow(_) | Kind::Grenade { .. } | Kind::Flames(_) | Kind::Barrier { .. } => false,
         };
         if fades && self.design.fade_time > 0.0 {
             self.opacity = ((self.design.lifetime - self.age) / self.design.fade_time).clamp(0.0, 1.0);

@@ -230,8 +230,7 @@ impl Projectile {
         Some(projectile)
     }
 
-    /// Whether one does not see it: what is in a pocket, beams without a trace, and cones that hit at once, whose shooter
-    /// shows them.
+    /// Whether one does not see it: what is in a pocket, beams without a trace, and cones that hit at once.
     fn has_no_model(&self) -> bool {
         match self.kind {
             Kind::Grenade { .. } => self.state.contains(State::PLANTED),
@@ -241,7 +240,8 @@ impl Projectile {
         }
     }
 
-    /// Whether the record's sound goes along with it. Weapons make that of beams and flames.
+    /// Whether the record's sound goes along with it. One only hears that of beams and flames if their line
+    /// [goes by](Event::PassedBy).
     pub(super) fn makes_sound(&self) -> bool {
         matches!(self.kind, Kind::Missile(_) | Kind::Arrow(_) | Kind::Grenade { .. })
     }
