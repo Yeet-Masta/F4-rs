@@ -43,7 +43,6 @@ mod global {
     pub const VENDOR: usize = 0x1_45a6_7418;
     pub const EDITORS: usize = 0x1_45a6_7420;
     pub const MODE: usize = 0x1_45a6_7430;
-    pub const PERSON: usize = 0x1_45a6_7440;
     /// What is under the cursor, now and before.
     pub const PICKED: [usize; 2] = [0x1_45a6_7444, 0x1_45a6_7458];
     /// The pictures of regions, one for each sex.
@@ -219,6 +218,7 @@ extern "win64" fn new_reference(reference: Address) -> Address {
         set(table, place * 8, nothing as *const c_void);
     }
     set(reference, 0, table);
+    set(reference, 0x20, table);
     set(reference, 0x100, COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 2);
     reference
 }
@@ -260,6 +260,24 @@ unsafe extern "win64" fn new_layer(_: Address, layer: *mut Address, _: *const c_
     unsafe { layer.write(memory(0x20)) };
     layer
 }
+/// `Actor::ReEquipAll`, `TESObjectREFR::ActivateRef` and `TESNPC::ApplyChangesToTemplatedNPCs`
+extern "win64" fn dress(actor: Address) {
+    note(format!("{} is dressed", who(actor)));
+}
+extern "win64" fn stand_up(actor: Address) -> bool {
+    note(format!("{} stands up", who(actor)));
+    true
+}
+/// `BGSChargenUtils::ChangeSex`. What it makes of the face is gone at once, as another one is copied.
+extern "win64" fn change_sex(editor: Address, sex: u32) {
+    let person: Address = get(editor, 0x60);
+    set(person, 0x70, (get::<u32>(person, 0x70) & !1) | sex);
+}
+/// `BSPointerHandleManagerInterface::GetSmartPointer`, which finds nothing.
+extern "win64" fn no_furniture() -> bool {
+    false
+}
+
 /// Something of which the game only calls functions that do nothing.
 extern "win64" fn idle_object() -> Address {
     let (object, table) = (memory(0x1000), memory(0x800));
@@ -510,6 +528,23 @@ fn with_world(action: impl FnOnce(&mut World)) {
             (0x1_409f_fd90, nothing as *const c_void),
             (0x1_41c9_6040, nothing as *const c_void),
             (0x1_4067_8a70, nothing as *const c_void),
+            // `MenuCursor::RestoreDefaultGamepadCursorSpeed`, the end of points to look at, bits for collisions, who sits
+            // where, who listens, the end of the editors, and the end of textures
+            (0x1_4211_40b0, nothing as *const c_void),
+            (0x1_4012_7fd0, nothing as *const c_void),
+            (0x1_40d7_3a00, nothing as *const c_void),
+            (0x1_40b4_3be0, nothing as *const c_void),
+            (0x1_40e7_53a0, nothing as *const c_void),
+            (0x1_4000_ac90, no_furniture as *const c_void),
+            (0x1_40b4_5dd0, nothing as *const c_void),
+            (0x1_40ca_b290, nothing as *const c_void),
+            (0x1_41b2_2460, super::stage::yes as *const c_void),
+            (0x1_4286_1e20, nothing as *const c_void),
+            (0x1_4054_5700, nothing as *const c_void),
+            (0x1_405b_da90, nothing as *const c_void),
+            (0x1_40d8_e400, dress as *const c_void),
+            (0x1_4040_c750, stand_up as *const c_void),
+            (0x1_40ca_cb10, change_sex as *const c_void),
             // `TESForm::GetFile`, for people that no plugin has.
             (0x1_4015_3690, nothing as *const c_void),
             // `UI::GetMenuOpen`
@@ -524,10 +559,20 @@ fn with_world(action: impl FnOnce(&mut World)) {
             set(root, 0x140, memory(0x200));
             world.set_global(0x1_45aa_4358, root as u64);
             // `BSFaceGenManager`, the cursor, `TaskQueueInterface`, `MessageMenuManager`, `UI`, the source of remarks, and
-            // `ImageSpaceManager`
-            for place in [0x1_458d_0880, 0x1_45a6_7210, 0x1_45ac_64f0, 0x1_458d_0ae8, 0x1_458d_0898, 0x1_45a6_75a0] {
+            // `ControlMap`
+            let places = [
+                0x1_458d_0880,
+                0x1_45a6_7210,
+                0x1_45ac_64f0,
+                0x1_458d_0ae8,
+                0x1_458d_0898,
+                0x1_45a6_75a0,
+                0x1_459d_a210,
+            ];
+            for place in places {
                 world.set_global(place, memory(0x4000) as u64);
             }
+            // `ImageSpaceManager`
             let (manager, effects) = (memory(0x100), memory(0x100));
             set(manager, 0x18, effects);
             set(effects, 0x50, idle_object());
@@ -588,6 +633,8 @@ struct Case {
     sex: usize,
     /// The people of the game: two to choose from, and the husband.
     people: [Address; 3],
+    /// The husband and the wife of the plugins, `PlayerSpouseMale` and `PlayerSpouseFemale`.
+    spouses: [Address; 2],
 }
 
 /// Changes somebody of the game at random, so that there is something to begin with.
@@ -624,6 +671,10 @@ fn open(world: &mut World, known: &'static Known, random: &mut Random, round: u6
     let sexes = if has_two { [0, 1] } else { [sex, 1 - sex] };
     let people = [sexes[0], sexes[1], 0].map(|sex| known.new_person(race, sex));
     let actors = people.map(actor);
+    let spouses = [0, 1].map(|sex| known.new_person(race, sex));
+    for (place, spouse) in [0x1_459d_ad60, 0x1_459d_ad98].into_iter().zip(spouses) {
+        world.set_global(place, spouse as u64);
+    }
     *lock(&ACTORS) = actors.map(|actor| actor as usize);
     // Nobody else is the player, which matters for tints.
     world.set_global(0x1_45aa_4388, actors[0] as u64);
@@ -754,7 +805,7 @@ fn open(world: &mut World, known: &'static Known, random: &mut Random, round: u6
     dice.put_back();
     let theirs = Theirs::open(CONSTRUCTOR, 0x300, ROOT);
     assert!(!ours.engine.layers.allow_actions(Actions::POINT_OF_VIEW));
-    (ours, theirs, Case { mode, race, has_two, sex: sexes[0], people })
+    (ours, theirs, Case { mode, race, has_two, sex: sexes[0], people, spouses })
 }
 
 /// Everything in an object of a movie, in words.
@@ -1234,8 +1285,6 @@ fn the_same_changes_give_the_same_face() {
             }
             redraws += ours.engine.redraws;
             close(&mut ours, &mut theirs, &case);
-            // `GameMenuBase::~GameMenuBase`, which lets go of the movie.
-            call!(0x1_40b3_25a0, (Address), theirs.menu);
         }
         assert!(redraws > 200, "{redraws}");
         let functions = looks::kind::<Engine>().functions;
@@ -1244,28 +1293,51 @@ fn the_same_changes_give_the_same_face() {
     });
 }
 
-/// Closes both. What the game's menu does when it is gone is not compared.
+/// Closes both, and lets the game's menu do what it does when it is gone.
 fn close(ours: &mut Ours<Engine>, theirs: &mut Theirs, case: &Case) {
     let hide = Message { menu: Name::new("LooksMenu"), kind: MessageKind::Hide, payload: Payload::None };
     let (answer, expected) = both(ours, theirs, |ours| ours.receive(&hide), |theirs| tell(theirs, 3));
     assert_eq!(answer, reaction(expected));
     assert!(ours.engine.layers.allow_actions(Actions::POINT_OF_VIEW));
+    // `LooksMenu::~LooksMenu`
+    call!(0x1_40b3_ced0, (Address), theirs.menu);
+
     let (person, looks) = ours.engine.finished.take().unwrap();
-    // SAFETY: a number in the image.
-    assert_eq!(person, unsafe { (global::PERSON as *const u32).read() } as usize);
-    for (looks, person) in looks.into_iter().zip(case.people) {
-        if let Some(looks) = looks {
-            assert_same_looks(&sorted(*looks), &known().looks(person), "at the end");
-        }
+    let [first, second] = looks.map(|looks| looks.map(|looks| sorted(*looks)));
+    // What `Change::Finish` says: who the player is now, and who looks like whom.
+    let (player, husband) = if person == 1 { (second, first) } else { (first, None) };
+    let player = player.unwrap();
+    let sex = |person: Address| (get::<u32>(person, 0x70) & 1) as usize;
+    let [their_player, _, their_husband] = case.people;
+    assert_eq!(sex(their_player), if person == 1 { 1 } else { case.sex });
+    let same = |ours: &Looks, theirs: Address, what: &str| assert_same_looks(ours, &known().looks(theirs), what);
+    same(&player, their_player, "the player at the end");
+    if let Some(husband) = husband {
+        same(&husband, their_husband, "the husband at the end");
     }
+    if matches!(case.mode, Mode::Beginning | Mode::Everything) {
+        same(&player, case.spouses[sex(their_player)], "the one of the couple that the player is");
+    }
+    let mut done = ours.engine.basics.take_done();
+    done.deeds.push("0 is dressed".into());
+    if matches!(case.mode, Mode::Hair | Mode::Face) {
+        done.deeds.push("0 stands up".into());
+    }
+    let mut expected = take_done();
+    done.deeds.sort();
+    expected.deeds.sort();
+    assert_eq!(done, expected);
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn looks_is_the_same_kind_of_menu() {
     with_world(|world| {
-        let (ours, theirs, _) = open(world, known(), &mut Random::new(0), 0);
+        let (mut ours, mut theirs, case) = open(world, known(), &mut Random::new(0), 0);
         assert_eq!(ours.behavior.features - f4_ui::menu::Features::HAS_BUTTONS, theirs.features());
         assert_eq!(ours.behavior.depth, theirs.depth());
+        ours.engine.basics.take_done();
+        take_done();
+        close(&mut ours, &mut theirs, &case);
     });
 }

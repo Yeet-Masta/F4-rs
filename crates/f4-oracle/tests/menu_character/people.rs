@@ -38,7 +38,7 @@ use super::{
 /// Races whose people have faces that the player can change.
 pub const RACES: [FormId; 2] = [FormId(0x1_3746), FormId(0xe_afb6)];
 /// How many people there are to use, once each.
-const PEOPLE: usize = 4000;
+const PEOPLE: usize = 600;
 
 /// Everything that both sides know before a menu opens.
 pub struct Known {

@@ -132,7 +132,12 @@ pub enum Change {
     },
     /// A tutorial is shown.
     Teach(&'static str),
-    /// The menu is over. Everybody gets their clothes back and looks where they want.
+    /// The menu is over.
+    ///
+    /// The game dresses the first person again, lets all heads look where they want, and brings back how fast they do.
+    /// Who sat at a barber's or surgeon's stands up. If the player is the second person now, they become a woman with her
+    /// looks, and the husband gets those of the first one. In the modes with everything, the one of `PlayerSpouseMale` and
+    /// `PlayerSpouseFemale` that the player is looks like them, too.
     Finish {
         /// Who the player is now. If it is the second one, the player becomes a woman with their looks, and the husband
         /// has those of the first.
