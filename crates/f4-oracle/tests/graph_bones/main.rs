@@ -790,7 +790,9 @@ fn weapons_point_at_the_same_things_as_in_the_game() {
 #[ignore = "needs the game's executable and files"]
 fn loose_bones_swing_as_in_the_game() {
     let class = "hkbJigglerModifier";
-    let plan = Plan { name: "zj", class, rounds: 2, tolerance: SWINGING, is_in_world: true, ..Plan::default() };
+    // In the long arms of robots, an error of rounding can grow from bone to bone until the spring comes to rest.
+    let (tolerance, rarity) = (SWINGING, Some(20));
+    let plan = Plan { name: "zj", class, rounds: 2, tolerance, is_in_world: true, rarity, ..Plan::default() };
     let happened = compare_modifiers(&plan, leave);
     assert!(happened.modifiers > 5 && happened.bent > 100, "{happened:?}");
     let plan = Plan { name: "zoj", rounds: 4, ..plan };
