@@ -40,7 +40,7 @@ Things that are new do not matter: they can only hide more. Not noticed is a plu
 ## Decisions
 
 1. **Boxes are asked for, not numbers.** With numbers, 0.5 to 0.8 % more parts are hidden. The price would be the distances in a map from which on the game does not show small things, which it fades out before. We do not fade them yet, so they would vanish suddenly. The references are drawn here and not the combined meshes, so 7 in 8 numbers would have nothing to belong to.
-2. **The leeway is 128 units**, where the game has 0, or 18 for a power armor. The empty space of a map ends up to 64 units before a wall, and narrow gaps are closed. With 0, about 1 picture in 10 had holes, some with nothing but the nearest thing left. The game has the same holes, but its camera does not get as close to walls. That costs time: in the 11 hardest places, a picture took 0.50 of the time without leaving out, where it was 0.45 with boxes that were larger by 128 instead, and nothing for the camera.
+2. **The leeway is 128 units**, where the game has 0, or 18 for a power armor. The empty space of a map ends up to 64 units before a wall, and narrow gaps are closed. With 0, about 1 picture in 10 had holes, some with nothing but the nearest thing left. The game has the same holes, but its camera does not get as close to walls. That costs time: from 20 places in rooms with holes, pictures took 0.50 of the time that they take with nothing left out, where it was 0.45 with the camera as it is and boxes that are larger by 128 instead.
 3. **All doors count as open.** They are drawn as they are in their files, as nothing moves them yet, and some stand open there. `seen_from` takes a function, so that whoever opens doors can say which are. This hides 0.3 % less.
 4. **A camera in a wall** sees everything, as decided in `1-umbra`.
 5. A map that cannot be read is an error with the name of the file, as for other files of a room.
@@ -60,7 +60,7 @@ Pictures with and without leaving out have to have the same pixels. Places are w
 
 Two more pictures are known to differ, both in `Vault111Cryo` from `613 -442 63`, where one looks past a machine through a gap in the walls. In 21 other places that had holes with other settings, there are none now.
 
-The survey ran before the newest main was merged, which brought effects that change with time. After that, one room of six was looked at again: SECOND.
+The survey ran before the newest main was merged, which brought effects that change with time. After that, one room of six was looked at again: 53 rooms, 159 pictures, of which only the one in `TheCastleAttackersHoldingCell` differs. A picture took 0.56 s without and 0.26 s with, on four threads.
 
 `walls_hide_only_what_nobody_sees` in `crates/f4/src/view/tests.rs` looks from three places that had holes, in 40 s in debug on four cores. With `F4_ALL_ROOMS`, it does all of the above, and allows one picture in 100 to differ.
 
