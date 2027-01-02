@@ -1,9 +1,11 @@
 //! Everything that scripts and menus can work on.
 
+use std::sync::Arc;
+
 use f4_forms::Forms;
 use f4_physics::{Event, Physics};
 use f4_script::Request;
-use f4_world::{Message, References, cells::Cells};
+use f4_world::{Clock, Message, References, cells::Cells};
 
 /// The state of the running game, one field for each of its parts.
 ///
@@ -15,8 +17,10 @@ use f4_world::{Message, References, cells::Cells};
 /// it themselves.
 #[derive(Default)]
 pub struct Engine {
-    /// What the plugins say. Nothing changes it after loading.
-    pub forms: Forms,
+    /// What the plugins say. Nothing changes it after loading, so others can read it at any time.
+    pub forms: Arc<Forms>,
+    /// Seconds of play, by which people wait and remember.
+    pub clock: Clock,
     /// What is in the world now.
     pub references: References,
     /// The cells around the player, and what is remembered about the others.

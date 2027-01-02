@@ -16,7 +16,7 @@ use crate::{
     geometry_pass::{DEPTH_FORMAT, Slot},
     layer::{Layer, bound, distance, near_lamps},
     light::{LIGHT_FORMAT, Lights},
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Resources, group},
     shader::{BONES, Error, Program, Result, translate},
     surface::{Look, bone_matrices, vertex_material},
@@ -45,11 +45,14 @@ struct Mode {
 }
 
 /// Prepares surfaces that one can see through.
+///
+/// A clone is for another thread. Shaders that one of them has made ready, both have.
+#[derive(Clone)]
 pub struct ForwardPass<'a> {
     device: Device,
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
-    pipelines: HashMap<(Technique, u64, Mode), Pipeline>,
+    pipelines: Pipelines<(Technique, u64, Mode)>,
     frame: FrameBuffer,
     /// Stands for the shadows of the sun, which are not there yet. The constants say that there are none.
     shadows: TextureView,
@@ -81,7 +84,7 @@ impl<'a> ForwardPass<'a> {
         Ok(Self {
             device: device.clone(),
             shaders: [numbered(&group.vertex), numbered(&group.pixel)],
-            pipelines: HashMap::new(),
+            pipelines: Pipelines::default(),
             frame: frame.clone(),
             shadows: shadows.create_view(&TextureViewDescriptor {
                 dimension: Some(TextureViewDimension::D2Array),
@@ -162,7 +165,7 @@ impl<'a> ForwardPass<'a> {
     fn pipeline(&mut self, layout: VertexLayout, technique: Technique, mode: Mode) -> Result<Pipeline> {
         let key = (technique, layout.bits, mode);
         if let Some(pipeline) = self.pipelines.get(&key) {
-            return Ok(pipeline.clone());
+            return Ok(pipeline);
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];

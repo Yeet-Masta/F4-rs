@@ -315,6 +315,10 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Using things** (`2-ref-actions`): doors, containers, locks, terminals, furniture, levers, and what things say when one looks at them.
 - **Saves into the world and back** (`2-save-load`): references, people, cells, the player's place and inventories of the four saves.
 - **The rest of races, and what perks do** (`2-races`).
+- **The running game** (`2-wire`): `f4 walk` runs `f4_game::Game::frame`, cells come and go with the player, and E goes through doors. `notes/2-wire.md` lists what has a caller and what has none yet.
+- **Meshes that move by themselves** (`2-node-animations`): doors, machines, lamps and signs. `f4 view` shows them as they are before anybody used them.
+- **Cloth** (`2-cloth`): what belongs to hair and clothes is read and hangs on the bones. The solver and the skin are the next slices.
+- **Whole paths** (`2-path-builder`): through doors, over several cells, around hazards, and as curves.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

@@ -4292,7 +4292,7 @@ address,status,rust_path,note
 0x1428c5d40,generated,,
 0x1428c5e00,dropped,,nothing in the executable refers to it
 0x1428c5e30,ported,f4_scene::particles::look::LookChanges::apply,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x1428c5f40,ported,f4_scene::particles::look::Number::new,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x1428c5f40,ported,f4_scene::moving::changes::EffectNumber::new,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x1428c5fb0,todo,,
 0x1428c6000,todo,,
 0x1428c6030,generated,,

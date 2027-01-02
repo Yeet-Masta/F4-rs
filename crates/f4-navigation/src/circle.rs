@@ -1,9 +1,17 @@
 //! Circles around corners and actors, as seen from above.
 
-use f4_core::maths::Sphere;
+use f4_core::maths::{self, Sphere};
 use glam::{Vec2, Vec2Swizzles, Vec3, Vec3Swizzles};
 
 use crate::angle::Side;
+
+/// The angle of a way from the middle of a circle. Without a way, it is 0.
+pub(crate) fn angle_to(way: Vec3) -> Vec2 {
+    /// Shorter ways have no direction. This is the square of a length.
+    const SMALL: f32 = 0.01;
+    let way = way.with_z(0.0);
+    if way.length_squared() > SMALL { maths::direction(way).xy() } else { Vec2::X }
+}
 
 /// A straight line that touches two circles.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,7 +53,7 @@ pub(crate) fn tangents(from: &Sphere, to: &Sphere, side: Side) -> impl Iterator<
     same.into_iter().chain(crossed)
 }
 
-/// How a segment lies to a circle. Places on the circle are angles.
+/// How a segment lies to a circle. A crossing has its angle on the circle, and its place as a part of the segment.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Overlap {
     /// It is outside, or only touches the circle.
@@ -53,17 +61,17 @@ pub(crate) enum Overlap {
     /// It is inside.
     Inside,
     /// It crosses the circle where the line of the segment does first.
-    First(Vec2),
+    First((Vec2, f32)),
     /// It crosses the circle where the line of the segment does second.
-    Second(Vec2),
+    Second((Vec2, f32)),
     /// It goes in and out.
-    Both(Vec2, Vec2),
+    Both((Vec2, f32), (Vec2, f32)),
 }
 
 /// How a segment lies to a circle.
 ///
 /// The original mixes up the two crossings of lines in the direction of positive x, or y for steep ones: each has the
-/// position of the other. This is kept, as it says which way an actor at a wall looks for more room.
+/// angle of the other. This is kept, as it says which way an actor at a wall looks for more room.
 pub(crate) fn overlap(circle: &Sphere, [start, end]: [Vec3; 2]) -> Overlap {
     const LEAST_RADIUS: f32 = 0.001;
     /// How far beyond its ends a segment still counts, as part of its length.
@@ -90,18 +98,17 @@ pub(crate) fn overlap(circle: &Sphere, [start, end]: [Vec3; 2]) -> Overlap {
     let (inverse_norm, root) = (1.0 / norm, rest.sqrt());
     let larger = Vec2::new((root - height * slope) * inverse_norm, (root * slope + height) * inverse_norm);
     let smaller = Vec2::new((-(height * slope) - root) * inverse_norm, (height - root * slope) * inverse_norm);
-    let is_on = |point: Vec2| {
-        let part = (point.x - from.x) * inverse;
-        (-TOLERANCE..=1.0 + TOLERANCE).contains(&part)
-    };
+    let parts = [larger, smaller].map(|point| (point.x - from.x) * inverse);
+    let is_on = parts.map(|part| (-TOLERANCE..=1.0 + TOLERANCE).contains(&part));
     let positions = if along.x < 0.0 { [larger, smaller] } else { [smaller, larger] };
     let [first, second] = if is_steep { positions.map(Vec2::yx) } else { positions };
-    match (is_on(larger), is_on(smaller)) {
-        (true, true) => Overlap::Both(first, second),
-        (true, false) => Overlap::First(first),
-        (false, true) => Overlap::Second(second),
-        (false, false) if (start.xy() - center).length_squared() < circle.radius * circle.radius => Overlap::Inside,
-        (false, false) => Overlap::None,
+    let (first, second) = ((first, parts[0]), (second, parts[1]));
+    match is_on {
+        [true, true] => Overlap::Both(first, second),
+        [true, false] => Overlap::First(first),
+        [false, true] => Overlap::Second(second),
+        [false, false] if (start.xy() - center).length_squared() < circle.radius * circle.radius => Overlap::Inside,
+        [false, false] => Overlap::None,
     }
 }
 
@@ -129,11 +136,12 @@ mod tests {
     #[test]
     fn segments_cross_circles() {
         let overlap = |from: f32, to: f32| overlap(&circle(0.0, 2.0), [from, to].map(|x| Vec3::new(x, 0.0, 7.0)));
-        assert_eq!(overlap(5.0, -5.0), Overlap::Both(Vec2::X, Vec2::NEG_X));
-        assert_eq!(overlap(5.0, 0.0), Overlap::First(Vec2::X));
-        assert_eq!(overlap(0.0, -5.0), Overlap::Second(Vec2::NEG_X));
+        // Of these ten units, the circle begins after three and ends after seven.
+        assert_eq!(overlap(5.0, -5.0), Overlap::Both((Vec2::X, 0.3), (Vec2::NEG_X, 0.7)));
+        assert_eq!(overlap(5.0, 0.0), Overlap::First((Vec2::X, 0.6)));
+        assert_eq!(overlap(0.0, -5.0), Overlap::Second((Vec2::NEG_X, 0.4)));
         assert_eq!((overlap(1.0, -1.0), overlap(5.0, 3.0)), (Overlap::Inside, Overlap::None));
         // This one leaves the circle at its right, but the original says left.
-        assert_eq!(overlap(0.0, 5.0), Overlap::First(Vec2::NEG_X));
+        assert_eq!(overlap(0.0, 5.0), Overlap::First((Vec2::NEG_X, 0.4)));
     }
 }
