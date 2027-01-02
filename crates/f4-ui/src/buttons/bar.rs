@@ -7,7 +7,7 @@ use f4_world::{Message, MessageKind, Payload};
 
 use super::{Request, State};
 use crate::{
-    menu::{Depth, Features, Menu, MenuKind, Reaction},
+    menu::{Depth, Features, Menu, MenuKind, Reach, Reaction},
     movie::{Movie, Nobody, Object, Value},
     objects::{
         self, Clip,
@@ -211,17 +211,17 @@ impl ButtonBar {
 }
 
 impl<E: Host> Menu<E> for ButtonBar {
-    fn call(&mut self, function: &str, _: &[Value], _: &mut dyn Movie, engine: &mut E) -> Value {
+    fn call(&mut self, function: &str, _: &[Value], reach: &mut Reach<'_, E>) -> Value {
         if let Some((menu, index)) = self.clicked(function) {
-            engine.click(menu, index);
+            reach.engine.click(menu, index);
         }
         Value::Undefined
     }
 
-    fn receive(&mut self, message: &Message, movie: &mut dyn Movie, engine: &mut E) -> Reaction {
+    fn receive(&mut self, message: &Message, reach: &mut Reach<'_, E>) -> Reaction {
         match message.kind {
             MessageKind::Show => {
-                self.open(movie, engine.colors());
+                self.open(reach.movie, reach.engine.colors());
                 Reaction::Handled
             }
             // Nobody closes it.
@@ -235,19 +235,20 @@ impl<E: Host> Menu<E> for ButtonBar {
         }
     }
 
-    fn update(&mut self, _: f32, movie: &mut dyn Movie, engine: &mut E) {
+    fn update(&mut self, _: f32, reach: &mut Reach<'_, E>) {
+        let Reach { movie, engine, .. } = reach;
         if *engine.colors() != self.colors {
-            self.recolor(movie, engine.colors());
+            self.recolor(*movie, engine.colors());
         }
         for request in engine.take_requests() {
-            self.take(request, movie);
+            self.take(request, *movie);
         }
         if let Some(message) = engine.take_save_message() {
-            self.set_save_message(message.as_ref().map(|message| &*message.text), movie);
+            self.set_save_message(message.as_ref().map(|message| &*message.text), *movie);
             if let Some(sound) = message.and_then(|message| message.sound) {
                 engine.play_sound(sound);
             }
         }
-        self.make_room(engine.is_workshop_open(), movie);
+        self.make_room(engine.is_workshop_open(), *movie);
     }
 }

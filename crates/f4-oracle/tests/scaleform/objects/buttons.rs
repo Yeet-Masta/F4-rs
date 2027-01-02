@@ -14,7 +14,8 @@ use f4_oracle::{
 use f4_ui::{
     Calls, Menu, Movie, Object, Value,
     buttons::{self, Button, ButtonBar, Host, Icons, MenuBar, Request, SaveMessage, State},
-    menu::{Depth, Features, Reaction},
+    cursor::Cursor,
+    menu::{Depth, Features, Reach, Reaction},
     movie::{
         self, Nobody,
         screen::{Fit, SafeZone, Screen, Stage, begin},
@@ -243,9 +244,16 @@ impl Calls for OfMenu<'_> {
 /// What stands between the movie of the bar and the game.
 struct OfBar<'a>(&'a mut ButtonBar, &'a mut Engine);
 
+/// Lets the bar work, without other menus.
+fn with_reach<R>(movie: &mut dyn Movie, engine: &mut Engine, work: impl FnOnce(&mut Reach<'_, Engine>) -> R) -> R {
+    let mut behavior = buttons::kind::<Engine>().behavior;
+    let cursor = &mut Cursor::default();
+    work(&mut Reach { movie, engine, behavior: &mut behavior, cursor, open: &[], functions: &[], added: &[] })
+}
+
 impl Calls for OfBar<'_> {
     fn call(&mut self, movie: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
-        self.0.call(function, arguments, movie, self.1)
+        with_reach(movie, self.1, |reach| self.0.call(function, arguments, reach))
     }
 }
 
@@ -263,7 +271,8 @@ impl Ours {
         movie.set_view(&SCREEN.view(&SafeZone::default()));
         let mut bar = ButtonBar::default();
         let mut engine = Engine { colors, ..Engine::default() };
-        assert_eq!(bar.receive(&buttons::opening(), &mut movie, &mut engine), Reaction::Handled);
+        let opened = with_reach(&mut movie, &mut engine, |reach| bar.receive(&buttons::opening(), reach));
+        assert_eq!(opened, Reaction::Handled);
         Self { source, menu, bar, movie, engine, chosen: Chosen::default() }
     }
 
@@ -296,7 +305,7 @@ impl Ours {
                 menu.colored.recolor(&mut source.movie, colors);
             }
         }
-        bar.update(0.0, movie, engine);
+        with_reach(movie, engine, |reach| bar.update(0.0, reach));
         movie.advance(1.0 / 30.0, &mut OfBar(bar, engine));
     }
 }
@@ -592,7 +601,8 @@ fn the_bar_takes_the_same_messages() {
                 )
             };
             let message = Message { menu: Name::new("ButtonBarMenu"), kind, payload: Payload::None };
-            let ours = match ours.bar.receive(&message, &mut ours.movie, &mut ours.engine) {
+            let Ours { bar, movie, engine, .. } = &mut ours;
+            let ours = match with_reach(movie, engine, |reach| bar.receive(&message, reach)) {
                 Reaction::Handled => 0,
                 Reaction::Refused => 1,
                 Reaction::PassOn => 2,
@@ -625,8 +635,8 @@ fn the_bar_is_the_same_kind_of_menu() {
         // SAFETY: the flags of the menu, and how far up it is.
         let (flags, depth) = unsafe { (theirs.menu.read::<u32>(0x58), theirs.menu.read::<u8>(0x64)) };
         let features = FEATURES.iter().filter(|(bit, _)| flags & bit != 0).map(|(_, feature)| *feature);
-        assert_eq!(ours.features, features.collect());
-        assert_eq!((ours.depth, depth), (Depth::ButtonBar, DEPTH));
+        assert_eq!(ours.behavior.features, features.collect());
+        assert_eq!((ours.behavior.depth, depth), (Depth::ButtonBar, DEPTH));
         // The game finds the movie by this name, and there is no other in `WANTED`.
         assert_eq!(movie::screen::files(&ours.movie)[0], BAR);
     });
