@@ -12,7 +12,7 @@ use f4_forms::{
 
 use super::{
     axes::Axis,
-    choices::{Choices, Shape, Tints, slot},
+    choices::{Choices, Shape, Tints, is_single, slot},
     tints::{self, Color},
 };
 
@@ -200,7 +200,7 @@ impl Editor {
             self.add_part(extra);
         }
         let kind = self.kind_of(part);
-        let is_single = matches!(kind, Some(1..=4 | 6 | 8 | 9));
+        let is_single = kind.is_some_and(is_single);
         let mut parts = std::mem::take(&mut self.looks.head_parts);
         parts.retain(|other| !is_single || other.and_then(|other| self.kind_of(other)) != kind);
         parts.insert(0, Some(part));

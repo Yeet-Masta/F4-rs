@@ -436,7 +436,15 @@ fn any_call(case: &Case, random: &mut Random) -> (&'static str, Vec<Value>) {
         32 => ("GetDetailIntensity", vec![group, place, is_on]),
         // What is only tried out is known by its place alone, and the movie takes it off before it shows another group.
         33 => ("SetDetailIntensity", vec![Value::Unsigned(3), place, part, true.into()]),
-        34 => ("SetDetailIntensity", vec![group, place, part, false.into()]),
+        34 => {
+            // The movie never asks for more than everything, but only the lowest byte would be left of it.
+            let strength = match random.below(4) {
+                0 => 2.6_f32.into(),
+                1 => 3e9_f32.into(),
+                _ => part,
+            };
+            ("SetDetailIntensity", vec![group, place, strength, false.into()])
+        }
         35 => match random.below(4) {
             0 => ("GetDetailColorCount", vec![group, place]),
             1 => ("GetDetailColor", vec![group, place]),

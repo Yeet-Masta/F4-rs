@@ -138,6 +138,9 @@ pub enum Change {
     /// Who sat at a barber's or surgeon's stands up. If the player is the second person now, they become a woman with her
     /// looks, and the husband gets those of the first one. In the modes with everything, the one of `PlayerSpouseMale` and
     /// `PlayerSpouseFemale` that the player is looks like them, too.
+    ///
+    /// The collision filters of whom the player is now are set anew, for the controller and for each body of the model:
+    /// the lower 16 bits stay, and the group above them becomes 8.
     Finish {
         /// Who the player is now. If it is the second one, the player becomes a woman with their looks, and the husband
         /// has those of the first.

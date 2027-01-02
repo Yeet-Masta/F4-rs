@@ -76,8 +76,7 @@ impl Choices {
             None if matches!(tint.look, TintFiles::Mask { .. }) => TintLook::Mask,
             None => TintLook::Textures,
         };
-        // Only the lowest byte is kept.
-        let new = Tint { id, strength: (strength * 100.0) as i32 as u8, look };
+        let new = Tint { id, strength: in_percent(strength), look };
         match place {
             Some(place) => tints[place] = new,
             None => tints.insert(place_among(&self.head.tints, tints, id), new),
@@ -107,6 +106,13 @@ pub(super) fn usual_strength(tint: &TintChoice) -> f32 {
 /// How strong a tint of a face is, from 0 to 1.
 pub(super) fn strength(tint: &Tint) -> f32 {
     f32::from(tint.strength) * PERCENT
+}
+
+/// A strength in whole percents. Of a number that is too high, the lowest byte is left, or 0 if an `i32` cannot hold it.
+fn in_percent(strength: f32) -> u8 {
+    const TOO_HIGH: f32 = 2_147_483_648.0;
+    let percents = strength * 100.0;
+    if (-TOO_HIGH..TOO_HIGH).contains(&percents) { percents as i32 as u8 } else { 0 }
 }
 
 /// The color that a tint of a face has, if it can have one.

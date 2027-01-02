@@ -399,13 +399,16 @@ fn with_colors(tint: &TintChoice) -> Option<TintChoice> {
     Some(tint)
 }
 
+/// Whether a head has only one part of a kind: a face, eyes, hair, a beard, eyebrows, teeth and the back of the head.
+pub(super) fn is_single(kind: u32) -> bool {
+    matches!(kind, 1..=4 | 6 | 8 | 9)
+}
+
 /// Whether the player can choose a part of the head.
 fn is_offered(part: &Form<HeadPart>, source: &Source<'_>) -> bool {
     /// The bits of parts that men and women have.
     const FOR_SEX: [u8; 2] = [1 << 1, 1 << 2];
     const FOR_PLAYER: u8 = 1;
-    /// The kinds of which a head has only one.
-    const SINGLE: [u32; 7] = [1, 2, 3, 4, 6, 8, 9];
 
     let HeadPart { kind, flags, races, conditions, .. } = &part.data;
     let other_sex = FOR_SEX.get(1 - source.sex.min(1)).copied().unwrap_or(0);
@@ -413,7 +416,7 @@ fn is_offered(part: &Form<HeadPart>, source: &Source<'_>) -> bool {
         source.forms.get(races).is_none_or(|races| place_in(Some(&races.data), source.race.id) >= 0)
     });
     let is_for_players = flags & FOR_PLAYER != 0 && (source.is_met)(conditions);
-    SINGLE.contains(kind) && fits_race && flags & other_sex == 0 && (!source.is_for_players || is_for_players)
+    is_single(*kind) && fits_race && flags & other_sex == 0 && (!source.is_for_players || is_for_players)
 }
 
 /// The place of a form in a list, or -1.
