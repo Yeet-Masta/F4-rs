@@ -127,9 +127,13 @@ impl Files {
             }
             self.add_or_note(name);
         }
-        for add_on in add_ons.iter().filter(|add_on| self.loose(add_on).is_some()).collect::<Vec<_>>() {
+        for add_on in add_ons {
+            if self.loose(add_on).is_none() {
+                continue;
+            }
             for archive in self.archives_of_add_on(add_on)? {
                 self.add_or_note(&archive);
+                // One archive is enough for the game to think that it has those of all add-ons.
                 self.add_ons = add_ons.iter().map(|name| name.to_ascii_lowercase()).collect();
             }
         }

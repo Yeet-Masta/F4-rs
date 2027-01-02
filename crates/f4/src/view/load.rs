@@ -4,7 +4,7 @@ use std::{
     collections::{HashMap, HashSet},
     fs::{self, File},
     io::Read,
-    path::{Path, PathBuf},
+    path::{self, Path, PathBuf},
 };
 
 use anyhow::{Context, Result, bail};
@@ -138,9 +138,8 @@ impl Installed {
             return None;
         }
         // The original cannot do without the files of the language that is chosen.
-        let texts = ["en"].into_iter().fold(self.texts_in(&plugin.name, &self.language.clone()), |texts, other| {
-            texts.or_else(|| self.texts_in(&plugin.name, other))
-        });
+        let language = self.language.clone();
+        let texts = self.texts_in(&plugin.name, &language).or_else(|| self.texts_in(&plugin.name, "en"));
         if texts.is_none() {
             self.problems.push(format!("{}: it has no texts", self.data.join(&plugin.name).display()));
         }
@@ -216,8 +215,8 @@ fn find_data(named: Option<&Path>) -> Result<PathBuf> {
         let game = find_game().context("cannot find Fallout 4. Name its Data folder")?;
         return data_folder(&game).context("the game has no Data folder");
     };
-    // It may be a link, or a relative path whose parent is not in it.
-    let folder = named.canonicalize().with_context(|| named.display().to_string())?;
+    // The folder above counts as well, which a relative path may not have. Links stay, as they can lead elsewhere.
+    let folder = path::absolute(named).with_context(|| named.display().to_string())?;
     let data = data_folder(&folder).unwrap_or(folder);
     if !Files::new(&data).exists(MAIN) {
         bail!("{}: there is no {MAIN}", data.display());
