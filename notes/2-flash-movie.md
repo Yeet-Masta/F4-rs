@@ -5,7 +5,7 @@ Work in progress. `f4-flash` needs the patch below in our Ruffle, and does not c
 ## Patch for our Ruffle
 
 ```diff
-From 084893369834c91196c0eabb1b4dae5315d5ad4d Mon Sep 17 00:00:00 2001
+From 805356ee1acdb5976f8af5c3969a857725471494 Mon Sep 17 00:00:00 2001
 From: Yeet-Masta <noreply@anthropic.com>
 Date: Sat, 2 Jan 2027 05:55:13 +0000
 Subject: [PATCH] Let programs work with the objects of a movie, and answer its
@@ -18,11 +18,12 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
  core/src/avm2.rs                              |   1 +
  core/src/avm2/globals/__ruffle__.rs           |  24 ++
  core/src/avm2/globals/__ruffle__/scaleform.as |   9 +
+ .../globals/flash/display/display_object.rs   |   8 +-
  core/src/backend/log.rs                       |   3 +
  core/src/external.rs                          |   9 +
- core/src/host.rs                              | 367 ++++++++++++++++++
+ core/src/host.rs                              | 372 ++++++++++++++++++
  core/src/lib.rs                               |   1 +
- 7 files changed, 414 insertions(+)
+ 8 files changed, 423 insertions(+), 4 deletions(-)
  create mode 100644 core/src/host.rs
 
 diff --git a/core/src/avm2.rs b/core/src/avm2.rs
@@ -94,6 +95,32 @@ index 2260268cf..b3c62bf4f 100644
 +
 +    public native function callHost(name:String, values:Array):*;
  }
+diff --git a/core/src/avm2/globals/flash/display/display_object.rs b/core/src/avm2/globals/flash/display/display_object.rs
+index 682d9ebb5..499d0dfde 100644
+--- a/core/src/avm2/globals/flash/display/display_object.rs
++++ b/core/src/avm2/globals/flash/display/display_object.rs
+@@ -238,8 +238,8 @@ pub fn set_scale_y<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let new_scale = args.get_f64(0);
+-        // Scaleform ignores what is not a number.
+-        if new_scale.is_nan() {
++        // Scaleform ignores what is not a number, and what is infinite.
++        if !new_scale.is_finite() {
+             return Ok(Value::Undefined);
+         }
+         dobj.set_scale_y(Percent::from_unit(new_scale));
+@@ -306,8 +306,8 @@ pub fn set_scale_x<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let new_scale = args.get_f64(0);
+-        // Scaleform ignores what is not a number.
+-        if new_scale.is_nan() {
++        // Scaleform ignores what is not a number, and what is infinite.
++        if !new_scale.is_finite() {
+             return Ok(Value::Undefined);
+         }
+         dobj.set_scale_x(Percent::from_unit(new_scale));
 diff --git a/core/src/backend/log.rs b/core/src/backend/log.rs
 index 1e9a5b0ef..8fb1ba3d4 100644
 --- a/core/src/backend/log.rs
@@ -147,10 +174,10 @@ index f8bfb786e..424185bb1 100644
      }
 diff --git a/core/src/host.rs b/core/src/host.rs
 new file mode 100644
-index 000000000..068e270b6
+index 000000000..2c2431fe5
 --- /dev/null
 +++ b/core/src/host.rs
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,372 @@
 +//! Lets the program that runs a movie work with the objects of its scripts, and answer what the scripts call.
 +//!
 +//! This goes beyond [`external`](crate::external), which copies all values and is made for a page around the movie. Here
@@ -402,11 +429,16 @@ index 000000000..068e270b6
 +        }
 +
 +        let stage = activation.context.stage;
-+        let mut names = path.split('.').filter(|name| !name.is_empty()).peekable();
++        let mut names = path.split('.').peekable();
 +        let is_root = names
 +            .next_if(|name| matches!(*name, "root" | "_root" | "_level0"))
 +            .is_some();
-+        names.next_if(|name| !is_root && *name == "stage");
++        if !is_root {
++            names.next_if(|name| *name == "stage");
++        }
++        let mut names: Vec<_> = names.collect();
++        // A dot at the end says nothing, and two in a row have a name between them that nothing has.
++        names.pop_if(|name| name.is_empty());
 +        let start = if is_root {
 +            stage.root_clip().and_then(|root| root.object2())
 +        } else {

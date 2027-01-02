@@ -25,6 +25,9 @@ struct Game {
     names: BTreeSet<String>,
 }
 
+/// Names of variables that scripts add to objects of the game.
+const FROM_SCRIPTS: [&str; 1] = ["clipIndex"];
+
 /// A movie, and the game that answers it.
 pub struct Talk<M> {
     pub movie: M,
@@ -161,10 +164,12 @@ impl Game {
 }
 
 impl<M: Stage> Talk<M> {
-    /// Does with a movie what the game does before the menu is there. `names` are those that variables of objects can
-    /// have which the movie gives to the game.
-    pub fn open(movie: M, menu: &Menu, functions: &[String], opening: &Opening, names: BTreeSet<String>) -> Self {
+    /// Does with a movie what the game does before the menu is there. `calls` are those that
+    /// another player has made by then, see [`Self::learn`].
+    pub fn open(movie: M, menu: &Menu, functions: &[String], opening: &Opening, calls: &[Call]) -> Self {
+        let names = FROM_SCRIPTS.map(str::to_owned).into();
         let mut talk = Self { movie, game: Game { names, ..Game::default() } };
+        talk.learn(calls);
         opening.answers.iter().for_each(|answers| talk.answer(answers));
         let fit = match menu.scale {
             Scale::None => Fit::AsMade,
@@ -196,11 +201,37 @@ impl<M: Stage> Talk<M> {
         talk
     }
 
+    /// Tells which variables objects can have that the movie gives to the game: those in calls of another player.
+    pub fn learn(&mut self, calls: &[Call]) {
+        calls.iter().flat_map(|call| &call.arguments).for_each(|argument| names_in(argument, &mut self.game.names));
+    }
+
+    /// The same for what the game gives to the movie, and may get back.
+    fn learn_from(&mut self, action: &Action) {
+        let names = &mut self.game.names;
+        match action {
+            Action::Keep { .. } => {}
+            Action::Set { variables, .. } => {
+                for (name, value) in variables {
+                    names.insert(name.clone());
+                    names_in(value, names);
+                }
+            }
+            Action::Fill { items, .. } => items.iter().for_each(|item| names_in(item, names)),
+            Action::Call { arguments, .. } => arguments.iter().for_each(|argument| names_in(argument, names)),
+        }
+    }
+
+    /// What the game answers from now on.
     pub fn answer(&mut self, answers: &Answers) {
+        for action in answers.in_turn.iter().flat_map(|answer| &answer.actions) {
+            self.learn_from(action);
+        }
         self.game.answers.insert(answers.function.clone(), answers.in_turn.iter().cloned().collect());
     }
 
     pub fn act(&mut self, action: &Action) {
+        self.learn_from(action);
         self.game.act(&mut self.movie, &[], action);
     }
 
@@ -296,5 +327,19 @@ fn shown(movie: &mut dyn Movie, object: &Object) -> Shown {
             frame => Some(frame.unsigned()),
         },
         children,
+    }
+}
+
+/// All names of variables in something.
+fn names_in(data: &Data, names: &mut BTreeSet<String>) {
+    match data {
+        Data::List(items) => items.iter().for_each(|item| names_in(item, names)),
+        Data::Object(variables) => {
+            for (name, value) in variables {
+                names.insert(name.clone());
+                names_in(value, names);
+            }
+        }
+        _ => {}
     }
 }

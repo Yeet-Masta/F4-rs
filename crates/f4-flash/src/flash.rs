@@ -72,7 +72,7 @@ pub struct Flash {
     /// Goes on with what waits for an answer to a request.
     executor: NullExecutor,
     requests: Rc<RefCell<Vec<Request>>>,
-    objects: RefCell<Objects>,
+    objects: Rc<RefCell<Objects>>,
     /// Where the player looks for the game.
     game: HostSlot,
     heard: Heard,
@@ -131,7 +131,7 @@ impl Flash {
             player,
             executor,
             requests,
-            objects: RefCell::default(),
+            objects: Rc::default(),
             game,
             heard,
             clock,
@@ -164,6 +164,40 @@ impl Flash {
     /// What the movie has said since this was last called: errors of its scripts above all. Only the newest are kept.
     pub fn take_messages(&mut self) -> Vec<Message> {
         self.heard.take()
+    }
+
+    /// Does something with the movie, while `game` answers what it calls.
+    ///
+    /// [`Movie::set_member`] and [`Movie::member`] need this if they make a script call the game, as `ButtonText` of a
+    /// button does. Alone they have nobody to answer, and then the call becomes a [`Message::Error`].
+    pub fn answering<R>(&mut self, game: &mut dyn Calls, action: impl FnOnce(&mut Self) -> R) -> R {
+        let (slot, objects) = (self.game.clone(), Rc::clone(&self.objects));
+        slot.lend(&mut Answering { game, objects: &objects }, || action(self))
+    }
+
+    /// Lets time pass. Frames run when they are due, and answers to requests arrive.
+    fn run(&mut self, seconds: f32) {
+        // Ruffle leaves out frames if the computer is slow, but never the only one of a step. With two steps, none is
+        // left out at 30 frames of the game for movies with 60.
+        const STEPS: u32 = 2;
+
+        self.executor.run();
+        if self.frame().is_none() {
+            // The first frame does not wait for its time, but for files.
+            lock(&self.player).run_frame();
+            self.executor.run();
+            if self.frame().is_none() {
+                return;
+            }
+        }
+        let step = FloatDuration::from_secs(f64::from(seconds) / f64::from(STEPS));
+        for _ in 0..STEPS {
+            lock(&self.player).tick(step);
+            self.executor.run();
+        }
+        // Many things of the menus arrange themselves only when they are told that they will be drawn.
+        lock(&self.player).render_no_draw();
+        self.executor.run();
     }
 
     /// Does something with the objects of the movie.
@@ -206,23 +240,25 @@ impl Movie for Flash {
     }
 
     fn invoke(&mut self, object: &Object, function: &str, arguments: &[Value], game: &mut dyn Calls) -> Value {
-        self.inside(|movie| movie.invoke(object, function, arguments, game))
+        let result = self.inside(|movie| movie.invoke(object, function, arguments, game));
+        // What the function has asked for becomes a request now, and not with the next frame.
+        self.answering(game, |movie| movie.executor.run());
+        result
     }
 
     fn input(&mut self, input: Input, game: &mut dyn Calls) {
-        let Self { player, objects, game: slot, hands, top, .. } = self;
-        slot.lend(&mut Answering { game, objects }, || {
-            for event in hands.events(input, *top) {
-                lock(player).handle_event(event);
+        self.answering(game, |movie| {
+            for event in movie.hands.events(input, movie.top) {
+                lock(&movie.player).handle_event(event);
             }
+            movie.executor.run();
         });
     }
 
     fn advance(&mut self, seconds: f32, game: &mut dyn Calls) {
-        self.objects.get_mut().let_go();
+        self.objects.borrow_mut().let_go();
         self.clock.advance(seconds);
-        let Self { player, executor, objects, game: slot, .. } = self;
-        slot.lend(&mut Answering { game, objects }, || run(player, executor, seconds));
+        self.answering(game, |movie| movie.run(seconds));
     }
 
     fn resize(&mut self, size: [u32; 2]) {
@@ -267,38 +303,11 @@ impl Stage for Flash {
             Fit::ShowAll => size.map(|pixels| pixels / scales[0].min(scales[1])),
             Fit::Fill => size.map(|pixels| pixels / scales[0].max(scales[1])),
         };
-        // It is in the middle.
-        let (left, top) = ((movie[0] - width) / 2.0, (movie[1] - height) / 2.0);
+        // It is in the middle. Without a scale, it begins at a whole pixel.
+        let corner = [(movie[0] - width) / 2.0, (movie[1] - height) / 2.0];
+        let [left, top] = if self.fit == Fit::AsMade { corner.map(f32::trunc) } else { corner };
         Rect { left, top, right: left + width, bottom: top + height }
     }
-}
-
-/// Lets time pass for a movie. Frames run when they are due, and answers to requests arrive.
-fn run(player: &Mutex<Player>, executor: &mut NullExecutor, seconds: f32) {
-    // Ruffle leaves out frames if the computer is slow, but never the only one of a step. With two steps, none is left
-    // out at 30 frames of the game for movies with 60.
-    const STEPS: u32 = 2;
-
-    executor.run();
-    if !has_begun(player) {
-        // The first frame does not wait for its time, but for files.
-        lock(player).run_frame();
-        executor.run();
-    }
-    if has_begun(player) {
-        let step = FloatDuration::from_secs(f64::from(seconds) / f64::from(STEPS));
-        for _ in 0..STEPS {
-            lock(player).tick(step);
-            executor.run();
-        }
-        // Many things of the menus arrange themselves only when they are told that they will be drawn.
-        lock(player).render_no_draw();
-        executor.run();
-    }
-}
-
-fn has_begun(player: &Mutex<Player>) -> bool {
-    lock(player).current_frame().is_some_and(|frame| frame > 0)
 }
 
 /// Only one thread has the player. If it panicked while it had it, the next call may still work.
