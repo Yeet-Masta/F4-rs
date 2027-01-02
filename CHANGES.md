@@ -458,6 +458,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The file with bones for a mesh without an ending, in a folder with a dot | Cuts the name of the folder | Only looks for the ending in the name | Plugins of the script extender | `files_are_beside_meshes` in `crates/f4-formats/src/body/extra.rs` |
 | Smaller levels of a texture below one pixel | Reads beyond the picture | Ends | Plugins of the script extender | `levels_are_made_from_the_one_before` in `crates/f4-formats/src/texture/extra.rs` |
 | Nodes of a mesh in a circle | Never ends | Each is looked at once | Plugins of the script extender | `nodes_in_circles_end` in `crates/f4-scene/src/mesh/extra.rs` |
+| Signs, posters and all else that hangs close before a wall, seen from afar | Fight with the wall: the no smoking sign of a Red Rocket station has stripes of it from 1,300 units on, and is gone beyond 2,100. Depths have steps that grow with the square of the distance | Are whole as far as one sees them. Depths are 1 near the camera and 0 far away, with steps that are a fixed part of the distance | Everybody, outside | `signs_are_before_their_walls` in `crates/f4-oracle/tests/drawing/fine_depth.rs` |
 
 ## Found, and not changed yet
 
