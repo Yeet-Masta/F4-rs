@@ -108,7 +108,7 @@ fn vector(offset: usize, vector: Vec3) -> [(usize, u32); 3] {
 /// Looks for places of one kind in both programs.
 pub fn compare_kind(kind: impl Fn(&Case<'_>, &mut Counts, &Request, &Walker, &mut Random)) {
     let mut counts = Counts::default();
-    on_meshes(400, |case, random| {
+    on_meshes(700, |case, random| {
         for _ in 0..8 {
             let (mut request, walker) = any_request(case.ground, random);
             request.has_goal = random.below(2) == 0;

@@ -208,7 +208,7 @@ impl Case<'_> {
 fn ways_to_known_goals_are_the_same() {
     const CREATE: usize = 0x1_411f_2320;
     let mut counts = Counts::default();
-    on_meshes(200, |case, random| {
+    on_meshes(300, |case, random| {
         for _ in 0..10 {
             let (request, walker) = any_request(case.ground, random);
             let ours = case.finder(&walker).go_to(&request);
