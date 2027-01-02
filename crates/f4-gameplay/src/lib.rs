@@ -11,5 +11,6 @@ pub mod hacking;
 pub mod magic;
 pub mod progress;
 pub mod scripts;
+pub mod statistics;
 
 pub use engine::Engine;
