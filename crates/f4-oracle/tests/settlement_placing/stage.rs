@@ -9,7 +9,10 @@ use std::{
 use f4_core::maths::{AngleOrder, Transform, rotation::from_angles};
 use f4_formats::plugin::Tag;
 use f4_forms::FormId;
-use f4_gameplay::settlement::placing::{Kind, View};
+use f4_gameplay::settlement::{
+    placement::Ground,
+    placing::{Kind, View},
+};
 use f4_oracle::game::Game;
 use glam::{Mat3, Vec3, Vec4};
 
@@ -46,14 +49,36 @@ pub mod known {
     pub const MUST_SNAP: usize = 0x1_458d_fd90;
     pub const MUST_SNAP_KEYWORD: usize = 0x1_458d_fd20;
     pub const STACKS_WHEN_SNAPPED: usize = 0x1_458d_fd58;
+    /// Lists of surfaces.
     pub const DIRT: usize = 0x1_458e_0118;
     pub const SOFT: usize = 0x1_458e_0150;
+    /// What a thing has to stand on: only dirt, only water, or water too.
+    pub const GROUND: [usize; 3] = [0x1_458e_0100, 0x1_458e_0090, 0x1_458e_00c8];
     pub const CLEAR: usize = 0x1_458e_0020;
+}
+
+/// What a cell is like, besides what stands in it. Both sides ask this.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Area {
+    /// How high the water is.
+    pub water: Option<f32>,
+    /// Where the settlement ends in the east.
+    pub border: Option<f32>,
+}
+
+impl Area {
+    pub fn is_inside(&self, place: Vec3) -> bool {
+        self.border.is_none_or(|border| place.x < border)
+    }
+
+    pub fn is_under_water(&self, place: Vec3) -> bool {
+        self.water.is_some_and(|water| water > place.z)
+    }
 }
 
 /// What the stand-ins know.
 #[derive(Default)]
-pub struct Scene {
+struct Scene {
     /// The references, by the roots of their models.
     references: HashMap<Object, Object>,
     bounds: HashMap<Object, [Vec3; 2]>,
@@ -61,13 +86,11 @@ pub struct Scene {
     view: Option<(Vec3, Vec3)>,
     world: Object,
     cell: Object,
-    /// How high the water is.
-    pub water: Option<f32>,
-    /// What the game wants to be done after a picture, such as sounds.
-    pub sounds: Vec<&'static str>,
+    /// What the cell is like.
+    pub area: Area,
 }
 
-pub fn scene() -> MutexGuard<'static, Scene> {
+fn scene() -> MutexGuard<'static, Scene> {
     static SCENE: OnceLock<Mutex<Scene>> = OnceLock::new();
     SCENE.get_or_init(Mutex::default).lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -100,8 +123,21 @@ extern "win64" fn nothing() -> usize {
     0
 }
 
-extern "win64" fn yes() -> bool {
-    true
+extern "win64" fn is_thing_inside(_: Object, thing: Object) -> bool {
+    scene().area.is_inside(Vec3::from_array(read(thing, PLACE)))
+}
+
+extern "win64" fn is_inside(_: Object, place: &[f32; 3]) -> bool {
+    scene().area.is_inside(Vec3::from_array(*place))
+}
+
+extern "win64" fn depth(_: Object, place: &[f32; 3], _: Object) -> f32 {
+    f32::from(u8::from(scene().area.is_under_water(Vec3::from_array(*place))))
+}
+
+/// The surface of water, which is no dirt.
+extern "win64" fn surface_of_water() -> u32 {
+    14
 }
 
 extern "win64" fn cell_there() -> Object {
@@ -135,9 +171,9 @@ extern "win64" fn size_of_model(thing: Object) -> f32 {
 extern "win64" fn is_surface(surface: u32, list: Object) -> bool {
     let soil = crate::world::soil(surface);
     match list {
-        list if list == read::<Object>(known::DIRT, 0) => soil.is_dirt,
-        list if list == read::<Object>(known::SOFT, 0) => soil.is_soft,
-        _ => false,
+        known::DIRT => soil.is_dirt,
+        known::SOFT => soil.is_soft,
+        _ => panic!("no list of surfaces that is known"),
     }
 }
 
@@ -150,7 +186,7 @@ extern "win64" fn set_angle<const AXIS: usize>(thing: Object, angle: f32) {
 }
 
 extern "win64" fn water_of_thing(_: Object) -> f32 {
-    scene().water.unwrap_or(f32::MIN)
+    scene().area.water.unwrap_or(f32::MIN)
 }
 
 /// The type of a base form.
@@ -172,14 +208,17 @@ pub struct Stage<'a> {
 pub struct Placed<'a> {
     pub reference: Object,
     pub mesh: scenes::Thing<'a>,
+    /// The ball around the model: its middle in the space of the model, and its radius.
+    ball: (Vec3, f32),
 }
 
 /// Prepares the game for the stage. It stays like this for all tests of this program.
 pub fn prepare() -> MutexGuard<'static, Game> {
     let mut game = original::alone();
-    let stand_ins: [(usize, *const c_void); 30] = [
+    let stand_ins: [(usize, *const c_void); 33] = [
         (0x1_4040_8580, reference_of as _),
         (0x1_403b_49a0, world_of_cell as _),
+        (0x1_4009_4f80, world_of_cell as _),
         (0x1_401c_f680, is_in_view as _),
         (0x1_40d3_c6b0, nothing as _),
         (0x1_4040_8390, size_of_model as _),
@@ -203,9 +242,10 @@ pub fn prepare() -> MutexGuard<'static, Game> {
         (0x1_4021_9d00, nothing as _),
         (0x1_4022_a340, nothing as _),
         (0x1_4021_5210, nothing as _),
-        // The place is always inside, and there is no water.
-        (0x1_401f_4960, yes as _),
-        (0x1_401f_47c0, yes as _),
+        (0x1_401f_4960, is_thing_inside as _),
+        (0x1_401f_47c0, is_inside as _),
+        (0x1_40d8_6f30, depth as _),
+        (0x1_4021_6e90, surface_of_water as _),
         (0x1_400f_8c40, cell_there as _),
         (0x1_4041_0b80, water_of_thing as _),
         (0x1_403b_4d90, nothing as _),
@@ -219,11 +259,10 @@ pub fn prepare() -> MutexGuard<'static, Game> {
     READY.get_or_init(|| {
         let value = || game.create_form(Tag(*b"AVIF")).unwrap().address;
         let values = known::SNAP_BOUNDS.into_iter().flatten();
-        for place in values.chain([known::SNAP_WIDTH, known::MUST_SNAP, known::STACKS_WHEN_SNAPPED]) {
+        for place in
+            values.chain(known::GROUND).chain([known::SNAP_WIDTH, known::MUST_SNAP, known::STACKS_WHEN_SNAPPED])
+        {
             write(place, 0, value());
-        }
-        for place in [known::DIRT, known::SOFT] {
-            write(place, 0, game.create_form(Tag(*b"FLST")).unwrap().address);
         }
         for place in [known::MUST_SNAP_KEYWORD, known::CLEAR] {
             write(place, 0, game.create_form(Tag(*b"KYWD")).unwrap().address);
@@ -236,11 +275,12 @@ pub fn prepare() -> MutexGuard<'static, Game> {
 }
 
 /// Where the game has the names of points that say how things stand.
+const POINT_OF_WALLS: (usize, &CStr) = (0x1_458d_5468, c"P-WS-AutoPlace");
 const POINTS: [(usize, &CStr); 4] = [
     (0x1_458d_5450, c"P-WS-Origin"),
     (0x1_458d_5458, c"P-WS-Rotation"),
     (0x1_458d_5460, c"P-WS-SinkMax"),
-    (0x1_458d_5468, c"P-WS-AutoPlace"),
+    POINT_OF_WALLS,
 ];
 
 impl<'a> Stage<'a> {
@@ -249,6 +289,9 @@ impl<'a> Stage<'a> {
         const FLAGS: usize = 0x40;
         /// Where the game has the player.
         const THE_PLAYER: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
+        const THE_WORLD: usize = 0x1_45aa_4288;
+        /// Where it has the room that the player is in.
+        const INTERIOR: usize = 0x58;
         /// Where the `hknpWorld` of a stage knows its `bhkWorld`.
         const OWNER: usize = 0x6d0;
         let physics = scenes::Stage::new(game);
@@ -259,6 +302,9 @@ impl<'a> Stage<'a> {
         for place in THE_PLAYER {
             write(place, 0, player);
         }
+        let all = room(0x100);
+        write(all, INTERIOR, cell);
+        write(THE_WORLD, 0, all);
         *scene() = Scene { world, cell, ..Scene::default() };
         Self { game, physics, world, cell, player, view: room(0x40) }
     }
@@ -269,6 +315,9 @@ impl<'a> Stage<'a> {
         write(base, FORM_TYPE, type_of(what.kind));
         let reference = original::make_thing(self.game, FormId(id), base);
         let mesh = load(self.game, &what.file);
+        if let Some(point) = what.facing() {
+            self.rename_point(&mesh, point);
+        }
         write(reference, CELL, self.cell);
         write(reference, ANGLES, angles.to_array());
         write(reference, PLACE, place.to_array());
@@ -283,7 +332,7 @@ impl<'a> Stage<'a> {
             scene.references.insert(mesh.root.address(), reference);
             scene.bounds.insert(reference, [what.bounds.min, what.bounds.max]);
         }
-        let placed = Placed { reference, mesh };
+        let placed = Placed { reference, mesh, ball: what.ball };
         placed.follow();
         if is_held {
             self.create_bodies(&placed);
@@ -297,6 +346,17 @@ impl<'a> Stage<'a> {
         }
         self.give_values(reference, what);
         placed
+    }
+
+    /// Calls a point as those of things for walls are called.
+    fn rename_point(&self, mesh: &scenes::Thing, point: usize) {
+        const TAG: usize = 0x1_4654_2bc0;
+        const POINTS: usize = 0x18;
+        const NAME: usize = 0x10;
+        let list = call!(self.game, 0x1_41b9_7a10, fn(Object, Object) -> Object, mesh.root.address(), TAG);
+        let points: Vec<Object> = original::array(list, POINTS);
+        let (place, _) = POINT_OF_WALLS;
+        write(points[point], NAME, read::<Object>(place, 0));
     }
 
     /// `bhkNPCollisionObject::CreateInstance`: makes the bodies, but does not let others find them.
@@ -334,12 +394,24 @@ impl<'a> Stage<'a> {
             (known::MUST_SNAP, number(traits.must_snap)),
             (known::STACKS_WHEN_SNAPPED, number(traits.stacks_when_snapped)),
         ];
+        let needs = [Ground::Dirt, Ground::Water, Ground::Any];
+        let grounds = (0..3).map(|place| (known::GROUND[place], number(traits.needs == needs[place])));
         let by_name = bounds.chain(others).map(|(place, number)| (original::known_form(place), number));
+        let needs = [Ground::Dirt, Ground::Water, Ground::Any];
+        let grounds =
+            (0..3).map(|place| (original::known_form(known::GROUND[place]), number(traits.needs == needs[place])));
         let mut world = original::world();
-        for (form, base) in by_table.into_iter().chain(by_name) {
+        for (form, base) in by_table.into_iter().chain(by_name).chain(grounds) {
             world.values.insert((reference, form), original::Value { base, ..original::Value::default() });
         }
         world.keywords.insert((reference, original::known_form(original::known::ITEM)));
+        if what.is_clear {
+            world.keywords.insert((reference, original::known_form(known::CLEAR)));
+        }
+    }
+
+    pub fn set_area(&self, area: Area) {
+        scene().area = area;
     }
 
     /// Lets the player look at something.
@@ -421,8 +493,13 @@ impl Placed<'_> {
 
     /// Lets the model go to where the reference is.
     pub fn follow(&self) {
+        /// Where an object has the ball around it in the world. Without triangles, the game would make it empty.
+        const BALL: usize = 0xb0;
         self.mesh.root.place(&self.transform());
         self.mesh.root.update(None);
+        let (middle, radius) = self.ball;
+        let middle = self.transform().point(middle);
+        write(self.mesh.root.address(), BALL, middle.extend(radius).to_array());
     }
 }
 

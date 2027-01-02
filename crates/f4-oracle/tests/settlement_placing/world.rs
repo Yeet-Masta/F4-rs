@@ -8,6 +8,7 @@ use f4_formats::{
     nif::{Block as MeshBlock, Nif},
 };
 use f4_gameplay::settlement::{
+    placement::{ClearLimits, KeepsClear},
     placing::{self, Block, Kind, Neighbor, Soil, Surroundings, Traits, View},
     snapping::Point,
 };
@@ -20,7 +21,7 @@ use f4_scene::collision;
 use f4_world::body::{Blueprint, Bodies, Leader};
 use glam::Vec3;
 
-use crate::stage::is_seen;
+use crate::stage::{Area, is_seen};
 
 /// A type of form on which nothing stands: a thing that can be carried.
 pub const MISSING: u8 = 0x23;
@@ -37,6 +38,9 @@ pub struct Description {
     pub ball: (Vec3, f32),
     blueprint: Blueprint,
     points: Vec<Named>,
+    renamed: Option<(usize, String)>,
+    /// Whether it has the keyword of things that keep room around them.
+    pub is_clear: bool,
     /// What it is made of, as it stands at the origin.
     pub blocks: Vec<Block>,
 }
@@ -84,7 +88,47 @@ impl Description {
         let ball = (bounds.center(), bounds.half_size().length());
         let traits = Traits::default();
         let kind = Kind::Solid { is_stackable: true };
-        Self { name: name.to_owned(), file, kind, traits, bounds, ball, blueprint, points, blocks }
+        Self {
+            name: name.to_owned(),
+            file,
+            kind,
+            traits,
+            bounds,
+            ball,
+            blueprint,
+            points,
+            renamed: None,
+            is_clear: false,
+            blocks,
+        }
+    }
+
+    /// Lets it keep room around it, or not.
+    pub fn set_clear(&mut self, is_clear: bool) {
+        self.is_clear = is_clear;
+        let size = self.bounds.min.distance(self.bounds.max);
+        self.traits.clear = match (is_clear, self.kind) {
+            (true, _) => ClearLimits::default().radius(KeepsClear::Marked, size),
+            (false, Kind::Plant) => ClearLimits::default().radius(KeepsClear::Plant, size),
+            (false, _) => 0.0,
+        };
+    }
+
+    /// Makes a thing for walls of it, by calling one of its points so, or takes that back.
+    pub fn set_facing(&mut self, choice: Option<u32>) {
+        if let Some((index, name)) = self.renamed.take() {
+            self.points[index].name = name;
+        }
+        if let Some(choice) = choice.filter(|_| !self.points.is_empty()) {
+            let index = choice as usize % self.points.len();
+            let name = std::mem::replace(&mut self.points[index].name, "P-WS-AutoPlace".to_owned());
+            self.renamed = Some((index, name));
+        }
+    }
+
+    /// The point that got another name than in the file.
+    pub fn facing(&self) -> Option<usize> {
+        self.renamed.as_ref().map(|(index, _)| *index)
     }
 
     pub fn points(&self) -> Vec<Point<'_>> {
@@ -148,7 +192,7 @@ fn blocks(blueprint: &Blueprint) -> Vec<Block> {
 
 pub fn soil(surface: u32) -> Soil {
     // A few of the surfaces that the samples have, so that each case is there.
-    Soil { is_dirt: surface % 7 == 1, is_soft: surface % 5 == 2 }
+    Soil { is_dirt: surface % 7 == 1, is_soft: surface % 5 == 1 }
 }
 
 /// Something that stands in our world.
@@ -168,12 +212,19 @@ pub struct Ours {
     pub things: Vec<Thing>,
     owners: HashMap<BodyKey, usize>,
     pub view: View,
+    pub area: Area,
+}
+
+impl Thing {
+    pub fn points(&self) -> &[Point<'static>] {
+        &self.points
+    }
 }
 
 impl Ours {
     pub fn new() -> Self {
         let view = View { place: Vec3::ZERO, direction: Vec3::Y, heading: 0.0, player: Vec3::ZERO, eyes: 0.0 };
-        Self { engine: empty(), things: Vec::new(), owners: HashMap::new(), view }
+        Self { engine: empty(), things: Vec::new(), owners: HashMap::new(), view, area: Area::default() }
     }
 
     /// Where all bodies of a thing are, in the order of its objects.
@@ -258,8 +309,8 @@ impl Surroundings for Ours {
         is_seen(self.view.place, self.view.direction, place)
     }
 
-    fn is_inside(&self, _: Vec3) -> bool {
-        true
+    fn is_inside(&self, place: Vec3) -> bool {
+        self.area.is_inside(place)
     }
 
     fn soil(&self, surface: u32) -> Soil {
@@ -267,11 +318,11 @@ impl Surroundings for Ours {
     }
 
     fn water(&self, _: Vec3) -> Option<f32> {
-        None
+        self.area.water
     }
 
-    fn is_under_water(&self, _: Vec3) -> bool {
-        false
+    fn is_under_water(&self, place: Vec3) -> bool {
+        self.area.is_under_water(place)
     }
 
     fn looked_at(&self) -> Option<usize> {

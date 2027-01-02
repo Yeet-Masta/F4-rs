@@ -13,7 +13,7 @@ use crate::{
     havok::Number,
     items::{has_same_sides, take, vary},
     original::{Object, array, call, read, room},
-    stage::{Placed, Stage, prepare, write_transform},
+    stage::{Area, Placed, Stage, prepare, write_transform},
     world::{Description, Ours, PARTS, load},
 };
 
@@ -64,6 +64,11 @@ impl<'a> Both<'a> {
         self.placed.push(placed);
     }
 
+    pub fn set_area(&mut self, area: Area) {
+        self.stage.set_area(area);
+        self.ours.area = area;
+    }
+
     pub fn look(&mut self, view: View) {
         self.stage.look(&view);
         self.ours.view = view;
@@ -94,6 +99,7 @@ pub fn surround(both: &mut Both, parts: &[Description], random: &mut Random) {
             4 => Kind::Solid { is_stackable: false },
             _ => Kind::Solid { is_stackable: true },
         };
+        what.set_clear(random.below(2) == 0);
         let spread = if place < 2 { 60.0 } else { 250.0 };
         let at = Vec3::new(random.signed_unit() * spread, random.signed_unit() * spread, random.between(-60.0, 30.0));
         let at = if place == 6 { at.with_z(random.between(100.0, 400.0)) } else { at };

@@ -1,7 +1,10 @@
 //! What the game finds out about a thing when it is picked up.
 
 use f4_core::{maths::Transform, random::Random};
-use f4_gameplay::settlement::placing::{Item, Rules};
+use f4_gameplay::settlement::{
+    placement::Ground,
+    placing::{Item, Rules},
+};
 use f4_physics::{Bounds, METER, Shape};
 use glam::Vec3;
 
@@ -42,6 +45,22 @@ pub fn vary(what: &mut Description, random: &mut Random) {
     traits.ignores_ground = random.below(4) == 0;
     traits.needs_no_support = random.below(3) == 0;
     traits.snap_reach = if random.below(3) == 0 { random.between(10.0, 90.0) } else { 0.0 };
+    traits.must_snap = random.below(8) == 0;
+    traits.stacks_when_snapped = random.below(5) == 0;
+    traits.snap_width = if random.below(8) == 0 { random.between(20.0, 200.0) } else { 0.0 };
+    for corner in &mut traits.snap_bounds {
+        for axis in 0..3 {
+            corner[axis] = if random.below(8) == 0 { random.signed_unit() * 100.0 } else { 0.0 };
+        }
+    }
+    traits.needs = match random.below(8) {
+        0 => Ground::Dirt,
+        1 => Ground::Water,
+        2 => Ground::Any,
+        _ => Ground::Dry,
+    };
+    what.set_clear(random.below(2) == 0);
+    what.set_facing((random.below(6) == 0).then(|| random.number()));
 }
 
 fn balls(side: &Shape) -> Vec<(Vec3, f32)> {

@@ -25,7 +25,7 @@ pub use self::{
     frame::{Carried, Frame, Obstacle, Placing},
     ground::{Ceiling, Footing, Purpose},
     group::{Follower, Group, Member, Selection, expand},
-    hold::{Hold, View},
+    hold::{Held, Hold, View},
     item::{Block, Description, Item, Traits},
     snap::{Joined, joined_at, shares_power_with},
     support::{Fall, Loose, Unsupported, goes_along, wait_to_fall},
