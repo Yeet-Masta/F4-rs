@@ -33,18 +33,21 @@ impl Armor {
     /// The files of all models that the armor can have on bodies of this sex, or of both. The last ones come first.
     /// The text is empty for a model without a file.
     pub fn model_files<'a>(&self, sex: Option<Sex>, forms: &'a Forms) -> Vec<&'a str> {
-        let models = self.worn.iter().filter_map(|worn| Some(&forms.get(worn.model?)?.data.models));
-        let of_sex = models.flat_map(|models| match sex {
-            Some(sex) => std::slice::from_ref(&models[sex as usize]),
-            None => models,
-        });
-        let mut files: Vec<_> = of_sex.map(|model| model.model.path.as_deref().unwrap_or_default()).collect();
+        let models = self.worn.iter().filter_map(|worn| Some(&forms.get(worn.model?)?.data));
+        let sexes = if let Some(sex) = &sex { std::slice::from_ref(sex) } else { &[Sex::Male, Sex::Female] };
+        let mut files: Vec<_> = models.flat_map(|model| sexes.iter().map(|&sex| model.file_for(sex))).collect();
         files.reverse();
         files
     }
 }
 
 impl ArmorModel {
+    /// The file for bodies of a sex. Women wear what men do if there is nothing for them.
+    fn file_for(&self, sex: Sex) -> &str {
+        let [men, women] = self.models.each_ref().map(|model| model.model.path.as_deref().unwrap_or_default());
+        if sex == Sex::Female && !women.is_empty() { women } else { men }
+    }
+
     /// Takes the changes of bones from the file beside the model of a sex, and says whether there is one.
     ///
     /// `read` gives what [`read_bone_scales`](f4_formats::body::read_bone_scales) finds in a file of the folder
