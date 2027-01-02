@@ -6,5 +6,7 @@
 
 #[path = "hacking/border.rs"]
 mod border;
+#[path = "hacking/lock.rs"]
+mod lock;
 #[path = "hacking/words.rs"]
 mod words;

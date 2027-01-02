@@ -2,10 +2,16 @@
 
 use std::{
     cell::{Cell, RefCell},
-    ffi::c_void,
+    ffi::{CString, c_char, c_void},
 };
 
 use f4_oracle::game::{Game, text};
+use f4_platform::input::controls::Context;
+use f4_ui::{
+    Depth, Features, Object, Value,
+    menu::{Behavior, Surface},
+    movie::{self, Calls, Input},
+};
 
 /// The address of an object of the game.
 pub type Address = usize;
@@ -58,6 +64,21 @@ pub fn text_at(address: Address) -> String {
     if address == 0 { String::new() } else { unsafe { text(address as *const u8) } }
 }
 
+/// The text of the `BSFixedString` at an address, for functions that the game calls.
+pub fn name_at(address: Address) -> String {
+    type Read = unsafe extern "win64" fn(Address) -> Address;
+    // SAFETY: `BSFixedString::QString` has this signature, and the game is loaded, as it calls this.
+    text_at(unsafe { std::mem::transmute::<usize, Read>(0x1_41b4_1fe0)(address) })
+}
+
+/// Makes a `BSFixedString`, which is never freed.
+pub fn fixed(game: &Game, text: &str) -> Address {
+    let text = CString::new(text).expect("no zero bytes");
+    let mut made = 0;
+    call!(game, 0x1_41b4_1d40, (*mut Address, *const c_char) -> Address, &mut made, text.as_ptr());
+    made
+}
+
 /// What stands in the place of a function of the game.
 pub type Replacement = (usize, *const c_void);
 
@@ -78,6 +99,13 @@ pub extern "win64" fn nothing() -> usize {
 /// `UIUtils::PlayMenuSound`.
 pub extern "win64" fn play(sound: Address) {
     say(format!("sound {}", text_at(sound)));
+}
+
+/// `GameMenuBase::SetUpButtonBar`, of which only the flag of the menu is left.
+pub extern "win64" fn set_up_buttons(menu: Address) {
+    const FLAGS: usize = 0x58;
+    const HAS_BUTTONS: u32 = 0x4_0000;
+    set_field(menu, FLAGS, field::<u32>(menu, FLAGS) | HAS_BUTTONS);
 }
 
 /// How often the original tries to find words in the tenth of a second that it has, if [`Dictionary`] does it as often.
@@ -146,4 +174,87 @@ pub extern "win64" fn invoke(
         (0..number as usize).map(|index| value::describe(arguments + index * value::SIZE)).collect();
     say(format!("#{object} {}({})", text_at(name), arguments.join(", ")));
     true
+}
+
+/// The menu in the movie.
+pub const MENU_OBJECT: u64 = 7;
+
+/// How a menu of the game behaves among others, from its fields. Only what the menus of these tests have is known.
+pub fn behavior(menu: Address, flags: usize, depth: usize, keys: usize) -> Behavior {
+    const FEATURES: [(u32, Features); 7] = [
+        (0x1, Features::PAUSES),
+        (0x8, Features::NAVIGATES),
+        (0x20, Features::FREEZES_WORLD),
+        (0x400, Features::CURSOR_WITHOUT_GAMEPAD),
+        (0x4_0000, Features::HAS_BUTTONS),
+        (0x40_0000, Features::BLURS_WORLD),
+        (0x800_0000, Features::WALKING_IS_DIRECTION),
+    ];
+    const ON_MODEL: u32 = 0x8000;
+    const NO_KEYS: u32 = 0x22;
+
+    let (flags, keys) = (field::<u32>(menu, flags), field::<u32>(menu, keys));
+    let features = FEATURES.into_iter().filter(|(bit, _)| flags & bit != 0).map(|(_, feature)| feature).collect();
+    let known = FEATURES.iter().fold(ON_MODEL, |known, (bit, _)| known | bit);
+    assert_eq!(flags & !known, 0, "flags of the menu");
+    Behavior {
+        depth: match field::<u8>(menu, depth) {
+            6 => Depth::Standard,
+            9 => Depth::Terminal,
+            other => panic!("depth {other}"),
+        },
+        features,
+        keys: (keys != NO_KEYS).then(|| Context::ALL[keys as usize]),
+        surface: Surface::Screen,
+        is_hidden: false,
+    }
+}
+
+/// A movie that writes down what it is told.
+#[derive(Debug, Default)]
+pub struct Movie;
+
+fn describe(value: &Value) -> String {
+    match value {
+        Value::Undefined => "undefined".into(),
+        Value::Null => "null".into(),
+        Value::Bool(is_so) => is_so.to_string(),
+        Value::Integer(number) => number.to_string(),
+        Value::Unsigned(number) => number.to_string(),
+        Value::Number(number) => number.to_string(),
+        Value::Text(text) => format!("{text:?}"),
+        Value::Object(object) => format!("#{}", object.number()),
+    }
+}
+
+impl movie::Movie for Movie {
+    fn variable(&mut self, _: &str) -> Value {
+        Value::Object(Object::new(MENU_OBJECT))
+    }
+    fn member(&mut self, _: &Object, _: &str) -> Value {
+        Value::Undefined
+    }
+    fn set_member(&mut self, object: &Object, name: &str, value: Value) {
+        say(format!("#{} {name} = {}", object.number(), describe(&value)));
+    }
+    fn create_object(&mut self, _: Option<&str>) -> Value {
+        Value::Undefined
+    }
+    fn create_array(&mut self, _: &[Value]) -> Value {
+        Value::Undefined
+    }
+    fn create_function(&mut self, _: &str) -> Value {
+        Value::Undefined
+    }
+    fn elements(&mut self, _: &Object) -> Vec<Value> {
+        Vec::new()
+    }
+    fn invoke(&mut self, object: &Object, function: &str, arguments: &[Value], _: &mut dyn Calls) -> Value {
+        let arguments: Vec<_> = arguments.iter().map(describe).collect();
+        say(format!("#{} {function}({})", object.number(), arguments.join(", ")));
+        Value::Undefined
+    }
+    fn input(&mut self, _: Input, _: &mut dyn Calls) {}
+    fn advance(&mut self, _: f32, _: &mut dyn Calls) {}
+    fn resize(&mut self, _: [u32; 2]) {}
 }
