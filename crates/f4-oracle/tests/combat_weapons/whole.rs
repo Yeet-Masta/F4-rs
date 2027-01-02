@@ -67,7 +67,7 @@ pub fn rules(game: &Game, seed: u32) -> Rules {
     rules
 }
 
-fn pick<T: Copy>(random: &mut Random, all: &[T]) -> T {
+pub fn pick<T: Copy>(random: &mut Random, all: &[T]) -> T {
     all[random.below(all.len() as u32) as usize]
 }
 
@@ -106,7 +106,7 @@ impl Parts {
     }
 
     /// Parts for a weapon or a shield, and what they change.
-    fn make(&mut self, form: FormId, loaded: &Loaded, random: &mut Random) -> Option<(u64, Tweak)> {
+    pub fn make(&mut self, form: FormId, loaded: &Loaded, random: &mut Random) -> Option<(u64, Tweak)> {
         fn set<T>(address: usize, offset: usize, value: T) {
             // SAFETY: the offset is that of a number in the copy.
             unsafe { ((address + offset) as *mut T).write_unaligned(value) };
@@ -250,14 +250,16 @@ fn piles(
     piles
 }
 
-struct Case {
-    random: Random,
+/// What a scene was made with, and what makes it change.
+pub struct Case {
+    pub random: Random,
     pool: Pool,
-    parts: Parts,
+    pub parts: Parts,
 }
 
 impl Case {
-    fn new(seed: u32, loaded: &'static Loaded) -> Self {
+    /// Puts up a new scene.
+    pub fn new(seed: u32, loaded: &'static Loaded) -> Self {
         let mut random = Random::new(seed);
         let random = &mut random;
         let pool = Pool::new(loaded);

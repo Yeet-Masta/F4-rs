@@ -44,7 +44,7 @@ impl Ours {
         })
     }
 
-    fn reach(&self, magic: FormId) -> SpellReach {
+    pub fn reach(&self, magic: FormId) -> SpellReach {
         let spell = self.forms.spells.get(magic).and_then(|spell| spell.data.delivery);
         let delivery = spell.or_else(|| self.forms.enchantments.get(magic).and_then(|it| it.data.delivery));
         match delivery {
