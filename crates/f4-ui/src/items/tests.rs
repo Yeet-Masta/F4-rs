@@ -5,6 +5,7 @@ use f4_world::item::Item;
 use super::{
     KnownForms, Object, Thing, Worn,
     card::{Amount, Card, Comparison, Detail, Numbers, Part, Ratings, Row, Writer},
+    extra_worn::BodyPlace,
     list::{Edit, Entry, List, Rules},
     order::SortBy,
     shown::{Pages, Viewer, Wearing},
@@ -159,4 +160,24 @@ fn settings_have_the_names_of_the_game() {
     });
     assert_eq!(names[0], "fItemCompare_Worse3Ratio");
     assert_eq!(names.len(), 6);
+}
+
+#[test]
+fn each_part_of_the_body_is_shown_at_its_place() {
+    use BodyPlace::{Chest, Eyes, Face, Head, LeftArm, LeftLeg, RightArm, RightLeg, Under};
+
+    let places = |slots: &[u32]| -> Vec<_> {
+        let mut form = armor(1, "Armor", 0);
+        // Slots begin at 30 in the Creation Kit.
+        form.data.body_parts = slots.iter().map(|slot| 1 << (slot - 30)).sum();
+        BodyPlace::ALL.into_iter().filter(|place| place.is_covered_by(&form.data, None)).collect()
+    };
+    // Torso, arms and legs below other armor.
+    (36..=40).for_each(|slot| assert_eq!(places(&[slot]), [Under], "{slot}"));
+    let above = [(41, Chest), (42, LeftArm), (43, RightArm), (44, LeftLeg), (45, RightLeg), (30, Head), (46, Head)];
+    above.into_iter().for_each(|(slot, place)| assert_eq!(places(&[slot]), [place], "{slot}"));
+    assert_eq!(places(&[47]), [Eyes]);
+    // A mask has both, and a beard or a pipe one of them.
+    assert_eq!(places(&[48, 49]), [Face]);
+    (31..=35).chain(48..=61).for_each(|slot| assert_eq!(places(&[slot]), [], "{slot}"));
 }
