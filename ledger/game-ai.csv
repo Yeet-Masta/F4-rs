@@ -12499,84 +12499,84 @@ address,status,rust_path,note
 0x140e959c0,dropped,,nothing in the executable refers to it
 0x140e95a30,dropped,,nothing in the executable refers to it
 0x140e95a90,dropped,,nothing in the executable refers to it
-0x140e95ad0,todo,,
+0x140e95ad0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95b00,todo,,
-0x140e95b30,todo,,
+0x140e95b30,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95b60,todo,,
-0x140e95b90,todo,,
+0x140e95b90,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95bc0,dropped,,nothing in the executable refers to it
 0x140e95bf0,dropped,,nothing in the executable refers to it
 0x140e95c20,dropped,,nothing in the executable refers to it
-0x140e95c50,todo,,
+0x140e95c50,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95c80,todo,,
-0x140e95cb0,todo,,
-0x140e95ce0,todo,,
+0x140e95cb0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e95ce0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95d10,todo,,
-0x140e95d40,todo,,
+0x140e95d40,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95d70,todo,,
 0x140e95da0,todo,,
 0x140e95dd0,dropped,,nothing in the executable refers to it
 0x140e95e00,dropped,,nothing in the executable refers to it
 0x140e95e30,dropped,,nothing in the executable refers to it
 0x140e95e60,dropped,,nothing in the executable refers to it
-0x140e95e90,todo,,
+0x140e95e90,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95ec0,todo,,
-0x140e95ef0,todo,,
+0x140e95ef0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95f20,dropped,,nothing in the executable refers to it
 0x140e95f50,dropped,,nothing in the executable refers to it
 0x140e95f80,dropped,,nothing in the executable refers to it
-0x140e95fb0,todo,,
+0x140e95fb0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e95fe0,todo,,
-0x140e96010,todo,,
-0x140e96040,todo,,
+0x140e96010,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96040,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96070,todo,,
-0x140e960a0,todo,,
-0x140e960d0,todo,,
+0x140e960a0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e960d0,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140e96100,todo,,
 0x140e96130,dropped,,nothing in the executable refers to it
-0x140e96160,todo,,
+0x140e96160,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96190,todo,,
-0x140e961c0,todo,,
-0x140e961f0,todo,,
+0x140e961c0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e961f0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96220,dropped,,nothing in the executable refers to it
-0x140e96250,todo,,
-0x140e96280,todo,,
+0x140e96250,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96280,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e962b0,todo,,
-0x140e962e0,todo,,
-0x140e96310,todo,,
+0x140e962e0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96310,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96340,todo,,
-0x140e96370,todo,,
+0x140e96370,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e963a0,dropped,,nothing in the executable refers to it
 0x140e963d0,dropped,,nothing in the executable refers to it
 0x140e96400,dropped,,nothing in the executable refers to it
 0x140e96430,dropped,,nothing in the executable refers to it
 0x140e96460,dropped,,nothing in the executable refers to it
 0x140e96490,dropped,,nothing in the executable refers to it
-0x140e964c0,todo,,
+0x140e964c0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e964f0,todo,,
-0x140e96520,todo,,
-0x140e96550,todo,,
+0x140e96520,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96550,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140e96580,todo,,
 0x140e965b0,dropped,,nothing in the executable refers to it
-0x140e965e0,todo,,
+0x140e965e0,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140e96610,todo,,
 0x140e96640,dropped,,nothing in the executable refers to it
-0x140e96670,todo,,
+0x140e96670,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e966a0,todo,,
-0x140e966d0,todo,,
-0x140e96700,todo,,
+0x140e966d0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96700,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96730,todo,,
-0x140e96760,todo,,
-0x140e96790,todo,,
+0x140e96760,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96790,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e967c0,todo,,
-0x140e967f0,todo,,
-0x140e96820,todo,,
+0x140e967f0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96820,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140e96850,todo,,
 0x140e96880,dropped,,nothing in the executable refers to it
-0x140e968b0,todo,,
+0x140e968b0,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140e968e0,todo,,
 0x140e96910,dropped,,nothing in the executable refers to it
-0x140e96940,todo,,
+0x140e96940,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140e96970,todo,,
 0x140e969a0,dropped,,nothing in the executable refers to it
 0x140e969d0,dropped,,nothing in the executable refers to it
@@ -12585,15 +12585,15 @@ address,status,rust_path,note
 0x140e96a60,dropped,,nothing in the executable refers to it
 0x140e96a90,dropped,,nothing in the executable refers to it
 0x140e96ac0,dropped,,nothing in the executable refers to it
-0x140e96af0,todo,,
+0x140e96af0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96b20,todo,,
-0x140e96b50,todo,,
-0x140e96b80,todo,,
+0x140e96b50,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96b80,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96bb0,todo,,
-0x140e96be0,todo,,
-0x140e96c10,todo,,
+0x140e96be0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140e96c10,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96c40,todo,,
-0x140e96c70,todo,,
+0x140e96c70,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140e96ca0,todo,,
 0x140e96cd0,todo,,
 0x140e96d00,todo,,
@@ -12605,23 +12605,23 @@ address,status,rust_path,note
 0x140e96e20,todo,,
 0x140e96e60,todo,,
 0x140e96e90,dropped,,nothing in the executable refers to it
-0x140e96ec0,todo,,
+0x140e96ec0,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140e96ef0,todo,,
 0x140e96f20,dropped,,nothing in the executable refers to it
-0x140e96f70,todo,,
-0x140e971f0,todo,,
-0x140e97310,todo,,
+0x140e96f70,ported,f4_gameplay::player::saved::Destination,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
+0x140e971f0,ported,f4_gameplay::player::saved::Destination,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
+0x140e97310,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
 0x140e97340,todo,,
-0x140e97370,todo,,
+0x140e97370,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
 0x140e97410,dropped,,nothing in the executable refers to it
-0x140e97440,todo,,
-0x140e986d0,todo,,
+0x140e97440,ported,f4_gameplay::player::saved::SavedPlayer,crates/f4-oracle/tests/player_story/saves.rs::a_new_player_is_the_same
+0x140e986d0,generated,f4_gameplay::player::saved::SavedPlayer,
 0x140e99470,todo,,
 0x140e99520,todo,,
-0x140e99540,todo,,
-0x140e99650,todo,,
-0x140e996d0,todo,,
-0x140e996f0,todo,,
+0x140e99540,ported,f4_gameplay::player::resting::Resting::begin,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
+0x140e99650,ported,f4_gameplay::player::resting::Resting::begin,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
+0x140e996d0,ported,f4_gameplay::player::resting::Resting::interrupt,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
+0x140e996f0,ported,f4_gameplay::player::resting::Resting::get_up,crates/f4-oracle/tests/player_story/resting.rs::resting_begins_and_ends_the_same
 0x140e99870,todo,,
 0x140e99940,todo,,
 0x140e99ac0,todo,,
@@ -12647,7 +12647,7 @@ address,status,rust_path,note
 0x140e9c0c0,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e9c100,todo,,
 0x140e9c1d0,todo,,
-0x140e9c1e0,todo,,
+0x140e9c1e0,ported,f4_gameplay::player::resting::Situation::obstacle,crates/f4-oracle/tests/player_story/resting.rs::the_player_may_rest_in_the_same_situations
 0x140e9c730,ported,f4_ui::pipboy::map::travel::obstacle,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
 0x140e9ca70,todo,,
 0x140e9d2c0,todo,,
@@ -12691,8 +12691,8 @@ address,status,rust_path,note
 0x140ea1400,todo,,
 0x140ea17a0,todo,,
 0x140ea1810,todo,,
-0x140ea1890,todo,,
-0x140ea18a0,todo,,
+0x140ea1890,dropped,,it does nothing in this version of the game
+0x140ea18a0,dropped,,it does nothing in this version of the game
 0x140ea18b0,ported,f4_gameplay::progress::level::Progress::span,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140ea1910,ported,f4_gameplay::progress::level::LevelSpan::share,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140ea19d0,ported,f4_gameplay::progress::level::Progress::span,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
@@ -12726,15 +12726,15 @@ address,status,rust_path,note
 0x140ea3d10,todo,,
 0x140ea3d90,todo,,
 0x140ea3fe0,todo,,
-0x140ea4040,todo,,
+0x140ea4040,ported,f4_gameplay::quests::journal::Journal::add_entry,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140ea41a0,todo,,
 0x140ea4240,ported,f4_gameplay::quests::journal::Quests::show_objective,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
-0x140ea4a70,todo,,
+0x140ea4a70,ported,f4_gameplay::quests::journal::Quests::follows_any,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140ea4b10,todo,,
 0x140ea4cf0,todo,,
 0x140ea4d70,todo,,
-0x140ea4e80,todo,,
-0x140ea53f0,todo,,
+0x140ea4e80,ported,f4_gameplay::quests::journal::Quests::update_targets,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140ea53f0,ported,f4_gameplay::quests::journal::Journal::forget_targets,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140ea54f0,todo,,
 0x140ea55b0,ported,f4_ai::detection::sight::is_seen_by_player,crates/f4-oracle/tests/detection/world.rs::what_the_player_sees
 0x140ea5ab0,todo,,
@@ -12848,10 +12848,10 @@ address,status,rust_path,note
 0x140eb3680,todo,,
 0x140eb3790,todo,,
 0x140eb37b0,todo,,
-0x140eb3850,todo,,
-0x140eb38a0,todo,,
-0x140eb38c0,todo,,
-0x140eb3900,todo,,
+0x140eb3850,ported,f4_gameplay::player::senses::Senses::health_changed,crates/f4-oracle/tests/player_story/senses.rs::the_picture_shows_wounds_the_same
+0x140eb38a0,ported,f4_gameplay::player::senses::Senses::stop_heartbeat,crates/f4-oracle/tests/player_story/senses.rs::the_picture_shows_wounds_the_same
+0x140eb38c0,ported,f4_gameplay::player::senses::Senses::head_changed,crates/f4-oracle/tests/player_story/senses.rs::the_picture_shows_wounds_the_same
+0x140eb3900,dropped,,"nothing holds on to the form of the heartbeat, so nobody has to let go of it"
 0x140eb3920,todo,,
 0x140eb3980,todo,,
 0x140eb3c60,todo,,
@@ -12938,17 +12938,17 @@ address,status,rust_path,note
 0x140eb9000,todo,,
 0x140eb9030,todo,,
 0x140eb91e0,ported,f4_gameplay::camera::talking::Narrowing::update,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
-0x140eb9380,todo,,
-0x140eb93f0,todo,,
-0x140eb9410,todo,,
+0x140eb9380,ported,f4_gameplay::player::light::PipBoyLight::toggle,crates/f4-oracle/tests/player_story/devices.rs::the_light_is_switched_the_same
+0x140eb93f0,ported,f4_gameplay::player::light::PipBoyLight::is_on,crates/f4-oracle/tests/player_story/devices.rs::the_light_is_switched_the_same
+0x140eb9410,ported,f4_gameplay::player::light::PipBoyLight::switch,crates/f4-oracle/tests/player_story/devices.rs::the_light_is_switched_the_same
 0x140eb98b0,todo,,
-0x140eb99b0,todo,,
-0x140eb99d0,todo,,
-0x140eb9a30,todo,,
-0x140eb9b50,todo,,
-0x140eb9cd0,todo,,
+0x140eb99b0,dropped,,"whoever plays a holotape gives its scene, which the record names"
+0x140eb99d0,ported,f4_gameplay::player::holotape::TapeScene::is_playing,crates/f4-oracle/tests/player_story/devices.rs::holotapes_play_the_same
+0x140eb9a30,ported,f4_gameplay::player::holotape::TapePlayer::play,crates/f4-oracle/tests/player_story/devices.rs::holotapes_play_the_same
+0x140eb9b50,ported,f4_gameplay::player::holotape::TapePlayer::toggle_pause,crates/f4-oracle/tests/player_story/devices.rs::holotapes_play_the_same
+0x140eb9cd0,ported,f4_gameplay::player::holotape::TapePlayer::stop,crates/f4-oracle/tests/player_story/devices.rs::holotapes_play_the_same
 0x140eb9d90,todo,,
-0x140eb9e20,todo,,
+0x140eb9e20,ported,f4_gameplay::player::holotape::TapePlayer::return_to_radio,crates/f4-oracle/tests/player_story/devices.rs::holotapes_play_the_same
 0x140eb9e80,dropped,,nothing in the executable refers to it
 0x140eb9f10,todo,,
 0x140eb9fc0,todo,,
@@ -12959,8 +12959,8 @@ address,status,rust_path,note
 0x140eba340,todo,,
 0x140eba350,todo,,
 0x140eba3c0,todo,,
-0x140eba430,todo,,
-0x140eba4e0,todo,,
+0x140eba430,ported,f4_gameplay::player::lockouts::Lockouts::lock,crates/f4-oracle/tests/player_story/devices.rs::terminals_lock_the_player_out_the_same
+0x140eba4e0,ported,f4_gameplay::player::lockouts::Lockouts::is_locked,crates/f4-oracle/tests/player_story/devices.rs::terminals_lock_the_player_out_the_same
 0x140eba5f0,ported,f4_ai::detection::sight::PlayerBody::part,crates/f4-oracle/tests/detection/world.rs::parts_of_a_body
 0x140eba720,todo,,
 0x140eba890,todo,,
@@ -13039,49 +13039,49 @@ address,status,rust_path,note
 0x140ec2460,merged,,0x1406a27d0
 0x140ec24a0,dropped,,nothing in the executable refers to it
 0x140ec24d0,dropped,,nothing in the executable refers to it
-0x140ec2520,todo,,
+0x140ec2520,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140ec25c0,dropped,,nothing in the executable refers to it
-0x140ec2600,todo,,
-0x140ec26a0,todo,,
-0x140ec2740,todo,,
-0x140ec27e0,todo,,
+0x140ec2600,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec26a0,dropped,,nobody in the game ever signs up for this event
+0x140ec2740,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec27e0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140ec2880,todo,,
-0x140ec2920,todo,,
-0x140ec29c0,todo,,
-0x140ec2a60,todo,,
-0x140ec2b00,todo,,
-0x140ec2ba0,todo,,
-0x140ec2c40,todo,,
-0x140ec2ce0,todo,,
-0x140ec2d80,todo,,
-0x140ec2e20,todo,,
-0x140ec2ec0,todo,,
-0x140ec2f60,todo,,
-0x140ec3000,todo,,
-0x140ec30a0,todo,,
-0x140ec3140,todo,,
-0x140ec31e0,todo,,
-0x140ec3280,todo,,
-0x140ec3320,todo,,
-0x140ec33c0,todo,,
-0x140ec3460,todo,,
-0x140ec3500,todo,,
-0x140ec35a0,todo,,
-0x140ec3640,todo,,
+0x140ec2920,dropped,,nobody in the game ever signs up for this event
+0x140ec29c0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec2a60,dropped,,nobody in the game ever signs up for this event
+0x140ec2b00,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec2ba0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec2c40,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
+0x140ec2ce0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec2d80,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec2e20,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec2ec0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec2f60,dropped,,nobody in the game ever signs up for this event
+0x140ec3000,dropped,,nobody in the game ever signs up for this event
+0x140ec30a0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec3140,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
+0x140ec31e0,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
+0x140ec3280,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec3320,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec33c0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec3460,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
+0x140ec3500,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
+0x140ec35a0,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
+0x140ec3640,dropped,,nobody in the game ever signs up for this event
 0x140ec36e0,dropped,,nothing in the executable refers to it
-0x140ec3780,todo,,
-0x140ec3820,todo,,
-0x140ec38c0,todo,,
+0x140ec3780,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec3820,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
+0x140ec38c0,dropped,,"whoever causes this calls f4_gameplay::statistics::Statistics::count, so nobody signs up for it"
 0x140ec3960,todo,,
-0x140ec3a00,todo,,
+0x140ec3a00,dropped,,nobody in the game ever signs up for this event
 0x140ec3aa0,todo,,
 0x140ec3b40,todo,,
 0x140ec3be0,dropped,,nothing in the executable refers to it
-0x140ec3c10,todo,,
+0x140ec3c10,dropped,,"whoever causes this gives it back as a value, so nobody signs up for it"
 0x140ec3cb0,dropped,,nothing in the executable refers to it
 0x140ec3cf0,dropped,,nothing in the executable refers to it
-0x140ec3d70,todo,,
-0x140ec4310,todo,,
+0x140ec3d70,ported,f4_gameplay::player::radar::Radar::update,crates/f4-gameplay/src/player/radar.rs::what_is_no_longer_found_glows_no_more
+0x140ec4310,ported,f4_gameplay::player::radar::Radar::update,crates/f4-gameplay/src/player/radar.rs::what_is_no_longer_found_glows_no_more
 0x140ec4430,todo,,
 0x140ec4930,todo,,
 0x140ec4a10,todo,,
@@ -13112,19 +13112,19 @@ address,status,rust_path,note
 0x140ec5eb0,dropped,,nothing in the executable refers to it
 0x140ec6040,todo,,
 0x140ec61d0,dropped,,nothing in the executable refers to it
-0x140ec6260,todo,,
+0x140ec6260,ported,f4_gameplay::player::saved::Bounty,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
 0x140ec6380,dropped,,nothing that the game calls leads to it
 0x140ec6440,dropped,,nothing in the executable refers to it
 0x140ec64f0,dropped,,nothing that the game calls leads to it
-0x140ec65c0,todo,,
-0x140ec6690,todo,,
+0x140ec65c0,ported,f4_gameplay::player::saved::SaidLine,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
+0x140ec6690,ported,f4_gameplay::player::saved::LockedTerminal,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
 0x140ec6750,dropped,,nothing in the executable refers to it
 0x140ec6780,dropped,,nothing that the game calls leads to it
 0x140ec67e0,dropped,,nothing that the game calls leads to it
 0x140ec68b0,dropped,,nothing in the executable refers to it
 0x140ec6920,dropped,,nothing in the executable refers to it
 0x140ec69b0,dropped,,nothing in the executable refers to it
-0x140ec69e0,todo,,
+0x140ec69e0,ported,f4_gameplay::player::senses::HeartbeatSettings::strength,crates/f4-oracle/tests/player_story/senses.rs::the_picture_shows_wounds_the_same
 0x140ec6b00,dropped,,nothing that the game calls leads to it
 0x140ec6ba0,todo,,
 0x140ec6e40,todo,,
@@ -13137,7 +13137,7 @@ address,status,rust_path,note
 0x140ec7280,todo,,
 0x140ec72e0,dropped,,nothing in the executable refers to it
 0x140ec7530,dropped,,nothing in the executable refers to it
-0x140ec7590,todo,,
+0x140ec7590,ported,f4_gameplay::player::radar::RadarSettings::reaches,crates/f4-oracle/tests/player_story/devices.rs::containers_glow_from_the_same_distance
 0x140ec76a0,todo,,
 0x140ec77c0,dropped,,nothing in the executable refers to it
 0x140ec7850,todo,,
@@ -13211,7 +13211,7 @@ address,status,rust_path,note
 0x140ecab10,dropped,,nothing in the executable refers to it
 0x140ecac60,merged,,0x14001ca10
 0x140ecad30,dropped,,nothing that the game calls leads to it
-0x140ecae00,todo,,
+0x140ecae00,generated,f4_gameplay::player::radar::Radar,
 0x140ecaef0,merged,,0x140ecae00
 0x140ecba40,dropped,,nothing in the executable refers to it
 0x140ecbb40,generated,,
@@ -13355,11 +13355,11 @@ address,status,rust_path,note
 0x140ecfd70,dropped,,nothing in the executable refers to it
 0x140ecfe10,dropped,,nothing in the executable refers to it
 0x140ecfe30,dropped,,nothing in the executable refers to it
-0x140ecfe50,todo,,
+0x140ecfe50,generated,f4_gameplay::player::radar::Radar,
 0x140ecff90,dropped,,nothing that the game calls leads to it
 0x140ed0030,dropped,,nothing that the game calls leads to it
 0x140ed00e0,merged,,0x140ecff90
-0x140ed0180,todo,,
+0x140ed0180,ported,f4_gameplay::player::saved::FactionFriends,crates/f4-oracle/tests/player_story/saves.rs::made_up_players_are_loaded_and_saved_the_same
 0x140ed02a0,dropped,,nothing that the game calls leads to it
 0x140ed0340,todo,,
 0x140ed03f0,todo,,
@@ -13492,12 +13492,12 @@ address,status,rust_path,note
 0x140ed3e70,dropped,,nothing in the executable refers to it
 0x140ed3ec0,dropped,,nothing in the executable refers to it
 0x140ed3f40,dropped,,nothing in the executable refers to it
-0x140ed3fc0,todo,,
-0x140ed4130,todo,,
+0x140ed3fc0,generated,f4_gameplay::dialogue::memory::Memory,
+0x140ed4130,generated,f4_gameplay::quests::journal::Journal,
 0x140ed42a0,dropped,,"a write into a hash table of the original, which a HashMap takes over"
 0x140ed4470,dropped,,"a write into a hash table of the original, which a HashMap takes over"
 0x140ed4630,dropped,,"a write into a hash table of the original, which a HashMap takes over"
-0x140ed47c0,todo,,
+0x140ed47c0,generated,f4_gameplay::player::radar::Radar,
 0x140ed49a0,merged,,0x140ed47c0
 0x140ed4b80,dropped,,nothing in the executable refers to it
 0x140ed4c10,dropped,,nothing in the executable refers to it
@@ -13622,7 +13622,7 @@ address,status,rust_path,note
 0x140ed79c0,dropped,,nothing in the executable refers to it
 0x140ed7a30,dropped,,nothing in the executable refers to it
 0x140ed7c20,dropped,,nothing in the executable refers to it
-0x140ed7de0,todo,,
+0x140ed7de0,generated,f4_gameplay::player::radar::Radar,
 0x140ed8210,dropped,,nothing in the executable refers to it
 0x140ed8250,dropped,,nothing in the executable refers to it
 0x140ed8270,dropped,,nothing in the executable refers to it
@@ -13734,7 +13734,7 @@ address,status,rust_path,note
 0x140edbb60,dropped,,nothing in the executable refers to it
 0x140edbc00,dropped,,nothing in the executable refers to it
 0x140edbca0,generated,,
-0x140edbea0,todo,,
+0x140edbea0,generated,f4_gameplay::dialogue::memory::Memory,
 0x140edbf60,merged,,0x14088b4b0
 0x140edc020,merged,,0x1408c3410
 0x140edc0e0,merged,,0x14088b4b0
@@ -14415,8 +14415,8 @@ address,status,rust_path,note
 0x140ef55a0,dropped,,nothing in the executable refers to it
 0x140ef5630,dropped,,nothing in the executable refers to it
 0x140ef56c0,dropped,,nothing in the executable refers to it
-0x140ef5750,todo,,
-0x140ef5860,todo,,
+0x140ef5750,generated,f4_gameplay::player::saved::SavedPlayer,
+0x140ef5860,generated,f4_gameplay::player::saved::SavedPlayer,
 0x140ef5b40,todo,,
 0x140ef5b50,dropped,,nothing in the executable refers to it
 0x140ef5ba0,dropped,,nothing in the executable refers to it
@@ -41309,7 +41309,7 @@ address,status,rust_path,note
 0x142be02f0,generated,,
 0x142be0300,generated,,
 0x142be0360,generated,,
-0x142be0370,todo,,
+0x142be0370,generated,f4_gameplay::player::radar::Radar,
 0x142be03a0,generated,,
 0x142be03b0,generated,,
 0x142be03c0,generated,f4_core::settings::Settings,
