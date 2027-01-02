@@ -361,7 +361,7 @@ stand_ins! {
         scene(|scene| scene.yes(8, "is starting", &[]))
     }
     0x1_40e0_0d10 is_bashing(_actor: usize) -> bool {
-        scene(|scene| scene.yes(20, "is bashing", &[]))
+        scene(|scene| scene.yes_for_long(20, "is bashing", &[]))
     }
     0x1_40e0_0d30 is_blind(_actor: usize) -> bool {
         scene(|scene| scene.yes(15, "is blind", &[]))
@@ -440,7 +440,7 @@ stand_ins! {
         })
     }
     0x1_40da_b9c0 faces(_actor: usize, _place: usize, cone: f32) -> bool {
-        scene(|scene| scene.yes(70, "faces", &[bits(cone)]))
+        scene(|scene| scene.yes(40, "faces", &[bits(cone)]))
     }
     0x1_40da_ef10 renew_path(_actor: usize) {
         scene(|scene| scene.did("looks for a new path"));
@@ -569,7 +569,7 @@ stand_ins! {
     }
     0x1_410a_e6b0 will_be_struck(by: usize, _target: usize) -> bool {
         let by = who(by);
-        scene(|scene| scene.yes(50, "will be struck", &[by]))
+        scene(|scene| scene.yes_for_long(50, "will be struck", &[by]))
     }
     0x1_410a_ea20 extents(_actor: usize, target: usize) -> f32 {
         let target = who(target);
@@ -637,7 +637,7 @@ stand_ins! {
     0x1_410b_6b90 blow_distance_from(_actor: usize, place: usize, target: usize, target_place: usize) -> f32 {
         ask("blow distance", [place, target_place].map(|at| vector(at).to_array()).concat());
         let target = who(target);
-        scene(|scene| scene.number([0.0, 400.0], "expected blow distance", &[target])).powi(2)
+        scene(|scene| scene.number([0.0, 250.0], "expected blow distance", &[target])).powi(2)
     }
     0x1_410b_72a0 goes_away(actor: usize, _from: usize) -> bool {
         let who = who(actor);

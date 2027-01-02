@@ -321,7 +321,7 @@ impl Combatant for Person {
         self.scene.yes(5, "is kept", &[])
     }
     fn is_bashing(&self) -> bool {
-        self.scene.yes(20, "is bashing", &[])
+        self.scene.yes_for_long(20, "is bashing", &[])
     }
     fn is_blocking(&self) -> bool {
         self.scene.yes(60, "is blocking", &[FIGHTER as u64])
@@ -483,7 +483,7 @@ impl Combatant for Person {
         ASKED.with_borrow_mut(|asked| {
             asked.push(("blow distance", [place.to_array(), target_place.to_array()].concat()));
         });
-        self.scene.number([0.0, 400.0], "expected blow distance", &[number(target) as u64]).powi(2)
+        self.scene.number([0.0, 250.0], "expected blow distance", &[number(target) as u64]).powi(2)
     }
     fn expected_distance_squared(&self, _: ActorKey, seconds: f32) -> f32 {
         self.scene.number([0.0, 500.0], "expected distance", &[seconds.to_bits().into()]).powi(2)
@@ -512,7 +512,7 @@ impl Combatant for Person {
         self.scene.yes(92, "aims toward", &[cone.to_bits().into()])
     }
     fn faces(&self, _: Vec3, cone: f32) -> bool {
-        self.scene.yes(70, "faces", &[cone.to_bits().into()])
+        self.scene.yes(40, "faces", &[cone.to_bits().into()])
     }
 
     fn strikes_toward(&self, target: ActorKey, attack: Option<&Attack>, factor: f32) -> bool {
@@ -536,7 +536,7 @@ impl Combatant for Person {
         self.scene.yes(85, "strikes toward", &[self.scene.target as u64, 1, 0, 1.0_f32.to_bits().into()])
     }
     fn will_be_struck(&self, by: ActorKey) -> bool {
-        self.scene.yes(50, "will be struck", &[number(by) as u64])
+        self.scene.yes_for_long(50, "will be struck", &[number(by) as u64])
     }
     fn will_stagger(&self, by: ActorKey) -> bool {
         self.scene.yes(50, "will stagger", &[number(by) as u64])

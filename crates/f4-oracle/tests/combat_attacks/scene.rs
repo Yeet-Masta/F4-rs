@@ -122,6 +122,29 @@ enum Sort {
     Spell,
 }
 
+/// What a fight is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fight {
+    /// Shooting and throwing.
+    Far,
+    /// Blows.
+    Near,
+    /// Blocking, and striking with what one blocks with.
+    Guarded,
+}
+
+impl Fight {
+    pub const ALL: [Self; 3] = [Self::Far, Self::Near, Self::Guarded];
+
+    fn sorts(self) -> &'static [Sort] {
+        match self {
+            Self::Far => &[Sort::Gun, Sort::Gun, Sort::Gun, Sort::Bow, Sort::Grenade, Sort::Thrown, Sort::Spell],
+            Self::Near => &[Sort::Melee, Sort::Melee, Sort::Melee, Sort::Shield, Sort::GunAsClub],
+            Self::Guarded => &[Sort::Shield, Sort::Shield, Sort::Shield, Sort::Melee],
+        }
+    }
+}
+
 impl MadeItem {
     fn new(sort: Sort, number: u32, place: usize, random: &mut Random) -> Self {
         let object = Object {
@@ -220,13 +243,14 @@ pub fn slot(place: usize) -> Link<EquipSlot> {
     Link::new(FormId(FIRST_SLOT + place as u32))
 }
 
-fn attacks(random: &mut Random) -> Vec<(Name, Attack)> {
+fn attacks(fight: Fight, random: &mut Random) -> Vec<(Name, Attack)> {
     (0..1 + random.below(6))
         .map(|number| {
+            let bashes = u32::from(fight == Fight::Guarded && random.below(2) == 0);
             let attack = Attack {
                 chance: pick(random, &[0.0, 0.3, 1.0, 1.0, 2.0]),
                 // What the bits mean is in `strikes`.
-                flags: (0..6).filter(|_| random.below(4) == 0).fold(0, |flags, bit| flags | 1 << bit),
+                flags: (0..6).filter(|_| random.below(4) == 0).fold(bashes << 1, |flags, bit| flags | 1 << bit),
                 attack_angle: pick(random, &[0.0, 0.0, 90.0]),
                 strike_angle: pick(random, &[0.0, 35.0]),
                 recovery_seconds: random.between(0.0, 1.5),
@@ -240,16 +264,14 @@ fn attacks(random: &mut Random) -> Vec<(Name, Attack)> {
 }
 
 impl Scene {
-    pub fn new(seed: u32, rules: Rules, makes_melee: bool) -> Self {
+    pub fn new(seed: u32, rules: Rules, fight: Fight) -> Self {
         let mut random = Random::new(seed);
         let random = &mut random;
-        let far = [Sort::Gun, Sort::Gun, Sort::Gun, Sort::Bow, Sort::Grenade, Sort::Thrown, Sort::Spell];
-        let near = [Sort::Melee, Sort::Melee, Sort::Melee, Sort::Shield, Sort::Shield, Sort::GunAsClub];
-        let sorts: &[Sort] = if makes_melee { &near } else { &far };
         // The first one of each place is its usual one.
         let items = (0..PLACES as u32 * 3)
-            .map(|number| MadeItem::new(pick(random, sorts), number, number as usize % PLACES, random))
+            .map(|number| MadeItem::new(pick(random, fight.sorts()), number, number as usize % PLACES, random))
             .collect();
+        let target = pick(random, &OTHERS);
         let mut part = || random.between(0.0, 1.0);
         let temper = Temper { offensive: part(), defensive: part(), restraint: part() };
         let mut style = CombatStyle::default();
@@ -259,14 +281,14 @@ impl Scene {
             seed: u64::from(seed),
             frame: 0,
             seconds: 0.0,
-            attacks: attacks(random),
+            attacks: attacks(fight, random),
             random: Random::new(random.number()),
             rules,
             items,
             temper,
             style,
-            target: OTHERS[0],
-            last_target: OTHERS[0],
+            target,
+            last_target: target,
             attack: None,
             group_threw_at: f32::MIN,
             moved_at: f32::MIN,
@@ -289,6 +311,11 @@ impl Scene {
     /// Yes in so many percent of all cases.
     pub fn yes(&self, percent: u64, what: &str, about: &[u64]) -> bool {
         self.hash(what, about, self.frame) % 100 < percent
+    }
+
+    /// The same for something that stays so for a while.
+    pub fn yes_for_long(&self, percent: u64, what: &str, about: &[u64]) -> bool {
+        self.hash(what, about, self.frame / 10) % 100 < percent
     }
 
     pub fn number(&self, [min, max]: [f32; 2], what: &str, about: &[u64]) -> f32 {
@@ -596,11 +623,13 @@ impl Scene {
     }
 
     pub fn distance_squared(&self, who: usize) -> f32 {
-        self.number([0.0, 1500.0], "distance", &[who as u64]).powi(2)
+        let is_far = self.yes(15, "is far", &[who as u64]);
+        let limits = if is_far { [1500.0, 3000.0] } else { [0.0, 1500.0] };
+        self.number(limits, "distance", &[who as u64]).powi(2)
     }
 
     pub fn blow_distance_squared(&self, who: usize) -> f32 {
-        self.number([0.0, 700.0], "blow distance", &[who as u64]).powi(2)
+        self.number([0.0, 500.0], "blow distance", &[who as u64]).powi(2)
     }
 
     /// Where the fighter can go if they want to go somewhere.
@@ -609,8 +638,8 @@ impl Scene {
     }
 
     pub fn dangers(&self) -> Vec<bool> {
-        let count = self.hash("dangers", &[], self.frame) % 4;
-        (0..count).map(|number| self.yes(40, "danger", &[number])).collect()
+        let count = self.hash("dangers", &[], self.frame / 10) % 4;
+        (0..count).map(|number| self.yes_for_long(40, "danger", &[number])).collect()
     }
 
     // Blows.

@@ -1,6 +1,6 @@
 //! Made-up fights, gone through by the game's trees and by ours.
 
-use std::{collections::BTreeMap, env};
+use std::{collections::BTreeSet, env};
 
 use f4_ai::combat::{
     attacks::Rules,
@@ -13,7 +13,7 @@ use f4_oracle::game::game;
 use crate::{
     original::{self, Original, shared},
     ours::{self, Ours},
-    scene::Scene,
+    scene::{Fight, Scene},
     stage::Shared,
 };
 
@@ -29,9 +29,10 @@ fn walk(seed: u32) -> Vec<String> {
     settings.adjust(&mut rules);
     let mut outside = Random::new(seed + 2);
     let tree = if outside.below(8) == 0 { "LowCombat" } else { "Action" };
-    let scene = Scene::new(seed + 1, rules, outside.below(2) == 0);
+    let fight = Fight::ALL[outside.below(3) as usize];
+    let scene = Scene::new(seed + 1, rules, fight);
     let (mut original, mut ours) = (Original::new(game, scene.clone()), Ours::new(scene));
-    let name = move |frame: u32, what: &str| format!("case {seed} ({tree}), frame {frame} after {what}");
+    let name = move |frame: u32, what: &str| format!("case {seed} ({tree}, {fight:?}), frame {frame} after {what}");
 
     original.start(tree);
     ours.start(tree);
@@ -46,7 +47,9 @@ fn walk(seed: u32) -> Vec<String> {
         original.set_time(pass);
         pass(&mut ours.mind.person.scene);
 
-        let what = match outside.below(40) {
+        // Nobody strikes with a shield before a save was loaded.
+        let loads = fight == Fight::Guarded && frame.is_multiple_of(4);
+        let what = match if loads { 1 } else { outside.below(40) } {
             0 => {
                 original.stop();
                 ours.stop();
@@ -55,20 +58,20 @@ fn walk(seed: u32) -> Vec<String> {
                 ours.start(tree);
                 "a new start"
             }
-            1 | 2 => {
+            1..5 => {
                 let data = ours.save();
                 original.load(&data);
                 ours.load(&data);
                 "loading"
             }
-            3..9 => {
+            5..11 => {
                 let event = ["ReloadComplete", "reloadComplete", "weaponFire"][outside.below(3) as usize];
                 original.tell_animation(event);
                 let actor = ours::fighter();
                 ours.tell(&Event::Animation { actor, event: Name::new(event), payload: Name::new("") });
                 "an animation"
             }
-            9..13 => {
+            11..15 => {
                 let motions = [outside.below(3), outside.below(3)];
                 original.tell_motion(motions);
                 let [from, to] = motions.map(|motion| match motion {
@@ -80,7 +83,7 @@ fn walk(seed: u32) -> Vec<String> {
                 ours.tell(&Event::MotionChanged { actor, from, to });
                 "another motion"
             }
-            13..19 => {
+            15..21 => {
                 let event = ours.mind.person.scene.cover_event();
                 original.tell_cover(event);
                 let actor = ours::fighter();
@@ -165,17 +168,48 @@ fn compare_saves(original: &Original, ours: &Ours, when: &str) {
 #[ignore = "needs the game's executable"]
 fn both_do_the_same_in_the_same_fights() {
     /// Cases that are always run. `F4_ATTACK_CASES` is for more.
-    const CASES: u32 = 400;
+    const CASES: u32 = 2_000;
 
     let first: u32 = env::var("F4_ATTACK_FIRST").map_or(0, |first| first.parse().unwrap());
     let cases = env::var("F4_ATTACK_CASES").map_or(CASES, |count| count.parse().unwrap());
-    let mut done: BTreeMap<String, usize> = BTreeMap::new();
-    for seed in first..first + cases {
-        for what in walk(seed) {
-            // Numbers in it do not matter for which kinds of things were done.
-            let kind = what.split(|letter: char| letter.is_ascii_digit()).next().unwrap_or_default();
-            *done.entry(kind.trim().to_owned()).or_default() += 1;
+    let done: BTreeSet<String> = (first..first + cases).flat_map(walk).map(|what| kind(&what)).collect();
+    if cases >= CASES {
+        for what in DONE {
+            assert!(done.contains(what), "nobody {what}, but {done:#?}");
         }
     }
-    println!("{done:#?}");
+}
+
+/// What kinds of things people have to do in all cases together. 27 is what they say when they strike with a shield.
+const DONE: [&str; 21] = [
+    "act",
+    "attack state",
+    "begins to cover",
+    "draws",
+    "fights",
+    "holds the gun as",
+    "hurts for",
+    "lays down",
+    "looks for a new path",
+    "offers",
+    "readies",
+    "says 25",
+    "says 26",
+    "says 27",
+    "says 35",
+    "shoots",
+    "shuffles",
+    "strike meleestart",
+    "strikes specially with",
+    "takes",
+    "path",
+];
+
+/// The kind of something that was done: without numbers, but for what they say.
+fn kind(what: &str) -> String {
+    if what.starts_with("says") {
+        return what.to_owned();
+    }
+    let end = what.find(|letter: char| letter.is_ascii_digit() || letter == '-').unwrap_or(what.len());
+    what[..end].trim().to_owned()
 }
