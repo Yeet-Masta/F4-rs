@@ -38,17 +38,17 @@ All against functions of the executable (C1), in `crates/f4-oracle/tests/dev_too
 | `story.rs`, `quests/lives.rs`, `quests/aliases.rs` | Lines of the story while quests begin and end, and of aliases |
 | `paths/builder.rs` | Remarks of each path, with their places |
 | `editor.rs` (2) | Stances from bones, and groups of land |
-| `pictures.rs` (7) | Umbra draws into a stand-in: 49,152 rays, 20,276 openings, cells, views, depths, objects, boxes; and which cell 20,000 places are in |
+| `pictures.rs` (7) | Umbra draws into a stand-in: 32,768 rays, 5,874 openings, cells, views, depths, objects, boxes; and which cell 8,000 places are in |
 | `shapes.rs` (7) | Triangles of capsules (each corner), balls and solids (form and volume), welded points (exactly), lines for bones, arrows and stars |
 | `havok.rs` (9) | Times in the order of the original's stream; 34 kinds of commands, 5 of notes, and lines as text; 3,000 messages against each of the two filters |
 | `combat_shapes.rs::pairs_that_the_game_searches_as_well` | 60,000 pairs, which ours knows by a formula |
 | `names.rs::all_names_are_listed` | The names in the pool |
 
-**With more than each run does:** paths with `F4_PATHS=7/60`, `23/60` and `51/60`, 20 minutes each in debug, and lives of quests with three more seeds.
+**With more than each run does:** paths with `F4_PATHS=7/60`, `23/60` and `51/60`, 20 minutes each in debug, lives of quests with three more seeds, and pictures with 49,152 rays, 20,276 openings and 20,000 places.
 
 ### Tolerances
 
-- Rays 1 % of the distance (13 of 49,152 are off by more): the library turns a matrix around in 32 bits that has the near side at 5 and the far one at 350,000 units. Which objects they hit is the same for all 1,152.
+- Rays 1 % of the distance (6 of 32,768 are off by more): the library turns a matrix around in 32 bits that has the near side at 5 and the far one at 350,000 units. Which objects they hit is the same for all 610.
 - Solids 0.01 m (0.06 m for the game's own shapes) and 1 % of the volume: points that lie on one plane can be cut into triangles in many ways, and the game joins sides that almost look the same way.
 - Lines 0.02 units: Havok estimates roots, sines and cosines.
 
@@ -103,7 +103,7 @@ The one `dropped` row, 0x1413bdca0, is a message that a class to be measured "is
 ## Not tested, not known
 
 - Nothing ran in the running game, as nothing shows it yet.
-- `script_machine`: 9 tests `owned::*` need scripts of the base game's archives (profile `base`), which were not there.
+- `script_machine`: 9 tests `owned::*` need the scripts of the base game (profile `base`), and `visibility.rs::only_a_lack_of_room_makes_the_game_see_more` needs `dlc`. Both were not there, so these 10 stop at the missing files.
 - Path messages about a way straight over the ground ("raycast search") are left out: that way is not ported. The test does not compare them.
 - Ground (`Shape::Heights`) is cut from south-east to north-west in pictures. Which way the original's is cut is not part of the shape.
 - Nobody fills `CollisionTimes` yet: `2-contacts` finds contacts.

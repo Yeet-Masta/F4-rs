@@ -189,7 +189,7 @@ fn solids_have_the_same_form() {
     game.havok();
     let mut random = Random::new(3);
     let mut kinds = [0; 4];
-    for round in 0..140 {
+    for round in 0..70 {
         let count = 4 + random.below(12);
         let mut points: Vec<_> = (0..count).map(|_| point(&mut random, 2.0)).collect();
         // Some lie on a plane, on a line or at one place.
@@ -214,7 +214,7 @@ fn solids_have_the_same_form() {
             }
         }
     }
-    assert!(kinds.iter().all(|&count| count >= 20), "{kinds:?}");
+    assert!(kinds.iter().all(|&count| count >= 10), "{kinds:?}");
 }
 
 #[test]

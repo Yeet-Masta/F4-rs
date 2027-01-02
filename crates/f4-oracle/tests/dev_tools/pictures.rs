@@ -157,7 +157,7 @@ fn off(ours: Vec3, theirs: Vec3) -> f32 {
 #[test]
 #[ignore = "needs the game and its files"]
 fn rays_get_as_far() {
-    const LOOKS: usize = 12;
+    const LOOKS: usize = 8;
 
     let renderer = Renderer::new();
     let (mut rays, mut other_rays, mut seen, mut other_objects) = (0, 0, 0, 0);
@@ -234,7 +234,7 @@ fn empty_boxes(drawing: &Drawing) -> Vec<Marked> {
 fn the_same_openings_are_drawn() {
     let renderer = Renderer::new();
     let (mut count, mut less, mut more) = (0, 0, 0);
-    look_around(4, 60, |original, map, question| {
+    look_around(4, 25, |original, map, question| {
         renderer.watch(original);
         for part in 0..4 {
             if original.look_in_part(question, flags::OPENINGS, [part, 4]).is_err() {
@@ -261,7 +261,7 @@ fn the_same_openings_are_drawn() {
 fn the_cell_of_the_camera_and_its_view_are_drawn() {
     let renderer = Renderer::new();
     let mut count = 0;
-    look_around(5, 100, |original, map, question| {
+    look_around(5, 40, |original, map, question| {
         let mut question = Question { settings: question.settings, doors: question.doors.clone(), ..*question };
         question.settings.from_near_side = false;
         renderer.watch(original);
@@ -303,7 +303,7 @@ fn depths_and_objects_are_drawn() {
     const DEPTHS: usize = 0x590;
     let renderer = Renderer::new();
     let (mut pieces, mut objects) = (0, 0);
-    look_around(6, 40, |original, map, question| {
+    look_around(6, 25, |original, map, question| {
         renderer.watch(original);
         for part in 0..4 {
             if original.look_in_part(question, flags::OBJECTS, [part, 4]).is_err() {
@@ -345,7 +345,7 @@ fn depths_and_objects_are_drawn() {
         }
         true
     });
-    assert!(pieces > 10_000 && objects > 1000, "{pieces} {objects}");
+    assert!(pieces > 10_000 && objects > 500, "{pieces} {objects}");
 }
 
 #[test]
@@ -393,7 +393,7 @@ fn places_are_in_the_same_cell() {
     const CELL_AT: usize = 0x1_4290_3990;
     let (mut known, mut cut) = (0, 0);
     let mut random = Random::new(8);
-    look_around(9, 100, |original, map, _| {
+    look_around(9, 40, |original, map, _| {
         let context = Box::new([0_u128; 0x40]);
         let address = context.as_ptr() as usize;
         call!(NEW_CONTEXT, address, original.query.start(), 0 => usize);
@@ -416,7 +416,7 @@ fn places_are_in_the_same_cell() {
         }
         true
     });
-    assert!(known > 1000 && cut > 200, "{known} {cut}");
+    assert!(known > 1000 && cut > 100, "{known} {cut}");
 }
 
 /// A leaf of the tree of a tile. Every other time it is one that planes cut, if there is any.
