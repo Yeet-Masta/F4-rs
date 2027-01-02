@@ -111,7 +111,11 @@ impl Imports {
         let imports = Self { movie, fonts, expected: RefCell::default(), arrived: RefCell::default() };
         let first = swf::decompress_swf(contents)?;
         imports.expect_those_of(&first);
-        imports.keep(key(&path), &Rc::new(FontMovie::new(first)));
+        let first = FontMovie::new(first);
+        // Few menus have fonts of their own. The others can be large, and nobody needs them a second time.
+        if first.has_fonts() {
+            imports.keep(key(&path), &Rc::new(first));
+        }
         Ok(imports)
     }
 
@@ -244,7 +248,7 @@ mod tests {
             let imports = Imports::new(address("Interface/Menu.swf").unwrap(), &first, Rc::clone(&fonts)).unwrap();
             assert_eq!(imports.known("Interface/Other.swf"), None);
             assert_eq!(imports.known("Interface/fonts.swf").as_ref(), Some(&expected));
-            assert_eq!(imports.known(r"Interface/Fonts.swf").as_ref(), Some(&expected));
+            assert_eq!(imports.known("Interface/Fonts.swf").as_ref(), Some(&expected));
             // Whoever asks now wants to show it.
             assert_eq!(imports.known("Interface/fonts.swf"), None);
         }

@@ -58,6 +58,11 @@ impl FontMovie {
         &self.movie
     }
 
+    /// Whether it has any fonts.
+    pub fn has_fonts(&self) -> bool {
+        !self.fonts.is_empty()
+    }
+
     /// Its font that has this name itself.
     pub fn find_own(&self, name: &str, style: Style) -> Option<&FoundFont> {
         self.fonts.iter().find(|font| font.style == style && font.name.eq_ignore_ascii_case(name))
@@ -90,7 +95,7 @@ impl FontMovie {
 pub struct Letters {
     shapes: HashMap<u16, Glyph>,
     metrics: FontMetrics,
-    /// How much nearer the second of two letters is to the first.
+    /// What is added to the room between two letters, which is less than nothing if they move together.
     kerning: HashMap<(u16, u16), Twips>,
 }
 
