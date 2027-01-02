@@ -14,13 +14,14 @@ use wgpu::*;
 use crate::{
     FrameBuffer, View,
     blend::BlendMode,
+    depths::{DEPTH_FORMAT, NEARER_OR_SAME, depth_view},
     frame::{linear, rows},
-    geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets, depth_view},
+    geometry_pass::{TARGET_FORMATS, Targets},
     layer::{Layer, bound, distance, draw_layers, near_lamps},
     light::{LIGHT_FORMAT, Lamp, Lights, Sun},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose},
     resources::{Constants, Resources, group},
-    shader::{Error, Program, Result, translate},
+    shader::{Error, Program, Result, translate_for_picture},
     surface::matrix,
 };
 
@@ -462,7 +463,10 @@ impl<'a> WaterPass<'a> {
             return Ok(pipeline.clone());
         }
         let [vertex, pixel] = [Program::read(shaders[0].code)?, Program::read(shaders[1].code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations = vec![
+            translate_for_picture(&vertex, pixel.flat_inputs(), None)?,
+            translate_for_picture(&pixel, 0, Some(slot::DEPTH))?,
+        ];
         let (format, blend, write_mask) = match part {
             Part::Mark => (TARGET_FORMATS[MARKS], BlendMode::Off, ColorWrites::ALPHA),
             Part::Tint => (LIGHT_FORMAT, BlendMode::Standard, ColorWrites::ALL),
@@ -476,7 +480,7 @@ impl<'a> WaterPass<'a> {
             depth: DepthStencilState {
                 format: DEPTH_FORMAT,
                 depth_write_enabled: Some(false),
-                depth_compare: Some(CompareFunction::LessEqual),
+                depth_compare: Some(NEARER_OR_SAME),
                 stencil: StencilState::default(),
                 bias: DepthBiasState::default(),
             },

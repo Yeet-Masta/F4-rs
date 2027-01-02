@@ -5,6 +5,7 @@
 
 mod blend;
 mod camera;
+mod depths;
 pub mod distant;
 pub mod effect_pass;
 mod features;
@@ -43,4 +44,6 @@ pub const NEEDED: wgpu::Features = wgpu::Features::TEXTURE_COMPRESSION_BC
     // For the images of light, which have more than what a screen can show.
     .union(wgpu::Features::RG11B10UFLOAT_RENDERABLE)
     // Many of the game's shaders want it.
-    .union(wgpu::Features::SHADER_EARLY_DEPTH_TEST);
+    .union(wgpu::Features::SHADER_EARLY_DEPTH_TEST)
+    // For depths that are fine far away.
+    .union(wgpu::Features::DEPTH32FLOAT_STENCIL8);

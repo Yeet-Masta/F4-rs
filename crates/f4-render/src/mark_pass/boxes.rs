@@ -14,11 +14,12 @@ use crate::{
     Frame,
     blend::BlendMode,
     camera::sees,
-    geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets, depth_view, use_world_depths},
+    depths::{self, BEHIND_OR_SAME, DEPTH_FORMAT, FROM_PLACE, depth_view, use_world_depths},
+    geometry_pass::{TARGET_FORMATS, Targets},
     light::{Lamp, LampShape},
     mesh::{Pipeline, PipelineState},
     resources::{Constants, buffer, bytes, group},
-    shader::{Binding, BindingKind, Error, Program, Result, Stage, translate},
+    shader::{Binding, BindingKind, Error, Program, Result, Stage, translate, translate_for_picture},
 };
 
 /// What a texture is for. The numbers are those that the pass's shaders have for them.
@@ -429,6 +430,11 @@ impl<'a> MarkPass<'a> {
         let image = Image {
             size: [targets.depth.width(), targets.depth.height()],
             frame: buffer(&self.device, &bytes(constants.as_flattened()), BufferUsages::UNIFORM),
+            from_place: buffer(
+                &self.device,
+                &bytes(&depths::from_place(&frame.view).to_array()),
+                BufferUsages::UNIFORM,
+            ),
             normals: normals.create_view(&TextureViewDescriptor::default()),
             depth: depth_view(&targets.depth),
             places,
@@ -525,6 +531,7 @@ impl<'a> MarkPass<'a> {
             let constants = constant_buffer(&self.device, constants, bindings, group::GEOMETRY);
             bind(&self.device, &layouts[stage], bindings, |binding| match binding.kind {
                 BindingKind::Constants(_) if binding.slot == FRAME => Some(image.frame.as_entire_binding()),
+                BindingKind::Constants(_) if binding.slot == FROM_PLACE => Some(image.from_place.as_entire_binding()),
                 BindingKind::Constants(_) => Some(constants.as_entire_binding()),
                 BindingKind::Buffer => Some(image.places.as_entire_binding()),
                 BindingKind::Texture { .. } => texture(binding.slot).map(BindingResource::TextureView),
@@ -551,7 +558,10 @@ impl<'a> MarkPass<'a> {
         }
         let [vertex, pixel] = self.shaders(numbers)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations = vec![
+            translate_for_picture(&vertex, pixel.flat_inputs(), None)?,
+            translate_for_picture(&pixel, 0, Some(DEPTH_SLOT))?,
+        ];
         // The original also multiplies where the surface faces and how it shines, and so spoils both.
         let of_color = if multiplies { BlendMode::Multiplied } else { BlendMode::Standard };
         let targets = [0, 1, 2, 3].map(|image: usize| ColorTargetState {
@@ -569,7 +579,7 @@ impl<'a> MarkPass<'a> {
             depth: DepthStencilState {
                 format: DEPTH_FORMAT,
                 depth_write_enabled: Some(false),
-                depth_compare: Some(CompareFunction::GreaterEqual),
+                depth_compare: Some(BEHIND_OR_SAME),
                 stencil: StencilState { front: on_same, back: on_same, read_mask: !0, write_mask: 0 },
                 bias: DepthBiasState::default(),
             },
@@ -589,6 +599,8 @@ struct Image {
     size: [u32; 2],
     /// What the shaders know about the frame.
     frame: Buffer,
+    /// What gives the depths of corners.
+    from_place: Buffer,
     normals: TextureView,
     depth: TextureView,
     /// Where the marks are.

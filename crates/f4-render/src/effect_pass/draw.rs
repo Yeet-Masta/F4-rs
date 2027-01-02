@@ -16,12 +16,13 @@ use super::{
 use crate::{
     FrameBuffer, View,
     blend::BlendMode,
-    geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Object, Stage, TARGET_FORMATS, depth_view},
+    depths::{DECAL_BIAS, DEPTH_FORMAT, NEARER_OR_SAME, depth_view},
+    geometry_pass::{Object, Stage, TARGET_FORMATS},
     layer::{Layer, bound, distance, near_lamps, seen_bound},
     light::{LIGHT_FORMAT, Lights},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Resources, group},
-    shader::{BONES, Error, Program, Result, translate},
+    shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::bone_matrices,
 };
 
@@ -243,8 +244,11 @@ impl<'a> EffectPass<'a> {
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
-        let compare = if mode.tests_depth { CompareFunction::LessEqual } else { CompareFunction::Always };
+        let translations = vec![
+            translate_for_picture(&vertex, pixel.flat_inputs(), None)?,
+            translate_for_picture(&pixel, 0, Some(DEPTH_SLOT))?,
+        ];
+        let compare = if mode.tests_depth { NEARER_OR_SAME } else { CompareFunction::Always };
         let is_on_surface = technique.contains(Technique::DECAL);
         let target = |(image, &format): (usize, &TextureFormat)| ColorTargetState {
             format,

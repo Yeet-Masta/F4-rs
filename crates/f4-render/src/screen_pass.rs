@@ -5,9 +5,9 @@ use glam::Mat4;
 use wgpu::*;
 
 use crate::{
-    geometry_pass::DEPTH_FORMAT,
+    depths::{BEHIND, DEPTH_FORMAT},
     resources::{Resources, buffer, bytes},
-    shader::{Program, Result, Stage, Translation, translate},
+    shader::{Program, Result, Stage, Translation, translate_for_picture},
 };
 
 /// One triangle that covers the whole screen, as far away as pixels where there is nothing. It tells where in the picture a
@@ -16,7 +16,7 @@ const TRIANGLE: &str = "\
 struct Corner { @builtin(position) position: vec4<f32>, @location(1) place: vec4<f32> }
 @vertex fn main(@builtin(vertex_index) corner: u32) -> Corner {
     let place = vec2<f32>(f32(corner << 1u & 2u), f32(corner & 2u));
-    return Corner(vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 1.0, 1.0), vec4<f32>(place, 0.0, 1.0));
+    return Corner(vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.0, 1.0), vec4<f32>(place, 0.0, 1.0));
 }";
 
 /// A cube from -1 to 1 as a strip of triangles, which the matrix puts somewhere. What would be too far away is as far away
@@ -26,7 +26,7 @@ const CUBE: &str = "\
 @vertex fn main(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4<f32> {
     let sides = vec3<u32>(0x287a, 0x02af, 0x31e3) >> vec3<u32>(corner) & vec3<u32>(1);
     let position = place * vec4<f32>(vec3<f32>(sides) * 2.0 - 1.0, 1.0);
-    return vec4<f32>(position.xy, min(position.z, position.w), position.w);
+    return vec4<f32>(position.xy, max(position.w - position.z, 0.0), position.w);
 }";
 
 /// The pixels that a pass computes.
@@ -59,7 +59,7 @@ impl Area {
 const IN_FRONT: DepthStencilState = DepthStencilState {
     format: DEPTH_FORMAT,
     depth_write_enabled: Some(false),
-    depth_compare: Some(CompareFunction::Greater),
+    depth_compare: Some(BEHIND),
     stencil: StencilState {
         front: StencilFaceState::IGNORE,
         back: StencilFaceState::IGNORE,
@@ -176,7 +176,7 @@ impl ScreenPass {
         depth_slot: Option<u32>,
         area: Area,
     ) -> Result<Self> {
-        let translation = translate(&Program::read(shader.code)?, 0)?;
+        let translation = translate_for_picture(&Program::read(shader.code)?, 0, depth_slot)?;
         let entries = translation.bindings.iter().map(|binding| binding.layout_with_depth(Stage::Pixel, depth_slot));
         let entries: Vec<_> = entries.collect();
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
