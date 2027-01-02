@@ -9,7 +9,7 @@ use std::{
 
 use f4_formats::plugin::{self, Fields, Record, Tag};
 use f4_forms::{
-    Any, Form, FormId, FormType, Link,
+    Form, FormId, FormType,
     answer::{Answer, Response},
     dialogue::Topic,
     load_order::{Plugin, Slot},
@@ -86,13 +86,7 @@ fn same_topic(ours: &Form<Topic>, theirs: &GameForm, quests: &BTreeSet<u32>) {
         // The port keeps a quest that does not exist.
         let address: usize = theirs.get(0x40);
         if linked::is_linked() {
-            // The original takes any form for a branch, and something in its memory for the quest.
-            let has_odd_branch = ours
-                .branch
-                .is_some_and(|branch| linked::target(branch) == 0 && linked::target(Link::<Any>::new(branch.id)) != 0);
-            if !has_odd_branch {
-                assert_eq!(raw(ours.quest), address as u64);
-            }
+            assert_eq!(raw(ours.quest), address as u64);
         } else {
             let quest = Some(raw(ours.quest) as u32 & 0xff_ffff).filter(|quest| quests.contains(quest));
             assert_eq!(quest, (address != 0).then(|| GameForm { address }.get(0x14)));

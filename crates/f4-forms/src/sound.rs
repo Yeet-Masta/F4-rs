@@ -2,7 +2,13 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Forms, Link, acoustics::EffectChain, condition::Conditions, keyword::Keyword, record::Field};
+use crate::{
+    FormType, Forms, Link,
+    acoustics::EffectChain,
+    condition::Conditions,
+    keyword::{Action, Keyword, LocationRefType},
+    record::Field,
+};
 
 /// How far others hear something. A setting has the distance for each.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -457,12 +463,7 @@ impl FormType for SoundMapping {
         // The original has the other two for kinds of keywords.
         let types = [Keyword::TAG, Action::TAG, LocationRefType::TAG];
         self.keywords.retain(|label| label.is_some_and(|label| forms.is_any(label.id, &types)));
-        // A kind of echo without a sound stays, but not one whose sound does not exist.
-        self.indoor_tails.retain_mut(|(_, sound)| {
-            let had_sound = sound.is_some();
-            forms.link_sound(sound);
-            sound.is_some() || !had_sound
-        });
+        forms.link_sounds(&mut self.indoor_tails);
     }
 }
 
@@ -487,11 +488,7 @@ impl FormType for SoundTags {
     }
 
     fn link(&mut self, forms: &Forms) {
-        self.sounds.retain_mut(|(_, sound)| {
-            let had_sound = sound.is_some();
-            forms.link_sound(sound);
-            sound.is_some() || !had_sound
-        });
+        forms.link_sounds(&mut self.sounds);
     }
 }
 

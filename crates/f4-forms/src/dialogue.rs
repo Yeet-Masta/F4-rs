@@ -73,6 +73,26 @@ pub struct Topic {
 impl Topic {
     /// The occasion of topics that only their quest uses.
     pub const CUSTOM: Tag = Tag(*b"CUST");
+    /// The occasions of what the player says in conversations that have branches.
+    const OF_PLAYER: [Tag; 17] = [
+        Self::CUSTOM,
+        Tag(*b"PFGT"),
+        Tag(*b"RUMO"),
+        Tag(*b"FVDL"),
+        Tag(*b"INTI"),
+        Tag(*b"FLAT"),
+        Tag(*b"BRIB"),
+        Tag(*b"ASKG"),
+        Tag(*b"GIFF"),
+        Tag(*b"ASKF"),
+        Tag(*b"STAY"),
+        Tag(*b"RELE"),
+        Tag(*b"SHRE"),
+        Tag(*b"FRJT"),
+        Tag(*b"HEAL"),
+        Tag(*b"ASSI"),
+        Tag(*b"ENTE"),
+    ];
 
     /// Adds an answer, which must not be there yet.
     pub(crate) fn place(&mut self, answer: Link<Answer>, place: Place) {
@@ -135,7 +155,11 @@ impl FormType for Topic {
         }
     }
 
-    fn link(&mut self, _: &Forms) {
+    fn link(&mut self, forms: &Forms) {
+        // A quest keeps these by their branches, and does not take one without a branch.
+        if Self::OF_PLAYER.contains(&self.occasion) && !self.branch.is_some_and(|branch| forms.has(branch)) {
+            self.quest = None;
+        }
         // Topics for occasions that the game knows need no label.
         if self.occasion != Self::CUSTOM {
             self.occasion_label = None;

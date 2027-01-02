@@ -126,6 +126,16 @@ impl Forms {
             .map(|sound| Link::new(sound.id));
     }
 
+    /// Links sounds for something, such as an event, and takes those out that do not exist. What had none from the start
+    /// stays.
+    pub(crate) fn link_sounds<K>(&self, sounds: &mut Vec<(K, Option<Link<Sound>>)>) {
+        sounds.retain_mut(|(_, sound)| {
+            let had_sound = sound.is_some();
+            self.link_sound(sound);
+            sound.is_some() || !had_sound
+        });
+    }
+
     /// Takes a label away that does not exist or labels something else.
     pub(crate) fn link_label(&self, label: &mut Option<Link<Keyword>>, kind: KeywordKind) {
         *label = label.filter(|&label| self.get(label).is_some_and(|label| label.data.kind == kind));

@@ -216,6 +216,10 @@ impl MagicEffect {
     pub const HAS_NO_MAGNITUDE: u32 = 1 << 10;
     /// The flag of an effect whose area does not count.
     pub const HAS_NO_AREA: u32 = 1 << 11;
+    /// The flag of an effect that makes a weapon for a time. The game finds that out from the archetype.
+    pub const IS_BOUND_WEAPON: u32 = 1 << 18;
+    /// The flag of an effect whose projectile stays as a wall. The game finds that out when all plugins are read.
+    pub const IS_WALL: u32 = 1 << 25;
 
     /// Before this version of the editor's format, actor values had numbers of their own, which the port does not read.
     const LEAST: u16 = 0x4e;
@@ -302,10 +306,19 @@ impl FormType for MagicEffect {
 
     fn link(&mut self, forms: &Forms) {
         self.keywords.link(forms);
-        self.sounds.iter_mut().for_each(|(_, sound)| forms.link_sound(sound));
+        forms.link_sounds(&mut self.sounds);
         self.counters.retain(|&effect| forms.has(effect));
         forms.only(&mut self.menu_object, &OBJECTS);
         forms.only(&mut self.light, &[Light::TAG]);
+        let projectile = self.projectile.and_then(|projectile| forms.get(projectile));
+        let is_wall = projectile.is_some_and(|projectile| projectile.data.flags & Projectile::BARRIER != 0);
+        self.flags &= !(Self::IS_WALL | Self::IS_BOUND_WEAPON);
+        if is_wall {
+            self.flags |= Self::IS_WALL;
+        }
+        if self.archetype == Some(Archetype::BoundWeapon) {
+            self.flags |= Self::IS_BOUND_WEAPON;
+        }
     }
 }
 

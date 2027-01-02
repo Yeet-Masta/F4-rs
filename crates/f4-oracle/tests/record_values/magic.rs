@@ -71,9 +71,7 @@ fn same_magic_effect(ours: &Form<MagicEffect>, theirs: &GameForm) {
         assert_eq!(data.counters.iter().map(|link| found(*link)).collect::<Vec<_>>(), counters);
 
         let theirs = GameForm { address: theirs.address + 0x70 };
-        // The game may take this flag away when all plugins are read. `f4_gameplay::magic` has more about that.
-        let changed = if linked::is_linked() { 1 << 18 } else { 0 };
-        assert_eq!(data.flags & !changed, theirs.get::<u32>(0) & !changed);
+        assert_eq!(data.flags, theirs.get::<u32>(0));
         assert_eq!(data.base_cost.to_bits(), theirs.get::<u32>(4));
         let links = [raw(data.associated), raw(data.skill), raw(data.resistance)];
         assert_eq!(links, theirs.get::<[u64; 3]>(8));

@@ -19,6 +19,8 @@ use f4_forms::{
     dialogue::Topic,
     equipment::Armor,
     head::HeadPart,
+    idle::Idle,
+    item::{Key, MiscItem},
     keyword::{Action, Keyword, LocationRefType},
     leveled::{LeveledItem, LeveledSpell},
     list::FormList,
@@ -26,7 +28,6 @@ use f4_forms::{
     magic::Spell,
     music::MusicTrack,
     package::Package,
-    part::Part,
     perk::Perk,
     person::Person,
     quest::Quest,
@@ -132,11 +133,14 @@ pub fn target<T>(link: Link<T>) -> u32 {
         tags.into_iter().collect()
     });
     let Some(tag) = LINKED.forms.type_of(link.id) else { return 0 };
-    // Actions and kinds of references are labels, too, for the game. The port does not find them as such.
-    const ALSO_LABELS: [Tag; 2] = [Action::TAG, LocationRefType::TAG];
-    let is_right = type_name::<T>() == type_name::<Keyword>() && ALSO_LABELS.contains(&tag)
-        || type_name::<T>() == type_name::<Any>()
-        || TAGS.get(type_name::<T>()) == Some(&tag);
+    // For the game, actions and kinds of references are labels, too, and keys are ordinary items. The port does not find
+    // them as such.
+    let is_kind_of = match tag {
+        Action::TAG | LocationRefType::TAG => type_name::<T>() == type_name::<Keyword>(),
+        Key::TAG => type_name::<T>() == type_name::<MiscItem>(),
+        _ => false,
+    };
+    let is_right = is_kind_of || type_name::<T>() == type_name::<Any>() || TAGS.get(type_name::<T>()) == Some(&tag);
     if is_right { link.id.0 } else { 0 }
 }
 
@@ -187,13 +191,16 @@ impl Linked {
 
     /// Whether the game would know something else about a form than this test lets it read.
     fn is_odd(&self, id: FormId) -> bool {
-        // Answers ask the quest of their topic, and topics and scenes theirs.
+        // Answers ask the quest of their topic, and topics and scenes theirs. Scenes also ask others for which they stand.
         let topic = self.forms.answers.get(id).and_then(|answer| answer.data.topic);
         let own_topic = self.forms.topics.get(id);
         let quest = topic.and_then(|topic| self.forms.get(topic)).or(own_topic).and_then(|topic| topic.data.quest);
-        let quest = quest.or_else(|| self.forms.scenes.get(id).and_then(|scene| scene.data.quest));
+        let scene = self.forms.scenes.get(id).map(|scene| &scene.data);
+        let quest = quest.or_else(|| scene?.quest);
+        let template = scene.and_then(|scene| scene.template).filter(|template| self.forms.get(*template).is_some());
         let others = [topic.map(|topic| topic.id), quest.map(|quest| quest.id)];
         others.into_iter().flatten().chain([id]).any(|id| self.odd.contains(&id))
+            || template.is_some_and(|template| self.is_odd(template.id))
     }
 
     /// The forms that the game has to read before it links others, in this order, and the lists among them.
@@ -252,7 +259,7 @@ impl Linked {
                 Item::Record(record) => {
                     let id = self.plugins[place].form_id(record.id);
                     if record.tag == WorldLocation::TAG && record.flags & DELETED == 0 {
-                        let data = record.data().unwrap().into_owned();
+                        let data = only_squares(&record.data().unwrap());
                         let raw = Raw { flags: record.flags, version: record.version, data };
                         self.locations.push((id, place, record.flags & PARTIAL != 0, raw));
                     }
@@ -287,14 +294,14 @@ impl Linked {
         let mut made = MadeUp {
             by_type: &by_type,
             forms: &self.forms,
-            lists_of_spells: Vec::new(),
+            made_up: BTreeMap::new(),
             random: Random::new(5),
             next: u32::from(slot) << 24 | (BUILT_IN + 1),
             records: Vec::new(),
         };
         let mut contents = [&b"TES4"[..], &[0; 20]].concat();
+        // The owner has no lists of spells.
         for original in by_type[&LeveledItem::TAG.0].iter().take(4) {
-            made.lists_of_spells.push(FormId(made.next));
             contents.extend(made.add(LeveledSpell::TAG, &self.records[original].2));
         }
         for (tag, ids) in by_type.iter().filter(|(tag, _)| **tag != Answer::TAG.0) {
@@ -320,7 +327,7 @@ impl Linked {
         });
         for (id, tag, Raw { flags, version, data }) in &records {
             if *tag == WorldLocation::TAG {
-                let raw = Raw { flags: *flags, version: *version, data: data.clone() };
+                let raw = Raw { flags: *flags, version: *version, data: only_squares(data) };
                 self.locations.push((*id, slot.into(), false, raw));
             }
         }
@@ -334,8 +341,8 @@ struct MadeUp<'a> {
     /// The forms of the first plugin by their types.
     by_type: &'a BTreeMap<[u8; 4], Vec<FormId>>,
     forms: &'a Forms,
-    /// Lists of spells, of which the owner has none.
-    lists_of_spells: Vec<FormId>,
+    /// Those that are there already, by their types.
+    made_up: BTreeMap<[u8; 4], Vec<FormId>>,
     random: Random,
     /// The number of the next one.
     next: u32,
@@ -349,49 +356,78 @@ impl MadeUp<'_> {
 
     /// Makes a record like another one, and gives it as a plugin has it.
     fn add(&mut self, tag: Tag, original: &Raw) -> Vec<u8> {
-        let (by_type, forms) = (self.by_type, self.forms);
+        let Self { by_type, forms, made_up, random, .. } = self;
+        let any = |random: &mut Random, ids: &[FormId]| Some(ids[random.below(ids.len() as u32) as usize].0);
         // Parts that come with others, for men and for women.
         let is_extra = |id: &&FormId| forms.head_parts.get(**id).unwrap().data.flags & HeadPart::IS_EXTRA != 0;
         let extra_parts: Vec<FormId> = by_type[&HeadPart::TAG.0].iter().filter(is_extra).copied().collect();
         let data = changed_links(&original.data, |link| {
             let target = forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
-            let any_type = by_type.values().nth(self.random.below(by_type.len() as u32) as usize)?;
-            match self.random.below(8) {
+            match random.below(8) {
                 0 => Some(MISSING),
-                1 => Some(self.any(any_type).0),
+                1 => {
+                    let any_type = random.below(by_type.len() as u32) as usize;
+                    any(random, by_type.values().nth(any_type)?)
+                }
                 // Sounds in the world stand for what is heard.
-                2 if target == Sound::TAG => Some(self.any(by_type.get(&PlacedSound::TAG.0)?).0),
-                2 if target == HeadPart::TAG => Some(self.any(&extra_parts).0),
-                2 | 3 => Some(self.any(by_type.get(&target.0)?).0),
+                2 if target == Sound::TAG => any(random, by_type.get(&PlacedSound::TAG.0)?),
+                2 if target == HeadPart::TAG => any(random, &extra_parts),
+                2 => any(random, by_type.get(&target.0)?),
+                // Made-up ones know each other, too.
+                3 => any(random, made_up.get(&target.0).or_else(|| by_type.get(&target.0))?),
                 _ => None,
             }
         });
         let data = with_odd_numbers(tag, &data, &mut self.random);
-        let data = self.without_some_parts(&data);
+        let data = self.with_odd_templates(original.version, &data);
         let data = match tag {
             Armor::TAG => self.with_base(&data),
             Perk::TAG => self.with_items(&data),
             Person::TAG => self.with_lists(&data),
             Scene::TAG => self.with_template(&data),
+            // Some topics have a label and need none.
+            Topic::TAG if self.random.below(2) == 0 => {
+                [data, number_field(b"KNAM", &[self.any(&self.by_type[&Keyword::TAG.0]).0])].concat()
+            }
+            // Some have an event without a name.
+            Idle::TAG if self.random.below(2) == 0 => [data, field(Tag(*b"ENAM"), b"\0")].concat(),
             _ => data,
         };
         self.write(tag, Raw { flags: original.flags, version: original.version, data })
     }
 
-    /// Lets some templates have parts that do not exist. Their numbers can be anywhere in the field.
-    fn without_some_parts(&mut self, data: &[u8]) -> Vec<u8> {
-        /// The field with the parts of a template.
-        const PARTS: Tag = Tag(*b"OBTS");
+    /// Lets some templates have parts that do not exist, and some the levels of one before them.
+    fn with_odd_templates(&mut self, version: u16, data: &[u8]) -> Vec<u8> {
+        /// The places in the field of its levels, of the number of the other one, and of how many labels it has.
+        const LEVELS: usize = 8;
+        const PARENT: usize = 12;
+        const LABELS: usize = 15;
+        /// The size of a part.
+        const SIZE: usize = 7;
+        /// Before this version, the field has something else in it.
+        const LEAST: u16 = 0x5b;
 
+        let mut count = 0;
         let fields = Fields::new(data).map(Result::unwrap).flat_map(|part| {
             let mut value = part.data.to_vec();
-            for place in 0..value.len().saturating_sub(3) {
-                let Some(number) = value[place..].first_chunk_mut::<4>().filter(|_| part.tag == PARTS) else { break };
-                let link = FormId(u32::from_le_bytes(*number));
-                if link.0 > BUILT_IN && self.forms.type_of(link) == Some(Part::TAG) && self.random.below(6) == 0 {
-                    *number = MISSING.to_le_bytes();
+            if part.tag != TEMPLATE || version < LEAST {
+                return field(part.tag, &value);
+            }
+            // In front of the parts are two numbers, levels, labels and tiers.
+            let parts = u32::from_le_bytes(*value.first_chunk().unwrap()) as usize;
+            let labels = usize::from(value[LABELS]);
+            let places = (LABELS + 1..).step_by(4).take(labels);
+            for place in places.chain((LABELS + 1 + 4 * labels + 2..).step_by(SIZE).take(parts)) {
+                if self.random.below(6) == 0 {
+                    value[place..place + 4].copy_from_slice(&MISSING.to_le_bytes());
                 }
             }
+            if count > 0 && self.random.below(2) == 0 {
+                let parent = self.random.below(count) as u16;
+                value[LEVELS + 2 * self.random.below(2) as usize] = 0;
+                value[PARENT..PARENT + 2].copy_from_slice(&parent.to_le_bytes());
+            }
+            count += 1;
             field(part.tag, &value)
         });
         fields.collect()
@@ -434,7 +470,8 @@ impl MadeUp<'_> {
         let fields = Fields::new(data).map(Result::unwrap).filter(|part| part.tag.0 != *PACKAGES);
         let mut data: Vec<u8> = fields.flat_map(|part| field(part.tag, part.data)).collect();
         for _ in 0..self.random.below(3) {
-            let ids = if self.random.below(2) == 0 { &self.lists_of_spells } else { &self.by_type[&Spell::TAG.0] };
+            let lists = &self.made_up[&LeveledSpell::TAG.0];
+            let ids = if self.random.below(2) == 0 { lists } else { &self.by_type[&Spell::TAG.0] };
             let spell = ids[self.random.below(ids.len() as u32) as usize];
             data.extend(number_field(SPELL, &[spell.0]));
         }
@@ -489,6 +526,7 @@ impl MadeUp<'_> {
         let head = [raw.data.len() as u32, raw.flags, self.next, 0, raw.version.into()].map(u32::to_le_bytes);
         let bytes = [&tag.0, head.as_flattened(), &raw.data].concat();
         self.records.push((FormId(self.next), tag, raw));
+        self.made_up.entry(tag.0).or_default().push(FormId(self.next));
         self.next += 1;
         bytes
     }
@@ -522,17 +560,28 @@ impl MadeUp<'_> {
     }
 }
 
+/// The field of a template, which has links at odd places.
+const TEMPLATE: Tag = Tag(*b"OBTS");
+
 fn without_scripts(data: &[u8]) -> Vec<u8> {
     let parts = Fields::new(data).map(Result::unwrap).filter(|part| part.tag != Tag(*b"VMAD"));
     parts.flat_map(|part| field(part.tag, part.data)).collect()
 }
 
-/// Gives all numbers in the fields of a record that `change` has others for these.
+/// What a location says about squares of land. The rest would change lists of the game that other tests look at.
+fn only_squares(data: &[u8]) -> Vec<u8> {
+    const SQUARES: [&[u8; 4]; 3] = [b"LCEC", b"ACEC", b"RCEC"];
+    let parts = Fields::new(data).map(Result::unwrap).filter(|part| SQUARES.contains(&&part.tag.0));
+    parts.flat_map(|part| field(part.tag, part.data)).collect()
+}
+
+/// Gives all numbers in the fields of a record, but in templates, that `change` has others for these.
 fn changed_links(data: &[u8], mut change: impl FnMut(u32) -> Option<u32>) -> Vec<u8> {
     let mut changed = Vec::new();
     for part in Fields::new(data).map(Result::unwrap) {
         let mut value = part.data.to_vec();
-        for number in value.as_chunks_mut::<4>().0 {
+        let numbers = if part.tag == TEMPLATE { &mut [] } else { value.as_chunks_mut::<4>().0 };
+        for number in numbers {
             if let Some(other) = change(u32::from_le_bytes(*number)) {
                 *number = other.to_le_bytes();
             }
