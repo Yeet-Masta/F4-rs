@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use f4_core::name::Name;
 
-use super::{TABS, card::AMMUNITION, line::Line, names};
+use super::{NO_FAVORITE, TABS, card::AMMUNITION, line::Line, names};
 use crate::{
     items::shown::Pages,
     movie::{Movie, Nobody, Object, Value},
@@ -91,9 +91,6 @@ pub(super) fn show_figure(line: Option<Line<'_>>, is_in_power_armor: bool, list:
 type Members = Vec<(&'static str, Value)>;
 
 fn line_members(line: &Line<'_>) -> Members {
-    /// What a line has in place of a key if it is no favorite.
-    const NO_FAVORITE: i32 = -2;
-
     let mut members = pick(
         line,
         &[

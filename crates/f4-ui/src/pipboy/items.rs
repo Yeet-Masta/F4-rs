@@ -151,6 +151,9 @@ impl Section {
     }
 }
 
+/// What a line has in place of a key if it is no favorite. -1 is a favorite without a key.
+const NO_FAVORITE: i32 = -2;
+
 /// The stacks of one kind among others.
 fn stacks_of<'a, 'b>(object: FormId, things: &'b [Thing<'a>]) -> &'b [Thing<'a>] {
     let is_other = |thing: &Thing<'_>| thing.object.id() != object;

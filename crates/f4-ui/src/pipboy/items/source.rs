@@ -9,7 +9,7 @@ use f4_forms::{
 };
 
 use super::{
-    Change, Section, Stock,
+    Change, NO_FAVORITE, Section, Stock,
     body::{self, Underwear},
     card::{self, Rules},
     components,
@@ -139,8 +139,6 @@ impl Items {
 
     /// Writes all but the card.
     fn describe(&self, line: Entry, thing: &Thing<'_>, stock: &dyn Stock, tree: &mut Tree) {
-        /// What a line has in place of a key if it is no favorite. -1 is a favorite without a key.
-        const NO_FAVORITE: i32 = -2;
         /// How clothes are worn that were taken off only for now. Other menus show them as worn.
         const WORN_AGAIN: u32 = 5;
 
