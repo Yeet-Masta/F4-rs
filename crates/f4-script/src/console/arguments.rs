@@ -29,8 +29,7 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
     ) -> Result<(Vec<u8>, bool)> {
         let mut bytes = vec![0; 2];
         for (index, parameter) in parameters.iter().enumerate() {
-            let is_value = matches!(parameter.kind, Kind::Whole | Kind::Number | Kind::Unreadable);
-            let place = if is_value { Place::Value } else { Place::Plain };
+            let place = if parameter.kind.is_value() { Place::Value } else { Place::Plain };
             let Some(word) = self.word(line, position, place) else {
                 if !parameter.is_optional {
                     let message = format!("Missing parameter {}.\r\nCompiled script not saved!", parameter.name);

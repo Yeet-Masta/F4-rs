@@ -101,7 +101,9 @@ impl<W: World + ?Sized> Runner<'_, W> {
                 if skipped == 0 {
                     let (form, is_variable) = self.reference(reference).unwrap_or_default();
                     // If a variable holds nothing, the line is about the same as the one before.
-                    about = form.filter(|form| is_reference(form.kind)).map(|form| form.id).or(about);
+                    if let Some(form) = form {
+                        about = is_reference(form.kind).then_some(form.id);
+                    }
                     if about.is_none() && !is_variable {
                         return None;
                     }

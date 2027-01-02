@@ -251,6 +251,15 @@ static WORDS: &[Words] = &[
     },
 ];
 
+impl Kind {
+    /// Whether variables and globals can stand for it.
+    pub(super) fn is_value(self) -> bool {
+        /// A number that a package has. No command can read it.
+        const PACKAGE_NUMBER: u32 = 72;
+        matches!(self, Self::Whole | Self::Number | Self::Unreadable | Self::Unknown(PACKAGE_NUMBER))
+    }
+}
+
 impl FormKind {
     /// Whether a form of this type can be right, if it is not wrong for another reason: some want a cell that is inside,
     /// a marker on the map, or something with things in it.

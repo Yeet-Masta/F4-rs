@@ -140,7 +140,7 @@ fn prepare(game: &mut Game) {
     for form in FORMS.iter() {
         // The game keeps settings in another way, but they have a type of form as well.
         let is_setting = form.kind == Tag(*b"GMST");
-        let kind = if is_setting { Tag(*b"MISC") } else { form.kind };
+        let kind = if is_setting { Tag(*b"MATT") } else { form.kind };
         let address = game.create_form(kind).expect("a type of form").address;
         // SAFETY: all forms have their number there, and what follows is in objects of these types.
         unsafe {
@@ -218,14 +218,23 @@ unsafe extern "win64" fn statistic(name: *const *const u8, value: *mut u32) -> b
     world::STATISTIC.eq_ignore_ascii_case(&name)
 }
 
-/// Gives a text of the game's `BSStringT` the text of the message.
-unsafe extern "win64" fn description(_: usize, to: *mut c_void, _: usize) {
+/// Gives a `BSStringT` of the game a copy of a text.
+///
+/// # Safety
+///
+/// Both must be what they say.
+unsafe fn set_text(to: *mut c_void, text: *const c_char) {
     const SET: usize = 0x1_4004_4040;
-    // SAFETY: the signature is that of the original, which copies the text.
+    // SAFETY: the signature is that of the original.
     unsafe {
         let set: unsafe extern "win64" fn(*mut c_void, *const c_char, u64) -> bool = std::mem::transmute(SET);
-        set(to, world::MESSAGE_ENDED.as_ptr(), 0);
+        set(to, text, 0);
     }
+}
+
+unsafe extern "win64" fn description(_: usize, to: *mut c_void, _: usize) {
+    // SAFETY: the game passes one of its texts.
+    unsafe { set_text(to, world::MESSAGE_ENDED.as_ptr()) };
 }
 
 unsafe extern "win64" fn select(_: *const u32) {}
@@ -454,6 +463,12 @@ impl Original {
     /// Runs a text as the console does, with this reference selected, and gives back what happened.
     pub fn run(&self, text: &str, selected: u32, world: World) -> Log {
         const COMPILE_AND_RUN: usize = 0x1_404e_29b0;
+        /// The game remembers the last variable and the last reference that it has looked for by the place of what has
+        /// them. Scripts come and go at the same places, so it can find what is long gone.
+        const FORGET_VARIABLE: usize = 0x1_404e_1630;
+        const FORGET_REFERENCE: usize = 0x1_404e_5190;
+        call!(self.game, FORGET_VARIABLE, fn());
+        call!(self.game, FORGET_REFERENCE, fn());
         let address = self.script(text);
         for (global, value) in &world.log.globals {
             // SAFETY: this is a global.

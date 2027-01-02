@@ -71,6 +71,10 @@ fn check(original: &Original, text: &str) -> bool {
     for origin in [Origin::Console, Origin::Script] {
         let theirs = original.compile(text, origin == Origin::Console);
         let ours = compile(text, origin);
+        // The original takes what it says for a format, and prints what is left in memory.
+        if ours.lines.iter().any(|line| line.contains('%')) {
+            return false;
+        }
         assert_eq!(ours, theirs, "{origin:?}: {text:?}");
     }
     let mut is_good = false;
@@ -121,6 +125,9 @@ fn compare(seeds: std::ops::Range<u64>) {
 #[test]
 #[ignore = "needs the game's executable"]
 fn lines_become_the_same() {
-    let count = std::env::var("F4_CONSOLE_TEXTS").ok().and_then(|count| count.parse().ok());
-    compare(0..count.unwrap_or(20_000));
+    // For many more, such as `F4_CONSOLE_TEXTS=20000-500000`.
+    let more = std::env::var("F4_CONSOLE_TEXTS").ok();
+    let more = more.as_ref().and_then(|range| range.split_once('-'));
+    let range = more.map(|(first, last)| first.parse().unwrap()..last.parse().unwrap());
+    compare(range.unwrap_or(0..20_000));
 }
