@@ -407,6 +407,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Rules of building in settlements** (`2-build-rules`): the building menu with its rows, storing, scrapping, repairing, wires and power, doors with terminals, and what belongs to a settlement. It says what has to be done, and the world that does it comes next.
 - **Doing something with an object** (`2-procedures-use`): people use, lock, find and take things, play idles, cast, shoot and look at something, as their packages say, with their parts of saves.
 - **Menus drawn into the picture** (`2-flash-draw`): on the screen, on glass with its backdrops, and on the old monitors of terminals and the Pip-Boy, with their lines and flicker. `f4 view` does not show them yet.
+- **The HUD as a whole** (`2-hud-whole`): all 28 parts run together from one set of facts, which is found out once in each frame. What the game has to answer for it is one trait, for the task that wires the game together.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

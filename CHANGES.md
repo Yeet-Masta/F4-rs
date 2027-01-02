@@ -482,7 +482,6 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The spelling of messages in the HUD | All names and short texts that differ only in case get the spelling that came first | As they were sent | Who reads "stimpak" for "Stimpak" in the original | `the_same_text_rests_in_any_case` |
 | The name of a thing that is too long for a message | Is cut after 259 bytes, also within a letter | Is cut before that letter | Nobody | `things_of_one_name_are_counted_together` |
 | A negative `iQuestWaitTime` or `iObjectivesWaitTime` | News come after 49 days | At once | Nobody | None |
-| The Vault Boy for a perk, when the movie says that another file than his has ended | Goes on | Goes | A movie of a mod that says so, if there is one | None |
 | Particles that many places share, such as small flames | Goes through the places until the first one that is more than 10,000 units away, and leaves out all after it, if there are not more than it can visit | Leaves out only those that are too far away | Flames that were missing | `a_place_far_away_does_not_hide_others` in `crates/f4-scene/src/particles/master.rs` and `crates/f4-oracle/tests/particle_forces/masters.rs` |
 | New particles on a large body, for effects that go by its size | Looks for the ages of the additional ones behind the end of the list | The ages start over | Nobody | `large_bodies_get_more_particles` in `crates/f4-scene/src/particles/emit.rs` |
 | Who thinks in a frame among those far away | Two threads share the lists, so the order is another one each time | One after the other: middle high, middle low, low | Nobody | `the_same_crowd_walks_through_cells` compares each list |
@@ -527,6 +526,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A backdrop with a gradient beside another one | The gradient also fades the other one at the same height | Only its own | Hardly anybody | `backdrops_have_their_own_color_and_gradient` |
 | A single backdrop | Its edge is cut off at a pixel | As soft as those of several | Nobody | None |
 | A menu that stays the same | Is drawn in each frame | Is drawn once | Nobody, but it costs less | `movies_are_drawn_only_when_they_change` |
+| Orders to the HUD that show meters | Ask for actor values again | Show those from the beginning of the frame | Nobody | None |
 
 ## Found, and not changed yet
 
