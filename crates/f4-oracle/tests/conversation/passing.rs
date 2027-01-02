@@ -16,7 +16,7 @@ use f4_gameplay::dialogue::{Memory, Topics};
 
 use crate::{
     original::{self, Frame, Original},
-    parts,
+    parts, remembered, rules,
     stage::{Plugins, Stage, World, changed_plugins, with_stage},
     steps::{self, Steps},
     street::{CROWD, Choices, Facts, Street, keys, once_in, pick},
@@ -68,6 +68,7 @@ fn people_on_the_street_say_the_same() {
             answers: library.answers(&plugins.forms),
         };
         stage.set_date(words::NOW);
+        rules::stay_the_same(&stage.game);
         let mut seen = BTreeMap::new();
         for seed in 1..=streets {
             let before = mind.take().unwrap();
@@ -273,6 +274,8 @@ fn one_step(both: &mut Both<'_, '_>, random: &mut Random, answers: &[Link<Answer
     }
     with_player::go_on(both, seed);
     parts::go_on(both, random, seed);
+    remembered::same_in_saves(both, random);
+    rules::hold(both, random, seed);
     both.compare(
         "chatter",
         seed,

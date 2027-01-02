@@ -436,7 +436,7 @@ pub fn can_approach_player<P: People>(stage: &mut Stage<'_, P>, who: ReferenceKe
         return false;
     }
     let (Some(person), Some(other)) = (stage.people.person(who), stage.people.person(player)) else { return false };
-    other.package != Some(Kind::Travel)
+    other.running() != Some(Kind::Travel)
         && matches!(other.rest, Rest::Stands | Rest::Sits)
         && player_depth < TOO_DEEP
         && person.rest != Rest::Changes

@@ -225,39 +225,33 @@ impl Talks {
 
     /// Lets somebody say something about a dead body that they went to, and gives whether they are done with it.
     ///
-    /// Who has killed them says nothing. `has_begun` is whether this was called for the same body before.
+    /// Who has killed them says nothing. `has_begun` is whether this was called for the same body before. They are also
+    /// done if there is no body any more.
     pub fn mourn<P: People>(
         stage: &mut Stage<'_, P>,
         who: ReferenceKey,
-        corpse: ReferenceKey,
+        corpse: Option<ReferenceKey>,
         is_killer: bool,
         has_begun: bool,
-    ) -> Mourning {
+    ) -> bool {
+        if stage.around.is_resting {
+            stage.act(who, Deed::EndInterruption);
+            return false;
+        }
+        let Some(corpse) = corpse else { return true };
         if stage.people.distance_squared(who, corpse) > stage.settings.corpse_distance.powi(2) {
-            return Mourning::Over { ends_gesture: false };
+            return true;
         }
-        if is_killer {
-            return Mourning::Over { ends_gesture: true };
+        if !is_killer {
+            if !has_begun {
+                stage.people.say_on(who, occasions::CORPSE, Some(corpse));
+                return false;
+            }
+            if stage.people.person(who).is_some_and(|person| person.has_line) {
+                return false;
+            }
         }
-        if !has_begun {
-            stage.people.say_on(who, occasions::CORPSE, Some(corpse));
-            return Mourning::GoesOn;
-        }
-        if stage.people.person(who).is_some_and(|person| person.has_line) {
-            return Mourning::GoesOn;
-        }
-        Mourning::Over { ends_gesture: true }
+        stage.act(who, Deed::EndGesture);
+        true
     }
-}
-
-/// How far somebody is with a dead body. See [`Talks::mourn`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mourning {
-    /// They say something about it.
-    GoesOn,
-    /// They are done.
-    Over {
-        /// Whether they end the gesture that they make.
-        ends_gesture: bool,
-    },
 }

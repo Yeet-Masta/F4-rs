@@ -67,7 +67,7 @@ fn somebody(random: &mut Random) -> Option<usize> {
 }
 
 impl Talk {
-    fn random(random: &mut Random, topics: &[Link<Topic>]) -> Self {
+    pub fn random(random: &mut Random, topics: &[Link<Topic>]) -> Self {
         Self {
             both: [(); 2].map(|()| somebody(random)),
             wanted: choice(random, topics),
@@ -76,14 +76,14 @@ impl Talk {
         }
     }
 
-    fn ours(&self, keys: [ReferenceKey; CROWD]) -> TalkStep {
+    pub fn ours(&self, keys: [ReferenceKey; CROWD]) -> TalkStep {
         let [first, second] = self.both.map(|who| who.map(|who| keys[who]));
         TalkStep { first, second, wanted: self.wanted, until_scene: self.until_scene, is_done: self.is_done }
     }
 
     /// Writes it into an object of the game.
-    fn put(&self, at: usize) {
-        write(at, 0x1_42ca_0000_usize);
+    pub fn put(&self, at: usize) {
+        write(at, 0x1_42cf_0158_usize);
         write(at + 0x8, self.until_scene);
         write(at + 0xc, self.both.map(|who| who.map_or(0, |who| who as u32 + 1)));
         write(at + 0x14, numbers(self.wanted));
@@ -118,7 +118,7 @@ fn person_at(at: usize, keys: [ReferenceKey; CROWD]) -> Option<ReferenceKey> {
     (read::<u32>(at) as usize).checked_sub(1).map(|who| keys[who])
 }
 
-fn talk_at(at: usize, keys: [ReferenceKey; CROWD]) -> TalkStep {
+pub fn talk_at(at: usize, keys: [ReferenceKey; CROWD]) -> TalkStep {
     TalkStep {
         first: person_at(at + 0xc, keys),
         second: person_at(at + 0x10, keys),
@@ -135,7 +135,7 @@ fn area(number: usize, key: ReferenceKey) -> Area {
 }
 
 impl Seek {
-    fn random(random: &mut Random, topics: &[Link<Topic>]) -> Self {
+    pub fn random(random: &mut Random, topics: &[Link<Topic>]) -> Self {
         Self {
             with: somebody(random),
             places: [0, 1].map(|number| once_in(random, 2).then_some(number)),
@@ -148,7 +148,7 @@ impl Seek {
         }
     }
 
-    fn ours(&self, keys: [ReferenceKey; CROWD]) -> SeekTalk {
+    pub fn ours(&self, keys: [ReferenceKey; CROWD]) -> SeekTalk {
         let [place, trigger] = self.places.map(|place| place.map(|number| area(number, keys[0])));
         SeekTalk {
             with: self.with.map(|who| keys[who]),
@@ -163,7 +163,12 @@ impl Seek {
         }
     }
 
-    fn theirs(&self) -> usize {
+    /// The same with what saves have of it, and without places.
+    pub fn without_places(self) -> Self {
+        Self { places: [None; 2], until_scene: None, has_scene: false, is_together: false, ..self }
+    }
+
+    pub fn theirs(&self) -> usize {
         let it = zeros(0x40);
         for (at, place) in [0x8, 0x10].into_iter().zip(self.places) {
             write(it + at, place.map_or(0, |number| original::places()[number]));
@@ -296,7 +301,7 @@ pub fn go_on(both: &mut Both<'_, '_>, who: usize, steps: Steps, seed: u32) {
     );
 }
 
-fn seek_at(at: usize, keys: [ReferenceKey; CROWD]) -> SeekTalk {
+pub fn seek_at(at: usize, keys: [ReferenceKey; CROWD]) -> SeekTalk {
     let place = |place: usize| original::places().iter().position(|known| *known == read::<usize>(at + place));
     let until_scene: f32 = read(at + 0x24);
     let talk: usize = read(at + 0x30);

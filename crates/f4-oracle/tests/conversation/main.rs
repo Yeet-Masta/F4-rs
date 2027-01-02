@@ -6,6 +6,8 @@
 mod original;
 mod parts;
 mod passing;
+mod remembered;
+mod rules;
 #[expect(dead_code, reason = "the other tests of dialogue need more of it")]
 #[path = "../talking/stage.rs"]
 mod stage;

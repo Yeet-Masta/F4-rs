@@ -22,6 +22,7 @@ use f4_ai::{
 use f4_formats::plugin::Tag;
 use f4_forms::{FormId, Link, answer::Answer, dialogue::Topic, scene::Scene};
 use f4_oracle::game::Game;
+use f4_save::{FormNumbers, Reader, Writer};
 
 use crate::{
     parts::{self, Case},
@@ -97,6 +98,10 @@ thread_local! {
     static TOPICS: RefCell<BTreeMap<u32, usize>> = const { RefCell::new(BTreeMap::new()) };
     /// The step that sends somebody to the player, and the topic of their package.
     static SENT: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
+    /// The numbers of forms in the save that is written or read.
+    pub static NUMBERS: RefCell<FormNumbers> = RefCell::new(FormNumbers::default());
+    /// How deep the player is in water, as a part of their height.
+    static DEPTH: Cell<f32> = const { Cell::new(0.0) };
     static AUDIO: usize = zeros(0x300);
     /// What holds for somebody who joins or leaves a scene, the one that they join, and where the game put them.
     static CASE: Cell<Case> = Cell::new(Case::default());
@@ -114,6 +119,30 @@ thread_local! {
 pub struct Orders {
     inputs: [usize; 5],
     listener: Option<usize>,
+}
+
+/// Writes the number of a form into a save.
+fn save_id(buffer: usize, id: u32) {
+    let bytes = NUMBERS.with_borrow_mut(|numbers| {
+        let mut writer = Writer::new(numbers);
+        writer.form(FormId(id));
+        writer.finish()
+    });
+    let (data, length): (usize, u32) = (read(buffer + 0x8), read(buffer + 0x14));
+    write(data + length as usize, <[u8; 3]>::try_from(bytes).unwrap());
+    write(buffer + 0x14, length + 3);
+}
+
+/// Reads the number of a form from a save.
+fn load_id(buffer: usize) -> u32 {
+    let (data, place): (usize, u32) = (read(buffer + 0x8), read(buffer + 0x24));
+    let bytes: [u8; 3] = read(data + place as usize);
+    write(buffer + 0x24, place + 3);
+    NUMBERS.with_borrow(|numbers| Reader::new(&bytes, numbers, 68).form().unwrap().0)
+}
+
+fn handle_of_id(id: u32) -> u32 {
+    handle(id.checked_sub(FIRST).map(|who| who as usize))
 }
 
 /// A table with one name, and what makes the step with it.
@@ -242,7 +271,7 @@ extern "win64" fn nothing() -> usize {
 }
 
 /// The occasion with a number in the game's table.
-fn occasion(number: u32) -> Tag {
+pub fn occasion(number: u32) -> Tag {
     const TABLE: usize = 0x1_4371_6438;
     Tag(read(TABLE + 40 * number as usize + 4))
 }
@@ -506,8 +535,22 @@ stand_ins! { functions:
         if package != body(street(|street| street.shared[who])).packages[0] { stop("another package"); }
         did(who, Deed::ReleasePackage);
     }
+    // Saves.
+    0x1_4071_d990 save_package(_: usize, _: usize) {}
+    0x1_4071_dab0 load_package(_: usize, _: usize) {}
+    0x1_40d0_9aa0 save_form(buffer: usize, form: usize, _: u32) {
+        save_id(buffer, if form == 0 { 0 } else { read(form + 0x14) });
+    }
+    0x1_40d0_9a20 save_form_id(buffer: usize, id: u32, _: u32) { save_id(buffer, id); }
+    0x1_40d0_6bc0 load_form(buffer: usize, to: &mut u32) -> bool { *to = load_id(buffer); true }
+    0x1_4001_de60 load_actor(buffer: usize, to: &mut u32) -> bool { *to = handle_of_id(load_id(buffer)); true }
+    0x1_4000_9f10 load_reference(buffer: usize, to: &mut u32) -> bool { *to = handle_of_id(load_id(buffer)); true }
     // The package that sends somebody to the player.
     0x1_40e7_2d30 running_step(_: usize) -> usize { 0 }
+    0x1_40d8_6f30 depth(who: usize, _: usize, _: usize, _: usize) -> f32 {
+        if actor(who) != 0 { stop("the depth of another one"); }
+        DEPTH.get()
+    }
     0x1_4009_3c70 step_of(_: usize) -> usize { SENT.get().0 }
     0x1_40d7_f780 package_for_every_day(_: usize) -> usize { 1 }
     0x1_4071_8000 topic_of_package(_: usize) -> usize { SENT.get().1 }
@@ -663,6 +706,9 @@ const IGNORED: [usize; 17] = [
 
 /// Where a package says how fast people are.
 const SPEED: usize = 0x26;
+
+/// The number of the player's reference here. The others come after it.
+pub const FIRST: u32 = 0xff00_0000;
 
 /// The middle of those who talk, which only has to be the same everywhere.
 pub const MIDDLE: [f32; 3] = [11.0, 12.0, 13.0];
@@ -1173,7 +1219,7 @@ fn make_body(game: &Game, who: usize, actor: usize, tables: [usize; 8]) -> Body 
     }
     write(actor, tables[0]);
     write(actor + 0x1a, 0x41u8);
-    write(actor + 0x14, 0xff00_0000 + who as u32);
+    write(actor + 0x14, FIRST + who as u32);
     write(actor + 0x20, tables[4]);
     write(it.model, tables[4]);
     write(it.model + 0x108, 1u64 << 14);
@@ -1344,6 +1390,10 @@ pub fn set_moment(moment: &Moment, wanted: Option<[u32; 2]>) {
     });
     let topic = moment.topic_of_package().map_or(0, |topic| TOPICS.with_borrow(|topics| topics[&topic.id.0]));
     SENT.set((step, topic));
+}
+
+pub fn set_depth(depth: f32) {
+    DEPTH.set(depth);
 }
 
 /// What the game is told of somebody who joins a scene, or leaves theirs.
