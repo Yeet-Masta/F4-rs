@@ -9,7 +9,7 @@ use std::{cell::RefCell, ffi::c_void};
 use f4_core::maths::{AngleOrder, rotation};
 use f4_formats::plugin::Tag;
 use f4_oracle::game::Game;
-use glam::Vec3;
+use glam::{Mat3, Vec3};
 
 /// Places of the fields of the game's `Projectile`.
 pub mod at {
@@ -198,6 +198,8 @@ pub struct Stage {
     pub line: [[f32; 4]; 2],
     /// Where the weapon is: its place, heading and pitch.
     pub muzzle: Option<(Vec3, [f32; 2])>,
+    /// Whether it is a grenade, for which others call the same functions.
+    pub has_grenade: bool,
     /// The projectile, if it has a model.
     pub with_model: usize,
 }
@@ -592,9 +594,7 @@ extern "win64" fn reference_of_node(node: usize) -> usize {
 }
 
 extern "win64" fn model(reference: usize) -> usize {
-    thread_local!(static MODEL: usize = node(0));
-    let has_model = STAGE.with_borrow(|stage| stage.with_model == reference);
-    if has_model { MODEL.with(|&model| model) } else { 0 }
+    if STAGE.with_borrow(|stage| stage.with_model == reference) { model_node() } else { 0 }
 }
 
 extern "win64" fn zero() -> f32 {
@@ -910,6 +910,75 @@ const ANSWERED: [(usize, *const c_void); 92] = [
     (0x140d5f820, nothing as *const c_void), // the lamp of a mine
     (0x140e37ec0, nothing as *const c_void), // who hears an explosion
 ];
+
+/// The model of the projectile, if it has one.
+fn model_node() -> usize {
+    thread_local!(static MODEL: usize = node(0));
+    MODEL.with(|&model| model)
+}
+
+/// Turns the model of the projectile in the world.
+pub fn turn_model(turned: &Mat3) {
+    const ROTATION: usize = 0x70;
+    put(model_node(), ROTATION, turned.to_cols_array_2d().map(|[x, y, z]| [x, y, z, 0.0]));
+}
+
+extern "win64" fn throw(_model: usize, velocity: usize) {
+    note(Seen::Thrown { velocity: vector(velocity) });
+}
+
+extern "win64" fn twist(_model: usize, spin: usize) {
+    note(Seen::Spun { spin: vector(spin) });
+}
+
+extern "win64" fn damp(_projectile: usize, linear: f32, angular: f32) {
+    note(Seen::Damped([linear, angular].map(|damping| damping.max(-1.0))));
+}
+
+extern "win64" fn part(_model: usize) {
+    note(Seen::Parted);
+}
+
+/// Stands in for `CombatThreatMap::AddThreat`, by which others notice what somebody has in their pocket.
+extern "win64" fn notice() {
+    if STAGE.with_borrow(|stage| stage.has_grenade) {
+        note(Seen::Noticed);
+    }
+}
+
+/// Where the game has the setting `fGrenadeAgeMax`.
+pub const GRENADE_AGE: usize = 0x1437276c8;
+
+/// Prepares the game for grenades as well.
+pub fn prepare_thrown(game: &mut Game) {
+    const ANSWERED: [(usize, *const c_void); 21] = [
+        (0x141d8cee0, throw as *const c_void), // bhkUtilFunctions::AddVelocity
+        (0x141d8cf80, twist as *const c_void), // AddAngularVelocity
+        (0x140fba2f0, damp as *const c_void),  // GrenadeProjectile::SetVelocityDamping
+        (0x141d70df0, part as *const c_void),  // bhkWorld::SetCollisionGroup
+        (0x1410a7e90, notice as *const c_void),
+        (0x14011b060, yes as *const c_void), // whether the game made something, and no plugin has it
+        (0x141d8e900, nothing as *const c_void), // what follows gets the model into physics
+        (0x141d70e90, nothing as *const c_void),
+        (0x141d70a50, nothing as *const c_void),
+        (0x141d8da50, nothing as *const c_void),
+        (0x141d71220, nothing as *const c_void),
+        (0x1414b5ca0, nothing as *const c_void),
+        (0x1414b4c80, nothing as *const c_void),
+        (0x141d70fb0, nothing as *const c_void),
+        (0x141d70f30, nothing as *const c_void),
+        (0x141ba3be0, nothing as *const c_void), // NiAVObject::Update
+        (0x140fd2230, nothing as *const c_void), // Projectile::GetCollisionFilter
+        (0x14082f530, nothing as *const c_void), // the sound when a mine is switched off
+        (0x14047f0e0, nothing as *const c_void), // TESObjectREFR::SetOwner
+        (0x140e3c400, nothing as *const c_void), // what somebody does who notices
+        (0x140e3a4d0, nothing as *const c_void),
+    ];
+    for (address, function) in ANSWERED {
+        // SAFETY: each has as many arguments as it looks at, in the places of the original's.
+        unsafe { game.replace(address, function) };
+    }
+}
 
 /// Prepares the game for its projectiles, once.
 pub fn prepare(game: &mut Game) {

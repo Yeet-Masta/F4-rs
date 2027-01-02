@@ -1,10 +1,10 @@
 //! What our projectiles find around them in the tests, and what they do in the words of the [stage](crate::stage).
 
-use f4_core::maths::Transform;
+use f4_core::{maths::Transform, random::Random};
 use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
 use f4_gameplay::projectile::{
-    Charge, Contact, Design, Event, Impact, Muzzle, Passerby, Person, Projectile, Shooter, Shot, State, Struck,
-    Surroundings, Target, contact::Material,
+    Charge, Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Person, Projectile, Rules, Shooter, Shot, State,
+    Struck, Surroundings, Target, contact::Material,
 };
 use f4_oracle::game::Game;
 use f4_physics::BodyKey;
@@ -39,6 +39,8 @@ pub struct Around {
     /// An explosion of the game.
     pub explosion: usize,
     pub muzzle: Option<Muzzle>,
+    /// Whether it is known where people stand.
+    pub has_heights: bool,
     /// How many percent of arrows a shield lets fall down.
     pub shield_chance: f32,
     pub water: Option<f32>,
@@ -66,6 +68,7 @@ impl Around {
             explosion: game.create_form(Explosion::TAG).unwrap().address,
             muzzle: None,
             player_chance: 100.0,
+            has_heights: false,
             shield_chance: 0.0,
             water: None,
             ground: None,
@@ -79,8 +82,15 @@ impl Around {
         }
     }
 
-    pub fn key(&self, index: usize) -> ReferenceKey {
-        self.keys[index]
+    /// What our projectiles get in the same frame.
+    pub fn moment<'a>(
+        &'a self,
+        seconds: f32,
+        rules: &'a Rules,
+        random: &'a mut Random,
+        events: &'a mut Vec<Event>,
+    ) -> Moment<'a> {
+        Moment { seconds, rules, surroundings: self, random, events }
     }
 
     pub fn index(&self, key: ReferenceKey) -> usize {
@@ -142,40 +152,47 @@ impl Around {
 
     /// The contacts for the crossings of a way.
     fn contacts(&self, way: [Vec3; 2], is_line: bool, contacts: &mut Vec<Contact>) {
-        contacts.extend(stage::crossings(&self.walls, way).into_iter().map(|crossing| {
-            let wall = &self.walls[crossing.wall];
-            let struck = match wall.owner {
-                Owner::World => Struck::World,
-                Owner::Object(index) => Struck::Object(self.keys[index]),
-                Owner::Person(index) => Struck::Person(Person {
-                    key: self.keys[index],
-                    is_dead: self.traits[index].is_dead,
-                    is_ghost: self.traits[index].is_ghost,
-                    carries_shooter: self.traits[index].carries_shooter,
-                    is_weapon: wall.is_weapon,
-                    limb: None,
-                    shield_bounce: wall.is_shield.then_some(self.shield_chance),
-                    ricochet: None,
-                }),
-            };
-            Contact {
-                point: crossing.point,
-                normal: wall.normal,
-                part_of_way: crossing.part,
-                layer: wall.layer,
-                body: Some(self.bodies[crossing.wall]),
-                piece: wall.piece,
-                is_inside: is_line && crossing.is_inside,
-                is_trigger: wall.is_trigger,
-                is_movable: wall.is_movable,
-                material: (wall.material > 0).then(|| Material {
-                    kind: Link::<MaterialType>::new(FormId(3)),
-                    holds_arrows: wall.material == 2,
-                    result: None,
-                }),
-                struck,
-            }
+        contacts.extend(stage::crossings(&self.walls, way).into_iter().map(|crossing| Contact {
+            part_of_way: crossing.part,
+            is_inside: is_line && crossing.is_inside,
+            ..self.contact(crossing.wall, crossing.point)
         }));
+    }
+
+    /// The contact with a wall at a place.
+    pub fn contact(&self, index: usize, point: Vec3) -> Contact {
+        let wall = &self.walls[index];
+        let struck = match wall.owner {
+            Owner::World => Struck::World,
+            Owner::Object(index) => Struck::Object(self.keys[index]),
+            Owner::Person(index) => Struck::Person(Person {
+                key: self.keys[index],
+                is_dead: self.traits[index].is_dead,
+                is_ghost: self.traits[index].is_ghost,
+                carries_shooter: self.traits[index].carries_shooter,
+                is_weapon: wall.is_weapon,
+                limb: None,
+                shield_bounce: wall.is_shield.then_some(self.shield_chance),
+                ricochet: None,
+            }),
+        };
+        Contact {
+            point,
+            normal: wall.normal,
+            part_of_way: 1.0,
+            layer: wall.layer,
+            body: Some(self.bodies[index]),
+            piece: wall.piece,
+            is_inside: false,
+            is_trigger: wall.is_trigger,
+            is_movable: wall.is_movable,
+            material: (wall.material > 0).then(|| Material {
+                kind: Link::<MaterialType>::new(FormId(3)),
+                holds_arrows: wall.material == 2,
+                result: None,
+            }),
+            struck,
+        }
     }
 }
 
@@ -223,8 +240,9 @@ impl Surroundings for Around {
         stage::is_clear(place)
     }
 
-    fn heights(&self, _reference: ReferenceKey) -> Option<[Vec3; 3]> {
-        None
+    /// Nobody in the test has a height, so that cones see only where they met somebody.
+    fn heights(&self, reference: ReferenceKey) -> Option<[Vec3; 3]> {
+        Some([self.place_of(self.index(reference)); 3]).filter(|_| self.has_heights)
     }
 
     fn water_level(&self, _place: Vec3) -> Option<f32> {
@@ -294,7 +312,12 @@ pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
             Event::Dropped(_) => seen.push(Seen::Dropped),
             Event::Stuck { .. } => seen.push(Seen::Stuck),
             Event::Impales(_) => seen.push(Seen::Impaled),
-            Event::Thrown(throw) => seen.push(Seen::Thrown { velocity: throw.velocity }),
+            Event::Thrown(throw) => {
+                seen.push(Seen::Thrown { velocity: throw.velocity });
+                if throw.spin != Vec3::ZERO {
+                    seen.push(Seen::Spun { spin: throw.spin });
+                }
+            }
             Event::Damped { linear, angular } => {
                 seen.push(Seen::Damped([linear, angular].map(|damping| damping.unwrap_or(-1.0))));
             }

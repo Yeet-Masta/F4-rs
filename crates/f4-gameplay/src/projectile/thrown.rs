@@ -73,6 +73,7 @@ impl Projectile {
         if let Kind::Grenade { hits_thrower } = &mut self.kind
             && !*hits_thrower
             && self.age > CLEAR_OF_THROWER
+            && !self.state.contains(State::PLANTED)
         {
             *hits_thrower = true;
             moment.events.push(Event::HitsThrower);

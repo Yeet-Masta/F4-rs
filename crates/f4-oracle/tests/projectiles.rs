@@ -6,6 +6,8 @@ mod crowd;
 mod ours;
 #[path = "projectiles/stage.rs"]
 mod stage;
+#[path = "projectiles/thrown.rs"]
+mod thrown;
 
 use std::{collections::BTreeMap, f32::consts::TAU, fs, sync::LazyLock};
 
