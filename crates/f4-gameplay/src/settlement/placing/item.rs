@@ -274,7 +274,7 @@ pub(super) fn block_around(bounds: Bounds) -> Shape {
     let side = |normal: Vec3, corner: Vec3| Plane { normal, distance: normal.dot(corner) };
     let sides = [Vec3::X, Vec3::Y, Vec3::Z].into_iter();
     let sides = sides.flat_map(|axis| [side(axis, bounds.max), side(-axis, bounds.min)]).collect();
-    Shape::Convex { points: bounds.corners().to_vec(), sides, radius: 0.0 }
+    Shape::Convex { points: bounds.corners().to_vec(), sides, corners: Vec::new(), radius: 0.0 }
 }
 
 /// Meters as units of the game.

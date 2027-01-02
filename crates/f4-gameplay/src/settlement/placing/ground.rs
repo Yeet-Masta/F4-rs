@@ -379,7 +379,12 @@ fn is_blocked<S: Surroundings>(around: &S, item: &Item<'_>, at: &Transform, grou
     let pose =
         Pose { position: at.translation.with_z(start(item, ground, rules)), rotation: Quat::from_mat3(&at.rotation) };
     [[a, b, c], [c, d, a]].into_iter().any(|corners| {
-        let shape = Shape::Convex { points: corners.to_vec(), sides: Vec::new(), radius: meters(THICKNESS) };
+        let shape = Shape::Convex {
+            points: corners.to_vec(),
+            sides: Vec::new(),
+            corners: Vec::new(),
+            radius: meters(THICKNESS),
+        };
         let mut hits = Vec::new();
         around.physics().closest(&Near { shape: &shape, pose, distance: 0.0, sought: layers }, &mut hits);
         hits.iter().any(|hit| match around.owner(hit.body) {
