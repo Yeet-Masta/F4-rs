@@ -129,7 +129,7 @@ impl<'a> Builder<'a> {
         // The first emitter says how long a stretch of time can be. Nothing if there is no emitter.
         let mut waits_for = None;
         for (common, block) in controllers_of(self.mesh, self.block.geometry.placed.object.controller) {
-            let emission = self.emission(block);
+            let emission = emission(block);
             let origin = emission.and_then(|emission| {
                 let modifier = named(&emission.controller)?;
                 origins.iter().position(|origin| origin.block == modifier)
@@ -168,15 +168,6 @@ impl<'a> Builder<'a> {
                 has_stopped: false,
             },
         })
-    }
-
-    /// What lets an emitter work, if a controller does that.
-    fn emission<'b>(&self, block: &'b Block) -> Option<&'b EmitterController> {
-        match block {
-            Block::NiPSysEmitterCtlr(emission) => Some(emission),
-            Block::BSPSysMultiTargetEmitterCtlr(shared) => Some(&shared.controller),
-            _ => None,
-        }
     }
 
     /// What a controller does by itself. `origin` is the emitter that it lets work, if it does that.
@@ -261,6 +252,8 @@ impl<'a> Builder<'a> {
             }
             _ => return None,
         };
+        /// So that the number of particles is rounded, and not always down.
+        const REST_AT_START: f32 = 0.5;
         let amount = match (&source, body) {
             (Source::Body(_), Some(body)) if body.by_size => body.body.amount(),
             _ => 1.0,
@@ -275,7 +268,7 @@ impl<'a> Builder<'a> {
             counter: Counter::default(),
             timetable: Timetable::default(),
             amount,
-            rest: 0.5,
+            rest: REST_AT_START,
         })
     }
 
@@ -433,6 +426,15 @@ fn bomb(block: &BombModifier, axis: Axis) -> Change {
             1 => Symmetry::Cylinder,
             _ => Symmetry::Plane,
         },
+    }
+}
+
+/// What lets an emitter work, if a controller does that.
+fn emission(block: &Block) -> Option<&EmitterController> {
+    match block {
+        Block::NiPSysEmitterCtlr(emission) => Some(emission),
+        Block::BSPSysMultiTargetEmitterCtlr(shared) => Some(&shared.controller),
+        _ => None,
     }
 }
 
