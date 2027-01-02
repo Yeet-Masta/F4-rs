@@ -196,7 +196,7 @@ impl Held {
         let form = loaded.forms.weapons.iter().nth(random.below(count) as usize).unwrap();
         let mut stats = form.data.stats;
         let mut instance = Object::new(DATA_SIZE);
-        for offset in (0x10..DATA_SIZE).step_by(8) {
+        for offset in (0..DATA_SIZE).step_by(8) {
             instance.set(offset, at::<u64>(loaded.address(form.id) + OWN_DATA + offset));
         }
         // So many hold on to it that the game never frees it.
@@ -347,6 +347,11 @@ pub fn action(number: u32) -> Action {
 fn panic_in_game(reason: &str) -> ! {
     eprintln!("{reason}");
     std::process::abort()
+}
+
+/// Begins an action that the game names by its number. What the animation makes of the weapon is left out.
+pub fn begins(action: Action) -> bool {
+    SCENE.with_borrow_mut(|scene| scene.begin(action)).begins
 }
 
 fn begin(number: usize, actor: usize) -> Beginning {

@@ -33,10 +33,10 @@ settings! {
         /// How much farther one has to be than such a step.
         buffer: f32 = Game("fPlayerCoverPeekBufferDistance", 4.0),
         /// How many steps to either side there are.
-        steps: u32 = Game("iPlayerCoverPeekIntervalCount", 8),
+        steps: i32 = Game("iPlayerCoverPeekIntervalCount", 8),
         /// The same if one can also look over the wall.
-        steps_if_over: u32 = Game("iPlayerCoverPeekOverIntervalCount", 2),
-        /// Who has gone farther than this since does not step back.
+        steps_if_over: i32 = Game("iPlayerCoverPeekOverIntervalCount", 2),
+        /// Who has gone farther than this from where they looked out does not step back.
         stays_after: f32 = Game("fPlayerCoverPeekMaxMovementDistance", 16.0),
         /// How high above the ground the way to the side has to be free.
         way_height: f32 = Game("fPlayerCoverMoveHeightCheck", 32.0),
@@ -298,6 +298,8 @@ impl Cover {
     }
 
     /// The player begins to aim, and looks out if they have to. Returns whether they do.
+    ///
+    /// Both this and [`leave`](Self::leave) are only for who [can use corners](can_use_cover).
     pub fn enter(
         &mut self,
         rules: &CoverRules,
@@ -329,7 +331,7 @@ impl Cover {
     ) {
         let Some(peek) = self.peek else { return };
         let is_sneaking = posture.stance == Stance::Sneaking;
-        let gone = (site.feet - self.home).xy();
+        let gone = (site.feet - self.outside).xy();
         if gone.y * gone.y + gone.x * gone.x < rules.stays_after * rules.stays_after {
             if peek != Peek::Over {
                 self.moving = Some(0.0);
