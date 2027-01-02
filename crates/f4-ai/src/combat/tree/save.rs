@@ -208,7 +208,6 @@ impl<M: Mind> Machine<M> {
         for _ in 0..reader.count()? {
             machine.load_resource(reader)?;
         }
-        machine.queue.clear();
         Ok(machine)
     }
 

@@ -35,6 +35,8 @@ struct Fighter {
     /// The answer to all questions.
     answer: bool,
     is_over: bool,
+    /// Whether tasks that are broken off want to finish something first.
+    lingers: bool,
     own_tree: Option<NodeId>,
 }
 
@@ -117,6 +119,10 @@ impl Mind for Fighter {
             Task::Seize if here.place().is_some() => Next::Stay,
             Task::Seize | Task::Around | Task::Alarm => Next::Ascend,
         }
+    }
+
+    fn abort(&mut self, _: &Task, _: &mut u32, _: &mut Here<'_, Self>) -> Next {
+        if self.lingers { Next::Stay } else { Next::Ascend }
     }
 
     fn exit(&mut self, task: &Task, memory: u32, here: &mut Here<'_, Self>) {
@@ -276,6 +282,53 @@ fn a_context_can_end_while_a_task_below_it_starts_again() {
     case.fighter.is_over = true;
     assert_eq!(case.frame(), ["exit after 2", "enter outside"]);
     assert_eq!(case.places(), ["outside"]);
+}
+
+/// Otherwise the node above the context would go on, and whoever waits for it to end would wait for ever.
+#[test]
+fn a_context_that_ended_does_not_hide_that_all_is_broken_off() {
+    let context = node("context", Kind::Context(Task::Around), vec![work("inside", 9)]);
+    let repeat = node("repeat", Kind::Repeat { after: After::all(), pause: 0.01 }, vec![context]);
+    let mut case = Case::one(all_of("both", vec![repeat, work("beside", 9)]));
+    assert_eq!(case.frame(), ["enter context", "enter inside", "enter beside"]);
+    (case.fighter.is_over, case.fighter.lingers) = (true, true);
+    assert_eq!(case.frame(), [""; 0]);
+    case.machine.abort_at(case.forest.root(Name::new("tree")).unwrap());
+    assert_eq!(case.frame(), [""; 0]);
+    case.fighter.lingers = false;
+    // All of it ends, and the next frame begins at the top.
+    let ends = case.frame();
+    assert_eq!(ends.iter().filter(|line| line.starts_with("exit")).count(), 3, "{ends:?}");
+    case.fighter.is_over = false;
+    assert_eq!(case.frame(), ["enter context", "enter inside", "enter beside"]);
+}
+
+#[test]
+fn tests_are_put_together() {
+    let (yes, no) = (|| Test::Yes(()), || Test::Not(Box::new(Test::Yes(()))));
+    let mut case = Case::one(work("a", 9));
+    case.frame();
+    // Every choice is 2, and every amount 1.5.
+    let expected = [
+        (Test::Both(Box::new([yes(), yes()])), true, 2),
+        (Test::Both(Box::new([yes(), no()])), false, 2),
+        (Test::Both(Box::new([no(), yes()])), false, 1),
+        (Test::Either(Box::new([no(), no()])), false, 2),
+        (Test::Either(Box::new([no(), yes()])), true, 2),
+        (Test::Either(Box::new([yes(), no()])), true, 1),
+        (Test::Is((), 2), true, 0),
+        (Test::Is((), 1), false, 0),
+        (Test::MoreThan((), 1), true, 0),
+        (Test::MoreThan((), 2), false, 0),
+        (Test::Above((), 1.25), true, 0),
+        (Test::Above((), 1.5), false, 0),
+        (Test::Below((), 1.75), true, 0),
+        (Test::Below((), 1.5), false, 0),
+    ];
+    for (test, answer, questions) in expected {
+        let found = case.with(|machine, moment| machine.main.map(|main| machine.test(main, &test, moment)));
+        assert_eq!((found, case.news().len()), (Some(answer), questions), "{test:?}");
+    }
 }
 
 #[test]
