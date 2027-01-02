@@ -396,6 +396,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **One frame** (`2-one-frame`): the stages of a frame are in the order of the game, by a whole frame of its own with 114 calls. What the original puts off for the main thread is done at once here, in the same order.
 - **Rows of Havok that the reader of its files answers** (`2-havok-closed`): 852 rows are closed. 45 rows that only save files are closed as `dropped`; M12 opens them again for `SaveWorld` and the cloth of meshes ("only saves files of Havok" in the ledger).
 - **Whom to fight, and from where** (`2-combat-targets`): choosing a target, the rings of places around one, and areas that somebody holds or stays in, with their parts of saves.
+- **Parts of things, and what workbenches do** (`2-workbench`): weapons and armor in the world have their parts and names, and building, cooking, repairing and taking apart change what the player and the containers have. Scripts can change parts too. Nothing calls it yet, and the menus come later.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

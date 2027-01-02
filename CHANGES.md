@@ -491,6 +491,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A lone second half of a letter (`\udc00`) | bytes that are no text | `U+FFFD` | nobody | `json::tests::letters_can_have_two_numbers` |
 | Work for the main thread, such as a death or a thing that disappears | Is done later in the frame, or after `Surroundings` | At once | A script that asks in the same frame | `work_done_at_once_has_the_same_order` in `crates/f4-oracle/tests/one_frame.rs`, for the order |
 | A group gave up a position that somebody held until the fight began, and that is not around a reference | Takes every such position of the group for lost, wherever it is | Only takes those for lost that have a reference | Somebody with such a package, whose friend gave up another place | `fighters_hold_positions_for_packages` in `crates/f4-oracle/tests/combat_targets/fighters.rs` ends there |
+| A script puts the first part on something | Does not write which template the parts are from, so it is what was in the memory, and may add the changes of some template | From none | Players, by chance: wrong numbers after a script | `scripts_change_the_same_parts` |
+| A script changes the parts of something in the world | The save does not have it if nothing else about the thing changed | The save has it | Mods that do this | `parts_come_and_go` |
+| A script uses an item that is not there any more | Crashes | Nothing happens, and it counts as done | Mods | `scripts_change_one_of_a_stack` |
+| A script complains about an item | Writes the name that it had in the editor, which the game does not know, so it is empty | Writes the title | Authors of mods | None |
+| `RemoveAllMods` on something in the world | The numbers stay as they were with the parts until it is loaded again | They change at once | Mods | None |
+| Which places a workbench shows | The answer is that of the last recipe looked at if none fits, which is always no | Just no | Nobody | `the_same_places_are_shown` |
 
 ## Found, and not changed yet
 
@@ -623,3 +629,4 @@ Mistakes that mods may rely on:
 - **Who thinks how often** (`2-ai-levels`): of more than 64 people around the player, the 65th in the list is never seen by what asks who is near, even if they stand closest. With a faster calendar, the pauses between two thoughts of those far away get shorter twice. The time for thinking jumps from 1.5 to 2 ms at 30 frames in a second.
 - **Particles on skins and in motion** (`2-particle-forces`): where particles fly off at a right angle to a skin, that direction is not turned with the bones, so fire flies off as in the pose that the mesh was made in. An emitter without particles ends the turn of its system, so the first particles of a blast that moves get none of its speed. The box that brings particles back to the other side is in the world, also if the system is larger or moves them along.
 - **Places around a target** (`2-combat-targets`): if a friend shoots straight up or down, nobody goes around their target to the right.
+- **Workbenches and parts** (`2-workbench`): a place for which there are only loose parts is mostly not shown, as loose parts only count if they come first in the list, and the list has them at the end. When a save is loaded, the original takes parts off things in a container that do not fit to the container; that is not ported, as all parts in the owner's saves stay here. Who wears one of a kind and lets a script change another one of it puts the first one on again.
