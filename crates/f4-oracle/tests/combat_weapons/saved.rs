@@ -13,7 +13,7 @@ use f4_save::{Reader, Writer};
 use f4_world::{ActorKey, ReferenceKey, time::Clock};
 use slotmap::SlotMap;
 
-use super::{buffers::numbers, forms::EFFECTS, scene::scene};
+use super::{buffers::numbers, scene::scene};
 
 /// An item: its class, what it is, its score, where it is held, its marks, and the rest.
 #[derive(Clone, Debug, PartialEq)]
@@ -108,6 +108,16 @@ impl Seen {
         seen
     }
 
+    /// Without what does not exist. The original keeps places for it until it takes stock the next time.
+    pub fn without_nothing(mut self) -> Self {
+        let exists = |object: &(FormId, u32)| object.0 != FormId(0);
+        self.guns.retain(exists);
+        self.ammo.retain(|ammo| *ammo != FormId(0));
+        self.counts.retain(|(object, _)| exists(object));
+        self.fixed.retain(exists);
+        self
+    }
+
     fn read(eye: &mut Eye<'_>) -> Result<Self> {
         Ok(Self {
             items: Vec::new(),
@@ -167,7 +177,7 @@ impl Things for Owner<'_> {
         self.weapons.borrow_mut().create(key, class).then_some(Thing::Kept(key))
     }
     fn load(&mut self, thing: Thing, _: &mut Loaded, _: Clock, reader: &mut Reader<'_>) -> Result<()> {
-        self.weapons.borrow_mut().load_item(key(thing), &Stacks, |_| EFFECTS as u32, reader)
+        self.weapons.borrow_mut().load_item(key(thing), &Stacks, |_| scene(|scene| scene.effects), reader)
     }
 }
 
@@ -182,7 +192,7 @@ impl Holdings for Stacks {
         scene(|scene| scene.parts_of_stack(form.id, stack))
     }
     fn exists(&self, form: Link<Any>) -> bool {
-        scene(|scene| scene.forms().type_of(form.id).is_some())
+        scene(|scene| scene.lost != Some(form.id) && scene.forms().type_of(form.id).is_some())
     }
 }
 

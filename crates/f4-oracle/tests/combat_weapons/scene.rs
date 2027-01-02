@@ -109,6 +109,10 @@ pub struct Scene {
     pub moment: Moment,
     /// What was unlocked or laid down, in order.
     pub log: Vec<String>,
+    /// A form that does not exist any more, while a save is read.
+    pub lost: Option<FormId>,
+    /// How many effects all magic has, while a save is read.
+    pub effects: u32,
 }
 
 static SCENE: Mutex<Option<Scene>> = Mutex::new(None);

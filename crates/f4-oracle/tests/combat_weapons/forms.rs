@@ -202,6 +202,17 @@ impl Loaded {
         }
     }
 
+    /// Lets all magic have only so many effects.
+    pub fn set_effects(&self, count: u32) {
+        const COUNT: usize = 0xa8;
+        let spells = self.forms.spells.iter().map(|form| form.id);
+        let potions = self.forms.ingestibles.iter().map(|form| form.id);
+        for id in spells.chain(potions).chain(self.forms.enchantments.iter().map(|form| form.id)) {
+            // SAFETY: the place is that of the count in `MagicItem`.
+            unsafe { ((self.address(id) + COUNT) as *mut u32).write(count) };
+        }
+    }
+
     /// The projectile of made-up magic. Some has none.
     pub fn projectile_of(&self, magic: FormId) -> Option<FormId> {
         let count = self.forms.projectiles.len();

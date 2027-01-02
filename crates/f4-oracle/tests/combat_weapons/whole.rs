@@ -21,7 +21,7 @@ use proptest::prelude::*;
 
 use super::{
     buffers::NEWEST,
-    forms::{At, Loaded, loaded},
+    forms::{At, EFFECTS, Loaded, loaded},
     original::{Theirs, stand_ins},
     saved::{self, Seen},
     scene::{self, IS_FIXED, MOST_SLOTS, Moment, Pile, Scene, Tweak, scene},
@@ -56,7 +56,8 @@ pub fn rules(game: &Game, seed: u32) -> Rules {
         equip_ranges: shared.vary(game, vary(10)),
         equip_times: shared.vary(game, vary(12)),
         durations: shared.vary(game, vary(14)),
-        bow: shared.vary(game, vary(16)),
+        // Made-up ones can make the speed of arrows no number. They have a test of their own.
+        bow: shared.vary(game, 0),
         arms: shared.vary(game, vary(18)),
     };
     shared.adjust(&mut rules.choosing);
@@ -277,13 +278,17 @@ impl Case {
         let optional = all.iter().copied().filter(is_optional).collect();
         let mut tweaks = Default::default();
         let count = random.below(14);
-        let piles = piles(count, &pool, loaded, &mut parts, &mut tweaks, random);
+        let mut piles = piles(count, &pool, loaded, &mut parts, &mut tweaks, random);
         let spells = (0..random.below(5)).map(|_| Link::new(pick(random, &pool.spells)));
         let mut spells: Vec<Link<Any>> = spells.collect();
         spells.sort_by_key(|spell| spell.id);
         spells.dedup();
         let weapons: Vec<_> = forms.weapons.iter().collect();
         let fists: Vec<_> = weapons.iter().filter(|it| it.data.stats.kind == Some(WeaponKind::HandToHand)).collect();
+        // What they fight with without weapons is not among their things. Otherwise, it would be there twice, and which
+        // of two that are the same comes first follows from nothing.
+        let unarmed = Link::new(pick(random, &fists).id);
+        piles.retain(|pile| pile.object.form != unarmed);
         // A label that some fists have, and some have not.
         let label = *fists.iter().flat_map(|it| &*it.data.equipment.keywords.0).nth(random.below(3) as usize).unwrap();
         let some_slot = |random: &mut Random| (random.below(6) != 0).then(|| pick(random, &all));
@@ -305,7 +310,7 @@ impl Case {
             potion_slot: some_slot(random),
             light_slot: some_slot(random),
             can_hold_weapons: random.below(4) != 0,
-            unarmed: Link::new(pick(random, &fists).id),
+            unarmed,
             label,
             scale: random.between(0.5, 2.0),
             style,
@@ -316,6 +321,8 @@ impl Case {
             slots,
             optional,
             log: Vec::new(),
+            lost: None,
+            effects: EFFECTS as u32,
         });
         Self { random: random.clone(), pool, parts }
     }
@@ -328,7 +335,8 @@ impl Case {
         scene(|scene| {
             scene.piles.retain(|_| self.random.below(4) != 0);
             for pile in new {
-                if scene.piles.iter().all(|other| other.object.form != pile.object.form) {
+                let is_new = scene.piles.iter().all(|other| other.object.form != pile.object.form);
+                if is_new && pile.object.form != scene.unarmed {
                     scene.piles.push(pile);
                 }
             }
@@ -382,17 +390,46 @@ impl Both<'_> {
     fn compare(&mut self, clock: Clock) -> Result<(), TestCaseError> {
         let theirs = Seen::new(&self.theirs.save(self.game), NEWEST);
         let ours = Seen::new(&saved::save(&mut self.weapons, &mut self.ours.keys, clock), NEWEST);
-        if ours != theirs && std::env::var("SHOW").is_ok() {
-            eprintln!("NUMBERS {:?}\n        {:?}", ours.numbers, theirs.numbers);
-            for (name, seen) in [("OURS", &ours), ("GAME", &theirs)] {
-                for (at, item) in seen.items.iter().enumerate() { eprintln!("{name} {at} {item:?}"); }
-                let mut rest = seen.clone(); rest.items.clear(); eprintln!("{name} {rest:?}");
-            }
-        }
         for (ours, theirs) in ours.items.iter().zip(&theirs.items) {
             prop_assert_eq!(ours, theirs);
         }
         prop_assert_eq!(ours, theirs);
+        Ok(())
+    }
+
+    /// Both read a save of an old version, which has no places of what is fixed.
+    fn load_old(&mut self, save: &[u8], clock: Clock) -> Result<(), TestCaseError> {
+        const OLD: u8 = 0x32;
+        const FIXED_SLOTS: usize = 54;
+        let mut save = save.to_vec();
+        save.drain(FIXED_SLOTS..FIXED_SLOTS + 2);
+        self.theirs.load(self.game, &save, OLD);
+        self.weapons = saved::load(&save, OLD, &mut self.ours.keys, &self.rules, clock);
+        self.compare(clock)
+    }
+
+    /// Both read a save with something in it that does not exist any more, or has fewer effects.
+    fn load_without_something(&mut self, save: &[u8], random: &mut Random, clock: Clock) -> Result<(), TestCaseError> {
+        let seen = Seen::new(save, NEWEST);
+        let objects = seen.items.iter().flat_map(|item| [Some(item.object.0), item.ammo, Some(item.slot.0)]).flatten();
+        let all: Vec<_> = objects.chain(seen.ammo.iter().copied()).filter(|id| *id != FormId(0)).collect();
+        if all.is_empty() {
+            return Ok(());
+        }
+        let lost = pick(random, &all);
+        let effects = random.below(2) * EFFECTS as u32;
+        scene(|scene| (scene.lost, scene.effects) = (Some(lost), effects));
+        self.theirs.load(self.game, save, NEWEST);
+        self.weapons = saved::load(save, NEWEST, &mut self.ours.keys, &self.rules, clock);
+        scene(|scene| (scene.lost, scene.effects) = (None, EFFECTS as u32));
+        let is_whole = |key| self.weapons.item(key).is_some_and(|item| item.is_whole());
+        if !self.weapons.equipped().iter().all(|equipped| is_whole(equipped.item)) {
+            // The original cannot save magic in their hands that does not exist any more.
+            return Ok(());
+        }
+        let theirs = Seen::new(&self.theirs.save(self.game), NEWEST);
+        let ours = Seen::new(&saved::save(&mut self.weapons, &mut self.ours.keys, clock), NEWEST);
+        prop_assert_eq!(ours, theirs.without_nothing());
         Ok(())
     }
 
@@ -574,6 +611,8 @@ fn whole_run(game: &mut Game, seed: u32, steps: u32, default_settings: bool) -> 
                     // Each side goes on with what the other one wrote.
                     let theirs = both.theirs.save(game);
                     let ours = saved::save(&mut both.weapons, &mut both.ours.keys, clock);
+                    both.load_without_something(&theirs, &mut case.random, clock)?;
+                    both.load_old(&theirs, clock)?;
                     both.theirs.load(game, &ours, NEWEST);
                     both.weapons = saved::load(&theirs, NEWEST, &mut both.ours.keys, &rules, clock);
                     both.compare(clock)?;
@@ -594,14 +633,4 @@ proptest! {
     fn both_choose_the_same_at_the_same_moment(seed: u32, steps in 1_u32..16, default_settings: bool) {
         whole_run(&mut game(), seed, steps, default_settings)?;
     }
-}
-
-#[test]
-#[ignore = "debug"]
-fn one_case() {
-    let Ok(one) = std::env::var("ONE") else { return };
-    let mut it = one.split(' ');
-    let seed = it.next().unwrap().parse().unwrap();
-    let steps = it.next().unwrap().parse().unwrap();
-    whole_run(&mut game(), seed, steps, it.next() == Some("true")).unwrap();
 }

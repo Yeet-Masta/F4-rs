@@ -12,7 +12,7 @@ use f4_oracle::{game::Game, records::GameForm};
 
 use super::{
     buffers::{Loading, Manager, Saving},
-    forms::{At, form_of_number},
+    forms::{At, EFFECTS, form_of_number},
     scene::{Payment, Scene, VALUES, scene},
     stage::Object,
 };
@@ -314,6 +314,10 @@ mod answers {
         *place = buffer.take_form().0;
         true
     }
+    /// `TESForm::GetFormByNumericID`.
+    pub extern "win64" fn form_that_is_left(number: u32) -> usize {
+        if scene(|scene| scene.lost == Some(FormId(number))) { 0 } else { form_of_number(number) }
+    }
     pub extern "win64" fn save_thing(object: usize, buffer: &mut Saving) {
         let object = thing(object);
         buffer.push_form(object.form.id);
@@ -322,6 +326,7 @@ mod answers {
     pub extern "win64" fn load_thing(object: usize, buffer: &mut Loading<'static>) {
         let form = buffer.take_form();
         let stack = u32::from_le_bytes(buffer.take());
+        let form = if scene(|scene| scene.lost == Some(form)) { FormId(0) } else { form };
         let parts = scene(|scene| scene.parts_of_stack(form, stack));
         write_thing(object, (form != FormId(0)).then(|| Thing { form: Link::new(form), parts }));
     }
@@ -373,7 +378,7 @@ pub fn stand_ins() -> Vec<(usize, *const c_void)> {
         0x1_4105_44c0 => knows_enough, 0x1_40d0_9aa0 => save_form, 0x1_40d0_6bc0 => load_form,
         0x1_402f_80c0 => save_thing, 0x1_402f_8100 => load_thing,
     ];
-    all.push((0x1_4015_2c90, form_of_number as *const c_void));
+    all.push((0x1_4015_2c90, answers::form_that_is_left as *const c_void));
     // The original has each of these once for each thing that magic can be in.
     for vessel in 0..4 {
         const SHOULD_CAST: usize = 0x1_4107_6240;
@@ -485,19 +490,11 @@ impl Theirs {
         });
 
         let mut controller = Object::new(0x190);
-        let inventory = Object::new(0x200);
         let style = Object::new(0xe8);
-        controller.set(0x50, inventory.address());
         controller.set(0x80, style.address());
         controller.set(0x178, actor.address());
         controller.set(0x180, actor.address());
-        // SAFETY: the signature is that of the constructor, and there is enough memory.
-        unsafe {
-            game.function::<unsafe extern "win64" fn(usize, usize) -> usize>(0x1_4103_e0a0)(
-                inventory.address(),
-                controller.address(),
-            );
-        }
+        let inventory = Self::inventory(game, &mut controller);
         let mut this = Self {
             controller,
             inventory,
@@ -512,6 +509,20 @@ impl Theirs {
         };
         this.look_around();
         this
+    }
+
+    /// An inventory with nothing in it.
+    fn inventory(game: &Game, controller: &mut Object) -> Object {
+        let inventory = Object::new(0x200);
+        controller.set(0x50, inventory.address());
+        // SAFETY: the signature is that of the constructor, and there is enough memory.
+        unsafe {
+            game.function::<unsafe extern "win64" fn(usize, usize) -> usize>(0x1_4103_e0a0)(
+                inventory.address(),
+                controller.address(),
+            );
+        }
+        inventory
     }
 
     /// Brings what the game finds in memory up to date with the scene.
@@ -590,10 +601,12 @@ impl Theirs {
         buffer.written().to_vec()
     }
 
-    /// Lets the game read a save.
-    pub fn load(&self, game: &Game, data: &[u8], version: u8) {
+    /// Lets the game read a save into a new inventory.
+    pub fn load(&mut self, game: &Game, data: &[u8], version: u8) {
         let _manager = Manager::new(game);
         let mut buffer = Loading::new(data, version);
+        scene(|scene| scene.loaded.set_effects(scene.effects));
+        self.inventory = Self::inventory(game, &mut self.controller);
         // SAFETY: `CombatInventory::LoadGame`.
         unsafe {
             game.function::<unsafe extern "win64" fn(usize, *mut Loading<'_>)>(0x1_4104_00f0)(
@@ -602,5 +615,6 @@ impl Theirs {
             );
         }
         assert_eq!(buffer.position as usize, data.len());
+        scene(|scene| scene.loaded.set_effects(EFFECTS as u32));
     }
 }
