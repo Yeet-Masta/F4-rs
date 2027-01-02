@@ -25,14 +25,19 @@ Tests are in `crates/f4-oracle/tests/record_values/` and need the profiles `exe`
 |---|---|
 | `templates::people_take_the_same_from_templates` | All fields of the owner's 4,363 people and 600 made-up ones, after race, class and templates |
 | `templates::people_appear_the_same` | The same for people who appear, at other levels of the player |
-| `templates::the_same_templates_are_chosen` | Choices for 20 levels of the place, 50 of the player and 100 seeds, with the game's own legendary odds, difficulty and varying levels. Also the count since the last legendary one, and that as many dice were thrown |
+| `templates::the_same_templates_are_chosen` | Choices for 20 levels of the place, 50 of the player and 100 seeds: a third of them, 1,256,666, or all 3,770,000 if `F4_ALL_CHOICES` is set, with the game's own legendary odds, difficulty and varying levels. Also the count since the last legendary one, and that as many dice were thrown |
 | `vitals::people_have_the_same_health` | Everybody with automatic stats, 10 groups of settings, 60 made-up classes with odd numbers, and the player's own bonus |
 | `vitals::people_have_the_same_base_values` | Everybody, for all built-in actor values |
 | `levels::…` (5 tests) | People beside players of 20 levels; all areas and 1,000 made-up ones with 20 groups of settings; the cells of all worlds with levels and of 30 made-up ones; 12,000 steps in the life of areas; 20 made-up maps of worlds, locations, areas and cells |
 | `looks::heads_of_races_are_the_same` | Parts of heads and changes of faces of all races and 40 made-up ones |
 | `added::…` (3 tests) | All leveled lists with entries that scripts add and take out again; spells in lists; all types of forms |
 
-All bit for bit, without a tolerance. 16 new tests in `f4-forms` show the same without the game.
+All bit for bit, without a tolerance. In debug, each ends within a minute on 4 slow processors.
+
+**Planted errors:** 47, each found by the test that it was meant for. At first, 7 were missed, as the data was too kind: nobody had two scars, colors with a wrong number, sounds of somebody with a template or a count right at the limit for
+legendary people, and nobody stood at the edge of a cell or in no cell. The made-up data has all of that now.
+
+24 new tests in `f4-forms` show the same without the game.
 
 ## Decisions
 

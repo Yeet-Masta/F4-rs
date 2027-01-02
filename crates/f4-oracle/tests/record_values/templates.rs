@@ -526,6 +526,13 @@ fn next_odds(old: LegendaryOdds, seed: u32, settings: &ChoiceSettings, difficult
     }
 }
 
+/// Stands in for `TESActorBaseData::CreateTemplateActorBase`.
+extern "win64" fn take_templates(original: usize, templates: *const [usize; PersonPart::COUNT]) -> usize {
+    // SAFETY: the game passes that many.
+    APPEARED.with_borrow_mut(|appeared| appeared.templates = unsafe { *templates });
+    original
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_templates_are_chosen() {
@@ -533,16 +540,11 @@ fn the_same_templates_are_chosen() {
     /// What goes on in the game from the level of one thing to that of the next.
     const VARIATION: usize = 0x1_459d_9630;
     const SEEDS: u32 = 10;
+    /// One of so many is compared, or all if `F4_ALL_CHOICES` is set.
+    const SAMPLE: usize = 3;
     /// Where globals have their value.
     const VALUE: usize = 0x30;
     const CHANCE: f32 = 5.0;
-
-    /// Stands in for `TESActorBaseData::CreateTemplateActorBase`.
-    extern "win64" fn take_templates(original: usize, templates: *const [usize; PersonPart::COUNT]) -> usize {
-        // SAFETY: the game passes that many.
-        APPEARED.with_borrow_mut(|appeared| appeared.templates = unsafe { *templates });
-        original
-    }
 
     let game_forms = complete_people();
     prepare_for_placed();
@@ -551,6 +553,7 @@ fn the_same_templates_are_chosen() {
     let fallback = all_people().next().unwrap().id;
     let address_of = |id: FormId| game_forms.get(id.0).unwrap().address;
     let nothing_added = AddedEntries::new();
+    let are_all = std::env::var_os("F4_ALL_CHOICES").is_some();
     let mut counts = [0; 2];
     // A quest changes this one, which is 0 when a game starts.
     let changed = forms().named(Name::new("ChanceLegendary")).unwrap();
@@ -623,9 +626,11 @@ fn the_same_templates_are_chosen() {
             game.with_replaced(CREATE, take_templates as *const c_void, |game| {
                 for group in 0..10 {
                     let settings = ChoiceSettings::new(game, group);
-                    for person in &with_lists {
-                        for level in LEVELS {
-                            for seed in group * SEEDS + 1..=(group + 1) * SEEDS {
+                    for ((place, person), level) in
+                        with_lists.iter().enumerate().flat_map(|it| LEVELS.map(|level| (it, level)))
+                    {
+                        for seed in group * SEEDS + 1..=(group + 1) * SEEDS {
+                            if are_all || (place + usize::from(level) + seed as usize).is_multiple_of(SAMPLE) {
                                 set_level(player_level(seed));
                                 compare(game, person, &settings, level, seed);
                             }
