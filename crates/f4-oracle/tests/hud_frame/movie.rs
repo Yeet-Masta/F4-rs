@@ -1093,9 +1093,15 @@ fn compare(given: &Given, colors: &GameColors, steps: &[Step]) -> Result<(), Tes
 }
 
 /// Series for what is rare by chance.
-fn chosen_steps() -> [Vec<Step>; 4] {
+fn chosen_steps() -> [Vec<Step>; 6] {
     let flash = || Step::Order(Order::FlashMeter(LIFE));
     let arrive = |place: &str| Step::Order(Order::ShowLocation(place.into()));
+    let aim = |aim| Step::Sight(Sight::Aim(Some(aim)));
+    let aims_from = |is_first_person, is_mounted| {
+        let spread = Spread { least: 0.01, most: 0.05, now: 0.03 };
+        let lens = Lens { picture_width: 1920, field_of_view: 70.0 };
+        Step::Sight(Sight::Spread(Some(spread), lens, [is_first_person, is_mounted]))
+    };
     let hits = Step::Hits(Some(Hits(vec![Hit { angle: 1.0, is_new: true }])));
     [
         // A bar blinks until it is done, and then once more.
@@ -1115,6 +1121,20 @@ fn chosen_steps() -> [Vec<Step>; 4] {
             arrive("Concord"),
             Step::Wait(3, 33),
         ],
+        // Who rides and does not look along the gun has no crosshair.
+        vec![
+            aim(Aim::Gun),
+            aims_from(false, true),
+            Step::Wait(9, 33),
+            aims_from(true, true),
+            Step::Wait(9, 33),
+            aim(Aim::Sights),
+            Step::Wait(9, 33),
+            aims_from(false, false),
+            Step::Wait(9, 33),
+        ],
+        // There is only room for two digits: 99 is shown, and 100 is not.
+        vec![Step::Sight(Sight::Mark(marks::Seen::quests(&[9_999.0, 10_000.0, 10_099.0, 950.0]), [0.0; 2]))],
     ]
 }
 

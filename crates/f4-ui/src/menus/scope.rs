@@ -391,7 +391,7 @@ impl ScopeMenu {
                 reach.engine.messages().push(hide());
                 self.end_effect(reach);
             }
-            _ => {}
+            (Request::Enter | Request::Leave | Request::ShowAtOnce | Request::HideAtOnce, _) => {}
         }
     }
 }

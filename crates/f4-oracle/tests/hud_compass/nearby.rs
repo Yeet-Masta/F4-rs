@@ -318,10 +318,11 @@ fn the_same_things_are_on_the_compass() {
         world.set_global(0x1_45aa_4388, player.address as u64);
 
         let mut nearby = Nearby::default();
-        let crowd = if round % 8 == 0 { 60 } else { 12 };
+        // Of many, more are near than the compass shows.
+        let crowd = if round % 8 == 0 { 250 } else { 12 };
         let (handles, mut places): (Vec<_>, Vec<_>) = (0..scene.random.below(crowd)).map(|_| scene.landmark()).unzip();
         *lock(&PLACES) = handles.iter().map(|thing| thing.handle).collect();
-        for frame in 0..8 {
+        for frame in 0..if round % 8 == 0 { 24 } else { 8 } {
             let position = scene.position(3_000.0);
             player.move_to(position);
             let viewer = Viewer { position, north: 0.0 };

@@ -275,6 +275,20 @@ pub struct Seen {
 }
 
 impl Seen {
+    /// Where quests lead to in the north, so far away.
+    pub fn quests(distances: &[f32]) -> Vec<Self> {
+        let place = Place { kind: None, is_discovered: false };
+        let quest = |(target, distance): (usize, &f32)| Self {
+            target,
+            icon: 0,
+            place,
+            position: [0.0, *distance, 0.0],
+            floats: false,
+            is_hostile: false,
+        };
+        distances.iter().enumerate().map(quest).collect()
+    }
+
     pub fn marker(&self, keys: &[ReferenceKey], settings: &markers::Settings) -> Marker {
         let icons = [
             Icon::Quest,

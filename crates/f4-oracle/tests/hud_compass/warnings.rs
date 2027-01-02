@@ -84,8 +84,9 @@ fn arrows_show_the_same_hits() {
     let (mut random, mut counts) = (Random::new(21), [0; 3]);
     for round in 0..400_u32 {
         let warning: Warning = game.settings(0);
-        // How long an arrow stays, in the one setting that there is.
-        let hit_time = if round % 2 == 0 { warning.hit_time } else { random.below(700) };
+        // How long an arrow stays, in the one setting that there is. Often that is just when a frame comes.
+        let times = [0, 16, 33, 66, 400, 433, 800];
+        let hit_time = if round % 2 == 0 { warning.hit_time } else { times[random.below(7) as usize] };
         // SAFETY: the value of `uDirectionalHitIndicatorLifespan`.
         unsafe { *game.global::<u32>(0x1_4376_0738) = hit_time };
         let warning = Warning { hit_time, ..warning };
