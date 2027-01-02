@@ -47,7 +47,14 @@ In release, one thread, the same requests in both programs:
 
 The slow ones are wide walkers in places with many corners where there is no way through: both programs try each corner with each other one. This code skips the look for room beside a corner if a way to it is known that is as cheap. That changes no result, and made it 1.7 times as fast. **Who calls it should do so beside the frame**, as the game does.
 
-PLANTED
+### Planted errors
+
+74 different ones, one at a time, in all new parts of the crate.
+
+- **49 were found** at once by a small sample of the tests, and **7 more** by a larger one.
+- **8 showed gaps, and have a test now** that finds them: meshes that are left out, meshes over the border of a cell, a start beside everything, floors above each other (in two places), how close a door has to be, doors of a mesh that is taken away, and what a large walker does over a short stretch.
+- **4 showed code that did nothing**, which is gone: a limit for how much of a road is cut off, a count of points, short ways at the start, and how far below the ground somebody can be.
+- **6 were missed.** They change which of two equal ways comes first, or a fraction of a unit in rare places: how the height of a far edge counts for somebody who comes onto the meshes, whether a first try that was not too narrow is followed by another one, a place that the game's ray reaches beyond its goal, how soon the search for a point on a curve gives up, the least length of an arc around a hazard, and the order in which ways out of hazards are tried. All six are as in the original's code.
 
 ## Not tested, or not done
 
@@ -84,10 +91,64 @@ PLANTED
 
 ## Ledger
 
-LEDGERCOUNT rows, by `cargo xtask mark -` with these lines (columns separated by tabs):
+177 rows, by `cargo xtask mark -` with these lines (columns separated by tabs):
 
 ```text
-MARKS
+ported	f4_navigation::map::Map::stand crates/f4-oracle/tests/paths/map.rs::people_are_on_the_same_meshes	0x142489ab0 0x142489a90 0x142489f70
+ported	f4_navigation::map::Map::mesh_around crates/f4-oracle/tests/paths/map.rs::people_are_on_the_same_meshes	0x14248a5b0
+ported	f4_navigation::map::Map::along_roads crates/f4-oracle/tests/paths/map.rs::roads_lead_to_the_same_meshes	0x1425140b0 0x1425147a0 0x142514f80 0x142514f90
+ported	f4_navigation::map::Roads::way crates/f4-oracle/tests/paths/map.rs::ways_over_whole_meshes_are_the_same	0x142515600
+ported	f4_navigation::map::route::MapSearch::route crates/f4-oracle/tests/paths/map.rs::ways_over_whole_meshes_are_the_same	0x142493f30 0x142522140
+ported	f4_navigation::map::route::MapSearch::search crates/f4-oracle/tests/paths/map.rs::ways_over_whole_meshes_are_the_same	0x1424fbb00 0x1424fc460 0x1424fc480 0x1424fc6b0
+ported	f4_navigation::map::route::MapSearch::reversed crates/f4-oracle/tests/paths/map.rs::ways_over_whole_meshes_are_the_same	0x1425158c0
+ported	f4_navigation::map::route::MapRoute::joined_with crates/f4-oracle/tests/paths/map.rs::ways_over_whole_meshes_are_the_same	0x142515b20 0x142515e90
+ported	f4_navigation::doors::Doorkeeper::toll crates/f4-oracle/tests/paths.rs::ways_are_the_same	0x14248c440 0x1424b6be0
+ported	f4_navigation::avoid::Hazard::cost_at crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x1425193f0
+ported	f4_navigation::avoid::cost_at crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x142519750
+ported	f4_navigation::search::Search::cost crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x14251a270
+ported	f4_navigation::line::obstacles::Corners::add_obstacles crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x1424cd990 0x1424c8650
+ported	f4_navigation::line::obstacles::Corners::add_things_on_meshes crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x1424ce180
+ported	f4_navigation::line::obstacles::Corners::detour crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x1424cffd0
+ported	f4_navigation::line::obstacles::is_on_way crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x1424c86b0
+ported	f4_navigation::line::corners::Corners::narrow_edges crates/f4-oracle/tests/paths/hazards.rs::ways_around_hazards_are_the_same	0x1424cf490
+ported	f4_navigation::path::Job::run crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142520750
+ported	f4_navigation::path::stops::PathBuilder::add_stops crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142521d00
+ported	f4_navigation::path::stops::PathBuilder::last_loaded crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142522350 0x14249cb80
+ported	f4_navigation::path::stops::PathBuilder::stretches crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142522880
+ported	f4_navigation::path::stops::PathBuilder::move_to_mesh crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142489fb0 0x142489f90
+ported	f4_navigation::path::stops::PathBuilder::triangle_of crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142489890 0x1424898f0 0x142489a60
+ported	f4_navigation::path::Job::find_points crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x1425226c0
+ported	f4_navigation::path::Job::go_straight crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x1425244a0
+ported	f4_navigation::path::ends::PathBuilder::passage crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142525910 0x142526190
+ported	f4_navigation::path::ends::PathBuilder::exit_to crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x1424afdf0
+ported	f4_navigation::path::ends::PathBuilder::open_edge crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x1424b2d30
+ported	f4_navigation::path::ends::PathBuilder::closest_edge crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x14248cb90 0x142494d50
+ported	f4_navigation::path::ends::PathBuilder::can_be_at crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x14248b070
+ported	f4_navigation::path::tries::Job::try_to_cross crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142523780
+ported	f4_navigation::path::tries::Job::search crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x1425270f0 0x142529720
+ported	f4_navigation::path::tries::Job::closeness crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142527cb0
+ported	f4_navigation::path::tries::Job::meshes_on_way crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142527840 0x1425279d0 0x142527b60 0x142527db0
+ported	f4_navigation::path::tries::Job::go_over_middles crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142527e80
+ported	f4_navigation::line::straight::Search::straight crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142526f00 0x142527000 0x142492330
+ported	f4_navigation::line::straight::Search::can_cross_dry crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x1425203f0
+ported	f4_navigation::path::headings::Job::turn_from_start crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142491570
+ported	f4_navigation::path::headings::Job::turn_to_goal crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142491840
+ported	f4_navigation::path::headings::PathBuilder::first_tangent crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x1424902a0
+ported	f4_navigation::path::headings::PathBuilder::last_tangent crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142490b90
+ported	f4_navigation::path::headings::PathBuilder::go crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x14248de30 0x14248ddd0
+ported	f4_navigation::path::headings::Job::drop_loop_at_start crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142527660
+ported	f4_navigation::ray::reach crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142495f60
+ported	f4_navigation::curves::smooth crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142491a00
+ported	f4_navigation::curves::on_mesh crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142494e10
+ported	f4_navigation::curves::is_joined crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x142494df0
+ported	f4_navigation::spline::Spline::point crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x14249dde0
+ported	f4_navigation::spline::Spline::tangent crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x14249e0b0
+ported	f4_navigation::spline::point_at_distance crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same	0x14249df60 0x1424a1270 0x1424a1af0
+dropped	can never do anything: it looks at the closest edge only if there is none	0x142525640
+dropped	messages for people who look for errors: the game has only the tracker that does nothing with them	0x142520460 0x142520480 0x1425204b0 0x1425204f0 0x142520530 0x142520570 0x142520590 0x1425205a0 0x1425205b0 0x1424c2a60 0x1424c3d40
+dropped	a PathBuilder is a few references, which Rust makes and frees itself	0x1425205c0 0x1425206a0 0x142520440 0x142528ed0
+crate	std	0x1424d1800 0x1424d1960 0x1424d1a50 0x1424d1ae0 0x1424d1bb0 0x1424d1c80 0x1424d1ce0 0x1424d1e70 0x1424d21e0 0x1424d2470 0x1424d24d0 0x1424d2880 0x1424d2d50 0x1424d2df0 0x1424d2e50 0x1424d3150 0x1424d31c0 0x1424d3230 0x1424d3f30 0x1424d3ff0 0x1424d4590 0x1424d4910 0x1424d49d0 0x1424d4ad0 0x1424d4fc0 0x1424d53f0 0x1424d5890 0x1424d5930 0x1424d5cd0 0x1424d5dc0 0x1424d5e50 0x1424d6010 0x1424d6090 0x1424fca10 0x1424fcca0 0x1424fcfd0 0x1424fd0c0 0x1424fd210 0x1424fd390 0x1424fd890 0x1424fd950 0x1424fda70 0x1424fdf50 0x1424fe390 0x1424fe5f0 0x1424fe7d0 0x1424fe870 0x1424fea80 0x1424feb40 0x1424fed40 0x142514830 0x142514c50 0x142514ca0 0x1425163e0 0x142516560 0x1425167e0 0x142516930 0x142516ec0 0x142517470 0x142517540 0x1425176c0 0x142517780 0x142517870 0x142517da0 0x142517f40 0x142518090 0x142518120 0x1425181b0 0x142527f60 0x1425281a0 0x142528300 0x142528660 0x142528a50 0x142528ab0 0x142528b40 0x142528ba0 0x142528c20 0x142529560 0x142529630 0x142529840 0x142529d30 0x142529d60 0x142529fe0
+ported	f4_navigation::ray::Ground::has_room_beside crates/f4-oracle/tests/paths.rs::ways_are_the_same	0x14252a7b0
 ```
 
 Of these, 0x14252a7b0 was marked by N1a and names the function that has its work now.

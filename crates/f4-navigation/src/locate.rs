@@ -310,4 +310,15 @@ mod tests {
         };
         assert_eq!([150.0, 200.5, 202.0].map(on), [Some(first), Some(first), Some(second)]);
     }
+
+    #[test]
+    fn somebody_over_the_room_of_a_triangle_is_not_on_it() {
+        let mut meshes = Meshes::default();
+        let mut low = Floor::new(1, 1).into_mesh();
+        low.triangles.iter_mut().for_each(|triangle| triangle.height = 100.0);
+        let mesh = meshes.insert(Link::new(FormId(0x800)), Arc::new(low)).unwrap();
+        let hint = meshes.triangle_at(mesh, 0).unwrap();
+        let at = |height| meshes.triangle_at_or_around(hint, Vec3::new(50.0, 20.0, height));
+        assert_eq!([-65.0, -60.0, 90.0, 150.0].map(at), [None, Some(hint), Some(hint), None]);
+    }
 }
