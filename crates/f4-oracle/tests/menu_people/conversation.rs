@@ -475,7 +475,7 @@ impl Talk for World {
     }
 
     fn patience(&self) -> Patience {
-        self.patience.clone()
+        self.patience
     }
 
     fn tell(&mut self, cue: Cue) {
@@ -995,31 +995,41 @@ fn one_step(ours: &mut Conversation, world: &mut World, theirs: &mut Theirs<'_>,
             "load"
         }
         _ => {
-            // What scenes and the camera set.
-            match random.below(6) {
-                0 => {
-                    call!(game, 0x1_40ca_3080, fn(Address), topics);
-                    ours.look_now();
-                }
-                1 | 2 => {
-                    let may = call!(game, 0x1_40ca_3090, fn(Address) -> bool, topics);
-                    assert_eq!(ours.take_look_timer(), may);
-                }
-                3 => {
-                    let seconds = [-1.0, 0.0, 0.5][random.below(3) as usize];
-                    write(topics, 0x2c, seconds);
-                    ours.until_shown = seconds;
-                }
-                4 => {
-                    call!(game, 0x1_40ca_3e90, fn(Address, Address), topics, object);
-                    ours.last_speaker = key;
-                }
-                _ => {
-                    write(topics, 0x5a, true);
-                    ours.turns_at_start = true;
-                }
-            }
+            others_act(ours, theirs, key, object, random);
             "others"
+        }
+    }
+}
+
+/// What scenes and the camera set.
+fn others_act(
+    ours: &mut Conversation,
+    &Theirs { game, topics, .. }: &Theirs<'_>,
+    key: Option<ReferenceKey>,
+    object: Address,
+    random: &mut Random,
+) {
+    match random.below(6) {
+        0 => {
+            call!(game, 0x1_40ca_3080, fn(Address), topics);
+            ours.look_now();
+        }
+        1 | 2 => {
+            let may = call!(game, 0x1_40ca_3090, fn(Address) -> bool, topics);
+            assert_eq!(ours.take_look_timer(), may);
+        }
+        3 => {
+            let seconds = [-1.0, 0.0, 0.5][random.below(3) as usize];
+            write(topics, 0x2c, seconds);
+            ours.until_shown = seconds;
+        }
+        4 => {
+            call!(game, 0x1_40ca_3e90, fn(Address, Address), topics, object);
+            ours.last_speaker = key;
+        }
+        _ => {
+            write(topics, 0x5a, true);
+            ours.turns_at_start = true;
         }
     }
 }

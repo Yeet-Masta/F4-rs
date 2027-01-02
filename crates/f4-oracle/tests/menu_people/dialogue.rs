@@ -259,7 +259,7 @@ impl Host for Engine {
     }
 
     fn tints(&self) -> ChallengeTints {
-        self.tints.clone()
+        self.tints
     }
 
     fn colors(&self) -> GameColors {
@@ -267,7 +267,7 @@ impl Host for Engine {
     }
 
     fn looking(&self) -> Looking {
-        self.looking.clone()
+        self.looking
     }
 
     fn screen(&self) -> [u32; 2] {
