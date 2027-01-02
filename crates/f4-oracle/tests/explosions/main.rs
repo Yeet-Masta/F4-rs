@@ -13,6 +13,7 @@ mod blasting;
 #[expect(dead_code, reason = "another test needs more of it")]
 mod bodies;
 mod bursts;
+mod dangers;
 mod hits;
 #[path = "../impacts/forms.rs"]
 #[expect(dead_code, reason = "another test needs more of it")]

@@ -21,6 +21,7 @@ pub mod extra;
 pub mod factions;
 pub mod furnishings;
 pub mod hacking;
+pub mod hazard;
 pub mod hit;
 pub mod impact;
 pub mod inventory;

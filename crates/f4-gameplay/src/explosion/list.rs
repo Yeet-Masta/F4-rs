@@ -1,7 +1,8 @@
 //! All explosions that go on, and what they left behind for a while.
 
 use f4_core::random::Random;
-use f4_forms::Forms;
+use f4_forms::{FormId, Forms};
+use f4_save::people::{Explosions as Saved, ShortReference};
 use f4_world::ReferenceKey;
 use slotmap::{SlotMap, new_key_type};
 
@@ -138,6 +139,24 @@ impl Explosions {
     /// The objects that fade, as saves have them.
     pub fn fading(&self) -> &[Fading] {
         &self.fading
+    }
+
+    /// What saves have of explosions: only what fades. Explosions themselves are gone after loading, as in the original.
+    /// `number` gives the number of a reference.
+    pub fn to_save(&self, number: impl Fn(ReferenceKey) -> FormId) -> Saved {
+        let references =
+            self.fading.iter().map(|fading| ShortReference { reference: number(fading.object), timer: fading.seconds });
+        Saved { references: references.collect() }
+    }
+
+    /// Takes over what a save says. `find` gives the reference with a number, if it is there.
+    pub fn restore(&mut self, saved: &Saved, find: impl Fn(FormId) -> Option<ReferenceKey>) {
+        self.clear();
+        let fading = saved.references.iter().filter_map(|saved| {
+            let object = find(saved.reference)?;
+            Some(Fading { object, seconds: saved.timer })
+        });
+        self.fading.extend(fading);
     }
 
     /// Forgets all explosions and all that fades, as before a save is loaded.

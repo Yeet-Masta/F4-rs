@@ -851,6 +851,11 @@ mod answers {
 
     thread_local!(static SIZE: Cell<f32> = const { Cell::new(0.0) });
 
+    pub extern "win64" fn empty_decal(data: Address) -> Address {
+        write(data, 0, [0_u128; 14]);
+        data
+    }
+
     pub extern "win64" fn decal(_: Address, data: Address) {
         let [width, height]: [f32; 2] = read(data, 0x8c);
         assert_eq!([width, height], [SIZE.get(); 2]);
@@ -1028,7 +1033,7 @@ const ANSWERED_TOO: [(usize, *const c_void); 39] = [
     (0x1_4018_2510, answers::yes as *const c_void), // whether something can have a decal
     (0x1_41d8_0d70, answers::yes as *const c_void),
     (0x1_400f_8c40, answers::nothing as *const c_void), // the cell at a place
-    (0x1_4018_5a20, answers::this as *const c_void),    // empties the data of a decal
+    (0x1_4018_5a20, answers::empty_decal as *const c_void),
     (0x1_403b_b610, answers::decal as *const c_void),
     (0x1_4073_4560, answers::effect as *const c_void),
     (0x1_40d1_9f20, answers::sound_of_impact as *const c_void),
