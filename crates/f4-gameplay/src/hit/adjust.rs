@@ -59,7 +59,8 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
                 hit.kinds.push((link, damage));
             }
         }
-        let about = |place, whose| PerkQuestion { place, whose, weapon: hit.weapon, kind: Some(link) };
+        let about =
+            |place, whose| PerkQuestion { place, whose, knows_other: true, weapon: hit.weapon, kind: Some(link) };
         left = self.ask_about(about(places::KIND, Side::Aggressor), left);
         left = self.ask_about(about(places::INCOMING_KIND, Side::Target), left);
         if hit.is(Marks::RICOCHET) {

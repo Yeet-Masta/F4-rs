@@ -12,11 +12,11 @@ use f4_forms::{
     Form, Forms, Link,
     actor_value::{ActorValue, ActorValueKind},
     body::BodyParts,
-    equipment::{Ammo, WeaponKind},
+    equipment::{Ammo, WeaponKind, WeaponStats},
     instance::MadeWeapon,
 };
 
-use super::{Bout, Fighters, Hit, Marks, Shield, Side, Trait, places};
+use super::{Bout, Fighters, Hit, Marks, PerkQuestion, Shield, Side, Trait, places};
 use crate::magic::resistance::by_strength;
 
 settings! {
@@ -28,21 +28,21 @@ settings! {
         per_point: f32 = Game("fDamageStrengthMult", 1.0),
         /// The factor for the player's fists without strength.
         base: f32 = Game("fDamageStrengthBase", 1.0),
-        /// The factor for a blow with a shield with a strength of 0.
+        /// The factor for a blow with a shield with a blocking skill of 0.
         shield_min: f32 = Game("fShieldBashMin", 0.1),
-        /// The factor for a blow with a shield with a strength of 100.
+        /// The factor for a blow with a shield with a blocking skill of 100.
         shield_max: f32 = Game("fShieldBashMax", 0.5),
-        /// The same for the player with a strength of 0.
+        /// The same for the player with a skill of 0.
         player_shield_min: f32 = Game("fShieldBashPCMin", 0.1),
-        /// The same for the player with a strength of 100.
+        /// The same for the player with a skill of 100.
         player_shield_max: f32 = Game("fShieldBashPCMax", 0.5),
-        /// The factor for a blow with a weapon that is not made for it, with a strength of 0.
+        /// The factor for a blow with a weapon that is not made for it, with a blocking skill of 0.
         weapon_min: f32 = Game("fWeaponBashMin", 0.1),
-        /// The factor for such a blow with a strength of 100.
+        /// The factor for such a blow with a skill of 100.
         weapon_max: f32 = Game("fWeaponBashMax", 0.5),
-        /// The same for the player with a strength of 0.
+        /// The same for the player with a skill of 0.
         player_weapon_min: f32 = Game("fWeaponBashPCMin", 0.1),
-        /// The same for the player with a strength of 100.
+        /// The same for the player with a skill of 100.
         player_weapon_max: f32 = Game("fWeaponBashPCMax", 0.5),
         /// The factor for blows with one crippled arm.
         one_crippled: f32 = Game("fCombatDamageMeleeCrippledSingleMult", 0.67),
@@ -133,7 +133,8 @@ impl StrengthSettings {
     }
 
     /// How much a blow with something does that is not made for it: with a shield, or else with a weapon.
-    pub fn bash(&self, with: Bashing, strength: f32, is_player: bool) -> f32 {
+    /// `skill` is how well somebody blocks.
+    pub fn bash(&self, with: Bashing, skill: f32, is_player: bool) -> f32 {
         let (damage, min, max) = match (with, is_player) {
             (Bashing::Shield(shield), false) => (f32::from(shield.rating), self.shield_min, self.shield_max),
             (Bashing::Shield(shield), true) => {
@@ -142,7 +143,7 @@ impl StrengthSettings {
             (Bashing::Weapon(damage), false) => (damage, self.weapon_min, self.weapon_max),
             (Bashing::Weapon(damage), true) => (damage, self.player_weapon_min, self.player_weapon_max),
         };
-        damage * (strength * (max - min) * 0.01 + min)
+        damage * (skill * (max - min) * 0.01 + min)
     }
 }
 
@@ -156,11 +157,11 @@ pub enum Bashing {
 }
 
 /// The damage of a weapon by itself. Guns without ammunition count as something to strike with.
-pub fn bare_damage(weapon: &MadeWeapon<'_>, ammo: Option<&Ammo>) -> f32 {
-    let damage = f32::from(weapon.stats.damage);
+pub fn bare_damage(weapon: &WeaponStats, ammo: Option<&Ammo>) -> f32 {
+    let damage = f32::from(weapon.damage);
     match ammo {
         Some(ammo) => damage + ammo.damage,
-        None if weapon.stats.kind == Some(WeaponKind::Gun) => weapon.stats.secondary_damage,
+        None if weapon.kind == Some(WeaponKind::Gun) => weapon.secondary_damage,
         None => damage,
     }
 }
@@ -241,7 +242,7 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
         let skill = skill.map_or(1.0, |skill| {
             rules.skills.factor(self.fighters.limited_value(Side::Aggressor, skill), self.is_by_player())
         });
-        let mut damage = bare_damage(weapon, ammo) * rules.body.weapon_factor;
+        let mut damage = bare_damage(&weapon.stats, ammo) * rules.body.weapon_factor;
         if self.is_by_player() && weapon.stats.kind == Some(WeaponKind::HandToHand) {
             damage *= value(Known::Strength).unwrap_or(0.0) * rules.body.per_point + rules.body.base;
         }
@@ -263,11 +264,12 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
         let level_of_aggressor = self.aggressor.filter(|_| aggressor_counts).map_or(1, |aggressor| aggressor.level);
         let level_of_target = self.target.map_or(1, |target| target.level);
         let mut stagger = stagger.wrapping_add(level_of_aggressor).wrapping_sub(level_of_target) as f32;
-        let nothing = Hit::default();
+        let about =
+            |place, whose| PerkQuestion { place, whose, knows_other: aggressor_counts, weapon: None, kind: None };
         if aggressor_counts {
-            stagger = self.ask(places::STAGGER, Side::Aggressor, &nothing, stagger);
+            stagger = self.ask_about(about(places::STAGGER, Side::Aggressor), stagger);
         }
-        stagger = self.ask(places::INCOMING_STAGGER, Side::Target, &nothing, stagger);
+        stagger = self.ask_about(about(places::INCOMING_STAGGER, Side::Target), stagger);
         (stagger as i32).clamp(0, MOST) as u32
     }
 

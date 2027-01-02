@@ -15,7 +15,7 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 use super::{
-    Bout, Command, Fighters, Hit, Marks, Side, Touch, is_gun, places,
+    Bout, Command, Fighters, Hit, Marks, Side, Touch, Trait, is_gun, places,
     strength::{Bashing, bare_damage},
 };
 use crate::{
@@ -268,15 +268,16 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
         bonus
     }
 
-    /// The damage of a blow with a shield, or else with the weapon in the hand.
+    /// The damage of a blow with a shield, or else with the weapon in the hand. What its parts change does not count, as
+    /// in the original.
     fn bash(&mut self, hit: &mut Hit<'a>, blow: &Blow<'a>) {
         let Some(aggressor) = self.aggressor else { return };
         let with = aggressor
             .shield
             .map(Bashing::Shield)
-            .or_else(|| blow.weapon.map(|weapon| Bashing::Weapon(bare_damage(weapon, None))));
-        let strength = self.fighters.value(Side::Aggressor, Known::Strength.link());
-        let damage = with.map_or(0.0, |with| self.rules.strength.body.bash(with, strength, aggressor.is_player));
+            .or_else(|| blow.weapon.map(|weapon| Bashing::Weapon(bare_damage(&weapon.form.data.stats, None))));
+        let skill = self.fighters.value(Side::Aggressor, Trait::Block.link());
+        let damage = with.map_or(0.0, |with| self.rules.strength.body.bash(with, skill, aggressor.is_player));
         let factor = hit.attack.map_or(1.0, |attack| attack.damage_factor);
         hit.health = self.ask(places::BASH, Side::Aggressor, hit, damage * factor);
         hit.physical = hit.health;
@@ -384,7 +385,7 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
             hit.health = (hit.health + self.rules.others.thrown_base) * strength;
             hit.health = self.ask(places::TELEKINESIS, Side::Aggressor, &hit, hit.health);
         }
-        if collision.is_own {
+        if collision.is_own && self.target.is_some() {
             hit.health = 0.0;
         }
         hit.total = hit.health;

@@ -408,6 +408,8 @@ pub struct PerkQuestion<'a> {
     pub place: Place,
     /// Who has them.
     pub whose: Side,
+    /// Whether they know of the other one. If an explosion or a trap makes somebody stagger, nobody is behind it.
+    pub knows_other: bool,
     /// The weapon.
     pub weapon: Option<&'a MadeWeapon<'a>>,
     /// The kind of damage.
@@ -605,7 +607,7 @@ mod places {
 impl<'a, F: Fighters> Bout<'a, '_, F> {
     /// What perks of one side make of a number, or the number itself if nobody is there.
     fn ask(&mut self, place: Place, whose: Side, hit: &Hit<'a>, number: f32) -> f32 {
-        self.ask_about(PerkQuestion { place, whose, weapon: hit.weapon, kind: None }, number)
+        self.ask_about(PerkQuestion { place, whose, knows_other: true, weapon: hit.weapon, kind: None }, number)
     }
 
     fn ask_about(&mut self, question: PerkQuestion<'_>, number: f32) -> f32 {

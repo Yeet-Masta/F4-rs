@@ -1,0 +1,65 @@
+//! What a hit does, whom explosions and hazards reach, and what saves have of them: ours against the game's own
+//! functions, with the weapons, bodies, explosions and hazards of the owner's plugins.
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+#[path = "../limbs/records.rs"]
+#[expect(dead_code, reason = "another test needs more of it")]
+mod bodies;
+mod hits;
+#[path = "../item_cards/loaded.rs"]
+#[expect(dead_code, reason = "another test needs more of it")]
+mod loaded;
+mod people;
+mod weapons;
+
+type Address = usize;
+
+/// Calls a function of the game at an address, as one with these types.
+macro_rules! call {
+    ($game:expr, $address:expr, fn($($type:ty),*) $(-> $result:ty)? $(, $argument:expr)* $(,)?) => {
+        // SAFETY: the signature was compared with what the original's callers pass, and the objects are the game's own or
+        // have what the function reads.
+        unsafe { $game.function::<unsafe extern "win64" fn($($type),*) $(-> $result)?>($address)($($argument),*) }
+    };
+}
+use call;
+
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Writes into an object of the game.
+fn write<T>(object: Address, offset: usize, value: T) {
+    // SAFETY: the tests only write numbers and addresses into fields of this type.
+    unsafe { ((object + offset) as *mut T).write_unaligned(value) };
+}
+
+fn read<T: Copy>(object: Address, offset: usize) -> T {
+    // SAFETY: as for `write`.
+    unsafe { ((object + offset) as *const T).read_unaligned() }
+}
+
+/// An object full of zeros, which is never freed.
+fn zeros(size: usize) -> Address {
+    vec![0_u128; size.div_ceil(16)].leak().as_mut_ptr().expose_provenance()
+}
+
+/// How many situations a test makes up: fewer without optimization, and as many as `F4_HITS` says if it is set.
+fn rounds(usual: u32) -> u32 {
+    let wanted = std::env::var("F4_HITS").ok().and_then(|count| count.parse().ok());
+    wanted.unwrap_or(if cfg!(debug_assertions) { usual / 5 } else { usual })
+}
+
+/// A number that depends on all of these, and on nothing else.
+fn mixed(numbers: &[u32]) -> u32 {
+    numbers.iter().fold(0x811c_9dc5, |sum, &number| {
+        let sum = (sum ^ number).wrapping_mul(0x0100_0193);
+        (sum ^ sum >> 15).wrapping_mul(0x2c1b_3c6d) ^ sum >> 12
+    })
+}
+
+/// One of these, as the number says.
+fn one_of<T: Copy>(number: u32, things: &[T]) -> T {
+    things[number as usize % things.len()]
+}

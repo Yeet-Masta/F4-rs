@@ -38,12 +38,13 @@ impl LimbResistance {
             let ratio = (self.damage_factor * damage + self.damage_base) / protection;
             let part = ratio.powf(self.exponent);
             let (least, most) = (1.0 - self.most_held_off, 1.0 - self.least_held_off);
+            // Below 0, there is no such power. The least part counts then, as in the original.
             let part = if part > most {
                 most
-            } else if part < least {
-                least
-            } else {
+            } else if part >= least {
                 part
+            } else {
+                least
             };
             part * damage
         } else {
@@ -175,13 +176,13 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
     }
 }
 
-/// From 0 to 1.
+/// A part from 0 to 1, or 0 for what is no number.
 fn limited(part: f32) -> f32 {
     if part > 1.0 {
         1.0
-    } else if part < 0.0 {
-        0.0
-    } else {
+    } else if part >= 0.0 {
         part
+    } else {
+        0.0
     }
 }

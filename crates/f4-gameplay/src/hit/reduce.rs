@@ -106,9 +106,10 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
 
     /// The part of the damage that a shield, a weapon or fists hold off.
     fn part_blocked(&self, hit: &Hit<'a>, target: &Target<'a>, is_without_shield: bool) -> f32 {
-        // Without a shield, the original takes the damage of the weapon that hits, and not of the one that blocks.
+        // Without a shield, the original takes the damage of the weapon that hits, and not of the one that
+        // blocks, and without its parts.
         let rating = target.shield.map_or_else(
-            || hit.weapon.map_or(0.0, |weapon| bare_damage(weapon, hit.ammo)),
+            || hit.weapon.map_or(0.0, |weapon| bare_damage(&weapon.form.data.stats, hit.ammo)),
             |shield| f32::from(shield.rating),
         );
         let skill = self.fighters.value(Side::Target, Trait::Block.link());
