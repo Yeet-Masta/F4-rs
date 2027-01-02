@@ -118,9 +118,11 @@ impl<K: PartialEq> Marks<K> {
     }
 
     fn has_room(&self, mark: &Mark<K>, place: Vec3, room: f32, player: Vec3, limits: &Limits) -> bool {
+        // As in the original, a negative limit is a very large one.
+        let most_per_frame = limits.most_per_frame as u32;
         limits.is_on
             && place.distance(player) <= limits.distance
-            && self.added_in_frame < limits.most_per_frame as u32
+            && self.added_in_frame < most_per_frame
             && !(room > 0.0 && self.marks.iter().any(|(_, other)| is_too_close(mark, other, room)))
     }
 
@@ -151,8 +153,8 @@ impl<K: PartialEq> Marks<K> {
         self.lasting.retain(|(_, mark)| mark.cell != Some(cell));
     }
 
-    /// Takes away what may be on something that is not there any more: all that touches a sphere, but for what is on
-    /// things that move.
+    /// Takes away what may be on something that is not there any more: all that touches a sphere. What lasts stays, and
+    /// so does what is on things that move.
     pub fn remove_near(&mut self, sphere: &Sphere) {
         self.remove_where(|mark| mark.on.is_none() && touches(&mark.decal, sphere));
     }

@@ -30,7 +30,7 @@ pub struct Spray {
 
 /// A drop that flies. Whoever knows what is in its way says where it lands.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Drop {
+pub struct Droplet {
     /// Where it starts.
     pub start: Vec3,
     /// How far it can come.
@@ -60,7 +60,7 @@ impl Spray {
         look: &material::Decal,
         reach: &SprayReach,
         random: &mut Random,
-    ) -> Option<Drop> {
+    ) -> Option<Droplet> {
         const SPREAD: f32 = 20.0;
         if self.is_over() || age > 1.0 {
             return None;
@@ -69,11 +69,11 @@ impl Spray {
         let spread = Vec3::from_array([(); 3].map(|()| random.between(-SPREAD, SPREAD)));
         let start = source.translation;
         let ahead = start + maths::direction(source.rotation.z_axis) * reach.distance;
-        Some(Drop { start, end: ahead + spread - Vec3::Z * (age * reach.drop), size })
+        Some(Droplet { start, end: ahead + spread - Vec3::Z * (age * reach.drop), size })
     }
 
     /// The mark of a drop that has hit something, which counts.
-    pub fn land(&mut self, drop: Drop, hit: Hit, look: &material::Decal, random: &mut Random) -> Decal {
+    pub fn land(&mut self, drop: Droplet, hit: Hit, look: &material::Decal, random: &mut Random) -> Decal {
         const DEPTH: f32 = 48.0;
         self.left = self.left.saturating_sub(1);
         let turn = -random.angle();
