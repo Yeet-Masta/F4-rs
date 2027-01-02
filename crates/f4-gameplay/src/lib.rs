@@ -23,6 +23,7 @@ pub mod magic;
 pub mod progress;
 pub mod projectile;
 pub mod radio;
+pub mod saved;
 pub mod scenes;
 pub mod scripts;
 pub mod settlement;
