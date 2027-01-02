@@ -646,3 +646,11 @@ fn flames_burn_the_same() {
     let does = &["Ended", "Hurt", "Triggered", "Exploded", "Shown", "Pushed", "Splashed", "Stretched"];
     Class { motion: Record::FLAMES, construct: 0x140fb6e90, prepare: 0x140fb80c0, does }.compare();
 }
+
+/// What goes into a barrier and out of it, physics says. Only how long it stands is its own.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn barriers_stand_as_long() {
+    let class = Class { motion: Record::BARRIER, construct: 0x140fa2e60, prepare: 0x140fa3fa0, does: &["Ended"] };
+    class.compare();
+}
