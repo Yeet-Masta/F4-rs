@@ -67,7 +67,7 @@ pub struct Puppet<G = NoGraph> {
     sequence: Option<usize>,
     /// On which bones the parts are, once it hangs on somebody.
     seats: Vec<Seat>,
-    /// How long it has moved, in seconds.
+    /// How long it has been there, in seconds.
     now: f32,
     /// What has changed in the last step.
     changes: Vec<moving::Change>,
@@ -175,16 +175,15 @@ impl<G: Graph, H: Holder> Stage for OnStage<'_, G, H> {
             // As in the original, this takes the place of the size that the file has, if it is not the usual one.
             root.scale = if scale == 1.0 { root.scale } else { scale };
         }
-        puppet.moving.restart();
+        puppet.now = 0.0;
         if let Some(graph) = &mut puppet.graph {
             graph.start(age);
         } else if let Some(sequence) = puppet.sequence {
-            puppet.moving.start(sequence, &Start::default());
-            // Its time begins with the first look at it.
-            puppet.moving.update(0.0);
+            // It goes on where it would be by now.
+            puppet.moving.set_phase(sequence, age);
+            puppet.moving.start(sequence, &Start { from_beginning: false, ..Start::default() });
         }
-        puppet.now = age;
-        let changes = puppet.moving.update(age);
+        let changes = puppet.moving.update(0.0);
         puppet.take(changes);
     }
 
