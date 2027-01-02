@@ -47,7 +47,9 @@ pub struct Rumble {
 impl Trigger<'_> {
     /// Fires once: the sound, all projectiles of the shot, the kick, and what becomes of the round.
     ///
-    /// Returns how many rounds the shot takes, which goes to [`Loader::spend`]. Before that, whoever throws something
+    /// A weapon that needs ammunition has to have some.
+    ///
+    /// Returns how many rounds the shot takes, which goes to [`Loader::spend`]. A trap has no end to them. Before that, whoever throws something
     /// has lost it from their hand ([`Deed::RemoveThrown`]), and after it come [`Deed::MakeNoise`] and the empty case
     /// ([`Trigger::finish`]).
     ///

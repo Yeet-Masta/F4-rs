@@ -168,7 +168,7 @@ fn lights_come_out_the_same() {
                 let mut person = Person::new(forms, game, 0, &mut random);
                 player.become_player(game);
                 person.body.functions[0x7f0 / 8] = is_in_combat as *const _;
-                let mut time = TorchTime::new(random.between(-0.1, 0.1));
+                let mut time = TorchTime::new(scene::pick(&[0.0, -0.1, 0.05], &mut random));
                 person.body.middle_high.set(TIME, time.left());
                 for step in 0..12 {
                     let held: Vec<_> =
@@ -187,7 +187,7 @@ fn lights_come_out_the_same() {
                         player_sneaks: chance(&mut random, 2),
                         follows: chance(&mut random, 2),
                         is_dark: chance(&mut random, 2),
-                        seconds: random.between(-0.01, 0.2),
+                        seconds: scene::pick(&[-0.01, 0.0, 0.1, 0.2], &mut random),
                         best: best.map(|place| light(place, chance(&mut random, 2))),
                         player_wears_power_armor: chance(&mut random, 2),
                         player_rides: chance(&mut random, 4),

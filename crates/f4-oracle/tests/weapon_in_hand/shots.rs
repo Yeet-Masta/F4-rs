@@ -25,7 +25,7 @@ struct Known {
     fights: bool,
     must_hit: bool,
     spreads: bool,
-    /// Whether the first projectile costs nothing.
+    /// Whether the first projectile costs nothing. Every second one after it is the other way round.
     is_free: bool,
     fails: bool,
 }
@@ -43,6 +43,11 @@ fn astray(aim: Vec2, pellet: usize) -> Vec2 {
     aim + Vec2::new(0.01, -0.02) * (pellet + 1) as f32
 }
 
+/// Whether a projectile costs a round, by its number in the shot. The game asks only the first one.
+fn costs(number: u32) -> bool {
+    KNOWN.get().is_free == (number % 2 == 0)
+}
+
 /// Lets a projectile go. Some do not come into the world, but the first one always does: the game crashes without it.
 fn launch(aim: Vec2) -> Option<bool> {
     let number = LAUNCHED.with_borrow_mut(|launched| {
@@ -50,7 +55,7 @@ fn launch(aim: Vec2) -> Option<bool> {
         launched.len() as u32
     });
     let known = KNOWN.get();
-    (number == 1 || !known.fails).then_some(!known.is_free)
+    (number == 1 || !known.fails).then_some(costs(number))
 }
 
 /// Our side.
@@ -92,14 +97,14 @@ macro_rules! answers {
 const AIM: usize = 0x4c;
 
 /// A projectile that the game holds on to. It costs a round unless it has a flag.
-fn projectile() -> usize {
+fn projectile(number: u32) -> usize {
     static PROJECTILE: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| scene::leaked(0x400));
     const FLAGS: usize = 0x260;
     const IS_FREE: u32 = 1 << 20;
     // SAFETY: the object is never freed, and has these two numbers.
     unsafe {
         ((*PROJECTILE + 0x28) as *mut u32).write(0x200);
-        ((*PROJECTILE + FLAGS) as *mut u32).write(if KNOWN.get().is_free { IS_FREE } else { 0 });
+        ((*PROJECTILE + FLAGS) as *mut u32).write(if costs(number) { 0 } else { IS_FREE });
     }
     *PROJECTILE
 }
@@ -120,6 +125,7 @@ answers! {
     0x1_4000_ac90 resolve(_handle: usize, to: &mut usize) -> bool { *to = 0; false }
     0x1_4000_ab60 resolve_other(_handle: usize, to: &mut usize) -> bool { *to = 0; false }
     0x1_40e7_92b0 play_shot(_process: usize, _actor: usize, _index: u32) { did(Deed::PlayShot); }
+    0x1_4047_e380 play_shot_of_trap(_source: usize, _weapon: usize) { did(Deed::PlayShot); }
     0x1_40e0_1600 spread_of(_actor: usize, _index: u32) -> usize {
         if KNOWN.get().spreads { 0x10 } else { 0 }
     }
@@ -134,11 +140,12 @@ answers! {
         }
     }
     0x1_40fc_a260 launch_in_game(to: &mut u32, order: usize) -> *const u32 {
-        *to = u32::from(launch(Vec2::from_array(at(order + AIM))).is_some());
+        let launched = launch(Vec2::from_array(at(order + AIM)));
+        *to = launched.map_or(0, |_| LAUNCHED.with_borrow(Vec::len) as u32);
         to
     }
     0x1_4035_9c50 resolve_projectile(handle: &u32, to: &mut usize) -> bool {
-        *to = if *handle == 0 { 0 } else { projectile() };
+        *to = if *handle == 0 { 0 } else { projectile(*handle) };
         *to != 0
     }
     0x1_4035_a1e0 tell(_source: usize, _event: usize) { did(Deed::TellFired); }
@@ -182,6 +189,7 @@ fn a_shot_does_the_same() {
     const CELL: usize = 0xb8;
     const FORM_KIND: usize = 0x1a;
     const IS_PERSON: u8 = 0x41;
+    const IS_THING: u8 = 0x40;
     const AMMO: usize = 0x10;
     const HELD_FUNCTIONS: usize = 0x1_42d4_2758;
 
@@ -207,13 +215,15 @@ fn a_shot_does_the_same() {
                 if is_player {
                     person.become_player(game);
                 }
-                let has_ammo = !chance(&mut random, 4);
+                let is_held = is_player || !chance(&mut random, 4);
                 let needs_ammo = chance(&mut random, 2);
+                // A trap always has the ammunition of its weapon.
+                let has_ammo = if is_held { !chance(&mut random, 4) } else { needs_ammo };
                 person.held[0].set_ammo(if needs_ammo { forms.address(ammo) } else { 0 });
                 person.held[0].data.set(0, HELD_FUNCTIONS);
                 person.held[0].data.set(AMMO, if has_ammo { forms.address(ammo) } else { 0 });
                 person.body.actor.set(CELL, 0x10_usize);
-                person.body.actor.set(FORM_KIND, IS_PERSON);
+                person.body.actor.set(FORM_KIND, if is_held { IS_PERSON } else { IS_THING });
                 person.body.functions[0x780 / 8] = spend as *const _;
                 let in_menu = chance(&mut random, 4);
                 menus.set(MENU_MODE, u32::from(in_menu));
@@ -222,7 +232,7 @@ fn a_shot_does_the_same() {
                     start: (!chance(&mut random, 8)).then_some(aim),
                     fights: chance(&mut random, 2),
                     must_hit: chance(&mut random, 3),
-                    spreads: !chance(&mut random, 4),
+                    spreads: is_held && !chance(&mut random, 4),
                     is_free: chance(&mut random, 4),
                     fails: chance(&mut random, 4),
                 };
@@ -241,9 +251,9 @@ fn a_shot_does_the_same() {
                 let trigger = Trigger {
                     stats: &held.stats,
                     shooting,
-                    is_held: true,
+                    is_held,
                     shakes_gamepad: is_player && has_ammo && !in_menu,
-                    always_hits: known.must_hit && !known.fights,
+                    always_hits: is_held && known.must_hit && !known.fights,
                 };
                 let mut ours = Ours(Scene::default());
                 let mut spent = (0, 0);
@@ -254,7 +264,9 @@ fn a_shot_does_the_same() {
                         // Nothing kicks that does not spread its shots.
                         ours.0.notes.retain(|note| *note != Note::Did(Deed::Kick));
                     }
-                    spent = (rounds, ours.0.notes.len());
+                    if is_held {
+                        spent = (rounds, ours.0.notes.len());
+                    }
                     trigger.finish(&mut ours);
                 }
                 let context = format!("round {round}: {known:?} {trigger:?} {has_ammo} {needs_ammo}");

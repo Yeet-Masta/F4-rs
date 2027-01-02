@@ -272,10 +272,10 @@ impl Cover {
             let distance = step as f32 * rules.step;
             away = right * (rules.buffer + distance);
             let mut is_free = |room: f32, side: f32| {
-                let sees_from =
-                    |others: &mut dyn FnMut(Vec3) -> f32, away: Vec3| others(site.eyes + away * side) >= 1.0;
-                let mut reach = |from: Vec3| others.reach(from, shot, true);
-                distance <= room && sees_from(&mut reach, right * distance) && sees_from(&mut reach, away)
+                distance <= room
+                    && [right * distance, away]
+                        .into_iter()
+                        .all(|away| others.reach(site.eyes + away * side, shot, true) >= 1.0)
             };
             if is_free(room[0], 1.0) {
                 self.peek = Some(Peek::Right);

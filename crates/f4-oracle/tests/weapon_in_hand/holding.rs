@@ -281,6 +281,10 @@ fn guns_are_held_the_same() {
                     let at = format!("round {round}, frame {frame}");
                     seconds += pick(&[1.0 / 60.0, 0.05, 0.3, 3.0], &mut random);
                     let clock = set_time(game, seconds);
+                    if chance(&mut random, 8) {
+                        posture.gun = scene::posture(&mut random).gun;
+                        person.set_posture(&posture);
+                    }
                     let has_model = !chance(&mut random, 5);
                     let is_shown = !chance(&mut random, 6);
                     model.set(MODEL_FLAGS, if is_shown { 0_u64 } else { 1 << 39 });
