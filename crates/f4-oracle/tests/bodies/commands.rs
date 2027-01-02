@@ -519,7 +519,8 @@ impl<'a> Both<'a> {
                 ours.change(key, Change::Turn(scaled(scaled(torque))));
                 theirs.turn(body, torque);
             }
-            7 => {
+            // After half a turn, both ways are equally long.
+            7 if ours.details(key).unwrap().place.pose().rotation.dot(pose.rotation).abs() > 1e-3 => {
                 ours.change(key, Change::MoveTo { pose, seconds: 0.5 });
                 if can_move {
                     theirs.move_to(body, pose, 0.5);
@@ -611,11 +612,14 @@ impl<'a> Both<'a> {
                 // Nothing can be taken away from what was not weighed yet.
                 self.prepare();
                 let weighing = WEIGHINGS[random.below(2) as usize];
+                let other = self.ours.motion(key).unwrap().bodies.iter().copied().find(|other| *other != key);
                 self.ours.detach(key, weighing);
                 self.theirs.detach(body, original_weighing(weighing));
-                if random.below(3) == 0 {
-                    // Before anything has looked for contacts with what it was held together with.
-                    self.attach(key, weighing, random);
+                if let Some(other) = other.filter(|_| random.below(2) == 0) {
+                    // Nothing has looked for contacts between them yet, and now nothing has to.
+                    self.done.push(format!("attach {} again", number(other)));
+                    self.ours.attach(key, &[other], weighing);
+                    self.theirs.attach(body, &[number(other)], original_weighing(weighing));
                 }
             }
             23 if can_move => {

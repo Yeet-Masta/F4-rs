@@ -144,6 +144,8 @@ impl Engine {
             body.is_added = true;
             body.last_bounds = Box16::EMPTY;
             let is_fixed = body.motion.is_none();
+            // A step may have forgotten that while it was hidden.
+            body.needs_contacts |= !is_fixed;
             if is_fixed {
                 self.todo_for(key).contacts = true;
             } else if start == Start::Awake {
