@@ -10,7 +10,7 @@ use f4_core::name::Name;
 use f4_formats::{Error, Result, hkx::Packfile};
 
 use super::{
-    machines::Machines,
+    machines::{Machines, playing_parts},
     names::{LocalEvent, Names},
     node::{Kind, LocalNode, Node, Payload},
     read::{self, EventFlags},
@@ -159,6 +159,7 @@ impl Family {
                 node.kind = Kind::Reference { graph: roots.get(&path).copied() };
             }
         }
+        family.check_depth()?;
         family.load_clips(folders, files)?;
         family.machines = Machines::of(&family);
         Ok(family)
@@ -173,6 +174,39 @@ impl Family {
         let number = LocalNode(self.nodes.len() as u32); // files cannot have that many
         self.nodes.push(node);
         number
+    }
+
+    /// Finds out whether no node is within itself, and none so deep in others that walks through the graph would need too
+    /// much memory.
+    pub fn check_depth(&self) -> Result<()> {
+        /// Those of the game have 38 at most.
+        const MOST: usize = 250;
+        let wrong = |problem: &str| Err(Error::Invalid { position: 0, problem: problem.into() });
+        // How deep the things below each node go, or 0 while this is not known.
+        let mut depths = vec![0_usize; self.nodes.len()];
+        let mut is_open = vec![false; self.nodes.len()];
+        for start in 0..self.nodes.len() {
+            let mut left = vec![start];
+            while let Some(&node) = left.last() {
+                if depths[node] > 0 {
+                    left.pop();
+                    continue;
+                }
+                let parts = self.nodes[node].kind.parts();
+                let mut parts = parts.iter().map(|part| part.0 as usize).filter(|part| *part < self.nodes.len());
+                if is_open[node] {
+                    let deepest = parts.map(|part| depths[part]).max().unwrap_or_default();
+                    (depths[node], is_open[node]) = (deepest + 1, false);
+                    left.pop();
+                } else if parts.clone().any(|part| is_open[part]) {
+                    return wrong("a part of a graph that is within itself");
+                } else {
+                    is_open[node] = true;
+                    left.extend(parts.by_ref().filter(|part| depths[*part] == 0));
+                }
+            }
+        }
+        if depths.iter().any(|depth| *depth > MOST) { wrong("a graph that is too deep") } else { Ok(()) }
     }
 
     /// Finds what each clip plays. One whose animation is missing plays the pose at rest, which has no length.
@@ -214,6 +248,38 @@ impl Family {
             }
         }
         Ok(Source::default())
+    }
+}
+
+impl Kind {
+    /// Everything that can be active because this is.
+    fn parts(&self) -> Vec<LocalNode> {
+        let others: Vec<_> = match self {
+            Self::Machine(machine) => {
+                let ways = machine.states.iter().flat_map(|state| &state.ways).chain(&machine.wildcards);
+                ways.map(|way| way.effect).collect()
+            }
+            Self::Selector(selector) => vec![selector.effect],
+            Self::Modified { modifier, .. } => vec![*modifier],
+            Self::Modifiers { modifiers, .. } => modifiers.iter().copied().map(Some).collect(),
+            Self::Driven(driven) => vec![driven.modifier],
+            Self::Once { at_start, at_end, .. } => vec![*at_start, *at_end],
+            Self::Graph { .. }
+            | Self::Reference { .. }
+            | Self::Added { .. }
+            | Self::Clip(_)
+            | Self::Blend(_)
+            | Self::Layers(_)
+            | Self::Wrapper { .. }
+            | Self::Offset { .. }
+            | Self::Bones { .. }
+            | Self::Cyclic(_)
+            | Self::Rest
+            | Self::Sequence(_)
+            | Self::Transition(_)
+            | Self::Modifier { .. } => Vec::new(),
+        };
+        playing_parts(self).into_iter().chain(others).flatten().collect()
     }
 }
 

@@ -165,7 +165,8 @@ mod tests {
         assert_eq!(Slot::Bool(&mut true).give(Kind::Real), Some(bits(1.0)));
         assert_eq!(Slot::Real(&mut 2.9).give(Kind::Integer), Some(2));
         assert_eq!(Slot::Integer(&mut 70_000).give(Kind::Short), Some(4464));
-        assert_eq!(Slot::Real(&mut f32::NAN).give(Kind::Real), None);
+        let mut nothing = f32::NAN;
+        assert_eq!(Slot::Real(&mut nothing).give(Kind::Real), None);
         assert_eq!(Slot::Real(&mut 1.0).give(Kind::Other), None);
     }
 

@@ -99,7 +99,7 @@ impl<Node: Copy + Eq + Hash, Event: Copy + Eq + Hash> Machines<Node, Event> {
 }
 
 /// The parts of a node that play, in the order in which machines are looked for.
-fn playing_parts(kind: &Kind) -> Vec<Option<LocalNode>> {
+pub(super) fn playing_parts(kind: &Kind) -> Vec<Option<LocalNode>> {
     match kind {
         Kind::Graph { root } => vec![Some(*root)],
         Kind::Reference { graph } => vec![*graph],

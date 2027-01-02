@@ -385,3 +385,84 @@ impl Graph {
         self.set_sync(node, sync);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{super::names::LocalEvent, *};
+
+    fn source() -> Source {
+        Source { duration: 2.0, ..Source::default() }
+    }
+
+    fn trigger(event: u32, time: f32, is_from_end: bool, is_once: bool) -> Trigger {
+        Trigger { time, signal: Signal { event: Some(LocalEvent(event)), payload: None }, is_from_end, is_once }
+    }
+
+    /// A clip that is at its start, with an event after half a second, one at its end, and one after three seconds.
+    fn start(play: Play, change: impl Fn(&mut ClipSettings)) -> (Clip, ClipState) {
+        let mut settings =
+            ClipSettings { start_time: 0.0, speed: 1.0, enforced_duration: 0.0, user_part: 0.0, cropped: [0.0; 2] };
+        change(&mut settings);
+        let clip = Clip {
+            animation: "Walk.hkt".into(),
+            is_chosen_outside: false,
+            settings,
+            play,
+            flags: ClipFlags::empty(),
+            triggers: [trigger(2, 0.0, true, false), trigger(1, 0.5, false, false), trigger(3, 3.0, false, true)]
+                .into(),
+        };
+        let mut state = ClipState::new(&clip);
+        state.triggers = clip.triggers.to_vec();
+        state.restart(&clip, &source());
+        (clip, state)
+    }
+
+    /// The time after each step, and the events that came.
+    fn run(play: Play, change: impl Fn(&mut ClipSettings), steps: &[f32]) -> Vec<(f32, Vec<u32>)> {
+        let (clip, mut state) = start(play, change);
+        let mut step = |seconds: &f32| {
+            let events = state.advance(&clip, &source(), *seconds);
+            (state.time, events.iter().filter_map(|signal| Some(signal.event?.0)).collect())
+        };
+        steps.iter().map(&mut step).collect()
+    }
+
+    #[test]
+    fn clips_go_round_or_end() {
+        let steps = [0.5, 0.25, 1.5, 1.0];
+        let round = [(0.5, vec![]), (0.75, vec![1]), (0.25, vec![2]), (1.25, vec![1, 3])];
+        assert_eq!(run(Play::Repeat, |_| (), &steps), round);
+        let once = [(0.5, vec![]), (0.75, vec![1]), (2.0, vec![2]), (2.0, vec![3])];
+        assert_eq!(run(Play::Once, |_| (), &steps), once);
+        let there_and_back = [(0.5, vec![]), (0.75, vec![1]), (1.75, vec![2]), (0.75, vec![])];
+        assert_eq!(run(Play::ThereAndBack, |_| (), &steps), there_and_back);
+    }
+
+    #[test]
+    fn speed_and_length_change_how_time_passes() {
+        assert_eq!(run(Play::Repeat, |settings| settings.speed = 2.0, &[0.5])[0].0, 1.0);
+        assert_eq!(run(Play::Repeat, |settings| settings.enforced_duration = 4.0, &[1.0])[0].0, 0.5);
+        // Backwards from the end.
+        assert_eq!(run(Play::Repeat, |settings| settings.speed = -1.0, &[0.5])[0].0, 1.5);
+        assert_eq!(run(Play::Repeat, |settings| settings.start_time = 1.0, &[0.5])[0].0, 1.5);
+        assert_eq!(run(Play::ByUser, |settings| settings.user_part = 0.25, &[0.5])[0].0, 0.5);
+    }
+
+    #[test]
+    fn what_is_cropped_is_left_out() {
+        let times: Vec<_> = run(Play::Repeat, |settings| settings.cropped = [0.5, 0.5], &[0.75, 0.5]);
+        // The event at the end comes where the cropped clip ends.
+        assert_eq!(times, [(1.25, vec![1]), (0.75, vec![2])]);
+    }
+
+    #[test]
+    fn jumps_count_from_the_start() {
+        let (clip, mut state) = start(Play::Repeat, |settings| settings.start_time = 0.5);
+        state.jump(&clip, &source(), 2.0);
+        assert_eq!(state.time, 0.5);
+        let (clip, mut state) = start(Play::ThereAndBack, |_| ());
+        state.jump(&clip, &source(), 3.0);
+        assert_eq!((state.time, state.is_backwards), (1.0, true));
+    }
+}

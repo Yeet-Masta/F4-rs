@@ -360,3 +360,70 @@ fn describe(blend: &mut Sync, lead: &Sync, common: &[Mark]) {
     }
     blend.speed = 1.0;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LEFT: Mark = Mark::Event(EventId(1));
+    const RIGHT: Mark = Mark::Event(EventId(2));
+
+    /// A walk or a run that puts down the right foot in the middle and the left one at the end.
+    fn steps(duration: f32, time: f32) -> Sync {
+        let mut sync = Sync { duration, time, is_cyclic: true, ..Sync::default() };
+        sync.add_point(Point { mark: RIGHT, time: duration / 2.0 });
+        sync.add_point(Point { mark: LEFT, time: duration });
+        sync
+    }
+
+    fn partner(key: u8, sync: Sync, weight: f32, is_new: bool) -> Partner<u8> {
+        Partner { key, sync, weight, is_new }
+    }
+
+    #[test]
+    fn feet_meet_at_the_next_step() {
+        let mut partners = vec![partner(0, steps(2.0, 0.5), 0.5, false), partner(1, steps(1.0, 0.25), 0.5, false)];
+        let mut blend = Sync::default();
+        assert!(keep_step(&mut partners, &mut blend).is_empty());
+        // Half a second is left for the one, and a quarter for the other. Together they take the mean.
+        assert_eq!([0.5 / partners[0].sync.speed, 0.25 / partners[1].sync.speed], [0.375; 2]);
+        // The blend is as long as the one that leads, at its speed.
+        assert_eq!((blend.duration, blend.time, blend.speed), (1.5, 0.375, 1.0));
+        assert_eq!(blend.points(), [Point { mark: RIGHT, time: 0.75 }, Point { mark: LEFT, time: 1.5 }]);
+    }
+
+    #[test]
+    fn what_is_new_jumps_to_the_same_part_of_a_step() {
+        let mut partners = vec![partner(0, steps(2.0, 1.25), 1.0, false), partner(1, steps(1.0, 0.0), 0.0, true)];
+        keep_step(&mut partners, &mut Sync::default());
+        // A quarter of the way from the right foot to the left one.
+        assert_eq!(partners[1].sync.time, 0.625);
+    }
+
+    #[test]
+    fn what_ends_cannot_follow_what_goes_round() {
+        let ends = Sync { duration: 1.0, ..Sync::default() };
+        let mut partners = vec![partner(0, steps(2.0, 0.5), 0.75, false), partner(1, ends, 0.25, false)];
+        let lost = keep_step(&mut partners, &mut Sync::default());
+        // Without a common point only the ends are left, which something that goes round does not stop at.
+        assert_eq!(lost.iter().map(|lost| (lost.key, lost.sync.duration)).collect::<Vec<_>>(), [(1, 0.0)]);
+        assert_eq!(partners.len(), 1);
+    }
+
+    #[test]
+    fn nothing_keeps_step_without_weight() {
+        let mut blend = Sync { duration: 3.0, time: 1.0, ..Sync::default() };
+        keep_step(&mut vec![partner(0, steps(2.0, 0.5), 0.0, false)], &mut blend);
+        assert_eq!((blend.duration, blend.time), (0.0, 0.0));
+    }
+
+    #[test]
+    fn time_goes_round() {
+        let mut sync = steps(2.0, 1.5);
+        sync.pass(1.0);
+        assert_eq!(sync.time, 0.5);
+        let mut endless = Sync::default();
+        endless.pass(7.0);
+        assert_eq!(endless.time, 7.0);
+    }
+}

@@ -35,6 +35,9 @@ mod sync;
 mod transition;
 mod variables;
 
+#[cfg(test)]
+mod tests;
+
 use std::sync::Arc;
 
 use self::{
