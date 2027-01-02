@@ -2,18 +2,28 @@
 //!
 //! - [`data`]: what it shows, as a tree of named values.
 //! - [`arm`]: the arm that carries it, which opens and closes it.
+//! - [`log`]: what the player did, in numbers.
 //! - [`menu`]: its menu, and what the movie of the menu can call.
 //! - [`pages`]: which page is shown.
+//! - [`quests`]: quests with their objectives.
+//! - [`radio`]: stations, and the dial that goes from one to the next.
 //! - [`screen`]: how the picture flickers.
+//! - [`workshops`]: settlements with what they have.
 //!
 //! In a frame, [`Arm::update`](arm::Arm::update) and [`Arm::move_on`](arm::Arm::move_on) let the arm move, each
 //! [`Source`](data::Source) takes over what changed in the game, and the menu hands that to its movie.
+//! [`Tuner::update`](radio::Tuner::update) moves the dial of the radio.
 
 pub mod arm;
 pub mod data;
+pub mod log;
 pub mod menu;
 pub mod pages;
+pub mod quests;
+pub mod radio;
+mod rows;
 pub mod screen;
+pub mod workshops;
 
 /// What the game keeps of the Pip-Boy, whether it is open or not.
 #[derive(Debug, Default)]
@@ -26,6 +36,8 @@ pub struct Pipboy {
     pub pages: pages::Pages,
     /// How its picture is disturbed.
     pub screen: screen::Settings,
+    /// The dial of its radio.
+    pub tuner: radio::Tuner,
 }
 
 impl Pipboy {
