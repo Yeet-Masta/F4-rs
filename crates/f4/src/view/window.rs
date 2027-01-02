@@ -1,21 +1,20 @@
 //! A window in which one moves through a cell.
 
 use std::{
-    collections::HashSet,
     io::Write,
     sync::Arc,
     time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result};
+use f4_platform::input::hardware::Devices;
 use f4_render::light::Lights;
 use wgpu::{util::TextureBlitter, *};
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalSize, PhysicalSize},
-    event::{DeviceEvent, DeviceId, ElementState, KeyEvent, MouseButton, WindowEvent},
+    event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent},
     event_loop::ActiveEventLoop,
-    keyboard::{KeyCode, PhysicalKey},
     window::{CursorGrabMode, Window, WindowId},
 };
 
@@ -25,6 +24,7 @@ use super::{
     clouds::Clouds,
     draw::Things,
     footing::Footing,
+    hands::Hands,
     library::Library,
     scene::Scene,
     viewpoint::Viewpoint,
@@ -43,7 +43,8 @@ pub struct Walk<'a> {
     clock: Clock,
     footing: Footing,
     screen: Option<Screen>,
-    held: HashSet<KeyCode>,
+    devices: Devices,
+    hands: Hands,
     /// Whether the mouse turns the view.
     looks: bool,
     last: Instant,
@@ -59,6 +60,8 @@ pub struct Start<'a> {
     pub viewpoint: Viewpoint,
     pub clock: Clock,
     pub footing: Footing,
+    pub devices: Devices,
+    pub hands: Hands,
 }
 
 /// The time in the game.
@@ -152,7 +155,7 @@ impl<'a> Walk<'a> {
         things: (&'a Things<'a>, &'a Ready<'a>),
         start: Start<'a>,
     ) -> Self {
-        let Start { scene, clouds, lights, viewpoint, clock, footing } = start;
+        let Start { scene, clouds, lights, viewpoint, clock, footing, devices, hands } = start;
         Self {
             card,
             canvas,
@@ -165,7 +168,8 @@ impl<'a> Walk<'a> {
             clock,
             footing,
             screen: None,
-            held: HashSet::new(),
+            devices,
+            hands,
             looks: false,
             last: Instant::now(),
             costs: Costs::default(),
@@ -183,9 +187,10 @@ impl<'a> Walk<'a> {
         self.problem.map_or(Ok(()), Err)
     }
 
-    /// Moves as the keys say that are held, for the seconds since the last picture, and gives these.
-    fn go_on(&mut self) -> f32 {
-        /// How far one gets in a second, and how many times faster with Shift.
+    /// Moves and looks as the player wants for the seconds since the last picture, and gives these. Gives nothing if the
+    /// player wants to end the walk.
+    fn go_on(&mut self) -> Option<f32> {
+        /// How far one gets in a second, and how many times faster one runs.
         const SPEED: f32 = 400.0;
         const RUN: f32 = 8.0;
         /// How many times faster time goes by.
@@ -195,19 +200,28 @@ impl<'a> Walk<'a> {
         let now = Instant::now();
         let passed = (now - self.last).as_secs_f32().min(LONGEST);
         self.last = now;
-        let held = |key| self.held.contains(&key);
-        let way = |more, less| f32::from(u8::from(held(more))) - f32::from(u8::from(held(less)));
-        let ways =
-            [way(KeyCode::KeyW, KeyCode::KeyS), way(KeyCode::KeyD, KeyCode::KeyA), way(KeyCode::KeyE, KeyCode::KeyQ)];
-        let speed = if held(KeyCode::ShiftLeft) { SPEED * RUN } else { SPEED };
-        let faster = if held(KeyCode::KeyT) { HASTE } else { 1.0 };
-        self.footing.go_on(&mut self.viewpoint, ways, speed, passed);
-        self.clock.go_on(passed, faster);
-        passed
+        let wishes = self.hands.read(&mut self.devices, passed);
+        if wishes.leaves {
+            if !self.looks {
+                return None;
+            }
+            self.look(false);
+        }
+        self.viewpoint.turn(wishes.turn, &self.hands.settings);
+        let speed = if wishes.runs { SPEED * RUN } else { SPEED };
+        if wishes.flies {
+            self.footing.fly();
+        }
+        self.footing.go_on(&mut self.viewpoint, wishes.ways, speed, passed);
+        self.clock.go_on(passed, if wishes.hurries { HASTE } else { 1.0 });
+        Some(passed)
     }
 
-    fn draw(&mut self) -> Result<()> {
-        let passed = self.go_on();
+    fn draw(&mut self, events: &ActiveEventLoop) -> Result<()> {
+        let Some(passed) = self.go_on() else {
+            events.exit();
+            return Ok(());
+        };
         let Some(screen) = &self.screen else { return Ok(()) };
         let begin = Instant::now();
         let moment = self.scene.moment(self.clock.hour)?;
@@ -269,10 +283,11 @@ impl ApplicationHandler for Walk<'_> {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        self.devices.window_event(&event);
         match event {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::RedrawRequested => {
-                let drawn = self.draw();
+                let drawn = self.draw(events);
                 self.check(events, drawn);
             }
             WindowEvent::Resized(PhysicalSize { width: width @ 1.., height: height @ 1.. }) => {
@@ -281,30 +296,15 @@ impl ApplicationHandler for Walk<'_> {
                 screen.surface.configure(&self.card.device, &screen.config);
                 self.canvas.resize([width, height]);
             }
-            WindowEvent::Focused(false) => {
-                self.held.clear();
-                self.look(false);
-            }
+            WindowEvent::Focused(false) => self.look(false),
             WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => self.look(true),
-            WindowEvent::KeyboardInput {
-                event: KeyEvent { physical_key: PhysicalKey::Code(key), state, repeat: false, .. },
-                ..
-            } => match (key, state) {
-                (KeyCode::Escape, ElementState::Pressed) if self.looks => self.look(false),
-                (KeyCode::Escape, ElementState::Pressed) => events.exit(),
-                (KeyCode::KeyF, ElementState::Pressed) => self.footing.fly(),
-                (_, ElementState::Pressed) => _ = self.held.insert(key),
-                (_, ElementState::Released) => _ = self.held.remove(&key),
-            },
             _ => {}
         }
     }
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
-        /// How far the view turns for a step of the mouse.
-        const TURN: f64 = 0.002;
-        if let (true, DeviceEvent::MouseMotion { delta: (right, down) }) = (self.looks, event) {
-            self.viewpoint.turn((right * TURN) as f32, (down * TURN) as f32);
+        if self.looks {
+            self.devices.device_event(&event);
         }
     }
 }

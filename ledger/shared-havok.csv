@@ -20,17 +20,17 @@ address,status,rust_path,note
 0x140057a30,dropped,,nothing in the executable refers to it
 0x140057ab0,dropped,,nothing in the executable refers to it
 0x140057b40,dropped,,nothing in the executable refers to it
-0x140057b90,todo,,
+0x140057b90,dropped,,only functions that nothing reaches refer to it
 0x140057c10,dropped,,nothing in the executable refers to it
-0x140057c30,todo,,
+0x140057c30,dropped,,only functions that nothing reaches refer to it
 0x140057c60,todo,,
 0x140057dd0,dropped,,nothing in the executable refers to it
-0x140057e70,todo,,
+0x140057e70,dropped,,only functions that nothing reaches refer to it
 0x140057f50,todo,,
 0x140058030,todo,,
 0x140058110,todo,,
 0x140058260,dropped,,nothing in the executable refers to it
-0x140058280,todo,,
+0x140058280,dropped,,only functions that nothing reaches refer to it
 0x1400582a0,dropped,,nothing in the executable refers to it
 0x1400582f0,dropped,,nothing in the executable refers to it
 0x1400583d0,dropped,,nothing in the executable refers to it
@@ -39,15 +39,15 @@ address,status,rust_path,note
 0x140058590,dropped,,nothing in the executable refers to it
 0x140058610,todo,,
 0x1400586c0,todo,,
-0x140058710,todo,,
-0x140058760,todo,,
+0x140058710,dropped,,only functions that nothing reaches refer to it
+0x140058760,dropped,,only functions that nothing reaches refer to it
 0x140058790,dropped,,nothing in the executable refers to it
 0x1400587e0,dropped,,nothing in the executable refers to it
-0x1400588f0,todo,,
-0x140058940,todo,,
-0x140058990,todo,,
-0x1400589e0,todo,,
-0x140058a30,todo,,
+0x1400588f0,generated,,
+0x140058940,generated,,
+0x140058990,dropped,,only functions that nothing reaches refer to it
+0x1400589e0,generated,,
+0x140058a30,generated,,
 0x140058a90,todo,,
 0x140058b30,todo,,
 0x140058bd0,todo,,
@@ -61,14 +61,14 @@ address,status,rust_path,note
 0x140058cd0,dropped,,nothing in the executable refers to it
 0x140058cf0,dropped,,nothing in the executable refers to it
 0x140058d10,todo,,
-0x140058e20,todo,,
+0x140058e20,dropped,,does nothing
 0x140058e30,dropped,,nothing in the executable refers to it
 0x140058e50,todo,,
 0x140058f10,todo,,
 0x140058f30,todo,,
 0x140059010,dropped,,nothing in the executable refers to it
 0x140059030,todo,,
-0x1400590e0,todo,,
+0x1400590e0,dropped,,only functions that nothing reaches refer to it
 0x1400591c0,todo,,
 0x140059330,todo,,
 0x140059480,todo,,
@@ -77,8 +77,8 @@ address,status,rust_path,note
 0x140059740,dropped,,nothing in the executable refers to it
 0x140059780,dropped,,nothing in the executable refers to it
 0x1400597d0,todo,,
-0x140059800,todo,,
-0x140059840,todo,,
+0x140059800,dropped,,only functions that nothing reaches refer to it
+0x140059840,dropped,,only functions that nothing reaches refer to it
 0x140059890,dropped,,nothing in the executable refers to it
 0x1400599c0,todo,,
 0x140059b10,dropped,,nothing in the executable refers to it
@@ -93,9 +93,9 @@ address,status,rust_path,note
 0x140059f10,dropped,,nothing in the executable refers to it
 0x140059f90,dropped,,nothing in the executable refers to it
 0x14005a020,dropped,,nothing in the executable refers to it
-0x14005a070,todo,,
+0x14005a070,dropped,,only functions that nothing reaches refer to it
 0x14005a0f0,dropped,,nothing in the executable refers to it
-0x14005a110,todo,,
+0x14005a110,dropped,,only functions that nothing reaches refer to it
 0x14005a160,dropped,,nothing in the executable refers to it
 0x14005a1b0,dropped,,nothing in the executable refers to it
 0x14005a250,dropped,,nothing in the executable refers to it
@@ -108,32 +108,32 @@ address,status,rust_path,note
 0x14005a590,dropped,,nothing in the executable refers to it
 0x14005a5e0,dropped,,nothing in the executable refers to it
 0x14005a630,dropped,,nothing in the executable refers to it
-0x14005a700,todo,,
-0x14005a750,todo,,
-0x14005a7a0,todo,,
-0x14005a7f0,todo,,
-0x14005a850,todo,,
-0x14005a8b0,todo,,
-0x14005a910,todo,,
-0x14005a970,todo,,
+0x14005a700,generated,,
+0x14005a750,generated,,
+0x14005a7a0,dropped,,only functions that nothing reaches refer to it
+0x14005a7f0,generated,,
+0x14005a850,generated,,
+0x14005a8b0,generated,,
+0x14005a910,dropped,,only functions that nothing reaches refer to it
+0x14005a970,dropped,,only functions that nothing reaches refer to it
 0x14005a9d0,todo,,
 0x14005aaa0,todo,,
-0x14005ab30,todo,,
+0x14005ab30,merged,,0x140058bd0
 0x14005ab50,todo,,
 0x14005ac00,todo,,
 0x14005ac10,todo,,
 0x14005acd0,todo,,
 0x14005ae00,todo,,
-0x14005b030,todo,,
+0x14005b030,dropped,,only functions that nothing reaches refer to it
 0x14005b140,todo,,
 0x14005b300,todo,,
 0x14005b4f0,todo,,
 0x14005b500,dropped,,nothing in the executable refers to it
 0x14005b5c0,dropped,,nothing in the executable refers to it
-0x14005b660,todo,,
-0x14005b670,todo,,
-0x14005b680,todo,,
-0x14005b690,todo,,
+0x14005b660,dropped,,does nothing
+0x14005b670,dropped,,does nothing
+0x14005b680,dropped,,does nothing
+0x14005b690,dropped,,only functions that nothing reaches refer to it
 0x14005b6a0,todo,,
 0x14005b6b0,dropped,,nothing in the executable refers to it
 0x14005b6d0,dropped,,nothing in the executable refers to it
@@ -151,26 +151,26 @@ address,status,rust_path,note
 0x14005c490,ported,f4_scene::collision::ground::ground,crates/f4-oracle/tests/havok/ground.rs::quarters_are_where_the_game_has_them
 0x14005cb90,ported,f4_scene::collision::ground::finer,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
 0x14005cc80,dropped,,nothing in the executable refers to it
-0x14005ccf0,todo,,
+0x14005ccf0,dropped,,only functions that nothing reaches refer to it
 0x14005cd70,dropped,,nothing in the executable refers to it
-0x14005cd90,todo,,
+0x14005cd90,dropped,,only functions that nothing reaches refer to it
 0x14005cdd0,dropped,,nothing in the executable refers to it
 0x14005ce40,dropped,,nothing in the executable refers to it
 0x14005cea0,todo,,
 0x14005cf10,todo,,
-0x14005d030,todo,,
+0x14005d030,generated,,
 0x14005d0f0,dropped,,nothing in the executable refers to it
 0x14005d190,todo,,
 0x14005d240,dropped,,nothing in the executable refers to it
-0x14005d2a0,todo,,
-0x14005d340,todo,,
-0x14005d380,todo,,
-0x14005d4c0,todo,,
-0x14005d530,todo,,
-0x14005d5b0,todo,,
-0x14005d660,todo,,
-0x14005d6e0,todo,,
-0x14005d760,todo,,
+0x14005d2a0,dropped,,only functions that nothing reaches refer to it
+0x14005d340,dropped,,only functions that nothing reaches refer to it
+0x14005d380,dropped,,only functions that nothing reaches refer to it
+0x14005d4c0,dropped,,only functions that nothing reaches refer to it
+0x14005d530,dropped,,only functions that nothing reaches refer to it
+0x14005d5b0,dropped,,only functions that nothing reaches refer to it
+0x14005d660,dropped,,only functions that nothing reaches refer to it
+0x14005d6e0,dropped,,only functions that nothing reaches refer to it
+0x14005d760,dropped,,only functions that nothing reaches refer to it
 0x14005d7e0,todo,,
 0x14005d8b0,dropped,,nothing in the executable refers to it
 0x14005d910,dropped,,nothing in the executable refers to it
@@ -179,15 +179,15 @@ address,status,rust_path,note
 0x14005dd20,dropped,,nothing in the executable refers to it
 0x14005ddb0,todo,,
 0x14005de80,todo,,
-0x14005df10,todo,,
+0x14005df10,generated,,
 0x14005dfc0,dropped,,nothing in the executable refers to it
 0x14005e020,dropped,,nothing in the executable refers to it
-0x14005e080,todo,,
-0x14005e140,todo,,
+0x14005e080,dropped,,only functions that nothing reaches refer to it
+0x14005e140,dropped,,only functions that nothing reaches refer to it
 0x14005e220,dropped,,nothing in the executable refers to it
-0x14005e280,todo,,
-0x14005e350,todo,,
-0x14005e420,todo,,
+0x14005e280,dropped,,only functions that nothing reaches refer to it
+0x14005e350,dropped,,only functions that nothing reaches refer to it
+0x14005e420,dropped,,only functions that nothing reaches refer to it
 0x14005e4b0,dropped,,nothing in the executable refers to it
 0x14005e5a0,dropped,,nothing in the executable refers to it
 0x14005e600,dropped,,nothing in the executable refers to it
@@ -221,22 +221,22 @@ address,status,rust_path,note
 0x14005f100,dropped,,nothing in the executable refers to it
 0x14005f1a0,dropped,,nothing in the executable refers to it
 0x14005f230,dropped,,nothing in the executable refers to it
-0x14005f280,todo,,
+0x14005f280,generated,,
 0x14005f300,dropped,,nothing in the executable refers to it
 0x14005f340,dropped,,nothing in the executable refers to it
-0x14005f380,todo,,
-0x14005f400,todo,,
+0x14005f380,dropped,,only functions that nothing reaches refer to it
+0x14005f400,dropped,,only functions that nothing reaches refer to it
 0x14005f450,dropped,,nothing in the executable refers to it
 0x14005f580,dropped,,nothing in the executable refers to it
 0x14005f600,todo,,
 0x14005f660,dropped,,nothing in the executable refers to it
 0x14005f6c0,dropped,,nothing in the executable refers to it
-0x14005f720,todo,,
-0x14005f7f0,todo,,
+0x14005f720,dropped,,only functions that nothing reaches refer to it
+0x14005f7f0,dropped,,only functions that nothing reaches refer to it
 0x14005f8e0,dropped,,nothing in the executable refers to it
-0x14005f940,todo,,
-0x14005fa10,todo,,
-0x14005fae0,todo,,
+0x14005f940,dropped,,only functions that nothing reaches refer to it
+0x14005fa10,dropped,,only functions that nothing reaches refer to it
+0x14005fae0,dropped,,only functions that nothing reaches refer to it
 0x14005fb70,dropped,,nothing in the executable refers to it
 0x14005fbd0,dropped,,nothing in the executable refers to it
 0x14005fc30,dropped,,nothing in the executable refers to it
@@ -245,19 +245,19 @@ address,status,rust_path,note
 0x14005fdd0,todo,,
 0x14005fde0,dropped,,nothing in the executable refers to it
 0x14005fdf0,dropped,,nothing in the executable refers to it
-0x14005fe00,todo,,
-0x14005fe90,todo,,
-0x14005ff70,todo,,
-0x140060020,todo,,
-0x1400600d0,todo,,
+0x14005fe00,dropped,,only functions that nothing reaches refer to it
+0x14005fe90,dropped,,only functions that nothing reaches refer to it
+0x14005ff70,dropped,,only functions that nothing reaches refer to it
+0x140060020,dropped,,only functions that nothing reaches refer to it
+0x1400600d0,dropped,,only functions that nothing reaches refer to it
 0x140060140,dropped,,nothing in the executable refers to it
 0x1400601a0,dropped,,nothing in the executable refers to it
-0x140060200,todo,,
-0x1400602c0,todo,,
+0x140060200,dropped,,only functions that nothing reaches refer to it
+0x1400602c0,dropped,,only functions that nothing reaches refer to it
 0x1400603a0,dropped,,nothing in the executable refers to it
-0x140060400,todo,,
-0x1400604d0,todo,,
-0x1400605a0,todo,,
+0x140060400,dropped,,only functions that nothing reaches refer to it
+0x1400604d0,dropped,,only functions that nothing reaches refer to it
+0x1400605a0,dropped,,only functions that nothing reaches refer to it
 0x140060630,dropped,,nothing in the executable refers to it
 0x1400606f0,dropped,,nothing in the executable refers to it
 0x140060870,ported,f4_scene::collision::ground::seen,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
@@ -275,35 +275,35 @@ address,status,rust_path,note
 0x140060f30,dropped,,nothing in the executable refers to it
 0x140060f40,dropped,,nothing in the executable refers to it
 0x140060f50,dropped,,nothing in the executable refers to it
-0x140060f60,todo,,
-0x1400619c0,todo,,
-0x140061c00,todo,,
+0x140060f60,dropped,,only functions that nothing reaches refer to it
+0x1400619c0,dropped,,only functions that nothing reaches refer to it
+0x140061c00,dropped,,only functions that nothing reaches refer to it
 0x140061f40,dropped,,nothing in the executable refers to it
 0x140061fb0,dropped,,nothing in the executable refers to it
-0x140062bb0,todo,,
+0x140062bb0,dropped,,only functions that nothing reaches refer to it
 0x140062f70,dropped,,nothing in the executable refers to it
 0x140063010,dropped,,nothing in the executable refers to it
-0x1400630a0,todo,,
+0x1400630a0,dropped,,only functions that nothing reaches refer to it
 0x140063200,dropped,,nothing in the executable refers to it
 0x140063280,dropped,,nothing in the executable refers to it
 0x140063350,dropped,,nothing in the executable refers to it
-0x1400633a0,todo,,
-0x140063420,todo,,
-0x140063440,todo,,
-0x140063470,todo,,
+0x1400633a0,dropped,,only functions that nothing reaches refer to it
+0x140063420,dropped,,only functions that nothing reaches refer to it
+0x140063440,dropped,,only functions that nothing reaches refer to it
+0x140063470,dropped,,only functions that nothing reaches refer to it
 0x140063490,dropped,,nothing in the executable refers to it
 0x1400634b0,dropped,,nothing in the executable refers to it
 0x1400634d0,dropped,,nothing in the executable refers to it
 0x1400634f0,dropped,,nothing in the executable refers to it
 0x140063510,dropped,,nothing in the executable refers to it
 0x140063530,dropped,,nothing in the executable refers to it
-0x140063590,todo,,
-0x140063670,todo,,
+0x140063590,generated,,
+0x140063670,dropped,,only functions that nothing reaches refer to it
 0x140063740,todo,,
 0x140063a20,dropped,,nothing in the executable refers to it
 0x140063b00,dropped,,nothing in the executable refers to it
-0x140063ba0,todo,,
-0x140063c60,todo,,
+0x140063ba0,dropped,,only functions that nothing reaches refer to it
+0x140063c60,dropped,,only functions that nothing reaches refer to it
 0x140063ce0,todo,,
 0x140063eb0,todo,,
 0x140063fe0,dropped,,nothing in the executable refers to it
@@ -316,13 +316,13 @@ address,status,rust_path,note
 0x1400647b0,dropped,,nothing in the executable refers to it
 0x140064800,dropped,,nothing in the executable refers to it
 0x140064940,dropped,,nothing in the executable refers to it
-0x140064bc0,todo,,
+0x140064bc0,dropped,,only functions that nothing reaches refer to it
 0x140064d40,todo,,
 0x140065000,dropped,,nothing in the executable refers to it
-0x140065150,todo,,
-0x140065230,todo,,
+0x140065150,generated,,
+0x140065230,generated,,
 0x1400653a0,dropped,,nothing in the executable refers to it
-0x140065410,todo,,
+0x140065410,dropped,,only functions that nothing reaches refer to it
 0x140065470,dropped,,nothing in the executable refers to it
 0x1400654f0,dropped,,nothing in the executable refers to it
 0x140065550,dropped,,nothing in the executable refers to it
@@ -330,12 +330,12 @@ address,status,rust_path,note
 0x140065630,dropped,,nothing in the executable refers to it
 0x140065680,dropped,,nothing in the executable refers to it
 0x1400656d0,dropped,,nothing in the executable refers to it
-0x1400659b0,todo,,
-0x1400661b0,todo,,
+0x1400659b0,dropped,,only functions that nothing reaches refer to it
+0x1400661b0,dropped,,only functions that nothing reaches refer to it
 0x140066200,dropped,,nothing in the executable refers to it
 0x140066250,todo,,
-0x1400662f0,todo,,
-0x140066350,todo,,
+0x1400662f0,generated,,
+0x140066350,generated,,
 0x1400663b0,todo,,
 0x140066410,todo,,
 0x140066460,dropped,,nothing in the executable refers to it
@@ -345,22 +345,22 @@ address,status,rust_path,note
 0x140066640,dropped,,nothing in the executable refers to it
 0x140066680,dropped,,nothing in the executable refers to it
 0x140066750,dropped,,nothing in the executable refers to it
-0x140066800,todo,,
+0x140066800,dropped,,only functions that nothing reaches refer to it
 0x140066890,dropped,,nothing in the executable refers to it
 0x140066950,todo,,
 0x140066a30,dropped,,nothing in the executable refers to it
-0x140066ae0,todo,,
-0x140066b40,todo,,
+0x140066ae0,generated,,
+0x140066b40,generated,,
 0x140066b90,dropped,,nothing in the executable refers to it
 0x140066ba0,dropped,,nothing in the executable refers to it
 0x140066bc0,dropped,,nothing in the executable refers to it
 0x140066be0,dropped,,nothing in the executable refers to it
 0x140066cf0,todo,,
-0x140066d70,todo,,
-0x140066dc0,todo,,
+0x140066d70,generated,,
+0x140066dc0,dropped,,does nothing
 0x140066dd0,dropped,,nothing in the executable refers to it
 0x140066de0,dropped,,nothing in the executable refers to it
-0x140066df0,todo,,
+0x140066df0,generated,,
 0x140066fa0,todo,,
 0x1400670b0,todo,,
 0x1400671f0,todo,,
@@ -374,8 +374,8 @@ address,status,rust_path,note
 0x140067af0,todo,,
 0x140067da0,dropped,,nothing in the executable refers to it
 0x140067ee0,dropped,,nothing in the executable refers to it
-0x140067f60,todo,,
-0x140068530,todo,,
+0x140067f60,dropped,,only functions that nothing reaches refer to it
+0x140068530,dropped,,only functions that nothing reaches refer to it
 0x140068f20,todo,,
 0x140068f30,todo,,
 0x140068f40,dropped,,nothing in the executable refers to it
@@ -414,14 +414,14 @@ address,status,rust_path,note
 0x1400696f0,dropped,,nothing in the executable refers to it
 0x140069700,dropped,,nothing in the executable refers to it
 0x14062f710,todo,,
-0x14062f740,todo,,
+0x14062f740,generated,,
 0x14062f7a0,todo,,
 0x14062f8c0,todo,,
-0x14062f9a0,todo,,
+0x14062f9a0,dropped,,only functions that nothing reaches refer to it
 0x14062fa80,todo,,
-0x14062faa0,todo,,
+0x14062faa0,generated,,
 0x14062faf0,todo,,
-0x14062fbc0,todo,,
+0x14062fbc0,dropped,,only functions that nothing reaches refer to it
 0x14062fc60,todo,,
 0x14062ffa0,todo,,
 0x14062fff0,dropped,,nothing in the executable refers to it
@@ -430,21 +430,21 @@ address,status,rust_path,note
 0x140630140,dropped,,nothing in the executable refers to it
 0x1406301c0,dropped,,nothing in the executable refers to it
 0x140630250,dropped,,nothing in the executable refers to it
-0x1406302a0,todo,,
+0x1406302a0,dropped,,only functions that nothing reaches refer to it
 0x140630320,dropped,,nothing in the executable refers to it
-0x140630340,todo,,
+0x140630340,dropped,,only functions that nothing reaches refer to it
 0x140630390,dropped,,nothing in the executable refers to it
 0x1406303b0,todo,,
 0x140630450,dropped,,nothing in the executable refers to it
 0x1406304a0,dropped,,nothing in the executable refers to it
-0x1406304f0,todo,,
-0x140630540,todo,,
-0x1406305e0,todo,,
-0x140630630,todo,,
-0x140630680,todo,,
+0x1406304f0,generated,,
+0x140630540,generated,,
+0x1406305e0,generated,,
+0x140630630,generated,,
+0x140630680,generated,,
 0x140630720,todo,,
 0x1406307c0,todo,,
-0x140630850,todo,,
+0x140630850,dropped,,does nothing
 0x140630860,dropped,,nothing in the executable refers to it
 0x140630880,dropped,,nothing in the executable refers to it
 0x1406308a0,dropped,,nothing in the executable refers to it
@@ -457,8 +457,8 @@ address,status,rust_path,note
 0x140630930,dropped,,nothing in the executable refers to it
 0x140630970,todo,,
 0x1406309f0,dropped,,nothing in the executable refers to it
-0x140630a10,todo,,
-0x140630a20,todo,,
+0x140630a10,dropped,,does nothing
+0x140630a20,dropped,,does nothing
 0x140630a30,dropped,,nothing in the executable refers to it
 0x140630a40,dropped,,nothing in the executable refers to it
 0x140630a50,dropped,,nothing in the executable refers to it
@@ -477,23 +477,23 @@ address,status,rust_path,note
 0x140630c70,todo,,
 0x1406311d0,todo,,
 0x140631350,todo,,
-0x1406313c0,todo,,
-0x140631430,todo,,
+0x1406313c0,dropped,,only functions that nothing reaches refer to it
+0x140631430,dropped,,only functions that nothing reaches refer to it
 0x1406314d0,todo,,
 0x140631620,dropped,,nothing in the executable refers to it
 0x140631670,dropped,,nothing in the executable refers to it
 0x1406316f0,dropped,,nothing in the executable refers to it
 0x140631780,dropped,,nothing in the executable refers to it
-0x1406317a0,todo,,
+0x1406317a0,dropped,,only functions that nothing reaches refer to it
 0x1406317f0,dropped,,nothing in the executable refers to it
-0x140631840,todo,,
+0x140631840,dropped,,only functions that nothing reaches refer to it
 0x1406318c0,dropped,,nothing in the executable refers to it
 0x1406319d0,todo,,
-0x140631aa0,todo,,
+0x140631aa0,generated,,
 0x140631b20,todo,,
 0x140631ba0,dropped,,nothing in the executable refers to it
-0x140631c20,todo,,
-0x140631cb0,todo,,
+0x140631c20,dropped,,only functions that nothing reaches refer to it
+0x140631cb0,dropped,,only functions that nothing reaches refer to it
 0x140631df0,dropped,,nothing in the executable refers to it
 0x140631e30,dropped,,nothing in the executable refers to it
 0x140631ee0,dropped,,nothing in the executable refers to it
@@ -511,9 +511,9 @@ address,status,rust_path,note
 0x1406329f0,dropped,,nothing in the executable refers to it
 0x140632a70,dropped,,nothing in the executable refers to it
 0x140632b40,dropped,,nothing in the executable refers to it
-0x140632b90,todo,,
+0x140632b90,dropped,,only functions that nothing reaches refer to it
 0x140632c10,dropped,,nothing in the executable refers to it
-0x140632c30,todo,,
+0x140632c30,dropped,,only functions that nothing reaches refer to it
 0x140632ca0,dropped,,nothing in the executable refers to it
 0x140632ce0,dropped,,nothing in the executable refers to it
 0x140632d20,dropped,,nothing in the executable refers to it
@@ -521,10 +521,10 @@ address,status,rust_path,note
 0x140632e80,todo,,
 0x140632f00,dropped,,nothing in the executable refers to it
 0x140632f30,dropped,,nothing in the executable refers to it
-0x140632fc0,todo,,
+0x140632fc0,dropped,,only functions that nothing reaches refer to it
 0x140632ff0,dropped,,nothing in the executable refers to it
 0x140633030,dropped,,nothing in the executable refers to it
-0x140633070,todo,,
+0x140633070,generated,,
 0x1406330b0,todo,,
 0x140633120,todo,,
 0x140633140,todo,,
@@ -535,34 +535,34 @@ address,status,rust_path,note
 0x140633220,dropped,,nothing in the executable refers to it
 0x140633270,todo,,
 0x1406333f0,todo,,
-0x140633430,todo,,
-0x140633440,todo,,
+0x140633430,dropped,,does nothing
+0x140633440,dropped,,does nothing
 0x140633450,todo,,
-0x140633590,todo,,
+0x140633590,dropped,,the global allocator of Rust takes its place
 0x1406335e0,dropped,,nothing in the executable refers to it
 0x140633860,dropped,,nothing in the executable refers to it
-0x1406338b0,todo,,
-0x1406338e0,todo,,
-0x140633920,todo,,
-0x140633950,todo,,
-0x140633970,todo,,
+0x1406338b0,dropped,,only functions that nothing reaches refer to it
+0x1406338e0,dropped,,only functions that nothing reaches refer to it
+0x140633920,dropped,,only functions that nothing reaches refer to it
+0x140633950,dropped,,only functions that nothing reaches refer to it
+0x140633970,dropped,,only functions that nothing reaches refer to it
 0x140633990,todo,,
 0x140633a40,dropped,,nothing in the executable refers to it
 0x140633aa0,todo,,
-0x140633ad0,todo,,
+0x140633ad0,dropped,,does nothing
 0x140633ae0,todo,,
 0x140633b20,todo,,
 0x140633b50,todo,,
 0x140633b70,dropped,,nothing in the executable refers to it
 0x140633b80,dropped,,nothing in the executable refers to it
-0x140633bb0,todo,,
-0x140633bd0,todo,,
+0x140633bb0,dropped,,only functions that nothing reaches refer to it
+0x140633bd0,dropped,,"messages, timers and checks for developers"
 0x140633f00,dropped,,nothing in the executable refers to it
 0x140633f80,dropped,,nothing in the executable refers to it
 0x140634030,dropped,,nothing in the executable refers to it
-0x140634050,todo,,
+0x140634050,dropped,,only functions that nothing reaches refer to it
 0x1406340a0,dropped,,nothing in the executable refers to it
-0x1406340f0,todo,,
+0x1406340f0,dropped,,only functions that nothing reaches refer to it
 0x1406341b0,dropped,,nothing in the executable refers to it
 0x1406341f0,dropped,,nothing in the executable refers to it
 0x140634230,dropped,,nothing in the executable refers to it
@@ -572,7 +572,7 @@ address,status,rust_path,note
 0x140634650,dropped,,nothing in the executable refers to it
 0x1406346c0,dropped,,nothing in the executable refers to it
 0x1406346f0,dropped,,nothing in the executable refers to it
-0x140634720,todo,,
+0x140634720,dropped,,"messages, timers and checks for developers"
 0x140634860,dropped,,nothing in the executable refers to it
 0x140634890,dropped,,nothing in the executable refers to it
 0x1406348c0,dropped,,nothing in the executable refers to it
@@ -583,68 +583,68 @@ address,status,rust_path,note
 0x140634a20,dropped,,nothing in the executable refers to it
 0x140634a70,dropped,,nothing in the executable refers to it
 0x140634ae0,ported,f4_scene::collision::layers::layers,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
-0x140634bb0,todo,,
-0x140634c10,todo,,
-0x140634ca0,todo,,
-0x140634d30,todo,,
+0x140634bb0,dropped,,"messages, timers and checks for developers"
+0x140634c10,dropped,,only functions that nothing reaches refer to it
+0x140634ca0,generated,,
+0x140634d30,generated,,
 0x140634d90,todo,,
-0x140634de0,todo,,
-0x140634e40,todo,,
-0x140634ea0,todo,,
-0x140634f00,todo,,
-0x140634f60,todo,,
+0x140634de0,dropped,,only functions that nothing reaches refer to it
+0x140634e40,dropped,,only functions that nothing reaches refer to it
+0x140634ea0,dropped,,only functions that nothing reaches refer to it
+0x140634f00,dropped,,only functions that nothing reaches refer to it
+0x140634f60,generated,,
 0x140634fc0,todo,,
-0x140635090,todo,,
+0x140635090,dropped,,"messages, timers and checks for developers"
 0x140635100,dropped,,nothing in the executable refers to it
 0x140635130,dropped,,nothing in the executable refers to it
 0x1406352c0,dropped,,nothing in the executable refers to it
 0x140635320,dropped,,nothing in the executable refers to it
-0x140635380,todo,,
-0x140635490,todo,,
-0x1406354a0,todo,,
+0x140635380,dropped,,"messages, timers and checks for developers"
+0x140635490,dropped,,does nothing
+0x1406354a0,dropped,,does nothing
 0x1406354b0,dropped,,nothing in the executable refers to it
 0x1406354c0,dropped,,nothing in the executable refers to it
 0x1406354d0,dropped,,nothing in the executable refers to it
-0x140635530,todo,,
-0x140635610,todo,,
-0x140635620,todo,,
-0x140635760,todo,,
-0x140635770,todo,,
+0x140635530,dropped,,"messages, timers and checks for developers"
+0x140635610,dropped,,"messages, timers and checks for developers"
+0x140635620,dropped,,"messages, timers and checks for developers"
+0x140635760,dropped,,"messages, timers and checks for developers"
+0x140635770,dropped,,does nothing
 0x140635780,dropped,,nothing in the executable refers to it
 0x140635790,todo,,
-0x1406357a0,todo,,
+0x1406357a0,dropped,,"messages, timers and checks for developers"
 0x1406357b0,dropped,,nothing in the executable refers to it
 0x1406357c0,dropped,,nothing in the executable refers to it
-0x1406357d0,todo,,
-0x140635860,todo,,
-0x140635890,todo,,
+0x1406357d0,dropped,,"messages, timers and checks for developers"
+0x140635860,dropped,,"messages, timers and checks for developers"
+0x140635890,dropped,,"messages, timers and checks for developers"
 0x140635970,todo,,
-0x140635980,todo,,
-0x140635990,todo,,
-0x1406359a0,todo,,
-0x1406359b0,todo,,
-0x140635aa0,todo,,
-0x140635ab0,todo,,
+0x140635980,dropped,,does nothing
+0x140635990,dropped,,does nothing
+0x1406359a0,dropped,,does nothing
+0x1406359b0,dropped,,"messages, timers and checks for developers"
+0x140635aa0,dropped,,only functions that nothing reaches refer to it
+0x140635ab0,dropped,,does nothing
 0x140635ac0,todo,,
 0x140635b00,todo,,
-0x140635b10,todo,,
-0x140635b20,todo,,
-0x140635b30,todo,,
-0x140635b40,todo,,
-0x140635b50,todo,,
-0x140635b60,todo,,
+0x140635b10,dropped,,does nothing
+0x140635b20,dropped,,does nothing
+0x140635b30,dropped,,does nothing
+0x140635b40,dropped,,does nothing
+0x140635b50,dropped,,does nothing
+0x140635b60,dropped,,"messages, timers and checks for developers"
 0x140635b70,dropped,,nothing in the executable refers to it
 0x140635bd0,dropped,,nothing in the executable refers to it
-0x140635bf0,todo,,
+0x140635bf0,dropped,,only functions that nothing reaches refer to it
 0x140635c00,dropped,,nothing in the executable refers to it
 0x140635c50,todo,,
 0x140635cb0,todo,,
-0x140635d20,todo,,
-0x140635d30,todo,,
-0x140635d40,todo,,
-0x140635d80,todo,,
-0x140635d90,todo,,
-0x140635da0,todo,,
+0x140635d20,dropped,,"messages, timers and checks for developers"
+0x140635d30,dropped,,"messages, timers and checks for developers"
+0x140635d40,dropped,,"messages, timers and checks for developers"
+0x140635d80,dropped,,"messages, timers and checks for developers"
+0x140635d90,dropped,,"messages, timers and checks for developers"
+0x140635da0,dropped,,"messages, timers and checks for developers"
 0x140635db0,dropped,,nothing in the executable refers to it
 0x140635dd0,dropped,,nothing in the executable refers to it
 0x140635e10,dropped,,nothing in the executable refers to it
@@ -654,10 +654,10 @@ address,status,rust_path,note
 0x140635ef0,todo,,
 0x1406361f0,dropped,,nothing in the executable refers to it
 0x140636270,dropped,,nothing in the executable refers to it
-0x140636300,todo,,
-0x140636350,todo,,
-0x1406363d0,todo,,
-0x1406363f0,todo,,
+0x140636300,dropped,,only functions that nothing reaches refer to it
+0x140636350,dropped,,only functions that nothing reaches refer to it
+0x1406363d0,dropped,,only functions that nothing reaches refer to it
+0x1406363f0,dropped,,only functions that nothing reaches refer to it
 0x1406364b0,dropped,,nothing in the executable refers to it
 0x140636500,dropped,,nothing in the executable refers to it
 0x140636550,todo,,
@@ -671,7 +671,7 @@ address,status,rust_path,note
 0x140637bd0,todo,,
 0x140637ef0,todo,,
 0x140638170,todo,,
-0x1406388a0,todo,,
+0x1406388a0,dropped,,only functions that nothing reaches refer to it
 0x140638900,todo,,
 0x140638cf0,todo,,
 0x140639000,todo,,
@@ -680,44 +680,44 @@ address,status,rust_path,note
 0x140639250,todo,,
 0x140639350,todo,,
 0x140639430,dropped,,nothing in the executable refers to it
-0x1406394d0,todo,,
+0x1406394d0,dropped,,only functions that nothing reaches refer to it
 0x140639520,dropped,,nothing in the executable refers to it
 0x1406395a0,dropped,,nothing in the executable refers to it
-0x140639670,todo,,
-0x1406396c0,todo,,
+0x140639670,dropped,,only functions that nothing reaches refer to it
+0x1406396c0,dropped,,only functions that nothing reaches refer to it
 0x140639740,dropped,,nothing in the executable refers to it
-0x140639760,todo,,
+0x140639760,dropped,,only functions that nothing reaches refer to it
 0x140639790,todo,,
 0x140639860,dropped,,nothing in the executable refers to it
 0x140639900,dropped,,nothing in the executable refers to it
-0x1406399b0,todo,,
+0x1406399b0,dropped,,only functions that nothing reaches refer to it
 0x140639a70,todo,,
 0x140639ba0,dropped,,nothing in the executable refers to it
 0x140639c30,dropped,,nothing in the executable refers to it
 0x140639d00,dropped,,nothing in the executable refers to it
 0x140639d60,dropped,,nothing in the executable refers to it
 0x140639f00,dropped,,nothing in the executable refers to it
-0x140639f50,todo,,
+0x140639f50,generated,,
 0x14063a070,dropped,,nothing in the executable refers to it
 0x14063a0e0,dropped,,nothing in the executable refers to it
 0x14063a110,dropped,,nothing in the executable refers to it
 0x14063a150,dropped,,nothing in the executable refers to it
 0x14063a280,dropped,,nothing in the executable refers to it
-0x14063a2d0,todo,,
-0x14063a330,todo,,
+0x14063a2d0,generated,,
+0x14063a330,dropped,,only functions that nothing reaches refer to it
 0x14063a3a0,dropped,,nothing in the executable refers to it
 0x14063a3e0,dropped,,nothing in the executable refers to it
 0x14063a470,dropped,,nothing in the executable refers to it
 0x14063a4f0,dropped,,nothing in the executable refers to it
-0x14063a540,todo,,
+0x14063a540,dropped,,does nothing
 0x14063a550,dropped,,nothing in the executable refers to it
-0x14063a580,todo,,
-0x14063a5a0,todo,,
+0x14063a580,dropped,,only functions that nothing reaches refer to it
+0x14063a5a0,generated,,
 0x14063a5f0,dropped,,nothing in the executable refers to it
 0x14063a610,dropped,,nothing in the executable refers to it
 0x14063a630,dropped,,nothing in the executable refers to it
 0x14063a640,dropped,,nothing in the executable refers to it
-0x14063a6a0,todo,,
+0x14063a6a0,dropped,,does nothing
 0x14063a6b0,dropped,,nothing in the executable refers to it
 0x14063a6c0,dropped,,nothing in the executable refers to it
 0x14063a6d0,dropped,,nothing in the executable refers to it
@@ -731,7 +731,7 @@ address,status,rust_path,note
 0x14063aa90,todo,,
 0x14063ab30,dropped,,nothing in the executable refers to it
 0x14063ab90,dropped,,nothing in the executable refers to it
-0x14063acc0,todo,,
+0x14063acc0,dropped,,only functions that nothing reaches refer to it
 0x14063ad70,dropped,,nothing in the executable refers to it
 0x14063ae80,dropped,,nothing in the executable refers to it
 0x14063af40,todo,,
@@ -747,9 +747,9 @@ address,status,rust_path,note
 0x14063b450,dropped,,nothing in the executable refers to it
 0x14063b4d0,dropped,,nothing in the executable refers to it
 0x14063b560,dropped,,nothing in the executable refers to it
-0x14063b580,todo,,
+0x14063b580,dropped,,only functions that nothing reaches refer to it
 0x14063b5d0,dropped,,nothing in the executable refers to it
-0x14063b620,todo,,
+0x14063b620,dropped,,only functions that nothing reaches refer to it
 0x14063b690,todo,,
 0x14063b7c0,dropped,,nothing in the executable refers to it
 0x14063b810,dropped,,nothing in the executable refers to it
@@ -778,34 +778,34 @@ address,status,rust_path,note
 0x14063c3e0,todo,,
 0x14063c480,todo,,
 0x14063c4c0,todo,,
-0x14063c530,todo,,
-0x14063cf90,todo,,
-0x14063d1d0,todo,,
+0x14063c530,dropped,,only functions that nothing reaches refer to it
+0x14063cf90,dropped,,only functions that nothing reaches refer to it
+0x14063d1d0,dropped,,only functions that nothing reaches refer to it
 0x14063d510,dropped,,nothing in the executable refers to it
 0x14063d580,dropped,,nothing in the executable refers to it
 0x14063e170,todo,,
 0x14063e400,dropped,,nothing in the executable refers to it
-0x14063e440,todo,,
-0x14063e4d0,todo,,
+0x14063e440,dropped,,only functions that nothing reaches refer to it
+0x14063e4d0,dropped,,only functions that nothing reaches refer to it
 0x14063e540,todo,,
 0x14063eb00,dropped,,nothing in the executable refers to it
 0x14063eb80,dropped,,nothing in the executable refers to it
 0x14063ec10,dropped,,nothing in the executable refers to it
-0x14063ec60,todo,,
-0x14063ece0,todo,,
-0x14063ed00,todo,,
+0x14063ec60,dropped,,only functions that nothing reaches refer to it
+0x14063ece0,dropped,,only functions that nothing reaches refer to it
+0x14063ed00,dropped,,only functions that nothing reaches refer to it
 0x14063ed30,todo,,
-0x14063ee00,todo,,
+0x14063ee00,merged,,0x14063ed30
 0x14063eed0,todo,,
-0x14063ef90,todo,,
+0x14063ef90,merged,,0x14063eed0
 0x14063f050,todo,,
-0x14063f110,todo,,
-0x14063f190,todo,,
-0x14063f210,todo,,
+0x14063f110,dropped,,only functions that nothing reaches refer to it
+0x14063f190,dropped,,only functions that nothing reaches refer to it
+0x14063f210,dropped,,only functions that nothing reaches refer to it
 0x14063f290,todo,,
 0x14063f370,todo,,
-0x14063f450,todo,,
-0x14063f530,todo,,
+0x14063f450,dropped,,only functions that nothing reaches refer to it
+0x14063f530,dropped,,only functions that nothing reaches refer to it
 0x14063f600,todo,,
 0x14063f6e0,dropped,,nothing in the executable refers to it
 0x14063f780,dropped,,nothing in the executable refers to it
@@ -852,12 +852,12 @@ address,status,rust_path,note
 0x140642430,dropped,,nothing in the executable refers to it
 0x1406424b0,dropped,,nothing in the executable refers to it
 0x140642540,dropped,,nothing in the executable refers to it
-0x140642590,todo,,
+0x140642590,dropped,,only functions that nothing reaches refer to it
 0x140642610,dropped,,nothing in the executable refers to it
-0x140642630,todo,,
+0x140642630,dropped,,only functions that nothing reaches refer to it
 0x1406426a0,todo,,
 0x140642710,todo,,
-0x1406429c0,todo,,
+0x1406429c0,dropped,,only functions that nothing reaches refer to it
 0x140642a70,todo,,
 0x140642b40,dropped,,nothing in the executable refers to it
 0x140642bb0,dropped,,nothing in the executable refers to it
@@ -874,29 +874,29 @@ address,status,rust_path,note
 0x140643110,dropped,,nothing in the executable refers to it
 0x140643140,dropped,,nothing in the executable refers to it
 0x140643180,dropped,,nothing in the executable refers to it
-0x140643320,todo,,
+0x140643320,generated,,
 0x1406433c0,dropped,,nothing in the executable refers to it
-0x140643420,todo,,
+0x140643420,generated,,
 0x140643540,dropped,,nothing in the executable refers to it
 0x140643590,dropped,,nothing in the executable refers to it
 0x1406435e0,dropped,,nothing in the executable refers to it
-0x140643710,todo,,
+0x140643710,dropped,,only functions that nothing reaches refer to it
 0x140643780,dropped,,nothing in the executable refers to it
-0x140643840,todo,,
-0x1406438b0,todo,,
+0x140643840,generated,,
+0x1406438b0,generated,,
 0x140643910,dropped,,nothing in the executable refers to it
-0x1406439a0,todo,,
+0x1406439a0,generated,,
 0x1406439e0,todo,,
 0x140643a80,todo,,
 0x140643b00,dropped,,nothing in the executable refers to it
 0x140643b40,dropped,,nothing in the executable refers to it
 0x140643b80,dropped,,nothing in the executable refers to it
-0x140643bf0,todo,,
+0x140643bf0,dropped,,only functions that nothing reaches refer to it
 0x140643c90,dropped,,nothing in the executable refers to it
-0x140643cd0,todo,,
-0x140643e20,todo,,
+0x140643cd0,dropped,,only functions that nothing reaches refer to it
+0x140643e20,dropped,,only functions that nothing reaches refer to it
 0x140643eb0,todo,,
-0x140643f40,todo,,
+0x140643f40,generated,,
 0x140643fd0,todo,,
 0x1406440d0,dropped,,nothing in the executable refers to it
 0x140644110,dropped,,nothing in the executable refers to it
@@ -909,16 +909,16 @@ address,status,rust_path,note
 0x1406444e0,dropped,,nothing in the executable refers to it
 0x140644560,todo,,
 0x1406445f0,dropped,,nothing in the executable refers to it
-0x140644660,todo,,
-0x140644670,todo,,
+0x140644660,dropped,,only functions that nothing reaches refer to it
+0x140644670,dropped,,only functions that nothing reaches refer to it
 0x140644680,dropped,,nothing in the executable refers to it
 0x1406446b0,dropped,,nothing in the executable refers to it
 0x1406446f0,dropped,,nothing in the executable refers to it
 0x140644730,dropped,,nothing in the executable refers to it
 0x1429a2a70,dropped,,nothing in the executable refers to it
 0x1429a2a80,dropped,,nothing in the executable refers to it
-0x1429a2a90,todo,,
-0x1429a2ac0,todo,,
+0x1429a2a90,generated,,
+0x1429a2ac0,generated,,
 0x1429a2af0,generated,,
 0x1429a2b00,generated,,
 0x1429a2b20,todo,,
@@ -985,7 +985,7 @@ address,status,rust_path,note
 0x1429d9370,generated,,
 0x1429d9390,generated,,
 0x1429d93c0,generated,,
-0x1429d93f0,todo,,
+0x1429d93f0,dropped,,only functions that nothing reaches refer to it
 0x1429d9420,dropped,,nothing in the executable refers to it
 0x1429d9430,dropped,,nothing in the executable refers to it
 0x1429d9440,dropped,,nothing in the executable refers to it
@@ -1066,12 +1066,12 @@ address,status,rust_path,note
 0x1429d9de0,dropped,,nothing in the executable refers to it
 0x1429d9df0,dropped,,nothing in the executable refers to it
 0x1429d9e00,dropped,,nothing in the executable refers to it
-0x1429d9e10,todo,,
+0x1429d9e10,generated,,
 0x1429d9e40,todo,,
 0x1429d9e50,generated,,
 0x1429d9e70,generated,,
 0x1429d9e90,generated,,
-0x1429d9ea0,todo,,
+0x1429d9ea0,generated,,
 0x1429d9eb0,generated,,
 0x1429d9ed0,generated,,
 0x1429d9ef0,generated,,
@@ -1082,17 +1082,17 @@ address,status,rust_path,note
 0x1429da040,generated,,
 0x142b52990,dropped,,nothing in the executable refers to it
 0x142b529a0,dropped,,nothing in the executable refers to it
-0x142b529b0,todo,,
-0x142b529c0,todo,,
-0x142b529d0,todo,,
+0x142b529b0,generated,,
+0x142b529c0,generated,,
+0x142b529d0,generated,,
 0x142b529e0,dropped,,nothing in the executable refers to it
 0x142b529f0,dropped,,nothing in the executable refers to it
-0x142b52a00,todo,,
+0x142b52a00,generated,,
 0x142b52a10,generated,,
 0x142b52a20,dropped,,nothing in the executable refers to it
 0x142b52a30,dropped,,nothing in the executable refers to it
 0x142b52a40,dropped,,nothing in the executable refers to it
-0x142b52a50,todo,,
+0x142b52a50,generated,,
 0x142b700a0,dropped,,nothing in the executable refers to it
 0x142b700b0,dropped,,nothing in the executable refers to it
 0x142b700c0,dropped,,nothing in the executable refers to it
@@ -1107,7 +1107,7 @@ address,status,rust_path,note
 0x142b70220,dropped,,nothing in the executable refers to it
 0x142b70230,dropped,,nothing in the executable refers to it
 0x142b70240,dropped,,nothing in the executable refers to it
-0x142b70250,todo,,
+0x142b70250,dropped,,only functions that nothing reaches refer to it
 0x142b702b0,dropped,,nothing in the executable refers to it
 0x142b702c0,dropped,,nothing in the executable refers to it
 0x142b702d0,dropped,,nothing in the executable refers to it
@@ -1119,7 +1119,7 @@ address,status,rust_path,note
 0x142b70360,dropped,,nothing in the executable refers to it
 0x142b70370,generated,f4_core::settings::Settings,
 0x142b703b0,generated,f4_core::settings::Settings,
-0x142b703f0,todo,,
+0x142b703f0,generated,,
 0x142b70400,dropped,,nothing in the executable refers to it
 0x142b70460,todo,,
 0x142b704c0,dropped,,nothing in the executable refers to it
@@ -1127,7 +1127,7 @@ address,status,rust_path,note
 0x142b704e0,dropped,,nothing in the executable refers to it
 0x142b704f0,dropped,,nothing in the executable refers to it
 0x142b70500,dropped,,nothing in the executable refers to it
-0x142b70510,todo,,
+0x142b70510,generated,,
 0x142b70570,dropped,,nothing in the executable refers to it
 0x142b705d0,dropped,,nothing in the executable refers to it
 0x142b705e0,dropped,,nothing in the executable refers to it
@@ -1142,7 +1142,7 @@ address,status,rust_path,note
 0x142b70710,dropped,,nothing in the executable refers to it
 0x142b70720,dropped,,nothing in the executable refers to it
 0x142b70730,dropped,,nothing in the executable refers to it
-0x142b70740,todo,,
-0x142b70750,todo,,
+0x142b70740,generated,,
+0x142b70750,generated,,
 0x142b70760,generated,f4_core::settings::Settings,
 0x142b707a0,generated,f4_core::settings::Settings,

@@ -5,6 +5,7 @@ mod card;
 mod clouds;
 mod draw;
 mod footing;
+mod hands;
 mod library;
 mod load;
 mod scene;
@@ -13,7 +14,7 @@ mod viewpoint;
 mod waters;
 mod window;
 
-use std::{collections::HashMap, fs, io::Write, path::Path};
+use std::{collections::HashMap, f32::consts::PI, fs, io::Write, path::Path};
 
 use anyhow::{Context, Result};
 use f4_core::name::Name;
@@ -22,11 +23,14 @@ use f4_forms::{
     cell::Cell,
     form::{Form, FormId},
 };
+use f4_gameplay::controls::fastest_turn;
+use f4_platform::input::hardware::Devices;
 use f4_render::{
     View,
     light::{Lamp, Lights},
 };
 use f4_scene::{cell, light, mesh, model::Appearance, water};
+use glam::Vec2;
 use wgpu::InstanceDescriptor;
 use winit::event_loop::EventLoop;
 
@@ -36,6 +40,7 @@ use self::{
     clouds::Clouds,
     draw::{Painter, Things},
     footing::{Footing, Surroundings},
+    hands::Hands,
     library::Library,
     load::Game,
     scene::{Moment, Scene},
@@ -119,13 +124,32 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let ready = canvas.prepare(&mut library, &things);
     let surroundings = Surroundings::new(out, &game, &scene, |path| Some(library.model(path)?.file))?;
     library.report(out)?;
+    let hands = Hands::load(out, wish.data, fastest(&game))?;
+    let (devices, problem) = Devices::with_gamepads();
+    if let Some(problem) = problem {
+        writeln!(out, "{problem}")?;
+    }
     out.flush()?;
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
-    let start = Start { scene: &scene, clouds, lights, viewpoint, clock, footing: Footing::new(surroundings) };
+    let start =
+        Start { scene: &scene, clouds, lights, viewpoint, clock, devices, hands, footing: Footing::new(surroundings) };
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)
+}
+
+/// The fastest that people can turn who stand, to the right and up, in radians per second.
+fn fastest(game: &Game) -> Vec2 {
+    /// What a way to move has that says nothing else.
+    const USUAL: Vec2 = Vec2::splat(PI);
+    let race = game.forms.named(Name::new("HumanRace")).and_then(|id| game.forms.races.get(id));
+    let speeds = race.and_then(|race| {
+        let walking = race.data.movements[0]?;
+        let own = race.data.speeds.iter().find(|(movement, _)| *movement == Some(walking));
+        Some(own.map_or(&game.forms.get(walking)?.data.speeds, |(_, speeds)| speeds))
+    });
+    speeds.map_or(USUAL, |speeds| fastest_turn(speeds, 0.0, false))
 }
 
 /// How many times faster days go by in a new game.

@@ -27,10 +27,11 @@ usage: f4 inspect <file> [<path in it>]
 
        f4 walk <Data folder> <cell> [<x> <y> <z> <heading> <pitch> [<hour>]]
 
-  Opens a window in the same place. One walks with W, A, S and D, and faster with Shift. F lets
-  one fly through walls, up and down with E and Q, until it is pressed again. A click on the
-  window lets the mouse turn the view, until Escape. T makes time go faster, and one more Escape
-  ends the program.";
+  Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
+  player's own controls and settings: one walks with W, A, S and D, and faster with the left
+  Shift. G lets one fly through walls, up with Space and down with the left Ctrl, until it is
+  pressed again. A click on the window lets the mouse turn the view, until Escape. T makes time go
+  faster, and one more Escape ends the program.";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
