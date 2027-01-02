@@ -480,3 +480,219 @@ impl Color {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::{maths::Transform, name::Name};
+    use f4_formats::nif::{
+        Block, Link,
+        animation::{
+            Controller, ControllerManager, Curve, InterpolatedController, Key, Keys, NamedObject, ObjectNames,
+            RotationKeys, Sequence as SequenceBlock, SequenceItem, TransformInterpolator, TransformKeys,
+            ValueInterpolator,
+        },
+        object::{Node, Object, Placed, Text, TextKey, TextKeys},
+    };
+    use glam::Quat;
+
+    use super::*;
+
+    const ACTIVE: u16 = 1 << 3;
+    const CAN_MOVE: u32 = 1 << 1;
+    const LEAF: usize = 1;
+
+    fn link(block: usize) -> Link {
+        Link(Some(block))
+    }
+
+    fn controller(next: Link, flags: u16, target: usize) -> Controller {
+        Controller { next, flags, frequency: 1.0, phase: 0.0, start: 0.0, end: 2.0, target: link(target) }
+    }
+
+    fn node(name: &str, controller: Link, children: &[usize]) -> Block {
+        let object = Object { name: Name::new(name), extra_data: Vec::new(), controller };
+        let placed = Placed { object, flags: CAN_MOVE, transform: Transform::IDENTITY, collision: Link(None) };
+        Block::NiNode(Box::new(Node { placed, children: children.iter().copied().map(link).collect() }))
+    }
+
+    /// A door with a leaf that moves to the right in two seconds. Each sequence has a name, whether it starts again,
+    /// and where the leaf is at its start and end.
+    fn door(sequences: &[(&str, bool, [f32; 2])]) -> Nif {
+        const MANAGER: usize = 2;
+        const NAMES: usize = 3;
+        const FIRST: usize = 4;
+        let first_of = |index: usize| FIRST + 4 * index;
+        let named = NamedObject { name: Text("Leaf".into()), object: link(LEAF) };
+        let mut blocks = vec![
+            node("Door", link(MANAGER), &[LEAF]),
+            node("Leaf", Link(None), &[]),
+            Block::NiControllerManager(Box::new(ControllerManager {
+                controller: controller(Link(None), ACTIVE, 0),
+                cumulative: false,
+                sequences: (0..sequences.len()).map(|index| link(first_of(index))).collect(),
+                names: link(NAMES),
+            })),
+            Block::NiDefaultAVObjectPalette(Box::new(ObjectNames { scene: link(0), objects: vec![named] })),
+        ];
+        for (index, &(name, repeats, places)) in sequences.iter().enumerate() {
+            let first = first_of(index);
+            let none = Name::new("");
+            let item = SequenceItem {
+                interpolator: link(first + 2),
+                controller: Link(None),
+                // None, so that it is up to who starts it.
+                priority: u8::MAX,
+                object: Name::new("Leaf"),
+                property: none,
+                controller_kind: Name::new("NiTransformController"),
+                controller_id: none,
+                interpolator_id: none,
+            };
+            let text = |(time, text)| TextKey { time, text: Name::new(text) };
+            let key = |(time, x)| Key { time, value: Vec3::X * x, tangents: None, tcb: None };
+            blocks.extend([
+                Block::NiControllerSequence(Box::new(SequenceBlock {
+                    name: Name::new(name),
+                    grow_by: 1,
+                    items: vec![item],
+                    weight: 1.0,
+                    text_keys: link(first + 1),
+                    cycle: if repeats { 0 } else { 2 },
+                    frequency: 1.0,
+                    start: 0.0,
+                    end: 2.0,
+                    manager: link(MANAGER),
+                    root: none,
+                    notes: Vec::new(),
+                })),
+                Block::NiTextKeyExtraData(Box::new(TextKeys {
+                    name: none,
+                    keys: [(0.0, "start"), (1.0, "Sound: Creak"), (2.0, "end")].map(text).to_vec(),
+                })),
+                Block::NiTransformInterpolator(Box::new(TransformInterpolator {
+                    translation: Vec3::MIN,
+                    rotation: Quat::from_xyzw(f32::MIN, f32::MIN, f32::MIN, f32::MIN),
+                    scale: f32::MIN,
+                    keys: link(first + 3),
+                })),
+                Block::NiTransformData(Box::new(TransformKeys {
+                    rotations: RotationKeys::Whole(Keys::default()),
+                    translations: Keys {
+                        curve: Curve::Linear,
+                        keys: [(0.0, places[0]), (2.0, places[1])].map(key).to_vec(),
+                    },
+                    scales: Keys::default(),
+                })),
+            ]);
+        }
+        Nif { blocks, roots: vec![link(0)] }
+    }
+
+    /// How far the leaf is to the right, if that has changed. Nothing else may have.
+    fn leaf(changes: &[Change]) -> Option<f32> {
+        match changes {
+            [] => None,
+            [Change { block: LEAF, value: Value::Translation(place) }] => Some(place.x),
+            _ => panic!("{changes:?}"),
+        }
+    }
+
+    fn texts(moving: &mut Moving) -> Vec<String> {
+        let text = |event| match event {
+            Event::Text { text, .. } => text.to_string(),
+            Event::Finished { sequence } => format!("{sequence} is over"),
+        };
+        moving.events().into_iter().map(text).collect()
+    }
+
+    #[test]
+    fn a_door_opens_and_stays_open() {
+        let mesh = door(&[("Open", false, [0.0, 10.0]), ("Close", false, [10.0, 0.0])]);
+        let mut door = Moving::new(&mesh);
+        assert_eq!(leaf(&door.update(5.0)), None);
+        assert!(!door.play("Explode", true, 0.0));
+        assert!(door.play("open", true, 0.0));
+        // It begins at the next look, whatever the time is.
+        assert_eq!([100.0, 100.5, 101.5].map(|now| leaf(&door.update(now))), [0.0, 2.5, 7.5].map(Some));
+        assert_eq!(texts(&mut door), ["Sound: Creak"]);
+        assert_eq!(leaf(&door.update(103.0)), Some(10.0));
+        // The last text is exactly at the end, and the original never comes past that.
+        assert_eq!(texts(&mut door), ["0 is over"]);
+        assert_eq!(leaf(&door.update(104.0)), None);
+        // What has changed can be put into a mesh.
+        let mut mesh = mesh;
+        door.play("Close", true, 0.0);
+        let changes = [105.0, 105.5].map(|now| door.update(now));
+        changes.iter().flatten().for_each(|change| change.place(&mut mesh));
+        assert_eq!(mesh.blocks[LEAF].placed().unwrap().transform.translation, Vec3::X * 7.5);
+    }
+
+    #[test]
+    fn two_sequences_mix() {
+        let mut door = Moving::new(&door(&[("Low", true, [0.0, 0.0]), ("High", true, [8.0, 8.0])]));
+        let start = |weight, ease_in, priority| Start { weight, ease_in, priority, ..Start::default() };
+        assert!(door.start(0, &start(3.0, 0.0, 0)) && door.start(1, &start(1.0, 0.0, 0)));
+        assert!(!door.start(1, &Start::default()));
+        assert_eq!(leaf(&door.update(0.0)), Some(2.0));
+        door.set_weight(1, 3.0);
+        assert_eq!(leaf(&door.update(0.1)), Some(4.0));
+        // The one that comes in with a higher priority takes over little by little: when it is half there, it counts for
+        // half of a half, and the other one for the other half.
+        door.stop(1, 0.0);
+        assert!(door.start(1, &start(3.0, 2.0, 1)));
+        assert_eq!([1.0, 2.0, 3.5].map(|now| leaf(&door.update(now))), [0.0, 8.0 / 3.0, 8.0].map(Some));
+        // And it goes in the same way.
+        door.stop(1, 2.0);
+        assert_eq!([4.0, 5.0, 6.5].map(|now| leaf(&door.update(now))), [8.0, 8.0 / 3.0, 0.0].map(Some));
+        assert_eq!(door.sequences()[1].state(), State::Stopped);
+    }
+
+    #[test]
+    fn one_sequence_gives_way_to_another() {
+        let mut door = Moving::new(&door(&[("Open", false, [0.0, 10.0]), ("Wave", true, [20.0, 40.0])]));
+        let blend = Blend { duration: 1.0, time: 1.0, weights: [1.0; 2], priority: 0 };
+        assert!(door.blend(0, 1, &blend));
+        // From the start of the one to the middle of the other, which then goes on from there.
+        let places = [0.0, 0.5, 1.0, 1.5].map(|now| leaf(&door.update(now)));
+        assert_eq!(places, [0.0, 15.0, 30.0, 35.0].map(Some));
+        assert_eq!([0, 1].map(|index| door.sequences()[index].state()), [State::Stopped, State::Playing]);
+        assert!(!door.blend(0, 1, &blend), "it runs already");
+    }
+
+    #[test]
+    fn idle_things_move_or_rest() {
+        let mut lamp = Moving::new(&door(&[("Hit", false, [5.0, 6.0]), ("Idle", true, [0.0, 2.0])]));
+        assert_eq!(leaf(&lamp.begin_idle(7.0)), Some(0.0));
+        assert_eq!(leaf(&lamp.update(10.0)), Some(1.0), "it starts again after two seconds");
+        // Scripts do not stop that.
+        lamp.play("Hit", true, 0.0);
+        assert_eq!([0, 1].map(|index| lamp.sequences()[index].state()), [State::Playing; 2]);
+        let mut door = Moving::new(&door(&[("Open", false, [3.0, 10.0])]));
+        assert_eq!(leaf(&door.begin_idle(7.0)), Some(3.0));
+        assert_eq!(leaf(&door.update(8.0)), None);
+    }
+
+    #[test]
+    fn some_things_move_without_sequences() {
+        // The leaf is shown after its clock has started, which something else has to do.
+        let constant = ValueInterpolator { value: 1, keys: Link(None) };
+        let visible = |flags| {
+            let controller =
+                InterpolatedController { controller: controller(Link(None), flags, 1), interpolator: link(3) };
+            let blocks = vec![
+                node("Root", Link(None), &[1]),
+                node("Leaf", link(2), &[]),
+                Block::NiVisController(Box::new(controller)),
+                Block::NiBoolInterpolator(Box::new(constant.clone())),
+            ];
+            Moving::new(&Nif { blocks, roots: vec![link(0)] })
+        };
+        let shown = [Change { block: LEAF, value: Value::Shown(true) }];
+        assert_eq!(visible(ACTIVE).update(0.0), shown);
+        let mut waiting = visible(0);
+        assert_eq!(waiting.update(0.0), []);
+        waiting.restart();
+        assert_eq!(waiting.update(0.0), shown);
+        assert!(Moving::new(&Nif { blocks: Vec::new(), roots: Vec::new() }).is_empty());
+    }
+}
