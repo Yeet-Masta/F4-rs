@@ -190,7 +190,7 @@ impl<E: Host> Menu<E> for FavoritesMenu {
 
     fn wants(&self, action: &Action) -> bool {
         // The menu itself keeps the player from attacking, as that is how they choose with the mouse.
-        let is_allowed = !action.is_forbidden || *action.name == *"PrimaryAttack";
+        let is_allowed = !action.is_forbidden || action.name.eq_ignore_ascii_case("PrimaryAttack");
         is_allowed && (action.is_new() || action.is_released())
     }
 

@@ -371,12 +371,12 @@ impl<E: Host> Menu<E> for HolotapeMenu<E::Sound> {
 
     fn wants(&self, action: &Action) -> bool {
         // Games need the key for jumping also where the player may not jump.
-        let is_allowed = !action.is_forbidden || *action.name == *"Jump";
+        let is_allowed = !action.is_forbidden || action.name.eq_ignore_ascii_case("Jump");
         is_allowed && (action.is_new() || action.is_released())
     }
 
     fn act(&mut self, action: &Action, reach: &mut Reach<'_, E>) -> bool {
-        if !action.is_released() || *action.name != *"Cancel" {
+        if !action.is_released() || !action.name.eq_ignore_ascii_case("Cancel") {
             return false;
         }
         if self.is_game {

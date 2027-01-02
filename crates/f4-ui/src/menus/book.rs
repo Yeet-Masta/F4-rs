@@ -7,8 +7,13 @@
 mod approach;
 mod text;
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    f32::consts::{FRAC_PI_2, PI},
+    sync::Arc,
+    time::Duration,
+};
 
+use f4_core::maths::rotation::{AngleOrder, from_angles};
 use f4_forms::FormId;
 use f4_platform::input::controls::Context;
 use f4_world::{Message, MessageKind, Payload, ReferenceKey};
@@ -27,7 +32,7 @@ use crate::{
     names::{GameMenu, Named, Word},
 };
 
-/// The name of the movie.
+/// The name of the movie, which has to be stretched to the whole picture.
 const MOVIE: &str = "Book";
 /// The path to what the menu is in the movie.
 const ROOT: &str = "root1";
@@ -243,6 +248,8 @@ impl BookMenu {
     fn show_text<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         /// What the movie takes for a button that stays as it is.
         const AS_BEFORE: i32 = -1;
+        /// Whether one page is shown at a time. The movie could show two, which the game never wants.
+        const IS_SINGLE: bool = true;
 
         let (Some(root), Some(reading)) = (&self.root, &self.reading) else { return };
         let language = reach.engine.language();
@@ -253,8 +260,6 @@ impl BookMenu {
         for picture in &prepared.pictures {
             reach.engine.load_picture(picture);
         }
-        /// Whether one page is shown at a time. The movie could show two, which the game never wants.
-        const IS_SINGLE: bool = true;
         self.tell(reach, "SetBookText", &[prepared.text.into(), IS_SINGLE.into()]);
         self.has_text = true;
     }
@@ -371,11 +376,8 @@ impl<E: Host> Menu<E> for BookMenu {
             return false;
         }
         let is_turning = reach.engine.is_turning();
-        let turn = match &*action.name {
-            name if *name == *"NextPage" => Some(Turn::Next),
-            name if *name == *"PrevPage" => Some(Turn::Previous),
-            _ => None,
-        };
+        let turns = [("NextPage", Turn::Next), ("PrevPage", Turn::Previous)];
+        let turn = turns.into_iter().find(|(name, _)| action.name.eq_ignore_ascii_case(name)).map(|(_, turn)| turn);
         if let Some(turn) = turn.filter(|_| reach.engine.uses_gamepad()) {
             self.turn(turn, reach);
             return true;
@@ -383,11 +385,11 @@ impl<E: Host> Menu<E> for BookMenu {
         if is_turning {
             return false;
         }
-        if *action.name == *"Cancel" {
+        if action.name.eq_ignore_ascii_case("Cancel") {
             reach.engine.send(message(GameMenu::Book, MessageKind::Hide));
             return true;
         }
-        (*action.name == *"Accept" || *action.name == *"Activate") && self.take(reach)
+        (action.name.eq_ignore_ascii_case("Accept") || action.name.eq_ignore_ascii_case("Activate")) && self.take(reach)
     }
 
     fn update(&mut self, seconds: f32, _reach: &mut Reach<'_, E>) {
@@ -402,9 +404,6 @@ impl<E: Host> Menu<E> for BookMenu {
 impl Pose {
     /// How a book is turned when somebody reads it.
     fn facing_the_reader() -> Mat3 {
-        use std::f32::consts::{FRAC_PI_2, PI};
-
-        use f4_core::maths::rotation::{AngleOrder, from_angles};
         from_angles(AngleOrder::Xyz, Vec3::new(FRAC_PI_2, PI, 0.0))
     }
 }

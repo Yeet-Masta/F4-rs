@@ -57,7 +57,7 @@ impl Place {
 
     /// The place that belongs to an action such as `Quickkey1`.
     fn of_action(action: Name) -> Option<Self> {
-        Self::all().find(|place| *action == *format!("Quickkey{}", place.0 + 1))
+        Self::all().find(|place| action.eq_ignore_ascii_case(&format!("Quickkey{}", place.0 + 1)))
     }
 }
 
@@ -76,14 +76,15 @@ impl Wish {
         if let Some(place) = Place::of_action(action) {
             return Some(Self::Use(place));
         }
-        let place = match &*action {
-            name if *name == *"QuickkeyUp" => Some(Place::UP),
-            name if *name == *"QuickkeyDown" => Some(Place::DOWN),
-            name if *name == *"QuickkeyLeft" => Some(Place::LEFT),
-            name if *name == *"QuickkeyRight" => Some(Place::RIGHT),
-            name if *name == *"Quickkeys" => None,
-            _ => return None,
-        };
+        /// The actions that open the cross, each with the place that it chooses.
+        const OPENING: [(&str, Option<Place>); 5] = [
+            ("QuickkeyUp", Some(Place::UP)),
+            ("QuickkeyDown", Some(Place::DOWN)),
+            ("QuickkeyLeft", Some(Place::LEFT)),
+            ("QuickkeyRight", Some(Place::RIGHT)),
+            ("Quickkeys", None),
+        ];
+        let (_, place) = OPENING.into_iter().find(|(name, _)| action.eq_ignore_ascii_case(name))?;
         Some(Self::Open(place))
     }
 }
@@ -419,4 +420,129 @@ fn show(tree: &Tree, line: Entry) -> Shown {
         shown.extend(ammo.into_iter().flat_map(|row| pick(*row, &[("ammoText", "text"), ("ammoCount", "value")])));
     }
     shown
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_forms::FormId;
+
+    use super::{Bag, Favorites, Place, Wish, shown, stack_at};
+    use crate::pipboy::{
+        data::{Group, New, Tree},
+        items::page::Stack,
+    };
+
+    /// Two kinds of things: a pistol in two stacks, and a stimpak.
+    struct Things {
+        tree: Tree,
+        keys: [Vec<Option<i8>>; 2],
+    }
+
+    const PISTOL: FormId = FormId(0);
+    const STIMPAK: FormId = FormId(1);
+
+    impl Things {
+        fn new(keys: [Vec<Option<i8>>; 2]) -> Self {
+            let mut things = Self { tree: Tree::default(), keys };
+            things.list();
+            things
+        }
+
+        /// Lists each stack as a line of its own, as the Pip-Boy does if they look different.
+        fn list(&mut self) {
+            let mut tree = Tree::default();
+            let group = tree.group(Group::Inventory);
+            let order = tree.insert(group, Name::new("sortedIDS"), New::List);
+            let lines = tree.insert(group, Name::new("43"), New::List);
+            for (form, keys) in (0_u32..).zip(&self.keys) {
+                for (stack, key) in (0_u32..).zip(keys) {
+                    let line = tree.push(lines, New::Object);
+                    tree.insert(line, Name::new("formID"), form);
+                    tree.insert(line, Name::new("favorite"), key.map_or(-2, i32::from));
+                    tree.insert(line, Name::new("count"), stack + 1);
+                    let stacks = tree.insert(line, Name::new("StackID"), New::List);
+                    tree.push(stacks, stack);
+                    tree.push(order, line.number());
+                }
+            }
+            self.tree = tree;
+        }
+    }
+
+    impl Bag for Things {
+        fn tree(&self) -> &Tree {
+            &self.tree
+        }
+        fn keys(&self, object: FormId) -> Vec<Option<i8>> {
+            self.keys[object.0 as usize].clone()
+        }
+        fn set_key(&mut self, stack: Stack, key: Option<i8>) {
+            self.keys[stack.object.0 as usize][usize::from(stack.place)] = key;
+        }
+    }
+
+    #[test]
+    fn a_place_has_one_thing() {
+        let mut things = Things::new([vec![None, Some(3)], vec![None]]);
+        let mut favorites = Favorites::default();
+        favorites.load_shots(&[-1, -1, -1, 8]);
+        let place = Place::new(3).unwrap();
+        assert_eq!(stack_at(&things.tree, place), Some(Stack { object: PISTOL, place: 1 }));
+
+        favorites.assign(STIMPAK, &[0], Some(3), &mut things);
+        assert_eq!(things.keys, [vec![None, None], vec![Some(3)]]);
+        assert_eq!((favorites.last(place), favorites.shots), (Some(STIMPAK), [None; _]));
+    }
+
+    #[test]
+    fn what_comes_back_goes_to_its_place_if_that_is_free() {
+        let mut things = Things::new([vec![Some(5)], vec![None]]);
+        let mut favorites = Favorites::default();
+        favorites.finish_load(&[PISTOL, STIMPAK], &mut things);
+        for (other, back) in [(None, Some(5)), (Some(5), None)] {
+            things.keys = [vec![None], vec![other]];
+            things.list();
+            favorites.hear_new(PISTOL, 0, &mut things);
+            assert_eq!(things.keys[0], [back]);
+        }
+    }
+
+    #[test]
+    fn only_the_first_of_two_things_keeps_a_key_after_loading() {
+        let mut things = Things::new([vec![Some(-1), Some(2)], vec![Some(2)]]);
+        let mut favorites = Favorites::default();
+        favorites.finish_load(&[PISTOL, STIMPAK], &mut things);
+        assert_eq!(things.keys, [vec![Some(-1), Some(2)], vec![None]]);
+        assert_eq!(favorites.last(Place::LEFT), Some(PISTOL));
+    }
+
+    #[test]
+    fn saves_have_a_number_for_each_place() {
+        let mut favorites = Favorites::default();
+        assert_eq!(favorites.saved_shots(), [-1; 12]);
+        // Mods can save more places, and old games fewer.
+        favorites.load_shots(&[4; 20]);
+        assert_eq!(favorites.saved_shots(), [4; 12]);
+        favorites.load_shots(&[0]);
+        assert_eq!(favorites.saved_shots()[..2], [0, -1]);
+    }
+
+    #[test]
+    fn keys_are_known_by_their_names() {
+        let wishes = ["quickkey1", "Quickkey12", "Quickkey13", "QuickkeyUp", "Quickkeys", "Jump"];
+        let wishes = wishes.map(|name| Wish::of(Name::new(name)));
+        let place = |number: u8| Place::new(number).unwrap();
+        let used = [Wish::Use(place(0)), Wish::Use(place(11))].map(Some);
+        assert_eq!(wishes[..2], used);
+        assert_eq!(wishes[2..], [None, Some(Wish::Open(Some(Place::UP))), Some(Wish::Open(None)), None]);
+    }
+
+    #[test]
+    fn the_cross_shows_each_thing_at_its_place() {
+        let things = Things::new([vec![Some(7), Some(-1)], vec![None]]);
+        let shown = shown(&things.tree);
+        assert_eq!(shown[7], Some(vec![("count", 1_u32.into())]));
+        assert_eq!(shown.iter().flatten().count(), 1);
+    }
 }
