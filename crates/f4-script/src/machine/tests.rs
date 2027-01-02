@@ -15,11 +15,11 @@ use crate::{
 
 /// A kitchen whose cooks wait for pots.
 #[derive(Default)]
-struct Kitchen {
-    scripts: Vec<Script>,
+pub(super) struct Kitchen {
+    pub(super) scripts: Vec<Script>,
     /// What was said, by which stack.
-    said: Vec<(StackId, i32)>,
-    boiling: Vec<Waiting<i32>>,
+    pub(super) said: Vec<(StackId, i32)>,
+    pub(super) boiling: Vec<Waiting<i32>>,
 }
 
 impl Surroundings for Kitchen {
@@ -42,9 +42,9 @@ impl Class for Cook {
     const NAME: &'static str = "Cook";
 }
 
-const COOK: Handle = Handle::Form(FormId(0x800));
+pub(super) const COOK: Handle = Handle::Form(FormId(0x800));
 
-fn natives() -> Natives<Kitchen> {
+pub(super) fn natives() -> Natives<Kitchen> {
     let say = |call: &mut Call<'_>, kitchen: &mut Kitchen, number: i32| kitchen.said.push((call.stack(), number));
     let boil = |call: &mut Call<'_>, kitchen: &mut Kitchen| -> Option<Waiting<i32>> {
         kitchen.boiling.push(call.waiting());
@@ -55,7 +55,7 @@ fn natives() -> Natives<Kitchen> {
     natives
 }
 
-fn name(text: &str) -> Name {
+pub(super) fn name(text: &str) -> Name {
     Name::new(text)
 }
 
@@ -79,7 +79,7 @@ fn function(returns: &str, parameters: &[&str], code: Vec<(Operation, Vec<Code>)
     }
 }
 
-fn kitchen() -> Kitchen {
+pub(super) fn kitchen() -> Kitchen {
     use Operation::{AddInts, CallMethod, CallStatic, Jump, Return};
 
     let global = |called: &str, to: &str, arguments: &[Code]| {
@@ -139,19 +139,19 @@ fn kitchen() -> Kitchen {
     Kitchen { scripts: vec![script("ScriptObject", Vec::new()), cook], ..Kitchen::default() }
 }
 
-fn run(target: Option<Handle>, function: &str, arguments: Vec<Value>, ticket: u32) -> Run {
+pub(super) fn run(target: Option<Handle>, function: &str, arguments: Vec<Value>, ticket: u32) -> Run {
     Run { target, class: name("Cook"), function: name(function), arguments, ticket: Some(Ticket(ticket)) }
 }
 
 /// One frame, with a clock that stands still.
-fn frame(machine: &mut Machine, kitchen: &mut Kitchen) {
+pub(super) fn frame(machine: &mut Machine, kitchen: &mut Kitchen) {
     let natives = natives();
     machine.run_scripts(&natives, kitchen, Time::new(Duration::ZERO, &mut || Duration::ZERO));
     machine.update(&natives, kitchen, Time::new(Duration::ZERO, &mut || Duration::ZERO));
 }
 
 /// A machine with a cook.
-fn machine(kitchen: &mut Kitchen) -> Machine {
+pub(super) fn machine(kitchen: &mut Kitchen) -> Machine {
     let mut machine = Machine::default();
     let cook = machine.create(kitchen, name("Cook")).unwrap();
     machine.bind(cook, COOK);

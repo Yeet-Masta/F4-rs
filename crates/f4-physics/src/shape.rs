@@ -66,7 +66,9 @@ pub struct Triangle {
     pub material: u16,
 }
 
-/// Ground that has one height at each place, on a grid of squares.
+/// Ground that has one height at each place, on a grid of squares. Its south-west corner is at the origin.
+///
+/// Each square has two triangles, which meet between its south-west and its north-east corner.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Heights {
     /// How many points there are from west to east.
@@ -75,6 +77,8 @@ pub struct Heights {
     pub spacing: Vec2,
     /// The heights, from west to east and then from south to north.
     pub heights: Vec<f32>,
+    /// The places of the squares' materials in the body's list, in the same order. Squares without one have the first.
+    pub materials: Vec<u16>,
 }
 
 /// One of the shapes of a [`Shape::Compound`], or of the solid ones of a [`Mesh`].
@@ -102,6 +106,43 @@ pub struct Material {
     /// What triangles and parts of this material collide with, if the body is in the layer
     /// [`CHARACTER`](crate::Layers::CHARACTER). In all other layers, only the body's own filter counts.
     pub filter: Option<Filter>,
+}
+
+impl Heights {
+    /// How many squares there are from west to east, and from south to north.
+    fn size(&self) -> [u32; 2] {
+        let rows = u32::try_from(self.heights.len()).unwrap_or(u32::MAX).checked_div(self.width).unwrap_or(0);
+        [self.width, rows].map(|points| points.saturating_sub(1))
+    }
+
+    /// How many squares there are.
+    pub(crate) fn squares(&self) -> u32 {
+        let [columns, rows] = self.size();
+        columns * rows
+    }
+
+    /// The corners of a square: south-west, south-east, north-west and north-east.
+    pub(crate) fn square(&self, square: u32) -> [Vec3; 4] {
+        // There is no square if this is 0.
+        let columns = self.size()[0].max(1);
+        let (row, column) = (square / columns, square % columns);
+        [[0, 0], [1, 0], [0, 1], [1, 1]].map(|[east, north]| {
+            let (row, column) = (row + north, column + east);
+            let place = Vec2::new(column as f32, row as f32) * self.spacing;
+            place.extend(self.heights[(row * self.width + column) as usize])
+        })
+    }
+
+    /// The triangles of a square: the north-western one, and then the south-eastern one.
+    pub(crate) fn triangles(&self, square: u32) -> [[Vec3; 3]; 2] {
+        let [south_west, south_east, north_west, north_east] = self.square(square);
+        [[north_west, south_west, north_east], [south_east, north_east, south_west]]
+    }
+
+    /// The place of a square's material in the body's list.
+    pub(crate) fn material(&self, square: u32) -> u16 {
+        self.materials.get(square as usize).copied().unwrap_or(0)
+    }
 }
 
 impl Shape {

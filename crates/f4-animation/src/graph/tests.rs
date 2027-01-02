@@ -466,11 +466,8 @@ fn what_plays_between_begins_again() {
 fn a_pose_changes_nothing_else() {
     let mut project = project(|family| {
         let stand = clip(family, "Stand", 4.0);
-        modified(
-            family,
-            stand,
-            Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false, ends_when_off: false },
-        )
+        let alarm = Modifier::Alarm { after: 0.5, sent: signal(ARRIVED), repeats: false, ends_when_off: false };
+        modified(family, stand, alarm)
     });
     let bone = |x| Bone {
         name: f4_core::name::Name::new("Bone"),

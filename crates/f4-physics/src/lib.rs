@@ -63,7 +63,8 @@ slotmap::new_key_type! {
 pub trait Physics: Send + Sync {
     /// Adds bodies with their joints, such as what a mesh has, a wall that a script made, or a dead person.
     ///
-    /// `place` moves, turns and scales all of them.
+    /// `place` moves, turns and scales all of them. They get one [group](Filter::group), which is new unless the first of
+    /// them has one or is in a layer that shares one.
     fn add(&mut self, system: &System, place: &Transform) -> SystemKey;
 
     /// Takes a system with all its bodies out of the world.

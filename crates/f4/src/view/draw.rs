@@ -10,6 +10,7 @@ use f4_formats::{
         material::{Alpha, EffectShader, Wetness},
         shape::Geometry,
     },
+    visibility::Bounds,
 };
 use f4_forms::{
     Forms,
@@ -29,6 +30,7 @@ use f4_scene::{
     mesh,
     model::Appearance,
     particles::{LookChanges, System},
+    visibility::in_world,
 };
 use glam::{Vec3, Vec4};
 use wgpu::TextureView;
@@ -36,6 +38,7 @@ use wgpu::TextureView;
 use super::{
     clouds::{self, Cloud, Clouds},
     library::{Library, MATERIALS, Model, Part},
+    limbs::EndThing,
     waters::WaterThing,
 };
 
@@ -64,6 +67,8 @@ pub struct Things<'a> {
     pub effects: Vec<Thing<Effect, EffectLook>>,
     pub lands: Vec<Land>,
     pub waters: Vec<WaterThing<'a>>,
+    /// The ends of limbs that were cut.
+    pub ends: Vec<EndThing>,
 }
 
 /// The land of a quarter of a cell.
@@ -90,6 +95,8 @@ pub struct Placed {
     pub mesh: Transform,
     /// The part in the mesh.
     pub part: mesh::Place,
+    /// The box around the part, if it is known.
+    pub bounds: Option<Bounds>,
 }
 
 impl Placed {
@@ -106,6 +113,11 @@ impl Placed {
     /// Where it is for a camera.
     pub fn seen_from(&self, camera: &View) -> Transform {
         self.part.in_world(&self.mesh, camera)
+    }
+
+    /// The box around it in the world while it is at this place, if it is known.
+    pub fn bounds(&self, place: &Transform) -> Option<Bounds> {
+        self.bounds.as_ref().map(|bounds| in_world(bounds, place))
     }
 }
 
@@ -235,7 +247,7 @@ impl<M, L> Thing<M, L> {
     fn new(part: &Part, place: &Transform, material: Arc<M>, look: L) -> Self {
         Self {
             mesh: part.mesh.clone(),
-            place: Placed { mesh: *place, part: part.place.clone() },
+            place: Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds },
             bones: part.bones.iter().map(|&bone| *place * bone).collect(),
             material,
             look,
@@ -245,6 +257,21 @@ impl<M, L> Thing<M, L> {
     /// The pose with the place where it is for a camera.
     pub fn pose<'a>(&'a self, place: &'a Transform) -> Pose<'a> {
         Pose { place, bones: &self.bones }
+    }
+}
+
+impl Thing<Surface, SurfaceLook> {
+    /// The same thing once more.
+    pub fn copy(&self) -> Self {
+        let SurfaceLook { technique, look, textures } = &self.look;
+        let Placed { mesh, part, bounds } = &self.place;
+        Self {
+            mesh: self.mesh.clone(),
+            place: Placed { mesh: *mesh, part: part.clone(), bounds: *bounds },
+            bones: self.bones.clone(),
+            material: self.material.clone(),
+            look: SurfaceLook { technique: *technique, look: look.clone(), textures: textures.clone() },
+        }
     }
 }
 
@@ -259,9 +286,8 @@ impl<'a> Painter<'a> {
         (self.things, self.clouds)
     }
 
-    /// Adds what a thing looks like.
-    pub fn add(&mut self, look: &Appearance<'_>, place: &Transform) {
-        let Some(Model { file, parts, systems, .. }) = self.library.model(look.path) else { return };
+    /// Adds what a thing looks like that has this mesh file.
+    pub fn add(&mut self, look: &Appearance<'_>, Model { file, parts, systems, .. }: &Model, place: &Transform) {
         for part in parts.iter().filter(|part| !part.look.is_effect) {
             let name = &part.look.material;
             let swapped = look.material(name).and_then(|new| self.library.surface(&new));
@@ -272,14 +298,14 @@ impl<'a> Painter<'a> {
         let effects = parts.iter().filter(|part| part.look.is_effect);
         if effects.clone().next().is_some() {
             // The library has the parts of a file in the same order.
-            let shapes = mesh::parts(&file).into_iter();
-            let sources = shapes.filter_map(|part| EffectSource::new(&file, &part.shape.geometry));
+            let shapes = mesh::parts(file).into_iter();
+            let sources = shapes.filter_map(|part| EffectSource::new(file, &part.shape.geometry));
             for (part, source) in effects.zip(sources) {
                 self.add_effect(part, source, Some(look), place);
             }
         }
-        for &system in &*systems {
-            self.add_particles(&file, system, look, place);
+        for &system in &**systems {
+            self.add_particles(file, system, look, place);
         }
     }
 
@@ -380,7 +406,7 @@ impl<'a> Painter<'a> {
                 EffectLook { look, textures },
             ));
         }
-        let place = Placed { mesh: *place, part: part.place.clone() };
+        let place = Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds };
         let shape = clouds::Shape::Triangles { mesh: part.mesh.clone(), place };
         self.clouds.add(Cloud { shape, look, changes, textures, tiling });
     }
@@ -406,9 +432,9 @@ impl<'a> Painter<'a> {
         self.things.lands.push(Land { mesh, place: *place, look, technique, textures });
     }
 
-    /// Adds the water of a mesh file, if it has any.
-    pub fn add_water(&mut self, path: &str, place: &Transform, water: Option<&'a Water>) {
-        self.things.waters.extend(WaterThing::all(&self.library, path, place, water));
+    /// Adds the water of a model, if it has any.
+    pub fn add_water(&mut self, model: &Model, place: &Transform, water: Option<&'a Water>) {
+        self.things.waters.extend(WaterThing::all(&self.library, model, place, water));
     }
 
     /// How a sort of ground looks. A material file replaces the textures of the record.

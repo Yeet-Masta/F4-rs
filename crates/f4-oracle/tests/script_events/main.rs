@@ -18,4 +18,5 @@ mod happenings;
 mod lamps;
 mod life;
 mod owned;
+mod play;
 mod world;

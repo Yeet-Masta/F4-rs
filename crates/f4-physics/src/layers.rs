@@ -13,6 +13,45 @@ pub struct Layers {
     pub triggers: u64,
 }
 
+/// Gives [groups](Filter::group) to what has none yet.
+#[derive(Clone, Copy, Debug)]
+pub struct Groups {
+    /// The last one that was new.
+    last: u16,
+}
+
+impl Groups {
+    /// Those below are for things that the game itself knows, such as the player.
+    const FIRST: u16 = 10;
+    const OF_WATER: u16 = 2;
+    const OF_TERRAIN: u16 = 3;
+    const OF_TREES: u16 = 4;
+
+    /// The group for everything that belongs together, by the filter of the first body: its own one, the one that all of
+    /// its layer share, or else a new one.
+    pub fn of(&mut self, first: Filter) -> u16 {
+        match (first.group, first.layer) {
+            (0, Layers::WATER) => Self::OF_WATER,
+            (0, Layers::TERRAIN) => Self::OF_TERRAIN,
+            (0, Layers::TREES) => Self::OF_TREES,
+            (0, _) => self.next(),
+            (own, _) => own,
+        }
+    }
+
+    /// A new one. After all have been used, they begin again.
+    fn next(&mut self) -> u16 {
+        self.last = self.last.checked_add(1).unwrap_or(Self::FIRST);
+        self.last
+    }
+}
+
+impl Default for Groups {
+    fn default() -> Self {
+        Self { last: Self::FIRST }
+    }
+}
+
 /// Parts of a body, as [`Filter::part`] has them.
 mod part {
     pub const HEAD: u8 = 1;
@@ -67,6 +106,14 @@ const PARTS: [(u8, &[u8]); 20] = {
 };
 
 impl Layers {
+    /// Trees.
+    pub const TREES: u8 = 9;
+    /// Water.
+    pub const WATER: u8 = 11;
+    /// Land as a mesh. What a cell outside has is in the layer [`GROUND`](Self::GROUND).
+    pub const TERRAIN: u8 = 13;
+    /// The ground outside.
+    pub const GROUND: u8 = 17;
     /// Parts of somebody alive, which their animation moves.
     pub const BIPED: u8 = 8;
     /// The forms of people and creatures for walls and floors.
@@ -183,6 +230,17 @@ mod tests {
         let character = Filter { is_linked: true, ..filter(Layers::CHARACTER, 1) };
         assert!(layers.collide(character, filter(TRIGGER, 2)) && !layers.collide(character, filter(4, 2)));
         assert!(layers.collide(filter(Layers::CHARACTER, 1), filter(4, 2)));
+    }
+
+    #[test]
+    fn groups_are_own_or_shared_or_new() {
+        let mut groups = Groups::default();
+        assert_eq!(groups.of(filter(STATIC, 7)), 7);
+        assert_eq!([groups.of(filter(STATIC, 0)), groups.of(filter(STATIC, 0))], [11, 12]);
+        assert_eq!([Layers::WATER, Layers::TERRAIN, Layers::TREES].map(|layer| groups.of(filter(layer, 0))), [2, 3, 4]);
+        // None is 0, and none is one of those that the game knows.
+        groups.last = u16::MAX - 1;
+        assert_eq!([groups.of(filter(STATIC, 0)), groups.of(filter(STATIC, 0))], [u16::MAX, 10]);
     }
 
     #[test]

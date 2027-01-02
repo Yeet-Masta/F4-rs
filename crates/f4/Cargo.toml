@@ -23,3 +23,6 @@ f4-world.workspace = true
 glam.workspace = true
 wgpu.workspace = true
 winit.workspace = true
+
+[dev-dependencies]
+f4-physics.workspace = true

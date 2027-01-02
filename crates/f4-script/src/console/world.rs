@@ -41,6 +41,21 @@ pub struct Call<'a> {
     pub arguments: &'a [Argument],
 }
 
+/// What a command answers.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Answer {
+    /// The value that it has in an expression.
+    pub value: f32,
+    /// What the console prints, if it is something else than the value.
+    pub line: Option<String>,
+}
+
+impl From<f32> for Answer {
+    fn from(value: f32) -> Self {
+        Self { value, line: None }
+    }
+}
+
 /// The running game, as far as commands show or change it: one method for each [`Group`] of them.
 ///
 /// Each method gives back the value that the command has in an expression, or nothing if it fails. Then the lines behind
@@ -56,7 +71,7 @@ pub trait World: Forms {
     fn set_global(&mut self, global: FormId, value: f32);
 
     /// Answers a question, which most of the time is one that conditions ask too. The console prints the answer.
-    fn answer(&mut self, call: &Call<'_>) -> Option<f32>;
+    fn answer(&mut self, call: &Call<'_>) -> Option<Answer>;
 
     /// Changes people, quests or talk.
     fn change_people(&mut self, call: &Call<'_>) -> Option<f32>;
@@ -95,11 +110,11 @@ pub(super) fn carry_out(
     }
     match call.command.group {
         Group::Answers => {
-            let answer = world.answer(call)?;
+            let Answer { value, line } = world.answer(call)?;
             if origin == Origin::Console {
-                world.print(&format!("{} >> {answer:.2}", call.command.name));
+                world.print(&line.unwrap_or_else(|| format!("{} >> {value:.2}", call.command.name)));
             }
-            Some(answer)
+            Some(value)
         }
         Group::People => world.change_people(call),
         Group::World => world.change_world(call),
