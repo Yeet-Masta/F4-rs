@@ -86,7 +86,10 @@ fn the_same_people_obey() {
         }
         // With a limit far below 0, the game counts down to it for seconds.
         let is_plain = chance(&mut random, 2) || world.limit.before_perks() > 1_000.0;
-        FACTOR.set(if is_plain { 1.0 } else { random.between(-0.5, 4.0) });
+        let factor = random.between(-0.5, 4.0);
+        // Often one half, which both have to round the same way.
+        let factor = if chance(&mut random, 2) { (factor * 2.0).round() / 2.0 } else { factor };
+        FACTOR.set(if is_plain { 1.0 } else { factor });
         let mut ours = Commands::<usize>::default();
         for step in 0..30 {
             DISPELLED.take();
