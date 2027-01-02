@@ -6,6 +6,8 @@ mod leads;
 mod places;
 #[path = "magic_looks/saves.rs"]
 mod saves;
+#[path = "magic_looks/steps.rs"]
+mod steps;
 
 use std::{
     collections::BTreeMap,

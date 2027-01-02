@@ -16,10 +16,8 @@ pub struct Falling {
 }
 
 impl Falling {
-    /// Lets time go on, and says how much of it there is now, from 0 to 1. Nothing if it is gone.
-    ///
-    /// `alpha` is how well its drops or flakes cover what is behind them.
-    fn update(&mut self, seconds: f32, alpha: f32) -> Option<f32> {
+    /// Lets time go on, and says how much of it there is now, if there can be up to `density`. Nothing if it is gone.
+    fn update(&mut self, seconds: f32, density: f32) -> Option<f32> {
         let mut part = 1.0;
         // As in the original, what takes no time to go never goes.
         if self.faded < self.fade_time {
@@ -29,7 +27,7 @@ impl Falling {
                 part = 1.0 - part;
             }
         }
-        Some(part * alpha).filter(|&seen| seen > 0.0)
+        Some(part * density).filter(|&density| density > 0.0)
     }
 }
 
@@ -61,15 +59,15 @@ impl Showers {
         }
     }
 
-    /// Lets time go on, and gives what there is and how much of it, from 0 to 1. `alpha` is that of a record.
+    /// Lets time go on, and gives what there is and how dense it is. `density` is [that](Precipitation::density) of a record.
     pub fn update(
         &mut self,
         seconds: f32,
-        alpha: impl Fn(Link<Precipitation>) -> f32,
+        density: impl Fn(Link<Precipitation>) -> f32,
     ) -> Vec<(Link<Precipitation>, f32)> {
         let mut seen = Vec::new();
         self.falling.retain_mut(|falling| {
-            let part = falling.update(seconds, alpha(falling.precipitation));
+            let part = falling.update(seconds, density(falling.precipitation));
             seen.extend(part.map(|part| (falling.precipitation, part)));
             part.is_some()
         });

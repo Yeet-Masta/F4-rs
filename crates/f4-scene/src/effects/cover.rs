@@ -73,7 +73,7 @@ pub enum Change<N> {
     PutOn(N),
     /// The particles come from the shapes below this node from now on.
     MoveParticles(N),
-    /// The particles are taken away at once.
+    /// The particles are taken away at once, if they are still there.
     RemoveParticles,
     /// No new particles are born.
     StopParticles,
@@ -197,8 +197,10 @@ impl<K: Copy + PartialEq, N: Copy + PartialEq> Cover<K, N> {
             return Vec::new();
         }
         self.flags |= Flags::SUSPENDED;
-        let off = root.filter(|_| self.flags.contains(Flags::STARTED)).map(Change::TakeOff);
-        off.into_iter().chain([Change::RemoveParticles]).collect()
+        if !self.flags.contains(Flags::STARTED) {
+            return Vec::new();
+        }
+        root.map(Change::TakeOff).into_iter().chain([Change::RemoveParticles]).collect()
     }
 
     fn resume(&mut self, look: &Look<N>, changes: &mut Vec<Change<N>>) {
@@ -209,6 +211,9 @@ impl<K: Copy + PartialEq, N: Copy + PartialEq> Cover<K, N> {
 
     /// What to do once it is gone. `root` is what it would be on now.
     pub fn take_off(&self, root: Option<N>) -> Vec<Change<N>> {
+        if !self.flags.contains(Flags::STARTED) {
+            return Vec::new();
+        }
         let before = self.root.filter(|&before| Some(before) != root);
         let off = root.into_iter().chain(before).map(Change::TakeOff);
         off.chain([Change::RemoveParticles]).collect()
