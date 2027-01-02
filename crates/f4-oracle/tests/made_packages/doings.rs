@@ -37,12 +37,18 @@ pub mod own {
     pub const WARP: usize = 6;
     pub const DRAW_WEAPON: usize = 7;
     pub const IS_DEAD: usize = 8;
+    pub const PUT_PACKAGE: usize = 9;
+    pub const IS_IN_FIGHT: usize = 10;
+    pub const FLEE: usize = 11;
 }
 
 pub const GO_ON: usize = 0x1_40e2_a800;
 pub const END_INTERRUPTION: usize = 0x1_40d8_92e0;
 pub const END_SHORT_INTERRUPTION: usize = 0x1_40e7_2c50;
 pub const FIND_TARGET: usize = 0x1_40e6_fe70;
+pub const FIND_PLACE: usize = 0x1_40e2_9280;
+pub const SET_OUT: usize = 0x1_40e2_d190;
+pub const ANIMATE: usize = 0x1_40e3_bc40;
 pub const TAKE_TARGET: usize = 0x1_40e2_a2a0;
 pub const RUNNING_PACKAGE: usize = 0x1_40e2_a710;
 pub const IS_ON_WAY: usize = 0x1_40da_f800;
@@ -157,13 +163,29 @@ pub mod instead {
     pub extern "win64" fn rotation(_: Object, angles: &mut [f32; 3]) {
         *angles = *lock(&FOUND);
     }
+    /// What the last one who began to flee was told: from whom, two switches, whether from a fight, a room, a refuge, and
+    /// two distances.
+    pub type Told = (Object, [bool; 3], [Object; 2], [f32; 2]);
+    pub static FLIGHT: Mutex<Option<Told>> = Mutex::new(None);
+    pub extern "win64" fn flee(
+        _: Object,
+        danger: Object,
+        is_first: bool,
+        knows_danger: bool,
+        is_from_fight: bool,
+        room: Object,
+        refuge: Object,
+        distance: f32,
+        refuge_distance: f32,
+    ) {
+        let switches = [is_first, knows_danger, is_from_fight];
+        *lock(&FLIGHT) = Some((danger, switches, [room, refuge], [distance, refuge_distance]));
+        stub::<{ own::FLEE }>(0, 0, 0, 0, 0, 0, 0, 0);
+    }
     /// Where the person looks.
     pub static HEADING: Mutex<f32> = Mutex::new(0.0);
     pub extern "win64" fn heading(_: Object) -> f32 {
         *lock(&HEADING)
-    }
-    pub extern "win64" fn nothing() -> usize {
-        0
     }
     /// Gives something that stands for how somebody usually moves.
     pub extern "win64" fn usual(_: Object, usual: &mut Object) {
@@ -216,7 +238,9 @@ pub fn as_made_up(action: impl FnOnce(&Me)) {
     let object = things().objects[ME];
     let functions = [
         (0x7c8, stub::<{ own::GET_UP }> as *const c_void),
-        (0x7d0, instead::nothing as *const c_void),
+        (0x7d0, stub::<{ own::PUT_PACKAGE }> as *const c_void),
+        (0x7c0, instead::flee as *const c_void),
+        (0x7f0, stub::<{ own::IS_IN_FIGHT }> as *const c_void),
         (0x600, stub::<{ own::IS_DEAD }> as *const c_void),
         (0x638, instead::heading as *const c_void),
         (0x648, stub::<{ own::DRAW_WEAPON }> as *const c_void),
@@ -253,6 +277,9 @@ pub fn deed(call: &Call) -> Option<Deed> {
         END_SHORT_INTERRUPTION => Deed::EndShortInterruption,
         MARK_PACKAGE => Deed::MarkPackage,
         FIND_TARGET => Deed::FindTarget,
+        FIND_PLACE => Deed::FindPlace,
+        SET_OUT => Deed::SetOut,
+        ANIMATE if third as u32 == 0x81 => Deed::Run,
         TAKE_TARGET => Deed::TakeTarget(things().key_of_handle(call.pointed).unwrap()),
         WATCH => Deed::Watch(person(third)),
         LOOK_AT if fifth == 0 => Deed::StopLooking,

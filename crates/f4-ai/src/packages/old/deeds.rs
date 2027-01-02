@@ -4,6 +4,8 @@ use f4_navigation::Hazard;
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
+use crate::packages::made::Flight;
+
 /// Something that somebody does for a step, in the order in which to do it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Deed {
@@ -17,6 +19,8 @@ pub enum Deed {
     MarkPackage,
     /// Look for the target of the package anew.
     FindTarget,
+    /// Look for the place of the package anew.
+    FindPlace,
     /// Have this as their target.
     TakeTarget(ReferenceKey),
     /// Look at somebody, and not at anybody else.
@@ -69,6 +73,8 @@ pub enum Deed {
         /// Whether they run.
         runs: bool,
     },
+    /// Set out to the place of the package, at the usual pace.
+    SetOut,
     /// Follow their target.
     Follow,
     /// Be somewhere else at once.
@@ -89,6 +95,14 @@ pub enum Deed {
     GuardThing(ReferenceKey),
     /// Put their weapon away at once.
     PutWeaponAway,
+    /// [Begin to flee](Flight::begin).
+    Flee(Flight),
+    /// Flee from somebody else too.
+    Avoid(ReferenceKey),
+    /// Be done with what they do for the package, and look for another one.
+    Finish,
+    /// Play an animation that fits, if they are free to.
+    PlayIdle,
     /// Fight somebody.
     Fight(ReferenceKey),
 }

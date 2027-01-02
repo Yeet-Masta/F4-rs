@@ -11,6 +11,7 @@
 //! What the people then do in each frame is in [`old`](super::old).
 
 mod alarm;
+mod begin;
 mod duties;
 mod escape;
 mod eviction;
@@ -21,6 +22,7 @@ mod tests;
 
 pub use self::{
     alarm::{Alarm, CrimeMark},
+    begin::{Bystander, Door, Flight, Interest, TIME_BETWEEN_DOORS, can_flee},
     duties::{Duty, EscortDuty, GuardDuty, Watch},
     escape::{Escape, Hunted, Safety},
     eviction::Eviction,

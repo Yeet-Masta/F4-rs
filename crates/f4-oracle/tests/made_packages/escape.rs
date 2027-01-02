@@ -22,7 +22,7 @@ use super::{
 };
 
 /// Where the package has what it remembers.
-mod field {
+pub mod field {
     pub const PLACE: usize = 0x38;
     pub const TARGET: usize = 0x40;
     pub const AVOIDED: usize = 0xc8;
@@ -94,7 +94,7 @@ fn change(world: &mut World, random: &mut Random) {
 }
 
 /// Somebody flees from somebody else, in both worlds.
-fn begin(game: &Game, danger: usize, distance: i32) -> (Object, Older, Escape) {
+pub fn begin(game: &Game, danger: usize, distance: i32) -> (Object, Older, Escape) {
     const MAKE: usize = 0x1_40f5_3c40;
     let package = super::stage::room(0x20);
     call!(game, MAKE, fn(Object, Object, Object, Object) -> Object, package, things().objects[danger], 0, 0);
