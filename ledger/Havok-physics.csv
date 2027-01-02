@@ -18,12 +18,12 @@ address,status,rust_path,note
 0x1414b1100,dropped,,nothing in the executable refers to it
 0x1414b11d0,dropped,,nothing in the executable refers to it
 0x1414b1210,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1414b1320,todo,,
-0x1414b1450,todo,,
+0x1414b1320,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
+0x1414b1450,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1414b15c0,dropped,,nothing in the executable refers to it
-0x1414b1680,todo,,
+0x1414b1680,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1414b1750,dropped,,nothing in the executable refers to it
-0x1414b17d0,todo,,
+0x1414b17d0,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1414b1970,dropped,,nothing in the executable refers to it
 0x1414b19e0,dropped,,only functions that nothing reaches refer to it
 0x1414b1ad0,generated,,
@@ -36,8 +36,8 @@ address,status,rust_path,note
 0x1414b1e90,dropped,,only functions that nothing reaches refer to it
 0x1414b1f20,dropped,,only functions that nothing reaches refer to it
 0x1414b1f90,dropped,,only functions that nothing reaches refer to it
-0x1414b2020,todo,,
-0x1414b2160,todo,,
+0x1414b2020,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1414b2160,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1414b2250,dropped,,nothing in the executable refers to it
 0x1414b2340,dropped,,nothing in the executable refers to it
 0x1414b23a0,dropped,,nothing in the executable refers to it
@@ -56,44 +56,44 @@ address,status,rust_path,note
 0x1414b2b20,dropped,,only functions that nothing reaches refer to it
 0x1414b2c20,dropped,,nothing in the executable refers to it
 0x1414b2d30,todo,,
-0x1414b2dd0,todo,,
-0x1414b2f90,todo,,
-0x1414b31f0,todo,,
-0x1414b3570,todo,,
-0x1414b3600,todo,,
-0x1414b3710,todo,,
-0x1414b3820,todo,,
-0x1414b3940,todo,,
-0x1414b3b40,todo,,
-0x1414b3d70,todo,,
-0x1414b3e60,todo,,
-0x1414b3f60,todo,,
-0x1414b40e0,todo,,
-0x1414b42b0,todo,,
+0x1414b2dd0,ported,f4_physics::engine::change::Engine::put,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b2f90,ported,f4_physics::engine::change::Engine::turn_to,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b31f0,ported,f4_physics::engine::change::Engine::put,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b3570,ported,f4_physics::engine::change::Engine::state,"untested: getBodyVelocity, which the test calls, gives both at once"
+0x1414b3600,ported,f4_physics::engine::change::Engine::state,"untested: getBodyVelocity, which the test calls, gives both at once"
+0x1414b3710,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b3820,ported,f4_physics::engine::change::Engine::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b3940,ported,f4_physics::engine::change::Engine::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b3b40,ported,f4_physics::engine::change::Engine::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b3d70,ported,f4_physics::engine::change::Engine::set_velocity_at,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b3e60,ported,f4_physics::engine::change::Engine::hit,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b3f60,ported,f4_physics::engine::change::Engine::hit,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b40e0,ported,f4_physics::engine::change::Engine::hit,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b42b0,ported,f4_physics::engine::change::Engine::speed_to,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414b47e0,dropped,,nothing in the executable refers to it
-0x1414b4880,todo,,
-0x1414b4b10,todo,,
-0x1414b4bd0,todo,,
-0x1414b4c80,todo,,
-0x1414b4d30,todo,,
-0x1414b4f00,todo,,
-0x1414b4fb0,todo,,
+0x1414b4880,ported,f4_physics::engine::change::Engine::set_scale,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b4b10,ported,f4_physics::engine::change::Engine::set_filter,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b4bd0,ported,f4_physics::engine::change::Engine::set_material,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b4c80,ported,f4_physics::engine::change::Engine::set_quality,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b4d30,ported,f4_physics::engine::change::Engine::look_ahead,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b4f00,ported,f4_physics::engine::change::Engine::set_properties,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b4fb0,ported,f4_physics::engine::change::Engine::set_center,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414b5120,dropped,,nothing in the executable refers to it
-0x1414b5250,todo,,
-0x1414b56f0,todo,,
+0x1414b5250,ported,f4_physics::engine::change::Engine::set_mass,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b56f0,ported,f4_physics::engine::change::Engine::set_mover,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414b5ca0,todo,,
 0x1414b5d60,todo,,
 0x1414b5e20,dropped,,nothing in the executable refers to it
 0x1414b5ec0,dropped,,nothing in the executable refers to it
-0x1414b5f60,todo,,
-0x1414b6050,todo,,
-0x1414b61b0,todo,,
+0x1414b5f60,ported,f4_physics::engine::change::Engine::take_back,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b6050,ported,f4_physics::engine::change::Engine::allow_rest,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b61b0,ported,f4_physics::engine::change::Engine::renew_contacts,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414b6380,todo,,
-0x1414b6500,todo,,
-0x1414b6720,todo,,
-0x1414b6850,todo,,
-0x1414b7050,todo,,
-0x1414b7110,todo,,
+0x1414b6500,ported,f4_physics::engine::member::Engine::ask_for_contacts,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b6720,ported,f4_physics::engine::change::Engine::follow_motion,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b6850,ported,f4_physics::engine::change::Engine::place_changed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b7050,ported,f4_physics::engine::member::Engine::update_reach,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414b7110,ported,f4_physics::engine::change::Engine::widen,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414b7ad0,dropped,,nothing in the executable refers to it
 0x1414b7c40,dropped,,nothing in the executable refers to it
 0x1414b7d00,dropped,,nothing in the executable refers to it
@@ -112,9 +112,9 @@ address,status,rust_path,note
 0x1414b8740,dropped,,only functions that nothing reaches refer to it
 0x1414b8780,dropped,,nothing in the executable refers to it
 0x1414b88f0,dropped,,nothing in the executable refers to it
-0x1414b8940,todo,,
-0x1414b8a20,todo,,
-0x1414b8b00,todo,,
+0x1414b8940,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1414b8a20,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1414b8b00,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414b8c10,dropped,,nothing in the executable refers to it
 0x1414b8cb0,dropped,,nothing in the executable refers to it
 0x1414b8d90,dropped,,nothing in the executable refers to it
@@ -138,9 +138,9 @@ address,status,rust_path,note
 0x1414b9ea0,dropped,,nothing in the executable refers to it
 0x1414b9f20,generated,,
 0x1414b9f80,dropped,,nothing that the game calls leads to it
-0x1414ba770,todo,,
-0x1414bbf50,todo,,
-0x1414bc8c0,todo,,
+0x1414ba770,ported,f4_physics::engine::Engine::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414bbf50,dropped,,"only frees memory, as Rust does by itself"
+0x1414bc8c0,ported,f4_physics::engine::Engine::set_gravity,crates/f4-physics/tests/engine.rs::a_space_moves_with_the_player
 0x1414bc910,dropped,,nothing in the executable refers to it
 0x1414bc970,dropped,,"only a console command uses it, which saves a world for Havok's own tools"
 0x1414bcd90,todo,,
@@ -149,48 +149,48 @@ address,status,rust_path,note
 0x1414bd500,todo,,
 0x1414bd740,dropped,,only functions that nothing reaches refer to it
 0x1414bd7f0,dropped,,only functions that nothing reaches refer to it
-0x1414bd9d0,todo,,
-0x1414bdbd0,todo,,
-0x1414be430,todo,,
-0x1414be4e0,todo,,
-0x1414be860,todo,,
-0x1414beb80,todo,,
-0x1414beea0,todo,,
-0x1414bf2d0,todo,,
-0x1414bfd30,todo,,
-0x1414bfea0,todo,,
-0x1414bff50,todo,,
+0x1414bd9d0,ported,f4_physics::engine::member::Engine::create,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414bdbd0,ported,f4_physics::engine::member::Engine::enter,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414be430,dropped,,"bodies come into the world at once, see f4_physics::engine::Engine::enter"
+0x1414be4e0,ported,f4_physics::engine::member::Engine::leave,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414be860,ported,f4_physics::engine::member::Engine::remove_system,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414beb80,ported,f4_physics::engine::change::Engine::predicted,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414beea0,ported,f4_physics::engine::member::Engine::attach,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414bf2d0,ported,f4_physics::engine::member::Engine::detach,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414bfd30,ported,f4_physics::engine::member::Engine::add_motion,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414bfea0,ported,f4_physics::engine::member::Engine::let_go,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414bff50,ported,f4_physics::engine::member::Engine::weigh_motion,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c0390,todo,,
 0x1414c0520,todo,,
 0x1414c0640,todo,,
 0x1414c06f0,todo,,
 0x1414c07b0,dropped,,nothing in the executable refers to it
-0x1414c08d0,todo,,
+0x1414c08d0,ported,f4_physics::engine::member::Engine::mark,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c0960,todo,,
-0x1414c0a30,todo,,
+0x1414c0a30,ported,f4_physics::engine::member::Engine::resting_in,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c0bb0,todo,,
 0x1414c0d00,todo,,
-0x1414c0dd0,todo,,
+0x1414c0dd0,ported,f4_physics::engine::member::Engine::renew_resting_beside,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c0eb0,dropped,,nothing in the executable refers to it
 0x1414c0f20,dropped,,nothing in the executable refers to it
 0x1414c0f90,dropped,,only functions that nothing reaches refer to it
 0x1414c11b0,dropped,,nothing in the executable refers to it
 0x1414c13e0,dropped,,nothing in the executable refers to it
-0x1414c1b50,todo,,
-0x1414c1bb0,todo,,
+0x1414c1b50,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1414c1bb0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414c1c10,todo,,
 0x1414c1c90,dropped,,nothing in the executable refers to it
-0x1414c1d00,todo,,
+0x1414c1d00,ported,f4_physics::engine::Engine::recenter,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c1d90,dropped,,nothing in the executable refers to it
 0x1414c1e00,dropped,,nothing in the executable refers to it
 0x1414c1e60,dropped,,nothing in the executable refers to it
 0x1414c1f00,dropped,,nothing in the executable refers to it
 0x1414c1f10,dropped,,nothing in the executable refers to it
-0x1414c2060,todo,,
-0x1414c2080,todo,,
-0x1414c2320,todo,,
-0x1414c2440,todo,,
-0x1414c24f0,todo,,
+0x1414c2060,dropped,,"messages, timers and checks for developers"
+0x1414c2080,ported,f4_physics::engine::member::Engine::hold_together,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414c2320,ported,f4_physics::engine::member::Engine::let_go,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414c2440,ported,f4_physics::engine::member::Engine::wake_one,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414c24f0,ported,f4_physics::engine::member::Engine::stop_one,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c2590,dropped,,does nothing
 0x1414c25a0,dropped,,does nothing
 0x1414c25b0,dropped,,does nothing
@@ -209,16 +209,16 @@ address,status,rust_path,note
 0x1414c35b0,todo,,
 0x1414c3620,ported,f4_physics::distance::meeting,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x1414c41f0,todo,,
-0x1414c4430,todo,,
+0x1414c4430,ported,f4_physics::engine::member::Engine::still_if_alone,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c44a0,todo,,
 0x1414c4a80,todo,,
 0x1414c4cb0,todo,,
 0x1414c4f20,todo,,
 0x1414c5320,todo,,
 0x1414c5340,todo,,
-0x1414c5390,todo,,
-0x1414c53f0,todo,,
-0x1414c5450,todo,,
+0x1414c5390,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
+0x1414c53f0,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
+0x1414c5450,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1414c54b0,todo,,
 0x1414c57a0,dropped,,nothing in the executable refers to it
 0x1414c5880,dropped,,nothing in the executable refers to it
@@ -243,10 +243,10 @@ address,status,rust_path,note
 0x1414c6f90,todo,,
 0x1414c71c0,todo,,
 0x1414c73f0,todo,,
-0x1414c7680,todo,,
+0x1414c7680,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414c7710,merged,,0x1414c7680
 0x1414c77a0,merged,,0x1414c7680
-0x1414c7830,todo,,
+0x1414c7830,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414c7860,merged,,0x1414c7830
 0x1414c7890,merged,,0x1414c7830
 0x1414c78c0,todo,,
@@ -300,11 +300,11 @@ address,status,rust_path,note
 0x1414ccab0,dropped,,nothing in the executable refers to it
 0x1414ccce0,dropped,,nothing in the executable refers to it
 0x1414ccd50,dropped,,nothing in the executable refers to it
-0x1414cce00,todo,,
+0x1414cce00,dropped,,"only frees memory, as Rust does by itself"
 0x1414ccf20,dropped,,nothing in the executable refers to it
 0x1414ccfa0,dropped,,nothing in the executable refers to it
 0x1414cd020,dropped,,only functions that nothing reaches refer to it
-0x1414cd2b0,todo,,
+0x1414cd2b0,dropped,,"only frees memory, as Rust does by itself"
 0x1414cd3b0,dropped,,nothing in the executable refers to it
 0x1414cd4d0,generated,,
 0x1414cd610,dropped,,nothing in the executable refers to it
@@ -489,8 +489,8 @@ address,status,rust_path,note
 0x1414d25c0,dropped,,nothing in the executable refers to it
 0x1414d2630,dropped,,only functions that nothing reaches refer to it
 0x1414d28e0,dropped,,nothing in the executable refers to it
-0x1414d2990,todo,,
-0x1414d29a0,todo,,
+0x1414d2990,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1414d29a0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414d29c0,merged,,0x1414d29a0
 0x1414d29e0,dropped,,does nothing
 0x1414d29f0,dropped,,nothing in the executable refers to it
@@ -516,18 +516,18 @@ address,status,rust_path,note
 0x1414d33e0,dropped,,nothing in the executable refers to it
 0x1414d3450,dropped,,nothing in the executable refers to it
 0x1414d34b0,dropped,,nothing in the executable refers to it
-0x1414d3550,todo,,
-0x1414d3620,todo,,
+0x1414d3550,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1414d3620,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414d36f0,merged,,0x1414d3620
 0x1414d37c0,merged,,0x1414d3620
 0x1414d3890,merged,,0x1414d3620
 0x1414d3960,merged,,0x1414d3620
 0x1414d3a30,merged,,0x1414b8940
 0x1414d3b10,merged,,0x1414b8940
-0x1414d3bf0,todo,,
+0x1414d3bf0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414d3cd0,merged,,0x1414d3bf0
-0x1414d3db0,todo,,
-0x1414d3e80,todo,,
+0x1414d3db0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1414d3e80,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414d4080,dropped,,only functions that nothing reaches refer to it
 0x1414d40a0,dropped,,nothing in the executable refers to it
 0x1414d40f0,todo,,
@@ -543,9 +543,9 @@ address,status,rust_path,note
 0x1414d4190,todo,,
 0x1414d41a0,dropped,,nothing in the executable refers to it
 0x1414d4200,dropped,,nothing in the executable refers to it
-0x1414d42b0,todo,,
-0x1414d42f0,todo,,
-0x1414d4300,todo,,
+0x1414d42b0,dropped,,"messages, timers and checks for developers"
+0x1414d42f0,dropped,,"messages, timers and checks for developers"
+0x1414d4300,dropped,,"messages, timers and checks for developers"
 0x1414d4310,dropped,,nothing in the executable refers to it
 0x1414d4320,dropped,,nothing in the executable refers to it
 0x1414d4330,dropped,,nothing in the executable refers to it
@@ -556,7 +556,7 @@ address,status,rust_path,note
 0x1414d4380,dropped,,nothing in the executable refers to it
 0x1414d4390,dropped,,nothing in the executable refers to it
 0x1414d43a0,dropped,,nothing in the executable refers to it
-0x1414d43b0,todo,,
+0x1414d43b0,dropped,,"messages, timers and checks for developers"
 0x1414d43c0,dropped,,nothing in the executable refers to it
 0x1414d43d0,dropped,,nothing in the executable refers to it
 0x1414d43f0,dropped,,nothing in the executable refers to it
@@ -577,7 +577,7 @@ address,status,rust_path,note
 0x1414d44f0,dropped,,nothing in the executable refers to it
 0x1414d4500,dropped,,nothing in the executable refers to it
 0x1414d4510,dropped,,nothing in the executable refers to it
-0x1414d4520,todo,,
+0x1414d4520,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1414d4540,merged,,0x1414d4520
 0x1414d4560,merged,,0x1414d4520
 0x1414d4580,dropped,,nothing in the executable refers to it
@@ -708,19 +708,19 @@ address,status,rust_path,note
 0x1414da1a0,dropped,,only functions that nothing reaches refer to it
 0x1414da9b0,dropped,,nothing in the executable refers to it
 0x1414daa40,dropped,,nothing in the executable refers to it
-0x1414dab00,todo,,
-0x1414dad20,todo,,
+0x1414dab00,ported,f4_physics::engine::body::Body::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414dad20,ported,f4_physics::engine::body::Body::follow_center,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414dad50,dropped,,nothing in the executable refers to it
-0x1414dae40,todo,,
-0x1414dafa0,todo,,
-0x1414db0b0,todo,,
-0x1414db1e0,todo,,
+0x1414dae40,ported,f4_physics::engine::body::Body::follow,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414dafa0,ported,f4_physics::engine::body::Body::measure,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414db0b0,ported,f4_physics::engine::body::Body::follow_nothing,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414db1e0,ported,f4_physics::engine::body::Body::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414db330,dropped,,nothing in the executable refers to it
 0x1414db3c0,dropped,,nothing in the executable refers to it
 0x1414db550,dropped,,nothing in the executable refers to it
 0x1414db580,dropped,,nothing in the executable refers to it
-0x1414db6a0,todo,,
-0x1414db6d0,todo,,
+0x1414db6a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1414db6d0,dropped,,"only frees memory, as Rust does by itself"
 0x1414db9e0,dropped,,only functions that nothing reaches refer to it
 0x1414dc300,dropped,,nothing in the executable refers to it
 0x1414dc4b0,dropped,,nothing in the executable refers to it
@@ -733,10 +733,10 @@ address,status,rust_path,note
 0x1414de050,dropped,,only functions that nothing reaches refer to it
 0x1414de140,dropped,,nothing in the executable refers to it
 0x1414de1e0,dropped,,does nothing
-0x1414de1f0,todo,,
+0x1414de1f0,ported,f4_physics::engine::member::Engine::add_as,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414de800,todo,,
-0x1414deb80,todo,,
-0x1414dee10,todo,,
+0x1414deb80,ported,f4_physics::engine::member::Engine::show,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1414dee10,ported,f4_physics::engine::member::Engine::hide,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414def60,dropped,,only functions that nothing reaches refer to it
 0x1414df0e0,todo,,
 0x1414df400,dropped,,only functions that nothing reaches refer to it
@@ -2680,12 +2680,12 @@ address,status,rust_path,note
 0x141696e40,dropped,,nothing in the executable refers to it
 0x141696eb0,dropped,,only functions that nothing reaches refer to it
 0x141697040,dropped,,nothing in the executable refers to it
-0x1416a3c70,todo,,
+0x1416a3c70,ported,f4_physics::engine::Engine::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1416a3f50,dropped,,nothing in the executable refers to it
 0x1416a3fb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1416a3fc0,todo,,
+0x1416a3fc0,dropped,,"only frees memory, as Rust does by itself"
 0x1416a4190,dropped,,nothing in the executable refers to it
-0x1416a44e0,todo,,
+0x1416a44e0,ported,f4_physics::engine::grid::Grid::new,untested: the test has a world of the size that Havok gives it
 0x1416a4540,todo,,
 0x1416a4680,dropped,,only functions that nothing reaches refer to it
 0x1416a4690,dropped,,nothing in the executable refers to it
@@ -2935,40 +2935,40 @@ address,status,rust_path,note
 0x1416e3510,todo,,
 0x1416e3520,dropped,,nothing in the executable refers to it
 0x1416e35a0,dropped,,nothing in the executable refers to it
-0x1416e36f0,todo,,
-0x1416e3840,todo,,
-0x1416e3880,todo,,
-0x1416e3a50,todo,,
-0x1416e3e80,todo,,
-0x1416e41c0,todo,,
+0x1416e36f0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
+0x1416e3840,dropped,,"only frees memory, as Rust does by itself"
+0x1416e3880,ported,f4_physics::engine::Engine::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e3a50,dropped,,"only frees memory, as Rust does by itself"
+0x1416e3e80,dropped,,"bodies and motions are in slot maps, which grow by themselves and know which keys are free"
+0x1416e41c0,ported,f4_physics::world::World::add,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1416e4280,dropped,,nothing in the executable refers to it
-0x1416e4330,todo,,
-0x1416e43c0,todo,,
-0x1416e4450,todo,,
-0x1416e4550,todo,,
+0x1416e4330,ported,f4_physics::engine::member::Engine::create,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e43c0,ported,f4_physics::engine::member::Engine::create,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e4450,ported,f4_physics::engine::Engine::prepare,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e4550,dropped,,"bodies and motions are in slot maps, which grow by themselves and know which keys are free"
 0x1416e45e0,dropped,,only functions that nothing reaches refer to it
-0x1416e46e0,todo,,
+0x1416e46e0,dropped,,names of bodies are only for Havok's own tools
 0x1416e4820,dropped,,nothing in the executable refers to it
-0x1416e48e0,todo,,
+0x1416e48e0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x1416e4940,dropped,,nothing in the executable refers to it
-0x1416e49a0,todo,,
-0x1416e4a60,todo,,
-0x1416e4b20,todo,,
-0x1416e4b50,todo,,
+0x1416e49a0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
+0x1416e4a60,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
+0x1416e4b20,ported,f4_physics::engine::Engine::awake,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e4b50,dropped,,only loads what comes next into the processor's cache
 0x1416e4b80,dropped,,nothing in the executable refers to it
 0x1416e4be0,dropped,,nothing in the executable refers to it
-0x1416e4c60,todo,,
-0x1416e4d20,todo,,
+0x1416e4c60,ported,f4_physics::engine::Engine::remember_bounds,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e4d20,ported,f4_physics::engine::Engine::finish,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1416e4db0,dropped,,only functions that nothing reaches refer to it
-0x1416e4dc0,todo,,
-0x1416e4de0,todo,,
-0x1416e4e80,todo,,
-0x1416e4f10,todo,,
-0x1416e4f80,todo,,
-0x1416e5010,todo,,
-0x1416e5090,todo,,
-0x1416e5200,todo,,
-0x1416e5250,todo,,
+0x1416e4dc0,dropped,,"a plain value, see f4_physics::engine::Todo"
+0x1416e4de0,ported,f4_physics::engine::member::Engine::wake_ring,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e4e80,ported,f4_physics::engine::member::Engine::stop_one,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e4f10,ported,f4_physics::engine::member::Engine::list_awake,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e4f80,ported,f4_physics::engine::member::Engine::lay_down,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e5010,ported,f4_physics::engine::member::Engine::stop_one,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x1416e5090,dropped,,"bodies come into the world at once, see f4_physics::engine::Engine::enter"
+0x1416e5200,dropped,,"bodies come into the world at once, see f4_physics::engine::Engine::enter"
+0x1416e5250,ported,f4_physics::engine::Engine::finish,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1416e52b0,dropped,,nothing in the executable refers to it
 0x1416e52c0,dropped,,nothing in the executable refers to it
 0x1416e52d0,dropped,,nothing in the executable refers to it
@@ -2997,34 +2997,34 @@ address,status,rust_path,note
 0x1416e5950,dropped,,nothing in the executable refers to it
 0x1416e59c0,dropped,,nothing in the executable refers to it
 0x1416e5a20,dropped,,nothing in the executable refers to it
-0x1416e5b50,todo,,
+0x1416e5b50,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x1416e5b90,dropped,,only functions that nothing reaches refer to it
 0x1416e5bf0,dropped,,nothing in the executable refers to it
 0x1416e5c50,dropped,,nothing in the executable refers to it
-0x1416e5cb0,todo,,
+0x1416e5cb0,dropped,,"only frees memory, as Rust does by itself"
 0x1416e5d00,dropped,,nothing in the executable refers to it
 0x1416e5da0,generated,,
 0x1416e5e00,dropped,,nothing in the executable refers to it
-0x1416e5ec0,todo,,
+0x1416e5ec0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x1416e6080,generated,,
 0x1416e6110,dropped,,nothing in the executable refers to it
 0x1416e6150,dropped,,nothing in the executable refers to it
-0x1416e61a0,todo,,
+0x1416e61a0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x1416e6270,dropped,,only functions that nothing reaches refer to it
 0x1416e6360,dropped,,only functions that nothing reaches refer to it
 0x1416e63c0,dropped,,only functions that nothing reaches refer to it
 0x1416e64b0,dropped,,nothing in the executable refers to it
 0x1416e6520,dropped,,only functions that nothing reaches refer to it
-0x1416e6550,todo,,
+0x1416e6550,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x1416e66b0,dropped,,nothing in the executable refers to it
 0x1416e6710,dropped,,nothing in the executable refers to it
 0x1416e67e0,dropped,,only functions that nothing reaches refer to it
 0x1416e6f40,dropped,,nothing in the executable refers to it
-0x1416e6f70,todo,,
+0x1416e6f70,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1416e6fb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1416e6fe0,todo,,
-0x1416e7140,todo,,
-0x1416e72c0,todo,,
+0x1416e6fe0,ported,f4_physics::engine::properties::Properties::MOVING,crates/f4-oracle/tests/bodies/tables.rs::motions_have_the_same_properties
+0x1416e7140,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
+0x1416e72c0,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1416e73e0,dropped,,only functions that nothing reaches refer to it
 0x1416e74f0,dropped,,only functions that nothing reaches refer to it
 0x1416e77a0,dropped,,nothing in the executable refers to it
@@ -3038,7 +3038,7 @@ address,status,rust_path,note
 0x1416e7d30,dropped,,nothing in the executable refers to it
 0x1416e7e30,generated,,
 0x1416e7eb0,dropped,,nothing in the executable refers to it
-0x1416e7f70,todo,,
+0x1416e7f70,dropped,,"only frees memory, as Rust does by itself"
 0x1416e7fe0,dropped,,nothing in the executable refers to it
 0x1416e8040,dropped,,only functions that nothing reaches refer to it
 0x1416e8130,dropped,,nothing in the executable refers to it
@@ -3046,7 +3046,7 @@ address,status,rust_path,note
 0x1416e8200,dropped,,nothing in the executable refers to it
 0x1416e8260,dropped,,only functions that nothing reaches refer to it
 0x1416e8370,dropped,,nothing in the executable refers to it
-0x1416e83c0,todo,,
+0x1416e83c0,dropped,,"each body has its own materials, and each motion its own properties, so there are no libraries of them"
 0x1416e84d0,dropped,,only functions that nothing reaches refer to it
 0x1416e8620,dropped,,nothing in the executable refers to it
 0x1416e8690,dropped,,nothing in the executable refers to it
@@ -3057,13 +3057,13 @@ address,status,rust_path,note
 0x141721160,todo,,
 0x141721170,dropped,,nothing in the executable refers to it
 0x1417211c0,generated,,
-0x1417225a0,todo,,
+0x1417225a0,ported,f4_physics::engine::motion::Motion::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x141722600,dropped,,only functions that nothing reaches refer to it
-0x141722940,todo,,
+0x141722940,ported,f4_physics::engine::change::Engine::let_move,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x141722cd0,todo,,
-0x141723070,todo,,
+0x141723070,ported,f4_physics::engine::weight::Weight::held,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1417233b0,dropped,,only functions that nothing reaches refer to it
-0x141723460,todo,,
+0x141723460,ported,f4_physics::engine::weight::principal_axes,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1417235c0,dropped,,nothing in the executable refers to it
 0x141723660,dropped,,only functions that nothing reaches refer to it
 0x141723910,dropped,,nothing in the executable refers to it
@@ -3080,19 +3080,19 @@ address,status,rust_path,note
 0x141739e80,todo,,
 0x14174e8b0,dropped,,nothing in the executable refers to it
 0x14174e8d0,dropped,,only functions that nothing reaches refer to it
-0x14174e900,todo,,
+0x14174e900,ported,f4_physics::engine::motion::Motion::set_weight,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x14174eb20,todo,,
 0x14174ebb0,dropped,,nothing in the executable refers to it
-0x14174ec70,todo,,
-0x14174ed00,todo,,
+0x14174ec70,ported,f4_physics::engine::motion::Motion::speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14174ed00,ported,f4_physics::engine::motion::Motion::velocity_at,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x14174edb0,dropped,,nothing in the executable refers to it
 0x14174eeb0,dropped,,nothing in the executable refers to it
-0x14174ef80,todo,,
-0x14174f180,todo,,
-0x14174f210,todo,,
-0x14174f2c0,todo,,
-0x14174f370,todo,,
-0x14174f400,todo,,
+0x14174ef80,ported,f4_physics::engine::motion::Motion::set_velocity_at,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14174f180,ported,f4_physics::engine::motion::Motion::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14174f210,ported,f4_physics::engine::motion::Motion::set_speed,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14174f2c0,ported,f4_physics::engine::motion::Motion::set_weight,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14174f370,ported,f4_physics::engine::motion::Motion::take_back,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14174f400,ported,f4_physics::engine::motion::Motion::set_velocity_at,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x14174f720,dropped,,nothing in the executable refers to it
 0x14174f880,dropped,,nothing in the executable refers to it
 0x14174f930,dropped,,nothing in the executable refers to it
@@ -3248,21 +3248,21 @@ address,status,rust_path,note
 0x14175a880,dropped,,nothing in the executable refers to it
 0x14175a8e0,dropped,,nothing in the executable refers to it
 0x14175eb10,todo,,
-0x14175eb70,todo,,
-0x14175ebb0,todo,,
-0x14175ece0,todo,,
-0x14175ef40,todo,,
-0x14175f1b0,todo,,
-0x14175f280,todo,,
-0x14175f400,todo,,
-0x14175f480,todo,,
-0x14175f500,todo,,
+0x14175eb70,ported,f4_physics::engine::Engine::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14175ebb0,dropped,,"only frees memory, as Rust does by itself"
+0x14175ece0,ported,f4_physics::engine::Engine::new,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14175ef40,dropped,,"bodies and motions are in slot maps, which grow by themselves and know which keys are free"
+0x14175f1b0,ported,f4_physics::engine::member::Engine::add_motion,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14175f280,ported,f4_physics::engine::member::Engine::add_motion,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14175f400,ported,f4_physics::engine::member::Engine::let_go,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14175f480,ported,f4_physics::engine::Engine::prepare,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14175f500,dropped,,"bodies and motions are in slot maps, which grow by themselves and know which keys are free"
 0x14175f640,todo,,
 0x14175f750,todo,,
 0x14175f840,todo,,
 0x14175f990,dropped,,only functions that nothing reaches refer to it
-0x14175fd10,todo,,
-0x14175fd80,todo,,
+0x14175fd10,ported,f4_physics::engine::member::Engine::start,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14175fd80,ported,f4_physics::engine::member::Engine::still,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x14175fdf0,dropped,,nothing in the executable refers to it
 0x14175fe00,dropped,,nothing in the executable refers to it
 0x14175fe10,dropped,,nothing in the executable refers to it
@@ -3433,14 +3433,14 @@ address,status,rust_path,note
 0x14176f2a0,dropped,,nothing in the executable refers to it
 0x14176f310,dropped,,nothing in the executable refers to it
 0x14176f390,dropped,,nothing in the executable refers to it
-0x14176f440,todo,,
-0x14176f460,todo,,
+0x14176f440,dropped,,"qualities are an enum, see f4_physics::engine::quality::Quality"
+0x14176f460,dropped,,"qualities are an enum, see f4_physics::engine::quality::Quality"
 0x14176f4c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x14176f520,todo,,
+0x14176f520,ported,f4_physics::engine::quality::Quality::care,crates/f4-oracle/tests/bodies/tables.rs::contacts_get_the_same_care
 0x14176f710,dropped,,nothing in the executable refers to it
 0x14176f740,dropped,,nothing in the executable refers to it
-0x14176f790,todo,,
-0x14176f830,todo,,
+0x14176f790,dropped,,"only frees memory, as Rust does by itself"
+0x14176f830,dropped,,changes are made at once; none is put into a stream of commands first
 0x14176fd80,dropped,,"messages, timers and checks for developers"
 0x1417706c0,dropped,,nothing in the executable refers to it
 0x141770750,dropped,,nothing in the executable refers to it
@@ -3499,16 +3499,16 @@ address,status,rust_path,note
 0x1417732b0,dropped,,nothing in the executable refers to it
 0x1417732e0,dropped,,only functions that nothing reaches refer to it
 0x141773370,dropped,,nothing in the executable refers to it
-0x1417733c0,todo,,
-0x141773500,todo,,
-0x141773570,todo,,
-0x1417736b0,todo,,
-0x141773770,todo,,
-0x1417738f0,todo,,
+0x1417733c0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x141773500,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x141773570,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x1417736b0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
+0x141773770,dropped,,"messages, timers and checks for developers"
+0x1417738f0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x1417739d0,dropped,,nothing in the executable refers to it
 0x141773aa0,dropped,,only functions that nothing reaches refer to it
 0x141773b60,dropped,,only functions that nothing reaches refer to it
-0x141773c20,todo,,
+0x141773c20,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x141773d00,dropped,,nothing in the executable refers to it
 0x141773d40,dropped,,nothing in the executable refers to it
 0x141773db0,dropped,,nothing in the executable refers to it
@@ -3519,7 +3519,7 @@ address,status,rust_path,note
 0x141774050,dropped,,only functions that nothing reaches refer to it
 0x1417740e0,dropped,,only functions that nothing reaches refer to it
 0x141774140,dropped,,only functions that nothing reaches refer to it
-0x1417741d0,todo,,
+0x1417741d0,dropped,,nobody is called when something happens: the engine has lists that the step and the game read
 0x141774380,dropped,,nothing in the executable refers to it
 0x141774420,merged,,0x1414d3620
 0x1417744f0,dropped,,does nothing
@@ -3529,9 +3529,9 @@ address,status,rust_path,note
 0x141774530,dropped,,nothing in the executable refers to it
 0x141774540,dropped,,nothing in the executable refers to it
 0x141774550,dropped,,nothing in the executable refers to it
-0x1417745b0,todo,,
-0x1417745f0,todo,,
-0x141774880,todo,,
+0x1417745b0,dropped,,f4_physics::engine::touches::Touches begins empty
+0x1417745f0,ported,f4_physics::engine::touches::Touches::count,crates/f4-oracle/tests/bodies/tables.rs::triggers_count_what_comes_and_goes
+0x141774880,ported,f4_physics::engine::touches::Touches::tell,crates/f4-oracle/tests/bodies/tables.rs::triggers_count_what_comes_and_goes
 0x141774b60,dropped,,nothing in the executable refers to it
 0x141774bd0,dropped,,nothing in the executable refers to it
 0x141774c30,dropped,,nothing in the executable refers to it
@@ -3558,21 +3558,21 @@ address,status,rust_path,note
 0x141776f60,dropped,,nothing in the executable refers to it
 0x141776fc0,dropped,,nothing in the executable refers to it
 0x141777020,dropped,,nothing in the executable refers to it
-0x141777140,todo,,
-0x141777240,todo,,
-0x141777260,todo,,
-0x1417773c0,todo,,
-0x141777690,todo,,
+0x141777140,ported,f4_physics::engine::cells::Cells::new,crates/f4-oracle/tests/bodies/tables.rs::motions_come_into_the_same_cells
+0x141777240,ported,f4_physics::engine::cells::rounds,crates/f4-oracle/tests/bodies/tables.rs::cells_are_solved_in_the_same_order
+0x141777260,ported,f4_physics::engine::cells::rounds,crates/f4-oracle/tests/bodies/tables.rs::cells_are_solved_in_the_same_order
+0x1417773c0,ported,f4_physics::engine::cells::rounds,crates/f4-oracle/tests/bodies/tables.rs::cells_are_solved_in_the_same_order
+0x141777690,ported,f4_physics::engine::cells::Cells::one,untested: no world of the game has only one cell; a test in the module checks the answer by hand
 0x141777730,dropped,,nothing in the executable refers to it
 0x141777810,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141777890,dropped,,only functions that nothing reaches refer to it
-0x141777900,todo,,
-0x1417779c0,todo,,
-0x141777b90,todo,,
-0x141777ca0,todo,,
+0x141777900,ported,f4_physics::engine::cells::Cells::new,crates/f4-oracle/tests/bodies/tables.rs::motions_come_into_the_same_cells
+0x1417779c0,ported,f4_physics::engine::cells::Cells::nearest,crates/f4-oracle/tests/bodies/tables.rs::motions_come_into_the_same_cells
+0x141777b90,ported,f4_physics::engine::cells::Cells::woke,crates/f4-oracle/tests/bodies/tables.rs::motions_come_into_the_same_cells
+0x141777ca0,ported,f4_physics::engine::cells::Cells::recount,"untested: it adds up what each thread has counted, which the test for the middles does itself"
 0x141777e20,todo,,
 0x141777e60,dropped,,nothing in the executable refers to it
-0x141778230,todo,,
+0x141778230,ported,f4_physics::engine::cells::Cells::balance,crates/f4-oracle/tests/bodies/tables.rs::motions_come_into_the_same_cells
 0x141778370,dropped,,nothing in the executable refers to it
 0x141778500,dropped,,nothing in the executable refers to it
 0x141778570,dropped,,nothing in the executable refers to it
@@ -3752,7 +3752,7 @@ address,status,rust_path,note
 0x141789080,todo,,
 0x1417890e0,todo,,
 0x141789330,dropped,,only functions that nothing reaches refer to it
-0x1417896a0,todo,,
+0x1417896a0,ported,f4_physics::engine::Engine::recenter,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x141789ce0,dropped,,only functions that nothing reaches refer to it
 0x141789ea0,dropped,,only functions that nothing reaches refer to it
 0x141789f80,dropped,,only functions that nothing reaches refer to it
@@ -4100,7 +4100,7 @@ address,status,rust_path,note
 0x1417beee0,dropped,,nothing in the executable refers to it
 0x1417bef60,dropped,,nothing in the executable refers to it
 0x1417bf060,generated,,
-0x1417bf070,todo,,
+0x1417bf070,ported,f4_physics::engine::properties::Properties::MOVING,crates/f4-oracle/tests/bodies/tables.rs::motions_have_the_same_properties
 0x1417bf1a0,todo,,
 0x1417bf270,todo,,
 0x1417bf360,todo,,
@@ -4365,13 +4365,13 @@ address,status,rust_path,note
 0x1418eeb70,dropped,,nothing in the executable refers to it
 0x1418eec40,dropped,,nothing in the executable refers to it
 0x1418eec80,dropped,,nothing in the executable refers to it
-0x1418eed00,todo,,
-0x1418eed10,todo,,
-0x1418eed50,todo,,
-0x1418eedc0,todo,,
-0x1418eedf0,todo,,
-0x1418eee20,todo,,
-0x1418eee90,todo,,
+0x1418eed00,dropped,,"qualities are an enum, see f4_physics::engine::quality::Quality"
+0x1418eed10,dropped,,"qualities are an enum, see f4_physics::engine::quality::Quality"
+0x1418eed50,dropped,,"messages, timers and checks for developers"
+0x1418eedc0,dropped,,"messages, timers and checks for developers"
+0x1418eedf0,dropped,,"messages, timers and checks for developers"
+0x1418eee20,dropped,,"messages, timers and checks for developers"
+0x1418eee90,dropped,,"messages, timers and checks for developers"
 0x1418f2290,todo,,
 0x1418f22c0,todo,,
 0x1418f2330,dropped,,nothing in the executable refers to it
@@ -5055,7 +5055,7 @@ address,status,rust_path,note
 0x1419a1dc0,dropped,,nothing in the executable refers to it
 0x1419a28e0,dropped,,nothing in the executable refers to it
 0x1419a31e0,dropped,,nothing in the executable refers to it
-0x1419b5f30,todo,,
+0x1419b5f30,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1419b5f40,generated,,
 0x1419b5f60,generated,,
 0x1419b5f70,generated,,
@@ -6787,7 +6787,7 @@ address,status,rust_path,note
 0x142ae4620,todo,,
 0x142ae4690,generated,,
 0x142ae46f0,todo,,
-0x142ae5840,todo,,
+0x142ae5840,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae58b0,generated,,
 0x142ae5da0,todo,,
 0x142ae5e10,dropped,,works on a class of Havok that no file of the game has and that the game never makes

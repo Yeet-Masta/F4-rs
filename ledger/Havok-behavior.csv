@@ -1725,9 +1725,9 @@ address,status,rust_path,note
 0x1418d89d0,todo,,
 0x1418d8b20,dropped,,nothing in the executable refers to it
 0x1418d8b90,dropped,,nothing in the executable refers to it
-0x1418d8c00,todo,,
+0x1418d8c00,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x1418d8ce0,merged,,0x1418d8c00
-0x1418d8dc0,todo,,
+0x1418d8dc0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x1418d8ed0,dropped,,nothing in the executable refers to it
 0x1418d8f30,todo,,
 0x1418d8fc0,merged,,0x1418d8f30

@@ -817,9 +817,9 @@ address,status,rust_path,note
 0x14063fb60,dropped,,nothing in the executable refers to it
 0x14063fbd0,dropped,,nothing in the executable refers to it
 0x14063fc40,dropped,,nothing in the executable refers to it
-0x14063fcb0,todo,,
-0x14063fd90,todo,,
-0x14063fe70,todo,,
+0x14063fcb0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
+0x14063fd90,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
+0x14063fe70,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x14063ff60,dropped,,nothing in the executable refers to it
 0x140640080,dropped,,nothing in the executable refers to it
 0x140640320,dropped,,nothing in the executable refers to it
