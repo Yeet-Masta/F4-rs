@@ -4,6 +4,8 @@
 //! has a [score](CoveringSettings::score), and the best of them who can begin gets a [`CoveringFire`], which both hold
 //! on to. Somebody who finds nobody can also cover themselves with their own shots.
 
+use std::fmt;
+
 use bitflags::bitflags;
 use f4_core::{maths, random::Random, settings::settings};
 use f4_formats::{Error, Result};
@@ -143,8 +145,8 @@ pub struct Suspected<'a> {
     pub turn_to: &'a dyn Fn(Vec3) -> f32,
 }
 
-impl std::fmt::Debug for Suspected<'_> {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for Suspected<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("Suspected").field("place", &self.place).finish_non_exhaustive()
     }
 }

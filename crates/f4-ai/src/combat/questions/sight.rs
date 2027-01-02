@@ -1,5 +1,7 @@
 //! What is between two places: for somebody who looks, who walks, and for a shot.
 
+use std::fmt;
+
 use f4_core::settings::settings;
 use f4_forms::projectile::Projectile;
 use f4_world::{ReferenceKey, time::Clock};
@@ -99,6 +101,15 @@ pub struct Probe<'a> {
     pub sought: Sought,
     /// Says of each thing whether it is ignored.
     pub ignores: &'a dyn Fn(&Obstacle) -> bool,
+}
+
+impl fmt::Debug for Probe<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { from, to, radius, besides, sought, ignores: _ } = self;
+        let mut probe = formatter.debug_struct("Probe");
+        probe.field("from", from).field("to", to).field("radius", radius).field("besides", besides);
+        probe.field("sought", sought).finish_non_exhaustive()
+    }
 }
 
 /// What a line met.
