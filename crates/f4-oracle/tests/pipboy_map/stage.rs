@@ -404,7 +404,7 @@ fn worlds_of(plugin: &Plugin, data: &[u8]) -> Vec<(FormId, u32, u16, Vec<u8>)> {
                 let is_hidden = record.id % 7 == 3;
                 // Nobody can travel from some others.
                 const NO_TRAVEL: u8 = 1 << 1;
-                let flags = if record.id % 7 == 5 { NO_TRAVEL } else { 0 };
+                let flags = if record.id % 7 > 4 { NO_TRAVEL } else { 0 };
                 let data = fields.flat_map(|field| match &field.tag.0 {
                     b"FULL" => words(b"FULL", &name),
                     b"DATA" => bytes_field(b"DATA", &[&[field.data[0] | flags], &field.data[1..]].concat()),
@@ -1006,7 +1006,9 @@ impl Stage {
         const MARKERS_OF_PLAYER: usize = 0x738;
         let all: Vec<_> =
             self.things.iter().filter(|thing| self.references.extra.map_markers.contains_key(thing.key)).collect();
-        let chosen: Vec<_> = all.into_iter().filter(|_| random.below(5) > 0).copied().collect();
+        // A world may have no places at all.
+        let has_any = random.below(8) > 0;
+        let chosen: Vec<_> = all.into_iter().filter(|_| has_any && random.below(5) > 0).copied().collect();
         self.markers = chosen.iter().map(|thing| thing.key).collect();
         // One that is gone is in the list of the game sometimes.
         let handles = chosen.iter().map(|thing| thing.handle).chain([NO_HANDLE]).collect::<Vec<_>>();
@@ -1062,16 +1064,16 @@ impl Stage {
 
     /// A way to something, and the game's object for it.
     pub fn any_way(&self, random: &mut Random) -> (Option<Way>, Object) {
-        self.way_through(&self.things, random)
+        self.way_through(&self.things, 0, random)
     }
 
-    /// A way through some of these things.
-    pub fn way_through(&self, doors: &[Thing], random: &mut Random) -> (Option<Way>, Object) {
+    /// A way through some of these things, and through so many spaces at least.
+    pub fn way_through(&self, doors: &[Thing], least: u32, random: &mut Random) -> (Option<Way>, Object) {
         if random.below(8) == 0 {
             return (None, 0);
         }
         let forms = &self.records.forms;
-        let count = random.below(5);
+        let count = least + random.below(5 - least);
         let spaces: Vec<_> = (0..count)
             .map(|_| {
                 let world = forms.worlds.iter().nth(random.below(forms.worlds.len() as u32) as usize).unwrap();

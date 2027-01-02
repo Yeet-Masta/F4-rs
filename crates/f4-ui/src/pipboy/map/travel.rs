@@ -1,11 +1,7 @@
 //! Whether the player can travel with the map now, and why not.
 
 use f4_forms::FormId;
-use f4_world::{
-    ReferenceKey,
-    cell::CellStates,
-    world::{Worldspace, cell::CellNow},
-};
+use f4_world::{ReferenceKey, cell::CellStates, world::cell::CellNow};
 
 use super::Guide;
 
@@ -118,15 +114,12 @@ pub fn obstacle(to: Option<ReferenceKey>, traveler: &impl Traveler) -> Option<Ob
     }
 }
 
-/// Whether the cell and the world of the player let them travel away.
+/// Whether the cell of the player lets them travel away, which also asks its world.
 fn can_leave(traveler: &impl Traveler) -> bool {
     let (known, player) = (traveler.known(), traveler.player().key);
     let cell = known.references.get(player).and_then(|player| player.cell);
-    let allows_cell = cell
-        .and_then(|cell| Some((cell, known.forms.get(cell)?)))
-        .is_none_or(|(cell, form)| CellNow::new(form, traveler.cells().get(cell), known.forms).allows_travel());
-    let world = known.world_of(player).and_then(|world| Worldspace::new(world, known.forms));
-    allows_cell && world.is_none_or(|world| world.allows_travel())
+    cell.and_then(|cell| Some((cell, known.forms.get(cell)?)))
+        .is_none_or(|(cell, form)| CellNow::new(form, traveler.cells().get(cell), known.forms).allows_travel())
 }
 
 /// Whether survival mode lets the player travel to a marker. Whoever rides may go everywhere.

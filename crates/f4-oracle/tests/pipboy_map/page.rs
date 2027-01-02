@@ -31,7 +31,7 @@ use f4_ui::{
     },
     stack::{self, Surroundings},
 };
-use f4_world::{Message, MessageKind, ReferenceKey, cell::CellStates};
+use f4_world::{Message, MessageKind, ReferenceKey, cell::CellStates, extra::MapMarker};
 use glam::Vec2;
 
 use super::{
@@ -945,7 +945,8 @@ fn obstacle_text(game: &Game, setting: &str) -> String {
     text_at(unsafe { *game.global::<*const u8>(address + 8) })
 }
 
-/// Adds ways between the markers of locations. Most lead past places on the map that are in the world where they begin.
+/// Adds ways between the markers of locations. Most lead past places that the map
+/// shows, in the same worlds as where they begin.
 fn add_ways(stage: &mut Stage, random: &mut Random) {
     instead::WAYS.with_borrow_mut(BTreeMap::clear);
     stage.ways.clear();
@@ -955,18 +956,26 @@ fn add_ways(stage: &mut Stage, random: &mut Random) {
     let markers: Vec<_> = locations.filter_map(marker_of).map(|marker| stage.object(marker)).collect();
     let is_at_place = |thing: &&Thing| {
         let location = known.atlas.location_of(thing.key, known.references, known.forms);
-        location.and_then(marker_of).is_some_and(|marker| stage.travel_markers().contains(&marker))
+        let marker = location.and_then(marker_of).filter(|marker| stage.travel_markers().contains(marker));
+        marker.is_some_and(|marker| {
+            let flags = known.references.extra.map_markers.get(marker).map_or(0, |marker| marker.flags);
+            flags & MapMarker::IS_VISIBLE != 0 && flags & MapMarker::IS_HIDDEN == 0
+        })
     };
     let near: Vec<_> = stage.things.iter().filter(is_at_place).copied().collect();
     let mut ways = Vec::new();
-    let world_of = |thing: &Thing| known.forms.get(known.references.get(thing.key)?.cell?)?.data.world;
+    // The outermost world around something.
+    let world_of = |thing: &Thing| {
+        let world = known.forms.get(known.references.get(thing.key)?.cell?)?.data.world;
+        std::iter::successors(world, |world| known.forms.get(*world)?.data.parent).last()
+    };
     for from in &markers {
         let near: Vec<_> = near.iter().filter(|thing| world_of(thing) == world_of(from)).copied().collect();
         for to in &markers {
             let (way, path) = if near.is_empty() || random.below(4) == 0 {
                 stage.any_way(random)
             } else {
-                stage.way_through(&near, random)
+                stage.way_through(&near, 3, random)
             };
             if let Some(way) = way {
                 ways.push(((from.key, to.key), way));
@@ -1083,6 +1092,8 @@ impl<'a> Both<'a> {
                 log: Vec::new(),
             },
         };
+        // The cells of the game stay as the last round left them.
+        both.forbid_travel(1, random);
         both.source.fill(&mut both.engine.pipboy.tree, &both.engine.stage, false);
         assert_eq!(both.call("RegisterMap", &[MovieObject::new(Screen::MAP as u64).into()]), Value::Undefined);
         assert_eq!(mem::take(&mut both.movie.log), ["onMapTexturesLoaded "]);
@@ -1093,8 +1104,23 @@ impl<'a> Both<'a> {
         with_reach(&mut self.movie, &mut self.engine, |reach| self.ours.call(function, arguments, reach))
     }
 
+    /// Lets the player travel away from one of so many cells or not, as scripts can.
+    fn forbid_travel(&mut self, one_of: u32, random: &mut Random) {
+        let Engine { stage, cells, .. } = &mut self.engine;
+        let all = &stage.records.forms.cells;
+        for cell in all.iter() {
+            if random.below(one_of) > 0 {
+                continue;
+            }
+            let is_forbidden = random.below(3) == 0;
+            call!(self.game, 0x1_403b_5740, (Object, bool), stage.records.object(cell.id.0), is_forbidden);
+            cells.get_or_add(cell).set_travel(!is_forbidden);
+        }
+    }
+
     /// Lets something happen, and compares what the movies show after it. This gives what happened.
     fn step(&mut self, random: &mut Random, seen: &mut Seen) -> String {
+        self.forbid_travel(10, random);
         let Self { game, their_tree, engine, movie, .. } = self;
         engine.stage.changes = happen(game, &mut engine.stage, random);
         engine.hindrances = change_hindrances(game, &engine.stage, random);
