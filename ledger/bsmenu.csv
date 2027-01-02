@@ -19,8 +19,8 @@ address,status,rust_path,note
 0x142043870,todo,,
 0x1420438b0,todo,,
 0x1420438f0,todo,,
-0x142043980,todo,,
-0x142043a80,todo,,
+0x142043980,ported,f4_render::menus::MenuPass::lay_over,crates/f4-oracle/tests/drawing/menus.rs::menus_on_the_screen_lie_over_each_other
+0x142043a80,ported,f4_render::menus::MenuPass::lay_over,crates/f4-oracle/tests/drawing/menus.rs::menus_on_the_screen_lie_over_each_other
 0x142043af0,todo,,
 0x142043b70,dropped,,menus run on one thread
 0x142043cc0,dropped,,menus run on one thread
@@ -280,11 +280,11 @@ address,status,rust_path,note
 0x14204d440,todo,,
 0x14204d5b0,todo,,
 0x14204d630,todo,,
-0x14204d890,todo,,
-0x14204d8e0,todo,,
-0x14204d910,todo,,
-0x14204d990,todo,,
-0x14204d9c0,todo,,
+0x14204d890,crate,,ruffle_render_wgpu
+0x14204d8e0,crate,,ruffle_render_wgpu
+0x14204d910,crate,,ruffle_render_wgpu
+0x14204d990,crate,,ruffle_render_wgpu
+0x14204d9c0,ported,f4_flash::flash::Flash::look,crates/f4-oracle/tests/drawing/menus.rs::movies_are_drawn_only_when_they_change
 0x14204da70,todo,,
 0x14204db50,todo,,
 0x14204dc70,dropped,,nothing in the executable refers to it
@@ -535,7 +535,7 @@ address,status,rust_path,note
 0x14210f260,dropped,,nothing in the executable refers to it
 0x14210f2b0,dropped,,menus run on one thread
 0x14210f310,ported,f4_ui::stack::open::Stack::drawn_on,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
-0x14210f450,todo,,
+0x14210f450,ported,f4_flash::flash::Flash::look,crates/f4-oracle/tests/drawing/menus.rs::movies_are_drawn_only_when_they_change
 0x14210f4f0,todo,,
 0x14210f510,todo,,
 0x14210f530,generated,,
@@ -685,13 +685,13 @@ address,status,rust_path,note
 0x142114640,dropped,,nothing in the executable refers to it
 0x142114650,todo,,
 0x142114690,dropped,,nothing in the executable refers to it
-0x1421146b0,todo,,
+0x1421146b0,ported,f4_flash::requests::Request::answer_from,untested: the game's player gets its files from a stand-in in tests
 0x142114710,todo,,
-0x142114720,todo,,
+0x142114720,ported,f4_flash::requests::Request::answer_from,untested: the game's player gets its files from a stand-in in tests
 0x142114aa0,todo,,
 0x142114b50,todo,,
 0x142114ba0,todo,,
-0x142114c40,todo,,
+0x142114c40,ported,f4_platform::files::Files::exists,"untested: read, as its resource system does not run in tests"
 0x142114cc0,todo,,
 0x142115050,dropped,,nothing that the game calls leads to it
 0x142115410,dropped,,nothing in the executable refers to it
@@ -763,7 +763,7 @@ address,status,rust_path,note
 0x142117a70,todo,,
 0x142117a80,dropped,,nothing in the executable refers to it
 0x142117a90,todo,,
-0x142117b10,todo,,
+0x142117b10,ported,f4_flash::requests::Request::answer_from,untested: the game's player gets its files from a stand-in in tests
 0x142117c60,dropped,,nothing in the executable refers to it
 0x142117c90,dropped,,nothing in the executable refers to it
 0x142117da0,dropped,,nothing in the executable refers to it
@@ -906,29 +906,29 @@ address,status,rust_path,note
 0x14211ce70,todo,,
 0x14211cf20,todo,,
 0x14211cf80,todo,,
-0x1422e5860,todo,,
+0x1422e5860,generated,f4_flash::pictures::Pictures,
 0x1422e58a0,dropped,,nothing in the executable refers to it
-0x1422e58f0,todo,,
+0x1422e58f0,ported,f4_flash::pictures::Pictures::get,crates/f4-oracle/tests/flash_files/pictures.rs::pictures_are_lent_as_in_the_game
 0x1422e5ab0,todo,,
-0x1422e5ad0,todo,,
-0x1422e5de0,todo,,
-0x1422e5fb0,todo,,
+0x1422e5ad0,ported,f4_flash::pictures::Pictures::lend,crates/f4-oracle/tests/flash_files/pictures.rs::pictures_are_lent_as_in_the_game
+0x1422e5de0,ported,f4_flash::pictures::Pictures::take_back,crates/f4-oracle/tests/flash_files/pictures.rs::pictures_are_lent_as_in_the_game
+0x1422e5fb0,generated,f4_flash::pictures::Pictures,
 0x1422e60b0,dropped,,nothing that the game calls leads to it
 0x1422e6160,dropped,,nothing in the executable refers to it
-0x1422e6240,todo,,
+0x1422e6240,generated,f4_flash::pictures::Pictures,
 0x1422e63e0,dropped,,nothing in the executable refers to it
 0x1422e6510,dropped,,nothing in the executable refers to it
 0x1422e6560,dropped,,nothing in the executable refers to it
 0x1422e65f0,dropped,,nothing in the executable refers to it
 0x1422e6640,dropped,,nothing in the executable refers to it
-0x1422e66c0,todo,,
+0x1422e66c0,generated,f4_flash::pictures::Pictures,
 0x1422e67f0,dropped,,nothing in the executable refers to it
 0x1422e6830,dropped,,nothing in the executable refers to it
 0x1422e6880,dropped,,nothing in the executable refers to it
 0x1422e68e0,dropped,,nothing in the executable refers to it
-0x1422e6950,todo,,
+0x1422e6950,generated,f4_flash::pictures::Pictures,
 0x1422e69c0,dropped,,nothing in the executable refers to it
-0x1422e6a10,todo,,
+0x1422e6a10,generated,f4_flash::pictures::Pictures,
 0x1422e6a70,dropped,,nothing in the executable refers to it
 0x1422e6ad0,dropped,,nothing in the executable refers to it
 0x1422e6b30,dropped,,nothing in the executable refers to it

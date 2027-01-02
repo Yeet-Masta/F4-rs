@@ -17,10 +17,11 @@ pub use self::{
     nearby::{Enemy, Landmark, Nearby, QuestPlace, QuestTarget, Showing, Surroundings},
 };
 use super::{
-    Scene, Widget,
+    Make, Place, Scene, Widget,
     markers::{self, Area, Icon, Marker, View},
     modes::{Mode, Part},
     panel::Panel,
+    subtitles::LongSubtitle,
     values::Knows,
 };
 use crate::{
@@ -60,16 +61,12 @@ pub struct Settings {
     pub floating: Floating,
 }
 
-/// Whether a subtitle is shown that is so long that it needs the place of the compass.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LongSubtitle(pub bool);
-
 /// What the compass needs of the game.
 pub trait Host: super::Host + Knows<LongSubtitle> {
     /// The settings.
     fn compass(&self) -> &Settings;
 
-    /// What there is to show, as by [`Nearby::markers`].
+    /// What there is to show, as by [`Nearby`].
     fn markers(&self) -> &[Marker];
 
     /// In which direction the camera looks, in radians, with the direction of north in the player's cell added.
@@ -83,6 +80,14 @@ pub trait Host: super::Host + Knows<LongSubtitle> {
 
     /// The part of the HUD's movie that one sees: [`Stage::visible_frame`](crate::movie::screen::Stage::visible_frame).
     fn visible_area(&self) -> Area;
+}
+
+/// The parts of the HUD that are here, for [`kind`](super::kind). The cockpit has [its own](Compass::in_cockpit) compass.
+pub fn parts<E: Host>() -> [(Place, Make<E>); 2] {
+    [
+        (Place::Compass, |scene, clip| Box::new(Compass::new(scene, clip))),
+        (Place::FloatingQuestMarkers, |scene, clip| Box::new(FloatingMarkers::new(scene, clip))),
+    ]
 }
 
 /// How far to each side of the middle the compass shows, in radians: 50 degrees.
@@ -99,8 +104,6 @@ pub struct Compass {
     /// From the middle to where markers stop, in pixels of the movie.
     half_width: f32,
     is_in_cockpit: bool,
-    /// The colors that its parts have.
-    colors: GameColors,
 }
 
 impl Compass {
@@ -170,26 +173,25 @@ impl Compass {
 
         let half_width = (width - EDGES) * 0.5;
         let [quests, others] = [quests, others].map(Pointers::new);
-        let mut compass = Self { panel, letters, quests, others, half_width, is_in_cockpit, colors };
-        compass.panel.set_shown(compass.is_allowed(scene));
+        let mut compass = Self { panel, letters, quests, others, half_width, is_in_cockpit };
+        compass.make_room(&[], scene);
         compass
     }
 
-    /// Whether nothing else takes its place, and the player wants to see it.
-    fn is_allowed<E: Host>(&self, scene: &mut Scene<'_, '_, E>) -> bool {
-        let engine = &mut *scene.reach.engine;
-        let waits = engine.modes().get().is_some_and(|modes| modes.contains(&Mode::SitWait));
-        self.is_in_cockpit
-            || engine.compass().strip.is_shown
-                && engine.fact().get() != Some(&LongSubtitle(true))
-                && !(waits && engine.shows_waiting())
+    /// Shows it if nothing else takes its place, and the player wants to see it.
+    fn make_room<E: Host>(&mut self, modes: &[Mode], scene: &Scene<'_, '_, E>) {
+        let engine = &*scene.reach.engine;
+        let has_room = engine.compass().strip.is_shown
+            && engine.fact().get() != Some(&LongSubtitle(true))
+            && !(modes.contains(&Mode::SitWait) && engine.shows_waiting());
+        self.panel.set_shown(self.is_in_cockpit || has_room);
     }
 
     /// Shows what is there now, each marker where it was before as far as possible.
     fn show_markers<E: Host>(&mut self, scene: &mut Scene<'_, '_, E>) {
         let settings = *scene.reach.engine.compass();
         let direction = scene.reach.engine.direction();
-        let shows_cockpit = scene.reach.engine.sees_cockpit();
+        let sees_cockpit = scene.reach.engine.sees_cockpit();
         let all = scene.reach.engine.markers().to_vec();
         let colors = scene.colors;
         let scale = Scale { half_width: self.half_width, beyond: settings.strip.beyond_edge };
@@ -203,7 +205,7 @@ impl Compass {
             let (of_quests, rest): (Vec<_>, Vec<_>) = all.iter().partition(|marker| is_for_quest(marker));
             for (pointers, markers) in [(quests, of_quests), (others, rest)] {
                 pointers.make_enough(markers.len(), panel, movie, &colors, game);
-                pointers.show(&markers, &settings, shows_cockpit, movie, game);
+                pointers.show(&markers, &settings, sees_cockpit, movie, game);
                 pointers.recolor(panel, movie, &colors);
                 pointers.place(direction, &scale, movie);
             }
@@ -221,28 +223,23 @@ impl<E: Host> Widget<E> for Compass {
         &mut self.panel
     }
 
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        // Only its parts have colors.
+        self.panel.colored.recolor(movie, colors);
+    }
+
+    fn set_modes(&mut self, modes: &[Mode], scene: &mut Scene<'_, '_, E>) {
+        self.make_room(modes, scene);
+        self.panel.set_modes(scene.reach.movie, modes, &scene.now);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        if self.colors != scene.colors {
-            self.colors = scene.colors;
-            self.panel.colored.recolor(scene.reach.movie, &scene.colors);
-        }
-        paint_only_parts(&mut self.panel, scene.reach.movie, &scene.colors);
-        self.panel.set_shown(self.is_allowed(scene));
+        let modes = scene.reach.engine.modes().get().cloned().unwrap_or_default();
+        self.make_room(&modes, scene);
         if self.panel.can_be_seen(&scene.now) {
             self.show_markers(scene);
         }
         self.panel.update(scene.reach.movie, &scene.now);
-    }
-}
-
-/// Takes the color away that the HUD gives to each part of it as a whole. Here only what is inside has one, and both
-/// together would be too dark.
-fn paint_only_parts(panel: &mut Panel, movie: &mut dyn Movie, colors: &GameColors) {
-    if panel.colored.tint().is_some() {
-        panel.colored.paint(movie, Tint::White, 1.0, colors);
-        let plain = Colored::new(movie, panel.clip().clone(), colors);
-        let parts = std::mem::replace(&mut panel.colored, plain).parts;
-        panel.colored.parts = parts;
     }
 }
 
@@ -358,7 +355,7 @@ impl Pointers {
         &mut self,
         markers: &[&Marker],
         settings: &Settings,
-        shows_cockpit: bool,
+        sees_cockpit: bool,
         movie: &mut dyn Movie,
         game: &mut dyn Calls,
     ) {
@@ -368,14 +365,14 @@ impl Pointers {
             match free.iter().position(|index| self.all[*index].shows(marker)) {
                 Some(place) => {
                     let index = free.swap_remove(place);
-                    self.all[index].show(marker, settings, shows_cockpit, movie, game);
+                    self.all[index].show(marker, settings, sees_cockpit, movie, game);
                 }
                 None => new.push(marker),
             }
         }
         for marker in new {
             let Some(index) = free.pop() else { break };
-            self.all[index].show(marker, settings, shows_cockpit, movie, game);
+            self.all[index].show(marker, settings, sees_cockpit, movie, game);
         }
         for index in free {
             self.all[index].clear();

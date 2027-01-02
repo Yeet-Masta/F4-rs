@@ -26,6 +26,7 @@ use crate::{
     Form, FormId, FormType, Forms, Link,
     activator::Furniture,
     equipment::{Armor, Weapon},
+    item::MiscItem,
     keyword::{Keyword, KeywordKind},
     part::Part,
     person::Person,
@@ -66,6 +67,9 @@ pub struct Buildable<'a> {
 }
 
 impl<'a> Buildable<'a> {
+    /// What a form without places for parts says, such as junk.
+    pub const NOTHING: Self = Self { tag: MiscItem::TAG, templates: &[], attach_points: &[] };
+
     /// What a form says, or nothing if it is of a type without places for parts.
     pub fn find(forms: &'a Forms, id: FormId) -> Option<Self> {
         match forms.type_of(id)? {
@@ -153,7 +157,7 @@ impl Assembly {
         let Some(point) = point_of(part, forms) else { return false };
         let is_free_on = |labels| points(labels, forms).any(|label| label == point);
         part.target.is_none_or(|target| target == object.tag)
-            && labels(&part.associations, KeywordKind::ModAssociation, forms).all(|label| keywords.contains(&label))
+            && labels(&part.needed_labels, KeywordKind::ModAssociation, forms).all(|label| keywords.contains(&label))
             && (is_free_on(object.attach_points)
                 || self
                     .known_parts(forms)
@@ -175,12 +179,15 @@ impl Assembly {
         self.parts.iter().any(|attached| attached.part == new.part)
     }
 
-    /// Takes off a part that is at one of several places with the same label. Parts that were on it stay until
-    /// [`Self::remove_loose`].
-    pub fn detach(&mut self, part: Link<Part>, index: u8) {
-        if let Some(place) = self.parts.iter().position(|attached| attached.part == part && attached.index == index) {
-            self.parts.remove(place);
-        }
+    /// Stands for the first place that has the part when it is taken off.
+    pub const ANY_PLACE: u8 = u8::MAX;
+
+    /// Takes off a part that is at one of several places with the same label, and says whether it was there. Parts that
+    /// were on it stay until [`Self::remove_loose`].
+    pub fn detach(&mut self, part: Link<Part>, index: u8) -> bool {
+        let is_meant = |old: &Attached| old.part == part && (index == Self::ANY_PLACE || old.index == index);
+        let place = self.parts.iter().position(is_meant);
+        place.map(|place| self.parts.remove(place)).is_some()
     }
 
     /// Takes off all parts that have no place, and gives their number.

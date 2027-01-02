@@ -556,7 +556,7 @@ fn made_up(plugins: &[Plugin], records: &[Vec<Raw>], own: u32) -> Vec<Raw> {
     let quest = raw(Quest::TAG, QUEST.0, &[(b"ALST", number(ALIAS)), (b"FNAM", number(IS_NEEDED)), (b"ALED", vec![])]);
     let none = BenchForms::find(&forms).no_part;
     let mut made = vec![quest];
-    let parts = forms.parts.iter().filter(|part| part.data.fits.contains(&none));
+    let parts = forms.parts.iter().filter(|part| part.data.labels.contains(&none));
     made.extend((0x900..).zip(parts).map(|(id, part)| raw(Recipe::TAG, id, &[(b"CNAM", number(part.id.0))])));
 
     let parts = forms.parts.iter().filter(|part| part.data.attach_point.is_some()).step_by(7);
@@ -577,7 +577,7 @@ fn made_up(plugins: &[Plugin], records: &[Vec<Raw>], own: u32) -> Vec<Raw> {
     }
     let mut labels: Vec<_> = counts.into_iter().filter(|(id, _)| forms.keywords.get(*id).is_some()).collect();
     labels.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
-    let fits = forms.parts.iter().find_map(|part| (*part.data.fits.first()?)?.id.into()).unwrap();
+    let fits = forms.parts.iter().find_map(|part| (*part.data.labels.first()?)?.id.into()).unwrap();
     let ranks = [(labels[0].0, 1.9_f32), (labels[1].0, 2.0), (labels[2].0, 3.0), (fits, 1.0)];
     made.extend((0x810..).zip(ranks).map(|(id, (_, rank))| raw(Global::TAG, id, &[(b"FLTV", number(rank.to_bits()))])));
     let list = |id: FormId, forms: Vec<u32>| {

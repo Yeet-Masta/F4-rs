@@ -33,6 +33,22 @@ pub fn percent_left(value: f32, damage: f32) -> f32 {
     if whole > ALMOST_NOTHING { value.max(0.0) / whole * 100.0 } else { 100.0 }
 }
 
+/// How much there is of something that damage takes away.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Amount {
+    /// What is left.
+    pub value: f32,
+    /// What damage has taken away, which is not positive.
+    pub damage: f32,
+}
+
+impl Amount {
+    /// See [`percent_left`].
+    pub fn percent_left(self) -> f32 {
+        percent_left(self.value, self.damage)
+    }
+}
+
 /// A bar with a text and brackets around it.
 #[derive(Clone, Debug)]
 pub struct Bar {

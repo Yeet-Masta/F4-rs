@@ -385,7 +385,7 @@ impl Visitor {
     /// The kind that decides how exact an answer is. A capsule among both does.
     ///
     /// To moving shapes and for what is near, Havok takes eight points that it stores around the line of a capsule for
-    /// the line itself. Its capsules are some millimeters thicker than their radius then. To rays they are not.
+    /// the line itself. These are in the corners of a block, so its capsules are some millimeters thicker there than ours.
     fn or_capsule(&self, kind: Kind) -> Kind {
         if self.is_capsule() { Kind::Capsule } else { kind }
     }
@@ -588,7 +588,7 @@ fn moving_shapes_meet_the_same() {
         }
     });
     check(&all, |kind| match kind {
-        Kind::Capsule => (1e-2, 1e-2),
+        Kind::Capsule => (3e-3, 3e-3),
         // The game takes two triangles for one solid shape if they are almost in one plane. Where they are not quite, it
         // fills the hollow between them.
         Kind::Quad => (3e-2, 3e-3),
@@ -627,7 +627,7 @@ fn what_is_near_is_the_same() {
         }
     });
     check(&all, |kind| match kind {
-        Kind::Capsule => (1e-2, 1e-2),
+        Kind::Capsule => (3e-3, 3e-3),
         _ => (2e-3, 2e-3),
     });
 }

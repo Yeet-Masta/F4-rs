@@ -3,11 +3,13 @@
 
 pub mod aim;
 pub mod area;
+pub mod attacks;
 pub mod board;
 pub mod controller;
 pub mod events;
 pub mod formulas;
 pub mod group;
+pub mod magic;
 pub mod questions;
 pub mod shapes;
 pub mod state;

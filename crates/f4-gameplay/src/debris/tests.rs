@@ -210,7 +210,8 @@ fn bodies_say_what_debris_touches_and_where_it_was() {
 fn flat_shapes_have_two_sides_and_round_edges_if_they_are_thick() {
     let corners = [[0.0, 0.0], [40.0, 0.0], [40.0, 30.0], [0.0, 30.0], [20.0, 10.0]];
     let points: Vec<_> = corners.iter().map(|&[x, y]| Vec3::new(x, 5.0, y)).collect();
-    let sheet = |radius| solids(&Shape::Convex { points: points.clone(), sides: Vec::new(), radius }, 1.0);
+    let sheet =
+        |radius| solids(&Shape::Convex { points: points.clone(), sides: Vec::new(), corners: Vec::new(), radius }, 1.0);
     for (radius, count) in [(1.0, 1), (4.0, 5)] {
         let solids = sheet(radius);
         assert_eq!(solids.len(), count);
@@ -227,6 +228,11 @@ fn flat_shapes_have_two_sides_and_round_edges_if_they_are_thick() {
             assert!(own == radius && (half_length == 20.0 || half_length == 15.0), "{half_length}");
         }
     }
-    let line = Shape::Convex { points: vec![Vec3::ZERO, Vec3::X, Vec3::X * 2.0], sides: Vec::new(), radius: 1.0 };
+    let line = Shape::Convex {
+        points: vec![Vec3::ZERO, Vec3::X, Vec3::X * 2.0],
+        sides: Vec::new(),
+        corners: Vec::new(),
+        radius: 1.0,
+    };
     assert!(solids(&line, 1.0).is_empty());
 }
