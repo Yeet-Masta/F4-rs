@@ -1194,7 +1194,8 @@ fn rules_for_names_merge_the_same() {
 
     with_forms(|loaded, game, _| {
         let rules: Vec<_> = loaded.forms.naming_rules.iter().collect();
-        let mut saves = vec![0_usize; SAVES_SIZE / 8];
+        // It is never freed, as the game still has it if this test fails.
+        let saves = vec![0_usize; SAVES_SIZE / 8].leak();
         saves[FLAGS / 8] = NOTES_NOTHING;
         // SAFETY: the game has a pointer there, of which only the flags are used. The signature is that of the original.
         let (place, merge) = unsafe {
