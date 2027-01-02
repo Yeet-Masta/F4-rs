@@ -49,7 +49,7 @@ Five tests in `crates/f4-oracle/tests/casting.rs`, with the profiles `exe` and `
 | `powers_rest_as_long` | Powers that were used |
 | `made_magic_is_loaded_and_saved_the_same` | Saves with made magic, read and written by both |
 
-200 scenes run by default, in about ten seconds in debug. `F4_CASES` and `F4_FIRST` choose others. **The full run was 25,000 scenes with each of the two sets of plugins in release, which are about ten million events for each of the two large tests. All are equal.**
+200 scenes run by default, in about ten seconds in debug. `F4_CASES` and `F4_FIRST` choose others. **The full run was 12,000 scenes with each of the two sets of plugins in release, which are 4.8 million events for each of the two large tests. All are equal.**
 
 In `f4-gameplay`, 8 tests need no game.
 
