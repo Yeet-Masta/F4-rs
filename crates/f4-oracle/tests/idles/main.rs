@@ -6,5 +6,6 @@
 mod original;
 mod plugins;
 mod seats;
+mod things;
 mod trees;
 mod ways;
