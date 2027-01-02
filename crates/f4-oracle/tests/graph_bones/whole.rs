@@ -127,13 +127,15 @@ fn first_off(played: &Played, theirs: &[Bone]) -> Option<(String, f32)> {
 #[ignore = "needs the game's executable and files"]
 fn people_look_aim_stand_and_hold_at_once_as_in_the_game() {
     const STEPS: usize = 500;
+    /// In the last of these, a captured pose comes from something with next to no weight.
+    const SEEDS: u32 = 4;
     let game = &mut *game();
     game.behaviors();
     game.leave_bones_alone();
     around::stand_in(game);
     let (mut stood, mut held, mut all) = (0, 0, 0);
     let mut classes = BTreeSet::new();
-    for seed in 1..=runs() {
+    for seed in 1..=SEEDS * runs() {
         let dice = game.random(77).number();
         let behaviors = game.behaviors();
         let files = |path: &str| read(behaviors, path);

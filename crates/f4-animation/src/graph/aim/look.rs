@@ -985,4 +985,22 @@ mod tests {
         let expected = Quat::from_rotation_z(0.5 + 20.0_f32.to_radians()) * Vec3::Y;
         assert!(looks(&output, &skeleton, 3).abs_diff_eq(expected, 1e-3));
     }
+
+    #[test]
+    fn eyes_turn_by_what_is_left() {
+        let eye = LookingBone { sides: Sides { left: 2.0, right: 20.0, up: 20.0, down: 20.0 }, ..looking(3) };
+        let mut look = Look {
+            root: looking(0),
+            bones: Box::new([looking(1), looking(2)]),
+            eyes: Box::new([eye]),
+            goes_on: true,
+            ..look(true)
+        };
+        look.activate(&spine());
+        // The neck gets to 60 degrees. What the file says about the right counts on the left.
+        let (direction, _) = step(&mut look, Some(aside(70.0)));
+        assert!(direction.abs_diff_eq(aside(70.0) / 1e5, 1e-3), "{direction}");
+        let (direction, _) = step(&mut look, Some(aside(100.0)));
+        assert!(direction.abs_diff_eq(aside(80.0) / 1e5, 1e-3), "{direction}");
+    }
 }

@@ -832,25 +832,7 @@ impl Reader<'_> {
                 lowest: members.real("lowerBound")?,
                 ranges: self.ranges(members)?,
             },
-            class => {
-                let sent = match class {
-                    "BSLookAtModifier" => self.signal(members, "targetOutOfLimitEvent")?,
-                    "BSPassByTargetTriggerModifier" => self.signal(members, "triggerEvent")?,
-                    _ => Signal::default(),
-                };
-                if class == "hkbJigglerModifier" {
-                    for (index, group) in members.objects("jigglerGroups")?.into_iter().enumerate() {
-                        let bones = Member::OfBones(aim::Setting::Jiggled(index));
-                        parts.extend(self.bindings(Members(group), |path| (path == "boneIndices").then_some(bones))?);
-                    }
-                }
-                let event = |name: &str| match members.0.get(name) {
-                    Some(Value::Struct(event)) => self.event(Members(event), "id"),
-                    _ => self.event(members, name),
-                };
-                let bones = BoneModifier::read(members, event, sent)?;
-                bones.map_or(Modifier::Ragdoll, Modifier::Bones)
-            }
+            _ => self.modifier_of_bones(members, parts)?,
         };
         Ok(Kind::Modifier { is_enabled, modifier })
     }
@@ -866,6 +848,28 @@ impl Reader<'_> {
             least: narrow(members, "minimumNumberOfEventsBeforeSend")?,
             period: (!has_dice).then_some(period),
         })
+    }
+
+    /// `parts` gets what the parts of the modifier are bound to.
+    fn modifier_of_bones(&mut self, members: Members, parts: &mut Vec<Binding>) -> Result<Modifier> {
+        let class = members.0.class_name();
+        let sent = match class {
+            "BSLookAtModifier" => self.signal(members, "targetOutOfLimitEvent")?,
+            "BSPassByTargetTriggerModifier" => self.signal(members, "triggerEvent")?,
+            _ => Signal::default(),
+        };
+        if class == "hkbJigglerModifier" {
+            for (index, group) in members.objects("jigglerGroups")?.into_iter().enumerate() {
+                let bones = Member::OfBones(aim::Setting::Jiggled(index));
+                parts.extend(self.bindings(Members(group), |path| (path == "boneIndices").then_some(bones))?);
+            }
+        }
+        let event = |name: &str| match members.0.get(name) {
+            Some(Value::Struct(event)) => self.event(Members(event), "id"),
+            _ => self.event(members, name),
+        };
+        let bones = BoneModifier::read(members, event, sent)?;
+        Ok(bones.map_or(Modifier::Ragdoll, Modifier::Bones))
     }
 
     fn ranges(&mut self, members: Members) -> Result<Arc<[Range]>> {

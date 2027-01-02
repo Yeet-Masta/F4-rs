@@ -220,7 +220,7 @@ impl Inputs {
             walk(modifier, &mut |part| {
                 // Some events are parts with a number of their own.
                 let is_event = |name: &str| name.ends_with("EventId") || name == "id";
-                for (_, value) in part.members().filter(|(member, _)| is_event(&member.name)) {
+                for (_, value) in part.members().filter(|(member, _)| is_event(member.name)) {
                     let number = value.as_integer().and_then(|number| usize::try_from(number).ok());
                     wanted.extend(number.and_then(|number| events.get(number)).cloned());
                 }
@@ -832,7 +832,7 @@ fn what_flies_lands_and_passes_as_in_the_game() {
         }
     });
     assert!(happened.modifiers > 0, "{happened:?}");
-    let plan = Plan { name: "zp", class: "BSPassByTargetTriggerModifier", rounds: 8, ..plan };
+    let plan = Plan { name: "zp", class: "BSPassByTargetTriggerModifier", rounds: 24, ..plan };
     let happened = compare_modifiers(&plan, |edited, _, pass, _| {
         edited.put(place(pass, "radius"), &150.0_f32.to_le_bytes());
     });
