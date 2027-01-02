@@ -195,6 +195,19 @@ fn ahead(choices: &mut Choices) -> Ahead {
     Ahead { distance, speed: choices.speed(), is_soft: choices.one_in(2) }
 }
 
+/// Brings what comes next to about the place where somebody has to begin to slow down, or to stop.
+fn bring_close(choices: &mut Choices, plan: &mut Plan, body: &Body) {
+    let Plan { motion, limits, seconds, .. } = *plan;
+    let Some(next) = plan.action.as_mut().or(plan.goal.as_mut()) else { return };
+    let margin = choices.between(-0.2, 0.2);
+    next.distance = margin
+        + match body.stops_within {
+            Some(way) => way + motion.speed * seconds * 0.5,
+            None => motion.speed * seconds + motion.speed * motion.speed / (2.0 * limits.deceleration),
+        };
+    next.speed = if choices.one_in(2) { 0.0 } else { choices.between(0.0, 5.0) };
+}
+
 /// What somebody is to do from now on.
 fn plan(choices: &mut Choices, body: &Body) -> Plan {
     let heading = match choices.0.below(4) {
@@ -291,6 +304,9 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
             stage.body = Body { position, ..body(&mut choices) };
         }
         plan.seconds = if choices.one_in(40) { 0.0 } else { choices.seconds() };
+        if choices.one_in(8) {
+            bring_close(&mut choices, &mut plan, &stage.body);
+        }
         stage.seed = seed.wrapping_add(frame * 104_729);
         stage.is_waiting = loading > 0;
         let moves_freely = loading > 0 || playing == 0;

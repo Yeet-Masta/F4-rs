@@ -3398,8 +3398,8 @@ address,status,rust_path,note
 0x142536d50,generated,,
 0x142536dc0,generated,,
 0x142536e30,ported,f4_navigation::walk::correction::Correction,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
-0x142536f60,ported,f4_navigation::walk::correction::Correction,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
-0x142537000,ported,f4_navigation::walk::correction::Correction,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142536f60,ported,f4_navigation::walk::choice::Leftover::as_way,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
+0x142537000,ported,f4_navigation::walk::choice::Leftover::as_goal,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way
 0x142537130,dropped,,to correct nothing is a None
 0x142537140,ported,f4_navigation::walk::correction::Correction::course,crates/f4-oracle/tests/walk_speeds/corrections.rs::animations_are_corrected_in_the_same_way
 0x142537170,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/walk_speeds/corrections.rs::corrections_are_saved_in_the_same_way

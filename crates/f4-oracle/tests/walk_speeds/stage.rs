@@ -704,9 +704,17 @@ pub fn request_of(asked: &Asked) -> Request {
     }
 }
 
-/// Memory for an object of the game, which is never freed, as others refer to it.
+thread_local! {
+    /// All memory for objects of the game since the last [`Parts::new`].
+    static MEMORY: RefCell<Vec<Box<[u128]>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Memory for an object of the game. It stays until this thread makes other [`Parts`].
 pub fn memory(size: usize) -> Address {
-    Box::leak(vec![0u128; size.div_ceil(16)].into_boxed_slice()).as_mut_ptr().cast()
+    let mut memory = vec![0u128; size.div_ceil(16)].into_boxed_slice();
+    let address = memory.as_mut_ptr().cast();
+    MEMORY.with_borrow_mut(|all| all.push(memory));
+    address
 }
 
 /// Writes a value into an object of the game.
@@ -791,6 +799,8 @@ const LAST_STEP: usize = 0x1_4659_4b18;
 
 impl Parts {
     pub fn new(game: &mut Game) -> Self {
+        // Nothing uses the objects of the test before any more.
+        MEMORY.take();
         let replaced: [(usize, *const c_void); 2] = [
             (0x1_4249_df60, answers::point_on_path as *const c_void),
             (0x1_4256_8cd0, answers::direction_on_path as *const c_void),

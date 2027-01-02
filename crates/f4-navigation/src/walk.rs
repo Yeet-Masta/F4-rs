@@ -116,7 +116,7 @@ pub struct Plan {
     pub facing: Vec3,
     /// The end of their way.
     pub goal: Option<Ahead>,
-    /// The next place on the way where they do something, such as opening a door.
+    /// The next place on the way where they do something, such as opening a door. To get close to it is always enough.
     pub action: Option<Ahead>,
     /// How quickly they can change.
     pub limits: Limits,
@@ -127,7 +127,7 @@ pub struct Plan {
 impl Plan {
     /// What comes next, the action or the end.
     fn next(&self) -> Option<Ahead> {
-        self.action.or(self.goal)
+        self.action.map(|action| Ahead { is_soft: true, ..action }).or(self.goal)
     }
 }
 
