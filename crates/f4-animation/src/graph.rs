@@ -8,8 +8,8 @@
 //! People, and most creatures, have little in the graph of their project. What they do on foot or with a weapon is in
 //! graphs of their own, each a [`Behavior`], that are [added](Graph::add) to it.
 //!
-//! Nothing here moves bones yet, and the modifiers that turn bones do nothing. Graphs are read once, and can then run for
-//! any number of characters, on any thread.
+//! [`Graph::play`] also gives the pose of all bones, and how the whole character moves. The modifiers that turn bones do
+//! nothing yet. Graphs are read once, and can then run for any number of characters, on any thread.
 //!
 //! Inside, a graph is a tree of nodes. Each step goes through those that are active from the leaves to the root, and then
 //! works out [how fast](sync) each has to play for all to keep step.
@@ -29,6 +29,7 @@ mod node;
 mod project;
 mod random;
 mod read;
+mod rule;
 mod running;
 mod sequence;
 mod sync;
@@ -50,9 +51,11 @@ use self::{
     variables::Values,
 };
 pub use self::{
+    blend::Played,
     family::Files,
     look::{PlayedClip, PlayedSequence, SequencePlace, State},
     project::{Behavior, Project},
+    rule::{Tween, Tweening},
 };
 
 /// An event that came out of a graph.
@@ -80,6 +83,7 @@ pub struct Graph {
     properties: Arc<project::Properties>,
     /// The event that stands for each one in a clip that is mirrored.
     mirrored: Arc<[EventId]>,
+    body: Arc<project::Body>,
     machines: Machines<NodeId, EventId>,
     /// Whose events count during a transition that does not say it.
     listens: Listens,
@@ -137,6 +141,7 @@ impl Graph {
             values: Values(family.starts.iter().map(|(_, value)| *value).collect()),
             properties: Arc::clone(&project.properties),
             mirrored: Arc::clone(&project.mirrored),
+            body: Arc::clone(&project.body),
             machines: Machines::default(),
             listens: project.listens,
             added: family.added.map(|added| NodeId::Fixed(added.0)),
@@ -242,10 +247,16 @@ impl Graph {
         is_used
     }
 
-    /// Lets time pass, and gives the events that came since the last step.
+    /// Lets time pass, and gives the events that came since the last step. [`play`](Self::play) also says what the bones
+    /// do, which takes longer.
     pub fn step(&mut self, seconds: f32) -> Vec<Event> {
+        self.step_with(seconds, |_, _| {})
+    }
+
+    /// Lets time pass. `see` gets everything that plays, each after its children.
+    fn step_with(&mut self, seconds: f32, see: impl FnMut(&Self, NodeId)) -> Vec<Event> {
         self.update(seconds);
-        self.change_what_played();
+        self.change_what_played(see);
         self.pass_on_events();
         std::mem::take(&mut self.heard)
     }
@@ -337,7 +348,7 @@ impl Graph {
     }
 
     /// Lets modifiers that work on what was played do so.
-    fn change_what_played(&mut self) {
+    fn change_what_played(&mut self, mut see: impl FnMut(&Self, NodeId)) {
         for index in 0..self.active.len() {
             let Some(node) = self.active[index] else { continue };
             let Some(home) =
@@ -346,6 +357,7 @@ impl Graph {
                 continue;
             };
             let has_output = self.bind(node, Direction::ToNode);
+            see(self, node);
             if let Some(Kind::Modified { modifier: Some(modifier), .. }) = home.kind() {
                 self.modify(home.node(*modifier));
             }
@@ -378,7 +390,7 @@ impl Graph {
                 Some(Kind::Graph { root }) => Some(home.node(*root)),
                 Some(Kind::Reference { graph: played } | Kind::Modified { generator: played, .. }) => child(played),
                 Some(Kind::Wrapper { child: played } | Kind::Offset { child: played, .. }) => child(played),
-                Some(Kind::Bones { children }) => children.first().map(|played| home.node(*played)),
+                Some(Kind::Bones { children, .. }) => children.first().map(|played| home.node(*played)),
                 Some(Kind::Cyclic(cyclic)) => child(&cyclic.blend),
                 Some(Kind::Machine(_) | Kind::Added { .. }) => self.playing_in(node),
                 Some(Kind::Selector(selector)) => self.selected_in(node, selector),

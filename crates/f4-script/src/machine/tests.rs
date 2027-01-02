@@ -8,7 +8,8 @@ use f4_forms::FormId;
 
 use super::Machine;
 use crate::{
-    Call, Class, Finished, Given, Handle, Natives, Report, Run, StackId, Surroundings, Ticket, Time, Value, Waiting,
+    Call, Class, Finished, Given, Handle, Natives, NoScript, Report, Run, StackId, Surroundings, Ticket, Time, Value,
+    Waiting,
     report::{CrowdProblem, Problem},
 };
 
@@ -22,8 +23,8 @@ struct Kitchen {
 }
 
 impl Surroundings for Kitchen {
-    fn script(&mut self, class: Name) -> Option<Script> {
-        self.scripts.iter().find(|script| script.objects[0].name == class).cloned()
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        self.scripts.iter().find(|script| script.objects[0].name == class).cloned().ok_or(NoScript::Missing)
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

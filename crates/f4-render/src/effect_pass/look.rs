@@ -247,7 +247,7 @@ pub fn pixel_geometry(
     constants.set(ALPHA_TEST, &[look.alpha_threshold.map_or(0.0, threshold), 1.0]);
     if technique.contains(Technique::LIGHTING) {
         let sun = &lights.sun;
-        constants.set(SUN_COLOR, &(linear(sun.color) * sun.strength * sun.image_strength).to_array());
+        constants.set(SUN_COLOR, &(linear(sun.effect_color) * sun.strength * sun.image_strength).to_array());
         let mut values = [[0.0; LAMPS]; 7];
         let to_effect = place.inverse();
         for (number, lamp) in lights.lamps.iter().take(LAMPS).enumerate() {

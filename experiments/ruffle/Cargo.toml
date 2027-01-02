@@ -23,10 +23,12 @@ undocumented_unsafe_blocks = "warn"
 [dependencies]
 asc = { path = "../../private/ruffle/tools/asc" }
 f4-oracle = { path = "../../crates/f4-oracle" }
+f4-render = { path = "../../crates/f4-render" }
 async-channel = "2.5.0"
 chrono = { version = "0.4.44", default-features = false }
 png = "0.18.1"
 ruffle_core = { path = "../../private/ruffle/core" }
+ruffle_render_wgpu = { path = "../../private/ruffle/render/wgpu" }
 tempfile = "3.27.0"
 tracing = "0.1.43"
 url = "2.5.9"
