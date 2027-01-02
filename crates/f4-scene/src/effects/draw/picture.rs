@@ -375,6 +375,20 @@ mod tests {
     }
 
     #[test]
+    fn one_sees_nothing_of_a_change_without_strength() {
+        let still = ImageModifier { motion_blur: vec![(0.0, 0.5)], ..ImageModifier::default() };
+        let blur = |strength| {
+            let mut pictures = Pictures::<char>::default();
+            pictures.begin(links()[0], strength, None);
+            let mut mix = Mix::new(&Look::default(), 4.0);
+            pictures.mix(&mut mix, &view(), |_| Some(&still), |_| None);
+            mix.finish().1.motion_blur
+        };
+        // Blur by movement does not go by the strength.
+        assert_eq!([0.0, 0.1, 1.0].map(blur), [4.0, 2.0, 2.0]);
+    }
+
+    #[test]
     fn keys_are_joined_by_straight_lines() {
         let keys = vec![(0.25, 1.0), (0.5, 3.0), (0.5, 7.0), (1.0, 9.0)];
         let values = [0.0, 0.25, 0.375, 0.5, 0.75, 1.0].map(|time| value(&keys, time, 0.0));
@@ -395,6 +409,9 @@ mod tests {
             (strength, distance)
         };
         assert_eq!([Some(bound), None].map(sharp), [(0.5, 300.0), (0.5, 40.0)]);
+        // A sphere that nobody has computed yet says nothing.
+        let unknown = [Sphere { center: Vec3::ZERO, ..bound }, Sphere { radius: 0.0, ..bound }];
+        assert_eq!(unknown.map(|bound| sharp(Some(bound))), [(0.5, 40.0); 2]);
         assert_eq!(focus(None).strength, 0.0);
         // A quarter of its time is over, and it has half of its strength.
         assert_eq!(at(&modifier, 0.5, 0.5, None, &view()).change.blur, 1.5);

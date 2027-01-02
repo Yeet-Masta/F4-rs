@@ -140,6 +140,17 @@ mod tests {
     }
 
     #[test]
+    fn wind_takes_rain_below_roofs() {
+        // As fast to the east as down.
+        let fall = Fall::new(&rain(), Vec3::X * 1500.0, &mut Random::new(1));
+        let frustum =
+            Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 5.0, far: 1e5, orthographic: false };
+        let shelter = fall.shelter(&View::new(&Transform::IDENTITY, &frustum));
+        let looks = shelter.view.view.row(2).truncate();
+        assert!(looks.abs_diff_eq(Vec3::new(1.0, 0.0, -1.0).normalize(), 1e-5), "{looks}");
+    }
+
+    #[test]
     fn flakes_turn() {
         let mut fall = Fall::new(&Precipitation { is_snow: true, ..rain() }, Vec3::ZERO, &mut Random::new(1));
         fall.go_on(5.0, None);

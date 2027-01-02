@@ -312,6 +312,27 @@ mod tests {
         assert_eq!(puppet.mesh().roots, [Link(Some(0))]);
     }
 
+    /// Somebody who has lost their head since the model sits on it.
+    struct Headless;
+
+    impl Holder for Headless {
+        fn find(&self, name: &Name) -> Found {
+            Person.find(name)
+        }
+
+        fn place(&self, bone: Option<&Name>) -> Option<Transform> {
+            bone.is_none().then(|| at(1000.0))
+        }
+    }
+
+    #[test]
+    fn parts_without_their_bone_go_to_the_root() {
+        let mut puppet = Puppet::<NoGraph>::new(mesh(), None);
+        OnStage { puppet: Some(&mut puppet), holder: Some(&Headless) }.attach();
+        let drawn = puppet.drawn(Some(&Headless), &at(20.0));
+        assert_eq!(drawn.iter().map(|drawn| drawn.origin).collect::<Vec<_>>(), [at(1000.0); 2]);
+    }
+
     #[test]
     fn models_wait_until_they_are_loaded() {
         let mut stage = OnStage::<NoGraph, Person> { puppet: None, holder: Some(&Person) };

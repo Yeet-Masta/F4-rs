@@ -104,6 +104,8 @@ fn are_close(ours: &[f32], theirs: &[f32]) -> bool {
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn changes_do_the_same_at_every_moment() {
+    /// The value without a name in `ImageModifier`.
+    const AVERAGE: usize = 8;
     let records = records::<ImageModifier>();
     assert!(records.len() > 100, "only {}", records.len());
     let mut random = Random::new(11);
@@ -121,6 +123,14 @@ fn changes_do_the_same_at_every_moment() {
         for round in 0..24 {
             // Few records want their target to be sharp, so others do that here too.
             let wants = [random.below(3) == 0, random.below(3) == 0];
+            if round == 12 {
+                // No record changes the average brightness, so here it gets what is for the saturation.
+                for values in [&mut modifier.factors, &mut modifier.additions] {
+                    values.swap(AVERAGE, ImageModifier::SATURATION);
+                }
+                // SAFETY: the form has two addresses at each of these.
+                unsafe { std::ptr::swap((form.address + 0x1a0) as *mut [usize; 2], (form.address + 0x230) as *mut _) };
+            }
             if round >= 12 {
                 [modifier.radial_blur.is_at_target, modifier.focus.is_at_target] = wants;
                 for (offset, wants) in [(0xe8, wants[0]), (0x100, wants[1])] {
