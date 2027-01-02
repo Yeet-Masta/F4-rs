@@ -401,7 +401,9 @@ So rays (M6.3) and single steps (M6.4) can be proven with C1. DECISIONS.md says 
 
 **The game's own Scaleform** runs in tests (`f4_oracle::scaleform`, M8.0): it opens 345 of the 349 movies of the owner, and answers what they show, which functions of the game they call, and what they do with mouse and keyboard. `notes/1-scaleform-start.md` says more.
 
-**Not tried:** animation and behaviour graphs; menus with the game behind them, and what they draw; the mix of sounds. Nor was any result compared with the running game. The first step of M6 and of M8 is to settle these before anything is ported.
+**Also works** since wave 2: animations and behaviour graphs (`notes/2-animations.md`, `notes/2-behavior-start.md`), and menus with a made-up game behind them (`notes/2-scaleform-answers.md`).
+
+**Not tried:** what menus draw, and the mix of sounds. Nor was any result compared with the running game.
 
 `f4_decomp_exe/tools/compare_run.py` runs functions from two images with the same made-up memory. It can test about half of all functions, and its own notes call it a help and no proof.
 
