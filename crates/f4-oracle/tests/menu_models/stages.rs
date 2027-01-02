@@ -216,7 +216,7 @@ pub fn compare(game: &Game, theirs: Address, ours_is: &Stage, size: [u32; 2]) {
         assert_eq!((ours.color, ours.brightness), (read(sun, 0x12c), read(sun, 0x144)));
     }
     let camera = camera_of(theirs);
-    compare_camera(game, camera, &ours_is.view, image_size(game, ours_is.size, size));
+    compare_camera(camera, &ours_is.view, image_size(game, ours_is.size, size));
 }
 
 fn image_size(game: &Game, image: ImageSize, picture: [u32; 2]) -> [u32; 2] {
@@ -235,7 +235,7 @@ fn camera_of(stage: Address) -> Address {
     read(stage, CAMERAS + place * 8)
 }
 
-fn compare_camera(_: &Game, camera: Address, view: &View, size: [u32; 2]) {
+fn compare_camera(camera: Address, view: &View, size: [u32; 2]) {
     let ours = view.frustum(size);
     let sides = [ours.left, ours.right, ours.top, ours.bottom, ours.near, ours.far];
     let theirs: [f32; 6] = read(camera, 0x160);
@@ -366,7 +366,7 @@ fn cameras_see_the_same() {
         write(stage, field::SIZE, u32::from(!monitor));
         let size = image_size(&game, if monitor { ImageSize::Monitor } else { ImageSize::Picture }, size);
         let view = View::new(Some(width), sees_far && !monitor, &settings);
-        compare_camera(&game, camera_of(stage), &view, size);
+        compare_camera(camera_of(stage), &view, size);
         for _ in 0..20 {
             let part = |random: &mut Random| random.below(1001) as f32 / 1000.0;
             let pixel = Vec2::new(part(&mut random) * size[0] as f32, part(&mut random) * size[1] as f32);

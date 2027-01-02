@@ -181,7 +181,7 @@ impl<'a> Both<'a> {
             }
             3 => {
                 let moved = [(pair.x * 30.0) as i32, (pair.y * 30.0) as i32];
-                let event = event(1, "");
+                let event = event(1);
                 write(event, 0x38, moved);
                 call!(game, 0x1_4128_ba20, fn(Address, Address), manager, event);
                 let is_taken = self.ours.feel(Hand::Mouse(moved), frame);
@@ -190,7 +190,7 @@ impl<'a> Both<'a> {
             }
             4 => {
                 let stick = if random.below(4) == 0 { Vec2::ZERO } else { pair };
-                let event = event(3, "RightStick");
+                let event = event(3);
                 write(event, 0x28, stages::name(game, "RightStick"));
                 write(event, 0x38, stick);
                 call!(game, 0x1_4128_b8b0, fn(Address, Address), manager, event);
@@ -199,7 +199,7 @@ impl<'a> Both<'a> {
             }
             _ => {
                 let is_held = random.below(2) == 1;
-                let event = event(0, "Click");
+                let event = event(0);
                 write(event, 0x28, stages::name(game, "Click"));
                 // A button of the mouse.
                 write(event, 0x8, 1);
@@ -236,7 +236,7 @@ impl<'a> Both<'a> {
 }
 
 /// An `InputEvent` whose name the game finds with the third of its functions.
-fn event(kind: u32, _: &str) -> Address {
+fn event(kind: u32) -> Address {
     extern "win64" fn user_event(event: Address) -> Address {
         event + 0x28
     }

@@ -1,5 +1,7 @@
 //! How large a thing is that a menu shows.
 
+use std::mem::replace;
+
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::nif::{
     Block, Link, Nif,
@@ -16,7 +18,7 @@ const GLOWS: [&str; 2] = ["tritiumdot", "screengloweffect"];
 pub fn extent(mesh: &Nif) -> Sphere {
     let sphere = mesh.roots.first().and_then(|&root| {
         let places = places(mesh, &Transform::IDENTITY);
-        Measured { mesh, places }.around(root, &Transform::IDENTITY)
+        Measured { mesh, places, is_open: vec![false; mesh.blocks.len()] }.around(root, &Transform::IDENTITY)
     });
     sphere.unwrap_or_default()
 }
@@ -27,7 +29,8 @@ pub fn scabbard(mesh: &Nif) -> Option<usize> {
     const SHEATH: &str = "Scb";
     const FADING: &str = "FadeNode ";
     let mut node = mesh.get(*mesh.roots.first()?)?.node()?;
-    loop {
+    // A broken file could have nodes in a circle.
+    for _ in &mesh.blocks {
         let named = |link: &Link| Some((link.0?, &*mesh.get(*link)?.placed()?.object.name));
         let is_fading = |name: &str| name.get(..FADING.len()).is_some_and(|start| start.eq_ignore_ascii_case(FADING));
         let found = node.children.iter().filter_map(named);
@@ -37,21 +40,33 @@ pub fn scabbard(mesh: &Nif) -> Option<usize> {
         }
         node = mesh.blocks[number].node()?;
     }
+    None
 }
 
 struct Measured<'a> {
     mesh: &'a Nif,
     /// Where each block is, for the bones.
     places: Vec<Option<Transform>>,
+    /// Whether what is in a block is being measured. A broken file could have nodes in a circle.
+    is_open: Vec<bool>,
 }
 
 impl Measured<'_> {
     /// The sphere around something that is at a place, if it has any size.
-    fn around(&self, link: Link, place: &Transform) -> Option<Sphere> {
-        let block = self.mesh.get(link)?;
-        let sphere = match block {
-            Block::NiPointLight(_) | Block::NiParticleSystem(_) | Block::NiBillboardNode(_) => return None,
-            _ if glows(block) => return None,
+    fn around(&mut self, link: Link, place: &Transform) -> Option<Sphere> {
+        let number = link.0?;
+        if replace(self.is_open.get_mut(number)?, true) {
+            return None;
+        }
+        let sphere = self.around_block(&self.mesh.blocks[number], place);
+        self.is_open[number] = false;
+        sphere.filter(|sphere| sphere.radius != 0.0)
+    }
+
+    fn around_block(&mut self, block: &Block, place: &Transform) -> Option<Sphere> {
+        match block {
+            Block::NiPointLight(_) | Block::NiParticleSystem(_) | Block::NiBillboardNode(_) => None,
+            _ if glows(block) => None,
             // Only the child that one sees counts.
             Block::NiSwitchNode(switch) if switch.flags & 1 != 0 => {
                 let child = usize::try_from(switch.index).ok().and_then(|index| switch.node.children.get(index))?;
@@ -63,15 +78,14 @@ impl Measured<'_> {
                 Some(shape) => Some(self.around_shape(shape, place)),
                 None => self.around_all(&block.node()?.children, place),
             },
-        };
-        sphere.filter(|sphere| sphere.radius != 0.0)
+        }
     }
 
-    fn around_all(&self, children: &[Link], place: &Transform) -> Option<Sphere> {
+    fn around_all(&mut self, children: &[Link], place: &Transform) -> Option<Sphere> {
         children.iter().filter_map(|&child| self.child(child, place)).reduce(Sphere::merge)
     }
 
-    fn child(&self, child: Link, place: &Transform) -> Option<Sphere> {
+    fn child(&mut self, child: Link, place: &Transform) -> Option<Sphere> {
         self.around(child, &(*place * self.mesh.get(child)?.placed()?.transform))
     }
 
@@ -165,5 +179,14 @@ mod tests {
         assert_eq!(scabbard(&mesh(fading.into())), Some(2));
         let deep = [node("Root", 0.0, &[1]), node("Other", 0.0, &[2]), node("Scb", 0.0, &[])];
         assert_eq!(scabbard(&mesh(deep.into())), None);
+    }
+
+    #[test]
+    fn nodes_in_a_circle_end() {
+        let circle =
+            mesh(vec![node("Root", 0.0, &[1]), node("FadeNode", 0.0, &[2, 1]), shape("FadeNode Shape", 0.0, 3.0)]);
+        assert!((extent(&circle).radius - 12.0).abs() < 1e-5, "{:?}", extent(&circle));
+        let fading = mesh(vec![node("Root", 0.0, &[1]), node("FadeNode A", 0.0, &[2]), node("FadeNode B", 0.0, &[1])]);
+        assert_eq!(scabbard(&fading), None);
     }
 }
