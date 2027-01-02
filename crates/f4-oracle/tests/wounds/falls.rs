@@ -2,14 +2,13 @@
 
 use std::collections::HashMap;
 
-use f4_ai::life::LifeState;
 use f4_core::random::Random;
-use f4_gameplay::wounds::{Cry, Deed, Lying, Rules, fall};
+use f4_gameplay::wounds::{Acting, Cry, Deed, Lying, Meanwhile, Rules, fall};
 use f4_oracle::game::{Game, game};
 use glam::{Vec3, Vec3Swizzles};
 
 use super::{
-    game_side::{Cast, IS_STANDING, PUSHED_FROM, cast, place, prepare, write},
+    game_side::{Cast, IS_STANDING, OPEN_MENU, place, prepare, write},
     stage::{Note, Stage, chance, set_stage, stage, vector},
 };
 
@@ -56,6 +55,7 @@ enum Act {
     CanFall(bool),
     IsLimp,
     IsOut,
+    LiesCrippled,
     MovesWithBones { dies: bool },
     AskForPain(Cry),
     AskForChange,
@@ -103,6 +103,7 @@ fn theirs(game: &Game, cast: &Cast, act: Act) -> Option<bool> {
         }
         Act::IsLimp => return Some(call!(game, 0x1_40d8_a160, fn(usize) -> bool, actor)),
         Act::IsOut => return Some(call!(game, 0x1_40d8_9d90, fn(usize) -> bool, actor)),
+        Act::LiesCrippled => return Some(call!(game, 0x1_40d8_9db0, fn(usize) -> bool, actor)),
         Act::MovesWithBones { dies } => {
             // SAFETY: as above.
             unsafe { write(actor + place::OTHER_FLAGS, u32::from(dies) << 8) };
@@ -133,6 +134,7 @@ fn ours(rules: &Rules, stage: &mut Stage, act: Act) -> Option<bool> {
             Act::CanFall(dead_count) => return Some(hurt.can_fall(dead_count)),
             Act::IsLimp => return Some(hurt.is_limp()),
             Act::IsOut => return Some(hurt.is_knocked_out()),
+            Act::LiesCrippled => return Some(hurt.lies_crippled()),
             Act::MovesWithBones { dies } => return Some(hurt.moves_with_bones(dies, is_ragdoll)),
             Act::AskForPain(cry) => hurt.ask_for_pain(cry),
             Act::AskForChange => hurt.ask_for_change(),
@@ -144,7 +146,7 @@ fn ours(rules: &Rules, stage: &mut Stage, act: Act) -> Option<bool> {
 fn random_act(random: &mut Random) -> Act {
     let (flag, other) = (chance(random, 2), chance(random, 2));
     let force = if chance(random, 8) { 0.0 } else { random.between(0.0, 180.0) };
-    match random.below(22) {
+    match random.below(23) {
         0 => Act::AskToThrow(vector(random, 900.0), force),
         1..5 => Act::Throw(vector(random, 900.0), force),
         5..7 => Act::Paralyze,
@@ -158,6 +160,7 @@ fn random_act(random: &mut Random) -> Act {
         18 => Act::IsOut,
         19 => Act::MovesWithBones { dies: flag },
         20 => Act::AskForPain(Cry { is_heard: flag, blurs: other }),
+        21 => Act::LiesCrippled,
         _ => Act::AskForChange,
     }
 }
@@ -222,10 +225,6 @@ fn people_fall_and_get_up_the_same() {
         cast.set(&game, &mine);
         for step in 0..3 {
             let act = random_act(&mut random);
-            if act == Act::Update {
-                // Who waits to fall always has a face that is looked at.
-                IS_STANDING.set(false);
-            }
             mine.notes.clear();
             let before = mine.clone();
             set_stage(before.clone());
@@ -245,11 +244,48 @@ fn people_fall_and_get_up_the_same() {
             }
         }
     }
-    let _ = PUSHED_FROM.get();
     let mut seen: Vec<_> = seen.into_iter().collect();
     seen.sort_by_key(|(_, count)| *count);
     println!("{} kinds: {seen:?}", seen.len());
     assert!(seen.len() >= 35 && seen[0].1 > 20, "{seen:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_are_held_still_the_same() {
+    const ACTS: u32 = 1 << 1;
+    const VOICE_WAITS: u32 = 1 << 20;
+    /// What is loaded and saved, with the bits that say so.
+    const SAVES: usize = 0x1_45a7_3360;
+    const SAVE_STATE: usize = 0x360;
+    let mut game = game();
+    let (cast, _patch) = prepare(&mut game);
+    let saves = super::game_side::zeros(0x400);
+    // SAFETY: the game has a pointer there.
+    unsafe { *game.global::<usize>(SAVES) = saves };
+    let mut random = Random::new(6);
+    for case in 0..10_000 {
+        let mut mine = Stage::random(&mut random);
+        cast.set(&game, &mine);
+        set_stage(mine.clone());
+        let mut acting = Acting { acts: chance(&mut random, 2), voice_waits: chance(&mut random, 2) };
+        let menu = random.below(4) as usize;
+        let meanwhile = Meanwhile { is_menu_open: menu == 1 || menu == 2, is_loading: chance(&mut random, 2) };
+        let (acts, holds_voice) = (chance(&mut random, 2), chance(&mut random, 2));
+        OPEN_MENU.set(menu);
+        let bits = |acting: Acting| (u32::from(acting.acts) * ACTS) | (u32::from(acting.voice_waits) * VOICE_WAITS);
+        // SAFETY: the actor has its flags there, and the saves their state.
+        unsafe {
+            write(cast.actor + place::FLAGS, bits(acting));
+            write(saves + SAVE_STATE, u32::from(meanwhile.is_loading) << 1);
+        }
+        call!(game, 0x1_40d8_c870, fn(usize, bool, bool), cast.actor, acts, holds_voice);
+        mine.hurt(&Rules::default(), |hurt| hurt.set_acting(&mut acting, acts, holds_voice, meanwhile));
+        assert_eq!(stage(|stage| stage.notes.clone()), mine.notes, "case {case}: {meanwhile:?} {mine:#?}");
+        // SAFETY: as above.
+        assert_eq!(unsafe { super::game_side::at::<u32>(cast.actor + place::FLAGS) }, bits(acting));
+    }
+    OPEN_MENU.set(0);
 }
 
 #[test]
@@ -274,5 +310,4 @@ fn movement_turns_the_same() {
         assert!(ours.abs_diff_eq(Vec3::from_array(theirs), 1e-3), "{way} by {heading}: {theirs:?}, {ours}");
         assert!((ours.xy().length() - way.xy().length()).abs() < 1e-3);
     }
-    let _ = (LifeState::Alive, self::cast());
 }

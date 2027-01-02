@@ -183,7 +183,9 @@ fn cameras_see_targets_from_the_same_places() {
         };
         FOUND.set(found.clone());
         LOOKS.take();
-        (IS_STRICT.set(look.is_strict), ASIDE.set(look.aside), EYES.set(look.eyes));
+        IS_STRICT.set(look.is_strict);
+        ASIDE.set(look.aside);
+        EYES.set(look.eyes);
         // SAFETY: the other one has a process of their own, whose head is that of the test.
         unsafe {
             write(cast.other + place::PROCESS, cast.process);

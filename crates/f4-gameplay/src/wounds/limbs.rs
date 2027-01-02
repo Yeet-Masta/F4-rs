@@ -4,7 +4,6 @@
 
 pub mod lost;
 
-use f4_ai::life::KnockedDown;
 use f4_core::maths::Transform;
 use f4_forms::{
     Forms, Link,
@@ -180,7 +179,7 @@ impl<O: Others> Hurt<'_, O> {
             return;
         }
         match limb {
-            Condition::Leg if self.posture.knocked == KnockedDown::Down => {}
+            Condition::Leg if self.lies_crippled() => {}
             Condition::Leg => {
                 // Their legs count as crippled also without an animation.
                 let _ = self.others.animate(Animation::LegsGiveWay);

@@ -2,16 +2,18 @@
 
 use std::cell::{Cell, RefCell};
 
+use f4_ai::life::LifeState;
 use f4_core::{maths::Transform, random::Random};
+use f4_formats::plugin::Header;
 use f4_forms::{
-    FormId, Link,
+    FormId, Forms, Link,
     body::{BodyPart, BodyPartNumbers, BodyParts},
     impact::Impact,
-    race::Burst,
+    load_order::{Plugin, Slot},
+    race::{Burst, Race},
 };
 use f4_gameplay::wounds::{
-    Rules,
-    blood::{BreakRules, Limb},
+    blood::{BloodRules, BreakRules, Limb},
     limbs::{
         self, Effect, hit_limb, hit_limb_of_corpse,
         lost::{Struck, Whole, bone_to_cut, casts_spell, clears_ends, is_on_lost_limb, to_cut_again, to_remove},
@@ -24,7 +26,7 @@ use glam::{Mat3, Vec3};
 use super::{
     changes::{random_lost, write_lost},
     falls::call,
-    game_side::{Cast, LOST, Patch, at, cast, near, object, place, prepare, write, zeros},
+    game_side::{Cast, LOST, Patch, at, cast, near, object, place, prepare, prepare_with, write, zeros},
     stage::{Stage, chance, set_stage, vector},
 };
 
@@ -182,7 +184,9 @@ crate::stand_ins! { limbs_of_game:
     0x1_4081_d450 look_anew(_holder: usize, _: u32) { GRAPHS.set(GRAPHS.get() + 1); }
     0x1_41b9_7a10 end_of_limb(above: usize, _name: usize) -> usize {
         // Each bone hangs on one that says whether it is the end of a limb that is off.
-        let kind = cast().bones.iter().position(|bone| unsafe { at::<usize>(*bone + ABOVE) } == above);
+        // SAFETY: each bone is a node of the test.
+        let hangs_there = |bone: &usize| unsafe { at::<usize>(*bone + ABOVE) } == above;
+        let kind = cast().bones.iter().position(hangs_there);
         kind.filter(|kind| SHOWN.get() >> kind & 1 != 0).map_or(0, |kind| {
             let data = zeros(0x20);
             // SAFETY: the memory is that large.
@@ -364,11 +368,6 @@ fn hits_belong_to_the_same_limb() {
     assert!(counts.iter().flatten().all(|count| *count > 1_000), "{counts:?}");
 }
 
-/// The effects, but for the last bits of numbers that the game works out in another order.
-fn same(theirs: &[Effect], ours: &[Effect]) -> bool {
-    theirs == ours
-}
-
 #[test]
 #[ignore = "needs the game's executable"]
 fn broken_limbs_have_the_same_effects() {
@@ -396,7 +395,8 @@ fn broken_limbs_have_the_same_effects() {
         let place = Transform { rotation: turn, translation: vector(&mut random, 900.0), scale: 1.0 };
         let bone = Mat3::from_rotation_y(random.angle());
         let scale = random.between(0.3, 2.0);
-        (BURST.set(burst), SCALE.set(scale));
+        BURST.set(burst);
+        SCALE.set(scale);
         HAS_GORE.set(!chance(&mut random, 4));
         HAS_MODEL.set(!chance(&mut random, 4));
         IMPACT.set(if chance(&mut random, 4) { 0 } else { model });
@@ -417,8 +417,7 @@ fn broken_limbs_have_the_same_effects() {
         };
         let found = |_| (IMPACT.get() != 0).then(|| (link(IMPACT_NUMBER).expect("an impact"), &impact));
         let ours = limbs::cripple(part, &burst, &place, HAS_GORE.get().then_some(bone), scale, found);
-        let theirs_all = EFFECTS.take();
-        assert!(same(&theirs_all, &ours), "case {case}: {part:?}\n{theirs_all:?}\n{ours:?}");
+        assert_eq!(EFFECTS.take(), ours, "case {case}: {part:?}");
         for effect in &ours {
             counts[match effect {
                 Effect::Wound { .. } => 0,
@@ -471,7 +470,7 @@ fn models_lose_the_same_limbs_again() {
     let mut random = Random::new(93);
     let mut counts = [0; 3];
     for case in 0..20_000 {
-        let mine = setup(&game, &cast, &mut random);
+        setup(&game, &cast, &mut random);
         let parts = random_parts(&mut random);
         let mut lost = random_lost(&mut random);
         if chance(&mut random, 8) {
@@ -533,7 +532,6 @@ fn models_lose_the_same_limbs_again() {
             .collect();
         assert_eq!(CUTS.take(), ours, "{}", about());
         counts[2] += ours.len();
-        let _ = &mine;
     }
     LOST.set(0);
     assert!(counts.iter().all(|count| *count > 500), "{counts:?}");
@@ -548,12 +546,133 @@ extern "win64" fn is_child(_: usize) -> bool {
     WAS_PLACED_DEAD.get()
 }
 
+/// The bit of parts that come off as they are in the mesh.
+const COMES_OFF_WHOLE: u8 = 1 << 4;
+
+/// A deadly hit.
+#[derive(Clone, Copy, Debug)]
+struct Blow {
+    kind: u8,
+    struck: Struck<usize>,
+    /// The bone of the limb.
+    own: Option<usize>,
+    place: Vec3,
+    /// Where the bone is that was hit.
+    bone: Transform,
+    is_explosion: bool,
+    is_mess: bool,
+    /// Whether the limb comes off, and whether it bursts.
+    fate: (bool, bool),
+    /// Whether the armor of the race breaks first.
+    breaks_armor: bool,
+    is_low: bool,
+}
+
+impl Blow {
+    fn random(cast: &Cast, kind: u8, random: &mut Random) -> Self {
+        Self {
+            kind,
+            struck: match random.below(4) {
+                0 => Struck::Nothing,
+                1 => Struck::Root,
+                _ => Struck::Bone(cast.bones[21]),
+            },
+            own: chance(random, 2).then_some(cast.bones[usize::from(kind)]),
+            place: vector(random, 40.0),
+            bone: Transform {
+                rotation: Mat3::from_rotation_z(random.angle()),
+                translation: vector(random, 20.0),
+                scale: 1.0,
+            },
+            is_explosion: chance(random, 2),
+            is_mess: chance(random, 2),
+            fate: (chance(random, 2), chance(random, 2)),
+            breaks_armor: chance(random, 4),
+            is_low: chance(random, 3),
+        }
+    }
+
+    /// Writes it as the game has it. Returns where its `HitData` is.
+    fn write(&self, cast: &Cast) -> usize {
+        const IS_EXPLOSION: u32 = 1 << 5;
+        const LEVEL: usize = 0xdf;
+        const KIND_OF_END: usize = 0x132;
+        /// Where a node says that it is the root of a model, with the bit for it.
+        const NODE_FLAGS: usize = 0x108;
+        const IS_ROOT: u32 = 1 << 14;
+        let (hit, body) = (zeros(0xe0), zeros(0x20));
+        let node = match self.struck {
+            Struck::Nothing => 0,
+            Struck::Root => cast.model,
+            Struck::Bone(bone) => bone,
+        };
+        // SAFETY: the places of the original's fields.
+        unsafe {
+            // Both the flag and the function say that it is the root.
+            write(cast.model + 0x1f0, 1u32);
+            write(cast.model + NODE_FLAGS, IS_ROOT);
+            write(cast.model + KIND_OF_END, 0u16);
+            write(body + 0x10, node);
+            write(hit, self.place.to_array());
+            write(hit + 0x30, if node == 0 { 0 } else { body });
+            write(hit + 0xc4, if self.is_explosion { IS_EXPLOSION } else { 0 });
+            write(hit + 0xd0, u32::from(self.kind));
+            write(cast.near + near::BONES + usize::from(self.kind) * 8, self.own.unwrap_or(0));
+            write(cast.process + LEVEL, if self.is_low { 3u8 } else { 0 });
+            write(cast.race + 0x1d8, u32::from(self.breaks_armor) << 12);
+            write(cast.bones[21] + WORLD, rows(&self.bone));
+            write(cast.model + WORLD, rows(&self.bone));
+        }
+        FATE.set(self.fate);
+        hit
+    }
+
+    /// Whether an explosion and Bloody Mess leave nothing of the body.
+    fn blows_trunk(&self) -> bool {
+        self.is_explosion && self.is_mess && self.kind == 0
+    }
+
+    /// Whether the part breaks. That is up to `f4_scene::limbs::fate`, with what the stand-in for its dice says.
+    fn breaks(&self, part: &BodyPart) -> bool {
+        const ALWAYS_BURSTS: u8 = 1 << 6;
+        let (severs, bursts) = self.fate;
+        let may = !self.breaks_armor || part.numbers.flags & COMES_OFF_WHOLE != 0;
+        if self.blows_trunk() {
+            return bursts && may;
+        }
+        let always_bursts = part.numbers.flags & ALWAYS_BURSTS != 0;
+        (severs || bursts) && (self.kind != 0 || bursts && always_bursts || severs && may)
+    }
+
+    /// The cut that follows, if the part breaks.
+    fn cut(&self, part: &BodyPart) -> Option<Request> {
+        let bursts = self.fate.1;
+        let is_forced = bursts || self.is_mess || part.numbers.flags & COMES_OFF_WHOLE != 0;
+        let bone = bone_to_cut(self.struck, is_forced, self.own, || None)?;
+        let along = match self.struck {
+            Struck::Nothing => 0.0,
+            Struck::Root | Struck::Bone(_) => self.bone.inverse().point(self.place).x,
+        };
+        Some(Request {
+            kind: self.kind,
+            segment: part.numbers.segment,
+            bone,
+            offset: cut::wanted_offset(&part.numbers, along),
+            flesh: Flesh::of(part),
+            was_off: false,
+            sprays: !self.blows_trunk(),
+            has_effects: true,
+            bursts,
+            comes_off_whole: f4_scene::limbs::comes_off_whole(part),
+            without_body: self.blows_trunk(),
+            finds_bone_below: self.is_mess,
+        })
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn limbs_come_off_at_the_same_bone() {
-    const LEVEL: usize = 0xdf;
-    const KIND_OF_END: usize = 0x132;
-    const COMES_OFF_WHOLE: u8 = 0x10;
     let mut game = game();
     let (cast, _patch) = prepare(&mut game);
     let _more = Patch::new(&mut game, &limbs_of_game());
@@ -564,141 +683,69 @@ fn limbs_come_off_at_the_same_bone() {
         }
         write(at::<usize>(cast.actor) + 0x3f0, is_child as *const std::ffi::c_void);
     }
+    WAITING.set(0);
+    LOST.set(0);
+    // The place with the ends of limbs is not there, so nothing was cut before.
+    HAS_GORE.set(false);
     let mut random = Random::new(94);
     let mut counts = [0; 5];
     for case in 0..40_000u32 {
-        /// An explosion, as a bit of a hit.
-        const IS_EXPLOSION: u32 = 1 << 5;
         let mine = setup(&game, &cast, &mut random);
         let parts = random_parts(&mut random);
         let kind = if chance(&mut random, 4) { 0 } else { random.below(20) as u8 };
-        if kind == 0 && parts.part(kind).is_none() {
+        let part = parts.part(kind);
+        if kind == 0 && part.is_none() {
             // The game goes on with a trunk that the body does not have, and ends.
             continue;
         }
-        WAITING.set(0);
-        LOST.set(0);
-        // The place with the ends of limbs is not there, so nothing was cut before.
-        HAS_GORE.set(false);
-        let race_flag = chance(&mut random, 4);
-        let is_essential = chance(&mut random, 8);
-        WAS_PLACED_DEAD.set(chance(&mut random, 8));
-        let gore: f4_gameplay::wounds::blood::BloodRules = game.settings(if case % 4 == 0 { case + 1 } else { 0 });
-        FATE.set((chance(&mut random, 2), chance(&mut random, 2)));
-        HAS_ATTACKER.set(chance(&mut random, 2));
-        let (is_explosion, is_mess) = (chance(&mut random, 2), chance(&mut random, 2));
-        let struck = match random.below(4) {
-            0 => Struck::Nothing,
-            1 => Struck::Root,
-            _ => Struck::Bone(cast.bones[21]),
-        };
-        let own = chance(&mut random, 2).then_some(cast.bones[usize::from(kind)]);
-        let is_low = chance(&mut random, 3);
-
-        #[repr(align(16))]
-        struct Hit([u32; 0x38]);
-        let mut data = Hit([0; 0x38]);
-        let (body, place) = (zeros(0x20), vector(&mut random, 40.0));
-        let node = match struck {
-            Struck::Nothing => 0,
-            Struck::Root => cast.model,
-            Struck::Bone(bone) => bone,
-        };
-        for (to, number) in data.0.iter_mut().zip(place.to_array()) {
-            *to = number.to_bits();
-        }
-        let holder = data.0.as_mut_ptr().addr();
-        let turned = Transform {
-            rotation: Mat3::from_rotation_z(random.angle()),
-            translation: vector(&mut random, 20.0),
-            scale: 1.0,
-        };
-        // SAFETY: the places of the original's fields.
-        unsafe {
-            // Both the flag and the function say that it is the root.
-            write(cast.model + 0x1f0, 1u32);
-            write(cast.model + 0x108, 1u32 << 14);
-            write(body + 0x10, node);
-            write(holder + 0x30, if node == 0 { 0 } else { body });
-            write(holder + 0xc4, if is_explosion { IS_EXPLOSION } else { 0 });
-            write(holder + 0xd0, u32::from(kind));
-            write(cast.near + near::BONES + usize::from(kind) * 8, own.unwrap_or(0));
-            write(cast.process + LEVEL, if is_low { 3u8 } else { 0 });
-            write(cast.race + 0x1d8, u32::from(race_flag) << 12);
-            write(cast.actor + place::OTHER_FLAGS, u32::from(is_essential) << 18);
-            write(cast.bones[21] + WORLD, rows(&turned));
-            write(cast.model + WORLD, rows(&turned));
-            write(cast.model + KIND_OF_END, 0u16);
-        }
-        let with = [0usize; 2];
-        (CUTS.take(), CAST.set(false), CLEARED.set(false));
-        type Break = unsafe extern "win64" fn(usize, usize, &[usize; 2], u32, bool, bool, bool);
-        // SAFETY: the signature of the original.
-        unsafe { game.function::<Break>(0x1_40d9_da90)(cast.actor, holder, &with, 0, is_mess, false, false) };
-        // The perk of the attacker counts as well. Each value of theirs is this one here.
-        let is_mess = is_mess || HAS_ATTACKER.get() && mine.strength > 0;
-
+        let mut blow = Blow::random(&cast, kind, &mut random);
+        let hit = blow.write(&cast);
+        let gore: BloodRules = game.settings(if case % 4 == 0 { case + 1 } else { 0 });
         let whole = Whole {
-            is_living_player: mine.body.is_player && mine.body.life == f4_ai::life::LifeState::Alive,
+            is_living_player: mine.body.is_player && mine.body.life == LifeState::Alive,
             is_gore_off: gore.is_off,
-            is_essential,
-            is_child: WAS_PLACED_DEAD.get(),
+            is_essential: chance(&mut random, 8),
+            is_child: chance(&mut random, 8),
             has_model: true,
         };
-        let (severs, bursts) = FATE.get();
-        let part = parts.part(kind);
-        let is_trunk_blown = is_explosion && is_mess && kind == 0;
-        // Which limbs break is up to `f4_scene::limbs::fate`. Here one does, as the stand-in says.
-        let broken = part.filter(|part| {
-            let may = !race_flag || part.numbers.flags & COMES_OFF_WHOLE != 0;
-            let always_bursts = part.numbers.flags & 0x40 != 0;
-            if is_trunk_blown {
-                bursts && may
-            } else {
-                (kind != 0 || bursts && always_bursts || severs && may) && (severs || bursts)
-            }
-        });
-        let mut ours = Vec::new();
-        if let Some(part) = broken.filter(|_| whole.can_break()) {
-            let without_body = is_trunk_blown;
-            let is_forced = bursts || is_mess || part.numbers.flags & COMES_OFF_WHOLE != 0;
-            assert_eq!(CLEARED.get(), clears_ends(kind, false, without_body), "case {case}");
-            let bone = bone_to_cut(struck, is_forced, own, || None);
-            if let Some(bone) = bone {
-                let local = turned.inverse().point(place).x;
-                ours.push(Request {
-                    kind,
-                    segment: part.numbers.segment,
-                    bone,
-                    offset: cut::wanted_offset(&part.numbers, if node == 0 { 0.0 } else { local }),
-                    flesh: Flesh::of(part),
-                    was_off: false,
-                    sprays: !without_body,
-                    has_effects: true,
-                    bursts,
-                    comes_off_whole: f4_scene::limbs::comes_off_whole(part),
-                    without_body,
-                    finds_bone_below: is_mess,
-                });
-                counts[match struck {
-                    Struck::Nothing => 0,
-                    Struck::Root => 1,
-                    Struck::Bone(_) => 2,
-                }] += 1;
-            }
+        WAS_PLACED_DEAD.set(whole.is_child);
+        HAS_ATTACKER.set(chance(&mut random, 2));
+        CUTS.take();
+        CAST.set(false);
+        CLEARED.set(false);
+        type Break = unsafe extern "win64" fn(usize, usize, &[usize; 2], u32, bool, bool, bool);
+        // SAFETY: the signature of the original, and the actor has its flags there.
+        unsafe {
+            write(cast.actor + place::OTHER_FLAGS, u32::from(whole.is_essential) << 18);
+            game.function::<Break>(0x1_40d9_da90)(cast.actor, hit, &[0; 2], 0, blow.is_mess, false, false);
         }
+
+        // The perk of the attacker counts as well. Each value of theirs is this one here.
+        blow.is_mess |= HAS_ATTACKER.get() && mine.strength > 0;
+        let can_break = whole.can_break();
+        let broken = part.filter(|part| can_break && blow.breaks(part));
+        assert_eq!(CLEARED.get(), broken.is_some() && clears_ends(kind, false, blow.blows_trunk()), "case {case}");
+        let mut ours = broken.and_then(|part| blow.cut(part));
         let theirs = CUTS.take();
-        let about = || format!("case {case}: {part:?} {struck:?} {own:?} {is_mess} {severs} {bursts} {mine:#?}");
-        assert_eq!(theirs.len(), ours.len(), "{theirs:?} {ours:?} {}", about());
-        for (theirs, ours) in theirs.iter().zip(&mut ours) {
+        let about = || format!("case {case}: {part:?} {blow:?} {mine:#?}");
+        if let (Some(ours), [theirs]) = (&mut ours, &theirs[..]) {
+            // The game turns places back in another way.
             assert!((theirs.offset - ours.offset).abs() < 1e-3, "{theirs:?} {ours:?} {}", about());
             ours.offset = theirs.offset;
-            assert_eq!(theirs, ours, "{}", about());
         }
-        let casts = whole.can_break() && casts_spell(is_explosion, is_mess && kind == 0, bursts, HAS_ATTACKER.get());
-        assert_eq!(CAST.get(), casts, "{}", about());
-        counts[3] += usize::from(casts);
-        counts[4] += usize::from(!whole.can_break());
+        assert_eq!(theirs, Vec::from_iter(ours), "{}", about());
+        let bursts_trunk = kind == 0 && blow.fate.1;
+        let casts = casts_spell(blow.is_explosion, blow.is_mess, bursts_trunk, HAS_ATTACKER.get());
+        assert_eq!(CAST.get(), can_break && casts, "{}", about());
+        if ours.is_some() {
+            counts[match blow.struck {
+                Struck::Nothing => 0,
+                Struck::Root => 1,
+                Struck::Bone(_) => 2,
+            }] += 1;
+        }
+        counts[3] += usize::from(CAST.get());
+        counts[4] += usize::from(!can_break);
     }
     assert!(counts.iter().all(|count| *count > 300), "{counts:?}");
 }
@@ -767,6 +814,60 @@ fn blood_is_that_of_the_same_race() {
             if HAS_MODEL.get() { cast.race } else { armor }
         );
     }
-    let _ = Rules::default();
     assert!(counts.iter().all(|count| *count > 500), "{counts:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn bodies_have_the_same_parts() {
+    /// Where the game has the parts of the player, those of races without any, and those of a race.
+    const OF_PLAYER: usize = 0x1_459d_a308;
+    const USUAL: usize = 0x1_459d_a300;
+    const OF_RACE: usize = 0x378;
+    let mut game = game();
+    let (cast, _patch) = prepare_with(&mut game, &[0x1_40d6_fdc0]);
+    let mut random = Random::new(96);
+    for _ in 0..2_000 {
+        let mine = setup(&game, &cast, &mut random);
+        let (has_own, race) = (chance(&mut random, 2), chance(&mut random, 2).then_some(0x900));
+        let mut numbers = vec![0x1d, 0x900];
+        numbers.extend(has_own.then_some(0x1c));
+        let forms = forms_of_parts(&numbers);
+        // SAFETY: the game's numbers of parts, as if they were addresses, and the race of the test.
+        unsafe {
+            *game.global::<usize>(OF_PLAYER) = if has_own { 0x1c } else { 0 };
+            *game.global::<usize>(USUAL) = 0x1d;
+            write(cast.race + OF_RACE, race.unwrap_or(0));
+        }
+        let theirs = call!(game, 0x1_40d6_fdc0, fn(usize) -> usize, cast.actor);
+        let mut ours = Race::default();
+        ours.body_part_data = race.and_then(link);
+        let ours = limbs::parts_of(&forms, Some(&ours), mine.body.is_player).expect("parts");
+        // Each says with its skeleton which one it is.
+        assert_eq!(ours.skeleton.path.as_deref(), Some(format!("{theirs:x}").as_str()));
+    }
+    // SAFETY: as it was.
+    unsafe { write(cast.race + OF_RACE, 0usize) };
+}
+
+/// Forms with parts of bodies that have these numbers.
+fn forms_of_parts(numbers: &[usize]) -> Forms {
+    let mut contents = [&b"TES4"[..], &[0; 20]].concat();
+    for number in numbers {
+        let path = format!("{number:x}\0");
+        let data = [&b"MODL"[..], &(path.len() as u16).to_le_bytes(), path.as_bytes()].concat();
+        contents.extend(b"BPTD");
+        let head = [data.len() as u32, 0, *number as u32, 0, 131];
+        contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
+        contents.extend(data);
+    }
+    let plugin = Plugin {
+        name: String::new(),
+        header: Header::default(),
+        slot: Slot::Normal(0),
+        masters: (0..=0xff).map(Slot::Normal).collect(),
+    };
+    let mut forms = Forms::default();
+    forms.load(&plugin, &contents, None).expect("records");
+    forms
 }

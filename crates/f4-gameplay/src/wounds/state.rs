@@ -2,6 +2,7 @@
 
 use f4_ai::life::Posture;
 use f4_core::settings::settings;
+use f4_forms::{Link, actor_value::ActorValue};
 
 use super::{Bump, Change, push::DeathPush};
 
@@ -39,6 +40,8 @@ pub struct Near {
     pub falls_limp: bool,
     /// Whether they aim at somebody.
     pub is_aiming: bool,
+    /// Whether they flee. The help with aiming that controllers get looks at it.
+    pub is_fleeing: bool,
 }
 
 /// What is kept for those at whom the game looks most closely.
@@ -50,6 +53,8 @@ pub struct Close {
     pub stagger_direction: f32,
     /// For how many seconds no other hit makes them twitch. Below 0 if nothing holds it back.
     pub reaction_seconds: f32,
+    /// The condition of the limb that was crippled last.
+    pub last_crippled: Option<Link<ActorValue>>,
     /// How a deadly blow pushes their body.
     pub push: DeathPush,
     /// How somebody has bumped into them.
@@ -70,6 +75,7 @@ impl Default for Close {
             stagger_strength: 0.0,
             stagger_direction: 0.0,
             reaction_seconds: -1.0,
+            last_crippled: None,
             push: DeathPush::default(),
             bump: None,
             bump_direction: 0.0,

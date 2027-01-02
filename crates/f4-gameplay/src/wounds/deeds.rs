@@ -101,6 +101,11 @@ pub enum Deed {
     LowerWalker,
     /// Take the capsule out of physics.
     RemoveWalker,
+    /// Let the capsule stand still at once. If it `holds`, nothing else moves it either until this comes again.
+    StopWalker {
+        /// Whether it does.
+        holds: bool,
+    },
     /// Turn to this heading at once.
     SetHeading(f32),
     /// Saves have to have the place of their body from now on.
@@ -137,6 +142,12 @@ pub enum Deed {
     EndMuzzleFlashes,
     /// Stop talking at once.
     StopTalking,
+    /// Stop in the middle of what they say.
+    HoldVoice,
+    /// Go on with it.
+    ResumeVoice,
+    /// Let the eyes follow what there is to see, or not.
+    MoveEyes(bool),
     /// Close the eyes and let the face be still, as a dead one.
     StillFace,
     /// Let the face move again.

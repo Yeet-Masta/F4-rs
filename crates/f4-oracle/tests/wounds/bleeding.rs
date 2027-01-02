@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 
 use f4_core::{formulas::hits::ScreenBlood, random::Random};
-use f4_forms::{Link, impact::ImpactSet};
+use f4_forms::{Link, impact::ImpactSet, physics::MaterialType};
 use f4_gameplay::{
     impact::{
         Contact,
@@ -22,7 +22,7 @@ use glam::{Mat3, Vec3};
 use super::{
     falls::call,
     forms::Both,
-    game_side::{Cast, Patch, at, cast, object, place, prepare, prepare_with, write, zeros},
+    game_side::{Cast, Patch, at, cast, counted, object, place, prepare, prepare_with, write, zeros},
     stage::{Stage, chance, set_stage, vector},
 };
 
@@ -313,6 +313,7 @@ fn one_of<'a, T>(random: &mut Random, all: &'a [T]) -> Option<&'a T> {
     all.get(random.below(all.len() as u32 + 3) as usize)
 }
 
+/// One hit, for our side.
 struct Case {
     shot: Shot,
     view: View,
@@ -320,84 +321,85 @@ struct Case {
     usual: Option<Link<ImpactSet>>,
 }
 
-/// Somebody is hit in both.
-fn random_case(both: &Both, sets: &[Link<ImpactSet>], game: &Game, cast: &Cast, random: &mut Random) -> (Case, usize) {
-    let mut mine = Stage::random(random);
-    mine.body.has_model = true;
-    mine.wounds.change = if chance(random, 20) { Change::Melting } else { Change::None };
-    cast.set(game, &mine);
-    set_stage(mine.clone());
-    let materials: Vec<_> = both.ours.material_types.iter().map(|form| form.id).collect();
-    let material = |random: &mut Random| one_of(random, &materials).map(|id| Link::new(*id));
-    let set = |random: &mut Random| one_of(random, sets).copied();
-    let arms = |random: &mut Random| Arms {
-        impacts: set(random),
-        bash_impacts: set(random),
-        block_material: None,
-        needs_ammo: chance(random, 3),
-    };
-    let (held, fists) = (arms(random), arms(random));
-    let has_weapon = chance(random, 2);
-    let attacker = match random.below(3) {
-        0 => 0,
-        1 if mine.body.is_player => cast.actor,
-        _ => cast.other,
-    };
-    let has_ammo = chance(random, 2);
-    let projectile = chance(random, 2).then(|| Contact {
-        path: Vec3::ZERO,
-        normal: vector(random, 1.0),
-        is_from_behind: chance(random, 2),
-    });
-    let shot = Shot {
-        place: vector(random, 900.0),
-        normal: if chance(random, 30) { Vec3::ZERO } else { vector(random, 1.0) },
-        path: vector(random, 20.0),
-        damage: random.between(0.0, 90.0),
-        hits_player: mine.body.is_player,
-        is_by_player: (attacker != 0).then(|| (attacker == cast.actor) == mine.body.is_player),
-        blow: Blow {
-            attacker: Attacker {
-                weapon: has_weapon.then_some(held),
-                fists: (attacker != 0).then_some(fists),
-                ..Attacker::default()
+/// The owner's sets and materials, of which a hit has some.
+struct Choice {
+    sets: Vec<Link<ImpactSet>>,
+    materials: Vec<Link<MaterialType>>,
+}
+
+impl Choice {
+    fn arms(&self, random: &mut Random) -> Arms {
+        Arms {
+            impacts: one_of(random, &self.sets).copied(),
+            bash_impacts: one_of(random, &self.sets).copied(),
+            block_material: None,
+            needs_ammo: chance(random, 3),
+        }
+    }
+
+    /// Somebody is hit by `attacker`, who is at that address.
+    fn hit(&self, cast: &Cast, mine: &Stage, attacker: usize, random: &mut Random) -> Case {
+        const DRY: [u32; 2] = [1 << 13, 1 << 14];
+        let (held, fists) = (self.arms(random), self.arms(random));
+        let projectile = chance(random, 2).then(|| Contact {
+            path: Vec3::ZERO,
+            normal: vector(random, 1.0),
+            is_from_behind: chance(random, 2),
+        });
+        let shot = Shot {
+            place: vector(random, 900.0),
+            normal: if chance(random, 30) { Vec3::ZERO } else { vector(random, 1.0) },
+            path: vector(random, 20.0),
+            damage: random.between(0.0, 90.0),
+            hits_player: mine.body.is_player,
+            is_by_player: (attacker != 0).then_some((attacker == cast.actor) == mine.body.is_player),
+            blow: Blow {
+                attacker: Attacker {
+                    weapon: chance(random, 2).then_some(held),
+                    fists: (attacker != 0).then_some(fists),
+                    ..Attacker::default()
+                },
+                defender: Defender { limb: one_of(random, &self.materials).copied(), ..Defender::default() },
+                attack: Attack::Ordinary,
+                block: None,
+                has_ammo: chance(random, 2),
             },
-            defender: Defender { limb: material(random), ..Defender::default() },
-            attack: Attack::Ordinary,
-            block: None,
-            has_ammo,
-        },
-        material: material(random),
-        projectile,
-        spatter: set(random),
-    };
-    let view = View {
-        camera: shot.place + vector(random, 900.0),
-        is_busy: chance(random, 2),
-        restraint: 1 + random.below(4) as u8,
-        is_body_visible: chance(random, 2),
-        is_in_picture: chance(random, 2),
-        fights: random.below(9),
-    };
-    const DRY: [u32; 2] = [1 << 13, 1 << 14];
-    let bleeder = Bleeder {
-        race_flags: if chance(random, 8) { DRY[0] | DRY[1] } else { DRY[random.below(2) as usize] },
-        is_child: chance(random, 20),
-        is_bloodless: chance(random, 20),
-        change: mine.wounds.change,
-    };
-    // The game always has one, and ends without it.
-    let usual = Some(sets[random.below(sets.len() as u32) as usize]);
-    let fraction = |random: &mut Random| Found {
+            material: one_of(random, &self.materials).copied(),
+            projectile,
+            spatter: one_of(random, &self.sets).copied(),
+        };
+        let view = View {
+            camera: shot.place + vector(random, 900.0),
+            is_busy: chance(random, 2),
+            restraint: 1 + random.below(4) as u8,
+            is_body_visible: chance(random, 2),
+            is_in_picture: chance(random, 2),
+            fights: random.below(9),
+        };
+        let bleeder = Bleeder {
+            race_flags: if chance(random, 8) { DRY[0] | DRY[1] } else { DRY[random.below(2) as usize] },
+            is_child: chance(random, 20),
+            is_bloodless: chance(random, 20),
+            change: mine.wounds.change,
+        };
+        // The game always has one, and ends without it.
+        let usual = Some(self.sets[random.below(self.sets.len() as u32) as usize]);
+        Case { shot, view, bleeder, usual }
+    }
+}
+
+/// What is around the hit.
+fn random_scene(both: &Both, case: &Case, attacker: usize, random: &mut Random) -> Scene {
+    let Case { shot, view, .. } = case;
+    let surface = |random: &mut Random| Found {
         part: random.unit(),
         normal: vector(random, 1.0).normalize(),
         is_ground: chance(random, 3),
         has_owner: chance(random, 2),
         takes_decals: chance(random, 2),
     };
-    let touch = zeros(0x60);
-    let (body, source) = (zeros(0x20), object(0x100, &[(0x5b0, itself as _)]));
-    SCENE.set(Scene {
+    let fists = shot.blow.attacker.fists.unwrap_or_default();
+    Scene {
         attacker,
         camera: view.camera,
         restraint: view.restraint.into(),
@@ -407,45 +409,68 @@ fn random_case(both: &Both, sets: &[Link<ImpactSet>], game: &Game, cast: &Cast, 
         unarmed: weapon(both, &fists),
         material: both.their(shot.material),
         spatter: both.their(shot.spatter),
-        source: if projectile.is_some() { source } else { 0 },
-        projectile: touch,
+        source: if shot.projectile.is_some() { object(0x100, &[(0x5b0, itself as _)]) } else { 0 },
+        projectile: zeros(0x60),
         parts: std::array::from_fn(|_| (!chance(random, 4)).then(|| random.below(26) as u8)),
         parts_found: random.below(4) as usize,
-        surfaces: std::array::from_fn(|_| fraction(random)),
+        surfaces: std::array::from_fn(|_| surface(random)),
         surfaces_found: random.below(4) as usize,
         ..EMPTY
-    });
-    let holder = zeros(0xe0);
-    let base = zeros(0x100);
+    }
+}
+
+/// Writes the hit as the game has it, and what is around it. Returns where its `HitData` is.
+fn write_hit(both: &Both, case: &Case, game: &Game, cast: &Cast) -> usize {
+    let Case { shot, view, bleeder, usual } = case;
+    let Scene { source, projectile, .. } = SCENE.get();
+    let (hit, base, body, fights) = (zeros(0xe0), zeros(0x100), zeros(0x20), zeros(0x100));
     // SAFETY: the places of the original's fields, and numbers of the game.
     unsafe {
         write(body + 0x10, cast.bones[4]);
-        let contact = projectile.unwrap_or(Contact { path: Vec3::ZERO, normal: Vec3::ZERO, is_from_behind: false });
-        write(touch + 0xc, contact.normal.to_array());
-        write(touch + 0x28, body);
-        write(touch + 0x5b, contact.is_from_behind);
-        write(source + place::COUNT, 1_000_000u32);
+        if let Some(contact) = shot.projectile {
+            write(projectile + 0xc, contact.normal.to_array());
+            write(projectile + 0x28, body);
+            write(projectile + 0x5b, contact.is_from_behind);
+            write(source + place::COUNT, 1_000_000u32);
+        }
 
-        write(holder, shot.place.to_array());
-        write(holder + 0x10, shot.normal.to_array());
-        write(holder + 0x20, shot.path.to_array());
-        write(holder + 0x58, if has_weapon { weapon(both, &held) } else { 0 });
-        write(holder + 0x80, usize::from(has_ammo));
-        write(holder + 0x90, shot.damage);
-        write(holder + 0xcc, u32::from(shot.material.is_some()));
-        write(holder + 0xd0, 3u32);
+        write(hit, shot.place.to_array());
+        write(hit + 0x10, shot.normal.to_array());
+        write(hit + 0x20, shot.path.to_array());
+        write(hit + 0x58, shot.blow.attacker.weapon.map_or(0, |arms| weapon(both, &arms)));
+        write(hit + 0x80, usize::from(shot.blow.has_ammo));
+        write(hit + 0x90, shot.damage);
+        write(hit + 0xcc, u32::from(shot.material.is_some()));
+        write(hit + 0xd0, 3u32);
 
         write(cast.race + 0x1a0, bleeder.race_flags);
         write(base + 0x70, u32::from(bleeder.is_bloodless) << 16);
         write(cast.actor + 0xe0, base);
         IS_CHILD.set(bleeder.is_child);
         *game.global::<u32>(0x1_45aa_4258) = u32::from(view.is_busy);
-        let fights = zeros(0x100);
         write(fights + 0x54, view.fights);
         *game.global::<usize>(0x1_459d_9dc8) = fights;
-        *game.global::<usize>(0x1_459d_9a50) = both.their(usual);
+        *game.global::<usize>(0x1_459d_9a50) = both.their(*usual);
     }
-    (Case { shot, view, bleeder, usual }, holder)
+    hit
+}
+
+/// Somebody is hit in both.
+fn random_case(both: &Both, choice: &Choice, game: &Game, cast: &Cast, random: &mut Random) -> (Case, usize) {
+    let mut mine = Stage::random(random);
+    mine.body.has_model = true;
+    mine.wounds.change = if chance(random, 20) { Change::Melting } else { Change::None };
+    cast.set(game, &mine);
+    set_stage(mine.clone());
+    let attacker = match random.below(3) {
+        0 => 0,
+        1 if mine.body.is_player => cast.actor,
+        _ => cast.other,
+    };
+    let case = choice.hit(cast, &mine, attacker, random);
+    SCENE.set(random_scene(both, &case, attacker, random));
+    let hit = write_hit(both, &case, game, cast);
+    (case, hit)
 }
 
 thread_local!(static IS_CHILD: Cell<bool> = const { Cell::new(false) });
@@ -561,7 +586,10 @@ fn the_same_blood_flows() {
     let (cast, _patch) = prepare_with(&mut game, &[0x1_41b4_1fe0]);
     let _more = Patch::new(&mut game, &bleeding());
     ready(&cast);
-    let sets: Vec<_> = both.ours.impact_sets.iter().map(|form| Link::new(form.id)).collect();
+    let choice = Choice {
+        sets: both.ours.impact_sets.iter().map(|form| Link::new(form.id)).collect(),
+        materials: both.ours.material_types.iter().map(|form| Link::new(form.id)).collect(),
+    };
     let mut random = Random::new(120);
     let mut counts = [0; 6];
     for number in 0..40_000u32 {
@@ -570,7 +598,7 @@ fn the_same_blood_flows() {
         let rules = BloodRules { is_off: chance(&mut random, 50), ..game.settings(seed) };
         // SAFETY: the setting `bDisableAllGore`.
         unsafe { *game.global::<u8>(0x1_4379_28c8) = u8::from(rules.is_off) };
-        let (Case { shot, view, bleeder, usual }, hit) = random_case(both, &sets, &game, &cast, &mut random);
+        let (Case { shot, view, bleeder, usual }, hit) = random_case(both, &choice, &game, &cast, &mut random);
         let seed = random.number();
         let mut dice = game.random(seed);
         SHOWN.take();
@@ -655,13 +683,8 @@ extern "win64" fn still_reports(_: usize) -> bool {
 }
 
 extern "win64" fn worn(_: usize, _: bool) -> *const usize {
-    thread_local!(static WORN: usize = {
-        let worn = zeros(0x40);
-        // SAFETY: it counts who knows it at its start.
-        unsafe { write(worn, 1_000_000u32) };
-        worn
-    });
-    WORN.with(|worn| std::ptr::from_ref(worn))
+    thread_local!(static WORN: usize = counted(0x40));
+    WORN.with(std::ptr::from_ref)
 }
 
 #[test]
@@ -689,7 +712,9 @@ fn things_hurt_the_same() {
             speed: way.length(),
         };
         THING.set(thing);
-        (TOUCHED.set(false), STAIN.set(None), HURT.set(None));
+        TOUCHED.set(false);
+        STAIN.set(None);
+        HURT.set(None);
         // SAFETY: the places of a `DamageImpactData` and of a reference.
         unsafe {
             write(reference + place::COUNT, 1_000_000u32);
@@ -753,7 +778,8 @@ fn weapons_get_the_same_blood() {
         hit[0xc4 / 4] = if strike.is_bash { BASH } else { 0 } | if strike.is_melee { MELEE } else { 0 };
         // SAFETY: a race has its flags there.
         unsafe { write(cast.race + 0x1a0, strike.race_flags) };
-        (STAIN.set(None), STAINS.set(0));
+        STAIN.set(None);
+        STAINS.set(0);
         let mut dice = game.random(case);
         call!(
             game,

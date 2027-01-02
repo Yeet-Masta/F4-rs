@@ -82,6 +82,11 @@ impl<O: Others> Hurt<'_, O> {
         !matches!(self.posture.knocked, KnockedDown::No | KnockedDown::Down)
     }
 
+    /// Whether they stay on the ground, as both their legs are crippled.
+    pub fn lies_crippled(&self) -> bool {
+        self.posture.knocked == KnockedDown::Down
+    }
+
     /// Whether the animation of their bones moves them, and not their own steps.
     ///
     /// `dies_in_animation` says whether an animation shows how they die, and `is_held` whether the graph holds that

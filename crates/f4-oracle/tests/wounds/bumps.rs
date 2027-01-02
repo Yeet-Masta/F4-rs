@@ -9,7 +9,7 @@ use glam::Vec3;
 
 use super::{
     falls::{call, kind, rules},
-    game_side::{CLOCK, Patch, at, cast, close, key_at, object, place, prepare, write, zeros},
+    game_side::{CLOCK, Patch, at, cast, close, counted, key_at, object, place, prepare, write, zeros},
     stage::{Note, Stage, chance, did, set_stage, stage, vector},
 };
 
@@ -74,7 +74,7 @@ extern "win64" fn speed(_: usize) -> f32 {
 
 extern "win64" fn way_found(_: usize, to: &mut usize) -> bool {
     // A way that nobody frees.
-    thread_local!(static FOUND: usize = { let way = zeros(0x40); unsafe { write(way, 1_000_000u32) }; way });
+    thread_local!(static FOUND: usize = counted(0x40));
     *to = FOUND.with(|found| *found);
     SCENE.get().walked.is_some()
 }
@@ -105,8 +105,14 @@ crate::stand_ins! { meeting:
     0x1_40d7_3f50 is_ghost(_actor: usize) -> bool { SCENE.get().is_ghost }
     0x1_40e7_2bb0 run_once(_process: usize) -> usize {
         // A package has its type there.
-        thread_local!(static PACKAGE: usize = { let made = zeros(0x40); unsafe { write(made + 0x24, 0x20u8) }; made });
-        if SCENE.get().makes_way { PACKAGE.with(|package| *package) } else { 0 }
+        thread_local!(static PACKAGE: usize = zeros(0x40));
+        if !SCENE.get().makes_way {
+            return 0;
+        }
+        let package = PACKAGE.with(|package| *package);
+        // SAFETY: the memory is that large.
+        unsafe { write(package + 0x24, 0x20u8) };
+        package
     }
     0x1_40da_eda0 halt(_actor: usize, _: f32) { did(Deed::Halt); }
     0x1_4071_7660 create_package(kind: u32) -> usize {
@@ -231,7 +237,7 @@ crate::stand_ins! { ways:
     0x1_40da_f800 is_walking(_actor: usize) -> bool { SCENE.get().is_walking }
     0x1_40da_dbf0 mover(_actor: usize) -> *const usize {
         thread_local!(static MOVER: usize = movement());
-        MOVER.with(|mover| std::ptr::from_ref(mover))
+        MOVER.with(std::ptr::from_ref)
     }
     0x1_4249_ca00 is_valid(_way: usize) -> bool { true }
     0x1_4249_d410 length(_way: usize, from: f32, _to: f32) -> f32 {

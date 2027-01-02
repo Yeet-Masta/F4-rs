@@ -3,7 +3,7 @@
 //! [`Hurt`] is somebody for a moment: what is kept about their wounds and how they stand, and what one has to know
 //! about them. Its methods let them [stagger](Hurt::stagger), [recoil](Hurt::recoil), be [thrown](Hurt::throw) and
 //! [get up again](Hurt::stand_up), cry out in [pain](Hurt::feel_pain), make way for who [bumped](Hurt::be_bumped) into
-//! them, and turn to [ash, goo or ice](Hurt::apply_change).
+//! them, turn to [ash, goo or ice](Hurt::apply_change), and be [held still](Hurt::set_acting).
 //!
 //! What others have to do for it goes to [`Others`] as [`Deed`]s, in the order of the original, as some depend on
 //! others. Animations are asked for, as what comes next depends on whether they begin.
@@ -12,6 +12,7 @@
 //! ones, where [blood](blood) goes, what [things](struck) do that fly against somebody, how hard a [fall](fall) is, how a deadly blow [pushes](push), and what somebody
 //! [sees](sight) of their target in V.A.T.S.
 
+mod acting;
 pub mod blood;
 mod bump;
 mod change;
@@ -25,10 +26,13 @@ pub mod sight;
 mod stagger;
 mod state;
 pub mod struck;
+#[cfg(test)]
+mod tests;
 
 use f4_ai::life::{LifeState, Posture};
 
 pub use self::{
+    acting::{Acting, Meanwhile},
     bump::{Bump, BumpRules, Evading, Evasion, Meeting, Site, Sphere, Way},
     change::{Change, Remains},
     deeds::{Animation, Deed, Others},

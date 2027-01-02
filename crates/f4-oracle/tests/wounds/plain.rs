@@ -235,6 +235,13 @@ fn timers_run_out_the_same() {
         } else {
             call!(game, 0x1_40e7_95f0, fn(usize, bool), process, flag);
         }
+        call!(game, 0x1_40e7_3bd0, fn(usize, bool), process, !flag);
+        // A condition is known by its address there, and by its number here.
+        call!(game, 0x1_40e3_5e70, fn(usize, usize), process, case as usize);
+        let crippled = call!(game, 0x1_40e3_5e90, fn(usize) -> usize, process);
+        if mine.wounds.close.is_some() {
+            assert_eq!(crippled, case as usize);
+        }
         call!(game, 0x1_40e3_ba60, fn(usize, f32), process, number);
         call!(game, 0x1_40e4_8600, fn(usize, f32), process, number);
         call!(game, 0x1_40e4_7900, fn(usize, f32), process, number);
@@ -246,6 +253,8 @@ fn timers_run_out_the_same() {
         }
         if let Some(known) = &mut mine.wounds.close {
             known.stagger_direction = number;
+            let strength = call!(game, 0x1_40e3_bac0, fn(usize) -> f32, process);
+            assert_eq!(strength, known.stagger_strength);
             known.reaction_seconds = number;
             known.bump_direction = number;
             known.push.force = number;
@@ -260,6 +269,7 @@ fn timers_run_out_the_same() {
         }
         if let Some(known) = &mut mine.wounds.near {
             known.falls_limp = flag;
+            known.is_fleeing = !flag;
         }
         compare_directions(&cast, &mine);
     }

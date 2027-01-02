@@ -127,6 +127,7 @@ impl Stage {
             kill_move_seconds: if chance(random, 3) { 0.0 } else { random.between(0.0, 2.0) },
             falls_limp: chance(random, 2),
             is_aiming: chance(random, 2),
+            is_fleeing: chance(random, 2),
         });
         let close = is_close.then(|| Close {
             stagger_strength: random.between(0.0, 4.0),

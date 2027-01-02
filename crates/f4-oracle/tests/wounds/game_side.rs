@@ -44,6 +44,7 @@ pub mod near {
     pub const KILL_MOVE: usize = 0x458;
     pub const STAGGER: usize = 0x45c;
     pub const AIMS: usize = 0x49b;
+    pub const FLEES: usize = 0x4af;
     pub const FALLS_LIMP: usize = 0x4b4;
 }
 pub mod close {
@@ -107,6 +108,14 @@ pub unsafe fn write<T>(address: usize, value: T) {
 /// Memory with zeros that is never freed.
 pub fn zeros(size: usize) -> usize {
     vec![0u128; size.div_ceil(16)].leak().as_mut_ptr().expose_provenance()
+}
+
+/// The same, but it begins with how many know it, which is so many that nobody frees it.
+pub fn counted(size: usize) -> usize {
+    let address = zeros(size);
+    // SAFETY: the memory has just been made.
+    unsafe { write(address, 1_000_000u32) };
+    address
 }
 
 /// The place in a table of functions that are not there.
@@ -306,13 +315,25 @@ extern "win64" fn as_node(node: usize) -> usize {
 }
 
 extern "win64" fn worn(_: usize, _: bool) -> *const usize {
-    thread_local!(static WORN: usize = { let worn = zeros(0x40); unsafe { write(worn, 1_000_000u32) }; worn });
-    WORN.with(|worn| std::ptr::from_ref(worn))
+    thread_local!(static WORN: usize = counted(0x40));
+    WORN.with(std::ptr::from_ref)
 }
 
 extern "win64" fn begin_life(_: usize, state: u32) {
     assert_eq!(state, u32::from(LifeState::Dying.number()));
     did(Deed::BeginDying);
+}
+
+extern "win64" fn hold_voice(_: usize) {
+    did(Deed::HoldVoice);
+}
+
+extern "win64" fn resume_voice(_: usize) {
+    did(Deed::ResumeVoice);
+}
+
+extern "win64" fn set_speed(_: usize, speed: &[f32; 4]) {
+    assert_eq!(*speed, [0.0; 4]);
 }
 
 extern "win64" fn sits(_: usize) -> u32 {
@@ -428,7 +449,6 @@ stand_ins! { functions:
         // SAFETY: the game's number of meters in a game unit.
         let scale: f32 = unsafe { at(0x1_45ac_7990) };
         let from = Vec3::from_array(*from) / scale;
-        PUSHED_FROM.set(from);
         did(Deed::PushAway { from, force });
     }
     0x1_41d9_a6c0 push_walker(_walker: usize, velocity: &[f32; 3], seconds: f32) {
@@ -490,6 +510,13 @@ stand_ins! { functions:
     0x1_40d5_bd90 queue_pain(_queue: usize, _actor: usize, is_heard: bool, blurs: bool) {
         did(Deed::QueuePain(Cry { is_heard, blurs }));
     }
+    0x1_41d9_93f0 hold_walker(_walker: usize, holds: bool) { did(Deed::StopWalker { holds }); }
+    0x1_41d7_f860 world_of(_body: usize) -> usize { 0 }
+    0x1_41d7_fa50 set_spin(_body: usize, spin: &[f32; 4]) { assert_eq!(*spin, [0.0; 4]); }
+    0x1_40e4_9510 move_eyes(_process: usize, moves: bool, _actor: usize) { did(Deed::MoveEyes(moves)); }
+    0x1_4204_bc10 pause_menu() -> usize { 1 }
+    0x1_4204_ab90 container_menu() -> usize { 2 }
+    0x1_4204_2160 is_open(_menus: usize, which: usize) -> bool { OPEN_MENU.get() == which }
     0x1_401c_0640 forget_dropped(_worn: usize) { did(Deed::ForgetDroppedWeapons); }
     0x1_40d7_44b0 update_weapon(_actor: usize) { did(Deed::UpdateWeapon); }
     0x1_40da_fed0 forget_look(_actor: usize) { did(Deed::ForgetLookTarget); }
@@ -521,10 +548,10 @@ stand_ins! { functions:
 
 thread_local! {
     static LAST_ASKED: Cell<Option<Animation>> = const { Cell::new(None) };
-    /// From where the game pushed last. It turns the place into meters, which costs the last bits.
-    pub static PUSHED_FROM: Cell<Vec3> = const { Cell::new(Vec3::ZERO) };
     /// Whether the face that the game asks for is that of somebody who stands up.
     pub static IS_STANDING: Cell<bool> = const { Cell::new(false) };
+    /// Which menu is open: 1 for the one that pauses the game, 2 for that of a container.
+    pub static OPEN_MENU: Cell<usize> = const { Cell::new(0) };
     /// The game's list of lost limbs, if there is one.
     pub static LOST: Cell<usize> = const { Cell::new(0) };
 }
@@ -547,7 +574,9 @@ const TABLES: [usize; 4] = [0, place::GRAPH, place::VALUES, place::STATE];
 
 /// Gives the actor tables of their own, with stand-ins in them. `originals` are those that the game gave them.
 fn copy_tables(actor: usize, originals: [usize; 4]) {
-    let own: [(usize, *const c_void); 15] = [
+    let own: [(usize, *const c_void); 17] = [
+        (0x318, hold_voice as *const c_void),
+        (0x320, resume_voice as *const c_void),
         (0x68, save as *const c_void),
         (0x70, save_no_more as *const c_void),
         (0x2d0, floats as *const c_void),
@@ -614,7 +643,7 @@ pub fn prepare_with(game: &mut Game, own: &[usize]) -> (Cast, Patch) {
         loaded: zeros(0x100),
         model: node(),
         graphs: object(0x20, &[]),
-        walker: zeros(0x400),
+        walker: object(0x400, &[(0x1d0, set_speed as *const c_void)]),
         keeper: object(0x20, &[]),
         vats: zeros(0x200),
         menus: zeros(0x200),
@@ -680,6 +709,7 @@ impl Cast {
                 write(near + near::KILL_MOVE, known.kill_move_seconds);
                 write(near + near::FALLS_LIMP, known.falls_limp);
                 write(near + near::AIMS, known.is_aiming);
+                write(near + near::FLEES, known.is_fleeing);
             }
             if let Some(known) = &wounds.close {
                 const NEVER: f32 = -f32::MAX;
@@ -741,8 +771,8 @@ impl Cast {
                 let theirs: [f32; 3] = [near::DOWN, near::STAGGER, near::KILL_MOVE].map(|place| at(near + place));
                 let mine = [known.down_seconds, known.stagger_seconds, known.kill_move_seconds];
                 assert_eq!(theirs, mine, "{}", about());
-                let theirs: [u8; 2] = [near::FALLS_LIMP, near::AIMS].map(|place| at(near + place));
-                assert_eq!(theirs, [known.falls_limp, known.is_aiming].map(u8::from), "{}", about());
+                let theirs: [u8; 3] = [near::FALLS_LIMP, near::AIMS, near::FLEES].map(|place| at(near + place));
+                assert_eq!(theirs, [known.falls_limp, known.is_aiming, known.is_fleeing].map(u8::from), "{}", about());
             }
             if let Some(known) = &ours.wounds.close {
                 let theirs: [f32; 8] = [
