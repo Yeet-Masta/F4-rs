@@ -346,46 +346,108 @@ impl<'a> Test<'a> {
         self.belongings.stacks = stacks.collect();
     }
 
+    /// Gives some stacks of a thing a key, or takes it away.
+    fn assign(&mut self, random: &mut Random) {
+        let (game, manager) = (self.game, self.manager);
+        let kinds = self.belongings.kinds();
+        const ASSIGN: usize = 0x1_4127_0000;
+        let object = kinds[random.below(kinds.len() as u32) as usize];
+        let number = self.belongings.both.ours.get(object).unwrap().stacks().len() as u32;
+        let stacks: Vec<_> = (0..number).filter(|_| random.below(3) != 0).collect();
+        // When the game takes a key away, it also looks anew at the keys of the first thing that has none. This is an
+        // oversight that only shows for something of which one stack has a key and another has none.
+        let has_both = |object: FormId| {
+            let keys = self.belongings.stacks.iter().filter(|(other, _)| *other == object);
+            let (with, without): (Vec<_>, Vec<_>) =
+                keys.partition(|(_, stack)| stack.particulars.item.favorite_key.is_some());
+            !with.is_empty() && !without.is_empty()
+        };
+        let is_harmless = !kinds.iter().copied().any(has_both);
+        let key = (!is_harmless || random.below(8) != 0).then(|| random.below(PLACES as u32) as i8);
+        let list = zeros(0x20);
+        write(list, 0, stacks.as_ptr());
+        write(list, 0x10, number.min(stacks.len() as u32));
+        let handle = handle_of(object, self.loaded, game);
+        eprintln!(
+            "DBG {object} {stacks:?} {key:?} {:?} {:?}",
+            self.belongings
+                .stacks
+                .iter()
+                .map(|(o, s)| (o.0, s.count, s.particulars.item.favorite_key))
+                .collect::<Vec<_>>(),
+            self.ours
+        );
+        // The number that the game has for no key.
+        const NO_KEY: i32 = -2;
+        let number = key.map_or(NO_KEY, i32::from);
+        call!(game, ASSIGN, fn(Address, Address, Address, i32), manager, handle, list, number);
+        let stacks: Vec<_> = stacks.iter().map(|stack| *stack as u16).collect();
+        self.with_ours(|ours, bag| ours.assign(object, &stacks, key, bag));
+    }
+
+    /// Gives the player something again that they had before.
+    fn get_new(&mut self, random: &mut Random) {
+        let (game, manager) = (self.game, self.manager);
+        let Some(object) = self.lost.pop() else { return };
+        self.belongings.add(object, random, &self.loaded.forms);
+        for (_, stack) in self.belongings.stacks.iter_mut().filter(|(other, _)| *other == object) {
+            stack.particulars.item.favorite_key = None;
+        }
+        self.refill();
+        /// The number for things that are new.
+        const NEW: u16 = 2;
+        const HEAR: usize = 0x1_4126_fa80;
+        let event = zeros(0x20);
+        write(event, 0, NEW);
+        write(event, 4, PLAYER);
+        write(event, 8, self.loaded.address(object));
+        write(event, 0x10, [1_u32, 0]);
+        let listener = manager + field::HEARS_THINGS;
+        call!(game, HEAR, fn(Address, Address, Address) -> u32, listener, event, 0);
+        self.with_ours(|ours, bag| ours.hear_new(object, 0, bag));
+    }
+
+    /// Loads the save of somebody who has one key twice.
+    fn load(&mut self, random: &mut Random) {
+        let (game, manager) = (self.game, self.manager);
+        const FINISH: usize = 0x1_4127_10d0;
+        for (_, stack) in &mut self.belongings.stacks {
+            let key = (random.below(3) != 0).then(|| random.below(14) as i8 - 1);
+            stack.particulars.item.favorite_key = key;
+        }
+        self.refill();
+        call!(game, FINISH, fn(Address, Address), manager, 0);
+        let objects: Vec<_> = self.belongings.both.ours.held().iter().map(|held| held.object()).collect();
+        self.with_ours(|ours, bag| ours.finish_load(&objects, bag));
+    }
+
+    /// Loads the models of one place or of all.
+    fn keep_models(&mut self, random: &mut Random) {
+        let (game, manager) = (self.game, self.manager);
+        const ONE: usize = 0x1_4127_0140;
+        if random.below(2) == 0 {
+            let place = Place::new(random.below(PLACES as u32)).unwrap();
+            call!(game, ONE, fn(Address, i32), manager, place.number() as i32);
+            let theirs = heard();
+            self.with_ours(|_, host| favorites::keep_model(place, host));
+            assert_eq!(heard(), theirs);
+        } else {
+            // The tests for the Pip-Boy replace this one. It does the same for each place.
+            for place in Place::all() {
+                call!(game, ONE, fn(Address, i32), manager, place.number() as i32);
+            }
+            let theirs = heard();
+            self.with_ours(|_, host| favorites::keep_models(host));
+            assert_eq!(heard(), theirs);
+        }
+    }
+
     fn step(&mut self, step: Step, random: &mut Random) {
         let (game, manager) = (self.game, self.manager);
         let kinds = self.belongings.kinds();
         let any = |random: &mut Random| kinds[random.below(kinds.len() as u32) as usize];
         match step {
-            Step::Assign => {
-                const ASSIGN: usize = 0x1_4127_0000;
-                let object = any(random);
-                let number = self.belongings.both.ours.get(object).unwrap().stacks().len() as u32;
-                let stacks: Vec<_> = (0..number).filter(|_| random.below(3) != 0).collect();
-                // When the game takes a key away, it also looks anew at the keys of the first thing that has none. This is an
-                // oversight that only shows for something of which one stack has a key and another has none.
-                let has_both = |object: FormId| {
-                    let keys = self.belongings.stacks.iter().filter(|(other, _)| *other == object);
-                    let (with, without): (Vec<_>, Vec<_>) =
-                        keys.partition(|(_, stack)| stack.particulars.item.favorite_key.is_some());
-                    !with.is_empty() && !without.is_empty()
-                };
-                let is_harmless = !kinds.iter().copied().any(has_both);
-                let key = (!is_harmless || random.below(8) != 0).then(|| random.below(PLACES as u32) as i8);
-                let list = zeros(0x20);
-                write(list, 0, stacks.as_ptr());
-                write(list, 0x10, number.min(stacks.len() as u32));
-                let handle = handle_of(object, self.loaded, game);
-                eprintln!(
-                    "DBG {object} {stacks:?} {key:?} {:?} {:?}",
-                    self.belongings
-                        .stacks
-                        .iter()
-                        .map(|(o, s)| (o.0, s.count, s.particulars.item.favorite_key))
-                        .collect::<Vec<_>>(),
-                    self.ours
-                );
-                // The number that the game has for no key.
-                const NO_KEY: i32 = -2;
-                let number = key.map_or(NO_KEY, i32::from);
-                call!(game, ASSIGN, fn(Address, Address, Address, i32), manager, handle, list, number);
-                let stacks: Vec<_> = stacks.iter().map(|stack| *stack as u16).collect();
-                self.with_ours(|ours, bag| ours.assign(object, &stacks, key, bag));
-            }
+            Step::Assign => self.assign(random),
             Step::Lose => {
                 let object = any(random);
                 if kinds.len() > 1 {
@@ -393,25 +455,7 @@ impl<'a> Test<'a> {
                     self.lost.push(object);
                 }
             }
-            Step::GetNew => {
-                let Some(object) = self.lost.pop() else { return };
-                self.belongings.add(object, random, &self.loaded.forms);
-                for (_, stack) in self.belongings.stacks.iter_mut().filter(|(other, _)| *other == object) {
-                    stack.particulars.item.favorite_key = None;
-                }
-                self.refill();
-                /// The number for things that are new.
-                const NEW: u16 = 2;
-                const HEAR: usize = 0x1_4126_fa80;
-                let event = zeros(0x20);
-                write(event, 0, NEW);
-                write(event, 4, PLAYER);
-                write(event, 8, self.loaded.address(object));
-                write(event, 0x10, [1_u32, 0]);
-                let listener = manager + field::HEARS_THINGS;
-                call!(game, HEAR, fn(Address, Address, Address) -> u32, listener, event, 0);
-                self.with_ours(|ours, bag| ours.hear_new(object, 0, bag));
-            }
+            Step::GetNew => self.get_new(random),
             Step::Use => {
                 const USE: usize = 0x1_4126_fcb0;
                 SHOTS.store(random.below(50), Relaxed);
@@ -423,41 +467,13 @@ impl<'a> Test<'a> {
                 let ours = self.with_ours(|ours, host| ours.use_at(place, host));
                 assert_eq!((ours, heard()), (theirs, their_log), "{place:?}");
             }
-            Step::Load => {
-                const FINISH: usize = 0x1_4127_10d0;
-                // The save of somebody who has one key twice.
-                for (_, stack) in &mut self.belongings.stacks {
-                    let key = (random.below(3) != 0).then(|| random.below(14) as i8 - 1);
-                    stack.particulars.item.favorite_key = key;
-                }
-                self.refill();
-                call!(game, FINISH, fn(Address, Address), manager, 0);
-                let objects: Vec<_> = self.belongings.both.ours.held().iter().map(|held| held.object()).collect();
-                self.with_ours(|ours, bag| ours.finish_load(&objects, bag));
-            }
+            Step::Load => self.load(random),
             Step::Reload => {
                 const FORGET: usize = 0x1_4126_fec0;
                 call!(game, FORGET, fn(Address), manager);
                 self.with_ours(|ours, host| ours.forget_shots(host));
             }
-            Step::KeepModels => {
-                const ONE: usize = 0x1_4127_0140;
-                if random.below(2) == 0 {
-                    let place = Place::new(random.below(PLACES as u32)).unwrap();
-                    call!(game, ONE, fn(Address, i32), manager, place.number() as i32);
-                    let theirs = heard();
-                    self.with_ours(|_, host| favorites::keep_model(place, host));
-                    assert_eq!(heard(), theirs);
-                } else {
-                    // The tests for the Pip-Boy replace this one. It does the same for each place.
-                    for place in Place::all() {
-                        call!(game, ONE, fn(Address, i32), manager, place.number() as i32);
-                    }
-                    let theirs = heard();
-                    self.with_ours(|_, host| favorites::keep_models(host));
-                    assert_eq!(heard(), theirs);
-                }
-            }
+            Step::KeepModels => self.keep_models(random),
             Step::Stimpaks => {
                 self.ours.allows_stimpaks = !self.ours.allows_stimpaks;
                 write(manager, field::ALLOWS_STIMPAKS, self.ours.allows_stimpaks);
