@@ -3,6 +3,7 @@
 use std::{
     array,
     collections::{BTreeMap, BTreeSet},
+    ops::Deref,
 };
 
 use f4_core::{maths::Transform, random::Random};
@@ -18,7 +19,7 @@ use f4_physics::{
     BodyKey, Change, Engine, Layers, METER, Motion, Physics, Pose, Shape, SystemKey, Velocity,
     engine::{
         Space,
-        contact::Found,
+        contact::{Found, Point, PointMemory},
         grid::Box16,
     },
 };
@@ -131,12 +132,37 @@ impl<'a> Both<'a> {
     }
 
     /// Lets time pass in both, and returns what was found.
-    fn step(&mut self) -> (Vec<Found>, Vec<theirs::Contact>) {
+    fn step(&mut self) -> (Vec<Own>, Vec<theirs::Contact>) {
         self.ours.begin_step(theirs::SECONDS, &mut Vec::new());
-        let found = self.ours.contacts().found().to_vec();
+        let contacts = self.ours.contacts_mut();
+        let found: Vec<_> =
+            contacts.found().iter().map(|found| Own { found: *found, memory: contacts.memory(found).to_vec() }).collect();
+        for Own { found, .. } in found.iter().filter(|own| !own.found.is_kept) {
+            let new = |point: &Point| {
+                let [impulse, offset, last] = theirs::memory_at(point.position);
+                PointMemory { impulse, offset, last }
+            };
+            let points: Vec<_> = found.contact.points().iter().map(new).collect();
+            contacts.remember(found, &points, false);
+        }
         self.ours.go(|motion| motion.go(theirs::SECONDS));
         self.ours.finish();
         (found, theirs::step(&mut self.theirs))
+    }
+}
+
+/// A contact of our engine, with what was remembered of its points.
+#[derive(Clone, Debug)]
+struct Own {
+    found: Found,
+    memory: Vec<PointMemory>,
+}
+
+impl Deref for Own {
+    type Target = Found;
+
+    fn deref(&self) -> &Found {
+        &self.found
     }
 }
 
@@ -159,6 +185,11 @@ struct Counts {
     normals: Vec<f32>,
     positions: Vec<f32>,
     distances: Vec<f32>,
+    /// How far what was remembered of points differs.
+    memories: [Vec<f32>; 3],
+    other_order: usize,
+    /// Contacts that come after one that they come before in the other world.
+    misplaced: usize,
 }
 
 fn worst(numbers: &mut [f32]) -> [f32; 4] {
@@ -221,6 +252,9 @@ fn compare_scenes(game: &mut Game, scene: &Scene) -> Counts {
             }
         }
     });
+    let Counts { normals, positions, distances, memories, .. } = &mut counts;
+    println!("memories {:?}", memories.each_mut().map(|memory| worst(memory)));
+    counts.memories = Default::default();
     let Counts { normals, positions, distances, .. } = &mut counts;
     println!("normals {:?} positions {:?} distances {:?}", worst(normals), worst(positions), worst(distances));
     (counts.normals, counts.positions, counts.distances) = Default::default();
@@ -280,7 +314,7 @@ fn places(points: impl Iterator<Item = Vec3>) -> Vec<Vec3> {
     places
 }
 
-fn compare(both: &Both, ours: &[Found], theirs: &[theirs::Contact], counts: &mut Counts) {
+fn compare(both: &Both, ours: &[Own], theirs: &[theirs::Contact], counts: &mut Counts) {
     counts.steps += 1;
     let known: BTreeSet<_> = both.ours.contacts().pairs().map(|pair| pair.map(number)).collect();
     let wanted: BTreeSet<_> = theirs::pairs(&both.theirs).iter().map(|pair| pair.bodies).collect();
@@ -300,9 +334,10 @@ fn compare(both: &Both, ours: &[Found], theirs: &[theirs::Contact], counts: &mut
     }
     counts.pairs += known.intersection(&wanted).count();
     counts.kept += ours.iter().filter(|found| found.is_kept).count();
-    let mut left: Vec<&Found> = ours.iter().collect();
+    let mut left: Vec<&Own> = ours.iter().collect();
+    let mut last = [0; 2];
     for contact in theirs {
-        let same = |found: &&Found| found.bodies.map(number) == contact.bodies && both.pieces(found) == contact.pieces;
+        let same = |found: &&Own| found.bodies.map(number) == contact.bodies && both.pieces(found) == contact.pieces;
         let best = left.iter().position(same);
         let Some(best) = best else {
             if ours.iter().any(|found| found.is_kept && found.bodies.map(number) == contact.bodies) {
@@ -322,6 +357,11 @@ fn compare(both: &Both, ours: &[Found], theirs: &[theirs::Contact], counts: &mut
             continue;
         }
         counts.both += 1;
+        let place = ours.iter().position(|other| std::ptr::eq(other, own)).unwrap();
+        // The solver takes those with fixed bodies after the others.
+        let last = &mut last[usize::from(own.is_fixed)];
+        counts.misplaced += usize::from(place < *last);
+        *last = place;
         let normal = own.contact.normal.distance(contact.normal);
         counts.normals.push(normal);
         let own_places = places(own.contact.points().iter().map(|point| point.position));
@@ -346,6 +386,23 @@ fn compare(both: &Both, ours: &[Found], theirs: &[theirs::Contact], counts: &mut
             continue;
         }
         counts.positions.push(worst);
+        let is_near = |(point, position): (&Point, &Vec3)| point.position.distance(*position) < 1e-3;
+        if own.contact.points().len() != contact.positions.len()
+            || !own.contact.points().iter().zip(&contact.positions).all(is_near)
+        {
+            counts.other_order += 1;
+            if counts.other_order < 400 {
+                println!("ORDER step {} new {} {} count {}/{} theirs by ours {:?}", counts.steps, own.contact.is_new, own.contact.is_new_side, own.contact.points().len(), contact.positions.len(),
+                    own.contact.points().iter().map(|p| contact.positions.iter().position(|q| q.distance(p.position) < 1e-3)).collect::<Vec<_>>());
+            }
+        } else {
+            for (own, memory) in own.memory.iter().zip(&contact.memory) {
+                for (kind, own) in [own.impulse, own.offset, own.last].into_iter().enumerate() {
+                    counts.memories[kind].push((own - memory[kind]).abs());
+                    if (own - memory[kind]).abs() > 1e-3 && counts.memories[kind].len() % 7 == 0 { println!("MEM kind {kind} step {} new {} {} {}/{} {:?} {:?}", counts.steps, contact.is_new, contact.is_new_side, own_places.len(), contact.positions.len(), own, memory[kind]); }
+                }
+            }
+        }
         counts
             .distances
             .push((own.contact.distance() - contact.distances.iter().copied().fold(f32::INFINITY, f32::min)).abs());

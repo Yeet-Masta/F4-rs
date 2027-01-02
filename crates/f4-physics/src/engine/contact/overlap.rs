@@ -203,10 +203,10 @@ impl Overlap {
             line.perp_dot(corner.place - nearest_corner.place) / height
         };
         // Without any, it is the nearest one again.
-        let [left, right] =
-            [1.0, -1.0].map(|sign| self.best(|corner| aside(corner) * sign, 0.0).map_or(nearest, |(at, _)| at));
+        let [right, left] =
+            [-1.0, 1.0].map(|sign| self.best(|corner| aside(corner) * sign, 0.0).map_or(nearest, |(at, _)| at));
         picked.push(farthest);
-        for at in [left, right] {
+        for at in [right, left] {
             if !picked.contains(at) {
                 picked.push(at);
             }

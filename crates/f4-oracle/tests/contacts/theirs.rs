@@ -27,6 +27,8 @@ pub struct Contact {
     pub is_new: bool,
     pub friction: f32,
     pub bounce: f32,
+    /// What was remembered of each point: how hard it pushed, what is added to its distance, and the last distance.
+    pub memory: Vec<[f32; 3]>,
 }
 
 /// What the game remembers of a pair of bodies.
@@ -77,6 +79,13 @@ type Inject = unsafe extern "win64" fn(
     *const *const Body,
 );
 
+/// What is remembered of a point, as the test says in place of a solver: something that is different at each place.
+pub fn memory_at(position: Vec3) -> [f32; 3] {
+    let wave = |strength: f32| (position * Vec3::new(3.0, 5.0, 7.0) * strength).element_sum().sin();
+    // Some points do not push at all.
+    [(wave(1.0) + 0.5).max(0.0), wave(0.7) * 0.01, wave(1.3) * 0.1]
+}
+
 /// `injectJacobian` of the solver, which remembers the contact and then does what the original does.
 unsafe extern "win64" fn inject(
     solver: *mut c_void,
@@ -95,6 +104,8 @@ unsafe extern "win64" fn inject(
         let found = &*manifold;
         let count_of = found.count.clamp(0, 4) as usize;
         let hold = |offset: usize| half(memory.byte_add(offset).cast::<u16>().read());
+        // It ends with three numbers for each of up to four points.
+        let points = memory.byte_add(usize::from(memory.byte_add(9).cast::<u8>().read()) * 16).cast::<f32>().sub(12);
         let contact = Contact {
             bodies: [(**one).number, (**other).number],
             pieces: found.pieces,
@@ -109,10 +120,17 @@ unsafe extern "win64" fn inject(
             is_new: found.is_new != 0,
             friction: hold(0x32),
             bounce: hold(0x36),
+            memory: (0..count_of).map(|point| [0, 1, 2].map(|kind| *points.add(kind * 4 + point))).collect(),
         };
+        let new: Vec<_> = contact.positions.iter().map(|&position| memory_at(position)).collect();
         FOUND.with_borrow_mut(|all| all.push(contact));
         let original: Inject = std::mem::transmute(0x1_416b_88f0_usize);
         original(solver, injector, count, thread, info, memory, manifold, one, other);
+        for (point, numbers) in new.into_iter().enumerate() {
+            for (kind, number) in numbers.into_iter().enumerate() {
+                points.add(kind * 4 + point).write(number);
+            }
+        }
     }
 }
 

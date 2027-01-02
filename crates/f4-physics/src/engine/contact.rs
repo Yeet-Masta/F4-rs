@@ -11,7 +11,7 @@
 //! 2. Of both, each [link](super::cells::Link) between two cells has its own, in the order of their cells. The solver works
 //!    off the links in [rounds](super::cells::rounds).
 //! 3. In a link, pairs that were known before come before those that are new in this step.
-//! 4. Of each of the two, the pairs are in the order of their first body and then of their second one.
+//! 4. Of each of the two, the pairs are in the order of their second body and then of their first one.
 //! 5. Contacts of the same pair are in the order of their pieces.
 
 mod near;
@@ -186,7 +186,7 @@ impl Engine {
         let known = merged(mem::take(&mut contacts.pairs), woken);
         // A pair that is asked for anew forgets what it knew.
         let (known, mut gone): (Vec<_>, Vec<_>) = known.into_iter().partition(|pair| {
-            self.fate(pair) != Fate::Goes && new.binary_search_by_key(&pair.bodies, |new| new.bodies).is_err()
+            self.fate(pair) != Fate::Goes && new.binary_search_by_key(&pair.order(), Pair::order).is_err()
         });
         let (known, slept): (Vec<_>, Vec<_>) = known.into_iter().partition(|pair| self.fate(pair) == Fate::Stays);
         contacts.resting = merged(mem::take(&mut contacts.resting), slept);
@@ -196,7 +196,7 @@ impl Engine {
 
         let mut all: Vec<_> =
             known.into_iter().map(|pair| (pair, false)).chain(new.into_iter().map(|pair| (pair, true))).collect();
-        all.sort_by_key(|(pair, _)| pair.bodies);
+        all.sort_by_key(|(pair, _)| pair.order());
         for (place, (pair, is_new)) in all.iter_mut().enumerate() {
             let first = contacts.found.len();
             let output = &mut Output { pieces: &mut contacts.pieces, found: &mut contacts.found, touches };
@@ -220,8 +220,8 @@ impl Engine {
             .iter()
             .filter(|[one, other]| is_added(*one) && is_added(*other) && self.can_touch(*one, *other));
         let mut pairs: Vec<_> = near.iter().chain(asked).filter_map(|&bodies| self.new_contact_pair(bodies)).collect();
-        pairs.sort_by_key(|pair| pair.bodies);
-        pairs.dedup_by_key(|pair| pair.bodies);
+        pairs.sort_by_key(Pair::order);
+        pairs.dedup_by_key(|pair| pair.order());
         pairs
     }
 
@@ -269,7 +269,7 @@ impl Engine {
 fn merged(mut some: Vec<Pair>, others: Vec<Pair>) -> Vec<Pair> {
     if !others.is_empty() {
         some.extend(others);
-        some.sort_by_key(|pair| pair.bodies);
+        some.sort_by_key(Pair::order);
     }
     some
 }

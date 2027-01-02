@@ -369,6 +369,12 @@ impl Pair {
         Self { bodies, trigger, slack: 0, groups: Vec::new() }
     }
 
+    /// What pairs are sorted by.
+    pub fn order(&self) -> [BodyKey; 2] {
+        let [first, second] = self.bodies;
+        [second, first]
+    }
+
     /// Lets a trigger know that nothing touches it any more.
     pub fn leave(&mut self, touches: &mut Touches) {
         for group in &mut self.groups {
