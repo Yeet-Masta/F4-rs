@@ -151,8 +151,10 @@ fn is_edge(sky: &Sky<'_>) -> bool {
 /// Whether it is the very moment at which one day ends and the next begins without a night between them. The game divides
 /// 0 by 0 then, and the sun is right above.
 fn is_between_days(sky: &Sky<'_>) -> bool {
-    let has_sun = |later| Sky { hour: sky.hour + later, ..*sky }.sun().direction != Vec3::ZERO;
-    !has_sun(0.0) && has_sun(0.01)
+    // The day can also end at midnight, where the hours begin again.
+    let has_sun = |later| Sky { hour: (sky.hour + later) % 24.0, ..*sky }.sun().direction != Vec3::ZERO;
+    let is_now = sky.sun().direction == Vec3::ZERO;
+    is_now && has_sun(0.01)
 }
 
 /// Any hour, in steps that some of the edges of twilights are on.
