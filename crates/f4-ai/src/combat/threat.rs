@@ -164,6 +164,13 @@ settings! {
     }
 }
 
+impl ThreatSettings {
+    /// How many seconds fighters look ahead for threats.
+    pub fn look_ahead(&self) -> f32 {
+        self.look_ahead
+    }
+}
+
 /// What threats need to know about the things that they come from.
 pub trait Sources {
     /// Whether something is still there, in a place that is loaded.
@@ -174,8 +181,10 @@ pub trait Sources {
     fn place(&self, source: ReferenceKey) -> Vec3;
     /// How it is turned about each axis.
     fn rotation(&self, source: ReferenceKey) -> Vec3;
-    /// How fast it moves. Flames move as fast as who shoots them, or not at all if there is nobody.
+    /// How fast it moves.
     fn velocity(&self, source: ReferenceKey) -> Vec3;
+    /// Who shot a projectile, if they are still there.
+    fn shooter(&self, projectile: ReferenceKey) -> Option<ReferenceKey>;
     /// Where the shots of somebody come from, if their weapon is out.
     fn muzzle(&self, shooter: ReferenceKey) -> Option<Vec3>;
     /// Where somebody aims: their compass heading and how far down, in radians.
@@ -282,7 +291,10 @@ impl Threat {
         clock: Clock,
     ) {
         if self.velocity_timer.is_over(clock) {
-            self.velocity = sources.velocity(source);
+            // Flames move with who shoots them.
+            let is_flames = self.kind == Kind::Projectile && self.flags.contains(ThreatFlags::CONTINUOUS);
+            let mover = if is_flames { sources.shooter(source) } else { Some(source) };
+            self.velocity = mover.map_or(Vec3::ZERO, |mover| sources.velocity(mover));
             let seconds =
                 if sources.is_projectile(source) { settings.projectile_velocity_time } else { settings.velocity_time };
             self.velocity_timer = Timer::start(seconds, clock);
@@ -417,6 +429,9 @@ mod tests {
         }
         fn velocity(&self, _: ReferenceKey) -> Vec3 {
             Vec3::Y * 50.0
+        }
+        fn shooter(&self, _: ReferenceKey) -> Option<ReferenceKey> {
+            None
         }
         fn muzzle(&self, _: ReferenceKey) -> Option<Vec3> {
             Some(Vec3::Z * 100.0)

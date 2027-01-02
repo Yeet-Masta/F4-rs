@@ -1,0 +1,10 @@
+//! `f4_ai::combat::threat` and `questions` against the game: what fighters keep away from, and what all of combat asks.
+
+mod combat_threats {
+    mod dangers;
+    mod saving;
+    #[path = "../detection/stage.rs"]
+    #[expect(dead_code, reason = "threats need less of it than detection")]
+    mod stage;
+    mod world;
+}
