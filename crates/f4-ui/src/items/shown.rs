@@ -46,15 +46,13 @@ pub enum Wearing {
     RightHand,
     /// It is held with both hands.
     BothHands,
-    /// It was taken off only for now.
-    WillWearAgain,
 }
 
 impl Wearing {
-    /// How a stack is worn.
+    /// How a stack is worn. What was taken off only for now still counts as worn.
     pub fn of(thing: &Thing<'_>, forms: &Forms) -> Self {
         if thing.is_worn_again {
-            return Self::WillWearAgain;
+            return Self::Worn;
         }
         if !thing.is_worn() {
             return Self::No;
@@ -70,14 +68,6 @@ impl Wearing {
                 Some(_) => Self::RightHand,
                 None => Self::No,
             }
-        }
-    }
-
-    /// Whether it is in use right now.
-    pub fn is_in_use(self) -> bool {
-        match self {
-            Self::No | Self::WillWearAgain => false,
-            Self::Worn | Self::LeftHand | Self::RightHand | Self::BothHands => true,
         }
     }
 }
@@ -116,9 +106,6 @@ bitflags! {
 impl Pages {
     /// The pages on which a list shows a stack.
     pub fn of(thing: &Thing<'_>) -> Self {
-        /// The flag of the record of a loose part.
-        const IS_LOOSE_PART: u32 = 1 << 7;
-
         let pages = match thing.object {
             Object::Weapon(_) => Self::WEAPONS,
             Object::Armor(_) => Self::APPAREL,
@@ -126,7 +113,7 @@ impl Pages {
             Object::Ingestible(_) | Object::Ingredient(_) => Self::AID,
             Object::Holotape(_) => Self::MISC | Self::NOTES,
             Object::Book(_) => Self::MISC | Self::BOOKS,
-            Object::Misc(form) if form.flags & IS_LOOSE_PART != 0 => Self::MODS,
+            Object::Misc(_) if thing.is_loose_part => Self::MODS,
             // One should not take what a quest needs apart.
             Object::Misc(form) if !thing.is_needed_by_quest && !form.data.components.is_empty() => Self::JUNK,
             Object::Misc(_) | Object::Key(_) | Object::Light(_) => Self::MISC,

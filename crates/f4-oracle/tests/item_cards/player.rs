@@ -1,7 +1,7 @@
 //! The player who looks at things, and what the player and a container have.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     ffi::{CString, c_char, c_void},
     sync::{
         Mutex, OnceLock,
@@ -33,7 +33,10 @@ use f4_gameplay::{
 };
 use f4_oracle::game::{Game, game};
 use f4_ui::items::{Judge, KnownForms, Object, Thing, Worn};
-use f4_world::item::NameSource;
+use f4_world::{
+    item::NameSource,
+    ownership::{Owner, Who},
+};
 
 use super::{
     Address, call,
@@ -45,6 +48,8 @@ use super::{
 
 /// Places of perks, by their numbers.
 mod place {
+    pub const STEAL_WORN: u32 = 0x3d;
+    pub const PLANT: u32 = 0x92;
     pub const ENCHANTMENT: u32 = 0x1d;
     pub const ADDED_DAMAGE: u32 = 0x23;
     pub const ARMOR: u32 = 0x55;
@@ -55,6 +60,8 @@ mod place {
 pub static IS_IN_POWER_ARMOR: AtomicBool = AtomicBool::new(false);
 pub static IS_AT_POWER_ARMOR: AtomicBool = AtomicBool::new(false);
 pub static HAS_LOADED_THINGS: AtomicBool = AtomicBool::new(false);
+/// Whether perks let the player put grenades into pockets.
+pub static HAS_PERK_TO_PLANT: AtomicBool = AtomicBool::new(false);
 /// The bits of the actor value for armor.
 pub static ARMOR_FACTOR: AtomicU32 = AtomicU32::new(0);
 
@@ -121,6 +128,11 @@ extern "win64" fn accuracy(weapon: &Instance, _: u32) -> f32 {
     accuracy_of(id_of(weapon.form), read(weapon.weapon(), 0x136))
 }
 
+/// Whether perks let the player take something that somebody wears.
+pub fn can_steal_worn(id: FormId) -> bool {
+    mixed(&[id.0]).is_multiple_of(2)
+}
+
 /// `BGSEntryPoint::HandleEntryPoint`, whose last argument is the number that perks change.
 unsafe extern "win64" fn ask_perks(
     place: u32,
@@ -130,6 +142,15 @@ unsafe extern "win64" fn ask_perks(
     third: Address,
     fourth: Address,
 ) {
+    if place == place::STEAL_WORN {
+        // The second one is the thing.
+        write(third, 0, f32::from(u8::from(can_steal_worn(id_of(read(second, 0))))));
+        return;
+    }
+    if place == place::PLANT {
+        write(second, 0, f32::from(u8::from(HAS_PERK_TO_PLANT.load(Relaxed))));
+        return;
+    }
     let (other, number) = match place {
         place::ENCHANTMENT | place::ADDED_DAMAGE => (FormId(0), third),
         place::ARMOR => (FormId(0), second),
@@ -208,18 +229,62 @@ extern "win64" fn difficulty(_: Address) -> i32 {
 /// How many shots are in what a quest needs, by which the game knows it here.
 const ROUNDS_FOR_QUEST: u32 = 77;
 
-/// `ExtraDataList::HasQuestObjectAlias`.
-extern "win64" fn is_needed_by_quest(extra: Address) -> bool {
+/// The same for what is not to be taken out of pockets, and for what stands for a thing in the world.
+const ROUNDS_SAFE: u32 = 78;
+const ROUNDS_REFERENCE: u32 = 79;
+
+/// How many shots a list of extra data of the game says.
+fn rounds(extra: Address) -> Option<u32> {
     const ROUNDS: u8 = 0x6a;
     let mut next: Address = if extra == 0 { 0 } else { read(extra, 8) };
     while next != 0 {
         if read::<u8>(next, 0x12) == ROUNDS {
-            return read::<u32>(next, 0x18) == ROUNDS_FOR_QUEST;
+            return Some(read(next, 0x18));
         }
         next = read(next, 8);
     }
+    None
+}
+
+/// `ExtraDataList::HasQuestObjectAlias`.
+extern "win64" fn is_needed_by_quest(extra: Address) -> bool {
+    rounds(extra) == Some(ROUNDS_FOR_QUEST)
+}
+
+/// Asks the names in quests whether all let the thing be taken out of pockets.
+extern "win64" fn ask_names(extra: Address, all_let: Address) {
+    write(all_let, 8, rounds(extra) != Some(ROUNDS_SAFE));
+}
+
+/// Whether any stack has such extra data, which is only asked about the reference of a thing.
+extern "win64" fn has_extra(item: Address, kind: u32) -> bool {
+    assert_eq!(kind, 0x1c);
+    let mut stack: Address = read(item, 8);
+    while stack != 0 {
+        if rounds(read(stack, 0x18)) == Some(ROUNDS_REFERENCE) {
+            return true;
+        }
+        stack = read(stack, 0x10);
+    }
     false
 }
+
+/// Whether whoever owns the container lets the player take things of this price.
+pub fn owner_allows(owner: Option<FormId>, price: i32) -> bool {
+    !mixed(&[owner.map_or(0, |owner| owner.0), u32::from(price > 50)]).is_multiple_of(3)
+}
+
+extern "win64" fn is_allowed(_: Address, owner: Address, price: i32) -> bool {
+    // Nobody in particular owns the containers here.
+    let owner = Some(id_of(owner)).filter(|owner| locked(&KNOWN_OWNERS).contains(owner));
+    owner_allows(owner, price)
+}
+
+/// Forms that things can belong to here. The game does not look at what they are.
+static KNOWN_OWNERS: Mutex<Vec<FormId>> = Mutex::new(Vec::new());
+
+/// What parts are as long as nobody uses them.
+static LOOSE_PARTS: OnceLock<BTreeSet<FormId>> = OnceLock::new();
 
 /// What parts say about themselves, by their numbers. The game reads this from the plugin whenever it needs it.
 static DESCRIPTIONS: OnceLock<BTreeMap<FormId, CString>> = OnceLock::new();
@@ -272,7 +337,7 @@ pub fn with_player(action: impl FnOnce(&'static Loaded, &Game, Address)) {
         loaded.forms.parts.iter().filter_map(described).collect()
     });
     MELEE_SPEEDS.get_or_init(|| loaded.forms.weapons.iter().map(|form| (form.id, form.data.melee_speed)).collect());
-    let functions: [(usize, *const c_void); 20] = [
+    let functions: [(usize, *const c_void); 21] = [
         (0x1_4034_d280, melee_speed as *const c_void),
         (0x1_4014_faf0, describe as *const c_void),
         (0x1_4066_1c40, damage as *const c_void),
@@ -292,14 +357,16 @@ pub fn with_player(action: impl FnOnce(&'static Loaded, &Game, Address)) {
         (0x1_4007_8da0, cost as *const c_void),
         (0x1_40eb_06b0, difficulty as *const c_void),
         (0x1_4009_89a0, is_needed_by_quest as *const c_void),
+        // `ExtraDataList::ForEachAliasInExtraInstanceArray`, `BGSInventoryItem::HasExtra`, and whom things belong to:
+        // `PlayerCharacter::IsFriendAnOwner` and `TESObjectREFR::GetOwner`, for a container.
+        (0x1_4009_87f0, ask_names as *const c_void),
+        (0x1_401a_6d20, has_extra as *const c_void),
+        (0x1_40eb_7620, is_allowed as *const c_void),
         // Whether something is the stimpak or the kit for robots, which weigh nothing.
         (0x1_4066_6520, nothing as *const c_void),
         (0x1_4066_6540, nothing as *const c_void),
-        // What tells menus that inventories changed: `BGSInventoryInterface::RemoveAllAgents` and `HandleItemRemoval`.
-        (0x1_401a_3f70, nothing as *const c_void),
-        (0x1_401a_4050, nothing as *const c_void),
     ];
-    for (address, function) in functions {
+    for (address, function) in functions.into_iter().chain(super::lists::replacements()) {
         // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
         unsafe { game.replace(address, function) };
     }
@@ -521,6 +588,11 @@ fn thing<'a>(id: FormId, place: usize, stack: &'a Stack, forms: &'a Forms) -> Th
         is_worn_again: marks.contains(Marks::WEAR_AGAIN),
         is_temporary: marks.contains(Marks::IS_TEMPORARY),
         is_needed_by_quest: particulars.item.rounds == Some(ROUNDS_FOR_QUEST),
+        is_safe_from_thieves: particulars.item.rounds == Some(ROUNDS_SAFE),
+        has_reference: particulars.item.rounds == Some(ROUNDS_REFERENCE),
+        is_loose_part: LOOSE_PARTS
+            .get_or_init(|| forms.parts.iter().filter_map(|part| Some(part.data.loose_item?.id)).collect())
+            .contains(&id),
         name: name.into(),
         weight,
         load: load_of(id, weight, stack.is_worn()),
@@ -551,6 +623,10 @@ fn make_particulars(game: &Game, particulars: &Particulars, form: Address) -> Ad
         let name = [name.as_bytes(), &[0]].concat();
         call!(game, 0x1_4008_9440, fn(Address, *const u8), list, name.as_ptr());
     }
+    if let Some(Owner { who: Who::Base(owner), is_no_crime }) = particulars.ownership.owner {
+        let owner = form_of_number(owner.id.0);
+        call!(game, 0x1_4008_6740, fn(Address, Address, bool), list, owner, is_no_crime);
+    }
     if let Some(assembly) = &particulars.assembly {
         let extra = call!(game, 0x1_4004_2480, fn(Address) -> Address, zeros(0x28));
         for &Attached { part, index, rank, is_disabled } in &assembly.parts {
@@ -570,17 +646,27 @@ pub fn some_particulars(object: FormId, random: &mut Random, forms: &Forms) -> P
     static ENCHANTMENTS: Mutex<Vec<FormId>> = Mutex::new(Vec::new());
     let mut particulars = Particulars::default();
     let item = &mut particulars.item;
-    if random.below(3) == 0 {
-        item.set_health(random.below(40) as f32 * 0.05);
+    // Armor of one kind has the same health here: the game mixes that up, which is a test of its own.
+    let chance = if forms.armor.get(object).is_some() { mixed(&[object.0]) } else { random.below(120) };
+    if chance.is_multiple_of(3) {
+        item.set_health((chance % 40) as f32 * 0.05);
     }
     if random.below(5) == 0 {
         item.favorite_key = Some(random.below(5) as i8 - 1);
     }
     if random.below(8) == 0 {
-        item.rounds = Some(ROUNDS_FOR_QUEST);
+        item.rounds = Some([ROUNDS_FOR_QUEST, ROUNDS_SAFE, ROUNDS_REFERENCE][random.below(3) as usize]);
     }
     if random.below(6) == 0 {
         item.rename(["Steel", "Old Friend", "zzz"][random.below(3) as usize]);
+    }
+    if random.below(4) == 0 {
+        let mut all = locked(&KNOWN_OWNERS);
+        if all.is_empty() {
+            all.extend(forms.keywords.iter().map(|form| form.id).take(3));
+        }
+        let owner = Who::Base(Link::new(all[random.below(3) as usize]));
+        particulars.ownership.owner = Some(Owner { who: owner, is_no_crime: false });
     }
     let equipment = forms.weapons.get(object).map(|form| &form.data.equipment);
     let equipment = equipment.or_else(|| forms.armor.get(object).map(|form| &form.data.equipment));

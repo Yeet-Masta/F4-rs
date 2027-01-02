@@ -1,1 +1,9 @@
 //! Taking things out of a container and putting them in.
+//!
+//! The same menu is for pockets, companions, power armor, and for loading what shoots things.
+
+mod access;
+mod line;
+
+pub use access::{Access, Companion, Mode, Side, is_explosive};
+pub use line::{Line, Load};

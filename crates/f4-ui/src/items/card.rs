@@ -604,7 +604,7 @@ pub(super) fn overlaps(one: Object<'_>, other: Object<'_>) -> bool {
 }
 
 /// Whether it is a grenade or a mine.
-pub(super) fn is_thrown(object: Object<'_>) -> bool {
+pub(crate) fn is_thrown(object: Object<'_>) -> bool {
     matches!(object, Object::Weapon(form) if matches!(form.data.stats.kind, Some(WeaponKind::Grenade | WeaponKind::Mine)))
 }
 

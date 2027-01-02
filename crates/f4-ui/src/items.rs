@@ -193,6 +193,12 @@ pub struct Thing<'a> {
     pub is_temporary: bool,
     /// Whether a quest needs it.
     pub is_needed_by_quest: bool,
+    /// Whether a name in a quest keeps it from being stolen out of pockets, by its flag `1 << 21`.
+    pub is_safe_from_thieves: bool,
+    /// Whether it is kept for a single thing that is in the world too, and is not to be used up.
+    pub has_reference: bool,
+    /// Whether it is a loose part of a weapon or armor, as some part names it. Its own form does not say so.
+    pub is_loose_part: bool,
     /// The name that the player sees.
     pub name: Cow<'a, str>,
     /// What one of them weighs.

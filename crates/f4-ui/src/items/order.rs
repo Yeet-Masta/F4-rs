@@ -88,7 +88,7 @@ impl SortBy {
             .then_with(|| one.object.id().cmp(&other.object.id()))
             .then_with(|| other.price.cmp(&one.price))
             .then_with(|| compare(other.load, one.load))
-            .then_with(|| health(other, forms).cmp(&health(one, forms)))
+            .then_with(|| compare_health(one, other, forms))
     }
 }
 
@@ -117,7 +117,12 @@ fn compare_names(one: &str, other: &str) -> Ordering {
     one.as_bytes()[..start(one)].cmp(&other.as_bytes()[..start(other)])
 }
 
-/// How much health armor with parts has when it is new. Nothing else has any for a list.
-fn health(thing: &Thing<'_>, forms: &Forms) -> u32 {
-    thing.assembly.and_then(|_| thing.armor(forms)).map_or(0, |armor| armor.health)
+/// Compares how much health two pieces of armor with parts have when they are new, the most first. Nothing else has any
+/// for a list.
+fn compare_health(one: &Thing<'_>, other: &Thing<'_>, forms: &Forms) -> Ordering {
+    let health = |thing: &Thing<'_>| thing.assembly.and_then(|_| thing.armor(forms)).map(|armor| armor.health);
+    match (health(one), health(other)) {
+        (Some(one), Some(other)) => other.cmp(&one),
+        _ => Ordering::Equal,
+    }
 }
