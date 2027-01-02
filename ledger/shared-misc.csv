@@ -1,9 +1,9 @@
 address,status,rust_path,note
 0x14016a880,generated,,
-0x14016a8f0,todo,,
-0x14016a940,todo,,
-0x14016a990,todo,,
-0x14016a9e0,todo,,
+0x14016a8f0,generated,,
+0x14016a940,generated,,
+0x14016a990,generated,,
+0x14016a9e0,generated,,
 0x14016aaa0,dropped,,nothing in the executable refers to it
 0x14016ab20,dropped,,nothing in the executable refers to it
 0x14016abb0,dropped,,nothing in the executable refers to it
@@ -11,11 +11,11 @@ address,status,rust_path,note
 0x14016ac80,dropped,,nothing in the executable refers to it
 0x14016aca0,dropped,,only functions and tables that nothing uses refer to it
 0x14016acd0,generated,,
-0x14016adf0,todo,,
-0x14016ae90,todo,,
-0x14016af20,todo,,
+0x14016adf0,generated,,
+0x14016ae90,ported,f4_animation::idles::waiting::Follows::after,crates/f4-oracle/tests/idles/things.rs::the_same_steps_wait
+0x14016af20,ported,f4_animation::idles::waiting::Waiting::take,crates/f4-oracle/tests/idles/things.rs::the_same_steps_wait
 0x14016b0a0,dropped,,nothing in the executable refers to it
-0x14016b150,todo,,
+0x14016b150,ported,f4_animation::idles::waiting::Waiting::add,crates/f4-oracle/tests/idles/things.rs::the_same_steps_wait
 0x14016b200,dropped,,nothing in the executable refers to it
 0x14016b230,dropped,,nothing that the game calls leads to it
 0x14016b2d0,dropped,,nothing in the executable refers to it
@@ -24,14 +24,14 @@ address,status,rust_path,note
 0x14016b430,dropped,,only functions and tables that nothing uses refer to it
 0x14016b4b0,dropped,,nothing in the executable refers to it
 0x14016b4d0,dropped,,only functions and tables that nothing uses refer to it
-0x14016b520,todo,,
+0x14016b520,generated,,
 0x14016b630,generated,,
 0x14016b700,generated,,
 0x14016b870,dropped,,nothing in the executable refers to it
 0x14016b900,dropped,,nothing in the executable refers to it
 0x14016b930,dropped,,nothing in the executable refers to it
 0x14016b9c0,dropped,,nothing in the executable refers to it
-0x14016ba10,todo,,
+0x14016ba10,generated,,
 0x14016bab0,generated,,
 0x14016bb00,generated,,
 0x14016bbe0,generated,,
@@ -1147,46 +1147,46 @@ address,status,rust_path,note
 0x140198d70,dropped,,nothing in the executable refers to it
 0x140198dd0,dropped,,nothing in the executable refers to it
 0x140198e10,dropped,,nothing in the executable refers to it
-0x140198e80,todo,,
-0x140199140,todo,,
-0x140199410,todo,,
-0x1401995e0,todo,,
-0x140199b60,todo,,
+0x140198e80,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x140199140,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x140199410,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::running_graphs_can_play_the_same
+0x1401995e0,dropped,,only says which animations to read early
+0x140199b60,ported,f4_animation::idles::interactions::interaction,crates/f4-oracle/tests/idles/ways.rs::running_graphs_can_play_the_same
 0x140199d70,dropped,,nothing in the executable refers to it
-0x140199dc0,todo,,
-0x140199fd0,todo,,
-0x14019a200,todo,,
-0x14019a8e0,todo,,
-0x14019b1c0,todo,,
-0x14019b2d0,todo,,
-0x14019b3e0,todo,,
-0x14019b3f0,todo,,
-0x14019b650,todo,,
-0x14019b7b0,todo,,
-0x14019bb20,todo,,
-0x14019bd80,todo,,
-0x14019bee0,todo,,
-0x14019bef0,todo,,
+0x140199dc0,ported,f4_animation::idles::interactions::attacks,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x140199fd0,ported,f4_animation::idles::interactions::attacks,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x14019a200,ported,f4_world::furniture::Use::sweep,crates/f4-oracle/tests/idles/seats.rs::the_same_things_are_in_the_way
+0x14019a8e0,ported,f4_world::furniture::Site::way_up,crates/f4-oracle/tests/idles/seats.rs::people_get_up_with_the_same_idle
+0x14019b1c0,ported,f4_world::furniture::Site::entries,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
+0x14019b2d0,ported,f4_world::furniture::Site::exits,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
+0x14019b3e0,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x14019b3f0,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019b650,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019b7b0,ported,f4_world::furniture::nearest_exit,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
+0x14019bb20,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019bd80,ported,f4_world::furniture::end_from,crates/f4-oracle/tests/idles/seats.rs::leaving_leads_to_the_same_place
+0x14019bee0,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bef0,dropped,,gives one of the default objects; whoever needs the label gets it
 0x14019bf00,dropped,,nothing in the executable refers to it
-0x14019bf10,todo,,
-0x14019bf20,todo,,
+0x14019bf10,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bf20,dropped,,gives one of the default objects; whoever needs the label gets it
 0x14019bf30,dropped,,nothing in the executable refers to it
-0x14019bf50,todo,,
-0x14019bf60,todo,,
-0x14019bf80,todo,,
-0x14019bf90,todo,,
+0x14019bf50,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bf60,dropped,,gives one of the default objects; whoever needs the label gets it
+0x14019bf80,ported,f4_world::furniture::Use::upright_cosine,crates/f4-oracle/tests/idles/seats.rs::the_same_things_are_in_the_way
+0x14019bf90,ported,f4_world::furniture::Use::upright_cosine,crates/f4-oracle/tests/idles/seats.rs::the_same_things_are_in_the_way
 0x14019bfd0,dropped,,it does nothing: it only returns
 0x14019bfe0,dropped,,nothing in the executable refers to it
-0x14019c020,todo,,
-0x14019c030,todo,,
-0x14019c110,todo,,
-0x14019c380,todo,,
-0x14019c530,todo,,
-0x14019c9d0,todo,,
-0x14019cba0,todo,,
-0x14019ccf0,todo,,
+0x14019c020,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c030,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
+0x14019c110,ported,f4_animation::idles::interactions::own_graphs,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c380,ported,f4_animation::idles::interactions::Graph::of_set,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c530,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
+0x14019c9d0,ported,f4_animation::idles::interactions::interaction,crates/f4-oracle/tests/idles/ways.rs::running_graphs_can_play_the_same
+0x14019cba0,dropped,,only says which animations to read early
+0x14019ccf0,ported,f4_animation::idles::interactions::find,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x14019ced0,dropped,,only functions and tables that nothing uses refer to it
-0x14019cf10,todo,,
+0x14019cf10,ported,f4_world::furniture::Site::places,crates/f4-oracle/tests/idles/seats.rs::places_at_furniture_are_the_same
 0x14019dcd0,dropped,,nothing in the executable refers to it
 0x14019dd50,dropped,,nothing in the executable refers to it
 0x14019dde0,dropped,,nothing in the executable refers to it
@@ -1194,7 +1194,7 @@ address,status,rust_path,note
 0x14019de50,dropped,,nothing in the executable refers to it
 0x14019dea0,dropped,,only functions and tables that nothing uses refer to it
 0x14019df60,dropped,,nothing in the executable refers to it
-0x14019df80,todo,,
+0x14019df80,generated,,
 0x14019e090,generated,,
 0x14019e140,generated,,
 0x14019e200,dropped,,nothing in the executable refers to it
@@ -1205,7 +1205,7 @@ address,status,rust_path,note
 0x14019e560,dropped,,nothing in the executable refers to it
 0x14019e5d0,dropped,,nothing in the executable refers to it
 0x14019e650,merged,,0x1409d7410
-0x14019e700,todo,,
+0x14019e700,generated,,
 0x14019e760,dropped,,nothing in the executable refers to it
 0x14019e7a0,dropped,,nothing in the executable refers to it
 0x14019e7e0,dropped,,nothing in the executable refers to it
@@ -1222,7 +1222,7 @@ address,status,rust_path,note
 0x14019f0a0,dropped,,nothing in the executable refers to it
 0x14019f110,dropped,,nothing in the executable refers to it
 0x14019f160,dropped,,nothing in the executable refers to it
-0x14019f1b0,todo,,
+0x14019f1b0,generated,,
 0x14019f290,dropped,,nothing in the executable refers to it
 0x14019f310,dropped,,nothing in the executable refers to it
 0x14019f860,dropped,,nothing in the executable refers to it
@@ -1245,7 +1245,7 @@ address,status,rust_path,note
 0x14019fe10,dropped,,nothing in the executable refers to it
 0x14019ffd0,dropped,,nothing in the executable refers to it
 0x1401a0070,dropped,,nothing in the executable refers to it
-0x1401a00d0,todo,,
+0x1401a00d0,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x1401a01a0,dropped,,nothing in the executable refers to it
 0x1401a0220,dropped,,only functions and tables that nothing uses refer to it
 0x1401a0280,dropped,,nothing in the executable refers to it
@@ -1258,7 +1258,7 @@ address,status,rust_path,note
 0x1401a0580,dropped,,nothing in the executable refers to it
 0x1401a05b0,generated,,
 0x1401a0620,generated,,
-0x1401a06a0,todo,,
+0x1401a06a0,generated,,
 0x1401a0720,dropped,,nothing in the executable refers to it
 0x1401a0750,dropped,,nothing in the executable refers to it
 0x1401a0770,dropped,,nothing that the game calls leads to it
@@ -1272,7 +1272,7 @@ address,status,rust_path,note
 0x1401a0aa0,dropped,,nothing in the executable refers to it
 0x1401a0af0,dropped,,nothing in the executable refers to it
 0x1401a0b40,dropped,,nothing in the executable refers to it
-0x1401a0d00,todo,,
+0x1401a0d00,ported,f4_core::maths::transform::Transform::mul,crates/f4-oracle/tests/idles/seats.rs::places_in_places_are_the_same
 0x1401a0ef0,dropped,,nothing in the executable refers to it
 0x1401a0f60,dropped,,nothing in the executable refers to it
 0x1401a0fd0,dropped,,nothing in the executable refers to it
@@ -1280,9 +1280,9 @@ address,status,rust_path,note
 0x1401a10a0,dropped,,nothing in the executable refers to it
 0x1401a1100,dropped,,nothing in the executable refers to it
 0x1401a1180,dropped,,nothing in the executable refers to it
-0x1401a11e0,todo,,
-0x1401a1240,todo,,
-0x1401a12a0,todo,,
+0x1401a11e0,generated,,
+0x1401a1240,generated,,
+0x1401a12a0,generated,,
 0x1401a1310,dropped,,nothing in the executable refers to it
 0x1401a1370,generated,,
 0x1401a13d0,dropped,,only functions and tables that nothing uses refer to it
@@ -1298,7 +1298,7 @@ address,status,rust_path,note
 0x1401a1700,dropped,,nothing in the executable refers to it
 0x1401a1740,dropped,,nothing in the executable refers to it
 0x1401a1780,dropped,,nothing in the executable refers to it
-0x1401a17c0,todo,,
+0x1401a17c0,ported,f4_animation::idles::interactions::attacks,crates/f4-oracle/tests/idles/ways.rs::the_same_attacks_are_found
 0x1401a1880,dropped,,nothing in the executable refers to it
 0x1401a18b0,dropped,,nothing in the executable refers to it
 0x1401a18e0,generated,,
@@ -1316,7 +1316,7 @@ address,status,rust_path,note
 0x1401a1e60,generated,,
 0x1401a1f00,generated,,
 0x1401a1f70,generated,,
-0x1401a1fb0,todo,,
+0x1401a1fb0,ported,f4_animation::idles::interactions::sets_for,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x1401a2130,dropped,,nothing in the executable refers to it
 0x1401a2170,dropped,,nothing in the executable refers to it
 0x1401a21b0,dropped,,nothing in the executable refers to it
@@ -1343,8 +1343,8 @@ address,status,rust_path,note
 0x1401a2d50,dropped,,nothing in the executable refers to it
 0x1401a2d80,todo,,
 0x1401a2d90,todo,,
-0x1401a30d0,todo,,
-0x1401a30e0,todo,,
+0x1401a30d0,dropped,,the class of a shape is a variant of f4_physics::Shape
+0x1401a30e0,dropped,,the class of a shape is a variant of f4_physics::Shape
 0x1401a30f0,dropped,,nothing in the executable refers to it
 0x1401a3100,dropped,,nothing in the executable refers to it
 0x1401a3130,dropped,,nothing in the executable refers to it
@@ -1354,7 +1354,7 @@ address,status,rust_path,note
 0x1401a3200,dropped,,nothing in the executable refers to it
 0x1401a3210,dropped,,nothing in the executable refers to it
 0x1401a3230,dropped,,nothing in the executable refers to it
-0x1401a3260,todo,,
+0x1401a3260,generated,,
 0x1401a3290,dropped,,nothing in the executable refers to it
 0x1401a32f0,dropped,,nothing in the executable refers to it
 0x1401a3350,dropped,,nothing in the executable refers to it
