@@ -25,17 +25,17 @@ fields! {
         pub right: f32,
     }
 
-    /// Somebody who goes where they are told, without a path.
-    pub struct Directed {
+    /// Somebody who looks where they are told.
+    pub struct Looking {
         /// What they look at.
         pub looks_at: FaceTarget,
-        /// In which direction they go.
-        pub direction: [f32; 3],
-        /// How fast.
-        pub speed: f32,
-        /// What they do, by the numbers of the original.
+        /// How fast they turn around each axis, as a part of the highest speed. The original keeps it from 0 to 1.
+        pub turning: [f32; 3],
+        /// How fast they turn faster.
+        pub turning_acceleration: f32,
+        /// How far they are: 0 they turn there, 1 they look there, 2 they have to look nowhere.
         pub state: u32,
-        /// How important that is, by the numbers of the original.
+        /// Whether what else turns them may do so meanwhile: 0 no, 1 yes.
         pub priority: u32,
     }
 
@@ -115,7 +115,7 @@ fields! {
         pub request: Shared<PathRequest>,
         /// The path.
         pub path: Shared<Path>,
-        /// In which direction they went last.
+        /// In which direction they went last, as angles around each axis.
         pub last_direction: [f32; 3],
         /// The place of the path at which they are.
         pub on_path: [f32; 3],
@@ -199,7 +199,7 @@ fields! {
 
     /// How somebody goes on in the same direction.
     pub struct Glide {
-        /// The direction.
+        /// The direction, as angles around each axis.
         pub direction: [f32; 3],
         /// How fast.
         pub speed: f32,
@@ -257,7 +257,7 @@ fields! {
 
     /// Somebody who looks for things in front of them, such as doors.
     pub struct Clearance {
-        /// What they do: 0 nothing, 1 look, 2 open.
+        /// What they do: 0 nothing, 1 look, 2 open. Loading makes 1 into 0, so that they look again.
         pub stage: u32,
         /// How much slower they have to go.
         pub deceleration: f32,
@@ -387,7 +387,7 @@ fields! {
 
     /// How somebody was to move in the last frame.
     pub struct Planned {
-        /// In which direction.
+        /// In which direction, as angles around each axis.
         pub direction: [f32; 3],
         /// How fast.
         pub speed: f32,
@@ -401,7 +401,8 @@ fields! {
         pub transition: [u32; 4],
         /// Two vectors that are always 0.
         pub unused: [[f32; 3]; 2],
-        /// How far they are, by the numbers of the original.
+        /// How far they are: 0 no animation, 2 they wait until it moves them, 3 it does, 4 they become faster or slower,
+        /// 5 they stop, 6 they start, 8 they turn. Loading makes 1 into 0 and 7 into 6.
         pub state: u32,
         /// How they turn meanwhile.
         pub swing: [f32; 3],
@@ -493,8 +494,8 @@ kinds! {
         Strafing = 8,
         /// What once moved them. It is not written any more.
         OldTranslation(OldTranslation) = 9,
-        /// Lets them go and look where they are told.
-        Directed(Directed) = 10,
+        /// Lets them look where they are told.
+        Looking(Looking) = 10,
         /// Looks out for others.
         Courteous(Courteous) = 11,
         /// Lets them fly along a path.
@@ -551,9 +552,14 @@ fields! {
     pub struct Bending {
         /// How the one is bent that plays.
         pub correction: Correction,
-        /// Ten numbers that are left of it: where somebody was and how they were turned at its start, and where in the
-        /// animation they are. Which is which was not looked up.
-        pub unknown: [f32; 10],
+        /// How far it has moved them.
+        pub movement: [f32; 3],
+        /// How far it has turned them.
+        pub rotation: [f32; 3],
+        /// How fast they moved in the last frame, along each axis.
+        pub velocity: [f32; 3],
+        /// How fast they turned in the last frame.
+        pub turning: f32,
     }
 
     /// Who looks after the path.
@@ -569,15 +575,15 @@ fields! {
 
     /// Who decides where somebody goes.
     pub struct Planning {
-        /// A switch of it. Which one is not known yet.
-        pub unknown_switch: bool,
-        /// A number of it. Which one is not known yet.
-        pub unknown_number: f32,
+        /// Whether they choose among what the helpers want in the next frame.
+        pub chooses: bool,
+        /// For how long something has been in their way.
+        pub blocked_for: f32,
     }
 
     /// How somebody moved in the last frame.
     pub struct Aftermath {
-        /// In which direction they were to go.
+        /// In which direction they were to go, as angles around each axis.
         pub direction: [f32; 3],
         /// How fast.
         pub speed: f32,

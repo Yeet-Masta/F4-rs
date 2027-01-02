@@ -1,13 +1,15 @@
 //! What people think.
 
-use f4_save::actor::{
-    Mind,
-    mind::{CurrentPackage, Depth},
-};
 use std::collections::HashSet;
 
 use f4_forms::FormId;
-use f4_save::{FormNumbers, LongList, Measured, Text, actor::mind::KnownValue};
+use f4_save::{
+    FormNumbers, LongList, Measured,
+    actor::{
+        Mind,
+        mind::{CurrentPackage, Depth, KnownValue},
+    },
+};
 
 use crate::{
     made_up::{Maker, front, mind_bytes, place_of, read_mind},
@@ -43,12 +45,6 @@ fn strip(mind: &mut Mind) {
         close.body_layout = 68;
         close.avoided_places.clear();
         close.idles = None;
-        // Texts of the game end at the first 0, and have room for 1,024 bytes while they are read.
-        let plain = |text: &mut Text| text.0 = text.0.iter().take(1000).map(|byte| byte % 26 + b'a').collect();
-        plain(&mut close.attack_event);
-        for response in close.greeting.iter_mut().flat_map(|greeting| &mut greeting.responses) {
-            [&mut response.text, &mut response.voice].into_iter().for_each(plain);
-        }
         // The game sorts them, and the order of two of the same person depends on how.
         let mut known = HashSet::new();
         close.knowledge.retain(|knowledge| known.insert(knowledge.who));

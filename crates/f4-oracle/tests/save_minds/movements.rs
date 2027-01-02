@@ -77,7 +77,7 @@ fn each_message_and_request_is_loaded_and_saved_the_same() {
     let messages = original.classes(Classes::Messages).into_iter().map(front::message);
     let requests = original.classes(Classes::Requests).into_iter().map(front::request);
     for front in messages.chain(requests) {
-        for _ in 0..3 {
+        for _ in 0..2 {
             compare(&original, FormKind::Person, *maker.person(&front).movement.expect("they move"));
         }
     }

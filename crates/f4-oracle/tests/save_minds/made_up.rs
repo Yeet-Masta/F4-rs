@@ -167,7 +167,7 @@ impl Maker {
                 Ok(actor) => {
                     // What is not 0 counts as yes, but is written as 1. Only the second time it is as in a save.
                     let written = write(&actor, &mut self.numbers);
-                    return read(&written, &self.numbers).ok()?.actor;
+                    return self.with_plain_texts(written);
                 }
                 Err(Error::Unread { position, .. }) => {
                     bytes.truncate(position);
@@ -192,6 +192,32 @@ impl Maker {
             }
         }
         None
+    }
+
+    /// Somebody from their bytes, with texts that the game can read: without 0, which ends its texts, and shorter than
+    /// the 1,008 bytes that it has room for while it reads them. Or nothing if that did not work out.
+    ///
+    /// Texts can be anywhere in somebody, many levels deep. So this finds them in the way in which Rust shows somebody,
+    /// and then in the bytes.
+    fn with_plain_texts(&self, mut bytes: Vec<u8>) -> Option<OnlyActor> {
+        const LONGEST: usize = 1000;
+
+        let mut actor = read(&bytes, &self.numbers).ok()?.actor?;
+        loop {
+            let texts = odd_texts(&actor, LONGEST);
+            let Some(odd) = texts.first() else { return Some(actor) };
+            let stored = [&(odd.len() as u16).to_le_bytes()[..], odd].concat();
+            let plain: Vec<u8> = odd.iter().take(LONGEST).map(|byte| byte % 26 + b'a').collect();
+            let plain = [&(plain.len() as u16).to_le_bytes()[..], &plain].concat();
+            // Other bytes can be the same as those of a short text. Only behind the right ones is it gone.
+            (bytes, actor) = bytes.windows(stored.len()).enumerate().filter(|(_, part)| *part == stored).find_map(
+                |(start, _)| {
+                    let bytes = [&bytes[..start], &plain, &bytes[start + stored.len()..]].concat();
+                    let actor = read(&bytes, &self.numbers).ok()?.actor?;
+                    (odd_texts(&actor, LONGEST).len() < texts.len()).then_some((bytes, actor))
+                },
+            )?;
+        }
     }
 
     /// Lets the list whose count ends at `position` be a short one.
@@ -250,6 +276,35 @@ impl Maker {
                 return actor;
             }
         }
+    }
+}
+
+/// The texts of somebody that are longer than `longest`, or that are not only of small letters.
+fn odd_texts(actor: &OnlyActor, longest: usize) -> Vec<Vec<u8>> {
+    let shown = format!("{actor:?}");
+    // What is between quotes has no others, but for those with a backslash in front.
+    let mut texts = Vec::new();
+    let mut rest = shown.as_bytes().iter().copied();
+    while rest.any(|byte| byte == b'"') {
+        let mut text = Vec::new();
+        while let Some(byte) = rest.next().filter(|&byte| byte != b'"') {
+            text.push(if byte == b'\\' { escaped(&mut rest) } else { byte });
+        }
+        texts.push(text);
+    }
+    texts.retain(|text| text.len() > longest || !text.iter().all(u8::is_ascii_lowercase));
+    texts
+}
+
+/// The byte that stands behind a backslash, as [`u8::escape_ascii`] writes it.
+fn escaped(rest: &mut impl Iterator<Item = u8>) -> u8 {
+    let digit = |byte: Option<u8>| byte.and_then(|byte| char::from(byte).to_digit(16)).expect("a digit") as u8;
+    match rest.next().expect("something behind a backslash") {
+        b'n' => b'\n',
+        b'r' => b'\r',
+        b't' => b'\t',
+        b'x' => digit(rest.next()) << 4 | digit(rest.next()),
+        itself => itself,
     }
 }
 

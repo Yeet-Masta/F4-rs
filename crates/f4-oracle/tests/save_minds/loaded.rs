@@ -20,6 +20,7 @@ const STEP: usize = 4;
 /// - What is called unused is read and forgotten, and who listens is an object that the game makes anew.
 /// - What somebody fights in is a world.
 /// - Magic in a fight has no effect, as forms have none here.
+/// - Who looks for doors begins anew if they were at it, and so does who chooses an animation to walk with.
 /// - For until what somebody walks, only 0 to 2 stand for something. A direction is not kept for the reason 3, and who
 ///   stays on meshes looks for them anew after 0. How fast somebody turns is from 0 to 1.
 pub fn as_loaded(forms: FormKind) -> impl Fn(String) -> String {
@@ -54,7 +55,7 @@ impl Loaded {
         }
         let is_other = self.others.iter().any(|other| text.starts_with(other));
         if is_other || text.starts_with("unused") || text.starts_with("listener: ") {
-            self.left_out = text.ends_with('(').then_some(room);
+            self.left_out = text.ends_with(['(', '[']).then_some(room);
             return;
         }
         let text = self.changed(text, room);
@@ -86,8 +87,16 @@ impl Loaded {
         }
         match (self.last(0), text) {
             ("FreezeDirection {", "kind: 3,") => return Some("kind: 0,".to_owned()),
+            ("Clearance {", "stage: 1,") => return Some("stage: 0,".to_owned()),
             ("Bounds {", "knowledge: 0,") => return Some("knowledge: -1,".to_owned()),
             _ => {}
+        }
+        if self.last(5) == "transition: [" {
+            match text {
+                "state: 1," => return Some("state: 0,".to_owned()),
+                "state: 7," => return Some("state: 6,".to_owned()),
+                _ => {}
+            }
         }
         if let Some(space) = text.strip_prefix("space: ") {
             let number = u32::from_str_radix(space.trim_end_matches(','), 16).unwrap_or_default();
