@@ -13,8 +13,20 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod buttons;
+pub mod controls;
+pub mod cursor;
+pub mod hints;
+pub mod hud;
+pub mod items;
 pub mod menu;
+pub mod menus;
 pub mod movie;
+pub mod names;
+pub mod objects;
+pub mod pipboy;
+pub mod stack;
+pub mod translate;
 
 pub use self::{
     menu::{Depth, Features, Menu, MenuKind, Menus, Reaction},

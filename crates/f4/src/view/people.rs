@@ -19,7 +19,8 @@ use f4_scene::{
 use glam::Vec4;
 
 use super::{
-    draw::{Changes, Painter},
+    draw::{Changes, EffectSource, Painter},
+    library::Model,
     load::Game,
     scene::Scene,
 };
@@ -91,33 +92,37 @@ impl Body<'_, '_> {
             let Some(part) = parts.iter().find(|part| part.name == Some(name)) else { continue };
             let path = part.data.model.model.path.as_deref();
             let Some(model) = path.and_then(|path| self.painter.library.model(path)) else { continue };
-            let material = model.parts.first().map(|part| part.look.material.as_str());
             let mut look = PieceLook::new(person, &part.data, &game.forms);
             look.skin.tint = person.looks.body_tint;
-            self.add_part(&file, shape, material, |surface| changes(&look, Some(head), surface));
+            self.add_part(&file, shape, Some(&model), |surface| changes(&look, Some(head), surface));
         }
         Ok(())
     }
 
-    /// Adds a part of a head, with the material of its own mesh if there is no other one.
+    /// Adds a part of a head. `model` is its own mesh file, if the materials are only there.
     fn add_part<'c>(
         &mut self,
         file: &Nif,
         mut part: mesh::Part<'_>,
-        material: Option<&str>,
+        model: Option<&Model>,
         changes: impl Fn(&Surface) -> Changes<'c>,
     ) {
         part.bones = bones_in_skeleton(file, part.shape, &self.skeleton);
-        let (painter, place) = (&mut *self.painter, &self.place);
+        let (painter, place, geometry) = (&mut *self.painter, &self.place, &part.shape.geometry);
+        let source = match model {
+            Some(model) => {
+                mesh::parts(&model.file).first().and_then(|part| EffectSource::new(&model.file, &part.shape.geometry))
+            }
+            None => EffectSource::new(file, geometry),
+        };
         let Some(part) = painter.library.part(file, part) else { return };
-        let material = material.unwrap_or(&part.look.material);
         if part.look.is_effect {
-            let Some(effect) = painter.library.effect(material) else { return };
-            painter.add_effect(&part, effect, place);
-        } else {
-            let Some(surface) = painter.library.surface(material) else { return };
-            painter.add_surface(&part, surface.clone(), &changes(&surface), place);
+            let Some(source) = source else { return };
+            return painter.add_effect(&part, source, None, place);
         }
+        let own = model.and_then(|model| model.parts.first()).unwrap_or(&part);
+        let Some(surface) = painter.library.surface(&own.look.material) else { return };
+        painter.add_surface(&part, surface.clone(), &changes(&surface), place);
     }
 }
 

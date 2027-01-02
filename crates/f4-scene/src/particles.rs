@@ -7,6 +7,7 @@ mod change;
 mod clock;
 mod collide;
 mod emit;
+mod look;
 
 use f4_core::{
     maths::{Sphere, Transform},
@@ -15,10 +16,11 @@ use f4_core::{
 use f4_formats::nif::{animation::Keys, particles::Emitter};
 use glam::{Vec3, Vec4};
 
+pub use self::look::LookChanges;
 use self::{
     change::{Change, Moment},
     clock::{Clock, Schedule},
-    emit::{Births, Counter, Share, Source},
+    emit::{Births, Counter, Source},
 };
 
 /// A bit of smoke, a spark and so on.
@@ -141,7 +143,7 @@ struct Cloud {
     /// The time of the last turn.
     last: Option<f32>,
     /// Factor for how many particles there are, for the distance from the camera.
-    share: Share,
+    share: f32,
     /// Factor for how large they are, for the same.
     size: f32,
 }
@@ -240,7 +242,7 @@ impl Cloud {
                     /// What counts as a distance of 1.
                     const UNIT: f32 = 7200.0;
                     let part = ((surroundings.distance / UNIT - begin) / (end - begin)).clamp(0.0, 1.0);
-                    self.share = Share { before: self.share.now, now: 1.0 + (number - 1.0) * part };
+                    self.share = 1.0 + (number - 1.0) * part;
                     self.size = 1.0 + (size - 1.0) * part;
                 }
                 _ => change.apply(&mut self.particles, &moment, random),

@@ -8,10 +8,10 @@
 |---|---|
 | `crates/f4-scene/src/cell.rs` | `things`, `is_there` and `place` also take placed people, which were not read before |
 | `crates/f4/src/view/people.rs` (new), `view.rs` | Add the heads, and say how many there are |
-| `crates/f4/src/view/draw.rs` | `add_surface` and `add_effect` take the material, and what somebody has instead of it (`Changes`). What the picture shows of other things is the same |
+| `crates/f4/src/view/draw.rs` | `add_surface` takes the material, and what somebody has instead of it (`Changes`). `add_effect` no longer needs a placed thing. What the picture shows of other things is the same |
 | `crates/f4/src/view/library.rs` | `Library::part` makes a part of a mesh ready that is not in a file |
 
-Other branches change `draw.rs` and `library.rs` too, such as `2-view-visibility` and `2-particles-rest`, so whoever comes second has to merge.
+Other branches change `draw.rs` and `library.rs` too, such as `2-view-visibility` and `2-particles-rest`, so whoever comes last has to merge.
 
 ## Result
 
@@ -79,7 +79,7 @@ A half float of this size is 0.0078 from the next one. Hair is further away in t
 
 ### Planted errors
 
-45, one at a time, in all files of `head` and in `cell.rs`: other limits, constants, orders, signs and fallbacks. The tests find 44. GAME of them make a test with the game fail; the others are about records that the game does not have, so only the plain tests find them.
+45, one at a time, in all files of `head` and in `cell.rs`: other limits, constants, orders, signs and fallbacks. The tests find 44. 25 of them make a test with the game fail; the others are about records that the game does not have, so only the plain tests find them.
 
 - Two were missed at first: textures of the body for women whose clothes name none, and a tint of the skin with a strength of 1 %. Both have a test now.
 - One is still missed: corners that are not rounded to half floats before the bones move them. This changes less than the steps between such numbers.
@@ -103,7 +103,7 @@ Reading the code again found two more faults that no test had seen. A skin tint 
 - People one can see through (bit 24 of the flags) are drawn solid, and other materials that a part has for its mesh are not used.
 - `f4 view` takes each person to be changed last by the plugin that made them. That is right for the game's own plugins, which are all that it loads.
 
-**457 rows of `shared-facegen` stay `todo`**, 614 at the start: the cache and the loading of files in the background (`BSFaceGenDB`, `BSFaceGenModelMap`, most of `BSFaceGenManager`), and speech, expressions, blinking and wrinkles (`BSFaceGenAnimationData`, `BSFaceGenMorphData`, `BSFaceGenNiNode`, `BGShkPhonemeController`). Of the first, most will be `dropped` once somebody has read them, as `HeadMaker` keeps files itself.
+**375 rows of `shared-facegen` stay `todo`.** There were 614 at the start, and another branch has closed most of the others by rule since then: the cache and the loading of files in the background (`BSFaceGenDB`, `BSFaceGenModelMap`, most of `BSFaceGenManager`), and speech, expressions, blinking and wrinkles (`BSFaceGenAnimationData`, `BSFaceGenMorphData`, `BSFaceGenNiNode`, `BGShkPhonemeController`). Of the first, most will be `dropped` once somebody has read them, as `HeadMaker` keeps files itself.
 
 ## Decisions
 
@@ -111,7 +111,7 @@ Reading the code again found two more faults that no test had seen. A skin tint 
 - **The places of bones are those of the body's skeleton**, by name. The nodes in the files of heads are no pose: with them, heads lie on their side.
 - **A bone that the body does not have** stays where the mesh has it. That is so for hair that swings.
 - **Regions of faces are read in `f4-scene`**, as only heads need them. They could move to `f4_formats::face`.
-- **Bulk rule for the ledger, for `DECISIONS.md`:** 152 functions of `shared-facegen` are `generated`: those that delete an object or free a constant at the end, those that give or ask for a type, and the members of containers from `bscore` and the C++ library. 77 were read. Two members of `BSTArray` with a whole function inside were left out.
+- **Bulk rule for the ledger, for `DECISIONS.md`:** 52 functions of `shared-facegen` are `generated`, besides those that the rules in `main` already found: those that delete an object or free a constant at the end, those that give or ask for a type, and the members of containers from `bscore` and the C++ library. Of the 152 that this rule finds with those of `main`, 77 were read. Two members of `BSTArray` with a whole function inside were left out.
 
 ## For CHANGES.md
 
@@ -148,7 +148,7 @@ ported	f4_scene::head::looks::body_textures crates/f4-oracle/tests/heads.rs::hea
 ported	f4_scene::head::tints::layers untested: which layers there are was only read, as the game makes no list that a test could take	0x140689bb0
 ported	f4_scene::head::tints::tint_layer untested: as for the function that calls it	0x14068f1b0
 ported	f4_scene::head::hats::hide_covered untested: which places of a race count was only read, as it needs a person in the world	0x1403fecb0
-generated	(nothing)	the 152 addresses of the bulk rule
+generated	(nothing)	the 52 addresses of the bulk rule
 ```
 
 ## Slices that should follow
