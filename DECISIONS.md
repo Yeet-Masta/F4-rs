@@ -123,8 +123,8 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
   `Plugins.txt`, then others by the time of their last change. Masters then move in front of masters that build on them; other plugins stay where they are, even before one that they need.
 - **What the original does not survive is an error**: plugins that build on each other in a circle (it never ends), and more than 254 plugins or 4096 small ones (it gives numbers twice).
 - **Number 0 in a plugin becomes the plugin's own number 0**, as in the original. Code that reads a link must check for 0 first.
-- **File lookup** (`f4_platform::files`): all archives and the loose files of the folders in the settings share one index, and what is added later wins. Loose textures always win. A file that is not in
-  the index is still looked for in `Data`, so new loose files work without `bInvalidateOlderFiles`; only replacing archived ones needs it. Voices of add-ons are added last and so win over loose ones.
+- **File lookup** (`f4_platform::files`): all archives and the loose files of the folders in the settings share one index, and what is added later wins. Loose textures always win. Without `bInvalidateOlderFiles`, a
+  loose file counts only if its folder is in `sResourceDataDirsFinal`, also if no archive has it: the original sees that it is there, and cannot read it (`notes/2-start.md`, 1). Voices of add-ons are added last and so win over loose ones.
 - **Names of loose files are compared without case** on every system, by searching the folder if the exact name is not there.
 - **`in_folder` keeps a bug**: a path that begins with the folder's first letter but not with the folder is not searched for it, and `meshes/` with a slash does not count as `Meshes\`.
 

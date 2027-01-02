@@ -2,33 +2,169 @@
 //!
 //! `E` is the part of the game that menus work on, as in the functions for scripts.
 
-use std::{borrow::Cow, collections::HashMap, fmt};
+use std::{borrow::Cow, fmt};
 
 use bitflags::bitflags;
 use f4_core::name::Name;
-use f4_world::Message;
+use f4_platform::input::controls::Context;
+use f4_world::{Message, MessageKind};
 
-use crate::movie::{Movie, Value};
+use crate::{
+    cursor::Cursor,
+    movie::{Calls, Input, Movie, Object, Value},
+};
 
-/// The game's half of a menu that is open.
+/// The game's half of a menu that is in memory.
 pub trait Menu<E> {
     /// Answers a function that the movie calls, one of [`MenuKind::functions`].
-    fn call(&mut self, function: &str, arguments: &[Value], movie: &mut dyn Movie, engine: &mut E) -> Value;
+    fn call(&mut self, function: &str, arguments: &[Value], reach: &mut Reach<'_, E>) -> Value;
 
     /// Takes a message. The first one is what opens the menu, and comes when the movie is ready.
-    fn receive(&mut self, _message: &Message, _movie: &mut dyn Movie, _engine: &mut E) -> Reaction {
+    fn receive(&mut self, message: &Message, _reach: &mut Reach<'_, E>) -> Reaction {
+        match message.kind {
+            MessageKind::Show | MessageKind::Hide => Reaction::Handled,
+            MessageKind::ShowAgain
+            | MessageKind::ForceHide
+            | MessageKind::Update
+            | MessageKind::InventoryUpdate
+            | MessageKind::InputDeviceChanged
+            | MessageKind::Custom => Reaction::PassOn,
+        }
+    }
+
+    /// Says what becomes of a movement of the mouse, or a key, that the movie is about to get.
+    ///
+    /// After [`Reaction::PassOn`], the movie below gets it too. After [`Reaction::Refused`], not even this one does.
+    fn point(&mut self, _input: Input, _reach: &mut Reach<'_, E>) -> Reaction {
         Reaction::Handled
+    }
+
+    /// Whether the menu wants to hear of this. By default, that is when a button goes down or up, and the player may use
+    /// it.
+    fn wants(&self, action: &Action) -> bool {
+        !action.is_forbidden && (action.is_new() || action.is_released())
     }
 
     /// Takes something that the player does, such as `Accept` or `Cancel`, and says whether that was for it.
     ///
-    /// What no menu wants is for the game.
-    fn act(&mut self, _action: &Action, _movie: &mut dyn Movie, _engine: &mut E) -> bool {
+    /// The movie was asked before, and did not want it. What no menu wants is for the game.
+    fn act(&mut self, _action: &Action, _reach: &mut Reach<'_, E>) -> bool {
         false
     }
 
+    /// Whether the time of the movie goes on now. While the game is paused by its own menu, others stop anyway: see
+    /// [`Features::RUNS_UNDER_PAUSE`].
+    fn goes_on(&self, _engine: &E) -> bool {
+        true
+    }
+
     /// Tells the movie what is new, right before its time goes on.
-    fn update(&mut self, _seconds: f32, _movie: &mut dyn Movie, _engine: &mut E) {}
+    fn update(&mut self, _seconds: f32, _reach: &mut Reach<'_, E>) {}
+
+    /// Learns that one sees more or less of it than before.
+    fn redisplay(&mut self, _display: Display, _reach: &mut Reach<'_, E>) {}
+}
+
+/// What a menu can use while it works.
+pub struct Reach<'a, E> {
+    /// Its movie.
+    pub movie: &'a mut dyn Movie,
+    /// The game.
+    pub engine: &'a mut E,
+    /// How the menu behaves among others. It can change that at any time.
+    pub behavior: &'a mut Behavior,
+    /// The mouse.
+    pub cursor: &'a mut Cursor,
+    /// The names of all menus that are open, the lowest first.
+    pub open: &'a [Name],
+    /// The names that the movie can call at this menu.
+    pub(crate) functions: &'a [Cow<'static, str>],
+    /// What was added to all movies.
+    pub(crate) added: &'a [AddedFunction<E>],
+}
+
+impl<E> Reach<'_, E> {
+    /// Whether a menu is open.
+    pub fn is_open(&self, menu: Name) -> bool {
+        self.open.contains(&menu)
+    }
+
+    /// Calls a function of the movie. What the movie calls meanwhile reaches `menu`, which is the one that asks.
+    pub fn invoke(&mut self, menu: &mut dyn Menu<E>, object: &Object, function: &str, arguments: &[Value]) -> Value {
+        self.with_movie(menu, |movie, answers| movie.invoke(object, function, arguments, answers))
+    }
+
+    /// Lets the movie do something, with `menu` to answer what it calls.
+    pub(crate) fn with_movie<R>(
+        &mut self,
+        menu: &mut dyn Menu<E>,
+        action: impl FnOnce(&mut dyn Movie, &mut Answers<'_, E>) -> R,
+    ) -> R {
+        let Self { movie, engine, behavior, cursor, open, functions, added } = self;
+        action(*movie, &mut Answers { menu, engine, behavior, cursor, open, functions, added })
+    }
+}
+
+/// Answers a movie: with the menu's own functions, or those that were added.
+pub(crate) struct Answers<'a, E> {
+    menu: &'a mut dyn Menu<E>,
+    engine: &'a mut E,
+    behavior: &'a mut Behavior,
+    cursor: &'a mut Cursor,
+    open: &'a [Name],
+    functions: &'a [Cow<'static, str>],
+    added: &'a [AddedFunction<E>],
+}
+
+impl<E> Calls for Answers<'_, E> {
+    fn call(&mut self, movie: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
+        let Self { menu, engine, behavior, cursor, open, functions, added } = self;
+        if functions.iter().any(|own| own == function) {
+            return menu.call(
+                function,
+                arguments,
+                &mut Reach { movie, engine, behavior, cursor, open, functions, added },
+            );
+        }
+        let added = added.iter().find(|added| added.is_called(function));
+        added.map_or(Value::Undefined, |added| (added.function)(engine, movie, arguments))
+    }
+}
+
+/// How a menu behaves among others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Behavior {
+    /// Which menus it is above of. After a change, its place is the right one from the next frame on.
+    pub depth: Depth,
+    /// What it does to the game while it is open.
+    pub features: Features,
+    /// What keys mean while it is open, besides [`Features::NAVIGATES`].
+    ///
+    /// Unlike the others, this is not to be changed while the menu is open.
+    pub keys: Option<Context>,
+    /// Where one sees it.
+    pub surface: Surface,
+    /// Whether it does not want to be seen at the moment, although it is open.
+    pub is_hidden: bool,
+}
+
+/// Where a menu is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Surface {
+    /// On the screen.
+    #[default]
+    Screen,
+    /// On something in space that has this name, such as the screen of the Pip-Boy.
+    Model(Name),
+}
+
+/// What one sees of a menu.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Display {
+    /// Whether it is open, does not hide itself, and no menu above hides it.
+    pub is_shown: bool,
+    /// Whether it is the one that shows what the buttons do.
+    pub has_buttons: bool,
 }
 
 /// What a menu does with a [`Message`].
@@ -51,6 +187,20 @@ pub struct Action {
     pub value: f32,
     /// For how many seconds it has been down.
     pub held: f32,
+    /// Whether the player may not do it now.
+    pub is_forbidden: bool,
+}
+
+impl Action {
+    /// Whether the key went down in this frame.
+    pub fn is_new(&self) -> bool {
+        self.value != 0.0 && self.held == 0.0
+    }
+
+    /// Whether the key was let go in this frame.
+    pub fn is_released(&self) -> bool {
+        self.value == 0.0 && self.held >= 0.0
+    }
 }
 
 /// A kind of menu, which can be opened by its name.
@@ -61,18 +211,18 @@ pub struct MenuKind<E> {
     pub movie: Cow<'static, str>,
     /// The path to what the menu is in the movie. `BGSCodeObj` is there.
     pub root: Cow<'static, str>,
-    /// Which menus it is above of.
-    pub depth: Depth,
-    /// What it does to the game while it is open.
-    pub features: Features,
+    /// How it behaves among others when it is made.
+    pub behavior: Behavior,
     /// The functions of `BGSCodeObj` that the menu answers.
     pub functions: Vec<Cow<'static, str>>,
     /// Makes the game's half.
     pub open: Open<E>,
+    /// What happens in every frame, whether the menu is open or not. V.A.T.S. needs this.
+    pub each_frame: Option<EachFrame<E>>,
 }
 
 impl<E> MenuKind<E> {
-    /// Describes a menu, in the order of the fields.
+    /// Describes a menu that is drawn on the screen and has no keys of its own.
     pub fn new<F: Into<Cow<'static, str>>>(
         movie: impl Into<Cow<'static, str>>,
         root: impl Into<Cow<'static, str>>,
@@ -82,20 +232,23 @@ impl<E> MenuKind<E> {
         open: impl Fn(&mut E) -> Box<dyn Menu<E>> + Send + Sync + 'static,
     ) -> Self {
         let functions = functions.into_iter().map(Into::into).collect();
-        Self { movie: movie.into(), root: root.into(), depth, features, functions, open: Box::new(open) }
+        let behavior = Behavior { depth, features, keys: None, surface: Surface::Screen, is_hidden: false };
+        Self { movie: movie.into(), root: root.into(), behavior, functions, open: Box::new(open), each_frame: None }
     }
 }
 
 /// Makes the game's half of a menu. It can keep what the menu was registered with.
 pub type Open<E> = Box<dyn Fn(&mut E) -> Box<dyn Menu<E>> + Send + Sync>;
 
+/// Work of a menu that does not depend on whether it is open.
+pub type EachFrame<E> = Box<dyn Fn(&mut E) + Send + Sync>;
+
 impl<E> fmt::Debug for MenuKind<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("MenuKind")
             .field("movie", &self.movie)
             .field("root", &self.root)
-            .field("depth", &self.depth)
-            .field("features", &self.features)
+            .field("behavior", &self.behavior)
             .field("functions", &self.functions)
             .finish_non_exhaustive()
     }
@@ -145,7 +298,7 @@ pub enum Depth {
 }
 
 bitflags! {
-    /// What a menu does to the game while it is open.
+    /// What a menu does to the game while it is open, and how it gets on with other menus.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct Features: u32 {
         /// Time stands still.
@@ -160,12 +313,36 @@ bitflags! {
         const FREEZES_WORLD = 1 << 4;
         /// The player cannot open the menu that stops the game.
         const BLOCKS_PAUSE_MENU = 1 << 5;
-        /// The game can be saved.
+        /// The game can be saved. Without this, it cannot.
         const ALLOWS_SAVING = 1 << 6;
         /// The world behind it is blurred.
         const BLURS_WORLD = 1 << 7;
         /// It shows the player's items.
         const SHOWS_ITEMS = 1 << 8;
+        /// Menus below get no messages and keys that were meant for whatever is on top.
+        const IS_MODAL = 1 << 9;
+        /// It gets an [update](MessageKind::Update) in every frame, if no menu above keeps that to itself.
+        const IS_UPDATED = 1 << 10;
+        /// Menus below are not seen.
+        const HIDES_OTHERS = 1 << 11;
+        /// One sees it also if the menu that stops the game [hides](Self::HIDES_OTHERS) others.
+        const SHOWN_UNDER_PAUSE = 1 << 12;
+        /// Its movie goes on also while the menu that stops the game is open.
+        const RUNS_UNDER_PAUSE = 1 << 13;
+        /// It has [`SHOWS_CURSOR`](Self::SHOWS_CURSOR) whenever the player does not use a gamepad.
+        const CURSOR_WITHOUT_GAMEPAD = 1 << 14;
+        /// Whether the mouse is shown is up to the menu below.
+        const LEAVES_CURSOR = 1 << 15;
+        /// The mouse is drawn [where](Behavior::surface) the menu is.
+        const DRAWS_CURSOR = 1 << 16;
+        /// It can show what the buttons do. Only the highest such menu does.
+        const HAS_BUTTONS = 1 << 17;
+        /// The picture of the world behind is kept while the game is paused.
+        const KEEPS_PICTURE = 1 << 18;
+        /// It is not in the picture that is [kept](Self::KEEPS_PICTURE).
+        const LEFT_OUT_OF_PICTURE = 1 << 19;
+        /// Keys for walking count as directions.
+        const WALKING_IS_DIRECTION = 1 << 20;
     }
 }
 
@@ -182,6 +359,17 @@ pub struct AddedFunction<E> {
     pub function: Function<E>,
 }
 
+impl<E> AddedFunction<E> {
+    /// What a movie says when it calls this, which no function of a menu is called.
+    pub(crate) fn path(&self) -> String {
+        format!("{}.{}", self.object, self.name)
+    }
+
+    fn is_called(&self, path: &str) -> bool {
+        path.rsplit_once('.').is_some_and(|(object, name)| (object, name) == (&*self.object, &*self.name))
+    }
+}
+
 impl<E> fmt::Debug for AddedFunction<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("AddedFunction").field("object", &self.object).field("name", &self.name).finish_non_exhaustive()
@@ -193,7 +381,8 @@ impl<E> fmt::Debug for AddedFunction<E> {
 /// What is added later takes the place of what has the same name, so mods can bring menus of their own.
 #[derive(Debug)]
 pub struct Menus<E> {
-    kinds: HashMap<Name, MenuKind<E>>,
+    /// In the order in which they were added, as some have [work in every frame](MenuKind::each_frame).
+    kinds: Vec<(Name, MenuKind<E>)>,
     for_all: Vec<AddedFunction<E>>,
 }
 
@@ -205,14 +394,17 @@ const _: () = {
 
 impl<E> Default for Menus<E> {
     fn default() -> Self {
-        Self { kinds: HashMap::new(), for_all: Vec::new() }
+        Self { kinds: Vec::new(), for_all: Vec::new() }
     }
 }
 
 impl<E> Menus<E> {
     /// Adds a menu.
     pub fn add(&mut self, name: Name, kind: MenuKind<E>) {
-        self.kinds.insert(name, kind);
+        match self.kinds.iter_mut().find(|(other, _)| *other == name) {
+            Some((_, old)) => *old = kind,
+            None => self.kinds.push((name, kind)),
+        }
     }
 
     /// Adds a function to every movie that opens from now on, such as one of an extender of scripts.
@@ -223,7 +415,19 @@ impl<E> Menus<E> {
 
     /// The menu with a name.
     pub fn get(&self, name: Name) -> Option<&MenuKind<E>> {
-        self.kinds.get(&name)
+        self.kinds.iter().find(|(other, _)| *other == name).map(|(_, kind)| kind)
+    }
+
+    /// Does what menus have to do in every frame.
+    pub(crate) fn each_frame(&self, engine: &mut E) {
+        for work in self.kinds.iter().filter_map(|(_, kind)| kind.each_frame.as_ref()) {
+            work(engine);
+        }
+    }
+
+    /// The names of all menus, in the order in which they were added.
+    pub(crate) fn names(&self) -> impl Iterator<Item = Name> {
+        self.kinds.iter().map(|(name, _)| *name)
     }
 
     /// The functions that were [added](Self::add_function).
@@ -235,93 +439,33 @@ impl<E> Menus<E> {
 #[cfg(test)]
 mod tests {
     use f4_core::name::Name;
+    use f4_world::{Message, MessageKind, Payload};
 
-    use super::{AddedFunction, Depth, Features, Menu, MenuKind, Menus};
-    use crate::movie::{Calls, Input, Movie, Object, Value};
-
-    /// The locks that were picked, as all that there is of the game.
-    type Engine = Vec<u32>;
+    use super::{AddedFunction, Depth, Features, Menu, MenuKind, Menus, Reach};
+    use crate::{
+        movie::{Object, Value},
+        stack::{
+            Stack,
+            testing::{Engine, Scripts},
+        },
+    };
 
     struct Lock;
 
     impl Menu<Engine> for Lock {
-        fn call(&mut self, function: &str, arguments: &[Value], _: &mut dyn Movie, engine: &mut Engine) -> Value {
+        fn call(&mut self, function: &str, arguments: &[Value], reach: &mut Reach<'_, Engine>) -> Value {
             match (function, arguments) {
                 ("pick", [Value::Unsigned(lock)]) => {
-                    engine.push(*lock);
-                    Value::Bool(true)
+                    reach.engine.locks.push(*lock);
+                    Value::Bool(reach.is_open(Name::new("LockMenu")))
                 }
                 _ => Value::Undefined,
             }
         }
     }
 
-    /// What lies between a movie and the game: the menu's own functions, then those that were added.
-    struct Game<'a> {
-        menu: &'a mut dyn Menu<Engine>,
-        menus: &'a Menus<Engine>,
-        name: Name,
-        engine: &'a mut Engine,
-    }
-
-    impl Calls for Game<'_> {
-        fn call(&mut self, movie: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
-            if self.menus.get(self.name).is_some_and(|kind| kind.functions.iter().any(|name| name == function)) {
-                return self.menu.call(function, arguments, movie, self.engine);
-            }
-            let added = self.menus.added_functions().iter().find(|added| *added.name == *function);
-            added.map_or(Value::Undefined, |added| (added.function)(self.engine, movie, arguments))
-        }
-    }
-
-    /// Calls the same functions in every frame, and keeps the answers.
-    #[derive(Default)]
-    struct Script {
-        calls: Vec<(&'static str, Vec<Value>)>,
-        answers: Vec<Value>,
-    }
-
-    impl Movie for Script {
-        fn variable(&mut self, _: &str) -> Value {
-            Value::Undefined
-        }
-
-        fn member(&mut self, _: &Object, _: &str) -> Value {
-            Value::Undefined
-        }
-
-        fn set_member(&mut self, _: &Object, _: &str, _: Value) {}
-
-        fn create_object(&mut self, _: Option<&str>) -> Value {
-            Value::Undefined
-        }
-
-        fn create_array(&mut self, _: &[Value]) -> Value {
-            Value::Undefined
-        }
-
-        fn create_function(&mut self, _: &str) -> Value {
-            Value::Undefined
-        }
-
-        fn elements(&mut self, _: &Object) -> Vec<Value> {
-            Vec::new()
-        }
-
-        fn invoke(&mut self, _: &Object, _: &str, _: &[Value], _: &mut dyn Calls) -> Value {
-            Value::Undefined
-        }
-
-        fn input(&mut self, _: Input, _: &mut dyn Calls) {}
-
-        fn advance(&mut self, _: f32, game: &mut dyn Calls) {
-            for (function, arguments) in self.calls.clone() {
-                let answer = game.call(self, function, &arguments);
-                self.answers.push(answer);
-            }
-        }
-
-        fn resize(&mut self, _: [u32; 2]) {}
+    fn show(menu: Name) -> Message {
+        Message { menu, kind: MessageKind::Show, payload: Payload::None }
     }
 
     #[test]
@@ -333,21 +477,26 @@ mod tests {
         menus.add(name, kind);
         for factor in [1, 10] {
             menus.add_function(AddedFunction {
-                object: "root.mod".into(),
+                object: "root.mod.tools".into(),
                 name: "count".into(),
-                function: Box::new(move |engine: &mut Engine, _, _| Value::Integer(engine.len() as i32 * factor)),
+                function: Box::new(move |engine: &mut Engine, _, _| Value::Integer(engine.locks.len() as i32 * factor)),
             });
         }
 
-        let mut engine = Engine::new();
-        let mut menu = (menus.get(name).unwrap().open)(&mut engine);
-        let calls = vec![("pick", vec![Value::Unsigned(7)]), ("count", vec![]), ("unknown", vec![])];
-        let mut movie = Script { calls, ..Script::default() };
-        movie.advance(0.1, &mut Game { menu: &mut *menu, menus: &menus, name, engine: &mut engine });
+        let mut scripts = Scripts::default();
+        scripts.log.borrow_mut().calls = vec![
+            ("root.Menu_mc.BGSCodeObj.pick", vec![Value::Unsigned(7)]),
+            ("root.mod.tools.count", vec![]),
+            ("root.Menu_mc.BGSCodeObj.unknown", vec![]),
+        ];
+        let (mut stack, mut engine) = (Stack::default(), Engine::default());
+        engine.messages.push(show(name));
+        stack.process(&menus, &mut scripts, &mut engine);
+        stack.advance(0.1, &menus, &mut engine);
 
         // The second function with the name took the place of the first.
-        assert_eq!(movie.answers, [Value::Bool(true), Value::Integer(10), Value::Undefined]);
-        assert_eq!(engine, [7]);
+        assert_eq!(scripts.log.borrow().answers, [Value::Bool(true), Value::Integer(10), Value::Undefined]);
+        assert_eq!(engine.locks, [7]);
     }
 
     /// A menu of a mod, which answers its one function with what it was registered with.
@@ -357,7 +506,7 @@ mod tests {
     }
 
     impl Menu<Engine> for OfMod {
-        fn call(&mut self, function: &str, _: &[Value], _: &mut dyn Movie, _: &mut Engine) -> Value {
+        fn call(&mut self, function: &str, _: &[Value], _: &mut Reach<'_, Engine>) -> Value {
             if function == self.function { Value::Integer(self.answer) } else { Value::Undefined }
         }
     }
@@ -372,27 +521,28 @@ mod tests {
                 let function = function.clone();
                 move |_: &mut Engine| Box::new(OfMod { function: function.clone(), answer }) as Box<dyn Menu<Engine>>
             };
-            let (movie, root) = (format!("Mod/{menu}"), format!("root.{menu}_mc"));
-            let kind = MenuKind::new(movie, root, Depth::Standard, Features::empty(), [function], open);
+            let kind = MenuKind::new(
+                format!("Mod/{menu}"),
+                "root.Menu_mc",
+                Depth::Standard,
+                Features::empty(),
+                [function],
+                open,
+            );
             menus.add(Name::new(&format!("{menu}Menu")), kind);
         }
 
-        let mut engine = Engine::new();
-        for (name, movie, root, function, answer) in [
-            ("RadioMenu", "Mod/Radio", "root.Radio_mc", "openRadio", 3),
-            ("MapMenu", "Mod/Map", "root.Map_mc", "openMap", 5),
+        for (name, file, function, answer) in [
+            ("RadioMenu", "Mod/Radio", "root.Menu_mc.BGSCodeObj.openRadio", 3),
+            ("MapMenu", "Mod/Map", "root.Menu_mc.BGSCodeObj.openMap", 5),
         ] {
-            let name = Name::new(name);
-            let kind = menus.get(name).unwrap();
-            assert_eq!((&*kind.movie, &*kind.root), (movie, root));
-
-            // Each time it is opened, there is a new one.
-            for _ in 0..2 {
-                let mut menu = (kind.open)(&mut engine);
-                let mut script = Script { calls: vec![(function, vec![]), ("other", vec![])], ..Script::default() };
-                script.advance(0.1, &mut Game { menu: &mut *menu, menus: &menus, name, engine: &mut engine });
-                assert_eq!(script.answers, [Value::Integer(answer), Value::Undefined]);
-            }
+            let (mut stack, mut engine, mut scripts) = (Stack::default(), Engine::default(), Scripts::default());
+            scripts.log.borrow_mut().calls = vec![(function, vec![])];
+            engine.messages.push(show(Name::new(name)));
+            stack.process(&menus, &mut scripts, &mut engine);
+            stack.advance(0.1, &menus, &mut engine);
+            assert_eq!(scripts.files, [file]);
+            assert_eq!(scripts.log.borrow().answers, [Value::Integer(answer)]);
         }
     }
 
