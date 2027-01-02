@@ -283,6 +283,8 @@ impl Hindrances {
 }
 
 thread_local! {
+    /// The file with the picture of the world that the game has opened.
+    static PICTURE: RefCell<String> = RefCell::default();
     static SCREEN: RefCell<Screen> = RefCell::default();
     static HINDRANCES: RefCell<Hindrances> = RefCell::default();
     static MOUNT: RefCell<Object> = const { RefCell::new(0) };
@@ -473,6 +475,17 @@ mod instead {
             found.inspect(|found| set_field(way, 0, field::<[u64; 10]>(*found, 0))).is_some()
         }
     }
+    /// `BSShaderManager::GetTexture`.
+    pub unsafe extern "win64" fn open_picture(name: *const u8, _: bool, picture: *mut Object) {
+        const COUNT: usize = 8;
+        PICTURE.set(text_at(name));
+        let opened = zeros(0x80);
+        // SAFETY: the game has a place for the picture, and counts who holds it.
+        unsafe {
+            set_field(opened, COUNT, 100_u32);
+            *picture = opened;
+        }
+    }
     pub unsafe extern "win64" fn no_way(way: Object) -> Object {
         // SAFETY: the size of a `TeleportPath`.
         unsafe { set_field(way, 0, [0_u64; 10]) };
@@ -581,6 +594,12 @@ fn page_replaced() -> Vec<(usize, *const c_void)> {
         (0x1_40f1_c960, instead::mount as *const c_void),
         (0x1_40eb_aa70, instead::can_land as *const c_void),
         (0x1_40eb_06b0, instead::difficulty as *const c_void),
+        (0x1_427d_61f0, instead::open_picture as *const c_void),
+        // Names of pictures, and who shows them.
+        (0x1_4211_4570, nothing as *const c_void),
+        (0x1_4211_4450, nothing as *const c_void),
+        (0x1_41b4_1ed0, nothing as *const c_void),
+        (0x1_40d3_cbc0, nothing as *const c_void),
         (0x1_404b_07c0, instead::place_in_list as *const c_void),
     ]);
     all
@@ -1106,6 +1125,16 @@ impl<'a> Both<'a> {
         }
     }
 
+    /// Opens the page, and compares which picture of the world it wants.
+    fn open(&mut self) {
+        PICTURE.take();
+        // SAFETY: the picture of the local map, which there is not yet.
+        unsafe { *self.game.global::<usize>(LOCAL_MAP_PICTURE) = 0 };
+        call!(self.game, 0x1_40b8_78f0, (usize), self.theirs.page);
+        with_reach(&mut self.movie, &mut self.engine, |reach| self.ours.hear(Event::Opened, reach));
+        assert_eq!(mem::take(&mut self.engine.log), [format!("pictures {}", PICTURE.take())]);
+    }
+
     /// Moves the map with a stick, and compares what the movies hear.
     fn push_stick(&mut self, side: Side, way: [f32; 2]) -> Vec<String> {
         let function: usize = match side {
@@ -1141,6 +1170,7 @@ fn the_movie_shows_and_does_the_same() {
                     assert_eq!(both.push_stick(side, way).len(), 1);
                 }
             }
+            both.open();
             // Once the movie lets its map go, that hears nothing any more.
             call!(game, 0x1_40b8_5e00, (usize), both.theirs.page);
             both.call("UnregisterMap", &[]);
@@ -1167,5 +1197,7 @@ fn the_movie_shows_and_does_the_same() {
     }
 }
 
+/// `nsPipboy::LocalMap::LocalMapTexture`.
+const LOCAL_MAP_PICTURE: usize = 0x1_45a6_7ec0;
 /// `BSTimer::fRealTimeDelta` of the game's own timer.
 const REAL_SECONDS: usize = 0x1_45b5_b6d4;

@@ -288,10 +288,12 @@ impl<E: Mapmaker> Part<E> for MapPage {
             Event::Opened => {
                 let known = reach.engine.known();
                 let is_outside = !known.is_in_room(reach.engine.player().key);
-                let world = reach.engine.map_world().and_then(|world| Worldspace::new(world, known.forms));
-                let image = world.and_then(|world| world.map_image()).filter(|image| !image.is_empty());
-                let image = image.map_or_else(|| USUAL_IMAGE.to_owned(), |image| format!(r"Textures\{image}"));
                 self.checks_travel = is_outside && reach.engine.survival().is_none();
+                let tree = &reach.engine.pipboy().tree;
+                let image = match value(tree, tree.group(Group::Map), *names::WORLD_IMAGE) {
+                    Some(data::Value::Text(image)) if !image.is_empty() => format!(r"Textures\{image}"),
+                    _ => USUAL_IMAGE.to_owned(),
+                };
                 reach.engine.prepare_pictures(&image);
             }
             Event::Entered => {
