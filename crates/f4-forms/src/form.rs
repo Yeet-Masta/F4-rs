@@ -1,6 +1,7 @@
 //! What all forms share.
 
 mod bounds;
+pub mod extra;
 pub mod file_names;
 mod find;
 pub mod flags;

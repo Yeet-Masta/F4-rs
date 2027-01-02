@@ -35,18 +35,22 @@ impl<'a> MadePerson<'a> {
     pub fn new(form: &'a Form<Person>, assembly: &Assembly, draw: &Draw<'a>, random: &mut Random) -> Self {
         let mut made = Self::without_parts(form, draw);
         for change in assembly.changes(form.into(), draw.forms) {
-            match change.property {
-                0 => made.additions.apply(Addition::Keyword, &change, draw.forms),
-                1 => made.change_contents(&change, draw, random),
-                2 => change.apply_to(NumberMut::from(&mut made.experience), 0.0),
-                3 => made.additions.apply(Addition::Enchantment, &change, draw.forms),
-                4 => made.additions.apply(Addition::Color { original: 0.0 }, &change, draw.forms),
-                5 => made.additions.apply(Addition::MaterialSwap, &change, draw.forms),
-                // The editor has no more.
-                _ => {}
-            }
+            made.apply(&change, draw, random);
         }
         made
+    }
+
+    pub(super) fn apply(&mut self, change: &Change, draw: &Draw<'a>, random: &mut Random) {
+        match change.property {
+            0 => self.additions.apply(Addition::Keyword, change, draw.forms),
+            1 => self.change_contents(change, draw, random),
+            2 => change.apply_to(NumberMut::from(&mut self.experience), 0.0),
+            3 => self.additions.apply(Addition::Enchantment, change, draw.forms),
+            4 => self.additions.apply(Addition::Color { original: 0.0 }, change, draw.forms),
+            5 => self.additions.apply(Addition::MaterialSwap, change, draw.forms),
+            // The editor has no more.
+            _ => {}
+        }
     }
 
     /// The person as the form says.

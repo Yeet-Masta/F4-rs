@@ -56,7 +56,7 @@ impl<'a> MadeArmor<'a> {
     }
 
     /// The armor as its form says.
-    fn without_parts(form: &'a Form<Armor>) -> Self {
+    pub(super) fn without_parts(form: &'a Form<Armor>) -> Self {
         let Armor { equipment, weight, price, health, rating, index, .. } = &form.data;
         Self {
             form,
@@ -72,7 +72,7 @@ impl<'a> MadeArmor<'a> {
         }
     }
 
-    fn apply(&mut self, change: &Change, original: &Self, forms: &Forms) {
+    pub(super) fn apply(&mut self, change: &Change, original: &Self, forms: &Forms) {
         match change.property {
             0 => self.additions.apply(Addition::Enchantment, change, forms),
             1 => self.block.set_impacts(change.form(forms)),

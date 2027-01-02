@@ -12,7 +12,11 @@ use super::{
     quality::Quality,
     weight::Weight,
 };
-use crate::{METER, body::Pose, shape::Bounds};
+use crate::{
+    METER,
+    body::{Mass, Pose},
+    shape::Bounds,
+};
 
 /// Where something is in the world, in meters.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,6 +44,8 @@ pub struct Body {
     pub radius: f32,
     /// How heavy it is by itself, in the body.
     pub weight: Weight,
+    /// What its shape weighs by its description. See [`crate::Body::shape_mass`].
+    pub shape_mass: Option<Mass>,
     /// What its motion does by itself if something else than the game moves it.
     pub properties: Properties,
     /// How much care is taken with its contacts.
@@ -110,6 +116,12 @@ impl Place {
         self.rotation.transpose() * (point - self.position)
     }
 
+    /// The same place as seen from another one.
+    #[must_use]
+    pub fn seen_from(&self, other: &Self) -> Self {
+        Self { rotation: other.rotation.transpose() * self.rotation, position: other.local(self.position) }
+    }
+
     /// Whether another place is the same but for the last digit.
     pub fn is_close(&self, other: &Self) -> bool {
         self.position.abs_diff_eq(other.position, f32::EPSILON)
@@ -124,6 +136,11 @@ impl Drift {
     pub fn steps(meters: f32) -> u16 {
         // Ways are never negative, and what does not fit becomes the largest number.
         (meters * Self::STEPS_OF_A_METER) as u16
+    }
+
+    /// How many meters some steps are.
+    pub fn meters(steps: f32) -> f32 {
+        steps / Self::STEPS_OF_A_METER
     }
 
     /// Steps of a way, rounded up.
@@ -159,6 +176,7 @@ impl Body {
             axes: PackedRotation::new(Quat::IDENTITY),
             radius: 1.0,
             weight,
+            shape_mass: None,
             properties,
             quality: Quality::Fixed,
             margin: 0.0,

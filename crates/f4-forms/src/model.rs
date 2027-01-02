@@ -1,5 +1,7 @@
 //! What forms look like: their model files.
 
+pub mod extra;
+
 use f4_formats::archive::PathHash;
 
 use crate::{Link, material::MaterialSwap, record::Field};

@@ -705,6 +705,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "glam",
+ "half",
  "thiserror 2.0.27",
 ]
 
@@ -856,6 +857,7 @@ dependencies = [
  "half",
  "serde",
  "serde_json",
+ "wgpu",
 ]
 
 [[package]]
@@ -890,6 +892,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "f4-forms",
+ "f4-physics",
  "f4-save",
  "glam",
  "slotmap",

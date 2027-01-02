@@ -118,11 +118,11 @@ address,status,rust_path,note
 0x14004a280,ported,f4_forms::template::Attachment,
 0x14004a320,dropped,,nothing in the executable refers to it
 0x14004a400,ported,f4_forms::template::Modifications,
-0x14004a490,todo,,
+0x14004a490,ported,f4_forms::template::extra::Modifications::saved_size,crates/f4-oracle/tests/record_values/instances/single_changes.rs::parts_need_the_same_room
 0x14004a580,dropped,,nothing in the executable refers to it
 0x14004a5d0,dropped,,nothing in the executable refers to it
 0x14004a6c0,todo,,
-0x14004a7d0,todo,,
+0x14004a7d0,ported,f4_forms::instance::choice::Assembler::assemble,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004a8d0,ported,f4_forms::instance::choice::Assembler::assemble,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004b000,dropped,,nothing in the executable refers to it
 0x14004b070,dropped,,nothing in the executable refers to it
@@ -217,22 +217,22 @@ address,status,rust_path,note
 0x14004edf0,dropped,,nothing in the executable refers to it
 0x14004ee30,dropped,,nothing in the executable refers to it
 0x14004f010,dropped,,only functions and tables that nothing uses refer to it
-0x14004f1e0,todo,,
+0x14004f1e0,ported,f4_forms::instance::extra_filter::code::Reader::has_more,crates/f4-oracle/tests/plugin_forms/filters.rs::code_is_read_the_same
 0x14004f200,dropped,,nothing in the executable refers to it
 0x14004f210,dropped,,nothing in the executable refers to it
-0x14004f340,todo,,
-0x14004f380,todo,,
-0x14004f3c0,todo,,
-0x14004f400,todo,,
-0x14004f420,todo,,
-0x14004f480,todo,,
-0x14004f4e0,todo,,
-0x14004f590,todo,,
-0x14004f6f0,todo,,
-0x14004fc60,todo,,
-0x1400501b0,todo,,
+0x14004f340,ported,f4_forms::instance::extra_filter::code::Reader::named_property,crates/f4-oracle/tests/plugin_forms/filters.rs::code_is_read_the_same
+0x14004f380,ported,f4_forms::instance::extra_filter::code::Reader::property,crates/f4-oracle/tests/plugin_forms/filters.rs::code_is_read_the_same
+0x14004f3c0,ported,f4_forms::instance::extra_filter::code::Reader::text,crates/f4-oracle/tests/plugin_forms/filters.rs::code_is_read_the_same
+0x14004f400,ported,f4_forms::instance::extra_filter::code::Code::push_operation,crates/f4-oracle/tests/plugin_forms/filters.rs::parts_of_code_are_written_the_same
+0x14004f420,ported,f4_forms::instance::extra_filter::code::Code::push_whole,crates/f4-oracle/tests/plugin_forms/filters.rs::parts_of_code_are_written_the_same
+0x14004f480,ported,f4_forms::instance::extra_filter::code::Code::push_number,crates/f4-oracle/tests/plugin_forms/filters.rs::parts_of_code_are_written_the_same
+0x14004f4e0,ported,f4_forms::instance::extra_filter::code::Code::push_text,crates/f4-oracle/tests/plugin_forms/filters.rs::parts_of_code_are_written_the_same
+0x14004f590,ported,f4_forms::instance::extra_filter::code::Code::push_literal,crates/f4-oracle/tests/plugin_forms/filters.rs::parts_of_code_are_written_the_same
+0x14004f6f0,ported,f4_forms::instance::extra_filter::compile::Filter::compile,crates/f4-oracle/tests/plugin_forms/filters.rs::filters_mean_the_same
+0x14004fc60,ported,f4_forms::instance::extra_filter::run::Filter::accepts,crates/f4-oracle/tests/plugin_forms/filters.rs::code_does_the_same
+0x1400501b0,ported,f4_forms::instance::extra_filter::compile::Literal::read,crates/f4-oracle/tests/plugin_forms/filters.rs::literals_are_told_apart_the_same
 0x140050470,dropped,,nothing in the executable refers to it
-0x1400504d0,todo,,
+0x1400504d0,generated,f4_forms::template::Modifications,
 0x140050580,ported,f4_forms::template::Template,
 0x140050720,dropped,,nothing in the executable refers to it
 0x140050810,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
@@ -361,7 +361,7 @@ address,status,rust_path,note
 0x1400547d0,dropped,,only functions and tables that nothing uses refer to it
 0x140054850,dropped,,nothing in the executable refers to it
 0x140054870,dropped,,only functions and tables that nothing uses refer to it
-0x1400548c0,todo,,
+0x1400548c0,ported,f4_forms::store::Forms::get,untested: a link stays a number until somebody looks the form up
 0x140054950,dropped,,nothing in the executable refers to it
 0x140054980,generated,,
 0x1400549d0,dropped,,"opens the factory of a type or the function that finds a part of a form; types are generic here, and parts are fields"
@@ -510,9 +510,9 @@ address,status,rust_path,note
 0x140139bd0,ported,f4_forms::destructible::Destructible::link,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140139e00,todo,,
 0x140139e60,ported,f4_forms::destructible::Destructible,
-0x140139f90,todo,,
+0x140139f90,ported,f4_forms::destructible::extra::Destructible::sort_stages,crates/f4-oracle/tests/plugin_forms/forms.rs::stages_of_damage_change_the_same
 0x14013a090,dropped,,nothing in the executable refers to it
-0x14013a1a0,todo,,
+0x14013a1a0,ported,f4_forms::destructible::extra::Destructible::remove_stage,crates/f4-oracle/tests/plugin_forms/forms.rs::stages_of_damage_change_the_same
 0x14013a2f0,ported,f4_forms::form::parts::Parts,crates/f4-oracle/tests/form_basics/shared.rs::forms_have_the_same_parts
 0x14013a330,dropped,,nothing in the executable refers to it
 0x14013a360,ported,f4_forms::form::parts::Parts,crates/f4-oracle/tests/form_basics/shared.rs::forms_have_the_same_parts
@@ -522,11 +522,11 @@ address,status,rust_path,note
 0x14013a5e0,ported,f4_gameplay::furnishings::destruction::Danger::hit,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013b870,ported,f4_gameplay::furnishings::destruction::resisted,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013b930,todo,,
-0x14013bb60,todo,,
+0x14013bb60,ported,f4_forms::model::extra::nodes_for_stage,crates/f4-oracle/tests/plugin_forms/models.rs::models_are_as_large_and_break_the_same
 0x14013bc50,todo,,
-0x14013bd90,todo,,
+0x14013bd90,todo,,"needs the nodes of files that say where debris is, which f4_formats::nif leaves out"
 0x14013be80,todo,,
-0x14013bf40,todo,,
+0x14013bf40,ported,f4_forms::model::extra::nodes_for_stage,crates/f4-oracle/tests/plugin_forms/models.rs::models_are_as_large_and_break_the_same
 0x14013c030,ported,f4_gameplay::furnishings::destruction::shown_damage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013c160,ported,f4_gameplay::furnishings::destruction::burnt_out,crates/f4-oracle/tests/using_things/themselves.rs::things_burn_out_the_same
 0x14013c2e0,todo,,
@@ -1212,7 +1212,7 @@ address,status,rust_path,note
 0x1401523a0,ported,f4_forms::record::Field::set,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x140152520,dropped,,nothing in the executable refers to it
 0x140152600,todo,,
-0x140152770,todo,,
+0x140152770,ported,f4_forms::store::extra::Forms::free_name,crates/f4-oracle/tests/plugin_forms/forms.rs::free_names_are_the_same
 0x140152950,dropped,,"says that the form has to go into the save; changes are in the world here, beside the form"
 0x140152980,dropped,,"says that the form has to go into the save; changes are in the world here, beside the form"
 0x1401529b0,dropped,,"says that the form has to go into the save; changes are in the world here, beside the form"
@@ -1304,7 +1304,7 @@ address,status,rust_path,note
 0x140154b40,dropped,,"opens the factory of a type or the function that finds a part of a form; types are generic here, and parts are fields"
 0x140154b60,dropped,,"opens the factory of a type or the function that finds a part of a form; types are generic here, and parts are fields"
 0x140154b80,dropped,,fills the lists of all forms; f4_forms::Forms does that while it reads
-0x140154db0,todo,,
+0x140154db0,generated,f4_forms::record::Field,
 0x140154e40,ported,f4_forms::equipment::slots::Forms::body_parts_covered,crates/f4-oracle/tests/form_basics/worn.rs::armor_covers_and_looks_the_same
 0x140154e80,dropped,,always the same answer: only other classes have a real one
 0x140154e90,dropped,,always the same answer: only other classes have a real one
@@ -1316,7 +1316,7 @@ address,status,rust_path,note
 0x140154fb0,ported,f4_forms::vitals::Properties::of,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x140155000,ported,f4_forms::record::Field::links_with_numbers,
 0x140155140,ported,f4_forms::class::Properties::read,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
-0x140155280,todo,,
+0x140155280,ported,f4_forms::form::extra::remove_form,crates/f4-oracle/tests/plugin_forms/forms.rs::values_of_forms_are_removed_the_same
 0x1401553b0,generated,,
 0x140155450,ported,f4_forms::record::Field::links_with_numbers,
 0x1401554f0,dropped,,gives out a field
@@ -1762,8 +1762,8 @@ address,status,rust_path,note
 0x1401652e0,todo,,
 0x140165490,ported,f4_forms::faction::Faction::link,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
 0x140165600,generated,,
-0x140165710,todo,,
-0x1401657b0,todo,,
+0x140165710,ported,f4_forms::faction::extra::Reaction::lowest,crates/f4-oracle/tests/plugin_forms/forms.rs::reactions_are_found_and_removed_the_same
+0x1401657b0,ported,f4_forms::faction::extra::Reaction::highest,crates/f4-oracle/tests/plugin_forms/forms.rs::reactions_are_found_and_removed_the_same
 0x140165850,ported,f4_forms::list::reactions::set_liking,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
 0x1401659e0,ported,f4_forms::list::reactions::liking,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
 0x140165a20,ported,f4_forms::list::reactions::change_liking,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
@@ -1771,7 +1771,7 @@ address,status,rust_path,note
 0x140165be0,ported,f4_forms::list::reactions::set_in_fight,crates/f4-oracle/tests/form_basics/lists.rs::factions_think_the_same_of_others
 0x140165d30,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140165e20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140165fd0,todo,,
+0x140165fd0,ported,f4_forms::faction::extra::Reaction::remove,crates/f4-oracle/tests/plugin_forms/forms.rs::reactions_are_found_and_removed_the_same
 0x1401660f0,merged,,0x14001fbd0
 0x140166190,dropped,,nothing in the executable refers to it
 0x1401661f0,generated,,

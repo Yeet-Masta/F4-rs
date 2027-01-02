@@ -27,6 +27,7 @@ use super::{
 use crate::{
     menu::{Action, Depth, Features, Menu, MenuKind, Reach, Reaction, Surface},
     movie::{Input, Object, Value},
+    names::Named,
     stack,
 };
 
@@ -589,7 +590,7 @@ impl<E: Host> Menu<E> for PipboyMenu<E> {
                 self.close(reach);
                 return Reaction::Handled;
             }
-            (MessageKind::Hide, Payload::Text(text)) if text.eq_ignore_ascii_case(stack::names::CLOSING_ALL) => {
+            (MessageKind::Hide, Payload::Text(text)) if text.eq_ignore_ascii_case(stack::names::CLOSING_ALL.text()) => {
                 self.close(reach);
                 with_arm(reach.engine, |arm, engine| arm.close(true, engine));
                 return Reaction::Handled;

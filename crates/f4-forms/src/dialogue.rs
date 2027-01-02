@@ -1,5 +1,7 @@
 //! What people say.
 
+pub mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{

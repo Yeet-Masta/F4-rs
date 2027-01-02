@@ -1,5 +1,7 @@
 //! What stands in the world and does something, such as doors and containers.
 
+pub mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{
