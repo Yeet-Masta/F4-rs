@@ -7253,8 +7253,8 @@ address,status,rust_path,note
 0x140d6d980,dropped,,nothing in the executable refers to it
 0x140d6d9d0,todo,,
 0x140d6da00,todo,,
-0x140d6da30,todo,,
-0x140d6da60,todo,,
+0x140d6da30,dropped,,f4_ai::life::Deed::Tell with News::Killed goes to whoever implements f4_ai::life::Others
+0x140d6da60,dropped,,f4_ai::life::Deed::Tell with News::Killed goes to whoever implements f4_ai::life::Others
 0x140d6da90,todo,,
 0x140d6dac0,todo,,
 0x140d6daf0,todo,,
@@ -7320,17 +7320,17 @@ address,status,rust_path,note
 0x140d715b0,dropped,,nothing in the executable refers to it
 0x140d71640,dropped,,nothing in the executable refers to it
 0x140d716f0,todo,,
-0x140d71850,todo,,
-0x140d71890,todo,,
+0x140d71850,dropped,,f4_ai::life::water::Swimmer::breathes_water says it: whether the value WaterBreathing is not 0
+0x140d71890,ported,f4_ai::life::water::SwimTraits::only_swims,crates/f4-oracle/tests/life/water.rs::the_same_may_swim
 0x140d718d0,todo,,
 0x140d71940,todo,,
-0x140d719a0,todo,,
-0x140d719e0,todo,,
+0x140d719a0,ported,f4_ai::life::water::SwimTraits::only_swims,crates/f4-oracle/tests/life/water.rs::the_same_may_swim
+0x140d719e0,dropped,,f4_ai::life::water::SwimTraits has it as a field
 0x140d71a00,todo,,
 0x140d71a20,todo,,
 0x140d71a40,todo,,
 0x140d71a60,todo,,
-0x140d71ad0,todo,,
+0x140d71ad0,ported,f4_ai::life::water::SwimTraits::fights_in_water,crates/f4-oracle/tests/life/water.rs::the_same_may_swim
 0x140d71b00,todo,,
 0x140d71b30,todo,,
 0x140d71b50,todo,,
@@ -7342,9 +7342,9 @@ address,status,rust_path,note
 0x140d71d80,todo,,
 0x140d71da0,todo,,
 0x140d71de0,todo,,
-0x140d71e60,todo,,
-0x140d71fa0,todo,,
-0x140d71fd0,todo,,
+0x140d71e60,ported,f4_ai::life::protection::Protection::new,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140d71fa0,ported,f4_ai::life::protection::Protection::holds,crates/f4-oracle/tests/life/states.rs::the_same_count_as_dead
+0x140d71fd0,ported,f4_ai::life::protection::Protection::allows_killing,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d72050,todo,,
 0x140d720c0,todo,,
 0x140d72190,todo,,
@@ -7355,7 +7355,7 @@ address,status,rust_path,note
 0x140d72510,todo,,
 0x140d72540,todo,,
 0x140d72590,todo,,
-0x140d72600,todo,,
+0x140d72600,ported,f4_ai::life::water::SwimTraits::may_swim,crates/f4-oracle/tests/life/water.rs::the_same_may_swim
 0x140d72700,todo,,
 0x140d72760,todo,,
 0x140d72790,dropped,,nothing in the executable refers to it
@@ -7391,8 +7391,8 @@ address,status,rust_path,note
 0x140d73e30,todo,,
 0x140d73ea0,todo,,
 0x140d73f20,todo,,
-0x140d73f50,todo,,
-0x140d74000,todo,,
+0x140d73f50,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
+0x140d74000,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140d740d0,todo,,
 0x140d741e0,todo,,
 0x140d74260,todo,,
@@ -7407,11 +7407,11 @@ address,status,rust_path,note
 0x140d74b70,todo,,
 0x140d74cb0,todo,,
 0x140d74ce0,todo,,
-0x140d74d60,todo,,
+0x140d74d60,merged,,0x140da8700
 0x140d74d70,todo,,
 0x140d74e00,todo,,
-0x140d74ed0,todo,,
-0x140d75180,todo,,
+0x140d74ed0,ported,f4_ai::life::returning::ActorLife::reset,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140d75180,ported,f4_ai::life::returning::ActorLife::clear_body,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d75280,todo,,
 0x140d753c0,todo,,
 0x140d75410,dropped,,nothing in the executable refers to it
@@ -7438,14 +7438,14 @@ address,status,rust_path,note
 0x140d77c50,todo,,
 0x140d77fd0,todo,,
 0x140d78200,todo,,
-0x140d78330,todo,,
-0x140d78420,todo,,
-0x140d78770,todo,,
-0x140d787a0,todo,,
+0x140d78330,ported,f4_ai::life::actor::ActorLife::ask_to_kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140d78420,ported,f4_ai::life::dying::ActorLife::finish_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140d78770,ported,f4_ai::life::actor::ActorLife::ask_to_kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140d787a0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d787c0,todo,,
 0x140d787f0,todo,,
 0x140d78810,todo,,
-0x140d78d50,todo,,
+0x140d78d50,ported,f4_ai::life::returning::ActorLife::resurrect,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d79120,todo,,
 0x140d79250,todo,,
 0x140d79360,todo,,
@@ -7458,14 +7458,14 @@ address,status,rust_path,note
 0x140d79d30,todo,,
 0x140d79d70,todo,,
 0x140d79e90,todo,,
-0x140d79eb0,todo,,
+0x140d79eb0,ported,f4_ai::life::harm::ActorLife::harm,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d7a080,todo,,
 0x140d7a100,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a170,dropped,,nothing in the executable refers to it
 0x140d7a1c0,todo,,
 0x140d7a290,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a310,ported,f4_ai::values::actor::ActorValues::part_of_health,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
-0x140d7a370,todo,,
+0x140d7a370,ported,f4_ai::life::harm::full_recovery,crates/f4-oracle/tests/life/states.rs::the_same_is_restored
 0x140d7a4e0,todo,,
 0x140d7a520,todo,,
 0x140d7a550,dropped,,nothing in the executable refers to it
@@ -7588,7 +7588,7 @@ address,status,rust_path,note
 0x140d86e40,todo,,
 0x140d86eb0,todo,,
 0x140d86f00,todo,,
-0x140d86f30,todo,,
+0x140d86f30,ported,f4_ai::life::water::Depths::depth,crates/f4-oracle/tests/life/water.rs::depth_is_a_part_of_the_height
 0x140d86fd0,todo,,
 0x140d87060,todo,,
 0x140d871c0,dropped,,nothing in the executable refers to it
@@ -7627,15 +7627,15 @@ address,status,rust_path,note
 0x140d89ba0,todo,,
 0x140d89c60,todo,,
 0x140d89cd0,todo,,
-0x140d89d40,todo,,
+0x140d89d40,ported,f4_ai::life::state::LifeState::is_dead,crates/f4-oracle/tests/life/states.rs::the_same_count_as_dead
 0x140d89d90,todo,,
 0x140d89db0,todo,,
 0x140d89dd0,todo,,
 0x140d89e60,todo,,
 0x140d89f00,todo,,
-0x140d89f50,todo,,
-0x140d8a0d0,todo,,
-0x140d8a130,todo,,
+0x140d89f50,ported,f4_ai::life::actor::ActorLife::set_unconscious,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140d8a0d0,ported,f4_ai::life::actor::ActorLife::set_restrained,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140d8a130,ported,f4_ai::life::actor::ActorLife::set_reanimated,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d8a160,todo,,
 0x140d8a1f0,todo,,
 0x140d8a290,todo,,
@@ -7658,7 +7658,7 @@ address,status,rust_path,note
 0x140d8c710,todo,,
 0x140d8c870,todo,,
 0x140d8ca80,todo,,
-0x140d8cd20,todo,,
+0x140d8cd20,dropped,,f4_core::formulas::difficulty::DifficultyFactors::damage is the number that it multiplies with
 0x140d8cd80,todo,,
 0x140d8d9b0,todo,,
 0x140d8dd00,todo,,
@@ -7731,8 +7731,8 @@ address,status,rust_path,note
 0x140d96eb0,dropped,,nothing in the executable refers to it
 0x140d96f20,todo,,
 0x140d96f70,dropped,,nothing in the executable refers to it
-0x140d96fc0,todo,,
-0x140d96ff0,todo,,
+0x140d96fc0,ported,f4_ai::life::fading::Visibility::appear,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140d96ff0,ported,f4_ai::life::fading::Visibility::vanish,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
 0x140d97020,dropped,,nothing in the executable refers to it
 0x140d97050,todo,,
 0x140d97160,todo,,
@@ -7760,9 +7760,9 @@ address,status,rust_path,note
 0x140d984c0,todo,,
 0x140d984d0,dropped,,nothing in the executable refers to it
 0x140d98520,todo,,
-0x140d98580,todo,,
+0x140d98580,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d989c0,todo,,
-0x140d98c60,todo,,
+0x140d98c60,ported,f4_ai::life::actor::ActorLife::fall_down,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d98d90,todo,,
 0x140d98da0,todo,,
 0x140d98de0,todo,,
@@ -7813,7 +7813,7 @@ address,status,rust_path,note
 0x140da2320,ported,f4_ai::faces::Face::feel,"untested: it only hands on to the face, whose function is tested"
 0x140da2350,todo,,
 0x140da2370,dropped,,nothing in the executable refers to it
-0x140da2610,todo,,
+0x140da2610,ported,f4_ai::life::command::Commands::commander,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140da2650,todo,,
 0x140da2800,ported,f4_gameplay::factions::Member::liking,crates/f4-oracle/tests/factions.rs::people_think_the_same_of_each_other
 0x140da2b30,ported,f4_gameplay::crime::law::Law::crimes_against,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
@@ -7838,7 +7838,7 @@ address,status,rust_path,note
 0x140da4150,ported,f4_gameplay::crime::fines::fine,crates/f4-oracle/tests/factions.rs::crimes_cost_the_same
 0x140da4260,ported,f4_gameplay::crime::law::Law::remember_again,crates/f4-oracle/tests/factions.rs::players_who_give_up_are_treated_alike
 0x140da42e0,ported,f4_gameplay::factions::Member::cares_about_crimes,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
-0x140da4320,todo,,
+0x140da4320,dropped,,f4_world::references::Reference::base is it
 0x140da4330,todo,,
 0x140da4360,todo,,
 0x140da4430,todo,,
@@ -7888,14 +7888,14 @@ address,status,rust_path,note
 0x140da75d0,todo,,
 0x140da7660,todo,,
 0x140da7680,todo,,
-0x140da76c0,todo,,
+0x140da76c0,ported,f4_ai::life::protection::Immunity::holds,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140da7720,todo,,
 0x140da7b00,todo,,
 0x140da8330,todo,,
-0x140da8700,todo,,
+0x140da8700,ported,f4_ai::life::returning::ResetGuard::allows,crates/f4-oracle/tests/life/states.rs::the_same_may_be_reset
 0x140da87d0,todo,,
 0x140da8850,todo,,
-0x140da8870,todo,,
+0x140da8870,ported,f4_ai::life::dying::ActorLife::finish_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140da8ad0,todo,,
 0x140da8ba0,todo,,
 0x140da8e60,todo,,
@@ -8053,7 +8053,7 @@ address,status,rust_path,note
 0x140db0e90,todo,,
 0x140db0f00,todo,,
 0x140db0f40,todo,,
-0x140db0f70,todo,,
+0x140db0f70,generated,,
 0x140db0fc0,todo,,
 0x140db1240,todo,,
 0x140db14b0,todo,,
@@ -8073,7 +8073,7 @@ address,status,rust_path,note
 0x140db2460,todo,,
 0x140db2480,todo,,
 0x140db2770,todo,,
-0x140db27b0,todo,,
+0x140db27b0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140db47e0,todo,,
 0x140db4840,todo,,
 0x140db49c0,todo,,
@@ -8321,7 +8321,7 @@ address,status,rust_path,note
 0x140dc5e80,todo,,
 0x140dc5f30,todo,,
 0x140dc5fd0,todo,,
-0x140dc6010,todo,,
+0x140dc6010,dropped,,f4_ai::life::Deed::Tell with News::Killed goes to whoever implements f4_ai::life::Others
 0x140dc60b0,dropped,,nothing in the executable refers to it
 0x140dc60e0,todo,,
 0x140dc6180,dropped,,nothing in the executable refers to it
@@ -8442,7 +8442,7 @@ address,status,rust_path,note
 0x140dcd290,ported,f4_gameplay::factions::vendors::is_open,crates/f4-oracle/tests/factions/possessions.rs::vendors_trade_the_same
 0x140dcd370,todo,,
 0x140dcd3c0,todo,,
-0x140dcd490,todo,,
+0x140dcd490,ported,f4_ai::life::state::LifeState::silences,crates/f4-oracle/tests/life/states.rs::the_same_count_as_dead
 0x140dcd500,dropped,,nothing in the executable refers to it
 0x140dcd5c0,dropped,,nothing that the game calls leads to it
 0x140dcd690,dropped,,nothing in the executable refers to it
@@ -9025,10 +9025,10 @@ address,status,rust_path,note
 0x140de3f20,generated,,
 0x140de4000,todo,,
 0x140de4120,todo,,
-0x140de4240,todo,,
+0x140de4240,generated,,
 0x140de4380,todo,,
 0x140de44b0,dropped,,nothing in the executable refers to it
-0x140de44f0,todo,,
+0x140de44f0,generated,,
 0x140de4580,generated,,
 0x140de4600,dropped,,nothing in the executable refers to it
 0x140de46a0,dropped,,nothing in the executable refers to it
@@ -9276,7 +9276,7 @@ address,status,rust_path,note
 0x140deac60,dropped,,nothing in the executable refers to it
 0x140dead00,dropped,,nothing in the executable refers to it
 0x140dead60,dropped,,nothing in the executable refers to it
-0x140deae00,todo,,
+0x140deae00,dropped,,does nothing in the original
 0x140deae10,dropped,,nothing in the executable refers to it
 0x140deae30,dropped,,nothing in the executable refers to it
 0x140deae40,dropped,,nothing in the executable refers to it
@@ -9332,7 +9332,7 @@ address,status,rust_path,note
 0x140deb870,dropped,,nothing in the executable refers to it
 0x140deb880,dropped,,nothing in the executable refers to it
 0x140deb890,todo,,
-0x140deb8a0,todo,,
+0x140deb8a0,dropped,,does nothing in the original
 0x140deb8b0,ported,f4_forms::faction::Faction,
 0x140deb8c0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
 0x140deb8d0,dropped,,empty in the game for everybody but the player
@@ -9562,7 +9562,7 @@ address,status,rust_path,note
 0x140df2d80,merged,,0x1400126d0
 0x140df2ed0,generated,,
 0x140df2f60,generated,,
-0x140df3170,todo,,
+0x140df3170,dropped,,does nothing in the original
 0x140df3180,dropped,,nothing in the executable refers to it
 0x140df3190,dropped,,nothing in the executable refers to it
 0x140df31b0,dropped,,nothing in the executable refers to it
@@ -9628,7 +9628,7 @@ address,status,rust_path,note
 0x140df3c20,dropped,,nothing in the executable refers to it
 0x140df3d30,dropped,,nothing in the executable refers to it
 0x140df3eb0,dropped,,nothing in the executable refers to it
-0x140df3f60,todo,,
+0x140df3f60,dropped,,does nothing in the original
 0x140df3f70,dropped,,nothing in the executable refers to it
 0x140df3f90,dropped,,nothing in the executable refers to it
 0x140df3fb0,dropped,,nothing in the executable refers to it
@@ -9916,10 +9916,10 @@ address,status,rust_path,note
 0x140e03ce0,todo,,
 0x140e03d80,todo,,
 0x140e03e20,todo,,
-0x140e03e40,todo,,
-0x140e03e60,todo,,
-0x140e03e80,todo,,
-0x140e03ea0,todo,,
+0x140e03e40,ported,f4_ai::life::actor::ActorLife::hold_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e03e60,ported,f4_ai::life::deferral::Deferral::strike,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e03e80,ported,f4_ai::life::actor::ActorLife::release_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e03ea0,ported,f4_ai::life::deferral::Deferral::is_held,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e03ec0,todo,,
 0x140e03f90,todo,,
 0x140e04000,dropped,,nothing in the executable refers to it
@@ -9948,9 +9948,9 @@ address,status,rust_path,note
 0x140e073d0,todo,,
 0x140e074f0,todo,,
 0x140e07830,todo,,
-0x140e07860,todo,,
-0x140e078f0,todo,,
-0x140e07910,todo,,
+0x140e07860,ported,f4_ai::life::actor::ActorLife::recover,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e078f0,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e07910,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e07930,dropped,,nothing in the executable refers to it
 0x140e07950,dropped,,nothing in the executable refers to it
 0x140e07980,dropped,,nothing in the executable refers to it
@@ -10579,22 +10579,22 @@ address,status,rust_path,note
 0x140e22d20,merged,,0x1400014f0
 0x140e22da0,dropped,,nothing in the executable refers to it
 0x140e22dc0,merged,,0x140001590
-0x140e22df0,todo,,
-0x140e22e40,todo,,
-0x140e22e60,todo,,
-0x140e22eb0,todo,,
-0x140e22fb0,todo,,
-0x140e22fe0,todo,,
-0x140e23000,todo,,
-0x140e23020,todo,,
-0x140e23040,todo,,
+0x140e22df0,ported,f4_ai::life::posture::Weapon::finish,crates/f4-oracle/tests/life/posture.rs::weapons_and_speeds_change_the_same
+0x140e22e40,dropped,,f4_ai::life::Posture has it as a field
+0x140e22e60,ported,f4_ai::life::posture::Movement::with_speed,crates/f4-oracle/tests/life/posture.rs::weapons_and_speeds_change_the_same
+0x140e22eb0,ported,f4_ai::life::posture::Gun::begin,crates/f4-oracle/tests/life/posture.rs::weapons_and_speeds_change_the_same
+0x140e22fb0,ported,f4_ai::life::posture::Posture::default,crates/f4-oracle/tests/life/posture.rs::saves_have_the_same_posture
+0x140e22fe0,dropped,,f4_ai::life::Posture has it as a field
+0x140e23000,dropped,,f4_ai::life::Posture has it as a field
+0x140e23020,dropped,,f4_ai::life::Posture has it as a field
+0x140e23040,dropped,,f4_ai::life::Posture has it as a field
 0x140e23050,dropped,,nothing in the executable refers to it
-0x140e23070,todo,,
-0x140e23090,todo,,
-0x140e230a0,todo,,
-0x140e230b0,todo,,
-0x140e234d0,todo,,
-0x140e23850,todo,,
+0x140e23070,dropped,,f4_ai::life::Posture has it as a field
+0x140e23090,dropped,,does nothing in the original
+0x140e230a0,dropped,,f4_ai::life::Posture has it as a field
+0x140e230b0,ported,f4_ai::life::posture::Posture::saved,crates/f4-oracle/tests/life/posture.rs::saves_have_the_same_posture
+0x140e234d0,ported,f4_ai::life::posture::Posture::from_saved,crates/f4-oracle/tests/life/posture.rs::saves_have_the_same_posture
+0x140e23850,ported,f4_ai::life::posture::Posture::default,crates/f4-oracle/tests/life/posture.rs::saves_have_the_same_posture
 0x140e23870,dropped,,nothing in the executable refers to it
 0x140e23880,generated,,
 0x140e23970,dropped,,nothing in the executable refers to it
@@ -10719,9 +10719,9 @@ address,status,rust_path,note
 0x140e29f70,todo,,
 0x140e29f80,todo,,
 0x140e29f90,todo,,
-0x140e2a1b0,todo,,
-0x140e2a1d0,todo,,
-0x140e2a1e0,todo,,
+0x140e2a1b0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
+0x140e2a1d0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
+0x140e2a1e0,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e2a1f0,todo,,
 0x140e2a210,todo,,
 0x140e2a230,todo,,
@@ -10783,12 +10783,12 @@ address,status,rust_path,note
 0x140e2b950,todo,,
 0x140e2ba80,todo,,
 0x140e2baa0,todo,,
-0x140e2bac0,todo,,
-0x140e2bad0,todo,,
-0x140e2bae0,todo,,
+0x140e2bac0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
+0x140e2bad0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
+0x140e2bae0,ported,f4_ai::life::Life::seconds_since_death,crates/f4-oracle/tests/life/states.rs::deaths_are_as_long_ago
 0x140e2bb90,todo,,
 0x140e2bcb0,todo,,
-0x140e2bf20,todo,,
+0x140e2bf20,ported,f4_ai::life::harm::ActorLife::harm,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e2bf50,dropped,,"sums of values are not remembered, they are added up each time"
 0x140e2bf70,todo,,
 0x140e2c100,todo,,
@@ -11056,8 +11056,8 @@ address,status,rust_path,note
 0x140e3b250,todo,,
 0x140e3b270,todo,,
 0x140e3b290,todo,,
-0x140e3b2b0,todo,,
-0x140e3b2d0,todo,,
+0x140e3b2b0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
+0x140e3b2d0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e3b300,todo,,
 0x140e3b320,todo,,
 0x140e3b340,todo,,
@@ -11079,7 +11079,7 @@ address,status,rust_path,note
 0x140e3bf70,todo,,
 0x140e3bfc0,todo,,
 0x140e3bfe0,todo,,
-0x140e3c000,todo,,
+0x140e3c000,ported,f4_ai::life::dying::ActorLife::end_dying,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e3c0d0,dropped,,nothing in the executable refers to it
 0x140e3c120,todo,,
 0x140e3c160,todo,,
@@ -11134,7 +11134,7 @@ address,status,rust_path,note
 0x140e3cf30,dropped,,nothing in the executable refers to it
 0x140e3cf50,todo,,
 0x140e3cf70,dropped,,nothing in the executable refers to it
-0x140e3cf90,todo,,
+0x140e3cf90,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e3cfb0,dropped,,nothing in the executable refers to it
 0x140e3d0a0,todo,,
 0x140e3d0c0,todo,,
@@ -11170,16 +11170,16 @@ address,status,rust_path,note
 0x140e448d0,todo,,
 0x140e44900,todo,,
 0x140e44930,todo,,
-0x140e44ad0,todo,,
-0x140e44af0,todo,,
-0x140e44b20,todo,,
-0x140e44b80,todo,,
-0x140e44bf0,todo,,
-0x140e44c50,todo,,
-0x140e44cd0,todo,,
-0x140e450f0,todo,,
-0x140e45120,todo,,
-0x140e45170,todo,,
+0x140e44ad0,dropped,,f4_ai::life::fading::Visibility has it as a field
+0x140e44af0,ported,f4_ai::life::fading::Fading::prevents_actions,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140e44b20,ported,f4_ai::life::fading::Visibility::appear,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140e44b80,ported,f4_ai::life::fading::Visibility::vanish,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140e44bf0,ported,f4_ai::life::fading::Visibility::vanish_and_disable,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140e44c50,ported,f4_ai::life::fading::Visibility::vanish_and_delete,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140e44cd0,ported,f4_ai::life::fading::Visibility::update,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140e450f0,dropped,,f4_ai::life::fading::Visibility has it as a field
+0x140e45120,ported,f4_ai::life::fading::Visibility::skip_appearing,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
+0x140e45170,ported,f4_ai::life::fading::Visibility::show,crates/f4-oracle/tests/life/fading.rs::people_fade_the_same
 0x140e451b0,todo,,
 0x140e451d0,todo,,
 0x140e451f0,ported,f4_ai::looking::attention::Attention::look_at,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
@@ -11881,9 +11881,9 @@ address,status,rust_path,note
 0x140e76f40,todo,,
 0x140e76f60,todo,,
 0x140e77520,todo,,
-0x140e77ba0,todo,,
-0x140e77d60,todo,,
-0x140e77d90,todo,,
+0x140e77ba0,ported,f4_ai::life::command::Commands::set_commander,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
+0x140e77d60,ported,f4_ai::life::command::Commands::commander,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
+0x140e77d90,ported,f4_ai::life::command::Commands::forget_effect,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140e77e70,todo,,
 0x140e77e90,todo,,
 0x140e77f20,todo,,
@@ -11947,18 +11947,18 @@ address,status,rust_path,note
 0x140e793e0,todo,,
 0x140e79400,todo,,
 0x140e79420,dropped,,nothing in the executable refers to it
-0x140e79440,todo,,
-0x140e79460,todo,,
+0x140e79440,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
+0x140e79460,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e79480,todo,,
 0x140e794a0,todo,,
-0x140e794c0,todo,,
+0x140e794c0,ported,f4_ai::life::actor::ActorLife::recover,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e794e0,dropped,,nothing in the executable refers to it
 0x140e79500,dropped,,nothing in the executable refers to it
 0x140e79520,todo,,
-0x140e79550,todo,,
-0x140e79570,todo,,
-0x140e79590,todo,,
-0x140e795b0,todo,,
+0x140e79550,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
+0x140e79570,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e79590,ported,f4_ai::life::actor::ActorLife::ask_to_kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e795b0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e795d0,todo,,
 0x140e795f0,todo,,
 0x140e79610,todo,,
@@ -11980,11 +11980,11 @@ address,status,rust_path,note
 0x140e79ae0,todo,,
 0x140e79b00,dropped,,nothing in the executable refers to it
 0x140e79b20,todo,,
-0x140e79b40,todo,,
-0x140e79b90,todo,,
-0x140e79ca0,todo,,
-0x140e79d00,todo,,
-0x140e79d20,todo,,
+0x140e79b40,ported,f4_ai::life::actor::ActorLife::hold_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e79b90,ported,f4_ai::life::deferral::Deferral::strike,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e79ca0,ported,f4_ai::life::actor::ActorLife::release_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e79d00,ported,f4_ai::life::deferral::Deferral::is_held,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
+0x140e79d20,ported,f4_ai::life::deferral::Deferral::forget,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e79d40,dropped,,nothing in the executable refers to it
 0x140e79d60,todo,,
 0x140e79d90,todo,,
@@ -12013,8 +12013,8 @@ address,status,rust_path,note
 0x140e7ad20,todo,,
 0x140e7b970,todo,,
 0x140e7b990,todo,,
-0x140e7bea0,todo,,
-0x140e7c040,todo,,
+0x140e7bea0,ported,f4_ai::life::command::Commands::set_commander,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
+0x140e7c040,ported,f4_ai::life::command::Commands::remove,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140e7c0e0,dropped,,nothing in the executable refers to it
 0x140e7c120,todo,,
 0x140e7c950,todo,,
@@ -12022,7 +12022,7 @@ address,status,rust_path,note
 0x140e7ca70,todo,,
 0x140e7cdf0,todo,,
 0x140e7ce80,todo,,
-0x140e7cf10,todo,,
+0x140e7cf10,dropped,,"f4_ai::life::Deferral::hold starts the seconds, and wait_again after loading"
 0x140e7cf40,dropped,,nothing in the executable refers to it
 0x140e7cfb0,dropped,,nothing in the executable refers to it
 0x140e7d000,dropped,,nothing in the executable refers to it
@@ -12062,7 +12062,7 @@ address,status,rust_path,note
 0x140e85150,todo,,
 0x140e85180,todo,,
 0x140e85250,generated,,
-0x140e85350,todo,,
+0x140e85350,dropped,,f4_ai::life::command::Commands has lists that free themselves
 0x140e85380,todo,,
 0x140e85440,todo,,
 0x140e855a0,todo,,
@@ -12157,7 +12157,7 @@ address,status,rust_path,note
 0x140e89bc0,merged,,0x1409d76c0
 0x140e89c30,todo,,
 0x140e89cd0,merged,,0x1409c9f10
-0x140e89d40,todo,,
+0x140e89d40,ported,f4_ai::life::command::oldest,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140e89df0,dropped,,nothing that the game calls leads to it
 0x140e89e90,merged,,0x140e89c30
 0x140e89ee0,merged,,0x140dd4f80
@@ -12644,7 +12644,7 @@ address,status,rust_path,note
 0x140e9c060,todo,,
 0x140e9c080,todo,,
 0x140e9c0b0,todo,,
-0x140e9c0c0,todo,,
+0x140e9c0c0,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e9c100,todo,,
 0x140e9c1d0,todo,,
 0x140e9c1e0,todo,,
@@ -12702,7 +12702,7 @@ address,status,rust_path,note
 0x140ea1b80,todo,,
 0x140ea1ca0,ported,f4_gameplay::progress::level::Progress::rise,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ea1d60,ported,f4_gameplay::progress::level::Progress::experience_for,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
-0x140ea1ed0,todo,,
+0x140ea1ed0,ported,f4_ai::life::returning::ActorLife::resurrect,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140ea2000,todo,,
 0x140ea2040,todo,,
 0x140ea2270,todo,,
@@ -12721,7 +12721,7 @@ address,status,rust_path,note
 0x140ea3ba0,todo,,
 0x140ea3bf0,todo,,
 0x140ea3c00,todo,,
-0x140ea3c50,todo,,
+0x140ea3c50,ported,f4_ai::life::protection::PlayerImmunity::holds,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140ea3cd0,todo,,
 0x140ea3d10,todo,,
 0x140ea3d90,todo,,
@@ -12972,7 +12972,7 @@ address,status,rust_path,note
 0x140ebada0,todo,,
 0x140ebae90,todo,,
 0x140ebaea0,todo,,
-0x140ebaee0,todo,,
+0x140ebaee0,ported,f4_ai::life::killing::ActorLife::kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140ebb050,todo,,
 0x140ebb0d0,todo,,
 0x140ebb7a0,todo,,
@@ -14398,7 +14398,7 @@ address,status,rust_path,note
 0x140ef5240,generated,,
 0x140ef52d0,generated,,
 0x140ef5360,generated,,
-0x140ef5480,todo,,
+0x140ef5480,dropped,,does nothing in the original
 0x140ef5490,dropped,,nothing in the executable refers to it
 0x140ef54b0,todo,,
 0x140ef54c0,todo,,
@@ -14420,7 +14420,7 @@ address,status,rust_path,note
 0x140ef5b40,todo,,
 0x140ef5b50,dropped,,nothing in the executable refers to it
 0x140ef5ba0,dropped,,nothing in the executable refers to it
-0x140ef5c50,todo,,
+0x140ef5c50,dropped,,does nothing in the original
 0x140ef5c60,todo,,
 0x140ef5c70,todo,,
 0x140ef5c80,dropped,,nothing in the executable refers to it
@@ -14705,16 +14705,16 @@ address,status,rust_path,note
 0x140f05460,todo,,
 0x140f05520,todo,,
 0x140f05580,todo,,
-0x140f058c0,todo,,
+0x140f058c0,ported,f4_ai::life::dying::BodyRemover::update,crates/f4-oracle/tests/life/bodies.rs::the_same_bodies_go
 0x140f05d90,todo,,
 0x140f06020,todo,,
 0x140f06090,todo,,
 0x140f06100,todo,,
 0x140f06120,todo,,
-0x140f06200,todo,,
-0x140f06210,todo,,
-0x140f06310,todo,,
-0x140f06330,todo,,
+0x140f06200,ported,f4_ai::life::dying::Living::actors,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
+0x140f06210,ported,f4_ai::life::dying::Living::add,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
+0x140f06310,ported,f4_ai::life::dying::Living::remove,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
+0x140f06330,ported,f4_ai::life::dying::Living::new,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
 0x140f064f0,todo,,
 0x140f066d0,todo,,
 0x140f06760,todo,,
