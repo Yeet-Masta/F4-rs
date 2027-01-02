@@ -75,6 +75,7 @@ const CHANCE: usize = 0x1_4066_0e70;
 
 #[test]
 #[ignore = "needs the game's executable and plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn all_weapons_against_all_parts() {
     /// The places of people: their type, where they are, and how they move and sit.
     const TYPE: usize = 0x1a;

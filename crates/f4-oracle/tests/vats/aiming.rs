@@ -180,6 +180,7 @@ fn show(projectile: &Projectile, other: usize) -> &'static mut Memory {
 
 #[test]
 #[ignore = "needs the game's executable and plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn shots_fly_the_same_way() {
     const LAUNCH: usize = 0x1_40fe_4140;
     const SHOTS: u32 = 20_000;
@@ -400,7 +401,7 @@ fn people_turn_the_same_way() {
                     (true, false) => goal.z,
                     (false, _) => heights[1],
                 };
-                let record = Some(record).filter(|_| is_player && has_weapon && has_projectile);
+                let record = (is_player && has_weapon && has_projectile).then_some(record);
                 let ours = turn_to(position, height, goal, record);
                 let theirs = facts(|facts| facts.turned);
                 for (ours, theirs) in ours.into_iter().zip(theirs) {

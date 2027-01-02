@@ -251,7 +251,6 @@ mod stand_ins {
     pub extern "win64" fn end_test(_: usize) {
         original::say(Said::EndTest);
     }
-    #[expect(clippy::too_many_arguments, reason = "the original has them")]
     pub extern "win64" fn would_spell_kill(
         person: usize,
         _: usize,
@@ -380,6 +379,9 @@ impl Fight {
 /// What can happen here, and what the player does then.
 const KINDS: [&str; 5] = ["a shot", "a shot that is shown anyway", "a spell", "a test that hits", "a deadly hit"];
 
+/// What makes it happen in the game.
+type Call<'a> = Box<dyn FnMut(&mut Theirs<'_>, &Fight) + 'a>;
+
 /// Lets one thing happen on both sides.
 fn happen(
     kind: usize,
@@ -387,7 +389,7 @@ fn happen(
     (ours, settings, stage): (&mut Vats, &VatsSettings, &mut Ours<'_>),
     theirs: impl FnOnce(&mut dyn FnMut(&mut Theirs<'_>, &Fight)),
 ) {
-    let mut call: Box<dyn FnMut(&mut Theirs<'_>, &Fight)> = match kind {
+    let mut call: Call<'_> = match kind {
         0 | 1 => {
             let is_forced = kind == 1;
             let target = (walk.below(3) != 0).then(|| 1 + walk.below(PEOPLE as u32 - 1) as usize);

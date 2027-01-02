@@ -628,8 +628,12 @@ fn bodies_have_the_same_parts() {
     });
 }
 
+/// A step: its action, its target, the bits of its cost, how many shots it has and how many are loaded, and whether it
+/// hits.
+type StepOfGame = (u32, usize, u32, [u32; 2], bool);
+
 /// What is planned, as the game has it.
-fn plan_of(menu: &Menu<'_>) -> Vec<Vec<(u32, usize, u32, [u32; 2], bool)>> {
+fn plan_of(menu: &Menu<'_>) -> Vec<Vec<StepOfGame>> {
     let groups = menu.this.get::<u32>(object::GROUP_COUNT) as usize;
     (0..groups)
         .map(|group| {
@@ -650,6 +654,7 @@ fn plan_of(menu: &Menu<'_>) -> Vec<Vec<(u32, usize, u32, [u32; 2], bool)>> {
 
 #[test]
 #[ignore = "needs the game's executable and plugins"]
+#[expect(clippy::too_many_lines, reason = "everything that one can do with a plan, one after the other")]
 fn the_same_is_planned() {
     with_menu(|game, mut menu, mut random| {
         const QUEUE: usize = 0x1_40bd_8890;
@@ -927,6 +932,7 @@ const DAMAGE: f32 = 12.5;
 
 #[test]
 #[ignore = "needs the game's executable and plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn perks_help_the_same_way() {
     /// What comes on top when the menu shows what is planned.
     const MORE: [(usize, *const c_void); 8] = [

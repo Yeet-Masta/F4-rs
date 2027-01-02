@@ -436,7 +436,7 @@ mod stand_ins {
         }
         time.is_some()
     }
-    pub extern "win64" fn text<'a>(out: &'a mut *const c_char, text: *const c_char) -> &'a *const c_char {
+    pub extern "win64" fn text(out: &mut *const c_char, text: *const c_char) -> &*const c_char {
         *out = text;
         out
     }
@@ -894,6 +894,7 @@ pub struct Theirs<'g> {
 pub type Line = (u32, Option<usize>, Option<Aim>, u32, [u32; 5], [u32; 2], u16, u32);
 
 impl<'g> Theirs<'g> {
+    #[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
     pub fn new(game: &'g Game, world: &World) -> Self {
         /// Where the game has V.A.T.S., the shots of cameras, the chance for the Stranger and their perk.
         const SINGLETON: usize = 0x1_458e_2a30;

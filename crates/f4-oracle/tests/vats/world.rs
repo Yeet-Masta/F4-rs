@@ -167,6 +167,7 @@ impl World {
     }
 
     /// Lets a frame pass: most things stay as they are for some frames.
+    #[expect(clippy::too_many_lines, reason = "one line for each thing that can change")]
     pub fn change(&mut self, random: &mut Random, paths: &[Link<CameraPath>]) {
         fn part(random: &mut Random, least: f32, most: f32) -> f32 {
             least + random.unit() * (most - least)
