@@ -243,7 +243,7 @@ impl Warp {
             self.failures = 0;
         }
         self.last_failure = spot;
-        self.failures += 1;
+        self.failures = self.failures.wrapping_add(1);
         // With a negative number, nobody warps.
         if self.failures < settings.failures.cast_unsigned() && !self.is_urgent {
             return None;
