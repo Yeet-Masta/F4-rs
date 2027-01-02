@@ -48,7 +48,7 @@ The game's own radio runs: its tables, its repeaters, its searches. Stand-ins ar
 
 After each step these are the same: every sound with its content, output, place, and each volume and moment that it was given, bit for bit; what others are told, in order; and the answers to all questions. The made-up worlds also compare what a save keeps.
 
-`F4_ALL_RADIOS` takes 20 times as many of all but the first. @ALL@
+`F4_ALL_RADIOS` takes 20 times as many of all but the first. All of that passed in release, in 33 s.
 
 Six tests in `f4-gameplay` need no game, among them the song that goes on while the Pip-Boy is off, with its moment worked out by hand.
 
