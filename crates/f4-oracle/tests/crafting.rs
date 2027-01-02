@@ -1083,6 +1083,43 @@ fn parts_here(particulars: &Particulars) -> Vec<(FormId, u8, u8)> {
     parts.map(|attached| (attached.part.id, attached.index, attached.rank)).collect()
 }
 
+/// Puts a part on the thing that the menu of the game has, compares it, and gives how many loose parts came off.
+fn put_on(
+    thing: &Thing,
+    subject: &Subject<'_>,
+    offer: &PartOffer<'_>,
+    rules: &PlayerParts,
+    loaded: &Loaded,
+    game: &Game,
+) -> usize {
+    let item = locked(&stand_ins::ITEM)[0];
+    let before = make_parts(game, thing.particulars.assembly.as_ref().unwrap());
+    let after = make_parts(game, thing.particulars.assembly.as_ref().unwrap());
+    // `ApplyChangesFunctor`, with the part, its rank, and no change of the favorite.
+    let change = zeros(0x30);
+    write(change, 0x10, after);
+    write(change, 0x18, loaded.address(thing.object));
+    write(change, 0x20, loaded.address(offer.part.id));
+    write(change, 0x28, [offer.rank, 0, 0, 0xfe]);
+    call!(game, 0x1_40b3_2230, fn(Object, Object, Object), change, loaded.address(thing.object), read(item, 8));
+    locked(&DEEDS).clear();
+    // What the original goes through the old parts with.
+    let (is_without_collections, pointer) = (false, std::ptr::from_ref(&after).expose_provenance());
+    let inner = [
+        std::ptr::from_ref(&is_without_collections).expose_provenance(),
+        std::ptr::from_ref(&pointer).expose_provenance(),
+    ];
+    let outer = std::ptr::from_ref(&inner).expose_provenance();
+    call!(game, 0x1_40b2_d350, fn(Object, &Object), before, &outer);
+
+    let mut particulars = thing.particulars.clone();
+    let off = subject.attach(offer, &mut particulars, rules, &loaded.catalog());
+    assert_eq!(parts_here(&particulars), parts_there(stack_extra(item, 0x35)));
+    let off: Vec<_> = off.into_iter().map(|(item, _)| (item, 1)).collect();
+    assert_eq!(off, *locked(&DEEDS));
+    off.len()
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_parts_can_be_put_on() {
@@ -1171,32 +1208,7 @@ fn the_same_parts_can_be_put_on() {
             let Some(offer) = offers.parts.get(random.below(offers.parts.len().max(1) as u32) as usize) else {
                 continue;
             };
-            let item = locked(&stand_ins::ITEM)[0];
-            let before = make_parts(game, thing.particulars.assembly.as_ref().unwrap());
-            let after = make_parts(game, thing.particulars.assembly.as_ref().unwrap());
-            // `ApplyChangesFunctor`, with the part, its rank, and no change of the favorite.
-            let change = zeros(0x30);
-            write(change, 0x10, after);
-            write(change, 0x18, loaded.address(thing.object));
-            write(change, 0x20, loaded.address(offer.part.id));
-            write(change, 0x28, [offer.rank, 0, 0, 0xfe]);
-            call!(game, 0x1_40b3_2230, fn(Object, Object, Object), change, loaded.address(thing.object), read(item, 8));
-            locked(&DEEDS).clear();
-            // What the original goes through the old parts with.
-            let (is_without_collections, pointer) = (false, std::ptr::from_ref(&after).expose_provenance());
-            let inner = [
-                std::ptr::from_ref(&is_without_collections).expose_provenance(),
-                std::ptr::from_ref(&pointer).expose_provenance(),
-            ];
-            let outer = std::ptr::from_ref(&inner).expose_provenance();
-            call!(game, 0x1_40b2_d350, fn(Object, &Object), before, &outer);
-
-            let mut particulars = thing.particulars.clone();
-            let off = subject.attach(offer, &mut particulars, &rules, &catalog);
-            assert_eq!(parts_here(&particulars), parts_there(stack_extra(item, 0x35)), "round {round}");
-            let off: Vec<_> = off.into_iter().map(|(item, _)| (item, 1)).collect();
-            assert_eq!(off, *locked(&DEEDS), "round {round}");
-            came_off += off.len();
+            came_off += put_on(&thing, &subject, offer, &rules, loaded, game);
         }
         println!("{better} are better, {from_lists} take something from leveled lists");
         assert!(better > 300 && from_lists > 100);

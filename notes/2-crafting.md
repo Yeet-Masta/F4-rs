@@ -38,7 +38,7 @@ What a menu does when somebody builds something, in the order of the original:
 
 1. Add what is made, or `attach` the part and give back what came off. Loose parts get the rank in `Particulars::part_rank`.
 2. If the part was there as a loose one, take one of that with `take_from`. There is no experience for it.
-3. Otherwise `bill`: give what is left over to the container of the workbench, take what is used, and count the experience for `worth` (`Crafting::points` of `2-progress`).
+3. Otherwise `bill`: give what is left over to the container of the workbench, take what is used, and count the experience for `worth` (`progress::experience::Crafting::points`).
 4. Call `Bench::refresh`.
 
 ## What comes in from outside
@@ -57,7 +57,7 @@ What a menu does when somebody builds something, in the order of the original:
 - **Sorting is the original's own**, in `sorting`, and not `sort_by`. Things with the same price change places there, and some comparisons of the menu do not fit together. Both decide what one sees and loses. `sort_by` may even panic for such comparisons.
 - **The order of use is a part of `Bench`**, as it is a global variable in the original that is set when a menu opens.
 - **Rules only.** Texts, lists for Flash, sounds, models, and choosing junk by hand are the menus' (slices 27 and 28 of `2-map-interface`).
-- Experience is not here, since `2-progress` has it.
+- Experience is not here, since `progress` has it.
 - `Needs` knows repairs, as the original's function does. `2-settlements` has the same formula in `RepairCosts::count`, and a function `scrap` for what stands in settlements. That one joins in another order, so both are needed.
 
 ## Rows for CHANGES.md
