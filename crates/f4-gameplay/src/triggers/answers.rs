@@ -20,12 +20,12 @@ pub struct Answers {
 struct Table {
     /// What events trigger.
     triggers: HashMap<Name, Trigger>,
-    /// The file that answers all other events.
-    backup: Option<Name>,
+    /// Whether the file for everybody answers all other events.
+    has_backup: bool,
 }
 
 impl Answers {
-    /// The file for everybody, and the name by which that for the player refers to it.
+    /// The file for everybody.
     pub const EVERYBODY: &str = "Meshes\\Responses\\ActorResponse.txt";
     /// The file for the player.
     pub const PLAYER: &str = "Meshes\\Responses\\PlayerCharacterResponse.txt";
@@ -45,12 +45,7 @@ impl Answers {
             return self.everybody.triggers.get(&event).copied();
         }
         let own = self.player.triggers.get(&event);
-        own.or_else(|| {
-            // No other file is loaded before that for the player.
-            let has_backup = self.player.backup == Some(Name::new("ActorResponse"));
-            self.everybody.triggers.get(&event).filter(|_| has_backup)
-        })
-        .copied()
+        own.or_else(|| self.everybody.triggers.get(&event).filter(|_| self.player.has_backup)).copied()
     }
 }
 
@@ -66,7 +61,8 @@ impl Table {
                 continue;
             };
             if event == Name::new("BackupResponse") {
-                table.backup = Some(name);
+                // The game loads no other file before that for the player, and ignores what it does not have yet.
+                table.has_backup |= name == Name::new("ActorResponse");
             } else if let Some(trigger) = Trigger::named(name) {
                 table.triggers.insert(event, trigger);
             }

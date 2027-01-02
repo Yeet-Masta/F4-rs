@@ -14,7 +14,7 @@ use super::{
 };
 
 /// The handlers of the game, which it makes itself, by their names.
-fn handlers(game: &Game) -> HashMap<Name, usize> {
+pub fn handlers(game: &Game) -> HashMap<Name, usize> {
     call!(game, 0x1_40f6_7500, fn(),);
     // The table of the factory, with its size and its entries: a name, what makes the handler, and the next entry.
     let factory = call!(game, 0x1_40f6_6d10, fn() -> usize,) + 8;

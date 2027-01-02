@@ -6,6 +6,9 @@ mod handlers;
 mod memory;
 mod props;
 mod stage;
+#[path = "../clips/original.rs"]
+#[expect(dead_code, reason = "the tests of clips use more of it")]
+mod streams;
 
 /// Calls a function of the game.
 macro_rules! call {
