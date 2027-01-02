@@ -477,6 +477,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A movie that says that there are more than 1,000 pictures of effects | Makes them all | Makes 1,000 | Nobody | None |
 | A marker of the compass for a place of which nothing is known | Crashes in the movie | Has no picture. A target of a quest gets the marker of a quest | Nobody | None |
 | A marker right at the camera | Floats at a place that was never set | Is not shown | Nobody | `the_camera_sees_the_same` |
+| Places that somebody could not get through, in saves | Saves whatever was in the memory as their second point, which they do not have | Saves 0 | Nobody | `people_give_up_in_the_same_way` leaves these numbers out |
+| Somebody without any width close to an edge | Looks at the same place of their path over and over | Stops looking | Nobody, as all have a width | None with the game |
 
 ## Found, and not changed yet
 
@@ -604,3 +606,4 @@ Mistakes that mods may rely on:
 - **Meters of the HUD** (`2-hud-meters`): somebody dead who is shown keeps the color of before. A weapon without ammunition shows its counter in every frame, so it never goes. The number for radiation has no space for wide subtitles, so they can lie over each other. An effect with the picture 49 is shown in the Pip-Boy, but never in the HUD.
 - **Solver of bodies** (`2-solver`): if a contact has fewer points than in the last step, it forgets how fast the others came, so that less bounces. The kind of friction of a contact that is taken over is looked for in the wrong place, which makes no difference with the qualities that the game has; here each contact has one kind.
 - **Compass and crosshair** (`2-hud-compass`): the spread of shots subtracts the left edge of the movie twice, so on wider or narrower screens the lines of the crosshair are a little beside where shots go. Once quests have 16 markers, no further target gets any. If one place of a target is hostile, those after it count as hostile as well, but not those before.
+- **People who keep out of each other's way** (`2-avoid`): two who overlap and walk toward each other at the same speed do not see that they get closer. Edges that go all around somebody, as in a small room, are lost once the last one closes the circle. Who goes more slowly because of others does not look for edges. If others and an edge are in the way, only the time to the edge counts. Who begins to talk keeps the smaller room that they had before. Who waits for a door that is gone after a save was read waits until they get another path. `notes/2-avoid.md` has two more, about saves and doors.
