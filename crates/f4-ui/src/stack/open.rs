@@ -3,7 +3,7 @@
 use f4_core::name::Name;
 
 use super::{Loaded, Stack, names};
-use crate::menu::{Behavior, Depth, Features, Surface};
+use crate::menu::{Behavior, Depth, Display, Features, Surface};
 
 /// Places in the stack that matter for what one sees of the others.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -34,9 +34,14 @@ impl<E> Stack<E> {
         self.menus.get(&name).is_some_and(|loaded| loaded.is_open)
     }
 
-    /// Whether a menu is open and one sees it.
-    pub fn is_shown(&self, name: Name) -> bool {
-        self.menus.get(&name).is_some_and(|loaded| loaded.is_open && !loaded.is_covered)
+    /// Whether a menu is open and does not hide itself. Another may still [hide](Self::display) it.
+    pub fn shows_itself(&self, name: Name) -> bool {
+        self.menus.get(&name).is_some_and(|loaded| loaded.is_open && !loaded.behavior.is_hidden)
+    }
+
+    /// What one sees of a menu now.
+    pub fn display(&self, name: Name) -> Display {
+        self.menus.get(&name).map(Loaded::display_now).unwrap_or_default()
     }
 
     /// Whether a menu is in memory, open or not.
@@ -135,10 +140,28 @@ impl<E> Stack<E> {
         let menu = self.menus.get_mut(&name)?;
         menu.is_open = true;
         let behavior = menu.behavior;
-        let is_below = |open: &Name| self.depth(*open) <= Some(behavior.depth);
-        let place = self.open.partition_point(is_below);
-        self.open.insert(place, name);
+        self.open.insert(self.place_for(behavior.depth), name);
         Some(behavior)
+    }
+
+    /// Looks for the place above all open menus that are not above this depth.
+    ///
+    /// Until menus are [sorted](Self::sort) again that changed their depth, the result depends on where one looks first.
+    /// So this looks in the same places as the original.
+    fn place_for(&self, depth: Depth) -> usize {
+        let is_above = |place: usize| self.open.get(place).is_some_and(|name| self.depth(*name) > Some(depth));
+        let (mut low, mut high) = (0, self.open.len().saturating_sub(1));
+        while low < high {
+            let middle = low.midpoint(high);
+            if !is_above(middle) {
+                low = middle + 1;
+            } else if middle > low {
+                high = middle - 1;
+            } else {
+                break;
+            }
+        }
+        if is_above(low) { low } else { self.open.len().min(low + 1) }
     }
 
     /// Takes a menu away from the open ones, if it is one. Returns how it behaves.

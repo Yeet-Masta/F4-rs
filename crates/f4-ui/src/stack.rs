@@ -140,7 +140,7 @@ impl<E> Loaded<E> {
 
     fn display_now(&self) -> Display {
         let is_shown = self.is_open && !self.is_covered && !self.behavior.is_hidden;
-        Display { is_shown, has_buttons: is_shown && self.has_top_buttons && self.has(Features::HAS_BUTTONS) }
+        Display { is_shown, has_buttons: is_shown && self.has_top_buttons }
     }
 }
 
@@ -286,9 +286,10 @@ impl<E: Surroundings> Stack<E> {
         let name = if message.menu == *names::TOP { self.top(Depth::Cursor) } else { Some(message.menu) };
         let name = name.filter(|name| self.menus.contains_key(name));
         match (message.kind, name) {
-            (MessageKind::Show, Some(name)) if self.is_open(name) => {
+            // Nothing opens by being on top.
+            (MessageKind::Show, _) if self.is_open(message.menu) => {
                 message.kind = MessageKind::ShowAgain;
-                self.receive(name, &message, desk);
+                self.receive(message.menu, &message, desk);
             }
             (MessageKind::Show, _) => self.show(&message, desk, player),
             (_, None) => {}
