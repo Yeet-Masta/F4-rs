@@ -26,6 +26,11 @@ fn bytes<'a>(text: *const c_char) -> &'a [u8] {
     unsafe { CStr::from_ptr(text) }.to_bytes()
 }
 
+/// Whether two names mean the same file. The game has each name only once, in the case in which it saw it first.
+pub fn same_file(ours: &str, theirs: &str) -> bool {
+    ours.eq_ignore_ascii_case(theirs)
+}
+
 /// The number that the game has in the place of a pointer as long as it has not looked for the form.
 fn link(part: Object) -> Option<FormId> {
     /// Where small parts of forms, which have one link, have it.
@@ -93,7 +98,8 @@ fn forms_have_the_same_parts() {
         // People have that of their race, which the game looks for.
         if raw.tag.0 != *b"NPC_" {
             let model = ours.model.and_then(|model| model.path.as_deref()).unwrap_or_default();
-            assert_eq!(model, text(ask(MODEL) as *const c_char), "{who}");
+            let theirs_too = text(ask(MODEL) as *const c_char);
+            assert!(same_file(model, &theirs_too), "{who} {model} {theirs_too}");
             assert_eq!(model.len(), call!(game, MODEL_LENGTH, fn(Object) -> u32, theirs) as usize, "{who}");
         }
 

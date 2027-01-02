@@ -1,6 +1,11 @@
 //! Lists of forms.
 
+mod contents;
+mod idles;
 mod needed;
+mod packages;
+pub mod reactions;
+mod spells;
 
 use std::collections::BTreeMap;
 

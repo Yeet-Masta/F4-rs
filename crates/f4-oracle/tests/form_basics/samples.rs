@@ -2,7 +2,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs,
+    env, fs,
     sync::{LazyLock, Mutex},
 };
 
@@ -47,7 +47,7 @@ fn plugin() -> Plugin {
 
 impl Samples {
     fn new() -> Self {
-        /// How many forms of each type are enough.
+        /// How many forms of each type are enough, unless `F4_ALL_FORMS` is set.
         const ENOUGH: usize = 60;
 
         let path = data::files("esm").into_iter().find(|path| path.ends_with(MAIN)).expect("the main plugin");
@@ -68,7 +68,7 @@ impl Samples {
 
         let mut records = Vec::new();
         for all in by_type.values() {
-            let step = all.len().div_ceil(ENOUGH);
+            let step = if env::var_os("F4_ALL_FORMS").is_some() { 1 } else { all.len().div_ceil(ENOUGH) };
             let chosen = all
                 .iter()
                 .enumerate()
@@ -92,7 +92,7 @@ impl Samples {
 /// Whether the game can read a form without others. Some types have lists of all their forms, or need more of the game.
 /// Topics without a name take one of a list of settings, which belongs to dialogue.
 pub fn can_be_alone(tag: Tag) -> bool {
-    !matches!(&tag.0, b"DOBJ" | b"NAVI" | b"CPTH" | b"IDLE" | b"IMAD" | b"IMGS" | b"RACE" | b"REGN" | b"DIAL")
+    !matches!(&tag.0, b"DOBJ" | b"NAVI" | b"CPTH" | b"IDLE" | b"IMAD" | b"IMGS" | b"RACE" | b"REGN" | b"DIAL" | b"INFO")
 }
 
 /// Gives items of each type a keyword that they all have. The game itself has places for these, but names none.

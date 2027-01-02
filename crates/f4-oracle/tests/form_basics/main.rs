@@ -6,11 +6,13 @@
 
 mod flags;
 mod keywords;
+mod lists;
 mod numbers;
 mod objects;
 mod samples;
 mod shared;
 mod sources;
+mod worn;
 
 use std::{
     ffi::c_void,
@@ -62,8 +64,12 @@ fn alone() -> MutexGuard<'static, Game> {
     // SAFETY: the signatures are those of the originals.
     unsafe {
         game.replace(0x1_4015_2950, add_change as *const c_void);
-        for (address, stand_in) in
-            numbers::STAND_INS.into_iter().chain(flags::STAND_INS).chain(objects::STAND_INS).chain(keywords::STAND_INS)
+        for (address, stand_in) in numbers::STAND_INS
+            .into_iter()
+            .chain(flags::STAND_INS)
+            .chain(objects::STAND_INS)
+            .chain(keywords::STAND_INS)
+            .chain(lists::STAND_INS)
         {
             game.replace(address, stand_in);
         }

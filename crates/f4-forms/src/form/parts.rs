@@ -19,13 +19,15 @@ use crate::{
     faction::Faction,
     furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, Static, StaticCollection},
     head::HeadPart,
+    impact::Impact,
     item::{Book, Holotape, Item, ItemSounds, Key, MiscItem},
     keyword::Keyword,
     landscape::{Grass, Tree},
-    leveled::{LeveledCharacter, LeveledItem},
+    leveled::LeveledCharacter,
     light::Light,
     list::FormList,
     magic::{Enchantment, Ingestible, Ingredient, Magic, MagicEffect, Spell},
+    material::CoverMaterial,
     message::Message,
     model::Model,
     part::{Part, Recipe},
@@ -47,7 +49,7 @@ use crate::{
 pub struct Parts<'a> {
     /// The flags of its record.
     pub flags: u32,
-    /// The name that players see.
+    /// The name that players see. That of a leveled list is for what it gives, and not here.
     pub title: Option<&'a str>,
     /// Its labels. Those that [all of its type](Forms::usual_keyword) have are not among them.
     pub keywords: Option<&'a [Link<Keyword>]>,
@@ -125,6 +127,7 @@ parts! {
         destructible: form.destructible.as_ref(),
         ..Parts::default()
     };
+    cover_materials: CoverMaterial => |form| shaped(&form.model);
     doors: Door => |form| Parts {
         title: form.title.as_deref(),
         keywords: Some(&form.keywords.0),
@@ -148,6 +151,7 @@ parts! {
         ..Parts::default()
     };
     idle_markers: IdleMarker => |form| Parts { keywords: Some(&form.keywords.0), ..shaped(&form.model) };
+    impacts: Impact => |form| shaped(&form.model);
     ingestibles: Ingestible => |form| Parts {
         model: Some(&form.model.model),
         destructible: form.destructible.as_ref(),
@@ -166,7 +170,6 @@ parts! {
     keys: Key => |form| item(&form.0.item);
     keywords: Keyword => |form| titled(&form.title);
     leveled_characters: LeveledCharacter => |form| shaped(&form.model.model);
-    leveled_items: LeveledItem => |form| titled(&form.title);
     lights: Light => |form| Parts {
         title: form.title.as_deref(),
         keywords: Some(&form.keywords.0),
