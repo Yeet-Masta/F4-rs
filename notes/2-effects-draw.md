@@ -66,7 +66,27 @@ pictures.mix(&mut mix, &view, |link| record(link), |target| place_of(target));
 
 ## Proof
 
-PLACEHOLDER_PROOF
+C1 is a comparison with the game's own functions, in `crates/f4-oracle/tests/effects_draw`. Pictures are in `effects_draw_seen`: the game's shaders on `llvmpipe`, and places and colors worked out by hand.
+
+| Test | What is compared | Result |
+|---|---|---|
+| `drops_and_flakes_are_the_same` | 60 random kinds: packed corners, triangles, layout, shifts, and how many random numbers are used up | Equal, corners to the last digit of 16-bit floats |
+| `rain_and_snow_move_as_in_the_game` | 40 kinds for 50 steps each, with wind, turning cameras, and no sky | Equal |
+| `shelters_are_seen_from_the_same_place` | The matrix of the image of the roofs | Equal |
+| `shaders_learn_what_falls`, `shaders_learn_the_sizes_of_pictures`, `effects_that_fall_have_the_same_technique` | The numbers of `SetupGeometry`, `SetupMaterial` and `SetupTechnique`, and the number of the shaders | Equal. The matrix for snow is ours, see below |
+| `glows_look_as_their_records_say` | All 70 effect shaders of the owner at random moments | Equal. What the shader gets of that is proven by `glows_match` |
+| `glows_are_on_the_same_shapes` | 232 meshes, with and without the filters for hands and skin | The same 1,772 shapes glow, and 3,638 do not |
+| `the_same_light_shines`, `lights_hang_on_the_same_model` | Which magic shines, and on which model | Equal |
+| `changes_do_the_same_at_every_moment` | All 269 records of changes at 24 random moments each, 1,735 with a target | Equal to 0.002 |
+| `changes_come_and_go_as_in_the_game` | 6,000 steps in which changes begin, end, give way and go on in menus, and the mixed look after each | Equal, with up to 12 at once |
+| `all_models_hang_on_somebody` | All 153 meshes of art objects: every shape is drawn once, 117 of 270 on a bone | Ours alone |
+| `sequences_go_on_at_the_age_of_the_model` | 201 sequences: what begins late looks like what began in time | Ours alone |
+| `flakes_are_where_they_should_be`, `drops_are_as_long_as_their_way`, `roofs_keep_the_rain_out`, `snow_finds_shelter_too` | Pictures | As computed by hand |
+| `all_that_falls_has_its_shaders` | The owner's three kinds of rain | All are drawn |
+
+Which bones the parts of a model belong to is compared in `magic_looks`, and particles from skins in `particle_forces`.
+
+Planted errors: 51. 41 were found, and ten were missed. Each of those has a test now that finds it: the wind in the direction of the roofs; changes without strength; a target whose sphere nobody has computed; the value for the average brightness; parts whose bone is gone; sizes of models whose file has its own; whether a sequence repeats; stopping one; and two in the sparks, which had no test.
 
 ## Decisions
 
@@ -99,7 +119,7 @@ Found, and not changed:
 - In the camera of the player there is a state in which what is sharp goes by the root of the target and not by its middle. `picture::Target` takes both, and the caller has to leave the middle out.
 - Which change gives way to which is not in a save yet: two flags in the part of a save that has them.
 - The image of the roofs is drawn anew for each picture, as in the original. It was not measured.
-- Profiles used: `exe`, `plugins`, `meshes`, `base`. Textures of the game and the add-ons were not.
+- Profiles used: `exe`, `plugins`, `meshes`, `base`, `dlc` and `saves`. Textures of the game were not.
 
 ## Slices that should follow
 
@@ -110,8 +130,15 @@ Found, and not changed:
 
 ## Rows of the ledger
 
-PLACEHOLDER_LEDGER
+48, all by one `cargo xtask mark -`. 38 are `ported`, each with its test or with why it has none, and 10 are `dropped`: lists and objects that Rust frees, questions for the kind of a change, and moving what is not in a scene here.
+
+`BSEffectShader::SetupTechnique`, `SetupMaterial` and `SetupGeometry` stay `todo`, as others left them: what rain and snow need is in, but each does more. So do `LightEffect::Start`, `Finish`, `Revert` and the like, which belong to the life of magic, and the console command that turns the image of the roofs off.
 
 ## Checked against the skill rust-port
 
-PLACEHOLDER_RULES
+Categories: `own-`, `err-`, `num-`, `type-`, `api-`, `pat-`, `name-`, `doc-`, `coll-`, `mem-`, `closure-`, `trait-`, `test-`, `unsafe-` and `anti-`, and the house style.
+
+- Repaired, `num-overflow-explicit`: a record with very many pictures, or a shape with none, stopped the program.
+- Repaired, `test-no-tautological`: the mixing of changes was compared only with what the game hands on. Now it is compared with what the game makes of it.
+- Left aside, `num-float-compare`: numbers that the game computes from rounded sums have a tolerance, and each test says which.
+- Left aside, `own-borrow-over-clone`: a puppet keeps a copy of its mesh, as animations move the objects in it.
