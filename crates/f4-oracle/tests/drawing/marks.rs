@@ -1,6 +1,7 @@
 //! Marks of hits, and glows: what the game tells its shaders, and pictures with computed colors.
 
 mod game;
+mod skin;
 
 use f4_core::maths::Transform;
 use f4_formats::{
@@ -16,7 +17,7 @@ use f4_render::{
     mark_pass::{
         Look, Mark, MarkPass, Material, Moving, Relief, Slot,
         glow::{self, GlowPass, Kind},
-        skin,
+        skin::{TILING, look as skin_look, mesh as skin_mesh},
     },
     mesh::{Mesh, Pose},
     surface,
@@ -384,8 +385,8 @@ fn marks_on_skin_go_along_with_bones() {
         let body = Solid { mesh: Mesh::new(studio.device, &shape), color: OTHER_COLOR, place, bones: bones.to_vec() };
         // The upper left half of the square shows the picture, and some of it is beyond the edge.
         let corners = [(0, Vec2::ZERO), (2, Vec2::new(0.0, 1.25)), (1, Vec2::new(1.25, 0.0))];
-        let mark = skin::mesh(studio.device, &shape, &corners, &[[0, 1, 2]]).unwrap();
-        assert!(skin::mesh(studio.device, &shape, &corners, &[[0, 1, 3]]).is_none());
+        let mark = skin_mesh(studio.device, &shape, &corners, &[[0, 1, 2]]).unwrap();
+        assert!(skin_mesh(studio.device, &shape, &corners, &[[0, 1, 3]]).is_none());
 
         let mut pass = GeometryPass::new(studio.device, studio.queue, studio.groups, &studio.frame_buffer).unwrap();
         let mut effects = EffectPass::new(studio.device, studio.groups, &studio.frame_buffer).unwrap();
@@ -393,11 +394,11 @@ fn marks_on_skin_go_along_with_bones() {
         let targets = Targets::new(studio.device, SIZE as u32, SIZE as u32);
         let blood = [150, 20, 30];
         let picture = studio.view_of([[150, 20, 30, ALPHA]; 4], true);
-        let look = skin::look(shape.geometry.layout, 0.75);
+        let look = skin_look(shape.geometry.layout, 0.75);
         let material = effect_pass::Material {
             look: &look,
             textures: &[(effect_pass::Slot::Base, &picture)],
-            tiling: skin::TILING,
+            tiling: TILING,
             two_sided: false,
         };
         let lights = lights_of(NIGHT, Vec::new());

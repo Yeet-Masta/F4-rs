@@ -41,7 +41,9 @@ usage: f4 inspect <file> [<path in it>]
 
   --settings <folder>   where Fallout4.ini and the files beside it are
   --plugins <folder>    where Plugins.txt is
-  --language <name>     the language of texts and voices, such as de";
+  --language <name>     the language of texts and voices, such as de
+
+  --hits <impact>       puts marks of some hits where the camera looks, such as BulletConcreteImpact";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -84,6 +86,7 @@ fn take_options<'a>(args: &[&'a str]) -> Result<(Options, Vec<&'a str>)> {
             "--settings" => options.settings = Some(folder(value)?),
             "--plugins" => options.plugins = Some(folder(value)?),
             "--language" => options.language = Some(value.to_owned()),
+            "--hits" => options.hits = Some(value.to_owned()),
             _ => bail!("there is no option {arg}\n\n{USAGE}"),
         }
     }

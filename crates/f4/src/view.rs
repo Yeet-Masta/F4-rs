@@ -7,6 +7,7 @@ mod draw;
 mod hands;
 mod library;
 mod load;
+mod marks;
 mod scene;
 mod sky;
 mod viewpoint;
@@ -41,6 +42,7 @@ use self::{
     hands::Hands,
     library::Library,
     load::{Game, WindowSettings},
+    marks::Hits,
     scene::{Moment, Scene},
     viewpoint::Viewpoint,
     window::{Clock, Start, Walk},
@@ -92,7 +94,8 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let view = viewpoint.camera(SIZE);
     let card = Card::new(InstanceDescriptor::new_without_display_handle())?;
     let moment = scene.moment(wish.hour.unwrap_or(NOON))?;
-    let (mut library, things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
+    let (mut library, mut things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
+    things.hits = hits(&game, &scene, &mut library, &view, &wish.options)?;
     clouds.settle(view.position, moment.wind);
     (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
 
@@ -117,7 +120,9 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let viewpoint = wish.viewpoint(&scene)?;
     let events = EventLoop::new()?;
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
-    let (mut library, things, mut clouds, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
+    let view = viewpoint.camera([1; 2]);
+    let (mut library, mut things, mut clouds, lights) = collect(out, &game, &scene, &card, &view)?;
+    things.hits = hits(&game, &scene, &mut library, &view, &wish.options)?;
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
@@ -136,6 +141,17 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)
+}
+
+/// The hits that somebody wants to see.
+fn hits(
+    game: &Game,
+    scene: &Scene<'_>,
+    library: &mut Library<'_>,
+    view: &View,
+    options: &Options,
+) -> Result<Option<Hits>> {
+    options.hits.as_ref().map(|impact| Hits::new(game, scene, library, view, impact)).transpose()
 }
 
 /// The fastest that people can turn who stand, to the right and up, in radians per second.

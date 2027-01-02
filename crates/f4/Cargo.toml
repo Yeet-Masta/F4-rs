@@ -18,5 +18,6 @@ f4-platform.workspace = true
 f4-render.workspace = true
 f4-scene.workspace = true
 glam.workspace = true
+half.workspace = true
 wgpu.workspace = true
 winit.workspace = true

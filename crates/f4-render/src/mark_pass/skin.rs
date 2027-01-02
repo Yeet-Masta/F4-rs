@@ -20,7 +20,7 @@ pub const TILING: Tiling = Tiling { u: false, v: false };
 pub fn look(layout: VertexLayout, visibility: f32) -> Look {
     const ZERO: u32 = 1;
     const SOURCE_COLOR: u32 = 2;
-    let features = Features::DYNAMIC_DECAL | Features::DEPTH_TEST | Features::DEPTH_WRITE | Features::CAST_SHADOWS;
+    let features = Features::DYNAMIC_DECAL | Features::DEPTH_TEST | Features::DEPTH_WRITE;
     let look = Look {
         features,
         has_texture: true,

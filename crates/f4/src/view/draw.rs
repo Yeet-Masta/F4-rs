@@ -38,6 +38,7 @@ use super::{
     card::Card,
     clouds::{self, Cloud, Clouds},
     library::{Library, MATERIALS, Model, Part},
+    marks::Hits,
     sky::SkyParts,
     waters::WaterThing,
 };
@@ -69,6 +70,7 @@ pub struct Things<'a> {
     pub lands: Vec<Land>,
     pub sky: Option<SkyParts>,
     pub waters: Vec<WaterThing<'a>>,
+    pub hits: Option<Hits>,
 }
 
 /// The land of a quarter of a cell.

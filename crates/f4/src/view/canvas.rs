@@ -16,6 +16,7 @@ use f4_render::{
     geometry_pass::{self, GeometryPass, Object, Targets},
     is_seen,
     light::{LightPass, LightTargets, Lights},
+    mark_pass::MarkPass,
     shadow_pass::Caster,
     sky_pass::{SkyPass, glare_size},
     water_pass::{Water, WaterPass},
@@ -37,6 +38,7 @@ pub struct Canvas<'a> {
     queue: Queue,
     frame: FrameBuffer,
     geometry: GeometryPass<'a>,
+    marks: MarkPass<'a>,
     light: LightPass<'a>,
     effect: EffectPass<'a>,
     forward: ForwardPass<'a>,
@@ -86,6 +88,7 @@ impl<'a> Canvas<'a> {
         let lit = LightTargets::new(device, width, height);
         Ok(Self {
             geometry: GeometryPass::new(device, queue, groups, frame)?,
+            marks: MarkPass::new(device, groups)?,
             light: LightPass::new(device, groups, frame)?,
             effect: EffectPass::new(device, groups, frame)?,
             forward: ForwardPass::new(device, groups, frame)?,
@@ -218,6 +221,9 @@ impl<'a> Canvas<'a> {
         let mut commands = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
         let (targets, lit) = (&self.targets, &self.lit);
         self.geometry.draw(&mut commands, targets, view, ready.objects.iter().chain(&turning.objects));
+        if let Some(hits) = &things.hits {
+            hits.draw(&mut self.marks, &mut commands, targets, things, shot)?;
+        }
         let casters = ready.casters.iter().chain(&turning.casters);
         self.light.draw(&mut commands, targets, lit, view, lights, casters)?;
         let (clear, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);

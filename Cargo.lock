@@ -528,6 +528,7 @@ dependencies = [
  "f4-render",
  "f4-scene",
  "glam",
+ "half",
  "wgpu",
  "winit",
 ]

@@ -14,6 +14,7 @@ use f4_formats::{
         Block, Link, Nif,
         shape::{TriShape, VertexLayout, VertexPart},
     },
+    texture::Texture,
 };
 use f4_platform::files::{Files, in_folder};
 use f4_render::{
@@ -209,6 +210,11 @@ impl<'a> Library<'a> {
     /// The texture of something in the sky, if it can be read.
     pub fn sky_texture(&mut self, name: &str) -> Option<TextureView> {
         if name.is_empty() { None } else { self.texture_file(name, true) }
+    }
+
+    /// A texture that is in no file.
+    pub fn uploaded(&self, texture: &Texture, has_colors: bool) -> TextureView {
+        upload(&self.device, &self.queue, texture, has_colors)
     }
 
     /// A table that has another color for each color, or one that changes nothing.
