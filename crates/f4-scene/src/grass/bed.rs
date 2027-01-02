@@ -15,10 +15,8 @@ use f4_forms::{
 use glam::{Mat3, Vec2, Vec3};
 use half::f16;
 
-use super::{
-    Plant, Planting, Site, origin,
-    surface::{self, Spot},
-};
+use super::{Plant, Planting, Site, origin};
+use crate::land::surface::{self, Spot};
 
 /// A square of land with three by three points.
 #[derive(Clone, Copy, Debug)]
@@ -61,7 +59,7 @@ impl Bed {
 
     /// Its south-west corner in the world.
     fn corner(self, cell: [i32; 2]) -> Vec2 {
-        let quarter = Vec2::new((self.quarter % 2) as f32, (self.quarter / 2) as f32) * (Cell::SIZE / 2.0);
+        let quarter = surface::quarter_corner(self.quarter);
         let middle = [self.middle % Quarter::WIDTH, self.middle / Quarter::WIDTH].map(|place| place as f32);
         let corner = (Vec2::from(middle) - 1.0) * surface::STEP;
         Vec2::from(cell.map(|place| place as f32)) * Cell::SIZE + quarter + corner
@@ -130,7 +128,7 @@ impl Bed {
         let half_step = share * Self::SIZE * 0.5;
         let (corner, origin) = (self.corner(site.cell), origin(site.cell));
         let slopes = grass.slopes.map(cosine);
-        let [east, north] = site.cell;
+        let (surface, [east, north]) = (site.surface(), site.cell);
         let mut numbers = Numbers(east.wrapping_mul(north) as u32);
 
         let mut plants = Vec::new();
@@ -144,7 +142,7 @@ impl Bed {
                 let place = corner + middle * half_step * 2.0 + offset - origin;
                 // The ground is looked at where the rounded place is, so that plants do not float above it.
                 let place = place.to_array().map(f16::from_f32);
-                let Some(spot) = surface::spot(site, origin + Vec2::from(place.map(f16::to_f32))) else { continue };
+                let Some(spot) = surface.at(origin + Vec2::from(place.map(f16::to_f32))) else { continue };
                 let [least, greatest] = slopes;
                 let is_too_flat_or_steep = spot.normal.z > least || spot.normal.z < greatest;
                 if !is_too_flat_or_steep && is_at_right_height(grass, spot.height, site.water) {

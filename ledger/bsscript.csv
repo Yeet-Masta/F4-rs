@@ -1470,21 +1470,21 @@ address,status,rust_path,note
 0x14270a000,dropped,,nothing in the executable refers to it
 0x14270a050,dropped,,nothing in the executable refers to it
 0x14270a0a0,dropped,,nothing in the executable refers to it
-0x14270a120,todo,,
+0x14270a120,generated,f4_script::report::Report,
 0x14270a140,generated,,
-0x14270a160,todo,,
+0x14270a160,generated,f4_script::report::Report,
 0x14270a220,generated,,
-0x14270a260,todo,,
-0x14270a340,todo,,
+0x14270a260,dropped,,"counts errors for the reader of scripts, which here returns an error"
+0x14270a340,dropped,,"counts errors for the reader of scripts, which here returns an error"
 0x14270a430,dropped,,nothing in the executable refers to it
 0x14270a510,dropped,,nothing in the executable refers to it
 0x14270a5e0,dropped,,nothing in the executable refers to it
 0x14270a6b0,dropped,,nothing in the executable refers to it
 0x14270a780,dropped,,nothing in the executable refers to it
-0x14270a8f0,todo,,
+0x14270a8f0,ported,f4_script::machine::trace::Execution::write_down,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
 0x14270ab20,todo,,
 0x14270ab90,dropped,,nothing in the executable refers to it
-0x14270ac20,todo,,
+0x14270ac20,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14270b000,dropped,,nothing in the executable refers to it
 0x14270b250,todo,,
 0x14270b440,todo,,
@@ -1500,7 +1500,7 @@ address,status,rust_path,note
 0x14270ba90,dropped,,nothing in the executable refers to it
 0x14270baf0,dropped,,nothing in the executable refers to it
 0x14270bb50,dropped,,nothing that the game calls leads to it
-0x14270bc10,todo,,
+0x14270bc10,dropped,,"counts errors for the reader of scripts, which here returns an error"
 0x14270bdb0,dropped,,nothing in the executable refers to it
 0x14270be40,dropped,,nothing in the executable refers to it
 0x14270bea0,dropped,,nothing in the executable refers to it
@@ -2426,7 +2426,7 @@ address,status,rust_path,note
 0x1427369d0,todo,,
 0x142736de0,todo,,
 0x142736f10,ported,f4_script::machine::calls::Execution::end_latent,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x142737530,todo,,
+0x142737530,generated,f4_script::machine::Machine::take_log,
 0x142737540,todo,,
 0x142737550,todo,,
 0x142737560,todo,,
@@ -2472,7 +2472,7 @@ address,status,rust_path,note
 0x14273cb00,todo,,
 0x14273cb10,todo,,
 0x14273cc00,ported,f4_script::machine::crowd::Machine::describe_stacks,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
-0x14273cf40,todo,,
+0x14273cf40,ported,f4_script::native::Call::say_with_caller,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
 0x14273d090,todo,,
 0x14273d1e0,todo,,
 0x14273d430,todo,,
