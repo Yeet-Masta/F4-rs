@@ -11,7 +11,6 @@ use super::{
 use crate::{
     menu::Reach,
     movie::{self, Movie, Object},
-    objects,
 };
 
 settings! {
@@ -240,16 +239,17 @@ impl RadioPage {
             ("active", names::IS_ACTIVE),
             ("enabled", names::IS_IN_RANGE),
         ];
-        let Some(list) = rows::emptied(movie, info, "RadioList") else { return };
+        let movie::Value::Object(list) = movie.member(info, "RadioList") else { return };
+        let mut stations = Vec::new();
         for &station in tree.items(tree.group(Group::Radio)) {
             let has_name =
                 matches!(rows::value(tree, station, names::TEXT), Some(Value::Text(name)) if !name.is_empty());
             if has_name {
                 let members = MEMBERS.map(|(member, name)| (member, rows::shown(tree, station, name)));
-                let station = rows::create(movie, members);
-                objects::push(movie, &list, station);
+                stations.push(rows::create(movie, members));
             }
         }
+        rows::replace(movie, &list, stations);
     }
 
     /// Puts the hand to the dial, or takes it away.

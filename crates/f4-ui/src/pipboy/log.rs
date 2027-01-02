@@ -12,7 +12,6 @@ use super::{
 use crate::{
     menu::Reach,
     movie::{self, Movie, Object},
-    objects,
 };
 
 /// A group of numbers that the page has a title for.
@@ -130,7 +129,8 @@ pub struct LogPage;
 impl LogPage {
     /// Fills the list `GeneralStatsList` of `info` with a list for each [`Category`].
     pub fn write(tree: &Tree, info: &Object, movie: &mut dyn Movie) {
-        let Some(list) = rows::emptied(movie, info, "GeneralStatsList") else { return };
+        let movie::Value::Object(list) = movie.member(info, "GeneralStatsList") else { return };
+        let mut categories = Vec::new();
         for &category in tree.items(tree.group(Group::Log)) {
             let mut lines = Vec::new();
             for &line in rows::items(tree, category, names::LIST) {
@@ -142,9 +142,9 @@ impl LogPage {
             }
             let lines = movie.create_array(&lines);
             let title = rows::shown(tree, category, names::TEXT);
-            let category: movie::Value = rows::create(movie, [(names::TEXT, title), (names::LIST, lines)]);
-            objects::push(movie, &list, category);
+            categories.push(rows::create(movie, [(names::TEXT, title), (names::LIST, lines)]));
         }
+        rows::replace(movie, &list, categories);
     }
 }
 

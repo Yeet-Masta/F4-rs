@@ -7,9 +7,8 @@ use super::{Follow, SMALL, source::names};
 use crate::{
     menu::Reach,
     movie::{Movie, Nobody, Object, Value},
-    objects,
     pipboy::{
-        data::{self, Group, Tree},
+        data::{self, Entry, Group, Tree},
         menu::{Host, Part},
         rows,
     },
@@ -58,27 +57,24 @@ pub struct QuestsPage;
 impl QuestsPage {
     /// Fills the list `QuestsList` of `info`. The movie asks for the objectives when the player looks at a quest.
     pub fn write(tree: &Tree, info: &Object, movie: &mut dyn Movie) {
-        let Some(list) = rows::emptied(movie, info, "QuestsList") else { return };
-        for &quest in tree.items(tree.group(Group::Quests)) {
-            let quest = rows::create(movie, OF_QUEST.map(|(member, name)| (member, rows::shown(tree, quest, name))));
-            objects::push(movie, &list, quest);
-        }
+        let Value::Object(list) = movie.member(info, "QuestsList") else { return };
+        let quests = tree.items(tree.group(Group::Quests)).iter();
+        let members = |quest: &Entry| OF_QUEST.map(|(member, name)| (member, rows::shown(tree, *quest, name)));
+        let quests: Vec<_> = quests.map(|quest| rows::create(movie, members(quest))).collect();
+        rows::replace(movie, &list, quests);
     }
 
     /// Fills `list` with the objectives of a quest, which is an object that the movie got by [`write`](Self::write). The
     /// newest one comes first, and those of which it is enough to do one are a single line.
     pub fn write_objectives(tree: &Tree, quest: &Object, list: &Object, words: &Words, movie: &mut dyn Movie) {
         let [id, instance, kind] = ["formID", "instance", "type"].map(|name| movie.member(quest, name).unsigned());
-        objects::clear(movie, list);
         let is = |quest, name, number| rows::value(tree, quest, name) == Some(&data::Value::Unsigned(number));
-        let quests = tree.items(tree.group(Group::Quests)).iter();
-        let Some(&quest) =
-            quests.into_iter().find(|quest| is(**quest, names::QUEST, id) && is(**quest, names::INSTANCE, instance))
-        else {
-            return;
-        };
+        let mut quests = tree.items(tree.group(Group::Quests)).iter();
+        let quest = quests.find(|quest| is(**quest, names::QUEST, id) && is(**quest, names::INSTANCE, instance));
+        let objectives = quest.map_or(&[][..], |quest| rows::items(tree, *quest, names::OBJECTIVES));
+        let mut lines = Vec::new();
         let mut alternatives = String::new();
-        for &objective in rows::items(tree, quest, names::OBJECTIVES).iter().rev() {
+        for &objective in objectives.iter().rev() {
             let shown = |name| rows::shown(tree, objective, name);
             let text = shown(names::TEXT).text();
             if shown(names::IS_ALTERNATIVE).is_true() {
@@ -99,9 +95,9 @@ impl QuestsPage {
             if target != Value::Undefined {
                 members.push(("questTargetID", target));
             }
-            let objective = rows::create(movie, members);
-            objects::push(movie, list, objective);
+            lines.push(rows::create(movie, members));
         }
+        rows::replace(movie, list, lines);
     }
 }
 

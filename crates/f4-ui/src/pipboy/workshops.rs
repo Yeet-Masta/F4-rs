@@ -11,7 +11,6 @@ use super::{
 use crate::{
     menu::Reach,
     movie::{self, Movie, Object},
-    objects,
 };
 
 /// Something that the page lists for each settlement. It is an actor value of its workbench.
@@ -65,7 +64,8 @@ pub trait Settlements {
     /// the page no line for it.
     fn stock_name(&self, stock: Stock) -> Option<&str>;
 
-    /// How much a settlement has of something.
+    /// How much a settlement has of something: for [`Stock::Population`] and [`Stock::Beds`], the base of the actor value,
+    /// and for all others what it is now.
     fn stock(&self, workbench: FormId, stock: Stock) -> f32;
 
     /// What people need.
@@ -253,7 +253,8 @@ pub struct WorkshopsPage;
 impl WorkshopsPage {
     /// Fills the list `WorkshopsList` of `info` with the settlements of the player.
     pub fn write(tree: &Tree, info: &Object, movie: &mut dyn Movie) {
-        let Some(list) = rows::emptied(movie, info, "WorkshopsList") else { return };
+        let movie::Value::Object(list) = movie.member(info, "WorkshopsList") else { return };
+        let mut shown = Vec::new();
         for &settlement in tree.items(tree.group(Group::Workshops)) {
             if rows::value(tree, settlement, names::IS_OWNED) != Some(&Value::Bool(true)) {
                 continue;
@@ -266,9 +267,9 @@ impl WorkshopsPage {
             let members = [names::TEXT, names::MAP_MARKER, names::RATING, names::HAS_RAIDERS];
             let members = members.map(|name| (name, rows::shown(tree, settlement, name)));
             let lines = movie.create_array(&lines);
-            let settlement = rows::create(movie, members.into_iter().chain([(names::LIST, lines)]));
-            objects::push(movie, &list, settlement);
+            shown.push(rows::create(movie, members.into_iter().chain([(names::LIST, lines)])));
         }
+        rows::replace(movie, &list, shown);
     }
 }
 

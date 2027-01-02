@@ -15,7 +15,7 @@ use crate::pipboy::{
 pub(super) mod names {
     /// The name of a quest, or the text of an objective.
     pub const TEXT: &str = "text";
-    /// The name of a quest for the editor, by which the movie finds the animation for it.
+    /// The file of the animation for a quest.
     pub const MOVIE: &str = "SWFFile";
     pub const QUEST: &str = "formID";
     pub const INSTANCE: &str = "instance";
@@ -116,12 +116,12 @@ impl Quests {
             }
             Heading::Quest(quest, instance) => {
                 let record = journal.forms().quests.get(quest);
-                let name = record.and_then(|quest| quest.name);
+                let animation = record.and_then(|quest| quest.data.animation.as_deref());
                 let kind = record.map_or(0, |quest| quest.data.kind);
                 let course = journal.course(quest);
                 let is_current = course.instance == instance;
                 insert(names::TEXT, journal.title(quest, instance).as_str().into());
-                insert(names::MOVIE, name.as_deref().unwrap_or_default().into());
+                insert(names::MOVIE, animation.unwrap_or_default().into());
                 insert(names::QUEST, quest.0.into());
                 insert(names::INSTANCE, instance.into());
                 insert(names::IS_ACTIVE, (course.is_followed && is_current).into());
