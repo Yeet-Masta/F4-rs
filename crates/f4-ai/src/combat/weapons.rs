@@ -312,7 +312,8 @@ impl Weapons {
         if !equipment.slots.intersects(slots) {
             return None;
         }
-        equipment.items.iter().copied().find(|&key| self.items[key].place.used.intersects(slots))
+        let takes = |key| self.items.get(key).is_some_and(|item| item.place.used.intersects(slots));
+        equipment.items.iter().copied().find(|&key| takes(key))
     }
 
     /// Whether an item is in their hands.

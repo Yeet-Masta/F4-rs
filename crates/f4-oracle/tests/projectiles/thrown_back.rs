@@ -18,6 +18,8 @@ use crate::{
 
 /// What perks are asked for: `ENTRY_POINT_RICOCHET_CHANCE`.
 const CHANCE: u32 = 0x2c;
+/// Where a projectile of the game has the weapon that it comes from.
+const WEAPON: usize = 0x238;
 
 thread_local! {
     /// Whether somebody has such a perk, the health that they have, and the most that they can have.
@@ -93,18 +95,136 @@ struct Count {
     others: u32,
 }
 
+/// A shot of the original and of ours at somebody.
+struct Throwing {
+    around: Around,
+    rules: Rules,
+    theirs: usize,
+    ours: Projectile,
+    random: Random,
+    /// Only what comes from a weapon can be thrown back.
+    is_spell: bool,
+    has_perk: bool,
+}
+
+/// The health that somebody has, and the most that they can have: some have none at all, and some more than that.
+fn healths(random: &mut Random) -> [f32; 2] {
+    let most = [0.0, 100.0, random.between(1.0, 500.0)][random.below(3) as usize];
+    [most * [0.0, 1.0, random.unit(), 1.2][random.below(4) as usize], most]
+}
+
+impl Throwing {
+    /// Begins a shot of `shooter`, an object or somebody, at `target`, as if from `weapon`.
+    fn begin(game: &Game, number: u32, [shooter, target, weapon]: [usize; 3], random: &mut Random) -> Self {
+        const CLASSES: [(u32, usize, usize); 2] =
+            [(Record::MISSILE, 0x140fc3220, 0x140fc46c0), (Record::ARROW, 0x140fa20c0, 0x140fa25c0)];
+        const FULL_HEALTH_PART: usize = 0x1437276b0;
+        const FORM_TYPE: usize = 0x1a;
+        const PERSON_TYPE: u8 = 0x41;
+
+        let (motion, constructor, prepare) = CLASSES[random.below(2) as usize];
+        let mut pair = pair(game, random, &[motion]);
+        pair.set_flags(pair.record.flags & !(Record::EXPLODES | Record::HAS_OTHER_TRIGGER));
+        for (offset, field) in [(0xc8, &mut pair.record.speed), (0xcc, &mut pair.record.range)] {
+            *field = field.clamp(1_000.0, 20_000.0);
+            put(pair.form.address, offset, *field);
+        }
+        let origin = place(random, 5_000.0);
+        let angles = [random.angle(), random.between(-1.2, 1.2)];
+        let is_person = get::<u8>(shooter, FORM_TYPE) == PERSON_TYPE;
+        put(shooter, at::PLACE, (origin + place(random, 100.0)).to_array());
+        let references = vec![shooter, target];
+        let theirs = construct(game, constructor, launch_data(&pair, origin, angles, shooter, 0));
+        // The original's spell is only a shot without a weapon, so the rest of what it does is not compared.
+        let is_spell = random.below(8) == 0;
+        put(theirs, WEAPON, if is_spell { 0 } else { weapon });
+
+        let [health, most_health] = healths(random);
+        let has_perk = random.below(4) != 0;
+        let most = [0.0, 0.5, 1.0, random.unit()][random.below(4) as usize];
+        PERSON.set((has_perk, [health, most_health]));
+        let health = if most_health > 0.0 { health / most_health } else { 0.0 };
+        let mut rules = Rules::default();
+        rules.ricochets.full_health = [0.25, random.unit()][random.below(2) as usize];
+        // SAFETY: a number of the game.
+        unsafe { *game.global(FULL_HEALTH_PART) = rules.ricochets.full_health };
+
+        let way = forward(angles);
+        let wall = Wall {
+            point: origin + way * random.between(50.0, 900.0),
+            normal: (place(random, 0.7) - way).normalize(),
+            layer: 1,
+            owner: Owner::Person(1),
+            ..Wall::default()
+        };
+        let around = Around {
+            walls: vec![wall],
+            has_heights: true,
+            has_person_as_shooter: is_person,
+            ricochet: has_perk.then_some(Ricochet { most, health }),
+            ..Around::new(game, &[is_person, true], references.clone())
+        };
+        let body = stage::set(game, around.walls.clone(), references, false);
+        stage::STAGE.with_borrow_mut(|stage| {
+            stage.flying = theirs;
+            stage.with_model = theirs;
+            stage.holds_on = true;
+            stage.shooter = stage::handle(game, shooter);
+            stage.perks = vec![(CHANCE, 2, most)];
+        });
+        stage::place_body(body, origin);
+        let damage = [0.0, 10.0][random.below(2) as usize];
+        put(theirs, at::DAMAGE, damage);
+        hits::give_model(theirs, body, origin, angles);
+        let_fly(game, theirs, prepare, 0);
+        put(theirs, at::TIMER, pair.record.explosion_time);
+
+        let shot = Shot {
+            spell: is_spell.then(SpellCarried::default),
+            ..around.shot(origin, angles, Some(0), None, damage, State::empty())
+        };
+        let design = around.design(&pair.record, false);
+        let mut own_random = game.random(number);
+        let mut events = Vec::new();
+        let mut moment = around.moment(0.0, &rules, &mut own_random, &mut events);
+        let ours = Projectile::launch(design, &shot, &mut moment).expect("a projectile");
+        Self { around, rules, theirs, ours, random: own_random, is_spell, has_perk }
+    }
+
+    /// Lets a frame pass on both sides, and compares them. Once it hit, it says whether it was thrown back.
+    fn advance(&mut self, game: &Game, seconds: f32, case: &str) -> Option<bool> {
+        const SHOOTER: usize = 0x1a8;
+        const WAS_THROWN_BACK: u64 = 1 << 36;
+
+        let mut events = Vec::new();
+        update(game, self.theirs);
+        self.ours.update(&mut self.around.moment(seconds, &self.rules, &mut self.random, &mut events));
+        let (mut seen, mut theirs_seen) = (hits::seen_after_hit(&self.around, &events), stage::seen());
+        // To which side a shot turns over that falls off along its own way, as those do that are thrown back, hangs on
+        // the last bits. `hits` compares it for all others.
+        for seen in [&mut seen, &mut theirs_seen] {
+            seen.retain(|seen| !matches!(seen, Seen::Spun { .. }));
+        }
+        // As in `hits`, what falls off flies a little differently.
+        let precision = Precision::Near(if hits::is_thrown(&seen) { 0.02 } else { 1e-5 });
+        if !self.is_spell {
+            precision.assert_same_events(&seen, &theirs_seen, case);
+        }
+        let was_thrown_back = get::<u64>(self.theirs, at::FLAGS) & WAS_THROWN_BACK != 0;
+        assert_eq!(self.ours.state.contains(State::RICOCHETED), was_thrown_back, "{case}");
+        let index = self.ours.shooter.map(|key| self.around.index(key));
+        let shooter = index.map_or(0, |index| stage::handle(game, self.around.references[index]));
+        assert_eq!(shooter, get::<u32>(self.theirs, SHOOTER), "the shooter, {case}");
+        events.iter().any(|event| matches!(event, Event::Hit(_))).then_some(was_thrown_back)
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn they_throw_back_the_same() {
     const SHOTS: u32 = if cfg!(debug_assertions) { 4_000 } else { 40_000 };
     const FRAMES: usize = 120;
     const SECONDS: f32 = 1.0 / 60.0;
-    const CLASSES: [(u32, usize, usize); 2] =
-        [(Record::MISSILE, 0x140fc3220, 0x140fc46c0), (Record::ARROW, 0x140fa20c0, 0x140fa25c0)];
-    const SHOOTER: usize = 0x1a8;
-    const WEAPON: usize = 0x238;
-    const WAS_THROWN_BACK: u64 = 1 << 36;
-    const FULL_HEALTH_PART: usize = 0x1437276b0;
 
     let mut game = game();
     prepare(&mut game);
@@ -116,99 +236,13 @@ fn they_throw_back_the_same() {
     let mut random = Random::new(9);
     let mut count = Count::default();
     for number in 0..SHOTS {
-        let (motion, constructor, prepare) = CLASSES[random.below(2) as usize];
-        let mut pair = pair(&game, &mut random, &[motion]);
-        pair.set_flags(pair.record.flags & !(Record::EXPLODES | Record::HAS_OTHER_TRIGGER));
-        for (offset, field) in [(0xc8, &mut pair.record.speed), (0xcc, &mut pair.record.range)] {
-            *field = field.clamp(1_000.0, 20_000.0);
-            put(pair.form.address, offset, *field);
-        }
-        let origin = place(&mut random, 5_000.0);
-        let angles = [random.angle(), random.between(-1.2, 1.2)];
-        let is_person = random.below(2) == 0;
-        let shooter = shooters[usize::from(is_person)];
-        put(shooter, at::PLACE, (origin + place(&mut random, 100.0)).to_array());
-        let references = vec![shooter, target];
-        let theirs = construct(&game, constructor, launch_data(&pair, origin, angles, shooter, 0));
-        // Only what comes from a weapon can be thrown back. The original's spell is only a shot without a weapon, so the
-        // rest of what it does is not compared.
-        let is_spell = random.below(8) == 0;
-        put(theirs, WEAPON, if is_spell { 0 } else { weapon });
-
-        // Some have no health at all, and some more than they should have.
-        let most_health = [0.0, 100.0, random.between(1.0, 500.0)][random.below(3) as usize];
-        let health = most_health * [0.0, 1.0, random.unit(), 1.2][random.below(4) as usize];
-        let has_perk = random.below(4) != 0;
-        let chance = [0.0, 0.5, 1.0, random.unit()][random.below(4) as usize];
-        PERSON.set((has_perk, [health, most_health]));
-        let ricochet = has_perk
-            .then(|| Ricochet { most: chance, health: if most_health > 0.0 { health / most_health } else { 0.0 } });
-        let mut rules = Rules::default();
-        rules.ricochets.full_health = [0.25, random.unit()][random.below(2) as usize];
-        // SAFETY: a number of the game.
-        unsafe { *game.global(FULL_HEALTH_PART) = rules.ricochets.full_health };
-
-        let way = forward(angles);
-        let wall = Wall {
-            point: origin + way * random.between(50.0, 900.0),
-            normal: (place(&mut random, 0.7) - way).normalize(),
-            layer: 1,
-            owner: Owner::Person(1),
-            ..Wall::default()
-        };
-        let around = Around {
-            walls: vec![wall],
-            has_heights: true,
-            has_person_as_shooter: is_person,
-            ricochet,
-            ..Around::new(&game, &[is_person, true], references.clone())
-        };
-        let body = stage::set(&game, around.walls.clone(), references, false);
-        stage::STAGE.with_borrow_mut(|stage| {
-            stage.flying = theirs;
-            stage.with_model = theirs;
-            stage.holds_on = true;
-            stage.shooter = stage::handle(&game, shooter);
-            stage.perks = vec![(CHANCE, 2, chance)];
-        });
-        stage::place_body(body, origin);
-        let damage = [0.0, 10.0][random.below(2) as usize];
-        put(theirs, at::DAMAGE, damage);
-        hits::give_model(theirs, body, origin, angles);
-        let_fly(&game, theirs, prepare, 0);
-        put(theirs, at::TIMER, pair.record.explosion_time);
-
-        let shot = Shot {
-            spell: is_spell.then(SpellCarried::default),
-            ..around.shot(origin, angles, Some(0), None, damage, State::empty())
-        };
-        let design = around.design(&pair.record, false);
-        let mut own_random = game.random(number);
-        let mut events = Vec::new();
-        let mut ours = Projectile::launch(design, &shot, &mut around.moment(0.0, &rules, &mut own_random, &mut events))
-            .expect("a projectile");
+        let shooter = shooters[random.below(2) as usize];
+        let mut throwing = Throwing::begin(&game, number, [shooter, target, weapon], &mut random);
         for frame in 0..FRAMES {
-            let case = format!("shot {number}, frame {frame}, {ricochet:?}, {:?}, {:?}", ours.kind, around.walls);
-            events.clear();
-            update(&game, theirs);
-            ours.update(&mut around.moment(SECONDS, &rules, &mut own_random, &mut events));
-            let (mut seen, mut theirs_seen) = (hits::seen_after_hit(&around, &events), stage::seen());
-            // To which side a shot turns over that falls off along its own way, as those do that are thrown back, hangs
-            // on the last bits. `hits` compares it for all others.
-            for seen in [&mut seen, &mut theirs_seen] {
-                seen.retain(|seen| !matches!(seen, Seen::Spun { .. }));
-            }
-            // As in `hits`, what falls off flies a little differently.
-            let precision = Precision::Near(if hits::is_thrown(&seen) { 0.02 } else { 1e-5 });
-            if !is_spell {
-                precision.assert_same_events(&seen, &theirs_seen, &case);
-            }
-            let was_thrown_back = get::<u64>(theirs, at::FLAGS) & WAS_THROWN_BACK != 0;
-            assert_eq!(ours.state.contains(State::RICOCHETED), was_thrown_back, "{case}");
-            let own = ours.shooter.map_or(0, |key| stage::handle(&game, around.references[around.index(key)]));
-            assert_eq!(own, get::<u32>(theirs, SHOOTER), "the shooter, {case}");
-            if events.iter().any(|event| matches!(event, Event::Hit(_))) {
-                *match (was_thrown_back, has_perk && !is_spell) {
+            let around = &throwing.around;
+            let case = format!("shot {number}, frame {frame}, {:?}, {:?}", around.ricochet, around.walls);
+            if let Some(was_thrown_back) = throwing.advance(&game, SECONDS, &case) {
+                *match (was_thrown_back, throwing.has_perk && !throwing.is_spell) {
                     (true, _) => &mut count.thrown_back,
                     (false, true) => &mut count.kept,
                     (false, false) => &mut count.others,

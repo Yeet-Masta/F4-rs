@@ -407,7 +407,7 @@ pub struct Theirs {
     style: Object,
     /// Whatever only has to stay.
     _others: Vec<Object>,
-    _functions: Vec<Box<[*const c_void; 0x140]>>,
+    _functions: Vec<[*const c_void; 0x140]>,
     /// The items and stacks of the inventory.
     piles: Vec<Object>,
     slots: Object,
@@ -421,7 +421,7 @@ const BLOCK_LABEL: usize = 0x1_459d_c1b0;
 impl Theirs {
     /// Somebody who has not looked yet. Call this while the stand-ins are there.
     pub fn new(game: &Game) -> Self {
-        let mut functions: Vec<Box<[*const c_void; 0x140]>> = (0..3).map(|_| Box::new([ptr::null(); 0x140])).collect();
+        let mut functions = vec![[ptr::null::<c_void>(); 0x140]; 3];
         let [of_actor, of_values, of_caster] = &mut functions[..] else { unreachable!() };
         of_actor[0x198 / 8] = answers::actor as *const c_void;
         of_actor[0x390 / 8] = answers::unlock as *const c_void;

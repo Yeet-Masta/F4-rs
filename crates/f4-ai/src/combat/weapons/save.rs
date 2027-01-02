@@ -276,10 +276,22 @@ impl Ranges {
     fn numbers(&self) -> [f32; 12] {
         let Self { max, optimal, extent, collision_extent, target, .. } = *self;
         let Self { farthest, farthest_optimal, needed, factor, sight, .. } = *self;
-        let [near, far] = [optimal, target].map(|range| [range.min, range.max]);
-        let bodies = [max, near[0], near[1], extent, collision_extent, far[0], far[1]];
-        let weapons = [farthest, farthest_optimal, needed, factor, sight];
-        std::array::from_fn(|place| bodies.into_iter().chain(weapons).nth(place).unwrap_or_default())
+        let Range { min, max: best_max } = optimal;
+        let Range { min: nearest, max: widest } = target;
+        [
+            max,
+            min,
+            best_max,
+            extent,
+            collision_extent,
+            nearest,
+            widest,
+            farthest,
+            farthest_optimal,
+            needed,
+            factor,
+            sight,
+        ]
     }
 
     fn from_numbers(numbers: [f32; 12]) -> Self {
