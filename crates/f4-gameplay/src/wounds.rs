@@ -9,8 +9,8 @@
 //! others. Animations are asked for, as what comes next depends on whether they begin.
 //!
 //! Beside that, this module says to which limb a hit [belongs](limbs), what comes with [lost](limbs::lost) and crippled
-//! ones, where [`blood`] goes, what [things](struck) do that fly against somebody, how hard a [`fall`] is, how a deadly blow [pushes](push), and what somebody
-//! [sees](sight) of their target in V.A.T.S.
+//! ones, where [`blood`] goes, what [things](struck) do that fly against somebody, how hard a [`fall`] is, how a deadly
+//! blow [pushes](push), and what somebody [sees](sight) of their target in V.A.T.S.
 
 mod acting;
 pub mod blood;

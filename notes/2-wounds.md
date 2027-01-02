@@ -41,7 +41,7 @@ All of it is in `f4_gameplay::wounds`. Nothing calls it yet.
 | `bumps::*` | 60,000 | The same, and the goal, the spheres and what is asked about places |
 | `changes::bodies_turn_to_the_same` | 20,000 | The same, and what is written down of lost limbs |
 | `bleeding::the_same_blood_flows` | 40,000 hits | With all sets, materials and textures of the owner's plugins: what appears where, its size and turn, and as many dice |
-| `limbs_off::*` | 104,000 | Limbs, effects, cuts, and which race the blood is of |
+| `limbs_off::*` | 122,000 | Limbs, effects, cuts, and which race the blood is of |
 | `plain::*`, `sights::*`, the others | | Timers, forces, damage, weapons, things, cameras |
 
 **People are made up**, not of the owner's races: the functions ask a race only for a few bits and for its parts, and both are random here.
@@ -116,7 +116,7 @@ Over the whole diff: `own-`, `err-`, `api-`, `type-`, `trait-`, `name-`, `num-`,
 
 ## Ledger
 
-97 rows: 80 `ported`, 4 `generated`, 13 `dropped`. `cargo xtask mark -` with:
+97 rows: 82 `ported`, 4 `generated`, 11 `dropped`. `cargo xtask mark -` with:
 
 ```text
 ported	f4_gameplay::wounds::limbs::parts_of crates/f4-oracle/tests/wounds/limbs_off.rs::bodies_have_the_same_parts	0x140d6fdc0
