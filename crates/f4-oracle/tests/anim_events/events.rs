@@ -66,7 +66,7 @@ fn original_idles(game: &Game, behavior: Name) -> Name {
 }
 
 /// Lets the game read a file, as it does with each in the folder.
-fn load(game: &Game, contents: &[u8]) {
+pub fn load(game: &Game, contents: &[u8]) {
     /// The number of a file, and that of `DirList.txt`, which is not read.
     const FILE: [u32; 2] = [1, 2];
     const LIST: [u32; 2] = [3, 4];

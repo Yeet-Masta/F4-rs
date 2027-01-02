@@ -252,7 +252,7 @@ fn turn_to_each_other(leader: &mut Body, other: &mut Body, wanted: &Transform, t
     for (body, heading) in [(other, other_heading), (leader, leader_heading)] {
         let current = angles(&body.place.rotation);
         let about_z = half_turn_at_most(heading - current.z) * part;
-        // Whoever leans gets the same angles once more. Nobody in a scene does.
+        // Whoever leans gets the same angles once more, as in the original.
         body.place.rotation *= from_angles(AngleOrder::Xyz, current.with_z(about_z));
     }
 }

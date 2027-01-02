@@ -9,9 +9,10 @@ use f4_animation::{
 };
 use f4_core::{name::Name, random::Random};
 use f4_oracle::game::{Game, game};
-use glam::{Quat, Vec3};
+use glam::{EulerRot, Quat, Vec3};
 
 use crate::{
+    events::load,
     original::{Address, Scrap, Text},
     stage::Stage,
     world::some,
@@ -50,6 +51,16 @@ fn original_at(game: &Game, clips: &Scrap<Played>, time: f32) -> Option<(Vec3, Q
     is_known.then(|| (place, turn.normalize()))
 }
 
+/// Compares where a clip leads somebody after some time, and gives how they are turned then.
+fn compare(game: &Game, course: &Course, theirs: &Scrap<Played>, time: f32) -> Quat {
+    let (place, turn) = course.at(time);
+    let (their_place, their_turn) = original_at(game, theirs, time).unwrap();
+    // The game has fast stand-ins for the sine and the arc tangent.
+    let is_same = place.abs_diff_eq(their_place, 0.001) && turn.dot(their_turn).abs() > 0.999_99;
+    assert!(is_same, "{course:?} {time}: {place} {turn}, {their_place} {their_turn}");
+    turn
+}
+
 #[test]
 #[ignore = "needs the game and its files"]
 fn clips_after_events_lead_to_the_same_place() {
@@ -77,11 +88,7 @@ fn clips_after_events_lead_to_the_same_place() {
             // SAFETY: the signature of `GetAnimationEndTime`.
             assert_eq!(course.duration(), unsafe { game.function::<Duration>(0x1_4080_0140)(&raw const theirs) });
             for time in [course.duration(), 0.0, random.unit() * course.duration()] {
-                let (place, turn) = course.at(time);
-                let (their_place, their_turn) = original_at(&game, &theirs, time).unwrap();
-                let is_same = place.abs_diff_eq(their_place, 0.001) && turn.dot(their_turn).abs() > 0.999_999;
-                assert!(is_same, "{graph} {event:?} {time}: {place} {turn}, {their_place} {their_turn}");
-                turned += usize::from(turn.w.abs() < 0.9);
+                turned += usize::from(compare(&game, &course, &theirs, time).w.abs() < 0.9);
             }
             // The game's own names of the events for both feet.
             for (foot, name) in [0x1_458d_5310, 0x1_458d_5318].into_iter().enumerate() {
@@ -100,4 +107,73 @@ fn clips_after_events_lead_to_the_same_place() {
     }
     println!("{found} clips, {mirrored} mirrored, {turned} turns, {steps} steps, {missing} events without one");
     assert!(found > 1_000 && turned > 100 && steps > 100 && missing > 10);
+}
+
+/// A file with binary numbers after its first line.
+struct Writer(Vec<u8>);
+
+impl Writer {
+    fn new() -> Self {
+        Self(b"V4\n".to_vec())
+    }
+
+    fn name(mut self, name: &str) -> Self {
+        self.0.push(u8::try_from(name.len() + 1).unwrap());
+        self.0.extend(name.bytes().chain([0]));
+        self
+    }
+
+    fn count(mut self, count: u32) -> Self {
+        self.0.extend(count.to_le_bytes());
+        self
+    }
+
+    fn reals(mut self, numbers: &[f32]) -> Self {
+        self.0.extend(numbers.iter().flat_map(|number| number.to_le_bytes()));
+        self
+    }
+
+    fn flags(mut self, flags: [bool; 2]) -> Self {
+        self.0.extend(flags.map(u8::from));
+        self
+    }
+}
+
+/// Clips that lean, are mirrored, and begin in the middle of their animation. Few of the game's own do, and none of them
+/// leans at its start.
+#[test]
+#[ignore = "needs the game and its files"]
+fn leaning_clips_lead_to_the_same_place() {
+    let mut game = game();
+    let mut stage = Stage::new(&mut game);
+    let random = &mut Random::new(38);
+    for round in 0..2_000 {
+        let graph = GraphId(3 << 40 | round);
+        let (behavior, path) = (format!("Leaning{round}.hkx"), format!(r"Leaning{round}\Sit"));
+        let duration = 1.0 + random.unit();
+        let clips = Writer::new().name(&behavior).count(1).name("Sit").name("Sit");
+        let clips = clips.reals(&[random.between(-2.0, 2.0), random.unit() * 0.9, 0.0]);
+        let clips = clips.flags([random.below(2) == 0, false]).count(0);
+        let mut animations = Writer::new().name(&behavior).count(1).name("Sit").name(&path);
+        animations = animations.count(1).name(&path).reals(&[duration]).count(3);
+        for step in 1..=3 {
+            let time = duration * step as f32 / 3.0;
+            let place = [(); 3].map(|()| random.between(-90.0, 90.0));
+            animations = animations.reals(&[&[time][..], &place].concat());
+        }
+        animations = animations.count(3);
+        for step in 1..=3 {
+            let angles = [0.7, 0.7, 1.5].map(|most| random.between(-most, most));
+            let turn = Quat::from_euler(EulerRot::XYZ, angles[0], angles[1], angles[2]);
+            animations = animations.reals(&[duration * step as f32 / 3.0]).reals(&turn.to_array());
+        }
+        stage.add(&game, graph, &clips.0, &animations.count(0).0);
+        let events = format!("V2\n{behavior}\n\n1\nsitDown\n0\n1\nSit\n");
+        load(&game, events.as_bytes());
+        let theirs = original(&game, graph, Name::new(&behavior), Name::new("sitDown")).unwrap();
+        let course = Course(stage.clips.find(graph, Name::new("Sit"), None).unwrap());
+        for time in [course.duration(), 0.0, random.unit() * course.duration()] {
+            compare(&game, &course, &theirs, time);
+        }
+    }
 }

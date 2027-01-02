@@ -21,7 +21,7 @@ use crate::{
     files,
     original::{Address, Replaced, Scrap, Text, field, functions, is_true, object, set_field},
     plugins::{Plugins, plugins},
-    streams::{Arena, with_stream},
+    streams::{Arena, with_reader, with_stream},
     world::{Kinds, Label, Step, graph_files, world},
 };
 
@@ -131,6 +131,8 @@ pub struct Stage {
     /// What we have read out of the same files.
     pub events: Events,
     pub clips: Clips,
+    /// The store for clips of the game: an `AnimationClipDataSingleton`.
+    store: Address,
 }
 
 /// The one store for the sets of animations.
@@ -161,9 +163,9 @@ impl Stage {
         unsafe { game.function::<unsafe extern "win64" fn(Address)>(0x1_4003_0140)(sets.address()) };
         // SAFETY: as above.
         assert_eq!(unsafe { *game.global::<Address>(SETS) }, sets.address());
-        let clips = load_clips(game);
+        let (clips, store) = load_clips(game);
         let labels = HashMap::new();
-        let mut stage = Self { labels, sets, _manager, _objects, _replaced, idles, events, clips };
+        let mut stage = Self { labels, sets, _manager, _objects, _replaced, idles, events, clips, store };
         stage.load_sets(game);
         stage
     }
@@ -228,6 +230,18 @@ impl Stage {
                 folders.address(),
             );
         }
+    }
+
+    /// Lets both read a made-up graph: its clips, and what these play with its folders.
+    pub fn add(&mut self, game: &Game, id: GraphId, clips: &[u8], animations: &[u8]) {
+        type Load = unsafe extern "win64" fn(Address, Address, *const u64, bool) -> bool;
+        self.clips.add_behavior(clips).unwrap();
+        self.clips.add_graph(id, animations).unwrap();
+        with_reader(game, clips, |reader| {
+            // SAFETY: the signature of `ReadClipGeneratorDataHelper`. The time of the file is not used.
+            assert!(unsafe { game.function::<Load>(0x1_4160_fd70)(self.store, reader, &0, true) });
+        });
+        load_graph(game, id, animations);
     }
 
     /// The idle at an address.
@@ -325,7 +339,7 @@ fn load_idles(game: &Game, plugins: &Plugins) -> (Box<Memory>, Box<Memory>, Hash
 }
 
 /// Lets both read the clips of all graphs that are for furniture.
-fn load_clips(game: &mut Game) -> Clips {
+fn load_clips(game: &mut Game) -> (Clips, Address) {
     const SINGLE_FILE: &str = r"Meshes\AnimTextData\BehaviorClipInformationAndSubgraphAnimationOffsetsSingleFile.txt";
     let mut clips = Clips::read(&game.behaviors().file(SINGLE_FILE).unwrap()).unwrap();
     // The game makes its own store before it knows the files, so this is another one, which becomes the only one.
@@ -346,7 +360,7 @@ fn load_clips(game: &mut Game) -> Clips {
         clips.add_graph(id, &data).unwrap();
         load_graph(game, id, &data);
     }
-    clips
+    (clips, store.address())
 }
 
 /// Lets the game read a file in `AnimationOffsets`.

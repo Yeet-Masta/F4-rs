@@ -233,7 +233,7 @@ fn all_versions_of_partners_are_read_alike() {
     let mut marks = [0; LAST as usize];
     let mut replies = [0; 3];
     for round in 0..3_000 {
-        let graphs: Vec<GraphId> = (0..4).map(|index| GraphId(1 << 40 | round * 4 + index)).collect();
+        let graphs: Vec<GraphId> = (0..4).map(|index| GraphId((1 << 40) + round * 4 + index)).collect();
         let mut partners = Partners::default();
         // The second file can say something else about the same graphs.
         for _ in 0..2 {

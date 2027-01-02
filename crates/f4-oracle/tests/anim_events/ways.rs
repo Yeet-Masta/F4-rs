@@ -15,7 +15,7 @@ use f4_animation::{
     library::{AnimationSet, FileList, GraphId, Role, files::Owner},
 };
 use f4_core::{name::Name, random::Random};
-use f4_forms::{FormId, activator::Marker, race::Race};
+use f4_forms::{FormId, Link, activator::Marker, keyword::Keyword, race::Race};
 use f4_oracle::{
     game::{Game, game},
     shading::Memory,
@@ -214,20 +214,16 @@ fn users() -> Vec<User<'static>> {
     let mut users = Vec::new();
     for race in &world.forms.races {
         let own: Vec<Label> = race.data.keywords.0.iter().map(|label| label.id.0).collect();
-        let mut groups: Vec<Vec<Label>> = vec![Vec::new()];
-        let sets = world.races.sets_of(race.id).filter(|set| set.role == Role::Furniture);
-        let mut has_any = false;
-        for set in sets {
-            has_any = true;
-            if !groups.contains(&set.labels) {
-                groups.push(set.labels.clone());
+        let mut groups: Vec<&[Label]> = Vec::new();
+        for set in world.races.sets_of(race.id).filter(|set| set.role == Role::Furniture) {
+            if !groups.contains(&&*set.labels) {
+                groups.push(&set.labels);
             }
         }
-        if !has_any {
-            continue;
-        }
         for (index, group) in groups.into_iter().enumerate() {
-            let labels: Vec<Label> = own.iter().copied().chain(group).collect::<HashSet<_>>().into_iter().collect();
+            let mut labels = [&own, group].concat();
+            labels.sort_unstable();
+            labels.dedup();
             assert!(labels.len() <= 32, "the game has no room for more");
             let sex = if index % 2 == 0 { Sex::Male } else { Sex::Female };
             users.push(User { id: race.id, race: &race.data, labels, sex });
@@ -247,7 +243,7 @@ fn compare(
     let mut count = 0;
     for (is_entry, (action, _)) in [true, false].into_iter().zip(ACTIONS) {
         let theirs = scene.places(game, race, sex, is_entry);
-        let has = |label: f4_forms::Link<f4_forms::keyword::Keyword>| labels.contains(&label.id.0);
+        let has = |label: Link<Keyword>| labels.contains(&label.id.0);
         let ways = |_, marker: &Marker| {
             let found = find(trees, graphs, action, files, |idle| holds(seed, marker.entries, idle));
             found.iter().filter_map(|found| way(stage, found)).collect()
@@ -283,8 +279,8 @@ fn ways_into_all_furniture_are_the_same() {
     let mut able_users: HashMap<Vec<Label>, Vec<&User>> = HashMap::new();
     for &(seat, form) in &seats {
         let labels: Vec<Label> = seat.record.activator.keywords.0.iter().map(|label| label.id.0).collect();
-        // Those who have animations for it come first, and then a few who may not.
-        // Much furniture has the same labels.
+        // Those who have animations for it come first, and then somebody who may have none. Much furniture has the same
+        // labels.
         let able = able_users
             .entry(labels.clone())
             .or_insert_with(|| users.iter().filter(|user| user.has_sets_for(&labels)).collect::<Vec<_>>());
