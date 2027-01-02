@@ -8,11 +8,11 @@ use std::{
     fs, mem, process,
 };
 
-use f4_core::random::Random;
+use f4_core::{name::Name, random::Random};
 use f4_forms::FormId;
 use f4_gameplay::scripts::{
     debug::{self, Filled, Logging, Logs, WallTime},
-    frame::Host as _,
+    frame::{Host as _, file_of},
 };
 use f4_oracle::game::{Game, game};
 use f4_script::{Call, Handle, Natives, StackId, Value};
@@ -157,7 +157,7 @@ fn files_are_the_same() {
             write_theirs(c"Papyrus", c"Logs/Script", true, &entries);
             entries.iter().for_each(|entry| logs.write(entry));
         } else {
-            let user = f4_core::name::Name::new("My Log_1");
+            let user = Name::new("My Log_1");
             assert!(logs.open_user(user));
             write_theirs(c"My Log_1", c"Logs/Script/User", true, &entries);
             entries.iter().for_each(|entry| assert!(logs.write_user(user, entry)));
@@ -179,6 +179,23 @@ fn files_are_the_same() {
     let count = FILES.with_borrow(BTreeMap::len);
     assert_eq!(count, 8, "four of each");
     _ = fs::remove_dir_all(&folder);
+}
+
+/// Classes in folders, and odd names.
+#[test]
+#[ignore = "needs the game's executable"]
+fn scripts_are_in_the_same_files() {
+    /// What `Store::Open` puts around it.
+    const AROUND: [&str; 2] = ["Scripts\\", ".pex"];
+    let _game = game();
+    for name in ["Actor", "MyMod:Quests:Start", ":a", "a:", "a::b", "with space", "DLC01:DLC01:x_1"] {
+        let (class, mut path) = (std::ffi::CString::new(name).unwrap(), 0_usize);
+        call!(0x1_4135_8650, class.as_ptr(), &raw mut path => usize);
+        let theirs = super::original::text(&raw const path);
+        // The name may have been spelled in another way before.
+        let ours = file_of(Name::new(name));
+        assert_eq!(ours.to_lowercase(), format!("{}{theirs}{}", AROUND[0], AROUND[1]).to_lowercase());
+    }
 }
 
 /// What stands in for what fills an alias: its number is that of the alias, and 0 is nothing.
@@ -287,8 +304,8 @@ fn aliases_are_listed_the_same() {
     kitchen.aliases = filled;
     let mut natives = Natives::default();
     debug::add_to(&mut natives);
-    let dump = natives.get(f4_core::name::Name::new("Debug"), f4_core::name::Name::new("DumpAliasData")).unwrap();
-    let given = Value::Object { handle: Handle::Form(FormId(QUEST)), class: f4_core::name::Name::new("Quest") };
+    let dump = natives.get(Name::new("Debug"), Name::new("DumpAliasData")).unwrap();
+    let given = Value::Object { handle: Handle::Form(FormId(QUEST)), class: Name::new("Quest") };
     let mut complaints = Vec::new();
     dump.call(&mut Call::new(StackId(0), &mut complaints), &mut kitchen, None, vec![given]).unwrap();
     assert_eq!(complaints, []);

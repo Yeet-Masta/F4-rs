@@ -20,7 +20,7 @@
 
 use std::{mem, time::Duration};
 
-use f4_core::settings::settings;
+use f4_core::{name::Name, settings::settings};
 use f4_script::{Finished, Limits, Machine, Natives, Request, StackId, Surroundings, Time};
 
 use super::{
@@ -323,6 +323,12 @@ impl<E: Host> Scripts<E> {
             engine.logs().write(&text);
         }
     }
+}
+
+/// Where the compiled script of a class is among the game's files. [`Surroundings::script`] needs that. Classes of mods are
+/// often in folders, as `MyMod:Quests:Start`.
+pub fn file_of(class: Name) -> String {
+    format!("Scripts\\{}.pex", class.replace(':', "\\"))
 }
 
 /// The part of the time of an update that deeds get.
