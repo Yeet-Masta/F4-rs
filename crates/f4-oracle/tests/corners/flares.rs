@@ -4,7 +4,7 @@ use std::{f32::consts::PI, ffi::c_void};
 
 use f4_core::maths::{Frustum, Transform};
 use f4_oracle::{
-    game::game,
+    game::{Game, game},
     shading::{Memory, is_close},
 };
 use f4_render::{
@@ -122,6 +122,62 @@ fn flare_of_game([reach, color_influence]: [f32; 2]) -> Box<Memory> {
     flare
 }
 
+/// Lets the game find places for lights in the next picture, or in one long after the last. The sun has a flare, its place
+/// seen from the camera, and how much of it is seen.
+fn look_for(game: &Game, camera: &Memory, lights: &[usize], is_first: bool, sun: Option<(&Memory, Vec3, f32)>) {
+    /// `BSImagespaceShaderLensFlare::SetupVisLightData`.
+    const LOOK_FOR: usize = 0x1428_18b80;
+    // SAFETY: the signature of the function, and its globals have these types.
+    unsafe {
+        if let Some((flare, place, strength)) = sun {
+            game.global::<usize>(SUN_FLARE).write(flare.address());
+            game.global::<Vec3>(SUN_PLACE).write(place);
+            game.global::<f32>(SUN_STRENGTH).write(strength);
+        }
+        game.global::<usize>(LIGHTS).write(lights.as_ptr() as usize);
+        game.global::<[u32; 2]>(LIGHTS + 0x10).write([lights.len() as u32, 0]);
+        *game.global::<u32>(PICTURE) += if is_first { 100 } else { 1 };
+        let look_for: unsafe extern "win64" fn(*const Memory) = game.function(LOOK_FOR);
+        look_for(camera);
+        game.global::<usize>(LIGHTS).write(0);
+        game.global::<[u32; 2]>(LIGHTS + 0x10).write([0; 2]);
+        game.global::<usize>(SUN_FLARE).write(0);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn there_is_room_for_as_many() {
+    let frustum = Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 1.0, far: 1e4, orthographic: false };
+    let (camera, _) = cameras(Mat3::IDENTITY, Vec3::ZERO, &frustum);
+    let theirs = flare_of_game([1.0, 0.0]);
+    let ours = Flare { reach: 1.0, color_influence: 0.0, sprites: Vec::new() };
+    let lamps: Vec<_> = (0..16_u8)
+        .map(|index| Lamp {
+            color: Vec3::ONE,
+            place: Vec3::new(100.0, f32::from(index), 0.0),
+            radius: 1000.0,
+            beam: None,
+        })
+        .collect();
+    let originals: Vec<_> = lamps.iter().map(|lamp| Light::new(lamp, &theirs)).collect();
+    let addresses: Vec<_> = originals.iter().map(|light| light.light.address()).collect();
+    look_for(&game(), &camera, &addresses, true, None);
+    let lights = lamps.iter().zip(0..).map(|(&Lamp { color, place, radius, beam }, key)| {
+        let origin = Origin::Lamp { key, place, radius, beam };
+        FlareLight { color, flare: &ours, origin }
+    });
+    let lights: Vec<_> = lights.collect();
+    let mut row = Row::default();
+    row.arrange(&lights);
+    for (index, (light, original)) in lights.iter().zip(&originals).enumerate() {
+        let original = original.light.get::<u32>(0x16c) as usize;
+        // The last one has the place of the first one in the game, and none here.
+        assert_eq!(row.find(light).map(|(place, _)| place), (index < 15).then_some(original), "{index}");
+        assert_eq!(original, if index < 15 { index } else { 0 });
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(512))]
 
@@ -135,8 +191,6 @@ proptest! {
         frustum in frustum(),
         pictures in proptest::collection::vec((turn(), prop_oneof![any::<u32>(), Just(u32::MAX)]), 1..8),
     ) {
-        /// `BSImagespaceShaderLensFlare::SetupVisLightData`.
-        const LOOK_FOR: usize = 0x1428_18b80;
         /// How many places there are. More lights come in, but the camera does not see most of them.
         const MOST: usize = 15;
         let theirs = flare_of_game(flare);
@@ -160,23 +214,7 @@ proptest! {
             let is_there = |index: &usize| *index == 0 || there >> index & 1 == 1;
             let in_list: Vec<_> = (1..=lamps.len()).filter(is_there).map(|index| &originals[index - 1].light).collect();
             let addresses: Vec<_> = in_list.iter().map(|light| light.address()).collect();
-            // SAFETY: the signature of the function, and its globals have these types.
-            unsafe {
-                game.global::<usize>(SUN_FLARE).write(theirs.address());
-                game.global::<Vec3>(SUN_PLACE).write(sun_place);
-                game.global::<f32>(SUN_STRENGTH).write(sun_strength);
-                game.global::<usize>(LIGHTS).write(addresses.as_ptr() as usize);
-                game.global::<[u32; 2]>(LIGHTS + 0x10).write([addresses.len() as u32, 0]);
-                // The first picture of each case is long after the last one of the case before.
-                let first = if number == 0 { game.global::<u32>(PICTURE).read() + 100 } else { 0 };
-                let picture = game.global::<u32>(PICTURE);
-                picture.write(if number == 0 { first } else { picture.read() + 1 });
-                let look_for: unsafe extern "win64" fn(*const Memory) = game.function(LOOK_FOR);
-                look_for(&raw const *camera);
-                game.global::<usize>(LIGHTS).write(0);
-                game.global::<[u32; 2]>(LIGHTS + 0x10).write([0; 2]);
-                game.global::<usize>(SUN_FLARE).write(0);
-            }
+            look_for(&game, &camera, &addresses, number == 0, Some((&theirs, sun_place, sun_strength)));
             let shown: Vec<_> = (0..lights.len()).filter(is_there)
                 .filter_map(|index| Some((index, lights[index].shown(&view, &look)?))).collect();
             // With more, the game gives them no place but draws them, which ours does not.
