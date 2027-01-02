@@ -1,0 +1,823 @@
+//! Turns what a save has into a machine, with the scripts of today.
+
+use std::collections::{HashMap, HashSet, hash_map::Entry};
+
+use f4_core::name::Name;
+use f4_save::scripts::{
+    self, ArrayNumber, Call, CallKind, ElementType, ErrandKind, ObjectFlags, ObjectNumber, Stack, StackState, Struct,
+    StructNumber, TextId, Value,
+};
+
+use super::{
+    super::{
+        Machine,
+        calls::{Arguments, Called},
+        queue::Queue,
+        stack::{self, Asker, Errand, Frame, State},
+    },
+    Keeper, LoadProblem,
+    function::{from_saved, kind_from_saved},
+};
+use crate::{
+    Handle, Natives, StackId, Surroundings,
+    class::{Body, ClassId, Element, Field, Function, LooseFunction, StructId, Type, class_of_struct},
+    heap::{Array, ArrayId, ObjectId, RecordId, Variable},
+    report::Report,
+};
+
+/// What became of a save.
+#[derive(Debug, Default)]
+pub struct Loaded {
+    /// The objects by their numbers in the save, which other parts of it use too. Those of classes that do not exist any
+    /// more are missing.
+    pub objects: HashMap<ObjectNumber, ObjectId>,
+    /// Those whose script comes from a plugin. [`Keeper::is_from_plugin`] has to know it for the next save.
+    pub from_plugins: Vec<ObjectId>,
+    /// Those that are new on their things, so that the plugins have to fill what the save does not say.
+    pub created: Vec<ObjectId>,
+    /// Those that have not had their `OnInit`. The machine does not know that yet, and lets them run.
+    pub uninitialized: Vec<ObjectId>,
+    /// What does not fit the scripts of today, in order.
+    pub problems: Vec<LoadProblem>,
+}
+
+impl Machine {
+    /// Puts into the machine what a save says about it.
+    ///
+    /// Objects that are already on the same things get the variables of the save, and all others are made. What belongs to
+    /// scripts that are gone is left out, as in the original: a variable that a script does not have any more, an object of
+    /// a class that does not exist, and a stack in a function of such a class. A function that only has changed goes on as
+    /// it was when the game was saved.
+    ///
+    /// Stacks go on with the next [`update`](Self::update). Whatever the machine does not have itself is left to the caller:
+    /// [`resets`](scripts::Machine::resets), [`unbindings`](scripts::Machine::unbindings) and
+    /// [`relays`](scripts::Machine::relays), with the objects from [`Loaded::objects`].
+    pub fn load<E: Surroundings>(
+        &mut self,
+        natives: &Natives<E>,
+        engine: &mut E,
+        keeper: &mut impl Keeper,
+        saved: &scripts::Machine,
+    ) -> Loaded {
+        let mut loader = Loader {
+            machine: self,
+            engine,
+            keeper,
+            saved,
+            names: HashMap::new(),
+            classes: HashMap::new(),
+            struct_types: HashMap::new(),
+            places: HashMap::new(),
+            gone: HashMap::new(),
+            structs: HashMap::new(),
+            arrays: HashMap::new(),
+            loaded: Loaded::default(),
+        };
+        loader.find_places();
+        let taken_over = loader.make_objects();
+        loader.machine.drop_errands(natives, loader.engine, &taken_over);
+        loader.make_structs();
+        loader.make_arrays();
+        loader.make_stacks();
+
+        loader.fill_objects();
+        loader.fill_structs();
+        loader.fill_arrays();
+        loader.fill_stacks();
+        loader.fill_queues();
+        loader.fill_frozen();
+        let loaded = loader.loaded;
+        self.free_everything_unneeded(engine);
+        loaded
+    }
+
+    /// Forgets calls and returns that were asked for before loading, but for calls of objects that the save says nothing
+    /// about. Their stacks go away too.
+    fn drop_errands<E: Surroundings>(&mut self, natives: &Natives<E>, engine: &mut E, taken_over: &HashSet<ObjectId>) {
+        let mut staying = Vec::new();
+        while let Some((id, errand)) = self.queue.pop() {
+            let wanted = self.wanted_call(natives, engine, id, errand);
+            let object = wanted.and_then(|wanted| wanted.called.object());
+            if object.is_some_and(|object| !taken_over.contains(&object)) {
+                staying.push((id, errand));
+            } else {
+                self.remove_stack(id);
+            }
+        }
+        staying.into_iter().for_each(|errand| self.queue.push(errand));
+    }
+
+    /// Takes a stack away, and out of all objects that it is in.
+    fn remove_stack(&mut self, id: StackId) {
+        let Some(mut stack) = self.stacks.remove(&id) else { return };
+        if let Some(first) = stack.frames.first() {
+            self.memory.release(&mut stack.pages, first.mark);
+        }
+        for object in stack.frames.iter().filter_map(Frame::object) {
+            if let Some(object) = self.heap.objects.get_mut(object) {
+                object.inside.take_if(|inside| *inside == id);
+            }
+        }
+    }
+
+    /// Gives a stack another number, as one of the save has the old one.
+    fn renumber_stack(&mut self, old: StackId, new: StackId) {
+        if let Some(stack) = self.stacks.remove(&old) {
+            self.stacks.insert(new, stack);
+        }
+        let queues = [&mut self.queue, &mut self.waiting, &mut self.left_over];
+        let queued = queues.into_iter().flat_map(Queue::iter_mut).map(|(id, _)| id);
+        let inside = self.heap.objects.values_mut().filter_map(|object| object.inside.as_mut());
+        for id in queued.chain(&mut self.ready).chain(&mut self.frozen.stacks).chain(inside) {
+            if *id == old {
+                *id = new;
+            }
+        }
+    }
+}
+
+/// The places that saved variables have in an object or struct of today. Those that are not there have none.
+type Places = Vec<Option<usize>>;
+
+/// Something of the save, and whether all of it could be used.
+struct Partly<T> {
+    value: T,
+    is_whole: bool,
+}
+
+struct Loader<'a, E, K> {
+    machine: &'a mut Machine,
+    engine: &'a mut E,
+    keeper: &'a mut K,
+    saved: &'a scripts::Machine,
+    /// What texts are as names, for those that were needed.
+    names: HashMap<TextId, Name>,
+    /// The same for classes and structs. Nothing stands for one that does not exist.
+    classes: HashMap<TextId, Option<ClassId>>,
+    struct_types: HashMap<TextId, Option<StructId>>,
+    /// For each class and struct of the save.
+    places: HashMap<Name, Places>,
+    /// What objects were on whose class is gone.
+    gone: HashMap<ObjectNumber, Handle>,
+    structs: HashMap<StructNumber, (StructId, RecordId)>,
+    arrays: HashMap<ArrayNumber, ArrayId>,
+    loaded: Loaded,
+}
+
+impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
+    fn problem(&mut self, problem: LoadProblem) {
+        self.loaded.problems.push(problem);
+    }
+
+    fn name(&mut self, id: TextId) -> Name {
+        *self.names.entry(id).or_insert_with(|| Name::new(&self.saved.texts.get(id)))
+    }
+
+    fn class(&mut self, id: TextId) -> Option<ClassId> {
+        if let Some(&class) = self.classes.get(&id) {
+            return class;
+        }
+        let name = self.name(id);
+        let class = self.machine.find_class(self.engine, name);
+        self.classes.insert(id, class);
+        class
+    }
+
+    fn struct_type(&mut self, id: TextId) -> Option<StructId> {
+        if let Some(&kind) = self.struct_types.get(&id) {
+            return kind;
+        }
+        let name = self.name(id);
+        let class = class_of_struct(&name).map(Name::new);
+        let class = class.and_then(|class| self.machine.find_class(self.engine, class));
+        let classes = &self.machine.classes;
+        let kind = class.and_then(|_| classes.find_struct(name)).filter(|&kind| classes.is_struct_linked(kind));
+        self.struct_types.insert(id, kind);
+        kind
+    }
+
+    /// Whether a type exists that the save calls like this.
+    fn is_type(&mut self, id: TextId) -> bool {
+        let name = self.name(id);
+        let (element, is_array) = crate::class::element_name(&name);
+        if crate::class::plain_type(element, is_array).is_some() {
+            return true;
+        }
+        let element = Name::new(element);
+        match class_of_struct(&element) {
+            Some(class) => {
+                let is_class = self.machine.find_class(self.engine, Name::new(class)).is_some();
+                is_class && self.machine.classes.find_struct(element).is_some()
+            }
+            None => self.machine.find_class(self.engine, element).is_some(),
+        }
+    }
+
+    /// Finds out where the variables of the save are in the classes and structs of today.
+    fn find_places(&mut self) {
+        let saved = self.saved;
+        let mut own = HashMap::new();
+        for class in &saved.classes {
+            let name = self.name(class.name);
+            let Some(id) = self.class(class.name) else {
+                self.problem(LoadProblem::Type(name));
+                continue;
+            };
+            let places = class.variables.0.iter().map(|member| {
+                let variable = self.name(member.name);
+                let classes = &self.machine.classes;
+                // Those of parents have classes of their own in the save.
+                let parent = classes.class(id).parent;
+                let inherited = parent.map_or(0, |parent| classes.variables(parent).len());
+                let place = classes.variable(id, variable).filter(|&place| place >= inherited);
+                let kind = place.and_then(|place| classes.variable_at(id, place)).map(|field| field.kind);
+                self.check_member(member, "script", name, kind).then_some(place).flatten()
+            });
+            let places: Places = places.collect();
+            own.insert(name, (self.name(class.parent), places));
+        }
+        for &name in own.keys() {
+            // Those of parents come first, and whoever extends whom is as it was in the save.
+            let parents = std::iter::successors(own.get(&name), |(parent, _)| own.get(parent));
+            // No class is its own parent but in a broken save.
+            let mut family: Vec<_> = parents.take(own.len()).map(|(_, places)| places).collect();
+            family.reverse();
+            self.places.insert(name, family.into_iter().flatten().copied().collect());
+        }
+        for kind in &saved.struct_types {
+            let name = self.name(kind.name);
+            let Some(id) = self.struct_type(kind.name) else {
+                self.problem(LoadProblem::Type(name));
+                continue;
+            };
+            let places = kind.members.0.iter().map(|member| {
+                let member_name = self.name(member.name);
+                let members = &self.machine.classes.structure(id).members;
+                let place = members.iter().position(|field| field.name == member_name);
+                let kind = place.and_then(|place| members.get(place)).map(|field| field.kind);
+                self.check_member(member, "struct", name, kind).then_some(place).flatten()
+            });
+            let places = places.collect();
+            self.places.insert(name, places);
+        }
+    }
+
+    /// Whether a variable of the save still has the type that it had. `kind` is the one of today, if it is there.
+    fn check_member(&mut self, member: &scripts::Member, what: &'static str, owner: Name, kind: Option<Type>) -> bool {
+        let [name, saved_kind] = [member.name, member.kind].map(|id| self.name(id));
+        let Some(kind) = kind else {
+            self.problem(LoadProblem::Variable { name, what, owner });
+            return false;
+        };
+        if !self.is_type(member.kind) {
+            self.problem(LoadProblem::VariableType { name, what, owner, kind: saved_kind });
+            return false;
+        }
+        let is_same = Name::new(&self.machine.classes.type_name(kind)) == saved_kind;
+        if !is_same {
+            self.problem(LoadProblem::OtherType { name, what, owner, kind: saved_kind });
+        }
+        is_same
+    }
+
+    /// Finds or makes all objects. Returns those that were there before.
+    fn make_objects(&mut self) -> HashSet<ObjectId> {
+        let saved = self.saved;
+        let mut taken_over = HashSet::new();
+        for object in &saved.objects {
+            let class = self.name(object.class);
+            let Some(attached) = &object.attached else {
+                self.make_detached(object.number, class);
+                continue;
+            };
+            let before = Handle::from_bits(attached.thing.0);
+            let now = self.keeper.handle(attached.thing);
+            let mut existing = before.into_iter().flat_map(|handle| self.machine.objects_on(handle)).copied();
+            let existing = existing.find(|&id| self.machine.class_of(id) == Some(class));
+            let id = if let Some(id) = existing {
+                taken_over.insert(id);
+                id
+            } else if let Some(id) = self.machine.create(self.engine, class) {
+                self.loaded.created.push(id);
+                id
+            } else {
+                self.lose(object.number, class, now);
+                continue;
+            };
+            // One that is there already stays where it is among the others, unless it moves to another thing.
+            match now {
+                Some(handle) if existing.is_none() || before != now => self.machine.bind(id, handle),
+                _ => {}
+            }
+            if attached.is_from_plugin {
+                self.loaded.from_plugins.push(id);
+            }
+            match self.loaded.objects.entry(object.number) {
+                Entry::Vacant(entry) => _ = entry.insert(id),
+                Entry::Occupied(_) => {
+                    self.problem(LoadProblem::Duplicate { what: "object", number: object.number.0 });
+                }
+            }
+        }
+        taken_over
+    }
+
+    /// An object that is on nothing. It stays as long as something else of the save has it.
+    fn make_detached(&mut self, number: ObjectNumber, class: Name) {
+        let Some(id) = self.machine.create(self.engine, class) else {
+            self.problem(LoadProblem::DetachedObject(class));
+            return;
+        };
+        if let Some(object) = self.machine.heap.objects.get_mut(id) {
+            object.is_dropped = true;
+        }
+        match self.loaded.objects.entry(number) {
+            Entry::Vacant(entry) => _ = entry.insert(id),
+            Entry::Occupied(_) => self.problem(LoadProblem::Duplicate { what: "object", number: number.0 }),
+        }
+    }
+
+    /// An object whose class does not exist. Variables that had it can get another script on the same thing, so the game's
+    /// own class is put there if it has none.
+    fn lose(&mut self, number: ObjectNumber, class: Name, handle: Option<Handle>) {
+        if let Some(handle) = handle {
+            self.gone.insert(number, handle);
+            let native = self.keeper.class_of(handle);
+            let native = native.and_then(|name| self.machine.find_class(self.engine, name).map(|class| (name, class)));
+            if let Some((name, class)) = native
+                && self.machine.attached(handle, class, false).is_none()
+                && let Some(id) = self.machine.create(self.engine, name)
+            {
+                self.machine.bind(id, handle);
+            }
+        }
+        let thing = self.engine.describe(handle);
+        self.problem(LoadProblem::Object { number, class, thing });
+    }
+
+    fn make_structs(&mut self) {
+        let saved = self.saved;
+        for &Struct { number, kind, .. } in &saved.structs {
+            let Some(kind) = self.struct_type(kind) else {
+                self.problem(LoadProblem::Struct(number));
+                continue;
+            };
+            let record = self.machine.heap.add_record(&self.machine.classes, kind);
+            match self.structs.entry(number) {
+                Entry::Vacant(entry) => _ = entry.insert((kind, record)),
+                Entry::Occupied(_) => self.problem(LoadProblem::Duplicate { what: "struct", number: number.0 }),
+            }
+        }
+    }
+
+    fn make_arrays(&mut self) {
+        let saved = self.saved;
+        for &scripts::Array { number, element, .. } in &saved.arrays {
+            let Some(element) = self.element(element) else {
+                self.problem(LoadProblem::Array(number));
+                continue;
+            };
+            let array = self.machine.heap.arrays.insert(Array { element, items: Vec::new() });
+            match self.arrays.entry(number) {
+                Entry::Vacant(entry) => _ = entry.insert(array),
+                Entry::Occupied(_) => self.problem(LoadProblem::Duplicate { what: "array", number: number.0 }),
+            }
+        }
+    }
+
+    fn element(&mut self, element: ElementType) -> Option<Element> {
+        Some(match element {
+            ElementType::None => return None,
+            ElementType::Object(class) => Element::Object(self.class(class)?),
+            ElementType::Text => Element::Text,
+            ElementType::Integer => Element::Integer,
+            ElementType::Number => Element::Number,
+            ElementType::Bool => Element::Bool,
+            ElementType::Any => Element::Any,
+            ElementType::Struct(kind) => Element::Struct(self.struct_type(kind)?),
+        })
+    }
+
+    /// Makes room for the stacks of the save. Those that run already get other numbers if they have to.
+    fn make_stacks(&mut self) {
+        let saved: HashSet<_> = self.saved.stacks.iter().map(|stack| StackId(stack.id)).collect();
+        self.machine.next_stack = StackId(self.saved.next_stack);
+        let old: Vec<_> = self.machine.stacks.keys().copied().collect();
+        for id in old {
+            if saved.contains(&id) {
+                self.machine.renumber_stack(id, self.machine.next_stack);
+            }
+            let is_used = |id: &StackId| saved.contains(id) || self.machine.stacks.contains_key(id);
+            let mut next = self.machine.next_stack;
+            while is_used(&next) {
+                next = StackId(next.0.wrapping_add(1));
+            }
+            self.machine.next_stack = next;
+        }
+    }
+
+    /// The value of a variable. A type that does not exist leaves nothing of it.
+    fn variable(&mut self, value: &Value) -> Partly<Variable> {
+        let whole = |value| Partly { value, is_whole: true };
+        match *value {
+            Value::None => whole(Variable::None),
+            Value::Object { class, object } => {
+                let Some(kind) = self.class(class) else { return self.unknown("object", class) };
+                let Partly { value: object, is_whole } = self.object(object, kind);
+                Partly { value: Variable::Object(kind, object), is_whole }
+            }
+            Value::Text(text) => whole(Variable::Text(self.saved.texts.get(text).into())),
+            Value::Integer(number) => whole(Variable::Integer(number)),
+            Value::Number(number) => whole(Variable::Number(number)),
+            Value::Bool(yes) => whole(Variable::Bool(yes)),
+            Value::Any(ref value) => {
+                let Partly { value, is_whole } = self.variable(value);
+                Partly { value: if is_whole { value.into_any() } else { Variable::Any(None) }, is_whole }
+            }
+            Value::Struct { kind, record } => {
+                let Some(id) = self.struct_type(kind) else { return self.unknown("struct", kind) };
+                let found = self.structs.get(&record).map(|&(_, record)| record);
+                let is_whole = found.is_some() || record == StructNumber::default();
+                if !is_whole {
+                    self.problem(LoadProblem::NoStruct(record));
+                }
+                Partly { value: Variable::Struct(id, found), is_whole }
+            }
+            Value::Array { of, array } => {
+                let Some(element) = self.element(of) else {
+                    return match of {
+                        ElementType::Struct(kind) => self.unknown("struct", kind),
+                        ElementType::Object(class) => self.unknown("object", class),
+                        _ => Partly { value: Variable::None, is_whole: false },
+                    };
+                };
+                let found = self.arrays.get(&array).copied();
+                let is_whole = found.is_some() || array == ArrayNumber::default();
+                if !is_whole {
+                    self.problem(LoadProblem::NoArray(array));
+                }
+                Partly { value: Variable::Array(element, found), is_whole }
+            }
+        }
+    }
+
+    fn unknown(&mut self, what: &'static str, name: TextId) -> Partly<Variable> {
+        let name = self.name(name);
+        self.problem(LoadProblem::UnknownType { what, name });
+        Partly { value: Variable::None, is_whole: false }
+    }
+
+    /// The object with a number, for a variable of a class. If its own class is gone, another script on the same thing
+    /// takes its place that fits the variable.
+    fn object(&mut self, number: ObjectNumber, class: ClassId) -> Partly<Option<ObjectId>> {
+        let found = self.loaded.objects.get(&number).copied();
+        if found.is_some() || number == ObjectNumber::default() {
+            return Partly { value: found, is_whole: true };
+        }
+        let handle = self.gone.get(&number).copied();
+        let other = handle.and_then(|handle| self.machine.attached(handle, class, false));
+        if other.is_some() {
+            let (class, thing) = (self.machine.classes.class(class).name, self.engine.describe(handle));
+            self.problem(LoadProblem::Substituted { number, class, thing });
+        } else {
+            self.problem(LoadProblem::NoObject(number));
+        }
+        Partly { value: other, is_whole: other.is_some() }
+    }
+
+    /// All values, and whether each could be used.
+    fn variables(&mut self, values: &[Value]) -> Partly<Vec<Variable>> {
+        let mut is_whole = true;
+        let variables = values.iter().map(|value| {
+            let variable = self.variable(value);
+            is_whole &= variable.is_whole;
+            variable.value
+        });
+        let value = variables.collect();
+        Partly { value, is_whole }
+    }
+
+    fn fill_objects(&mut self) {
+        let saved = self.saved;
+        let stacks: HashSet<_> = saved.stacks.iter().map(|stack| stack.id).collect();
+        for object in &saved.objects {
+            let Some(&id) = self.loaded.objects.get(&object.number) else { continue };
+            let Partly { value: variables, mut is_whole } = self.variables(&object.variables.0);
+            let inside = object.inside.filter(|stack| stacks.contains(stack)).map(StackId);
+            is_whole &= inside.is_some() == object.inside.is_some();
+            let (state, name) = (self.name(object.state), self.name(object.class));
+            let places = self.places.get(&name).map_or(&[][..], Vec::as_slice);
+
+            let classes = &self.machine.classes;
+            let Some(found) = self.machine.heap.objects.get_mut(id) else { continue };
+            found.is_valid &= object.flags.contains(ObjectFlags::VALID);
+            (found.state, found.inside) = (state, inside);
+            for (variable, &place) in variables.into_iter().zip(places) {
+                let is_const = |place| classes.variable_at(found.class, place).is_some_and(|field| field.is_const);
+                if let Some(place) = place.filter(|&place| !is_const(place))
+                    && let Some(own) = found.variables.get_mut(place)
+                {
+                    *own = variable;
+                }
+            }
+            if !object.flags.contains(ObjectFlags::INITIALIZED) {
+                self.loaded.uninitialized.push(id);
+            }
+            if !is_whole {
+                self.problem(LoadProblem::Contents { what: "object", number: object.number.0 });
+            }
+        }
+    }
+
+    fn fill_structs(&mut self) {
+        let saved = self.saved;
+        for structure in &saved.structs {
+            let Some(&(kind, record)) = self.structs.get(&structure.number) else { continue };
+            let Partly { value: variables, is_whole } = self.variables(&structure.members.0);
+            let name = self.name(structure.kind);
+            let places = self.places.get(&name).map_or(&[][..], Vec::as_slice);
+            let members: &[Field] = &self.machine.classes.structure(kind).members;
+            let Some(found) = self.machine.heap.records.get_mut(record) else { continue };
+            for (variable, &place) in variables.into_iter().zip(places) {
+                let is_const = |place: usize| members.get(place).is_some_and(|field| field.is_const);
+                if let Some(place) = place.filter(|&place| !is_const(place))
+                    && let Some(own) = found.get_mut(place)
+                {
+                    *own = variable;
+                }
+            }
+            if !is_whole {
+                self.problem(LoadProblem::Contents { what: "struct", number: structure.number.0 });
+            }
+        }
+    }
+
+    fn fill_arrays(&mut self) {
+        let saved = self.saved;
+        for array in &saved.arrays {
+            let Some(&id) = self.arrays.get(&array.number) else { continue };
+            let Partly { value: items, is_whole } = self.variables(&array.items);
+            if let Some(found) = self.machine.heap.arrays.get_mut(id) {
+                found.items = items;
+            }
+            if !is_whole {
+                self.problem(LoadProblem::Contents { what: "array", number: array.number.0 });
+            }
+        }
+    }
+
+    fn fill_stacks(&mut self) {
+        let saved = self.saved;
+        // There was room for all of them when the game was saved.
+        let was_unlimited = std::mem::replace(&mut self.machine.memory.is_unlimited, true);
+        let mut lost = Vec::new();
+        for stack in &saved.stacks {
+            let id = StackId(stack.id);
+            let Partly { value, is_whole } = self.stack(id, stack);
+            self.machine.stacks.insert(id, value);
+            if !is_whole {
+                self.problem(LoadProblem::Stack(id));
+                lost.push(id);
+            }
+        }
+        self.machine.memory.is_unlimited = was_unlimited;
+        if !lost.is_empty() {
+            // The original then also takes away all stacks that are only in functions of the game.
+            let is_in_script = |frame: &Frame| matches!(frame.function.body, Body::Script(_));
+            let stacks = self.machine.stacks.iter();
+            let others = stacks.filter(|(_, stack)| !stack.frames.is_empty() && !stack.frames.iter().any(is_in_script));
+            lost.extend(others.map(|(&id, _)| id).collect::<Vec<_>>());
+            lost.into_iter().for_each(|id| self.machine.remove_stack(id));
+        }
+    }
+
+    fn stack(&mut self, id: StackId, saved: &Stack) -> Partly<stack::Stack> {
+        let returned = self.variable(&saved.returned);
+        let mut is_whole = returned.is_whole;
+        let asker = saved.callback.as_ref().and_then(|callback| self.keeper.ticket(callback)).map(Asker::Game);
+        let mut stack = stack::Stack {
+            request: None,
+            frames: Vec::new(),
+            variables: Vec::new(),
+            returned: returned.value,
+            state: match saved.state {
+                StackState::Running => State::Running,
+                StackState::Finished => State::Finished,
+                StackState::Memory => State::Memory,
+                StackState::Latent => State::Latent,
+                StackState::ShutForCall | StackState::RetryCall => State::Shut(Errand::Call),
+                StackState::ShutForReturn => State::Shut(Errand::Return),
+                StackState::ShutForGivingUp | StackState::RetryGivingUp => State::Shut(Errand::GiveUp),
+            },
+            has_result: false,
+            pages: Default::default(),
+            asker,
+            freezing: saved.freezing,
+        };
+        for (index, frame) in saved.frames.0.iter().enumerate() {
+            is_whole &= self.frame(id, index, frame, &mut stack);
+        }
+        Partly { value: stack, is_whole }
+    }
+
+    /// Puts a function onto a stack. Returns whether it can go on.
+    fn frame(&mut self, id: StackId, index: usize, saved: &scripts::Frame, stack: &mut stack::Stack) -> bool {
+        let class = self.class(saved.class);
+        let receiver = self.variable(&saved.receiver);
+        let Partly { value: variables, is_whole } = self.variables(&saved.variables);
+        let function = self.function(id, index, saved);
+        let (Some(class), Some(function)) = (class, function) else { return false };
+
+        let kinds = function.parameters.iter().chain(function.locals()).map(|&(_, kind)| kind);
+        let kinds: Vec<_> = kinds.collect();
+        if kinds.len() != variables.len() {
+            return false;
+        }
+        if let Some(variable) = variables.iter().zip(kinds).position(|(variable, kind)| variable.kind() != kind) {
+            self.problem(LoadProblem::FunctionVariable { variable, frame: index, stack: id });
+            return false;
+        }
+        let Some(mark) = self.machine.memory.reserve(&mut stack.pages, variables.len()) else { return false };
+        let first = stack.variables.len();
+        stack.variables.extend(variables);
+        let step = saved.step as usize;
+        stack.frames.push(Frame { function, receiver: receiver.value, class, first, step, mark });
+        is_whole && receiver.is_whole
+    }
+
+    /// The function that a stack goes on with: that of today, if it is still the same, or the one of the save.
+    fn function(&mut self, stack: StackId, frame: usize, saved: &scripts::Frame) -> Option<std::sync::Arc<Function>> {
+        let owner = self.class(saved.owner)?;
+        let name = self.name(saved.name);
+        let state = self.name(saved.state.unwrap_or_default());
+        let kind = kind_from_saved(saved.kind);
+        let classes = &self.machine.classes;
+        let today = match saved.kind {
+            scripts::FunctionKind::Normal if saved.function.is_global => classes.global(owner, name),
+            scripts::FunctionKind::Normal => {
+                // Not one of a parent, and not one that stands in for it in another state.
+                let found = classes.method(owner, state, name).map(|(_, function)| function);
+                found.filter(|function| function.class == owner && function.state == state)
+            }
+            scripts::FunctionKind::Getter => {
+                classes.property(owner, name).and_then(|(_, property)| property.get.as_ref())
+            }
+            scripts::FunctionKind::Setter => {
+                classes.property(owner, name).and_then(|(_, property)| property.set.as_ref())
+            }
+        };
+        let today = today.cloned();
+
+        let function = from_saved(&self.saved.texts, &saved.function);
+        let loose = LooseFunction { class: owner, state, name, kind, function: &function, source: "<savegame>" };
+        let (mut problems, engine) = (Vec::new(), &mut *self.engine);
+        let before = self.machine.classes.link_function(&loose, &mut |class| engine.script(class), &mut problems);
+        self.machine.log.extend(problems.into_iter().map(Report::Link));
+
+        let function = || format!("{}.{state}.{name}", self.machine.classes.class(owner).name);
+        let problem = match (today, before) {
+            (today, None) => return today,
+            (None, Some(before)) => {
+                let problem = LoadProblem::FunctionGone { function: function(), frame, stack };
+                self.problem(problem);
+                return Some(before);
+            }
+            (Some(today), Some(before)) if today.is_same_as(&before) => return Some(today),
+            (Some(today), Some(before)) => {
+                let is_native = |function: &Function| !matches!(function.body, Body::Script(_));
+                if is_native(&before) && !is_native(&today) {
+                    LoadProblem::FunctionNotNative { function: function(), frame, stack }
+                } else {
+                    let problem = LoadProblem::FunctionDiffers { function: function(), frame, stack };
+                    self.problem(problem);
+                    return Some(before);
+                }
+            }
+        };
+        self.problem(problem);
+        None
+    }
+
+    fn fill_queues(&mut self) {
+        let saved = self.saved;
+        for errand in &saved.errands.0 {
+            let id = StackId(errand.stack);
+            let kind = match errand.kind {
+                // The original only says that it does not know it.
+                ErrandKind::Nothing => continue,
+                ErrandKind::Call => Errand::Call,
+                ErrandKind::Return => Errand::Return,
+            };
+            if self.request(id, errand.call.as_ref()) {
+                self.machine.queue.push((id, kind));
+            } else {
+                self.problem(LoadProblem::Errand);
+            }
+        }
+        let mut lost = Vec::new();
+        for (line, is_left_over) in [(&saved.waiting, false), (&saved.left_over, true)] {
+            for suspended in &line.0 {
+                let id = StackId(suspended.stack);
+                if !self.request(id, suspended.call.as_ref()) {
+                    self.problem(LoadProblem::Suspended);
+                    lost.push(id);
+                    continue;
+                }
+                let errand = match self.machine.stacks.get(&id).map(|stack| stack.state) {
+                    Some(State::Memory) => Errand::Call,
+                    Some(State::Shut(errand)) => errand,
+                    // It does not wait, so nobody looks at it.
+                    _ => continue,
+                };
+                let machine = &mut *self.machine;
+                let queue = if is_left_over { &mut machine.left_over } else { &mut machine.waiting };
+                queue.push((id, errand));
+            }
+        }
+        lost.into_iter().for_each(|id| self.machine.remove_stack(id));
+    }
+
+    /// Tells a stack what to call, if it is to call something. Returns whether both are there.
+    fn request(&mut self, id: StackId, call: Option<&Call>) -> bool {
+        if !self.machine.stacks.contains_key(&id) {
+            return false;
+        }
+        let Some(call) = call else { return true };
+        let class_name = self.name(call.class);
+        let class = self.class(call.class);
+        if class.is_none() && !class_name.is_empty() {
+            return false;
+        }
+        let receiver = self.variable(&call.receiver);
+        let arguments = self.variables(&call.arguments.0);
+        if !receiver.is_whole || !arguments.is_whole {
+            return false;
+        }
+        let (receiver, object) = match receiver.value {
+            Variable::Object(class, object) => (Some(class), object),
+            _ => (None, None),
+        };
+        let name = self.name(call.name);
+        let own = object.and_then(|object| self.machine.heap.objects.get(object)).map(|object| object.class);
+        let called = match call.kind {
+            CallKind::Global => Called::Global { class: class_name, name },
+            CallKind::Get => Called::Get { object, property: name },
+            CallKind::Set => Called::Set { object, property: name },
+            CallKind::Method => match class {
+                // The search begins there, and not at the class of the object.
+                Some(class) if own.is_some_and(|own| own != class) => Called::Parent { object, class, name },
+                _ => Called::Method { object, name },
+            },
+        };
+        if let Some(stack) = self.machine.stacks.get_mut(&id) {
+            let arguments = Arguments::Inside(arguments.value);
+            stack.request = Some(stack::Request { called, receiver, arguments });
+        }
+        true
+    }
+
+    fn fill_frozen(&mut self) {
+        self.machine.frozen.stands_still = true;
+        let saved = self.saved;
+        let next: HashMap<_, _> = saved.stacks.iter().map(|stack| (stack.id, stack.next_frozen)).collect();
+        let first = saved.frozen.map(|(_, last)| last);
+        let order = std::iter::successors(first, |id| next.get(id).copied().flatten());
+        // Each is there once, but for a broken save.
+        let order = order.take(saved.stacks.len()).map(StackId);
+        let order: Vec<_> = order.filter(|id| self.machine.stacks.contains_key(id)).collect();
+        self.machine.frozen.stacks.extend(order);
+
+        for one in &saved.returns.0 {
+            let id = StackId(one.stack);
+            let Partly { value, is_whole } = self.variable(&one.value);
+            if !is_whole {
+                self.problem(LoadProblem::Return(id));
+            }
+            self.machine.frozen.returns.push((id, value));
+        }
+    }
+}
+
+impl Function {
+    /// The names in functions of the game do not count, as a save does not have them.
+    fn has_same_parameters(&self, other: &Self) -> bool {
+        if matches!(self.body, Body::Script(_)) {
+            return self.parameters == other.parameters;
+        }
+        let kinds = |function: &Self| function.parameters.iter().map(|&(_, kind)| kind).collect::<Vec<_>>();
+        kinds(self) == kinds(other)
+    }
+
+    /// Whether a stack in the one can go on in the other: everything about it is the same but where it comes from.
+    fn is_same_as(&self, other: &Self) -> bool {
+        let has_same_code = match (&self.body, &other.body) {
+            (Body::Script(own), Body::Script(other)) => own.locals == other.locals && own.steps == other.steps,
+            (Body::Script(_), _) | (_, Body::Script(_)) => false,
+            (Body::Native | Body::Get(_) | Body::Set(_), Body::Native | Body::Get(_) | Body::Set(_)) => true,
+        };
+        has_same_code
+            && self.returns == other.returns
+            && self.is_global == other.is_global
+            && self.has_same_parameters(other)
+    }
+}

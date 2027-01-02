@@ -11,6 +11,7 @@ mod deed;
 mod function;
 mod machine;
 mod stack;
+mod texts;
 mod value;
 mod waiting;
 
@@ -27,6 +28,7 @@ pub use self::{
         Call, CallKind, Errand, ErrandKind, Frame, Freezing, FunctionKind, Resumption, Return, Stack, StackKind,
         StackState, Suspended,
     },
+    texts::Texts,
     value::{ArrayNumber, ElementType, ObjectNumber, StructNumber, TextId, Thing, Value},
     waiting::{
         AnimationEvent, AnimationEvents, CustomEvents, Distance, DistanceKind, Fading, HitFilter, HitFilters,

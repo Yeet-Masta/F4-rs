@@ -53,7 +53,7 @@ pub struct Instruction {
 pub enum Argument {
     /// Nothing.
     None,
-    /// A variable, or the name of something else.
+    /// A variable.
     Name(TextId),
     /// Text.
     Text(TextId),
@@ -63,6 +63,8 @@ pub enum Argument {
     Number(f32),
     /// Yes or no.
     Bool(bool),
+    /// The name of a type.
+    Type(TextId),
 }
 
 /// The version of the format of compiled scripts that functions are written in.
@@ -167,6 +169,7 @@ impl Field for Argument {
             3 => Self::Integer(Field::read(reader)?),
             4 => Self::Number(Field::read(reader)?),
             5 => Self::Bool(Field::read(reader)?),
+            8 => Self::Type(Field::read(reader)?),
             kind => return Err(reader.invalid(format!("no such kind of argument: {kind}")).into()),
         })
     }
@@ -179,11 +182,12 @@ impl Field for Argument {
             Self::Integer(_) => 3,
             Self::Number(_) => 4,
             Self::Bool(_) => 5,
+            Self::Type(_) => 8,
         };
         kind.write(writer);
         match self {
             Self::None => {}
-            Self::Name(text) | Self::Text(text) => text.write(writer),
+            Self::Name(text) | Self::Text(text) | Self::Type(text) => text.write(writer),
             Self::Integer(number) => number.write(writer),
             Self::Number(number) => number.write(writer),
             Self::Bool(yes) => yes.write(writer),

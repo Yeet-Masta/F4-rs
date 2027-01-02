@@ -2,14 +2,16 @@
 
 use std::{mem, sync::Arc};
 
+use f4_save::scripts::Freezing;
+
 use super::{
     Machine,
-    calls::{Attempt, Called, Moment},
+    calls::{Arguments, Attempt, Called, Moment},
     memory::{Mark, Pages},
     variables::Misfit,
 };
 use crate::{
-    Natives, StackId, Surroundings, Value,
+    Natives, StackId, Surroundings,
     class::{Body, ClassId, Code, Function, Step},
     heap::{ObjectId, Variable},
     native::Severity,
@@ -35,13 +37,17 @@ pub(super) struct Stack {
     pub pages: Pages,
     /// Who wants to know what comes out.
     pub asker: Option<Asker>,
+    /// Whether it was told to stop, so that the game could be saved.
+    pub freezing: Freezing,
 }
 
 /// A function that the game called.
 #[derive(Debug)]
 pub(super) struct Request {
     pub called: Called,
-    pub arguments: Vec<Value>,
+    /// The class that the save has for the variable with the object, if the call comes from one.
+    pub receiver: Option<ClassId>,
+    pub arguments: Arguments,
 }
 
 /// Who wants to know the result of a stack.
@@ -114,13 +120,18 @@ impl Stack {
             has_result: false,
             pages: Pages::default(),
             asker,
+            freezing: Freezing::No,
         }
     }
 
     /// Everything that it can still use.
     pub fn in_use(&self) -> impl Iterator<Item = &Variable> {
         let receivers = self.frames.iter().map(|frame| &frame.receiver);
-        self.variables.iter().chain(receivers).chain([&self.returned])
+        let given = match &self.request {
+            Some(Request { arguments: Arguments::Inside(arguments), .. }) => arguments.as_slice(),
+            _ => &[],
+        };
+        self.variables.iter().chain(receivers).chain([&self.returned]).chain(given)
     }
 
     /// The object that the game called, if its function has not begun.
@@ -180,6 +191,10 @@ impl<E: Surroundings> Execution<'_, E> {
 
         if mem::take(&mut self.stack.has_result) {
             self.take_result();
+        }
+        if self.stack.freezing == Freezing::Begun {
+            self.stop();
+            return;
         }
         let mut left = STEPS;
         let mut pause = Pause::Function;
@@ -290,7 +305,7 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     /// Gives the innermost function the result of its call, and lets it go on behind that.
-    fn take_result(&mut self) {
+    pub fn take_result(&mut self) {
         let Some(frame) = self.stack.frames.last() else { return };
         let function = Arc::clone(&frame.function);
         if let Body::Script(code) = &function.body

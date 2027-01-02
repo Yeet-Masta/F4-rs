@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use super::{
     Machine,
-    calls::Called,
+    calls::{Arguments, Called},
     memory::Memory,
     stack::{Errand, Request, State},
     text::logged_text_of_value,
@@ -151,7 +151,7 @@ impl Machine {
                 lines.push(format!("\t\t\t[{name}]: {}", self.logged_text_of(surroundings, variable)));
             }
         }
-        if let Some(Request { called, arguments }) = &stack.request {
+        if let Some(Request { called, arguments, .. }) = &stack.request {
             let object = called.object().and_then(|object| self.heap.objects.get(object));
             let target =
                 object.map_or_else(|| "<unknown self>".into(), |object| format!("[{}]", describe(object.handle)));
@@ -161,12 +161,15 @@ impl Machine {
                 (_, None) => "<unknown object>".into(),
             };
             lines.push(format!("\t\t{target}.{class}.{}() - (requested call)", called.name()));
-            let values = arguments.iter().enumerate();
-            lines.extend(
-                values.map(|(index, value)| {
-                    format!("\t\t\t[param {index}]: {}", logged_text_of_value(surroundings, value))
-                }),
-            );
+            let values: Vec<_> = match arguments {
+                Arguments::Inside(variables) => {
+                    variables.iter().map(|variable| self.logged_text_of(surroundings, variable)).collect()
+                }
+                Arguments::Outside(values) => {
+                    values.iter().map(|value| logged_text_of_value(surroundings, value)).collect()
+                }
+            };
+            lines.extend(values.iter().enumerate().map(|(index, value)| format!("\t\t\t[param {index}]: {value}")));
         }
         Some(lines.join("\n"))
     }

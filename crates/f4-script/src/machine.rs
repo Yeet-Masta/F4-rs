@@ -14,6 +14,7 @@ mod convert;
 mod crowd;
 mod memory;
 mod queue;
+pub mod saved;
 mod schedule;
 mod stack;
 mod structs;
@@ -33,6 +34,7 @@ use self::{
     crowd::Crowd,
     memory::Memory,
     queue::Queue,
+    saved::Frozen,
     stack::{Errand, Execution, Stack},
 };
 use crate::{
@@ -65,6 +67,8 @@ pub struct Machine {
     waiting: Queue<(StackId, Errand)>,
     /// Those that were left over when the last update ran out of time. They come after all in `waiting`.
     left_over: Queue<(StackId, Errand)>,
+    /// What was stopped to save the game, until the next update.
+    frozen: Frozen,
     /// What the game asked for and has not taken yet.
     finished: Vec<Finished>,
     /// The result for whoever called a function that does not return before.
@@ -144,6 +148,7 @@ impl Machine {
             queue: Queue::new(QUEUED),
             waiting: Queue::new(WAITING),
             left_over: Queue::new(WAITING),
+            frozen: Frozen::default(),
             finished: Vec::new(),
             result: None,
             depth: limits.depth.clamp(50, 500).unsigned_abs() as usize,

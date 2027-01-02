@@ -47,6 +47,10 @@ impl<T> Queue<T> {
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.line.iter().chain(&self.overflow)
     }
+
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        self.line.iter_mut().chain(&mut self.overflow)
+    }
 }
 
 #[cfg(test)]

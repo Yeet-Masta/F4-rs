@@ -5,18 +5,19 @@ use bitflags::bitflags;
 use super::{
     expect_version,
     stack::{Errand, Return, Stack, Suspended},
+    texts::Texts,
     value::{ArrayNumber, ElementType, ObjectNumber, StructNumber, TextId, Thing, Value},
 };
 use crate::{
     Reader, Writer,
-    fields::{Field, LongList, Result, Text, fields, read_part, write_part},
+    fields::{Field, LongList, Result, fields, read_part, write_part},
 };
 
 /// The machine that runs scripts.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Machine {
-    /// All names and texts, each once. Case makes no difference.
-    pub texts: LongList<Text>,
+    /// All names and texts.
+    pub texts: Texts,
     /// The classes of all objects, with those that they extend.
     pub classes: Vec<Class>,
     /// The types of all structs.
@@ -165,8 +166,8 @@ bitflags! {
         const VALID = 1 << 1;
         /// It has had its `OnInit`.
         const INITIALIZED = 1 << 3;
-        /// Somebody was about to change who is in it. This is left over from threads.
-        const LOCKED = 1 << 4;
+        /// It is to begin anew, and nobody else gets in until then.
+        const RESETTING = 1 << 4;
     }
 
     /// What is known about a struct.
@@ -182,9 +183,20 @@ bitflags! {
 impl Machine {
     const VERSION: u16 = 3;
 
-    /// A text. A place that the list does not have is an empty text, as in the original.
-    pub fn text(&self, id: TextId) -> &[u8] {
-        self.texts.0.get(id.0 as usize).map_or(&[], |text| &text.0)
+    /// Reads only the machine, without what [waits](super::Waiting) behind it in a save.
+    ///
+    /// # Errors
+    ///
+    /// If the data is broken, has another layout, or has something behind the machine.
+    pub fn read(mut reader: Reader<'_>) -> f4_formats::Result<Self> {
+        let machine = Field::read(&mut reader)?;
+        reader.finish()?;
+        Ok(machine)
+    }
+
+    /// Writes only the machine.
+    pub fn write(&self, writer: &mut Writer<'_>) {
+        Field::write(self, writer);
     }
 }
 
