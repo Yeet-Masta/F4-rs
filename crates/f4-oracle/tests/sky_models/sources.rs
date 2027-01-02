@@ -30,7 +30,8 @@ use f4_scene::sky::{FlashSettings, LightSource, LitFromOutside, RegionWeathers, 
 use glam::Vec3;
 
 use crate::{
-    LIGHT, MOVING_STATIC, SKY, SOURCE, STATIC, THINGS, TYPE, functions, moment, prepare, records::Records, thing,
+    Functions, LIGHT, MOVING_STATIC, SKY, SOURCE, STATIC, THINGS, TYPE, functions, moment, prepare, records::Records,
+    thing,
 };
 
 /// Where a region has the weather that it has now, and where regions and lights have the color that they give others.
@@ -231,99 +232,113 @@ fn replace(game: &mut Game) {
     }
 }
 
+/// The types of forms that sources have here. The last one gives no light.
+const REGION: u8 = 0x3d;
+const OTHER: u8 = 0x1e;
+
+/// A thing in the game that stands for one of ours.
+struct Placed {
+    thing: Box<Memory>,
+    _object: Box<Memory>,
+    source: Option<Box<Memory>>,
+}
+
+impl Placed {
+    /// A thing of this type whose source has that type. It can belong to the sky.
+    fn new(game: &Game, functions: &Functions, (kind, belongs): (u8, bool), source: Option<u8>) -> Self {
+        let mut object = Memory::new();
+        object.set(0, functions.as_ptr());
+        object.set(TYPE, kind);
+        if belongs {
+            // SAFETY: the signature of `SetIsSkyObject`, and a form with the functions that it calls.
+            unsafe {
+                game.function::<unsafe extern "win64" fn(*mut Memory, bool)>(0x1403468d0)(&raw mut *object, true)
+            };
+        }
+        let source = source.map(|kind| {
+            let mut source = Memory::new();
+            source.set(TYPE, kind);
+            source
+        });
+        let mut thing = thing(object.address(), functions);
+        thing.set(SOURCE, source.as_ref().map_or(0, |source| source.address()));
+        Self { thing, _object: object, source }
+    }
+
+    /// What the game does when it comes into a cell, as `AttachReference3D` has it.
+    fn attach(&self, game: &mut Game, cell: &mut Memory, has_parts: bool) -> Noted {
+        THINGS.set(HashMap::from([(1, self.thing.address())]));
+        HAS_PARTS.set(has_parts);
+        NOTED.take();
+        // SAFETY: the signatures of `CheckUsesExternalEmittance`, `AddSkyStaticReference` and `AddEmittanceRef`. The
+        // stand-ins have all that these read.
+        unsafe {
+            if game.function::<unsafe extern "win64" fn(*const Memory) -> bool>(0x140480e80)(&raw const *self.thing) {
+                game.with_replaced(0x140655d40, add_to_sky as *const c_void, |game| {
+                    game.function::<unsafe extern "win64" fn(*mut Memory, *const u32)>(0x1403e1ae0)(cell, &1);
+                });
+            }
+        }
+        NOTED.take()
+    }
+
+    /// What the game should do by our answer, with the address of its sky and of the part of the cell with its tables.
+    fn expected(&self, ours: Option<LitFromOutside>, [sky, loaded]: [usize; 2]) -> Noted {
+        let [things, lamps] = TABLES.map(|table| loaded + table + 8);
+        let source = self.source.as_ref().map_or(0, |source| source.address());
+        let parts = |color| Noted { color: Some(source + color), table: Some((things, source)), belongs_to_sky: false };
+        match ours {
+            None => Noted::default(),
+            Some(LitFromOutside::SkyModel) => {
+                Noted { color: Some(sky + SKY_MODELS), table: None, belongs_to_sky: true }
+            }
+            Some(LitFromOutside::Parts(LightSource::Region(_))) => parts(REGION_COLOR),
+            Some(LitFromOutside::Parts(LightSource::Light(_))) => parts(LIGHT_COLOR),
+            Some(LitFromOutside::Lamp(_)) => Noted { table: Some((lamps, self.thing.address())), ..Noted::default() },
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn the_same_things_are_lit_from_outside() {
-    /// A form that gives no light.
-    const OTHER: u8 = 0x1e;
-    const REGION: u8 = 0x3d;
     let mut game = game();
     let mut records = Records::new(&mut game);
-    let forms = &mut records.forms;
+    read_lights(&game, &mut records, &plugins(&PLUGINS), &[]);
+    replace(&mut game);
+    let forms = &records.forms;
     let region = forms.regions.iter().next().unwrap().id;
     let weather = forms.weathers.iter().next().unwrap().id;
-    let plugins = plugins(&PLUGINS);
-    read_lights(&game, &mut records, &plugins, &[]);
-    let light = records.forms.lights.iter().next().unwrap().id;
-    let forms = &records.forms;
+    let light = forms.lights.iter().next().unwrap().id;
+    let cloud = forms.weathers.iter().flat_map(|weather| weather.data.sky_objects.iter().flatten()).next().unwrap().id;
     let models = SkyModels::new(forms);
-    let cloud = *forms.weathers.iter().flat_map(|weather| weather.data.sky_objects.iter().flatten()).next().unwrap();
-    replace(&mut game);
-    let functions = functions();
-    let sky = Memory::new();
-    let mut cell = Memory::new();
-    let loaded = Memory::new();
+    let (functions, sky) = (functions(), Memory::new());
+    let [mut cell, loaded] = [(); 2].map(|()| Memory::new());
     cell.set(LOADED, loaded.address());
-    // SAFETY: the signatures of what the functions stand for, and a place for the address of the sky.
-    unsafe {
-        game.global::<usize>(SKY).write(sky.address());
-        let objects = [
-            (LIGHT, false, Link::new(light)),
-            (STATIC, true, Link::new(cloud.id)),
-            // A static object and another one that no weather lists.
-            (STATIC, false, Link::new(weather)),
-            (MOVING_STATIC, false, Link::new(weather)),
-        ];
-        let sources = [(0, None), (REGION, Some(region)), (LIGHT, Some(light)), (OTHER, Some(weather))];
-        for (kind, belongs, object) in objects {
-            for (kind_of_source, source) in sources {
-                for has_parts in [false, true] {
-                    let [mut base, mut of_source] = [(); 2].map(|()| Memory::new());
-                    base.set(0, functions.as_ptr());
-                    base.set(TYPE, kind);
-                    of_source.set(TYPE, kind_of_source);
-                    if belongs {
-                        game.function::<unsafe extern "win64" fn(*mut Memory, bool)>(0x1403468d0)(&raw mut *base, true);
-                    }
-                    let mut placed = thing(base.address(), &functions);
-                    placed.set(SOURCE, if source.is_some() { of_source.address() } else { 0 });
-                    THINGS.set(HashMap::from([(1, placed.address())]));
-                    HAS_PARTS.set(has_parts);
-                    NOTED.take();
-                    // As `AttachReference3D` does, with the signatures of `CheckUsesExternalEmittance` and `AddEmittanceRef`.
-                    let is_lit: unsafe extern "win64" fn(*const Memory) -> bool = game.function(0x140480e80);
-                    if is_lit(&raw const *placed) {
-                        let cell = &raw mut *cell;
-                        game.with_replaced(0x140655d40, add_to_sky as *const c_void, |game| {
-                            let add: unsafe extern "win64" fn(*mut Memory, *const u32) = game.function(0x1403e1ae0);
-                            add(cell, &1);
-                        });
-                    }
-                    let theirs = NOTED.take();
-
-                    let ours = LitFromOutside::new(object, has_parts, source.map(Link::new), &models, forms);
-                    let [things, lamps] = TABLES.map(|table| loaded.address() + table + 8);
-                    let expected = match ours {
-                        // The game notes this one as well, and gives it white light, which changes nothing.
-                        None if (kind, kind_of_source) == (LIGHT, OTHER) => {
-                            Noted { table: Some((lamps, placed.address())), ..Noted::default() }
-                        }
-                        None => Noted::default(),
-                        Some(LitFromOutside::SkyModel) => {
-                            Noted { color: Some(sky.address() + SKY_MODELS), table: None, belongs_to_sky: true }
-                        }
-                        Some(LitFromOutside::Parts(source)) => {
-                            let color = match source {
-                                LightSource::Region(_) => REGION_COLOR,
-                                LightSource::Light(_) => LIGHT_COLOR,
-                            };
-                            let address = of_source.address();
-                            Noted {
-                                color: Some(address + color),
-                                table: Some((things, address)),
-                                belongs_to_sky: false,
-                            }
-                        }
-                        Some(LitFromOutside::Lamp(_)) => {
-                            Noted { color: None, table: Some((lamps, placed.address())), belongs_to_sky: false }
-                        }
-                    };
-                    assert_eq!(expected, theirs, "{kind:x} {kind_of_source:x} {has_parts} {ours:?}");
-                }
+    // SAFETY: a place for an address. The sky stays until the test is over.
+    unsafe { game.global::<usize>(SKY).write(sky.address()) };
+    // A weather is nothing that one can place, and stands for a thing that no weather lists.
+    let things =
+        [(LIGHT, false, light), (STATIC, true, cloud), (STATIC, false, weather), (MOVING_STATIC, false, weather)];
+    let sources = [None, Some((REGION, region)), Some((LIGHT, light)), Some((OTHER, weather))];
+    for (kind, belongs, object) in things {
+        for source in sources {
+            let placed = Placed::new(&game, &functions, (kind, belongs), source.map(|(kind, _)| kind));
+            for has_parts in [false, true] {
+                let theirs = placed.attach(&mut game, &mut cell, has_parts);
+                let source_of_ours = source.map(|(_, id)| Link::new(id));
+                let ours = LitFromOutside::new(Link::new(object), has_parts, source_of_ours, &models, forms);
+                // The game gives white light to lamps with something else for a source, which changes nothing.
+                let is_white = kind == LIGHT && source == Some((OTHER, weather));
+                assert!(!is_white || ours.is_none());
+                let expected = if is_white { Some(LitFromOutside::Lamp(None)) } else { ours };
+                let expected = placed.expected(expected, [sky.address(), loaded.address()]);
+                assert_eq!(expected, theirs, "{kind:x} {source:?} {has_parts} {ours:?}");
             }
         }
-        game.global::<usize>(SKY).write(0);
     }
+    // SAFETY: as above.
+    unsafe { game.global::<usize>(SKY).write(0) };
     THINGS.take();
 }
 
@@ -346,23 +361,48 @@ fn update(game: &Game, tables: [&[(u32, usize)]; 2]) {
     unsafe { game.function::<unsafe extern "win64" fn(*mut Memory, f32)>(0x1403ae880)(&raw mut *cell, 0.0) };
 }
 
-/// Which kinds of colors of a weather another result would come from, so that the test can tell them apart.
-fn count_differences(sky: &Sky<'_>, weather: &Weather, ours: Vec3, different: &mut [usize]) {
-    const ALL: [SkyColor; 9] = [
-        SkyColor::Ambient,
-        SkyColor::Sunlight,
-        SkyColor::Sun,
-        SkyColor::SkyUpper,
-        SkyColor::Horizon,
-        SkyColor::CloudsFarAway,
-        SkyColor::SkyStatics,
-        SkyColor::FogFar,
-        SkyColor::SunGlare,
-    ];
-    for (count, which) in different.iter_mut().zip(ALL) {
-        let other = Sky { weather, change: None, ..*sky }.color(which);
-        *count += usize::from(!other.abs_diff_eq(ours, 0.01));
+/// Kinds of colors that one could take for each other.
+const KINDS: [SkyColor; 10] = [
+    SkyColor::EffectLighting,
+    SkyColor::SkyStatics,
+    SkyColor::Ambient,
+    SkyColor::Sunlight,
+    SkyColor::Sun,
+    SkyColor::SkyUpper,
+    SkyColor::Horizon,
+    SkyColor::CloudsFarAway,
+    SkyColor::FogFar,
+    SkyColor::SunGlare,
+];
+
+/// How often each of the other [`KINDS`] would have given another color. What is the same too often is not tested.
+#[derive(Default)]
+struct Differences {
+    compared: usize,
+    different: [usize; KINDS.len()],
+}
+
+impl Differences {
+    fn add(&mut self, sky: &Sky<'_>, ours: Vec3) {
+        self.compared += 1;
+        for (count, which) in self.different.iter_mut().zip(KINDS) {
+            *count += usize::from(!sky.color(which).abs_diff_eq(ours, 0.01));
+        }
     }
+
+    fn check(&self, own: SkyColor) {
+        let Self { compared, different } = self;
+        println!("{own:?}: {compared} colors, different from others: {different:?}");
+        let mut others = KINDS.into_iter().zip(different).filter(|&(which, _)| which != own);
+        assert!(others.all(|(_, &count)| count > compared / 10), "the test cannot tell colors apart: {different:?}");
+    }
+}
+
+/// The color that the game's sky gives its models.
+fn color_of_models(game: &Game, sky: &mut Memory) -> Vec3 {
+    // SAFETY: the signature of `Sky::UpdateColors`. There are no rooms, so it only reads what a moment has.
+    unsafe { game.function::<unsafe extern "win64" fn(*mut Memory)>(0x14064ea90)(sky) };
+    sky.get(SKY_MODELS)
 }
 
 #[test]
@@ -370,6 +410,7 @@ fn count_differences(sky: &Sky<'_>, weather: &Weather, ours: Vec3, different: &m
 fn sources_of_the_owner_have_the_same_color() {
     const MOMENTS: u32 = 300;
     const REGIONS: usize = 0x1458d3300;
+    const WORLD: usize = 0x145aa4288;
     const OUTSIDE_REGION: usize = 0x48;
     let plugins = plugins(&PLUGINS);
     let all = all_placed_with_source(&plugins);
@@ -439,9 +480,12 @@ fn sources_of_the_owner_have_the_same_color() {
     let mut random = Random::new(3);
     let mut weathers = RegionWeathers::default();
     let mut dice = game.random(77);
-    let (mut different, mut compared) = ([0; 9], 0);
+    let [mut of_regions, mut of_models] = [(); 2].map(|()| Differences::default());
+    let world = Memory::new();
+    // SAFETY: a place for the address of an object that stays until the test is over.
+    unsafe { game.global::<usize>(WORLD).write(world.address()) };
     for _ in 0..MOMENTS {
-        let (sky, original) = moment(records, &flashes, &mut random);
+        let (sky, mut original) = moment(records, &flashes, &mut random);
         let weather = forms.weathers.iter().find(|weather| std::ptr::eq(&weather.data, sky.weather)).unwrap().id;
         weathers.follow(Link::new(weather), forms, &value, &mut dice);
         for region in forms.regions.iter() {
@@ -470,6 +514,10 @@ fn sources_of_the_owner_have_the_same_color() {
         }
         update(&game, [&tables[0], &tables[1]]);
 
+        let theirs = color_of_models(&game, &mut original);
+        let ours = sky.light_from_outside(LitFromOutside::SkyModel, None, &weathers, forms).unwrap();
+        assert!(ours.abs_diff_eq(theirs, 1e-4), "{ours} {theirs} {sky:?}");
+        of_models.add(&sky, ours);
         for &source in &sources {
             let place =
                 address(id(source)) + if matches!(source, LightSource::Light(_)) { LIGHT_COLOR } else { REGION_COLOR };
@@ -479,8 +527,7 @@ fn sources_of_the_owner_have_the_same_color() {
             assert!(ours.abs_diff_eq(theirs, 1e-4), "{source:?}: {ours} {theirs} {sky:?}");
             if let LightSource::Region(region) = source {
                 let weather = &forms.get(weathers.weather(region)).unwrap().data;
-                count_differences(&sky, weather, ours, &mut different);
-                compared += 1;
+                of_regions.add(&Sky { weather, change: None, ..sky }, ours);
             }
         }
         for (&(lamp, source, lit), made) in lamps.iter().zip(&made) {
@@ -492,14 +539,15 @@ fn sources_of_the_owner_have_the_same_color() {
             assert!(ours.abs_diff_eq(theirs, 1e-4), "{lamp} {source:?}: {ours} {theirs}");
         }
     }
-    // SAFETY: as above. Other tests need none of both.
+    // SAFETY: as above. Other tests need none of these.
     unsafe {
+        game.global::<usize>(WORLD).write(0);
         game.global::<usize>(SKY).write(0);
         game.global::<usize>(REGIONS).write(0);
     }
     THINGS.take();
-    println!("{compared} colors of regions, different from others: {different:?}");
-    assert!(different.iter().all(|&count| count > compared / 10), "the test cannot tell colors apart: {different:?}");
+    of_regions.check(SkyColor::EffectLighting);
+    of_models.check(SkyColor::SkyStatics);
 }
 
 /// The color of a light is where the test thinks: what the game has read is what is in the record.

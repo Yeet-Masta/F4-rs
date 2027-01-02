@@ -4121,8 +4121,8 @@ address,status,rust_path,note
 0x1403464c0,ported,f4_forms::furnishing::Static,
 0x140346830,todo,,
 0x1403468c0,todo,,
-0x1403468d0,todo,,
-0x1403468f0,todo,,
+0x1403468d0,ported,f4_scene::sky::models::SkyModels::new,crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid
+0x1403468f0,ported,f4_scene::sky::models::SkyModels::contains,crates/f4-oracle/tests/sky_models/sources.rs::the_same_things_are_lit_from_outside
 0x140346900,todo,,
 0x140346970,todo,,
 0x1403469c0,dropped,,nothing in the executable refers to it
@@ -6525,7 +6525,7 @@ address,status,rust_path,note
 0x1403ae7b0,todo,,
 0x1403ae840,todo,,
 0x1403ae860,todo,,
-0x1403ae880,todo,,
+0x1403ae880,ported,f4_scene::sky::emittance::Sky::light_from_outside,crates/f4-oracle/tests/sky_models/sources.rs::sources_of_the_owner_have_the_same_color
 0x1403aef00,todo,,
 0x1403af060,todo,,
 0x1403af3f0,todo,,
@@ -7448,8 +7448,8 @@ address,status,rust_path,note
 0x1403e1790,todo,,
 0x1403e18e0,todo,,
 0x1403e19d0,todo,,
-0x1403e1ae0,todo,,
-0x1403e1d70,todo,,
+0x1403e1ae0,ported,f4_scene::sky::emittance::LitFromOutside::new,crates/f4-oracle/tests/sky_models/sources.rs::the_same_things_are_lit_from_outside
+0x1403e1d70,dropped,,no cell keeps lists of what is lit from outside: who draws asks for each thing. SkyModels::remove does the rest
 0x1403e1e80,todo,,
 0x1403e1f20,todo,,
 0x1403e1fc0,todo,,
@@ -8175,7 +8175,7 @@ address,status,rust_path,note
 0x1404115c0,todo,,
 0x140411610,todo,,
 0x1404116d0,todo,,
-0x1404116f0,todo,,
+0x1404116f0,ported,f4_scene::sky::models::SkyModels::contains,crates/f4-oracle/tests/sky_models/sources.rs::the_same_things_are_lit_from_outside
 0x140411730,todo,,
 0x1404117d0,dropped,,only functions and tables that nothing uses refer to it
 0x140411810,todo,,
@@ -11008,8 +11008,8 @@ address,status,rust_path,note
 0x140480d10,todo,,
 0x140480d80,todo,,
 0x140480de0,todo,,
-0x140480e80,todo,,
-0x140480f10,todo,,
+0x140480e80,ported,f4_scene::sky::emittance::LitFromOutside::new,crates/f4-oracle/tests/sky_models/sources.rs::the_same_things_are_lit_from_outside
+0x140480f10,dropped,,gives out a field
 0x140480f30,dropped,,nothing in the executable refers to it
 0x140480f60,todo,,
 0x140480f80,dropped,,only functions and tables that nothing uses refer to it
@@ -11237,7 +11237,7 @@ address,status,rust_path,note
 0x14048e020,dropped,,nothing in the executable refers to it
 0x14048e070,dropped,,only functions and tables that nothing uses refer to it
 0x14048e170,ported,f4_forms::weather::Weather,
-0x14048e270,todo,,
+0x14048e270,ported,f4_scene::sky::models::SkyModels::new,"untested: the loop over a weather's list, which ends in SetIsSkyObject"
 0x14048e350,dropped,,nothing in the executable refers to it
 0x14048e3f0,ported,f4_forms::weather::Weather,
 0x14048e470,ported,f4_forms::weather::Weather,
