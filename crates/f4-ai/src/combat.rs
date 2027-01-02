@@ -2,6 +2,7 @@
 //! the numbers that decide what somebody does.
 
 pub mod aim;
+pub mod attacks;
 pub mod board;
 pub mod controller;
 pub mod events;
