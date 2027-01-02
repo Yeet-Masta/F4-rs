@@ -13,12 +13,13 @@ pub mod idles;
 pub mod magic;
 pub mod search;
 pub mod taking;
+pub mod weapon;
 
 use std::f32::consts::{PI, TAU};
 
 use f4_core::random::Random;
 use f4_formats::Result;
-use f4_forms::{Any, Link};
+use f4_forms::{Any, Link, package::PackageTarget};
 use f4_save::{Reader, Writer};
 use f4_world::ReferenceKey;
 
@@ -28,6 +29,7 @@ use crate::packages::{
     choose::Closeness,
     inputs::Inputs,
     places::{Area, Space, Surroundings},
+    rules::objects::ObjectKind,
     targets::found::Access,
 };
 
@@ -39,6 +41,10 @@ pub trait User: Person + Surroundings {
     fn me(&self) -> ReferenceKey;
     /// How closely the game looks at the person. Nothing if it does not think for them at all.
     fn closeness(&self) -> Option<Closeness>;
+    /// Where they look, as an angle from north in radians.
+    fn heading(&self) -> f32;
+    /// Whether they are on a way.
+    fn is_walking(&self) -> bool;
     /// How far they are in sitting or lying down.
     fn rest(&self) -> Rest;
     /// Whether they are in furniture. Those who ride do not count, nor those who are just getting in or out.
@@ -54,6 +60,13 @@ pub trait User: Person + Surroundings {
     /// Decides what comes by chance.
     fn random(&mut self) -> &mut Random;
 
+    /// Whether an object is of a kind, as [`ObjectKind::has`] has it.
+    fn is_of_kind(&self, object: Link<Any>, kind: ObjectKind) -> bool;
+    /// The kind that describes an object best, as [`ObjectKind::of`] has it.
+    fn kind_of(&self, object: Link<Any>) -> Option<ObjectKind>;
+
+    /// The reference that a target stands for, as [`Finder::target`](crate::packages::places::Finder::target) finds it.
+    fn stands_for(&self, target: &PackageTarget) -> Option<ReferenceKey>;
     /// The area that an input stands for.
     fn area(&self, input: usize) -> Option<Area>;
     /// Who or what an input stands for now: the first of several objects. Nothing if that is gone.

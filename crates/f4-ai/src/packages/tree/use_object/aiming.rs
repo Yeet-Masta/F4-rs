@@ -40,8 +40,6 @@ pub trait Aimer: User {
 
     /// Goes on to an area for a frame, or begins with it if there is nothing yet.
     fn travel(&mut self, area: &Area, travel: &mut Option<Self::Travel>) -> Outcome;
-    /// Where they look, as an angle from north in radians.
-    fn heading(&self) -> f32;
     /// Who is near enough for the game to have them loaded, if they live and are not disabled.
     fn people_around(&self) -> Vec<ReferenceKey>;
     /// The first object of a kind that they have with them.

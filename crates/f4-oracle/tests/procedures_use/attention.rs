@@ -42,12 +42,6 @@ impl Onlooker for Ours {
     fn position(&self) -> Vec3 {
         self.stage.things[&ME].position
     }
-    fn heading(&self) -> f32 {
-        self.stage.heading
-    }
-    fn is_walking(&self) -> bool {
-        self.stage.is_walking
-    }
     fn position_of(&self, reference: ReferenceKey) -> Vec3 {
         self.stage.things[&number(reference)].position
     }
@@ -126,7 +120,7 @@ fn people_look_at_the_same() {
             let outcome = gaze.go_on(&order, &facing, &mut ours);
             let mut did = std::mem::take(&mut ours.stage.did);
             // The original only sets a switch for this.
-            let follows = did.iter().any(|&did| did == Did::FollowHead);
+            let follows = did.contains(&Did::FollowHead);
             did.retain(|&did| did != Did::FollowHead);
             // SAFETY: as above, and the state has its time and whether it has begun there.
             let (switches, next_at, has_begun): (u32, f32, bool) =

@@ -21,8 +21,8 @@ use f4_forms::{
 use f4_world::ReferenceKey;
 
 use super::stage::{
-    Choose, LAST, ME, Ours, TestArea, Theirs, Thing, area_number, area_of, class, form, game_with_stage, given, inputs,
-    key, link, number, number_of, object, our_area, part, read, room, same_bytes, theirs, write,
+    Choose, LAST, ME, Ours, Stage, TestArea, Theirs, Thing, area_number, area_of, class, form, game_with_stage, given,
+    inputs, key, link, number, number_of, object, our_area, part, read, room, same_bytes, theirs, write,
 };
 
 const PROCESS: usize = 0x1_406d_1c60;
@@ -191,10 +191,11 @@ unsafe extern "win64" fn is_worn(item: usize, _: u32) -> bool {
 
 /// A form is of the kind if the last digits of its number say so.
 unsafe extern "win64" fn is_of_kind(object: usize, kind: u32) -> bool {
-    is_kind(number_of(object), kind)
+    let object = number_of(object);
+    theirs(|stage| stage.weapon.is_of_kind(object, kind)).unwrap_or_else(|| is_kind(object, kind))
 }
 
-fn is_kind(object: u32, kind: u32) -> bool {
+pub fn is_kind(object: u32, kind: u32) -> bool {
     // The game knows no kinds after the last of ours.
     ObjectKind::from_number(kind).is_some() && (object ^ kind).is_multiple_of(2)
 }
@@ -226,9 +227,17 @@ pub unsafe extern "win64" fn faction(what: usize) -> usize {
     if fact(what, |found| found.shares_faction).is_some() { form(FACTIONS) } else { 0 }
 }
 
-unsafe extern "win64" fn target(_: usize, found: *mut u32, _: usize) -> *mut u32 {
-    // SAFETY: the game passes room for a handle.
-    unsafe { *found = theirs(|stage| stage.target()).map_or(0, |target| target.number) };
+/// What a target stands for. One that is a reference has its handle, and all others are the same as the first input.
+unsafe extern "win64" fn target(target: usize, found: *mut u32, _: usize) -> *mut u32 {
+    const REFERENCE: u8 = 0;
+    // SAFETY: the game passes a target, which has its kind and its value there, and room for a handle.
+    unsafe {
+        *found = if read::<u8>(target, 0) == REFERENCE {
+            read(target, 8)
+        } else {
+            theirs(|stage| stage.target()).map_or(0, |target| target.number)
+        };
+    }
     found
 }
 
@@ -318,10 +327,6 @@ impl Seeker for Ours {
     fn found(&mut self) -> Option<&mut FoundObjects> {
         self.found.as_mut()
     }
-    fn stands_for(&self, _: &PackageTarget) -> Option<ReferenceKey> {
-        let number = self.stage.target()?.number;
-        self.stage.things.contains_key(&number).then(|| key(number))
-    }
     fn references_in(&self, area: &Area) -> Vec<ReferenceKey> {
         assert_eq!(area_number(area), self.stage.area.unwrap().number);
         self.stage.search.things.iter().map(|&(number, _)| key(number)).collect()
@@ -353,10 +358,6 @@ impl Seeker for Ours {
             holds_items: found.holds_items,
             shares_faction: found.shares_faction,
         }
-    }
-    fn is_of_kind(&self, object: Link<Any>, kind: ObjectKind) -> bool {
-        let number = (1..).find(|&number| ObjectKind::from_number(number) == Some(kind)).unwrap();
-        is_kind(object.id.0, number)
     }
     fn has_keyword(&self, reference: ReferenceKey, _: Link<Keyword>) -> bool {
         self.stage.search.of(number(reference)).has_keyword
@@ -446,6 +447,49 @@ fn their_list(list: usize) -> Vec<Found> {
     }
 }
 
+/// Who or what a search is for.
+fn made_up_wish(random: &mut Random) -> TargetChoice {
+    match random.below(8) {
+        0 => TargetChoice::Alias(3),
+        1 => TargetChoice::Myself,
+        2 | 3 => TargetChoice::Object(link(if random.one_in(3) { FACTIONS + 1 } else { 0x100 + random.below(12) })),
+        4..6 => TargetChoice::Kind(random.below(31)),
+        _ => TargetChoice::Keyword(random.maybe(|_| Link::new(FormId(0x400)))),
+    }
+}
+
+/// Everything around the person in one frame. Two can share what the sharer is.
+fn next_things(random: &mut Random, stage: &mut Stage, sharer: Option<u32>) {
+    stage.search = Facts {
+        things: (1..=LAST)
+            .filter(|&number| number == ME || !random.one_in(4))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|number| (number, made_up(number, random, sharer == Some(number))))
+            .collect(),
+        is_child: random.one_in(4),
+        is_busy: random.one_in(8),
+        may_search: !random.one_in(4),
+        searches: 0,
+        is_room: !super::stage::is_outdoors(stage.area.map_or(0, |area| area.number)),
+    };
+    // Things of one kind share their record.
+    let can_be_taken = random.one_in(2);
+    stage.search.things.iter_mut().for_each(|(_, found)| found.can_be_taken = can_be_taken);
+    stage.things = stage
+        .search
+        .things
+        .iter()
+        .map(|&(number, _)| (number, Thing { is_dead: random.one_in(2), ..Thing::default() }))
+        .collect();
+    stage.targets = vec![super::stage::TestTarget {
+        number: random.index_between(1, LAST + 1),
+        object: 0,
+        count: 1,
+        access: Access::Free,
+    }];
+}
+
 #[test]
 #[ignore = "needs private/kit"]
 fn the_same_objects_are_found() {
@@ -465,18 +509,7 @@ fn the_same_objects_are_found() {
             list = Some(object);
             ours.found = Some(FoundObjects::new(list_radius));
         }
-        let wanted = PackageTarget {
-            who: match random.below(8) {
-                0 => TargetChoice::Alias(3),
-                1 => TargetChoice::Myself,
-                2 | 3 => {
-                    TargetChoice::Object(link(if random.one_in(3) { FACTIONS + 1 } else { 0x100 + random.below(12) }))
-                }
-                4..6 => TargetChoice::Kind(random.below(31)),
-                _ => TargetChoice::Keyword(random.maybe(|_| Link::new(FormId(0x400)))),
-            },
-            value: 0,
-        };
+        let wanted = PackageTarget { who: made_up_wish(random), value: 0 };
         let mut values: Inputs = inputs([
             (3, random.maybe(|random| Value::Bool(random.one_in(3)))),
             (4, random.maybe(|random| Value::Bool(random.one_in(2)))),
@@ -505,34 +538,7 @@ fn the_same_objects_are_found() {
                 stage.area = Some(TestArea { number: random.index_between(1, 60), is_valid: !random.one_in(6) });
             }
             let sharer = random.index_between(3, LAST + 1);
-            stage.search = Facts {
-                things: (1..=LAST)
-                    .filter(|&number| number == ME || !random.one_in(4))
-                    .collect::<Vec<_>>()
-                    .into_iter()
-                    .map(|number| (number, made_up(number, random, is_shared && number == sharer)))
-                    .collect(),
-                is_child: random.one_in(4),
-                is_busy: random.one_in(8),
-                may_search: !random.one_in(4),
-                searches: 0,
-                is_room: !super::stage::is_outdoors(stage.area.map_or(0, |area| area.number)),
-            };
-            // Things of one kind share their record.
-            let can_be_taken = random.one_in(2);
-            stage.search.things.iter_mut().for_each(|(_, found)| found.can_be_taken = can_be_taken);
-            stage.things = stage
-                .search
-                .things
-                .iter()
-                .map(|&(number, _)| (number, Thing { is_dead: random.one_in(2), ..Thing::default() }))
-                .collect();
-            stage.targets = vec![super::stage::TestTarget {
-                number: random.index_between(1, LAST + 1),
-                object: 0,
-                count: 1,
-                access: Access::Free,
-            }];
+            next_things(random, stage, is_shared.then_some(sharer));
             let seconds = random.between(0.0, 2.0);
             // SAFETY: the game has both there, and the state its switch.
             unsafe {

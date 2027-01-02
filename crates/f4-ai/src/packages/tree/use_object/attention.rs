@@ -23,10 +23,6 @@ pub trait Onlooker: User {
     fn now(&self) -> f32;
     /// Where they are.
     fn position(&self) -> Vec3;
-    /// Where they look, as an angle from north in radians.
-    fn heading(&self) -> f32;
-    /// Whether they are on a way.
-    fn is_walking(&self) -> bool;
     /// Where something is.
     fn position_of(&self, reference: ReferenceKey) -> Vec3;
 

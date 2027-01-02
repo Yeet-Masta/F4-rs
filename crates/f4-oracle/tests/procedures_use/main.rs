@@ -13,3 +13,4 @@ mod magic;
 mod search;
 mod stage;
 mod taking;
+mod weapon;

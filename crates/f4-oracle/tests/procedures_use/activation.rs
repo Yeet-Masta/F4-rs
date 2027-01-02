@@ -7,6 +7,7 @@ use f4_ai::{
     packages::{
         inputs::Value,
         places::{Area, Around, Fixed, Kind, Nearness, Presence, Space, Surroundings},
+        rules::objects::ObjectKind,
         targets::found::Access,
         tree::{
             Outcome,
@@ -50,6 +51,15 @@ const CANNOT_BE_FETCHED: u32 = 0x504;
 
 /// Objects that somebody can want, each of another type: a container, a person, a weapon, and what nobody can carry.
 pub const OBJECTS: [(u32, u8); 4] = [(0x610, 0x1f), (0x611, 0x2d), (0x612, 0x2b), (0x613, 0x24)];
+/// The kind of one of these objects, as the game would say it.
+pub fn kind_of(object: u32) -> Option<ObjectKind> {
+    match object {
+        0x610 => Some(ObjectKind::Container),
+        0x611 => Some(ObjectKind::Person),
+        0x612 => Some(ObjectKind::MeleeWeapon),
+        _ => None,
+    }
+}
 /// What a reference is one of, if that is not what is wanted, has this number and that of the reference.
 const BASES: u32 = 0x620;
 
@@ -1165,9 +1175,6 @@ impl Handler for Ours {
     }
     fn is_landing(&self, way: &u32) -> bool {
         self.stage.activation.lands && *way == self.stage.activation.way
-    }
-    fn is_walking(&self) -> bool {
-        self.stage.is_walking
     }
     fn waits_for_way(&self) -> bool {
         self.stage.activation.waits

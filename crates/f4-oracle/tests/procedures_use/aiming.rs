@@ -42,6 +42,8 @@ pub struct Facts {
     pub travels: u32,
     pub arrives: bool,
     pub loses_way: bool,
+    /// Actions that can be done now.
+    pub possible: Vec<u32>,
 }
 
 impl Stage {
@@ -54,6 +56,12 @@ impl Stage {
         }
     }
 
+    /// Does an action, by its place among the default objects of the game.
+    pub fn act_at(&mut self, action: u32, target: u32, slot: u32, blow: Option<usize>) -> bool {
+        self.did.push(Did::ActAt { action, target, slot, blow });
+        self.hands.possible.contains(&action)
+    }
+
     fn aim_at(&mut self, target: u32, part: Option<BodyPart>, tolerance: f32) -> bool {
         self.did.push(Did::AimAt { target, part, tolerance });
         self.hands.can_aim
@@ -63,16 +71,12 @@ impl Stage {
 impl Aimer for Ours {
     type Travel = u32;
 
-    fn travel(&mut self, area: &Area, travel: &mut Option<u32>) -> Outcome {
-        assert!(area.is_valid(self));
+    fn travel(&mut self, _: &Area, travel: &mut Option<u32>) -> Outcome {
         let number = *travel.get_or_insert_with(|| {
             self.stage.hands.travels += 1;
             self.stage.hands.travels
         });
         self.stage.travel(number)
-    }
-    fn heading(&self) -> f32 {
-        self.stage.heading
     }
     fn people_around(&self) -> Vec<ReferenceKey> {
         let is_person = |&who: &ReferenceKey| {
@@ -254,8 +258,11 @@ pub fn visit_people(mut visitor: impl FnMut(usize) -> bool) {
 
 /// Stands for `TESActionData::DoIt`.
 unsafe extern "win64" fn act(action: usize) -> bool {
-    // SAFETY: the game passes an action, which has its form there.
-    theirs(|stage| stage.play(number_of(unsafe { read(action, 0x18) }))).is_some()
+    // SAFETY: the game passes an action, which has all this there, and a text for the event if there is one.
+    let (action, target, slot, event) =
+        unsafe { (read::<usize>(action, 0x18), read(action, 0x10), read(action, 0x24), read::<usize>(action, 0x28)) };
+    let blow = theirs(|stage| stage.weapon.blow_of(event));
+    theirs(|stage| stage.act_at(number_of(action) - ACTIONS, number_of(target), slot, blow))
 }
 
 pub fn replaced() -> Vec<(usize, *const c_void)> {
@@ -282,7 +289,7 @@ pub fn replaced() -> Vec<(usize, *const c_void)> {
 }
 
 /// Actions have these numbers, each with its place among the default objects of the game added to it.
-pub const ACTIONS: u32 = 0x1000;
+const ACTIONS: u32 = 0x1000;
 const LAST_ACTION: u32 = 120;
 
 /// Puts the default objects into the game, with the animations for the hands, and a list of who is loaded.
@@ -290,9 +297,12 @@ pub fn prepare_actions(game: &Game) {
     const DEFAULT_OBJECTS: usize = 0x1_4006_b2a0;
     /// Where the game has the list of everybody who is loaded.
     const LOADED: usize = 0x1_459d_64c8;
+    /// A number that the game calculates when it starts.
+    const QUARTER_TURN: usize = 0x1_45a0_5a54;
     // SAFETY: the signature is that of the original, which has its objects there, and a pointer to the list.
     unsafe {
         *game.global::<usize>(LOADED) = room(0x200);
+        *game.global::<f32>(QUARTER_TURN) = std::f32::consts::FRAC_PI_2;
         let objects = game.function::<unsafe extern "win64" fn() -> usize>(DEFAULT_OBJECTS)();
         for action in 0..=LAST_ACTION {
             write(objects, 0x20 + 8 * action as usize, form(ACTIONS + action));

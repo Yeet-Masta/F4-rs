@@ -175,7 +175,7 @@ fn doors_are_locked_alike() {
             stage.now = random.between(0.0, 30.0);
             stage.level = if random.one_in(6) { random.below(4) as u8 } else { 0 };
             stage.player_sleeps = random.one_in(4);
-            let flags = u16::from(random.one_in(8)) * WARNS_TO_LEAVE | u16::from(random.one_in(8)) * IS_PUBLIC;
+            let flags = (u16::from(random.one_in(8)) * WARNS_TO_LEAVE) | (u16::from(random.one_in(8)) * IS_PUBLIC);
             stage.room = (flags, if random.one_in(5) { random.below(8) as u8 } else { 7 });
             stage.things.clear();
             for number in 1..=LAST {

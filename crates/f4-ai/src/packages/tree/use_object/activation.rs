@@ -98,8 +98,6 @@ pub trait Handler: User {
     fn way(&self) -> Option<Self::Way>;
     /// Whether a way is one to land on something.
     fn is_landing(&self, way: &Self::Way) -> bool;
-    /// Whether they are on a way.
-    fn is_walking(&self) -> bool;
     /// Whether they wait until a way is found.
     fn waits_for_way(&self) -> bool;
     /// Whether they have come to the end of their way.

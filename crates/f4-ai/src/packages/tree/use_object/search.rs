@@ -30,8 +30,6 @@ pub trait Seeker: User {
 
     /// What the person found so far. Nothing if the step has no input for it.
     fn found(&mut self) -> Option<&mut FoundObjects>;
-    /// The reference that a target stands for, as [`Finder::target`](crate::packages::places::Finder::target) finds it.
-    fn stands_for(&self, target: &PackageTarget) -> Option<ReferenceKey>;
     /// All references that are loaded and in the radius around the middle of an area, in the order of their cells.
     fn references_in(&self, area: &Area) -> Vec<ReferenceKey>;
 
@@ -39,8 +37,6 @@ pub trait Seeker: User {
     fn is_child(&self) -> bool;
     /// What is known of something that the person may take or use.
     fn candidate(&self, reference: ReferenceKey) -> Candidate;
-    /// Whether an object is of a kind.
-    fn is_of_kind(&self, object: Link<Any>, kind: ObjectKind) -> bool;
     /// Whether a reference has a keyword.
     fn has_keyword(&self, reference: ReferenceKey, keyword: Link<Keyword>) -> bool;
     /// Whether somebody is a member of a faction. Nothing if the form is no faction.

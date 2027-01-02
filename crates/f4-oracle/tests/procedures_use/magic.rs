@@ -3,7 +3,7 @@
 use std::{collections::BTreeMap, ffi::c_void};
 
 use f4_ai::packages::{
-    inputs::Value,
+    inputs::{Inputs, Value},
     places::{Area, Fixed, Kind},
     rules::{flags::Flags, objects::ObjectKind},
     targets::found::Access,
@@ -20,11 +20,12 @@ use f4_forms::{
     Any, Link,
     package::{PackageTarget, TargetChoice},
 };
+use f4_oracle::game::Game;
 use f4_world::ReferenceKey;
 
 use super::{
     activation::{OBJECTS, forget_all, make_up, next_frame, our_area},
-    aiming::{ACTIONS, prepare_actions, travel_number, visit_people},
+    aiming::{prepare_actions, travel_number, visit_people},
     stage::{
         Choose, Did, LAST, ME, Ours, Stage, TestTarget, Theirs, class, form, game_with_stage, given, inputs, key, link,
         number, number_of, object, read, room, same_bytes, show as show_stage, take_theirs, theirs, write,
@@ -82,6 +83,10 @@ pub struct Facts {
 }
 
 const SPELLS: [u32; 4] = [0x1101, 0x1102, 0x1103, 0x1104];
+/// The kind of these.
+pub fn kind_of(object: u32) -> Option<ObjectKind> {
+    SPELLS.contains(&object).then_some(ObjectKind::Spell)
+}
 const SCROLL: u32 = 13;
 const SLOTS: [u32; 2] = [0x1200, 0x1201];
 const HANDS: [Hand; 2] = [Hand::Left, Hand::Right];
@@ -99,9 +104,6 @@ impl Stage {
 impl Caster for Ours {
     fn is_magic(&self, object: Link<Any>) -> bool {
         self.stage.magic_of(object.id.0).is_magic
-    }
-    fn kind_of(&self, _: Link<Any>) -> Option<ObjectKind> {
-        Some(ObjectKind::Spell)
     }
     fn grip(&self, magic: Link<Any>) -> Option<Grip> {
         let Magic { spell_type, is_left, hands, .. } = self.stage.magic_of(magic.id.0);
@@ -161,7 +163,7 @@ impl Caster for Ours {
         self.stage.magic.can_cast
     }
     fn release(&mut self, hand: Hand) -> bool {
-        self.stage.play(ACTIONS + RELEASE[hand as usize]).is_some()
+        self.stage.act_at(RELEASE[hand as usize], 0, 0, None)
     }
     fn interrupt(&mut self, hand: Hand) {
         self.stage.spell(Spell::Interrupt(hand));
@@ -256,7 +258,11 @@ pub unsafe extern "win64" fn take_object(
 ) -> bool {
     assert_eq!((number_of(who), other, count), (ME, 0, 1));
     // SAFETY: the game passes an object with its data.
-    act(Spell::Take(number_of(unsafe { *object }), hand_of_slot(slot)));
+    let object = number_of(unsafe { *object });
+    if let Some(can_equip) = super::weapon::equip(object) {
+        return can_equip;
+    }
+    act(Spell::Take(object, hand_of_slot(slot)));
     true
 }
 
@@ -452,10 +458,50 @@ pub fn make_up_targets(random: &mut Random, stage: &mut Stage) {
         .collect();
 }
 
+/// What is cast, and how.
+fn make_up_order(random: &mut Random) -> (PackageTarget, Inputs) {
+    let who = match random.below(8) {
+        0..4 => TargetChoice::Object(random.maybe(|random| link(random.one_of(&SPELLS))).flatten()),
+        4..7 => TargetChoice::Kind(random.one_of(&[21, 22, 23, 24, 24, 11, 0])),
+        _ => TargetChoice::Myself,
+    };
+    let magic = PackageTarget { who, value: 0 };
+    let float = |random: &mut Random| Some(Value::Float(random.between(0.0, 2.0)));
+    let int = |random: &mut Random| Some(Value::Int(random.integer_between(-1, 5)));
+    let switch = |random: &mut Random| Some(Value::Bool(random.one_in(2)));
+    let values = inputs([
+        (3, switch(random)),
+        (4, float(random)),
+        (5, float(random)),
+        (6, float(random)),
+        (7, float(random)),
+        (8, int(random)),
+        (9, int(random)),
+        (10, random.maybe(switch).flatten()),
+    ]);
+    (magic, values)
+}
+
+/// Tells both sides that somebody has cast a spell.
+fn note_spell(game: &Game, casting: &mut Casting<u32>, state: usize, stage: &Stage, (caster, spell): (u32, u32)) {
+    type Event = unsafe extern "win64" fn(usize, usize, usize) -> u32;
+    show_stage(game, stage);
+    let event = room(0x10);
+    // SAFETY: the signature is that of the original. The listener is a part of the state, and the event has
+    // who it is and the number of the spell.
+    unsafe {
+        write(event, 0, object(caster));
+        write(event, 8, spell);
+        game.function::<Event>(NOTE_SPELL)(state + 8, event, 0);
+    }
+    if let Some(spell) = link(spell) {
+        casting.note_spell(key(caster), spell);
+    }
+}
+
 #[test]
 #[ignore = "needs private/kit"]
 fn spells_are_cast_alike() {
-    type Event = unsafe extern "win64" fn(usize, usize, usize) -> u32;
     let seeds: u32 = if std::env::var_os("F4_ALL_USES").is_some() { 400_000 } else { 12_000 };
     let game = game_with_stage();
     prepare_actions(&game);
@@ -481,25 +527,7 @@ fn spells_are_cast_alike() {
         let their_side = Theirs::new(state, &[0, 2]);
         // SAFETY: the procedure begins with its table of functions.
         unsafe { write(their_side.procedure, 0, class(&[(0x48, INIT as *const c_void)])) };
-        let who = match random.below(8) {
-            0..4 => TargetChoice::Object(random.maybe(|random| link(random.one_of(&SPELLS))).flatten()),
-            4..7 => TargetChoice::Kind(random.one_of(&[21, 22, 23, 24, 24, 11, 0])),
-            _ => TargetChoice::Myself,
-        };
-        let magic = PackageTarget { who, value: 0 };
-        let float = |random: &mut Random| Some(Value::Float(random.between(0.0, 2.0)));
-        let int = |random: &mut Random| Some(Value::Int(random.integer_between(-1, 5)));
-        let switch = |random: &mut Random| Some(Value::Bool(random.one_in(2)));
-        let mut values = inputs([
-            (3, switch(random)),
-            (4, float(random)),
-            (5, float(random)),
-            (6, float(random)),
-            (7, float(random)),
-            (8, int(random)),
-            (9, int(random)),
-            (10, random.maybe(switch).flatten()),
-        ]);
+        let (magic, mut values) = make_up_order(random);
         their_side.set_inputs(&values);
         their_side.set_found_input(1, &magic);
         values.set(1, Value::Target(magic));
@@ -519,8 +547,7 @@ fn spells_are_cast_alike() {
             }
             let in_mind = casting.magic.map(|magic| magic.id.0);
             next_magic(random, &mut ours.stage.magic, in_mind);
-            ours.stage.possible =
-                [0x23, 0x27].into_iter().filter(|_| !random.one_in(3)).map(|at| (ACTIONS + at, 1)).collect();
+            ours.stage.hands.possible = RELEASE.into_iter().filter(|_| !random.one_in(3)).collect();
             let kinds = [ObjectKind::Spell, ObjectKind::SelfSpell, ObjectKind::Weapon];
             let carried = SPELLS.into_iter().filter(|_| random.one_in(3)).collect::<Vec<_>>();
             ours.stage.hands.carried = carried.into_iter().map(|object| (object, random.one_of(&kinds))).collect();
@@ -542,18 +569,7 @@ fn spells_are_cast_alike() {
             if casting.phase == Phase::Releasing && random.one_in(2) {
                 let caster = if random.one_in(6) { 3 } else { ME };
                 let spell = if random.one_in(6) { SPELLS[3] } else { in_mind.unwrap_or(SPELLS[0]) };
-                show_stage(&game, &ours.stage);
-                let event = room(0x10);
-                // SAFETY: the signature is that of the original. The listener is a part of the state, and the event has
-                // who it is and the number of the spell.
-                unsafe {
-                    write(event, 0, object(caster));
-                    write(event, 8, spell);
-                    game.function::<Event>(NOTE_SPELL)(state + 8, event, 0);
-                }
-                if let Some(spell) = link(spell) {
-                    casting.note_spell(key(caster), spell);
-                }
+                note_spell(&game, &mut casting, state, &ours.stage, (caster, spell));
                 compare(&casting, state, &about);
             }
             if outcome != Outcome::Continues {

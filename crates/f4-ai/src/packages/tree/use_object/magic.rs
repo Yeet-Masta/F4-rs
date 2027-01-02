@@ -28,8 +28,6 @@ mod saves;
 pub trait Caster: Aimer {
     /// Whether an object is magic.
     fn is_magic(&self, object: Link<Any>) -> bool;
-    /// The kind of an object, as [`ObjectKind::of`] has it.
-    fn kind_of(&self, object: Link<Any>) -> Option<ObjectKind>;
     /// How a spell or a scroll is held. Nothing for magic that is not cast from a hand.
     fn grip(&self, magic: Link<Any>) -> Option<Grip>;
     /// Whether magic works for as long as they hold it.

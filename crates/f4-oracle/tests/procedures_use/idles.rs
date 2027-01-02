@@ -188,11 +188,12 @@ fn idles_are_played_alike() {
                 let rotation = from_angles(AngleOrder::Zxy, Vec3::Z * heading);
                 (position, rotation, heading_of(&game, rotation))
             });
-            stage.possible = actions
-                .iter()
-                .flatten()
-                .filter_map(|action| random.one_in(3).then(|| (action.id.0, 0x200 * random.below(3))))
-                .collect();
+            stage.possible.clear();
+            for action in actions.iter().flatten() {
+                if random.one_in(3) {
+                    stage.possible.insert(action.id.0, 0x200 * random.below(3));
+                }
+            }
 
             let their_outcome = theirs.go_on(&game, PROCESS, &ours.stage, 0.1);
             let outcome = performance.go_on(&actions, &facing, &mut ours);

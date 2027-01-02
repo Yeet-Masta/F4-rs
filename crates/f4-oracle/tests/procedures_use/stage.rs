@@ -13,7 +13,7 @@ use f4_ai::{
         choose::Closeness,
         inputs::{Inputs, Value},
         places::{Area, Fixed, Kind, Presence, Space, Spot, Surroundings},
-        rules::flags::Manner,
+        rules::{flags::Manner, objects::ObjectKind},
         targets::found::{Access, FoundObjects},
         tree::{
             Outcome,
@@ -110,6 +110,13 @@ pub enum Did {
     /// On to an area, with the number of the way there.
     Travel(u32),
     Spell(super::magic::Spell),
+    ActAt {
+        action: u32,
+        target: u32,
+        slot: u32,
+        blow: Option<usize>,
+    },
+    Weapon(super::weapon::Use),
     GoFar(u32),
     /// With the number of the way that changes, or 0 for a new one.
     Go(Walk, u32),
@@ -169,6 +176,8 @@ pub struct Stage {
     pub hands: super::aiming::Facts,
     /// Only for casting.
     pub magic: super::magic::Facts,
+    /// Only for using a weapon.
+    pub weapon: super::weapon::Facts,
 }
 
 /// One thing that an input stands for.
@@ -358,6 +367,25 @@ impl User for Ours {
     }
     fn random(&mut self) -> &mut Random {
         &mut self.random
+    }
+    fn heading(&self) -> f32 {
+        self.stage.heading
+    }
+    fn is_walking(&self) -> bool {
+        self.stage.is_walking
+    }
+    fn is_of_kind(&self, object: Link<Any>, kind: ObjectKind) -> bool {
+        let (object, kind) = (object.id.0, kind.number());
+        self.stage.weapon.is_of_kind(object, kind).unwrap_or_else(|| super::search::is_kind(object, kind))
+    }
+    fn kind_of(&self, object: Link<Any>) -> Option<ObjectKind> {
+        let object = object.id.0;
+        let others = super::activation::kind_of(object).or_else(|| super::magic::kind_of(object));
+        self.stage.weapon.kind_of(object).or(others)
+    }
+    fn stands_for(&self, _: &PackageTarget) -> Option<ReferenceKey> {
+        let number = self.stage.target()?.number;
+        self.stage.things.contains_key(&number).then(|| key(number))
     }
     fn rest(&self) -> Rest {
         self.rest_of(key(ME))
@@ -776,6 +804,7 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
         super::taking::replaced(),
         super::aiming::replaced(),
         super::magic::replaced(),
+        super::weapon::replaced(),
     ] {
         for (address, function) in function {
             // SAFETY: as above.
@@ -895,6 +924,7 @@ pub fn show(game: &Game, stage: &Stage) {
     super::taking::show(&stage.taking);
     super::aiming::show(&stage.hands);
     super::magic::show(&stage.magic);
+    super::weapon::show(&stage.weapon);
     theirs(|theirs| *theirs = Stage { did: Vec::new(), ..stage.clone() });
 }
 
@@ -983,15 +1013,19 @@ fn typed_form(number: u32) -> usize {
 
 /// A form with a number, which has nothing else.
 pub fn form(number: u32) -> usize {
+    thread_local!(static CLASS: usize = class(&[]));
     thread_local!(static FORMS: RefCell<BTreeMap<u32, usize>> = RefCell::default());
     if number == 0 {
         return 0;
     }
     FORMS.with_borrow_mut(|forms| {
         *forms.entry(number).or_insert_with(|| {
-            let form = room(0x200);
-            // SAFETY: there is so much room, and a form has its number there.
-            unsafe { write(form, part::NUMBER, number) };
+            let form = room(0x400);
+            // SAFETY: there is so much room, and a form has its table and its number there.
+            unsafe {
+                write(form, 0, CLASS.with(|&class| class));
+                write(form, part::NUMBER, number);
+            }
             form
         })
     })
