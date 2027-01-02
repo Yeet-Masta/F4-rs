@@ -1,6 +1,6 @@
 # 2-equipment: what somebody wears and holds
 
-Begun at `claude/2-train14`, which was not in `main`. No dependency is new.
+Begun at `claude/2-train14`, which is in `main` now. No dependency is new.
 
 ## Changes that others meet
 
