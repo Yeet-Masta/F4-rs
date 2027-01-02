@@ -776,7 +776,8 @@ impl Stage {
             let id = THINGS + index;
             let object = zeros(reference::SIZE);
             // One is not in the world now and then. The markers of locations can be anywhere.
-            let is_workbench = index >= MARKERS + PLACED_DOORS && index < MARKERS + PLACED_DOORS + LOCATION_COUNT;
+            const WORKBENCHES: u32 = MARKERS + PLACED_DOORS;
+            let is_workbench = (WORKBENCHES..WORKBENCHES + LOCATION_COUNT).contains(&index);
             if is_workbench && random.below(6) == 0 {
                 continue;
             }

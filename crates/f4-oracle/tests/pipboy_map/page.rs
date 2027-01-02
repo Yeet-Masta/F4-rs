@@ -456,7 +456,6 @@ mod instead {
         unsafe { set_field(place, 0, reference) };
         place
     }
-    #[expect(clippy::too_many_arguments, reason = "the signature of the original")]
     pub unsafe extern "win64" fn find_way(
         _: usize,
         from: Object,
@@ -978,19 +977,40 @@ fn same_center(ours: &str, theirs: &str, tree: &f4_ui::pipboy::data::Tree) -> bo
     ours == theirs || quests(ours).zip(quests(theirs)).is_some_and(|(ours, theirs)| !ours.is_disjoint(&theirs))
 }
 
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn the_movie_shows_and_does_the_same() {
-    let rounds = std::env::var("F4_MAP_ROUNDS").map_or(50, |rounds| rounds.parse().unwrap());
-    let (mut markers, mut lines, mut calls, mut left_out) = (0, 0, BTreeMap::new(), 0);
-    with_replaced(&page_replaced(), |game| {
-        for round in 0..rounds {
-            let mut random = Random::new(5000 + round);
-            let mut stage = Stage::new(game, &mut random);
-            let their_tree = TheirMap::new(game, &stage);
-            add_ways(&mut stage, &mut random);
-            let mut source = MapSource::new(Settings::default());
-            let mut engine = Engine {
+/// What the comparison came across.
+#[derive(Debug, Default)]
+struct Seen {
+    markers: usize,
+    lines: usize,
+    without_lines: usize,
+    calls: BTreeMap<String, usize>,
+}
+
+/// The game's page and ours, which show the same things in movies of the same kind.
+struct Both<'a> {
+    game: &'a Game,
+    their_tree: TheirMap<'a>,
+    theirs: TheirPage<'a>,
+    source: MapSource,
+    ours: MapPage,
+    movie: Screen,
+    engine: Engine,
+}
+
+impl<'a> Both<'a> {
+    fn new(game: &'a Game, random: &mut Random) -> Self {
+        let mut stage = Stage::new(game, random);
+        let their_tree = TheirMap::new(game, &stage);
+        add_ways(&mut stage, random);
+        on_screen(|screen| *screen = Screen::new());
+        let mut both = Self {
+            game,
+            their_tree,
+            theirs: TheirPage::new(game),
+            source: MapSource::new(Settings::default()),
+            ours: MapPage::new(page::Settings::default()),
+            movie: Screen::new(),
+            engine: Engine {
                 stage,
                 pipboy: Pipboy::default(),
                 random: Random::new(1),
@@ -998,116 +1018,137 @@ fn the_movie_shows_and_does_the_same() {
                 cells: CellStates::default(),
                 hindrances: Hindrances::default(),
                 log: Vec::new(),
-            };
-            let mut tree = mem::take(&mut engine.pipboy.tree);
-            source.fill(&mut tree, &engine.stage, false);
-            engine.pipboy.tree = tree;
+            },
+        };
+        both.source.fill(&mut both.engine.pipboy.tree, &both.engine.stage, false);
+        assert_eq!(both.call("RegisterMap", &[MovieObject::new(Screen::MAP as u64).into()]), Value::Undefined);
+        assert_eq!(mem::take(&mut both.movie.log), ["onMapTexturesLoaded "]);
+        both
+    }
 
-            on_screen(|screen| *screen = Screen::new());
-            let theirs = TheirPage::new(game);
-            let mut movie = Screen::new();
-            let mut ours = MapPage::new(page::Settings::default());
-            let info = MovieObject::new(Screen::INFO as u64);
-            let registered = with_reach(&mut movie, &mut engine, |reach| {
-                ours.call("RegisterMap", &[MovieObject::new(Screen::MAP as u64).into()], reach)
-            });
-            assert_eq!(registered, Value::Undefined);
-            assert_eq!(mem::take(&mut movie.log), ["onMapTexturesLoaded "]);
+    fn call(&mut self, function: &str, arguments: &[Value]) -> Value {
+        with_reach(&mut self.movie, &mut self.engine, |reach| self.ours.call(function, arguments, reach))
+    }
 
+    /// Lets something happen, and compares what the movies show after it. This gives what happened.
+    fn step(&mut self, random: &mut Random, seen: &mut Seen) -> String {
+        let Self { game, their_tree, engine, movie, .. } = self;
+        engine.stage.changes = happen(game, &mut engine.stage, random);
+        engine.hindrances = change_hindrances(game, &engine.stage, random);
+        their_tree.follow(&engine.stage);
+        self.source.update(&mut engine.pipboy.tree, &engine.stage);
+
+        let tab = random.below(2);
+        movie.set(Screen::INFO, "CurrentTab", Shown::Unsigned(tab));
+        on_screen(|screen| screen.set(Screen::INFO, "CurrentTab", Shown::Unsigned(tab)));
+        let info = MovieObject::new(Screen::INFO as u64);
+        with_reach(movie, engine, |reach| self.ours.show(&info, reach));
+        call!(game, 0x1_40b8_6000, (usize), self.theirs.page);
+
+        let what = format!("tab {tab}, after {:?}", engine.stage.changes);
+        let tree = &engine.pipboy.tree;
+        their_tree.compare(tree, tree.group(Group::Map), their_tree.object(), &what);
+        let list = Screen::LISTS[tab as usize];
+        let (our_markers, our_lines) = movie.markers(list, tree);
+        let (their_markers, their_lines) = on_screen(|screen| screen.markers(list, tree));
+        assert_eq!(our_markers, their_markers, "{what}");
+        seen.markers += our_markers.len();
+        // The game leads a line to the next marker that it shows if the one at a door is not shown.
+        if engine.stage.has_hidden_doors(tree) {
+            seen.without_lines += 1;
+        } else {
+            assert_eq!(our_lines, their_lines, "{what}");
+            seen.lines += our_lines.len();
+        }
+        assert_eq!(movie.rest(), on_screen(|screen| screen.rest()), "{what}");
+        what
+    }
+
+    /// Calls any function as the movie does, and compares all that comes of it.
+    fn call_any(&mut self, random: &mut Random, what: &str, seen: &mut Seen) {
+        let (function, arguments) = random_call(&self.engine.pipboy.tree, random);
+        let what = format!("{what}, {function} {arguments:?}, {:?}", self.engine.hindrances);
+        let their_answer = self.theirs.call(function, &arguments);
+        let values: Vec<_> = arguments.iter().cloned().map(Value::from).collect();
+        assert_eq!(self.call(function, &values), their_answer.map_or(Value::Undefined, Value::from), "{what}");
+
+        let number = || match arguments[..] {
+            [Shown::Unsigned(number)] => number,
+            _ => panic!("a number"),
+        };
+        let mut ours = mem::take(&mut self.movie.log);
+        ours.extend(self.engine.log.drain(..).map(|line| match line.strip_prefix("message ") {
+            Some(setting) => format!("message {}", obstacle_text(self.game, setting)),
+            None => line,
+        }));
+        if let Some(message) = self.engine.messages.pop() {
+            assert_eq!((&*message.menu, message.kind), ("PipboyMenu", MessageKind::Hide));
+            let to = self.engine.pipboy.arm.destination.take().expect("a place to go to");
+            assert_eq!(Some(self.engine.stage.object(to).handle), self.their_tree.handle_of(number()), "{what}");
+            ours.push("travels".into());
+        }
+        let mut theirs = on_screen(|screen| mem::take(&mut screen.log));
+        if function == "RefreshMapMarkers" {
+            // The game hands the number of the chosen marker on, and looks it up later.
+            let chosen = self.their_tree.handle_of(number()).filter(|handle| *handle != 0);
+            for line in &mut theirs {
+                let (marker, _) = line.rsplit_once(' ').expect("two numbers");
+                *line = format!("{marker} {chosen:?}");
+            }
+        }
+        ours.sort();
+        theirs.sort();
+        let did = ours.last().and_then(|line| line.split(' ').next()).unwrap_or_default();
+        *seen.calls.entry(format!("{function} {did}")).or_default() += 1;
+        assert_eq!(ours.len(), theirs.len(), "{what}: {ours:?}, in the game {theirs:?}");
+        for (ours, theirs) in ours.iter().zip(&theirs) {
+            assert!(same_center(ours, theirs, &self.engine.pipboy.tree), "{what}: {ours}, in the game {theirs}");
+        }
+    }
+
+    /// Moves the map with a stick, and compares what the movies hear.
+    fn push_stick(&mut self, side: Side, way: [f32; 2]) -> Vec<String> {
+        let function: usize = match side {
+            Side::Left => 0x1_40b8_8260,
+            Side::Right => 0x1_40b8_83b0,
+        };
+        // SAFETY: how long the last frame of the game was.
+        unsafe { *self.game.global::<f32>(REAL_SECONDS) = 0.125 };
+        call!(self.game, function, (usize, f32, f32), self.theirs.page, way[0], way[1]);
+        with_reach(&mut self.movie, &mut self.engine, |reach| self.ours.hear(Event::Stick(side, way), reach));
+        let log = mem::take(&mut self.movie.log);
+        assert_eq!(log, on_screen(|screen| mem::take(&mut screen.log)), "{side:?} {way:?}");
+        log
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_movie_shows_and_does_the_same() {
+    let rounds = std::env::var("F4_MAP_ROUNDS").map_or(50, |rounds| rounds.parse().unwrap());
+    let mut seen = Seen::default();
+    with_replaced(&page_replaced(), |game| {
+        for round in 0..rounds {
+            let mut random = Random::new(5000 + round);
+            let mut both = Both::new(game, &mut random);
             for step in 0..25 {
-                engine.stage.changes = happen(game, &mut engine.stage, &mut random);
-                engine.hindrances = change_hindrances(game, &engine.stage, &mut random);
-                their_tree.follow(&engine.stage);
-                let mut tree = mem::take(&mut engine.pipboy.tree);
-                source.update(&mut tree, &engine.stage);
-                engine.pipboy.tree = tree;
-
-                // Players of movies give whole numbers as they like.
-                let tab = random.below(2);
-                movie.set(Screen::INFO, "CurrentTab", Shown::Unsigned(tab));
-                on_screen(|screen| screen.set(Screen::INFO, "CurrentTab", Shown::Unsigned(tab)));
-                with_reach(&mut movie, &mut engine, |reach| ours.show(&info, reach));
-                call!(game, 0x1_40b8_6000, (usize), theirs.page);
-
-                let what = format!("round {round}, step {step}, tab {tab}, after {:?}", engine.stage.changes);
-                let tree = &engine.pipboy.tree;
-                their_tree.compare(tree, tree.group(Group::Map), their_tree.object(), &what);
-                let list = Screen::LISTS[tab as usize];
-                let (our_markers, our_lines) = movie.markers(list, tree);
-                let (their_markers, their_lines) = on_screen(|screen| screen.markers(list, tree));
-                assert_eq!(our_markers, their_markers, "{what}");
-                markers += our_markers.len();
-                // The game leads a line to the next marker that it shows if the one at a door is not shown.
-                if engine.stage.has_hidden_doors(tree) {
-                    left_out += 1;
-                } else {
-                    assert_eq!(our_lines, their_lines, "{what}");
-                    lines += our_lines.len();
-                }
-                assert_eq!(movie.rest(), on_screen(|screen| screen.rest()), "{what}");
-
+                let what = format!("round {round}, step {step}, {}", both.step(&mut random, &mut seen));
                 for _ in 0..4 {
-                    let (function, arguments) = random_call(&engine.pipboy.tree, &mut random);
-                    let what = format!("{what}, {function} {arguments:?}, {:?}", engine.hindrances);
-                    let their_answer = theirs.call(function, &arguments);
-                    let values: Vec<_> = arguments.iter().cloned().map(Value::from).collect();
-                    let answer = with_reach(&mut movie, &mut engine, |reach| ours.call(function, &values, reach));
-                    assert_eq!(answer, their_answer.map_or(Value::Undefined, Value::from), "{what}");
-                    let mut our_log = mem::take(&mut movie.log);
-                    our_log.extend(engine.log.drain(..).map(|line| match line.strip_prefix("message ") {
-                        Some(setting) => format!("message {}", obstacle_text(game, setting)),
-                        None => line,
-                    }));
-                    let mut their_log = on_screen(|screen| mem::take(&mut screen.log));
-                    if let Some(message) = engine.messages.pop() {
-                        assert_eq!((&*message.menu, message.kind), ("PipboyMenu", MessageKind::Hide));
-                        let to = engine.pipboy.arm.destination.take().expect("a place to go to");
-                        let [Shown::Unsigned(number)] = arguments[..] else { panic!("a number") };
-                        assert_eq!(Some(engine.stage.object(to).handle), their_tree.handle_of(number), "{what}");
-                        our_log.push("travels".into());
-                    }
-                    if function == "RefreshMapMarkers" {
-                        let [Shown::Unsigned(number)] = arguments[..] else { panic!("a number") };
-                        // The game hands the number of the chosen marker on, and looks it up later.
-                        let chosen = their_tree.handle_of(number).filter(|handle| *handle != 0);
-                        for line in &mut their_log {
-                            let (marker, _) = line.rsplit_once(' ').expect("two numbers");
-                            *line = format!("{marker} {chosen:?}");
-                        }
-                    }
-                    our_log.sort();
-                    their_log.sort();
-                    *calls
-                        .entry(format!(
-                            "{function} {}",
-                            our_log.last().map_or("", |line| line.split(' ').next().unwrap())
-                        ))
-                        .or_insert(0) += 1;
-                    assert_eq!(our_log.len(), their_log.len(), "{what}: {our_log:?}, in the game {their_log:?}");
-                    for (ours, theirs) in our_log.iter().zip(&their_log) {
-                        assert!(same_center(ours, theirs, &engine.pipboy.tree), "{what}: {ours}, in the game {theirs}");
-                    }
+                    both.call_any(&mut random, &what, &mut seen);
                 }
-                // Sticks move the map.
                 let way = [0; 2].map(|_| random.below(200) as f32 / 100.0 - 1.0);
-                for (side, function) in [(Side::Left, 0x1_40b8_8260_usize), (Side::Right, 0x1_40b8_83b0)] {
-                    // SAFETY: how long the last frame of the game was.
-                    unsafe { *game.global::<f32>(REAL_SECONDS) = 0.125 };
-                    call!(game, function, (usize, f32, f32), theirs.page, way[0], way[1]);
-                    with_reach(&mut movie, &mut engine, |reach| ours.hear(Event::Stick(side, way), reach));
-                    assert_eq!(mem::take(&mut movie.log), on_screen(|screen| mem::take(&mut screen.log)), "{what}");
+                for side in [Side::Left, Side::Right] {
+                    assert_eq!(both.push_stick(side, way).len(), 1);
                 }
             }
-            // The game lets its map go, and hears nothing after that.
-            call!(game, 0x1_40b8_5e00, (usize), theirs.page);
-            with_reach(&mut movie, &mut engine, |reach| ours.call("UnregisterMap", &[], reach));
-            call!(game, 0x1_40b8_8260, (usize, f32, f32), theirs.page, 1.0, 1.0);
-            with_reach(&mut movie, &mut engine, |reach| ours.hear(Event::Stick(Side::Left, [1.0; 2]), reach));
-            assert!(movie.log.is_empty() && on_screen(|screen| screen.log.is_empty()));
+            // Once the movie lets its map go, that hears nothing any more.
+            call!(game, 0x1_40b8_5e00, (usize), both.theirs.page);
+            both.call("UnregisterMap", &[]);
+            assert!(both.push_stick(Side::Left, [1.0; 2]).is_empty());
         }
     });
-    println!("{markers} markers, {lines} lines, {left_out} without them, {calls:#?}");
-    assert!(markers > 3000 && lines > 20);
+    println!("{seen:#?}");
+    assert!(seen.markers > 3000 && seen.lines > 20);
     // Each function did each thing that it can do.
     let all = [
         "CenterMarkerRequest SetCenterMarker",
@@ -1122,7 +1163,7 @@ fn the_movie_shows_and_does_the_same() {
         "SetPlayerMarker marker",
     ];
     for what in all {
-        assert!(calls.get(what).is_some_and(|count| *count > 5), "{what} hardly happened");
+        assert!(seen.calls.get(what).is_some_and(|count| *count > 5), "{what} hardly happened");
     }
 }
 
