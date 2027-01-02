@@ -137,7 +137,7 @@ impl Hit {
         let rest = rest - normal * (2.0 * normal.dot(rest));
         let direction = rest.normalize_or_zero();
         let direction = if f64::from(normal.dot(direction)) < STEEPEST { normal } else { direction };
-        (way * fraction + rest, direction)
+        (self.place + way * fraction + rest, direction)
     }
 }
 
@@ -197,4 +197,40 @@ pub(super) fn any_motion(random: &mut Random) -> (Quat, Vec3) {
     // The last one is chosen first.
     let [z, y, x] = [(); 3].map(|()| random.signed_unit() * SPIN);
     (rotation, Vec3::new(x, y, z))
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use glam::Vec3;
+
+    use super::{super::Kind, Hit, List, Obstruction};
+
+    /// Shoots at a wall at x = 500, in front of which another one stands, 10 away.
+    fn start(obstruction: Option<Obstruction>) -> (Vec3, Vec3) {
+        let list = List::read("DT_STONE, a.nif, 1, 1, 100, 0");
+        let place = Vec3::new(500.0, 0.0, 0.0);
+        let hit = Hit { kind: Kind::Stone, count: 1, mark: 0.0, place, direction: -Vec3::X };
+        let start = hit.start(&list, &mut Random::new(4), |_, _| obstruction).unwrap();
+        (start.place, start.velocity)
+    }
+
+    #[test]
+    fn pieces_begin_before_a_wall_that_is_near() {
+        let (free, velocity) = start(None);
+        assert!((465.0..=495.0).contains(&free.x) && velocity == -Vec3::X * 100.0);
+        // They come back from it. The original forgot where the hit was, so that they began near the middle of the world,
+        // at -10 for example, where nobody saw them.
+        let (behind, velocity) = start(Some(Obstruction { fraction: 0.5, normal: Vec3::X }));
+        assert!((behind.x - 500.0).abs() < 1e-3, "{behind}");
+        assert!(velocity.x > 20.0, "{velocity}");
+        let (place, _) = start(Some(Obstruction { fraction: 0.9, normal: Vec3::X }));
+        assert!(place.x > 480.0 && place.x < 500.0, "{place}");
+    }
+
+    #[test]
+    fn what_flies_along_a_wall_leaves_it() {
+        let (_, velocity) = start(Some(Obstruction { fraction: 0.5, normal: Vec3::Y }));
+        assert!(velocity.y > 99.0 || velocity.x.abs() > 1.0 && velocity.y / velocity.length() >= 0.2, "{velocity}");
+    }
 }

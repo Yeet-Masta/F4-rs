@@ -10,11 +10,14 @@ use std::collections::HashMap;
 
 use f4_core::random::Random;
 use f4_gameplay::debris::{
-    Debris, Explosion, ExtraKind, Hit, Kind, List, Model, Moment, Near, Obstruction, Preferences, Shot, Surroundings,
-    ray,
+    Clock, Debris, Explosion, ExtraKind, Hit, Kind, List, Model, Moment, Near, Obstruction, Preferences, RULES, Shot,
+    Surroundings, ray,
 };
 use f4_oracle::game::{Game, game};
-use f4_physics::{Bounds, METER, debris::State};
+use f4_physics::{
+    Bounds, METER,
+    debris::{PieceKey, State},
+};
 use glam::{Quat, Vec3};
 
 use original::{Original, library};
@@ -66,12 +69,12 @@ const LIST: &str = "# kind, model, size, frequency, speed, spread, spacing, life
     creature, Mirelurk Queen, 4660, DT_GOO\n\
     CREATURE, Ghoul, 0, DT_UNKNOWN, 1, 1, 1, 1\n";
 
-/// Where pieces of the stand-in have their balls, as a model that our own grains come out of.
+/// A thin strip that gets as many balls as the stand-in for the library gives a piece: one for each letter of its path.
 fn load(path: &str) -> Option<Model> {
-    // One small triangle around each of them would do, but only the number of balls has to be the same.
-    let count = path.len() as f32;
-    let spacing = 0.05 * METER * 0.75;
-    let (long, wide) = (count * spacing * 0.999, 0.01);
+    let list = List::read(LIST);
+    let piece = list.pieces.iter().find(|piece| piece.model == path)?;
+    let apart = 0.05 * METER * 0.75 * piece.spacing / piece.scale.abs();
+    let (long, wide) = (path.len() as f32 * apart * 0.999, 0.01);
     let points = [[0.0, 0.0], [long, 0.0], [long, wide], [0.0, wide]].map(|[x, y]| Vec3::new(x, y, 0.0));
     Some(Model { points: points.to_vec(), triangles: vec![[0, 1, 2], [0, 2, 3]] })
 }
@@ -95,9 +98,12 @@ fn pick<'a, T>(random: &mut Random, items: &'a [T]) -> &'a T {
     &items[random.below(items.len() as u32) as usize]
 }
 
-/// Settings that the game has, too. Seed 0 is for the usual ones.
-fn preferences(game: &Game, seed: u32) -> Preferences {
-    Preferences { is_on: true, ..game.settings(seed) }
+/// The usual settings, but for this quality, which the game gets, too.
+fn preferences(game: &Game, quality: i32) -> Preferences {
+    let usual = game.settings(0);
+    // SAFETY: a number that nothing else uses now.
+    unsafe { *game.global::<i32>(original::at::QUALITY) = quality };
+    Preferences { is_on: true, quality, ..usual }
 }
 
 #[track_caller]
@@ -208,11 +214,16 @@ struct Both<'a> {
 
 impl<'a> Both<'a> {
     fn new(game: &'a mut Game, seed: u32) -> Self {
-        // Only some of them, as others would leave no debris at all.
-        let usual = preferences(game, 0);
+        Self::with_quality(game, seed, Preferences::default().quality)
+    }
+
+    fn with_quality(game: &'a mut Game, seed: u32, quality: i32) -> Self {
+        let usual = preferences(game, quality);
         let mut theirs = Original::new(game);
         theirs.read_list(LIST);
-        let ours = Debris::new(usual, List::read(LIST), load);
+        let mut ours = Debris::new(usual, List::read(LIST), load);
+        // Here the limit of the game counts, however slow the computer is.
+        ours.limit_time(f32::MAX);
         let random = theirs.random(seed);
         Self { ours, theirs, random, player: Vec3::ZERO }
     }
@@ -239,10 +250,10 @@ impl<'a> Both<'a> {
 
     /// Compares the newest pieces, from the one with this number on.
     fn compare_from(&self, first: usize) -> usize {
-        let ours: Vec<(usize, State)> = self.ours.states().collect();
+        let ours: Vec<(PieceKey, usize, State)> = self.ours.states().collect();
         let theirs = self.theirs.instances();
         assert_eq!(ours.len(), theirs.len());
-        for ((design, state), piece) in ours.iter().zip(&theirs).skip(first) {
+        for ((_, design, state), piece) in ours.iter().zip(&theirs).skip(first) {
             let design = &self.ours.list().pieces[*design];
             // SAFETY: the piece refers to a design that stays, and that to its path.
             let (theirs, path) = unsafe { (*piece.design, f4_oracle::game::text((*piece.design).path.cast())) };
@@ -283,7 +294,8 @@ fn hits_make_the_same_pieces() {
         let mut world = world;
         world.set(0x6d0, 1_usize);
         library().world = world.address();
-        both.player = vector(&mut chance, 20_000.0);
+        let has_walls = seed % 2 == 0;
+        both.player = vector(&mut chance, if has_walls { 1000.0 } else { 20_000.0 });
         both.theirs.place_player(both.player);
         for _ in 0..12 {
             let names = [
@@ -293,8 +305,10 @@ fn hits_make_the_same_pieces() {
             ];
             let force = *pick(&mut chance, &[0.0, 0.9, 1.0, 2.5, 6.0, 17.0, -3.0]);
             let mark = *pick(&mut chance, &[0.0, 12.0, 20.0, 20.5, 30.0, 31.0, 64.0]);
-            // Some are too far from the player.
+            // Some are too far from the player. Where walls are near, the game forgets the place of the hit, which only
+            // makes no difference at the origin.
             let place = both.player + direction(&mut chance) * chance.between(0.0, 4300.0);
+            let place = if has_walls { Vec3::ZERO } else { place };
             let normal = direction(&mut chance);
             both.theirs.hit(names, force, mark, place, normal);
             if let Some(hit) = Hit::by_projectile(names, force, mark, place, normal, false) {
@@ -303,7 +317,7 @@ fn hits_make_the_same_pieces() {
         }
         // What is behind a surface is at any place, and faces anywhere.
         let answers: Vec<_> = (0..300)
-            .map(|_| (chance.below(3) == 0).then(|| (chance.between(0.05, 0.99), direction(&mut chance))))
+            .map(|_| (has_walls && chance.below(3) != 0).then(|| (chance.between(0.05, 0.99), direction(&mut chance))))
             .collect();
         library().answers = answers.iter().rev().copied().collect();
         let first = both.theirs.instances().len();
@@ -324,4 +338,177 @@ fn hits_make_the_same_pieces() {
     }
     println!("{made} pieces, {turned} of them behind something");
     assert!(made > 900 && turned > 300);
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn explosions_and_shots_make_the_same_pieces() {
+    const LIFT: f32 = 0.5;
+    /// The explosion of a fusion core, which the game knows by its number.
+    const FUSION_CORE: u32 = 0x49193;
+    let mut game = game();
+    let mut chance = Random::new(3);
+    let (mut made, mut pushes) = (0, 0);
+    for seed in 1..60 {
+        let mut both = Both::new(&mut game, seed);
+        for _ in 0..3 {
+            let weapon = *pick(&mut chance, &[Some("Fat Man"), Some("fat,man"), Some("Pipe Gun"), None]);
+            let form = *pick(&mut chance, &[FUSION_CORE, 0x1234]);
+            let force = *pick(&mut chance, &[0.0, 30.0, 500.0, -1.0]);
+            let (place, radius) = (vector(&mut chance, 2000.0), chance.between(50.0, 900.0));
+            both.theirs.explode(weapon, form, place, radius, force, LIFT);
+            let weapon = Explosion::weapon_of(weapon, form == FUSION_CORE).to_owned();
+            both.ours.explode(Explosion { weapon, place, radius, force, lift: LIFT });
+        }
+        let class = *pick(&mut chance, &["Mole Rat", "molerat", "Mirelurk Queen", "Ghoul"]);
+        let velocity = Shot::velocity(chance.between(-3.0, 3.0), chance.between(-1.5, 1.5), 900.0);
+        let place = vector(&mut chance, 2500.0);
+        both.theirs.shoot(class, place, velocity);
+        both.ours.shoot(Shot { class: class.to_owned(), projectile: 1, place, velocity });
+        // The game looks for the class only here, and for the projectile before.
+        both.frame(1.0 / 60.0, &[]);
+        both.theirs.add_all();
+        made += both.compare_from(0);
+
+        both.theirs.step(1.0 / 60.0, false);
+        let fields = std::mem::take(&mut library().fields);
+        let ours = both.ours.pushes();
+        assert_eq!(ours.len(), fields.len());
+        for (push, field) in ours.iter().zip(&fields) {
+            assert_eq!(
+                (push.center.to_array(), push.radius, push.speeds),
+                (field.position, field.radius, field.strengths)
+            );
+            // An impulse, which gets weaker up to the border.
+            assert_eq!(([0.0, 0.0, push.lift], 1, true), (field.bias, field.mode, field.is_linear));
+        }
+        pushes += fields.len();
+        // Each explosion pushes once.
+        both.theirs.step(1.0 / 60.0, false);
+        assert!(library().fields.is_empty());
+    }
+    println!("{made} pieces, {pushes} explosions");
+    assert!(made > 200 && pushes > 50);
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn debris_goes_when_it_does_in_the_game() {
+    let mut game = game();
+    let mut chance = Random::new(8);
+    let (mut most, mut gone) = (0, 0);
+    for seed in 1..4 {
+        // On low there is less debris.
+        let mut both = Both::with_quality(&mut game, seed, 0);
+        for frame in 0..400 {
+            let seconds = *pick(&mut chance, &[1.0 / 60.0, 1.0 / 30.0, 0.05, 0.011]);
+            both.player += vector(&mut chance, 60.0);
+            both.theirs.place_player(both.player);
+            for _ in 0..chance.below(4) {
+                let names = [r"Effects\ImpactBallisticStone01.nif", "", ""];
+                let place = both.player + direction(&mut chance) * chance.between(0.0, 2050.0);
+                both.theirs.hit(names, 20.0, 0.0, place, Vec3::Z);
+                both.ours.hit(Hit::by_projectile(names, 20.0, 0.0, place, Vec3::Z, false).unwrap());
+            }
+            let old: Vec<_> = both.ours.states().map(|(key, ..)| key).collect();
+            let their_old: Vec<_> = both.theirs.instances().iter().map(|piece| piece.group).collect();
+            both.frame(seconds, &[]);
+            let now: HashMap<_, _> = both.ours.states().map(|(key, _, state)| (key, state.pose)).collect();
+            // Ours have moved already. The game gets their places, and decides by the old ones what goes.
+            let place = |key| now.get(key).map_or((Vec3::NAN, Quat::IDENTITY), |pose| (pose.position, pose.rotation));
+            both.theirs.update(seconds, &old.iter().map(place).collect::<Vec<_>>());
+            let stays = old.iter().zip(&their_old).filter(|(key, _)| now.contains_key(key)).map(|(_, &group)| group);
+            let theirs: Vec<_> = both.theirs.instances().iter().map(|piece| piece.group).collect();
+            assert_eq!(stays.collect::<Vec<_>>(), theirs, "frame {frame}");
+            gone += old.len() - theirs.len();
+
+            both.theirs.add_all();
+            let theirs = both.theirs.instances();
+            assert_eq!(both.ours.states().count(), theirs.len(), "frame {frame}");
+            for ((_, _, state), piece) in both.ours.states().zip(&theirs) {
+                // What hardly moves stays where it is seen in the game, up to five thousandths of a unit in each frame.
+                assert_close(state.pose.position, Vec3::from_array(piece.position), 0.1, "place");
+            }
+            most = most.max(both.theirs.balls());
+        }
+    }
+    println!("{gone} pieces went, and there were up to {most} balls");
+    assert!(gone > 1000 && most > 5_000);
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn steps_come_when_they_do_in_the_game() {
+    let mut game = game();
+    let mut chance = Random::new(21);
+    let mut original = Original::new(&mut game);
+    original.read_list(LIST);
+    for _ in 0..3 {
+        original.hit([r"Effects\ImpactBallisticMetal01.nif", "", ""], 1.0, 0.0, Vec3::ZERO, Vec3::Z);
+    }
+    original.add_all();
+    original.place_player(Vec3::ZERO);
+    library().moves_pieces = true;
+    let mut clock = Clock::default();
+    let (mut steps, mut between) = (0, 0);
+    let mut last: Vec<_> = original.instances().iter().map(|piece| Vec3::from_array(piece.position)).collect();
+    let mut before = last.clone();
+    for round in 0..40 {
+        let usual = *pick(&mut chance, &[0.002, 0.004, 0.0069, 0.0099, 0.0101, 0.016, 0.05]);
+        for frame in 0..60 {
+            let seconds = usual * chance.between(0.8, 1.2);
+            let is_new = frame == 0 && round % 2 == 0;
+            if is_new {
+                clock.forget();
+            }
+            let tick = clock.tick(seconds);
+            original.step(seconds, is_new);
+            let taken = library().steps[steps..].to_vec();
+            let steps_now = taken.len();
+            steps += steps_now;
+            assert_eq!(tick.step.as_slice(), taken, "frame {frame} of round {round}");
+            let shown = original.shown();
+            if steps_now > 0 {
+                before.clone_from(&last);
+            }
+            for (index, &(place, _)) in shown.iter().enumerate() {
+                let after = original::place_after(index, steps).0;
+                let ours = tick.part.map_or(after, |part| before[index].lerp(after, part));
+                assert_close(ours, place, steps as f32 * 0.01, "place between two steps");
+            }
+            between += u32::from(tick.part.is_some());
+            last = shown.iter().map(|(place, _)| *place).collect();
+            // What one sees is where the next step begins.
+            original.update(0.0, &shown);
+        }
+    }
+    println!("{steps} steps, and {between} frames between two of them");
+    assert!(steps > 1000 && between > 800);
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn numbers_of_the_solver_match() {
+    let mut game = game();
+    for quality in [-1, 0, 1, 2, 9] {
+        let limits = preferences(&game, quality).limits();
+        drop(Original::new(&mut game));
+        let parameters = library().parameters.clone();
+        let size = library().size;
+        assert_eq!(limits.1, size[0] as usize);
+
+        let gravity = Vec3::new(parameters[1], parameters[2], parameters[3]);
+        assert_eq!(gravity, RULES.gravity);
+        // `mRadius`, `mSolidRestDistance` and `mCollisionDistance`.
+        assert_eq!(
+            [parameters[4], parameters[5], parameters[44]],
+            [RULES.radius * 2.0, RULES.radius * 2.0, RULES.radius]
+        );
+        // `mDynamicFriction`, `mStaticFriction`, `mParticleFriction` and `mRestitution`.
+        let [holds, slides] = RULES.friction;
+        assert_eq!(parameters[7..11], [slides, holds, RULES.friction_between, RULES.bounce]);
+        // `mAdhesion`, which ours does not have, `mSleepThreshold` and `mMaxSpeed`.
+        assert_eq!(parameters[11..14], [0.0, RULES.rest_speed, RULES.top_speed]);
+        assert_eq!(parameters[16], RULES.damping);
+    }
 }

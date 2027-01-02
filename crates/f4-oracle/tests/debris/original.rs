@@ -425,9 +425,11 @@ unsafe extern "win64" fn fraction() -> f32 {
 }
 
 /// Addresses in the game.
-mod at {
+pub mod at {
     /// A flag of each thread: that it uses worlds without locks.
     pub const NEEDS_NO_LOCKS: usize = 0x1539;
+    /// The value of `iQuality:NVFlex`.
+    pub const QUALITY: usize = 0x1_436d_e3e8;
     pub const IS_ON: usize = 0x1_436d_e368;
     pub const IS_SHOWN: usize = 0x1_436d_e290;
     pub const IS_OFF_ANYWAY: usize = 0x1_458e_11dd;
@@ -515,7 +517,11 @@ impl<'a> Original<'a> {
         static READY: Once = Once::new();
         READY.call_once(|| {
             // This remembers the usual values of all settings, before one of them is changed.
+            // SAFETY: the value of a setting, which the test has chosen already.
+            let quality = unsafe { *game.global::<i32>(at::QUALITY) };
             game.settings::<Preferences>(0);
+            // SAFETY: as above.
+            unsafe { *game.global(at::QUALITY) = quality };
             prepare(game);
         });
         // SAFETY: a flag of the thread, as every test has one of its own, and three of the program.

@@ -120,7 +120,7 @@ struct Piece {
     design: usize,
     balls: usize,
     seconds_left: f32,
-    /// Where it was before the last step.
+    /// Where one saw it before the last step.
     before: Pose,
     /// Where it is after it.
     now: Pose,
@@ -156,15 +156,19 @@ pub struct Instances<'a> {
 /// Keeps what a frame spends on debris below a limit, however slow the processor is.
 #[derive(Clone, Copy, Debug)]
 struct Pace {
+    /// What a frame may spend, in seconds.
+    limit: f32,
     /// How many seconds a ball costs that moves.
     cost: f32,
 }
 
+impl Default for Pace {
+    fn default() -> Self {
+        Self { limit: 0.002, cost: 1e-6 }
+    }
+}
+
 impl Pace {
-    /// What a frame may spend, in seconds.
-    const LIMIT: f32 = 0.002;
-    /// What a ball costs on a slow processor, until it is known better.
-    const USUAL: f32 = 2e-6;
     /// Few balls say little about the cost of each.
     const ENOUGH: usize = 100;
     /// How many balls can always move.
@@ -172,7 +176,7 @@ impl Pace {
 
     /// How many balls can move at once.
     fn most(self) -> usize {
-        ((Self::LIMIT / self.cost) as usize).max(Self::LEAST)
+        ((self.limit / self.cost) as usize).max(Self::LEAST)
     }
 
     fn learn(&mut self, seconds: f32, balls: usize) {
@@ -186,7 +190,7 @@ impl Pace {
 
 impl Preferences {
     /// How far from the player debris can be, and how many balls it can have.
-    fn limits(&self) -> (f32, usize) {
+    pub fn limits(&self) -> (f32, usize) {
         let (distance, balls) = match self.quality {
             ..1 => (self.low_distance, self.low_balls),
             1 => (self.medium_distance, self.medium_balls),
@@ -223,7 +227,7 @@ impl Debris {
             shapes: Shapes::default(),
             clock: Clock::default(),
             time_scale: 1.0,
-            pace: Pace { cost: Pace::USUAL },
+            pace: Pace::default(),
             pieces: Vec::new(),
             causes: Causes::default(),
             pushes: Vec::new(),
@@ -276,7 +280,12 @@ impl Debris {
         self.add_all(moment);
     }
 
-    /// Says how many seconds the last frame spent on debris. If that is too much, fewer pieces can move at once.
+    /// Says how many seconds a frame may spend on debris, instead of 2 milliseconds.
+    pub fn limit_time(&mut self, seconds: f32) {
+        self.pace.limit = seconds;
+    }
+
+    /// Says how many seconds the last [`frame`](Self::frame) took. If that is too much, fewer pieces can move at once.
     ///
     /// It is the only thing here that depends on the computer.
     pub fn took(&mut self, seconds: f32) {
@@ -301,8 +310,8 @@ impl Debris {
     }
 
     /// The pieces as the solver has them, each with its place in [`List::pieces`], the oldest first.
-    pub fn states(&self) -> impl Iterator<Item = (usize, State)> {
-        self.pieces.iter().filter_map(|piece| Some((piece.design, self.solver.state(piece.key)?)))
+    pub fn states(&self) -> impl Iterator<Item = (PieceKey, usize, State)> {
+        self.pieces.iter().filter_map(|piece| Some((piece.key, piece.design, self.solver.state(piece.key)?)))
     }
 
     /// What explosions will do to debris in the next step.
@@ -321,7 +330,9 @@ impl Debris {
             let obstacles = self.shapes.obstacles(surroundings, &self.solver.surroundings(step));
             self.solver.step(step, &obstacles, &mem::take(&mut self.pushes));
             for piece in &mut self.pieces {
-                piece.before = mem::replace(&mut piece.now, pose(&self.solver, piece.key));
+                // It goes on from where it is seen, so that it does not jump if steps begin to be longer than frames.
+                piece.before = piece.shown;
+                piece.now = pose(&self.solver, piece.key);
             }
         }
         for piece in &mut self.pieces {

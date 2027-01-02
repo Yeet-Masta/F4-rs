@@ -77,10 +77,10 @@ mod tests {
     #[test]
     fn short_frames_are_between_steps() {
         let mut clock = Clock::default();
-        let ticks: Vec<_> = (0..6).map(|_| clock.tick(0.004)).collect();
+        let ticks: Vec<_> = (0..6).map(|_| clock.tick(0.0045)).collect();
         let steps: Vec<_> = ticks.iter().map(|tick| tick.step.is_some()).collect();
-        assert_eq!(steps, [true, false, true, true, false, true]);
-        for (tick, part) in ticks.iter().zip([0.4, 0.8, 0.2, 0.6, 1.0, 0.4]) {
+        assert_eq!(steps, [true, false, true, false, true, false]);
+        for (tick, part) in ticks.iter().zip([0.45, 0.9, 0.35, 0.8, 0.25, 0.7]) {
             assert!((tick.part.unwrap() - part).abs() < 1e-3, "{ticks:?}");
         }
     }
