@@ -180,6 +180,24 @@ impl<'a> ShapeWalker<'a> {
 
     /// `integrateWithCollectors`, which pushes at once what is in the way.
     pub fn step(&mut self) {
+        self.integrate(std::ptr::null_mut());
+    }
+
+    /// The same, but what is in the way is only pushed at the end, by `applyDeferredUpdates`. In a frame, the game does it
+    /// like that.
+    pub fn step_and_push_later(&mut self) {
+        /// A list of Havok without room, which it allocates and nobody frees.
+        const EMPTY: (usize, u32, u32) = (0, 0, 1 << 31);
+        let mut pushes = EMPTY;
+        self.integrate((&raw mut pushes).cast());
+        // SAFETY: its signature, with the list that was just filled.
+        unsafe {
+            let apply: unsafe extern "win64" fn(*mut Memory, *const c_void) = self.game.function(0x1_41a6_dfc0);
+            apply(&raw mut *self.memory, (&raw const pushes).cast());
+        }
+    }
+
+    fn integrate(&mut self, pushes: *mut c_void) {
         let gravity = vector(self.game.havok().gravity());
         let [mut ahead, mut around] = [(); 2].map(|()| collector(self.game));
         type Integrate = unsafe extern "win64" fn(
@@ -199,7 +217,7 @@ impl<'a> ShapeWalker<'a> {
                 &raw const gravity,
                 &raw mut *ahead,
                 &raw mut *around,
-                std::ptr::null_mut(),
+                pushes,
             );
         }
     }

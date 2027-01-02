@@ -2718,7 +2718,7 @@ address,status,rust_path,note
 0x1416a60e0,dropped,,nothing in the executable refers to it
 0x1416a6180,dropped,,only functions that nothing reaches refer to it
 0x1416a6440,dropped,,nothing in the executable refers to it
-0x1416a64a0,todo,,
+0x1416a64a0,generated,f4_physics::engine::walker::shape::ShapeWalker,
 0x1416b2a20,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b2a50,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b2a70,dropped,,nothing in the executable refers to it
@@ -3052,7 +3052,7 @@ address,status,rust_path,note
 0x1416e8690,dropped,,nothing in the executable refers to it
 0x1416e8700,dropped,,nothing in the executable refers to it
 0x141720fd0,todo,,
-0x141721010,todo,,
+0x141721010,generated,f4_physics::engine::walker::shape::ShapeWalker,
 0x1417210c0,todo,,
 0x141721160,todo,,
 0x141721170,dropped,,nothing in the executable refers to it
@@ -5281,26 +5281,26 @@ address,status,rust_path,note
 0x141a6a740,dropped,,nothing in the executable refers to it
 0x141a6c0a0,dropped,,nothing in the executable refers to it
 0x141a6c1d0,dropped,,nothing in the executable refers to it
-0x141a6c310,todo,,
-0x141a6c670,todo,,
-0x141a6c890,todo,,
-0x141a6d0f0,todo,,
-0x141a6dfc0,todo,,
-0x141a6e0d0,todo,,
-0x141a6e200,todo,,
-0x141a6e260,todo,,
-0x141a6e270,todo,,
-0x141a6e2e0,todo,,
-0x141a6e390,todo,,
-0x141a6e3b0,todo,,
-0x141a6e3d0,todo,,
-0x141a6e3f0,todo,,
-0x141a6e420,todo,,
-0x141a6e960,todo,,
-0x141a6eba0,todo,,
-0x141a6ebe0,todo,,
-0x141a6ec10,todo,,
-0x141a6ee50,todo,,
+0x141a6c310,ported,f4_physics::engine::walker::shape::ShapeWalker::new,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a6c670,generated,f4_physics::engine::walker::shape::ShapeWalker,
+0x141a6c890,ported,f4_physics::engine::walker::shape::ShapeWalker::ground,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a6d0f0,ported,f4_physics::engine::walker::shape::ShapeWalker::follow,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a6dfc0,ported,f4_physics::engine::walker::shape::ShapeWalker::settle,crates/f4-oracle/tests/walkers/scenes.rs::things_are_pushed_as_hard
+0x141a6e0d0,ported,f4_physics::engine::walker::shape::ShapeWalker::set_shape,"untested: it forgets what was touched and tells that, which needs no numbers"
+0x141a6e200,dropped,,"who walks is known by their body through the trait Manners, not by a property of it"
+0x141a6e260,dropped,,it only gives the address of what it gets
+0x141a6e270,dropped,,hits are plain lists (engine/walker/shape.rs)
+0x141a6e2e0,ported,f4_physics::engine::walker::shape::ShapeWalker::look_ahead,crates/f4-oracle/tests/walkers/scenes.rs::triggers_notice_the_same_walkers
+0x141a6e390,dropped,,hits are plain lists (engine/walker/shape.rs)
+0x141a6e3b0,dropped,,hits are plain lists (engine/walker/shape.rs)
+0x141a6e3d0,dropped,,hits are plain lists (engine/walker/shape.rs)
+0x141a6e3f0,dropped,,hits are plain lists (engine/walker/shape.rs)
+0x141a6e420,ported,f4_physics::engine::walker::shape::ShapeWalker::meet_others,crates/f4-oracle/tests/walkers/scenes.rs::things_are_pushed_as_hard
+0x141a6e960,dropped,,"the body of a walker is added like any other one, and named by ShapeWalker::body (engine/walker/shape.rs)"
+0x141a6eba0,ported,f4_physics::engine::walker::shape::ShapeWalker::take_body_along,untested: walkers in the tests have no body of their own
+0x141a6ebe0,ported,f4_physics::engine::walker::shape::ShapeWalker::take_body_along,untested: walkers in the tests have no body of their own
+0x141a6ec10,ported,f4_physics::engine::walker::shape::ShapeWalker::tell_triggers,crates/f4-oracle/tests/walkers/scenes.rs::triggers_notice_the_same_walkers
+0x141a6ee50,ported,f4_physics::engine::walker::shape::see,crates/f4-oracle/tests/walkers/scenes.rs::triggers_notice_the_same_walkers
 0x141a6f0d0,dropped,,nothing in the executable refers to it
 0x141a6f170,dropped,,nothing in the executable refers to it
 0x141a6f1f0,dropped,,nothing in the executable refers to it
@@ -5311,7 +5311,7 @@ address,status,rust_path,note
 0x141a6f3c0,dropped,,nothing in the executable refers to it
 0x141a6f440,dropped,,nothing in the executable refers to it
 0x141a6f4b0,merged,,0x1418d8c00
-0x141a6f590,todo,,
+0x141a6f590,dropped,,hits are plain lists (engine/walker/shape.rs)
 0x141a6f810,dropped,,nothing in the executable refers to it
 0x141a6f8a0,dropped,,only functions that nothing reaches refer to it
 0x141a6f920,dropped,,only functions that nothing reaches refer to it
@@ -5371,28 +5371,28 @@ address,status,rust_path,note
 0x141a70f70,dropped,,nothing in the executable refers to it
 0x141a71080,dropped,,only functions that nothing reaches refer to it
 0x141a711b0,dropped,,nothing in the executable refers to it
-0x141a712f0,todo,,
-0x141a71380,todo,,
-0x141a71a40,todo,,
-0x141a71bb0,todo,,
-0x141a71f90,todo,,
-0x141a72020,todo,,
-0x141a721c0,todo,,
-0x141a721d0,todo,,
-0x141a721e0,todo,,
-0x141a721f0,todo,,
-0x141a72390,todo,,
-0x141a724e0,todo,,
-0x141a725c0,todo,,
-0x141a725d0,todo,,
-0x141a72890,todo,,
-0x141a728b0,todo,,
-0x141a728c0,todo,,
-0x141a72c10,todo,,
+0x141a712f0,ported,f4_physics::engine::walker::body::BodyWalker::new,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a71380,ported,f4_physics::engine::walker::body::Engine::add_walker,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a71a40,generated,f4_physics::engine::walker::shape::ShapeWalker,
+0x141a71bb0,ported,f4_physics::engine::walker::body::BodyWalker::look,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a71f90,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141a72020,ported,f4_physics::engine::walker::body::BodyWalker::ground,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a721c0,ported,f4_physics::engine::walker::body::BodyWalker::ground,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a721d0,ported,f4_physics::engine::walker::body::BodyWalker::mean_of,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a721e0,dropped,,it does nothing
+0x141a721f0,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
+0x141a72390,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
+0x141a724e0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141a725c0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
+0x141a725d0,ported,f4_physics::engine::walker::body::Extra::add,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a72890,dropped,,"it does nothing without a listener, and the game's does nothing after the solver"
+0x141a728b0,ported,f4_physics::engine::walker::body::BodyWalker::look,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a728c0,ported,f4_physics::engine::walker::body::BodyWalker::mean_of,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
+0x141a72c10,ported,f4_physics::engine::walker::body::BodyWalker::ground,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
 0x141a73630,merged,,0x1414c7680
 0x141a736c0,merged,,0x1414c7680
 0x141a73750,merged,,0x1414c7680
-0x141a737e0,todo,,
+0x141a737e0,dropped,,lists and sets of the standard library
 0x141a73a40,dropped,,nothing in the executable refers to it
 0x141a73ab0,dropped,,nothing in the executable refers to it
 0x141a73b20,dropped,,nothing in the executable refers to it
@@ -5423,7 +5423,7 @@ address,status,rust_path,note
 0x141a741d0,dropped,,nothing in the executable refers to it
 0x141a741e0,dropped,,nothing in the executable refers to it
 0x141a74240,dropped,,nothing in the executable refers to it
-0x141a742d0,todo,,
+0x141a742d0,ported,f4_physics::engine::walker::body::Extra::add,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
 0x141a74360,dropped,,nothing in the executable refers to it
 0x141a743b0,dropped,,nothing in the executable refers to it
 0x141a743c0,dropped,,nothing in the executable refers to it
@@ -5449,15 +5449,15 @@ address,status,rust_path,note
 0x141a89530,dropped,,nothing in the executable refers to it
 0x141a89540,dropped,,nothing in the executable refers to it
 0x141a89550,todo,,
-0x141a8a090,todo,,
-0x141a8a490,todo,,
-0x141a8a750,todo,,
-0x141a8ae50,todo,,
-0x141a8b000,todo,,
-0x141a8b100,todo,,
-0x141a8b3d0,todo,,
-0x141a8b550,todo,,
-0x141a8b890,todo,,
+0x141a8a090,ported,f4_physics::engine::walker::steering::Approach::velocity,crates/f4-oracle/tests/walkers/steering.rs::velocities_change_in_the_same_way
+0x141a8a490,ported,f4_physics::engine::walker::shape::ShapeWalker::look_around,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a8a750,ported,f4_physics::engine::walker::shape::ShapeWalker::update_touches,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a8ae50,ported,f4_physics::engine::walker::shape::ShapeWalker::drop_gone,untested: what_is_gone_is_not_touched checks it without the game
+0x141a8b000,ported,f4_physics::engine::walker::shape::ShapeWalker::surfaces,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a8b100,ported,f4_physics::engine::walker::shape::ShapeWalker::surface,crates/f4-oracle/tests/walkers/scenes.rs::walks_go_the_same_way_for_hundreds_of_steps
+0x141a8b3d0,ported,f4_physics::engine::walker::shape::ShapeWalker::surfaces,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a8b550,ported,f4_physics::engine::walker::shape::ShapeWalker::difference,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
+0x141a8b890,ported,f4_physics::engine::walker::shape::ShapeWalker::find,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
 0x141a8b930,dropped,,nothing in the executable refers to it
 0x141a8b980,dropped,,nothing in the executable refers to it
 0x141a8b9f0,dropped,,nothing in the executable refers to it
@@ -5466,16 +5466,16 @@ address,status,rust_path,note
 0x141a8bc00,dropped,,nothing in the executable refers to it
 0x141a8bcc0,dropped,,nothing in the executable refers to it
 0x141a8bd60,dropped,,nothing in the executable refers to it
-0x141a8bde0,todo,,
-0x141a8be80,todo,,
-0x141a8bf20,todo,,
-0x141a8bf70,todo,,
-0x141a8bfe0,todo,,
-0x141a8c050,todo,,
-0x141a8c0c0,todo,,
-0x141a8c130,todo,,
-0x141a8c1a0,todo,,
-0x141a8c1f0,todo,,
+0x141a8bde0,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8be80,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8bf20,dropped,,"it does nothing without a listener, and the game's does nothing after the solver"
+0x141a8bf70,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8bfe0,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8c050,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8c0c0,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8c130,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8c1a0,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
+0x141a8c1f0,dropped,,what listeners hear is a list of Notice (engine/walker/shape.rs)
 0x141a8c2a0,dropped,,nothing in the executable refers to it
 0x141a8c340,dropped,,nothing in the executable refers to it
 0x141dd7790,todo,,

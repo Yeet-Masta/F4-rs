@@ -17,10 +17,12 @@ use crate::{
 };
 
 const SECONDS: f32 = 1.0 / 60.0;
+/// The layer of triggers.
+const TRIGGER: u8 = 12;
 const PERSON: Filter = Filter { layer: Layers::CHARACTER, part: 0, group: 900, is_linked: false, is_off: false };
 
 fn world() -> Engine {
-    let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
+    let layers = Layers { collides: [u64::MAX; 64], triggers: 1 << TRIGGER };
     Engine::new(layers, Space { gravity: Vec3::ZERO, ..Space::EXTERIOR })
 }
 
@@ -203,9 +205,29 @@ fn what_is_in_the_way_is_pushed() {
 }
 
 #[test]
+fn the_order_of_walkers_does_not_count_if_all_go_first() {
+    // Two walk into the same thing from both sides, and each sees it as it was before the step.
+    let speeds = [[0, 1], [1, 0]].map(|order| {
+        let mut engine = world();
+        let thing = add(&mut engine, Vec3::splat(0.5), at(Vec3::new(1.0, 0.0, 0.55)), 4, Mover::Dynamic);
+        let thing = engine.bodies(thing)[0];
+        let mut walkers = [walker(), walker()];
+        (walkers[0].velocity, walkers[1].velocity) = (Vec3::X, Vec3::NEG_X * 2.0);
+        walkers[1].position.x = 2.0;
+        for walker in order {
+            walkers[walker].go(&mut engine, SECONDS, &mut (), &mut Vec::new());
+        }
+        assert_eq!(engine.motion(thing).unwrap().velocity, Vec3::ZERO);
+        walkers.iter_mut().for_each(|walker| walker.settle(&mut engine));
+        engine.motion(thing).unwrap().velocity
+    });
+    assert!(speeds[0] == speeds[1] && is_close(speeds[0], Vec3::NEG_X * 0.9), "{speeds:?}");
+}
+
+#[test]
 fn triggers_are_told_of_who_comes_and_goes() {
     let mut engine = world();
-    let trigger = add(&mut engine, Vec3::splat(0.2), at(Vec3::new(3.0, 0.0, 0.55)), 12, Mover::Fixed);
+    let trigger = add(&mut engine, Vec3::splat(0.2), at(Vec3::new(3.0, 0.0, 0.55)), TRIGGER, Mover::Fixed);
     let trigger = engine.bodies(trigger)[0];
     engine.triggers.push(trigger);
     let mut walker = walker();
@@ -214,9 +236,14 @@ fn triggers_are_told_of_who_comes_and_goes() {
     assert!((walker.position.x - 3.0).abs() < 1e-3, "nothing stops them there");
     let told = walk(&mut engine, &mut walker, Vec3::X * 3.0, 60, &mut ());
     assert_eq!(told, [Notice::Exited(trigger)]);
-    // Who is teleported or leaves the world leaves it too.
-    walk(&mut engine, &mut walker, Vec3::NEG_X * 3.0, 60, &mut ());
+    // Who was put there without walking is noticed too, and keeps their velocity.
+    walker.position.x = 3.0;
     let mut told = Vec::new();
+    walker.stay(&mut engine, SECONDS, &mut (), &mut told);
+    assert_eq!((&told[..], walker.velocity), (&[Notice::Entered(trigger)][..], Vec3::X * 3.0));
+    assert!(is_close(walker.position, Vec3::new(3.0, 0.0, 0.55)) && walker.filter == PERSON);
+    // Who leaves the world leaves it as well.
+    told.clear();
     walker.leave_triggers(&mut told);
     assert_eq!(told, [Notice::Exited(trigger)]);
 }

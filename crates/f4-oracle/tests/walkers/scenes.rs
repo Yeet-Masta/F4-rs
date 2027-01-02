@@ -131,7 +131,8 @@ fn things_are_pushed_as_hard() {
     let samples = samples(&game, 29, Kind::Solid);
     let mut random = Random::new(8);
     let (mut pushed, mut apart, mut places) = (0, Vec::new(), Vec::new());
-    for _ in 0..WORLDS {
+    for world in 0..WORLDS {
+        let is_later = world % 2 == 0;
         let mut both = worlds::both(&game);
         for thing in 0..THINGS {
             let sample = &samples[random.below(samples.len() as u32) as usize];
@@ -145,7 +146,13 @@ fn things_are_pushed_as_hard() {
             pair.ours.position = pair.theirs.position();
             pair.set_velocity(Vec3::new(3.0, 0.0, -0.3));
             let before: Vec<_> = (0..THINGS).map(|thing| worlds::states(&both, both.body(thing))[1].velocity).collect();
-            pair.step(&mut both);
+            if is_later {
+                pair.ours.go(&mut both.ours, theirs::SECONDS, &mut (), &mut Vec::new());
+                pair.ours.settle(&mut both.ours);
+                pair.theirs.step_and_push_later();
+            } else {
+                pair.step(&mut both);
+            }
             places.push(pair.ours.position.distance(pair.theirs.position()));
             for (thing, before) in before.into_iter().enumerate() {
                 let [ours, theirs] = worlds::states(&both, both.body(thing));

@@ -9,7 +9,7 @@ use super::{
     surfaces::{Firmness, Friction, Surface, Wish, glide},
 };
 use crate::{
-    BodyKey, Change, METER, Physics, Pose,
+    BodyKey, Change, Layers, METER, Physics, Pose,
     body::Filter,
     engine::{Engine, Waking, contact::PieceKey},
     query::{Hit, Near, Sought, Sweep},
@@ -38,6 +38,8 @@ pub struct ShapeWalker {
     pub gait: Gait,
     touches: Vec<Touch>,
     triggers: Vec<BodyPiece>,
+    /// What it has to push yet.
+    shoves: Vec<Shove>,
 }
 
 /// What a [`ShapeWalker`] can do, and how it goes about it.
@@ -147,6 +149,14 @@ pub struct Met {
     pub normal: Vec3,
 }
 
+/// When a [`ShapeWalker`] pushes what is in its way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pushes {
+    /// As soon as it is met, so that it is faster when it is met again.
+    Now,
+    Later,
+}
+
 /// What a [`ShapeWalker`] wants to know of the surfaces around it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Question {
@@ -212,6 +222,7 @@ impl ShapeWalker {
             gait,
             touches: Vec::new(),
             triggers: Vec::new(),
+            shoves: Vec::new(),
         }
     }
 
@@ -243,6 +254,40 @@ impl ShapeWalker {
 
     /// Goes on for some seconds with its [velocity](Self::velocity), pushes what is in the way, and takes its body along.
     pub fn step(&mut self, engine: &mut Engine, seconds: f32, manners: &mut impl Manners, notices: &mut Vec<Notice>) {
+        self.follow(engine, seconds, Pushes::Now, manners, notices);
+        self.settle(engine);
+    }
+
+    /// The same, but nothing else moves before it [settles](Self::settle). In a frame, the game lets everybody go first. So
+    /// nobody sees what others have pushed or where they are by then, and the order of walkers does not count.
+    pub fn go(&mut self, engine: &mut Engine, seconds: f32, manners: &mut impl Manners, notices: &mut Vec<Notice>) {
+        self.follow(engine, seconds, Pushes::Later, manners, notices);
+    }
+
+    /// Stays where it is, and looks which triggers it is in. The game lets those do it who do not walk in a frame. People are
+    /// not in each other's way then.
+    pub fn stay(&mut self, engine: &mut Engine, seconds: f32, manners: &mut impl Manners, notices: &mut Vec<Notice>) {
+        let (velocity, filter) = (self.velocity, self.filter);
+        self.velocity = Vec3::ZERO;
+        self.filter.is_linked |= filter.layer == Layers::CHARACTER;
+        self.go(engine, seconds, manners, notices);
+        (self.velocity, self.filter) = (velocity, filter);
+    }
+
+    /// Pushes what was in the way, and takes its body along.
+    pub fn settle(&mut self, engine: &mut Engine) {
+        self.push(engine);
+        self.take_body_along(engine);
+    }
+
+    fn follow(
+        &mut self,
+        engine: &mut Engine,
+        seconds: f32,
+        pushes: Pushes,
+        manners: &mut impl Manners,
+        notices: &mut Vec<Notice>,
+    ) {
         /// The square of a way that is nothing.
         const NOTHING: f32 = f32::EPSILON * f32::EPSILON;
         /// A way that differs by less along each axis is the same.
@@ -274,7 +319,10 @@ impl ShapeWalker {
             manners.arrange(engine, Question::Way, &self.touches, &wish, &mut surfaces);
             let glide = glide(&surfaces, &wish);
             velocity = glide.velocity;
-            self.push_others(engine, seconds, manners, notices);
+            self.meet_others(engine, seconds, manners, notices);
+            if pushes == Pushes::Now {
+                self.push(engine);
+            }
 
             let way = glide.way;
             let is_new_way = way.length_squared() > NOTHING && !last_way.abs_diff_eq(way, SAME_WAY);
@@ -289,7 +337,6 @@ impl ShapeWalker {
             last_way = way;
         }
         self.velocity = velocity;
-        self.take_body_along(engine);
         self.tell_triggers(&seen, notices);
     }
 
@@ -559,8 +606,8 @@ impl ShapeWalker {
         Surface { room: 0.0, velocity: velocity - touch.normal * (self.gait.way_out * room), ..surface }
     }
 
-    /// Pushes what it touches, and tells whom it met.
-    fn push_others(&self, engine: &mut Engine, seconds: f32, manners: &mut impl Manners, notices: &mut Vec<Notice>) {
+    /// Finds out how hard it pushes what it touches, and tells whom it met.
+    fn meet_others(&mut self, engine: &Engine, seconds: f32, manners: &mut impl Manners, notices: &mut Vec<Notice>) {
         for &Touch { body, point, normal, .. } in &self.touches {
             if manners.is_walker(engine, body) {
                 notices.push(Notice::Met(Met { body, point, normal }));
@@ -572,7 +619,12 @@ impl ShapeWalker {
             let Some(impulse) = self.push_of(engine, body, point, normal, seconds) else { continue };
             let mut shove = Shove { body, point, impulse };
             manners.shove(engine, &mut shove);
-            let Shove { body, point, impulse } = shove;
+            self.shoves.push(shove);
+        }
+    }
+
+    fn push(&mut self, engine: &mut Engine) {
+        for Shove { body, point, impulse } in self.shoves.drain(..) {
             engine.change(body, Change::Push { impulse: impulse * METER, at: Some(point * METER) });
         }
     }
