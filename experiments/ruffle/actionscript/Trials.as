@@ -297,6 +297,106 @@ package {
             });
         }
 
+        /**
+         * Lets a script set something of a film that its timeline moves. Tells for each property where the film is in
+         * the next frames.
+         */
+        public function setAndMove():Array {
+            return [
+                ["nothing", null], ["visible", true], ["alpha", 0.5], ["alpha", 1], ["rotation", 10], ["rotation", 0],
+                ["scaleX", 2], ["scaleY", 1], ["x", 0], ["y", 0], ["width", 0], ["height", 0], ["filters", null],
+                ["filters", []], ["blendMode", "normal"], ["blendMode", "add"], ["cacheAsBitmap", true], ["mask", null],
+                ["scrollRect", null], ["mouseEnabled", false], ["tabEnabled", true],
+                ["transform", new Sprite().transform], ["colorTransform", new ColorTransform()], ["hitArea", null],
+                ["scale9Grid", null], ["buttonMode", true], ["opaqueBackground", null]
+            ].map(function(setting:Array, index:int, all:Array):Array {
+                var reel:Reel = new Reel();
+                addChild(reel);
+                var film:MovieClip = reel.first;
+                if (setting[0] == "colorTransform") {
+                    film.transform.colorTransform = setting[1];
+                } else if (setting[0] != "nothing") {
+                    film[setting[0]] = setting[1];
+                }
+                var places:Array = [setting[0]];
+                for (var frame:int = 3; frame < 5; frame++) {
+                    reel.gotoAndStop(frame);
+                    places.push(film.x);
+                }
+                removeChild(reel);
+                return places;
+            });
+        }
+
+        /** The ends of lines, by the numbers of their letters, as they come back from a field. */
+        public function linesBack():Array {
+            var field:TextField = new TextField();
+            field.multiline = true;
+            var numbers:Function = function(text:String):Array {
+                return text.split("").map(function(letter:String, index:int, all:Array):int {
+                    return letter.charCodeAt(0);
+                });
+            };
+            var found:Array = [];
+            for each (var text:String in ["a\nb", "a\rb", "a\r\nb", "a\n\nb", "a\n", "\n\r", "a\r\n\r\nb"]) {
+                field.text = text;
+                found.push(["text", numbers(field.text), field.length, field.numLines, numbers(field.getLineText(0))]);
+                field.appendText(text);
+                found.push(["appended", numbers(field.text), field.length, field.numLines]);
+                field.htmlText = text;
+                found.push(["html", numbers(field.text), field.length, field.numLines, field.getLineOffset(field.numLines - 1)]);
+                field.replaceText(0, 1, text);
+                found.push(["replaced", numbers(field.text), field.length, field.numLines]);
+            }
+            field.htmlText = "a<br>b<p>c</p>d";
+            found.push(["tags", numbers(field.text), field.length, field.numLines]);
+            return found;
+        }
+
+        /** Makes films that go to another frame at once: what happens to each of them, in the order of the letters. */
+        public function makeAndGo(steps:String):void {
+            made = [];
+            for (var turn:int = 0; turn < 3; turn++) {
+                var clip:MovieClip;
+                for each (var step:String in steps.split("")) {
+                    switch (step) {
+                        case "n":
+                            clip = new Film();
+                            made.push(clip);
+                            break;
+                        case "r":
+                            clip = new Reel();
+                            made.push(clip);
+                            break;
+                        case "c":
+                            MovieClip(clip.getChildAt(0)).gotoAndPlay(2);
+                            break;
+                        case "d":
+                            MovieClip(clip.getChildAt(0)).gotoAndStop(2);
+                            break;
+                        case "s":
+                            clip.addFrameScript(0, clip.stop);
+                            break;
+                        case "a":
+                            addChild(clip);
+                            break;
+                        case "p":
+                            clip.gotoAndPlay(3);
+                            break;
+                        case "q":
+                            clip.gotoAndPlay(5);
+                            break;
+                    }
+                }
+            }
+        }
+
+        /** Who is seen behind private names that a class shares with the one that it extends. */
+        public function privateNames():Array {
+            var child:Child = new Child();
+            return [child.fromParent(), child.fromChild(), new Parent().fromParent()];
+        }
+
         /** Turns as they come back after a script has set them. */
         public function turnsBack():Array {
             var clip:Sprite = new Sprite();

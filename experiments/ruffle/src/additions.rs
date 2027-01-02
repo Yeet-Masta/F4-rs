@@ -3,11 +3,11 @@
 use std::{fs, sync::OnceLock};
 
 use ruffle_core::swf::{
-    self, Compression, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Header, PlaceObject, PlaceObjectAction, Rectangle,
-    Sprite, SwfStr, SymbolClassLink, Tag, Twips,
+    self, Compression, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Header, Matrix, PlaceObject, PlaceObjectAction,
+    Rectangle, Sprite, SwfStr, SymbolClassLink, Tag, Twips,
     avm2::{
         read::Reader,
-        types::{Index, Multiname},
+        types::{Index, Multiname, Namespace},
         write::Writer,
     },
     error::Error,
@@ -44,7 +44,8 @@ const INJECTOR: Thing = Thing { number: u16::MAX - 2, depth: 16_000 };
 const TRIALS: Thing = Thing { number: u16::MAX - 3, depth: 15_999 };
 /// A clip of twelve frames with nothing in them, for `Trials.as`.
 const FILM: u16 = u16::MAX - 4;
-/// A clip of twelve frames, with a film from the first and a nest from the second.
+/// A clip of twelve frames, with a film from the first and a nest from the second. The film moves by ten pixels in each
+/// frame.
 const REEL: u16 = u16::MAX - 5;
 /// A clip of one frame, which makes a film for itself.
 const NEST: u16 = u16::MAX - 6;
@@ -77,13 +78,16 @@ pub fn with_questions(movie: &[u8]) -> Result<Vec<u8>, Error> {
 pub fn with_trials(movie: &[u8]) -> Result<Vec<u8>, Error> {
     static CLASSES: OnceLock<Vec<u8>> = OnceLock::new();
     let classes = CLASSES.get_or_init(|| {
-        compile(&[
+        let classes = compile(&[
             ("Film.as", include_str!("../actionscript/Film.as")),
+            ("Parent.as", include_str!("../actionscript/Parent.as")),
+            ("Child.as", include_str!("../actionscript/Child.as")),
             ("Nest.as", include_str!("../actionscript/Nest.as")),
             ("Members.as", include_str!("../actionscript/Members.as")),
             ("Reel.as", include_str!("../actionscript/Reel.as")),
             ("Trials.as", include_str!("../actionscript/Trials.as")),
-        ])
+        ]);
+        without_private_names(&classes).expect("the compiler writes classes that can be read")
     });
     let first = placed(Thing { number: FILM, depth: 1 }, SwfStr::from_utf8_str("first"));
     let second = placed(Thing { number: NEST, depth: 2 }, SwfStr::from_utf8_str("second"));
@@ -94,7 +98,10 @@ pub fn with_trials(movie: &[u8]) -> Result<Vec<u8>, Error> {
         Tag::DefineSprite(Sprite {
             id: REEL,
             num_frames: 12,
-            tags: [first, Tag::ShowFrame, second].into_iter().chain((1..12).map(|_| Tag::ShowFrame)).collect(),
+            tags: [first, Tag::ShowFrame, second]
+                .into_iter()
+                .chain((1..12).flat_map(|place| [moved(1, place * 10), Tag::ShowFrame]))
+                .collect(),
         }),
         Tag::SymbolClass(vec![link(FILM, "Film"), link(NEST, "Nest"), link(REEL, "Reel")]),
     ];
@@ -211,17 +218,35 @@ fn placed(thing: Thing, name: &SwfStr) -> Tag<'_> {
     }))
 }
 
+/// Moves what is at a depth, in pixels from the left.
+fn moved(depth: u16, x: i32) -> Tag<'static> {
+    let Tag::PlaceObject(mut place) = placed(Thing { number: 0, depth }, SwfStr::from_utf8_str("")) else {
+        unreachable!("this places something");
+    };
+    place.action = PlaceObjectAction::Modify;
+    place.name = None;
+    place.matrix = Some(Matrix::translate(Twips::from_pixels(x.into()), Twips::ZERO));
+    Tag::PlaceObject(place)
+}
+
+/// Takes their names from all private namespaces, as the movies of the game have them.
+fn without_private_names(classes: &[u8]) -> Result<Vec<u8>, Error> {
+    let mut file = Reader::new(classes).read()?;
+    for namespace in &mut file.constant_pool.namespaces {
+        if let Namespace::Private(name) = namespace {
+            *name = Index::new(0);
+        }
+    }
+    let mut result = Vec::new();
+    Writer::new(&mut result).write(file)?;
+    Ok(result)
+}
+
 /// Adds classes to a movie, in front of its own, and something of the class `name` to its first frame. `others` are
 /// there before it.
 ///
 /// The first class of a name counts, so that ours take the place of the empty ones that movies bring for Scaleform's.
-fn with_class(
-    movie: &[u8],
-    classes: &[u8],
-    name: &str,
-    thing: Thing,
-    others: &[Tag<'_>],
-) -> Result<Vec<u8>, Error> {
+fn with_class(movie: &[u8], classes: &[u8], name: &str, thing: Thing, others: &[Tag<'_>]) -> Result<Vec<u8>, Error> {
     let movie = swf::decompress_swf(movie)?;
     let version = movie.header.version();
     // The attributes have to stay the first tag.

@@ -222,6 +222,11 @@ impl Running<'_> {
         if game != ruffle {
             found.push(format!("errors: {game} {ruffle}"));
         }
+        // Where keys go.
+        let [game, ruffle] = self.both.variable("root1.stage.focus");
+        if !same_answers(game.as_ref(), ruffle.as_ref()) {
+            found.push(format!("the focus is on {game:?} {ruffle:?}"));
+        }
         found.extend(surprises(&mut self.both));
         found
     }
@@ -266,8 +271,9 @@ fn hold(
     let mut made = Vec::new();
     let tell = |found: &[String], made: &[Move]| {
         // Texts of whole pages are in some of them.
-        let last =
-            made[made.len().saturating_sub(4)..].iter().map(|one| format!("{one:.0?}").chars().take(200).collect());
+        let last = made[made.len().saturating_sub(wanted("F4_LAST", 4))..]
+            .iter()
+            .map(|one| format!("{one:.0?}").chars().take(200).collect());
         let last: Vec<String> = last.collect();
         let found = found.iter().take(12).cloned().collect::<Vec<_>>().join("\n  ");
         format!("{} {seed}, after {} moves, the last {last:?}:\n  {found}", conversation.menu, made.len())

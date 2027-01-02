@@ -1,7 +1,7 @@
 # 2-flash-scripts (draft, the machine can vanish)
 ```diff
 diff --git a/core/src/avm2/globals/flash/display/display_object.rs b/core/src/avm2/globals/flash/display/display_object.rs
-index 682d9ebb5..8595f7919 100644
+index 682d9ebb5..3bcb7aa20 100644
 --- a/core/src/avm2/globals/flash/display/display_object.rs
 +++ b/core/src/avm2/globals/flash/display/display_object.rs
 @@ -22,6 +22,7 @@ use crate::context::UpdateContext;
@@ -24,7 +24,36 @@ index 682d9ebb5..8595f7919 100644
      dobj.on_construction_complete(context);
  
      obj
-@@ -554,7 +558,7 @@ pub fn get_rotation<'gc>(
+@@ -166,14 +170,15 @@ pub fn set_scale9grid<'gc>(
+     let this = this.as_object().unwrap();
+ 
+     if let Some(dobj) = this.as_display_object() {
+-        // Even a null or refused grid stops the timeline from changing the object.
+-        dobj.set_transformed_by_script(true);
+-
++        // For Scaleform, a null grid does not stop the timeline from changing the object.
+         let Some(rect) = args.try_get_object(0) else {
+             dobj.set_scaling_grid(Rectangle::default());
+             return Ok(Value::Undefined);
+         };
+ 
++        // Even a refused grid does.
++        dobj.set_transformed_by_script(true);
++
+         let [x, y, width, height] = [
+             rectangle_slots::X,
+             rectangle_slots::Y,
+@@ -345,6 +350,9 @@ pub fn set_filters<'gc>(
+     if let Some(dobj) = this.as_display_object() {
+         let new_filters = args.try_get_object(0);
+ 
++        // For Scaleform, the timeline no longer moves an object with filters, also if there are none in the end.
++        dobj.set_transformed_by_script(true);
++
+         if let Some(new_filters) = new_filters {
+             if let Some(filters_storage) = new_filters.as_array_storage() {
+                 let filter_class_object = activation.avm2().classes().bitmapfilter;
+@@ -554,7 +562,7 @@ pub fn get_rotation<'gc>(
      let this = this.as_object().unwrap();
  
      if let Some(dobj) = this.as_display_object() {
@@ -69,6 +98,131 @@ index faafe9aa6..84414e46d 100644
      };
  
      if frame == 0 && mc.is_executing_avm2_frame_script() {
+diff --git a/core/src/avm2/globals/flash/text/text_field.rs b/core/src/avm2/globals/flash/text/text_field.rs
+index afe76edc3..a70e8722d 100644
+--- a/core/src/avm2/globals/flash/text/text_field.rs
++++ b/core/src/avm2/globals/flash/text/text_field.rs
+@@ -10,7 +10,7 @@ use crate::avm2::value::Value;
+ use crate::avm2::{ArrayObject, Avm2StrRepresentable, Error};
+ use crate::display_object::{AutoSizeMode, EditText, TextSelection};
+ use crate::html::TextFormat;
+-use crate::string::AvmString;
++use crate::string::{AvmString, WStr, WString};
+ use crate::{avm2_stub_getter, avm2_stub_setter};
+ use ruffle_macros::istr;
+ use swf::{Color, Point};
+@@ -547,7 +547,7 @@ pub fn set_text<'gc>(
+     {
+         let text = args.get_string_non_null(activation, 0, "text")?;
+ 
+-        this.set_text(&text, activation.context);
++        this.set_text(&with_returns(text), activation.context);
+     }
+ 
+     Ok(Value::Undefined)
+@@ -722,6 +722,11 @@ pub fn set_word_wrap<'gc>(
+     Ok(Value::Undefined)
+ }
+ 
++/// Scaleform ends lines with carriage returns, whatever a script gives it.
++fn with_returns(text: AvmString<'_>) -> WString {
++    text.replace(b'\n', WStr::from_units(b"\r"))
++}
++
+ pub fn append_text<'gc>(
+     activation: &mut Activation<'_, 'gc>,
+     this: Value<'gc>,
+@@ -739,7 +744,7 @@ pub fn append_text<'gc>(
+         this.replace_text(
+             existing_length,
+             existing_length,
+-            &new_text,
++            &with_returns(new_text),
+             activation.context,
+         );
+     }
+@@ -843,7 +848,7 @@ pub fn replace_text<'gc>(
+         this.replace_text(
+             begin_index as usize,
+             end_index as usize,
+-            &value,
++            &with_returns(value),
+             activation.context,
+         );
+     }
+diff --git a/core/src/avm2/namespace.rs b/core/src/avm2/namespace.rs
+index 7529ef77e..6a302645f 100644
+--- a/core/src/avm2/namespace.rs
++++ b/core/src/avm2/namespace.rs
+@@ -263,6 +263,15 @@ impl<'gc> Namespace<'gc> {
+         matches!(self.0.as_deref(), Some(NamespaceData::Private(_)))
+     }
+ 
++    /// Whether both are private and have the same name, which tells them apart
++    /// for Flash, but not for Scaleform.
++    pub fn is_same_private_name(self, other: Self) -> bool {
++        match (self.0.as_deref(), other.0.as_deref()) {
++            (Some(NamespaceData::Private(a)), Some(NamespaceData::Private(b))) => a == b,
++            _ => false,
++        }
++    }
++
+     /// Whether this is for the protected names of a class, but not for static ones.
+     pub fn is_protected(self) -> bool {
+         matches!(self.0.as_deref(), Some(NamespaceData::Protected(_)))
+diff --git a/core/src/avm2/property_map.rs b/core/src/avm2/property_map.rs
+index 187c93741..a35bde727 100644
+--- a/core/src/avm2/property_map.rs
++++ b/core/src/avm2/property_map.rs
+@@ -112,6 +112,15 @@ impl<'gc, V> PropertyMap<'gc, V> {
+             .any(|v| v.iter().any(|(n, _)| n.matches_ns(name.namespace())))
+     }
+ 
++    /// All entries with this local name, in any namespace.
++    pub fn iter_local_name(
++        &self,
++        local_name: AvmString<'gc>,
++    ) -> impl Iterator<Item = (Namespace<'gc>, &V)> {
++        let bucket = self.0.get(&local_name).into_iter().flatten();
++        bucket.map(|(ns, v)| (*ns, v))
++    }
++
+     pub fn iter(&self) -> impl Iterator<Item = (AvmString<'gc>, Namespace<'gc>, &V)> {
+         self.0
+             .iter()
+diff --git a/core/src/avm2/vtable.rs b/core/src/avm2/vtable.rs
+index 26cbab19e..ba6b66f07 100644
+--- a/core/src/avm2/vtable.rs
++++ b/core/src/avm2/vtable.rs
+@@ -530,6 +530,28 @@ impl<'gc> VTable<'gc> {
+             }
+         }
+ 
++        // For Scaleform, private namespaces of the same name are one, so that a
++        // private method of a class takes the place of that of its superclass.
++        for trait_data in defining_class_def.traits() {
++            let name = trait_data.name();
++            let part = |property: &Property| match (trait_data.kind(), property) {
++                (TraitKind::Method { .. }, Property::Method { disp_id }) => Some(*disp_id),
++                (TraitKind::Getter { .. }, Property::Virtual { get, .. }) => *get,
++                (TraitKind::Setter { .. }, Property::Virtual { set, .. }) => *set,
++                _ => None,
++            };
++            let Some(own) = resolved_traits.get(name).and_then(part) else {
++                continue;
++            };
++            for (namespace, property) in resolved_traits.iter_local_name(name.local_name()) {
++                if namespace.is_same_private_name(name.namespace())
++                    && let Some(hidden) = part(property)
++                {
++                    method_table[hidden] = method_table[own].clone();
++                }
++            }
++        }
++
+         // Append the new slots to the slot table now.
+         for slot in new_slots {
+             if let Some(slot) = slot {
 diff --git a/core/src/display_object.rs b/core/src/display_object.rs
 index f87acee4e..a819828fe 100644
 --- a/core/src/display_object.rs
@@ -103,6 +257,31 @@ index f87acee4e..a819828fe 100644
      /// The rotation in degrees this display object in local space.
      /// Returned by the `_rotation`/`rotation` ActionScript properties.
      #[no_dynamic]
+diff --git a/core/src/display_object/edit_text.rs b/core/src/display_object/edit_text.rs
+index b1d1366f8..c99d4af42 100644
+--- a/core/src/display_object/edit_text.rs
++++ b/core/src/display_object/edit_text.rs
+@@ -322,7 +322,9 @@ impl<'gc> EditText<'gc> {
+                 swf_movie.version(),
+             )
+         } else {
+-            FormatSpans::from_text(text.into_owned(), default_format)
++            // Scaleform ends lines with carriage returns.
++            let text = text.replace(b'\n', WStr::from_units(b"\r"));
++            FormatSpans::from_text(text, default_format)
+         };
+ 
+         if swf_tag.is_password() {
+@@ -3327,8 +3329,7 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
+     }
+ 
+     fn is_focusable_by_mouse(self, _context: &mut UpdateContext<'gc>) -> bool {
+-        // Scaleform does not give the focus to text that one can only read.
+-        self.is_editable() || (!self.movie().is_action_script_3() && self.is_selectable())
++        self.movie().is_action_script_3() || self.is_editable() || self.is_selectable()
+     }
+ 
+     fn is_highlightable(self, _context: &mut UpdateContext<'gc>) -> bool {
 diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
 index 9966c9a9f..5a81fae43 100644
 --- a/core/src/display_object/movie_clip.rs

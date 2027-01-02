@@ -1,6 +1,6 @@
 //! Gives Ruffle the files of the game. It asks for them as if they were on a disk, under `file:///`.
 
-use std::{borrow::Cow, cell::RefCell, rc::Rc, sync::Arc, time::Duration};
+use std::{borrow::Cow, cell::RefCell, collections::HashSet, rc::Rc, sync::Arc, time::Duration};
 
 use async_channel::{Receiver, Sender};
 use f4_oracle::{
@@ -15,7 +15,7 @@ use ruffle_core::{
     indexmap::IndexMap,
     loader::Error,
     socket::{ConnectionState, SocketAction, SocketHandle},
-    swf::Encoding,
+    swf::{self, Encoding, Tag, UTF_8},
 };
 use url::{ParseError, Url};
 
@@ -30,6 +30,43 @@ fn path_of(address: &str) -> Option<String> {
     Some(path.to_str()?.trim_start_matches('/').replace('/', "\\"))
 }
 
+/// What a movie asks for is read at the end of its next step, as in the game. So a script that asks for something else
+/// whenever a file is not there gets on with the other things, and does not hold up everything.
+#[derive(Clone, Default)]
+pub struct Waiting(Rc<RefCell<Vec<Sender<()>>>>);
+
+impl Waiting {
+    /// Lets everything be read that was asked for until now.
+    pub fn end(&self) {
+        for reader in self.0.take() {
+            // If nobody waits any more, nobody has to be told.
+            let _ = reader.try_send(());
+        }
+    }
+
+    /// Waits for the next [`Self::end`].
+    fn until_end(&self) -> Receiver<()> {
+        let (sender, receiver) = async_channel::bounded(1);
+        self.0.borrow_mut().push(sender);
+        receiver
+    }
+}
+
+/// The files from which a movie imports something.
+fn imports_of(movie: &[u8]) -> Vec<String> {
+    let Ok(movie) = swf::decompress_swf(movie) else { return Vec::new() };
+    let Ok(movie) = swf::parse_swf(&movie) else { return Vec::new() };
+    let urls = movie.tags.iter().filter_map(|tag| match tag {
+        Tag::ImportAssets { url, .. } | Tag::ImportAssets2 { url, .. } => Some(url.to_string_lossy(UTF_8)),
+        _ => None,
+    });
+    urls.filter_map(|url| Some(file_name(&url)?.to_owned())).collect()
+}
+
+fn file_name(path: &str) -> Option<&str> {
+    path.rsplit(['\\', '/']).next()
+}
+
 pub struct Archives {
     files: Arc<Files>,
     /// What the movie opened at the beginning is, by its path. It is not asked for.
@@ -37,6 +74,11 @@ pub struct Archives {
     /// The pictures that the game lends to the movie.
     pictures: Vec<Picture>,
     asked: Rc<RefCell<Vec<Asked>>>,
+    /// The files that were there, once read.
+    read: Rc<RefCell<HashSet<String>>>,
+    /// The names of the files from which the movies import something.
+    imports: Rc<RefCell<HashSet<String>>>,
+    waiting: Waiting,
     spawner: NullSpawner,
 }
 
@@ -46,9 +88,12 @@ impl Archives {
         movie: Url,
         pictures: Vec<Picture>,
         asked: Rc<RefCell<Vec<Asked>>>,
+        contents: &[u8],
+        waiting: Waiting,
         executor: &NullExecutor,
     ) -> Self {
-        Self { files, movie, pictures, asked, spawner: executor.spawner() }
+        let imports = Rc::new(RefCell::new(imports_of(contents).into_iter().collect()));
+        Self { files, movie, pictures, asked, read: Rc::default(), imports, waiting, spawner: executor.spawner() }
     }
 }
 
@@ -56,16 +101,35 @@ impl NavigatorBackend for Archives {
     fn navigate_to_url(&self, _: &str, _: &str, _: Option<(NavigationMethod, IndexMap<String, String>)>) {}
 
     fn fetch(&self, request: Request) -> OwnedFuture<Box<dyn SuccessResponse>, ErrorResponse> {
-        if let Some(name) = request.url().strip_prefix("img://") {
-            let picture = self.pictures.iter().find(|picture| picture.name == name);
-            return found_at(request.url(), picture.map(|picture| blank(picture.size)));
+        let url = request.url().to_owned();
+        if let Some(name) = url.strip_prefix("img://") {
+            let picture = self.pictures.iter().find(|picture| picture.name == name).map(|picture| blank(picture.size));
+            let step = self.waiting.until_end();
+            return Box::pin(async move {
+                let _ = step.recv().await;
+                found_at(&url, picture)
+            });
         }
-        let Some(path) = self.resolve_url(request.url()).ok().and_then(|url| path_of(url.as_str())) else {
-            return async_return(Err(create_fetch_error(request.url(), "not a file")));
+        let Some(path) = self.resolve_url(&url).ok().and_then(|url| path_of(url.as_str())) else {
+            return async_return(Err(create_fetch_error(&url, "not a file")));
         };
-        let contents = self.files.read(&path);
-        self.asked.borrow_mut().push(Asked { path, is_found: contents.is_some() });
-        found_at(request.url(), contents)
+        // What a movie imports is read together with it.
+        let is_import = file_name(&path).is_some_and(|name| self.imports.borrow().contains(name));
+        let step = (!is_import).then(|| self.waiting.until_end());
+        let (files, asked, read) = (Arc::clone(&self.files), Rc::clone(&self.asked), Rc::clone(&self.read));
+        let imports = Rc::clone(&self.imports);
+        Box::pin(async move {
+            if let Some(step) = step {
+                let _ = step.recv().await;
+            }
+            let contents = files.read(&path);
+            imports.borrow_mut().extend(contents.iter().flat_map(|contents| imports_of(contents)));
+            // The game keeps the movies that it has read.
+            if contents.is_none() || read.borrow_mut().insert(path.clone()) {
+                asked.borrow_mut().push(Asked { path, is_found: contents.is_some() });
+            }
+            found_at(&url, contents)
+        })
     }
 
     fn resolve_url(&self, url: &str) -> Result<Url, ParseError> {
@@ -94,11 +158,11 @@ impl NavigatorBackend for Archives {
     }
 }
 
-fn found_at(url: &str, contents: Option<Vec<u8>>) -> OwnedFuture<Box<dyn SuccessResponse>, ErrorResponse> {
-    async_return(match contents {
+fn found_at(url: &str, contents: Option<Vec<u8>>) -> Result<Box<dyn SuccessResponse>, ErrorResponse> {
+    match contents {
         Some(contents) => Ok(Box::new(Found { url: url.to_owned(), contents: Some(contents) })),
         None => Err(create_fetch_error(url, "there is no such file")),
-    })
+    }
 }
 
 /// A file with a picture of this size on which nothing is.

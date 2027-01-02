@@ -40,7 +40,7 @@ fn card(dice: &mut Dice) -> Move {
         card.push((name, dice.is_lucky().into()));
     }
     if dice.below(3) == 0 {
-        card.push(("assignedTo", dice.pick(&["Unassigned", "Food", "Safety", "Bed"]).into()));
+        card.push(("assignedTo", dice.pick(&["Unassigned", "Food", "Safety", "VendorBar"]).into()));
     }
     set("showIconCard", Data::Object(card.into_iter().map(|(name, value)| (name.to_owned(), value)).collect()))
 }

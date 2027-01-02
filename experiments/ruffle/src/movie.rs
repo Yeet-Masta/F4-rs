@@ -25,7 +25,7 @@ use crate::{
     additions::with_questions,
     canvas::Canvas,
     clock::{self, Clock},
-    files::{Archives, address},
+    files::{Archives, Waiting, address},
     fonts::give_fonts,
     game::Game,
     keys::key,
@@ -40,6 +40,8 @@ pub struct Movie {
     executor: NullExecutor,
     game: Game,
     requests: Rc<RefCell<Vec<Request>>>,
+    /// Whatever the movie has asked for since the last step.
+    waiting: Waiting,
 }
 
 impl Movie {
@@ -74,7 +76,16 @@ impl Movie {
         let extender = opening.extender.clone().map(Rc::new);
         let game = Game { texts: Rc::new(Texts::read(files)), extender, ..Game::default() };
         opening.answers.iter().for_each(|answers| game.answer(answers));
-        let archives = Archives::new(Arc::clone(files), url, opening.pictures.clone(), Rc::clone(&requests), &executor);
+        let waiting = Waiting::default();
+        let archives = Archives::new(
+            Arc::clone(files),
+            url,
+            opening.pictures.clone(),
+            Rc::clone(&requests),
+            &contents,
+            waiting.clone(),
+            &executor,
+        );
         let scale = match scale {
             Scale::None => StageScaleMode::NoScale,
             Scale::ShowAll => StageScaleMode::ShowAll,
@@ -103,7 +114,7 @@ impl Movie {
         is_started.set(true);
         give_fonts(&mut lock(&player), files);
         drop(listen);
-        let mut movie = Self { player, executor, game, requests };
+        let mut movie = Self { player, executor, game, requests, waiting };
         // The first frame comes when all files are there from which the movie imports something.
         for _ in 0..MOST_ATTEMPTS {
             movie.with_player(Player::run_frame);
@@ -162,8 +173,11 @@ impl Movie {
         result
     }
 
-    /// Lets what was loaded begin, as Scaleform does at the end of each step, so that it has its first frame by the next.
+    /// Reads what the movie has asked for and lets it begin, as Scaleform does at the end of each step, so that it has its
+    /// first frame by the next.
     fn load(&mut self) {
+        self.waiting.end();
+        self.executor.run();
         self.with_player(|player| player.preload(&mut ExecutionLimit::none()));
     }
 

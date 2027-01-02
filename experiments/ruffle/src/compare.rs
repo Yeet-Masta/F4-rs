@@ -44,8 +44,6 @@ pub enum Reason {
     Story,
     /// Text that begins with `<` is no text for Scaleform, but a tag.
     Tag,
-    /// Scaleform ends lines with a carriage return, also if a script has used a line feed.
-    EndOfLine,
 }
 
 impl Difference {
@@ -61,7 +59,6 @@ impl Difference {
             "scaleX" | "scaleY" if self.distance <= TWENTIETH => Some(Reason::Twentieths),
             "frame" | "alpha" | "children" if self.is_late => Some(Reason::LateStart),
             "text" if self.ruffle.starts_with("Some(\"<") => Some(Reason::Tag),
-            "text" if self.game == self.ruffle.replace("\\n", "\\r") => Some(Reason::EndOfLine),
             _ => None,
         }
     }
