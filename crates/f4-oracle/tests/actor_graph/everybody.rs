@@ -1,7 +1,7 @@
 //! Everybody in the plugins of the game has a graph that runs.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     env, fs,
     sync::{Arc, Mutex},
     time::SystemTime,
@@ -72,15 +72,19 @@ pub fn forms() -> Forms {
     forms
 }
 
-/// Graphs that were read, for all who need them.
+/// Graphs that were read, for all who need them. Each comes only when somebody asks for it again.
 struct Shelf<'a> {
     behaviors: Behaviors<'a>,
     read: &'a Mutex<HashMap<GraphId, Arc<Behavior>>>,
+    asked: HashSet<GraphId>,
     missing: Vec<String>,
 }
 
 impl Library for Shelf<'_> {
     fn behavior(&mut self, set: &AnimationSet<FormId>) -> Option<Behavior> {
+        if self.asked.insert(set.id()) {
+            return None;
+        }
         if let Some(known) = self.read.lock().unwrap().get(&set.id()) {
             return Some(Behavior::clone(known));
         }
@@ -173,19 +177,21 @@ fn everybody_has_a_graph_that_runs() {
             is_sighted: false,
             puts_feet_down: true,
         };
-        let mut shelf = Shelf { behaviors, read: &read, missing: Vec::new() };
+        let mut shelf = Shelf { behaviors, read: &read, asked: HashSet::new(), missing: Vec::new() };
         let mut moving = channels::somebody(random);
         (moving.scale, moving.keeps_moving, moving.time_factor) = (1.0, false, 1.0);
         let mut body = Body::new(&[&*project], &build, &moving, random);
         body.begin(&look, None, &races, &mut shelf);
-        assert!(shelf.missing.is_empty() && body.parts().is_complete(), "{about}: {:?}", shelf.missing);
         let events: Vec<_> = body.graph().unwrap().events().map(str::to_owned).collect();
         let entrances: Vec<_> = events.iter().filter(|event| event.starts_with("g_")).collect();
         let has_sets = races.find(*race, Role::Movement, false, |label| labels.contains(&label), |_| false).is_some();
         assert_eq!(body.parts().of(Role::Movement).count(), usize::from(has_sets), "{about}");
+        assert!(!has_sets || !body.parts().is_complete(), "{about}");
         with_parts += usize::from(has_sets);
 
-        let (mut clips, mut distance) = (0, 0.0);
+        let other = weapons[random.below(weapons.len() as u32) as usize];
+        let labels_of_other: Vec<_> = other.data.equipment.keywords.0.iter().map(|label| label.id).collect();
+        let (mut clips, mut distance, mut is_changing) = (0, 0.0, false);
         for frame in 0..90 {
             if frame % 10 == 3 {
                 let from = if entrances.is_empty() { &events.iter().collect() } else { &entrances };
@@ -196,16 +202,15 @@ fn everybody_has_a_graph_that_runs() {
             if frame % 20 == 10 {
                 channels::change(random, &mut moving);
             }
-            if frame == 50 {
-                // Another weapon.
-                let other = weapons[random.below(weapons.len() as u32) as usize];
-                let labels_of_other: Vec<_> = other.data.equipment.keywords.0.iter().map(|label| label.id).collect();
+            // Another weapon, whose graph is there in the next frame.
+            if let 50 | 51 = frame {
                 let look = Look { weapon_labels: &labels_of_other, ..look };
                 let (parts, mut bodies) = body.with_bodies(&races, &mut shelf);
-                if parts.change(Kind::Weapon, &look, &mut bodies) {
-                    parts.update(&mut bodies);
-                    assert!(parts.is_ready(Kind::Weapon), "{about}");
+                if frame == 50 {
+                    is_changing = parts.change(Kind::Weapon, &look, &mut bodies);
+                } else if is_changing {
                     parts.exchange(Kind::Weapon, &look, &mut bodies);
+                    assert!(!parts.is_changing(Kind::Weapon), "{about}");
                 }
             }
             let given =
@@ -220,7 +225,7 @@ fn everybody_has_a_graph_that_runs() {
             distance += way.length();
             clips = clips.max(body.graph().unwrap().clips().len());
         }
-        assert!(shelf.missing.is_empty(), "{about}: {:?}", shelf.missing);
+        assert!(shelf.missing.is_empty() && body.parts().is_complete(), "{about}: {:?}", shelf.missing);
         ran += 1;
         with_clips += usize::from(clips > 0);
         moved += usize::from(distance > 1.0);

@@ -58,7 +58,13 @@ In `crates/f4-gameplay/src/graphs/`:
 
 **Made up in these tests:** in `parts`, sets are found by our code for both sides, as `sets` and `tests/clips` compare that. In `channels`, four variables that no graph of the game has take the names of others.
 
-PLANTED
+**Planted errors.** 27 errors were planted one at a time, each in a line of the new code: the order of added graphs and who else wants one (5), limits, signs, factors and memory of channels (10), lists of graphs (5), files of idles (3), the variables at the start (2), the sets of races (1) and reading in the background (1). Only the tests meant for each ran.
+
+23 were found at once. Four were missed, and the tests were changed until they found them:
+
+- The usual archetype as a way out, and files with `alt_`: no name or folder in `files` came to these. Now there are some, and the test counts them. It also compares how often each file is there.
+- Sets of a race that only shares those of another one were added there. No race of the game has such sets, so a unit test in `parts.rs` has made-up records.
+- Graphs that are read later: in `everybody` they were always there at once. Now each comes only when it is asked for again.
 
 ## Where the C++ misleads
 

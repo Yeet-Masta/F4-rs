@@ -353,3 +353,32 @@ impl Parts {
         (places.chain([pip_boy]), roots)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, load_order::Slot};
+
+    use super::sets_of_races;
+    use crate::dialogue::tests::{forms_in, numbers, record};
+
+    #[test]
+    fn only_some_races_bring_sets_for_another() {
+        const OTHER: u32 = 0x800;
+        const SHARES: u32 = 0x801;
+        const GIVES: u32 = 0x802;
+        let race = |id, shared: &'static [u8; 4], behavior: &[u8]| {
+            let fields = [(shared, numbers(&[OTHER])), (b"SGNM", behavior.to_vec()), (b"SRAF", vec![0; 4])];
+            record(*b"RACE", 0, id, &fields)
+        };
+        let records = [
+            record(*b"RACE", 0, OTHER, &[]),
+            race(SHARES, b"SRAC", b"Ignored.hkx\0"),
+            race(GIVES, b"SADD", b"Given.hkx\0"),
+        ];
+        let races = sets_of_races(&forms_in(Slot::Normal(0), &records));
+        for race in [OTHER, SHARES, GIVES] {
+            let behaviors: Vec<&str> = races.sets_of(FormId(race)).map(|set| &*set.behavior).collect();
+            assert_eq!(behaviors, ["Given.hkx"], "{race:x}");
+        }
+    }
+}
