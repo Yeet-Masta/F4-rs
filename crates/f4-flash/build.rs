@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use asc::{AscConfig, jar_path, run_asc};
+use asc::{AscConfig, run_asc};
 
 /// Each class comes after those that it needs.
 const SOURCES: [&str; 6] = [
@@ -24,7 +24,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=actionscript");
 
     let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("Cargo sets OUT_DIR")?);
-    let flash = classes_of_flash(&out)?;
+    // Ruffle's own build script says where the classes of Flash are, which ours need.
+    let flash = env::var("DEP_RUFFLE_CORE_PLAYERGLOBAL_ABC")?;
 
     // The compiler writes its result beside the source.
     for source in SOURCES {
@@ -49,23 +50,4 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("the ActionScript has errors, see above".into());
     }
     Ok(())
-}
-
-/// Compiles the classes of Flash itself, which ours need, and gives the name of the file with them.
-///
-/// Ruffle has done the same already, but its build script does not tell ours where the file is.
-fn classes_of_flash(out: &Path) -> Result<String, Box<dyn Error>> {
-    const NAME: &str = "flash";
-
-    let compiler = jar_path();
-    let ruffle = compiler.ancestors().nth(3).ok_or("the compiler is in tools/asc of Ruffle")?;
-    let sources = ruffle.join("core/src/avm2/globals");
-    let mut arguments: Vec<_> = ["-builtin", "-apiversioning", "-version", "9", "-outdir"].map(str::to_owned).into();
-    arguments.push(out.display().to_string());
-    arguments.extend(["-out", NAME].map(str::to_owned));
-    arguments.extend(["Toplevel.as", "globals.as"].map(|source| sources.join(source).display().to_string()));
-    let mut compiler = AscConfig::new(arguments);
-    compiler.custom_main_class("macromedia.asc.embedding.ScriptCompiler");
-    run_asc(compiler)?;
-    Ok(format!("{NAME}.abc"))
 }

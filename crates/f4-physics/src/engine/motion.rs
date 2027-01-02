@@ -70,7 +70,7 @@ impl Rest {
 
 impl Motion {
     /// Stands for no limit to a [push](Self::longest_push) or [turn](Self::largest_turn).
-    const NO_LIMIT: f32 = 1.844_672_6e19;
+    pub(super) const NO_LIMIT: f32 = 1.844_672_6e19;
 
     /// A motion without bodies that stands still, where a weight is in the world.
     pub fn new(weight: &Weight, properties: Properties) -> Self {

@@ -18,6 +18,12 @@ pub struct Keyword {
     pub attraction: Option<Link<AttractionRule>>,
 }
 
+impl Keyword {
+    /// The flag of the record of a keyword that only counts if something names it: parts and templates with it are never
+    /// taken unless a leveled list asks for it.
+    pub const IS_RESTRICTED: u32 = 1 << 15;
+}
+
 /// What a keyword labels.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[expect(missing_docs, reason = "the original has only these names")]

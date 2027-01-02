@@ -1,11 +1,12 @@
-//! What files say about shapes, which ours do not have.
+//! What files say about shapes, read without the reader that is tested.
 
 use std::{collections::BTreeMap, sync::Arc};
 
 use f4_formats::hkx::{Object, Packfile, Value};
 use f4_physics::{
     Shape, System,
-    engine::contact::{PieceKey, Seams, solid::Corners},
+    engine::contact::PieceKey,
+    shape::{Corners, Seams},
 };
 
 use crate::{sides, triangles};
@@ -40,8 +41,13 @@ fn each_shape(data: &[u8], mut action: impl FnMut(Place, Object)) {
 /// What a file says about the shapes of its bodies.
 #[derive(Debug, Default)]
 pub struct Known {
+    /// Of a solid that is made from another one in another size, those of that one.
     corners: BTreeMap<Place, Vec<Corners>>,
+    /// The shapes that are made from another one in another size, and whether that is the same along all axes.
+    stretched: BTreeMap<Place, bool>,
     seams: BTreeMap<Place, Seams>,
+    /// Whether each mesh has no bits for pairs of triangles, and for triangles inside.
+    without_bits: BTreeMap<Place, [bool; 2]>,
     /// The numbers of the pieces of meshes.
     pieces: BTreeMap<Place, triangles::Numbers>,
     /// How many bits of a number each shape uses.
@@ -57,9 +63,19 @@ impl Known {
                 "hknpConvexPolytopeShape" => {
                     known.corners.insert(place, sides::known(shape).sides);
                 }
+                "hknpScaledConvexShape" => {
+                    // Havok keeps a flag in the lower bits of the fourth number.
+                    let size = shape.get("scale").unwrap().as_vector().unwrap();
+                    known.stretched.insert(place, size.w.to_bits() & 0xff_ffff != 0);
+                    let inner = object(shape.get("coreShape").unwrap());
+                    if inner.class_name() == "hknpConvexPolytopeShape" {
+                        known.corners.insert(place, sides::known(inner).sides);
+                    }
+                }
                 "hknpCompressedMeshShape" => {
                     let (seams, numbers) = triangles::of_mesh(shape);
                     known.seams.insert(place, seams);
+                    known.without_bits.insert(place, triangles::has_no_bits(shape));
                     known.pieces.insert(place, numbers);
                 }
                 _ => {}
@@ -70,6 +86,21 @@ impl Known {
 
     pub fn corners(&self) -> &BTreeMap<Place, Vec<Corners>> {
         &self.corners
+    }
+
+    /// Whether a shape that is made from another one in another size is so by the same along all axes, or nothing if it is
+    /// none.
+    pub fn is_stretched_evenly(&self, place: Place) -> Option<bool> {
+        self.stretched.get(&place).copied()
+    }
+
+    /// Whether there is any such shape.
+    pub fn has_stretched(&self) -> bool {
+        !self.stretched.is_empty()
+    }
+
+    pub fn without_bits(&self, place: Place) -> [bool; 2] {
+        self.without_bits[&place]
     }
 
     pub fn seams(&self) -> &BTreeMap<Place, Seams> {

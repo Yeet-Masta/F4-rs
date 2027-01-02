@@ -26,10 +26,6 @@ enum Place {
 }
 
 impl Order {
-    /// The bit of a name that somebody gave. The original sets it for the player and for scripts, and not for the names
-    /// that it puts together from the parts of a thing.
-    const GIVEN_NAME: u16 = 1;
-
     /// Notes the order of a list. `take_over` gives each thing to the world, and says whether that knows it.
     pub fn new(extra: &[Extra], mut take_over: impl FnMut(&Extra) -> bool) -> Self {
         let name = extra.iter().find_map(|extra| match extra {
@@ -59,7 +55,7 @@ impl Order {
     pub fn arrange(&self, mut now: Vec<Extra>) -> Vec<Extra> {
         for extra in &mut now {
             if let Extra::Name(name) = extra {
-                name.flags = self.name_flags(&name.source);
+                name.flags |= self.other_name_flags(&name.source);
             }
         }
         let mut arranged = Vec::with_capacity(now.len());
@@ -76,12 +72,13 @@ impl Order {
         arranged
     }
 
-    /// The bits of a name. Those of the save only count for the name that it had.
-    fn name_flags(&self, source: &NameSource) -> u16 {
+    /// The bits of a name that the world does not know. They only count for the name that the save had.
+    fn other_name_flags(&self, source: &NameSource) -> u16 {
         match (&self.name, source) {
-            (Some((old, flags)), new) if old == new => *flags,
-            (_, NameSource::Given(_)) => Self::GIVEN_NAME,
-            (_, NameSource::Quest { .. }) => 0,
+            // Who gave a name of a quest is not asked there, so that bit means nothing.
+            (Some((old, flags)), NameSource::Quest { .. }) if old == source => *flags,
+            (Some((old, flags)), NameSource::Given(_)) if old == source => flags & !ChangedName::IS_WRITTEN,
+            _ => 0,
         }
     }
 }

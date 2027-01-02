@@ -129,8 +129,14 @@ impl Area {
     /// Writes an area, or that there is none.
     pub fn save(area: Option<&Self>, world: &impl Surroundings, writer: &mut Writer<'_>) {
         writer.bytes([u8::from(area.is_some())]);
-        let Some(area) = area else { return };
-        let name = match area {
+        if let Some(area) = area {
+            area.save_known(world, writer);
+        }
+    }
+
+    /// Writes it where something before says that there is one.
+    pub(crate) fn save_known(&self, world: &impl Surroundings, writer: &mut Writer<'_>) {
+        let name = match self {
             Self::Around(_) => names::AROUND,
             Self::Fixed(_) => names::FIXED,
             Self::Cell { .. } => names::CELL,
@@ -139,7 +145,7 @@ impl Area {
         writer.bytes((name.len() as u16).to_le_bytes());
         writer.bytes(name);
         let id = |reference| world.id(reference).unwrap_or_default();
-        match area {
+        match self {
             Self::Around(around) => {
                 writer.form(id(around.reference));
                 save_numbers(&[around.radius, around.height, around.angle_tolerance], writer);
@@ -174,16 +180,19 @@ impl Area {
     ///
     /// If the data ends too early, names a form that the save does not know, or has a kind that there is not.
     pub fn load(world: &impl Surroundings, reader: &mut Reader<'_>) -> Result<Option<Self>> {
-        if reader.read::<u8>()? == 0 {
-            return Ok(None);
-        }
+        let is_there = reader.read::<u8>()? != 0;
+        is_there.then(|| Self::load_known(world, reader)).transpose()
+    }
+
+    /// Reads one that [`save_known`](Self::save_known) wrote.
+    pub(crate) fn load_known(world: &impl Surroundings, reader: &mut Reader<'_>) -> Result<Self> {
         let length: u16 = reader.read()?;
         let name = String::from_utf8_lossy(reader.bytes(length.into())?);
         // The key that no reference has stands for one that is gone.
         let load_reference = |reader: &mut Reader<'_>| -> Result<ReferenceKey> {
             Ok(world.reference(reader.form()?).unwrap_or_default())
         };
-        Ok(Some(match &*name {
+        Ok(match &*name {
             names::AROUND => {
                 let reference = load_reference(reader)?;
                 let [radius, height, angle_tolerance] = reader.read()?;
@@ -209,7 +218,7 @@ impl Area {
                 Self::Trigger(Trigger::new(reference, world))
             }
             other => return Err(invalid(format!("there is no kind of area called {other}"))),
-        }))
+        })
     }
 }
 

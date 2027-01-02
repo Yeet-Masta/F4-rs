@@ -9,12 +9,12 @@ use wgpu::*;
 
 use super::Mark;
 use crate::{
-    View,
-    depths::{self, DEPTH_FORMAT, depth_view, use_world_depths},
+    FrameBuffer, View,
+    depths::{self, DEPTH_FORMAT, use_world_depths},
     geometry_pass::Targets,
     layer::seen_bound,
     mesh::{Drawing, Mesh, Pose},
-    resources::{buffer, bytes},
+    resources::{Given, bytes},
     surface::matrix,
 };
 
@@ -113,21 +113,21 @@ impl Outliner {
     /// Outlines the things, and gives the number of each. Those that no mark comes close to are left out.
     pub fn draw(
         &mut self,
-        commands: &mut CommandEncoder,
+        (frame, commands): (&FrameBuffer, &mut CommandEncoder),
         targets: &Targets,
         view: &View,
         moving: &[Moving<'_>],
         marks: &[(&Mark<'_>, Sphere)],
     ) -> Vec<u8> {
         let numbers = number(moving.len(), marks.iter().filter_map(|(mark, _)| mark.on));
-        let depth = depth_view(&targets.depth);
+        let depth = frame.depth_view(&targets.depth);
         let mut drawings = Vec::new();
         for (thing, &number) in moving.iter().zip(&numbers) {
             for &(mesh, pose) in thing.parts {
                 let around = seen_bound(mesh, pose);
                 let touches = |mark: &Sphere| mark.center.distance(around.center) <= mark.radius + around.radius;
                 if marks.iter().any(|(_, mark)| touches(mark)) {
-                    drawings.push((self.prepare(mesh, pose, view, &depth), mesh, number));
+                    drawings.push((self.prepare((mesh, pose), frame, view, &depth), mesh, number));
                 }
             }
         }
@@ -148,7 +148,13 @@ impl Outliner {
         numbers
     }
 
-    fn prepare(&mut self, mesh: &Mesh, pose: Pose<'_>, view: &View, depth: &TextureView) -> Drawing {
+    fn prepare(
+        &mut self,
+        (mesh, pose): (&Mesh, Pose<'_>),
+        frame: &FrameBuffer,
+        view: &View,
+        depth: &TextureView,
+    ) -> Drawing {
         let bones = if pose.bones.is_empty() { None } else { mesh.layout.offset(VertexPart::Bones) };
         let corners = Corners {
             size: mesh.layout.size() as u64,
@@ -163,7 +169,6 @@ impl Outliner {
             None => vec![from_camera(pose.place)],
         };
         let places = places.iter().flat_map(Mat4::to_cols_array).collect::<Vec<_>>();
-        let places = buffer(&self.device, &bytes(&places), BufferUsages::STORAGE);
         let [near, far] = view.depths;
         let about = [
             &view.combined().to_cols_array()[..],
@@ -171,16 +176,8 @@ impl Outliner {
             &Vec4::new(near, far, 0.0, 0.0).to_array(),
         ]
         .concat();
-        let about = buffer(&self.device, &bytes(&about), BufferUsages::UNIFORM);
-        let group = self.device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &self.layout,
-            entries: &[
-                BindGroupEntry { binding: 0, resource: about.as_entire_binding() },
-                BindGroupEntry { binding: 1, resource: places.as_entire_binding() },
-                BindGroupEntry { binding: 2, resource: BindingResource::TextureView(depth) },
-            ],
-        });
+        let given = [(0, Given::Bytes(bytes(&about))), (1, Given::Bytes(bytes(&places))), (2, Given::Texture(depth))];
+        let group = frame.group(&self.device, &self.layout, &given);
         Drawing { pipeline, groups: vec![group] }
     }
 

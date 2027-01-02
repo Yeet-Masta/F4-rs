@@ -365,6 +365,7 @@ fn extra_data_has_its_meaning_in_the_world() {
         crime_faction: FormId(0),
         has_no_crime_faction: true,
     };
+    let part = extra::Mod { form: FormId(0x55), place: 1, rank: 2, is_disabled: true };
     let all = vec![
         Extra::Count(0xffff),
         Extra::Owner(extra::Owner { owner: FormId(0), reference: GUARD, is_free_to_take: true }),
@@ -379,6 +380,8 @@ fn extra_data_has_its_meaning_in_the_world() {
         Extra::PowerLinks(vec![extra::PowerLink { reference: BALL, number: 6 }]),
         Extra::EncounterZone(FormId(0x53)),
         Extra::Factions(factions),
+        Extra::Mods(extra::Mods { combination: 2, mods: LongList(vec![part]) }),
+        Extra::ModRank(4),
         of_quest(0x54, FormId(0), -1),
     ];
     let mut world = game();

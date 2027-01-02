@@ -264,6 +264,7 @@ extern "win64" fn use_container(_: Address, _: Address) {
 
 extern "win64" fn raise_alarm(_: Address, _: Address, _: Address, _: u32, value: u32) {
     log(format!("alarm {value}"));
+    super::quick::note_alarm(value);
 }
 
 extern "win64" fn count_loaded(_: Address) {

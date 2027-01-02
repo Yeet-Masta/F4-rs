@@ -1501,10 +1501,10 @@ address,status,rust_path,note
 0x1401a80b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8110,ported,f4_gameplay::inventory::Inventory::take_all_off,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1401a8130,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401a8160,todo,,
+0x1401a8160,ported,f4_gameplay::workbench::Workbench::repair,crates/f4-oracle/tests/workbench.rs::damaged_things_are_repaired_the_same
 0x1401a8180,ported,f4_gameplay::inventory::Inventory::remove,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401a81b0,todo,,
-0x1401a8280,todo,,
+0x1401a81b0,ported,f4_gameplay::workbench::Inventory::rename,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
+0x1401a8280,ported,f4_gameplay::workbench::changing::Particulars::change_parts,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1401a84b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8580,ported,f4_gameplay::inventory::stack::take_out,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8630,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
@@ -1612,8 +1612,8 @@ address,status,rust_path,note
 0x1401ac610,todo,,
 0x1401ac6c0,ported,f4_gameplay::inventory::Inventory::poison,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401ac760,ported,f4_gameplay::inventory::Inventory::enchant,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401ac7f0,todo,,
-0x1401ac880,todo,,
+0x1401ac7f0,ported,f4_gameplay::inventory::Inventory::change_one,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x1401ac880,ported,f4_gameplay::workbench::changing::Inventory::find_unique,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1401ac960,ported,f4_gameplay::inventory::worth::Inventory::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x1401ac9e0,todo,,
 0x1401aca10,todo,,
@@ -2317,21 +2317,21 @@ address,status,rust_path,note
 0x1401cc270,dropped,,nothing in the executable refers to it
 0x1401cc2e0,generated,,
 0x1401cc430,generated,,
-0x1401cc590,todo,,
-0x1401cc5b0,todo,,
+0x1401cc590,generated,,
+0x1401cc5b0,generated,,
 0x1401cc650,todo,,
 0x1401cc6c0,todo,,
 0x1401cc6f0,todo,,
-0x1401cc790,todo,,
-0x1401cc8c0,todo,,
+0x1401cc790,ported,f4_scene::particles::magic::BodyParticles::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401cc8c0,ported,f4_scene::particles::magic::BodyParticles::take_places,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
 0x1401cc960,todo,,
-0x1401cca40,todo,,
-0x1401cca70,todo,,
+0x1401cca40,ported,f4_scene::particles::magic::BodyParticles::stop,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401cca70,generated,,
 0x1401cca80,dropped,,nothing in the executable refers to it
-0x1401ccab0,todo,,
-0x1401ccbb0,todo,,
-0x1401ccd50,todo,,
-0x1401ccf30,todo,,
+0x1401ccab0,ported,f4_scene::particles::body::corners,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccbb0,ported,f4_scene::particles::body::Body::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccd50,ported,f4_scene::particles::magic::BodyParticles::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccf30,dropped,,nothing is added to shapes here that would have to be taken away when an effect ends
 0x1401cd0b0,dropped,,nothing in the executable refers to it
 0x1401cd0f0,dropped,,only functions and tables that nothing uses refer to it
 0x1401cd150,dropped,,nothing in the executable refers to it
@@ -2346,11 +2346,11 @@ address,status,rust_path,note
 0x1401cd540,todo,,
 0x1401cd600,todo,,
 0x1401cd760,merged,,0x140173200
-0x1401cd830,todo,,
+0x1401cd830,ported,f4_scene::particles::magic::BodyParticles::stop,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
 0x1401cd900,merged,,0x140173200
 0x1401cd9d0,dropped,,nothing in the executable refers to it
 0x1401cd9f0,dropped,,nothing in the executable refers to it
-0x1401cdab0,todo,,
+0x1401cdab0,generated,,
 0x1401cdb20,dropped,,nothing in the executable refers to it
 0x1401cdb60,generated,,
 0x1401cdc10,dropped,,only functions and tables that nothing uses refer to it
@@ -2924,8 +2924,8 @@ address,status,rust_path,note
 0x1401e2210,generated,,
 0x1401e2380,dropped,,nothing in the executable refers to it
 0x1401e2400,generated,,
-0x1401e24d0,todo,,
-0x1401e2570,todo,,
+0x1401e24d0,ported,f4_render::menus::monitor::OldMonitor::default,crates/f4-oracle/tests/drawing/menus.rs::old_monitors_flicker_the_same
+0x1401e2570,ported,f4_render::menus::monitor::OldMonitor::advance,crates/f4-oracle/tests/drawing/menus.rs::old_monitors_flicker_the_same
 0x1401e2830,dropped,,nothing in the executable refers to it
 0x1401e2880,dropped,,nothing in the executable refers to it
 0x1401e28f0,dropped,,nothing in the executable refers to it
@@ -3191,30 +3191,30 @@ address,status,rust_path,note
 0x1401ee170,todo,,
 0x1401ee3e0,todo,,
 0x1401ee5a0,ported,f4_gameplay::settlement::resources::Job::of,crates/f4-oracle/tests/settlements/resources.rs::people_have_the_same_jobs
-0x1401ee670,todo,,
+0x1401ee670,ported,f4_gameplay::settlement::session::Session::refusal,crates/f4-oracle/tests/settlement_rules/questions.rs::building_is_refused_for_the_same_reasons
 0x1401ee6f0,todo,,
 0x1401ee770,ported,f4_gameplay::settlement::building::Size::part_of,crates/f4-oracle/tests/settlements/building.rs::settlements_are_as_full
-0x1401ee7d0,todo,,
-0x1401ee810,todo,,
-0x1401ee850,todo,,
-0x1401ee890,todo,,
-0x1401ee8d0,todo,,
-0x1401ee910,todo,,
-0x1401ee950,todo,,
+0x1401ee7d0,dropped,,"reads one actor value, which the owner of the actor values does"
+0x1401ee810,dropped,,"reads one actor value, which the owner of the actor values does"
+0x1401ee850,dropped,,"reads one actor value, which the owner of the actor values does"
+0x1401ee890,dropped,,"reads one actor value, which the owner of the actor values does"
+0x1401ee8d0,dropped,,"reads one actor value, which the owner of the actor values does"
+0x1401ee910,dropped,,"reads one actor value, which the owner of the actor values does"
+0x1401ee950,dropped,,"reads one actor value, which the owner of the actor values does"
 0x1401ee990,dropped,,nothing in the executable refers to it
 0x1401ee9d0,ported,f4_gameplay::settlement::resources::happiness_trend,crates/f4-oracle/tests/settlements/resources.rs::people_feel_the_same
-0x1401eea40,todo,,
+0x1401eea40,ported,f4_gameplay::settlement::resources::happiness_trend,crates/f4-oracle/tests/settlement_rules/questions.rs::happiness_goes_the_same_way
 0x1401eeab0,ported,f4_gameplay::settlement::resources::PowerRating::new,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
-0x1401eeb10,todo,,
-0x1401eeb70,todo,,
-0x1401eebd0,todo,,
-0x1401eec30,todo,,
-0x1401eec50,todo,,
-0x1401eecf0,todo,,
-0x1401eed60,todo,,
+0x1401eeb10,ported,f4_gameplay::settlement::questions::Shortage::new,crates/f4-oracle/tests/settlement_rules/questions.rs::the_same_things_are_missing
+0x1401eeb70,ported,f4_gameplay::settlement::questions::Shortage::new,crates/f4-oracle/tests/settlement_rules/questions.rs::the_same_things_are_missing
+0x1401eebd0,ported,f4_gameplay::settlement::questions::Shortage::new,crates/f4-oracle/tests/settlement_rules/questions.rs::the_same_things_are_missing
+0x1401eec30,ported,f4_gameplay::settlement::questions::Shortage::new,crates/f4-oracle/tests/settlement_rules/questions.rs::the_same_things_are_missing
+0x1401eec50,ported,f4_gameplay::settlement::changes::after_life,crates/f4-oracle/tests/settlement_rules/changes.rs::settlements_follow_the_same
+0x1401eecf0,ported,f4_gameplay::settlement::changes::after_life,crates/f4-oracle/tests/settlement_rules/changes.rs::settlements_follow_the_same
+0x1401eed60,ported,f4_gameplay::settlement::changes::repair,crates/f4-oracle/tests/settlement_rules/changes.rs::repairs_have_the_same_steps
 0x1401eef60,todo,,
 0x1401eef80,todo,,
-0x1401ef130,todo,,
+0x1401ef130,ported,f4_gameplay::settlement::questions::count_built,crates/f4-oracle/tests/settlement_rules/questions.rs::as_many_stand_there
 0x1401ef1d0,todo,,
 0x1401ef200,todo,,
 0x1401ef270,todo,,
@@ -3224,56 +3224,56 @@ address,status,rust_path,note
 0x1401f2c20,todo,,
 0x1401f2ce0,todo,,
 0x1401f2d20,todo,,
-0x1401f2e00,todo,,
-0x1401f2e80,todo,,
+0x1401f2e00,ported,f4_gameplay::settlement::handling::Item::belongs_to_settlement,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
+0x1401f2e80,ported,f4_gameplay::settlement::handling::Item::can_be_carried,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x1401f2ee0,todo,,
 0x1401f2f30,todo,,
-0x1401f2f60,todo,,
+0x1401f2f60,ported,f4_gameplay::settlement::power::network::Network::is_powered,crates/f4-oracle/tests/settlement_rules/saved.rs::the_same_things_share_a_grid
 0x1401f3000,ported,f4_gameplay::settlement::resources::Member::has_resources,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
 0x1401f30f0,todo,,
-0x1401f3100,todo,,
+0x1401f3100,ported,f4_gameplay::settlement::changes::is_passable,crates/f4-oracle/tests/settlement_rules/changes.rs::the_same_things_are_passable
 0x1401f3180,todo,,
 0x1401f3b50,todo,,
 0x1401f3b70,todo,,
 0x1401f3be0,todo,,
-0x1401f3c00,todo,,
-0x1401f3ca0,todo,,
-0x1401f3dd0,todo,,
-0x1401f3e00,todo,,
-0x1401f3e30,todo,,
-0x1401f3e60,todo,,
-0x1401f3e90,todo,,
-0x1401f3ec0,todo,,
-0x1401f3ef0,todo,,
-0x1401f3f20,todo,,
-0x1401f3f50,todo,,
-0x1401f3f80,todo,,
-0x1401f3fb0,todo,,
-0x1401f3fe0,todo,,
-0x1401f4010,todo,,
-0x1401f4040,todo,,
-0x1401f4070,todo,,
-0x1401f40a0,todo,,
-0x1401f40d0,todo,,
-0x1401f4100,todo,,
-0x1401f4130,todo,,
-0x1401f4160,todo,,
-0x1401f4190,todo,,
-0x1401f41c0,todo,,
-0x1401f41f0,todo,,
-0x1401f4220,todo,,
+0x1401f3c00,ported,f4_gameplay::settlement::menu::available,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x1401f3ca0,ported,f4_gameplay::settlement::power::network::Network::share_grid,crates/f4-oracle/tests/settlement_rules/saved.rs::the_same_things_share_a_grid
+0x1401f3dd0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3e00,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3e30,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3e60,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3e90,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3ec0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3ef0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3f20,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3f50,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3f80,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3fb0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f3fe0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4010,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4040,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4070,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f40a0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f40d0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4100,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4130,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4160,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4190,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f41c0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f41f0,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
+0x1401f4220,dropped,,"who listens gets what a function gives back, so there are no lists of listeners"
 0x1401f4250,todo,,
-0x1401f44d0,todo,,
-0x1401f45f0,todo,,
+0x1401f44d0,ported,f4_gameplay::settlement::changes::after_switch,crates/f4-oracle/tests/settlement_rules/changes.rs::settlements_follow_the_same
+0x1401f45f0,ported,f4_gameplay::settlement::changes::after_damage,crates/f4-oracle/tests/settlement_rules/changes.rs::settlements_follow_the_same
 0x1401f4750,dropped,,only functions and tables that nothing uses refer to it
-0x1401f4780,todo,,
+0x1401f4780,ported,f4_gameplay::settlement::recipes::Recipes::is_product,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_recipes_build_and_scrap
 0x1401f47c0,ported,f4_gameplay::settlement::placement::AreaLimits::contains,crates/f4-oracle/tests/settlements/placement.rs::the_same_places_are_in_a_settlement
 0x1401f4960,todo,,
-0x1401f49d0,todo,,
-0x1401f4a60,todo,,
+0x1401f49d0,ported,f4_gameplay::settlement::handling::Item::can_be_selected,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
+0x1401f4a60,ported,f4_gameplay::settlement::handling::Item::can_be_scrapped,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x1401f4b90,dropped,,nothing in the executable refers to it
-0x1401f4bd0,todo,,
-0x1401f4c00,todo,,
+0x1401f4bd0,ported,f4_gameplay::settlement::handling::Item::can_be_scrapped,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
+0x1401f4c00,ported,f4_gameplay::settlement::handling::Item::can_be_built_again,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x1401f4d50,todo,,
 0x1401f4dd0,todo,,
 0x1401f4e50,todo,,
@@ -3281,18 +3281,18 @@ address,status,rust_path,note
 0x1401f53c0,todo,,
 0x1401f54f0,todo,,
 0x1401f5540,ported,f4_gameplay::settlement::building::scrap,crates/f4-oracle/tests/settlements/building.rs::scrap_is_the_same
-0x1401f5610,todo,,
+0x1401f5610,ported,f4_gameplay::settlement::questions::nearest_workbench,"untested: it only runs the search over all cells, which is compared"
 0x1401f56c0,ported,f4_world::cells::extra::Cells::in_attached,crates/f4-oracle/tests/plugin_world/cells.rs::cells_are_walked_through_the_same
 0x1401f5770,ported,f4_world::places::extra::Settlement::take_in,crates/f4-oracle/tests/plugin_world/cells.rs::settlements_get_the_same_things
 0x1401f5800,todo,,
 0x1401f5820,todo,,
 0x1401f5860,todo,,
-0x1401f58e0,todo,,
-0x1401f5900,todo,,
-0x1401f5a40,todo,,
+0x1401f58e0,dropped,,"`Bench` counts what is in all containers, so nothing is moved into a shared one"
+0x1401f5900,dropped,,"`Bench` counts what is in all containers, so nothing is moved into a shared one"
+0x1401f5a40,ported,f4_gameplay::settlement::recipes::Recipes::is_shown,crates/f4-oracle/tests/settlement_rules/handling.rs::the_menu_shows_the_same_recipes
 0x1401f5b80,todo,,
-0x1401f5ba0,todo,,
-0x1401f5be0,todo,,
+0x1401f5ba0,ported,f4_gameplay::settlement::recipes::Recipes::building,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_recipes_build_and_scrap
+0x1401f5be0,ported,f4_gameplay::settlement::recipes::Recipes::building,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_recipes_build_and_scrap
 0x1401f5c70,ported,f4_gameplay::settlement::resources::Waiting::contains,crates/f4-oracle/tests/settlements/resources.rs::settlements_wait_for_the_same_time
 0x1401f5cf0,todo,,
 0x1401f5d40,ported,f4_gameplay::settlement::resources::add_up,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
@@ -3304,7 +3304,7 @@ address,status,rust_path,note
 0x1401f6570,todo,,
 0x1401f6580,todo,,
 0x1401f65e0,todo,,
-0x1401f65f0,todo,,
+0x1401f65f0,ported,f4_gameplay::settlement::building::Stored::count,crates/f4-oracle/tests/settlement_rules/handling.rs::the_menu_shows_the_same_recipes
 0x1401f6720,todo,,
 0x1401f67e0,dropped,,takes grids apart in memory; Rust does that by itself
 0x1401f6890,ported,f4_gameplay::settlement::power::network::Network::connect_radiator,crates/f4-oracle/tests/settlements/power.rs::power_without_wires_reaches_the_same_things
@@ -3317,30 +3317,30 @@ address,status,rust_path,note
 0x1401f79f0,ported,f4_gameplay::settlement::power::network::Network::grid,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x1401f7a90,ported,f4_gameplay::settlement::power::network::Network::connect_receiver,crates/f4-oracle/tests/settlements/power.rs::power_without_wires_reaches_the_same_things
 0x1401f7bf0,ported,f4_gameplay::settlement::building::Stored::add,crates/f4-oracle/tests/settlements/building.rs::stored_things_are_the_same
-0x1401f7d20,todo,,
-0x1401f7d70,todo,,
-0x1401f7dc0,todo,,
+0x1401f7d20,dropped,,"calls another function with the number of a reference, which is the key here"
+0x1401f7d70,dropped,,"calls another function with the number of a reference, which is the key here"
+0x1401f7dc0,dropped,,"calls another function with the number of a reference, which is the key here"
 0x1401f7e50,ported,f4_gameplay::settlement::building::Stored::take,crates/f4-oracle/tests/settlements/building.rs::stored_things_are_the_same
-0x1401f7ef0,todo,,
-0x1401f8020,todo,,
-0x1401f8300,todo,,
+0x1401f7ef0,ported,f4_gameplay::settlement::saved::save,crates/f4-oracle/tests/settlement_rules/saved.rs::settlements_come_out_of_saves_the_same
+0x1401f8020,ported,f4_gameplay::settlement::saved::restore,crates/f4-oracle/tests/settlement_rules/saved.rs::settlements_come_out_of_saves_the_same
+0x1401f8300,ported,f4_gameplay::settlement::saved::restore,crates/f4-oracle/tests/settlement_rules/saved.rs::settlements_come_out_of_saves_the_same
 0x1401f8350,todo,,
 0x1401f8390,ported,f4_forms::placed::Placed,
 0x1401f84f0,todo,,
 0x1401f8550,ported,f4_gameplay::settlement::power::network::Network::disconnect,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x1401f8830,todo,,
-0x1401f8940,todo,,
+0x1401f8940,generated,,
 0x1401f8970,dropped,,nothing in the executable refers to it
-0x1401f89e0,todo,,
-0x1401f8a70,todo,,
-0x1401f8b50,todo,,
+0x1401f89e0,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x1401f8a70,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x1401f8b50,ported,f4_gameplay::settlement::menu::Menu::go_back_to,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x1401f8c20,todo,,
-0x1401f8cd0,todo,,
-0x1401f8dc0,todo,,
+0x1401f8cd0,ported,f4_gameplay::settlement::menu::Menu::chosen,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x1401f8dc0,ported,f4_gameplay::settlement::menu::Menu::path,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x1401f8fb0,dropped,,nothing in the executable refers to it
 0x1401f9000,dropped,,only functions and tables that nothing uses refer to it
 0x1401f9060,todo,,
-0x1401f9090,todo,,
+0x1401f9090,ported,f4_gameplay::settlement::sharing::containers,crates/f4-oracle/tests/settlement_rules/sharing.rs::the_same_containers_are_shared
 0x1401f9300,todo,,
 0x1401f9350,dropped,,nothing in the executable refers to it
 0x1401f9380,dropped,,nothing in the executable refers to it
@@ -3364,12 +3364,12 @@ address,status,rust_path,note
 0x1401fb000,ported,f4_gameplay::settlement::building::RepairCosts::count,crates/f4-oracle/tests/settlements/building.rs::repairs_cost_the_same
 0x1401fb040,todo,,
 0x1401fb0a0,dropped,,nothing in the executable refers to it
-0x1401fb0f0,todo,,
-0x1401fb180,todo,,
+0x1401fb0f0,ported,f4_gameplay::settlement::removal::Holder::of_actor,crates/f4-oracle/tests/settlement_rules/removal.rs::things_go_by_the_same_steps
+0x1401fb180,ported,f4_gameplay::settlement::removal::Holder::of_actor,crates/f4-oracle/tests/settlement_rules/removal.rs::things_go_by_the_same_steps
 0x1401fb210,todo,,
 0x1401fb340,dropped,,nothing in the executable refers to it
 0x1401fb390,todo,,
-0x1401fb730,todo,,
+0x1401fb730,ported,f4_gameplay::settlement::handling::Item::needs_repair,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x1401fb7d0,todo,,
 0x1401fb870,todo,,
 0x1401fbf00,ported,f4_gameplay::settlement::placement::WireLimits::problem,crates/f4-oracle/tests/settlements/placement.rs::the_same_wires_are_fine
@@ -3405,27 +3405,27 @@ address,status,rust_path,note
 0x1401ff510,todo,,
 0x1401ff750,todo,,
 0x1401ff910,todo,,
-0x1401ffdb0,todo,,
+0x1401ffdb0,ported,f4_gameplay::settlement::building::possible_count,crates/f4-oracle/tests/settlements/building.rs::as_many_can_be_built
 0x1401fff20,dropped,,nothing in the executable refers to it
 0x1401fff50,ported,f4_gameplay::settlement::placement::WireLimits::slack,crates/f4-oracle/tests/settlements/placement.rs::wires_sag_the_same
 0x1401fffc0,todo,,
 0x1401fffe0,dropped,,nothing in the executable refers to it
 0x140200030,todo,,
-0x140200080,todo,,
-0x1402001f0,todo,,
+0x140200080,ported,f4_gameplay::settlement::wires::fixing_point,"untested: only the search in it was compared, as it loads the model"
+0x1402001f0,ported,f4_gameplay::settlement::wires::fixing_point,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_are_fixed_at_the_same_points
 0x1402003e0,todo,,
 0x140200590,ported,f4_gameplay::settlement::snapping::closest_side,crates/f4-oracle/tests/settlements/snapping.rs::wires_go_to_the_same_side
 0x1402007d0,dropped,,nothing in the executable refers to it
-0x1402008c0,todo,,
-0x1402009a0,todo,,
-0x140200a90,todo,,
-0x140200b50,todo,,
+0x1402008c0,ported,f4_gameplay::settlement::wires::are_wired,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
+0x1402009a0,ported,f4_gameplay::settlement::wires::are_wired,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
+0x140200a90,ported,f4_gameplay::settlement::wires::ends,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
+0x140200b50,ported,f4_gameplay::settlement::wires::Hung::between,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_hang_the_same
 0x140200d30,todo,,
-0x140200e50,todo,,
-0x140200f50,todo,,
+0x140200e50,ported,f4_gameplay::settlement::wires::connect,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
+0x140200f50,ported,f4_gameplay::settlement::wires::disconnect,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
 0x140201010,dropped,,nothing in the executable refers to it
 0x140201090,todo,,
-0x1402010c0,todo,,
+0x1402010c0,ported,f4_gameplay::settlement::changes::first_animation,crates/f4-oracle/tests/settlement_rules/changes.rs::power_does_the_same_to_things
 0x140201150,todo,,
 0x1402011b0,todo,,
 0x140201210,ported,f4_gameplay::settlement::power::Thing::is_generator,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
@@ -3443,28 +3443,28 @@ address,status,rust_path,note
 0x140202050,ported,f4_gameplay::settlement::power::grid::Grid::merge,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x1402021c0,dropped,,nothing in the executable refers to it
 0x1402022e0,dropped,,nothing in the executable refers to it
-0x140202360,todo,,
-0x1402024d0,todo,,
+0x140202360,ported,f4_gameplay::settlement::power::flow::flow,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
+0x1402024d0,ported,f4_gameplay::settlement::power::flow::flow,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140202550,ported,f4_gameplay::settlement::power::flow::Flow::begin,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
-0x1402027b0,todo,,
+0x1402027b0,ported,f4_gameplay::settlement::power::flow::flow,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x1402029c0,ported,f4_gameplay::settlement::power::flow::Flow::goes_to,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140202b50,ported,f4_gameplay::settlement::power::flow::Flow::give_up_waiting,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140202d30,ported,f4_gameplay::settlement::power::network::Network::connect_receiver,crates/f4-oracle/tests/settlements/power.rs::power_without_wires_reaches_the_same_things
 0x140202de0,dropped,,nothing in the executable refers to it
-0x140202e30,todo,,
+0x140202e30,ported,f4_gameplay::settlement::power::flow::flow,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140202ec0,dropped,,nothing in the executable refers to it
 0x140202f30,dropped,,only functions and tables that nothing uses refer to it
-0x140202fc0,todo,,
+0x140202fc0,ported,f4_gameplay::settlement::power::flow::flow,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140203090,dropped,,nothing in the executable refers to it
 0x1402030e0,ported,f4_gameplay::settlement::power::grid::Grid::saved_lines,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x1402031f0,dropped,,nothing in the executable refers to it
 0x140203280,dropped,,nothing in the executable refers to it
 0x140203380,dropped,,nothing in the executable refers to it
 0x140203400,dropped,,nothing that the game calls leads to it
-0x1402034a0,todo,,
+0x1402034a0,ported,f4_gameplay::settlement::power::grid::Grid::saved_lines,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140203630,ported,f4_gameplay::settlement::power::grid::Grid::saved_lines,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140203760,dropped,,only functions and tables that nothing uses refer to it
-0x1402038f0,todo,,
+0x1402038f0,ported,f4_gameplay::settlement::changes::after_power,crates/f4-oracle/tests/settlement_rules/changes.rs::power_does_the_same_to_things
 0x140203b40,dropped,,only functions and tables that nothing uses refer to it
 0x140203bf0,dropped,,only functions and tables that nothing uses refer to it
 0x140203c80,ported,f4_gameplay::settlement::power::network::Network::connect_without_wire,crates/f4-oracle/tests/settlements/power.rs::power_without_wires_reaches_the_same_things
@@ -3478,19 +3478,19 @@ address,status,rust_path,note
 0x140204070,todo,,
 0x1402040e0,todo,,
 0x140204390,dropped,,nothing in the executable refers to it
-0x140204400,todo,,
+0x140204400,ported,f4_gameplay::settlement::terminals::is_link_label,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
 0x140204520,dropped,,nothing in the executable refers to it
 0x140204580,dropped,,nothing in the executable refers to it
 0x1402045d0,dropped,,nothing in the executable refers to it
-0x140204610,todo,,
-0x140204b30,todo,,
-0x140204c10,todo,,
+0x140204610,ported,f4_gameplay::settlement::terminals::establish,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
+0x140204b30,ported,f4_gameplay::settlement::terminals::establish,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
+0x140204c10,ported,f4_gameplay::settlement::terminals::establish,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
 0x140204d90,ported,f4_gameplay::settlement::building::BuildingPause::after,crates/f4-oracle/tests/settlements/building.rs::one_waits_as_long_after_building
 0x140204e30,dropped,,nothing in the executable refers to it
 0x140204e80,dropped,,nothing in the executable refers to it
 0x140204ed0,dropped,,nothing in the executable refers to it
 0x140204f70,todo,,
-0x140205040,todo,,
+0x140205040,ported,f4_gameplay::settlement::questions::size_of,crates/f4-oracle/tests/settlement_rules/questions.rs::settlements_have_the_same_size
 0x1402050f0,ported,f4_gameplay::settlement::building::Size::add,crates/f4-oracle/tests/settlements/building.rs::sizes_add_up_the_same
 0x140205250,ported,f4_gameplay::settlement::building::Size::remove,crates/f4-oracle/tests/settlements/building.rs::sizes_add_up_the_same
 0x140205440,dropped,,nothing in the executable refers to it
@@ -3499,17 +3499,17 @@ address,status,rust_path,note
 0x140205540,ported,f4_gameplay::settlement::placement::ClearLimits::radius,crates/f4-oracle/tests/settlements/placement.rs::the_same_things_keep_room_clear
 0x140205610,todo,,
 0x1402058d0,todo,,
-0x140206c80,todo,,
-0x140206e10,todo,,
+0x140206c80,ported,f4_gameplay::settlement::menu::available,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x140206e10,ported,f4_gameplay::settlement::sharing::containers,crates/f4-oracle/tests/settlement_rules/sharing.rs::the_same_containers_are_shared
 0x140206fa0,todo,,
 0x1402071b0,todo,,
 0x1402077d0,todo,,
 0x140207a20,todo,,
 0x140207a30,todo,,
-0x140207b10,todo,,
-0x140207eb0,todo,,
+0x140207b10,ported,f4_gameplay::settlement::removal::store,crates/f4-oracle/tests/settlement_rules/removal.rs::things_go_by_the_same_steps
+0x140207eb0,ported,f4_gameplay::settlement::removal::part,crates/f4-oracle/tests/settlement_rules/removal.rs::the_same_ties_are_undone
 0x140208430,todo,,
-0x1402084c0,todo,,
+0x1402084c0,ported,f4_gameplay::settlement::removal::scrap,crates/f4-oracle/tests/settlement_rules/removal.rs::things_go_by_the_same_steps
 0x140208ab0,dropped,,nothing in the executable refers to it
 0x140208b30,todo,,
 0x140208c20,todo,,
@@ -3518,8 +3518,8 @@ address,status,rust_path,note
 0x1402098c0,todo,,
 0x140209c20,ported,f4_gameplay::settlement::snapping::snap_to_grid,crates/f4-oracle/tests/settlements/snapping.rs::grids_are_the_same
 0x14020a0a0,dropped,,only functions and tables that nothing uses refer to it
-0x14020a3a0,todo,,
-0x14020a7b0,todo,,
+0x14020a3a0,ported,f4_gameplay::settlement::session::Session::begin,crates/f4-oracle/tests/settlement_rules/session.rs::building_goes_on_in_the_same_steps
+0x14020a7b0,ported,f4_gameplay::settlement::session::Session::leave,crates/f4-oracle/tests/settlement_rules/session.rs::building_goes_on_in_the_same_steps
 0x14020a7d0,todo,,
 0x14020aae0,todo,,
 0x14020b0a0,todo,,
@@ -3528,11 +3528,11 @@ address,status,rust_path,note
 0x14020b370,todo,,
 0x14020b3d0,todo,,
 0x14020b410,todo,,
-0x14020b490,todo,,
-0x14020b4b0,todo,,
-0x14020b4f0,todo,,
-0x14020b530,todo,,
-0x14020b580,todo,,
+0x14020b490,ported,f4_gameplay::settlement::menu::Menu::can_go_back,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x14020b4b0,ported,f4_gameplay::settlement::menu::Menu::can_go_on,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x14020b4f0,ported,f4_gameplay::settlement::menu::Menu::can_step,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x14020b530,ported,f4_gameplay::settlement::menu::Menu::can_step,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x14020b580,ported,f4_gameplay::settlement::menu::Menu::step,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x14020b690,todo,,
 0x14020b6c0,todo,,
 0x14020b6e0,todo,,
@@ -3540,19 +3540,19 @@ address,status,rust_path,note
 0x14020cc70,todo,,
 0x14020cce0,todo,,
 0x14020cda0,todo,,
-0x14020d7f0,todo,,
-0x14020d930,todo,,
+0x14020d7f0,ported,f4_gameplay::settlement::menu::available,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x14020d930,ported,f4_gameplay::settlement::wires::following,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
 0x14020d990,todo,,
-0x14020da30,todo,,
+0x14020da30,ported,f4_gameplay::settlement::wires::adopt_wires,crates/f4-oracle/tests/settlement_rules/wires.rs::things_of_plugins_get_the_same_wires
 0x14020e120,dropped,,nothing in the executable refers to it
-0x14020e150,todo,,
-0x14020e1f0,todo,,
-0x14020e260,todo,,
+0x14020e150,dropped,,"`Bench` counts what is in all containers, so nothing is moved into a shared one"
+0x14020e1f0,dropped,,"`Bench` counts what is in all containers, so nothing is moved into a shared one"
+0x14020e260,ported,f4_gameplay::settlement::handling::has_scrap_components,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x14020e2e0,dropped,,nothing in the executable refers to it
 0x14020e2f0,dropped,,nothing in the executable refers to it
 0x14020e320,ported,f4_gameplay::settlement::resources::Waiting::add,crates/f4-oracle/tests/settlements/resources.rs::settlements_wait_for_the_same_time
 0x14020e390,ported,f4_gameplay::settlement::resources::Waiting::pass,crates/f4-oracle/tests/settlements/resources.rs::settlements_wait_for_the_same_time
-0x14020e4d0,todo,,
+0x14020e4d0,ported,f4_gameplay::settlement::handling::Item::can_be_moved,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x14020e5d0,todo,,
 0x14020e870,todo,,
 0x14020eaa0,todo,,
@@ -3570,47 +3570,47 @@ address,status,rust_path,note
 0x1402100f0,todo,,
 0x140210160,todo,,
 0x1402101a0,ported,f4_gameplay::settlement::resources::Supply::has_enough_beds,crates/f4-oracle/tests/settlements/resources.rs::people_feel_the_same
-0x140210240,todo,,
-0x1402103f0,todo,,
-0x140210480,todo,,
-0x140210680,todo,,
+0x140210240,ported,f4_gameplay::settlement::changes::after_life,crates/f4-oracle/tests/settlement_rules/changes.rs::settlements_follow_the_same
+0x1402103f0,ported,f4_gameplay::settlement::changes::machine_resource_after,crates/f4-oracle/tests/settlement_rules/changes.rs::resources_are_lost_and_regained_the_same
+0x140210480,ported,f4_gameplay::settlement::power::network::Network::refresh,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
+0x140210680,ported,f4_gameplay::settlement::changes::Damaged::resource,crates/f4-oracle/tests/settlement_rules/changes.rs::resources_are_lost_and_regained_the_same
 0x140210750,dropped,,nothing in the executable refers to it
 0x1402107a0,todo,,
-0x140210840,todo,,
-0x140210950,todo,,
+0x140210840,ported,f4_gameplay::settlement::resources::add_up,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
+0x140210950,ported,f4_gameplay::settlement::resources::add_up,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
 0x1402109f0,dropped,,only functions and tables that nothing uses refer to it
 0x140210aa0,dropped,,nothing in the executable refers to it
-0x140210b60,todo,,
-0x140210c50,todo,,
-0x140210d50,todo,,
-0x140211870,todo,,
-0x1402118e0,todo,,
-0x140211bf0,todo,,
-0x140211cf0,todo,,
+0x140210b60,ported,f4_gameplay::settlement::resources::resource_damage,crates/f4-oracle/tests/settlements/resources.rs::damage_counts_the_same
+0x140210c50,ported,f4_gameplay::settlement::resources::PowerRating::new,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
+0x140210d50,ported,f4_gameplay::settlement::beds::Probe::over,crates/f4-oracle/tests/settlement_rules/beds.rs::the_same_beds_are_sheltered
+0x140211870,ported,f4_gameplay::settlement::session::Session::pass,crates/f4-oracle/tests/settlement_rules/session.rs::building_goes_on_in_the_same_steps
+0x1402118e0,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x140211bf0,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
+0x140211cf0,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x140211ea0,dropped,,nothing in the executable refers to it
 0x140211ef0,dropped,,nothing that the game calls leads to it
 0x1402121a0,dropped,,nothing in the executable refers to it
 0x140212270,dropped,,nothing in the executable refers to it
-0x1402122e0,todo,,
+0x1402122e0,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x140212540,dropped,,only functions and tables that nothing uses refer to it
-0x140212650,todo,,
-0x1402126e0,todo,,
-0x140212850,todo,,
-0x140212a90,todo,,
+0x140212650,ported,f4_gameplay::settlement::sharing::containers,crates/f4-oracle/tests/settlement_rules/sharing.rs::the_same_containers_are_shared
+0x1402126e0,ported,f4_gameplay::settlement::recipes::Recipes::new,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_recipes_build_and_scrap
+0x140212850,ported,f4_gameplay::settlement::recipes::Recipes::new,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_recipes_build_and_scrap
+0x140212a90,ported,f4_gameplay::settlement::recipes::Recipes::new,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_recipes_build_and_scrap
 0x140212c30,dropped,,only functions and tables that nothing uses refer to it
 0x140212d50,dropped,,nothing in the executable refers to it
 0x140212dc0,dropped,,nothing in the executable refers to it
-0x140212e10,todo,,
-0x140212f10,todo,,
+0x140212e10,ported,f4_gameplay::settlement::questions::nearest_workbench,crates/f4-oracle/tests/settlement_rules/questions.rs::the_same_workbench_is_nearest
+0x140212f10,generated,,
 0x140212f80,dropped,,nothing in the executable refers to it
 0x140212fb0,todo,,
-0x1402130f0,todo,,
-0x140213170,todo,,
+0x1402130f0,ported,f4_gameplay::settlement::requests::offers_scrapping,crates/f4-oracle/tests/settlement_rules/requests.rs::the_player_is_asked_the_same
+0x140213170,ported,f4_gameplay::settlement::requests::offers_scrapping,untested: it only hands over what is in the hands of the player
 0x140213240,todo,,
 0x140213350,todo,,
-0x140213720,todo,,
+0x140213720,ported,f4_gameplay::settlement::handling::Item::can_be_stored,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x1402138c0,dropped,,nothing that the game calls leads to it
-0x1402139a0,todo,,
+0x1402139a0,ported,f4_gameplay::settlement::requests::ask_repair,crates/f4-oracle/tests/settlement_rules/requests.rs::the_player_is_asked_the_same
 0x140213e10,dropped,,nothing that the game calls leads to it
 0x140213ee0,todo,,
 0x140213fe0,dropped,,nothing in the executable refers to it
@@ -3633,7 +3633,7 @@ address,status,rust_path,note
 0x140217150,ported,f4_gameplay::settlement::placement::Ground::of_thing,crates/f4-oracle/tests/settlements/placement.rs::things_need_the_same_ground
 0x140217250,dropped,,only functions and tables that nothing uses refer to it
 0x1402172b0,todo,,
-0x140217400,todo,,
+0x140217400,ported,f4_gameplay::settlement::session::Session::pass,crates/f4-oracle/tests/settlement_rules/session.rs::building_goes_on_in_the_same_steps
 0x140217550,dropped,,nothing in the executable refers to it
 0x1402175a0,todo,,
 0x140217620,todo,,
@@ -3641,7 +3641,7 @@ address,status,rust_path,note
 0x140217bf0,todo,,
 0x140217c70,dropped,,only functions and tables that nothing uses refer to it
 0x140217d30,todo,,
-0x140217df0,todo,,
+0x140217df0,ported,f4_gameplay::settlement::session::Session::pass,crates/f4-oracle/tests/settlement_rules/session.rs::building_goes_on_in_the_same_steps
 0x140218210,todo,,
 0x140218320,todo,,
 0x1402186d0,dropped,,nothing in the executable refers to it
@@ -3650,8 +3650,8 @@ address,status,rust_path,note
 0x140218fd0,dropped,,nothing that the game calls leads to it
 0x1402190a0,dropped,,nothing in the executable refers to it
 0x1402190d0,dropped,,nothing in the executable refers to it
-0x140219120,todo,,
-0x1402195a0,todo,,
+0x140219120,ported,f4_gameplay::settlement::wires::find_ends,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_of_plugins_get_the_same_ends
+0x1402195a0,ported,f4_gameplay::settlement::wires::find_ends,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_of_plugins_get_the_same_ends
 0x140219a50,dropped,,nothing in the executable refers to it
 0x140219ae0,dropped,,nothing in the executable refers to it
 0x140219b10,dropped,,nothing in the executable refers to it
@@ -3675,8 +3675,8 @@ address,status,rust_path,note
 0x14021b010,todo,,
 0x14021b0a0,todo,,
 0x14021b150,todo,,
-0x14021b2a0,todo,,
-0x14021b3e0,todo,,
+0x14021b2a0,ported,f4_gameplay::settlement::questions::clearing,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
+0x14021b3e0,ported,f4_gameplay::settlement::questions::count_built,crates/f4-oracle/tests/settlement_rules/questions.rs::as_many_stand_there
 0x14021b470,dropped,,nothing in the executable refers to it
 0x14021b570,dropped,,nothing in the executable refers to it
 0x14021b5b0,dropped,,nothing in the executable refers to it
@@ -3717,7 +3717,7 @@ address,status,rust_path,note
 0x14021ce00,dropped,,nothing in the executable refers to it
 0x14021ce80,dropped,,nothing in the executable refers to it
 0x14021d140,dropped,,nothing in the executable refers to it
-0x14021d200,todo,,
+0x14021d200,ported,f4_gameplay::settlement::scrapping::scrap_of,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x14021d290,dropped,,nothing in the executable refers to it
 0x14021d3b0,dropped,,nothing in the executable refers to it
 0x14021d440,todo,,
@@ -3747,21 +3747,21 @@ address,status,rust_path,note
 0x14021eb60,dropped,,nothing in the executable refers to it
 0x14021ebc0,generated,,
 0x14021ecb0,generated,,
-0x14021ed80,todo,,
-0x14021ee30,todo,,
+0x14021ed80,generated,,
+0x14021ee30,generated,,
 0x14021ee80,merged,,0x1409d7410
-0x14021ef30,todo,,
+0x14021ef30,generated,,
 0x14021efe0,dropped,,nothing in the executable refers to it
-0x14021f030,todo,,
-0x14021f080,todo,,
-0x14021f130,todo,,
+0x14021f030,generated,,
+0x14021f080,generated,,
+0x14021f130,ported,f4_gameplay::settlement::scrapping::scrap_of,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x14021f1f0,merged,,0x14021f130
-0x14021f2b0,todo,,
+0x14021f2b0,generated,,
 0x14021f480,dropped,,nothing in the executable refers to it
 0x14021f4a0,dropped,,nothing in the executable refers to it
-0x14021f4c0,todo,,
+0x14021f4c0,generated,,
 0x14021f580,dropped,,takes grids apart in memory; Rust does that by itself
-0x14021f650,todo,,
+0x14021f650,generated,,
 0x14021f760,dropped,,nothing in the executable refers to it
 0x14021f8e0,merged,,0x14001ca10
 0x14021f9b0,dropped,,nothing that the game calls leads to it
@@ -3809,9 +3809,9 @@ address,status,rust_path,note
 0x1402213e0,dropped,,nothing in the executable refers to it
 0x140221440,dropped,,nothing in the executable refers to it
 0x140221520,dropped,,nothing in the executable refers to it
-0x140221570,todo,,
+0x140221570,generated,,
 0x140221650,dropped,,nothing in the executable refers to it
-0x140221670,todo,,
+0x140221670,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x1402219c0,dropped,,nothing in the executable refers to it
 0x140221a40,dropped,,takes grids apart in memory; Rust does that by itself
 0x140221ad0,dropped,,nothing in the executable refers to it
@@ -3824,7 +3824,7 @@ address,status,rust_path,note
 0x140221e00,dropped,,nothing in the executable refers to it
 0x140221e20,dropped,,nothing that the game calls leads to it
 0x140221f20,dropped,,only functions and tables that nothing uses refer to it
-0x140221fc0,todo,,
+0x140221fc0,generated,,
 0x140222060,merged,,0x140221c10
 0x140222130,merged,,0x140221c10
 0x140222200,merged,,0x140221c10
@@ -3843,11 +3843,11 @@ address,status,rust_path,note
 0x1402229a0,dropped,,nothing in the executable refers to it
 0x1402229d0,dropped,,nothing in the executable refers to it
 0x1402229f0,dropped,,only functions and tables that nothing uses refer to it
-0x140222a90,todo,,
+0x140222a90,generated,,
 0x140222b30,dropped,,nothing that the game calls leads to it
 0x140222bf0,merged,,0x140221c10
 0x140222d00,dropped,,nothing in the executable refers to it
-0x140222d20,todo,,
+0x140222d20,generated,,
 0x140222e80,dropped,,nothing in the executable refers to it
 0x140222ed0,dropped,,only functions and tables that nothing uses refer to it
 0x140223000,todo,,
@@ -3865,7 +3865,7 @@ address,status,rust_path,note
 0x140223890,dropped,,nothing in the executable refers to it
 0x140223970,dropped,,nothing that the game calls leads to it
 0x140223a20,merged,,0x140223970
-0x140223ad0,todo,,
+0x140223ad0,generated,,
 0x140223ba0,dropped,,nothing in the executable refers to it
 0x140223c40,merged,,0x140223ba0
 0x140223ce0,todo,,
@@ -3880,37 +3880,37 @@ address,status,rust_path,note
 0x140224570,merged,,0x140224130
 0x140224680,merged,,0x140224130
 0x140224790,todo,,
-0x140224820,todo,,
+0x140224820,generated,,
 0x140224a00,dropped,,nothing in the executable refers to it
 0x140224a70,dropped,,nothing in the executable refers to it
 0x140224b00,dropped,,nothing in the executable refers to it
 0x140224b90,dropped,,nothing in the executable refers to it
 0x140224c20,dropped,,nothing in the executable refers to it
 0x140224c90,dropped,,nothing in the executable refers to it
-0x140224d00,todo,,
+0x140224d00,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x140224dc0,dropped,,nothing in the executable refers to it
-0x140224e50,todo,,
+0x140224e50,generated,,
 0x140224f20,dropped,,only functions and tables that nothing uses refer to it
-0x140224fd0,todo,,
-0x1402250a0,todo,,
+0x140224fd0,generated,,
+0x1402250a0,generated,,
 0x140225250,dropped,,nothing in the executable refers to it
-0x1402252f0,todo,,
-0x1402253e0,todo,,
-0x1402254e0,todo,,
+0x1402252f0,generated,,
+0x1402253e0,generated,,
+0x1402254e0,generated,,
 0x140225750,dropped,,nothing in the executable refers to it
 0x1402257b0,dropped,,nothing in the executable refers to it
-0x140225810,todo,,
-0x1402258a0,todo,,
+0x140225810,generated,,
+0x1402258a0,ported,f4_gameplay::settlement::menu::Menu::new,crates/f4-oracle/tests/settlement_rules/menu.rs::the_menu_has_the_same_places
 0x140225900,todo,,
 0x140225990,dropped,,nothing in the executable refers to it
 0x140225a00,dropped,,nothing in the executable refers to it
-0x140225a90,todo,,
+0x140225a90,generated,,
 0x140225b60,dropped,,nothing that the game calls leads to it
 0x140225c30,merged,,0x140225b60
 0x140225d00,merged,,0x140225b60
 0x140225dd0,merged,,0x140225b60
 0x140225ea0,merged,,0x140225b60
-0x140225f70,todo,,
+0x140225f70,generated,,
 0x140226040,merged,,0x140225b60
 0x140226110,merged,,0x140225b60
 0x1402261e0,merged,,0x140225b60
@@ -3921,16 +3921,16 @@ address,status,rust_path,note
 0x1402265f0,merged,,0x140225b60
 0x1402266c0,merged,,0x140225b60
 0x140226790,merged,,0x140225a90
-0x140226860,todo,,
-0x140226970,todo,,
+0x140226860,ported,f4_gameplay::settlement::session::Session::pass,crates/f4-oracle/tests/settlement_rules/session.rs::building_goes_on_in_the_same_steps
+0x140226970,ported,f4_gameplay::settlement::terminals::establish,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
 0x140226a40,dropped,,nothing in the executable refers to it
 0x140226ad0,merged,,0x140226a40
-0x140226b60,todo,,
+0x140226b60,ported,f4_gameplay::settlement::questions::searched_cells,untested: the same order of cells was compared for the list of workbenches
 0x140226c20,dropped,,nothing in the executable refers to it
 0x140226cb0,dropped,,nothing in the executable refers to it
 0x140226d40,merged,,0x140226cb0
 0x140226dd0,dropped,,only functions and tables that nothing uses refer to it
-0x140226df0,todo,,
+0x140226df0,ported,f4_gameplay::settlement::scrapping::scrap_of,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x140226f00,dropped,,nothing in the executable refers to it
 0x140226fc0,dropped,,nothing that the game calls leads to it
 0x140227030,merged,,0x140226fc0
@@ -3941,22 +3941,22 @@ address,status,rust_path,note
 0x140227240,dropped,,nothing in the executable refers to it
 0x140227300,todo,,
 0x1402273d0,dropped,,nothing in the executable refers to it
-0x140227430,todo,,
-0x140227500,todo,,
+0x140227430,ported,f4_gameplay::settlement::wires::other_end,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
+0x140227500,ported,f4_gameplay::settlement::removal::part,crates/f4-oracle/tests/settlement_rules/removal.rs::the_same_ties_are_undone
 0x1402275d0,merged,,0x140227500
-0x1402276a0,todo,,
-0x140227770,todo,,
+0x1402276a0,ported,f4_gameplay::settlement::wires::are_wired,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
+0x140227770,ported,f4_gameplay::settlement::wires::disconnect,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
 0x1402278c0,merged,,0x1402276a0
 0x140227990,merged,,0x1402276a0
-0x140227a60,todo,,
-0x140227b40,todo,,
+0x140227a60,ported,f4_gameplay::settlement::wires::ends,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
+0x140227b40,generated,,
 0x140227be0,dropped,,nothing that the game calls leads to it
-0x140227ca0,todo,,
+0x140227ca0,generated,,
 0x140227d40,merged,,0x140227b40
 0x140227de0,todo,,
 0x140227f40,dropped,,nothing in the executable refers to it
 0x140227fb0,todo,,
-0x1402280c0,todo,,
+0x1402280c0,ported,f4_gameplay::settlement::scrapping::scrap_of,crates/f4-oracle/tests/settlement_rules/handling.rs::the_same_may_be_done_with_things
 0x140228490,todo,,
 0x140228590,dropped,,only functions and tables that nothing uses refer to it
 0x140228640,dropped,,nothing in the executable refers to it
@@ -3993,14 +3993,14 @@ address,status,rust_path,note
 0x140229280,dropped,,nothing in the executable refers to it
 0x1402292e0,dropped,,nothing in the executable refers to it
 0x140229340,dropped,,nothing in the executable refers to it
-0x1402293a0,todo,,
+0x1402293a0,generated,,
 0x140229450,todo,,
-0x140229510,todo,,
-0x140229630,todo,,
-0x1402296d0,todo,,
-0x1402297d0,todo,,
+0x140229510,generated,,
+0x140229630,generated,,
+0x1402296d0,generated,,
+0x1402297d0,generated,,
 0x1402298f0,todo,,
-0x140229980,todo,,
+0x140229980,generated,,
 0x140229af0,dropped,,takes grids apart in memory; Rust does that by itself
 0x140229bb0,generated,,
 0x140229c70,dropped,,takes grids apart in memory; Rust does that by itself
@@ -4018,7 +4018,7 @@ address,status,rust_path,note
 0x14022a480,merged,,0x140229e40
 0x14022a520,merged,,0x140229e40
 0x14022a5c0,dropped,,only functions and tables that nothing uses refer to it
-0x14022a640,todo,,
+0x14022a640,generated,,
 0x14022a780,dropped,,only functions and tables that nothing uses refer to it
 0x14022a800,ported,f4_gameplay::settlement::power::table::Table::insert,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x14022a970,generated,,
@@ -4029,7 +4029,7 @@ address,status,rust_path,note
 0x14022ad60,dropped,,nothing in the executable refers to it
 0x14022adf0,dropped,,nothing in the executable refers to it
 0x14022ae40,dropped,,nothing in the executable refers to it
-0x14022af40,todo,,
+0x14022af40,ported,f4_gameplay::settlement::terminals::establish,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
 0x14022b0f0,merged,,0x140053bf0
 0x14022b1b0,merged,,0x14013df60
 0x14022b290,todo,,
@@ -4213,15 +4213,15 @@ address,status,rust_path,note
 0x140236160,todo,,
 0x140236390,dropped,,nothing in the executable refers to it
 0x140236410,dropped,,nothing in the executable refers to it
-0x140236490,todo,,
+0x140236490,generated,,
 0x140236510,todo,,
-0x1402365f0,todo,,
-0x140236640,todo,,
-0x1402366d0,todo,,
-0x1402367f0,todo,,
+0x1402365f0,dropped,,makes what the original calls when a question was answered; the steps are given back here
+0x140236640,dropped,,makes what the original calls when a question was answered; the steps are given back here
+0x1402366d0,dropped,,makes what the original calls when a question was answered; the steps are given back here
+0x1402367f0,generated,,
 0x140236a60,todo,,
 0x140236b20,dropped,,nothing in the executable refers to it
-0x140236b90,todo,,
+0x140236b90,dropped,,"each ball is cast by itself, so that no hits have to be sorted by the ball that they belong to"
 0x140236ca0,todo,,
 0x140236e50,dropped,,nothing in the executable refers to it
 0x140237840,todo,,
@@ -4279,8 +4279,8 @@ address,status,rust_path,note
 0x140239400,generated,,
 0x1402394e0,merged,,0x140de4000
 0x140239600,merged,,0x140de4000
-0x140239720,todo,,
-0x140239840,todo,,
+0x140239720,generated,,
+0x140239840,generated,,
 0x140239990,merged,,0x14088b4b0
 0x140239a50,merged,,0x14088b4b0
 0x140239b10,dropped,,takes grids apart in memory; Rust does that by itself
@@ -4313,7 +4313,7 @@ address,status,rust_path,note
 0x14023ab20,dropped,,nothing in the executable refers to it
 0x14023ab60,dropped,,nothing in the executable refers to it
 0x14023abc0,generated,,
-0x14023acf0,todo,,
+0x14023acf0,dropped,,"each ball is cast by itself, so that no hits have to be sorted by the ball that they belong to"
 0x14023ad70,generated,,
 0x14023ae60,dropped,,nothing in the executable refers to it
 0x14023af30,generated,,
@@ -4355,13 +4355,13 @@ address,status,rust_path,note
 0x14023c8a0,dropped,,nothing in the executable refers to it
 0x14023c8e0,todo,,
 0x14023c9f0,todo,,
-0x14023cac0,todo,,
+0x14023cac0,ported,f4_gameplay::settlement::removal::part,crates/f4-oracle/tests/settlement_rules/removal.rs::the_same_ties_are_undone
 0x14023cb70,ported,f4_gameplay::settlement::placement::AreaLimits::contains,crates/f4-oracle/tests/settlements/placement.rs::the_same_places_are_in_a_settlement
 0x14023cc30,ported,f4_gameplay::settlement::resources::add_up,crates/f4-oracle/tests/settlements/resources.rs::everything_adds_up_to_the_same
-0x14023cd40,todo,,
+0x14023cd40,ported,f4_gameplay::settlement::building::RepairCosts::bill,crates/f4-oracle/tests/settlement_rules/repairs.rs::repairs_take_the_same
 0x14023d050,todo,,
 0x14023d290,dropped,,only functions and tables that nothing uses refer to it
-0x14023d2f0,todo,,
+0x14023d2f0,ported,f4_gameplay::settlement::wires::following,crates/f4-oracle/tests/settlement_rules/wires.rs::wires_lead_to_the_same_things
 0x14023d4b0,generated,,
 0x14023d530,generated,,
 0x14023d5b0,dropped,,nothing in the executable refers to it
@@ -4481,7 +4481,7 @@ address,status,rust_path,note
 0x14023ff90,dropped,,nothing in the executable refers to it
 0x140240100,dropped,,nothing in the executable refers to it
 0x140240160,dropped,,nothing in the executable refers to it
-0x1402401c0,todo,,
+0x1402401c0,ported,f4_gameplay::settlement::terminals::establish,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
 0x140240330,todo,,
 0x140240360,todo,,
 0x1402404b0,dropped,,nothing in the executable refers to it
@@ -4553,14 +4553,14 @@ address,status,rust_path,note
 0x140242140,dropped,,nothing in the executable refers to it
 0x140242160,ported,f4_gameplay::settlement::power::grid::Grid::update,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140242220,dropped,,nothing in the executable refers to it
-0x140242290,todo,,
+0x140242290,ported,f4_gameplay::settlement::terminals::establish,crates/f4-oracle/tests/settlement_rules/terminals.rs::terminals_open_the_same_doors
 0x140242360,ported,f4_gameplay::settlement::power::flow::flow,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140243320,dropped,,nothing in the executable refers to it
 0x140243380,dropped,,nothing in the executable refers to it
 0x140243450,dropped,,only functions and tables that nothing uses refer to it
 0x1402434e0,dropped,,only functions and tables that nothing uses refer to it
 0x140243580,dropped,,nothing in the executable refers to it
-0x140243690,todo,,
+0x140243690,ported,f4_gameplay::settlement::power::flow::flow,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
 0x140243780,todo,,
 0x140243800,dropped,,nothing in the executable refers to it
 0x1402438b0,generated,,
@@ -4577,8 +4577,8 @@ address,status,rust_path,note
 0x140243ab0,todo,,
 0x140243b30,dropped,,nothing in the executable refers to it
 0x140243b80,dropped,,nothing in the executable refers to it
-0x140243b90,todo,,
-0x140243fc0,todo,,
+0x140243b90,generated,,
+0x140243fc0,generated,,
 0x140244040,dropped,,nothing in the executable refers to it
 0x140244150,todo,,
 0x1402443d0,ported,f4_gameplay::settlement::power::grid::Grid::restore,crates/f4-oracle/tests/settlements/power.rs::grids_have_the_same_lines_and_power
@@ -4633,11 +4633,11 @@ address,status,rust_path,note
 0x1402478c0,merged,,0x1409e4380
 0x140247bd0,todo,,
 0x140247f00,todo,,
-0x140247f40,todo,,
+0x140247f40,ported,f4_gameplay::settlement::changes::after_life,"untested: it only calls the function of turrets, which is compared"
 0x140247f60,todo,,
 0x140247fe0,todo,,
-0x140248020,todo,,
-0x1402480d0,todo,,
+0x140248020,ported,f4_gameplay::settlement::changes::Damaged::of_stages,crates/f4-oracle/tests/settlement_rules/changes.rs::stages_mean_the_same
+0x1402480d0,ported,f4_gameplay::settlement::changes::is_switched,crates/f4-oracle/tests/settlement_rules/changes.rs::the_same_switches_count
 0x140248330,dropped,,nothing in the executable refers to it
 0x140248390,generated,,
 0x140248420,dropped,,only functions and tables that nothing uses refer to it
@@ -4752,17 +4752,17 @@ address,status,rust_path,note
 0x14024e6d0,merged,,0x140026ac0
 0x14024e870,merged,,0x140026ac0
 0x14024ea10,todo,,
-0x14024eba0,todo,,
+0x14024eba0,generated,,
 0x14024ec20,merged,,0x14024eba0
-0x14024eca0,todo,,
+0x14024eca0,generated,,
 0x14024ed20,merged,,0x1406a1950
 0x14024ed90,dropped,,only functions and tables that nothing uses refer to it
 0x14024ee10,merged,,0x1406a1950
 0x14024ee80,dropped,,only functions and tables that nothing uses refer to it
 0x14024ef00,merged,,0x1406a1950
-0x14024ef70,todo,,
+0x14024ef70,generated,,
 0x14024f000,merged,,0x14024eba0
-0x14024f080,todo,,
+0x14024f080,generated,,
 0x14024f0e0,merged,,0x1406a1950
 0x14024f150,merged,,0x1406a1a30
 0x14024f1b0,merged,,0x1406a1a30
@@ -4776,7 +4776,7 @@ address,status,rust_path,note
 0x14024f4b0,merged,,0x1406a1a30
 0x14024f510,merged,,0x1406a1a30
 0x14024f570,merged,,0x1406a1a30
-0x14024f5d0,todo,,
+0x14024f5d0,generated,,
 0x14024f5e0,merged,,0x14024f5d0
 0x14024f5f0,merged,,0x14024f5d0
 0x14024f600,merged,,0x14024f5d0
@@ -4786,7 +4786,7 @@ address,status,rust_path,note
 0x14024f6a0,merged,,0x14024f5d0
 0x14024f6b0,merged,,0x14024f5d0
 0x14024f6c0,merged,,0x14024f5d0
-0x14024f6d0,todo,,
+0x14024f6d0,generated,,
 0x14024f730,merged,,0x14024f5d0
 0x14024f740,dropped,,nothing in the executable refers to it
 0x14024f750,dropped,,nothing in the executable refers to it
@@ -4826,30 +4826,30 @@ address,status,rust_path,note
 0x14024f970,merged,,0x1406a1b80
 0x14024f980,dropped,,nothing in the executable refers to it
 0x14024f990,dropped,,nothing in the executable refers to it
-0x14024f9a0,todo,,
+0x14024f9a0,generated,,
 0x14024fa20,merged,,0x14024f9a0
-0x14024faa0,todo,,
+0x14024faa0,generated,,
 0x14024fb20,merged,,0x1406a1bc0
 0x14024fb90,dropped,,only functions and tables that nothing uses refer to it
 0x14024fc10,merged,,0x1406a1bc0
 0x14024fc80,dropped,,only functions and tables that nothing uses refer to it
 0x14024fd00,merged,,0x1406a1bc0
-0x14024fd70,todo,,
+0x14024fd70,generated,,
 0x14024fe00,merged,,0x14024f9a0
-0x14024fe80,todo,,
+0x14024fe80,generated,,
 0x14024fee0,merged,,0x1406a1bc0
-0x14024ff70,todo,,
-0x14024ff80,todo,,
-0x14024ff90,todo,,
-0x14024ffa0,todo,,
+0x14024ff70,generated,,
+0x14024ff80,generated,,
+0x14024ff90,generated,,
+0x14024ffa0,generated,,
 0x14024ffb0,dropped,,only functions and tables that nothing uses refer to it
 0x14024ffc0,dropped,,nothing that the game calls leads to it
 0x14024ffd0,dropped,,only functions and tables that nothing uses refer to it
-0x14024ffe0,todo,,
-0x14024fff0,todo,,
-0x140250000,todo,,
-0x140250010,todo,,
-0x140250020,todo,,
+0x14024ffe0,generated,,
+0x14024fff0,generated,,
+0x140250000,generated,,
+0x140250010,generated,,
+0x140250020,generated,,
 0x140250030,dropped,,nothing in the executable refers to it
 0x140250060,dropped,,nothing in the executable refers to it
 0x140250090,dropped,,nothing in the executable refers to it
@@ -4866,7 +4866,7 @@ address,status,rust_path,note
 0x140251230,todo,,
 0x140251290,todo,,
 0x1402512e0,todo,,
-0x140251390,todo,,
+0x140251390,dropped,,"each ball is cast by itself, so that no hits have to be sorted by the ball that they belong to"
 0x140251440,todo,,
 0x1402515c0,todo,,
 0x1402518d0,todo,,
@@ -4936,7 +4936,7 @@ address,status,rust_path,note
 0x140254440,dropped,,nothing in the executable refers to it
 0x1402545a0,dropped,,nothing in the executable refers to it
 0x140254610,dropped,,nothing in the executable refers to it
-0x1402546d0,todo,,
+0x1402546d0,dropped,,"each ball is cast by itself, so that no hits have to be sorted by the ball that they belong to"
 0x140254780,todo,,
 0x140254790,todo,,
 0x140254800,dropped,,nothing in the executable refers to it
@@ -5810,27 +5810,27 @@ address,status,rust_path,note
 0x1429b9480,generated,,
 0x1429b94c0,generated,,
 0x1429b9500,generated,,
-0x1429b9530,todo,,
+0x1429b9530,generated,,
 0x1429b95b0,generated,,
 0x1429b95d0,generated,,
 0x1429b95f0,generated,,
 0x1429b9610,generated,,
 0x1429b9630,generated,,
-0x1429b9660,todo,,
-0x1429b9670,todo,,
-0x1429b96b0,todo,,
+0x1429b9660,generated,,
+0x1429b9670,generated,,
+0x1429b96b0,generated,,
 0x1429b96f0,generated,,
 0x1429b9700,generated,,
-0x1429b9740,todo,,
+0x1429b9740,generated,,
 0x1429b9780,generated,,
-0x1429b97c0,todo,,
-0x1429b97d0,todo,,
+0x1429b97c0,generated,,
+0x1429b97d0,generated,,
 0x1429b97e0,generated,,
 0x1429b9810,generated,,
 0x1429b9840,generated,,
 0x1429b9880,generated,,
 0x1429b98c0,generated,,
-0x1429b9900,todo,,
+0x1429b9900,generated,,
 0x1429b9940,generated,,
 0x1429b9980,generated,,
 0x1429b99c0,generated,,
@@ -5838,16 +5838,16 @@ address,status,rust_path,note
 0x1429b9a40,generated,,
 0x1429b9a80,generated,,
 0x1429b9ab0,generated,,
-0x1429b9ac0,todo,,
-0x1429b9ad0,todo,,
+0x1429b9ac0,generated,,
+0x1429b9ad0,generated,,
 0x1429b9b30,generated,,
 0x1429b9b40,generated,,
 0x1429b9b70,generated,,
-0x1429b9ba0,todo,,
+0x1429b9ba0,generated,,
 0x1429b9bc0,generated,,
 0x1429b9bd0,generated,,
 0x1429b9c00,generated,,
-0x1429b9c30,todo,,
+0x1429b9c30,generated,,
 0x1429b9c90,generated,,
 0x1429b9cd0,generated,,
 0x1429b9d10,generated,,
@@ -5968,18 +5968,18 @@ address,status,rust_path,note
 0x1429bc210,generated,f4_core::settings::Settings,
 0x1429bc280,generated,f4_core::settings::Settings,
 0x1429bc2f0,generated,f4_core::settings::Settings,
-0x1429bc360,todo,,
-0x1429bc370,todo,,
-0x1429bc380,todo,,
-0x1429bc390,todo,,
-0x1429bc3a0,todo,,
-0x1429bc3b0,todo,,
-0x1429bc3c0,todo,,
-0x1429bc3d0,todo,,
-0x1429bc3e0,todo,,
-0x1429bc3f0,todo,,
+0x1429bc360,generated,,
+0x1429bc370,generated,,
+0x1429bc380,generated,,
+0x1429bc390,generated,,
+0x1429bc3a0,generated,,
+0x1429bc3b0,generated,,
+0x1429bc3c0,generated,,
+0x1429bc3d0,generated,,
+0x1429bc3e0,generated,,
+0x1429bc3f0,generated,,
 0x1429bc470,generated,,
-0x1429bc480,todo,,
+0x1429bc480,generated,,
 0x1429bc530,generated,f4_core::settings::Settings,
 0x1429bc590,generated,f4_core::settings::Settings,
 0x1429bc5f0,generated,f4_core::settings::Settings,
@@ -6749,7 +6749,7 @@ address,status,rust_path,note
 0x142b5edd0,generated,,
 0x142b5ede0,generated,,
 0x142b5edf0,generated,,
-0x142b5ee00,todo,,
+0x142b5ee00,generated,,
 0x142b5ee40,generated,,
 0x142b5eea0,generated,,
 0x142b5ef00,generated,,
@@ -6923,8 +6923,8 @@ address,status,rust_path,note
 0x142b60900,generated,f4_core::settings::Settings,
 0x142b60940,generated,f4_core::settings::Settings,
 0x142b60980,generated,f4_core::settings::Settings,
-0x142b609c0,todo,,
-0x142b60a20,todo,,
+0x142b609c0,generated,,
+0x142b60a20,generated,,
 0x142b60a80,generated,f4_core::settings::Settings,
 0x142b60ac0,generated,f4_core::settings::Settings,
 0x142b60b00,generated,f4_core::settings::Settings,

@@ -114,6 +114,7 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 [[package]]
 name = "asc"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "anyhow",
 ]
@@ -231,6 +232,7 @@ dependencies = [
 [[package]]
 name = "build_playerglobal"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "asc",
  "clap",
@@ -239,7 +241,7 @@ dependencies = [
  "quote",
  "rascal",
  "regex",
- "swf 0.5.0",
+ "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
  "walkdir",
 ]
 
@@ -870,6 +872,7 @@ dependencies = [
 [[package]]
 name = "flv-rs"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "bitflags",
  "thiserror",
@@ -1653,6 +1656,7 @@ dependencies = [
 [[package]]
 name = "naga-agal"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "bitflags",
  "naga",
@@ -1663,6 +1667,7 @@ dependencies = [
 [[package]]
 name = "naga-pixelbender"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "anyhow",
  "naga",
@@ -1929,6 +1934,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 [[package]]
 name = "pixel_bender"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "byteorder",
  "num-derive",
@@ -2235,6 +2241,7 @@ dependencies = [
 [[package]]
 name = "ruffle_common"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "fnv",
  "gc-arena",
@@ -2242,7 +2249,7 @@ dependencies = [
  "quick-xml",
  "ruffle_macros",
  "ruffle_wstr",
- "swf 0.5.0",
+ "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
  "thiserror",
  "tracing",
  "url",
@@ -2251,6 +2258,7 @@ dependencies = [
 [[package]]
 name = "ruffle_core"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "async-channel",
  "bitflags",
@@ -2295,7 +2303,7 @@ dependencies = [
  "serde_json",
  "slotmap",
  "smallvec",
- "swf 0.5.0",
+ "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
  "thiserror",
  "tracing",
  "ttf-parser",
@@ -2308,6 +2316,7 @@ dependencies = [
 [[package]]
 name = "ruffle_macros"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2317,6 +2326,7 @@ dependencies = [
 [[package]]
 name = "ruffle_render"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "byteorder",
  "enum-map",
@@ -2334,7 +2344,7 @@ dependencies = [
  "png",
  "ruffle_wstr",
  "smallvec",
- "swf 0.5.0",
+ "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
  "thiserror",
  "tracing",
  "wgpu",
@@ -2344,6 +2354,7 @@ dependencies = [
 [[package]]
 name = "ruffle_render_wgpu"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "bytemuck",
  "enum-map",
@@ -2357,7 +2368,7 @@ dependencies = [
  "naga-pixelbender",
  "ruffle_render",
  "smallvec",
- "swf 0.5.0",
+ "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
  "tracing",
  "web-sys",
  "wgpu",
@@ -2366,16 +2377,18 @@ dependencies = [
 [[package]]
 name = "ruffle_video"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "ruffle_render",
  "slotmap",
- "swf 0.5.0",
+ "swf 0.5.0 (git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a)",
  "thiserror",
 ]
 
 [[package]]
 name = "ruffle_wstr"
 version = "0.8.0"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 
 [[package]]
 name = "rustc-hash"
@@ -2606,6 +2619,8 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 [[package]]
 name = "swf"
 version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "367c65633c5f7e54042493c363bd0b36391acf69334599157c3071cb9cc56174"
 dependencies = [
  "bitflags",
  "bitter",
@@ -2622,8 +2637,7 @@ dependencies = [
 [[package]]
 name = "swf"
 version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "367c65633c5f7e54042493c363bd0b36391acf69334599157c3071cb9cc56174"
+source = "git+https://github.com/Yeet-Masta/ruffle?rev=1e71e6486636de8b376d2e71f9a50560261d011a#1e71e6486636de8b376d2e71f9a50560261d011a"
 dependencies = [
  "bitflags",
  "bitter",

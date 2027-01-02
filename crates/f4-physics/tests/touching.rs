@@ -9,9 +9,9 @@ use f4_physics::{
     body::{Damping, Mass, TopSpeed},
     engine::{
         Space, Start,
-        contact::{Found, PointMemory, Seams},
+        contact::{Found, PointMemory},
     },
-    shape::{Mesh, Part, Triangle},
+    shape::{Mesh, Part, Seams, Triangle},
 };
 use glam::{Quat, Vec3};
 
@@ -83,8 +83,7 @@ fn floor() -> Shape {
     Shape::Mesh(Mesh {
         points: vec![corner(-2.0, -2.0), corner(2.0, -2.0), corner(2.0, 2.0), corner(-2.0, 2.0), corner(9.0, 0.0)],
         triangles: [[0, 1, 2], [0, 2, 3], [1, 4, 2]].map(|corners| Triangle { corners, material: 0 }).to_vec(),
-        solids: Vec::new(),
-        radius: 0.0,
+        ..Mesh::default()
     })
 }
 
@@ -188,9 +187,9 @@ fn two_flat_triangles_are_one_piece() {
 #[test]
 fn files_can_say_which_triangles_belong_together_and_lie_inside() {
     let mut engine = engine();
-    let ground = Arc::new(floor());
-    let seams = Seams { joined: vec![false; 3], interior: vec![true, true, false] };
-    engine.contacts_mut().know_seams(&ground, seams);
+    let Shape::Mesh(mut floor) = floor() else { panic!("no mesh") };
+    floor.seams = Some(Seams { joined: vec![false; 3], interior: vec![true, true, false] });
+    let ground = Arc::new(Shape::Mesh(floor));
     add(&mut engine, &ground, Motion::Fixed, Vec3::ZERO);
     add(&mut engine, &block(Vec3::ONE), Motion::Dynamic, Vec3::new(0.5, 0.0, 0.5));
     let (found, _) = step(&mut engine);

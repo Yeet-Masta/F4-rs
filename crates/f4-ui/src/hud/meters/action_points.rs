@@ -3,17 +3,21 @@
 use f4_core::name::Name;
 use f4_forms::FormId;
 
-use super::{Host, Vitals, Yielding, limited, paint_only_parts, paint_parts};
+use super::{Host, Vitals, limited, make_room, paint_parts};
 use crate::{
     hud::{
         Place, Scene, Widget,
         message::{MeterKind, Order},
         meter::{Bar, Meter, ValueMeter},
-        modes::{Part, shows_cockpit},
-        panel::{Moment, Panel},
+        modes::{Mode, Part},
+        panel::Panel,
         values::Watch,
     },
-    objects::{self, Clip, color::Tint},
+    movie::{Movie, Value},
+    objects::{
+        self, Clip,
+        color::{GameColors, Tint},
+    },
 };
 
 /// The player has let go of the button for a heavy attack. Told each time.
@@ -34,7 +38,6 @@ pub struct ActionPointsMeter {
     released: Watch<MeleeReleased>,
     /// Whether one has heard that there are too few. That is heard once for each heavy attack.
     was_heard: bool,
-    yielding: Yielding,
 }
 
 impl ActionPointsMeter {
@@ -63,23 +66,16 @@ impl ActionPointsMeter {
         let meter = Meter::new(bar, MeterKind::ActionPoints, &staying);
         let meter =
             ValueMeter::new(movie, meter, Self::ACTION_POINTS, |function| Place::ActionPointsMeter.function(function));
-        Self {
-            meter,
-            is_kept: false,
-            costs: Watch::default(),
-            released: Watch::default(),
-            was_heard: false,
-            yielding: Yielding::default(),
-        }
+        Self { meter, is_kept: false, costs: Watch::default(), released: Watch::default(), was_heard: false }
     }
 
     /// Shows how it is now. Without `always`, the meter stays away while nothing is missing.
-    fn show<E: Host>(&mut self, always: bool, now: &Moment, scene: &mut Scene<'_, '_, E>) {
+    fn show<E: Host>(&mut self, always: bool, scene: &mut Scene<'_, '_, E>) {
         let left = scene.reach.engine.vitals().action_points.percent_left();
         if always || left < 100.0 {
-            self.meter.meter.show_percent(scene.reach.movie, left, now);
+            self.meter.meter.show_percent(scene.reach.movie, left, &scene.now);
         } else {
-            self.meter.meter.set_percent(scene.reach.movie, left, now);
+            self.meter.meter.set_percent(scene.reach.movie, left, &scene.now);
         }
     }
 
@@ -95,11 +91,11 @@ impl ActionPointsMeter {
         });
     }
 
-    /// Plays the sound for too few action points, if the player sees the meter or the cockpit of power armor.
+    /// Plays the sound for too few action points, if the player sees the meter or the cockpit of power armor. A wide
+    /// subtitle in front of the meter does not count.
     fn play_too_few<E: Host>(&mut self, scene: &mut Scene<'_, '_, E>) {
-        let sees_cockpit = scene.reach.engine.wears_power_armor()
-            && scene.reach.engine.modes().get().is_some_and(|modes| shows_cockpit(modes));
-        if !self.was_heard && (self.meter.meter.bar.panel.can_be_seen(&scene.now) || sees_cockpit) {
+        let sees_cockpit = scene.reach.engine.sees_cockpit();
+        if !self.was_heard && (self.meter.meter.bar.panel.would_be_seen(&scene.now) || sees_cockpit) {
             self.was_heard = true;
             scene.play(Some(Name::new(Self::TOO_FEW)));
         }
@@ -117,24 +113,33 @@ impl<E: Host> Widget<E> for ActionPointsMeter {
         &mut self.meter.meter.bar.panel
     }
 
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        // Only its parts have colors.
+        self.meter.meter.bar.panel.colored.recolor(movie, colors);
+    }
+
+    fn set_modes(&mut self, modes: &[Mode], scene: &mut Scene<'_, '_, E>) {
+        make_room(&mut self.meter.meter.bar.panel, scene);
+        self.meter.meter.bar.panel.set_modes(scene.reach.movie, modes, &scene.now);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
         self.look_for_release(scene);
         if let Some(Some(costs)) = scene.news(&mut self.costs) {
             self.show_costs(&costs, scene);
         }
-        let now = self.yielding.moment(&mut self.meter.meter.bar.panel, scene);
-        paint_only_parts(&mut self.meter.meter.bar.panel, scene.reach.movie, &scene.colors);
+        make_room(&mut self.meter.meter.bar.panel, scene);
         let Vitals { fatigue, .. } = scene.reach.engine.vitals();
         let covered = limited(fatigue / scene.reach.engine.meter_settings().tuning.lethal_fatigue, 1.0);
         self.meter.meter.bar.fill_second(scene.reach.movie, covered * 100.0);
-        self.show(self.is_kept, &now, scene);
-        self.meter.meter.bar.panel.update(scene.reach.movie, &now);
+        self.show(self.is_kept, scene);
+        self.meter.meter.bar.panel.update(scene.reach.movie, &scene.now);
     }
 
     fn take(&mut self, order: &Order, scene: &mut Scene<'_, '_, E>) -> bool {
         let now = scene.now;
         if *order == Order::RefreshMeters {
-            self.show(true, &now, scene);
+            self.show(true, scene);
             return false;
         }
         let left = scene.reach.engine.vitals().action_points.percent_left();
@@ -155,7 +160,7 @@ impl<E: Host> Widget<E> for ActionPointsMeter {
         is_taken
     }
 
-    fn call(&mut self, function: &str, scene: &mut Scene<'_, '_, E>) {
+    fn call(&mut self, function: &str, _: &[Value], scene: &mut Scene<'_, '_, E>) {
         // While it blinks, nothing is heard.
         self.meter.call(function, &scene.now);
     }

@@ -6,10 +6,7 @@ use f4_formats::{
     nif::{Block, Nif},
 };
 use f4_oracle::data;
-use f4_physics::{
-    Shape,
-    engine::contact::{Seams, pieces},
-};
+use f4_physics::{Shape, engine::contact::pieces, shape::Seams};
 use f4_scene::collision;
 
 use crate::files::{self, Known, integer, object};
@@ -35,6 +32,14 @@ fn bits(shape: Object, name: &str) -> impl Fn(usize) -> bool {
     let words = object(field.get("storage").unwrap()).get("words").unwrap();
     let words: Vec<i64> = words.as_list().unwrap().iter().map(|word| word.as_integer().unwrap()).collect();
     move |bit| words.get(bit / 32).is_some_and(|word| word >> (bit % 32) & 1 != 0)
+}
+
+/// Whether a mesh has no bits at all for its pairs of triangles, and for triangles inside.
+pub fn has_no_bits(shape: Object) -> [bool; 2] {
+    ["quadIsFlat", "triangleIsInterior"].map(|name| {
+        let storage = object(object(shape.get(name).unwrap()).get("storage").unwrap());
+        storage.get("words").unwrap().as_list().unwrap().is_empty()
+    })
 }
 
 /// What a mesh says about its triangles, and the numbers of its pieces.
