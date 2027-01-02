@@ -11949,12 +11949,12 @@ address,status,rust_path,note
 0x140e79420,dropped,,nothing in the executable refers to it
 0x140e79440,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e79460,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140e79480,dropped,,nothing that the game calls leads to it
-0x140e794a0,dropped,,nothing that the game calls leads to it
+0x140e79480,todo,,
+0x140e794a0,todo,,
 0x140e794c0,ported,f4_ai::life::actor::ActorLife::recover,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e794e0,dropped,,nothing in the executable refers to it
 0x140e79500,dropped,,nothing in the executable refers to it
-0x140e79520,dropped,,nothing that the game calls leads to it
+0x140e79520,todo,,
 0x140e79550,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e79570,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e79590,ported,f4_ai::life::actor::ActorLife::ask_to_kill,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
@@ -14704,7 +14704,7 @@ address,status,rust_path,note
 0x140f05220,todo,,
 0x140f05460,todo,,
 0x140f05520,todo,,
-0x140f05580,dropped,,nothing in the executable refers to it
+0x140f05580,todo,,
 0x140f058c0,ported,f4_ai::life::dying::BodyRemover::update,crates/f4-oracle/tests/life/bodies.rs::the_same_bodies_go
 0x140f05d90,todo,,
 0x140f06020,todo,,

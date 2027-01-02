@@ -133,6 +133,8 @@ Where the other times pass: `AIProcess::UpdateHigh` lets those who die die (`wai
 
 122 rows: 83 `ported`, 35 `dropped`, 3 `generated`, 1 `merged`. Of the 187 open rows of slice 10, 102 are closed. The other 20 belong to slices beside it: fading (10 rows of `AIProcess_High` and 2 of `Actor`), and the small functions of `Actor` and `Actor_Combat` that hand over to these here.
 
+Four more are open again since the owner took back what only plugins of F4SE may call: `e79480`, `e794a0` and `e79520`, which read and write numbers of people who are down, and `f05580` (`InitPackageLocations`). Nobody has looked at them for this note.
+
 85 stay `todo`. Most of them are in the slice because of a word in their name:
 
 | Rows (`0x140`...) | What they are, and where they belong |
