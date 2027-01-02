@@ -1,11 +1,11 @@
 address,status,rust_path,note
-0x142938060,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x142938090,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x1429380c0,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x142938200,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x142938300,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x142938380,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x142938400,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142938060,todo,,
+0x142938090,todo,,
+0x1429380c0,todo,,
+0x142938200,todo,,
+0x142938300,todo,,
+0x142938380,todo,,
+0x142938400,todo,,
 0x142938590,dropped,,nothing in the executable refers to it
 0x142938680,dropped,,nothing in the executable refers to it
 0x1429387e0,dropped,,nothing in the executable refers to it
@@ -309,16 +309,16 @@ address,status,rust_path,note
 0x142952c20,dropped,,nothing in the executable refers to it
 0x142952da0,dropped,,nothing in the executable refers to it
 0x142952f10,dropped,,nothing in the executable refers to it
-0x142953070,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142953070,todo,,
 0x1429531d0,dropped,,nothing in the executable refers to it
 0x142953330,dropped,,nothing in the executable refers to it
 0x142953490,dropped,,nothing in the executable refers to it
 0x142953610,dropped,,nothing in the executable refers to it
 0x1429537a0,dropped,,nothing in the executable refers to it
-0x142953950,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142953950,todo,,
 0x142953ac0,dropped,,nothing in the executable refers to it
-0x142953c50,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x142953dc0,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142953c50,todo,,
+0x142953dc0,todo,,
 0x142953f30,dropped,,nothing in the executable refers to it
 0x1429540a0,dropped,,nothing in the executable refers to it
 0x142954200,dropped,,nothing in the executable refers to it
@@ -584,8 +584,8 @@ address,status,rust_path,note
 0x14296b3c0,dropped,,nothing in the executable refers to it
 0x14296b520,dropped,,nothing in the executable refers to it
 0x14296b5a0,dropped,,nothing in the executable refers to it
-0x14296b600,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x14296b6a0,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x14296b600,todo,,
+0x14296b6a0,todo,,
 0x14296b710,dropped,,nothing in the executable refers to it
 0x14296b790,dropped,,nothing in the executable refers to it
 0x14296b800,dropped,,nothing in the executable refers to it
@@ -602,9 +602,9 @@ address,status,rust_path,note
 0x14296c510,dropped,,nothing in the executable refers to it
 0x14296c5f0,dropped,,nothing in the executable refers to it
 0x14296c730,dropped,,nothing in the executable refers to it
-0x14296c800,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x14296c930,dropped,,extras for graphics cards of one maker; f4_render draws without them
-0x14296c9f0,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x14296c800,todo,,
+0x14296c930,todo,,
+0x14296c9f0,todo,,
 0x14296ca70,dropped,,nothing in the executable refers to it
 0x14296cb00,dropped,,nothing in the executable refers to it
 0x14296cb40,dropped,,nothing in the executable refers to it

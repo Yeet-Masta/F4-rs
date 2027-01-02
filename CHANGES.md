@@ -93,7 +93,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A leg that is raised as high as it stands | Divides 0 by 0 | Counts as raised | Nobody: no such leg is known | `smoothing_depends_on_the_way_and_on_the_foot` in `crates/f4-animation/src/feet.rs` |
 | Mappings between skeletons, and mirrors, with bones that there are not | Reads other memory | The file is refused | Mods with broken files | None |
 | A save with an action of a scene, or a detail of an event, of a kind that does not exist | Crashes for the first, and goes on without the second | Is an error | Broken saves only | `what_has_no_meaning_is_an_error` in `crates/f4-save/src/form.rs` |
-| Debris that Nvidia's library moves (`bNVFlexEnable`) | Is there if the setting is on | Is never there, as the library only exists for Windows | Who had turned it on | None |
+| Debris that Nvidia's library moves (`bNVFlexEnable`) | Is there if the setting is on | Is not there yet: the library only exists for Windows, and a solver of our own will take its place | Who had turned it on | None |
 | Cells that are not read in time | The grid moves up to 0.2 cells later, and the order depends on the disk | The grid moves at the same place, and the frame waits | Players with slow disks: a short halt instead of things that appear late | `slow_files_change_nothing` in `crates/f4-oracle/tests/cells.rs` |
 | Squares that were asked for when one goes to another world | Arrive afterwards, and take the place of others | Are forgotten | Nobody | None: not compared |
 | Plugins that need something that is missing or broken | Loads nothing if a plugin needs one that in turn needs a missing one, or if all that are chosen are for a newer version | Leaves out what cannot be loaded, says why, and loads the rest | Who has broken mods | `what_is_missing_or_broken_does_not_stop_the_rest` in `crates/f4/src/view/load.rs`, `the_main_plugin_is_always_loaded` in `crates/f4/src/view/load.rs` |
@@ -212,7 +212,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Many quests can begin with one event | The search stops when the time for the frame is over, and goes on in the next one | The search for one event is done at once | Nobody, if it is fast | None |
 | An entry of the log with many functions | Cut off after 1,023 letters, with `<truncated stack>` | Whole | Who reads the log | None: the tests allow it |
 | Something that has to be tried again while 512 new things were put off | Is forgotten, and its script waits for ever | Is kept | Nobody, unless a mod puts off hundreds of things in each frame | None |
-| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing | Who measures scripts | None |
+| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing yet | Who measures scripts | None |
 | Logs in letters that are not English | In the code page of Windows | In UTF-8 | Who reads such a log | None |
 | Blocks that are made at run time and are 1 to 20 mm thick, such as a very thin trigger | Two corners can become one, and now and then a part of the plate is missing | All corners stay | Who walks through such a trigger and is not noticed | None: `blocks_are_made_the_same` leaves them out |
 | How heavy stretched shapes are if their file does not say it | As heavy as a block around them, up to ten times too much | As heavy as the shape | Who pushes one of the 13 stretched things that can move | None |
