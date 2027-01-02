@@ -136,13 +136,16 @@ fn flags(package: &Form<Package>) -> Flags {
 
 #[cfg(test)]
 mod tests {
-    use f4_forms::{FormId, package::Schedule};
+    use f4_forms::{
+        FormId,
+        package::{Package, Schedule},
+    };
 
     use super::{DoneToday, ends_late};
 
     #[test]
     fn minutes_count_as_hours() {
-        let schedule = |hour, minute, minutes| Schedule { hour, minute, minutes, ..Schedule::ANY };
+        let schedule = |hour, minute, minutes| Schedule { hour, minute, minutes, ..Package::default().schedule };
         assert!(ends_late(&schedule(21, 0, 0)));
         assert!(!ends_late(&schedule(20, 30, 0)));
         // From eight, for thirteen minutes, or for twelve.
