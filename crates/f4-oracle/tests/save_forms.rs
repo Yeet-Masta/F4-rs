@@ -24,7 +24,6 @@ use f4_oracle::{
 use f4_save::{
     BaseActorChanges, ChangedActor, ChangedObject, ChangedReference, Extra, FormNumbers, Reader, ReferenceChanges,
     SavedPlugins, Writer,
-    actor::OnlyActor,
     reference::{CreatedFlags, CreatedReference, FarPlace, Place, Position},
 };
 use proptest::{
@@ -90,7 +89,7 @@ fn references_are_read_and_written_again() {
     type Table = BTreeMap<(&'static str, u32), (usize, usize)>;
 
     let (mut table, mut extra) = (Table::new(), BTreeMap::<u8, usize>::new());
-    let (mut objects, mut actors) = (0, [0; 4]);
+    let (mut objects, mut actors) = (0, [0; 5]);
     for data in saves() {
         let save = Save::read(&data).unwrap();
         each_reference(&save, |id, changes, contents, changed, numbers| {
@@ -108,16 +107,9 @@ fn references_are_read_and_written_again() {
                     ("REFR", &object.place)
                 }
                 Changed::Actor(actor) => {
-                    if let Some(OnlyActor::Thinking { last, .. }) = &actor.actor {
-                        // Otherwise something in front of it is longer or shorter than it seems.
-                        assert!((-1.0..24.0).contains(&last.hour), "{id:?} thought at {}", last.hour);
-                    }
-                    actors[match actor.actor.as_ref().unwrap() {
-                        OnlyActor::Thinking { .. } => 0,
-                        OnlyActor::Moving { .. } => 1,
-                        OnlyActor::Fighting { .. } => 2,
-                        OnlyActor::Idle { .. } => 3,
-                    }] += 1;
+                    let only = actor.actor.as_ref().unwrap();
+                    actors[actor.attention.map_or(0, |attention| attention as usize + 1)] += 1;
+                    assert_eq!(only.player.is_some(), id == FormId(0x14), "{id:?}");
                     ("ACHR", &actor.place)
                 }
             };
@@ -141,7 +133,7 @@ fn references_are_read_and_written_again() {
     println!("extra data: {extra:?}");
     println!("{objects} objects; actors: {actors:?}");
     assert!(objects > 1000, "only {objects} objects");
-    assert!(actors[0] > 1000 && actors[1] > 100 && actors[3] > 10, "too few kinds of actors: {actors:?}");
+    assert!(actors[0] > 100 && actors[4] > 1000 && actors[1..4].iter().all(|&count| count > 0), "{actors:?}");
     assert!(extra.len() > 30, "only {} kinds of extra data", extra.len());
     // These are the only parts that are kept as bytes.
     for ((kind, bit), (all, known)) in table {

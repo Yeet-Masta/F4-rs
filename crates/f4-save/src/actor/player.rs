@@ -412,3 +412,26 @@ impl Field for ResistedCrime {
         }
     }
 }
+
+impl SavedPlayer {
+    /// The oldest layout that can be read. The newest differences are far older.
+    pub const OLDEST_LAYOUT: u8 = 67;
+
+    /// Reads it from the place behind what every actor has.
+    ///
+    /// # Errors
+    ///
+    /// If the data is broken, or older than [`OLDEST_LAYOUT`](Self::OLDEST_LAYOUT).
+    pub fn read(reader: &mut Reader<'_>) -> f4_formats::Result<Self> {
+        let layout = reader.version();
+        if layout < Self::OLDEST_LAYOUT {
+            return Err(reader.invalid(format!("the layout {layout} of the player is too old")));
+        }
+        Ok(Field::read(reader)?)
+    }
+
+    /// Writes it.
+    pub fn write(&self, writer: &mut Writer<'_>) {
+        Field::write(self, writer);
+    }
+}

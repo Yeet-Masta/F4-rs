@@ -50,8 +50,8 @@ pub enum Attention {
     Low = 3,
 }
 
-/// What only actors have, in the order of the file.
-#[derive(Clone, Debug, PartialEq)]
+/// What only actors have, in the order of the file. Its default is somebody who does not think and stands still.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct OnlyActor {
     /// What they think, if they do.
     pub mind: Option<Box<Mind>>,
@@ -71,6 +71,7 @@ pub struct OnlyActor {
 
 fields! {
     /// How an actor is. Times are in seconds.
+    #[derive(Default)]
     pub struct Condition {
         /// Which sounds tell the actor when they end.
         pub sounds: u8,
@@ -119,6 +120,7 @@ fields! {
     }
 
     /// What an actor is doing with their body. The numbers are those of the running game.
+    #[derive(Default)]
     pub struct ActorState {
         /// How they move. The bits are not known yet.
         pub movement: u16,
@@ -180,6 +182,7 @@ fields! {
     }
 
     /// What else there is about an actor.
+    #[derive(Default)]
     pub struct Circumstances {
         /// Powers that they used, which have to wait before the next time.
         pub used_powers: LongList<UsedPower>,
@@ -350,7 +353,7 @@ impl OnlyActor {
             flags: Field::read(reader)?,
             fight: Field::read(reader)?,
             circumstances: Field::read(reader)?,
-            player: read_part(reader, form == Self::PLAYER)?,
+            player: (form == Self::PLAYER).then(|| SavedPlayer::read(reader).map(Box::new)).transpose()?,
         })
     }
 
@@ -363,7 +366,9 @@ impl OnlyActor {
         self.flags.write(writer);
         self.fight.write(writer);
         self.circumstances.write(writer);
-        write_part(&self.player, writer);
+        if let Some(player) = &self.player {
+            player.write(writer);
+        }
     }
 }
 
@@ -371,7 +376,7 @@ impl OnlyActor {
 mod tests {
     use f4_forms::FormId;
 
-    use super::{Attention, ChangedActor, LastThought, Modifiers, OnlyActor};
+    use super::{Attention, ChangedActor, LastThought, Modifiers, OnlyActor, SavedPlayer, mind::Depth};
     use crate::{FormNumbers, Reader, ReferenceChanges, Writer};
 
     const ACTOR: FormId = FormId(0x0100_0800);
@@ -428,7 +433,11 @@ mod tests {
         .concat();
         let actor = read(-1, &rest);
         assert_eq!(actor.attention, None);
-        let Some(OnlyActor::Idle { condition, flags, circumstances }) = actor.actor else { panic!("not idle") };
+        let OnlyActor { mind: None, condition, movement: None, flags, fight: None, circumstances, player: None } =
+            actor.actor.unwrap()
+        else {
+            panic!("not idle")
+        };
         assert_eq!((condition.killer, condition.state.life), (FormId(0x14), 2));
         assert_eq!(condition.health, Modifiers { damage: -30.0, ..Modifiers::default() });
         let casts = condition.casters.0.each_ref().map(|caster| caster.as_ref().map(|caster| caster.magic.spell));
@@ -438,21 +447,80 @@ mod tests {
         assert_eq!(circumstances.perks.unwrap().ranks[0].rank, 2);
     }
 
+    /// Nothing after how somebody is: not moving, not fighting, and nothing else about them.
+    const NOTHING_ELSE: [u8; 1 + 4 + 1 + 4 + 4 + 4 + 3 + 1 + 4 + 1 + 3] = [0; 30];
+
+    /// What somebody thinks who has nothing to do.
+    fn mind() -> Vec<u8> {
+        [
+            &12.5f32.to_le_bytes()[..],
+            &[7, 0, 0, 0],                        // the day
+            &[0],                                 // no sizes
+            &[0; 3],                              // no package
+            &[0x21],                              // flags
+            &[0; 4 + 3],                          // not down, and uses nothing
+            &(-2i32).to_le_bytes(),               // things to activate
+            &[0; 4 + 4 + 1],                      // times and damage
+            &[3, 0],                              // the third target
+            &[0; 8 + 3],                          // no delay, no list
+            &[2 << 2, 0x40, 0, 0x14, 0x40, 0, 7], // two places
+            &[1],                                 // no fights
+            &[0; 3 + 1],                          // no topic, and in their place
+        ]
+        .concat()
+    }
+
     #[test]
-    fn what_actors_think_and_how_they_move_and_fight_stays_as_bytes() {
-        let thinking = [&12.5f32.to_le_bytes()[..], &[7, 0, 0, 0], &[1, 2, 3]].concat();
-        let actor = read(3, &thinking);
+    fn what_somebody_thinks_depends_on_how_closely_the_game_looks() {
+        let low = [&mind()[..], &condition(), &NOTHING_ELSE].concat();
+        let actor = read(3, &low);
         assert_eq!(actor.attention, Some(Attention::Low));
-        let expected = OnlyActor::Thinking { last: LastThought { hour: 12.5, day: 7 }, unread: vec![1, 2, 3] };
-        assert_eq!(actor.actor, Some(expected));
+        let mind_of_low = actor.actor.unwrap().mind.unwrap();
+        assert_eq!((mind_of_low.attention(), &mind_of_low.depth), (Attention::Low, &Depth::Low));
+        let basics = &mind_of_low.basics;
+        assert_eq!(basics.last, LastThought { hour: 12.5, day: 7 });
+        assert_eq!((basics.flags, basics.activations, basics.target_place), (0x21, -2, 3));
+        assert_eq!(basics.places, [FormId(0x14), FormId(7)]);
+        assert!(basics.ignores_combat);
 
-        let moving = [&condition()[..], &[1], &[1, 2, 3]].concat();
-        let Some(OnlyActor::Moving { unread, .. }) = read(-1, &moving).actor else { panic!("not moving") };
-        assert_eq!(unread, [1, 2, 3]);
+        let middle = [&mind()[..], &(-1i32).to_le_bytes(), &condition(), &NOTHING_ELSE].concat();
+        let mind_of_middle = read(2, &middle).actor.unwrap().mind.unwrap();
+        assert_eq!(mind_of_middle.depth, Depth::MiddleLow { package_hour: -1 });
+        assert_eq!(mind_of_middle.basics, mind_of_low.basics);
+    }
 
-        let fighting = [&condition()[..], &[0, 5, 0, 0, 0, 1], &[1, 2, 3]].concat();
-        let Some(OnlyActor::Fighting { flags, unread, .. }) = read(-1, &fighting).actor else { panic!("no fight") };
-        assert_eq!((flags, &unread[..]), (5, &[1, 2, 3][..]));
+    #[test]
+    fn somebody_who_moves_has_helpers() {
+        let moving = [
+            &condition()[..],
+            &[1],                               // moves
+            &[0; 4 + 4],                        // nothing waits
+            &[2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], // by an animation, flying, on a path that stays
+            &[0; 4 + 4],                        // no helpers
+            &[0],                               // no animations of them in a save
+            &NOTHING_ELSE[1..],
+        ]
+        .concat();
+        let movement = read(-1, &moving).actor.unwrap().movement.unwrap();
+        assert_eq!((movement.kind, movement.is_flying, movement.has_helpers), (2, true, false));
+        assert!(movement.is_path_static && movement.idle.is_none());
+    }
+
+    #[test]
+    fn only_the_player_has_a_part_of_their_own() {
+        let contents = |rest: &[u8]| [&[0xff; 4][..], &[0; 4], &condition(), &NOTHING_ELSE, rest].concat();
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        SavedPlayer::default().write(&mut writer);
+        let data = contents(&writer.finish());
+        let read = |form, data: &[u8]| {
+            ChangedActor::read(form, ReferenceChanges::empty(), Reader::new(data, &numbers, 68)).ok()?.actor
+        };
+        let player = read(FormId(0x14), &data).expect("the player");
+        assert_eq!(player.player.as_deref(), Some(&SavedPlayer::default()));
+        assert!(read(ACTOR, &data).is_none(), "somebody else has it too");
+        assert!(read(FormId(0x14), &contents(&[])).is_none(), "the player has none");
+        assert!(read(ACTOR, &contents(&[])).expect("somebody else").player.is_none());
     }
 
     #[test]
@@ -462,7 +530,7 @@ mod tests {
         assert!(read(&[4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).is_err(), "a level of thinking");
 
         let start = [&[0xff; 4][..], &[0; 4]].concat();
-        let valid = [&start[..], &condition(), &[1]].concat();
+        let valid = [&start[..], &condition(), &NOTHING_ELSE].concat();
         assert!(read(&valid).is_ok());
         let casters = start.len() + 1 + 9 * 4 + 12 + 3 + 22;
         let modifiers = casters + 1 + 22 + 11 + 2 + 15;

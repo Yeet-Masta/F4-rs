@@ -7,11 +7,11 @@ use std::{
     sync::{LazyLock, Mutex, MutexGuard, PoisonError},
 };
 
-use f4_gameplay::player::SavedPlayer;
 use f4_oracle::{
     game::{Game, game},
     shading::Memory,
 };
+use f4_save::actor::SavedPlayer;
 
 use crate::{devices, resting, senses};
 

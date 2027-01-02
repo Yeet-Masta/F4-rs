@@ -31,7 +31,7 @@ use f4_oracle::{
 use f4_save::{
     ChangedActor, ChangedForm, ChangedObject, ChangedReference, Extra, FormNumbers, ObjectChanges, Part, PartContents,
     Reader, ReferenceChanges, SavedPlugins, Text, Writer,
-    actor::{LastThought, OnlyActor},
+    actor::OnlyActor,
     cell::{CellChanges, CellFlags, ChangedCell, SkyCell},
     extra::{ChangedName, Essential, Lock, NameSource, Override, Teleport},
     location::EncounterZoneChanges,
@@ -676,13 +676,12 @@ const SAVE_EXTRA: usize = 0x1_4009_bfa0;
 
 /// Somebody of a plugin with these changes, of whom nothing is said but this extra data.
 fn somebody(id: FormId, changes: ReferenceChanges, extra: Option<Vec<Extra>>) -> SavedReference {
-    let last = LastThought { hour: -1.0, day: 0 };
     let actor = ChangedActor {
         place: ChangedPlace { place: None, physics: None },
         attention: None,
         flags: 0,
         reference: ChangedReference { extra, ..ChangedReference::default() },
-        actor: Some(OnlyActor::Thinking { last, unread: Vec::new() }),
+        actor: Some(OnlyActor::default()),
     };
     SavedReference { id, changes, contents: ChangedForm::Actor(Box::new(actor)) }
 }
