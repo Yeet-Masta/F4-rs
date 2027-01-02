@@ -16,7 +16,7 @@ use f4_gameplay::{
 use f4_script::console::{Argument, Call, World};
 use f4_world::{
     Reference,
-    cells::{self, Clock, Place},
+    cells::{self, Clock, Place, square_at},
     places::Places,
     weather::Course,
 };
@@ -52,7 +52,11 @@ impl Elsewhere for Notes {
             Wish::Stand { place, position, angle } => {
                 let [cell, world] = match place {
                     Place::Room(room) => [room.id.0, 0],
-                    Place::Square(world, _) => [0, world.id.0],
+                    Place::Square(world, at) => {
+                        // The original finds the square by the position, when they come there.
+                        assert_eq!(at, square_at(position.truncate()));
+                        [0, world.id.0]
+                    }
                 };
                 let [position, angle] = [position, angle].map(|vector| vector.to_array());
                 self.0.push(format!("player in {cell:x} of {world:x} at {position:?} turned {angle:?}"));
@@ -218,7 +222,8 @@ fn places_change_the_same() {
 #[ignore = "needs the game's executable"]
 fn weather_changes_the_same() {
     let weather = Link::new(FormId(WEATHER));
-    let before = Course { weather: Some(Link::new(FormId(0x861))), progress: 0.25, ..Course::default() };
+    let [now, old] = [0x861, 0x862].map(|id| Some(Link::new(FormId(id))));
+    let before = Course { weather: now, before: old, progress: 0.25, ..Course::default() };
     let mut both = Both::new();
     both.engine.calendar.hour = 9.5;
     for given in [vec![], vec![Typed::whole(0)], vec![Typed::whole(1)], vec![Typed::whole(-1)]] {
@@ -372,7 +377,7 @@ fn the_player_goes_to_the_same_place() {
         let key = references.add(thing).unwrap();
         let clock = Clock { hours: 0, is_cleared: &|_| false, factors: None };
         _ = cells.move_to(key, place(cell), &mut cells::Game { references, forms, clock });
-        for offset in [&[][..], &[1.0], &[-3.0, 2.0, 90.0]] {
+        for offset in [&[][..], &[1.0], &[-3.0, 2.0, 90.0], &[5000.0, -200.0]] {
             let given: Vec<_> = [form(GOAL)].into_iter().chain(offset.iter().copied().map(Typed::number)).collect();
             let (said, ours) = both.carry_out("MoveToMarker", &given);
             assert_eq!(said, ours.wishes);

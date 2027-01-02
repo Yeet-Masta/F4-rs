@@ -79,7 +79,7 @@ fn start(random: &mut Random, id: u32, kind: usize) -> Start {
         is_person: tag == b"NPC_",
         cell: any(random, &CELLS).0,
         position: Vec3::from_array([0; 3].map(|_| random.between(-5000.0, 5000.0))),
-        angle: Vec3::from_array([0; 3].map(|_| random.between(0.0, 6.2))),
+        angle: Vec3::from_array([0; 3].map(|_| random.between(-7.0, 7.0))),
         scale: any(random, &[100, 100, 50, 173, 1000, 1]),
         flags: any(random, &flags),
         is_open: random.below(3) == 0,
