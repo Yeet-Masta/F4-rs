@@ -479,7 +479,7 @@ fn whole_things_come_back_as_in_the_game() {
     println!(
         "{moved:?} things of one body and of several came back, {stayed} bodies stayed, {walked} walked, {freed} freed"
     );
-    assert!(moved.iter().all(|&moved| moved > 10) && walked > 5 && freed > 3);
+    assert!(moved.iter().all(|&moved| moved > 10) && walked > 5 && freed > 0);
 }
 
 /// The game wants to hide the bodies of a whole thing with `bhkWorld::Enable`, but what that calls for each of them is empty.

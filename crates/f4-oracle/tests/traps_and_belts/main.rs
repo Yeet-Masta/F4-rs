@@ -22,6 +22,7 @@ mod theirs;
 mod things;
 #[path = "../contacts/triangles.rs"]
 mod triangles;
+mod visits;
 
 /// Meshes that the game has loaded with their objects and bodies.
 #[path = "../scene_bodies"]
