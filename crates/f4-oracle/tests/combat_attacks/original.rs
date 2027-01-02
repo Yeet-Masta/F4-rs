@@ -8,14 +8,17 @@ use std::{
     sync::{Mutex, MutexGuard, Once, PoisonError},
 };
 
-use f4_ai::combat::weapons::{Object, Use};
+use f4_ai::combat::{
+    tree::Priority,
+    weapons::{Object, Use},
+};
 use f4_oracle::game::Game;
 use f4_world::time::{Clock, TimeStamp};
 use glam::Vec3;
 
 use crate::{
     buffers::{self, Loading, Saving},
-    ours::TREES,
+    ours::{LEGS, TREES, WALKING},
     scene::{CoverEvent, FIGHTER, FIRST_SLOT, MadeItem, OTHERS, PLAYER, SLOTS, Scene, slot},
     stage::{self, Actor},
     stand_ins,
@@ -471,30 +474,55 @@ fn make_trees(game: &Game) -> Vec<(String, usize)> {
         let tree = if is_ours { tree } else { make_waiting(game, &name) };
         made.push((name, tree));
     }
+    made.extend(WALKING.map(|(name, priority)| (name.to_owned(), make_walking(game, name, priority))));
     made.clone()
 }
 
-fn make_waiting(game: &Game, name: &str) -> usize {
-    /// The nodes of `CombatBehaviorRootNode` and of `CombatBehaviorPause`.
-    const ROOT: usize = 0x1_42d6_62d8;
-    const PAUSE: usize = 0x1_42d6_7bc8;
+/// The nodes of the game that made-up trees have.
+mod node {
+    /// `CombatBehaviorRootNode`.
+    pub const ROOT: usize = 0x1_42d6_62d8;
+    /// `CombatBehaviorPause`.
+    pub const PAUSE: usize = 0x1_42d6_7bc8;
+    /// `CombatBehaviorTreeLinkNode`, with the name of a tree.
+    pub const LINK: usize = 0x1_42d6_6338;
+    /// `CombatBehaviorParallel`.
+    pub const PARALLEL: usize = 0x1_42d6_6588;
+    /// `CombatBehaviorAcquireResource`, with the name of a resource and a priority.
+    pub const CLAIM: usize = 0x1_42d0_cae8;
+}
 
-    let node = |functions: usize, name: &str| {
-        let node = memory(0x60);
-        // SAFETY: the signature of `CombatBehaviorTreeNode`'s constructor, for memory that is large enough.
-        unsafe { game.function::<unsafe extern "win64" fn(usize)>(0x1_410c_b900)(node) };
-        put(node, 0, functions);
-        put(node, 8, text(game, name));
-        node
-    };
-    let (root, wait) = (node(ROOT, &format!("Root - {name}")), node(PAUSE, "Wait"));
-    put(wait, 0x10, root);
-    put(root, 0x18, keep([wait]));
-    put(root, 0x20, 1_u32);
+/// Makes a node with what it has of its own.
+fn make_node(game: &Game, functions: usize, name: &str, own: [usize; 2], children: Vec<usize>) -> usize {
+    let node = memory(0x60);
+    // SAFETY: the signature of `CombatBehaviorTreeNode`'s constructor, for memory that is large enough.
+    unsafe { game.function::<unsafe extern "win64" fn(usize)>(0x1_410c_b900)(node) };
+    put(node, 0, functions);
+    put(node, 8, text(game, name));
+    children.iter().for_each(|child| put(*child, 0x10, node));
+    put(node, 0x20, children.len() as u32);
+    put(node, 0x18, children.leak().as_ptr());
+    put(node, 0x28, own);
+    node
+}
+
+fn make_tree(game: &Game, name: &str, top: usize) -> usize {
     let tree = memory(0x18);
     put(tree, 8, text(game, name));
-    put(tree, 0x10, root);
+    put(tree, 0x10, make_node(game, node::ROOT, &format!("Root - {name}"), [0; 2], vec![top]));
     tree
+}
+
+fn make_waiting(game: &Game, name: &str) -> usize {
+    make_tree(game, name, make_node(game, node::PAUSE, "Wait", [0; 2], Vec::new()))
+}
+
+/// Attacks while the legs are in use.
+fn make_walking(game: &Game, name: &str, priority: Priority) -> usize {
+    let attack = make_node(game, node::LINK, "Attack", [text(game, "Action"), 0], Vec::new());
+    let walk = make_node(game, node::PAUSE, "Walk", [0; 2], Vec::new());
+    let claim = make_node(game, node::CLAIM, "Use Legs", [text(game, LEGS), priority as usize], vec![walk]);
+    make_tree(game, name, make_node(game, node::PARALLEL, "Attack and Walk", [0; 2], vec![attack, claim]))
 }
 
 /// Finds a tree by its name, for `CombatController::GetBehaviorTree`.

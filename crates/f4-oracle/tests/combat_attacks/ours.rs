@@ -18,8 +18,8 @@ use f4_ai::combat::{
     },
     state::{CourageSettings, Place, State},
     tree::{
-        Forest, Here, Holds, Kind, Machine, Mind, Moment, Next, Node, Thread,
-        outline::{self, Words},
+        Claiming, Forest, Here, Holds, Kind, Machine, Mind, Moment, Next, Node, Priority, Thread, Together,
+        outline::{self, Outline, Words},
     },
     weapons::{Item, Object, Ranges},
 };
@@ -49,6 +49,11 @@ use crate::{
 /// The trees that this is about. The others are only waiting.
 pub const TREES: [&str; 9] =
     ["Action", "ActionEquipmentSelector", "Gun", "Bow", "Grenade", "Throw", "Melee", "Block", "LowCombat"];
+
+/// Made-up trees in which somebody attacks while something else uses their legs, and how much that matters.
+pub const WALKING: [(&str, Priority); 2] = [("WalkSlowly", Priority::Low), ("WalkFast", Priority::Medium)];
+/// The name of the legs, for those who want to use them.
+pub const LEGS: &str = "Movement";
 
 /// A task of a tree: one of ours, or one that nobody comes to.
 pub enum AnyTask {
@@ -801,9 +806,12 @@ fn ours(task: &AnyTask) -> Task {
 }
 
 fn forest() -> Forest<AnyTask, AnyQuestion> {
-    let trees = outline::all().into_iter().map(|(name, tree)| {
+    let of_the_game = outline::all().into_iter().map(|(name, tree)| {
         let is_ours = TREES.iter().any(|ours| Name::new(ours) == name);
-        let tree = if is_ours { tree } else { waiting(&name) };
+        (name, if is_ours { tree } else { waiting(&name) })
+    });
+    let made_up = WALKING.map(|(name, priority)| (Name::new(name), walking(name, priority)));
+    let trees = of_the_game.chain(made_up).map(|(name, tree)| {
         let mut task = |_: Name, words: Words| {
             Ok::<_, Infallible>(Task::from_words(&words).map_or(AnyTask::Other(words.name), AnyTask::Attack))
         };
@@ -816,10 +824,23 @@ fn forest() -> Forest<AnyTask, AnyQuestion> {
     Forest::new(trees.collect::<Vec<_>>()).unwrap()
 }
 
+fn node(name: &str, kind: Kind<Words, Words>, children: Vec<Outline>) -> Outline {
+    Node { name: Name::new(name), value: None, kind, children }
+}
+
 /// A tree that does nothing, in the place of one that is not for attacks.
-fn waiting(name: &str) -> outline::Outline {
-    let node = |name: String, kind, children| Node { name: Name::new(&name), value: None, kind, children };
-    node(format!("Root - {name}"), Kind::Root, vec![node("Wait".to_owned(), Kind::Pause, Vec::new())])
+fn waiting(name: &str) -> Outline {
+    node(&format!("Root - {name}"), Kind::Root, vec![node("Wait", Kind::Pause, Vec::new())])
+}
+
+/// Attacks while the legs are in use.
+fn walking(name: &str, priority: Priority) -> Outline {
+    let attack = node("Attack", Kind::Link(Name::new("Action")), Vec::new());
+    let manner = Claiming::empty();
+    let walk = vec![node("Walk", Kind::Pause, Vec::new())];
+    let claim = node("Use Legs", Kind::Claim { resource: Name::new(LEGS), priority, manner }, walk);
+    let both = node("Attack and Walk", Kind::Parallel(Together::empty()), vec![attack, claim]);
+    node(&format!("Root - {name}"), Kind::Root, vec![both])
 }
 
 /// The forms of a made-up plugin: all slots.

@@ -12,7 +12,7 @@ use f4_oracle::game::game;
 
 use crate::{
     original::{self, Original, read_text, shared},
-    ours::{self, Ours},
+    ours::{self, LEGS, Ours, WALKING},
     scene::{Fight, OTHERS, Scene},
     stage::Shared,
     stand_ins::{ANIMATED_ATTACK, GRENADE_THROWN},
@@ -29,7 +29,12 @@ fn walk(seed: u32) -> Vec<String> {
     let mut rules: Rules = settings.vary(&game, if seed.is_multiple_of(2) { 0 } else { seed });
     settings.adjust(&mut rules);
     let mut outside = Random::new(seed + 2);
-    let tree = if outside.below(8) == 0 { "LowCombat" } else { "Action" };
+    let tree = match outside.below(8) {
+        0 => "LowCombat",
+        1 | 2 => WALKING[0].0,
+        3 => WALKING[1].0,
+        _ => "Action",
+    };
     let fight = Fight::ALL[outside.below(3) as usize];
     let scene = Scene::new(seed + 1, rules, fight);
     let (mut original, mut ours) = (Original::new(game, scene.clone()), Ours::new(scene));
@@ -149,9 +154,24 @@ fn first_difference(ours: &[String], theirs: &[String]) -> String {
     format!("after {:?} we have {:?} and not {:?}", &ours[..same], &ours[same..], &theirs[same..])
 }
 
+/// Puts what a save ends with, which are the two resources of a fighter, into an order. The game has them in a table in
+/// which their places depend on where the texts of their names are in memory.
+fn sort_resources(mut data: Vec<u8>) -> Vec<u8> {
+    let place = |name: &str| {
+        let text = [&(name.len() as u16).to_le_bytes()[..], name.as_bytes()].concat();
+        data.windows(text.len()).rposition(|other| other.eq_ignore_ascii_case(&text))
+    };
+    if let (Some(hands), Some(legs)) = (place("Action"), place(LEGS))
+        && legs < hands
+    {
+        data[legs..].rotate_left(hands - legs);
+    }
+    data
+}
+
 /// Compares what both save.
 fn compare_saves(original: &Original, ours: &Ours, when: &str) {
-    let (theirs, saved) = (original.save(), ours.save());
+    let (theirs, saved) = (sort_resources(original.save()), sort_resources(ours.save()));
     let same = saved.iter().zip(&theirs).take_while(|(ours, theirs)| ours == theirs).count();
     if same < saved.len().max(theirs.len()) {
         std::fs::write("/tmp/t.bin", &theirs).unwrap();
