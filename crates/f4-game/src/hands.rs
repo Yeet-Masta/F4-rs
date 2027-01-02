@@ -1,38 +1,18 @@
-//! What the player's hands want while one walks through a cell.
+//! What the player's hands want.
 
-use std::{
-    fs,
-    io::{ErrorKind, Write},
-    path::Path,
-};
+use std::f32::consts::PI;
 
-use anyhow::{Context as _, Result};
-use f4_core::{name::Name, settings::settings};
-use f4_gameplay::controls::{self, Hand, Looking, Situation};
+use f4_core::name::Name;
+use f4_forms::Forms;
+use f4_gameplay::controls::{self, Hand, Looking, Situation, fastest_turn};
 use f4_platform::input::{
-    Hardware, Input, Settings,
+    Hardware, Input,
     buttons::{Button, Device},
     controls::Context,
     event::{Event, Meaning, Press, Signal},
     rumble::Motor,
-    tables::Tables,
 };
 use glam::Vec2;
-
-use super::load::Installed;
-
-settings! {
-    /// Whether the gamepad shakes.
-    struct Shaking {
-        /// Whether the player wants that.
-        is_on: bool = Preferences("bGamePadRumble:Controls", true),
-    }
-}
-
-/// The program that has the original's table of controls.
-const PROGRAM: &str = "Fallout4.exe";
-/// The controls that the player has changed. The game keeps them beside its program.
-const OWN_CONTROLS: &str = "ControlMap_Custom.txt";
 
 /// What the player wants in a frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -43,9 +23,11 @@ pub struct Wishes {
     pub turn: Vec2,
     /// Whether to run.
     pub runs: bool,
+    /// Whether to use what one looks at.
+    pub uses: bool,
     /// Whether time should go by faster.
     pub hurries: bool,
-    /// Whether to let go of the mouse, or else to end.
+    /// Whether to leave the game. The original opens a menu for that.
     pub leaves: bool,
 }
 
@@ -60,31 +42,10 @@ pub struct Hands {
 }
 
 impl Hands {
-    /// Finds the controls of the game, and the player's own. Says so if the first are not there, or the second cannot be
-    /// used.
-    pub fn load(out: &mut impl Write, installed: &Installed, fastest: Vec2) -> Result<Self> {
-        let (game, files) = (installed.folder(), &installed.settings);
-        let settings = Settings { gamepad: files.group(), rumble: files.group(), light: files.group() };
-
-        let program = read(&game.join(PROGRAM))?;
-        let tables = program.as_deref().map(Tables::find).transpose();
-        let tables = tables.with_context(|| format!("{PROGRAM} has no controls"))?;
-        if tables.is_none() {
-            writeln!(out, "there is no {PROGRAM} beside the Data folder, so only the usual keys work")?;
-        }
-        let mut input = Input::new(&tables.unwrap_or_default(), None, settings)?;
-        if let Some(own) = read(&game.join(OWN_CONTROLS))?
-            && let Err(problem) = input.controls.apply_custom(&own)
-        {
-            writeln!(out, "{OWN_CONTROLS} cannot be used: {problem}")?;
-        }
-        input.rumble.is_on = files.group::<Shaking>().is_on;
-        Ok(Self::new(input, files.group(), fastest))
-    }
-
-    fn new(mut input: Input, settings: controls::Settings, fastest: Vec2) -> Self {
+    /// The hands of somebody who uses the player's controls and turns as fast as people do.
+    pub fn new(mut input: Input, settings: controls::Settings, forms: &Forms) -> Self {
         input.controls.push(Context::Gameplay);
-        Self { input, looking: Looking::default(), settings, fastest }
+        Self { input, looking: Looking::default(), settings, fastest: fastest(forms) }
     }
 
     /// What the player wants in a frame that takes `seconds`.
@@ -145,6 +106,8 @@ impl Hands {
             *up -= 1.0;
         } else if is("Run") || is("Sprint") {
             wishes.runs = true;
+        } else if is("Activate") {
+            wishes.uses |= press.is_new();
         } else if is("Pause") {
             wishes.leaves |= press.is_new();
         } else if is("PrimaryAttack") && press.is_new() {
@@ -155,23 +118,28 @@ impl Hands {
     }
 }
 
-/// The contents of a file, or nothing if it is not there.
-fn read(path: &Path) -> Result<Option<Vec<u8>>> {
-    match fs::read(path) {
-        Err(problem) if problem.kind() == ErrorKind::NotFound => Ok(None),
-        contents => Ok(Some(contents.with_context(|| format!("cannot read {}", path.display()))?)),
-    }
+/// The fastest that people can turn who stand, to the right and up, in radians per second.
+fn fastest(forms: &Forms) -> Vec2 {
+    /// What a way to move has that says nothing else.
+    const USUAL: Vec2 = Vec2::splat(PI);
+    let race = forms.named(Name::new("HumanRace")).and_then(|id| forms.races.get(id));
+    let speeds = race.and_then(|race| {
+        let walking = race.data.movements[0]?;
+        let own = race.data.speeds.iter().find(|(movement, _)| *movement == Some(walking));
+        Some(own.map_or(&forms.get(walking)?.data.speeds, |(_, speeds)| speeds))
+    });
+    speeds.map_or(USUAL, |speeds| fastest_turn(speeds, 0.0, false))
 }
 
 #[cfg(test)]
 mod tests {
-    use std::f32::consts::PI;
-
     use f4_platform::input::{
+        Settings,
         gamepad::{Buttons, State},
         keyboard::Keyboard,
         mouse::Mouse,
         rumble::Strength,
+        tables::Tables,
     };
 
     use super::*;
@@ -181,6 +149,7 @@ mod tests {
     const SPACE: i32 = 0x20;
     const LEFT_SHIFT: i32 = 0xa0;
     const ESCAPE: i32 = 0x1b;
+    const E: i32 = 0x45;
 
     /// Devices that do what a test says.
     #[derive(Default)]
@@ -206,7 +175,8 @@ mod tests {
     }
 
     fn hands(settings: controls::Settings) -> Hands {
-        Hands::new(Input::new(&Tables::default(), None, Settings::default()).unwrap(), settings, Vec2::splat(PI))
+        let input = Input::new(&Tables::default(), None, Settings::default()).unwrap();
+        Hands::new(input, settings, &Forms::default())
     }
 
     #[test]
@@ -220,6 +190,8 @@ mod tests {
         assert!(!hands.read(&mut made, 0.02).leaves, "holding it is not pressing it again");
         made.keys = vec![0x54];
         assert!(hands.read(&mut made, 0.02).hurries);
+        made.keys = vec![E];
+        assert_eq!([(); 2].map(|()| hands.read(&mut made, 0.02).uses), [true, false]);
     }
 
     #[test]

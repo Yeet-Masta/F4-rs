@@ -104,23 +104,6 @@ pub struct GrassModel {
     pub technique: Technique,
 }
 
-/// A value that the first one who needs it makes, while others wait.
-type Shared<T> = Arc<OnceLock<Option<T>>>;
-
-/// What is known about things that several jobs need.
-struct Cache<K, T>(Mutex<HashMap<K, Shared<T>>>);
-
-impl<K: Eq + Hash, T: Clone> Cache<K, T> {
-    fn new() -> Self {
-        Self(Mutex::new(HashMap::new()))
-    }
-
-    fn get(&self, key: K, make: impl FnOnce() -> Option<T>) -> Option<T> {
-        let place = self.0.lock().unwrap_or_else(PoisonError::into_inner).entry(key).or_default().clone();
-        place.get_or_init(make).clone()
-    }
-}
-
 /// Everything that a job needs.
 struct Workshop<'a> {
     game: &'a Game,
@@ -132,7 +115,7 @@ struct Workshop<'a> {
     planting: Planting,
     shine: Shine,
     /// Textures that many things have, with whether they have colors.
-    textures: Cache<(String, bool), TextureView>,
+    textures: Shelf<(String, bool), TextureView>,
     models: Cache<FormId, KnownModel>,
 }
 
@@ -163,8 +146,8 @@ impl Loader {
             queue: card.queue.clone(),
             planting: Planting::default(),
             shine: Shine::default(),
-            textures: Cache::new(),
-            models: Cache::new(),
+            textures: Shelf::default(),
+            models: Shelf::default(),
         });
         for _ in 0..WORKERS {
             let (to_do, results, workshop) = (to_do.clone(), results.clone(), workshop.clone());
