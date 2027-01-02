@@ -751,13 +751,16 @@ fn vary(mesh: &Nif, file: &mut [u8], random: &mut Random) {
     }
 }
 
-/// Whether a file is looked at: one of so many, and those with ways, which are rare. All are if `F4_ALL_MESHES` is set.
+/// Whether a file is looked at: one of so many, and those with ways or with tension in rotations, which are rare. All are if `F4_ALL_MESHES` is set.
 fn is_sampled(path: &str) -> bool {
     const ONE_OF: u32 = 8;
+    const RARE: [&str; 2] = ["vltgeardoor", "cgnuke"];
     let path = path.to_ascii_lowercase();
     let sum = path.bytes().fold(0_u32, |sum, byte| sum.wrapping_mul(31).wrapping_add(byte.into()));
     path.ends_with(".nif")
-        && (sum.is_multiple_of(ONE_OF) || path.contains("vltgeardoor") || env::var_os("F4_ALL_MESHES").is_some())
+        && (sum.is_multiple_of(ONE_OF)
+            || RARE.iter().any(|name| path.contains(name))
+            || env::var_os("F4_ALL_MESHES").is_some())
 }
 
 #[derive(Default)]

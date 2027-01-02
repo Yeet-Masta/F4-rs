@@ -641,6 +641,20 @@ mod tests {
     }
 
     #[test]
+    fn texts_come_again_when_a_sequence_does() {
+        let mut lamp = Moving::new(&door(&[("Swing", true, [0.0, 2.0])]));
+        lamp.play("Swing", true, 0.0);
+        let mut at = |now| {
+            lamp.update(now);
+            texts(&mut lamp)
+        };
+        assert_eq!([at(0.0), at(1.5)], [vec![], vec!["start", "Sound: Creak"]]);
+        // Over the end, and exactly to the one in the middle, which comes again with the next step.
+        assert_eq!(at(3.0), ["start", "Sound: Creak", "end"]);
+        assert_eq!(at(3.5), ["Sound: Creak"]);
+    }
+
+    #[test]
     fn two_sequences_mix() {
         let mut door = Moving::new(&door(&[("Low", true, [0.0, 0.0]), ("High", true, [8.0, 8.0])]));
         let start = |weight, ease_in, priority| Start { weight, ease_in, priority, ..Start::default() };
