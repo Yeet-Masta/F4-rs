@@ -250,7 +250,8 @@ impl Engine {
         &self.todo
     }
 
-    /// Pairs of bodies for which contacts have to be found although neither has come closer to the other.
+    /// Pairs of bodies for which contacts have to be found although neither has come closer to the other. Some may be gone
+    /// by now.
     pub fn new_pairs(&self) -> &[[BodyKey; 2]] {
         &self.new_pairs
     }

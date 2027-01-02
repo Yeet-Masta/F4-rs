@@ -40,7 +40,7 @@ No new dependency.
 
 Inside of the crate, all fields of `Engine` can be reached from the files in `engine/`.
 
-**The step in order**, as the original has it: `prepare`; find pairs (9); `remember_bounds`; contacts of all pairs, also of `new_pairs` (9); joints and the solver (10, 11); move (10) and clear `needs_contacts`, `drops_contacts` and `has_new_bounds` of what moved; `Body::follow`-like steps for its bodies (`Engine::follow_step`); rest (12); tell (`Touches::tell`); `finish`.
+**The step in order**, as the original has it: `prepare`; find pairs (9); `remember_bounds`; contacts of all pairs, also of `new_pairs` (9); joints and the solver (10, 11); move (10) and clear `needs_contacts`, `drops_contacts` and `has_new_bounds` of what moved; take its bodies along (`Engine::follow_step`); rest (12); tell (`Touches::tell`); `finish`.
 
 Numbers that are the same in every world of the game: 4 steps of the solver for each step, damping 1 and tau 0.6, contacts from 0.05 meters on (`reach::TOLERANCE`), accuracy 0.005, and 327.67 small steps for a meter (`Drift`). Of two materials, the lower friction and the higher bounce count. For rest, all files say: 0.0025 for how far and how much something may move, 26,623 and -26,213 for the limits of the way, 4 looks, and the exponents 115, 117, 6 and 115.
 
@@ -88,6 +88,10 @@ The comparison with the game finds 27 of them. The five others take the tests wi
 - Another shape for a body: `Change::Scale` is compared with `setBodyShape` only for the same size.
 - Bodies of several pieces: their boxes are smaller than the game's, which takes the box of a turned box. So fewer neighbors wake. That is on purpose, and the same as for questions.
 - Threads. Nothing here uses any.
+
+## Speed
+
+Nothing was measured. Until slice 9 has a tree for boxes, each body that is added at rest looks at all others that are awake or rest (`lay_down`, `resting_in`). That is enough for tests and for a cell, but not for a whole worldspace.
 
 ## Decisions
 

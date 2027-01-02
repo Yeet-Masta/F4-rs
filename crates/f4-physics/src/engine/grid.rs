@@ -91,7 +91,9 @@ impl Box16 {
     #[must_use]
     pub fn shifted(self, cells: [i32; 3]) -> Self {
         let shift = |corner: [u16; 3]| {
-            std::array::from_fn(|axis| (i32::from(corner[axis]) + cells[axis]).clamp(0, Grid::LAST.into()) as u16)
+            std::array::from_fn(|axis| {
+                i32::from(corner[axis]).saturating_add(cells[axis]).clamp(0, Grid::LAST.into()) as u16
+            })
         };
         Self { min: shift(self.min), max: shift(self.max) }
     }
@@ -126,5 +128,8 @@ mod tests {
         assert_eq!(grid.center(), Vec3::new(5.0, -2.0, 0.0));
         let moved = Box16 { min: [3; 3], max: [9; 3] }.shifted([-5, 2, 0]);
         assert_eq!(moved, Box16 { min: [0, 5, 3], max: [4, 11, 9] });
+        // Nothing is left of it after a way without an end.
+        let cells = grid.recenter(Vec3::X * f32::NEG_INFINITY);
+        assert!(moved.shifted(cells).is_outside(), "{cells:?}");
     }
 }
