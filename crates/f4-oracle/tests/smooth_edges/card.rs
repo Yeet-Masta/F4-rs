@@ -184,10 +184,10 @@ impl Card {
         self.draw(commands, size, format, [CORNERS, &pixels], None)
     }
 
-    /// Makes an image of depths from such a formula.
+    /// Makes an image of depths from such a formula for the depth in the game. Ours go the other way.
     pub fn paint_depth(&self, commands: &mut CommandEncoder, size: [u32; 2], depth: &str) -> Texture {
-        let pixels = format!("@fragment fn main({PLACE}) -> @builtin(frag_depth) f32 {{ return {depth}; }}");
-        self.draw(commands, size, TextureFormat::Depth24PlusStencil8, [CORNERS, &pixels], None)
+        let pixels = format!("@fragment fn main({PLACE}) -> @builtin(frag_depth) f32 {{ return 1.0 - ({depth}); }}");
+        self.draw(commands, size, TextureFormat::Depth32FloatStencil8, [CORNERS, &pixels], None)
     }
 
     /// How many seconds commands take.

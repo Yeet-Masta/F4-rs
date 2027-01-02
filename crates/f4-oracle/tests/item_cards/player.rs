@@ -392,9 +392,7 @@ pub fn with_player(action: impl FnOnce(&'static Loaded, &Game, Address)) {
         (0x1_4066_6520, nothing as *const c_void),
         (0x1_4066_6540, nothing as *const c_void),
     ];
-    for (address, function) in
-        functions.into_iter().chain(super::lists::replacements()).chain(super::held::replacements())
-    {
+    for (address, function) in functions.into_iter().chain(super::lists::replacements()) {
         // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
         unsafe { game.replace(address, function) };
     }
