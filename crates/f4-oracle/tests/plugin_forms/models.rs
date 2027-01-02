@@ -121,6 +121,7 @@ fn give_vertices(theirs: &[SceneObject<'_>], mesh: &Nif, ours: &[Link]) -> Vec<B
 
 /// A rotation as the game has it: with a fourth number in each row, and where its instructions need it.
 #[repr(align(16))]
+#[expect(dead_code, reason = "only the game reads it")]
 struct Rotation([f32; 12]);
 
 /// Gives the data of a shape itself as the access to it.
