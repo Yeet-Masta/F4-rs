@@ -224,7 +224,7 @@ impl Original {
         // Who was woken stands in the list of threads for this frame now, and the next frame adds everybody to it. So it
         // would run twice, the second time perhaps after it has ended, which the game does not survive.
         // SAFETY: the machine has the length of that list there.
-        unsafe { (*self.machine)[0x58 / 8] &= !0xffff_ffff };
+        unsafe { (*self.machine)[WAITING_COUNT] &= !0xffff_ffff };
     }
 
     pub fn save(&self) -> Vec<u8> {
@@ -603,6 +603,41 @@ fn with_resource<R>(thread: *mut Thread, address: usize) -> R {
 struct Resource {
     functions: *const unsafe extern "win64" fn(*mut Resource),
     holders: u32,
+    unused: [u64; 2],
+    owner: *const Thread,
+    /// Threads that were interrupted.
+    interrupted: *mut *const Thread,
+    unused_2: u64,
+    interrupted_count: u32,
+    unused_3: [u64; 2],
+    claims_count: u32,
+}
+
+const _: () = assert!(std::mem::offset_of!(Resource, claims_count) == 0x50);
+
+/// Whether the resource goes on to have a thread as its owner that is freed now.
+fn resource_remembers(thread: *mut Thread) -> bool {
+    /// Looks, and forgets the thread, so that the frame can end.
+    extern "win64" fn look(resource: &mut Resource, thread: *const Thread) -> bool {
+        let count = resource.interrupted_count as usize;
+        // SAFETY: the resource has a list of that many threads, and the list is never null if there are any.
+        let interrupted =
+            if count == 0 { &mut [] } else { unsafe { std::slice::from_raw_parts_mut(resource.interrupted, count) } };
+        // The node that had it and this function hold it. Without others, it goes away with the node.
+        let stays = resource.claims_count > 0 || resource.holders > 2;
+        let has_it = ptr::eq(resource.owner, thread);
+        if has_it {
+            resource.owner = ptr::null();
+        }
+        let place = interrupted.iter().position(|&other| ptr::eq(other, thread));
+        if let Some(place) = place {
+            interrupted[place..].rotate_left(1);
+            resource.interrupted_count -= 1;
+        }
+        (stays && has_it) || place.is_some()
+    }
+
+    with_resource(thread, (look as *const c_void).expose_provenance())
 }
 
 /// The name of the resource as a `BSFixedString`.
@@ -643,18 +678,32 @@ extern "win64" fn nothing() {}
 extern "win64" fn destroy_thread(thread: *mut Thread) {
     // SAFETY: the game gives a thread of its own, and the one that started it and the machine live for longer.
     unsafe {
-        if !(*thread).node.is_null() {
-            shared(|shared| shared.is_lost = true);
+        let has_ended = (*thread).node.is_null();
+        if !has_ended {
             forget(thread);
         }
+        // A thread that ends while it has a resource that others want, or while it was interrupted for it, is remembered
+        // by that. What the game does then depends on what comes to stand in its place.
+        if resource_remembers(thread) || !has_ended {
+            shared(|shared| shared.is_lost = true);
+            // Nobody else runs in this frame.
+            (*(*thread).machine.add(WAITING_COUNT)) &= !0xffff_ffff;
+        }
+        // After `CombatBehaviorResource::FinishReset`, the first child of a thread gets the resource, whether there is one
+        // or not. So that there is none then, nothing may be left in the lists.
+        (*thread).children.here = [ptr::null(); 4];
         let Some(parent) = (*thread).parent.as_mut() else { return };
         let children = parent.children();
         if let Some(place) = children.iter().position(|&child| ptr::eq(child, thread)) {
             children[place..].rotate_left(1);
+            children[children.len() - 1] = ptr::null();
             parent.children_count -= 1;
         }
     }
 }
+
+/// Where the machine has how many threads are yet to run in this frame.
+const WAITING_COUNT: usize = 0x58 / 8;
 
 /// Takes a thread and all that it has started out of the lists of the machine.
 ///
@@ -664,7 +713,7 @@ extern "win64" fn destroy_thread(thread: *mut Thread) {
 unsafe fn forget(thread: *mut Thread) {
     /// Where the machine has the threads that run, and those that are yet to run in this frame: their places, and how many
     /// they are.
-    const LISTS: [(usize, usize); 2] = [(0x30 / 8, 0x40 / 8), (0x48 / 8, 0x58 / 8)];
+    const LISTS: [(usize, usize); 2] = [(0x30 / 8, 0x40 / 8), (0x48 / 8, WAITING_COUNT)];
 
     // SAFETY: the caller vouches for it.
     unsafe {

@@ -74,6 +74,14 @@ impl<M: Mind> Machine<M> {
         self.resources.iter().find(|resource| resource.name == name)
     }
 
+    /// Forgets owners that are not there any more. One can end while it is interrupted, or give back what somebody else has
+    /// by then.
+    fn forget_gone_owners(&mut self, name: Name) {
+        let Some(resource) = self.resources.iter_mut().find(|resource| resource.name == name) else { return };
+        resource.owner = resource.owner.filter(|&owner| self.threads.contains_key(owner));
+        resource.interrupted.retain(|&owner| self.threads.contains_key(owner));
+    }
+
     /// Finds a resource, or makes it if nobody needed it so far.
     pub(super) fn resource_mut(&mut self, name: Name) -> &mut Resource {
         let place = self.resources.iter().position(|resource| resource.name == name).unwrap_or_else(|| {
@@ -99,6 +107,7 @@ impl<M: Mind> Machine<M> {
 
     /// Asks for a resource. Whoever has it is broken off or interrupted if this is more important.
     pub(super) fn claim(&mut self, name: Name, thread: ThreadKey, priority: u32, interrupts: bool) -> Claimed {
+        self.forget_gone_owners(name);
         let resource = self.resource_mut(name);
         resource.add_claim(priority, thread);
         let is_first = resource.claims.last().is_some_and(|&(_, first)| first == thread);
@@ -144,6 +153,7 @@ impl<M: Mind> Machine<M> {
     /// Notes that the owner has ended. Who was interrupted goes on, or else the most important one that waits. But who
     /// was interrupted is broken off if the most important one is not about the same.
     pub(super) fn clear_owner(&mut self, name: Name, thread: Option<ThreadKey>) {
+        self.forget_gone_owners(name);
         let resource = self.resource_mut(name);
         if resource.owner != thread {
             return;
