@@ -63,6 +63,7 @@ impl Machine {
         keeper: &mut impl Keeper,
         saved: &scripts::Machine,
     ) -> Loaded {
+        self.freeze(natives, engine);
         let mut loader = Loader {
             machine: self,
             engine,
@@ -117,11 +118,8 @@ impl Machine {
         if let Some(first) = stack.frames.first() {
             self.memory.release(&mut stack.pages, first.mark);
         }
-        for object in stack.frames.iter().filter_map(Frame::object) {
-            if let Some(object) = self.heap.objects.get_mut(object) {
-                object.inside.take_if(|inside| *inside == id);
-            }
-        }
+        // Not only those of its functions, as some of these may have been lost.
+        self.heap.objects.values_mut().for_each(|object| _ = object.inside.take_if(|inside| *inside == id));
     }
 
     /// Gives a stack another number, as one of the save has the old one.
@@ -290,6 +288,12 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
     fn make_objects(&mut self) -> HashSet<ObjectId> {
         let saved = self.saved;
         let mut taken_over = HashSet::new();
+        // Things that are gone are one and the same for the original, which has only one object of each class on it.
+        let objects = &self.machine.heap.objects;
+        let staying = objects.iter().filter(|(_, object)| object.handle.is_none() && !object.is_dropped);
+        let classes = &self.machine.classes;
+        let mut on_nothing: HashMap<_, _> =
+            staying.map(|(id, object)| (classes.class(object.class).name, id)).collect();
         for object in &saved.objects {
             let class = self.name(object.class);
             let Some(attached) = &object.attached else {
@@ -298,13 +302,21 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             };
             let before = Handle::from_bits(attached.thing.0);
             let now = self.keeper.handle(attached.thing);
-            let mut existing = before.into_iter().flat_map(|handle| self.machine.objects_on(handle)).copied();
-            let existing = existing.find(|&id| self.machine.class_of(id) == Some(class));
+            let existing = match before {
+                Some(handle) => {
+                    let mut others = self.machine.objects_on(handle).iter().copied();
+                    others.find(|&id| self.machine.class_of(id) == Some(class))
+                }
+                None => on_nothing.get(&class).copied(),
+            };
             let id = if let Some(id) = existing {
                 taken_over.insert(id);
                 id
             } else if let Some(id) = self.machine.create(self.engine, class) {
                 self.loaded.created.push(id);
+                if before.is_none() {
+                    on_nothing.insert(class, id);
+                }
                 id
             } else {
                 self.lose(object.number, class, now);
@@ -338,13 +350,26 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         if let Some(object) = self.machine.heap.objects.get_mut(id) {
             object.is_dropped = true;
         }
-        match self.loaded.objects.entry(number) {
-            Entry::Vacant(entry) => _ = entry.insert(id),
-            Entry::Occupied(_) => {
+        match self.loaded.objects.insert(number, id) {
+            None => {}
+            Some(attached) if self.take_off(attached) => self.problem(LoadProblem::Detached(number)),
+            Some(other) => {
+                self.loaded.objects.insert(number, other);
                 let (what, section) = ("object", " (detached section)");
                 self.problem(LoadProblem::Duplicate { what, section, number: number.0 });
             }
         }
+    }
+
+    /// Takes an object off its thing and out of the lists, as another one is meant. Returns whether it was on something.
+    fn take_off(&mut self, id: ObjectId) -> bool {
+        let is_attached = self.machine.handle(id).is_some();
+        if is_attached {
+            self.machine.unbind(id);
+            self.loaded.created.retain(|&other| other != id);
+            self.loaded.from_plugins.retain(|&other| other != id);
+        }
+        is_attached
     }
 
     /// An object whose class does not exist. Variables that had it can get another script on the same thing, so the game's
@@ -417,16 +442,21 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let saved: HashSet<_> = self.saved.stacks.iter().map(|stack| StackId(stack.id)).collect();
         self.machine.next_stack = StackId(self.saved.next_stack);
         let old: Vec<_> = self.machine.stacks.keys().copied().collect();
-        for id in old {
-            if saved.contains(&id) {
-                self.machine.renumber_stack(id, self.machine.next_stack);
-            }
-            let is_used = |id: &StackId| saved.contains(id) || self.machine.stacks.contains_key(id);
-            let mut next = self.machine.next_stack;
-            while is_used(&next) {
-                next = StackId(next.0.wrapping_add(1));
-            }
-            self.machine.next_stack = next;
+        for id in old.into_iter().filter(|id| saved.contains(id)) {
+            let machine = &mut *self.machine;
+            let mut used = Vec::new();
+            let mut next_free = |mut id: StackId| {
+                while saved.contains(&id) || machine.stacks.contains_key(&id) {
+                    used.push(Report::Used(id));
+                    id = StackId(id.0.wrapping_add(1));
+                }
+                id
+            };
+            let new = next_free(machine.next_stack);
+            let next = next_free(StackId(new.0.wrapping_add(1)));
+            machine.log.extend(used);
+            machine.renumber_stack(id, new);
+            machine.next_stack = next;
         }
     }
 
@@ -529,14 +559,21 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 continue;
             };
             let inside = object.inside.filter(|stack| stacks.contains(stack)).map(StackId);
-            is_whole &= inside.is_some() == object.inside.is_some();
+            if inside.is_some() != object.inside.is_some() {
+                let (class, thing) = (self.name(object.class), self.engine.describe(self.machine.handle(id)));
+                self.problem(LoadProblem::Inside { class, thing });
+                is_whole = false;
+            }
             let (state, name) = (self.name(object.state), self.name(object.class));
             let places = self.places.get(&name).map_or(&[][..], Vec::as_slice);
 
             let classes = &self.machine.classes;
             let Some(found) = self.machine.heap.objects.get_mut(id) else { continue };
             found.is_valid &= object.flags.contains(ObjectFlags::VALID);
-            (found.state, found.inside) = (state, inside);
+            found.state = state;
+            found.inside = inside.or(found.inside);
+            // The variables of an object that cannot do anything stay as they were.
+            let variables = if found.is_valid { variables } else { Vec::new() };
             for (variable, &place) in variables.into_iter().zip(places) {
                 let is_const = |place| classes.variable_at(found.class, place).is_some_and(|field| field.is_const);
                 if let Some(place) = place.filter(|&place| !is_const(place))
@@ -829,10 +866,11 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
     }
 
     fn fill_frozen(&mut self) {
-        self.machine.frozen.stands_still = true;
         let saved = self.saved;
         let next: HashMap<_, _> = saved.stacks.iter().map(|stack| (stack.id, stack.next_frozen)).collect();
         let first = saved.frozen.map(|(_, last)| last);
+        // If it is gone, the original does not find the others.
+        let first = first.filter(|&id| self.machine.stacks.contains_key(&StackId(id)));
         let order = std::iter::successors(first, |id| next.get(id).copied().flatten());
         // Each is there once, but for a broken save.
         let order = order.take(saved.stacks.len()).map(StackId);
@@ -841,10 +879,10 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
 
         for one in &saved.returns.0 {
             let id = StackId(one.stack);
-            let Partly { value, is_whole } = self.variable(&one.value);
-            if !is_whole {
-                self.problem(LoadProblem::Return(id));
-            }
+            self.variable(&one.value);
+            // The original never finds out that the value is good.
+            self.problem(LoadProblem::Return(id));
+            let value = Variable::None;
             self.machine.frozen.returns.push((id, value));
         }
     }

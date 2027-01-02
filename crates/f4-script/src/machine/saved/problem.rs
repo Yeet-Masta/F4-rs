@@ -92,6 +92,20 @@ pub enum LoadProblem {
         /// The number.
         number: u64,
     },
+    /// A stack is in an object that is not there.
+    #[error("error: Failed to read basic script data for {class} attached to {thing}")]
+    Inside {
+        /// The class of the object.
+        class: Name,
+        /// What it is on, as the game describes it.
+        thing: String,
+    },
+    /// The save has an object on a thing and once more on nothing. The second one counts.
+    #[error(
+        "warning: Object handle 0x{:016X} is in the detached array but is already attached to a C object. Object has \
+         been forcibly detached.", .0.0
+    )]
+    Detached(ObjectNumber),
     /// A variable has an object that is not there.
     #[error("error: Object handle 0x{:016X} is missing from the object table - variable value will be cleared", .0.0)]
     NoObject(ObjectNumber),

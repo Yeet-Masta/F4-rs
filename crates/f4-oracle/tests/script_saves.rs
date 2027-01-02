@@ -22,7 +22,10 @@ use f4_core::random::Random;
 use f4_formats::save::Save;
 use f4_forms::FormId;
 use f4_oracle::game::{Game, game};
-use f4_save::{FormNumbers, Part, Reader, Writer, scripts::Scripts};
+use f4_save::{
+    FormNumbers, Part, Reader, Writer,
+    scripts::{self, ObjectFlags, ObjectNumber, Scripts, Value},
+};
 use f4_script::Handle;
 
 use self::{
@@ -139,6 +142,8 @@ fn worker() -> Class {
     }
 }
 
+const GREET: &str = "CallStatic Game Ask r who number\nReturn r";
+
 /// What the worker extends. It has a function that calls the one that takes its place, and one that it does not hide.
 fn helper() -> Class {
     let functions = [
@@ -166,6 +171,7 @@ fn friend() -> Class {
             property("Any", "ScriptObject", "any"),
             property("Worker", "Worker", "worker"),
         ],
+        states: vec![("", vec![Function::new("int Greet(string who, int number)", "int r", GREET)])],
         ..Class::default()
     }
 }
@@ -301,7 +307,11 @@ const KINDS: [&str; 1] = ["Pawn"];
 
 fn classes() -> Vec<Class> {
     let base = Class { name: "ScriptObject", ..Class::default() };
-    deeds::classes().into_iter().chain([base, helper(), worker(), friend()]).collect()
+    let mut classes = deeds::classes();
+    // One of these is in a script.
+    let signature = "int Scripted(string who, int number)";
+    classes[0].states[0].1.push(Function::global(signature, "", "Return number"));
+    classes.into_iter().chain([base, helper(), worker(), friend()]).collect()
 }
 
 fn files() -> Files {
@@ -319,6 +329,13 @@ fn workers<'a>(game: &'a mut Game, files: &Files, count: u32) -> (Pair<'a>, Vec<
     let workers: Vec<_> = (0..count).map(|number| pair.object("Worker", form(number))).collect();
     for (index, &worker) in workers.iter().enumerate() {
         pair.give(worker, "Other", workers[(index + 1) % workers.len()]);
+    }
+    if count == 3 {
+        // One that is on nothing any more, but another one knows it.
+        let gone = pair.object("Worker", form(count));
+        pair.give(gone, "Other", workers[1]);
+        pair.give(workers[0], "Other", gone);
+        pair.unbind(gone);
     }
     pair.take_logs();
     (pair, workers)
@@ -382,6 +399,13 @@ fn machines_are_saved_as_by_the_game() {
     assert!(stacks > 100 && returns > 20 && events > 1000);
 }
 
+/// Tells the made-up game which stacks wait for it, as a new one does not know that.
+fn keep_waiting(waiting: &[u32]) {
+    for diary in [&OURS, &THEIRS] {
+        diary.with_borrow_mut(|diary| diary.waiting = waiting.to_vec());
+    }
+}
+
 /// Both machines load the same bytes, which are the original's in one game and the port's in the next. Then they have the
 /// same objects, variables and stacks, and go on the same.
 #[test]
@@ -411,7 +435,7 @@ fn machines_go_on_after_loading() {
                 // The game can have put scripts on things before.
                 workers(&mut game, &files, count).0
             };
-            [&OURS, &THEIRS].map(|diary| diary.with_borrow_mut(|diary| diary.waiting.clone_from(&waiting)));
+            keep_waiting(&waiting);
             let what = format!("load {load} of game {seed}");
             let loaded = pair.load(&bytes);
             assert!(loaded.problems.is_empty(), "{what}: {:?}", loaded.problems);
@@ -530,7 +554,7 @@ fn changed_scripts_keep_the_same() {
         let changed = files_by_name(classes.iter().map(|class| (class.name.to_owned(), class.file())));
         for seed in 0..6 {
             let mut random = Random::new(5000 + 100 * index + seed);
-            let count = 1 + seed as u32 % 3;
+            let count = 1 + seed % 3;
             let (mut pair, twins) = workers(&mut game, &files, count);
             let friend = pair.object("Friend", FRIEND);
             for name in ["Best", "Any", "Worker"] {
@@ -549,28 +573,9 @@ fn changed_scripts_keep_the_same() {
             drop(pair);
 
             let mut pair = Pair::new(&mut game, &changed, &KINDS);
-            [&OURS, &THEIRS].map(|diary| diary.with_borrow_mut(|diary| diary.waiting.clone_from(&waiting)));
+            keep_waiting(&waiting);
             let what = format!("{change}, game {seed}");
-            pair.take_logs();
-            let loaded = pair.load(&bytes);
-            let [ours, theirs] = pair.take_logs();
-            let texts = loaded.problems.iter().map(|problem| problem.to_string().to_lowercase());
-            let mut ours: Vec<_> = ours.into_iter().chain(texts).collect();
-            let mut theirs = theirs;
-            // The original says everything as often as it finds it, and this twice in other words.
-            theirs.retain(|text| !text.starts_with("error: failed to read stack frame"));
-            // The port says this once somebody calls the function.
-            theirs.retain(|text| !text.contains("could find no matching static function"));
-            for texts in [&mut ours, &mut theirs] {
-                texts.sort();
-                texts.dedup();
-            }
-            let differences = |some: &[String], others: &[String]| -> Vec<_> {
-                some.iter().filter(|one| !others.contains(one)).cloned().collect()
-            };
-            let differences = [differences(&ours, &theirs), differences(&theirs, &ours)];
-            assert!(differences.iter().all(Vec::is_empty), "only ours and only theirs for {what}: {differences:#?}");
-            problems += ours.len();
+            problems += pair.load_with_log(&bytes, &what);
             let [theirs, ours] = pair.save().map(|data| plain::describe(&read_machine(&data)));
             plain::compare(&ours, &theirs, &format!("the save after {what}"));
 
@@ -586,4 +591,146 @@ fn changed_scripts_keep_the_same() {
     }
     println!("{stacks} stacks, {problems} problems");
     assert!(stacks > 1000 && problems > 500);
+}
+
+/// Something that no game writes.
+type Damage = (&'static str, fn(&mut scripts::Machine));
+
+/// A number that nothing has.
+const NOBODY: u64 = 0x1234_5678;
+
+/// All values of variables, also of functions.
+fn each_value(machine: &mut scripts::Machine, mut change: impl FnMut(&mut Value)) {
+    let objects = machine.objects.iter_mut().flat_map(|object| &mut object.variables.0);
+    let structs = machine.structs.iter_mut().flat_map(|one| &mut one.members.0);
+    let arrays = machine.arrays.iter_mut().flat_map(|array| &mut array.items);
+    let frames = machine.stacks.iter_mut().flat_map(|stack| &mut stack.frames.0);
+    let frames = frames.flat_map(|frame| &mut frame.variables);
+    objects.chain(structs).chain(arrays).chain(frames).for_each(&mut change);
+}
+
+/// Every third function that runs.
+fn some_frames(machine: &mut scripts::Machine) -> impl Iterator<Item = &mut scripts::Frame> {
+    machine.stacks.iter_mut().flat_map(|stack| &mut stack.frames.0).step_by(3)
+}
+
+const DAMAGES: [Damage; 15] = [
+    ("objects that are not there", |machine| {
+        let mut count = 0;
+        each_value(machine, |value| {
+            if let Value::Object { object, .. } = value {
+                count += 1;
+                if count % 4 == 0 {
+                    *object = ObjectNumber(NOBODY);
+                }
+            }
+        });
+    }),
+    ("structs and arrays that are not there", |machine| {
+        machine.structs.truncate(1);
+        machine.arrays.truncate(1);
+    }),
+    ("an object twice", |machine| machine.objects.extend(machine.objects.first().cloned())),
+    ("an object twice, once on nothing", |machine| {
+        let again = machine.objects.first().cloned();
+        machine.objects.extend(again.map(|object| scripts::Object { attached: None, ..object }));
+    }),
+    ("a struct and an array twice", |machine| {
+        machine.structs.extend(machine.structs.first().cloned());
+        machine.arrays.extend(machine.arrays.first().cloned());
+    }),
+    ("a thing that is gone", |machine| {
+        for attached in machine.objects.iter_mut().filter_map(|object| object.attached.as_mut()).step_by(2) {
+            attached.thing = scripts::Thing(Handle::NONE);
+        }
+    }),
+    ("a stack in an object that is not there", |machine| {
+        machine.objects.iter_mut().step_by(2).for_each(|object| object.inside = Some(NOBODY as u32));
+    }),
+    ("a broken object", |machine| {
+        machine.objects.iter_mut().step_by(2).for_each(|object| object.flags.remove(ObjectFlags::VALID));
+    }),
+    ("a function of the game that is one of a script", |machine| {
+        let name = machine.texts.add("Scripted");
+        for frame in some_frames(machine).filter(|frame| frame.function.is_native && frame.function.is_global) {
+            frame.name = name;
+        }
+    }),
+    ("a function with a variable of another type", |machine| {
+        some_frames(machine)
+            .filter_map(|frame| frame.variables.last_mut())
+            .for_each(|value| *value = Value::Bool(true));
+    }),
+    ("a function with too many variables", |machine| {
+        some_frames(machine).for_each(|frame| frame.variables.push(Value::None));
+    }),
+    ("errands of stacks that are not there", |machine| {
+        // One more each. The original does not load a save in which a stack is nowhere.
+        let errand = machine.errands.0.first().cloned();
+        machine.errands.0.extend(errand.map(|errand| scripts::Errand { stack: NOBODY as u32, ..errand }));
+        let one = machine.waiting.0.first().cloned().map(|one| scripts::Suspended { stack: NOBODY as u32, ..one });
+        machine.waiting.0.extend(one.clone());
+        machine.left_over.0.extend(one);
+    }),
+    ("calls of a class that is not there", |machine| {
+        let class = machine.texts.add("Nowhere");
+        let calls = machine.errands.0.iter_mut().filter_map(|errand| errand.call.as_mut());
+        let calls = calls.chain(machine.waiting.0.iter_mut().filter_map(|one| one.call.as_mut()));
+        calls.step_by(2).for_each(|call| call.class = class);
+    }),
+    ("results of a type that is not there", |machine| {
+        let class = machine.texts.add("Nowhere");
+        for one in &mut machine.returns.0 {
+            one.value = Value::Object { class, object: ObjectNumber(0) };
+        }
+    }),
+    ("results for stacks that are not there", |machine| {
+        machine.returns.0.iter_mut().for_each(|one| one.stack = NOBODY as u32);
+    }),
+];
+
+/// Damaged saves, and machines that already have something to do, do the same to both.
+#[test]
+#[ignore = "needs the game's executable"]
+fn damaged_saves_do_the_same() {
+    let (mut game, files) = (game(), files());
+    let mut problems = 0;
+    for (index, (damage, apply)) in (0..).zip(DAMAGES) {
+        for seed in 0..8 {
+            let mut random = Random::new(9000 + 100 * index + seed);
+            let count = 1 + seed % 3;
+            let (mut pair, twins) = workers(&mut game, &files, count);
+            let mut next = 0;
+            for frame in 0..6 + seed {
+                any_frame(&mut pair, &twins, &mut random, &mut next, &format!("frame {frame} before {damage}"));
+            }
+            pair.save();
+            end_waits(&mut pair, &mut random);
+            let mut saved = read_machine(&pair.save()[0]);
+            apply(&mut saved);
+            let bytes = pair::write_machine(&saved);
+            let waiting = OURS.with_borrow(|diary| diary.waiting.clone());
+            drop(pair);
+
+            let (mut pair, twins) = workers(&mut game, &files, count);
+            let friend = pair.object("Friend", FRIEND);
+            keep_waiting(&waiting);
+            let what = format!("{damage}, game {seed}");
+            if seed % 2 == 1 {
+                // Calls that nobody has made yet are dropped, unless the save does not know the object.
+                pair.start(next, "Worker", Some(twins[0]), "Count", ("ann", 3));
+                pair.start(next + 1, "Friend", Some(friend), "Greet", ("ben", 4));
+            }
+            let logs = pair.load_with_log(&bytes, &what);
+            problems += logs;
+            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_machine(&data)));
+            plain::compare(&ours, &theirs, &format!("the save after {what}"));
+            for frame in 0..4 {
+                end_waits(&mut pair, &mut random);
+                pair.frame(PLENTY, PLENTY, &format!("frame {frame} after {what}"));
+            }
+        }
+    }
+    println!("{problems} problems");
+    assert!(problems > 300);
 }

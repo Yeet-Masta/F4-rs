@@ -237,13 +237,12 @@ impl Describer<'_> {
         stacks.sort_by_key(|stack| stack.id);
         for stack in stacks {
             let mut text = format!(
-                "{:?}, waits for game {}, {:?}, returned {}, {:?}, next {:?}, {:?}, unbinds {:?}, {:?}",
+                "{:?}, waits for game {}, {:?}, returned {}, {:?}, {:?}, unbinds {:?}, {:?}",
                 stack.state,
                 stack.waits_for_game,
                 stack.freezing,
                 self.value(&stack.returned),
                 stack.kind,
-                stack.next_frozen,
                 stack.callback,
                 stack.unbinds,
                 stack.resumption,
@@ -278,7 +277,15 @@ impl Describer<'_> {
             let line: Vec<_> = line.map(|one| format!("{}: {}", one.stack, self.call(one.call.as_ref()))).collect();
             self.add(name.into(), format!("{line:#?}"));
         }
-        self.add("frozen".into(), format!("{:?}", machine.frozen));
+        // The original keeps the links to stacks that it lost, and counts them.
+        // What is behind one is only known in the machine, so that what both do next has to show it.
+        let next = |id: u32| machine.stacks.iter().find(|stack| stack.id == id).ok_or(());
+        let first = machine.frozen.map(|(_, first)| next(first));
+        let frozen = std::iter::successors(first, |stack| stack.ok()?.next_frozen.map(next));
+        let frozen: Result<Vec<_>, ()> = frozen.map(|stack| Ok(stack?.id)).collect();
+        if let Ok(frozen) = frozen {
+            self.add(FROZEN.into(), format!("{frozen:?}"));
+        }
         let returns = machine.returns.0.iter();
         let returns: Vec<_> = returns.map(|one| (one.stack, self.value(&one.value))).collect();
         self.add("returns".into(), format!("{returns:?}"));
@@ -287,9 +294,15 @@ impl Describer<'_> {
     }
 }
 
+/// The line with the stopped stacks.
+const FROZEN: &str = "frozen";
+
 /// Says where two machines differ, and panics if they do.
 pub fn compare(ours: &Plain, theirs: &Plain, what: &str) {
     let mut keys: Vec<_> = ours.keys().chain(theirs.keys()).collect();
+    if !theirs.contains_key(FROZEN) {
+        keys.retain(|key| *key != FROZEN);
+    }
     keys.sort();
     keys.dedup();
     let different: Vec<_> = keys.into_iter().filter(|key| ours.get(*key) != theirs.get(*key)).collect();

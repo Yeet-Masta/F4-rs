@@ -436,6 +436,24 @@ impl<'a> Pair<'a> {
         assert_eq!(sorted(ours), sorted(theirs), "the variables after {what}");
     }
 
+    /// Loads the same bytes into both machines, which have to say the same about it. Returns how many problems there are.
+    pub fn load_with_log(&mut self, data: &[u8], what: &str) -> usize {
+        self.take_logs();
+        let loaded = self.load(data);
+        let [mut ours, mut theirs] = self.take_logs();
+        ours.extend(loaded.problems.iter().map(|problem| problem.to_string().to_lowercase()));
+        // The original says everything as often as it finds it, and this twice in other words.
+        theirs.retain(|text| !text.starts_with("error: failed to read stack frame"));
+        // The port says this once somebody calls the function.
+        theirs.retain(|text| !text.contains("could find no matching static function"));
+        let differences = |some: &[String], others: &[String]| -> Vec<_> {
+            some.iter().filter(|one| !others.contains(one)).cloned().collect()
+        };
+        let differences = [differences(&ours, &theirs), differences(&theirs, &ours)];
+        assert!(differences.iter().all(Vec::is_empty), "only ours and only theirs for {what}: {differences:#?}");
+        ours.len()
+    }
+
     /// Lets the original stop its stacks, as it does before it saves.
     fn freeze_original(&self) {
         /// Where the machine says how far it is, and that all stands still.
@@ -467,12 +485,7 @@ impl<'a> Pair<'a> {
         STANDS_STILL.set(false);
 
         let ours = self.machine.save(&self.natives, &mut self.world, &Tickets);
-        let ours = FORMS.with_borrow_mut(|forms| {
-            let mut writer = Writer::new(forms);
-            ours.write(&mut writer);
-            writer.finish()
-        });
-        [storage.data, ours]
+        [storage.data, write_machine(&ours)]
     }
 
     /// The original counts stopped stacks that it could not load, and then crashes when it saves with none of them left.
@@ -507,7 +520,7 @@ impl<'a> Pair<'a> {
         let saved = read_machine(data);
         let loaded = self.machine.load(&self.natives, &mut self.world, &mut Tickets, &saved);
         // The original only says so for some of the problems. The texts of all are in its log.
-        assert!(is_valid || !loaded.problems.is_empty());
+        assert!(is_valid || !loaded.problems.is_empty(), "{:?}", self.original.log());
         loaded
     }
 }
@@ -517,9 +530,13 @@ pub fn read_machine(data: &[u8]) -> scripts::Machine {
     FORMS.with_borrow(|forms| scripts::Machine::read(Reader::new(data, forms, 68)).unwrap())
 }
 
-/// Names the forms of a save by their places in this list from now on.
-pub fn set_forms(forms: FormNumbers) {
-    FORMS.set(forms);
+/// Writes the machine of a save.
+pub fn write_machine(machine: &scripts::Machine) -> Vec<u8> {
+    FORMS.with_borrow_mut(|forms| {
+        let mut writer = Writer::new(forms);
+        machine.write(&mut writer);
+        writer.finish()
+    })
 }
 
 /// The game's own functions for the thing that a script is on, above ours for the number of a form.
