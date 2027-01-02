@@ -271,9 +271,9 @@ address,status,rust_path,note
 0x1402abc80,ported,f4_forms::alias::Alias,
 0x1402abcb0,dropped,,nothing in the executable refers to it
 0x1402abd00,ported,f4_forms::alias::Alias,
-0x1402abd90,todo,,
+0x1402abd90,ported,f4_gameplay::quests::aliases::Quests::follow,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1402ac0e0,dropped,,nothing in the executable refers to it
-0x1402ac170,todo,,
+0x1402ac170,ported,f4_gameplay::quests::aliases::Quests::follow,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1402ac290,dropped,,nothing in the executable refers to it
 0x1402ac310,dropped,,nothing in the executable refers to it
 0x1402ac3a0,dropped,,nothing in the executable refers to it
@@ -282,22 +282,22 @@ address,status,rust_path,note
 0x1402ac490,dropped,,only functions and tables that nothing uses refer to it
 0x1402ac4c0,dropped,,nothing in the executable refers to it
 0x1402ac510,dropped,,nothing in the executable refers to it
-0x1402ac560,todo,,
-0x1402ac600,todo,,
+0x1402ac560,generated,,
+0x1402ac600,generated,,
 0x1402ac6e0,dropped,,nothing in the executable refers to it
 0x1402ac750,merged,,0x1402ac6e0
 0x1402ac7c0,dropped,,nothing in the executable refers to it
 0x1402ac830,dropped,,nothing in the executable refers to it
 0x1402ac8d0,generated,,
-0x1402ac930,todo,,
+0x1402ac930,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x1402ac950,dropped,,nothing in the executable refers to it
-0x1402ac990,todo,,
+0x1402ac990,dropped,,"asks for the kind of an alias, which is an enum here"
 0x1402ac9d0,dropped,,nothing in the executable refers to it
-0x1402aca30,todo,,
+0x1402aca30,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x1402aca40,dropped,,nothing in the executable refers to it
-0x1402aca50,todo,,
+0x1402aca50,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x1402aca60,dropped,,nothing in the executable refers to it
-0x1402aca70,todo,,
+0x1402aca70,dropped,,"asks for the kind of an alias, which is an enum here"
 0x1402aca80,dropped,,nothing in the executable refers to it
 0x1402c0c20,dropped,,nothing in the executable refers to it
 0x1402c0c70,dropped,,nothing in the executable refers to it
@@ -16830,14 +16830,14 @@ address,status,rust_path,note
 0x140568430,merged,,0x1402a2bc0
 0x140568440,merged,,0x1402a2bd0
 0x140568450,todo,,
-0x140568460,todo,,
-0x140568480,todo,,
+0x140568460,generated,,
+0x140568480,generated,,
 0x1405684a0,dropped,,nothing in the executable refers to it
-0x1405684d0,todo,,
-0x1405684f0,todo,,
+0x1405684d0,ported,f4_gameplay::quests::journal::Quests::show_objective,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405684f0,ported,f4_gameplay::quests::text::Quests::objective_text,untested: the original reads the text from the plugin again. Putting words in place of tags is tested
 0x140568540,todo,,
 0x1405685f0,todo,,
-0x1405686b0,todo,,
+0x1405686b0,dropped,,"compares a field, or whether a pointer is there"
 0x1405686c0,dropped,,nothing in the executable refers to it
 0x1405686f0,dropped,,only functions and tables that nothing uses refer to it
 0x140568740,todo,,
@@ -16913,11 +16913,11 @@ address,status,rust_path,note
 0x14056a6c0,dropped,,nothing in the executable refers to it
 0x14056a790,ported,f4_forms::alias::Alias,
 0x14056a870,dropped,,nothing in the executable refers to it
-0x14056a950,todo,,
+0x14056a950,dropped,,"forms stay as long as the game runs, and have no tables beside them"
 0x14056aa90,ported,f4_forms::alias::Alias,
-0x14056aec0,todo,,
-0x14056aff0,todo,,
-0x14056b090,todo,,
+0x14056aec0,dropped,,"finds forms by their numbers, which links do"
+0x14056aff0,ported,f4_gameplay::quests::aliases::Quests::follow,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x14056b090,ported,f4_gameplay::quests::aliases::external,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14056b0d0,dropped,,nothing in the executable refers to it
 0x14056b160,dropped,,nothing in the executable refers to it
 0x14056b180,dropped,,only functions and tables that nothing uses refer to it
@@ -16942,21 +16942,21 @@ address,status,rust_path,note
 0x14056bb00,generated,,
 0x14056bb60,dropped,,nothing in the executable refers to it
 0x14056bbb0,dropped,,nothing in the executable refers to it
-0x14056bbe0,todo,,
+0x14056bbe0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x14056bbf0,dropped,,nothing in the executable refers to it
 0x14056bc10,dropped,,nothing in the executable refers to it
-0x14056bc80,todo,,
+0x14056bc80,ported,f4_gameplay::quests::aliases::Quests::clear_aliases,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14056be00,dropped,,nothing in the executable refers to it
 0x14056be60,dropped,,only functions and tables that nothing uses refer to it
 0x14056bf00,generated,,
 0x14056bf60,dropped,,only functions and tables that nothing uses refer to it
 0x14056c020,dropped,,nothing in the executable refers to it
-0x14056c060,todo,,
+0x14056c060,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x14056c070,dropped,,nothing in the executable refers to it
 0x14056c080,dropped,,nothing in the executable refers to it
 0x14056c090,dropped,,nothing in the executable refers to it
 0x14056c0a0,dropped,,nothing in the executable refers to it
-0x14056c0b0,todo,,
+0x14056c0b0,dropped,,"asks for the kind of an alias, which is an enum here"
 0x14056c0c0,dropped,,nothing in the executable refers to it
 0x14056c0d0,dropped,,nothing in the executable refers to it
 0x14056c0e0,dropped,,nothing in the executable refers to it
@@ -16967,7 +16967,7 @@ address,status,rust_path,note
 0x14056c2c0,dropped,,nothing in the executable refers to it
 0x14056c310,dropped,,nothing in the executable refers to it
 0x14056c330,dropped,,nothing in the executable refers to it
-0x14056c350,todo,,
+0x14056c350,dropped,,only when plugins are loaded again while the game runs
 0x14056c4f0,dropped,,nothing in the executable refers to it
 0x14056c540,dropped,,nothing in the executable refers to it
 0x14056c5a0,generated,,
@@ -17234,21 +17234,21 @@ address,status,rust_path,note
 0x1405743c0,merged,,0x140026ac0
 0x1405746c0,dropped,,nothing in the executable refers to it
 0x140574710,dropped,,nothing in the executable refers to it
-0x140574760,todo,,
-0x1405747c0,todo,,
+0x140574760,generated,,
+0x1405747c0,generated,,
 0x140574810,generated,,
 0x140574880,ported,f4_save::quest::TextSet,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140574a50,ported,f4_save::quest::TextSet,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
-0x140574be0,todo,,
-0x140574ee0,todo,,
-0x140574fc0,todo,,
-0x140575090,todo,,
+0x140574be0,ported,f4_gameplay::quests::text::State::collect_texts,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140574ee0,ported,f4_gameplay::quests::text::TextValues::set_name,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140574fc0,ported,f4_gameplay::quests::text::Quests::update_value,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140575090,ported,f4_gameplay::quests::text::State::form_with_name,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140575170,todo,,
-0x1405752e0,todo,,
-0x140575330,todo,,
-0x1405753c0,todo,,
-0x1405753d0,todo,,
-0x140575430,todo,,
+0x1405752e0,ported,f4_gameplay::quests::text::Quests::update_value,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140575330,ported,f4_gameplay::quests::aliases::Quests::update_name,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405753c0,ported,f4_gameplay::quests::stages::Quests::resolve_entry,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405753d0,ported,f4_gameplay::quests::text::Quests::journal_text,untested: the original reads the text from the plugin again. Putting words in place of tags is tested
+0x140575430,ported,f4_gameplay::quests::text::Quests::complete_text,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405754f0,dropped,,nothing in the executable refers to it
 0x140575520,dropped,,only functions and tables that nothing uses refer to it
 0x140575560,dropped,,nothing in the executable refers to it
@@ -17261,14 +17261,14 @@ address,status,rust_path,note
 0x140575880,dropped,,only functions and tables that nothing uses refer to it
 0x1405758f0,dropped,,nothing in the executable refers to it
 0x140575ae0,dropped,,nothing in the executable refers to it
-0x140575b40,todo,,
+0x140575b40,ported,f4_world::tags::replace,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140575e70,dropped,,nothing in the executable refers to it
 0x140575e90,dropped,,only functions and tables that nothing uses refer to it
 0x140575f30,dropped,,nothing in the executable refers to it
 0x140575fe0,dropped,,nothing in the executable refers to it
 0x140576020,dropped,,nothing in the executable refers to it
 0x1405760d0,dropped,,nothing in the executable refers to it
-0x140576270,todo,,
+0x140576270,ported,f4_gameplay::quests::text::Words::for_tag,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140576330,dropped,,nothing that the game calls leads to it
 0x140576400,dropped,,nothing that the game calls leads to it
 0x1405764c0,dropped,,nothing in the executable refers to it
@@ -17278,10 +17278,10 @@ address,status,rust_path,note
 0x140576670,dropped,,nothing in the executable refers to it
 0x1405766b0,dropped,,nothing in the executable refers to it
 0x1405766e0,dropped,,nothing in the executable refers to it
-0x140576790,todo,,
-0x1405769a0,todo,,
-0x140576af0,todo,,
-0x140576c80,todo,,
+0x140576790,ported,f4_gameplay::quests::text::Words::for_alias,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405769a0,ported,f4_gameplay::quests::text::Words::for_variable,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140576af0,ported,f4_gameplay::quests::text::Words::for_relationship,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140576c80,dropped,,"asks for the kind of an alias, which is an enum here"
 0x140576cd0,dropped,,nothing in the executable refers to it
 0x140576d40,generated,,
 0x140576e30,generated,,
@@ -17292,30 +17292,30 @@ address,status,rust_path,note
 0x1405772b0,todo,,
 0x1405772f0,todo,,
 0x140577330,ported,f4_forms::quest::Objective,
-0x140577380,todo,,
+0x140577380,generated,,
 0x1405773b0,ported,f4_forms::quest::Objective,
-0x140577410,todo,,
+0x140577410,dropped,,"finds forms by their numbers, which links do"
 0x140577480,ported,f4_forms::quest::Objective,
 0x140577550,ported,f4_forms::quest::Objective,
 0x140577650,dropped,,nothing in the executable refers to it
-0x140577760,todo,,
-0x140577840,todo,,
-0x140577940,todo,,
-0x1405779c0,todo,,
-0x140577a40,todo,,
-0x140577bd0,todo,,
-0x140577c00,todo,,
+0x140577760,ported,f4_gameplay::quests::journal::Journal::forget_targets,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140577840,ported,f4_gameplay::quests::journal::Quests::set_objective,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140577940,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405779c0,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140577a40,ported,f4_gameplay::quests::journal::block,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140577bd0,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
+0x140577c00,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
 0x140577c30,dropped,,nothing in the executable refers to it
 0x140577c70,dropped,,nothing in the executable refers to it
 0x140577ca0,dropped,,only functions and tables that nothing uses refer to it
-0x140577cd0,todo,,
+0x140577cd0,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
 0x140577d80,dropped,,nothing in the executable refers to it
 0x140577e00,dropped,,nothing in the executable refers to it
 0x140577e90,dropped,,nothing in the executable refers to it
 0x140577ee0,dropped,,only functions and tables that nothing uses refer to it
 0x140577f60,dropped,,nothing in the executable refers to it
 0x140577f80,dropped,,only functions and tables that nothing uses refer to it
-0x140577fb0,todo,,
+0x140577fb0,generated,,
 0x140578130,dropped,,nothing in the executable refers to it
 0x140578180,dropped,,nothing in the executable refers to it
 0x1405781d0,dropped,,nothing in the executable refers to it
@@ -17324,8 +17324,8 @@ address,status,rust_path,note
 0x1405782c0,dropped,,nothing in the executable refers to it
 0x140578310,dropped,,nothing in the executable refers to it
 0x140578370,dropped,,nothing in the executable refers to it
-0x1405783d0,todo,,
-0x140578520,todo,,
+0x1405783d0,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140578520,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140578670,dropped,,nothing in the executable refers to it
 0x1405786b0,dropped,,nothing in the executable refers to it
 0x140578720,dropped,,nothing in the executable refers to it
@@ -17370,17 +17370,17 @@ address,status,rust_path,note
 0x140579ee0,dropped,,nothing in the executable refers to it
 0x140579f40,ported,f4_forms::alias::Alias,
 0x140579fb0,dropped,,nothing in the executable refers to it
-0x14057a030,todo,,
-0x14057aaf0,todo,,
-0x14057b100,todo,,
-0x14057b600,todo,,
+0x14057a030,dropped,,"forms stay as long as the game runs, and have no tables beside them"
+0x14057aaf0,dropped,,"forms stay as long as the game runs, and have no tables beside them"
+0x14057b100,ported,f4_gameplay::quests::aliases::Quests::begin_role,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x14057b600,ported,f4_gameplay::quests::aliases::Quests::end_role,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14057b8d0,todo,,
 0x14057b9d0,ported,f4_forms::alias::Alias,
-0x14057d2f0,todo,,
+0x14057d2f0,dropped,,"finds forms by their numbers, which links do"
 0x14057e010,ported,f4_forms::alias::AliasGifts,
 0x14057e080,ported,f4_forms::alias::AliasGifts,
-0x14057e0f0,todo,,
-0x14057e210,todo,,
+0x14057e0f0,ported,f4_gameplay::quests::aliases::Quests::follow,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x14057e210,ported,f4_gameplay::quests::aliases::external,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14057e260,ported,f4_forms::alias::AliasGifts,
 0x14057e4a0,ported,f4_forms::alias::AliasGifts,
 0x14057e720,dropped,,nothing in the executable refers to it
@@ -17542,19 +17542,19 @@ address,status,rust_path,note
 0x1405855f0,generated,,
 0x140585600,generated,,
 0x140585610,generated,,
-0x140585620,todo,,
+0x140585620,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x140585630,dropped,,nothing in the executable refers to it
-0x140585640,todo,,
-0x140585660,todo,,
-0x140585670,todo,,
+0x140585640,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x140585660,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x140585670,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x140585680,dropped,,nothing in the executable refers to it
-0x140585690,todo,,
-0x1405856a0,todo,,
-0x1405856b0,todo,,
-0x1405856c0,todo,,
-0x1405856d0,todo,,
+0x140585690,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x1405856a0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x1405856b0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x1405856c0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x1405856d0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x1405856e0,dropped,,nothing in the executable refers to it
-0x1405856f0,todo,,
+0x1405856f0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x140585700,dropped,,nothing in the executable refers to it
 0x140585710,dropped,,nothing in the executable refers to it
 0x140585720,dropped,,nothing in the executable refers to it
@@ -17569,8 +17569,8 @@ address,status,rust_path,note
 0x1405857b0,dropped,,nothing in the executable refers to it
 0x1405857c0,dropped,,nothing in the executable refers to it
 0x1405857d0,dropped,,nothing in the executable refers to it
-0x140585830,todo,,
-0x140585840,todo,,
+0x140585830,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x140585840,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x140585870,dropped,,nothing in the executable refers to it
 0x140585880,dropped,,nothing in the executable refers to it
 0x140585890,dropped,,nothing in the executable refers to it
@@ -17583,9 +17583,9 @@ address,status,rust_path,note
 0x140585900,dropped,,nothing in the executable refers to it
 0x140585910,dropped,,nothing in the executable refers to it
 0x140585920,dropped,,nothing in the executable refers to it
-0x140585930,todo,,
+0x140585930,dropped,,"asks for the kind of an alias, which is an enum here"
 0x140585940,dropped,,nothing in the executable refers to it
-0x140585950,todo,,
+0x140585950,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x140585960,dropped,,nothing in the executable refers to it
 0x140585970,dropped,,nothing in the executable refers to it
 0x140585980,dropped,,nothing in the executable refers to it
@@ -19372,59 +19372,59 @@ address,status,rust_path,note
 0x1405d4060,dropped,,nothing in the executable refers to it
 0x1405d40a0,dropped,,nothing in the executable refers to it
 0x1405d40d0,dropped,,only functions and tables that nothing uses refer to it
-0x1405d4100,todo,,
-0x1405d4130,todo,,
+0x1405d4100,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
+0x1405d4130,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
 0x1405d4160,dropped,,nothing in the executable refers to it
-0x1405d4190,todo,,
-0x1405d41c0,todo,,
+0x1405d4190,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
+0x1405d41c0,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
 0x1405d41f0,dropped,,nothing in the executable refers to it
 0x1405d4250,ported,f4_forms::quest::Quest,
-0x1405d4500,todo,,
+0x1405d4500,generated,,
 0x1405d4860,ported,f4_forms::quest::Quest,
 0x1405d48b0,ported,f4_forms::quest::Quest,
-0x1405d4a70,todo,,
-0x1405d4b30,todo,,
+0x1405d4a70,generated,,
+0x1405d4b30,generated,,
 0x1405d4b60,ported,f4_forms::quest::Quest,
 0x1405d5560,ported,f4_forms::quest::Quest,
 0x1405d5760,todo,,
 0x1405d5770,todo,,
-0x1405d57f0,todo,,
+0x1405d57f0,ported,f4_gameplay::quests::state::State::new,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d5cc0,todo,,
 0x1405d5cd0,todo,,
 0x1405d5d00,dropped,,nothing in the executable refers to it
 0x1405d5d30,todo,,
 0x1405d5df0,dropped,,nothing in the executable refers to it
 0x1405d5e60,todo,,
-0x1405d5f30,todo,,
-0x1405d5fc0,todo,,
-0x1405d6060,todo,,
-0x1405d6110,todo,,
-0x1405d61a0,todo,,
-0x1405d6230,todo,,
+0x1405d5f30,ported,f4_gameplay::quests::state::stage_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d5fc0,ported,f4_gameplay::quests::state::objective_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6060,ported,f4_gameplay::quests::journal::Quests::announce,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6110,ported,f4_gameplay::quests::journal::Quests::complete_objectives,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d61a0,ported,f4_gameplay::quests::journal::Quests::fail_objectives,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6230,ported,f4_gameplay::quests::journal::block,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d6400,todo,,
 0x1405d6490,todo,,
 0x1405d6510,todo,,
-0x1405d65c0,todo,,
+0x1405d65c0,dropped,,sets a flag
 0x1405d6600,todo,,
-0x1405d6690,todo,,
-0x1405d6780,todo,,
+0x1405d6690,ported,f4_gameplay::quests::stages::Quests::fail,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6780,dropped,,sets a flag
 0x1405d67d0,todo,,
-0x1405d69b0,todo,,
-0x1405d6aa0,todo,,
-0x1405d6ac0,todo,,
-0x1405d6b10,todo,,
+0x1405d69b0,ported,f4_gameplay::quests::stages::Quests::complete,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6aa0,dropped,,gives out a field
+0x1405d6ac0,ported,f4_gameplay::quests::stages::Quests::set_active,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6b10,dropped,,"only for the search that stops in the middle and goes on in the next frame, which the port does at once"
 0x1405d6d10,dropped,,nothing that the game calls leads to it
-0x1405d6dc0,todo,,
-0x1405d6e90,todo,,
-0x1405d6ef0,todo,,
-0x1405d6fa0,todo,,
+0x1405d6dc0,dropped,,looks into a list of the record
+0x1405d6e90,ported,f4_gameplay::quests::running::sort,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6ef0,ported,f4_gameplay::quests::stages::Quests::enter_stages,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d6fa0,ported,f4_gameplay::quests::stages::Quests::enter_stages,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d7050,dropped,,nothing in the executable refers to it
-0x1405d70c0,todo,,
-0x1405d71e0,todo,,
-0x1405d7370,todo,,
+0x1405d70c0,ported,f4_gameplay::quests::running::Quests::start_now,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d71e0,ported,f4_gameplay::quests::stages::Quests::set_stage,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d7370,ported,f4_gameplay::quests::state::State::is_stage_done,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d7420,todo,,
-0x1405d76d0,todo,,
-0x1405d76e0,todo,,
+0x1405d76d0,ported,f4_gameplay::quests::state::State::stage,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d76e0,ported,f4_gameplay::quests::stages::Quests::reset,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d7a20,todo,,
 0x1405d7a90,dropped,,nothing in the executable refers to it
 0x1405d7af0,todo,,
@@ -19439,10 +19439,10 @@ address,status,rust_path,note
 0x1405d7d30,todo,,
 0x1405d7db0,todo,,
 0x1405d7e40,todo,,
-0x1405d7e60,todo,,
-0x1405d7e90,todo,,
+0x1405d7e60,ported,f4_gameplay::quests::journal::Quests::update_targets,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d7e90,ported,f4_gameplay::quests::journal::Quests::update_targets,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d7ec0,todo,,
-0x1405d7f80,todo,,
+0x1405d7f80,ported,f4_gameplay::quests::state::stage_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d8020,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1405d8480,todo,,
 0x1405d8f80,todo,,
@@ -19453,57 +19453,57 @@ address,status,rust_path,note
 0x1405d9520,ported,f4_save::quest::SharedQuests,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x1405d9620,todo,,
 0x1405d9650,todo,,
-0x1405d96c0,todo,,
-0x1405d97a0,todo,,
-0x1405d9880,todo,,
-0x1405d98e0,todo,,
-0x1405d9930,todo,,
-0x1405d9980,todo,,
+0x1405d96c0,ported,f4_gameplay::quests::text::Quests::update_value,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d97a0,ported,f4_gameplay::quests::text::Texts::forget_current,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d9880,ported,f4_gameplay::quests::aliases::Quests::update_name,untested: the game has nothing that a test can listen to
+0x1405d98e0,ported,f4_gameplay::quests::state::alias_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d9930,ported,f4_gameplay::quests::text::Words::alias,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405d9980,ported,f4_gameplay::quests::state::alias_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d9a10,dropped,,nothing in the executable refers to it
 0x1405d9a80,dropped,,nothing in the executable refers to it
-0x1405d9ab0,todo,,
+0x1405d9ab0,ported,f4_gameplay::quests::state::alias_flags,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405d9b50,todo,,
-0x1405da060,todo,,
-0x1405da140,todo,,
-0x1405daa60,todo,,
-0x1405dadd0,todo,,
-0x1405daf40,todo,,
-0x1405dafe0,todo,,
-0x1405db0b0,todo,,
-0x1405db200,todo,,
-0x1405db3c0,todo,,
-0x1405db480,todo,,
-0x1405db540,todo,,
-0x1405db5b0,todo,,
-0x1405db690,todo,,
-0x1405db770,todo,,
-0x1405db890,todo,,
-0x1405dbba0,todo,,
-0x1405dbc10,todo,,
-0x1405dbcf0,todo,,
-0x1405dbd90,todo,,
-0x1405dbe80,todo,,
-0x1405dbf30,todo,,
-0x1405dc1e0,todo,,
-0x1405dca50,todo,,
-0x1405dce70,todo,,
+0x1405da060,ported,f4_gameplay::quests::running::Quests::end,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405da140,ported,f4_gameplay::quests::fill::Quests::fill_aliases,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405daa60,ported,f4_gameplay::quests::aliases::Quests::clear_aliases,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dadd0,ported,f4_gameplay::quests::fill::Quests::fill_aliases,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405daf40,ported,f4_gameplay::quests::aliases::Quests::clear_reference,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dafe0,ported,f4_gameplay::quests::fill::State::add,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405db0b0,ported,f4_gameplay::quests::aliases::Quests::force_reference,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405db200,ported,f4_gameplay::quests::aliases::Quests::clear_references,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405db3c0,ported,f4_gameplay::quests::aliases::Quests::add_reference,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405db480,ported,f4_gameplay::quests::aliases::Quests::remove_reference,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405db540,dropped,,looks into the list State::references
+0x1405db5b0,dropped,,looks into the list State::references
+0x1405db690,dropped,,looks into the list State::references
+0x1405db770,ported,f4_gameplay::quests::aliases::Quests::clear_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405db890,ported,f4_gameplay::quests::aliases::Quests::force_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dbba0,ported,f4_gameplay::quests::fill::Filling::can_be_place,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405dbc10,ported,f4_gameplay::quests::fill::Filling::can_be,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405dbcf0,ported,f4_gameplay::quests::fill::Filling::allows,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405dbd90,ported,f4_gameplay::quests::aliases::Quests::is_reserved,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dbe80,ported,f4_gameplay::quests::aliases::Quests::release_all,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dbf30,ported,f4_gameplay::quests::aliases::Quests::reserve_all,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dc1e0,ported,f4_gameplay::quests::fill::Filling::find_place,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405dca50,dropped,,writes into the log or the console
+0x1405dce70,ported,f4_gameplay::quests::state::State::references,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405dcf00,dropped,,only functions and tables that nothing uses refer to it
-0x1405dcf60,todo,,
-0x1405dcfd0,todo,,
-0x1405dd0a0,todo,,
+0x1405dcf60,ported,f4_gameplay::quests::state::State::reference,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dcfd0,dropped,,looks into the list State::references
+0x1405dd0a0,ported,f4_gameplay::quests::state::State::place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405dd160,todo,,
 0x1405dd1d0,todo,,
 0x1405dd290,todo,,
 0x1405dd3b0,dropped,,nothing in the executable refers to it
 0x1405dd3f0,todo,,
-0x1405dd490,todo,,
-0x1405dd5a0,todo,,
-0x1405dd5f0,todo,,
-0x1405dd640,todo,,
-0x1405dd6f0,todo,,
-0x1405dd770,todo,,
-0x1405dd7e0,todo,,
-0x1405dd850,todo,,
+0x1405dd490,dropped,,"only for the search that stops in the middle and goes on in the next frame, which the port does at once"
+0x1405dd5a0,ported,f4_gameplay::quests::text::Texts::get,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dd5f0,ported,f4_gameplay::quests::text::Texts::get,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dd640,ported,f4_gameplay::quests::text::State::collect_texts,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dd6f0,ported,f4_gameplay::quests::stages::Quests::resolve_entry,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405dd770,ported,f4_gameplay::quests::text::Quests::journal_text,untested: the original reads the text from the plugin again. Putting words in place of tags is tested
+0x1405dd7e0,ported,f4_gameplay::quests::text::Quests::journal_text,untested: the original reads the text from the plugin again. Putting words in place of tags is tested
+0x1405dd850,ported,f4_gameplay::quests::text::Quests::journal_text,untested: the original reads the text from the plugin again. Putting words in place of tags is tested
 0x1405dd970,ported,f4_gameplay::dialogue::chooser::Chooser::collect_of_quest,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1405dda80,dropped,,only functions and tables that nothing uses refer to it
 0x1405ddba0,ported,f4_gameplay::dialogue::chooser::Chooser::collect_of_quest,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
@@ -19511,7 +19511,7 @@ address,status,rust_path,note
 0x1405de200,todo,,
 0x1405de450,todo,,
 0x1405de630,todo,,
-0x1405de950,todo,,
+0x1405de950,ported,f4_gameplay::quests::aliases::Quests::loaded,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405df6f0,todo,,
 0x1405df8a0,ported,f4_gameplay::dialogue::topics::quest_of,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1405dfa80,todo,,
@@ -19521,41 +19521,41 @@ address,status,rust_path,note
 0x1405dff20,dropped,,nothing in the executable refers to it
 0x1405dff60,dropped,,nothing in the executable refers to it
 0x1405dffa0,todo,,
-0x1405dffc0,todo,,
-0x1405e0280,todo,,
+0x1405dffc0,ported,f4_gameplay::quests::aliases::Quests::take,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405e0280,ported,f4_gameplay::quests::aliases::Quests::give,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405e0540,dropped,,nothing in the executable refers to it
 0x1405e05a0,dropped,,nothing in the executable refers to it
 0x1405e0600,ported,f4_forms::quest::Quest,
 0x1405e0740,dropped,,nothing in the executable refers to it
-0x1405e07d0,todo,,
+0x1405e07d0,dropped,,"a table of functions by how an alias is filled, which is a match here"
 0x1405e0850,ported,f4_forms::quest::Objective,
-0x1405e0950,todo,,
-0x1405e2ab0,todo,,
-0x1405e2af0,todo,,
-0x1405e2ba0,todo,,
-0x1405e2c50,todo,,
+0x1405e0950,ported,f4_gameplay::quests::fill::Filling::find_reference,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e2ab0,ported,f4_gameplay::quests::state::State::has,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e2af0,ported,f4_gameplay::quests::fill::Filling::place_by_conditions,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e2ba0,ported,f4_gameplay::quests::state::alias_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405e2c50,ported,f4_gameplay::quests::state::alias_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405e2d10,dropped,,nothing in the executable refers to it
 0x1405e2d30,todo,,
 0x1405e2ee0,dropped,,only functions and tables that nothing uses refer to it
 0x1405e2f10,dropped,,nothing in the executable refers to it
-0x1405e2f30,todo,,
-0x1405e2fd0,todo,,
+0x1405e2f30,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
+0x1405e2fd0,dropped,,"quests write what happens into the list Quests::requests, so nobody signs up for it"
 0x1405e3070,todo,,
 0x1405e30a0,dropped,,nothing in the executable refers to it
 0x1405e30e0,dropped,,nothing in the executable refers to it
 0x1405e3130,dropped,,only functions and tables that nothing uses refer to it
 0x1405e3190,dropped,,only functions and tables that nothing uses refer to it
 0x1405e3230,dropped,,only functions and tables that nothing uses refer to it
-0x1405e32d0,todo,,
+0x1405e32d0,ported,f4_gameplay::quests::aliases::Quests::reserve,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405e35c0,dropped,,nothing in the executable refers to it
 0x1405e3650,dropped,,nothing in the executable refers to it
-0x1405e36d0,todo,,
-0x1405e3780,todo,,
+0x1405e36d0,dropped,,"only for the search that stops in the middle and goes on in the next frame, which the port does at once"
+0x1405e3780,dropped,,"only for the search that stops in the middle and goes on in the next frame, which the port does at once"
 0x1405e3890,todo,,
-0x1405e3930,todo,,
-0x1405e3a70,todo,,
-0x1405e3b80,todo,,
-0x1405e3cd0,todo,,
+0x1405e3930,ported,f4_gameplay::quests::fill::Filling::named_by_event,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e3a70,ported,f4_gameplay::quests::fill::Filling::closest,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e3b80,ported,f4_gameplay::quests::fill::Filling::place_by_conditions,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e3cd0,dropped,,writes into the log or the console
 0x1405e3ee0,dropped,,nothing in the executable refers to it
 0x1405e3f70,todo,,
 0x1405e40d0,dropped,,nothing in the executable refers to it
@@ -19612,10 +19612,10 @@ address,status,rust_path,note
 0x1405e5580,merged,,0x14021ef30
 0x1405e5630,merged,,0x14021ef30
 0x1405e56e0,merged,,0x14021ef30
-0x1405e5790,todo,,
-0x1405e57e0,todo,,
+0x1405e5790,generated,,
+0x1405e57e0,ported,f4_gameplay::quests::fill::sort,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405e58d0,todo,,
-0x1405e59a0,todo,,
+0x1405e59a0,ported,f4_gameplay::quests::fill::sort,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405e5aa0,merged,,0x140e32560
 0x1405e5b30,merged,,0x140e32560
 0x1405e5bc0,merged,,0x14001c170
@@ -19653,12 +19653,12 @@ address,status,rust_path,note
 0x1405e7000,dropped,,nothing in the executable refers to it
 0x1405e70a0,dropped,,nothing in the executable refers to it
 0x1405e7150,todo,,
-0x1405e7280,todo,,
+0x1405e7280,generated,,
 0x1405e7380,merged,,0x140221a40
 0x1405e7410,merged,,0x140221a40
 0x1405e74a0,merged,,0x140221a40
 0x1405e7530,dropped,,nothing in the executable refers to it
-0x1405e75b0,todo,,
+0x1405e75b0,ported,f4_gameplay::quests::state::alias_flags,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405e76a0,dropped,,nothing that the game calls leads to it
 0x1405e7740,dropped,,only functions and tables that nothing uses refer to it
 0x1405e77c0,dropped,,nothing that the game calls leads to it
@@ -19692,9 +19692,9 @@ address,status,rust_path,note
 0x1405e8a00,dropped,,nothing in the executable refers to it
 0x1405e8a80,dropped,,nothing in the executable refers to it
 0x1405e8af0,dropped,,nothing in the executable refers to it
-0x1405e8be0,todo,,
-0x1405e8d10,todo,,
-0x1405e8e30,todo,,
+0x1405e8be0,ported,f4_gameplay::quests::state::State::has,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e8d10,ported,f4_gameplay::quests::fill::Quests::fill_aliases,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405e8e30,ported,f4_gameplay::quests::aliases::Quests::is_shared,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405e8ef0,todo,,
 0x1405e8fc0,todo,,
 0x1405e9070,merged,,0x140223970
@@ -19725,7 +19725,7 @@ address,status,rust_path,note
 0x1405ea560,todo,,
 0x1405ea5f0,dropped,,nothing in the executable refers to it
 0x1405ea620,todo,,
-0x1405ea740,todo,,
+0x1405ea740,ported,f4_gameplay::quests::event::Event::references,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405ea7c0,merged,,0x140227b40
 0x1405ea860,dropped,,nothing in the executable refers to it
 0x1405ea8d0,dropped,,nothing in the executable refers to it
@@ -19755,7 +19755,7 @@ address,status,rust_path,note
 0x1405ebc10,dropped,,nothing in the executable refers to it
 0x1405ebc70,dropped,,nothing in the executable refers to it
 0x1405ebcd0,dropped,,only functions and tables that nothing uses refer to it
-0x1405ebd30,todo,,
+0x1405ebd30,generated,,
 0x1405ebd90,dropped,,nothing in the executable refers to it
 0x1405ebdf0,dropped,,nothing in the executable refers to it
 0x1405ebe50,dropped,,nothing in the executable refers to it
@@ -19769,7 +19769,7 @@ address,status,rust_path,note
 0x1405ec290,merged,,0x14001df00
 0x1405ec310,dropped,,nothing in the executable refers to it
 0x1405ec330,dropped,,nothing in the executable refers to it
-0x1405ec3a0,todo,,
+0x1405ec3a0,generated,,
 0x1405ec410,generated,,
 0x1405ec580,generated,,
 0x1405ec6f0,generated,,
@@ -19778,10 +19778,10 @@ address,status,rust_path,note
 0x1405ec920,dropped,,only functions and tables that nothing uses refer to it
 0x1405ec9b0,dropped,,only functions and tables that nothing uses refer to it
 0x1405eca50,dropped,,nothing in the executable refers to it
-0x1405eca90,todo,,
-0x1405ecbe0,todo,,
-0x1405ecd30,todo,,
-0x1405ecf10,todo,,
+0x1405eca90,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405ecbe0,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405ecd30,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405ecf10,ported,f4_gameplay::quests::journal::Quests::update_targets_of,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405ed0e0,dropped,,nothing in the executable refers to it
 0x1405ed130,dropped,,nothing in the executable refers to it
 0x1405ed180,dropped,,nothing in the executable refers to it
@@ -19824,7 +19824,7 @@ address,status,rust_path,note
 0x1405ee040,dropped,,nothing in the executable refers to it
 0x1405ee070,dropped,,nothing in the executable refers to it
 0x1405ee1c0,dropped,,nothing in the executable refers to it
-0x1405ee2e0,todo,,
+0x1405ee2e0,generated,,
 0x1405ee390,dropped,,nothing in the executable refers to it
 0x1405ee570,todo,,
 0x1405ee640,dropped,,nothing in the executable refers to it
@@ -19842,10 +19842,10 @@ address,status,rust_path,note
 0x1405ee960,dropped,,nothing in the executable refers to it
 0x1405ee9a0,dropped,,nothing in the executable refers to it
 0x1405ee9d0,dropped,,nothing in the executable refers to it
-0x1405eea10,todo,,
+0x1405eea10,generated,,
 0x1405eeaa0,dropped,,nothing in the executable refers to it
 0x1405eeae0,dropped,,nothing in the executable refers to it
-0x1405eeb20,todo,,
+0x1405eeb20,generated,,
 0x1405eed50,merged,,0x140364870
 0x1405eee30,dropped,,nothing in the executable refers to it
 0x1405eeed0,dropped,,nothing in the executable refers to it
@@ -19872,15 +19872,15 @@ address,status,rust_path,note
 0x1405effc0,dropped,,nothing in the executable refers to it
 0x1405f00c0,dropped,,nothing in the executable refers to it
 0x1405f01c0,todo,,
-0x1405f02a0,todo,,
+0x1405f02a0,ported,f4_gameplay::quests::fill::Filling::is_good,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405f03c0,dropped,,nothing in the executable refers to it
 0x1405f0440,todo,,
-0x1405f0450,todo,,
+0x1405f0450,ported,f4_gameplay::quests::fill::Filling::is_good_unloaded,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405f05c0,dropped,,nothing in the executable refers to it
 0x1405f0620,dropped,,nothing in the executable refers to it
-0x1405f0680,todo,,
-0x1405f0740,todo,,
-0x1405f08a0,todo,,
+0x1405f0680,ported,f4_gameplay::quests::fill::Filling::only_one,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405f0740,ported,f4_gameplay::quests::fill::Filling::by_conditions,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
+0x1405f08a0,ported,f4_gameplay::quests::fill::Filling::place_by_conditions,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405f0ac0,dropped,,nothing in the executable refers to it
 0x1405f0b80,dropped,,nothing in the executable refers to it
 0x1405f0bd0,todo,,
@@ -19917,7 +19917,7 @@ address,status,rust_path,note
 0x1405f1940,generated,,
 0x1405f19c0,dropped,,nothing in the executable refers to it
 0x1405f19f0,dropped,,nothing in the executable refers to it
-0x1405f1a20,todo,,
+0x1405f1a20,ported,f4_gameplay::quests::fill::State::add,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405f1a60,dropped,,nothing in the executable refers to it
 0x1405f1b00,todo,,
 0x1405f1ca0,dropped,,nothing in the executable refers to it
@@ -19936,7 +19936,7 @@ address,status,rust_path,note
 0x1405f2070,dropped,,only functions and tables that nothing uses refer to it
 0x1405f20b0,dropped,,nothing in the executable refers to it
 0x1405f20f0,dropped,,nothing in the executable refers to it
-0x1405f2130,todo,,
+0x1405f2130,ported,f4_gameplay::quests::fill::State::add,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405f21c0,generated,,
 0x1405f2210,generated,,
 0x1405f2220,dropped,,nothing in the executable refers to it
@@ -19970,7 +19970,7 @@ address,status,rust_path,note
 0x1405f2f60,dropped,,nothing in the executable refers to it
 0x1405f2fd0,dropped,,nothing in the executable refers to it
 0x1405f3010,dropped,,nothing in the executable refers to it
-0x1405f3070,todo,,
+0x1405f3070,ported,f4_gameplay::quests::aliases::Quests::take_first,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405f3200,generated,,
 0x1405f3290,dropped,,nothing in the executable refers to it
 0x1405f3330,generated,,
@@ -19995,7 +19995,7 @@ address,status,rust_path,note
 0x1405f3720,dropped,,nothing in the executable refers to it
 0x1405f3730,generated,,
 0x1405f37c0,generated,,
-0x1405f3840,todo,,
+0x1405f3840,ported,f4_gameplay::quests::state::State::reference,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405f39c0,todo,,
 0x1405f3af0,dropped,,nothing in the executable refers to it
 0x1405f3b50,dropped,,nothing in the executable refers to it
@@ -20005,7 +20005,7 @@ address,status,rust_path,note
 0x1405f3dd0,todo,,
 0x1405f3ea0,todo,,
 0x1405f3ec0,todo,,
-0x1405f3ef0,todo,,
+0x1405f3ef0,generated,,
 0x1405f3f00,merged,,0x1402a2bb0
 0x1405f3f10,dropped,,nothing in the executable refers to it
 0x1405f3f20,dropped,,nothing in the executable refers to it
@@ -20015,21 +20015,21 @@ address,status,rust_path,note
 0x1405f4000,generated,,
 0x1405f4090,merged,,0x14055b7a0
 0x1405f40a0,merged,,0x1402a2bd0
-0x1405f40b0,todo,,
+0x1405f40b0,generated,,
 0x1405f40c0,dropped,,nothing in the executable refers to it
 0x1405f40e0,dropped,,nothing in the executable refers to it
 0x1405f4100,dropped,,nothing in the executable refers to it
 0x1405f4110,dropped,,nothing in the executable refers to it
 0x1405f41d0,dropped,,nothing in the executable refers to it
-0x1405f42c0,todo,,
-0x1405f4480,todo,,
-0x1405f4640,todo,,
+0x1405f42c0,generated,,
+0x1405f4480,generated,,
+0x1405f4640,generated,,
 0x1405f4800,dropped,,only functions and tables that nothing uses refer to it
 0x1405f48a0,dropped,,nothing in the executable refers to it
 0x1405f4910,dropped,,nothing in the executable refers to it
-0x1405f4950,todo,,
+0x1405f4950,dropped,,"asks for the kind of an alias, which is an enum here"
 0x1405f4990,dropped,,nothing in the executable refers to it
-0x1405f49d0,todo,,
+0x1405f49d0,ported,f4_gameplay::quests::aliases::Quests::follow_external,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405f4b60,dropped,,nothing in the executable refers to it
 0x1405f4b90,dropped,,nothing in the executable refers to it
 0x1405f4bc0,dropped,,nothing in the executable refers to it
@@ -20045,7 +20045,7 @@ address,status,rust_path,note
 0x1405f4e00,generated,,
 0x1405f4e10,merged,,0x1409e4380
 0x1405f5110,merged,,0x1409e4380
-0x1405f5410,todo,,
+0x1405f5410,ported,f4_gameplay::quests::aliases::Quests::take_place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405f5630,todo,,
 0x1405f5650,dropped,,nothing in the executable refers to it
 0x1405f5660,dropped,,nothing in the executable refers to it
@@ -20064,19 +20064,19 @@ address,status,rust_path,note
 0x1405f5740,dropped,,nothing in the executable refers to it
 0x1405f5750,dropped,,nothing in the executable refers to it
 0x1405f5760,dropped,,only functions and tables that nothing uses refer to it
-0x1405f5770,todo,,
+0x1405f5770,dropped,,gives out a field
 0x1405f5780,dropped,,nothing in the executable refers to it
 0x1405f57e0,dropped,,only functions and tables that nothing uses refer to it
-0x1405f58c0,todo,,
-0x1405f58e0,todo,,
+0x1405f58c0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
+0x1405f58e0,dropped,,"reads the union behind how an alias is filled, which is an enum here"
 0x1405f58f0,dropped,,nothing in the executable refers to it
 0x1405f5900,dropped,,nothing in the executable refers to it
 0x1405f5920,dropped,,nothing in the executable refers to it
 0x1405f5930,dropped,,nothing in the executable refers to it
 0x1405f5940,dropped,,nothing in the executable refers to it
 0x1405f5950,dropped,,nothing in the executable refers to it
-0x1405f5960,todo,,
-0x1405f5d90,todo,,
+0x1405f5960,dropped,,gives out a field
+0x1405f5d90,dropped,,"only for the search that stops in the middle and goes on in the next frame, which the port does at once"
 0x1405f5e20,generated,,
 0x1405f5e50,dropped,,nothing in the executable refers to it
 0x1405f5e80,merged,,0x140025040
@@ -20117,7 +20117,7 @@ address,status,rust_path,note
 0x1405f6fd0,dropped,,nothing in the executable refers to it
 0x1405f7040,dropped,,nothing in the executable refers to it
 0x1405f70d0,dropped,,nothing in the executable refers to it
-0x1405f7160,todo,,
+0x1405f7160,dropped,,"only for the search that stops in the middle and goes on in the next frame, which the port does at once"
 0x1405f71d0,todo,,
 0x1405f7450,dropped,,nothing in the executable refers to it
 0x1405f7490,dropped,,nothing in the executable refers to it
@@ -20150,27 +20150,27 @@ address,status,rust_path,note
 0x1405f81a0,todo,,
 0x1405f8240,merged,,0x140026ac0
 0x1405f83e0,merged,,0x140026ac0
-0x1405f8580,todo,,
+0x1405f8580,ported,f4_gameplay::quests::aliases::Quests::update_followers,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405f88e0,dropped,,nothing in the executable refers to it
 0x1405f8d70,dropped,,nothing in the executable refers to it
 0x1405f8dc0,dropped,,nothing in the executable refers to it
 0x1405f8e10,ported,f4_forms::quest::Stage,
 0x1405f8e40,generated,,
 0x1405f8e90,ported,f4_forms::quest::Stage,
-0x1405f8ef0,todo,,
-0x1405f8f10,todo,,
+0x1405f8ef0,dropped,,looks into a list of the record
+0x1405f8f10,dropped,,looks into a list of the record
 0x1405f8f80,ported,f4_forms::quest::Stage,
-0x1405f9010,todo,,
+0x1405f9010,dropped,,"finds forms by their numbers, which links do"
 0x1405f9050,dropped,,nothing in the executable refers to it
-0x1405f9070,todo,,
-0x1405f90b0,todo,,
+0x1405f9070,ported,f4_gameplay::quests::text::State::collect_texts,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405f90b0,ported,f4_gameplay::quests::stages::Quests::enter_stage,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405f91b0,ported,f4_forms::quest::StageEntry,
 0x1405f9210,ported,f4_forms::quest::StageEntry,
 0x1405f92b0,ported,f4_forms::quest::StageEntry,
 0x1405f92c0,dropped,,nothing in the executable refers to it
 0x1405f9360,dropped,,nothing in the executable refers to it
-0x1405f93b0,todo,,
-0x1405f96b0,todo,,
+0x1405f93b0,dropped,,reads a text that Forms has read already
+0x1405f96b0,ported,f4_gameplay::quests::stages::Quests::resolve_entry,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405f9880,dropped,,nothing in the executable refers to it
 0x1405f98b0,dropped,,only functions and tables that nothing uses refer to it
 0x1405f9930,dropped,,nothing in the executable refers to it
@@ -20216,13 +20216,13 @@ address,status,rust_path,note
 0x1405fabe0,dropped,,nothing in the executable refers to it
 0x1405fac30,dropped,,only functions and tables that nothing uses refer to it
 0x1405fad30,ported,f4_forms::quest::Target,
-0x1405fad80,todo,,
+0x1405fad80,generated,,
 0x1405fae00,ported,f4_forms::quest::Target,
-0x1405fae70,todo,,
+0x1405fae70,dropped,,"finds forms by their numbers, which links do"
 0x1405faf00,dropped,,nothing in the executable refers to it
 0x1405faf50,todo,,
 0x1405fb040,todo,,
-0x1405fb0b0,todo,,
+0x1405fb0b0,ported,f4_gameplay::quests::journal::State::update_target,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405fb3c0,todo,,
 0x1405fb440,dropped,,nothing in the executable refers to it
 0x1405fb470,dropped,,only functions and tables that nothing uses refer to it
@@ -23129,7 +23129,7 @@ address,status,rust_path,note
 0x1429d7100,dropped,,nothing in the executable refers to it
 0x1429d7110,generated,,
 0x1429d7120,generated,,
-0x1429d7130,todo,,
+0x1429d7130,generated,,
 0x1429d7140,generated,,
 0x1429d7150,generated,,
 0x1429d7160,generated,,
@@ -23140,7 +23140,7 @@ address,status,rust_path,note
 0x1429d7220,generated,,
 0x1429d7260,todo,,
 0x1429d7300,generated,,
-0x1429d7310,todo,,
+0x1429d7310,generated,,
 0x1429d73b0,generated,,
 0x1429d73d0,generated,,
 0x1429d73f0,generated,,
@@ -23164,7 +23164,7 @@ address,status,rust_path,note
 0x1429d7660,generated,,
 0x1429d7680,generated,,
 0x1429d76a0,generated,,
-0x1429d76c0,todo,,
+0x1429d76c0,generated,,
 0x1429d7720,generated,,
 0x1429d7750,generated,,
 0x1429d7780,dropped,,nothing in the executable refers to it

@@ -23,7 +23,7 @@ use crate::{
     camera::sees,
     grass::Patch,
     layer::seen_bound,
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{FrameBuffer, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
     surface::{Look, bone_matrices, pixel_geometry, vertex_geometry, vertex_material},
@@ -260,7 +260,7 @@ pub struct GeometryPass<'a> {
     pub(super) device: Device,
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
-    pipelines: HashMap<(Technique, u64, Mode), Pipeline>,
+    pipelines: Pipelines<(Technique, u64, Mode)>,
     depth: DepthPass,
     /// What does not change during a frame.
     frame: FrameBuffer,
@@ -294,12 +294,29 @@ impl<'a> GeometryPass<'a> {
             device: device.clone(),
             depth: DepthPass::new(device, [group(DEPTH)?, group(DEPTH_WITH_HOLES)?])?,
             shaders: [numbered(&shaders.vertex), numbered(&shaders.pixel)],
-            pipelines: HashMap::new(),
+            pipelines: Pipelines::default(),
             frame: frame.clone(),
             palette_sampler,
             fading: fading_pattern(device, queue),
             far: FarLand::default(),
         })
+    }
+
+    /// The same pass for another thread, which prepares things near the player there. Shaders that one of them has made
+    /// ready, both have.
+    #[must_use]
+    pub fn beside(&self) -> Self {
+        Self {
+            device: self.device.clone(),
+            shaders: self.shaders.clone(),
+            pipelines: self.pipelines.clone(),
+            depth: self.depth.clone(),
+            frame: self.frame.clone(),
+            palette_sampler: self.palette_sampler.clone(),
+            fading: self.fading.clone(),
+            // What is far away changes with the camera, and only the first one is told.
+            far: FarLand::default(),
+        }
     }
 
     /// Prepares an object to be drawn as it is now, and as it was in the last frame.
@@ -446,7 +463,7 @@ impl<'a> GeometryPass<'a> {
     fn pipeline(&mut self, layout: VertexLayout, technique: Technique, mode: Mode) -> Result<Pipeline> {
         let key = (technique, layout.bits, mode);
         if let Some(pipeline) = self.pipelines.get(&key) {
-            return Ok(pipeline.clone());
+            return Ok(pipeline);
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];

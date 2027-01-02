@@ -3,7 +3,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use f4_forms::{
-    Link,
+    Any, Link,
     form::FormId,
     navigation::Navigation,
     navmesh::{EdgeKind, NavMesh, Triangle},
@@ -103,6 +103,8 @@ struct Loaded {
 pub struct Meshes {
     meshes: SlotMap<MeshKey, Loaded>,
     by_form: HashMap<FormId, MeshKey>,
+    /// The closed doors on each triangle that has some.
+    closed_doors: HashMap<TriangleAt, Vec<Link<Any>>>,
 }
 
 impl Meshes {
@@ -122,6 +124,7 @@ impl Meshes {
     /// Takes a mesh away. Edges of others that lead to it count as closed from then on.
     pub fn remove(&mut self, form: Link<Navigation>) -> Option<Arc<NavMesh>> {
         let key = self.by_form.remove(&form.id)?;
+        self.closed_doors.retain(|at, _| at.mesh != key);
         self.meshes.remove(key).map(|loaded| loaded.mesh)
     }
 
@@ -163,7 +166,24 @@ impl Meshes {
     }
 
     pub(crate) fn surface(&self, at: TriangleAt) -> Surface {
-        surface(self.triangle(at))
+        let surface = surface(self.triangle(at));
+        if self.doors_on(at).is_empty() { surface } else { surface | Surface::CLOSED_DOOR }
+    }
+
+    /// The doors that are closed on a triangle.
+    pub(crate) fn doors_on(&self, at: TriangleAt) -> &[Link<Any>] {
+        self.closed_doors.get(&at).map_or(&[], Vec::as_slice)
+    }
+
+    pub(crate) fn doors_on_mut(&mut self, at: TriangleAt) -> &mut Vec<Link<Any>> {
+        self.closed_doors.entry(at).or_default()
+    }
+
+    pub(crate) fn retain_doors(&mut self, mut is_closed: impl FnMut(Link<Any>) -> bool) {
+        self.closed_doors.retain(|_, doors| {
+            doors.retain(|&door| is_closed(door));
+            !doors.is_empty()
+        });
     }
 
     pub(crate) fn corners(&self, at: TriangleAt) -> [Vec3; 3] {
