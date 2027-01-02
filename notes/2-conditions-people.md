@@ -58,12 +58,12 @@ Counted over all `CTDA` fields of the owner's nine plugins: 130,627 conditions w
 
 | Test | What it compares |
 |---|---|
-| `answers_about_made_up_people_are_the_same` | Each of the game's 250 functions and ours, in 1,200 made-up worlds with two questions each: about 590,000 questions, all with the same answer bit for bit. Each function gives at least two different answers, but for the 7 that always give the same |
+| `answers_about_made_up_people_are_the_same` | Each of the game's 250 functions and ours, in 1,200 made-up worlds with two questions each: more than 500,000 questions, all with the same answer bit for bit. Each function gives at least two different answers, but for the 7 that always give the same |
 | `functions_want_to_know_the_same` | Name, whether it needs somebody, and what its parameters are, with the game's table and its own functions for that |
 | `conditions_of_plugins_find_their_function` | All 29,418 conditions: each finds its function, names a form of the type that the function expects, and has only numbers that it knows |
 | `who_joins_a_faction_is_in_it_at_once` | The difference of the first row below, with the old result and the new one |
 
-**How the made-up world works:** everything in it follows from a hash of a key, one or two numbers and the number of the world. The key is the address of the game's function, or the place of a field. About 180 functions of the game are replaced by stand-ins that look there, and the fields of ten made-up references and 78 forms are written from there. Our traits look under the same keys.
+**How the made-up world works:** everything in it follows from a hash of a key, one or two numbers and the number of the world. The key is the address of the game's function, or the place of a field. About 160 functions of the game are replaced by stand-ins that look there, and the fields of ten made-up references and 78 forms are written from there. Our traits look under the same keys.
 
 **What that proves and what not:** the decisions inside each function, its defaults, and which getter it asks with which arguments are the game's. What the getters themselves do is not compared: they belong to other slices. So is the meaning that the traits give to a field: the tests read it from the same bits as the game, by names from the program database.
 
@@ -81,7 +81,7 @@ The first run differed for 19 functions. Most were mistakes of the test, which g
 
 ### Planted errors
 
-62 different ones, one at a time, in all files. 61 were found by the comparison with the game. **One was missed at first**: wrong limits for the directions in `MovementIdleMatches`, as too few questions matched what somebody does. Now they match more often, both it and another one like it are found, and a test without the game looks at the limits.
+61 different ones, one at a time, in all files but `idles.rs`. 60 were found by the comparison with the game. **One was missed at first**: wrong limits for the directions in `MovementIdleMatches`, as too few questions matched what somebody does. Now they match more often, it is found, and a test without the game looks at the limits.
 
 ## Decisions
 
