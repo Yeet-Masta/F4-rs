@@ -8,3 +8,4 @@ pub mod formulas;
 pub mod shapes;
 pub mod state;
 pub mod tree;
+pub mod weapons;
