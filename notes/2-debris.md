@@ -136,6 +136,10 @@ Recorded with `cargo xtask mark -`, from a list with one line for each function 
 - Windows, and processors other than that of this machine.
 - The callers in the game, which are for the joining.
 
+## For the main session
+
+- The stand-in of `f4-oracle` for the C runtime's formatted text reads `%lu` with 64 bits. On Windows it has 32, so the upper half can be anything, which shows in release only. That file is not mine; `picture_of_hit` in the test cuts the number instead.
+
 ## Slices that should follow
 
 1. Joining in `f4-game`: an implementation of `Surroundings` by the world of physics, the calls by projectiles, blows, explosions and creatures, and `frame` with a measured time.

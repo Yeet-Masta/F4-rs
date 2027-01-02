@@ -701,7 +701,11 @@ impl<'a> Original<'a> {
                 self.game.function(0x1_4026_8b90);
             test(effect.as_ptr(), &raw const material, thing.as_ptr(), true);
         }
-        library().picture.take()
+        let name = library().picture.take()?;
+        // A `long` has 32 bits on Windows. What prints it here takes 64, of which the game leaves the upper ones as they are.
+        let (start, seconds) = name.strip_suffix(".png").unwrap().rsplit_once('_').unwrap();
+        let seconds = seconds.trim_start().parse::<u64>().unwrap() & u64::from(u32::MAX);
+        Some(format!("{start}_{seconds:6}.png"))
     }
 
     fn name(&self, name: &str) -> usize {
