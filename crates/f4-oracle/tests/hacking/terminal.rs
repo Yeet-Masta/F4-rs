@@ -1448,6 +1448,11 @@ fn terminals_answer_the_same() {
                 seed,
                 holds_all: false,
             };
+            if choices.below(3) == 0 {
+                // Two turrets with one terminal, of which only one shows.
+                attached = [attached[0].map(|(number, _)| (number, false)); 4];
+            }
+            let world = World { attached, ..world };
             let has_all_kinds = choices.below(4) == 0;
             let first = if has_all_kinds { FIRST + count - 1 } else { world.first };
             let world = fit(World { first, ..world });

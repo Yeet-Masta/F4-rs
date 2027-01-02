@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use f4_core::random::Random;
 
+use super::board::LETTERS;
+
 /// A word. It has no encoding, and each byte takes the place of one letter.
 pub type Word = Box<[u8]>;
 
@@ -28,7 +30,8 @@ impl Dictionary {
         self.by_length.get(&length).map_or(&[], Vec::as_slice)
     }
 
-    /// Chooses `count` words that are a little alike, so that wrong ones tell the player something. It can give fewer.
+    /// Chooses `count` words that are a little alike, so that wrong ones tell the player something. It can give fewer, and
+    /// none that are longer than the board.
     ///
     /// The order of the words is another one after it.
     pub(super) fn choose(&mut self, count: u32, length: usize, random: &mut Random) -> Vec<Word> {
@@ -40,7 +43,8 @@ impl Dictionary {
         const STEPS: u32 = 10;
 
         let count = count as usize;
-        let Some(words) = self.by_length.get_mut(&length).filter(|_| count > 0 && length > 0) else {
+        let Some(words) = self.by_length.get_mut(&length).filter(|_| count > 0 && (1..=LETTERS).contains(&length))
+        else {
             return Vec::new();
         };
         let mut chosen = Vec::new();

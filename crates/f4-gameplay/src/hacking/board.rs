@@ -89,8 +89,11 @@ pub fn place_in_text(place: usize) -> usize {
 
 /// The place of a letter of the [text](Board::text), which is in `line`. Addresses and spaces have none.
 pub fn place_at(in_text: usize, line: usize) -> Option<usize> {
+    if line >= LINES {
+        return None;
+    }
     let in_line = in_text.checked_sub(line * TEXT_IN_LINE)?;
     let letter = (in_line % TEXT_IN_COLUMN).checked_sub(ADDRESS)?;
-    let is_on_board = line < LINES && in_line < TEXT_IN_LINE && letter < LETTERS_IN_LINE;
+    let is_on_board = in_line < TEXT_IN_LINE && letter < LETTERS_IN_LINE;
     is_on_board.then(|| in_line / TEXT_IN_COLUMN * LETTERS_IN_COLUMN + line * LETTERS_IN_LINE + letter)
 }

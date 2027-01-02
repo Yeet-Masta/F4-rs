@@ -42,7 +42,7 @@ fn the_screen_has_addresses_in_front_of_lines() {
         assert_eq!(board::place_at(in_text, in_text / 40), Some(place));
     }
     // Addresses, the space between the columns, the end of a line, and what is in another line.
-    for (in_text, line) in [(0, 0), (6, 0), (19, 0), (39, 0), (47, 0), (7, 1), (647, 16)] {
+    for (in_text, line) in [(0, 0), (6, 0), (19, 0), (39, 0), (47, 0), (7, 1), (647, 16), (7, usize::MAX)] {
         assert_eq!(board::place_at(in_text, line), None, "{in_text} in {line}");
     }
 }
@@ -107,6 +107,17 @@ fn without_words_there_is_only_garbage() {
     let mut game = Hacking::new(RULES, &mut Dictionary::default(), &mut random);
     assert!(game.board().letters().iter().all(|letter| board::GARBAGE.contains(letter)));
     assert_eq!(game.choose(&mut random), Answer::Error);
+}
+
+/// A mod may have such a word. The longest that fits leaves no place for another.
+#[test]
+fn words_have_to_fit_on_the_board() {
+    let word_of = |length| vec![b'A'; length].into_boxed_slice();
+    for (length, expected) in [(LETTERS, LETTERS), (LETTERS + 1, 0)] {
+        let rules = Rules { words: 2, length: length as u32, ..RULES };
+        let game = Hacking::new(rules, &mut [word_of(length)].into_iter().collect(), &mut Random::new(1));
+        assert_eq!(game.board().letters().iter().filter(|letter| **letter == b'A').count(), expected);
+    }
 }
 
 #[test]
