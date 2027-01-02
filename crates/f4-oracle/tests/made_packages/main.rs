@@ -11,6 +11,7 @@ mod escape;
 mod flights;
 mod followers;
 mod guards;
+mod joining;
 mod pursuits;
 mod saving;
 mod shy;

@@ -15,6 +15,7 @@ mod begin;
 mod duties;
 mod escape;
 mod eviction;
+mod join;
 mod saves;
 mod spectacle;
 #[cfg(test)]
@@ -26,6 +27,7 @@ pub use self::{
     duties::{Duty, EscortDuty, GuardDuty, Watch},
     escape::{Escape, Hunted, Safety},
     eviction::Eviction,
+    join::Occupation,
     saves::Archive,
     spectacle::{Arms, Caution, Danger, Fighters, Spectacle, Threat},
 };
