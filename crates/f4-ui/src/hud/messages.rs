@@ -287,6 +287,19 @@ mod tests {
     }
 
     #[test]
+    fn what_is_shown_does_not_come_again() {
+        let without_pause = Showing { pause: 0, ..Showing::default() };
+        let mut corner = Corner { has_room: true, ..Corner::default() };
+        corner.add(Note::new("Too heavy"), &without_pause);
+        corner.update(0.1);
+        for (text, is_new) in [("TOO HEAVY", false), ("Saved", true)] {
+            let before = corner.waiting.len();
+            corner.add(Note::new(text), &without_pause);
+            assert_eq!(corner.waiting.len() > before, is_new, "{text}");
+        }
+    }
+
+    #[test]
     fn messages_wait_for_the_movie() {
         let mut corner = Corner { has_room: true, ..Corner::default() };
         for text in ["First", "Second"] {

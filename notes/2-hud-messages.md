@@ -73,3 +73,98 @@ All C1, profiles `exe` and `base`.
 
 Made up: quests, objectives, places and people are memory with the few values that are read, and the functions that are asked about them have stand-ins. Two things are left out of the comparison: the head beside help, for which the movie throws dice, and fading backwards, which a negative `fQuestFadePerSecond` would do.
 
+**Planted errors:** 72, one at a time. All that change something are found, by these tests:
+
+| Found by | How many | For example |
+|---|---:|---|
+| `hud_messages` | 32 | Experience keeps the wrong beginning when more is added; news wait for no pause; the pivot of the sort goes to the other side; distances are not squared |
+| Only `hud_frame` | 33 | The next message is forgotten too early; letters do not get smaller; the movie is told that experience is counted when it is not; a picture is never let go |
+| Only a unit test | 2 | The sound of experience comes again one frame late; what is shown comes again in capitals |
+
+Eight of these 67 were missed at first, so the tests got what was missing: what the HUD tells other parts of itself (whether objectives hide the experience, and long and wide subtitles) is compared in each frame, and there are four chosen series: messages that come again, subtitles that one does not see, and the same experience twice.
+
+Five change nothing:
+
+| Planted | Why nobody sees it |
+|---|---|
+| How long news stay is shortened one millisecond earlier, if nothing else waits any more | News never go before those in front of them. **Ours does not have it** |
+| The pause before the end of a quest is not taken back while objectives are shown | It is set anew behind the last one. Ours does not do it |
+| The Vault Boy still goes when the next animation comes | The next one only comes when he has gone. Ours does not do it |
+| There is room for a message while the movie has not begun with the last one | The game's movie takes it in the same frame. A mod's may not, so ours asks, as the original does |
+| There is room for objectives while they fade out | The pause between two news is longer. It is a setting, so ours asks |
+
+**What the comparison found in the first version:** a failed quest came one frame too early; names of quests have to be in capitals, which the movie does if it is asked; and the last subtitle stays if its line went while others spoke.
+
+## Decisions
+
+- **All that is told is in one object, `Told`,** and not in twelve values that models and parts of the movie send each other. Each part says in plain fields whether it has room, and decides nothing.
+- **Room is used up.** After a message or an objective is handed over, the next one waits until the movie says again that it has room. So nothing is lost while the HUD is closed.
+- **`Told::update` gives a list of what to do**, as it cannot borrow the engine that it is part of.
+- **Lines are sorted as in the original**, and not with the standard library. Two lines of who is shown now both come before each other, for which `sort_by` may panic, and for lines that are equal the order decides which one is read.
+- **Made here although slice 10 has its rows:** `Gain` is the original's `XPChangeData`. Its two rows are left to `2-hud-meters`.
+
+## How it joins with slices 10 and 12
+
+Both were finished at the same time. They wait for values that are here:
+
+| There | Here |
+|---|---|
+| `meters::Experience`, `Knows<Experience>` | `notifications.experience().shown()`, a `Fact<Counted>` with the same four fields |
+| `meters::experience::ExperienceGain` | `Gain`, the same |
+| `meters::WideSubtitles`, `compass::LongSubtitle` | `subtitles.is_wide()`, `is_long()` |
+| `meters::Host::show_new_level(message)` | `corner.add(Note::new(message), …)` |
+
+One of each pair should go: I suggest to use the types of `meters` here. `notifications.hides_experience()` has no reader there yet; find out whether the meter needs it. In `tests/hud_frame/{main,movie}.rs` all three tasks added parts, and the lists have to be joined in the order of `Place`.
+
+## Rows for CHANGES.md
+
+Changed:
+
+| What | The original | Here | Who could notice | Test |
+|---|---|---|---|---|
+| The spelling of messages | All names and short texts that differ only in case get the spelling that came first | As they were sent | Who reads "stimpak" for "Stimpak" in the original | `the_same_text_rests_in_any_case` |
+| The name of a thing that is too long for a message | Is cut after 259 bytes, also within a letter | Is cut before that letter | Nobody | `things_of_one_name_are_counted_together` |
+| A negative `iQuestWaitTime` or `iObjectivesWaitTime` | News come after 49 days | At once | Nobody | None |
+| The Vault Boy for a perk, when the movie says that another file than his has ended | Goes on | Goes | A movie of a mod that says so, if there is one | None |
+
+Found and **not** fixed:
+
+| What | Effect |
+|---|---|
+| News of a quest or place whose experience never comes, or is another one | All news wait for ever |
+| Two quests or places in a row that give just the same experience at the same number of points, which needs 0 points or a script | After the first one all news wait for ever (`the_same_experience_twice_blocks_all_news`) |
+| The last line goes because who said it was disabled | If a line of somebody else is shown, it stays until they are done |
+| A subtitle is measured before its letters have their usual size again | After one that had small letters, a long one can have more lines than there is room for |
+| `uDelayBeforePlayingXPSoundMS` of 0 | One never hears that experience is counted |
+| Somebody says a second line while their first one is shown | The second one is only read if the first one was taken away in between |
+
+## Ledger
+
+129 rows: 103 `ported`, 13 `dropped` (they only register and unregister), and 13 `generated`. All of slice 11, and the 16 rows of `SendHUDMessage`, three of `HUDEvents` and one of `HUDTypes` that `2-ui-hud` and `names` left to it. 16 rows of `Order` have a new path. Marked with `cargo xtask mark -`, in lines such as:
+
+```text
+ported	f4_ui::hud::notifications::Notifications::show_end crates/f4-oracle/tests/hud_messages/main.rs::news_take_the_same_turns	0x140a65ea0 0x140a660f0
+ported	f4_ui::hud::subtitles::Subtitles::update crates/f4-oracle/tests/hud_messages/subtitles.rs::the_same_subtitles_are_shown	0x1412b33e0 0x1412b3530
+dropped	nobody registers for events: values are watched, and what happens is a list that the next stage reads	0x140a64d70 …
+ported	f4_world::message::Message::from crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders	0x140ae1ff0 …
+```
+
+## What was not tested
+
+- Nothing runs in the game yet: nobody keeps a `Told`.
+- No picture was compared, and no mod's movie was run.
+- When the original decides in its frame, and whether it does so while a menu stops the game. Only the order of its models was read.
+- What the original does with its values when the HUD closes. Ours waits.
+- Filling names into texts of quests, the sound of things, and whether the game is silent: these are for who sends.
+- Two rows: getting and setting the two switches for subtitles, and that the original counts the same experience as news again.
+- Threads. The original locks each list.
+
+## The rules of the skill
+
+Checked: `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `trait-`, `num-`, `coll-`, `closure-`, `test-`, `unsafe-`, `anti-`. Repaired: a comparison that answered `Option<bool>` is an `Ordering` now (`type-enum-states`), a comment that made up what an argument of the movie means, and conditions that never hold. Left aside: `num-float-compare` where a part of a level is compared with its end, as it is set to just that value; `test-proptest-properties` as far as it asks for shrinking, which is cut short as each series runs a movie.
+
+## Slices that should follow
+
+1. Whoever joins 10, 11 and 12: one type for each value, and a `HUD` with all parts.
+2. The frame of the game: a `Told` in it, and quests, things, scripts, dialogue and radio that send to it.
+3. Help messages (`loading`, 7), for `next_help`.
