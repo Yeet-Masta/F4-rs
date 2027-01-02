@@ -143,13 +143,14 @@ pub fn weight_for(
     let Some(armor) = forms.armor.get(held.object()) else { return One(weight) };
     let is_piece = power_armor.is_some_and(|label| armor.data.equipment.keywords.0.contains(&label));
     let is_broken = stack.particulars.item.health().is_some_and(|health| health <= 0.0);
-    if is_piece && ((is_in_power_armor && stack.is_worn()) || is_broken) {
-        return if is_broken { Each(0.0) } else { One(0.0) };
-    }
-    if !stack.is_worn() {
-        return One(weight);
-    }
-    One(perks(&made_armor(armor, stack.particulars.assembly.as_ref(), forms), weight))
+    let is_nothing = is_piece && ((is_in_power_armor && stack.is_worn()) || is_broken);
+    let weight = if is_nothing { 0.0 } else { weight };
+    let weight = if stack.is_worn() {
+        perks(&made_armor(armor, stack.particulars.assembly.as_ref(), forms), weight)
+    } else {
+        weight
+    };
+    if is_nothing && is_broken { Each(weight) } else { One(weight) }
 }
 
 settings! {

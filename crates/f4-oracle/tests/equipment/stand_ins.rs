@@ -2,6 +2,7 @@
 //! and what depends on the rest of somebody is answered by numbers that the port gets too.
 
 use std::{
+    collections::BTreeMap,
     ffi::{CStr, c_char, c_void},
     sync::Mutex,
 };
@@ -111,6 +112,10 @@ pub fn ask_perks_of(armor: FormId, place: u32, number: f32) -> f32 {
 
 extern "win64" fn nothing() -> usize {
     0
+}
+
+extern "win64" fn no_cost() -> f32 {
+    0.0
 }
 
 extern "win64" fn ask_perks(place: u32, _who: Address, thing: &[Address; 2], number: &mut f32) {
@@ -365,6 +370,18 @@ pub extern "win64" fn change_value(_who: Address, _kind: u32, value: Address, by
     did(Deed::ValueChanged(Link::<ActorValue>::new(id_of(value)), by));
 }
 
+/// The bases of actor values that were set.
+pub static BASES: Mutex<BTreeMap<FormId, f32>> = Mutex::new(BTreeMap::new());
+
+/// `ActorValueOwner::SetBaseActorValue` and `SetActorValue`, and `ModBaseActorValue`.
+pub extern "win64" fn set_base(_who: Address, value: Address, number: f32) {
+    locked(&BASES).insert(id_of(value), number);
+}
+
+pub extern "win64" fn add_to_base(_who: Address, value: Address, by: f32) {
+    *locked(&BASES).entry(id_of(value)).or_default() += by;
+}
+
 extern "win64" fn poison(_who: Address, poison: Address) {
     did(Deed::PoisonChosen(id_of(poison)));
 }
@@ -478,7 +495,7 @@ pub fn comparable(deed: Deed, type_of: impl Fn(FormId) -> Option<f4_formats::plu
 
 /// Lets the game call all of these.
 pub fn replace(game: &mut Game) {
-    let functions: [(usize, *const c_void); 78] = [
+    let functions: [(usize, *const c_void); 82] = [
         // `TESForm::GetFormByNumericID` and the like are in `loaded`. `BGSEntryPoint::HandleEntryPoint`.
         (0x1_4056_0d00, ask_perks as _),
         // `TESObjectREFR_Events::SendEquip`, `ActorItemEquipped::NotifyOfEquip`.
@@ -580,6 +597,11 @@ pub fn replace(game: &mut Game) {
         (0x1_40cd_cf40, was_changed as _),
         // `IOManager::TryCancelTask`.
         (0x1_41ca_35a0, nothing as _),
+        // What something weighs and costs: `GetDifficultyLevel`, the stimpak, the repair kit, and the cost of magic.
+        (0x1_40eb_06b0, nothing as _),
+        (0x1_4066_6520, nothing as _),
+        (0x1_4066_6540, nothing as _),
+        (0x1_4007_8da0, no_cost as _),
         // `Actor::PerformAction`.
         (0x1_40e0_4fb0, change_gun as _),
         // `BGSSaveLoadGame::RemoveChanges`, for what is made from parts.

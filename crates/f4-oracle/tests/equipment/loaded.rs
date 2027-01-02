@@ -36,7 +36,7 @@ use f4_oracle::{data, game::Game, records::GameForm};
 use super::{Address, locked, read, write, zeros};
 
 /// The types of records that are read for these tests.
-const READ: [Tag; 27] = [
+const READ: [Tag; 28] = [
     ActorValue::TAG,
     Keyword::TAG,
     Global::TAG,
@@ -62,12 +62,13 @@ const READ: [Tag; 27] = [
     Light::TAG,
     LeveledItem::TAG,
     Outfit::TAG,
+    Footstep::TAG,
     BodyParts::TAG,
     Race::TAG,
 ];
 
 /// The types of which only the port needs to know.
-const OURS: [Tag; 4] = [DefaultObject::TAG, DefaultObjects::TAG, Footstep::TAG, Ingredient::TAG];
+const OURS: [Tag; 3] = [DefaultObject::TAG, DefaultObjects::TAG, Ingredient::TAG];
 
 /// See the module.
 pub struct Loaded {

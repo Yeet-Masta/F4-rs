@@ -181,6 +181,17 @@ extern "win64" fn nothing() -> usize {
 
 /// The race and everything else that a test needs, with a game that is ready for it.
 pub fn with_game(action: impl FnOnce(&'static Loaded, &Game)) {
+    // `ActorUtils::CalculateDamageTypeResistances`.
+    with_all_of_game(|loaded, game| {
+        // SAFETY: the signature is that of the original, which a test of its own needs.
+        unsafe {
+            game.with_replaced(0x1_40ca_6040, stand_ins::change_resistances as *const _, |game| action(loaded, game));
+        }
+    });
+}
+
+/// As [`with_game`], but the game also works out what armor stops.
+pub fn with_all_of_game(action: impl FnOnce(&'static Loaded, &mut Game)) {
     const HAS_NO_NUMBER: usize = 0x6fa;
     /// Where a default object has its form.
     const FORM: usize = 0x20;
@@ -216,10 +227,7 @@ pub fn with_game(action: impl FnOnce(&'static Loaded, &Game)) {
         *game.global::<Address>(SAVES) = zeros(0x1000);
         *game.global::<Address>(INTERFACE) = call!(game, 0x1_40d4_5280, fn(Address) -> Address, zeros(0xd0));
     }
-    // SAFETY: the signature of `ActorUtils::CalculateDamageTypeResistances`, which a test of its own needs.
-    unsafe {
-        game.with_replaced(0x1_40ca_6040, stand_ins::change_resistances as *const _, |game| action(loaded, game));
-    }
+    action(loaded, &mut game);
     // SAFETY: as above.
     unsafe {
         *has_no_number = false;
@@ -285,6 +293,9 @@ impl<'a> Person<'a> {
         let values = vec![nothing as *const () as usize; 16].leak();
         values[0x30 / 8] = stand_ins::change_value as *const () as usize;
         values[1] = no_value as *const () as usize;
+        values[0x20 / 8] = stand_ins::set_base as *const () as usize;
+        values[0x28 / 8] = stand_ins::add_to_base as *const () as usize;
+        values[0x48 / 8] = stand_ins::set_base as *const () as usize;
 
         let actor = zeros(0x1000);
         write(actor, 0, table.as_ptr());
@@ -561,10 +572,13 @@ extern "win64" fn body_of(who: Address) -> Address {
     read(who, BODY)
 }
 
-/// The function for an actor value, as far as it is asked here.
+/// The function for an actor value, of which only that for armor matters here.
 extern "win64" fn no_value(_: Address, _: Address) -> f32 {
-    0.0
+    f32::from_bits(ARMOR_FACTOR.load(Relaxed))
 }
+
+/// The actor value `ArmorPerks`, as bits.
+pub static ARMOR_FACTOR: AtomicU32 = AtomicU32::new(0);
 
 fn items(list: Address) -> impl Iterator<Item = Address> {
     const SIZE: usize = 0x10;
