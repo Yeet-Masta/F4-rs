@@ -1,7 +1,6 @@
 # 2-ground: ground, layers, and a camera that stops at walls (M6.3b)
 
-No new dependency. `f4` uses `f4-physics` now, for the walk.
-`claude/2-shapes` (#26) is merged into this branch, as it is not in `main` yet.
+No new dependency. `f4` uses `f4-physics` now, for the walk. `claude/2-shapes` (#26), which this needs, is in `main`.
 
 ## Result
 
@@ -10,13 +9,13 @@ No new dependency. `f4` uses `f4-physics` now, for the walk.
 - **Layers** come from the plugins: `f4_scene::collision::layers` makes `Layers` from the 57 `COLL` records.
 - **Groups**: `World::add` gives one to everything that is added at once, as `bhkWorld` does. Trees, water and terrain have shared ones.
 - **Meshes**: `collision::of_mesh` has all bodies of a mesh as one `System`, each where the mesh has it. That is not where the file has the body.
-- **`f4 walk`** has a `World` with all bodies of the loaded cells. One walks with W, A, S and D, slides along walls, climbs steps up to 36 units and falls. F lets one fly through everything, as it was before.
+- **`f4 walk`** has a `World` with all bodies of the loaded cells. One walks with W, A, S and D, slides along walls, climbs steps up to 36 units and falls. G lets one fly through everything, as it was before. The keys for walking are the player's own, and G does nothing in the game.
 
 ## What the original does, and is easy to get wrong
 
 - Every square is split from its south-western to its north-eastern corner. The land that one **sees** is split in turns, so both differ where the ground is not flat.
 - The material of a square is the one of its north-western corner: the strongest layer, if it is stronger than all that the others leave.
-- **A hidden quarter still carries.** One falls through only if the bit for that is set as well (the upper four of `XCLC`). Four quarters in the main plugin are like that. Finer ground carries always.
+- **A hidden quarter still carries.** One falls through only if the bit for that is set as well (the upper four of `XCLC`). Four quarters in the main plugin are like that. Finer ground carries always. No plugin of the game has a quarter that is hidden and carries, so the test makes up all 255 cases.
 - A body takes the place of the node that names it. In 605 of 1,667 bodies of a sample, the file has another place for it, such as 7,000 units away for a cliff.
 - Nodes of static collections have sizes, but their shapes have that size already.
 - A mesh without the second bit of `BSXFlags` has no bodies.
@@ -33,6 +32,9 @@ All of it is C1, in `crates/f4-oracle/tests/havok/`, unless it says otherwise. T
 | Quarters in a box | 4,560 boxes | 10,250 | 80, all by the game |
 | Which layers collide | all 64 | the same | none |
 | Groups | 100,000 things, past the last number | the same | none |
+| Layers of made-up records, 50 times 60 with few numbers | those with a record | the same | none |
+| Each way to hide quarters | 255, for both sorts of ground | the same | none |
+| Grounds that are equally strong | 20 cells, more than 9,000 triangles | the same material | none |
 | Materials of sorts of ground | all with a material | the same | none |
 
 - The body, the triangle and the material are the same in all of these answers.
@@ -44,7 +46,7 @@ All of it is C1, in `crates/f4-oracle/tests/havok/`, unless it says otherwise. T
 
 ## Speed
 
-One thread, release. Another build ran beside some of these.
+One thread, release.
 
 | What | Time |
 |---|---:|
@@ -54,16 +56,31 @@ One thread, release. Another build ran beside some of these.
 | A step of the walk there | 11 to 16 µs |
 | A room of Vault 111: 1,305 bodies added | 14 to 20 ms |
 | A ray there, and a step | 1.2 µs, 50 µs |
-| The ground of 25 cells, made and added | 17 ms |
+| The ground of 25 cells, made and added | 12 ms |
 
 | A second, on the ground of 25 cells | The game | Ours |
 |---|---:|---:|
-| Rays, first hit | 1,263,000 | 898,000 |
-| Moving balls, all hits | 214,000 | 232,000 |
+| Rays, first hit | 2,039,000 | 1,499,000 |
+| Moving balls, all hits | 332,000 | 335,000 |
+
+In debug, all tests of this task with the game take 35 seconds together, on 4 threads. Two of them ask less there. All of `havok` takes longer, mostly for `bodies.rs` of `2-shapes`: two of its tests need 50 seconds each.
 
 ## Planted errors
 
-PLANTED
+29 errors, one after the other. "By hand" are the tests that need no game, which CI runs as well.
+
+| Found by | Errors |
+|---|---|
+| Both | Squares split the other way; their halves in the other order; the last row of squares missing; ground 1 cm thick; boxes of squares too small; the material of the south-western corner; main ground without a majority; links to layers by wrong flags; groups that start at 10; groups that begin again at 11; new groups for trees; numbers of the tagfile without a sign; texts of the tagfile one off |
+| Only the game | Finer ground from south to north; finer surfaces one row off; finer squares without a number; quarters in the wrong order; ground in another group; material names with capitals; a group for each body; bodies where the file has them |
+| Only by hand | The last of two equal grounds; hidden quarters without ground; the last of two layers with one number; and the walk: no gap to walls, no slide along them, triggers that stop people, steps of any height |
+| Nothing | Places of bodies without the nodes above |
+
+The last two rows showed what the tests did not ask, so they got more:
+
+- `bodies_are_where_all_nodes_above_them_put_them` finds the one that was missed, and bodies where the file has them.
+- `hidden_quarters_carry_as_in_the_game`, `equally_strong_ground_is_the_same` and `layers_with_the_same_number_are_the_same` ask the game for what no plugin has. Each finds its error now.
+- The last of these also showed that layers without a record are not what a comment said (see "Not tested").
 
 ## Decisions, with reasons
 
@@ -87,6 +104,7 @@ PLANTED
 - **Nobody has looked at `f4 walk` in a window.** The steps behind it ran in tests, without a window or a graphics card.
 - **The game's own `bhkWorld` was not started.** Groups were compared by running `bhkWorld::AddObject` with bodies that only have a filter.
 - **That bodies follow their nodes** was read in `bhkWorld` and seen in the files, not run in the game.
+- **Layers without a record** collide with all here. The original has a table of its own for them (`bhkCollisionFilter::InitFlags`). The main plugin has a record for each of the game's layers, so nothing reads that table.
 - **The highest friction that ground holds with** (`fLandFriction`, 2.5). `Material` has one friction, the one of what slides. M6.4 needs both.
 - **The material of ground that no record names** is 0 here. The original takes a default object of the game.
 - **Ground that changes**: the workshop can make other ground. And shapes that ask in another size than they are.
@@ -142,4 +160,25 @@ cargo xtask mark dropped "ground keeps its heights as they are (f4_scene::collis
 
 ## Review against the skill `rust-port`
 
-REVIEW
+Checked: `own`, `err`, `mem`, `num`, `api`, `type`, `trait`, `conv`, `const`, `pat`, `closure`, `coll`, `name`, `doc`, `test`, `unsafe`, `lint`, `proj`, `perf`, `anti`, and `house-style.md`.
+
+Repaired:
+
+| Rule | What |
+|---|---|
+| `mem-with-capacity`, `num-overflow-explicit` | A broken tagfile could ask for any number of objects. There is a limit now for all of them together |
+| `test-no-tautological` | The walk was tested with made-up rooms only. It goes through real places now |
+| `doc-` | Comments about the precision of heights and about layers without a record were wrong |
+| `lint-` | A shift and an "or" without brackets in a test |
+| Own finds | The size of nodes counted twice; bounce was 0.4, not 0; people fell through gaps between floors, as a ray looked for the ground and not a ball |
+
+Left aside:
+
+| Rule | Why |
+|---|---|
+| `type-no-stringly` | The tagfile names its classes and members itself, and a reader for them has to ask by name |
+| `num-cast-try-from` | `u32` to `usize` for places of squares: always wide enough here, as in the rest of the crate |
+| `test-proptest-properties` | Random cases come from `f4_core::random` with a fixed number, as in the other tests of `havok` |
+| `test-criterion-bench` | `speed.rs` measures beside the game, in one process |
+| `unsafe-minimize-scope` | `original` in `ground.rs` has one block for a chain of calls on the same objects, as in `tests/land.rs` |
+| `unsafe-miri-ci` | Miri cannot call the game |

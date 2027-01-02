@@ -95,22 +95,24 @@ fn questions_in_a_second() {
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn questions_about_ground_in_a_second() {
-    const QUESTIONS: usize = 50_000;
+    const QUESTIONS: usize = if cfg!(debug_assertions) { 5_000 } else { 50_000 };
     /// Half of the 25 cells, in meters.
     const SPACE: f32 = 140.0;
-    let mut game = game();
-    game.havok();
-    original::set_layers(&game, &layers());
-    let mut grounds = ground::grounds();
-    grounds.retain(|ground| ground.cell.hidden_quarters == 0 && ground.land.collision.is_empty());
+    let usual = ground::grounds()
+        .iter()
+        .filter(|ground| ground.cell.hidden_quarters == 0 && ground.land.collision.is_empty())
+        .skip(5000)
+        .step_by(700);
     let places = (-2..=2).flat_map(|x| (-2..=2).map(move |y| [x, y]));
-    let grounds: Vec<_> = grounds.into_iter().skip(5000).step_by(700).zip(places).collect();
-    assert_eq!(grounds.len(), 25);
-    let grounds = grounds.into_iter().map(|(mut ground, place)| {
+    let grounds = usual.cloned().zip(places).map(|(mut ground, place)| {
         ground.cell.position = place;
         ground
     });
     let grounds: Vec<_> = grounds.collect();
+    assert_eq!(grounds.len(), 25);
+    let mut game = game();
+    game.havok();
+    original::set_layers(&game, &layers());
     let start = Instant::now();
     let mut ours = World::new(layers());
     for ground in &grounds {

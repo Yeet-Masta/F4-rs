@@ -1,6 +1,6 @@
 //! The ground outside: the game makes bodies of the owner's land, and ours have to be met at the same places.
 
-use std::{cell::RefCell, ffi::c_void, fs, ptr};
+use std::{cell::RefCell, ffi::c_void, fs, ptr, sync::LazyLock};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::plugin::{self, Item, Items};
@@ -32,6 +32,7 @@ use super::{
 pub const HEIGHT: f32 = -2048.0;
 
 /// What a cell outside has for its ground.
+#[derive(Clone)]
 pub struct Ground {
     pub cell: LandCell,
     pub land: Land,
@@ -57,15 +58,18 @@ fn add_grounds(items: Items<'_>, plugin: &Plugin, cell: &mut Option<LandCell>, g
     }
 }
 
-/// The ground of the main plugin.
-pub fn grounds() -> Vec<Ground> {
-    let contents = fs::read(data::folder().join("Fallout4.esm")).unwrap();
-    let (header, items) = plugin::read(&contents).unwrap();
-    let masters = (0..=0xff).map(Slot::Normal).collect();
-    let plugin = Plugin { name: String::new(), header, slot: Slot::Normal(0), masters };
-    let mut grounds = Vec::new();
-    add_grounds(items, &plugin, &mut None, &mut grounds);
-    grounds
+/// The ground of the main plugin. To read it takes long, so call this before taking the game, for which others wait.
+pub fn grounds() -> &'static [Ground] {
+    static GROUNDS: LazyLock<Vec<Ground>> = LazyLock::new(|| {
+        let contents = fs::read(data::folder().join("Fallout4.esm")).unwrap();
+        let (header, items) = plugin::read(&contents).unwrap();
+        let masters = (0..=0xff).map(Slot::Normal).collect();
+        let plugin = Plugin { name: String::new(), header, slot: Slot::Normal(0), masters };
+        let mut grounds = Vec::new();
+        add_grounds(items, &plugin, &mut None, &mut grounds);
+        grounds
+    });
+    &GROUNDS
 }
 
 /// Stands for the number of a sort of ground's material. Some have the same.
@@ -345,7 +349,7 @@ impl Found {
     /// Checks it against how far apart and how far from found answers may be, in meters.
     fn check(&self, farthest: f32, missed_by: f32) {
         println!("{self:?}");
-        assert!(self.both > 1000, "too little was found");
+        assert!(self.both > 200, "too little was found");
         assert!(self.farthest <= farthest && self.missed_by <= missed_by, "{self:?}");
         assert!((self.one[0] + self.one[1]) * 20 <= self.both && self.turned * 500 <= self.both, "{self:?}");
     }
@@ -372,10 +376,10 @@ fn near_the_middle(cell: &LandCell, land: Land) -> Ground {
 /// Calls `ask` for a sample of the land, and for all with finer ground.
 fn each_ground(every: usize, mut ask: impl FnMut(&Both, &Game, &mut Random)) {
     let mut random = Random::new(every as u32);
+    let grounds = grounds();
     let mut game = game();
     game.havok();
     original::set_layers(&game, &layers());
-    let grounds = grounds();
     let finer = grounds.iter().filter(|ground| !ground.land.collision.is_empty());
     let sample = grounds.iter().filter(|ground| ground.cell.hidden_quarters >> 4 == 0).step_by(every);
     let mut count = [0; 2];
@@ -429,10 +433,12 @@ fn moving_shapes_meet_the_same_ground() {
     const DEPTH: f32 = 1e-3;
     /// What is as far away as this is looked for no further.
     const FAR: f32 = 0.05;
+    /// Without optimization, this takes as long as all other questions about ground together.
+    const WAYS: usize = if cfg!(debug_assertions) { 10 } else { 30 };
     let visitors = visitors();
     let mut found = [Found::default(); 2];
     each_ground(499, |both, game, random| {
-        for _ in 0..30 {
+        for _ in 0..WAYS {
             let target = both.any_place(random);
             let way = any_vector(random).normalize() * random.between(0.5, 20.0);
             let (from, to) = (target - way, target + way);
@@ -564,9 +570,9 @@ fn compare_quarters(game: &mut Game, ground: &Ground) -> usize {
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn quarters_are_where_the_game_has_them() {
+    let grounds = grounds();
     let mut game = game();
     game.havok();
-    let grounds = grounds();
     // All that is special, and a sample of the rest.
     let is_special = |ground: &Ground| ground.cell.hidden_quarters != 0 || !ground.land.collision.is_empty();
     let (special, usual): (Vec<_>, Vec<_>) = grounds.iter().partition(|ground| is_special(ground));
@@ -580,9 +586,9 @@ fn quarters_are_where_the_game_has_them() {
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn hidden_quarters_carry_as_in_the_game() {
+    let grounds = grounds();
     let mut game = game();
     game.havok();
-    let grounds = grounds();
     for is_finer in [false, true] {
         let Ground { cell, land } = grounds.iter().find(|ground| ground.land.collision.is_empty() != is_finer).unwrap();
         // Without any quarter, the game makes nothing that one could compare.
@@ -602,16 +608,17 @@ fn hidden_quarters_carry_as_in_the_game() {
 fn equally_strong_ground_is_the_same() {
     const AMOUNTS: [u8; 6] = [0, 1, 85, 127, 128, 255];
     let mut random = Random::new(5);
+    let layers_of = |ground: &Ground| ground.land.quarters.iter().flat_map(|quarter| &quarter.layers).flatten().count();
+    let grounds = grounds().iter().filter(|ground| {
+        ground.cell.hidden_quarters == 0 && ground.land.collision.is_empty() && layers_of(ground) > 12
+    });
+    let grounds: Vec<_> = grounds.take(20).collect();
+    assert_eq!(grounds.len(), 20);
     let mut game = game();
     game.havok();
     original::set_layers(&game, &layers());
-    let mut grounds = grounds();
-    grounds.retain(|ground| ground.cell.hidden_quarters == 0 && ground.land.collision.is_empty());
-    let layers_of = |ground: &Ground| ground.land.quarters.iter().flat_map(|quarter| &quarter.layers).flatten().count();
-    grounds.retain(|ground| layers_of(ground) > 12);
-    assert!(grounds.len() > 20);
     let mut count = 0;
-    for Ground { cell, land } in grounds.iter().take(20) {
+    for Ground { cell, land } in grounds {
         let mut land = land.clone();
         for layer in land.quarters.iter_mut().flat_map(|quarter| &mut quarter.layers).flatten() {
             layer.amounts.fill_with(|| AMOUNTS[random.below(AMOUNTS.len() as u32) as usize]);
