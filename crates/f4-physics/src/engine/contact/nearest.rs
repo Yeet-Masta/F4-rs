@@ -63,7 +63,8 @@ struct Both {
     edges: Vec3,
     /// The nearest point of the first one, if it is on an edge.
     on_edge: Vec3,
-    /// Whether the last round ended with two edges. Strictly, it only looks at the second piece.
+    /// Whether the last round ended with an edge of the second piece. Only then an edge and a triangle are looked at from
+    /// the beginning. If not, the triangle was there before, and the edge has a new end.
     had_edges: bool,
 }
 
@@ -115,7 +116,9 @@ pub fn search(pieces: [&[Vec3]; 2], place: &Place, limit: f32, start: &mut Start
         let gains = [0, 1].map(|side| gain(side, &both.sides[side].corners[0]));
         let side = usize::from(gains[1] > accuracy && (gains[0] <= accuracy || gains[1] > gains[0]));
         let is_known = |old: &Corner| gain(side, old) < accuracy;
-        if gains[side] <= accuracy || both.sides[side].all()[1..].iter().any(is_known) {
+        // What is not a number is not nearer either.
+        let is_nearer = gains[side] > accuracy;
+        if !is_nearer || both.sides[side].all()[1..].iter().any(is_known) {
             break both.end(normal);
         }
         both.sides[side].push(new[side]);
@@ -537,6 +540,8 @@ mod tests {
         assert!(distance > 1.0 && distance <= 3.0 + 1e-5, "{distance}");
         assert!(matches!(found(5.0, 3.1), Nearest::Apart { .. }));
         assert_eq!(found(1.5, 1.0), Nearest::Inside);
+        // A body that is nowhere ends the search too.
+        assert!(matches!(found(f32::NAN, 1.0), Nearest::Apart { .. }));
     }
 
     /// Against the search with 64 bits.

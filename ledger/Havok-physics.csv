@@ -4555,13 +4555,13 @@ address,status,rust_path,note
 0x141901850,dropped,,nothing in the executable refers to it
 0x141901870,todo,,
 0x141901b30,dropped,,nothing in the executable refers to it
-0x141901bb0,ported,f4_physics::distance::between,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
+0x141901bb0,ported,f4_physics::engine::contact::nearest::search,crates/f4-oracle/tests/contacts/flat.rs::sides_that_slide_have_the_points_of_the_game
 0x141903e80,dropped,,nothing in the executable refers to it
 0x1419060a0,generated,,
 0x1419060e0,dropped,,nothing in the executable refers to it
 0x141906160,dropped,,nothing in the executable refers to it
 0x1419061e0,dropped,,nothing in the executable refers to it
-0x1419083b0,todo,,
+0x1419083b0,ported,f4_physics::engine::contact::nearest::search,crates/f4-oracle/tests/contacts/flat.rs::sides_that_slide_have_the_points_of_the_game
 0x141908560,ported,f4_physics::engine::contact::touch::Touch::update,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x14190f250,ported,f4_physics::engine::contact::plate::Touch::update_inside,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
 0x141910a00,dropped,,nothing in the executable refers to it

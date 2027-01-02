@@ -384,14 +384,6 @@ impl Polygon {
         polygon
     }
 
-    /// The same somewhere else.
-    #[must_use]
-    pub fn at(&self, place: &Place) -> Self {
-        let normal = place.rotation * self.normal;
-        let corners = self.corners().iter().map(|&corner| place.point(corner));
-        Self::new(normal, self.distance + normal.dot(place.position), corners)
-    }
-
     /// Its corners, counterclockwise if one looks at it from outside.
     pub fn corners(&self) -> &[Vec3] {
         &self.corners[..self.count]

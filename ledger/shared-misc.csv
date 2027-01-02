@@ -1342,7 +1342,7 @@ address,status,rust_path,note
 0x1401a2d20,dropped,,nothing in the executable refers to it
 0x1401a2d50,dropped,,nothing in the executable refers to it
 0x1401a2d80,todo,,
-0x1401a2d90,todo,,
+0x1401a2d90,ported,f4_physics::engine::contact::nearest::farthest,crates/f4-oracle/tests/contacts/flat.rs::sides_that_slide_have_the_points_of_the_game
 0x1401a30d0,dropped,,the class of a shape is a variant of f4_physics::Shape
 0x1401a30e0,dropped,,the class of a shape is a variant of f4_physics::Shape
 0x1401a30f0,dropped,,nothing in the executable refers to it
