@@ -400,6 +400,18 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Openings in pictures of what is seen | Drawn when something new is seen, and some twice | Each once | Who looks for errors in cells | `the_same_openings_are_drawn` |
 | Commands of physics as text | "atachBody", no space before "value=" and "enable", single letters for some numbers | Spelled right, and numbers | Nobody: the game does not print them | `commands_have_the_same_text` |
 | Messages of Havok | Asserts and errors as "Assert ID: 0x... Message: ..." with the name of the file, and no others | One form for all, with the whole path, the line and how bad it is | Who reads logs | `messages_have_the_same_text` |
+| Debris of bullets where another wall is near | Forgets where the hit was, so that pieces begin near the middle of the world | Pieces begin before that wall | Debris in corners is seen | `pieces_begin_before_a_wall_that_is_near` |
+| Weapon debris (`bNVFlexEnable`) | Needs a graphics card of Nvidia and its library | Runs on the processor, with a solver of our own | Pieces fly in other ways in detail. Slow processors move fewer of them | `crates/f4-physics/src/debris/tests.rs` |
+| Debris on parts of bodies with a size of their own, and on balls that are off the center of their body | Turns these parts wrongly, and takes the balls to be at the center | Where and as they are | Debris does not hang in the air or sink in there | `debris_gets_the_same_solids` |
+| Debris on stretched solids | Hands over only one side of them, several times, and the box instead of a capsule | The whole solid | The same | The same |
+| Stretched panes that one can see through | Stop debris, and others do not | Do not stop it either | Nobody, as far as known | The same |
+| Solids 42 times as long as thick, without sides in the file, for debris | Become triangles and capsules along the edges | Stay solid, unless they are quite flat | Nobody, as far as known | The same |
+| Models of debris with moved shapes (2 of 19) | Forgets how the shapes lie in them, and draws models off the middle of their balls | Both fit | Pieces lie on the floor, not in it | `models_have_the_same_triangles` |
+| Debris with more than 100 frames a second | Jumps back a little at times | Moves evenly | Smoother | `short_frames_look_as_smooth_as_long_ones` |
+| Two solid shapes at certain places of the world, for debris | Are left out, by numbers that the makers forgot in the code | Are there | Debris does not fall through them | None: no data was found |
+| A limb whose bones have no length, or a direction without a length, when bones are turned | Divides by 0, or gets a rotation that is too short | Stays as it is | Nobody: no pose of a whole character has one | See `notes/2-graph-bones.md` |
+| Dividing and roots for bones that turn | Estimates of the processor | Exact | Nobody: below what one sees | The same |
+| A bank of clouds that gets wholly solid while the weather changes, because the player walks away from it | Stays as clear as it was in the frame before, until the change is over | Is solid at once | Hardly anybody | `clouds_are_as_solid` in `crates/f4-oracle/tests/sky_models/clouds.rs` |
 
 ## Found, and not changed yet
 

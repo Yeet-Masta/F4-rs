@@ -370,6 +370,9 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Choosing a weapon** (`2-combat-weapons`): what fighters have, how good each is at a distance, and when they change it.
 - **Quests, settlements, radio and statistics in the Pip-Boy** (`2-pipboy-quests`). All its pages have their numbers now; the real movie with all of them comes with Ruffle.
 - **Tools for who makes mods or looks for errors** (`2-dev-tools`): measuring scripts, descriptions of packages, quests and the story, pictures of shapes, bones and openings, and messages of Havok. 59 functions wait, mostly Havok's writer of files.
+- **Debris that flies off walls** (`2-debris`), without Nvidia's library, on every system. Nobody draws it yet.
+- **Bones that turn and move** (`2-graph-bones`): people look at things, aim, twist, stand on uneven ground and hold their weapon with both hands. Connecting it waits for actors.
+- **Clouds that stand in the world, and light from outside** (`2-sky-models`): banks of clouds on the horizon, and windows that follow the hour. The view does not call it yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
