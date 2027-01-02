@@ -1028,3 +1028,15 @@ fn nothing_is_pretended() {
         assert!(!others.contains(&name), "{name}");
     }
 }
+
+/// Commands of which the released game has only the name fail there, and we know that they do.
+#[test]
+#[ignore = "needs the game's executable"]
+fn gone_commands_fail() {
+    let mut game = game();
+    replace_reader(&mut game);
+    for name in ["PrintShaderMacros", "SoundCatMod", "ChangeStance", "BuildAnimationData", "SetPresentInterval"] {
+        let asked = asked(&game, name);
+        assert_eq!((asked.command.group, asked.carry_out(&game, 0, &[])), (Group::Gone, None), "{name}");
+    }
+}

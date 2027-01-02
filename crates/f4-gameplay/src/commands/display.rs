@@ -186,3 +186,25 @@ fn text<'a>(call: &Call<'a>, place: usize) -> &'a str {
         _ => "",
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Display, Parts, fixed, switches::SWITCHES};
+
+    #[test]
+    fn each_switch_has_its_own_part() {
+        let all = SWITCHES.iter().fold(Parts::empty(), |all, switch| {
+            assert_eq!((switch.part.bits().count_ones(), all & switch.part), (1, Parts::empty()), "{}", switch.command);
+            assert!(fixed::line(switch.command).is_none() && !fixed::does_nothing(switch.command));
+            all | switch.part
+        });
+        assert!(!all.intersects(Parts::FOG | Parts::FLYING));
+    }
+
+    #[test]
+    fn nobody_looks_at_it_at_first() {
+        let Display { followed, on, .. } = Display::default();
+        assert_eq!(followed, Parts::empty());
+        assert!(on.contains(Parts::SKY | Parts::COLLISION) && !on.intersects(Parts::WIREFRAME | Parts::SUNBEAMS));
+    }
+}
