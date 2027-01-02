@@ -6298,8 +6298,8 @@ address,status,rust_path,note
 0x14039cf00,todo,,
 0x14039cfc0,ported,f4_forms::land::Land,
 0x14039cff0,todo,,
-0x14039d030,todo,,
-0x14039d0a0,todo,,
+0x14039d030,ported,f4_forms::land::groups::Land::belongs_in,crates/f4-oracle/tests/dev_tools/editor.rs::land_is_in_the_same_groups
+0x14039d0a0,ported,f4_forms::land::groups::Land::next_group,crates/f4-oracle/tests/dev_tools/editor.rs::land_is_in_the_same_groups
 0x14039d150,todo,,
 0x14039d6c0,dropped,,nothing in the executable refers to it
 0x14039d760,todo,,
@@ -19485,7 +19485,7 @@ address,status,rust_path,note
 0x1405dbe80,ported,f4_gameplay::quests::aliases::Quests::release_all,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405dbf30,ported,f4_gameplay::quests::aliases::Quests::reserve_all,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405dc1e0,ported,f4_gameplay::quests::fill::Filling::find_place,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
-0x1405dca50,todo,,
+0x1405dca50,ported,f4_gameplay::quests::describe::Quests::describe_aliases,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405dce70,ported,f4_gameplay::quests::state::State::references,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405dcf00,dropped,,only functions and tables that nothing uses refer to it
 0x1405dcf60,ported,f4_gameplay::quests::state::State::reference,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
@@ -19555,7 +19555,7 @@ address,status,rust_path,note
 0x1405e3930,ported,f4_gameplay::quests::fill::Filling::named_by_event,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405e3a70,ported,f4_gameplay::quests::fill::Filling::closest,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405e3b80,ported,f4_gameplay::quests::fill::Filling::place_by_conditions,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
-0x1405e3cd0,todo,,
+0x1405e3cd0,ported,f4_gameplay::quests::describe::Quests::describe_aliases,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405e3ee0,dropped,,nothing in the executable refers to it
 0x1405e3f70,todo,,
 0x1405e40d0,dropped,,nothing in the executable refers to it

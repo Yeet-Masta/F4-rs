@@ -369,6 +369,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Scenes** (`2-scenes`): people who talk, lines and choices, and scenes with their phases and actions. The menu for it, and who chats with whom, come next.
 - **Choosing a weapon** (`2-combat-weapons`): what fighters have, how good each is at a distance, and when they change it.
 - **Quests, settlements, radio and statistics in the Pip-Boy** (`2-pipboy-quests`). All its pages have their numbers now; the real movie with all of them comes with Ruffle.
+- **Tools for who makes mods or looks for errors** (`2-dev-tools`): measuring scripts, descriptions of packages, quests and the story, pictures of shapes, bones and openings, and messages of Havok. 59 functions wait, mostly Havok's writer of files.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

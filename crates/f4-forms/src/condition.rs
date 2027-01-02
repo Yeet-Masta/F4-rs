@@ -1,5 +1,7 @@
 //! Conditions, which many forms have: when somebody says a line, what an effect needs, who may use an object.
 
+mod suggest;
+
 use std::cmp::Ordering;
 
 use crate::{Any, FormId, Link, actor_value::ActorValue, global::Global, keyword::Keyword, record::Field};

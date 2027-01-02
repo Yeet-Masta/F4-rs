@@ -212,7 +212,6 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Many quests can begin with one event | The search stops when the time for the frame is over, and goes on in the next one | The search for one event is done at once | Nobody, if it is fast | None |
 | An entry of the log with many functions | Cut off after 1,023 letters, with `<truncated stack>` | Whole | Who reads the log | None: the tests allow it |
 | Something that has to be tried again while 512 new things were put off | Is forgotten, and its script waits for ever | Is kept | Nobody, unless a mod puts off hundreds of things in each frame | None |
-| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing yet | Who measures scripts | None |
 | Logs in letters that are not English | In the code page of Windows | In UTF-8 | Who reads such a log | None |
 | Blocks that are made at run time and are 1 to 20 mm thick, such as a very thin trigger | Two corners can become one, and now and then a part of the plate is missing | All corners stay | Who walks through such a trigger and is not noticed | None: `blocks_are_made_the_same` leaves them out |
 | How heavy stretched shapes are if their file does not say it | As heavy as a block around them, up to ten times too much | As heavy as the shape | Who pushes one of the 13 stretched things that can move | None |
@@ -392,6 +391,15 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Bullets and weapons in the save of a fight that do not exist any more | Keeps empty places for them until somebody looks at their things again | Leaves them out | Nobody | `both_choose_the_same_at_the_same_moment` in `crates/f4-oracle/tests/combat_weapons/whole.rs` |
 | The order of radio stations, as the Pip-Boy's movie gets them | That of a hash table | That in which they were found | Nobody, if the movie sorts them, which was not looked up | `stations_are_listed_the_same` gives the game our order |
 | The journal has more than `iMaxQuestObjectives` objectives | The Pip-Boy is told of the quest that is first afterwards, and takes that one out | It should be told of the one that is gone: `News::Dropped` | Who has 3,000 objectives | None, as it is up to who sends the news |
+| Measuring scripts while a game is loaded | Writes `POP` for stacks that are dropped | Only closes the files | Who measures scripts | `profile.rs` in `crates/f4-oracle/tests` |
+| Names of files of measured things with unusual letters | Several such letters become one `_` | Each becomes one | The same | The same |
+| The description of a package about what interrupts it | Its text is overwritten with "Target: ..." | Says what interrupts it | Who reads packages | `places_and_targets_have_the_same_text` |
+| The description of an alias without a name | "(null)" | An empty name | Who reads quests | `aliases_stand_for_the_same` |
+| Long lines in the story's log | Cut at 1,023 letters | Whole | The same | `the_story_says_the_same` |
+| Limits of bones in pictures for finding errors | Turned by the rotation of the character twice | Where they are | Who looks for errors in animations | `bones_and_limits_have_the_same_lines` |
+| Openings in pictures of what is seen | Drawn when something new is seen, and some twice | Each once | Who looks for errors in cells | `the_same_openings_are_drawn` |
+| Commands of physics as text | "atachBody", no space before "value=" and "enable", single letters for some numbers | Spelled right, and numbers | Nobody: the game does not print them | `commands_have_the_same_text` |
+| Messages of Havok | Asserts and errors as "Assert ID: 0x... Message: ..." with the name of the file, and no others | One form for all, with the whole path, the line and how bad it is | Who reads logs | `messages_have_the_same_text` |
 
 ## Found, and not changed yet
 
