@@ -15,7 +15,7 @@ use f4_physics::{BodyKey, Physics};
 use glam::Vec3;
 
 use crate::{
-    original::{Object, call},
+    original::{Object, call, read, write},
     stage::{Placed, Stage},
     world::{Description, Ours},
 };
@@ -127,12 +127,30 @@ pub fn handle(game: &Game, reference: Object) -> u32 {
     handle
 }
 
-/// Lets the game call these functions in place of its own.
-pub fn replace_all(game: &mut Game, functions: &[(usize, *const c_void)]) {
+/// The starts of functions that have stand-ins, which are put back when this goes, also if a test fails.
+#[must_use = "the game's own functions are back once this is gone"]
+pub struct Starts(Vec<(usize, [u8; START_SIZE])>);
+
+/// More than what a jump to a stand-in takes.
+const START_SIZE: usize = 16;
+
+impl Drop for Starts {
+    fn drop(&mut self) {
+        for (address, start) in self.0.drain(..).rev() {
+            write(address, 0, start);
+        }
+    }
+}
+
+/// Lets the game call these functions in place of its own, for one test.
+pub fn replace_all(game: &mut Game, functions: &[(usize, *const c_void)]) -> Starts {
+    let mut starts = Starts(Vec::new());
     for &(address, function) in functions {
+        starts.0.push((address, read(address, 0)));
         // SAFETY: each has the signature of the original, or looks at no argument.
         unsafe { game.replace(address, function) };
     }
+    starts
 }
 
 /// Somebody who looks from `place`.

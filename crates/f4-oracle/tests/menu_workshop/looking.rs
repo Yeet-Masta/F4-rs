@@ -134,7 +134,7 @@ const LAYERS: [usize; 3] = [0x1_458e_0db4, 0x1_458e_0f44, 0x1_458e_0f58];
 fn the_player_looks_at_the_same_things() {
     let parts = load(&PARTS);
     let mut game = prepare();
-    replace_all(&mut game, &STAND_INS);
+    let _own = replace_all(&mut game, &STAND_INS);
     LAYERS.iter().for_each(|&layer| write(layer, 0, NAVIGATION_CUT));
     set_dirt(false);
     // How often something is found and not, for each way to look.
@@ -251,7 +251,7 @@ fn the_same_things_can_be_chosen() {
         (0x1_401f_4960, answer::<6> as _),
         (0x1_4047_bbd0, answer::<7> as _),
     ];
-    replace_all(&mut game, &functions);
+    let _others = replace_all(&mut game, &functions);
     let thing = original::make_thing(&game, FormId(0x100), 0);
     original::change_functions(thing, 0, &[(IS_DEAD, answer::<8> as _)]);
     for case in 0..1_u32 << 9 {

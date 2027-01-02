@@ -219,8 +219,8 @@ fn wishes_change_the_same() {
     const STATUS_FINE: u8 = 1;
     let parts = load(&PARTS[..8]);
     let mut game = prepare();
-    replace_all(&mut game, &wires::STAND_INS);
-    replace_all(&mut game, &prepare_deeds());
+    let _own = replace_all(&mut game, &wires::STAND_INS);
+    let _others = replace_all(&mut game, &prepare_deeds());
     for (place, sound) in SOUNDS {
         write(place, 0, sound);
     }

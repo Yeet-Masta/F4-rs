@@ -315,7 +315,7 @@ fn surround<'a>(game: &'a Game, parts: &[Description], random: &mut Random) -> (
 fn wires_are_laid_the_same() {
     let parts = load(&PARTS);
     let mut game = prepare();
-    replace_all(&mut game, &STAND_INS);
+    let _own = replace_all(&mut game, &STAND_INS);
     set_dirt(false);
     let (rules, limits): (Rules, WireLimits) = (game.settings(0), game.settings(0));
     let (mut pictures, mut wrong) = (0, Vec::new());
@@ -434,7 +434,7 @@ fn wires_can_lead_to_the_same_things() {
         }
     }
     let mut game = prepare();
-    replace_all(&mut game, &[(0x1_401f_77d0, is_connected as _)]);
+    let _others = replace_all(&mut game, &[(0x1_401f_77d0, is_connected as _)]);
     let place = Place::new(&game);
     let workbench = place.stage.open_workshop();
     write(at::WORKBENCH, 0, handle(&game, workbench));
@@ -464,9 +464,9 @@ fn wires_can_lead_to_the_same_things() {
 fn a_look_finds_the_same_side() {
     let parts = load(&PARTS);
     let mut game = prepare();
-    replace_all(&mut game, &STAND_INS);
+    let _own = replace_all(&mut game, &STAND_INS);
     // `Workshop::SetSelectedEditItem`, which only notes the thing and shows it in a color.
-    replace_all(&mut game, &[(0x1_4020_77d0, nothing as _)]);
+    let _others = replace_all(&mut game, &[(0x1_4020_77d0, nothing as _)]);
     let mut sides = [0; 3];
     for case in 0..60 {
         let mut random = Random::new(9_000 + case);
