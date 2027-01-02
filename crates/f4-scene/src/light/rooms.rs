@@ -46,9 +46,9 @@ impl<L: Copy + PartialEq> RoomLamps<L> {
     pub fn place(&mut self, lamp: L, is_reached: impl Fn(usize) -> bool) {
         for (number, room) in self.rooms.iter_mut().enumerate() {
             if !is_reached(number) {
-                room.lamps.retain(|&other| other != lamp);
+                take_out(&mut room.lamps, lamp);
                 for &passage in &room.passages {
-                    self.passages[passage].retain(|&other| other != lamp);
+                    take_out(&mut self.passages[passage], lamp);
                 }
             } else if !room.lamps.contains(&lamp) {
                 room.lamps.push(lamp);
@@ -66,7 +66,8 @@ impl<L: Copy + PartialEq> RoomLamps<L> {
         self.place(lamp, |_| false);
     }
 
-    /// The lamps that can light something there, in the order in which they came. Nothing if any lamp can.
+    /// The lamps that can light something there, in the order that decides which ones a large thing keeps.
+    /// Nothing if any lamp can.
     pub fn lamps(&self, space: Space) -> Option<&[L]> {
         let lamps = match space {
             Space::Room(room) => self.rooms.get(room).map(|room| &room.lamps),
@@ -74,6 +75,14 @@ impl<L: Copy + PartialEq> RoomLamps<L> {
             Space::Open => return None,
         };
         Some(lamps.map_or(&[], Vec::as_slice))
+    }
+}
+
+/// Takes a lamp out of a list. The last one gets its place, as in the original, which one sees if something has more lamps
+/// than it can be drawn with.
+fn take_out<L: PartialEq>(lamps: &mut Vec<L>, lamp: L) {
+    if let Some(index) = lamps.iter().position(|other| *other == lamp) {
+        lamps.swap_remove(index);
     }
 }
 

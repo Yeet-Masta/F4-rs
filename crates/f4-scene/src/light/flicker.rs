@@ -1,6 +1,6 @@
 //! Lamps that flicker like fire, or get brighter and darker evenly.
 
-use std::f32::consts::TAU;
+use std::{f32::consts::TAU, sync::LazyLock};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_forms::light::Light;
@@ -107,19 +107,31 @@ fn turned(angle: f32, by: f32) -> f32 {
     if angle > TAU { angle - TAU } else { angle }
 }
 
-/// The angle just below this one of the 512 for which the original has sines and cosines in a table.
-fn table_angle(angle: f32) -> f32 {
-    const STEPS: f32 = 512.0;
-    let step = (STEPS / TAU * angle) as i32 & 511;
-    step as f32 * (TAU / STEPS)
-}
+/// How many sines and cosines the original has for a full turn.
+const STEPS: usize = 512;
 
 fn sine(angle: f32) -> f32 {
-    table_angle(angle).sin()
+    static SINES: LazyLock<[f32; STEPS]> = LazyLock::new(|| angles().map(f32::sin));
+    SINES[step(angle)]
 }
 
 fn cosine(angle: f32) -> f32 {
-    table_angle(angle).cos()
+    static COSINES: LazyLock<[f32; STEPS]> = LazyLock::new(|| angles().map(f32::cos));
+    COSINES[step(angle)]
+}
+
+/// The angles of the table. The original adds them up, which is not the same as multiplying them.
+fn angles() -> [f32; STEPS] {
+    let mut angles = [0.0; STEPS];
+    for index in 1..STEPS {
+        angles[index] = angles[index - 1] + TAU / STEPS as f32;
+    }
+    angles
+}
+
+/// The place in the table of the angle just below this one.
+fn step(angle: f32) -> usize {
+    (STEPS as f32 / TAU * angle) as i32 as usize % STEPS
 }
 
 #[cfg(test)]
