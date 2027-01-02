@@ -17,6 +17,7 @@ pub mod light;
 pub mod limbs;
 pub mod mesh;
 pub mod model;
+pub mod moving;
 pub mod particles;
 pub mod sky;
 pub mod temporary;

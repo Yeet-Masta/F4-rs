@@ -23,7 +23,7 @@ use f4_render::{
     texture::{color_table, upload},
     water_pass::WaterFlags,
 };
-use f4_scene::mesh;
+use f4_scene::{mesh, moving};
 use wgpu::{Device, Queue, TextureView};
 
 use super::{card::Card, clouds, shelf::Shelf};
@@ -161,9 +161,18 @@ impl<'a> Library<'a> {
     /// A mesh file, if it can be read.
     pub fn model(&self, path: &str) -> Option<Model> {
         let path = in_folder(path, r"Meshes\").to_ascii_lowercase();
+<<<<<<< HEAD
         self.shelves.models.get(path.clone(), self.visit, || {
             let file = self.files.read(&path).and_then(|data| Nif::read(&data));
             let file = self.noted(&path, file.map_err(Into::into))?;
+=======
+        if let Some(known) = self.models.get(&path) {
+            return known.clone();
+        }
+        let file = self.files.read(&path).and_then(|data| Nif::read(&data)).map(moving::at_rest);
+        let file = self.noted(&path, file.map_err(Into::into));
+        let model = file.map(|file| {
+>>>>>>> origin/claude/2-node-animations
             let (mut parts, mut waters) = (Vec::new(), Vec::new());
             for part in mesh::parts(&file) {
                 if let Some(Block::BSWaterShaderProperty(look)) = file.get(part.shape.geometry.shader) {
