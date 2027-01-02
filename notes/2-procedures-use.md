@@ -45,7 +45,7 @@ Whoever joins the procedures makes one enum of them, as `notes/2-ai-procedures.m
 `crates/f4-oracle/tests/procedures_use`, 16 tests, 28 s in debug on 4 threads, with `exe pdb plugins`.
 
 - **Frames (C1).** The game's functions and ours get the same made-up world in each frame. Everything that they ask of it and do to it is answered by the test and written down. Both lists, the results, and all that is remembered have to be the same, bit for bit. That is so for 12,000 worlds with up to 40 frames each for Activate, Acquire, UseMagic and UseWeapon, and for 3,000 to 6,000 for the others. The tests also check that each thing that somebody can do happens often enough.
-- **The long run.** With `F4_ALL_USES=1`, in release, it is 400,000 worlds for those four. It was run. @LONG@
+- **The long run.** With `F4_ALL_USES=1`, in release, it is 400,000 worlds for those four. It was run. All worlds agree. Run each test alone for that, as what they make for the game is never freed.
 - **Saves (C1).** The game reads our bytes, and writes the same ones.
 
 ### What the test leaves out
@@ -56,7 +56,22 @@ Whoever joins the procedures makes one enum of them, as `notes/2-ai-procedures.m
 
 ### Planted errors
 
-@PLANTED@
+27 errors were planted. 26 were found at once:
+
+| Test | Errors that it found |
+|---|---|
+| `doors_are_locked_alike` | Nobody is warned; they ask whether they would attack, and not whether they would fight back |
+| `people_look_at_the_same` | They go on to the next one in the first frame |
+| `idles_are_played_alike` | The list is mixed in another way |
+| `the_same_objects_are_found` | A search stays urgent |
+| `objects_are_used_alike` | Nobody gets up; the end of a way is measured from a little before; items are taken from the living and not the dead; something without a model is taken into the mouth |
+| `objects_are_taken_alike` | What is worn is taken out of a pocket; the next target does not replace the last one; enough is not enough |
+| `spells_are_cast_alike`, `weapons_are_used_alike` | The target is in its own way; whoever is a little behind the target is in the way |
+| `spells_are_cast_alike` | No shortest time; a spell that leaves the hand is broken off; the wrong hand releases it |
+| `weapons_are_used_alike` | The way there is kept; missing ammunition is not seen; the trigger is pulled again in another step; blows are left out in another order; small motions count as none; a strike with a gun counts as a blow |
+| `saves_have_the_same_...` | Two values in the wrong order, for using, casting and weapons |
+
+One was missed: any spell of the person counted, and not only the one that is just released. The test only told them about spells in that moment. It does so at any time now, and finds it.
 
 ## Decisions, with reasons
 
@@ -111,3 +126,7 @@ Kept, although they look like errors:
 1. **Travel.** UseMagic and UseWeapon go to their area with it.
 2. **One person for all procedures**, who implements these traits with the world, the combat code and the animations, and an enum of what is remembered.
 3. **What procedures say about themselves** (`GetMentalOnly` and the like), with `HoldPosition`, which lets those go on that only need the mind.
+
+## Seen on the way
+
+`game::tests::the_ground_of_cells_carries_the_player_until_they_fly` in `f4-game` fails now and then, as 88 frames are not 100. It did so in 6 of 40 runs in release on `main`, without this slice.
