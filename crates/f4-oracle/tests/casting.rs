@@ -203,7 +203,7 @@ fn people_under_magic_feel_the_same() {
         let everything = magic(world);
         let mut game = world.game();
         original::prepare(&mut game);
-        original::finish_effects(world);
+        original::finish_effects(world, &game);
         original::set_names(&world.forms);
         original::set_conditions(world, &game);
         let conditions = original::number_conditions(world, &game);

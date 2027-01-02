@@ -672,9 +672,14 @@ pub fn number_conditions(plugins: &Plugins, game: &Game) -> [HashMap<usize, usiz
 
 /// Gives effects what the game does not find yet when the test lets it read them: their perks, and the mark that they
 /// have scripts, which the test leaves out.
-pub fn finish_effects(plugins: &Plugins) {
+pub fn finish_effects(plugins: &Plugins, game: &Game) {
+    /// The effect that counts the uses of drugs, which each set of plugins has anew.
+    const COUNTS_USES: (FormId, usize) = (FormId(0x14b), 0x1_458d_04b0);
     const HAS_SCRIPTS: u32 = 1 << 22;
     const PERK: usize = 0x158;
+    let counts_uses = plugins.forms.magic_effects.get(COUNTS_USES.0).expect("an effect of the game");
+    // SAFETY: a pointer to an effect.
+    unsafe { *game.global::<usize>(COUNTS_USES.1) = plugins.theirs(counts_uses) };
     for base in plugins.forms.magic_effects.iter() {
         let original = plugins.theirs(base);
         let perk = base.data.perk.and_then(|perk| plugins.forms.get(perk));
