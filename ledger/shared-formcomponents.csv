@@ -871,7 +871,7 @@ address,status,rust_path,note
 0x140148800,todo,,
 0x140148820,dropped,,nothing in the executable refers to it
 0x140148850,ported,f4_forms::inheritance::People::template,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140148880,todo,,
+0x140148880,ported,f4_forms::person::Templates,crates/f4-oracle/tests/plugin_world/people.rs::templates_lead_to_the_same
 0x140148890,ported,f4_forms::inheritance::People::template,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1401488e0,dropped,,nothing in the executable refers to it
 0x1401488f0,ported,f4_forms::inheritance::People::take_parts,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
@@ -881,8 +881,8 @@ address,status,rust_path,note
 0x140148b50,ported,f4_forms::legendary::LegendaryOdds::is_next,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x140148c40,todo,,
 0x140149340,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x140149410,todo,,
-0x1401495d0,todo,,
+0x140149410,ported,f4_forms::person::extra::Form::has_circular_templates,crates/f4-oracle/tests/plugin_world/people.rs::templates_lead_to_the_same
+0x1401495d0,ported,f4_forms::person::extra::Form::is_copied_from,crates/f4-oracle/tests/plugin_world/people.rs::templates_lead_to_the_same
 0x140149690,ported,f4_forms::inheritance::People::list_for,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140149700,todo,,
 0x140149720,todo,,
@@ -892,7 +892,7 @@ address,status,rust_path,note
 0x1401498b0,todo,,
 0x1401498d0,todo,,
 0x1401498f0,todo,,
-0x140149910,todo,,
+0x140149910,ported,f4_gameplay::factions::extra::liking_between,crates/f4-oracle/tests/plugin_world/people.rs::factions_like_each_other_the_same
 0x140149a80,todo,,
 0x140149ad0,ported,f4_forms::person::Person,
 0x140149c80,todo,,
@@ -1094,10 +1094,10 @@ address,status,rust_path,note
 0x14014e590,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x14014e700,todo,,
 0x14014e890,generated,,
-0x14014e9d0,todo,,
+0x14014e9d0,ported,f4_forms::item::extra_contents::Contents::add,crates/f4-oracle/tests/plugin_world/contents.rs::containers_are_filled_the_same
 0x14014eba0,ported,f4_forms::item::Contents::read,
-0x14014ed70,todo,,
-0x14014ee70,todo,,
+0x14014ed70,ported,f4_forms::item::extra_contents::Contents::add_first,crates/f4-oracle/tests/plugin_world/contents.rs::containers_are_filled_the_same
+0x14014ee70,ported,f4_forms::item::extra_contents::Contents::remove,crates/f4-oracle/tests/plugin_world/contents.rs::containers_are_filled_the_same
 0x14014eff0,ported,f4_forms::list::contents::Contents::has,crates/f4-oracle/tests/form_basics/lists.rs::containers_hold_the_same
 0x14014f040,dropped,,nothing in the executable refers to it
 0x14014f090,ported,f4_forms::list::contents::Contents::weight,crates/f4-oracle/tests/form_basics/lists.rs::containers_hold_the_same
@@ -1106,8 +1106,8 @@ address,status,rust_path,note
 0x14014f1f0,ported,f4_forms::added::can_be_in,crates/f4-oracle/tests/record_values/added.rs::lists_can_have_the_same_types
 0x14014f2a0,ported,f4_forms::list::contents::Forms::can_be_carried,crates/f4-oracle/tests/form_basics/lists.rs::the_same_can_be_carried
 0x14014f320,ported,f4_forms::list::contents::FormId::CAP,crates/f4-oracle/tests/form_basics/lists.rs::containers_hold_the_same
-0x14014f340,todo,,
-0x14014f430,todo,,
+0x14014f340,ported,f4_forms::item::extra_contents::Contents::add_missing_to,crates/f4-oracle/tests/plugin_world/contents.rs::an_empty_list_gets_everything
+0x14014f430,ported,f4_forms::item::extra_contents::Contents::add_first,crates/f4-oracle/tests/plugin_world/contents.rs::containers_are_filled_the_same
 0x14014f520,dropped,,nothing in the executable refers to it
 0x14014f5a0,dropped,,nothing in the executable refers to it
 0x14014f630,dropped,,nothing in the executable refers to it

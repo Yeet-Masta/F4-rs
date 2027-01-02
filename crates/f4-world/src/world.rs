@@ -8,6 +8,7 @@
 //! [`seen`](crate::seen).
 
 pub mod cell;
+pub mod extra;
 pub mod large;
 #[cfg(test)]
 mod tests;

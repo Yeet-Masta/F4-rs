@@ -38,7 +38,7 @@ use super::asking::COMMANDS;
 
 /// What a console needs.
 pub struct Stage {
-    engine: Engine,
+    pub engine: Engine,
     files: NoFiles,
 }
 
@@ -115,7 +115,7 @@ fn lines_change_the_time_and_globals() {
         ("istimespansunrise", &["IsTimeSpanSunrise >> 1.00"]),
         ("istimespannight", &["IsTimeSpanNight >> 0.00"]),
         ("player.getdead", &["GetDead is not there yet."]),
-        ("player.setghost 1", &["SetGhost is not there yet."]),
+        ("player.setghost 1", &["SetGhost >> 1"]),
         ("sin 30", &["Sin >> 0.50"]),
         ("cos 0.5 1", &["Cos >> 60.00"]),
         ("player.getself", &["GetSelf >> (00000014)"]),
@@ -168,12 +168,11 @@ fn thing(record: &Record<'_>) -> Thing {
     thing
 }
 
-/// Types lines about what is in a room of the game, whose records say what the answers are.
-#[test]
-#[ignore = "needs the game's files"]
-fn lines_ask_the_running_game() {
-    const ROOM: &str = "Vault111Cryo";
+const ROOM: &str = "Vault111Cryo";
 
+/// The running game with the forms of `Fallout4.esm`, in which the player is nowhere yet, and what is in [`ROOM`] with the
+/// number of that.
+fn game_with_things() -> (Game, u32, BTreeMap<u32, Thing>) {
     let path = data::folder().join("Fallout4.esm");
     let contents = fs::read(&path).unwrap();
     let (header, items) = plugin::read(&contents).unwrap();
@@ -199,6 +198,14 @@ fn lines_ask_the_running_game() {
     let sources = Sources { forms: Arc::new(forms), records: Arc::new(records), files };
     let mut game = Game::new(sources, settings, input);
     game.typing = Some(Typing::new(&program, Path::new("nowhere")).unwrap());
+    (game, room, expected)
+}
+
+/// Types lines about what is in a room of the game, whose records say what the answers are.
+#[test]
+#[ignore = "needs the game's files"]
+fn lines_ask_the_running_game() {
+    let (mut game, room, expected) = game_with_things();
     game.go_to(Place::Room(Link::new(FormId(room))), Viewpoint::default());
     game.engine.calendar.hour = 18.25;
 
@@ -290,4 +297,38 @@ fn lines_say_what_is_special_about_something() {
     ] {
         assert_eq!(type_line(line), *expected, "{line}");
     }
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn lines_bring_the_player_elsewhere() {
+    let (mut game, room, things) = game_with_things();
+    let world = |game: &Game| game.engine.cells.nearby().world().map(|world| world.id);
+    assert!(game.type_line(&format!("coc {ROOM}"))[1..].is_empty());
+    assert_eq!(game.engine.cells.nearby().room(), Some(Link::new(FormId(room))));
+    let eyes = Vec3::Z * Viewpoint::HEIGHT;
+    let is_here = |thing: &&Thing| Vec3::from_slice(&thing.place) + eyes == game.viewpoint.place;
+    assert!(things.values().any(|thing| is_here(&thing)), "{}", game.viewpoint);
+
+    // Out of a room, one gets into the first world.
+    assert!(game.type_line("coe -3 2")[1..].is_empty());
+    let commonwealth = game.engine.forms.named(Name::new("Commonwealth")).unwrap();
+    let square = |game: &Game| game.viewpoint.place.truncate().to_array().map(|at| (at / 4096.0).floor());
+    assert_eq!((world(&game), square(&game)), (Some(commonwealth), [-3.0, 2.0]));
+    assert!(game.type_line("cow Commonwealth 5 -7")[1..].is_empty());
+    assert_eq!((world(&game), square(&game)), (Some(commonwealth), [5.0, -7.0]));
+    assert_eq!(game.type_line("coc NoSuchCell")[1..], ["There is no cell 'NoSuchCell'."]);
+
+    let wetness = "bEnableWetnessMaterials:Display";
+    assert_eq!(game.type_line(&format!("setini \"{wetness}\" 0"))[1..], [format!("INISetting {wetness} >> 0")]);
+    assert_eq!(game.type_line(&format!("getinisetting \"{wetness}\""))[1..], [format!("INISetting {wetness} >> 0")]);
+    assert!(game.hands.may_fast_travel());
+    assert!(game.type_line("enablefast 0")[1..].is_empty() && !game.hands.may_fast_travel());
+    assert!(game.type_line("enablefast 1")[1..].is_empty() && game.hands.may_fast_travel());
+    (game.engine.calendar.hour, game.engine.calendar.time_scale) = (22.0, 20.0);
+    let day = game.engine.calendar.day;
+    assert!(game.type_line("passtime 5; passtime -3")[1..].is_empty());
+    assert!((game.engine.calendar.hour - 3.0).abs() < 1e-3, "{}", game.engine.calendar.hour);
+    assert_eq!(game.engine.calendar.day, day + 1.0);
+    assert_eq!(game.type_line("camerashake 1 1")[1..], ["CameraShake is not there yet."]);
 }

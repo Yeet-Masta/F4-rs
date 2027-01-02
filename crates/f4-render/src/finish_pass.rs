@@ -14,9 +14,12 @@ use crate::{
     shader::{Error, Result},
 };
 
+pub mod bend;
 pub mod corners;
 pub mod flares;
+pub mod focus;
 pub mod screens;
+pub mod smooth;
 
 /// What is done to the light in a picture before a screen shows it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -59,16 +62,6 @@ pub const SCREEN_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 /// How many pixels on each side of a pixel light spreads to, in images of a quarter of the size.
 const SPREAD: usize = 7;
 
-/// How much light a pixel gets from each of those in a row around it when light spreads.
-fn spread() -> [f32; 2 * SPREAD + 1] {
-    let weights: [f32; _] = std::array::from_fn(|index| {
-        let distance = (index as f32 - SPREAD as f32) / SPREAD as f32;
-        (-2.0 * distance * distance).exp()
-    });
-    let sum: f32 = weights.iter().sum();
-    weights.map(|weight| weight / sum)
-}
-
 /// The places and weights of samples in a square of 4 by 4 pixels, with this many samples on a side.
 pub fn square(side: usize) -> impl Iterator<Item = [f32; 4]> {
     const PIXELS: f32 = 4.0;
@@ -81,7 +74,7 @@ pub fn square(side: usize) -> impl Iterator<Item = [f32; 4]> {
 /// The first is for up and down, the second for the sides.
 pub fn bloom(size: [u32; 2], finish: &Finish) -> [Vec<(usize, [f32; 4])>; 2] {
     let around = |first: usize, [right, down]: [f32; 2]| {
-        spread().into_iter().enumerate().map(move |(index, weight)| {
+        focus::shares(SPREAD as f32).into_iter().enumerate().map(move |(index, weight)| {
             let distance = index as f32 - SPREAD as f32;
             (first + index, [distance * right, distance * down, weight, 0.0])
         })
@@ -128,10 +121,22 @@ type Source<'a> = (u32, &'a TextureView, &'a Sampler);
 impl<'a> Step<'a> {
     /// Takes the shader of a group, which makes images with this format.
     fn new(device: &Device, groups: &'a [ShaderGroup<'a>], group: usize, format: TextureFormat) -> Result<Self> {
+        Self::with_targets(device, groups, group, &[format], None)
+    }
+
+    /// The same for a shader that makes several images at once. `depth_slot` is the texture with the depth, if it reads
+    /// that.
+    fn with_targets(
+        device: &Device,
+        groups: &'a [ShaderGroup<'a>],
+        group: usize,
+        formats: &[TextureFormat],
+        depth_slot: Option<u32>,
+    ) -> Result<Self> {
         let shader = groups.get(group).and_then(|group| group.pixel.first());
         let missing = || Error::Unsupported(format!("a package without shaders in group {group}"));
         let shader = shader.ok_or_else(missing)?;
-        Ok(Step { shader, pass: ScreenPass::new(device, shader, &[format], None, Area::Screen)? })
+        Ok(Step { shader, pass: ScreenPass::new(device, shader, formats, depth_slot, Area::Screen)? })
     }
 
     fn run(
@@ -142,13 +147,25 @@ impl<'a> Step<'a> {
         sources: &[Source<'_>],
         usual: &Sampler,
     ) -> Result<()> {
+        self.run_into((device, frame, commands), &[to], constants, sources, usual)
+    }
+
+    /// The same for a shader that makes several images at once.
+    fn run_into(
+        &self,
+        (device, frame, commands): (&Device, &FrameBuffer, &mut CommandEncoder),
+        to: &[&TextureView],
+        constants: impl IntoIterator<Item = (usize, [f32; 4])>,
+        sources: &[Source<'_>],
+        usual: &Sampler,
+    ) -> Result<()> {
         let mut values = Constants::new(self.shader, group::GEOMETRY);
         constants.into_iter().for_each(|(constant, numbers)| values.set(constant, &numbers));
         let textures: Vec<_> = sources.iter().map(|&(slot, image, _)| (slot, image)).collect();
         let sampler = |slot| sources.iter().find(|&&(place, ..)| place == slot).map_or(usual, |&(.., sampler)| sampler);
         let constants = vec![(group::GEOMETRY, values.values)];
         let resources = Resources { frame, constants, textures: &textures, sampler: &sampler };
-        self.pass.draw(device, &mut begin(commands, &[to], None), None, &resources)
+        self.pass.draw(device, &mut begin(commands, to, None), None, &resources)
     }
 }
 
@@ -205,13 +222,7 @@ impl<'a> FinishPass<'a> {
         const SPREAD: usize = 64;
         const SPREAD_BRIGHT: usize = 81;
         let step = |group, format| Step::new(device, groups, group, format);
-        let sampler = |filter| {
-            device.create_sampler(&SamplerDescriptor {
-                mag_filter: filter,
-                min_filter: filter,
-                ..SamplerDescriptor::default()
-            })
-        };
+        let [point, smooth] = samplers(device);
         Ok(Self {
             device: device.clone(),
             frame: frame.clone(),
@@ -223,13 +234,18 @@ impl<'a> FinishPass<'a> {
             spread: step(SPREAD, LIGHT_FORMAT)?,
             curve: step(CURVE, LIGHT_FORMAT)?,
             exchange: step(EXCHANGE, SCREEN_FORMAT)?,
-            point: sampler(FilterMode::Nearest),
-            smooth: sampler(FilterMode::Linear),
+            point,
+            smooth,
             curve_and_fade: step(CURVE_AND_FADE, LIGHT_FORMAT)?,
             cover: step(COVER, LIGHT_FORMAT)?,
             covers: Covers::default(),
             used_to: None,
         })
+    }
+
+    /// Lets the eye get used to the light in the next picture at once, as after a jump to another place.
+    pub fn forget(&mut self) {
+        self.used_to = None;
     }
 
     /// Makes the image that a screen shows, so many seconds after the last one. The eye is used to the light in the
@@ -244,6 +260,22 @@ impl<'a> FinishPass<'a> {
         image: &Texture,
         (finish, seconds): (&Finish, f32),
         colors: &TextureView,
+    ) -> Result<Texture> {
+        let picture = self.light(commands, image, (finish, seconds))?;
+        self.colors(commands, &picture, colors)
+    }
+
+    /// The first half of [`Self::draw`]: makes a picture of light that a screen can show. Whatever bends or blurs the
+    /// picture comes between both halves.
+    ///
+    /// # Errors
+    ///
+    /// If a shader for it is missing or cannot be translated.
+    pub fn light(
+        &mut self,
+        commands: &mut CommandEncoder,
+        image: &Texture,
+        (finish, seconds): (&Finish, f32),
     ) -> Result<Texture> {
         let size = [image.width(), image.height()];
         let light = view(image);
@@ -266,7 +298,17 @@ impl<'a> FinishPass<'a> {
         let constants = curve(finish).into_iter().chain([self.covers.fade]).enumerate();
         let step = if self.covers.fade[3] > 0.0 { &self.curve_and_fade } else { &self.curve };
         self.run(commands, step, &view(&curved), constants, &sources)?;
-        let mut curved = view(&curved);
+        Ok(curved)
+    }
+
+    /// The second half of [`Self::draw`]: lays a color over the picture, and exchanges its colors.
+    ///
+    /// # Errors
+    ///
+    /// If a shader for it is missing or cannot be translated.
+    pub fn colors(&self, commands: &mut CommandEncoder, picture: &Texture, colors: &TextureView) -> Result<Texture> {
+        let [width, height] = [picture.width(), picture.height()];
+        let mut curved = view(picture);
         if self.covers.color[3] > 0.0 {
             let covered = view(&new_target(&self.device, width, height, LIGHT_FORMAT));
             self.run(commands, &self.cover, &covered, [(0, self.covers.color)], &[(0, &curved, &self.smooth)])?;
@@ -359,6 +401,17 @@ impl<'a> FinishPass<'a> {
 
 fn view(image: &Texture) -> TextureView {
     image.create_view(&TextureViewDescriptor::default())
+}
+
+/// One that reads a pixel as it is, and one that reads between pixels.
+fn samplers(device: &Device) -> [Sampler; 2] {
+    [FilterMode::Nearest, FilterMode::Linear].map(|filter| {
+        device.create_sampler(&SamplerDescriptor {
+            mag_filter: filter,
+            min_filter: filter,
+            ..SamplerDescriptor::default()
+        })
+    })
 }
 
 #[cfg(test)]

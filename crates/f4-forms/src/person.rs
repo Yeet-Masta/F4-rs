@@ -1,5 +1,7 @@
 //! People, and everything else that can walk and fight.
 
+mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{

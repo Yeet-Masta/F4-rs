@@ -23,7 +23,7 @@ use f4_ui::{
         meter::{Bar, FlashSounds, Meter, Staying, ValueMeter, percent_left},
         modes::{Mode, Part},
         panel::{Fading, Moment, Panel},
-        power_armor::{self, Ammunition, Change, Dial, Gauges, Scales},
+        power_armor::{self, Change, Dial, Gauges, Scales},
         values::{Fact, Knows},
         widgets::{
             self, BatteryWarning, Condition, Explosive, ExplosiveKind, ExplosivePointers, Explosives, Face, Flashlight,
@@ -43,7 +43,9 @@ use proptest::{
 };
 
 use super::{
-    cases, orders,
+    cases,
+    meters::{self, Meters},
+    orders,
     player::{Raw, Replaced, Running, original},
     world::{self, Address, Given, World, call, get, memory, name, set, stand_ins, take_sounds},
 };
@@ -119,7 +121,8 @@ pub struct Engine {
     low_battery: Fact<LowBattery>,
     explosives: Fact<Explosives>,
     hits: Fact<Hits>,
-    ammunition: Fact<Ammunition>,
+    /// What the parts in `meters` ask.
+    pub meters: Meters,
 }
 
 impl Default for Engine {
@@ -151,7 +154,7 @@ impl Default for Engine {
             low_battery: Fact::default(),
             explosives: Fact::default(),
             hits: Fact::default(),
-            ammunition: Fact::default(),
+            meters: Meters::default(),
         }
     }
 }
@@ -229,7 +232,7 @@ impl power_armor::Host for Engine {
     }
 
     fn wears_power_armor(&self) -> bool {
-        false
+        self.player.wears_power_armor
     }
 
     fn is_first_person(&self) -> bool {
@@ -280,9 +283,7 @@ macro_rules! knows {
         }
     )*};
 }
-knows!(Stealth: stealth, Condition: condition, LightIsOn: light, LowBattery: low_battery, Explosives: explosives, Hits: hits,
-    Ammunition: ammunition
-);
+knows!(Stealth: stealth, Condition: condition, LightIsOn: light, LowBattery: low_battery, Explosives: explosives, Hits: hits);
 
 /// Our HUD with its game.
 pub struct Ours {
@@ -377,10 +378,31 @@ impl Widget<Engine> for Life {
     }
 }
 
-/// The parts that are compared, not in their order.
-fn parts() -> Vec<(Place, Make<Engine>)> {
+/// Which parts are in the HUD.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Cast {
+    /// The small ones, and a meter that has all that a meter can have.
+    Small,
+    /// The small ones, and all that are in `meters`.
+    Meters,
+}
+
+impl Cast {
+    /// Our parts.
+    fn parts(self) -> Vec<(Place, Make<Engine>)> {
+        let rest = match self {
+            Self::Small => vec![LIFE_PART],
+            Self::Meters => meters::parts(),
+        };
+        small_parts().into_iter().chain(rest).collect()
+    }
+}
+
+const LIFE_PART: (Place, Make<Engine>) = (Place::HealthMeter, |scene, clip| Box::new(Life::new(scene, clip)));
+
+/// The small parts, not in their order.
+fn small_parts() -> Vec<(Place, Make<Engine>)> {
     vec![
-        (Place::HealthMeter, |scene, clip| Box::new(Life::new(scene, clip))),
         (Place::BatteryWarning, |scene, clip| Box::new(BatteryWarning::new(scene, clip))),
         (Place::StealthMeter, |scene, clip| Box::new(StealthMeter::new(scene, clip))),
         (Place::VaultBoyCondition, |scene, clip| Box::new(VaultBoy::new(scene, clip))),
@@ -395,25 +417,28 @@ fn parts() -> Vec<(Place, Make<Engine>)> {
 /// The game's `HUDMenu` with the same parts.
 struct Theirs {
     menu: Address,
-    /// The `ActorValueInfo` of the meter.
+    /// The `ActorValueInfo` of the meter of [`Life`].
     value: Address,
     meter: Address,
+    /// Its parts, in their order.
+    places: Vec<Place>,
     movie: Running,
 }
 
 impl Theirs {
-    /// `HUDMenu::AddHUDObject` for the parts before the meter, and for those behind it.
-    const BEFORE: [(usize, Place); 6] = [
+    /// `HUDMenu::AddHUDObject` for the small parts.
+    const SMALL: [(usize, Place); 8] = [
         (0x1_4128_06d0, Place::StealthMeter),
         (0x1_4127_e580, Place::VaultBoyCondition),
         (0x1_4127_e2a0, Place::Explosives),
         (0x1_4127_e120, Place::DirectionalHits),
         (0x1_4127_e420, Place::HitIndicator),
         (0x1_4127_f780, Place::LocationText),
+        (0x1_4127_f4a0, Place::Flashlight),
+        (0x1_4127_fe90, Place::BatteryWarning),
     ];
-    const BEHIND: [(usize, Place); 2] = [(0x1_4127_f4a0, Place::Flashlight), (0x1_4127_fe90, Place::BatteryWarning)];
 
-    fn new(mut movie: Running, world: &mut World) -> Self {
+    fn new(mut movie: Running, world: &mut World, cast: Cast) -> Self {
         /// Where the `PowerArmorGeometry` is, of which the HUD changes the modes.
         const COCKPIT: usize = 0x1_45a6_01b0;
         let cockpit = memory(0x180);
@@ -427,16 +452,27 @@ impl Theirs {
         let target = memory(0xb0);
         call!(0x1_420f_1770, (Address, *const Raw) -> Address, target, &root);
         set(menu, 0x88, target);
-        let add = |parts: &[(usize, Place)]| {
-            for (address, place) in parts {
+        let (value, meter) = (memory(0x190), memory(0x410));
+        let mut theirs = Self { menu, value, meter, places: Vec::new(), movie };
+        for place in Place::ALL {
+            let mut makers = Self::SMALL.iter().chain(if cast == Cast::Meters { &meters::PARTS[..] } else { &[] });
+            if let Some((address, _)) = makers.find(|(_, other)| other == place) {
                 let path = CString::new(place.text()).unwrap();
                 // The game keeps the text for as long as it is open.
                 call!(*address, (Address, *const c_char), menu, path.into_raw());
+            } else if *place == Place::HealthMeter {
+                theirs.add_life(target);
+            } else {
+                continue;
             }
-        };
-        add(&Self::BEFORE);
+            theirs.places.push(*place);
+        }
+        theirs
+    }
 
-        let (value, meter) = (memory(0x190), memory(0x410));
+    /// Adds the meter of [`Life`].
+    fn add_life(&mut self, target: Address) {
+        let Self { menu, value, meter, .. } = *self;
         set(value, 0x14, LIFE.0);
         let modes = call!(0x1_40a4_f520, () -> Address,);
         let path = CString::new(Place::HealthMeter.text()).unwrap();
@@ -454,20 +490,24 @@ impl Theirs {
         let count: u32 = get(menu, 0x1f8);
         set(menu, 0xf8 + count as usize * 8, meter);
         set(menu, 0x1f8, count + 1);
-        add(&Self::BEHIND);
-        Self { menu, value, meter, movie }
     }
 
-    /// A part of it, by its number.
+    /// A part of it.
     fn part(&self, place: Place) -> Address {
-        let parts = Self::BEFORE.iter().map(|(_, place)| *place).chain([Place::HealthMeter]);
-        let mut parts = parts.chain(Self::BEHIND.iter().map(|(_, place)| *place));
-        get(self.menu, 0xf8 + parts.position(|other| other == place).unwrap() * 8)
+        get(self.menu, 0xf8 + self.places.iter().position(|other| *other == place).unwrap() * 8)
     }
 
     /// Calls `OnEventReceived` of what listens to a value.
     fn tell(&self, place: Place, offset: usize, receive: usize, event: Address) {
         call!(receive, (Address, Address), self.part(place).wrapping_byte_add(offset), event);
+    }
+
+    /// Lets both know of something that the meters show.
+    fn tell_meters(&self, step: &meters::Step, ours: &mut Meters, world: &World) {
+        if let meters::Step::Costs(costs) = step {
+            orders::give(self.menu, 0, Some(meters::costs_data(costs)));
+        }
+        meters::tell_both(step, ours, world, &|place, offset, receive, event| self.tell(place, offset, receive, event));
     }
 }
 
@@ -487,8 +527,9 @@ impl Drop for Theirs {
 
 /// Something that happens to both.
 #[derive(Clone, Debug)]
-enum Step {
+pub enum Step {
     Order(Order),
+    Meters(meters::Step),
     Stealth(Option<Stealth>),
     Condition(Option<Condition>),
     Light(Option<LightIsOn>),
@@ -557,7 +598,31 @@ fn angle() -> impl Strategy<Value = f32> {
     prop_oneof![-7.0..7.0_f32, prop::sample::select(vec![0.0, std::f32::consts::PI])]
 }
 
-fn any_step() -> impl Strategy<Value = Step> {
+fn any_step(cast: Cast) -> BoxedStrategy<Step> {
+    match cast {
+        Cast::Small => prop_oneof![
+            8 => any_small_step(),
+            1 => any_life_step(),
+        ]
+        .boxed(),
+        Cast::Meters => prop_oneof![
+            4 => any_small_step(),
+            2 => meters::any_order().prop_map(Step::Order),
+            6 => meters::any_step().prop_map(Step::Meters),
+        ]
+        .boxed(),
+    }
+}
+
+/// For the meter that only the small cast has.
+fn any_life_step() -> impl Strategy<Value = Step> {
+    prop_oneof![
+        2 => (-10.0..100.0_f32, -60.0..=0.0_f32).prop_map(|(value, damage)| Step::Life(value, damage)),
+        1 => prop::sample::select(vec!["HP", "Health", "LEBEN", ""]).prop_map(Step::Label),
+    ]
+}
+
+fn any_small_step() -> impl Strategy<Value = Step> {
     let word = prop::sample::select(vec!["HIDDEN", "CAUTION", "Caution", "DANGER"]);
     let percent = prop_oneof![-20.0..130.0_f32, prop::sample::select(vec![0.0, 100.0, f32::NAN])];
     let stealth =
@@ -581,10 +646,8 @@ fn any_step() -> impl Strategy<Value = Step> {
         2 => prop::option::weighted(0.8, prop::collection::vec(explosive, 0..11))
             .prop_map(|explosives| Step::Explosives(explosives.map(Explosives))),
         2 => prop::option::weighted(0.8, prop::collection::vec(hit, 0..19)).prop_map(|hits| Step::Hits(hits.map(Hits))),
-        2 => (-10.0..100.0_f32, -60.0..=0.0_f32).prop_map(|(value, damage)| Step::Life(value, damage)),
         1 => prop::bool::weighted(0.3).prop_map(Step::Die),
         1 => any_colors().prop_map(Step::Recolor),
-        1 => prop::sample::select(vec!["HP", "Health", "LEBEN", ""]).prop_map(Step::Label),
         6 => (1..12_u32, prop::sample::select(vec![0, 7, 33, 120, 1250])).prop_map(|(count, each)| Step::Wait(count, each)),
     ]
 }
@@ -644,7 +707,7 @@ struct Both {
 }
 
 impl Both {
-    fn new(given: &Given, colors: &GameColors) -> Self {
+    fn new(given: &Given, colors: &GameColors, cast: Cast) -> Self {
         let mut world = World::new(given.clone());
         let mut engine = Engine { colors: *colors, is_loading: given.is_loading, ..Engine::default() };
         engine.player = Player {
@@ -661,15 +724,20 @@ impl Both {
             movie
         });
         set_colors(colors);
-        let mut ours = Ours::new(parts(), engine);
+        let mut ours = Ours::new(cast.parts(), engine);
         assert_eq!(ours.receive(&mut our_movie, MessageKind::Show), Reaction::Handled);
-        let theirs = Theirs::new(their_movie, &mut world);
+        let theirs = Theirs::new(their_movie, &mut world, cast);
         // `HUDMenu::InitializeHUD`
         call!(0x1_4127_9470, (Address), theirs.menu);
         let mut both = Self { ours, our_movie, theirs, world };
         // In the game, whoever knows a value is there first, and answers at once that there is none yet.
         for step in [Step::Condition(None), Step::Light(None), Step::Explosives(None), Step::Hits(None)] {
             both.tell(&step);
+        }
+        if cast == Cast::Meters {
+            for step in meters::beginning() {
+                both.tell(&Step::Meters(step));
+            }
         }
         both
     }
@@ -694,6 +762,7 @@ impl Both {
                 let reaction = ours.take(our_movie, &order.message());
                 assert_eq!(orders::give(theirs.menu, 0, Some(orders::data_of(order))), reaction);
             }
+            Step::Meters(step) => theirs.tell_meters(step, &mut engine.meters, world),
             Step::Stealth(stealth) => {
                 orders::give(theirs.menu, 0, Some(stealth_data(stealth.as_ref())));
                 match stealth {
@@ -832,7 +901,7 @@ fn is_same(ours: &Reading, theirs: &Reading) -> bool {
 
 /// All that is shown in a movie, and what can be read about it.
 fn read_all(movie: &mut Running) -> Vec<Reading> {
-    const NAMES: [&str; 15] = [
+    const NAMES: [&str; 18] = [
         "x",
         "y",
         "rotation",
@@ -848,6 +917,9 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
         "Percent",
         "BodyFlags",
         "HeadFlags",
+        "IconFrame",
+        "bInPowerArmorMode",
+        "autoSize",
     ];
     const COLORS: [&str; 4] = ["redMultiplier", "greenMultiplier", "blueMultiplier", "alphaMultiplier"];
 
@@ -874,17 +946,24 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
 }
 
 /// Lets both do these steps, and compares them after each.
-fn compare(given: &Given, colors: &GameColors, steps: &[Step]) -> Result<(), TestCaseError> {
-    let mut both = Both::new(given, colors);
+fn compare(given: &Given, colors: &GameColors, cast: Cast, steps: &[Step]) -> Result<(), TestCaseError> {
+    let mut both = Both::new(given, colors, cast);
+    if cast == Cast::Meters {
+        // The HUD gives each part one color when it opens. Those that have several put that right in the first frame.
+        both.frame(0);
+    }
     let different = both.differences();
     prop_assert!(different.is_empty(), "at the beginning: {different:#?}");
     prop_assert_eq!(both.ours.engine.modes(), orders::modes(both.theirs.menu));
     take_sounds();
+    meters::take_levels();
     for step in steps {
         both.step(step);
         let different = both.differences();
         prop_assert!(different.is_empty(), "after {step:?}: {different:#?}");
         prop_assert_eq!(both.ours.engine.take_sounds(), take_sounds(), "{:?}", step);
+        let levels = std::mem::take(&mut both.ours.engine.meters.levels);
+        prop_assert_eq!(levels, meters::take_levels(), "{:?}", step);
     }
     Ok(())
 }
@@ -918,6 +997,19 @@ fn chosen_steps() -> [Vec<Step>; 4] {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_hud_does_the_same() {
+    compare_many(Cast::Small, chosen_steps().map(|steps| (Given::default(), steps)));
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_hud_does_the_same_with_all_meters() {
+    let usual = meters::chosen_steps().into_iter().map(|steps| (Given::default(), steps));
+    let in_power_armor = Given { wears_power_armor: true, ..Given::default() };
+    compare_many(Cast::Meters, usual.chain([(in_power_armor, meters::steps_in_power_armor())]));
+}
+
+/// Compares these series, and many that are made up by chance.
+fn compare_many(cast: Cast, chosen: impl IntoIterator<Item = (Given, Vec<Step>)>) {
     let player = (any::<[bool; 4]>(), 0..5_u32).prop_map(|([cannot_move, wears, loading, memory], beginning)| Given {
         cannot_move,
         wears_power_armor: wears,
@@ -928,20 +1020,21 @@ fn the_hud_does_the_same() {
     });
     // Mostly the player just walks around.
     let player = prop_oneof![3 => Just(Given::default()), 1 => player];
-    let values = (player, any_colors(), prop::collection::vec(any_step(), 1..30));
     let mut game = game();
     set_usual_settings(&game);
     let _stand_ins = stand_ins(&mut game);
+    let _meters = meters::stand_ins(&mut game);
     // The cockpit has a test of its own.
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
     game.with_scaleform(files(), |_| {
-        for steps in chosen_steps() {
-            let result = compare(&Given::default(), &GameColors::default(), &steps);
+        for (given, steps) in chosen {
+            let result = compare(&given, &GameColors::default(), cast, &steps);
             result.unwrap_or_else(|failure| panic!("{failure}"));
         }
+        let values = (player, any_colors(), prop::collection::vec(any_step(cast), 1..30));
         let mut runner = TestRunner::new(cases(count()));
-        let result = runner.run(&values, |(given, colors, steps)| compare(&given, &colors, &steps));
+        let result = runner.run(&values, |(given, colors, steps)| compare(&given, &colors, cast, &steps));
         result.unwrap_or_else(|failure| panic!("{failure}"));
     });
 }

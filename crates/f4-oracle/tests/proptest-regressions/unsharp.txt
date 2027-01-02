@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 1ad4391dbdbb729910fbdf1dfed56048c8e92b9cd1f88eb68a8385bbea778f11 # shrinks to amount = 5.9495387, size = [1018, 510]
+cc 55f2707c15c68ec60903050ce685f0d579386b05bc0358addef8ccaea2d29d7a # shrinks to focus = Focus { strength: 0.0, distance: 1.0, range: 0.25, mode: 0.0, vignette_radius: 0.0, vignette_strength: 0.0 }, fog = Some(([0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0])), (transform, frustum) = (Transform { rotation: Mat3 { x_axis: Vec3(1.0, 0.0, 0.0), y_axis: Vec3(0.0, 1.0, 0.0), z_axis: Vec3(0.0, 0.0, 1.0) }, translation: Vec3(0.0, 0.0, 0.0), scale: 1.0 }, Frustum { left: -0.25, right: 0.25, top: 0.25, bottom: -0.25, near: 1.0, far: 1000.0, orthographic: false }), size = [16, 16]

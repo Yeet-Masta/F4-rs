@@ -556,7 +556,7 @@ address,status,rust_path,note
 0x140633b70,dropped,,nothing in the executable refers to it
 0x140633b80,dropped,,nothing in the executable refers to it
 0x140633bb0,dropped,,only functions that nothing reaches refer to it
-0x140633bd0,todo,,
+0x140633bd0,ported,f4_physics::debug::messages::MessageFilter::of_game,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
 0x140633f00,dropped,,nothing in the executable refers to it
 0x140633f80,dropped,,nothing in the executable refers to it
 0x140634030,dropped,,nothing in the executable refers to it
@@ -572,7 +572,7 @@ address,status,rust_path,note
 0x140634650,dropped,,nothing in the executable refers to it
 0x1406346c0,dropped,,nothing in the executable refers to it
 0x1406346f0,dropped,,nothing in the executable refers to it
-0x140634720,todo,,
+0x140634720,generated,f4_physics::debug::messages::MessageFilter,
 0x140634860,dropped,,nothing in the executable refers to it
 0x140634890,dropped,,nothing in the executable refers to it
 0x1406348c0,dropped,,nothing in the executable refers to it
@@ -583,7 +583,7 @@ address,status,rust_path,note
 0x140634a20,dropped,,nothing in the executable refers to it
 0x140634a70,dropped,,nothing in the executable refers to it
 0x140634ae0,ported,f4_scene::collision::layers::layers,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
-0x140634bb0,todo,,
+0x140634bb0,generated,f4_physics::debug::messages::MessageFilter,
 0x140634c10,dropped,,only functions that nothing reaches refer to it
 0x140634ca0,generated,,
 0x140634d30,generated,,
@@ -594,35 +594,35 @@ address,status,rust_path,note
 0x140634f00,dropped,,only functions that nothing reaches refer to it
 0x140634f60,generated,,
 0x140634fc0,todo,,
-0x140635090,todo,,
+0x140635090,generated,f4_physics::debug::messages::MessageFilter,
 0x140635100,dropped,,nothing in the executable refers to it
 0x140635130,dropped,,nothing in the executable refers to it
 0x1406352c0,dropped,,nothing in the executable refers to it
 0x140635320,dropped,,nothing in the executable refers to it
-0x140635380,todo,,
+0x140635380,ported,f4_physics::debug::messages::Message::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
 0x140635490,dropped,,does nothing
 0x1406354a0,dropped,,does nothing
 0x1406354b0,dropped,,nothing in the executable refers to it
 0x1406354c0,dropped,,nothing in the executable refers to it
 0x1406354d0,dropped,,nothing in the executable refers to it
-0x140635530,todo,,
-0x140635610,todo,,
-0x140635620,todo,,
-0x140635760,todo,,
+0x140635530,ported,f4_physics::debug::messages::MessageFilter::hide,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
+0x140635610,ported,f4_physics::debug::messages::MessageFilter::show_all,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x140635620,ported,f4_physics::debug::messages::MessageFilter::show,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
+0x140635760,generated,f4_physics::debug::messages::MessageFilter,
 0x140635770,dropped,,does nothing
 0x140635780,dropped,,nothing in the executable refers to it
 0x140635790,todo,,
-0x1406357a0,todo,,
+0x1406357a0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
 0x1406357b0,dropped,,nothing in the executable refers to it
 0x1406357c0,dropped,,nothing in the executable refers to it
-0x1406357d0,todo,,
-0x140635860,todo,,
-0x140635890,todo,,
+0x1406357d0,ported,f4_physics::debug::messages::Source::short,"untested: what it gives, the name of a file without its folders, is only used here to compare"
+0x140635860,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
+0x140635890,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
 0x140635970,todo,,
 0x140635980,dropped,,does nothing
 0x140635990,dropped,,does nothing
 0x1406359a0,dropped,,does nothing
-0x1406359b0,todo,,
+0x1406359b0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
 0x140635aa0,dropped,,only functions that nothing reaches refer to it
 0x140635ab0,dropped,,does nothing
 0x140635ac0,todo,,
@@ -632,19 +632,19 @@ address,status,rust_path,note
 0x140635b30,dropped,,does nothing
 0x140635b40,dropped,,does nothing
 0x140635b50,dropped,,does nothing
-0x140635b60,todo,,
+0x140635b60,generated,f4_physics::debug::messages::MessageFilter,
 0x140635b70,dropped,,nothing in the executable refers to it
 0x140635bd0,dropped,,nothing in the executable refers to it
 0x140635bf0,dropped,,only functions that nothing reaches refer to it
 0x140635c00,dropped,,nothing in the executable refers to it
 0x140635c50,todo,,
 0x140635cb0,todo,,
-0x140635d20,todo,,
-0x140635d30,todo,,
-0x140635d40,todo,,
-0x140635d80,todo,,
-0x140635d90,todo,,
-0x140635da0,todo,,
+0x140635d20,generated,f4_physics::debug::messages::MessageFilter,
+0x140635d30,generated,f4_physics::debug::messages::MessageFilter,
+0x140635d40,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
+0x140635d80,generated,f4_physics::debug::messages::MessageFilter,
+0x140635d90,generated,f4_physics::debug::messages::MessageFilter,
+0x140635da0,generated,f4_physics::debug::messages::MessageFilter,
 0x140635db0,dropped,,nothing in the executable refers to it
 0x140635dd0,dropped,,nothing in the executable refers to it
 0x140635e10,dropped,,nothing in the executable refers to it

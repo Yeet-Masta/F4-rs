@@ -1,7 +1,7 @@
 //! Whole paths, from a request to curves.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     ops::Range,
     time::{Duration, Instant},
 };
@@ -18,7 +18,7 @@ use glam::Vec3;
 use crate::{
     Both, GamePoint, bits,
     hazards::{self, any_hazards, any_things},
-    room, same_footing, some_places,
+    remarks, room, same_footing, some_places,
     world::{GameSpot, Maps, World, cell_of, locks, place_at, show_meshes, show_things, spot},
 };
 
@@ -215,6 +215,8 @@ struct Counts {
     most_stops: usize,
     /// The time of all paths and the longest one, here and in the game.
     times: [[Duration; 2]; 2],
+    /// How often each thing was said, without its numbers.
+    remarks: BTreeMap<String, usize>,
 }
 
 fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walker) {
@@ -288,6 +290,7 @@ impl Counts {
         self.seed = seed;
         let mut random = Random::new(seed);
         let mut game = game();
+        remarks::listen(&mut game);
         let maps = Maps::new(&mut game);
         if maps.map.info(Link::new(FormId(seed))).is_none() {
             return;
@@ -327,6 +330,8 @@ impl Counts {
         let before = Instant::now();
         let ours = builder.build(request);
         let our_time = before.elapsed();
+        let (again, remarks) = builder.build_with_remarks(request);
+        assert_eq!(again, ours, "who listens changes nothing");
         if ours.stops.first().is_some_and(|start| start.mesh.is_none()) {
             // The original looks for the edges of a mesh that it does not have, and crashes.
             self.without_start += 1;
@@ -335,6 +340,7 @@ impl Counts {
         show_meshes(both.places.iter().map(|&(_, place)| place).collect());
         let memory = game_request(both, request, walker);
         let before = Instant::now();
+        remarks::take();
         let theirs = game_path(both, &memory);
         for (times, time) in self.times.iter_mut().zip([our_time, before.elapsed()]) {
             *times = [times[0] + time, times[1].max(time)];
@@ -351,6 +357,17 @@ impl Counts {
                 points.join("\n")
             );
         }
+        for remark in &remarks {
+            *self.remarks.entry(remarks::pattern(&remark.text)).or_default() += 1;
+        }
+        let mut theirs = remarks::take();
+        // To look for a way over the ground beside the meshes needs the world around them, and is not there yet.
+        theirs.retain(|remark| !remark.text.to_lowercase().contains("raycast search"));
+        assert!(
+            remarks == theirs,
+            "around {:08X} for {request:?}\n{walker:?}\nours: {remarks:#?}\ntheirs: {theirs:#?}",
+            self.seed
+        );
         self.compared += 1;
         match ours.outcome {
             Outcome::Complete => self.complete += 1,

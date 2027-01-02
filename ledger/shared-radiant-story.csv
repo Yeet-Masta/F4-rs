@@ -5,7 +5,7 @@ address,status,rust_path,note
 0x1407ee6b0,generated,,
 0x1407ee740,ported,f4_gameplay::quests::story::Quests::find_quests,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407eebb0,todo,,
-0x1407eebe0,todo,,
+0x1407eebe0,ported,f4_gameplay::quests::describe::StoryNote::text,crates/f4-oracle/tests/dev_tools/story.rs::the_story_says_the_same
 0x1407ef070,ported,f4_gameplay::quests::story::Story::new,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407ef130,dropped,,nothing in the executable refers to it
 0x1407ef270,ported,f4_gameplay::quests::story::Story::new,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
@@ -186,7 +186,7 @@ address,status,rust_path,note
 0x1407f5f80,ported,f4_gameplay::quests::story::Quests::visit,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407f5fa0,ported,f4_gameplay::quests::story::Quests::count_started,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407f6090,ported,f4_gameplay::quests::story::Quests::forget_runs,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
-0x1407f61e0,ported,f4_gameplay::quests::story::Quests::can_try,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1407f61e0,ported,f4_gameplay::quests::story::Quests::turn,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407f63f0,todo,,
 0x1407f6420,ported,f4_save::quest::QuestNode::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x1407f64e0,ported,f4_save::quest::QuestNode::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms

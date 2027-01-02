@@ -202,7 +202,8 @@ fn targets(card: &Card, commands: &mut CommandEncoder, size: u32, seen: impl Fn(
     let Targets { mut images, depth } = Targets::new(&card.device, size, size);
     let pixels = (0..size * size).map(|index| Vec2::new((index % size) as f32, (index / size) as f32) + 0.5);
     let seen: Vec<_> = pixels.map(|place| seen(direction(place, size as f32))).collect();
-    let depths = seen.iter().map(|Seen { distance, .. }| FAR * (distance - NEAR) / (distance * (FAR - NEAR)));
+    // From 1 near the camera to 0 far away.
+    let depths = seen.iter().map(|Seen { distance, .. }| NEAR * (FAR - distance) / (distance * (FAR - NEAR)));
     card.draw_depths(commands, &depths.collect::<Vec<_>>(), &depth);
     let normals = seen.iter().flat_map(|&Seen { normal, .. }| {
         let flat = normal.truncate() * (2.0 / (1.0 - normal.z)).sqrt();

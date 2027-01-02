@@ -14,13 +14,14 @@ use wgpu::*;
 use crate::{
     FrameBuffer, View,
     blend::BlendMode,
+    depths::{DEPTH_FORMAT, NEARER_OR_SAME, use_world_depths},
     frame::{linear, rows},
-    geometry_pass::{DEPTH_FORMAT, new_target, use_world_depths},
+    geometry_pass::new_target,
     layer::Layer,
     light::LIGHT_FORMAT,
     mesh::{Drawing, Mesh, Pipeline, PipelineState},
     resources::{Constants, Resources, group},
-    shader::{Error, Program, Result, translate},
+    shader::{Error, Program, Result, translate_for_picture},
     surface::matrix,
     texture::upload,
 };
@@ -231,7 +232,8 @@ impl<'a> SkyPass<'a> {
             return Ok(pipeline.clone());
         }
         let [vertex, pixel] = [Program::read(shaders[0].code)?, Program::read(shaders[1].code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations =
+            vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
         let blend = match number {
             COUNT | DOME => BlendMode::Off,
             CLOUDS => BlendMode::Standard,
@@ -249,7 +251,7 @@ impl<'a> SkyPass<'a> {
             depth: DepthStencilState {
                 format: DEPTH_FORMAT,
                 depth_write_enabled: Some(false),
-                depth_compare: Some(if number == GLARE { CompareFunction::Always } else { CompareFunction::LessEqual }),
+                depth_compare: Some(if number == GLARE { CompareFunction::Always } else { NEARER_OR_SAME }),
                 stencil: StencilState::default(),
                 bias: DepthBiasState::default(),
             },

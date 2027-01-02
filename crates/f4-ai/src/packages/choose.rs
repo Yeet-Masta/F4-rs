@@ -13,6 +13,7 @@ mod daily;
 mod errand;
 mod errands;
 mod evaluation;
+mod extra;
 mod interruptions;
 mod saves;
 

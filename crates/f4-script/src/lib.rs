@@ -19,6 +19,7 @@ pub mod handle;
 mod heap;
 mod machine;
 pub mod native;
+pub mod profile;
 pub mod registrations;
 pub mod report;
 pub mod request;
@@ -32,7 +33,7 @@ pub use self::{
     handle::Handle,
     heap::ObjectId,
     machine::{
-        Deaf, Given, Machine, PropertyError, add_scripts, happening,
+        Deaf, Given, Machine, ProfileError, PropertyError, add_scripts, happening,
         saved::{Keeper, LoadProblem, Loaded},
     },
     native::{Call, Native, Natives, Waiting},

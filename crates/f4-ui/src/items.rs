@@ -10,6 +10,7 @@
 
 pub mod card;
 pub mod extra;
+pub mod extra_worn;
 pub mod figures;
 pub mod list;
 pub mod order;

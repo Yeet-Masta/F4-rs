@@ -173,7 +173,7 @@ address,status,rust_path,note
 0x140652f40,ported,f4_scene::sky::Sky::ambient,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x140653280,ported,f4_scene::sky::Sky::parts,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x140653420,ported,f4_scene::sky::Sky::parts,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
-0x1406535b0,todo,,
+0x1406535b0,ported,f4_scene::sky::emittance::Sky::light_of,crates/f4-oracle/tests/sky_models/sources.rs::sources_of_the_owner_have_the_same_color
 0x140653620,dropped,,nothing in the executable refers to it
 0x140653760,ported,f4_world::weather::Course::find,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x1406537e0,todo,,
@@ -199,9 +199,9 @@ address,status,rust_path,note
 0x140655920,dropped,,nothing in the executable refers to it
 0x140655b20,todo,,
 0x140655be0,todo,,
-0x140655d40,todo,,
-0x140655e10,todo,,
-0x140655ec0,todo,,
+0x140655d40,ported,f4_scene::sky::models::SkyModels::add,crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid
+0x140655e10,ported,f4_scene::sky::models::SkyModels::remove,crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid
+0x140655ec0,ported,f4_scene::sky::models::SkyModels::seen,crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid
 0x140655f60,ported,f4_scene::sky::objects::Sky::object_alpha,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x140656270,ported,f4_world::weather::Course::stay,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x140656300,ported,f4_world::weather::Course::time,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
@@ -234,7 +234,7 @@ address,status,rust_path,note
 0x140656fb0,generated,,
 0x140657030,dropped,,nothing in the executable refers to it
 0x140657070,generated,,
-0x140657200,todo,,
+0x140657200,ported,f4_scene::sky::objects::Sky::object_alpha,crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid
 0x140657220,dropped,,nothing in the executable refers to it
 0x140657250,todo,,
 0x1406572b0,dropped,,nothing that the game calls leads to it

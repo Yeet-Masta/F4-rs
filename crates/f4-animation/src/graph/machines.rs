@@ -110,7 +110,7 @@ pub(super) fn playing_parts(kind: &Kind) -> Vec<Option<LocalNode>> {
         Kind::Selector(selector) => selector.generators.to_vec(),
         Kind::Modified { generator, .. } => vec![*generator],
         Kind::Wrapper { child } => vec![*child],
-        Kind::Offset { child, clip } => vec![*child, *clip],
+        Kind::Offset { child, clip, .. } => vec![*child, *clip],
         Kind::Bones { children, .. } => children.iter().copied().map(Some).collect(),
         Kind::Cyclic(cyclic) => vec![cyclic.blend],
         Kind::Transition(transition) => match transition.way {

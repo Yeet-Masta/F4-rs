@@ -22,16 +22,29 @@ pub struct Asked {
     /// Where the game has the code that carries it out, and the function for conditions, if there is one.
     code: usize,
     pub condition: usize,
+    /// Where the game has its parameters. Some commands read no arguments without them.
+    parameters: usize,
 }
 
 /// All commands that answer.
 pub fn all(game: &Game) -> Vec<Asked> {
-    let answers = COMMANDS.iter().filter(|command| command.group == Group::Answers);
-    answers.map(|command| Asked::read(game, command)).collect()
+    in_group(game, Group::Answers)
+}
+
+/// All commands of a group.
+pub fn in_group(game: &Game, group: Group) -> Vec<Asked> {
+    let commands = COMMANDS.iter().filter(|command| command.group == group);
+    commands.map(|command| Asked::read(game, command)).collect()
 }
 
 impl Asked {
-    fn read(game: &Game, command: &'static Command) -> Self {
+    /// The command with this name, whatever it does.
+    pub fn named(game: &Game, name: &str) -> Self {
+        Self::read(game, COMMANDS.named(name).unwrap_or_else(|| panic!("no {name}")))
+    }
+
+    /// A command, with what the game's table says of it.
+    pub fn read(game: &Game, command: &'static Command) -> Self {
         /// Where the tables are, and the number of the first command in each.
         const TABLES: [(u16, usize); 2] = [(0x1000, 0x1_436f_6dd0), (0x100, 0x1_4370_6dc0)];
         const SIZE: usize = 0x50;
@@ -48,6 +61,7 @@ impl Asked {
                 kinds: (0..command.parameters.len()).map(kind).collect(),
                 code: *game.global::<usize>(place + 0x30),
                 condition: *game.global::<usize>(place + 0x40),
+                parameters,
             }
         }
     }
@@ -72,6 +86,13 @@ impl Asked {
 
     /// Lets the game carry it out about something at an address. Gives back the value, or nothing if it failed.
     pub fn carry_out(&self, game: &Game, about: usize, given: &[Typed]) -> Option<f32> {
+        // Some commands note there that they have to run again.
+        let mut variables = [0_u64; 8];
+        self.carry_out_in(game, variables.as_mut_ptr().expose_provenance(), about, given)
+    }
+
+    /// The same as [`carry_out`](Self::carry_out), in a script whose variables and events are at an address.
+    pub fn carry_out_in(&self, game: &Game, locals: usize, about: usize, given: &[Typed]) -> Option<f32> {
         type Code = unsafe extern "win64" fn(usize, usize, usize, usize, usize, usize, *mut f32, *mut u32) -> bool;
 
         GIVEN.set(given.iter().map(|typed| typed.theirs.clone()).collect());
@@ -82,7 +103,7 @@ impl Asked {
         // SAFETY: all commands have this signature. Their arguments come from the function below.
         let is_good = unsafe {
             let code = game.function::<Code>(self.code);
-            code(0, 0, about, 0, script, 0, &raw mut value, &raw mut offset)
+            code(self.parameters, 0, about, 0, script, locals, &raw mut value, &raw mut offset)
         };
         is_good.then_some(value)
     }
@@ -191,9 +212,11 @@ unsafe extern "win64" fn read_arguments(
     h: *mut u8,
     i: *mut u8,
     j: *mut u8,
+    k: *mut u8,
+    l: *mut u8,
 ) -> bool {
     GIVEN.with_borrow(|given| {
-        for (bytes, room) in given.iter().zip([a, b, c, d, e, f, g, h, i, j]) {
+        for (bytes, room) in given.iter().zip([a, b, c, d, e, f, g, h, i, j, k, l]) {
             // SAFETY: a command has a place for each of its parameters, with room for what its kind needs.
             unsafe { room.copy_from_nonoverlapping(bytes.as_ptr(), bytes.len()) };
         }
