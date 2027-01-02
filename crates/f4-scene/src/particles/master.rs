@@ -105,12 +105,14 @@ impl Master {
         self.now += seconds;
         let active = hosts.len().min(self.most);
         for Shared { system, visits } in &mut self.systems {
-            if let Some(visit) = visits.next(self.now, active, system.cloud.last) {
-                for host in nearest(hosts, visits.most, camera) {
-                    system.visit(visits.origin, &host, &visit, random);
+            system.update_with(self.now, surroundings, random, |cloud, random| {
+                if let Some(visit) = visits.next(self.now, active, cloud.last) {
+                    for host in nearest(hosts, visits.most, camera) {
+                        cloud.origins[visits.origin].place = cloud.place.inverse() * host;
+                        cloud.emit(visits.origin, visit.now, &visit.ages, host.scale, random);
+                    }
                 }
-            }
-            system.update(self.now, surroundings, random);
+            });
         }
     }
 }
@@ -128,14 +130,6 @@ fn nearest(hosts: &[Transform], most: usize, camera: Vec3) -> Vec<Transform> {
     let end = hosts.iter().position(|host| distance(host) > FARTHEST * FARTHEST);
     hosts.truncate(end.unwrap_or(hosts.len()));
     hosts
-}
-
-impl System {
-    /// Makes particles at one of the places that share it.
-    fn visit(&mut self, origin: usize, host: &Transform, visit: &Visit, random: &mut Random) {
-        self.cloud.origins[origin].place = self.cloud.place.inverse() * *host;
-        self.cloud.emit(origin, visit.now, &visit.ages, host.scale, random);
-    }
 }
 
 impl Visits {
@@ -176,7 +170,10 @@ impl Visits {
         let (until, elapsed) =
             if started_again { (self.duration, self.duration - from + own) } else { (own, own - from) };
         let ages = self.ages(from, until, active);
-        (!ages.is_empty()).then(|| Visit { now: system_time.unwrap_or(now) + elapsed, ages })
+        // Before the first turn of the particles, no time is known. The original makes some that are far too old then, which
+        // are gone in the same turn.
+        let now = system_time.map_or(f32::NEG_INFINITY, |time| time + elapsed);
+        (!ages.is_empty()).then_some(Visit { now, ages })
     }
 
     /// How old the particles are at the end of a stretch of its own time.

@@ -13,6 +13,7 @@ use super::{
     change::Change,
     emit::Source,
 };
+use crate::moving::Moving;
 
 /// The particles of an effect shader (`EFSH`) on somebody.
 ///
@@ -20,6 +21,8 @@ use super::{
 #[derive(Clone, Debug)]
 pub struct BodyParticles {
     mesh: Nif,
+    moving: Moving,
+    pose: Arc<BodyPose>,
     systems: Vec<System>,
 }
 
@@ -30,13 +33,12 @@ impl BodyParticles {
     pub fn new(mesh: Nif, body: &Arc<Body>, pose: &Arc<BodyPose>, by_size: bool) -> Self {
         let places = places(&mesh, pose);
         let source = BodySource { body: body.clone(), pose: pose.clone(), by_size };
-        let is_system = |number: &usize| matches!(mesh.blocks[*number], Block::NiParticleSystem(_));
         let systems = (0..mesh.blocks.len())
-            .filter(is_system)
+            .filter(|&number| matches!(mesh.blocks[number], Block::NiParticleSystem(_)))
             .filter_map(|number| System::on_body(&mesh, Link(Some(number)), &source, &places))
             .collect();
-        let mut particles = Self { mesh, systems };
-        particles.move_to(pose);
+        let mut particles = Self { moving: Moving::new(&mesh), mesh, pose: pose.clone(), systems };
+        particles.take_places();
         particles
     }
 
@@ -47,20 +49,7 @@ impl BodyParticles {
 
     /// Takes the places that the body has now.
     pub fn move_to(&mut self, pose: &Arc<BodyPose>) {
-        let places = places(&self.mesh, pose);
-        for system in &mut self.systems {
-            system.move_to(&places);
-            for origin in &mut system.cloud.origins {
-                if let Source::Body(surface) = &mut origin.source {
-                    surface.pose = pose.clone();
-                }
-            }
-            for step in &mut system.cloud.steps {
-                if let Change::Inherit(speed) = &mut step.change {
-                    speed.place = pose.root.translation;
-                }
-            }
-        }
+        self.pose = pose.clone();
     }
 
     /// Says what the camera sees now, as [`System::look_from`] does.
@@ -70,7 +59,13 @@ impl BodyParticles {
 
     /// Lets time go on until `now`, in seconds.
     pub fn update(&mut self, now: f32, surroundings: &Surroundings, random: &mut Random) {
-        self.systems.iter_mut().for_each(|system| system.update(now, surroundings, random));
+        let changes = self.moving.update(now);
+        changes.iter().for_each(|change| change.place(&mut self.mesh));
+        self.take_places();
+        for system in &mut self.systems {
+            system.follow(&changes, random);
+            system.update(now, surroundings, random);
+        }
     }
 
     /// The effect ends: there are no new particles, and those that there are live on.
@@ -81,6 +76,23 @@ impl BodyParticles {
     /// Whether all particles are gone.
     pub fn is_empty(&self) -> bool {
         self.systems.iter().all(System::is_empty)
+    }
+
+    fn take_places(&mut self) {
+        let places = places(&self.mesh, &self.pose);
+        for system in &mut self.systems {
+            system.move_to(&places);
+            for origin in &mut system.cloud.origins {
+                if let Source::Body(surface) = &mut origin.source {
+                    surface.pose = self.pose.clone();
+                }
+            }
+            for step in &mut system.cloud.steps {
+                if let Change::Inherit(speed) = &mut step.change {
+                    speed.place = self.pose.root.translation;
+                }
+            }
+        }
     }
 }
 

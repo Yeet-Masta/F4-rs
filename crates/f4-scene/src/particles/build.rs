@@ -46,13 +46,13 @@ impl System {
         Builder::new(mesh, system, places)?.system(Runs::WithAnimations, None)
     }
 
-    /// A particle system of an effect on somebody. It runs by itself, as with [`Self::new`], but particles that come from
-    /// a surface come from the skin.
+    /// A particle system of an effect on somebody, as with [`Self::in_scene`], but particles that come from a surface come
+    /// from the skin.
     pub(super) fn on_body(mesh: &Nif, system: Link, body: &BodySource, places: &Places) -> Option<Self> {
-        Builder::new(mesh, system, places)?.system(Runs::ByItself, Some(body))
+        Builder::new(mesh, system, places)?.system(Runs::WithAnimations, Some(body))
     }
 
-    /// A particle system whose emitter goes from place to place. Nothing but its particles runs by itself.
+    /// A particle system whose emitter goes from place to place. All else runs by itself.
     pub(super) fn shared(mesh: &Nif, system: Link, places: &Places) -> Option<Self> {
         Builder::new(mesh, system, places)?.system(Runs::WithMaster, None)
     }
@@ -65,7 +65,7 @@ enum Runs {
     ByItself,
     /// The animations of its mesh.
     WithAnimations,
-    /// Whatever visits all places that share it.
+    /// Whatever visits all places that share it. All else runs by itself.
     WithMaster,
 }
 
@@ -138,7 +138,7 @@ impl<'a> Builder<'a> {
                 origins[origin].timetable = self.timetable(emission);
             }
             let own_clock = Clock::new(common)
-                .filter(|_| runs == Runs::ByItself || matches!(block, Block::NiPSysUpdateCtlr(_)))
+                .filter(|_| runs != Runs::WithAnimations || matches!(block, Block::NiPSysUpdateCtlr(_)))
                 .and_then(|clock| Some(Controller { clock, effect: self.effect(block, origin, &origins, named)? }));
             let is_emission = origin.is_some() && (runs != Runs::ByItself || own_clock.is_some());
             if is_emission && waits_for.is_none() {
@@ -189,6 +189,7 @@ impl<'a> Builder<'a> {
     ) -> Option<Effect> {
         Some(match block {
             Block::NiPSysUpdateCtlr(_) => Effect::Particles,
+            Block::BSPSysMultiTargetEmitterCtlr(_) => Effect::Visits,
             Block::NiPSysEmitterCtlr(emitter) => {
                 let origin = origin?;
                 let (shown, rate) = (emitter.visibility.0?, emitter.controller.controller.interpolator.0?);

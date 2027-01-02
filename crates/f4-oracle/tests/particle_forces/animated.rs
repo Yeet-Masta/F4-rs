@@ -275,7 +275,7 @@ fn particles_follow_animations_and_things_that_move() {
             game.replace(0x1_41cd_5e40, nothing as *const c_void);
             game.replace(0x1_41d2_a2f0, nothing as *const c_void);
         }
-        prepare(&game, &contents);
+        prepare(&game);
         let seed = contents.len() as u32;
         let Some(mut stage) = is_loadable(&mesh).then(|| Stage::new(&game, &mesh, contents)).flatten() else {
             tally.skipped.fetch_add(1, Ordering::Relaxed);

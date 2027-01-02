@@ -2,6 +2,8 @@
 
 mod particle_forces {
     mod animated;
+    mod body;
     mod census;
+    mod masters;
     mod scene;
 }

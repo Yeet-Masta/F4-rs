@@ -4,12 +4,12 @@ use std::{
     collections::{HashMap, HashSet},
     ffi::CStr,
     ptr,
-    sync::Once,
+    sync::{Mutex, Once, OnceLock},
 };
 
 use f4_core::maths::Transform;
 use f4_formats::nif::{Block, Link, Nif};
-use f4_oracle::{game::Game, scenes::SceneObject, shading::Memory};
+use f4_oracle::{data::check_archived, game::Game, scenes::SceneObject, shading::Memory};
 use f4_render::View;
 use f4_scene::particles::{Particle, Surroundings, System};
 use glam::{Mat3, Mat4, Vec3, Vec4};
@@ -82,12 +82,30 @@ pub fn is_loadable(mesh: &Nif) -> bool {
         && mesh.blocks.iter().all(|block| is_known(block) && !breaks_chain(block))
 }
 
-/// Gets the game ready for all classes in [`is_needed`], and lets it have a camera. `mesh` is any one.
-pub fn prepare(game: &Game, mesh: &[u8]) {
+/// A mesh of which [`is_plain`] leaves only a node.
+pub fn plain_mesh() -> &'static [u8] {
+    static MESH: OnceLock<Vec<u8>> = OnceLock::new();
+    MESH.get_or_init(|| {
+        let found = Mutex::new(None);
+        check_archived("fxsteamvent01.nif", |_, contents| {
+            found.lock().unwrap().get_or_insert(contents);
+            Ok(())
+        });
+        found.into_inner().unwrap().expect("the steam of a vent")
+    })
+}
+
+/// Whether a class is a node and nothing else.
+pub fn is_plain(class: &str) -> bool {
+    class == "NiNode"
+}
+
+/// Gets the game ready for all classes in [`is_needed`].
+pub fn prepare(game: &Game) {
     static READY: Once = Once::new();
     READY.call_once(|| {
         // This prepares the list of classes.
-        game.load_scene(mesh.to_vec(), |class| class == "NiNode");
+        game.load_scene(plain_mesh().to_vec(), is_plain);
         // SAFETY: the signature of `NiStream::RegisterLoader`, and the addresses of what makes an object of each class.
         unsafe {
             let register: unsafe extern "win64" fn(*const i8, usize) = game.function(0x1_41bb_a390);

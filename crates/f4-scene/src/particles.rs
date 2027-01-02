@@ -129,6 +129,8 @@ enum Effect {
     Particles,
     /// Makes particles, by the keys in two blocks.
     Emission { origin: usize, shown: usize, rate: usize },
+    /// Goes to all places that share the system.
+    Visits,
     /// Turns a modifier on and off.
     Active { modifier: usize, values: OnOff },
     /// A number of an emitter or of a modifier.
@@ -251,6 +253,17 @@ impl System {
     ///
     /// This should happen often: a stretch of time that is longer than the life of a particle is left out.
     pub fn update(&mut self, now: f32, surroundings: &Surroundings, random: &mut Random) {
+        self.update_with(now, surroundings, random, |_, _| {});
+    }
+
+    /// As [`Self::update`], with something that makes particles when it is the turn of [`Effect::Visits`].
+    fn update_with(
+        &mut self,
+        now: f32,
+        surroundings: &Surroundings,
+        random: &mut Random,
+        mut visit: impl FnMut(&mut Cloud, &mut Random),
+    ) {
         let Self { controllers, waits_for, cloud } = self;
         for Controller { clock, effect } in controllers {
             let longest_gap = waits_for.map(|origin| cloud.origins[origin].emitter.life_span[0]);
@@ -263,6 +276,7 @@ impl System {
                     clock.skip_gap(now, longest_gap);
                     cloud.work(origin, Some(Births { shown, rate, time: Some(clock.at(now)) }), random);
                 }
+                Effect::Visits => visit(cloud, random),
                 Effect::Active { modifier, values } => {
                     cloud.set_active(*modifier, values.at(clock.at(now)));
                 }
