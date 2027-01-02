@@ -176,6 +176,8 @@ pub enum QuestOutcome {
 impl StoryNote {
     /// The line for the log.
     pub fn text(&self, names: &impl Names) -> String {
+        const HOURS_PER_DAY: f32 = 24.0;
+
         match self {
             Self::Begins { number, event } => {
                 let (kind, about) = (names.kind(event.kind.letters), names.event(event));
@@ -198,6 +200,7 @@ impl StoryNote {
                 let what = match outcome {
                     QuestOutcome::Runs => format!("{} is already running", under()),
                     QuestOutcome::Waits { passed, needed } => {
+                        let [passed, needed] = [passed, needed].map(|days| days * HOURS_PER_DAY);
                         format!("{} waiting for reset ({passed:4.2}/{needed:4.2} hours)", under())
                     }
                     QuestOutcome::RanOnce => format!("{} has already been run and cannot be run again.", under()),

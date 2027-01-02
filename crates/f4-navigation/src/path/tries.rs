@@ -23,6 +23,9 @@ impl Job<'_> {
     /// Adds the points of a way over meshes from the first of some stops to the last one.
     pub(super) fn cross_meshes(&mut self, stops: RangeInclusive<usize>) -> Found {
         let (first, last) = (*stops.start(), *stops.end());
+        self.say_with(|| {
+            format!("Using navmeshes to build detailed path between virtual nodes {first} through {last}")
+        });
         let is_incomplete = self.ends_early;
         let start = self.first_place(first);
         let goal = self.last_place(last, is_incomplete);
@@ -69,14 +72,17 @@ impl Job<'_> {
     fn try_to_cross(&mut self, start: Location, goal: Location, stops: RangeInclusive<usize>) -> Found {
         const MOST_TRIES: u16 = 5;
         let (builder, request) = (self.builder, self.request);
-        if builder.settings.straight_first
-            && request.hazards.is_empty()
-            && request.goal.facing.is_none()
-            && let Some(points) = self.search(None, &[]).straight(start, goal)
-        {
-            self.path.points.extend(points);
-            return Ok(());
+        if builder.settings.straight_first && request.hazards.is_empty() && request.goal.facing.is_none() {
+            self.say("Running straight-line check first");
+            let straight = self.search(None, &[]).straight(start, goal);
+            if let Some(points) = straight {
+                self.say("Straight-line check succeeded");
+                self.path.points.extend(points);
+                return Ok(());
+            }
+            self.say("Straight-line check failed, using navmesh search");
         }
+        self.say("Running navmesh search");
         let last = *stops.end();
         let kept = self.path.points.len();
         let starts = self.places_to_start(start);
@@ -86,15 +92,19 @@ impl Job<'_> {
         let mut narrow: Vec<EdgeAt> = Vec::new();
         for number in 1..=tries {
             let is_first = number == 1;
+            self.say_with(|| format!("Pass {} of {tries}", number - 1));
+            self.say_search(start, goal);
             if !is_first {
                 allowed = None;
             }
-            let search = self.search(allowed.as_ref(), &narrow);
-            let route = search.triangles(&starts, goal);
+            let route = self.search(allowed.as_ref(), &narrow).triangles(&starts, goal);
+            self.say_found(route.triangles.len(), route.is_complete);
             let Some(end) = route.triangles.last().map(|end| end.position) else {
                 if is_first {
+                    self.warn("Triangle Search failed and returned 0 triangles, will try to use more navmeshes");
                     continue;
                 }
+                self.complain("Triangle search failed and returned 0 triangles");
                 return Err(Gap::NoWay);
             };
             let (mut goal, mut is_last_try) = (goal, number == tries);
@@ -102,50 +112,83 @@ impl Job<'_> {
                 /// Somebody who gets this close to the circle around the goal can still try to walk there.
                 const NEAR: f32 = 256.0;
                 match self.closeness(end, last, NEAR) {
-                    Closeness::There => goal.position = end,
-                    Closeness::Near => {}
-                    Closeness::Far if is_first => continue,
-                    Closeness::Far => is_last_try = true,
+                    Closeness::There => {
+                        goal.position = end;
+                        self.say("Incomplete triangle path ends within goal radius, will attempt to smooth it");
+                    }
+                    Closeness::Near => {
+                        self.say("Incomplete triangle path is close to goal radius, will attempt to smooth it");
+                    }
+                    Closeness::Far if is_first => {
+                        self.warn("Triangle Search failed, will try to use more navmeshes");
+                        continue;
+                    }
+                    Closeness::Far => {
+                        is_last_try = true;
+                        self.complain("Triangle search failed and incomplete path ends too far from goal point");
+                    }
                 }
             }
             let start = if starts.len() > 1 { route.triangles[0].position } else { start.position };
             let height_difference = self.goal.height_difference;
-            let line = search.line(&route, start, Goal { place: goal, height_difference });
+            let line =
+                self.search(allowed.as_ref(), &narrow).line(&route, start, Goal { place: goal, height_difference });
             self.path.points.extend(line.points);
             let is_narrower = !line.narrow.is_empty();
             narrow.extend(line.narrow);
+            self.say("Running Pathsmoother");
+            if line.is_complete {
+                self.say("Path Smoothing completed");
+            } else {
+                self.warn_with(|| format!("Path Smoothing failed and returned {} bad nodes", narrow.len()));
+            }
             if self.path.points.len() > 1 {
                 if self.ends_at(last) {
+                    if !line.is_complete {
+                        self.say("End of smoothed path is within goal radius, path completed");
+                    }
                     return Ok(());
                 }
                 if !is_last_try && (is_first || is_narrower) {
                     self.path.points.truncate(kept);
+                    self.say("Trying the search again");
                     continue;
                 }
-                return self.end_early(kept);
+                return self.end_early(kept, "End of smoothed path is NOT within goal radius", "path is incomplete");
             }
             if is_last_try {
-                if !request.allowance.contains(Allowance::MIDDLES) {
-                    return Err(Gap::NoWay);
-                }
-                self.go_over_middles(&route);
-                return if self.path.points.len() < 2 {
-                    Err(Gap::NoWay)
-                } else if self.ends_at(last) {
-                    Ok(())
-                } else {
-                    self.end_early(kept)
-                };
+                return self.try_middles(&route, kept, last);
             }
         }
         Err(Gap::Undecided)
     }
 
-    /// Keeps a path that ends before the goal, if that is allowed.
-    fn end_early(&mut self, kept: usize) -> Found {
+    /// Goes over the middles of triangles as no line was found, if that is allowed.
+    fn try_middles(&mut self, route: &Route, kept: usize, last: usize) -> Found {
+        if !self.request.allowance.contains(Allowance::MIDDLES) {
+            self.complain("Smoothing Failed, no more attempts");
+            return Err(Gap::NoWay);
+        }
+        self.go_over_middles(route);
+        if self.path.points.len() < 2 {
+            self.complain("No triangle path, Smoothing Failed");
+            return Err(Gap::NoWay);
+        }
+        self.warn("Smoothing failed but request allows ignoring it, using triangle centers");
+        if self.ends_at(last) {
+            self.say("Last triangle center is within goal radius, path succeeded");
+            return Ok(());
+        }
+        self.end_early(kept, "Last triangle center is NOT within goal radius", "path incomplete")
+    }
+
+    /// Keeps a path that ends before the goal, if that is allowed. The texts say where it ends, and what it then is.
+    fn end_early(&mut self, kept: usize, end: &str, result: &str) -> Found {
         if self.request.allowance.contains(Allowance::INCOMPLETE) {
+            self.warn_with(|| format!("{end}, {result}"));
             return Err(Gap::EndsEarly);
         }
+        self.complain_with(|| format!("{end}, and incomplete paths are not allowed, path failed"));
         self.path.points.truncate(kept);
         Err(Gap::NoWay)
     }

@@ -42,7 +42,7 @@ pub use self::{
     locate::{Closest, Reach},
     map::{Map, MapRoute, MapSearch, Stand},
     meshes::{BrokenMesh, EdgeAt, Location, MeshKey, Meshes, TriangleAt},
-    path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Request, Start, Stop},
+    path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Remark, Request, Severity, Start, Stop},
     search::{Route, Search},
     spline::Spline,
     surroundings::{Gateway, Passage, Presence, Surroundings},
