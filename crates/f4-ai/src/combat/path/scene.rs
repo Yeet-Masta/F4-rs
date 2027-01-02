@@ -250,7 +250,8 @@ pub trait Company {
     /// The class of a guide.
     fn guide_class(&self, guide: GuideKey) -> Class;
 
-    /// Makes a guide who keeps somebody behind another one, but does not aim for them.
+    /// Makes a guide who keeps somebody behind another one, but does not aim for them. When they
+    /// [leave](Moment::Leaves), they let the fighter go [as fast as before](CombatPath::reset_speed).
     fn guide_behind(&mut self, leader: ActorKey, distance: f32) -> GuideKey;
 
     /// Who of the group could come along, the best one first.

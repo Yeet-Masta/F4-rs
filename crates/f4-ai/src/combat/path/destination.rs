@@ -3,7 +3,11 @@
 use f4_world::{ActorKey, ReferenceKey, time::Timer};
 use glam::Vec3;
 
-use super::{CombatPath, Mover, Order, PathSettings, kind::DestinationKind, order::{NOWHERE, Searched}};
+use super::{
+    CombatPath, Mover, Order, PathSettings,
+    kind::DestinationKind,
+    order::{NOWHERE, Searched},
+};
 use crate::combat::{events::PathState, state::Place, ways::PossibleGoal};
 use crate::detection::cones::turn;
 
@@ -181,8 +185,10 @@ impl Destination {
         settings: &PathSettings,
         mover: &impl Mover,
     ) {
-        let is_new = state == PathState::None;
-        if let Some(thing) = self.thing(mover).filter(|_| is_new && mover.is_there(actor)) {
+        if state == PathState::None
+            && let Some(thing) = self.thing(mover)
+            && mover.is_there(actor)
+        {
             let place = self.place_of(thing, actor, settings, mover);
             if let (Some(place), Some(target)) = (place, self.target()) {
                 target.near.place = place;

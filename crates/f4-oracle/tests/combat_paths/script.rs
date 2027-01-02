@@ -251,7 +251,8 @@ fn way(random: &mut Random) -> Path {
     let mut position = Vec3::new(random.between(-200.0, 200.0), random.between(-200.0, 200.0), 0.0);
     let points: Vec<_> = (0..count)
         .map(|_| {
-            position += Vec3::new(random.between(-50.0, 250.0), random.between(-150.0, 150.0), random.between(-20.0, 20.0));
+            position +=
+                Vec3::new(random.between(-50.0, 250.0), random.between(-150.0, 150.0), random.between(-20.0, 20.0));
             PathPoint {
                 footing: Footing::Unknown,
                 position,

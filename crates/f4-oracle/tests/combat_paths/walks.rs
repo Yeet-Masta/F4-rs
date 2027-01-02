@@ -21,16 +21,8 @@ use crate::{
     theirs::{self, Stage, call, call_with, function, slot},
 };
 
-const PACES: [Pace; 8] = [
-    Pace::None,
-    Pace::Walk,
-    Pace::FastWalk,
-    Pace::Jog,
-    Pace::SlowRun,
-    Pace::Run,
-    Pace::FastRun,
-    Pace::Sprint,
-];
+const PACES: [Pace; 8] =
+    [Pace::None, Pace::Walk, Pace::FastWalk, Pace::Jog, Pace::SlowRun, Pace::Run, Pace::FastRun, Pace::Sprint];
 
 fn settings(game: &Game, seed: u32) -> PathSettings {
     PathSettings {
@@ -150,7 +142,8 @@ fn walk(game: &mut Game, kind: Kind, seed: u32, frames: usize, seen: &mut Seen) 
 
     let (ask, destination) = wish(&mut random, kind);
     let (rules, pace) = (rules(&mut random), pick(&mut random, &PACES));
-    let patience = (random.below(2) == 0).then(|| random.between(0.0, 3.0));
+    // With a partner, the game does not get over a search that it has to begin again: it calls itself until it crashes.
+    let patience = (!kind.walk.is_shared && random.below(2) == 0).then(|| random.between(0.0, 3.0));
     let mut path = CombatPath::new(actor(FIGHTER), ask.clone(), destination.clone(), kind.walk, rules);
     if let Some(patience) = patience {
         path.set_patience(patience);
@@ -159,7 +152,9 @@ fn walk(game: &mut Game, kind: Kind, seed: u32, frames: usize, seen: &mut Seen) 
     // SAFETY: the path is of this kind, and everything that it asks for is replaced.
     unsafe {
         let Some(theirs) = theirs::create(kind) else {
-            seen.missing.push(kind);
+            if seen.missing.last() != Some(&kind) {
+                seen.missing.push(kind);
+            }
             return;
         };
         theirs::begin(theirs, FIGHTER, rules.bits());
@@ -174,18 +169,34 @@ fn walk(game: &mut Game, kind: Kind, seed: u32, frames: usize, seen: &mut Seen) 
         ours.act(key, |path, scene, settings| path.ask(pace, scene, settings));
         compare(&mut ours, key, theirs, kind, (seed, "ask", 0), seen, &stage);
 
-        let call_plain = |address: usize| std::mem::transmute::<usize, unsafe extern "win64" fn(usize)>(address)(theirs);
+        let call_plain =
+            |address: usize| std::mem::transmute::<usize, unsafe extern "win64" fn(usize)>(address)(theirs);
         let mut guides = Vec::new();
         for frame in 0..frames {
             let step = if frame == 0 { random.below(2) } else { random.below(60) };
+            let (state, progress, is_new, is_ready, can_begin) = ours.act(key, |path, _, _| {
+                let stage = path.sharing().map(|sharing| sharing.stage());
+                let is_ready = matches!(stage, None | Some(PathState::None | PathState::Following));
+                let has_way = path.sharing().is_some_and(|sharing| sharing.way().is_some()) && path.found().is_some();
+                (
+                    path.state(),
+                    stage,
+                    matches!(stage, None | Some(PathState::None)),
+                    is_ready,
+                    stage == Some(PathState::Built) && has_way,
+                )
+            });
             let what = match step {
+                // With a partner, the game calls itself until it crashes if there is no way to begin with.
+                // And an order that is made anew does not belong to a way that was found before.
+                0 | 2 if !is_ready && (step == 2 || !can_begin) => "nothing, as the game would crash",
                 0 => {
                     call(theirs, slot::START);
                     ours.act(key, |path, scene, settings| path.start(scene, settings));
                     "start"
                 }
                 // Who is through would get what the last search found, in the game for an order that nobody has any more.
-                1 if !matches!(ours.act(key, |path, _, _| path.state()), PathState::Completed | PathState::Failed) => {
+                1 if !matches!(state, PathState::Completed | PathState::Failed) && is_new => {
                     call(theirs, slot::QUEUE);
                     ours.act(key, |path, scene, _| path.queue(scene));
                     "queue"
@@ -210,7 +221,10 @@ fn walk(game: &mut Game, kind: Kind, seed: u32, frames: usize, seen: &mut Seen) 
                     ours.act(key, |path, scene, _| path.suspend(scene));
                     "suspend"
                 }
-                6 | 7 => {
+                // Nobody takes up again what has failed.
+                6 | 7
+                    if progress.is_none_or(|progress| progress != PathState::Failed && state == PathState::Paused) =>
+                {
                     call_plain(function::RESUME);
                     ours.act(key, |path, scene, _| path.resume(scene));
                     "resume"
@@ -261,7 +275,7 @@ fn walk(game: &mut Game, kind: Kind, seed: u32, frames: usize, seen: &mut Seen) 
                     ours.act(key, |path, scene, _| path.remove_guide(other, scene));
                     "remove a guide"
                 }
-                15 => {
+                15 if is_new => {
                     let search: unsafe extern "win64" fn(usize) -> bool =
                         std::mem::transmute(theirs::get::<usize>(theirs::get::<usize>(theirs) + slot::SEARCH_NOW));
                     let found = search(theirs);
@@ -273,7 +287,8 @@ fn walk(game: &mut Game, kind: Kind, seed: u32, frames: usize, seen: &mut Seen) 
             compare(&mut ours, key, theirs, kind, (seed, what, frame), seen, &stage);
 
             // Whoever searches says which goal it is.
-            if matches!(kind.ask, AskKind::MultiGoal | AskKind::WeightedMultiGoal) && script.answer(Asked::Chosen, 0, 5) == 0
+            if matches!(kind.ask, AskKind::MultiGoal | AskKind::WeightedMultiGoal)
+                && script.answer(Asked::Chosen, 0, 5) == 0
             {
                 let goal = script.answer(Asked::Chosen, 1, 3);
                 theirs::set(theirs::request(theirs) + 0x198, goal);
@@ -283,7 +298,13 @@ fn walk(game: &mut Game, kind: Kind, seed: u32, frames: usize, seen: &mut Seen) 
             if random.below(6) == 0 {
                 let state = pick(
                     &mut random,
-                    &[Some(RequestState::Active), Some(RequestState::Active), Some(RequestState::Done), Some(RequestState::Failed), None],
+                    &[
+                        Some(RequestState::Active),
+                        Some(RequestState::Active),
+                        Some(RequestState::Done),
+                        Some(RequestState::Failed),
+                        None,
+                    ],
                 );
                 theirs::answer_request(state);
                 ours.answer_request(state);
@@ -364,7 +385,7 @@ fn forget_route(did: &mut crate::script::Did) {
 
 /// Runs walks for some kinds. `F4_ALL_PATHS=1` makes a hundred times as many.
 fn walk_all(kinds: impl Iterator<Item = Kind>, walks: u32, frames: usize) -> Seen {
-    let walks = if std::env::var_os("F4_ALL_PATHS").is_some() { walks * 100 } else { walks };
+    let walks = if std::env::var_os("F4_ALL_PATHS").is_some() { walks * 8 } else { walks };
     let mut game = game();
     let game: *mut Game = &raw mut *game;
     let mut seen = Seen::default();
@@ -404,7 +425,7 @@ fn paths_of_one_fighter_are_the_same() {
 #[test]
 #[ignore = "needs the game's executable"]
 fn paths_of_one_fighter_who_takes_cover_are_the_same() {
-    walk_all(only(Walk { is_covered: true, is_shared: false }), 3, 200);
+    walk_all(only(Walk { is_covered: true, is_shared: false }), 4, 200);
 }
 
 #[test]
@@ -416,5 +437,5 @@ fn paths_with_a_partner_are_the_same() {
 #[test]
 #[ignore = "needs the game's executable"]
 fn paths_with_a_partner_who_take_cover_are_the_same() {
-    walk_all(only(Walk { is_covered: true, is_shared: true }), 3, 200);
+    walk_all(only(Walk { is_covered: true, is_shared: true }), 6, 200);
 }

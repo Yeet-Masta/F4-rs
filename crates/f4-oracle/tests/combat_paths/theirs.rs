@@ -261,7 +261,6 @@ mod stand_ins {
             unsafe {
                 *ptr::with_exposed_provenance_mut::<u32>(way) += 1;
                 *ptr::with_exposed_provenance_mut::<u32>(request + 8) += 1;
-
             }
             world.going[who] = (request, way);
         });
@@ -488,6 +487,8 @@ mod stand_ins {
             set(path + 0x58, space);
             set(path + 0x60, -1.0_f32);
             virtual_function::<unsafe extern "win64" fn(usize, u64)>(path, slot::BUILD_REQUEST)(path, rules);
+            // Nobody has it yet.
+            set(path + 8, 0_u32);
             path
         }
     }
@@ -616,7 +617,9 @@ pub mod function {
 
 /// The functions of a path from cover to cover, and what takes their place here: those of a path without, as cover is none
 /// of our business.
-const WITHOUT_COVER: [(usize, usize); 9] = [
+const WITHOUT_COVER: [(usize, usize); 11] = [
+    (0x1_408a_b7b0, 0x1_411d_9b70),
+    (0x1_408a_b830, 0x1_411d_9e00),
     (0x1_408a_b590, 0x1_411d_8f80),
     (0x1_408a_b620, 0x1_411d_90d0),
     (0x1_408a_b660, 0x1_411d_91a0),
@@ -1048,8 +1051,7 @@ unsafe fn route(request: usize) -> Route {
             moves: get::<u8>(request + 0xdc) & !0x20,
             opens_doors: doors == 3,
             keys: (lock != 0 && doors == 3).then(|| get::<u32>(lock + 0x10) as usize - 1),
-            ignores: (ignores && count > 0)
-                .then(|| get::<u32>(ignored + 4 * (count as usize - 1)) as usize - 0x101),
+            ignores: (ignores && count > 0).then(|| get::<u32>(ignored + 4 * (count as usize - 1)) as usize - 0x101),
             drive: (drive != 0).then(|| get(drive + 0x1c)),
         }
     }
@@ -1060,7 +1062,8 @@ unsafe fn asks(request: usize, kind: Kind) -> Asks {
     // SAFETY: the caller has a request of a path.
     unsafe {
         let has_goals = matches!(kind.ask, AskKind::MultiGoal | AskKind::WeightedMultiGoal);
-        let (goals, count): (usize, u32) = if has_goals { (get(request + 0x168), get(request + 0x178)) } else { (0, 0) };
+        let (goals, count): (usize, u32) =
+            if has_goals { (get(request + 0x168), get(request + 0x178)) } else { (0, 0) };
         let flags: u32 = get(request + 0x144);
         Asks {
             route: route(request),
@@ -1120,8 +1123,7 @@ pub unsafe fn look(path: usize, kind: Kind) -> Look {
         }
         let manager: usize = get(0x1_45a5_c770);
         let mut way = 0_usize;
-        let find: unsafe extern "win64" fn(usize, usize, *mut usize) -> bool =
-            std::mem::transmute(0x1_411d_ecc0_usize);
+        let find: unsafe extern "win64" fn(usize, usize, *mut usize) -> bool = std::mem::transmute(0x1_411d_ecc0_usize);
         let has_way = find(manager, path, &raw mut way);
         let found = has_way.then(|| way_points(way));
         if way != 0 {
@@ -1129,14 +1131,14 @@ pub unsafe fn look(path: usize, kind: Kind) -> Look {
         }
         let mut spot = [0_usize; 6];
         let end = virtual_function::<unsafe extern "win64" fn(usize, *mut [usize; 6]) -> bool>(path, slot::END)(
-            path, &raw mut spot,
+            path,
+            &raw mut spot,
         );
         let mut distance = 0.0_f32;
-        let has_distance =
-            virtual_function::<unsafe extern "win64" fn(usize, *mut f32) -> bool>(path, slot::DISTANCE)(
-                path,
-                &raw mut distance,
-            );
+        let has_distance = virtual_function::<unsafe extern "win64" fn(usize, *mut f32) -> bool>(path, slot::DISTANCE)(
+            path,
+            &raw mut distance,
+        );
         let mut after = [0.0_f32; 3];
         let has_after = virtual_function::<unsafe extern "win64" fn(usize, f32, *mut [f32; 3]) -> bool>(
             path,
@@ -1151,7 +1153,9 @@ pub unsafe fn look(path: usize, kind: Kind) -> Look {
             guides,
             asks: (request != 0).then(|| asks(request, kind)),
             found,
-            end: end.then(|| show(get((&raw const spot).expose_provenance()))).filter(|end| *end != [f32::MAX.to_bits(); 3]),
+            end: end
+                .then(|| show(get((&raw const spot).expose_provenance())))
+                .filter(|end| *end != [f32::MAX.to_bits(); 3]),
             distance: has_distance.then(|| distance.to_bits()),
             after: has_after.then(|| show(after)),
             is_almost_there,
@@ -1171,8 +1175,9 @@ unsafe fn target(path: usize, kind: Kind) -> Option<([u32; 3], usize, u32, Optio
     let spaces = with(|world| world.spaces);
     // SAFETY: the caller has a path of this kind.
     unsafe {
-        let part =
-            virtual_function::<unsafe extern "win64" fn(usize, u32) -> usize>(path, slot::DESTINATION_PART)(path, class);
+        let part = virtual_function::<unsafe extern "win64" fn(usize, u32) -> usize>(path, slot::DESTINATION_PART)(
+            path, class,
+        );
         let space: usize = get(part + 0x18);
         let thing: u32 = get(part + 0x28);
         Some((

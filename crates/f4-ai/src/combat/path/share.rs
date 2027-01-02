@@ -272,6 +272,10 @@ impl CombatPath {
             return self.pass_over_partner(scene, settings);
         }
         scene.take_requests(self.actor, false);
+        // Nobody needs it if they meet somewhere else. Otherwise the request has it.
+        if let Some(follow) = self.sharing.as_mut().and_then(|sharing| sharing.follow_path.take()) {
+            remove_path(scene, follow, settings);
+        }
         if scene.request_state(request) == Some(RequestState::Expecting) && !self.go(scene, settings) {
             self.pass_over_partner(scene, settings);
         }
@@ -342,7 +346,7 @@ impl CombatPath {
         let is_far = with_path(scene, meeting, |path, scene| {
             path.update(scene, settings);
             !matches!(path.state, PathState::Completed | PathState::Failed)
-                && path.distance(scene, settings).is_some_and(|left| left >= settings.share.meeting_distance)
+                && path.distance(scene, settings).unwrap_or(NO_LENGTH) >= settings.share.meeting_distance
         });
         if is_far == Some(true) && request.is_some() {
             return;

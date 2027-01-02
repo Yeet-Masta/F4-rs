@@ -7,7 +7,7 @@ use f4_ai::{
         controller::{Class, PathKey, RequestKey},
         events::Event,
         path::{
-            Ask, Body, ComeAlong, CombatPath, Company, Destination, GuideKey, Moment, Mover, Near, Order, Pace,
+            Ask, Body, CombatPath, ComeAlong, Company, Destination, GuideKey, Moment, Mover, Near, Order, Pace,
             PathSettings, Paths, Progress, RequestState, Rules, SearchId, Ticket, Walk, with_path,
         },
         questions::partners::Needs,
@@ -36,7 +36,8 @@ pub struct Going {
 pub struct Request {
     what: ComeAlong,
     state: RequestState,
-    is_held: bool,
+    /// How often the partner has it. Who gets it twice has to let go of it twice.
+    holders: u32,
 }
 
 pub struct Ours {
@@ -54,6 +55,8 @@ pub struct Ours {
     pub takes_requests: [bool; PEOPLE],
     /// Whether the fighter flies. Then the game copies the order for whoever moves them, each time that they get it.
     pub is_in_air: bool,
+    /// Where the last copy begins.
+    air_start: Vec3,
 }
 
 pub fn actor(number: usize) -> ActorKey {
@@ -110,6 +113,7 @@ impl Ours {
             sent: None,
             takes_requests: [true; PEOPLE],
             is_in_air: false,
+            air_start: Vec3::ZERO,
         }
     }
 
@@ -128,24 +132,18 @@ impl Ours {
 
     /// Lets the partner do something with the last request.
     pub fn answer_request(&mut self, state: Option<RequestState>) {
-        if let Some(request) = self.sent.and_then(|sent| self.requests.get_mut(sent)) {
+        let sent = if state.is_none() { self.sent.take() } else { self.sent };
+        if let Some(request) = sent.and_then(|sent| self.requests.get_mut(sent)) {
             match state {
-                Some(state) if request.is_held => request.state = state,
+                Some(state) if request.holders > 0 => request.state = state,
                 Some(_) => {}
-                None => request.is_held = false,
+                None => request.holders = request.holders.saturating_sub(1),
             }
         }
     }
 
     pub fn last_request(&self) -> Option<u32> {
-        self.sent.and_then(|sent| self.requests.get(sent)).filter(|it| it.is_held).map(|it| it.state as u32)
-    }
-
-    /// Notes where an order begins that somebody gets again.
-    fn note_start(&mut self, actor: ActorKey, order: &Order) {
-        if let Some(going) = self.going[who(actor)].as_mut().filter(|_| self.is_in_air && who(actor) == FIGHTER) {
-            going.start = order.request.path.start.position;
-        }
+        self.sent.and_then(|sent| self.requests.get(sent)).filter(|it| it.holders > 0).map(|it| it.state as u32)
     }
 
     fn give_ticket(&mut self, actor: ActorKey, order: &Order, way: Arc<Path>) -> Ticket {
@@ -159,7 +157,11 @@ impl Ours {
     pub fn look(&mut self, key: PathKey) -> Look {
         self.act(key, |path, scene, settings| {
             let sharing = path.sharing().cloned().map(|sharing| {
-                let parts = sharing.parts().map(|part| part.map(|part| scene.look(part)));
+                let mut parts = sharing.parts().map(|part| part.map(|part| scene.look(part)));
+                if sharing.request().is_some() {
+                    // In the game the path and the request both have the partner's way for a moment.
+                    parts[2] = None;
+                }
                 let request = sharing.request().map(|request| {
                     let Request { what, state, .. } = &scene.requests[request];
                     (*state as u32, who(what.partner), what.distance.to_bits(), what.way.is_some())
@@ -312,7 +314,8 @@ impl Mover for Ours {
     fn last_known_place(&self, fighter: ActorKey, target: ActorKey) -> Option<Place> {
         let is_hidden = !self.script.things[who(fighter)].sees_target && who(target) == TARGET;
         let is_known = is_hidden && who(fighter) == FIGHTER && self.script.works(Asked::IsKnown, 0);
-        is_known.then_some(Place { position: Vec3::new(self.script.frame as f32 * 9.0, 5.0, 6.0), space: Some(space(0)) })
+        is_known
+            .then_some(Place { position: Vec3::new(self.script.frame as f32 * 9.0, 5.0, 6.0), space: Some(space(0)) })
     }
     fn aim_heading(&self, actor: ActorKey) -> f32 {
         self.script.things[who(actor)].aim
@@ -328,7 +331,9 @@ impl Mover for Ours {
             return None;
         }
         self.log.push(Did::SetOut(who(actor), Box::new(route(order))));
-        self.note_start(actor, order);
+        if who(actor) == FIGHTER && !order.ends_plainly {
+            self.air_start = order.request.path.start.position;
+        }
         let way = self.script.ways[self.script.answer(Asked::Now, who(actor), 5) as usize].clone();
         self.script.works(Asked::CanSetOut, who(actor)).then(|| self.give_ticket(actor, order, way))
     }
@@ -348,7 +353,10 @@ impl Mover for Ours {
     }
     fn unused_start(&self, actor: ActorKey, _: &Order) -> Option<Vec3> {
         let is_unused = self.script.answer(Asked::IsUnused, who(actor), 2) == 0;
-        self.going[who(actor)].as_ref().filter(|_| is_unused).map(|going| going.start)
+        self.going[who(actor)]
+            .as_ref()
+            .filter(|_| is_unused)
+            .map(|going| if self.is_in_air && who(actor) == FIGHTER { self.air_start } else { going.start })
     }
     fn progress(&self, actor: ActorKey, ticket: Ticket) -> Progress {
         if self.going[who(actor)].as_ref().is_none_or(|going| going.ticket != ticket) {
@@ -373,8 +381,7 @@ impl Mover for Ours {
         self.script.follows(who(actor)).then_some(0.25)
     }
     fn points_left(&self, actor: ActorKey) -> Option<usize> {
-        self.script.follows(who(actor))
-            .then(|| self.script.answer(Asked::PointsLeft, who(actor), 4) as usize)
+        self.script.follows(who(actor)).then(|| self.script.answer(Asked::PointsLeft, who(actor), 4) as usize)
     }
     fn halt(&mut self, actor: ActorKey, deceleration: f32) {
         self.log.push(Did::Halt(who(actor), deceleration.to_bits()));
@@ -386,7 +393,9 @@ impl Mover for Ours {
         self.script.answer(Asked::IsAnimated, who(actor), 20) != 0
     }
     fn search(&mut self, actor: ActorKey, order: &Order) -> Option<SearchId> {
-        self.note_start(actor, order);
+        if who(actor) == FIGHTER && !order.ends_plainly {
+            self.air_start = order.request.path.start.position;
+        }
         self.log.push(Did::Search(Box::new(route(order))));
         self.script.can_search().then_some(SearchId(0))
     }
@@ -397,6 +406,7 @@ impl Mover for Ours {
         Some(self.script.way(Asked::Result, 0).map(|number| self.script.ways[number].clone()))
     }
     fn search_now(&mut self, order: &Order) -> Option<Arc<Path>> {
+        self.air_start = order.request.path.start.position;
         self.log.push(Did::SearchNow(Box::new(route(order))));
         self.script.way(Asked::Now, 9).map(|number| self.script.ways[number].clone())
     }
@@ -430,7 +440,11 @@ impl Company for Ours {
     fn prepare_order(&mut self, actor: ActorKey, _: &mut Order) -> bool {
         self.script.works(Asked::PreparesOrder, who(actor))
     }
-    fn guide(&mut self, guide: GuideKey, moment: Moment, _: &mut CombatPath) {
+    fn guide(&mut self, guide: GuideKey, moment: Moment, path: &mut CombatPath) {
+        if self.guides[guide].is_none() && moment == Moment::Leaves {
+            // As the one of the game does, who can have slowed them down.
+            path.reset_speed(self, &self.settings);
+        }
         if let Some(number) = self.guides[guide] {
             self.log.push(Did::Guide(
                 number,
@@ -479,11 +493,11 @@ impl Company for Ours {
         Hazard { position, radius: 50.0, cost: f32::MAX, kind: HazardKind::Blocked }
     }
     fn add_request(&mut self, what: ComeAlong, state: RequestState) -> RequestKey {
-        self.requests.insert(Request { what, state, is_held: false })
+        self.requests.insert(Request { what, state, holders: 0 })
     }
     fn request_state(&self, request: RequestKey) -> Option<RequestState> {
         let request = &self.requests[request];
-        request.is_held.then_some(request.state)
+        (request.holders > 0).then_some(request.state)
     }
     fn set_request_state(&mut self, request: RequestKey, state: RequestState) {
         self.requests[request].state = state;
@@ -492,7 +506,7 @@ impl Company for Ours {
         self.log.push(Did::Send(who(partner)));
         let takes = self.script.works(Asked::Sends, who(partner));
         if takes {
-            self.requests[request].is_held = true;
+            self.requests[request].holders += 1;
             self.sent = Some(request);
         }
         takes
