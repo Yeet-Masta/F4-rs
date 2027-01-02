@@ -158,8 +158,9 @@ impl<'a> Scene<'a> {
     }
 
     /// What walls hide from a camera, if it is known.
-    pub fn sight(&self, view: &View) -> Option<Sight<'_>> {
-        self.map.as_ref()?.seen_from(view)
+    pub fn sight(&self, view: &View) -> Option<Sight> {
+        // Nothing opens or closes doors yet. They are drawn as they are in their files, and some are open there.
+        self.map.as_ref()?.seen_from(view, |_| true)
     }
 
     /// The light at an hour of the day.
@@ -190,7 +191,7 @@ fn room_map(game: &Game, cell: &Form<Cell>, things: &[Form<PlacedObject>]) -> Re
     let file = visibility::file(game.plugins(), cell)?.filter(|file| game.files.exists(file));
     let Some(file) = file else { return Ok(None) };
     let map = VisibilityMap::read(&game.files.read(&file)?).with_context(|| format!("cannot read {file}"))?;
-    Ok(RoomMap::new(map, game.plugins(), cell, things, &game.forms)?)
+    Ok(RoomMap::new(map, game.plugins(), cell, things)?)
 }
 
 /// The wind of a weather: how far it blows in a second, and where to.

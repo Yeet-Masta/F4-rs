@@ -35,6 +35,7 @@ use self::{
     card::Card,
     clouds::Clouds,
     draw::{Painter, Things},
+    hidden::LeftOut,
     library::Library,
     load::Game,
     scene::{Moment, Scene},
@@ -109,6 +110,10 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     };
     let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
+    if sight.is_some() {
+        let LeftOut { parts, lamps, clouds } = canvas.left_out;
+        writeln!(out, "walls hide {parts} parts of things, {lamps} lamps and {clouds} particle systems")?;
+    }
     library.report(out)?;
     fs::write(file, drawn.bitmap()).with_context(|| format!("cannot write {}", file.display()))
 }
@@ -191,7 +196,7 @@ fn add_things<'a>(
         let place = cell::place(&thing.data);
         let look = Appearance::of(&thing.data, &game.forms);
         if let Some(look) = &look {
-            painter.add(look, thing.id, &place);
+            painter.add(look, &place);
             let water = thing.data.base.and_then(|base| game.forms.activators.get(base.id)?.data.water);
             let water = water.and_then(|water| game.forms.get(water)).map(|water| &water.data);
             painter.add_water(look.path, &place, water);
@@ -212,3 +217,6 @@ fn add_things<'a>(
     }
     count
 }
+
+#[cfg(test)]
+mod tests;

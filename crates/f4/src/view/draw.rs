@@ -14,7 +14,6 @@ use f4_formats::{
 };
 use f4_forms::{
     Forms,
-    form::FormId,
     material::{TextureSet, Textures},
     water::Water,
 };
@@ -78,8 +77,6 @@ pub struct Land {
 
 /// Triangles with their place and look.
 pub struct Thing<M, L> {
-    /// What it belongs to.
-    pub id: FormId,
     pub mesh: Rc<Mesh>,
     /// The box around the mesh, if it is known.
     pub bounds: Option<Bounds>,
@@ -190,9 +187,8 @@ fn look_of_particles<'a>(
 }
 
 impl<M, L> Thing<M, L> {
-    fn new(part: &Part, (id, place): (FormId, &Transform), material: Rc<M>, look: L) -> Self {
+    fn new(part: &Part, place: &Transform, material: Rc<M>, look: L) -> Self {
         Self {
-            id,
             mesh: part.mesh.clone(),
             bounds: part.bounds,
             place: Placed { mesh: *place, part: part.place.clone() },
@@ -231,13 +227,13 @@ impl<'a> Painter<'a> {
     }
 
     /// Adds what a thing looks like.
-    pub fn add(&mut self, look: &Appearance<'_>, id: FormId, place: &Transform) {
+    pub fn add(&mut self, look: &Appearance<'_>, place: &Transform) {
         let Some(Model { file, parts, systems, .. }) = self.library.model(look.path) else { return };
         for part in &*parts {
             if part.look.is_effect {
-                self.add_effect(part, look, (id, place));
+                self.add_effect(part, look, place);
             } else {
-                self.add_surface(part, look, (id, place));
+                self.add_surface(part, look, place);
             }
         }
         for &system in &*systems {
@@ -279,7 +275,7 @@ impl<'a> Painter<'a> {
         });
     }
 
-    fn add_surface(&mut self, part: &Part, look: &Appearance<'_>, place: (FormId, &Transform)) {
+    fn add_surface(&mut self, part: &Part, look: &Appearance<'_>, place: &Transform) {
         use geometry_pass::Slot;
         let (library, name, layout) = (&mut self.library, &part.look.material, part.look.layout);
         let swapped = look.material(name).and_then(|new| library.surface(&new));
@@ -320,7 +316,7 @@ impl<'a> Painter<'a> {
         self.things.solid.push(Thing::new(part, place, surface.clone(), look));
     }
 
-    fn add_effect(&mut self, part: &Part, look: &Appearance<'_>, place: (FormId, &Transform)) {
+    fn add_effect(&mut self, part: &Part, look: &Appearance<'_>, place: &Transform) {
         use effect_pass::Slot;
         let (library, name) = (&mut self.library, &part.look.material);
         let swapped = look.material(name).and_then(|new| library.effect(&new));
