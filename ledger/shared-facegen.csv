@@ -4,40 +4,40 @@ address,status,rust_path,note
 0x140666820,todo,,
 0x1406668e0,todo,,
 0x140666940,todo,,
-0x140666b00,todo,,
-0x140666ba0,todo,,
+0x140666b00,generated,,
+0x140666ba0,generated,,
 0x140666d10,dropped,,nothing in the executable refers to it
 0x140666db0,dropped,,nothing in the executable refers to it
 0x140666e00,dropped,,nothing in the executable refers to it
 0x140666f00,dropped,,nothing in the executable refers to it
 0x140666f30,dropped,,nothing in the executable refers to it
 0x140667000,dropped,,nothing in the executable refers to it
-0x1406670f0,todo,,
+0x1406670f0,generated,,
 0x140667200,dropped,,nothing in the executable refers to it
 0x1406672a0,dropped,,nothing in the executable refers to it
-0x1406672f0,todo,,
+0x1406672f0,generated,,
 0x140667340,todo,,
-0x140667390,todo,,
+0x140667390,generated,,
 0x1406673e0,dropped,,nothing in the executable refers to it
-0x140667440,todo,,
+0x140667440,generated,,
 0x140667490,todo,,
 0x140667510,todo,,
 0x140667580,todo,,
-0x140667600,todo,,
+0x140667600,generated,,
 0x140667650,todo,,
 0x1406676e0,todo,,
 0x140667700,dropped,,nothing in the executable refers to it
 0x140667710,dropped,,nothing in the executable refers to it
 0x140667720,dropped,,nothing in the executable refers to it
-0x140667740,todo,,
+0x140667740,generated,,
 0x1406677d0,todo,,
-0x140667820,todo,,
+0x140667820,generated,,
 0x140667830,dropped,,nothing in the executable refers to it
 0x140667840,todo,,
 0x140667980,dropped,,nothing in the executable refers to it
-0x1406679a0,todo,,
-0x140667a60,todo,,
-0x140667bb0,todo,,
+0x1406679a0,generated,,
+0x140667a60,generated,,
+0x140667bb0,generated,,
 0x140667cf0,dropped,,nothing in the executable refers to it
 0x140667d40,todo,,
 0x140667db0,dropped,,nothing in the executable refers to it
@@ -82,8 +82,8 @@ address,status,rust_path,note
 0x140669ba0,dropped,,nothing in the executable refers to it
 0x140669be0,dropped,,nothing in the executable refers to it
 0x140669c20,dropped,,nothing in the executable refers to it
-0x140669c90,todo,,
-0x140669cf0,todo,,
+0x140669c90,generated,,
+0x140669cf0,generated,,
 0x140669d00,dropped,,nothing in the executable refers to it
 0x140669d10,dropped,,nothing in the executable refers to it
 0x140669d20,dropped,,nothing in the executable refers to it
@@ -105,30 +105,30 @@ address,status,rust_path,note
 0x14066a520,dropped,,nothing in the executable refers to it
 0x14066a570,dropped,,nothing in the executable refers to it
 0x14066a5e0,dropped,,nothing in the executable refers to it
-0x14066a620,todo,,
+0x14066a620,generated,,
 0x14066a6b0,dropped,,nothing in the executable refers to it
 0x14066a720,dropped,,nothing in the executable refers to it
 0x14066a790,dropped,,nothing in the executable refers to it
-0x14066a8b0,todo,,
+0x14066a8b0,generated,,
 0x14066a8f0,dropped,,nothing in the executable refers to it
 0x14066a960,dropped,,nothing in the executable refers to it
-0x14066a990,todo,,
+0x14066a990,generated,,
 0x14066aa00,dropped,,nothing in the executable refers to it
 0x14066aa40,todo,,
 0x14066ab10,dropped,,nothing in the executable refers to it
 0x14066ac00,todo,,
-0x14066ac80,todo,,
+0x14066ac80,generated,,
 0x14066acf0,dropped,,nothing in the executable refers to it
 0x14066ad50,dropped,,nothing in the executable refers to it
 0x14066ae10,dropped,,nothing in the executable refers to it
 0x14066aea0,todo,,
 0x14066afa0,dropped,,nothing in the executable refers to it
-0x14066b020,todo,,
+0x14066b020,generated,,
 0x14066b0a0,dropped,,nothing in the executable refers to it
 0x14066b110,dropped,,nothing in the executable refers to it
 0x14066b130,dropped,,nothing in the executable refers to it
-0x14066b170,todo,,
-0x14066b250,todo,,
+0x14066b170,generated,,
+0x14066b250,generated,,
 0x14066b320,todo,,
 0x14066b430,todo,,
 0x14066b440,dropped,,nothing in the executable refers to it
@@ -193,7 +193,7 @@ address,status,rust_path,note
 0x14066ea30,dropped,,nothing in the executable refers to it
 0x14066ea70,dropped,,nothing in the executable refers to it
 0x14066eb40,dropped,,nothing in the executable refers to it
-0x14066eb60,todo,,
+0x14066eb60,generated,,
 0x14066eb80,dropped,,nothing in the executable refers to it
 0x14066eba0,dropped,,nothing in the executable refers to it
 0x14066ebe0,dropped,,nothing in the executable refers to it
@@ -229,11 +229,11 @@ address,status,rust_path,note
 0x14066fce0,dropped,,nothing in the executable refers to it
 0x14066fd80,dropped,,nothing in the executable refers to it
 0x14066fe20,dropped,,nothing in the executable refers to it
-0x14066fe60,todo,,
-0x14066ff10,todo,,
+0x14066fe60,generated,,
+0x14066ff10,generated,,
 0x14066ffc0,dropped,,nothing in the executable refers to it
-0x140670000,todo,,
-0x140670120,todo,,
+0x140670000,generated,,
+0x140670120,generated,,
 0x1406702a0,dropped,,nothing in the executable refers to it
 0x1406702e0,dropped,,nothing in the executable refers to it
 0x140670340,dropped,,nothing in the executable refers to it
@@ -247,8 +247,8 @@ address,status,rust_path,note
 0x140670710,todo,,
 0x140670770,dropped,,nothing in the executable refers to it
 0x1406707b0,dropped,,nothing in the executable refers to it
-0x140670800,todo,,
-0x140670870,todo,,
+0x140670800,generated,,
+0x140670870,generated,,
 0x140670900,todo,,
 0x1406709f0,todo,,
 0x140670a80,dropped,,nothing in the executable refers to it
@@ -266,8 +266,8 @@ address,status,rust_path,note
 0x140670f40,dropped,,nothing in the executable refers to it
 0x1406712b0,todo,,
 0x140671370,todo,,
-0x140671410,todo,,
-0x140671470,todo,,
+0x140671410,generated,,
+0x140671470,generated,,
 0x1406714d0,dropped,,nothing in the executable refers to it
 0x140671530,dropped,,nothing in the executable refers to it
 0x140671590,dropped,,nothing in the executable refers to it
@@ -286,7 +286,7 @@ address,status,rust_path,note
 0x140671d50,dropped,,nothing in the executable refers to it
 0x140671dd0,dropped,,nothing in the executable refers to it
 0x140671e50,todo,,
-0x140671f50,todo,,
+0x140671f50,generated,,
 0x140672000,dropped,,nothing in the executable refers to it
 0x140672030,dropped,,nothing in the executable refers to it
 0x140672060,todo,,
@@ -303,17 +303,17 @@ address,status,rust_path,note
 0x1406724f0,todo,,
 0x140672500,todo,,
 0x140672510,dropped,,nothing in the executable refers to it
-0x140672540,todo,,
-0x1406725e0,todo,,
+0x140672540,generated,,
+0x1406725e0,generated,,
 0x140672680,dropped,,nothing in the executable refers to it
-0x1406726b0,todo,,
-0x140672800,todo,,
+0x1406726b0,generated,,
+0x140672800,generated,,
 0x140672950,dropped,,nothing in the executable refers to it
 0x140672990,dropped,,nothing in the executable refers to it
 0x1406729d0,todo,,
 0x140672a90,todo,,
-0x140672b50,todo,,
-0x140672be0,todo,,
+0x140672b50,generated,,
+0x140672be0,generated,,
 0x140672c80,todo,,
 0x140672e10,todo,,
 0x140672e90,todo,,
@@ -326,8 +326,8 @@ address,status,rust_path,note
 0x140673400,dropped,,nothing in the executable refers to it
 0x140673460,todo,,
 0x140673570,todo,,
-0x1406736b0,todo,,
-0x140673730,todo,,
+0x1406736b0,generated,,
+0x140673730,generated,,
 0x1406737c0,todo,,
 0x1406737d0,todo,,
 0x1406737e0,todo,,
@@ -398,7 +398,7 @@ address,status,rust_path,note
 0x140676b00,todo,,
 0x140676ef0,todo,,
 0x1406772e0,dropped,,nothing in the executable refers to it
-0x140677370,todo,,
+0x140677370,generated,,
 0x140677400,todo,,
 0x140677490,todo,,
 0x140677550,todo,,
@@ -414,10 +414,10 @@ address,status,rust_path,note
 0x140677e80,todo,,
 0x140677e90,dropped,,nothing in the executable refers to it
 0x140677f10,todo,,
-0x140677fb0,todo,,
-0x140678020,todo,,
-0x140678090,todo,,
-0x140678100,todo,,
+0x140677fb0,generated,,
+0x140678020,generated,,
+0x140678090,generated,,
+0x140678100,generated,,
 0x1406781a0,dropped,,nothing in the executable refers to it
 0x1406781c0,todo,,
 0x1406782d0,dropped,,nothing in the executable refers to it
@@ -444,7 +444,7 @@ address,status,rust_path,note
 0x1406792a0,todo,,
 0x1406792d0,todo,,
 0x1406795c0,todo,,
-0x140679b20,todo,,
+0x140679b20,ported,f4_scene::head::finished::finished,crates/f4-scene/src/head/finished.rs::others_have_no_finished_head
 0x140679c10,todo,,
 0x14067a350,todo,,
 0x14067a3d0,todo,,
@@ -490,7 +490,7 @@ address,status,rust_path,note
 0x14067bfc0,dropped,,nothing in the executable refers to it
 0x14067c000,dropped,,nothing in the executable refers to it
 0x14067c040,dropped,,nothing in the executable refers to it
-0x14067c090,todo,,
+0x14067c090,generated,,
 0x14067c190,dropped,,nothing in the executable refers to it
 0x14067c210,dropped,,nothing in the executable refers to it
 0x14067c310,todo,,
@@ -509,7 +509,7 @@ address,status,rust_path,note
 0x14067ce10,dropped,,nothing in the executable refers to it
 0x14067ce60,dropped,,nothing in the executable refers to it
 0x14067ceb0,dropped,,nothing in the executable refers to it
-0x14067cf10,todo,,
+0x14067cf10,generated,,
 0x14067d040,dropped,,nothing in the executable refers to it
 0x14067d060,dropped,,nothing in the executable refers to it
 0x14067d120,dropped,,nothing in the executable refers to it
@@ -526,21 +526,21 @@ address,status,rust_path,note
 0x14067d614,todo,,
 0x14067d620,todo,,
 0x14067d630,todo,,
-0x14067d6c0,todo,,
-0x14067d750,todo,,
-0x14067d7b0,todo,,
-0x14067d800,todo,,
+0x14067d6c0,generated,,
+0x14067d750,generated,,
+0x14067d7b0,generated,,
+0x14067d800,generated,,
 0x14067d860,dropped,,nothing in the executable refers to it
-0x14067d8c0,todo,,
+0x14067d8c0,generated,,
 0x14067d970,dropped,,nothing in the executable refers to it
-0x14067d9d0,todo,,
+0x14067d9d0,generated,,
 0x14067dab0,dropped,,nothing in the executable refers to it
 0x14067daf0,todo,,
-0x14067dbc0,todo,,
-0x14067dc90,todo,,
+0x14067dbc0,generated,,
+0x14067dc90,generated,,
 0x14067ddd0,todo,,
-0x14067de10,todo,,
-0x14067de70,todo,,
+0x14067de10,generated,,
+0x14067de70,generated,,
 0x14067df10,todo,,
 0x14067df20,todo,,
 0x14067df40,todo,,
@@ -571,8 +571,8 @@ address,status,rust_path,note
 0x14067e3c0,dropped,,nothing in the executable refers to it
 0x14067e3d0,dropped,,nothing in the executable refers to it
 0x14067e3f0,todo,,
-0x14067e480,todo,,
-0x14067e500,todo,,
+0x14067e480,generated,,
+0x14067e500,generated,,
 0x14067e590,dropped,,nothing in the executable refers to it
 0x14067e640,todo,,
 0x14067e6d0,todo,,
@@ -606,10 +606,10 @@ address,status,rust_path,note
 0x14067f9d0,todo,,
 0x14067fa40,dropped,,nothing in the executable refers to it
 0x14067fa80,todo,,
-0x14067fb80,todo,,
-0x14067fbe0,todo,,
+0x14067fb80,generated,,
+0x14067fbe0,generated,,
 0x14067fc90,dropped,,nothing in the executable refers to it
-0x14067fd10,todo,,
+0x14067fd10,generated,,
 0x14067fd20,dropped,,nothing in the executable refers to it
 0x14067fd30,dropped,,nothing in the executable refers to it
 0x14067fd40,dropped,,nothing in the executable refers to it
@@ -630,49 +630,49 @@ address,status,rust_path,note
 0x140680ab0,dropped,,nothing in the executable refers to it
 0x140680b40,dropped,,nothing in the executable refers to it
 0x140680b90,todo,,
-0x140680c10,todo,,
+0x140680c10,generated,,
 0x140680d40,dropped,,nothing in the executable refers to it
-0x140680de0,todo,,
-0x140680ec0,todo,,
+0x140680de0,generated,,
+0x140680ec0,generated,,
 0x140681070,dropped,,nothing in the executable refers to it
 0x1406811a0,dropped,,nothing in the executable refers to it
-0x1406811e0,todo,,
-0x140681300,todo,,
+0x1406811e0,generated,,
+0x140681300,generated,,
 0x1406813d0,dropped,,nothing in the executable refers to it
 0x140681400,dropped,,nothing in the executable refers to it
 0x140681480,todo,,
-0x1406814d0,todo,,
+0x1406814d0,generated,,
 0x140681530,dropped,,nothing in the executable refers to it
 0x140681570,dropped,,nothing in the executable refers to it
 0x140681610,dropped,,nothing in the executable refers to it
-0x140681690,todo,,
+0x140681690,generated,,
 0x140681720,dropped,,nothing in the executable refers to it
-0x1406817f0,todo,,
+0x1406817f0,generated,,
 0x140681850,dropped,,nothing in the executable refers to it
 0x140681890,dropped,,nothing in the executable refers to it
 0x140681930,dropped,,nothing in the executable refers to it
 0x140681990,dropped,,nothing in the executable refers to it
 0x1406819f0,dropped,,nothing in the executable refers to it
-0x140681a50,todo,,
-0x140681ba0,todo,,
+0x140681a50,generated,,
+0x140681ba0,generated,,
 0x140681bb0,dropped,,nothing in the executable refers to it
-0x140681bc0,todo,,
+0x140681bc0,generated,,
 0x140681cf0,dropped,,nothing in the executable refers to it
 0x140681d40,dropped,,nothing in the executable refers to it
 0x140681d60,dropped,,nothing in the executable refers to it
-0x140681d80,todo,,
+0x140681d80,generated,,
 0x140681e80,dropped,,nothing in the executable refers to it
 0x140681ed0,dropped,,nothing in the executable refers to it
 0x140681f20,dropped,,nothing in the executable refers to it
-0x140681f80,todo,,
-0x1406820d0,todo,,
+0x140681f80,generated,,
+0x1406820d0,generated,,
 0x1406821f0,dropped,,nothing in the executable refers to it
 0x140682240,dropped,,nothing in the executable refers to it
 0x140682290,todo,,
 0x140682580,todo,,
 0x1406826b0,todo,,
 0x1406827a0,todo,,
-0x140682a90,todo,,
+0x140682a90,ported,f4_scene::head::morphs::apply_change,crates/f4-oracle/tests/heads.rs::shapes_of_faces_change_as_in_the_game
 0x140682f50,todo,,
 0x1406832e0,dropped,,nothing in the executable refers to it
 0x140683330,dropped,,nothing in the executable refers to it
@@ -704,41 +704,41 @@ address,status,rust_path,note
 0x1406848e0,dropped,,nothing in the executable refers to it
 0x140684930,todo,,
 0x1406849c0,todo,,
-0x140684bc0,todo,,
-0x140684c70,todo,,
-0x140684cd0,todo,,
-0x140684d30,todo,,
+0x140684bc0,generated,,
+0x140684c70,generated,,
+0x140684cd0,generated,,
+0x140684d30,generated,,
 0x140684d90,dropped,,nothing in the executable refers to it
 0x140684e50,dropped,,nothing in the executable refers to it
 0x140684ec0,dropped,,nothing in the executable refers to it
 0x140684f00,dropped,,nothing in the executable refers to it
-0x140684f50,todo,,
-0x140684f60,todo,,
-0x140684f70,todo,,
-0x140684f80,todo,,
-0x140684f90,todo,,
-0x140684fa0,todo,,
-0x140684fb0,todo,,
-0x140684fc0,todo,,
-0x140684fd0,todo,,
-0x140684fe0,todo,,
-0x140684ff0,todo,,
-0x140685000,todo,,
-0x140685010,todo,,
-0x140685020,todo,,
-0x140685030,todo,,
-0x140685040,todo,,
-0x140685050,todo,,
-0x140685060,todo,,
-0x140685070,todo,,
-0x140685080,todo,,
-0x140685090,todo,,
-0x1406850a0,todo,,
-0x1406850b0,todo,,
-0x1406850c0,todo,,
-0x1406850d0,todo,,
-0x1406850e0,todo,,
-0x1406850f0,todo,,
+0x140684f50,generated,,
+0x140684f60,generated,,
+0x140684f70,generated,,
+0x140684f80,generated,,
+0x140684f90,generated,,
+0x140684fa0,generated,,
+0x140684fb0,generated,,
+0x140684fc0,generated,,
+0x140684fd0,generated,,
+0x140684fe0,generated,,
+0x140684ff0,generated,,
+0x140685000,generated,,
+0x140685010,generated,,
+0x140685020,generated,,
+0x140685030,generated,,
+0x140685040,generated,,
+0x140685050,generated,,
+0x140685060,generated,,
+0x140685070,generated,,
+0x140685080,generated,,
+0x140685090,generated,,
+0x1406850a0,generated,,
+0x1406850b0,generated,,
+0x1406850c0,generated,,
+0x1406850d0,generated,,
+0x1406850e0,generated,,
+0x1406850f0,generated,,
 0x140685100,dropped,,nothing in the executable refers to it
 0x140685110,todo,,
 0x140685120,dropped,,nothing in the executable refers to it
@@ -765,47 +765,47 @@ address,status,rust_path,note
 0x140686480,dropped,,nothing in the executable refers to it
 0x140686510,dropped,,nothing in the executable refers to it
 0x140686560,todo,,
-0x140686600,todo,,
+0x140686600,generated,,
 0x140686680,dropped,,nothing in the executable refers to it
-0x140686710,todo,,
-0x1406867b0,todo,,
+0x140686710,generated,,
+0x1406867b0,generated,,
 0x140686920,dropped,,nothing in the executable refers to it
 0x1406869b0,todo,,
 0x140686a90,dropped,,nothing in the executable refers to it
 0x140686ab0,todo,,
-0x140686ad0,todo,,
+0x140686ad0,generated,,
 0x140686bc0,dropped,,nothing in the executable refers to it
 0x140686bf0,dropped,,nothing in the executable refers to it
 0x140686c80,dropped,,nothing in the executable refers to it
 0x140686cc0,dropped,,nothing in the executable refers to it
-0x140686d70,todo,,
+0x140686d70,generated,,
 0x140686e80,dropped,,nothing in the executable refers to it
 0x140686ec0,dropped,,nothing in the executable refers to it
 0x140686f20,dropped,,nothing in the executable refers to it
 0x140686f50,dropped,,nothing in the executable refers to it
-0x140686fb0,todo,,
-0x140687040,todo,,
+0x140686fb0,generated,,
+0x140687040,generated,,
 0x1406870c0,dropped,,nothing in the executable refers to it
-0x140687120,todo,,
+0x140687120,generated,,
 0x1406871d0,todo,,
-0x140687270,todo,,
-0x1406872d0,todo,,
+0x140687270,generated,,
+0x1406872d0,generated,,
 0x1406872e0,dropped,,nothing in the executable refers to it
 0x1406872f0,dropped,,nothing in the executable refers to it
 0x140687310,dropped,,nothing in the executable refers to it
 0x140687330,dropped,,nothing in the executable refers to it
 0x140687340,dropped,,nothing in the executable refers to it
-0x140687360,todo,,
-0x140687370,todo,,
+0x140687360,generated,,
+0x140687370,generated,,
 0x140687380,dropped,,nothing in the executable refers to it
 0x140687390,dropped,,nothing in the executable refers to it
 0x1406873a0,dropped,,nothing in the executable refers to it
 0x1406873b0,dropped,,nothing in the executable refers to it
 0x1406873c0,dropped,,nothing in the executable refers to it
 0x1406873d0,dropped,,nothing in the executable refers to it
-0x1406873e0,todo,,
-0x140687510,todo,,
-0x140687660,todo,,
+0x1406873e0,generated,,
+0x140687510,generated,,
+0x140687660,generated,,
 0x1406877b0,dropped,,nothing in the executable refers to it
 0x140687800,dropped,,nothing in the executable refers to it
 0x140687850,todo,,
@@ -835,7 +835,7 @@ address,status,rust_path,note
 0x140689710,todo,,
 0x1406899a0,todo,,
 0x140689ba0,todo,,
-0x140689bb0,todo,,
+0x140689bb0,ported,f4_scene::head::tints::layers,"untested: which layers there are was only read, as the game makes no list that a test could take"
 0x14068aa60,todo,,
 0x14068aae0,todo,,
 0x14068ad20,dropped,,nothing in the executable refers to it
@@ -844,7 +844,7 @@ address,status,rust_path,note
 0x14068aed0,todo,,
 0x14068afc0,todo,,
 0x14068b3b0,todo,,
-0x14068b6e0,todo,,
+0x14068b6e0,ported,f4_scene::head::HeadMaker::shaped,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x14068bbc0,todo,,
 0x14068bc70,todo,,
 0x14068beb0,todo,,
@@ -883,7 +883,7 @@ address,status,rust_path,note
 0x14068eec0,todo,,
 0x14068f050,dropped,,nothing in the executable refers to it
 0x14068f0d0,todo,,
-0x14068f1b0,todo,,
+0x14068f1b0,ported,f4_scene::head::tints::tint_layer,untested: as for the function that calls it
 0x14068f480,todo,,
 0x14068f4f0,dropped,,nothing in the executable refers to it
 0x14068f550,todo,,
@@ -924,14 +924,14 @@ address,status,rust_path,note
 0x1406914f0,todo,,
 0x1406915a0,dropped,,nothing in the executable refers to it
 0x140691610,todo,,
-0x140691680,todo,,
-0x140691700,todo,,
+0x140691680,generated,,
+0x140691700,generated,,
 0x140691780,dropped,,nothing in the executable refers to it
 0x1406917f0,dropped,,nothing in the executable refers to it
 0x140691850,dropped,,nothing in the executable refers to it
 0x1406918c0,dropped,,nothing in the executable refers to it
-0x140691930,todo,,
-0x1406919a0,todo,,
+0x140691930,generated,,
+0x1406919a0,generated,,
 0x140691a20,dropped,,nothing in the executable refers to it
 0x140691aa0,todo,,
 0x140691b10,todo,,
@@ -939,8 +939,8 @@ address,status,rust_path,note
 0x140691c20,todo,,
 0x140691d00,todo,,
 0x140691de0,dropped,,nothing in the executable refers to it
-0x140691e60,todo,,
-0x140692030,todo,,
+0x140691e60,generated,,
+0x140692030,generated,,
 0x140692170,todo,,
 0x1406921f0,todo,,
 0x140692310,todo,,
@@ -957,9 +957,9 @@ address,status,rust_path,note
 0x140692b50,dropped,,nothing in the executable refers to it
 0x140692b90,dropped,,nothing in the executable refers to it
 0x140692bd0,dropped,,nothing in the executable refers to it
-0x140692c00,todo,,
+0x140692c00,generated,,
 0x140692c20,dropped,,nothing in the executable refers to it
-0x140692c50,todo,,
+0x140692c50,generated,,
 0x140692c70,dropped,,nothing in the executable refers to it
 0x140692d00,dropped,,nothing in the executable refers to it
 0x140692d30,todo,,
@@ -989,21 +989,21 @@ address,status,rust_path,note
 0x140694070,dropped,,nothing in the executable refers to it
 0x1406940a0,todo,,
 0x140694300,dropped,,nothing in the executable refers to it
-0x140694430,todo,,
+0x140694430,generated,,
 0x140694560,dropped,,nothing in the executable refers to it
 0x1406945a0,dropped,,nothing in the executable refers to it
 0x1406945c0,todo,,
-0x1406946f0,todo,,
+0x1406946f0,generated,,
 0x140694800,dropped,,nothing in the executable refers to it
 0x1406948a0,dropped,,nothing in the executable refers to it
 0x1406948c0,dropped,,nothing in the executable refers to it
 0x140694930,dropped,,nothing in the executable refers to it
-0x140694a30,todo,,
+0x140694a30,generated,,
 0x140694af0,todo,,
 0x140694c40,dropped,,nothing in the executable refers to it
 0x140694cf0,todo,,
 0x142a519b0,todo,,
-0x142a51ab0,todo,,
+0x142a51ab0,generated,,
 0x142a51ad0,generated,,
 0x142a51af0,generated,,
 0x142a51b10,generated,,
@@ -1112,15 +1112,15 @@ address,status,rust_path,note
 0x142a53a60,dropped,,nothing in the executable refers to it
 0x142a53a70,dropped,,nothing in the executable refers to it
 0x142a53a80,dropped,,nothing in the executable refers to it
-0x142a53a90,todo,,
+0x142a53a90,generated,,
 0x142a53ab0,todo,,
 0x142a53b20,todo,,
-0x142a540b0,todo,,
-0x142a540d0,todo,,
-0x142a540f0,todo,,
-0x142a54110,todo,,
+0x142a540b0,generated,,
+0x142a540d0,generated,,
+0x142a540f0,generated,,
+0x142a54110,generated,,
 0x142a54130,todo,,
-0x142a541e0,todo,,
+0x142a541e0,generated,,
 0x142a54200,generated,f4_core::settings::Settings,
 0x142a54320,generated,,
 0x142a54340,generated,,
@@ -1139,8 +1139,8 @@ address,status,rust_path,note
 0x142a54680,generated,,
 0x142a546a0,generated,,
 0x142a546d0,generated,,
-0x142bb6190,todo,,
-0x142bb61a0,todo,,
+0x142bb6190,generated,,
+0x142bb61a0,generated,,
 0x142bb61b0,todo,,
 0x142bb6250,generated,f4_core::settings::Settings,
 0x142bb6290,generated,f4_core::settings::Settings,
@@ -1191,7 +1191,7 @@ address,status,rust_path,note
 0x142bb6dd0,generated,f4_core::settings::Settings,
 0x142bb6e10,generated,f4_core::settings::Settings,
 0x142bb6e50,generated,f4_core::settings::Settings,
-0x142bb6e90,todo,,
+0x142bb6e90,generated,,
 0x142bb6ea0,generated,f4_core::settings::Settings,
 0x142bb6ee0,generated,f4_core::settings::Settings,
 0x142bb6f20,dropped,,nothing in the executable refers to it
@@ -1219,25 +1219,25 @@ address,status,rust_path,note
 0x142bb7250,generated,f4_core::settings::Settings,
 0x142bb7290,generated,f4_core::settings::Settings,
 0x142bb72d0,generated,f4_core::settings::Settings,
-0x142bb7310,todo,,
-0x142bb7320,todo,,
+0x142bb7310,generated,,
+0x142bb7320,generated,,
 0x142bb7330,generated,f4_core::settings::Settings,
 0x142bb7370,generated,f4_core::settings::Settings,
 0x142bb73b0,generated,f4_core::settings::Settings,
-0x142bb73f0,todo,,
+0x142bb73f0,generated,,
 0x142bb7400,dropped,,nothing in the executable refers to it
 0x142bb7410,dropped,,nothing in the executable refers to it
 0x142bb7420,dropped,,nothing in the executable refers to it
-0x142bb7430,todo,,
-0x142bb7490,todo,,
-0x142bb74d0,todo,,
+0x142bb7430,generated,,
+0x142bb7490,generated,,
+0x142bb74d0,generated,,
 0x142bb7520,generated,f4_core::settings::Settings,
-0x142bb7560,todo,,
-0x142bb7640,todo,,
-0x142bb7650,todo,,
+0x142bb7560,generated,,
+0x142bb7640,generated,,
+0x142bb7650,generated,,
 0x142bb7660,generated,f4_core::settings::Settings,
 0x142bb76a0,generated,f4_core::settings::Settings,
 0x142bb76e0,generated,f4_core::settings::Settings,
 0x142bb7720,generated,f4_core::settings::Settings,
 0x142bb7760,generated,f4_core::settings::Settings,
-0x142bb77a0,todo,,
+0x142bb77a0,generated,,

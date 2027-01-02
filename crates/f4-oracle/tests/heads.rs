@@ -23,11 +23,12 @@ use f4_formats::{
 };
 use f4_forms::{
     Form, Forms, Link,
+    color::ColorLook,
     head::HeadPart,
     inheritance::People,
     load_order::{ADD_ONS, Found, LoadOrder},
-    person::{BoneShape, Person, PersonStats},
-    race::RaceNumbers,
+    person::{BoneShape, Person, PersonStats, Tint, TintLook},
+    race::{RaceNumbers, TintColor, TintFiles},
 };
 use f4_oracle::{data, game::game, numbers::many_cases, shading::Memory};
 use f4_platform::files::{Files, Settings};
@@ -35,7 +36,7 @@ use f4_render::shader::{BindingKind, Dimension, Program, Stage, translate};
 use f4_scene::head::{
     BoneChange, FinishedHead, HeadMaker, HeadSettings, Piece, RegionBone, Source, apply_change, face_owner, finished,
     hide_covered, parts,
-    tints::{Layer, Mixing, Paint, Point, Sample, body_tint},
+    tints::{Layer, Mixing, Paint, Point, Sample, body_tint, layers},
 };
 use glam::{Mat3, Quat, Vec2, Vec3};
 use half::f16;
@@ -289,6 +290,79 @@ fn list(addresses: &[usize]) -> Box<Memory> {
         memory.set(place * 8, *address);
     }
     memory
+}
+
+/// The colors of a tint as the game has them: a list at 0x30, whose members are 0x18 apart, and what it points to.
+fn palette_of_game(colors: &[TintColor], forms: &Forms) -> (Box<Memory>, Vec<Box<Memory>>) {
+    let (mut palette, mut list, mut all) = (Memory::new(), Memory::new(), Vec::new());
+    for color in colors {
+        let Some(form) = color.color.and_then(|color| forms.get(color)) else { continue };
+        let (bytes, flags) = match form.data.look {
+            ColorLook::Color(bytes) => (bytes, 0_u32),
+            ColorLook::InPalette(line) => (line.to_le_bytes(), 2),
+        };
+        let mut object = Memory::new();
+        object.set(0x30, bytes);
+        object.set(0x40, flags);
+        let at = all.len() * 0x18;
+        list.set(at, object.address());
+        list.set(at + 0x8, color.strength);
+        list.set(at + 0xc, color.mixing);
+        all.push(object);
+    }
+    palette.set(0x30, list.address());
+    palette.set(0x40, all.len() as u32);
+    all.push(list);
+    (palette, all)
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn colors_of_tints_are_mixed_the_same_way() {
+    const SKIN: u16 = 12;
+    let forms = &owned().forms;
+    let mut kinds = [0; 5];
+    for (race, sex) in forms.races.iter().flat_map(|race| [(race, 0), (race, 1)]) {
+        for choice in race.data.heads[sex].tints.iter().flat_map(|group| &group.choices) {
+            let TintFiles::Palette { file, colors, .. } = &choice.look else { continue };
+            if choice.slot == SKIN {
+                continue;
+            }
+            let (palette, _rest) = palette_of_game(colors, forms);
+            let there = colors.iter().filter_map(|color| Some((color, forms.get(color.color?)?.data.look)));
+            for (color, look) in there {
+                let bytes = if let ColorLook::Color(bytes) = look { bytes } else { [0; 4] };
+                for percent in
+                    [1, 10, 25, 50, 75, 100, (color.strength * 100.0) as u8].into_iter().filter(|part| *part > 0)
+                {
+                    let strength = f32::from(percent) * 0.01;
+                    // SAFETY: the signature of `Palette::GetBlendOpForColor`, which only reads the list.
+                    let theirs = unsafe {
+                        let mixing: unsafe extern "win64" fn(usize, u32, f32) -> u32 = game().function(0x1_402a_64c0);
+                        mixing(palette.address(), u32::from_le_bytes(bytes), strength)
+                    };
+                    let mut person = Person { race: Some(Link::new(race.id)), ..Person::default() };
+                    person.stats.flags = sex as u32;
+                    // No number of the race, so that the bytes count.
+                    let look = TintLook::Palette(bytes, u16::MAX);
+                    person.looks.tints = vec![Tint { id: choice.id, strength: percent, look }];
+                    let layers = layers(&person, forms, |_| true);
+                    let ours: Vec<_> = layers
+                        .iter()
+                        .filter(|layer| layer.mask == Some(file) && layer.strength == strength)
+                        .filter_map(|layer| match layer.paint {
+                            Some(Paint::Color { mixing, .. }) => Some(mixing as u32),
+                            _ => None,
+                        })
+                        .collect();
+                    assert_eq!(ours, [theirs], "{file} with {bytes:?} and {percent} %");
+                    kinds[theirs as usize] += 1;
+                }
+            }
+        }
+    }
+    println!("colors by their mixing: {kinds:?}");
+    assert!(kinds.iter().sum::<u32>() > 1000);
 }
 
 /// The parts that the game finds for somebody, as `TESNPC::GenerateFlattenedHeadPartArray` gives them.
