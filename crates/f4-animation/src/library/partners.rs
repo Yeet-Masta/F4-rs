@@ -77,12 +77,15 @@ impl Partners {
         let count = if version >= NAMES_GRAPHS { whole(&next(&mut reader)?) } else { 1 };
         let mut added = Vec::new();
         for _ in 0..count {
+            // The game's own file says that it has one list more than it does.
+            if reader.left() == 0 {
+                break;
+            }
             let mut graphs = Vec::new();
             if version == NAMES_GRAPHS {
                 graphs.push(GraphId::read(&expected(&mut reader)?));
             }
-            let parts = (0..whole(&expected(&mut reader)?)).map(|_| read_part(version, &mut reader));
-            let parts = parts.collect::<Result<Vec<_>>>()?;
+            let parts = read_parts(version, &mut reader)?;
             if version >= SHARES_EVENTS {
                 for _ in 0..whole(&next(&mut reader)?) {
                     graphs.push(GraphId::read(&expected(&mut reader)?));
@@ -98,7 +101,7 @@ impl Partners {
     /// The mark of whoever plays an event with a graph, if it is for two. If a graph has the event more than once, the last
     /// one counts.
     pub fn mark(&self, graph: GraphId, event: Name) -> Option<&Mark> {
-        self.parts(graph).iter().rev().find(|(name, _)| *name == event).map(|(_, mark)| mark)
+        self.parts(graph).iter().find(|(name, _)| *name == event).map(|(_, mark)| mark)
     }
 
     /// The mark of somebody with several graphs: the first one that has the event counts. The player's graphs for the view
@@ -141,6 +144,19 @@ impl Partners {
         }
         best.map(|(_, name)| name)
     }
+}
+
+fn read_parts(version: u32, reader: &mut Reader) -> Result<Vec<Part>> {
+    let mut parts: Vec<Part> = Vec::new();
+    for _ in 0..whole(&expected(reader)?) {
+        let (name, mark) = read_part(version, reader)?;
+        // What comes later about the same event also counts for the first time that it was there.
+        if let Some((_, first)) = parts.iter_mut().find(|(known, _)| *known == name) {
+            *first = mark;
+        }
+        parts.push((name, mark));
+    }
+    Ok(parts)
 }
 
 fn read_part(version: u32, reader: &mut Reader) -> Result<Part> {

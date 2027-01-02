@@ -44,6 +44,20 @@ fn numbers_of_scenes_are_cut_to_32_bits() {
 }
 
 #[test]
+fn files_can_have_fewer_lists_than_they_say() {
+    let partners = read("V4\n4000000000\n1\nPet\n3\n1 0 0\n1 0 0 0\n1\n7\n");
+    assert_eq!(mark(&partners, PERSON, "Pet"), Some((3, Vec3::X)));
+}
+
+#[test]
+fn the_last_mark_of_an_event_takes_the_place_of_the_first() {
+    let partners = read("V4\n1\n2\nPet\n3\n1 0 0\n1 0 0 0\npet\n4\n0 1 0\n1 0 0 0\n1\n7\n");
+    assert_eq!(mark(&partners, PERSON, "Pet"), Some((4, Vec3::Y)));
+    let scenes: Vec<u32> = partners.parts(PERSON).iter().map(|(_, mark)| mark.scene).collect();
+    assert_eq!(scenes, [4, 4], "nothing is left of the first one");
+}
+
+#[test]
 fn damaged_files_change_nothing() {
     for file in [
         "V4\n1\n4000000000\nPet\n3\n0 0 0\n1 0 0 0\n",
@@ -51,7 +65,6 @@ fn damaged_files_change_nothing() {
         "V4\n1\n1\nPet\n3\n0 0 0\n1 0 0\n1\n7\n",
         "V4\n1\n0\n2\n7\n",
         "V4\n1\n0\n1\n7\nmore\n",
-        "V4\n4000000000\n",
     ] {
         let mut partners = Partners::default();
         assert!(partners.add(file.as_bytes()).is_err(), "{file}");
