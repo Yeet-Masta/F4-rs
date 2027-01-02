@@ -183,8 +183,8 @@ address,status,rust_path,note
 0x1407b03a0,todo,,
 0x1407b03b0,dropped,,nothing in the executable refers to it
 0x1407b0430,dropped,,nothing in the executable refers to it
-0x1407b04b0,todo,,
-0x1407b0670,todo,,
+0x1407b04b0,ported,f4_scene::distant::tree_files::read_trees,crates/f4-oracle/tests/distant.rs::trees_are_in_the_same_places
+0x1407b0670,ported,f4_scene::distant::tree_files::read_tree_looks,crates/f4-oracle/tests/distant.rs::looks_of_trees_are_the_same
 0x1407b0940,todo,,
 0x1407b09c0,todo,,
 0x1407b0b50,todo,,
@@ -518,12 +518,12 @@ address,status,rust_path,note
 0x1407c0d30,todo,,
 0x1407c0e20,dropped,,nothing in the executable refers to it
 0x1407c0e70,dropped,,nothing in the executable refers to it
-0x1407c0ec0,todo,,
+0x1407c0ec0,ported,f4_scene::distant::Distant::new,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c1640,todo,,
-0x1407c1800,todo,,
+0x1407c1800,ported,f4_scene::distant::Distant::update,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c1f60,todo,,
 0x1407c1fa0,todo,,
-0x1407c1fe0,todo,,
+0x1407c1fe0,ported,f4_scene::distant::Distant::hurry,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
 0x1407c2140,dropped,,nothing in the executable refers to it
 0x1407c2180,dropped,,nothing in the executable refers to it
 0x1407c21c0,todo,,
@@ -532,7 +532,7 @@ address,status,rust_path,note
 0x1407c2220,dropped,,nothing in the executable refers to it
 0x1407c2240,dropped,,nothing in the executable refers to it
 0x1407c2310,todo,,
-0x1407c2390,todo,,
+0x1407c2390,ported,f4_scene::distant::changes::Layer::fade,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c2490,todo,,
 0x1407c2690,todo,,
 0x1407c26d0,todo,,
@@ -546,16 +546,16 @@ address,status,rust_path,note
 0x1407c2b00,todo,,
 0x1407c2d50,todo,,
 0x1407c2d80,todo,,
-0x1407c2db0,todo,,
+0x1407c2db0,dropped,,memory for the squares; `Vec` does its work
 0x1407c2de0,dropped,,nothing in the executable refers to it
 0x1407c2e00,todo,,
 0x1407c2e90,todo,,
 0x1407c3590,todo,,
-0x1407c3940,todo,,
-0x1407c39e0,todo,,
+0x1407c3940,dropped,,memory for the squares; `Vec` does its work
+0x1407c39e0,dropped,,memory for the squares; `Vec` does its work
 0x1407c3a80,todo,,
 0x1407c3b00,todo,,
-0x1407c3b80,todo,,
+0x1407c3b80,ported,f4_scene::distant::Distant::update,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c3c00,dropped,,nothing in the executable refers to it
 0x1407c3c50,dropped,,nothing in the executable refers to it
 0x1407c3c90,todo,,
@@ -575,7 +575,7 @@ address,status,rust_path,note
 0x1407c44d0,dropped,,nothing in the executable refers to it
 0x1407c4530,dropped,,nothing in the executable refers to it
 0x1407c4590,dropped,,nothing in the executable refers to it
-0x1407c45c0,todo,,
+0x1407c45c0,generated,,
 0x1407c4600,dropped,,nothing in the executable refers to it
 0x1407c4660,dropped,,nothing in the executable refers to it
 0x1407c4710,dropped,,nothing in the executable refers to it
@@ -591,23 +591,23 @@ address,status,rust_path,note
 0x1407c4b30,dropped,,nothing in the executable refers to it
 0x1407c4b90,dropped,,nothing in the executable refers to it
 0x1407c4c30,dropped,,nothing in the executable refers to it
-0x1407c4cc0,todo,,
-0x1407c4e50,todo,,
+0x1407c4cc0,generated,,
+0x1407c4e50,ported,f4_scene::distant::squares::Squares::add,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c5010,todo,,
-0x1407c51b0,todo,,
-0x1407c5470,todo,,
-0x1407c5600,todo,,
-0x1407c5790,todo,,
-0x1407c5ad0,todo,,
-0x1407c5bc0,todo,,
-0x1407c5c20,todo,,
-0x1407c5d30,todo,,
-0x1407c5f20,todo,,
-0x1407c5fa0,todo,,
-0x1407c6070,todo,,
+0x1407c51b0,ported,f4_scene::distant::Distant::look_at,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5470,ported,f4_scene::distant::changes::Layer::update,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5600,ported,f4_scene::distant::changes::Layer::update,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5790,ported,f4_scene::distant::trees::Trees::update,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
+0x1407c5ad0,ported,f4_scene::distant::changes::Layer::end,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5bc0,ported,f4_scene::distant::changes::Layer::leave,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5c20,ported,f4_scene::distant::changes::Layer::fade,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5d30,ported,f4_scene::distant::changes::Layer::leave,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5f20,ported,f4_scene::distant::changes::Layer::leave,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5fa0,ported,f4_scene::distant::LoadedCells::touch,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c6070,ported,f4_scene::distant::Distant::hurry,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
 0x1407c6100,todo,,
 0x1407c61e0,todo,,
-0x1407c62c0,todo,,
+0x1407c62c0,ported,f4_scene::distant::Distant::hurry,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
 0x1407c6370,todo,,
 0x1407c65a0,todo,,
 0x1407c6860,dropped,,nothing in the executable refers to it
@@ -616,103 +616,103 @@ address,status,rust_path,note
 0x1407c6c60,todo,,
 0x1407c6dd0,todo,,
 0x1407c6f30,todo,,
-0x1407c7070,todo,,
-0x1407c7110,todo,,
-0x1407c7210,todo,,
-0x1407c72f0,todo,,
+0x1407c7070,ported,f4_scene::distant::Distant::new,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c7110,ported,f4_scene::distant::squares::Squares::add,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c7210,ported,f4_scene::distant::changes::Layer::should_divide,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c72f0,ported,f4_scene::distant::changes::Layer::should_divide,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c73f0,dropped,,nothing in the executable refers to it
 0x1407c7420,dropped,,nothing in the executable refers to it
-0x1407c7450,todo,,
+0x1407c7450,ported,f4_scene::distant::Sight::is_seen_around,crates/f4-oracle/tests/distant.rs::cells_know_the_same_blocks_to_be_visible
 0x1407c75e0,todo,,
-0x1407c7720,todo,,
+0x1407c7720,ported,f4_scene::distant::Square::cells,crates/f4-oracle/tests/distant.rs::groups_of_triangles_are_of_the_same_cells
 0x1407c78d0,dropped,,nothing in the executable refers to it
 0x1407c79c0,dropped,,nothing in the executable refers to it
 0x1407c79e0,todo,,
 0x1407c7a80,todo,,
 0x1407c7bd0,todo,,
 0x1407c7cc0,todo,,
-0x1407c7ef0,todo,,
+0x1407c7ef0,ported,f4_scene::distant::changes::Layer::end,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c7f50,dropped,,nothing in the executable refers to it
 0x1407c8040,dropped,,nothing in the executable refers to it
-0x1407c8090,todo,,
-0x1407c8530,todo,,
-0x1407c8600,todo,,
-0x1407c8680,todo,,
-0x1407c8780,todo,,
-0x1407c8870,todo,,
-0x1407c88d0,todo,,
-0x1407c8900,todo,,
-0x1407c8980,todo,,
-0x1407c8a00,todo,,
-0x1407c8a30,todo,,
-0x1407c8b00,todo,,
-0x1407c8c10,todo,,
-0x1407c8cb0,todo,,
-0x1407c8de0,todo,,
-0x1407c8ee0,todo,,
-0x1407c8f40,todo,,
-0x1407c8f70,todo,,
-0x1407c9000,todo,,
-0x1407c9080,todo,,
-0x1407c90b0,todo,,
-0x1407c91a0,todo,,
-0x1407c91c0,todo,,
+0x1407c8090,ported,f4_scene::distant::Square::distance_squared,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8530,ported,f4_scene::distant::changes::Layer::divide,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
+0x1407c8600,ported,f4_scene::distant::changes::Layer::is_ready,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8680,ported,f4_scene::distant::changes::Layer::make,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8780,ported,f4_scene::distant::changes::Layer::finish,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8870,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c88d0,ported,f4_scene::distant::changes::Layer::is_ready,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8900,ported,f4_scene::distant::changes::Layer::make,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8980,ported,f4_scene::distant::changes::Layer::finish,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8a00,ported,f4_scene::distant::changes::Layer::is_ready,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8a30,ported,f4_scene::distant::changes::Layer::make,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8b00,ported,f4_scene::distant::changes::Layer::divide,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
+0x1407c8c10,ported,f4_scene::distant::changes::Layer::is_ready,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8cb0,ported,f4_scene::distant::changes::Layer::make,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8de0,ported,f4_scene::distant::changes::Layer::finish,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8ee0,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8f40,ported,f4_scene::distant::changes::Layer::is_ready,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c8f70,ported,f4_scene::distant::changes::Layer::make,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c9000,ported,f4_scene::distant::changes::Layer::finish,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c9080,ported,f4_scene::distant::changes::Layer::is_ready,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c90b0,ported,f4_scene::distant::changes::Layer::make,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c91a0,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c91c0,ported,f4_scene::distant::changes::Layer::finish,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c92d0,todo,,
-0x1407c9330,todo,,
-0x1407c96b0,todo,,
+0x1407c9330,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c96b0,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c99d0,dropped,,nothing in the executable refers to it
-0x1407c9ad0,todo,,
-0x1407c9b30,todo,,
-0x1407c9b90,todo,,
-0x1407c9bf0,todo,,
-0x1407c9c50,todo,,
-0x1407c9cb0,todo,,
+0x1407c9ad0,generated,,
+0x1407c9b30,generated,,
+0x1407c9b90,generated,,
+0x1407c9bf0,generated,,
+0x1407c9c50,generated,,
+0x1407c9cb0,generated,,
 0x1407c9e30,todo,,
-0x1407c9f40,todo,,
-0x1407c9fc0,todo,,
-0x1407ca040,todo,,
-0x1407ca0e0,todo,,
-0x1407ca160,todo,,
-0x1407ca1f0,todo,,
+0x1407c9f40,generated,,
+0x1407c9fc0,generated,,
+0x1407ca040,generated,,
+0x1407ca0e0,generated,,
+0x1407ca160,generated,,
+0x1407ca1f0,generated,,
 0x1407ca290,todo,,
 0x1407ca320,todo,,
-0x1407ca3c0,todo,,
-0x1407ca420,todo,,
-0x1407ca480,todo,,
-0x1407ca4e0,todo,,
-0x1407ca540,todo,,
-0x1407ca5a0,todo,,
-0x1407ca5f0,todo,,
+0x1407ca3c0,generated,,
+0x1407ca420,generated,,
+0x1407ca480,generated,,
+0x1407ca4e0,generated,,
+0x1407ca540,generated,,
+0x1407ca5a0,generated,,
+0x1407ca5f0,generated,,
 0x1407ca650,dropped,,nothing in the executable refers to it
-0x1407ca690,todo,,
-0x1407ca6a0,todo,,
-0x1407ca6b0,todo,,
-0x1407ca6d0,todo,,
-0x1407ca730,todo,,
-0x1407ca790,todo,,
-0x1407ca7b0,todo,,
-0x1407ca800,todo,,
+0x1407ca690,ported,f4_scene::distant::changes::Layer::finish,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca6a0,ported,f4_scene::distant::changes::Layer::finish,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca6b0,ported,f4_scene::distant::changes::Layer::fits,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca6d0,ported,f4_scene::distant::changes::Layer::fits,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca730,ported,f4_scene::distant::changes::Layer::fits,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca790,ported,f4_scene::distant::changes::Layer::fits,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca7b0,ported,f4_scene::distant::changes::Layer::fits,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca800,ported,f4_scene::distant::changes::Layer::fits,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407ca850,dropped,,nothing in the executable refers to it
-0x1407ca8d0,todo,,
-0x1407ca8e0,todo,,
-0x1407ca8f0,todo,,
-0x1407ca900,todo,,
-0x1407ca910,todo,,
-0x1407ca920,todo,,
+0x1407ca8d0,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca8e0,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca8f0,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca900,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca910,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407ca920,ported,f4_scene::distant::changes::Layer::ask_for,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407ca930,dropped,,nothing in the executable refers to it
 0x1407caaa0,todo,,
-0x1407caae0,todo,,
+0x1407caae0,ported,f4_scene::distant::Block::path,crates/f4-oracle/tests/distant.rs::files_have_the_same_names
 0x1407cab20,todo,,
 0x1407cab60,todo,,
 0x1407caba0,todo,,
 0x1407cabb0,todo,,
 0x1407cabc0,dropped,,nothing in the executable refers to it
 0x1407cac00,dropped,,nothing in the executable refers to it
-0x1407cac40,todo,,
+0x1407cac40,ported,f4_scene::distant::Block::path,crates/f4-oracle/tests/distant.rs::files_have_the_same_names
 0x1407cac80,todo,,
 0x1407cacb0,todo,,
 0x1407cace0,todo,,
-0x1407cad10,todo,,
+0x1407cad10,ported,f4_scene::distant::Block::path,crates/f4-oracle/tests/distant.rs::files_have_the_same_names
 0x1407cad50,todo,,
 0x1407cad80,todo,,
 0x1407cadb0,dropped,,nothing in the executable refers to it
@@ -729,7 +729,7 @@ address,status,rust_path,note
 0x1407cb1a0,todo,,
 0x1407cb1b0,dropped,,nothing in the executable refers to it
 0x1407cb250,todo,,
-0x1407cb2f0,todo,,
+0x1407cb2f0,ported,f4_scene::distant::is_seen,crates/f4-oracle/tests/distant.rs::cells_know_the_same_blocks_to_be_visible
 0x1407cb350,dropped,,nothing in the executable refers to it
 0x1407cb3a0,ported,f4_forms::cell::LandCell,
 0x1407cb4a0,todo,,
@@ -915,7 +915,7 @@ address,status,rust_path,note
 0x142a67810,dropped,,nothing in the executable refers to it
 0x142a67820,dropped,,nothing in the executable refers to it
 0x142a67830,dropped,,nothing in the executable refers to it
-0x142a67840,todo,,
+0x142a67840,generated,,
 0x142a67860,generated,f4_core::settings::Settings,
 0x142a678c0,generated,f4_core::settings::Settings,
 0x142a67920,generated,f4_core::settings::Settings,

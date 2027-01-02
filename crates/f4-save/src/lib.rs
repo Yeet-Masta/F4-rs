@@ -21,12 +21,24 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod actor;
+pub mod base_actor;
 pub mod buffer;
 pub mod change;
+pub mod extra;
+mod fields;
+pub mod inventory;
 pub mod part;
+pub mod plugins;
+pub mod reference;
 
 pub use self::{
+    actor::ChangedActor,
     buffer::{FormNumbers, Reader, Writer},
-    change::{ActorChanges, Changed, ObjectChanges, ReferenceChanges},
+    change::{ActorChanges, BaseActorChanges, Changed, ObjectChanges, ReferenceChanges},
+    extra::Extra,
+    fields::{LongList, Text},
     part::{Group, Part, Saved},
+    plugins::SavedPlugins,
+    reference::{ChangedObject, ChangedReference},
 };
