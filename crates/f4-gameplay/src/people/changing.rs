@@ -148,6 +148,16 @@ impl Engine {
         self.change_life(who, |life, _| life.resurrect(true, &back));
     }
 
+    /// Lets somebody get up who fell down because nobody can kill them.
+    pub fn end_bleedout(&mut self, who: ActorKey) {
+        self.change_life(who, |life, _| life.get_up());
+    }
+
+    /// Notes whether somebody who fell down stays there until somebody helps them.
+    pub fn set_needs_help(&mut self, who: ActorKey, needs_help: bool) {
+        self.change_life(who, |actor, _| actor.life.needs_help = needs_help);
+    }
+
     /// Lets somebody pass out, or come to.
     pub fn set_unconscious(&mut self, who: ActorKey, is_so: bool) {
         self.change_life(who, |life, _| life.set_unconscious(is_so));
@@ -257,6 +267,34 @@ impl Engine {
             self.set_player_level(progress.level);
             self.fill_player_up();
         }
+    }
+
+    /// Gives the player the levels for which they have the experience.
+    ///
+    /// # Errors
+    ///
+    /// If there is no player.
+    pub fn update_player_level(&mut self) -> Result<(), Unknown> {
+        let experience = self.value(self.player().ok_or(Unknown)?, Known::Experience.link()).ok_or(Unknown)?;
+        self.follow_experience(experience, 0.0);
+        Ok(())
+    }
+
+    /// Gives the player the experience for a level, if it is higher than theirs.
+    ///
+    /// # Errors
+    ///
+    /// If there is no player.
+    pub fn raise_player_to(&mut self, level: u32) -> Result<(), Unknown> {
+        let player = self.player().ok_or(Unknown)?;
+        let value = Known::Experience.link();
+        let experience = self.value(player, value).ok_or(Unknown)?;
+        let progress = Progress { level: self.people.player_level(), perk_points: self.people.perk_points };
+        let missing = progress.experience_for(level, experience, &self.forms.settings.group());
+        for amount in [missing.repair, missing.award].into_iter().flatten() {
+            self.change_value(player, Layer::Permanent, value, amount, None)?;
+        }
+        Ok(())
     }
 
     /// What one uses up is full again after a new level.

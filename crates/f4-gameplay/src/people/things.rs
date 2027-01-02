@@ -1,12 +1,14 @@
 //! Who has which things.
 
+use std::mem;
+
 use f4_core::settings::Settings;
 use f4_forms::{
-    FormId, Forms, Link,
+    FormId, FormType, Forms, Link,
     draw::{Draw, DrawSettings, Levels},
     global::Global,
     instance::{Assembler, PartSettings},
-    item::Contents,
+    item::{Contents, Key},
     person::Person,
 };
 use f4_world::{ReferenceKey, ownership::Around};
@@ -15,11 +17,11 @@ use slotmap::SecondaryMap;
 use crate::{
     Engine,
     inventory::{
-        Inventory,
+        Held, Inventory,
         filling::{Source, is_filled_at_once},
-        moving::{Delivery, Dice, Event, Exchange, Holder, HolderKind, Removal},
+        moving::{Delivery, Dice, Event, Exchange, Holder, HolderKind, Reason, Removal},
     },
-    people::People,
+    people::{PLAYER, People},
     saved::{Globals, SavedInventory},
 };
 
@@ -136,8 +138,8 @@ impl Engine {
     ) -> Option<T> {
         let holder = self.holder(whose).filter(|_| self.can_hold_items(whose))?;
         // They are out of their places as long as somebody works with them, so that all else can be looked at.
-        let mut random = std::mem::replace(&mut self.people.random, f4_core::random::Random::new(0));
-        let mut events = std::mem::take(&mut self.inventories.events);
+        let mut random = mem::replace(&mut self.people.random, f4_core::random::Random::new(0));
+        let mut events = mem::take(&mut self.inventories.events);
         let mut carrier = self.inventories.take(whose).unwrap_or_default();
 
         let Self { forms, globals, calendar, people, .. } = &*self;
@@ -181,16 +183,22 @@ impl Engine {
         self.inventories.get(whose)
     }
 
-    /// How many of something somebody has.
-    ///
-    /// Of a container that nobody has looked into, its record says it.
-    pub fn count_items(&self, whose: ReferenceKey, object: FormId) -> Option<u32> {
+    /// What somebody has, and how many of each. If nobody has looked yet, it is what the record says.
+    pub fn items(&self, whose: ReferenceKey) -> Vec<(FormId, u32)> {
         if let Some(inventory) = self.inventories.get(whose) {
-            return Some(inventory.count(object));
+            return inventory.held().iter().map(|held| (held.object(), held.count())).collect();
         }
-        let (contents, _) = self.recorded_contents(whose)?;
-        let entries = contents.items.iter().filter(|entry| entry.item.is_some_and(|item| item.id == object));
-        Some(entries.map(|entry| entry.count.cast_unsigned().max(1)).fold(0, u32::saturating_add))
+        let Some((contents, _)) = self.recorded_contents(whose) else { return Vec::new() };
+        let entries = contents.items.iter().filter_map(|entry| Some((entry.item?.id, entry.count)));
+        entries.map(|(object, count)| (object, count.cast_unsigned().max(1))).collect()
+    }
+
+    /// How many of something somebody has. Nothing for what cannot have things.
+    pub fn count_items(&self, whose: ReferenceKey, object: FormId) -> Option<u32> {
+        self.can_hold_items(whose).then(|| {
+            let counts = self.items(whose).into_iter().filter(|(other, _)| *other == object);
+            counts.map(|(_, count)| count).fold(0, u32::saturating_add)
+        })
     }
 
     /// Gives somebody things. Of a leveled list they get some by chance, so many times. Gives whether they can have any.
@@ -225,5 +233,42 @@ impl Engine {
             inventory.refill(holder, source, is_only_leveled, 0, exchange);
         });
         refilled.is_some()
+    }
+
+    /// Takes everything from somebody, and gives it to somebody else if there is one. Gives whether both can have things.
+    ///
+    /// The player keeps keys and what quests need. If the things keep their owners, whoever had them is their owner from
+    /// now on, as if somebody had stolen them. Nobody hears of things that go nowhere, as in the original.
+    pub fn move_all_items(&mut self, from: ReferenceKey, to: Option<ReferenceKey>, keeps_owners: bool) -> bool {
+        self.fill(from);
+        let Some(holder) = self.holder(from) else { return false };
+        let Some(carrier) = self.inventories.carriers.get_mut(from) else { return false };
+        let Some(to) = to else {
+            carrier.inventory.clear();
+            return true;
+        };
+        if to == from {
+            return true;
+        }
+        let mut inventory = mem::take(&mut carrier.inventory);
+        let is_player = holder.id == PLAYER;
+        let stays = |held: &Held| {
+            let is_needed = held.stacks().iter().any(|stack| stack.particulars.is_needed_by_quest(&self.forms));
+            is_player && (is_needed || self.forms.type_of(held.object()) == Some(Key::TAG))
+        };
+        let moving = inventory.held().iter().filter(|held| !stays(held));
+        let all: Vec<_> = moving.map(|held| (held.object(), held.count())).collect();
+        self.fill(to);
+        let reason = if keeps_owners { Reason::Stealing } else { Reason::Ordinary };
+        let moved = self.with_things(to, |other, other_holder, _, exchange| {
+            for (object, count) in all {
+                let removal = Removal { object, count, stacks: &[] };
+                inventory.hand_over(&holder, removal, reason, (other_holder, other), exchange);
+            }
+        });
+        if let Some(carrier) = self.inventories.carriers.get_mut(from) {
+            carrier.inventory = inventory;
+        }
+        moved.is_some()
     }
 }

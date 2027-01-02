@@ -1,17 +1,24 @@
 //! What the running game knows and can do for commands about people.
 
-use f4_ai::values::Known as KnownValue;
+use f4_ai::{
+    life::LifeState,
+    values::{ActorValues, Known as KnownValue},
+};
 use f4_core::{name::Name, random::Random};
+use f4_formats::plugin::Tag;
 use f4_forms::{
     Form, FormId, FormType, Forms, Link,
     actor_value::{ActorValue, ActorValueKind},
+    added::can_be_in,
     class::Class,
     effect::ReferenceEffect,
     faction::Faction,
     global::Global,
     idle::Idle,
+    leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     magic::{MagicEffect, SpellKind},
-    person::Person,
+    perk::Perk,
+    person::{Person, PersonStats},
     quest::Quest,
     race::Race,
 };
@@ -29,10 +36,9 @@ use crate::{
     Engine,
     commands::{Running, answers::Knowledge},
     crime::law::{Consequence, Law},
-    factions::{
-        Factions, LEFT,
-        relationships::{Level, Relationships},
-    },
+    factions::{Factions, LEFT, relationships::Level},
+    inventory::Stack,
+    people::{People, Somebody, Unknown},
     quests::{
         ObjectiveState, Quests, State, Surroundings, World,
         event::{Event, EventKind, Told},
@@ -44,10 +50,6 @@ use crate::{
 /// here. Without it, its commands say that they are not there yet.
 #[derive(Default)]
 pub struct Parts<'g> {
-    /// The factions of people of whom there is only one.
-    pub factions: Option<&'g mut Factions>,
-    /// What people are to each other.
-    pub relationships: Option<&'g mut Relationships>,
     /// What the game remembers about crimes.
     pub law: Option<&'g mut Law>,
     /// The quests.
@@ -82,20 +84,19 @@ impl<'g> Running<'g> {
         self.people_parts.quests.as_ref().ok_or(NotThereYet)
     }
 
-    fn thing_in_world(&self, reference: ReferenceKey) -> Known<&Reference> {
-        self.engine.references.get(reference).ok_or(NotThereYet)
-    }
-
-    /// The record of somebody who is not one of a list of people.
+    /// Who somebody is, with what they take from others.
     fn record(&self, who: ActorKey) -> Known<&Form<Person>> {
-        let base = self.thing_in_world(who.into())?.base.ok_or(NotThereYet)?;
-        self.engine.forms.people.get(base.id).ok_or(NotThereYet)
+        self.engine.person(who).ok_or(NotThereYet)
     }
 
-    /// The record of a person who has nothing from templates, whose parts would be those of somebody else.
-    fn own_record(&self, person: Link<Person>) -> Known<&Person> {
-        let record = self.engine.forms.get(person).map(|record| &record.data);
-        record.filter(|record| record.stats.from_templates == 0).ok_or(NotThereYet)
+    /// A person as they are for everybody who is made from them.
+    fn base_person(&self, person: Link<Person>) -> Known<&Person> {
+        self.engine.people.bases.get(person.id).map(|person| &person.data).ok_or(NotThereYet)
+    }
+
+    /// Changes a person for everybody who is made from them.
+    fn change_person(&mut self, person: Link<Person>, change: impl Fn(&mut Person)) -> Known<bool> {
+        if self.engine.change_base(person, |person| change(&mut person.data)) { Ok(true) } else { Err(NotThereYet) }
     }
 
     /// Changes the factions of somebody.
@@ -104,10 +105,11 @@ impl<'g> Running<'g> {
         who: ActorKey,
         change: impl FnOnce(&mut Factions, &Form<Person>, &mut Actor, &Forms),
     ) -> Known<bool> {
-        let Engine { forms, references, .. } = &mut *self.engine;
+        let Engine { forms, references, people, .. } = &mut *self.engine;
         let base = references.get(who.into()).and_then(|thing| thing.base).ok_or(NotThereYet)?;
-        let person = forms.people.get(base.id).ok_or(NotThereYet)?;
-        let factions = self.people_parts.factions.as_deref_mut().ok_or(NotThereYet)?;
+        let People { appeared, bases, factions, .. } = people;
+        let appeared = appeared.get(who).map(|appeared| &appeared.person);
+        let person = appeared.or_else(|| bases.get(base.id)).ok_or(NotThereYet)?;
         let actor = references.extra.actors.entry(who).ok_or(NotThereYet)?.or_default();
         change(factions, person, actor, forms);
         Ok(true)
@@ -188,6 +190,118 @@ impl<'g> Running<'g> {
         })
     }
 
+    /// Values, levels and classes.
+    fn do_to_values(&mut self, deed: &Deed) -> Option<Known<bool>> {
+        let engine = &mut *self.engine;
+        Some(match *deed {
+            Deed::SetValue { of, value, to } => changed(engine, of, |values| values.set_base(value, to)),
+            Deed::ChangeValue { of, layer, value, by } => {
+                changed(engine, of, |values| values.change(layer, value, by, None))
+            }
+            Deed::RestoreValue { of, value, by } => changed(engine, of, |values| values.restore(value, by)),
+            Deed::ForgetValues(who) => changed(engine, who.into(), |values| values.forget_bases()),
+            Deed::SetPlayersLevel(level) => {
+                engine.set_player_level(level);
+                Ok(true)
+            }
+            Deed::RaisePlayerTo(level) => engine.raise_player_to(level).map(|()| true).map_err(|Unknown| NotThereYet),
+            Deed::UpdatePlayersLevel => engine.update_player_level().map(|()| true).map_err(|Unknown| NotThereYet),
+            Deed::SetLevel { person, level } => self.change_person(person, |person| person.stats.level = level),
+            Deed::FollowPlayersLevel(person) => {
+                self.change_person(person, |person| person.stats.flags |= PersonStats::DEPENDS_ON_PLAYER)
+            }
+            Deed::SetLeastLevel { person, level } => {
+                self.change_person(person, |person| person.stats.least_level = level)
+            }
+            Deed::SetHighestLevel { person, level } => {
+                self.change_person(person, |person| person.stats.highest_level = level)
+            }
+            Deed::SetClass { person, class } => self.change_person(person, |person| person.class = class),
+            _ => return None,
+        })
+    }
+
+    /// Life, and its end.
+    fn do_to_life(&mut self, deed: &Deed) -> Option<Known<bool>> {
+        let flag = |person: &mut Person, flag, is_set| {
+            let others = person.stats.flags & !flag;
+            person.stats.flags = if is_set { others | flag } else { others };
+        };
+        let engine = &mut *self.engine;
+        match *deed {
+            Deed::DieWithoutHealth(who) => engine.die_without_health(who, None),
+            Deed::EndBleedout(who) => engine.end_bleedout(who),
+            Deed::Kill { who, killer } => engine.kill(who, killer),
+            // A body that is seen has to be made anew, and nobody makes bodies yet.
+            Deed::Resurrect { who, is_seen: false } => engine.resurrect(who),
+            Deed::SetStaysDown { who, stays_down } => engine.set_needs_help(who, stays_down),
+            Deed::SetUnconscious { who, is_unconscious } => engine.set_unconscious(who, is_unconscious),
+            Deed::SetRestrained { who, is_restrained } => engine.set_restrained(who, is_restrained),
+            Deed::SetEssential { person, is_essential } => {
+                return Some(
+                    self.change_person(person, |person| flag(person, PersonStats::IS_ESSENTIAL, is_essential)),
+                );
+            }
+            Deed::SetProtected { person, is_protected } => {
+                return Some(
+                    self.change_person(person, |person| flag(person, PersonStats::IS_PROTECTED, is_protected)),
+                );
+            }
+            _ => return None,
+        }
+        Some(Ok(true))
+    }
+
+    /// Things that people and containers have, and leveled lists.
+    fn do_to_things(&mut self, deed: &Deed) -> Option<Known<bool>> {
+        let engine = &mut *self.engine;
+        let can = |done: bool| if done { Ok(true) } else { Err(NotThereYet) };
+        Some(match *deed {
+            Deed::AddItems { to, what, count, is_silent: _ } => {
+                let Ok(count) = u32::try_from(count) else { return Some(Ok(true)) };
+                let listed = engine.forms.lists.get(what);
+                let all = match listed {
+                    Some(list) => list.data.forms.iter().copied().flatten().map(|form| form.id).collect(),
+                    None => vec![what],
+                };
+                can(engine.can_hold_items(to) && all.into_iter().all(|what| engine.give_items(to, what, count)))
+            }
+            Deed::AddOne { to, what } => can(engine.give_items(to.into(), what, 1)),
+            Deed::RemoveItems { from, what, count } => {
+                can(engine.remove_items(from, what, u32::try_from(count).unwrap_or_default()))
+            }
+            Deed::ResetItems(what) => can(engine.refill_items(what, false)),
+            Deed::MoveAllItems { from, to, keeps_owners } => can(engine.move_all_items(from, to, keeps_owners)),
+            Deed::AddToList { list, what, level, count } => {
+                let added = engine.people.added.add(&engine.forms, list, what, level, count);
+                Ok(added.is_ok())
+            }
+            Deed::RevertList(list) => {
+                engine.people.added.clear(list);
+                Ok(true)
+            }
+            _ => return None,
+        })
+    }
+
+    /// Spells and perks that people have.
+    fn do_to_magic(&mut self, deed: &Deed) -> Option<Known<bool>> {
+        let engine = &mut *self.engine;
+        Some(match *deed {
+            Deed::AddSpell { who, spell } => Ok(engine.add_spell(who, Link::new(spell))),
+            Deed::RemoveSpell { who, spell } => Ok(engine.remove_spell(who, Link::new(spell))),
+            Deed::AddPerk { who, perk } => {
+                engine.add_perk(who, perk, None);
+                Ok(true)
+            }
+            Deed::RemovePerk { who, perk } => {
+                engine.remove_perk(who, perk);
+                Ok(true)
+            }
+            _ => return None,
+        })
+    }
+
     fn do_to_others(&mut self, deed: &Deed) -> Known<bool> {
         let Engine { references, forms, cells, .. } = &mut *self.engine;
         match *deed {
@@ -202,8 +316,7 @@ impl<'g> Running<'g> {
                 }
             }
             Deed::SetRelationship { people, level } => {
-                let relationships = self.people_parts.relationships.as_mut().ok_or(NotThereYet)?;
-                relationships.set_level(people.map(|person| person.id), level);
+                self.engine.people.relationships.set_level(people.map(|person| person.id), level);
             }
             // Nobody keeps what they think of others.
             Deed::ForgetAttitudeTo { .. } => {}
@@ -230,6 +343,16 @@ impl<'g> Running<'g> {
         }
         Ok(true)
     }
+}
+
+/// Changes the values of somebody. Things have some too, which nobody keeps yet.
+fn changed(
+    engine: &mut Engine,
+    of: ReferenceKey,
+    change: impl FnOnce(&mut ActorValues<'_, Somebody<'_>>),
+) -> Known<bool> {
+    let who = engine.references.actor(of).ok_or(NotThereYet)?;
+    engine.change_values(who, change).map(|()| true).map_err(|Unknown| NotThereYet)
 }
 
 impl Society for Running<'_> {
@@ -276,6 +399,8 @@ impl Society for Running<'_> {
 
     fn do_deed(&mut self, deed: Deed) -> Known<bool> {
         let done = self.do_to_quest(&deed).or_else(|| self.do_to_member(&deed));
+        let done = done.or_else(|| self.do_to_values(&deed)).or_else(|| self.do_to_life(&deed));
+        let done = done.or_else(|| self.do_to_things(&deed)).or_else(|| self.do_to_magic(&deed));
         done.unwrap_or_else(|| self.do_to_others(&deed))
     }
 
@@ -289,15 +414,69 @@ impl Society for Running<'_> {
     }
 
     fn class(&self, person: Link<Person>) -> Known<Option<Link<Class>>> {
-        self.own_record(person).map(|person| person.class)
+        self.base_person(person).map(|person| person.class)
     }
 
     fn level_of_base(&self, person: Link<Person>) -> Known<u16> {
-        self.own_record(person).map(|person| person.stats.level)
+        self.base_person(person).map(|person| person.stats.level)
     }
 
     fn race(&self, who: ActorKey) -> Known<Option<Link<Race>>> {
-        self.own_record(self.person(who)?).map(|person| person.race)
+        self.record(who).map(|person| person.data.race)
+    }
+
+    fn level(&self, who: ActorKey) -> Known<u16> {
+        self.engine.level(who).ok_or(NotThereYet)
+    }
+
+    fn value(&self, of: ReferenceKey, value: Link<ActorValue>) -> Known<f32> {
+        // Things have values too, and nobody keeps those yet.
+        let who = self.engine.references.actor(of).ok_or(NotThereYet)?;
+        self.engine.value(who, value).ok_or(NotThereYet)
+    }
+
+    fn ignores_crippled_limbs(&self, who: ActorKey) -> Known<bool> {
+        Ok(Society::value(self, who.into(), KnownValue::IgnoreCrippledLimbs.link())? != 0.0)
+    }
+
+    fn is_dead(&self, who: ActorKey) -> Known<bool> {
+        self.record(who).map(|_| self.engine.is_dead(who))
+    }
+
+    fn is_bleeding_out(&self, who: ActorKey) -> Known<bool> {
+        self.record(who).map(|_| self.engine.life(who) == LifeState::EssentialDown)
+    }
+
+    fn is_unconscious(&self, who: ActorKey) -> Known<bool> {
+        self.record(who).map(|_| self.engine.life(who) == LifeState::Unconscious)
+    }
+
+    fn is_child(&self, who: ActorKey) -> Known<bool> {
+        self.engine.is_child(who).ok_or(NotThereYet)
+    }
+
+    fn is_cell_loaded(&self, of: ReferenceKey) -> Known<bool> {
+        Ok(self.engine.is_cell_loaded(of))
+    }
+
+    fn wears(&self, who: ActorKey, what: FormId) -> Known<bool> {
+        self.record(who)?;
+        let held = self.engine.inventories.get(who.into()).and_then(|inventory| inventory.get(what));
+        Ok(held.is_some_and(|held| held.stacks().iter().any(Stack::is_worn)))
+    }
+
+    fn carried(&self, by: ReferenceKey, what: FormId) -> Known<u32> {
+        self.engine.count_items(by, what).ok_or(NotThereYet)
+    }
+
+    fn can_hold(&self, list: FormId, kind: Tag) -> Known<Option<bool>> {
+        let list = self.engine.forms.type_of(list);
+        let is_leveled = |list: &Tag| [LeveledItem::TAG, LeveledCharacter::TAG, LeveledSpell::TAG].contains(list);
+        Ok(list.filter(is_leveled).map(|list| can_be_in(kind, list)))
+    }
+
+    fn perk_rank(&self, who: ActorKey, perk: Link<Perk>) -> Known<u8> {
+        self.record(who).map(|_| self.engine.perk_rank(who, perk))
     }
 
     fn rule(&self, value: Link<ActorValue>) -> Known<ValueRule> {
@@ -326,9 +505,7 @@ impl Society for Running<'_> {
     }
 
     fn crime_faction(&self, who: ActorKey) -> Known<Option<Link<Faction>>> {
-        let factions = self.people_parts.factions.as_deref().ok_or(NotThereYet)?;
-        let member = factions.member(self.record(who)?, self.engine.references.extra.actors.get(who));
-        Ok(member.crime_faction())
+        Ok(self.engine.member(who).ok_or(NotThereYet)?.crime_faction())
     }
 
     fn bounty(&self, faction: Link<Faction>) -> Known<u32> {
@@ -337,8 +514,7 @@ impl Society for Running<'_> {
     }
 
     fn relationship(&self, people: [Link<Person>; 2]) -> Known<Level> {
-        let relationships = self.people_parts.relationships.as_deref().ok_or(NotThereYet)?;
-        Ok(relationships.level(people.map(|person| person.id)))
+        Ok(self.engine.people.relationships.level(people.map(|person| person.id)))
     }
 
     fn kind_of_magic(&self, spell: FormId) -> Known<Option<SpellKind>> {
