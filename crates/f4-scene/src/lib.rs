@@ -12,6 +12,7 @@ pub mod land;
 pub mod light;
 pub mod mesh;
 pub mod model;
+pub mod moving;
 pub mod particles;
 pub mod sky;
 #[cfg(test)]
