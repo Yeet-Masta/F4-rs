@@ -40,7 +40,12 @@ What belongs to the world changes at once: locks, harvested plants, who used or 
 
 ### Planted errors
 
-PLANTED
+73 in all, in every module. In the end the tests catch 72.
+
+- Seven were missed at first and showed gaps in the tests, which are closed: a door through which somebody goes at the moment, thefts from a list, whether a harvested plant is saved as such, whether the player walks out of the other door, a seat with the label that it is none, two resistances above 100 %, and a hit that leaves the health exactly where a stage begins.
+- One makes no difference: the percentage of health is rounded up already, so it is only 0 without health.
+
+Comparing the labels with the real plugin found an error that no random case could show: the lockpick was taken from the list of default objects.
 
 ## What was not tested
 
@@ -94,7 +99,24 @@ Run with `cargo xtask mark -`: 57 `ported`, 45 `generated` (destructors, factori
 
 **For whoever joins the branches:** these functions are done and compared as well, but are not in the rows of this task, so they were left alone:
 
-OUTSIDE
+```text
+ported	f4_gameplay::furnishings::opening::Opener::swing crates/f4-oracle/tests/using_things/themselves.rs::things_open_and_close_the_same	0x140142c10
+ported	f4_gameplay::furnishings::opening::Opener::set crates/f4-oracle/tests/using_things/themselves.rs::things_open_and_close_the_same	0x140143c30
+ported	f4_gameplay::furnishings::opening::Opener::end crates/f4-oracle/tests/using_things/themselves.rs::things_open_and_close_the_same	0x1401430f0
+ported	f4_gameplay::furnishings::opening::Opening::of crates/f4-oracle/tests/using_things/themselves.rs::the_same_things_are_open	0x1401439b0
+ported	f4_gameplay::furnishings::opening::Opening::is_for crates/f4-oracle/tests/using_things/themselves.rs::the_same_things_are_open	0x140142ba0
+ported	f4_gameplay::activate::parents::Activation::use_children crates/f4-oracle/tests/using_things/themselves.rs::what_waits_comes_at_the_same_time	0x140481850
+ported	f4_gameplay::activate::parents::Activation::update crates/f4-oracle/tests/using_things/themselves.rs::what_waits_comes_at_the_same_time	0x1404819b0
+ported	f4_gameplay::activate::items::Activation::harvest crates/f4-oracle/tests/using_things.rs::using_things_does_the_same	0x1401620f0 0x1403138e0 0x140347660
+ported	f4_gameplay::activate::items::Activation::take crates/f4-oracle/tests/using_things.rs::using_things_does_the_same	0x140325660
+ported	f4_gameplay::activate::items::Activation::use_book crates/f4-oracle/tests/using_things.rs::using_things_does_the_same	0x140336b00
+ported	f4_gameplay::activate::items::Activation::take_note crates/f4-oracle/tests/using_things.rs::using_things_does_the_same	0x14056eb60
+ported	f4_gameplay::activate::crosshair::Activation::text crates/f4-oracle/tests/using_things.rs::the_crosshair_says_the_same	0x140313900 0x1403476d0 0x140336e00
+ported	f4_gameplay::activate::crosshair::Activation::text_of_item crates/f4-oracle/tests/using_things.rs::the_crosshair_says_the_same	0x1403256d0
+ported	f4_gameplay::activate::refusal::Activation::refusal crates/f4-oracle/tests/using_things.rs::companions_refuse_the_same	0x1403139d0 0x1403257b0
+```
+
+`cargo xtask mark -` accepts them (tried, and taken back).
 
 357 rows of the two slices are left, and they are no part of using things:
 

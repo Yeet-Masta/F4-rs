@@ -336,7 +336,8 @@ fn breakable(game: &Game, random: &mut Random) -> Breakable {
         explosions.push(form);
     }
     let mut kinds_of_damage = Vec::new();
-    for value in VALUES {
+    // Two kinds of damage have the same value against them, so both count.
+    for value in [VALUES[0], VALUES[1], VALUES[0]] {
         // It is in the record by its number, and a pointer later. Only the same one counts, whatever it is.
         let data = field(b"DNAM", &[value, 0].map(u32::to_le_bytes).concat());
         let form = game.load_form(Tag(*b"DMGT"), VERSION, &data).address;
@@ -350,7 +351,7 @@ fn breakable(game: &Game, random: &mut Random) -> Breakable {
     let mut data = field(b"DEST", &[&u32::to_le_bytes(health)[..], &[count, dangerous, 0, 0]].concat());
     let withstands: Vec<u32> = (0..random.below(4))
         .flat_map(|_| {
-            let kind = id_of(kinds_of_damage[random.below(2) as usize]);
+            let kind = id_of(kinds_of_damage[random.below(3) as usize]);
             [kind, [0, 1, 30, 99, 100, 250][random.below(6) as usize]]
         })
         .collect();
@@ -448,7 +449,15 @@ proptest! {
         write(thing, FLAGS, IS_READY);
         let list: Object = read(thing, LIST);
         let full = ours.health;
-        let health = (random.below(3) > 0).then(|| (left * full as f32).min(full as f32));
+        let health = match random.below(6) {
+            0 | 1 => None,
+            // Exactly where a stage begins, or close to it.
+            2 if !ours.stages.is_empty() => {
+                let stage = &ours.stages[random.below(ours.stages.len() as u32) as usize];
+                Some(f32::from(stage.health) * 0.01 * full as f32)
+            }
+            _ => Some((left * full as f32).min(full as f32)),
+        };
         call!(game, 0x1_4009_6b20, fn(Object, f32), list, health.unwrap_or(NOT_HURT));
 
         let count = call!(game, 0x1_4013_c5b0, fn(Object) -> i32, thing);
@@ -489,7 +498,8 @@ proptest! {
         prop_assert_eq!((shown != 0).then(|| format!("shows {shown}")), log().first().cloned());
 
         // What a hit does.
-        let damage = [0.0, 1.0, full as f32 * random.unit(), full as f32 * 2.0][random.below(4) as usize];
+        let damage =
+            [0.0, full as f32 * 0.0001, 1.0, full as f32 * random.unit(), full as f32 * 2.0][random.below(5) as usize];
         log().clear();
         let value = [0, VALUES[0], VALUES[1]][random.below(3) as usize];
         call!(
