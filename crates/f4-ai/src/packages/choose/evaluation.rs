@@ -61,6 +61,7 @@ impl<S> Errands<S> {
         if unlocks {
             world.request(Request::UnlockDoors);
         }
+        world.request(Request::LeaveLeader);
         let own = self.own_package(world).cloned().filter(|own| record(own).is_some());
         self.end_interruption(false, world);
         if self.current.is_some() && !world.is_in_scene() {

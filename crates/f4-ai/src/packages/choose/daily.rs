@@ -1,6 +1,9 @@
 //! What somebody did today, and what they would have done while nobody looked.
 
-use f4_forms::{Form, FormId, Forms, Link, package::Package};
+use f4_forms::{
+    Form, FormId, Forms, Link,
+    package::{Package, Schedule},
+};
 
 use super::{Candidates, chosen::Chosen};
 use crate::packages::rules::{
@@ -37,15 +40,16 @@ impl DoneToday {
     /// What ends late is forgotten at once. The original takes the minutes of a package for hours there, so that it
     /// forgets nearly everything that has a length, and people can do it again on the same day.
     pub fn forget_old(&mut self, today: u8, forms: &Forms) {
-        const LATE: f32 = 21.0;
-        let ends_late = |package: FormId| {
-            forms.packages.get(package).is_some_and(|package| {
-                let schedule = &package.data.schedule;
-                schedule::start_hour(schedule) + schedule.minutes as f32 >= LATE
-            })
-        };
+        let ends_late =
+            |package: FormId| forms.packages.get(package).is_some_and(|package| ends_late(&package.data.schedule));
         self.0.retain(|&(package, day)| day == today && !ends_late(package));
     }
+}
+
+/// Whether a package would end late, if its minutes were hours.
+fn ends_late(schedule: &Schedule) -> bool {
+    const LATE: f32 = 21.0;
+    schedule::start_hour(schedule) + schedule.minutes as f32 >= LATE
 }
 
 /// A day, and an hour of it.
@@ -128,4 +132,31 @@ impl<'a> Candidates<'a> {
 
 fn flags(package: &Form<Package>) -> Flags {
     Flags::from_bits_retain(package.data.flags)
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, package::Schedule};
+
+    use super::{DoneToday, ends_late};
+
+    #[test]
+    fn minutes_count_as_hours() {
+        let schedule = |hour, minute, minutes| Schedule { hour, minute, minutes, ..Schedule::ANY };
+        assert!(ends_late(&schedule(21, 0, 0)));
+        assert!(!ends_late(&schedule(20, 30, 0)));
+        // From eight, for thirteen minutes, or for twelve.
+        assert!(ends_late(&schedule(8, 0, 13)));
+        assert!(!ends_late(&schedule(8, 0, 12)));
+    }
+
+    #[test]
+    fn a_package_is_noted_once() {
+        let mut done = DoneToday::default();
+        for (package, day) in [(1, 3), (2, 3), (1, 4)] {
+            done.add(FormId(package), day);
+        }
+        assert_eq!(done.iter().collect::<Vec<_>>(), [(FormId(1), 4), (FormId(2), 3)]);
+        assert!(done.contains(FormId(2)) && !done.contains(FormId(3)));
+    }
 }

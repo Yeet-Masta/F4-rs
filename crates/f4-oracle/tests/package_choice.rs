@@ -1011,6 +1011,7 @@ fn line(request: &Request<u32>) -> Option<Line> {
         Request::Obey => Line::Obey,
         Request::GiveUpCommand => Line::GiveUpCommand,
         Request::ForgetDoings
+        | Request::LeaveLeader
         | Request::StopSprinting
         | Request::CalmDown
         | Request::ReportTheft
@@ -1883,4 +1884,93 @@ fn the_same_packages_count_as_done() {
         assert_eq!(both.our_state().done_today, both.their_state().done_today);
     }
     assert!(kept > 100 && forgotten > 100, "{kept} {forgotten}");
+}
+
+/// Packages with all kinds of times are missed alike.
+#[test]
+#[ignore = "needs private/kit and private/data"]
+fn made_up_schedules_are_missed_alike() {
+    const MISSED: usize = 0x1_40db_a630;
+    const MAKE_ARRAY: usize = 0x1_40dd_fe40;
+    const FLAGS: usize = 0x20;
+    const SCHEDULE: usize = 0x50;
+    /// An hour, a day, a month and a year.
+    type Dating = [i32; 4];
+
+    let game = made_up_game();
+    let records = records();
+    let (model, (version, data)) =
+        (records.forms.packages.iter().next().unwrap(), records.packages.values().next().unwrap());
+    // Six packages of the game that get other times again and again.
+    let objects: Vec<Object> = (0..6)
+        .map(|id| {
+            let object = alone(|| game.load_form(Package::TAG, *version, data).address);
+            write(object, 0x14, id + 1);
+            object
+        })
+        .collect();
+    let random = &mut Random::new(11);
+    let (mut all, mut some) = (0, 0);
+    for _ in 0..20_000 {
+        let mut ours = Vec::new();
+        for (id, &object) in (1..).zip(&objects) {
+            let schedule = Schedule {
+                month: if random.below(2) == 0 { 0 } else { random.integer_between(1, 12) as i8 },
+                day_of_week: random.integer_between(-1, 10) as i8,
+                date: if random.below(2) == 0 { 0 } else { random.integer_between(1, 31) as i8 },
+                hour: random.integer_between(-1, 23) as i8,
+                minute: [0, 30][random.below(2) as usize],
+                minutes: 60,
+            };
+            let Schedule { month, day_of_week, date, hour, minute, minutes } = schedule;
+            let flags = if random.below(5) == 0 { Flags::ONCE_PER_DAY } else { Flags::MUST_COMPLETE };
+            write(object, SCHEDULE, [month, day_of_week, date, hour, minute]);
+            write(object, SCHEDULE + 8, minutes);
+            write(object, FLAGS, flags.bits());
+            let mut form = model.clone();
+            form.id = FormId(id);
+            (form.data.schedule, form.data.flags) = (schedule, flags.bits());
+            ours.push(form);
+        }
+        let mut date = |year: i32| Date {
+            year,
+            month: 1 + random.below(12) as u8,
+            day: 1 + random.below(28) as u8,
+            hour: random.below(24) as u8 * u8::from(random.below(4) > 0),
+        };
+        let (from, mut until) = (date(77), date(77));
+        // Mostly the days are near each other.
+        if random.below(4) > 0 {
+            (until.month, until.day) = (from.month, from.day + random.below(4) as u8);
+        } else if random.below(3) == 0 {
+            until.year = 78;
+        }
+        let weekday = Weekday::ALL[random.below(7) as usize];
+        let arrays = [room(8), room(8)];
+        for array in arrays {
+            call!(game, MAKE_ARRAY, fn(Object) -> Object, array);
+        }
+        write(arrays[0], 8, objects.as_ptr().expose_provenance());
+        write(arrays[0], 0x18, objects.len() as u32);
+        let dating = |date: Date| -> Dating { [date.hour.into(), date.day.into(), date.month.into(), date.year] };
+        let [mut start, end] = [from, until].map(dating);
+        call!(
+            game,
+            MISSED,
+            fn(Object, Object, Object, &mut Dating, &Dating, u32, Object),
+            0,
+            arrays[0],
+            arrays[1],
+            &mut start,
+            &end,
+            weekday as u32,
+            0
+        );
+        let ours: Vec<_> =
+            missed(&ours.iter().collect::<Vec<_>>(), from, until, weekday).iter().map(|it| it.id).collect();
+        assert_eq!(ours, packages_in(arrays[1]), "{from:?} {until:?} {weekday:?}");
+        all += usize::from(ours.len() > 3);
+        some += usize::from((1..=3).contains(&ours.len()));
+    }
+    assert!(all > 1000 && some > 1000, "{all} {some}");
 }

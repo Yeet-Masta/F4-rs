@@ -76,6 +76,8 @@ pub enum Request<S> {
     ForgetDoings,
     /// Forget whom they follow.
     ForgetLeader,
+    /// Tell the one whom they follow that they do not do so any more.
+    LeaveLeader,
     /// Unlock the doors around them.
     UnlockDoors,
     /// Find out anew whether they ignore fights, as the flags of the package may say something else.
@@ -121,7 +123,8 @@ pub enum Request<S> {
     WaitForPlayer(bool),
     /// Forget the way that they are on, and stop the idle that they play.
     StopWay,
-    /// Do what they were told to, as they are there now.
+    /// Do what they were told to, as they are there now. If they have no package for a command afterwards, scripts hear
+    /// that the command is done.
     Obey,
     /// Say that they cannot do what they were told to, if there was no way, and stay where they are.
     GiveUpCommand,
@@ -552,6 +555,9 @@ impl<S> Errands<S> {
         if let Some(running) = self.running()
             && running.package != *new
         {
+            if kind_of(&running.package, world.forms()) == Some(Kind::Follow) {
+                world.request(Request::LeaveLeader);
+            }
             world.request(Request::Announce(running.package.clone(), Moment::Changes));
             self.marks.remove(Marks::IS_ENDED);
         }
