@@ -32,6 +32,8 @@ pub struct Sun {
     pub direction: Vec3,
     /// Its color, as screens show it.
     pub color: Vec3,
+    /// Its color on effects, such as smoke. Each weather has its own, and in rooms it is the other one.
+    pub effect_color: Vec3,
     /// How strong it is.
     pub strength: f32,
     /// A factor for its strength from the look of the whole image (`IMGS`).

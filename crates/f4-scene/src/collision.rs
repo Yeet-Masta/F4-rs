@@ -4,9 +4,13 @@
 //! comes out is in the units of the game.
 
 mod fields;
+mod ground;
 mod joint;
+mod layers;
 mod mesh;
 mod shape;
+mod tagfile;
+mod thing;
 
 use f4_core::maths::Transform;
 use f4_formats::{Result, hkx::Packfile};
@@ -19,6 +23,11 @@ use glam::{Mat3, Quat, Vec3};
 use self::{
     fields::{Fields, invalid},
     shape::Shapes,
+};
+pub use self::{
+    ground::{ground, surface},
+    layers::layers,
+    thing::of_mesh,
 };
 
 /// Stands for no body, and for no motion.

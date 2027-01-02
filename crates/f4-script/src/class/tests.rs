@@ -7,7 +7,7 @@ use f4_formats::script::{
 };
 
 use super::{BindProblem, Classes, FileProblem, Group, LinkProblem, LinkWarning, Parents, read_script};
-use crate::{Call, Class, Handle, Machine, Natives, Surroundings, ValueType};
+use crate::{Call, Class, Handle, Machine, Natives, NoScript, Report, Surroundings, ValueType};
 
 fn name(text: &str) -> Name {
     Name::new(text)
@@ -82,9 +82,9 @@ fn stove() -> Script {
 }
 
 /// The script of the stove, and for all other names that of the class that all extend.
-fn script(class: Name) -> Option<Script> {
+fn script(class: Name) -> Result<Script, NoScript> {
     if class == name("Stove") {
-        return Some(stove());
+        return Ok(stove());
     }
     let base = Object {
         name: name("ScriptObject"),
@@ -94,7 +94,7 @@ fn script(class: Name) -> Option<Script> {
         states: vec![State { name: name(""), functions: Vec::new() }],
         ..stove().objects.remove(0)
     };
-    Some(Script { debug: None, objects: vec![base], ..stove() })
+    Ok(Script { debug: None, objects: vec![base], ..stove() })
 }
 
 /// Links the stove, and says what was wrong.
@@ -173,7 +173,7 @@ fn functions_of_the_game_take_the_place_of_code() {
 struct Kitchen;
 
 impl Surroundings for Kitchen {
-    fn script(&mut self, class: Name) -> Option<Script> {
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
         script(class)
     }
 
@@ -200,6 +200,56 @@ fn scripts_call_what_took_the_place() {
     };
     // Its code is empty.
     assert_eq!([call(false), call(true)], [crate::Value::None, crate::Value::Integer(5)]);
+}
+
+/// A world in which a file is no script, and all others are missing.
+struct Cellar;
+
+impl Surroundings for Cellar {
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        if class == name("Stove") { Ok(read_script(class, b"no script")?) } else { Err(NoScript::Missing) }
+    }
+
+    fn describe(&self, _: Option<Handle>) -> String {
+        String::new()
+    }
+
+    fn is_kind(&self, _: Handle, _: Name) -> Option<bool> {
+        None
+    }
+}
+
+#[test]
+fn the_log_says_why_there_is_no_script() {
+    let mut machine = Machine::default();
+    assert!(!machine.link(&mut Cellar, name("Stove")) && !machine.link(&mut Cellar, name("Fridge")));
+    let said: Vec<_> = machine.take_log().iter().map(|report| report.text(|_| String::new())).collect();
+    let expected = [
+        "Stove: Magic number doesn't match, file is not a compiled script.",
+        "Cannot open store for class \"Fridge\", missing file?",
+    ];
+    assert_eq!(said, expected);
+}
+
+#[test]
+fn functions_of_the_game_are_compared_in_their_order() {
+    let mut natives = Natives::default();
+    let one = |_: &mut Call<'_>, _: &mut Kitchen| 1;
+    natives.class::<Stove>().function("Clean", one).function("Light", one).function("Burn", one).function("Clean", one);
+    let names: Vec<_> = natives.iter().map(|(class, function, _)| (class, function)).collect();
+    assert_eq!(names, ["Clean", "Light", "Burn"].map(|function| (name("Stove"), name(function))));
+
+    let mut machine = Machine::default();
+    machine.expect_natives(&natives);
+    assert!(machine.link(&mut Kitchen, name("Stove")));
+    let said = machine.take_log();
+    // The last one first. The script does not have these two.
+    let missing = ["Burn", "Clean"]
+        .map(|function| BindProblem::NoGlobal { function: name(function), class: name("Stove") })
+        .map(|problem| Report::Link(problem.into()));
+    let said: Vec<_> =
+        said.into_iter().filter(|report| matches!(report, Report::Link(LinkProblem::Native(_)))).collect();
+    assert_eq!(said, missing);
 }
 
 #[test]

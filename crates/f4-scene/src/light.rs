@@ -148,9 +148,11 @@ pub fn room(cell: &Cell, forms: &Forms) -> Option<(Sun, Ambient)> {
     const SUN_WITH_SHADOWS: u16 = Cell::SHOWS_SKY | Cell::HAS_SUN_SHADOWS;
     let source = RoomSource::new(cell, forms)?;
     let ambient = source.template(inherited::AMBIENT).map_or(&source.own.ambient, |template| &template.ambient);
+    let sun_color = color(source.light(inherited::COLOR).directional_color);
     let sun = Sun {
         direction: direction(source.light(inherited::DIRECTION)),
-        color: color(source.light(inherited::COLOR).directional_color),
+        color: sun_color,
+        effect_color: sun_color,
         strength: 1.0,
         image_strength: 1.0,
         glare: 0.0,

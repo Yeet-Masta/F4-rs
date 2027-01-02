@@ -293,20 +293,33 @@ impl Opener<'_> {
 pub(crate) const OPENS_BY_ITSELF: u8 = 1 << 1;
 
 /// Whether a door hides nothing when it is closed.
-fn is_see_through(door: &Form<Door>) -> bool {
+pub fn is_see_through(door: &Form<Door>) -> bool {
     const IS_SEE_THROUGH: u32 = 1 << 4;
     door.flags & IS_SEE_THROUGH != 0
 }
 
+/// Whether something is open when it gets into the world, and nothing has opened or closed it since.
+pub fn is_open(reference: &Reference, forms: &Forms) -> bool {
+    let can_open = reference.base.and_then(|base| forms.type_of(base.id)).is_some_and(Opening::is_for);
+    can_open && is_open_at_first(reference) != has_changed(reference, ObjectChanges::OPEN)
+}
+
+/// Whether something is open as long as nobody has used it.
+fn is_open_at_first(reference: &Reference) -> bool {
+    (reference.actions & IS_OPEN_AT_FIRST != 0) != has_changed(reference, ObjectChanges::DEFAULT_OPEN)
+}
+
+fn has_changed(reference: &Reference, what: ObjectChanges) -> bool {
+    reference.changes.contains(ReferenceChanges::from_bits_retain(what.bits()))
+}
+
 /// Notes in a reference whether it is open, and whether that has to be saved.
 pub fn set_open(reference: &mut Reference, is_open: bool) {
-    let changes = |changes: ObjectChanges| ReferenceChanges::from_bits_retain(changes.bits());
     if is_open {
         reference.actions |= IS_OPEN;
     } else {
         reference.actions &= !IS_OPEN;
     }
-    let was_changed = reference.changes.contains(changes(ObjectChanges::DEFAULT_OPEN));
-    let was_open = (reference.actions & IS_OPEN_AT_FIRST != 0) != was_changed;
-    reference.changes.set(changes(ObjectChanges::OPEN), is_open != was_open);
+    let change = ReferenceChanges::from_bits_retain(ObjectChanges::OPEN.bits());
+    reference.changes.set(change, is_open != is_open_at_first(reference));
 }
