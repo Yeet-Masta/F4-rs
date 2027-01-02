@@ -1,5 +1,6 @@
 //! What a merchant offers.
 
+use f4_core::formulas::trade::Deal;
 use f4_forms::{
     Any, FormId, FormType, Forms, Link,
     faction::{Faction, Vendor},
@@ -10,6 +11,7 @@ use f4_forms::{
 };
 use f4_world::{Reference, ownership::Ownership};
 
+use super::Prices;
 use crate::inventory::{
     Held, Inventory,
     stack::{Particulars, Stack},
@@ -22,6 +24,8 @@ use crate::inventory::{
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Offer {
     inventory: Inventory,
+    /// The references among them that lie in the shop.
+    lying: Vec<FormId>,
 }
 
 /// Something that lies in a shop, and is for sale.
@@ -126,9 +130,22 @@ impl Offer {
         self.inventory.get(object)?.stacks().get(place)
     }
 
-    /// Adds what the merchant has on them, but nothing of a kind that they wear.
+    /// What one of a stack costs, or what the player would get for it.
+    ///
+    /// As in the original, the parts of something that lies in the shop do not count, although one gets them.
+    pub fn price(&self, object: FormId, place: usize, deal: Deal, prices: &Prices<'_>, forms: &Forms) -> Option<i32> {
+        let stack = self.stack(object, place)?;
+        if stack.particulars.lent_by.is_some_and(|lender| self.lying.contains(&lender)) {
+            let without_parts = Particulars { assembly: None, ..stack.particulars.clone() };
+            return prices.of(object, &without_parts, deal, forms);
+        }
+        prices.of(object, &stack.particulars, deal, forms)
+    }
+
+    /// Adds what the merchant has on them, but nothing of a kind whose first stack they wear. As in the original, a later
+    /// stack does not count, so that they can sell the clothes that they wear.
     pub fn add_own(&mut self, merchant: FormId, things: &Inventory, forms: &Forms) {
-        self.add_all(merchant, things.held().iter().filter(|held| !held.stacks().iter().any(Stack::is_worn)), forms);
+        self.add_all(merchant, things.held().iter().filter(|held| !held.stacks()[0].is_worn()), forms);
     }
 
     /// Adds all that is in a container of the merchant.
@@ -149,6 +166,7 @@ impl Offer {
             ..particulars.in_container()
         };
         self.inventory.add(object, Stack::new(count, particulars), forms);
+        self.lying.push(reference);
     }
 
     fn add_all<'a>(&mut self, from: FormId, things: impl Iterator<Item = &'a Held>, forms: &Forms) {

@@ -114,11 +114,17 @@ impl<'a> Shop<'a> {
         stacks: impl IntoIterator<Item = (usize, u32)>,
         exchange: &mut Exchange<'_>,
     ) {
-        let mut stacks: Vec<_> = stacks.into_iter().collect();
-        // From the last one on, as those behind one that is gone move up.
-        stacks.sort_unstable_by(|one, other| other.cmp(one));
-        for (place, count) in stacks {
-            let removal = Removal { object, count, stacks: &[place] };
+        let Some(held) = self.player.inventory.get(object) else { return };
+        let is_whole =
+            |&(place, count): &(usize, u32)| held.stacks().get(place).is_some_and(|stack| count >= stack.count);
+        let (whole, mut parts): (Vec<_>, Vec<_>) = stacks.into_iter().partition(is_whole);
+        // All that is taken at once comes from the stacks in their order, as many as there are. So only the last one can
+        // be a part of a stack. Other parts go before, which leaves each stack in its place.
+        let at_once: Vec<_> = whole.into_iter().chain(parts.pop()).collect();
+        for stacks in parts.chunks(1).chain([&at_once[..]]) {
+            let places: Vec<_> = stacks.iter().map(|&(place, _)| place).collect();
+            let count = stacks.iter().fold(0_u32, |sum, &(_, count)| sum.saturating_add(count));
+            let removal = Removal { object, count, stacks: &places };
             let (player, till) = self.player_and_till();
             let to = (&till.holder, &mut *till.inventory);
             player.inventory.hand_over(&player.holder, removal, Reason::Selling, to, exchange);

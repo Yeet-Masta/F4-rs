@@ -142,6 +142,22 @@ fn sold_things_and_caps_go_into_the_chest() {
     assert_eq!(invested, 25);
 }
 
+/// The original takes three of the first stack then, and none of the second.
+#[test]
+fn as_many_of_each_stack_are_sold_as_one_wants() {
+    let forms = forms();
+    let mut everybody = Everybody::new(&forms);
+    for (health, count) in [(0.25, 4), (0.5, 3), (0.75, 2)] {
+        let mut particulars = Particulars::default();
+        particulars.item.set_health(health);
+        everybody.player.add(ARMOR, Stack::new(count, particulars), &forms);
+    }
+    everybody.trade(&forms, |shop, _, exchange| shop.sell(ARMOR, [(0, 1), (1, 2), (2, 2)], exchange));
+    let left = everybody.player.get(ARMOR).unwrap().stacks().iter();
+    let left: Vec<_> = left.map(|stack| (stack.count, stack.particulars.item.health().unwrap())).collect();
+    assert_eq!(left, [(3, 0.25), (1, 0.5)]);
+}
+
 #[test]
 fn without_a_chest_the_merchant_takes_all() {
     let forms = forms();
@@ -204,7 +220,7 @@ fn a_shop_is_a_cell_or_around_something() {
 #[test]
 fn perks_change_prices() {
     let forms = forms();
-    let stack = Stack::new(1, Particulars::default());
+    let particulars = Particulars::default();
     let price = |deal, perk: f32| {
         let prices = Prices {
             barter: &Default::default(),
@@ -214,7 +230,7 @@ fn perks_change_prices() {
             magic_cost: &|_| 0.0,
             perks: &|_, price| price * perk,
         };
-        prices.of(JUNK, &stack, deal, &forms)
+        prices.of(JUNK, &particulars, deal, &forms)
     };
     // Junk costs 5 caps. Without charisma, one pays 2.5 times as much, or gets the 2.5th part.
     assert_eq!([Deal::Buy, Deal::Sell].map(|deal| price(deal, 1.0)), [Some(13), Some(2)]);

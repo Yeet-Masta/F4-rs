@@ -143,7 +143,9 @@ pub struct Restocking {
 
 impl Restocking {
     /// Whether the merchants of a faction get new things now. If so, this day is noted, and somebody has to
-    /// [fill](crate::inventory::Inventory::refill) each of their containers again.
+    /// [fill](crate::inventory::Inventory::refill) each of their containers again: one that
+    /// [respawns](f4_world::cells::reset::respawns) with all that it had at first, and others only with what comes from
+    /// leveled lists.
     pub fn is_due(&mut self, faction: FormId, today: u32, refilling: &Refilling) -> bool {
         let is_due = refilling.is_merchant_due(today, self.day(faction));
         if is_due {

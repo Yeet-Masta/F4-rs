@@ -9,7 +9,7 @@ use f4_core::formulas::{
 use f4_forms::{FormId, Forms};
 
 use crate::inventory::{
-    Stack,
+    stack::Particulars,
     worth::{self, Carried, PriceRules},
 };
 
@@ -40,13 +40,14 @@ impl fmt::Debug for Prices<'_> {
 }
 
 impl Prices<'_> {
-    /// What the player pays for one of a stack, or gets for it. Nothing if it cannot be carried.
+    /// What the player pays for a thing, or gets for it. Nothing if it cannot be carried. For what a merchant offers,
+    /// [`Offer::price`](super::Offer::price) has one more rule.
     ///
     /// What the player invested does not change prices: it only gives the merchant more caps.
-    pub fn of(&self, object: FormId, stack: &Stack, deal: Deal, forms: &Forms) -> Option<i32> {
+    pub fn of(&self, object: FormId, particulars: &Particulars, deal: Deal, forms: &Forms) -> Option<i32> {
         let Self { barter, condition, enchanted, charisma, magic_cost, perks } = *self;
         let bargained = |price: f32| barter.price(price, charisma, deal, |price| perks(deal, price));
         let rules = PriceRules { condition, enchanted, magic_cost, deal: &bargained };
-        Some(worth::price(Carried::find(forms, object)?, &stack.particulars, &rules, forms))
+        Some(worth::price(Carried::find(forms, object)?, particulars, &rules, forms))
     }
 }
