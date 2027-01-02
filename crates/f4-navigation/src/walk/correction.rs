@@ -469,3 +469,90 @@ fn lower(first: f32, second: f32) -> f32 {
 fn higher(first: f32, second: f32) -> f32 {
     if first > second { first } else { second }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use glam::Vec3;
+
+    use super::*;
+    use crate::walk::Motion;
+
+    const FRAME: f32 = 1.0 / 256.0;
+
+    /// Two seconds of 100 ahead. The first one can be corrected.
+    fn movement() -> Movement {
+        let window = Window { start: 0.0, end: 1.0 };
+        let velocity = Vec3::Y * 50.0;
+        Movement {
+            translation: Vec3::Y * 100.0,
+            start_velocity: velocity,
+            end_velocity: velocity,
+            duration: 2.0,
+            window,
+            turn_window: window,
+            ..Movement::default()
+        }
+    }
+
+    fn looks_east() -> Body {
+        Body {
+            position: Vec3::new(10.0, 0.0, 0.0),
+            angles: Vec3::Z * FRAC_PI_2,
+            motion: Motion { direction: Vec3::ZERO, speed: 50.0 },
+            ..Body::default()
+        }
+    }
+
+    #[test]
+    fn what_is_missing_is_added() {
+        let goal = Goal {
+            position: Vec3::new(120.0, 5.0, 0.0),
+            angles: Vec3::Z * 2.0,
+            velocity: Vec3::X * 50.0,
+            turn: Vec3::ZERO,
+        };
+        let mut correction = Correction::ToGoal { goal, keeps_facing: false, movement: movement() };
+        let course = correction.course(&looks_east(), &CorrectionSettings::default());
+        assert!(course.translation.abs_diff_eq(Vec3::new(10.0, 5.0, 0.0), 1e-4), "{course:?}");
+        assert!((course.rotation.z - (2.0 - FRAC_PI_2)).abs() < 1e-6, "{course:?}");
+        assert!(course.start_velocity.length() < 1e-4 && course.end_velocity.length() < 1e-4, "{course:?}");
+        assert!(correction.set_goal(Vec3::ZERO));
+        let mut further = Correction::By { translation: Vec3::X, rotation: Vec3::ZERO, movement: movement() };
+        assert!(!further.set_goal(Vec3::ZERO));
+    }
+
+    #[test]
+    fn a_glide_adds_all_of_it() {
+        let further = Correction::By { translation: Vec3::X * 8.0, rotation: Vec3::Z * 0.5, movement: movement() };
+        let mut glide = Glide::new(&further.course(&looks_east(), &CorrectionSettings::default()));
+        let mut sum = Nudge::default();
+        for _ in 0..512 {
+            let Nudge { translation, rotation } = glide.next(FRAME);
+            sum = Nudge { translation: sum.translation + translation, rotation: sum.rotation + rotation };
+        }
+        assert!((sum.translation.x - 8.0).abs() < 1e-3 && (sum.rotation.z - 0.5).abs() < 1e-3, "{sum:?}");
+        assert!(!glide.is_active() && glide.seconds_left() == 0.0);
+    }
+
+    #[test]
+    fn an_approach_ends_at_its_goal() {
+        let goal = Goal { position: Vec3::new(130.0, 20.0, 0.0), angles: Vec3::Z, ..Goal::default() };
+        let correction = Correction::ToGoal { goal, keeps_facing: false, movement: movement() };
+        let settings = CorrectionSettings::default();
+        let mut body = looks_east();
+        let mut approach = Approach::new(&correction.course(&body, &settings), false, &body);
+        for frame in 0..512_u16 {
+            let animated = Vec3::X * 50.0 * FRAME;
+            let rest = Rest { translation: Vec3::X * 50.0 * approach.until_end(), rotation: Vec3::ZERO };
+            // Somebody gets pushed.
+            let pushed = if frame == 100 { Vec3::Y * 3.0 } else { Vec3::ZERO };
+            let nudge = approach.next(&body, rest, FRAME, &settings);
+            body.position += nudge.translation + animated + pushed;
+            body.angles += nudge.rotation;
+        }
+        assert!(body.position.abs_diff_eq(goal.position, 0.5), "{body:?}");
+        assert!(body.angles.abs_diff_eq(goal.angles, 0.01), "{body:?}");
+    }
+}

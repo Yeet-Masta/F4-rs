@@ -224,8 +224,8 @@ pub struct Transition {
 impl Transition {
     /// The one that a request is for.
     pub fn of(request: &Request) -> Self {
-        /// How much slower than running somebody can want to go who counts as running.
-        const TOLERANCE: f32 = -0.0001;
+        /// How much faster than that somebody has to want to go who counts as running.
+        const MARGIN: f32 = 0.0001;
         let wanted = request.wanted.velocity;
         let [now, later] = [length(request.velocity), length(wanted)];
         let running = running_from(&request.speeds, wanted);
@@ -238,7 +238,7 @@ impl Transition {
         };
         let gait = if later < SLOWEST {
             Gait::Standing
-        } else if running - later <= TOLERANCE {
+        } else if later - running >= MARGIN {
             Gait::Running
         } else {
             Gait::Walking
@@ -315,4 +315,19 @@ pub struct Wanted {
     pub velocity: Vec3,
     /// How they want to turn, in radians per second.
     pub turn: Vec3,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conditions_have_numbers_and_names() {
+        assert!(From::all().all(|from| From::from_number(from.number()) == Some(from)));
+        assert!(To::all().all(|to| To::from_number(to.number()) == Some(to)));
+        assert_eq!([From::all().count(), To::all().count()], [9, 18]);
+        assert_eq!(From::from_number(0x2_0001).map(From::name).as_deref(), Some("Running_StrafingRight"));
+        assert_eq!(To::from_number(5).map(To::name).as_deref(), Some("Standing_FacingBackward"));
+        assert_eq!([From::from_number(4), From::from_number(0x3_0000)], [None; 2]);
+    }
 }

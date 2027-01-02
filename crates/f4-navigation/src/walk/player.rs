@@ -515,3 +515,76 @@ impl Control {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use super::*;
+    use crate::walk::fixtures::{OneAnimation, body};
+
+    const FRAME: f32 = 1.0 / 60.0;
+
+    /// Hands that want something, and a body that lets them.
+    #[derive(Clone, Copy, Debug, Default)]
+    struct Hands(Option<Wish>, Manner);
+
+    impl Player for Hands {
+        fn wish(&mut self) -> Option<Wish> {
+            self.0
+        }
+
+        fn manner(&self) -> Manner {
+            self.1
+        }
+
+        fn restrict(&mut self, _: &Drive, _: &mut Drive, _: f32) {}
+
+        fn finish(&mut self, _: &Drive, _: &mut Step) {}
+    }
+
+    fn step(steering: &mut PlayerSteering, body: &Body, mut hands: Hands, animations: &mut OneAnimation) -> Step {
+        let settings = (&PlayerSettings::default(), &ChoiceSettings::default());
+        steering.next(body, &mut hands, animations, FRAME, settings).0
+    }
+
+    #[test]
+    fn the_body_follows_the_hands() {
+        let (mut steering, mut animations) = (PlayerSteering::new(Control::Whole, 1.0), OneAnimation::default());
+        let wish = Wish { pace: 2.0, turn: Vec3::Z * 0.5, ..Wish::default() };
+        let hands = Hands(Some(wish), Manner::default());
+        let now = step(&mut steering, &body(), hands, &mut animations);
+        assert_eq!(now.motion.speed, 300.0);
+        assert_eq!(step(&mut steering, &body(), Hands::default(), &mut animations).motion.speed, 0.0);
+
+        // Smoothed, they only get a little faster in each frame.
+        let smoothing = Some([600.0, 1200.0]);
+        let hands = Hands(Some(wish), Manner { smoothing, ..Manner::default() });
+        let now = step(&mut steering, &body(), hands, &mut animations);
+        assert!((now.motion.speed - 10.0).abs() < 1e-3, "{now:?}");
+    }
+
+    #[test]
+    fn who_walks_waits_whether_they_want_to_run() {
+        let (mut steering, mut animations) = (PlayerSteering::new(Control::Whole, 1.0), OneAnimation::default());
+        let manner = Manner { is_third_person: true, ..Manner::default() };
+        let hands = |pace| Hands(Some(Wish { pace, ..Wish::default() }), manner);
+        step(&mut steering, &body(), hands(0.0), &mut animations);
+        // 12 frames are a fifth of a second.
+        let frames = (0..60).position(|_| step(&mut steering, &body(), hands(1.0), &mut animations).motion.speed > 0.0);
+        assert!(frames.is_some_and(|frames| (12..=13).contains(&frames)), "{frames:?}");
+        step(&mut steering, &body(), hands(0.0), &mut animations);
+        assert_eq!(step(&mut steering, &body(), hands(2.0), &mut animations).motion.speed, 300.0);
+    }
+
+    #[test]
+    fn an_animation_that_does_not_begin_is_forgotten() {
+        let (mut steering, mut animations) = (PlayerSteering::default(), OneAnimation::default());
+        (steering.waits, animations.waits) = (true, true);
+        steering.resume(Control::Looking, &mut animations);
+        assert!(steering.waits && steering.control == Control::Looking);
+        animations.waits = false;
+        steering.resume(Control::Whole, &mut animations);
+        assert!(!steering.waits && steering.has_failed);
+    }
+}

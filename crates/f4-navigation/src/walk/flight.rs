@@ -125,3 +125,48 @@ impl Planned {
         self.turn - body.angles
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::{FRAC_PI_2, PI};
+
+    use glam::Vec3;
+
+    use super::*;
+    use crate::walk::fixtures::body;
+
+    #[test]
+    fn what_flies_turns_the_short_way() {
+        let mut body = body();
+        body.angles.z = 3.0;
+        body.motion.speed = 300.0;
+        let plan = Plan { facing: Vec3::Z * -3.0, seconds: 1.0 / 30.0, ..Plan::default() };
+        // Half of the turn in a frame, and three quarters of that while it is slow.
+        let half = (PI - 3.0) * 30.0;
+        for (speed, wanted) in [(300.0, half), (150.0, half * 0.75)] {
+            body.motion.speed = speed;
+            let turned = turn(&plan, &body, Flight { gain: 0.5, hovers: false }, &FlightSettings::default());
+            assert!((turned.z - wanted).abs() < 0.01, "{turned} for {speed}");
+        }
+        let hovering = turn(&plan, &body, Flight { gain: 0.5, hovers: true }, &FlightSettings::default());
+        assert!(hovering.z > 0.0 && hovering.z < half * 0.5, "{hovering}");
+    }
+
+    #[test]
+    fn plans_are_followed_at_once() {
+        let mut body = body();
+        body.angles.z = FRAC_PI_2;
+        let motion = Motion { direction: Vec3::ZERO, speed: 70.0 };
+        let plan = Plan { motion, facing: Vec3::Z * PI, seconds: 0.5, ..Plan::default() };
+        let step = follow(&plan, &body);
+        // North is to the left of who looks east.
+        assert!((step.motion.direction.z + FRAC_PI_2).abs() < 1e-5 && step.motion.speed == 70.0, "{step:?}");
+        assert!((step.turn.z - PI).abs() < 1e-5, "{step:?}");
+
+        let planned = Planned::new(&plan, &body);
+        assert_eq!(planned.speed(), 70.0);
+        // The quarter turn is taken off twice.
+        assert_eq!(planned.turn(&body).z, 0.0);
+        assert_eq!(planned.direction(&body).z, -PI);
+    }
+}

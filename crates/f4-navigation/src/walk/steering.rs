@@ -618,3 +618,95 @@ fn has_to_adjust(speed: f32, next: Ahead, last_speed: f32, plan: &Plan) -> bool 
     speed::before(speed, wanted, left, acceleration)
         .is_some_and(|possible| speed > wanted && speed > possible || speed < wanted && speed < possible)
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use super::*;
+    use crate::walk::{
+        angles::direction,
+        fixtures::{OneAnimation, body},
+    };
+
+    const FRAME: f32 = 1.0 / 60.0;
+
+    /// Goes north at a speed.
+    fn plan(speed: f32) -> Plan {
+        let turn = Vec3::splat(3.0);
+        let limits = Limits { acceleration: 600.0, deceleration: 600.0, turn, turn_acceleration: 20.0 };
+        Plan { motion: Motion { direction: Vec3::ZERO, speed }, limits, seconds: FRAME, ..Plan::default() }
+    }
+
+    fn next(steering: &mut Steering, plan: &Plan, body: &mut Body, animations: &mut OneAnimation) -> Step {
+        let freedom = Freedom { moves_freely: !animations.plays, turns_freely: false };
+        let surroundings = Surroundings { animations, freedom, path: None, errand: None, last: None };
+        let mut step = Step::default();
+        steering.next(plan, body, surroundings, &Settings::default(), &mut step);
+        body.angles += step.turn * FRAME;
+        body.position += direction(body.angles + step.motion.direction) * step.motion.speed * FRAME;
+        (body.motion, body.turn) = (step.motion, step.turn);
+        step
+    }
+
+    #[test]
+    fn who_cannot_strafe_turns_before_they_walk() {
+        let (mut steering, mut body, mut animations) = (Steering::default(), body(), OneAnimation::default());
+        body.speeds[..2].fill([0.0; 4]);
+        body.angles.z = PI - 0.1;
+        next(&mut steering, &plan(100.0), &mut body, &mut animations);
+        assert!(steering.turned_in_place && body.motion.speed < SLOWEST, "{body:?}");
+        for _ in 0..180 {
+            next(&mut steering, &plan(100.0), &mut body, &mut animations);
+        }
+        assert!(!steering.turned_in_place && wrapped(body.angles.z).abs() < 0.02, "{body:?}");
+        assert!((body.motion.speed - 100.0).abs() < 1e-3 && body.position.y > 100.0, "{body:?}");
+    }
+
+    #[test]
+    fn people_stop_at_their_goal() {
+        let (mut steering, mut body, mut animations) = (Steering::default(), body(), OneAnimation::default());
+        body.motion.speed = 300.0;
+        let mut adjusted = false;
+        for _ in 0..240 {
+            let distance = 400.0 - body.position.y;
+            let goal = Some(Ahead { distance, speed: 0.0, is_soft: false });
+            next(&mut steering, &Plan { goal, ..plan(300.0) }, &mut body, &mut animations);
+            adjusted |= steering.state == State::Adjusts;
+        }
+        assert!(adjusted && (body.position.y - 400.0).abs() < 10.0, "{body:?}");
+    }
+
+    #[test]
+    fn an_animation_starts_somebody() {
+        let (mut steering, mut body) = (Steering::default(), body());
+        let mut animations = OneAnimation::for_starting();
+        assert_eq!(next(&mut steering, &plan(300.0), &mut body, &mut animations), Step::default());
+        assert_eq!((steering.state, animations.waits), (State::Waits, true));
+        (animations.waits, animations.plays) = (false, true);
+        next(&mut steering, &plan(300.0), &mut body, &mut animations);
+        assert_eq!(steering.state, State::Animated);
+        // It ends, and they go on as fast as it led them.
+        animations.plays = false;
+        body.motion.speed = 300.0;
+        let step = next(&mut steering, &plan(300.0), &mut body, &mut animations);
+        assert_eq!((steering.state, step.motion.speed, animations.asked.len()), (State::Steers, 300.0, 1));
+    }
+
+    #[test]
+    fn somebody_goes_on_after_others_moved_them() {
+        let mut animations = OneAnimation::default();
+        let resumed = |state, moves_freely: bool, animations: &mut OneAnimation| {
+            let mut steering = Steering { state, turned_in_place: true, ..Steering::default() };
+            steering.resume(moves_freely, animations, &body());
+            assert!(!steering.turned_in_place);
+            steering.state
+        };
+        assert_eq!(resumed(State::Turns, true, &mut animations), State::Steers);
+        assert_eq!(resumed(State::Turns, false, &mut animations), State::Turns);
+        assert_eq!(resumed(State::Stops, false, &mut animations), State::Adjusts);
+        assert_eq!(resumed(State::Waits, false, &mut animations), State::Animated);
+        animations.waits = true;
+        assert_eq!(resumed(State::Waits, true, &mut animations), State::Waits);
+    }
+}

@@ -239,3 +239,61 @@ pub(super) fn between(value: f32, low: f32, high: f32) -> f32 {
         value
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::{FRAC_PI_2, PI};
+
+    use glam::Vec3;
+
+    use super::*;
+
+    fn level(heading: f32, speed: f32) -> Motion {
+        Motion { direction: Vec3::new(0.0, 0.0, heading), speed }
+    }
+
+    #[test]
+    fn who_turns_around_stops_first() {
+        assert_eq!(steer(level(0.0, 0.0), level(0.0, 100.0), 50.0, 500.0, 1.0).speed, 50.0);
+        let turning = steer(level(0.0, 100.0), level(PI, 100.0), 500.0, 50.0, 1.0);
+        assert!((turning.speed - 50.0).abs() < 1e-3 && turning.direction.z.abs() < 1e-3, "{turning:?}");
+        assert_eq!(steer(level(0.0, 100.0), level(PI, 100.0), 500.0, 50.0, 4.0), level(PI, 100.0));
+    }
+
+    #[test]
+    fn turns_are_limited() {
+        let limits = Limits { acceleration: 1e4, deceleration: 1e4, turn: Vec3::splat(0.5), turn_acceleration: 10.0 };
+        let next = steer_and_turn(level(0.0, 100.0), level(FRAC_PI_2, 100.0), &limits, 0.1);
+        assert!((next.direction.z - 0.05).abs() < 1e-4, "{next:?}");
+        let standing = steer_and_turn(level(0.0, 0.0), level(FRAC_PI_2, 0.0), &limits, 0.1);
+        // Who has no direction keeps the one that they had.
+        assert_eq!(standing.direction.z, 0.0);
+
+        let limits = Limits { turn: Vec3::splat(3.0), ..limits };
+        assert_eq!(turn_by(0.0, 1.0, &limits, 0.1), 1.0);
+        assert_eq!(turn_by(3.0, 3.0, &limits, 0.1), 3.0);
+        assert_eq!(turn_by(0.5, 1.0, &limits, 0.0), 0.5);
+    }
+
+    #[test]
+    fn values_get_to_their_target() {
+        let following = Following { acceleration: 100.0, fastest: 50.0, near: 0.01, similar: 0.01 };
+        let (mut position, mut speed) = (0.0, 0.0);
+        let target = Target { position: 40.0, speed: 0.0 };
+        let mut highest = 0.0_f32;
+        for _ in 0..180 {
+            let next = following.next(position, speed, target, 1.0 / 60.0);
+            (speed, position) = ((next - position) * 60.0, next);
+            highest = highest.max(position);
+        }
+        assert!((position - 40.0).abs() < 0.1 && highest < 40.5, "{position}, {highest}");
+    }
+
+    #[test]
+    fn frames_count_for_their_length() {
+        assert_eq!([1.0 / 30.0, 1.0 / 60.0, 1.0].map(|seconds| part_in_frame(0.5, seconds)), [0.5, 0.25, 1.0]);
+        assert_eq!(part_way(10.0, 20.0, 0.25), 12.5);
+        // Limits that are the wrong way around.
+        assert_eq!([0.5, 2.0].map(|value| between(value, 1.0, 0.0)), [0.0; 2]);
+    }
+}

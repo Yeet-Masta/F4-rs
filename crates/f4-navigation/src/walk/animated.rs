@@ -71,3 +71,36 @@ impl Animated {
         Step { motion: Motion::of(velocity), turn: step.turn + rotation * per_second }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use glam::Vec3;
+
+    use super::*;
+    use crate::walk::fixtures::body;
+
+    #[test]
+    fn animations_take_over_when_they_have_blended() {
+        let mut handover = Handover::begin();
+        assert!(!handover.update(true) && handover.update(false) && !handover.update(false));
+        assert!(!handover.end() && handover == Handover::None);
+        assert!(Handover::begin().end());
+    }
+
+    #[test]
+    fn animations_are_added_to_steps() {
+        let mut body = body();
+        body.angles.z = FRAC_PI_2;
+        let step = Step { motion: Motion { direction: Vec3::ZERO, speed: 30.0 }, turn: Vec3::Z };
+        let moved = Nudge { translation: Vec3::Y * 2.0, rotation: Vec3::Z * 0.5 };
+        let mut animated = Animated::default();
+        let next = animated.next(step, Some(moved), &body, 0.1);
+        assert!((next.motion.speed - 50.0).abs() < 1e-4 && (next.turn.z - 6.0).abs() < 1e-5, "{next:?}");
+        // Ahead is east in the world.
+        assert!(animated.moved.translation.abs_diff_eq(Vec3::X * 2.0, 1e-5), "{animated:?}");
+        assert_eq!(animated.next(step, None, &body, 0.1).motion.speed, 30.0);
+        assert_eq!(go_on(&body, true, step), Step { motion: body.motion, turn: Vec3::Z });
+    }
+}

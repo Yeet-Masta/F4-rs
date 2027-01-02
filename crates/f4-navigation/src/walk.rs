@@ -8,6 +8,8 @@ pub mod animated;
 pub mod choice;
 pub mod clips;
 pub mod correction;
+#[cfg(test)]
+mod fixtures;
 pub mod flight;
 pub mod player;
 pub mod saved;

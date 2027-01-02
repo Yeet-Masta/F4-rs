@@ -305,3 +305,62 @@ pub fn through_curve(turn: f32, angle: f32, distance: f32, fastest: f32, acceler
     }
     (seconds > 0.0).then_some(distance / seconds)
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use super::*;
+    use crate::walk::fixtures::SPEEDS;
+
+    #[test]
+    fn paces_stand_for_speeds() {
+        for (wanted, speed) in [(0.5, 50.0), (1.0, 100.0), (1.5, 200.0), (3.0, 600.0)] {
+            assert_eq!(pace(&SPEEDS, speed), wanted);
+            assert_eq!(at_pace(&SPEEDS, wanted), speed);
+        }
+        assert_eq!(pace(&SPEEDS, 300.0), 2.0);
+        assert_eq!([1.5, 2.0].map(|pace| sprinting_at_pace(&SPEEDS, pace)), [200.0, 500.0]);
+        assert_eq!([0.5, 1.5, 9.0].map(|pace| fastest_turn(&SPEEDS, pace).z), [2.0, 2.5, 3.0]);
+    }
+
+    #[test]
+    fn nobody_is_as_fast_to_the_side() {
+        assert_eq!(in_direction(&SPEEDS, Vec3::X * 100.0), 90.0);
+        assert_eq!(in_direction(&SPEEDS, Vec3::X * -300.0), 200.0);
+        assert_eq!(at_pace_in_direction(&SPEEDS, Vec3::Y * -2.0), 150.0);
+        // Halfway between 90 to the right and 100 ahead.
+        assert!((at_pace_in_direction(&SPEEDS, Vec3::new(1.0, 1.0, 0.0).normalize()) - 95.0).abs() < 1e-3);
+        let mut only_ahead = SPEEDS;
+        only_ahead[..2].fill([0.0; 4]);
+        assert!(can_strafe(&SPEEDS) && !can_strafe(&only_ahead));
+    }
+
+    #[test]
+    fn changes_need_time_and_way() {
+        assert_eq!(Change::of_speed(0.0, 100.0, 50.0, 0.0), Some(Change { distance: 100.0, seconds: 2.0 }));
+        assert_eq!(Change::to_stop(100.0, 25.0), Some(Change { distance: 200.0, seconds: 4.0 }));
+        assert_eq!(Change::to_stop(100.0, 0.0), None);
+        assert_eq!(after(0.0, 100.0, 50.0), Some(100.0));
+        assert_eq!(before(300.0, 100.0, 120.0, 100.0), Some(34_000.0_f32.sqrt()));
+        // From 0 to 100 within 20 units is too much.
+        assert_eq!(before(0.0, 100.0, 120.0, 100.0), None);
+    }
+
+    #[test]
+    fn turns_end_in_time() {
+        assert!((braked_turn(-3.0, 0.02, 1.0, 0.0) + 0.2).abs() < 1e-6);
+        assert_eq!(braked_turn(0.1, 0.02, 1.0, 0.0), 0.1);
+        // Half a second and a quarter of a radian until the turn is as fast as it can be, and then three quarters more.
+        assert_eq!(through_curve(0.0, 1.0, 100.0, 1.0, 2.0), Some(80.0));
+        assert_eq!(through_curve(0.0, 1.0, 100.0, 1.0, 0.0), None);
+    }
+
+    #[test]
+    fn who_is_close_to_a_goal_circles_around_it() {
+        let can_reach = |x, y| can_reach_by_turning(Vec3::ZERO, 0.0, 300.0, Vec3::new(x, y, 0.0), &SPEEDS);
+        assert!(can_reach(0.0, 20.0) && !can_reach(10.0, 0.0));
+        // The circle really has a radius of 100.
+        assert!(can_reach(100.0, 0.0));
+    }
+}
