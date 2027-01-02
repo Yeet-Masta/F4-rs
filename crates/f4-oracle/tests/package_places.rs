@@ -41,7 +41,7 @@ use f4_oracle::{
     records::GameForm,
     shading::Memory,
 };
-use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
+use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 use f4_world::{Reference, ReferenceKey, References};
 use glam::{Vec3, Vec4};
 use proptest::prelude::*;
@@ -1383,7 +1383,7 @@ fn nobody_fills_scenes() {
     let both = Both::new(&game, 0, &mut Random::new(1));
     let mut numbers = FormNumbers::default();
     let mut writer = Writer::new(&mut numbers);
-    SceneFillers.save(Part::SceneFillers, &mut writer);
+    PartContents::SceneFillers(SceneFillers.saved()).write(&mut writer);
     let ours = writer.finish();
     let written = both.written(|buffer| call!(game, 0x1_4002_a210, fn(Object, Object), fillers.address(), buffer));
     assert_eq!(ours, written);
@@ -1400,8 +1400,8 @@ fn nobody_fills_scenes() {
         call!(game, 0x1_4002_a290, fn(Object, Object), fillers.address(), buffer.address());
         assert_eq!(buffer.get::<u32>(POSITION_IN_LOADED) as usize, data.len());
         assert_eq!(fillers.get::<u32>(0x18), 0);
-        let mut reader = Reader::new(&data, &numbers, 0);
-        SceneFillers.load(Part::SceneFillers, &mut reader).unwrap();
-        reader.finish().unwrap();
+        let read = PartContents::read(Part::SceneFillers, Reader::new(&data, &numbers, 68)).unwrap();
+        let PartContents::SceneFillers(read) = read else { panic!("another part") };
+        assert_eq!(read.people.len(), usize::from(count));
     }
 }

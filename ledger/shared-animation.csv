@@ -152,52 +152,52 @@ address,status,rust_path,note
 0x14002fb40,todo,,
 0x14002fce0,merged,,0x14002fb40
 0x14002fe80,merged,,0x14002fb40
-0x140030140,todo,,
+0x140030140,generated,,
 0x1400301a0,generated,,
-0x1400301e0,todo,,
+0x1400301e0,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
 0x140030320,dropped,,nothing in the executable refers to it
-0x140030420,todo,,
-0x140030600,todo,,
-0x140030760,todo,,
-0x1400307b0,todo,,
-0x1400308d0,todo,,
-0x1400309c0,todo,,
-0x140030ab0,todo,,
-0x140030b50,todo,,
-0x140030bf0,todo,,
-0x140030c80,todo,,
+0x140030420,ported,f4_animation::library::races::Races::uses,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140030600,ported,f4_animation::library::races::Races::clear,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140030760,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x1400307b0,ported,f4_animation::library::races::Races::find,crates/f4-oracle/tests/clips/races.rs::all_races_get_the_same_sets
+0x1400308d0,ported,f4_animation::library::races::Races::find,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x1400309c0,ported,f4_animation::library::races::Races::sets_of,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140030ab0,ported,f4_animation::library::races::Races::find_by_id,"untested: the one that gives a list of names is tested, and this gives another kind of list"
+0x140030b50,ported,f4_animation::library::races::Races::find_by_id,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140030bf0,ported,f4_animation::library::races::Races::find_by_id,"untested: the one that gives a list of names is tested, and this gives another kind of list"
+0x140030c80,ported,f4_animation::library::races::Races::sets_of,"untested: only goes through the sets, which the other tests compare"
 0x140030d50,dropped,,nothing in the executable refers to it
-0x140030e20,todo,,
-0x140030f00,todo,,
+0x140030e20,ported,f4_animation::library::races::Races::sets_of,"untested: only goes through the sets, which the other tests compare"
+0x140030f00,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
 0x1400311f0,dropped,,nothing in the executable refers to it
-0x140031240,todo,,
-0x140031300,todo,,
-0x140031370,todo,,
+0x140031240,ported,f4_animation::library::races::Races::find_by_id,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140031300,generated,,
+0x140031370,generated,,
 0x1400313f0,dropped,,nothing in the executable refers to it
-0x1400314b0,todo,,
-0x1400315d0,todo,,
-0x140031680,todo,,
+0x1400314b0,generated,,
+0x1400315d0,crate,,std
+0x140031680,ported,f4_animation::library::races::Races::find,crates/f4-oracle/tests/clips/races.rs::all_races_get_the_same_sets
 0x140031750,dropped,,nothing in the executable refers to it
-0x140031830,todo,,
-0x140031900,todo,,
+0x140031830,generated,,
+0x140031900,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
 0x140031a80,dropped,,nothing that the game calls leads to it
-0x140031bd0,todo,,
-0x140031d60,todo,,
-0x140031f30,todo,,
-0x140032230,todo,,
-0x1400324d0,todo,,
-0x140032540,todo,,
-0x140032600,todo,,
-0x1400328a0,todo,,
+0x140031bd0,ported,f4_animation::library::races::Races::clear,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140031d60,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140031f30,ported,f4_animation::library::races::Races::find,crates/f4-oracle/tests/clips/races.rs::all_races_get_the_same_sets
+0x140032230,ported,f4_animation::library::races::Races::find,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x1400324d0,ported,f4_animation::library::races::Races::find_by_id,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140032540,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140032600,ported,f4_animation::library::races::Races::clear,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x1400328a0,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
 0x140032970,dropped,,nothing in the executable refers to it
 0x1400329f0,dropped,,nothing in the executable refers to it
 0x140032a80,dropped,,nothing in the executable refers to it
 0x140032ad0,merged,,0x14002bd40
 0x140032b50,dropped,,nothing in the executable refers to it
 0x140032b70,dropped,,nothing that the game calls leads to it
-0x140032ba0,todo,,
+0x140032ba0,generated,,
 0x140032ca0,dropped,,nothing in the executable refers to it
-0x140032cc0,todo,,
+0x140032cc0,generated,,
 0x140032e50,dropped,,nothing in the executable refers to it
 0x140032e70,generated,,
 0x140032f20,dropped,,nothing in the executable refers to it
@@ -205,35 +205,35 @@ address,status,rust_path,note
 0x1400330c0,generated,,
 0x1400331d0,generated,,
 0x1400332a0,generated,,
-0x1400333c0,todo,,
-0x140033510,todo,,
+0x1400333c0,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140033510,crate,,std
 0x1400335a0,dropped,,nothing in the executable refers to it
 0x1400335c0,dropped,,nothing in the executable refers to it
-0x1400335e0,dropped,,nothing that the game calls leads to it
-0x1400336a0,dropped,,nothing in the executable refers to it
-0x140033750,todo,,
+0x1400335e0,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x1400336a0,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140033750,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
 0x1400337f0,dropped,,nothing in the executable refers to it
 0x1400339b0,dropped,,nothing in the executable refers to it
 0x140033b00,dropped,,nothing in the executable refers to it
 0x140033c50,generated,,
 0x140033dd0,generated,,
-0x140033e20,todo,,
-0x140033f20,todo,,
+0x140033e20,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
+0x140033f20,generated,,
 0x140034060,dropped,,nothing in the executable refers to it
 0x1400340c0,dropped,,nothing in the executable refers to it
 0x140034120,dropped,,nothing in the executable refers to it
 0x140034170,dropped,,nothing in the executable refers to it
-0x1400341c0,todo,,
-0x1400342a0,dropped,,nothing that the game calls leads to it
+0x1400341c0,ported,f4_animation::library::races::Races::sets_of,"untested: only goes through the sets, which the other tests compare"
+0x1400342a0,ported,f4_animation::library::races::Races::sets_of,"untested: only goes through the sets, which the other tests compare"
 0x140034390,dropped,,nothing in the executable refers to it
-0x140034460,todo,,
-0x140034520,dropped,,nothing in the executable refers to it
+0x140034460,generated,,
+0x140034520,crate,,std
 0x1400345a0,generated,,
 0x140034710,dropped,,nothing in the executable refers to it
 0x1400347a0,dropped,,nothing in the executable refers to it
 0x140034810,dropped,,nothing in the executable refers to it
 0x140034840,dropped,,nothing in the executable refers to it
-0x140034860,todo,,
+0x140034860,generated,,
 0x140034980,dropped,,nothing in the executable refers to it
 0x1400349b0,dropped,,nothing in the executable refers to it
 0x140034a20,dropped,,nothing in the executable refers to it
@@ -304,7 +304,7 @@ address,status,rust_path,note
 0x140035cd0,dropped,,nothing in the executable refers to it
 0x140035ce0,generated,,
 0x140035e00,generated,,
-0x140035e80,todo,,
+0x140035e80,ported,f4_animation::library::races::Races::sets_of,"untested: only goes through the sets, which the other tests compare"
 0x140035ef0,dropped,,nothing in the executable refers to it
 0x140035fa0,generated,,
 0x1400360a0,generated,,
@@ -350,7 +350,7 @@ address,status,rust_path,note
 0x140036b50,dropped,,nothing in the executable refers to it
 0x140036ba0,generated,,
 0x140036d30,generated,,
-0x140036dc0,dropped,,nothing in the executable refers to it
+0x140036dc0,ported,f4_animation::library::races::Races::add,crates/f4-oracle/tests/clips/races.rs::made_up_races_share_their_sets_in_any_order
 0x140036e70,dropped,,nothing in the executable refers to it
 0x140036eb0,dropped,,nothing in the executable refers to it
 0x140036fa0,dropped,,nothing in the executable refers to it
@@ -396,24 +396,24 @@ address,status,rust_path,note
 0x1400376e0,dropped,,nothing in the executable refers to it
 0x140037700,dropped,,nothing in the executable refers to it
 0x140037740,dropped,,nothing in the executable refers to it
-0x140037760,todo,,
-0x140037790,todo,,
-0x1400377f0,todo,,
-0x140037810,todo,,
-0x140037840,todo,,
-0x140037970,todo,,
-0x140037980,todo,,
+0x140037760,generated,,
+0x140037790,generated,,
+0x1400377f0,ported,f4_animation::library::idles::Idles::in_folder,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
+0x140037810,ported,f4_animation::library::idles::Idles::like,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
+0x140037840,ported,f4_animation::library::idles::choose,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
+0x140037970,ported,f4_animation::library::idles::REPLACED,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
+0x140037980,ported,f4_animation::library::idles::ANY,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
 0x140037990,dropped,,nothing in the executable refers to it
-0x1400379a0,todo,,
-0x1400379b0,todo,,
-0x1400379c0,todo,,
-0x1400379d0,todo,,
-0x1400379e0,todo,,
-0x1400379f0,todo,,
-0x140037a00,todo,,
+0x1400379a0,ported,f4_animation::library::idles::ARCHETYPE,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
+0x1400379b0,ported,f4_animation::library::idles::GRAPH,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
+0x1400379c0,ported,f4_animation::library::idles::FLAVOR,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
+0x1400379d0,ported,f4_animation::library::idles::DEFAULT_ARCHETYPE,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
+0x1400379e0,ported,f4_animation::library::idles::ARCHETYPE_LABEL,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
+0x1400379f0,ported,f4_animation::library::idles::FACE_LABEL,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
+0x140037a00,ported,f4_animation::library::idles::FLAVOR_LABEL,crates/f4-oracle/tests/clips/idles.rs::parts_of_names_are_the_same
 0x140037a10,dropped,,nothing in the executable refers to it
-0x140037a20,todo,,
-0x140037a80,todo,,
+0x140037a20,ported,f4_animation::library::idles::default_flavor,crates/f4-oracle/tests/clips/idles.rs::a_mood_that_nobody_has_has_the_same_name
+0x140037a80,ported,f4_animation::library::idles::Idles::add,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
 0x140037c30,dropped,,nothing in the executable refers to it
 0x140037ce0,dropped,,nothing in the executable refers to it
 0x140037d30,dropped,,nothing in the executable refers to it
@@ -424,14 +424,14 @@ address,status,rust_path,note
 0x140037fa0,dropped,,nothing in the executable refers to it
 0x140037fc0,merged,,0x140032b70
 0x140037ff0,dropped,,nothing in the executable refers to it
-0x140038090,todo,,
+0x140038090,ported,f4_animation::library::idles::choose,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
 0x1400382a0,generated,,
-0x140038300,todo,,
+0x140038300,dropped,,lists the files of a folder; whoever has the archives gives them
 0x140038470,dropped,,nothing in the executable refers to it
 0x1400384c0,dropped,,nothing in the executable refers to it
-0x140038510,todo,,
+0x140038510,generated,,
 0x1400385d0,dropped,,nothing in the executable refers to it
-0x140038640,todo,,
+0x140038640,generated,,
 0x140038700,generated,,
 0x140038800,generated,,
 0x140038970,dropped,,nothing in the executable refers to it
@@ -441,7 +441,7 @@ address,status,rust_path,note
 0x140038b10,dropped,,nothing in the executable refers to it
 0x140038b30,dropped,,nothing in the executable refers to it
 0x140038c50,dropped,,nothing in the executable refers to it
-0x140038db0,todo,,
+0x140038db0,generated,,
 0x140038e90,dropped,,nothing in the executable refers to it
 0x140038ec0,dropped,,nothing in the executable refers to it
 0x140038ef0,generated,,
@@ -449,22 +449,22 @@ address,status,rust_path,note
 0x140038f70,dropped,,nothing in the executable refers to it
 0x140038f90,generated,,
 0x140039000,generated,,
-0x1400390c0,todo,,
+0x1400390c0,generated,,
 0x1400391f0,generated,,
-0x140039320,todo,,
+0x140039320,generated,,
 0x140039450,dropped,,nothing in the executable refers to it
 0x140039470,dropped,,nothing in the executable refers to it
 0x140039550,dropped,,nothing in the executable refers to it
 0x1400395a0,dropped,,nothing in the executable refers to it
-0x1400395c0,todo,,
+0x1400395c0,crate,,std
 0x140039750,dropped,,nothing in the executable refers to it
 0x1400397b0,dropped,,nothing in the executable refers to it
 0x140039800,generated,,
 0x140039860,dropped,,nothing in the executable refers to it
 0x1400398d0,generated,,
 0x140039980,generated,,
-0x140039a00,todo,,
-0x140039cd0,todo,,
+0x140039a00,ported,f4_animation::library::idles::Idles::add,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
+0x140039cd0,ported,f4_animation::library::idles::Idles::add,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
 0x140039dd0,dropped,,nothing in the executable refers to it
 0x140039e10,dropped,,nothing in the executable refers to it
 0x140039eb0,generated,,
@@ -476,9 +476,9 @@ address,status,rust_path,note
 0x14003a280,generated,,
 0x14003a2d0,dropped,,nothing in the executable refers to it
 0x14003a330,generated,,
-0x14003a3c0,todo,,
+0x14003a3c0,ported,f4_animation::library::idles::Idles::in_folder,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
 0x14003a580,generated,,
-0x14003a5e0,todo,,
+0x14003a5e0,ported,f4_animation::library::idles::Idles::like,crates/f4-oracle/tests/clips/idles.rs::idles_have_the_same_files
 0x14003a910,dropped,,nothing in the executable refers to it
 0x14003a940,dropped,,nothing in the executable refers to it
 0x14003a970,dropped,,nothing in the executable refers to it
@@ -486,25 +486,25 @@ address,status,rust_path,note
 0x14003aa00,dropped,,nothing in the executable refers to it
 0x14003aa30,dropped,,nothing in the executable refers to it
 0x14003aa60,generated,,
-0x14003aa70,todo,,
-0x14003ab30,todo,,
+0x14003aa70,dropped,,forgets what nobody uses any more; here it stays as long as its owner
+0x14003ab30,dropped,,lists the files of a folder; whoever has the archives gives them
 0x14003ac90,generated,,
 0x14003ada0,generated,,
 0x14003ae60,dropped,,nothing in the executable refers to it
 0x14003aed0,dropped,,nothing in the executable refers to it
 0x14003af80,generated,,
 0x14003b020,generated,,
-0x14003b0a0,todo,,
+0x14003b0a0,crate,,std
 0x14003b1d0,generated,,
 0x14003b320,generated,,
 0x1407fe8c0,dropped,,nothing in the executable refers to it
 0x1407fe910,dropped,,nothing in the executable refers to it
 0x1407fe960,dropped,,nothing in the executable refers to it
-0x1407fe9f0,todo,,
-0x1407fea80,todo,,
-0x1407feaa0,todo,,
-0x1407fecd0,todo,,
-0x1407feeb0,todo,,
+0x1407fe9f0,dropped,,queues a file for a thread; whoever has the archives reads it
+0x1407fea80,dropped,,queues a file for a thread; whoever has the archives reads it
+0x1407feaa0,dropped,,queues a file for a thread; whoever has the archives reads it
+0x1407fecd0,dropped,,queues a file for a thread; whoever has the archives reads it
+0x1407feeb0,dropped,,queues a file for a thread; whoever has the archives reads it
 0x1407ff150,dropped,,nothing in the executable refers to it
 0x1407ff1d0,dropped,,nothing in the executable refers to it
 0x1407ff260,dropped,,nothing in the executable refers to it
