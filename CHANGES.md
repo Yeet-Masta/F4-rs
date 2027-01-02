@@ -603,6 +603,9 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The refuge of somebody who flees | Is compared with the person themself when the closest danger is looked for | Is not | Hardly anybody | None |
 | Somebody flees from one who is gone, with a package about nobody | It turns to the next danger only if something looked for the gone one before | It stays about nobody | Nobody | None |
 | People who are disabled or deleted, and packages that the game makes | Some functions count one of both as there, and some the other | Both are not there | Hardly anybody | None |
+| A question about bodies right after one was added | Does not find it until the next step | Finds it | Nobody, as far as known | None |
+| Many rays in one frame | Once they took long enough together (`fMaxPickTime`), those that may fail are refused | All are cast | Nobody. On a slow computer, people saw less | None |
+| Cloth that appears in a room | Is blown at by a wind that stands still, if it was the first to get that wind since the player came in | Hangs still | Clothes of people who come in later | None |
 
 ## Found, and not changed yet
 
@@ -769,3 +772,4 @@ Mistakes that mods may rely on:
 - **V.A.T.S.** (`2-vats`): a weapon with 256 bullets loaded counts as empty, as the number has one byte. A chance of 0 for the meter to fill again still happens if the dice show 0. `bVATSIgnoreProjectileTest` works the other way around for spells than for shots. A spell around the player with nobody in front forgets whether all of them die.
 - **Who fights** (`2-fighter`): lowering a gun that is before the eyes also plays the animation that ends this.
 - **Packages that the game makes** (`2-made-packages`): people watch fights only near the origin of a world. A second fighter joins with the opponent of the onlooker and not of the fighter. The crimes of an alarm come back from a save in the opposite order. People near the player who avoid something flee when they are far enough away already, and that from themselves. Guards compare angles without bringing them to the same turn, so that they may not warn who stands just beside north. Waiting for room ends at midnight.
+- **The world of a cell** (`2-cell-physics`): limp bodies in furniture should go through everything that is slow, by the original's own code, and do not, as a rule that is added later changes the same bit for all that can be moved.
