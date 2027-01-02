@@ -1,20 +1,13 @@
 //! How people move from frame to frame.
 
 use f4_ai::movement::{
-    body::{
-        angles::{LookLimits, Looker, Poise, Steering},
-        course::{
-            Body, Course, Drive, Frame, Influence, Passed, Place, Steered, Takeover, Traveler, Turning, Way, Wishes,
-            advance,
-        },
-        place::of_model,
-    },
+    body::course::{Body, Course, Drive, Frame, Influence, Passed, Steered, Takeover, Traveler, Wishes, advance},
     speed::{Seat, pace::Paces},
 };
 use f4_core::random::Random;
 use f4_navigation::walk::Motion;
-use f4_oracle::game::{Game, game};
-use glam::{Mat3, Vec3};
+use f4_oracle::game::game;
+use glam::Vec3;
 
 use crate::{
     original::{self, ANIMATION_SPEED, Did, Made, World, amount, chance, nature, pick, place, race, vector, world},
@@ -27,17 +20,17 @@ const DIRECTION: usize = 0xb8;
 /// Where the part for those close by has what animations get.
 const OUTPUT: usize = 0x120;
 
-fn read<T: Copy>(address: usize) -> T {
+pub fn read<T: Copy>(address: usize) -> T {
     // SAFETY: the callers give places in the memory of the actor.
     unsafe { (address as *const T).read_unaligned() }
 }
 
-fn write<T>(address: usize, value: T) {
+pub fn write<T>(address: usize, value: T) {
     // SAFETY: as above.
     unsafe { (address as *mut T).write_unaligned(value) };
 }
 
-fn did(what: Did) {
+pub fn did(what: Did) {
     world(|world| world.did.push(what));
 }
 
@@ -138,7 +131,7 @@ impl Body for Ours {
 }
 
 /// Puts functions into the tables of this actor.
-fn put(made: &Made, functions: &[(usize, usize, *const ())]) {
+pub fn put(made: &Made, functions: &[(usize, usize, *const ())]) {
     for (part, place, function) in functions {
         let table: usize = read(made.actor + part);
         write(table + place, *function);
@@ -406,171 +399,6 @@ fn animations_take_over_at_the_same_time() {
         }
         println!("{counts:?}");
         assert!(counts.iter().all(|count| *count > 500));
-    });
-}
-
-#[test]
-#[ignore = "needs the game's executable"]
-fn bodies_get_to_the_same_places() {
-    const GO: usize = 0x1_40db_cb30;
-    const MODEL: usize = 0x1_40db_d2f0;
-    const TRANSFORM: usize = 0x1_40d7_05e0;
-    const CELL: usize = 0xb8;
-    const CELL_STATE: usize = 0x44;
-    const IS_LOADED: u8 = 8;
-    const TILT_IS_NEW: u32 = 1 << 6;
-    const HIGHEST: usize = 0x270;
-
-    thread_local! {
-        static SLEEPS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-        static GOES_THROUGH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-        static IS_LED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    }
-    extern "win64" fn sleeps(_: usize) -> bool {
-        SLEEPS.get()
-    }
-    extern "win64" fn goes_through(_: usize) -> bool {
-        GOES_THROUGH.get()
-    }
-    extern "win64" fn is_led(_: usize) -> bool {
-        IS_LED.get()
-    }
-    extern "win64" fn walk(_: usize, _: f32, moved: &Vec3, _: bool) {
-        did(Did::Go(*moved, Vec3::ZERO));
-    }
-    extern "win64" fn no(_: usize) -> bool {
-        false
-    }
-    extern "win64" fn set_feet(actor: usize, feet: &Vec3) {
-        write(actor + place::FEET, *feet);
-    }
-    extern "win64" fn rotate(_: usize, angles: &Vec3) {
-        did(Did::Go(Vec3::ZERO, *angles));
-    }
-    extern "win64" fn set_angle<const AXIS: usize>(actor: usize, angle: f32) {
-        write(actor + place::ANGLES + AXIS * 4, angle);
-    }
-    let replaced: [(usize, *const ()); 12] = [
-        (0x1_40e9_9520, sleeps as *const ()),
-        (0x1_403e_df10, goes_through as *const ()),
-        (0x1_40ea_d9f0, is_led as *const ()),
-        (0x1_40d8_cd80, walk as *const ()),
-        (0x1_4040_c060, set_feet as *const ()),
-        (0x1_40da_8ba0, rotate as *const ()),
-        (0x1_4040_be70, set_angle::<0> as *const ()),
-        (0x1_4040_bf00, set_angle::<1> as *const ()),
-        (0x1_4040_bf90, set_angle::<2> as *const ()),
-        (0x1_40e0_f3d0, no as *const ()),
-        (0x1_4124_a7c0, no as *const ()),
-        (0x1_403f_3ae0, no as *const ()),
-    ];
-    let mut game = game();
-    let made = original::prepare(&mut game);
-    put(&made, &[(0, 0x650, set_feet as *const ())]);
-    // Somebody hears about each way.
-    let steering: usize = read(made.actor + place::STEERING);
-    write(read::<usize>(steering) + 0x8, no as *const ());
-    let cell = original::zeros(0x400);
-    write(made.actor + CELL, cell);
-    let mut random = Random::new(65);
-    with_all(&mut game, &replaced, &mut |game: &Game| {
-        let mut ways = [0; 3];
-        for round in 0..20_000 {
-            let limits: LookLimits = game.settings(round % 50);
-            let (mut world, nature) = (World::new(&mut random), nature(&mut random));
-            world.race = race(nature);
-            // There is a model.
-            world.look = Some(Vec3::ONE);
-            let highest = [(); 2].map(|()| amount(&mut random, 120.0));
-            write(world.race + HIGHEST, highest);
-            let is_loaded = !chance(&mut random, 4);
-            write(cell + CELL_STATE, if is_loaded { IS_LOADED } else { 3 });
-            SLEEPS.set(chance(&mut random, 8));
-            GOES_THROUGH.set(chance(&mut random, 2));
-            IS_LED.set(chance(&mut random, 2));
-            let tilt_is_new = chance(&mut random, 2);
-            made.set(game, &world, 0);
-            let controller = original::made_controller();
-            write(controller + 0x300, if tilt_is_new { TILT_IS_NEW } else { 0 });
-
-            let poise = Poise {
-                is_player: world.is_player,
-                angles: world.angles,
-                tilt: world.tilt,
-                flight: world.posture.flight,
-                nature,
-            };
-            let steering = Steering { is_held: false, knocked: world.posture.knocked, game_moves: world.game_moves };
-            let turning = Turning {
-                can_face: steering.can_face(world.life, world.sits != 0),
-                tilt_is_new,
-                looker: Looker {
-                    is_player: world.is_player,
-                    highest_pitch: Some(highest[0]),
-                    sits: matches!(world.sits, 3 | 4),
-                    ..Looker::default()
-                },
-                highest_roll: Some(highest[1]),
-                limits: &limits,
-            };
-            let way = if !is_loaded || SLEEPS.get() {
-                Way::Unseen
-            } else if GOES_THROUGH.get() {
-                Way::Through { is_led: world.is_player && IS_LED.get() }
-            } else {
-                Way::Physics
-            };
-            ways[match way {
-                Way::Physics => 0,
-                Way::Through { .. } => 1,
-                Way::Unseen => 2,
-            }] += 1;
-            let [moved, turned] = [vector(&mut random, 10.0), vector(&mut random, 1.0)];
-            let mut body = Place { feet: world.feet, poise };
-            if way != Way::Unseen {
-                body.turn(turned, world.angles.z, &turning);
-            }
-            let heading = body.poise.angles.z;
-            let rotation = body.go(moved, heading, way);
-            let mut ours = Vec::new();
-            if way == Way::Physics {
-                ours.push(Did::Go(moved, Vec3::ZERO));
-            }
-            ours.extend(rotation.map(|rotation| Did::Go(Vec3::ZERO, rotation)));
-
-            // SAFETY: the signature is that of the original, which reads the way with four numbers at once.
-            unsafe {
-                let way = moved.extend(0.0);
-                let go = game.function::<unsafe extern "win64" fn(usize, f32, &glam::Vec4, &Vec3)>(GO);
-                go(made.actor, 0.1, &way, &turned);
-            }
-            assert_eq!(original::world(|world| std::mem::take(&mut world.did)), ours, "{way:?}");
-            assert_eq!(read::<Vec3>(made.actor + place::ANGLES), body.poise.angles, "{world:?} {turned}");
-            let feet: Vec3 = read(made.actor + place::FEET);
-            assert!((feet - body.feet).length() < 2e-3, "{feet} {} {way:?}", body.feet);
-            if let Some(tilt) = body.poise.tilt {
-                assert_eq!([tilt.pitch, tilt.roll], read::<[f32; 2]>(controller + 0x334));
-            }
-
-            // The model stands where the body does.
-            SLEEPS.set(true);
-            let ours = of_model(feet, &body.poise, heading, false, world.scale);
-            let mut theirs = [0.0_f32; 16];
-            // SAFETY: the signatures are those of the originals.
-            unsafe {
-                game.function::<unsafe extern "win64" fn(usize, &mut [f32; 16])>(TRANSFORM)(made.actor, &mut theirs);
-                game.function::<unsafe extern "win64" fn(usize)>(MODEL)(made.actor);
-            }
-            let model: [f32; 16] = read(original::made_model() + 0x30);
-            for original in [&theirs, &model] {
-                let rotation = Mat3::from_cols_slice(&[&original[..3], &original[4..7], &original[8..11]].concat());
-                assert!(ours.rotation.abs_diff_eq(rotation, 1e-5), "{} {rotation}", ours.rotation);
-                assert_eq!(original[12..15], ours.translation.to_array());
-            }
-            assert_eq!(theirs[15], ours.scale);
-        }
-        println!("{ways:?}");
-        assert!(ways.iter().all(|count| *count > 1000));
     });
 }
 

@@ -7301,10 +7301,10 @@ address,status,rust_path,note
 0x140d703b0,todo,,
 0x140d704e0,ported,f4_ai::movement::body::place::in_water,crates/f4-oracle/tests/body_speeds/places.rs::people_are_at_the_same_places
 0x140d70540,ported,f4_ai::movement::body::place::in_water,crates/f4-oracle/tests/body_speeds/places.rs::people_are_at_the_same_places
-0x140d705e0,ported,f4_ai::movement::body::place::of_model,crates/f4-oracle/tests/body_speeds/courses.rs::bodies_get_to_the_same_places
-0x140d70650,ported,f4_ai::movement::body::angles::Poise::of_model,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
-0x140d707c0,ported,f4_ai::movement::body::place::orientation,crates/f4-oracle/tests/body_speeds/courses.rs::bodies_get_to_the_same_places
-0x140d70800,ported,f4_ai::movement::body::place::orientation,crates/f4-oracle/tests/body_speeds/courses.rs::bodies_get_to_the_same_places
+0x140d705e0,ported,f4_ai::movement::body::place::of_model,crates/f4-oracle/tests/body_speeds/going.rs::bodies_get_to_the_same_places
+0x140d70650,ported,f4_ai::movement::body::angles::Poise::of_model,crates/f4-oracle/tests/body_speeds/angles.rs::people_stand_in_the_same_way
+0x140d707c0,ported,f4_ai::movement::body::place::orientation,crates/f4-oracle/tests/body_speeds/going.rs::bodies_get_to_the_same_places
+0x140d70800,ported,f4_ai::movement::body::place::orientation,crates/f4-oracle/tests/body_speeds/going.rs::bodies_get_to_the_same_places
 0x140d70870,todo,,
 0x140d709c0,todo,,
 0x140d70ab0,todo,,
@@ -7345,10 +7345,10 @@ address,status,rust_path,note
 0x140d71e60,ported,f4_ai::life::protection::Protection::new,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140d71fa0,ported,f4_ai::life::protection::Protection::holds,crates/f4-oracle/tests/life/states.rs::the_same_count_as_dead
 0x140d71fd0,ported,f4_ai::life::protection::Protection::allows_killing,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140d72050,ported,f4_ai::movement::body::angles::Steering::is_fixed,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
-0x140d720c0,ported,f4_ai::movement::body::angles::Steering::can_face,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
-0x140d72190,ported,f4_ai::movement::body::angles::Steering::can_face,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
-0x140d72200,ported,f4_ai::movement::body::angles::Steering::can_face,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
+0x140d72050,ported,f4_ai::movement::body::angles::Steering::is_fixed,crates/f4-oracle/tests/body_speeds/angles.rs::people_stand_in_the_same_way
+0x140d720c0,ported,f4_ai::movement::body::angles::Steering::can_face,crates/f4-oracle/tests/body_speeds/angles.rs::people_turn_to_the_same_headings
+0x140d72190,ported,f4_ai::movement::body::angles::Steering::can_face,crates/f4-oracle/tests/body_speeds/angles.rs::people_turn_to_the_same_headings
+0x140d72200,ported,f4_ai::movement::body::angles::Steering::can_face,crates/f4-oracle/tests/body_speeds/angles.rs::people_turn_to_the_same_headings
 0x140d72240,dropped,,nothing in the executable refers to it
 0x140d72290,ported,f4_ai::movement::speed::pace::Paces::is_running,crates/f4-oracle/tests/body_speeds/courses.rs::people_run_from_the_same_speed_on
 0x140d72380,ported,f4_ai::movement::speed::Runner::can_run,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
@@ -7626,7 +7626,7 @@ address,status,rust_path,note
 0x140d89a70,ported,f4_ai::movement::body::eyes::Look::of_person,crates/f4-oracle/tests/body_speeds/eyes.rs::eyes_point_in_the_same_direction
 0x140d89ba0,ported,f4_ai::movement::speed::Hold::freedom,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
 0x140d89c60,ported,f4_ai::movement::speed::Hold::freedom,crates/f4-oracle/tests/body_speeds/speeds.rs::people_of_all_races_are_as_fast
-0x140d89cd0,ported,f4_ai::movement::speed::Freedom::can_turn,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
+0x140d89cd0,ported,f4_ai::movement::speed::Freedom::can_turn,crates/f4-oracle/tests/body_speeds/angles.rs::people_stand_in_the_same_way
 0x140d89d40,ported,f4_ai::life::state::LifeState::is_dead,crates/f4-oracle/tests/life/states.rs::the_same_count_as_dead
 0x140d89d90,todo,,
 0x140d89db0,todo,,
@@ -7754,7 +7754,7 @@ address,status,rust_path,note
 0x140d981e0,todo,,
 0x140d98200,todo,,
 0x140d98230,dropped,,only passes the call on
-0x140d98240,ported,f4_ai::movement::body::angles::Poise::pitch,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
+0x140d98240,ported,f4_ai::movement::body::angles::Poise::pitch,crates/f4-oracle/tests/body_speeds/angles.rs::people_stand_in_the_same_way
 0x140d982c0,ported,f4_ai::movement::body::angles::LookLimits::limit,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
 0x140d984a0,ported,f4_ai::movement::body::angles::LookLimits::limit,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
 0x140d984c0,ported,f4_world::references::Reference,crates/f4-oracle/tests/plugin_world/life.rs::people_have_the_same_level_soul_and_tilt
@@ -7885,7 +7885,7 @@ address,status,rust_path,note
 0x140da74b0,todo,,
 0x140da7530,todo,,
 0x140da75a0,ported,f4_ai::movement::body::Nature::from,crates/f4-oracle/tests/body_speeds/speeds.rs::races_have_the_same_traits
-0x140da75d0,ported,f4_ai::movement::body::angles::Poise::is_on_ceiling,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
+0x140da75d0,ported,f4_ai::movement::body::angles::Poise::is_on_ceiling,crates/f4-oracle/tests/body_speeds/angles.rs::people_stand_in_the_same_way
 0x140da7660,todo,,
 0x140da7680,todo,,
 0x140da76c0,ported,f4_ai::life::protection::Immunity::holds,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
@@ -8195,14 +8195,14 @@ address,status,rust_path,note
 0x140dbc990,todo,,
 0x140dbc9a0,todo,,
 0x140dbcb20,todo,,
-0x140dbcb30,ported,f4_ai::movement::body::course::Place::go,crates/f4-oracle/tests/body_speeds/courses.rs::bodies_get_to_the_same_places
+0x140dbcb30,ported,f4_ai::movement::body::course::Place::go,crates/f4-oracle/tests/body_speeds/going.rs::bodies_get_to_the_same_places
 0x140dbcfc0,ported,f4_ai::movement::body::course::Influence::apply,crates/f4-oracle/tests/body_speeds/courses.rs::ways_are_changed_the_same
 0x140dbd0e0,todo,,
 0x140dbd110,todo,,
 0x140dbd1f0,todo,,
 0x140dbd260,todo,,
 0x140dbd290,todo,,
-0x140dbd2f0,ported,f4_ai::movement::body::place::of_model,crates/f4-oracle/tests/body_speeds/courses.rs::bodies_get_to_the_same_places
+0x140dbd2f0,ported,f4_ai::movement::body::place::of_model,crates/f4-oracle/tests/body_speeds/going.rs::bodies_get_to_the_same_places
 0x140dbd490,todo,,
 0x140dbd4a0,todo,,
 0x140dbd6c0,todo,,
@@ -8233,7 +8233,7 @@ address,status,rust_path,note
 0x140dc2980,todo,,
 0x140dc2ac0,todo,,
 0x140dc2bc0,dropped,,f4_ai::movement::body::course::Course has it as a field
-0x140dc2c40,ported,f4_ai::movement::speed::sprint::Sprinter::cost,crates/f4-oracle/tests/body_speeds/paces.rs::sprints_take_the_same
+0x140dc2c40,ported,f4_ai::movement::speed::sprint::Sprinter::cost,crates/f4-oracle/tests/body_speeds/sprints.rs::sprints_take_the_same
 0x140dc3010,todo,,
 0x140dc3060,dropped,,gives or sets a field
 0x140dc3070,todo,,
@@ -8258,7 +8258,7 @@ address,status,rust_path,note
 0x140dc3850,dropped,,asks for what f4_ai::movement::body::fall::Support has as a value
 0x140dc3890,todo,,
 0x140dc38c0,todo,,
-0x140dc3910,ported,f4_ai::movement::body::angles::Steering::is_fixed,crates/f4-oracle/tests/body_speeds/angles.rs::people_look_and_lean_as_far
+0x140dc3910,ported,f4_ai::movement::body::angles::Steering::is_fixed,crates/f4-oracle/tests/body_speeds/angles.rs::people_stand_in_the_same_way
 0x140dc3990,todo,,
 0x140dc3a30,todo,,
 0x140dc3af0,todo,,

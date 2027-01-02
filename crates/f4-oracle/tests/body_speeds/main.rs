@@ -8,6 +8,7 @@ mod angles;
 mod courses;
 mod eyes;
 mod falls;
+mod going;
 mod heights;
 #[expect(dead_code, reason = "the tests of races use more of it")]
 #[path = "../races/loaded.rs"]
@@ -18,3 +19,4 @@ mod original;
 mod paces;
 mod places;
 mod speeds;
+mod sprints;
