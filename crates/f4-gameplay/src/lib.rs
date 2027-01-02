@@ -34,6 +34,7 @@ pub mod scripts;
 pub mod settlement;
 pub mod statistics;
 pub mod talking;
+pub mod triggers;
 pub mod workbench;
 pub mod wounds;
 
