@@ -6,10 +6,13 @@ use f4_core::maths::Transform;
 use glam::{Quat, Vec3};
 
 use crate::{
-    Body, CharacterKey, Engine, Event, Filter, Layers, METER, Physics, Pose, Shape, System,
+    Body, BodyKey, Change, CharacterKey, Engine, Event, Filter, Layers, METER, Physics, Pose, Shape, System,
     body::{Damping, Mass, Motion, TopSpeed},
     character::{Character, Extent, Form, Kind, Leaning, Nudge, Skills, Stance, Steering, Temper, Water},
-    engine::{Space, walker::room::Hindrances},
+    engine::{
+        Space,
+        walker::{course::Fall, room::Hindrances},
+    },
     query::{Ray, Sought},
     shape::{Material, Mesh, Triangle},
 };
@@ -21,7 +24,7 @@ fn world() -> Engine {
     Engine::new(Layers { collides: [u64::MAX; 64], triggers: 0 }, Space::EXTERIOR)
 }
 
-fn add(engine: &mut Engine, shape: Shape, place: Vec3, rotation: Quat, kilograms: f32) {
+fn add(engine: &mut Engine, shape: Shape, place: Vec3, rotation: Quat, kilograms: f32) -> BodyKey {
     let body = Body {
         shape: Arc::new(shape),
         materials: vec![Material::default()],
@@ -36,7 +39,8 @@ fn add(engine: &mut Engine, shape: Shape, place: Vec3, rotation: Quat, kilograms
         reports_hits: false,
         starts_held: false,
     };
-    engine.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);
+    let system = engine.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);
+    engine.bodies(system)[0]
 }
 
 fn block(engine: &mut Engine, half_size: Vec3, place: Vec3) {
@@ -454,4 +458,51 @@ fn who_flies_goes_where_they_want() {
         let state = engine.character(who).unwrap();
         assert!(state.stance == Stance::Ground && feet(&engine, who).z < 0.12, "{kind:?} is {:?}", state.stance);
     }
+}
+
+#[test]
+fn who_hangs_between_slopes_gets_over_higher_steps() {
+    let mut engine = world();
+    for (side, degrees) in [(1.0, 70.0_f32), (-1.0, -70.0)] {
+        let rotation = Quat::from_rotation_y(-degrees.to_radians());
+        let place = rotation * Vec3::new(side * 3.0, 0.0, -0.5);
+        add(&mut engine, Shape::block(Vec3::new(4.0, 5.0, 0.5) * METER), place, rotation, 0.0);
+    }
+    let who = put(&mut engine, &person(Kind::Shape), Vec3::Z * 0.8);
+    walk(&mut engine, who, &Steering::default(), 30);
+    let higher_steps = |engine: &Engine| engine.actor(who).unwrap().higher_steps;
+    assert!(higher_steps(&engine) <= 0.0);
+    // They have come down by 5 cm in more than 2 seconds.
+    let course = engine.actor_mut(who).unwrap().course_mut();
+    course.stance = Stance::Air;
+    course.fall = Fall { start: course.feet.z + 0.05, seconds: 2.5 };
+    walk(&mut engine, who, &Steering::default(), 1);
+    assert!((higher_steps(&engine) - 4.0).abs() < 1e-6);
+}
+
+#[test]
+fn some_things_are_pushed_softly_or_not_at_all() {
+    /// Things that one can pick up, missiles, and furnishings.
+    const CLUTTER: u8 = 4;
+    const MISSILE: u8 = 6;
+    const PROP: u8 = 10;
+    let top_speed = |layer: u8, kilograms: f32| {
+        let mut engine = world();
+        floor(&mut engine);
+        let size = Shape::block(Vec3::splat(0.3) * METER);
+        let thing = add(&mut engine, size, Vec3::new(0.0, 1.0, 0.31), Quat::IDENTITY, kilograms);
+        engine.change(thing, Change::Filter(Filter { layer, ..Filter::default() }));
+        let who = put(&mut engine, &person(Kind::Shape), Vec3::Z * 0.01);
+        (0..60).fold(0.0_f32, |top, _| {
+            walk(&mut engine, who, &north(2.0), 1);
+            top.max(engine.body(thing).unwrap().velocity.linear.y / METER)
+        })
+    };
+    // Half of what they can push at all is 47.5 kg.
+    let usual = top_speed(PROP, 47.0);
+    assert!(usual > 0.3, "{usual}");
+    let softly = top_speed(PROP, 48.0);
+    assert!((0.001..usual * 0.06).contains(&softly), "{softly} instead of {usual}");
+    // Who is too heavy is like a wall.
+    assert!(top_speed(MISSILE, 60.0).abs() < 0.01 && top_speed(CLUTTER, 96.0).abs() < 0.01);
 }
