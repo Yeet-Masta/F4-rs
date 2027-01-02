@@ -93,9 +93,14 @@ fn forced_steps_are_the_same() {
             call!(game, 0x1_40f3_7d30, (Address), agent);
             forced.take_over(&body);
         }
+        // Some changes take a whole number of frames, and end with one.
+        let frame_length = choices.one_in(3).then_some(0.03125);
         for frame in 0..200 {
-            let seconds =
-                if choices.one_in(3) { choices.one_of(&[0.0, 0.0099, 0.01]) } else { choices.between(0.0, 2.0) };
+            let seconds = match frame_length {
+                Some(length) => length * choices.0.below(6) as f32,
+                None if choices.one_in(3) => choices.one_of(&[0.0, 0.0099, 0.01]),
+                None => choices.between(0.0, 2.0),
+            };
             let at_once = choices.one_in(2);
             let angles = Aligned::from(choices.vector(9.0));
             let parts = Aligned::from(choices.vector(1.0));
@@ -131,7 +136,7 @@ fn forced_steps_are_the_same() {
                 }
                 _ => {}
             }
-            let plan = Plan { seconds: choices.seconds(), ..Plan::default() };
+            let plan = Plan { seconds: frame_length.unwrap_or_else(|| choices.seconds()), ..Plan::default() };
             let handed = Handed::new(&plan);
             call!(game, 0x1_40f3_7e60, (Address, *const [Address; 2]), part(agent, 0x18), &handed.both());
             let step = forced.next(&body, plan.seconds);
@@ -160,12 +165,20 @@ fn ordered_plans_are_the_same() {
         let agent = memory(0x90);
         call!(game, 0x1_40f3_bd50, (Address) -> Address, agent);
         put(agent, 0x10, state());
-        let body = choices.body();
+        let mut body = choices.body();
+        if choices.one_in(3) {
+            // Who only runs backward, or only walks, goes backward too.
+            body.speeds[3] = choices.one_of(&[[0.0, 4.9, 300.0, 0.0], [0.0, 80.0, 4.9, 0.0], [0.0, 5.0, 0.0, 0.0]]);
+        }
         set_body(&body);
         let mut ordered = Ordered::default();
         let has_heading = choices.one_in(4);
         for _ in 0..3 {
-            let heading = if choices.one_in(3) { ordered.motion.direction.z + 3.0 } else { choices.between(-7.0, 7.0) };
+            let heading = match choices.0.below(4) {
+                0 => ordered.motion.direction.z + 3.0,
+                1 => settings.backward_angle.to_radians(),
+                _ => choices.between(-7.0, 7.0),
+            };
             match choices.0.below(8) {
                 0 if has_heading => {
                     call!(game, 0x1_40f3_c2c0, (Address), agent);

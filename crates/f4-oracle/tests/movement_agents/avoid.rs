@@ -435,7 +435,9 @@ fn neighbors_are_the_same() {
         let manager = ptr::null_mut();
         call!(game, 0x1_40f2_53a0, (Address, u32, *mut [u32; 2]), manager, scene.form, &mut theirs);
         assert_eq!([priority.rank, priority.tie], theirs);
-        let (height, speed) = (choices.between(20.0, 400.0), choices.speed());
+        let odd = choices.one_of(&[-1.5, 5e9, 1e20, f32::INFINITY, f32::NAN]);
+        let height = if choices.one_in(8) { odd } else { choices.between(20.0, 400.0) };
+        let speed = choices.speed();
         call!(
             game,
             0x1_40f2_5460,
