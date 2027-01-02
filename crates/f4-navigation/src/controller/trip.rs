@@ -79,7 +79,7 @@ pub enum News<R, P> {
     Arrived {
         /// What they asked for.
         request: R,
-        /// The path. It is not known if it was taken out of an old save.
+        /// The path. Saves do not have it.
         path: Option<P>,
     },
     /// It was not found, cannot be followed any more, or nobody wants it any more.

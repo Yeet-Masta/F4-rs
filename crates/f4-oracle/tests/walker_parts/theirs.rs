@@ -79,6 +79,33 @@ fn items(list: Address, room: usize) -> Vec<usize> {
     (0..count as usize).map(|number| get(start, 8 * number)).collect()
 }
 
+/// Gives a controller an actor who can fly or not, for as long as something runs.
+pub fn with_actor(controller: Address, flies: bool, run: impl FnOnce()) {
+    /// Where a controller has its actor, an actor their race, and a race the bit that it flies.
+    const ACTOR: usize = 0x190;
+    const RACE: usize = 0x418;
+    const FLIES: (usize, u32) = (0x1a0, 1 << 7);
+    let (actor, race) = (memory(0x500), memory(0x200));
+    put(actor, RACE, race);
+    put(race, FLIES.0, if flies { FLIES.1 } else { 0 });
+    put(controller, ACTOR, actor);
+    run();
+    put(controller, ACTOR, 0_usize);
+}
+
+/// The names of all stages or parts of a controller that are loaded, and whether they are active.
+pub fn things(controller: Address, list: usize, room: usize) -> Vec<(Address, String, bool)> {
+    items(part(controller, list), room)
+        .into_iter()
+        .map(|item| {
+            let thing = (item & !1) as Address;
+            // SAFETY: the second function of a part gives its name.
+            let name = unsafe { get::<unsafe extern "win64" fn(Address) -> Address>(get(thing, 0), 8)(thing) };
+            (thing, text(name), item & 1 == 1)
+        })
+        .collect()
+}
+
 impl<'g> Original<'g> {
     /// A controller without an actor, for who moves like `state`, an `IMovementState`.
     pub fn new(game: &'g Game, state: Address) -> Self {
@@ -92,20 +119,13 @@ impl<'g> Original<'g> {
 
     /// Loads the parts for somebody who is near, or far away, and who can fly or not.
     pub fn load(&self, is_near: bool, flies: bool) {
-        /// Where a controller has its actor, an actor their race, and a race the bit that it flies.
-        const ACTOR: usize = 0x190;
-        const RACE: usize = 0x418;
-        const FLIES: (usize, u32) = (0x1a0, 1 << 7);
-        let (actor, race) = (memory(0x500), memory(0x200));
-        put(actor, RACE, race);
-        put(race, FLIES.0, if flies { FLIES.1 } else { 0 });
-        put(self.controller, ACTOR, actor);
-        if is_near {
-            call!(self.game, 0x1_40f2_8710, (Address), self.controller);
-        } else {
-            call!(self.game, 0x1_40f2_87d0, (Address), self.controller);
-        }
-        put(self.controller, ACTOR, 0_usize);
+        with_actor(self.controller, flies, || {
+            if is_near {
+                call!(self.game, 0x1_40f2_8710, (Address), self.controller);
+            } else {
+                call!(self.game, 0x1_40f2_87d0, (Address), self.controller);
+            }
+        });
     }
 
     /// Calls a function without arguments of the part of the controller that says who moves somebody.
@@ -117,15 +137,7 @@ impl<'g> Original<'g> {
 
     /// The names of all parts that are loaded, and whether they are active.
     pub fn parts(&self, list: usize, room: usize) -> Vec<(Address, String, bool)> {
-        items(part(self.controller, list), room)
-            .into_iter()
-            .map(|item| {
-                let thing = (item & !1) as Address;
-                // SAFETY: the second function of a part gives its name.
-                let name = unsafe { get::<unsafe extern "win64" fn(Address) -> Address>(get(thing, 0), 8)(thing) };
-                (thing, text(name), item & 1 == 1)
-            })
-            .collect()
+        things(self.controller, list, room)
     }
 
     /// The names of all parts that are active.

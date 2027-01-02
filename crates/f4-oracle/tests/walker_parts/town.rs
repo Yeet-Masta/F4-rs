@@ -428,6 +428,19 @@ mod answers {
         }
     }
 
+    pub unsafe extern "win64" fn kind_of_cell(_: Address) -> u32 {
+        f4_ai::movement::agents::saved::kind("PathingCell")
+    }
+
+    /// Writes no world, and then [`here`].
+    pub unsafe extern "win64" fn write_cell(_: Address, stream: Address) {
+        /// The function of a stream that writes which form is meant.
+        const WRITE_FORM: usize = 11;
+        let write: unsafe extern "win64" fn(Address, u32) = get(get(stream, 0), 8 * WRITE_FORM);
+        // SAFETY: the signature is that of the original.
+        [0, 1].into_iter().for_each(|form| unsafe { write(stream, form) });
+    }
+
     /// `IMovementFormIDManager` finds who walks.
     pub unsafe extern "win64" fn object_of(_: Address, _: u32) -> Address {
         object(&[(3, position as *const c_void)])
@@ -493,6 +506,8 @@ pub fn begin(game: &Game) {
         (9, it::yes as *const c_void),
         (11, it::same_cell as *const c_void),
         (7, it::nothing as *const c_void),
+        (1, it::kind_of_cell as *const c_void),
+        (2, it::write_cell as *const c_void),
     ]);
     CELL.replace(cell.expose_provenance());
     let avoidance = object(&[
