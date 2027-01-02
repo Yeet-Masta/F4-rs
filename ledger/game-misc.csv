@@ -2286,7 +2286,7 @@ address,status,rust_path,note
 0x140d3e620,todo,,
 0x140d3e7d0,todo,,
 0x140d3e910,todo,,
-0x140d3ec60,todo,,
+0x140d3ec60,ported,f4_platform::settings::prepare,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140d3edf0,dropped,,nothing in the executable refers to it
 0x140d3ee20,dropped,,nothing in the executable refers to it
 0x140d3ee60,dropped,,nothing in the executable refers to it
@@ -2327,8 +2327,8 @@ address,status,rust_path,note
 0x140d414f0,todo,,
 0x140d41ab0,todo,,
 0x140d41c00,todo,,
-0x140d41cb0,todo,,
-0x140d41dc0,todo,,
+0x140d41cb0,ported,f4_platform::settings::SettingsFiles::add_plugins,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
+0x140d41dc0,ported,f4_platform::settings::SettingsFiles::add_plugins,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140d41f30,ported,f4_platform::files::Files::add_all,
 0x140d42030,dropped,,nothing in the executable refers to it
 0x140d42060,todo,,
@@ -2497,7 +2497,7 @@ address,status,rust_path,note
 0x140d47280,todo,,
 0x140d47880,todo,,
 0x140d478b0,todo,,
-0x140d47940,todo,,
+0x140d47940,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x140d47980,todo,,
 0x140d479b0,todo,,
 0x140d479e0,todo,,
@@ -2571,7 +2571,7 @@ address,status,rust_path,note
 0x140d492d0,todo,,
 0x140d49320,dropped,,nothing in the executable refers to it
 0x140d493c0,todo,,
-0x140d49420,todo,,
+0x140d49420,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x140d494a0,todo,,
 0x140d49510,dropped,,nothing in the executable refers to it
 0x140d49570,dropped,,nothing in the executable refers to it
@@ -2624,7 +2624,7 @@ address,status,rust_path,note
 0x140d4a790,todo,,
 0x140d4a810,dropped,,nothing in the executable refers to it
 0x140d4a870,todo,,
-0x140d4a8f0,todo,,
+0x140d4a8f0,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x140d4a950,dropped,,nothing in the executable refers to it
 0x140d4a9b0,dropped,,nothing in the executable refers to it
 0x140d4aa20,todo,,
@@ -2720,7 +2720,7 @@ address,status,rust_path,note
 0x140d4d240,dropped,,nothing in the executable refers to it
 0x140d4d270,dropped,,nothing in the executable refers to it
 0x140d4d280,dropped,,nothing in the executable refers to it
-0x140d4d290,todo,,
+0x140d4d290,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
 0x140d4d320,todo,,
 0x140d4d390,todo,,
 0x140d4d3c0,dropped,,nothing in the executable refers to it

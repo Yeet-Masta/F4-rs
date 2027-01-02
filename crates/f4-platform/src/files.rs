@@ -4,7 +4,7 @@ use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
     fs, io,
-    path::PathBuf,
+    path::{Component, Path, PathBuf},
 };
 
 use f4_formats::{
@@ -205,20 +205,8 @@ impl Files {
         Texture::read(&self.read(path)?)
     }
 
-    /// Where a file or folder is in the `Data` folder. The letters of its name may differ in case.
     fn loose(&self, path: &str) -> Option<PathBuf> {
-        parts(path).try_fold(self.data.clone(), |folder, name| {
-            // Names never lead out of the folder.
-            if name == ".." {
-                return None;
-            }
-            let exact = folder.join(name);
-            if exact.exists() {
-                return Some(exact);
-            }
-            let mut entries = fs::read_dir(folder).ok()?.filter_map(std::result::Result::ok);
-            entries.find(|entry| entry.file_name().eq_ignore_ascii_case(name)).map(|entry| entry.path())
-        })
+        find(&self.data, path)
     }
 
     /// The archives of an official add-on, without its voices.
@@ -243,6 +231,22 @@ impl Files {
         self.add_archive(&format!("{name} - Main.ba2"))?;
         self.add_archive(&format!("{name} - Textures.ba2"))
     }
+}
+
+/// Where a file or folder is in this folder. The letters of its name may differ in case.
+pub(crate) fn find(folder: &Path, path: &str) -> Option<PathBuf> {
+    parts(path).try_fold(folder.to_owned(), |folder, name| {
+        // Names never lead out of the folder: neither `..` nor the letter of a drive.
+        if !matches!(Path::new(name).components().next(), Some(Component::Normal(_))) {
+            return None;
+        }
+        let exact = folder.join(name);
+        if exact.exists() {
+            return Some(exact);
+        }
+        let mut entries = fs::read_dir(folder).ok()?.filter_map(std::result::Result::ok);
+        entries.find(|entry| entry.file_name().eq_ignore_ascii_case(name)).map(|entry| entry.path())
+    })
 }
 
 /// Makes a path begin with a folder such as `Meshes\`: cuts off what is in front of the folder, or adds the
@@ -286,19 +290,19 @@ fn parts(path: &str) -> impl Iterator<Item = &str> {
     path.split(['\\', '/']).filter(|part| !part.is_empty() && *part != ".")
 }
 
-fn without_extension(name: &str) -> &str {
+pub(crate) fn without_extension(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(name, _)| name)
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A folder for one test, which is deleted at the end.
-    struct Folder(PathBuf);
+    pub(crate) struct Folder(pub(crate) PathBuf);
 
     impl Folder {
-        fn new(name: &str, files: &[(&str, &[u8])]) -> Self {
+        pub(crate) fn new(name: &str, files: &[(&str, &[u8])]) -> Self {
             let folder = std::env::temp_dir().join(format!("f4-files-{}-{name}", std::process::id()));
             for (path, contents) in files {
                 let path = folder.join(path);

@@ -8,5 +8,8 @@
 
 pub mod camera;
 pub mod engine;
+pub mod hacking;
+pub mod magic;
+pub mod scripts;
 
 pub use engine::Engine;

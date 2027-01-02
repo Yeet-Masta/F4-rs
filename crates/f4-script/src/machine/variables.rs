@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use f4_core::name::Name;
 
-use super::{Execution, Frame};
+use super::Execution;
 use crate::{
     Surroundings,
     class::{Operand, Place, Type},
@@ -32,12 +32,6 @@ pub(super) enum Misfit {
     Nothing,
 }
 
-impl Frame {
-    fn object(&self) -> Option<ObjectId> {
-        if let Variable::Object(_, object) = self.receiver { object } else { None }
-    }
-}
-
 impl<E: Surroundings> Execution<'_, E> {
     /// What an operand has now, or nothing if it is a variable that is not there.
     pub(super) fn value(&mut self, operand: &Operand) -> Option<Variable> {
@@ -52,9 +46,9 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     fn value_at(&mut self, place: Place) -> Option<Variable> {
-        let frame = self.frames.last()?;
+        let frame = self.stack.frames.last()?;
         match place {
-            Place::Local(index) => self.variables.get(frame.first + index).cloned(),
+            Place::Local(index) => self.stack.variables.get(frame.first + index).cloned(),
             Place::Member(index) => self.at(Location::Member(frame.object()?, index)).cloned(),
             Place::Receiver => Some(frame.receiver.clone()),
             Place::State => {
@@ -76,7 +70,7 @@ impl<E: Surroundings> Execution<'_, E> {
     pub(super) fn at(&self, location: Location) -> Option<&Variable> {
         let heap = &self.machine.heap;
         match location {
-            Location::Local(index) => self.variables.get(index),
+            Location::Local(index) => self.stack.variables.get(index),
             Location::Member(object, index) => heap.objects.get(object)?.variables.get(index),
             Location::Item(array, index) => heap.arrays.get(array)?.items.get(index),
             Location::Field(record, index) => heap.records.get(record)?.get(index),
@@ -86,7 +80,7 @@ impl<E: Surroundings> Execution<'_, E> {
     pub(super) fn at_mut(&mut self, location: Location) -> Option<&mut Variable> {
         let heap = &mut self.machine.heap;
         match location {
-            Location::Local(index) => self.variables.get_mut(index),
+            Location::Local(index) => self.stack.variables.get_mut(index),
             Location::Member(object, index) => heap.objects.get_mut(object)?.variables.get_mut(index),
             Location::Item(array, index) => heap.arrays.get_mut(array)?.items.get_mut(index),
             Location::Field(record, index) => heap.records.get_mut(record)?.get_mut(index),
@@ -95,7 +89,7 @@ impl<E: Surroundings> Execution<'_, E> {
 
     /// Finds what a place is, to change it.
     pub(super) fn goal(&mut self, place: Place) -> Option<Goal> {
-        let frame = self.frames.last()?;
+        let frame = self.stack.frames.last()?;
         let object = frame.object();
         let problem = match (place, object) {
             (Place::Local(index), _) => return Some(Goal::Variable(Location::Local(frame.first + index))),
@@ -114,7 +108,7 @@ impl<E: Surroundings> Execution<'_, E> {
     pub(super) fn source(&mut self, place: Place) -> Option<Variable> {
         Some(match self.goal(place)? {
             Goal::Variable(location) => self.at(location)?.clone(),
-            Goal::Receiver => self.frames.last()?.receiver.clone(),
+            Goal::Receiver => self.stack.frames.last()?.receiver.clone(),
             // This is neither an array nor a struct, and whoever asks says so.
             Goal::State(_) => Variable::None,
         })
@@ -176,7 +170,7 @@ impl<E: Surroundings> Execution<'_, E> {
 
     /// What messages call a place.
     fn name_of(&self, place: Place) -> Name {
-        let frame = self.frames.last();
+        let frame = self.stack.frames.last();
         let found = match place {
             Place::Local(index) => frame.and_then(|frame| frame.function.variable_name(index)),
             Place::Member(index) => {
