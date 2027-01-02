@@ -3,14 +3,15 @@
 use std::cmp::Ordering;
 
 use f4_forms::{
-    Form, FormId, Forms, Link,
+    Any, Form, FormId, Forms, Link,
     condition::{Condition, Conditions},
     keyword::{Keyword, KeywordKind},
     part::Recipe,
     perk::Perk,
 };
 
-use super::{Judge, sorting::sort, title_of};
+use super::{Catalog, Judge, Needs, bench::Bench, ingredients, sorting::sort, title_of};
+use crate::inventory::moving::Supply as Chance;
 
 /// The number of the function for conditions that says which rank of a perk somebody has.
 const HAS_PERK: u16 = 448;
@@ -31,6 +32,8 @@ pub struct Offer<'a> {
     pub recipe: &'a Form<Recipe>,
     /// What it makes.
     pub product: FormId,
+    /// What it takes.
+    pub ingredients: Vec<(Link<Any>, u32)>,
     /// The perks that it needs.
     pub perks: Vec<NeededPerk>,
 }
@@ -71,10 +74,22 @@ impl<'a> Menu<'a> {
     }
 
     /// The recipes of a category. Those that need higher ranks of perks come later, otherwise they are sorted by name.
-    pub fn offers(&self, category: Link<Keyword>, forms: &Forms) -> Vec<Offer<'a>> {
+    ///
+    /// `chance` decides if an ingredient comes from a leveled list.
+    pub fn offers(&self, category: Link<Keyword>, chance: &mut dyn Chance, catalog: &Catalog<'_>) -> Vec<Offer<'a>> {
+        /// What is made here has no rank.
+        const RANK: u8 = 0;
+        let forms = catalog.forms;
         let is_in = |recipe: &&&Form<Recipe>| categories_of(&recipe.data, forms).any(|other| other.id == category.id);
-        let mut offers: Vec<_> =
-            self.recipes.iter().filter(is_in).filter_map(|recipe| Offer::new(recipe, forms)).collect();
+        let offers = self.recipes.iter().filter(is_in).filter_map(|recipe| {
+            Some(Offer {
+                recipe,
+                product: recipe.data.product?.id,
+                ingredients: ingredients(&recipe.data, RANK, chance, catalog),
+                perks: needed_perks(&recipe.data.conditions, forms),
+            })
+        });
+        let mut offers: Vec<_> = offers.collect();
         let rank = |offer: &Offer<'_>| offer.perks.iter().map(|perk| perk.rank).max().unwrap_or(0);
         sort(&mut offers, |left, right| {
             let names = || by_title(title_of(left.product, forms), title_of(right.product, forms));
@@ -84,10 +99,10 @@ impl<'a> Menu<'a> {
     }
 }
 
-impl<'a> Offer<'a> {
-    fn new(recipe: &'a Form<Recipe>, forms: &Forms) -> Option<Self> {
-        let product = recipe.data.product?.id;
-        Some(Self { recipe, product, perks: needed_perks(&recipe.data.conditions, forms) })
+impl Offer<'_> {
+    /// Whether it can be made.
+    pub fn can_be_made(&self, bench: &Bench, judge: Judge<'_>, catalog: &Catalog<'_>) -> bool {
+        self.recipe.data.conditions.hold(judge) && bench.has(&Needs::new(&self.ingredients), catalog)
     }
 }
 

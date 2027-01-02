@@ -76,9 +76,14 @@ impl Bench {
     }
 
     /// What something costs, or nothing if there is not enough for it.
+    ///
+    /// As in the original, it does not matter if [`Self::choose`] finds less than enough. That happens if a recipe takes
+    /// junk as it is and also a component that is in it.
     pub fn bill(&mut self, needs: &Needs<'_>, catalog: &Catalog<'_>) -> Option<Bill> {
-        let choice = self.choose(needs, catalog);
-        choice.is_enough.then(|| Bill { left_over: left_over(needs, &choice.things, catalog), used: choice.things })
+        self.has(needs, catalog).then(|| {
+            let used = self.choose(needs, catalog).things;
+            Bill { left_over: left_over(needs, &used, catalog), used }
+        })
     }
 }
 
@@ -99,14 +104,11 @@ impl Stock {
 /// What is left over of things that are used up, if more components are in them than needed.
 pub fn left_over(needs: &Needs<'_>, used: &[(FormId, u32)], catalog: &Catalog<'_>) -> Vec<(FormId, u32)> {
     let mut junk = used.to_vec();
-    for &(ingredient, count) in needs.ingredients {
-        junk.retain_mut(|(object, used)| {
-            if *object == ingredient.id {
-                *used = used.wrapping_sub(count);
-            }
-            *object != ingredient.id || *used != 0
-        });
-    }
+    // What is used as it is leaves nothing over. As in the original, if some of the same kind is also taken apart, all of
+    // it counts as if it were.
+    junk.retain(|&(object, used)| {
+        needs.ingredients.iter().all(|&(ingredient, count)| (ingredient.id, count) != (object, used))
+    });
 
     let mut rest: Vec<(FormId, u32)> = Vec::new();
     for &(ingredient, count) in needs.ingredients {

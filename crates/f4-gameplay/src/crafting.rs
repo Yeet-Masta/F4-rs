@@ -32,7 +32,7 @@ use f4_forms::{
     store::Stored,
 };
 
-use crate::inventory::worth::Carried;
+use crate::inventory::{moving::Supply as Chance, worth::Carried};
 
 /// Says whether a condition is true.
 pub type Judge<'a> = &'a dyn Fn(&Condition) -> bool;
@@ -63,10 +63,8 @@ impl<'a> Needs<'a> {
 /// The forms that the rules of workbenches are about, from the default objects of the plugins.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BenchForms {
-    /// The label of parts that stand for having none.
+    /// The label of parts that stand for having none. One does not get them back when another one takes their place.
     pub no_part: Option<Link<Keyword>>,
-    /// The label of parts that one does not get back when another one takes their place.
-    pub not_loose: Option<Link<Keyword>>,
     /// The label of recipes that say what things give that are taken apart.
     pub scrap_recipe: Option<Link<Keyword>>,
     /// The label of things that cannot be taken apart.
@@ -78,15 +76,18 @@ pub struct BenchForms {
 }
 
 impl BenchForms {
-    /// Finds them by the names of the default objects.
+    /// Finds them by the names and keys of the default objects.
     pub fn find(forms: &Forms) -> Self {
+        /// The key of "Keyword - nullptr MOD".
+        const NO_PART: &[u8; 4] = b"CNMK";
         fn find<T: Stored>(name: &str, forms: &Forms) -> Option<Link<T>> {
             let object = forms.default_objects.get(forms.named(Name::new(name))?)?.data.form?;
             forms.get(Link::<T>::new(object.id)).map(|form| Link::new(form.id))
         }
+        let keyed = forms.default_object_lists.iter().filter_map(|list| *list.data.forms.get(NO_PART)?).last();
+        let no_part = keyed.and_then(|label| forms.keywords.get(label.id));
         Self {
-            no_part: find("InspectMenu_NullMod_DO", forms),
-            not_loose: find("ModNoLooseMod_DO", forms),
+            no_part: no_part.map(|label| Link::new(label.id)),
             scrap_recipe: find("WorkbenchScrappableKeyword", forms),
             not_scrap: find("UnscrappableObject_DO", forms),
             skill_labels: find("ModCreationSkillKeywordList_DO", forms),
@@ -211,4 +212,23 @@ pub fn worth(recipe: &Form<Recipe>, magic_cost: &dyn Fn(FormId) -> f32, forms: &
     let ingredients = recipe.data.ingredients.iter();
     ingredients
         .fold(0, |sum, (ingredient, count)| sum.wrapping_add(price(ingredient.id).wrapping_mul(count.cast_signed())))
+}
+
+/// What a recipe takes. Leveled lists give something for the rank of the part that is made, as if it were a level.
+fn ingredients(recipe: &Recipe, rank: u8, chance: &mut dyn Chance, catalog: &Catalog<'_>) -> Vec<(Link<Any>, u32)> {
+    let mut all: Vec<(Link<Any>, u32)> = Vec::new();
+    let mut add = |ingredient: Link<Any>, count| match all.iter_mut().find(|(other, _)| *other == ingredient) {
+        Some((_, sum)) => *sum = sum.wrapping_add(count),
+        None => all.push((ingredient, count)),
+    };
+    for &(ingredient, count) in &recipe.ingredients {
+        if catalog.forms.leveled_items.get(ingredient.id).is_some() {
+            for taken in chance.draw(ingredient.id, rank.into(), count as u16) {
+                add(Link::new(taken.form), taken.count.cast_unsigned());
+            }
+        } else {
+            add(ingredient, count);
+        }
+    }
+    all
 }

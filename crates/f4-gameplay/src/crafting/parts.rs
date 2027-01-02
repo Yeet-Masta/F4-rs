@@ -14,6 +14,7 @@ use f4_forms::{
 use super::{
     Catalog, Judge, Needs,
     bench::Bench,
+    ingredients,
     recipes::{NeededPerk, is_shown, needed_perks},
     sorting::sort,
     stock::Stock,
@@ -212,7 +213,7 @@ fn came_off(before: &Assembly, after: &Assembly, catalog: &Catalog<'_>) -> Vec<(
         let part = &catalog.forms.get(old.part)?.data;
         let item = catalog.forms.misc_items.get(part.loose_item?.id)?.id;
         let is_kept = after.parts.iter().any(|new| new.part == old.part && new.rank == old.rank);
-        let is_gone = catalog.bench_forms.not_loose.is_some_and(|label| has_label(part, label));
+        let is_gone = catalog.bench_forms.no_part.is_some_and(|label| has_label(part, label));
         (!is_kept && !is_gone).then_some((item, old.rank))
     };
     before.parts.iter().filter_map(item).collect()
@@ -227,23 +228,4 @@ fn has_label(part: &Part, label: Link<Keyword>) -> bool {
 fn is_for(part: &Part, place: Link<Keyword>, catalog: &Catalog<'_>) -> bool {
     let is_place = |label: &Form<Keyword>| label.data.kind == KeywordKind::AttachPoint;
     part.attach_point == Some(place) && catalog.forms.get(place).is_some_and(is_place)
-}
-
-/// What it takes to make a part of this rank. Leveled lists give something for the rank, as if it were a level.
-pub fn ingredients(recipe: &Recipe, rank: u8, chance: &mut dyn Chance, catalog: &Catalog<'_>) -> Vec<(Link<Any>, u32)> {
-    let mut all: Vec<(Link<Any>, u32)> = Vec::new();
-    let mut add = |ingredient: Link<Any>, count| match all.iter_mut().find(|(other, _)| *other == ingredient) {
-        Some((_, sum)) => *sum = sum.wrapping_add(count),
-        None => all.push((ingredient, count)),
-    };
-    for &(ingredient, count) in &recipe.ingredients {
-        if catalog.forms.leveled_items.get(ingredient.id).is_some() {
-            for taken in chance.draw(ingredient.id, rank.into(), count as u16) {
-                add(Link::new(taken.form), taken.count.cast_unsigned());
-            }
-        } else {
-            add(ingredient, count);
-        }
-    }
-    all
 }
