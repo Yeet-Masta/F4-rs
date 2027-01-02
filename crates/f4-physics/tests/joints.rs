@@ -335,6 +335,27 @@ fn bodies_know_with_whom_they_are_joined() {
 }
 
 #[test]
+fn what_a_joint_holds_rests_together() {
+    for is_held in [true, false] {
+        // The second body turns around its own middle, so the first one stands still.
+        let bodies = [Vec3::ZERO, Vec3::X].map(|place| block(Motion::Dynamic, place)).to_vec();
+        let ball = Joint { turn: [Limit::Free; 3], ..joint(Some(1), [Vec3::X, Vec3::ZERO]) };
+        let mut engine = engine(Vec3::ZERO);
+        let key = engine.add(&System { bodies, joints: vec![ball] }, &Transform::IDENTITY);
+        let [first, second] = engine.bodies(key).try_into().unwrap();
+        engine.hold_joints(&[first, second], is_held);
+        set_speed(&mut engine, second, Vec3::ZERO, Vec3::X);
+        run(&mut engine, 200);
+        let awake = [first, second].map(|body| engine.body(body).unwrap().is_awake);
+        assert_eq!(awake, [is_held, true]);
+        set_speed(&mut engine, second, Vec3::ZERO, Vec3::ZERO);
+        run(&mut engine, 200);
+        let awake = [first, second].map(|body| engine.body(body).unwrap().is_awake);
+        assert_eq!(awake, [false; 2]);
+    }
+}
+
+#[test]
 fn a_joint_wakes_what_rests_if_the_other_body_is_awake() {
     let bodies = [Vec3::ZERO, Vec3::X].map(|place| block(Motion::Dynamic, place)).to_vec();
     let system = System { bodies, joints: vec![joint(Some(1), [Vec3::X, Vec3::ZERO])] };

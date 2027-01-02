@@ -132,8 +132,8 @@ address,status,rust_path,note
 0x1414b98c0,dropped,,nothing in the executable refers to it
 0x1414b9980,dropped,,nothing in the executable refers to it
 0x1414b9a60,dropped,,nothing in the executable refers to it
-0x1414b9c20,todo,,
-0x1414b9c70,todo,,
+0x1414b9c20,dropped,,a belt is plain data (engine/rules.rs)
+0x1414b9c70,ported,f4_physics::engine::rules::Belt::drag,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x1414b9e50,dropped,,nothing in the executable refers to it
 0x1414b9ea0,dropped,,nothing in the executable refers to it
 0x1414b9f20,generated,,
@@ -208,7 +208,7 @@ address,status,rust_path,note
 0x1414c3270,todo,,
 0x1414c35b0,todo,,
 0x1414c3620,ported,f4_physics::distance::meeting,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
-0x1414c41f0,ported,f4_physics::engine::joint::Engine::wake_joined,crates/f4-physics/tests/joints.rs::a_joint_wakes_what_rests_if_the_other_body_is_awake
+0x1414c41f0,ported,f4_physics::engine::sleep::Engine::tie,crates/f4-physics/tests/joints.rs::a_joint_wakes_what_rests_if_the_other_body_is_awake
 0x1414c4430,ported,f4_physics::engine::member::Engine::still_if_alone,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c44a0,todo,,
 0x1414c4a80,todo,,
@@ -534,13 +534,13 @@ address,status,rust_path,note
 0x1414d4100,todo,,
 0x1414d4110,todo,,
 0x1414d4120,dropped,,it tells which functions the game has to call
-0x1414d4130,todo,,
+0x1414d4130,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1414d4140,todo,,
-0x1414d4150,todo,,
-0x1414d4160,todo,,
-0x1414d4170,todo,,
-0x1414d4180,todo,,
-0x1414d4190,todo,,
+0x1414d4150,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4160,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4170,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4180,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4190,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1414d41a0,dropped,,nothing in the executable refers to it
 0x1414d4200,dropped,,nothing in the executable refers to it
 0x1414d42b0,dropped,,"messages, timers and checks for developers"
@@ -2703,14 +2703,14 @@ address,status,rust_path,note
 0x1416a49a0,dropped,,nothing in the executable refers to it
 0x1416a4a40,dropped,,nothing in the executable refers to it
 0x1416a4ad0,dropped,,nothing in the executable refers to it
-0x1416a4b90,todo,,
-0x1416a4bc0,todo,,
-0x1416a4cc0,todo,,
-0x1416a4d30,todo,,
+0x1416a4b90,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4bc0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4cc0,dropped,,crate std
+0x1416a4d30,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1416a4df0,dropped,,nothing in the executable refers to it
-0x1416a4ea0,todo,,
-0x1416a4ec0,todo,,
-0x1416a4ee0,todo,,
+0x1416a4ea0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4ec0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4ee0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1416a5010,dropped,,only functions that nothing reaches refer to it
 0x1416a5fe0,todo,,
 0x1416a6060,generated,,
@@ -2730,14 +2730,14 @@ address,status,rust_path,note
 0x1416b2ba0,ported,f4_physics::engine::solver::friction::Friction::let_go,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x1416b2c10,todo,,
 0x1416b2c20,dropped,,nothing in the executable refers to it
-0x1416b2c40,todo,,
-0x1416b2ce0,todo,,
+0x1416b2c40,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x1416b2ce0,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
 0x1416b2d90,dropped,,nothing in the executable refers to it
-0x1416b2e70,todo,,
+0x1416b2e70,ported,f4_physics::engine::solver::friction::Friction::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x1416b3140,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x1416b3160,ported,f4_physics::engine::solver::contact::Prepared::points_now,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
-0x1416b34a0,todo,,
-0x1416b3510,todo,,
+0x1416b34a0,ported,f4_physics::engine::solver::contact::Prepared::go_on,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x1416b3510,ported,f4_physics::engine::solver::contact::Prepared::go_on,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
 0x1416b35e0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b3610,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b3640,dropped,,only functions that nothing reaches refer to it
@@ -3069,15 +3069,15 @@ address,status,rust_path,note
 0x141723910,dropped,,nothing in the executable refers to it
 0x141723960,dropped,,nothing in the executable refers to it
 0x141723a50,dropped,,nothing in the executable refers to it
-0x141739a00,todo,,
-0x141739a20,todo,,
-0x141739a40,todo,,
-0x141739a60,todo,,
-0x141739a80,todo,,
-0x141739aa0,todo,,
+0x141739a00,dropped,,it writes text for developers
+0x141739a20,dropped,,it writes text for developers
+0x141739a40,dropped,,it writes text for developers
+0x141739a60,dropped,,it writes text for developers
+0x141739a80,dropped,,it writes text for developers
+0x141739aa0,dropped,,it writes text for developers
 0x141739b30,todo,,
-0x141739d60,todo,,
-0x141739e80,todo,,
+0x141739d60,dropped,,it writes text for developers
+0x141739e80,dropped,,it writes text for developers
 0x14174e8b0,dropped,,nothing in the executable refers to it
 0x14174e8d0,dropped,,only functions that nothing reaches refer to it
 0x14174e900,ported,f4_physics::engine::motion::Motion::set_weight,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
@@ -3162,50 +3162,50 @@ address,status,rust_path,note
 0x141754bc0,dropped,,nothing in the executable refers to it
 0x141754c20,dropped,,nothing in the executable refers to it
 0x141754d50,dropped,,nothing in the executable refers to it
-0x141754e40,todo,,
+0x141754e40,ported,f4_physics::engine::islands::Islands::add,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x141754e90,dropped,,nothing in the executable refers to it
 0x141754eb0,dropped,,nothing in the executable refers to it
-0x141754f00,todo,,
-0x141754ff0,todo,,
+0x141754f00,dropped,,pairs that rest stay in a list with all that is remembered of them
+0x141754ff0,dropped,,crate std
 0x141755340,dropped,,nothing in the executable refers to it
 0x1417553a0,dropped,,nothing in the executable refers to it
-0x141755420,todo,,
-0x141755730,todo,,
+0x141755420,ported,f4_physics::engine::sleep::Engine::rest_together,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141755730,dropped,,pairs that rest stay in a list with all that is remembered of them
 0x141755810,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
-0x141755af0,todo,,
-0x141755c00,todo,,
+0x141755af0,ported,f4_physics::engine::member::Engine::mark,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141755c00,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x141755cb0,dropped,,only functions that nothing reaches refer to it
-0x141755d80,todo,,
-0x141755e60,todo,,
-0x141756030,todo,,
-0x1417560a0,todo,,
+0x141755d80,ported,f4_physics::engine::member::Engine::remove_system,crates/f4-physics/tests/resting.rs::nobody_hears_that_something_woke_which_is_gone
+0x141755e60,ported,f4_physics::engine::broad::Engine::wake_touched,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141756030,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1417560a0,ported,f4_physics::engine::member::Engine::wake_marked,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x1417565f0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x141756870,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x141756d60,dropped,,nothing in the executable refers to it
-0x141756de0,todo,,
-0x1417574e0,todo,,
-0x141757690,todo,,
-0x1417576c0,todo,,
-0x1417577c0,todo,,
-0x1417578c0,todo,,
-0x1417578e0,todo,,
-0x1417579e0,todo,,
-0x141757ac0,todo,,
-0x141757c20,todo,,
-0x141757d70,todo,,
-0x141757d90,todo,,
-0x141757e00,todo,,
-0x141757e90,todo,,
-0x141757ea0,todo,,
-0x141758020,todo,,
+0x141756de0,ported,f4_physics::engine::member::Engine::lay_down,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
+0x1417574e0,ported,f4_physics::engine::islands::Islands::connect,crates/f4-physics/tests/resting.rs::two_that_are_tied_while_they_rest_wake_together
+0x141757690,dropped,,"it only sorts islands so that joints find theirs, and these know it from their bodies"
+0x1417576c0,dropped,,crate std
+0x1417577c0,dropped,,crate std
+0x1417578c0,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1417578e0,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x1417579e0,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141757ac0,dropped,,nobody ever links two bodies in this way
+0x141757c20,dropped,,nobody ever links two bodies in this way
+0x141757d70,dropped,,crate std
+0x141757d90,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141757e00,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141757e90,dropped,,crate std
+0x141757ea0,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x141758020,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x1417587d0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x141758d20,dropped,,only functions that nothing reaches refer to it
 0x141758f70,dropped,,nothing in the executable refers to it
 0x141758fa0,dropped,,nothing in the executable refers to it
 0x141759010,dropped,,nothing in the executable refers to it
 0x141759050,dropped,,nothing in the executable refers to it
-0x141759070,todo,,
-0x141759150,todo,,
+0x141759070,dropped,,pairs that rest stay in a list with all that is remembered of them
+0x141759150,dropped,,"it only sorts islands so that joints find theirs, and these know it from their bodies"
 0x141759500,dropped,,nothing in the executable refers to it
 0x141759560,dropped,,nothing in the executable refers to it
 0x1417595c0,dropped,,nothing in the executable refers to it
@@ -3214,7 +3214,7 @@ address,status,rust_path,note
 0x141759730,dropped,,nothing in the executable refers to it
 0x141759790,dropped,,nothing in the executable refers to it
 0x1417597f0,dropped,,nothing in the executable refers to it
-0x141759890,todo,,
+0x141759890,dropped,,crate std
 0x141759950,dropped,,nothing in the executable refers to it
 0x1417599b0,dropped,,nothing in the executable refers to it
 0x1417599e0,dropped,,nothing in the executable refers to it
@@ -3224,7 +3224,7 @@ address,status,rust_path,note
 0x141759ac0,dropped,,nothing in the executable refers to it
 0x141759c40,dropped,,nothing in the executable refers to it
 0x141759c80,dropped,,nothing in the executable refers to it
-0x141759cd0,todo,,
+0x141759cd0,dropped,,crate std
 0x141759d70,dropped,,nothing in the executable refers to it
 0x141759dd0,dropped,,nothing in the executable refers to it
 0x141759e30,dropped,,nothing in the executable refers to it
@@ -3490,8 +3490,8 @@ address,status,rust_path,note
 0x141771a40,dropped,,nothing in the executable refers to it
 0x141771a70,dropped,,nothing in the executable refers to it
 0x141771aa0,dropped,,nothing in the executable refers to it
-0x141771ba0,todo,,
-0x141771c80,todo,,
+0x141771ba0,ported,f4_physics::engine::motion::Motion::new,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
+0x141771c80,ported,f4_physics::engine::sleep::stillness::Motion::watch,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
 0x141772910,ported,f4_physics::describe::EarlyContact::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::early_contacts_have_the_same_text
 0x141772a20,ported,f4_physics::describe::Note::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::early_contacts_have_the_same_text
 0x141772a50,todo,,
@@ -3680,31 +3680,31 @@ address,status,rust_path,note
 0x14177e2d0,dropped,,nothing in the executable refers to it
 0x14177e340,dropped,,nothing in the executable refers to it
 0x14177e3b0,dropped,,nothing in the executable refers to it
-0x14177e490,todo,,
-0x14177e510,todo,,
+0x14177e490,ported,f4_physics::engine::rules::Pact::new,crates/f4-oracle/tests/rest/surfaces.rs::no_push_is_harder_than_in_the_game
+0x14177e510,ported,f4_physics::engine::solver::Engine::remember_contacts,crates/f4-oracle/tests/rest/surfaces.rs::no_push_is_harder_than_in_the_game
 0x14177e5f0,todo,,
 0x14177e690,ported,f4_physics::engine::solver::Engine::remember_contacts,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
-0x14177e840,todo,,
+0x14177e840,ported,f4_physics::engine::rules::lightness,crates/f4-oracle/tests/rest/surfaces.rs::debris_gives_way_as_in_the_game
 0x14177e8e0,dropped,,nothing in the executable refers to it
-0x14177e900,todo,,
-0x14177ea10,todo,,
+0x14177e900,ported,f4_physics::engine::contact::pair::Both::tell,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
+0x14177ea10,ported,f4_physics::engine::contact::pair::Both::trust_trigger,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
 0x14177ec00,ported,f4_physics::engine::contact::pair::Both::tell,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
-0x14177eca0,todo,,
-0x14177ed10,todo,,
+0x14177eca0,dropped,,no file of the game has a trigger of this kind
+0x14177ed10,dropped,,no file of the game has a trigger of this kind
 0x14177eec0,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x14177ef00,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x14177f3b0,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
-0x14177f4b0,todo,,
-0x14177f5d0,todo,,
-0x14177f6b0,todo,,
-0x14177f810,todo,,
-0x14177f8d0,todo,,
-0x14177f8f0,todo,,
-0x14177f970,todo,,
-0x14177fa30,todo,,
+0x14177f4b0,ported,f4_physics::engine::rules::Pact::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f5d0,ported,f4_physics::engine::solver::contact::Memory::prepare,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f6b0,ported,f4_physics::engine::solver::contact::Prepared::go_on,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f810,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f8d0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x14177f8f0,ported,f4_physics::engine::solver::contact::Prepared::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
+0x14177f970,ported,f4_physics::engine::solver::contact::Prepared::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
+0x14177fa30,ported,f4_physics::engine::rules::Pact::drag,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x14177fb60,dropped,,nothing in the executable refers to it
 0x14177fba0,generated,,
-0x14177fbe0,todo,,
+0x14177fbe0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x14177fbf0,todo,,
 0x14177fc70,todo,,
 0x14177fd80,todo,,
@@ -4102,8 +4102,8 @@ address,status,rust_path,note
 0x1417bf060,generated,,
 0x1417bf070,ported,f4_physics::engine::properties::Properties::MOVING,crates/f4-oracle/tests/bodies/tables.rs::motions_have_the_same_properties
 0x1417bf1a0,todo,,
-0x1417bf270,todo,,
-0x1417bf360,todo,,
+0x1417bf270,ported,f4_physics::engine::sleep::stillness::Motion::watch,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
+0x1417bf360,ported,f4_physics::engine::sleep::stillness::Motion::watch,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
 0x1417bf3e0,dropped,,nothing in the executable refers to it
 0x1417bf560,dropped,,nothing in the executable refers to it
 0x1417bf570,dropped,,nothing in the executable refers to it
@@ -4224,14 +4224,14 @@ address,status,rust_path,note
 0x141894690,todo,,
 0x1418946b0,dropped,,nothing in the executable refers to it
 0x1418946e0,ported,f4_physics::engine::solver::friction::Friction::let_go,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
-0x141894770,todo,,
-0x1418947c0,todo,,
+0x141894770,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x1418947c0,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
 0x141894810,dropped,,nothing in the executable refers to it
 0x141894870,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1418948a0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1418948d0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1418948f0,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
-0x141894920,todo,,
+0x141894920,ported,f4_physics::engine::solver::friction::Friction::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x141894970,ported,f4_physics::engine::solver::contact::Prepared::points_now,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
 0x1418949b0,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x141894b90,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
@@ -5442,8 +5442,8 @@ address,status,rust_path,note
 0x141a7b0d0,ported,f4_physics::engine::solver::Engine::solve,untested: the original runs it only with several threads
 0x141a7b480,ported,f4_physics::engine::solver::Engine::solve,untested: the original runs it only with several threads
 0x141a7b7f0,dropped,,only functions that nothing reaches refer to it
-0x141a7c2b0,todo,,
-0x141a7c3c0,todo,,
+0x141a7c2b0,ported,f4_physics::engine::sleep::Engine::lay_to_rest,untested: the original runs it only with several threads
+0x141a7c3c0,dropped,,pairs that rest stay in a list with all that is remembered of them
 0x141a7c4e0,dropped,,nothing in the executable refers to it
 0x141a82ae0,dropped,,nothing in the executable refers to it
 0x141a89530,dropped,,nothing in the executable refers to it
@@ -6545,7 +6545,7 @@ address,status,rust_path,note
 0x141f8d6f0,dropped,,does nothing
 0x141f8d700,dropped,,nothing in the executable refers to it
 0x141f8d710,dropped,,nothing in the executable refers to it
-0x141f90cc0,todo,,
+0x141f90cc0,ported,f4_physics::engine::rules::Belt::drag,crates/f4-physics/src/engine/rules.rs::belts_move_along_slopes_as_fast_as_on_level_ground
 0x141f927b0,todo,,
 0x141f927d0,todo,,
 0x141f927e0,dropped,,nothing in the executable refers to it

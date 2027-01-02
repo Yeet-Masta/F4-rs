@@ -80,6 +80,37 @@ pub struct Motion {
     pub last_spin: Columns<1>,
 }
 
+/// A `hknpMaterial`. Most numbers have only the upper half of their bits.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct Material {
+    name: usize,
+    is_exclusive: u32,
+    flags: u32,
+    trigger: u8,
+    trigger_tolerance: u8,
+    pub friction: u16,
+    pub static_friction: u16,
+    pub bounce: u16,
+    policies: [u8; 2],
+    welding: u16,
+    pub strongest: f32,
+    /// Which part is left of a push that is harder.
+    pub left: f32,
+    /// 1 for debris, and 2 for what is heavy.
+    pub heft: u8,
+    pub heaviness: u16,
+    pub soft_force: u16,
+    pub soft_damping: u16,
+    pub soft_way_out: u8,
+    /// A `hknpSurfaceVelocity`.
+    pub belt: *const c_void,
+    distance: u16,
+    user_data: u64,
+    is_shared: bool,
+}
+
+const _: () = assert!(size_of::<Material>() == 0x50);
 const _: () = assert!(size_of::<Body>() == 0x90 && size_of::<Motion>() == 0x80);
 
 impl Body {
@@ -318,6 +349,31 @@ impl<'a> World<'a> {
         }
     }
 
+    /// `forceIslandOfBodyToDeactivate`, which the next step does.
+    pub fn let_rest(&mut self, body: Number) {
+        // SAFETY: its signature.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(*mut c_void, Number)>(0x1_4175_5c00)(self.rest(), body);
+        }
+    }
+
+    /// Lets `listener` hear of each event of a kind. It gets a `hknpEventHandlerInput` and the event, whose bodies come after
+    /// its first two numbers.
+    pub fn listen<const N: usize>(
+        &mut self,
+        kind: i32,
+        listener: unsafe extern "win64" fn(*const c_void, *const [u32; N]),
+    ) {
+        // SAFETY: the signatures of `getEventSignal`, and of the function that adds a listener to a signal.
+        unsafe {
+            let signal: unsafe extern "win64" fn(*mut Memory, i32) -> *mut c_void = self.game.function(0x1_414c_1b50);
+            let signal = signal(self.address(), kind);
+            type Listener<const N: usize> = unsafe extern "win64" fn(*const c_void, *const [u32; N]);
+            let add: unsafe extern "win64" fn(*mut c_void, Listener<N>) = self.game.function(0x1_4042_4750);
+            add(signal, listener);
+        }
+    }
+
     /// The pairs of bodies for which contacts are asked.
     pub fn new_pairs(&self) -> &[[Number; 2]] {
         // SAFETY: a `hknpCollisionCacheManager` has the list here.
@@ -485,6 +541,46 @@ impl<'a> World<'a> {
         unsafe {
             let set: unsafe extern "win64" fn(*mut Memory, Number, u16, i32) = self.game.function(0x1_414b_4bd0);
             set(self.address(), body, material, 0);
+        }
+    }
+
+    /// Gives a body a material of its own, which is the one that it has but for what `change` does to it. Its name is not
+    /// there, so that each is another one.
+    pub fn change_material(&mut self, body: Number, change: impl FnOnce(&Game, &mut Material)) {
+        const LIBRARY: usize = 0x5c8;
+        const ITEMS: usize = 0x28;
+        let library: *mut c_void = self.memory.get(LIBRARY);
+        // SAFETY: a `hknpMaterialLibrary` has a list of `hknpMaterial` here, and its `addEntry` has the place for its result
+        // second.
+        let number = unsafe {
+            let mut material = list::<Material>(library, ITEMS)[usize::from(self.body(body).material)];
+            material.name = 0;
+            change(self.game, &mut material);
+            let add: unsafe extern "win64" fn(*mut c_void, *mut u16, *const Material) =
+                self.game.function(0x1_414b_1450);
+            let mut number = 0;
+            add(library, &raw mut number, &raw const material);
+            number
+        };
+        self.set_material(body, number);
+    }
+
+    /// Lets what is behind a triangle go through it, as in each cell of the game: `TESObjectCELL::CreateWorld` gives a
+    /// `hknpBackfaceCollisionModifier` to its world.
+    pub fn open_backs(&mut self) {
+        /// The virtual functions of a `hknpBackfaceCollisionModifier`, which has nothing else.
+        const FUNCTIONS: usize = 0x1_42e3_d6c8;
+        /// It looks at all contacts of what can be moved, after everything else that does.
+        const MOVING: u32 = Body::DYNAMIC;
+        const AFTER_ALL: i32 = 1;
+        const MODIFIERS: usize = 0x150;
+
+        let modifier = Box::leak(Memory::new());
+        modifier.set(0, FUNCTIONS);
+        // SAFETY: the signature of `addModifier` of the `hknpModifierManager` in the world.
+        unsafe {
+            let add: unsafe extern "win64" fn(*mut c_void, u32, *mut Memory, i32) = self.game.function(0x1_416a_4d30);
+            add(self.memory.get(MODIFIERS), MOVING, modifier, AFTER_ALL);
         }
     }
 

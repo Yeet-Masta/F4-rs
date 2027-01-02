@@ -138,13 +138,14 @@ impl Engine {
         }
         if are_on {
             for (first, second) in changed {
-                self.wake_joined(first, second);
+                if let Some(second) = second {
+                    self.tie([first, second]);
+                }
             }
         }
     }
 
-    /// Pairs of bodies that are held by a joint and both move. What came to rest in one of them lets the other rest, and
-    /// they wake together.
+    /// Pairs of bodies that are held by a joint and both move. They rest and wake [together](super::sleep).
     pub fn joined(&self) -> impl Iterator<Item = [BodyKey; 2]> {
         let moves = |body: &BodyKey| self.bodies.get(*body).is_some_and(|body| body.is_added && body.motion.is_some());
         let pairs = self.groups.values().flat_map(|group| &group.joints).filter(|held| held.is_on);
@@ -154,19 +155,6 @@ impl Engine {
     /// The first bodies of the joints that broke in the last step.
     pub fn broken(&self) -> &[BodyKey] {
         &self.broken
-    }
-
-    /// Wakes a body if the other one that a new joint holds to it is awake.
-    pub(super) fn wake_joined(&mut self, first: BodyKey, second: Option<BodyKey>) {
-        let Some(second) = second else { return };
-        let is_awake = |body: BodyKey| self.awake.contains(&body);
-        let is_resting = |body| self.bodies.get(body).is_some_and(Body::is_resting);
-        for (one, other) in [(first, second), (second, first)] {
-            if is_resting(one) && is_awake(other) {
-                self.mark(one);
-                break;
-            }
-        }
     }
 
     /// Prepares all joints that hold something which is awake, in the order in which they are solved.

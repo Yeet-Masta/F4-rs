@@ -58,8 +58,10 @@ impl Engine {
         let joints = system.joints.iter().filter_map(keys).zip(self.joints_made..);
         let joints: Vec<_> = joints.map(|((bodies, joint), age)| Held::new(bodies, joint, age)).collect();
         self.joints_made += joints.len() as u64;
-        for &Held { bodies: (first, second), .. } in &joints {
-            self.wake_joined(first, second);
+        for held in &joints {
+            if let (first, Some(second)) = held.bodies {
+                self.tie([first, second]);
+            }
         }
         self.groups.insert(key, Group { joints, drive: None });
         key
@@ -246,6 +248,7 @@ impl Engine {
         for &key in &bodies {
             self.let_go(key);
             self.bodies.remove(key);
+            self.rulebook.forget(key);
             self.todo_for(key).is_gone = true;
         }
         self.world.take_out(system);
@@ -253,6 +256,8 @@ impl Engine {
         self.triggers.retain(|body| self.bodies.contains_key(*body));
         self.woken.retain(|body| self.bodies.contains_key(*body));
         self.tired.retain(|body| self.bodies.contains_key(*body));
+        self.roused.retain(|body| self.bodies.contains_key(*body));
+        self.rested.retain(|body| self.bodies.contains_key(*body));
     }
 
     /// Takes the bodies of a system out of the world, but keeps them, so that they can [come back](Self::show).
@@ -588,6 +593,14 @@ impl Engine {
         {
             self.still(motion);
         }
+    }
+
+    /// Takes a motion and all its bodies from those that are awake.
+    pub(super) fn stop_motion(&mut self, key: MotionKey) {
+        for body in self.motions.get(key).map(|motion| motion.bodies.clone()).unwrap_or_default() {
+            self.stop_one(body);
+        }
+        self.still(key);
     }
 
     /// Lets the solver move a motion.

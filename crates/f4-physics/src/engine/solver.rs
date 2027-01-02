@@ -9,6 +9,7 @@
 //!    by the next, and gets better from round to round. At the end of a round, everything goes on a little, and falls.
 //! 3. Each motion goes as far as all rounds together let it, its speed gets less by its damping, and its bodies follow.
 //! 4. What was pushed how hard is remembered for the next step, and [told](Push).
+//! 5. What has stood still for long enough comes to [rest](super::sleep).
 //!
 //! # Order
 //!
@@ -42,9 +43,10 @@ pub use self::{
 
 use self::contact::{Prepared, Solved, Task};
 use super::{
-    Engine,
+    Engine, MotionKey,
     cells::{self, Cells, Link},
     contact::PieceKey,
+    rules::Exceeded,
 };
 use crate::BodyKey;
 
@@ -123,6 +125,11 @@ impl Pace {
 pub trait Hold {
     /// Changes the speeds of motions in a round of a step, after joints and before contacts do. Rounds count from 0.
     fn hold(&mut self, round: usize, pace: &Pace, movers: &mut Movers);
+
+    /// The bodies that it holds together, which therefore [rest](super::sleep) together.
+    fn joined(&self) -> &[[BodyKey; 2]] {
+        &[]
+    }
 }
 
 /// Nothing is held.
@@ -166,6 +173,8 @@ impl Engine {
     pub fn solve(&mut self, held: &mut impl Hold) {
         self.pushes.clear();
         self.broken.clear();
+        self.exceeded.clear();
+        self.rested.clear();
         if self.seconds.is_nan() || self.seconds <= 0.0 {
             return;
         }
@@ -176,23 +185,29 @@ impl Engine {
         let links: Vec<_> = self.contacts.found().iter().map(|found| (found.is_fixed, found.link)).collect();
         let order = order(&links);
         for round in 0..pace.rounds {
-            let is_last = round + 1 == pace.rounds;
             joints.hold(round, &pace, &mut movers);
             held.hold(round, &pace, &mut movers);
             for job in order.iter().flat_map(|part| part.clone()) {
                 let Some(Job { prepared, movers: places, solved }) = jobs.get_mut(job) else { continue };
                 let mut pair = movers.pair(*places);
-                prepared.solve(&mut pair, is_last, solved);
+                prepared.solve(&mut pair, round, &pace, solved);
                 movers.set_pair(*places, pair);
             }
-            if !is_last {
+            if round + 1 < pace.rounds {
                 movers.go_on(&pace);
             }
         }
         self.remember_joints(joints, &movers, &pace);
-        self.go(|motion| movers.finish(motion, &pace));
+        self.go(|motion| {
+            let before = motion.last_velocity;
+            movers.finish(motion, &pace);
+            motion.watch(before);
+        });
         self.remember_contacts(jobs, &pace);
-        self.change_cells();
+        let cells = self.nearest_cells();
+        let joined: Vec<_> = self.joined().chain(held.joined().iter().copied()).collect();
+        self.lay_to_rest(&joined);
+        self.change_cells(&cells);
     }
 
     /// The contacts that pushed in the last step, in the order of [`Contacts::found`](super::contact::Contacts::found).
@@ -216,9 +231,11 @@ impl Engine {
             let places = motions.map(|motion| movers.place_of(motion));
             let ends = places.map(|place| ends[place]);
             let count = found.contact.points().len();
+            let pact = self.pact(found);
             let surface = self.contacts.surface_mut(found)?;
             let marks = surface.point_marks();
-            let task = Task { contact: &found.contact, marks, grip: found.grip, ends, weight, pace };
+            let task =
+                Task { contact: &found.contact, marks, grip: found.grip, pact: pact.as_ref(), ends, weight, pace };
             let prepared = surface.memory.prepare(&task, &mut surface.points[..count], found.is_kept);
             Some(Job { prepared, movers: places, solved: Solved::default() })
         });
@@ -254,20 +271,30 @@ impl Engine {
                     begins: !pushed_before,
                 });
             }
+            if let Some(impulse) = solved.exceeded {
+                self.exceeded.push(Exceeded { bodies: found.bodies, impulse });
+            }
+            // On a belt, everything goes on although nothing slides.
+            let has_belt = prepared.has_belt();
             surface.memory.keep(prepared, &solved);
-            surface.sticks = surface.memory.slide.held == 1.0;
+            surface.sticks = surface.memory.slide.held == 1.0 && !has_belt;
         }
         self.contacts.found = found;
     }
 
-    /// Puts motions into other cells that came nearer to them, and moves the cells along.
-    fn change_cells(&mut self) {
+    /// The cells that are nearest to all motions that are awake, and the centers of these.
+    fn nearest_cells(&self) -> Vec<(MotionKey, u8, Vec3)> {
         let awake = self.moving.iter().flatten().filter_map(|&key| Some((key, self.motions.get(key)?.center)));
-        let places: Vec<_> = awake.map(|(key, center)| (key, self.cells.nearest(center), center)).collect();
-        for &(key, cell, _) in &places {
+        awake.map(|(key, center)| (key, self.cells.nearest(center), center)).collect()
+    }
+
+    /// Puts motions into other cells that came nearer to them, and moves the cells along. What has just come to rest is
+    /// still among them, as in the original.
+    fn change_cells(&mut self, places: &[(MotionKey, u8, Vec3)]) {
+        for &(key, cell, _) in places {
             self.move_to_cell(key, cell);
         }
-        self.cells.recount(places.into_iter().map(|(_, cell, center)| (cell, center)));
+        self.cells.recount(places.iter().map(|&(_, cell, center)| (cell, center)));
     }
 }
 

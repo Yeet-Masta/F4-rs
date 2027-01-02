@@ -3,6 +3,9 @@
 //! [`Contacts`] knows all pairs of bodies that are near each other, and where they touched. Each step adds the pairs that
 //! came near, forgets those that are apart, and looks at the others. What did not move much is not looked at.
 //!
+//! Triangles have a front and a back. What is behind one goes through it, so that nothing gets caught that is inside of
+//! something by mistake.
+//!
 //! # Order
 //!
 //! The solver takes contacts one after the other, so their order changes what comes out. It is as in the original:
@@ -82,6 +85,8 @@ pub struct Found {
     pub is_kept: bool,
     /// How their surfaces act on each other.
     pub grip: Grip,
+    /// The places of both materials in the lists of their bodies.
+    pub materials: [u16; 2],
     /// The places of the pair and of its pieces.
     place: (usize, usize, usize),
 }

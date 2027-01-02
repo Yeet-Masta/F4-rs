@@ -1,8 +1,9 @@
 //! Bodies that move: a port of the original's engine, Havok.
 //!
 //! [`Engine`] takes bodies, knows how each of them moves, changes it when it is told to, finds where they touch, and
-//! pushes them apart there, while [joints](joint) hold them together. **Nothing comes to rest.** A step has three pieces:
-//! [`Engine::begin_step`], then [`Engine::solve`], which takes what else holds bodies, and then [`Engine::finish`].
+//! pushes them apart there, while [joints](joint) hold them together, until they come to [rest](sleep). A step has three
+//! pieces: [`Engine::begin_step`], then [`Engine::solve`], which takes what else holds bodies, and then
+//! [`Engine::finish`].
 //!
 //! # What a step needs, and where it is
 //!
@@ -49,8 +50,8 @@ mod packed;
 pub mod properties;
 pub mod quality;
 mod reach;
-mod rules;
-mod sleep;
+pub mod rules;
+pub mod sleep;
 pub mod solver;
 mod step;
 pub mod touches;
@@ -72,6 +73,7 @@ use self::{
     islands::Islands,
     joint::Held,
     motion::Motion,
+    rules::{Exceeded, Rulebook},
     solver::Push,
     touches::Touches,
 };
@@ -110,6 +112,9 @@ pub struct Engine {
     woken: Vec<BodyKey>,
     /// The bodies that somebody wants to rest. The next step sees to it.
     tired: Vec<BodyKey>,
+    /// The bodies that woke for the last step, and those that came to rest in it.
+    roused: Vec<BodyKey>,
+    rested: Vec<BodyKey>,
     grid: Grid,
     /// The bodies that are in the world, by their cells on the grid.
     surroundings: Surroundings,
@@ -123,6 +128,9 @@ pub struct Engine {
     broken: Vec<BodyKey>,
     /// How many joints there ever were.
     joints_made: u64,
+    /// What surfaces do besides the usual.
+    rulebook: Rulebook,
+    exceeded: Vec<Exceeded>,
     characters: SlotMap<CharacterKey, (Character, CharacterState)>,
     /// How much faster everything falls after a second, in meters a second.
     gravity: Vec3,
@@ -219,6 +227,8 @@ impl Engine {
             islands: Islands::default(),
             woken: Vec::new(),
             tired: Vec::new(),
+            roused: Vec::new(),
+            rested: Vec::new(),
             grid: Grid::new(space.center / METER, space.size / METER),
             surroundings: Surroundings::default(),
             todo: Vec::new(),
@@ -227,6 +237,8 @@ impl Engine {
             pushes: Vec::new(),
             broken: Vec::new(),
             joints_made: 0,
+            rulebook: Rulebook::default(),
+            exceeded: Vec::new(),
             characters: SlotMap::with_key(),
             gravity: space.gravity / METER,
             seconds: SECONDS,
@@ -291,7 +303,7 @@ impl Engine {
         &self.woken
     }
 
-    /// The bodies that somebody wants to [rest](Change::Sleep).
+    /// The bodies that somebody wants to [rest](Change::Sleep), which the next step sees to.
     pub fn tired(&self) -> &[BodyKey] {
         &self.tired
     }
@@ -356,6 +368,7 @@ impl Engine {
         self.seconds = seconds;
         let mut touches = Touches::default();
         self.find_contacts(&mut touches);
+        self.roused.clone_from(&self.woken);
         touches.tell(events);
     }
 
@@ -527,8 +540,9 @@ impl Physics for Engine {
         }
     }
 
-    /// Lets everything fall, pushes apart what touches, and tells what came into triggers and went out of them, and which
-    /// joints broke. How hard something was hit is in [`Engine::pushes`].
+    /// Lets everything fall, pushes apart what touches, lets rest what stands still, and tells what came into triggers and
+    /// went out of them, and which joints broke. How hard something was hit is in [`Engine::pushes`], and who came to rest
+    /// or woke in [`Engine::rested`] and [`Engine::roused`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
         self.solve(&mut ());
