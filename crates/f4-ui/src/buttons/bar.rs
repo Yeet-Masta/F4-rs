@@ -209,9 +209,11 @@ impl<E: Host> Menu<E> for ButtonBar {
                 self.open(movie, engine.colors());
                 Reaction::Handled
             }
-            // It is never closed.
-            MessageKind::ShowAgain | MessageKind::Hide | MessageKind::ForceHide => Reaction::Handled,
-            MessageKind::Update
+            // Nobody closes it.
+            MessageKind::Hide => Reaction::Handled,
+            MessageKind::ShowAgain
+            | MessageKind::ForceHide
+            | MessageKind::Update
             | MessageKind::InventoryUpdate
             | MessageKind::InputDeviceChanged
             | MessageKind::Custom => Reaction::PassOn,

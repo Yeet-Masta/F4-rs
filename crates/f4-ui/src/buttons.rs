@@ -195,17 +195,34 @@ pub struct MenuBar {
     shown: Vec<(Object, Hook)>,
 }
 
+/// Keeps what the movie says about its buttons while the bar is taken over. Everything else is for the game.
+struct FirstButtons<'a> {
+    list: Value,
+    game: &'a mut dyn Calls,
+}
+
+impl Calls for FirstButtons<'_> {
+    fn call(&mut self, movie: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
+        if function != SET_BUTTONS {
+            return self.game.call(movie, function, arguments);
+        }
+        self.list = arguments.first().cloned().unwrap_or_default();
+        Value::Undefined
+    }
+}
+
 impl MenuBar {
-    /// Takes over the bar of a menu, before the movie says for the first time what its buttons do.
+    /// Takes over the bar of a menu. Movies that have said already what their buttons do say it again now.
     pub fn new(movie: &mut dyn Movie, colored: Colored, menu: Name, game: &mut dyn Calls) -> Self {
         let bar = colored.clip.object().clone();
         let is_redirected = movie.member(&bar, "bRedirectToButtonBarMenu").is_true();
+        let mut first = FirstButtons { list: Value::Undefined, game };
         let redirection = is_redirected.then(|| {
             let hook = Hook::install(movie, &bar, "SetButtonHintData", SET_BUTTONS);
-            movie.invoke(&bar, "onAcquiredByNativeCode", &[], game);
+            movie.invoke(&bar, "onAcquiredByNativeCode", &[], &mut first);
             hook
         });
-        Self { colored, menu, redirection, is_on_top: false, list: Value::Undefined, shown: Vec::new() }
+        Self { colored, menu, redirection, is_on_top: false, list: first.list, shown: Vec::new() }
     }
 
     /// Says whether the menu is the one on top, whose buttons are shown.

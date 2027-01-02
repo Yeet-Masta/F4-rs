@@ -319,6 +319,14 @@ impl Running {
         }
     }
 
+    /// Does something with the movie, while `game` answers what it calls. What a movie calls when a value is set has nobody
+    /// to answer it otherwise.
+    pub fn answering<R>(&mut self, game: &mut dyn Calls, action: impl FnOnce(&mut Self) -> R) -> R {
+        let player: *mut Self = self;
+        // SAFETY: as for every call, the movie uses the player only while nobody else does.
+        self.with_game(game, |_| action(unsafe { &mut *player }))
+    }
+
     /// Runs something in the movie, while `game` answers what it calls.
     fn with_game<R>(&mut self, game: &mut dyn Calls, action: impl FnOnce(&Self) -> R) -> R {
         let player: *mut Self = self;

@@ -1,6 +1,7 @@
 //! Our half of menus does with things in a movie what the game does: two movies of the same file run side by side in the
 //! game's player. The game's functions change one, and ours the other.
 
+mod buttons;
 mod player;
 
 use std::{
@@ -118,7 +119,11 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
 fn differences(ours: &[Reading], theirs: &[Reading]) -> Vec<(&'static str, Value, Value)> {
     const TWO_TWIPS: f32 = 0.1001;
 
-    assert_eq!(ours.len(), theirs.len());
+    if ours.len() != theirs.len() {
+        let counts = [ours, theirs].map(|readings| Value::Integer(readings.len() as i32));
+        let [ours, theirs] = counts;
+        return vec![("number of readings", ours, theirs)];
+    }
     let is_different = |((name, ours), (_, theirs)): &(&Reading, &Reading)| match *name {
         "width" | "height" => (ours.number() - theirs.number()).abs() > TWO_TWIPS,
         _ => ours != theirs,
@@ -128,7 +133,7 @@ fn differences(ours: &[Reading], theirs: &[Reading]) -> Vec<(&'static str, Value
 }
 
 /// A `BSGFxShaderFXTarget` of the game, for something in a movie.
-struct Target(Box<Block<0xb0>>);
+struct Target(Box<Block<0xe0>>);
 
 /// What the game draws with a color or a backdrop, a `UIShaderFXInfo`.
 #[derive(Clone, Copy, Debug, PartialEq)]
