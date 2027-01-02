@@ -147,7 +147,14 @@ fn the_player_looks_at_the_same_things() {
             let mut what = parts[random.below(parts.len() as u32) as usize].clone();
             what.kind = Kind::Solid { is_stackable: true };
             let at = Vec3::from_array(std::array::from_fn(|_| random.signed_unit() * 300.0));
-            place.add(&what, at, random.between(0.0, 6.0), number > 0 && random.below(5) == 0);
+            let is_joined = number > 0 && random.below(3) == 0;
+            place.add(&what, at, random.between(0.0, 6.0), is_joined);
+            if random.below(3) == 0 {
+                // Something that is not seen, the ground, areas, and things without a reference that are no joined mesh.
+                let layer = [1, 2, 12, 13, 15, 17][random.below(6) as usize];
+                let group = (is_joined && random.below(2) == 0).then_some(30);
+                place.change_layer(layer, group);
+            }
         }
         let mut facts = Vec::new();
         for placed in &place.placed {

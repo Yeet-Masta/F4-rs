@@ -40,6 +40,8 @@ enum Deed {
     Delete(u32),
     Grabbed,
     Moved,
+    /// The settlement is larger now.
+    Grown,
     Placed,
     Begun,
     Refused,
@@ -78,6 +80,10 @@ extern "win64" fn grabbed() {
 
 extern "win64" fn moved() {
     scene().deeds.push(Deed::Moved);
+}
+
+extern "win64" fn grown() {
+    scene().deeds.push(Deed::Grown);
 }
 
 extern "win64" fn placed() {
@@ -163,6 +169,7 @@ fn prepare_deeds() -> Vec<(usize, *const c_void)> {
         (0x1_4024_5dc0, grabbed as _),
         (0x1_4024_60c0, moved as _),
         (0x1_4024_63c0, placed as _),
+        (0x1_4020_50f0, grown as _),
         (0x1_4020_3ec0, play as _),
         (0x1_4021_5050, make as _),
         (0x1_4020_7b10, destroy as _),
@@ -191,6 +198,7 @@ fn deeds(hands: &mut Hands<usize>, requests: Vec<Request<usize>>, can_make: bool
         match request {
             Request::Do(_, Step::TellGrabbed) => deeds.push(Deed::Grabbed),
             Request::Do(_, Step::TellMoved) => deeds.push(Deed::Moved),
+            Request::Do(_, Step::Grow) => deeds.push(Deed::Grown),
             Request::Do(_, Step::TellPlaced) => deeds.push(Deed::Placed),
             Request::Do(..) | Request::Return(_) => {}
             Request::Create(creation) => {

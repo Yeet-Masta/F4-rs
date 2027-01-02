@@ -13,12 +13,13 @@ use f4_gameplay::settlement::{
     placing::{
         Hold, Kind, Rules, Surroundings,
         looking::Seen,
-        wire::{Connections, Fixed, Fixing, Laying, Picture, Sparks},
+        wire::{Connections, Fixed, Fixing, Laying, Picture, Sparks, goes_through_things},
     },
     snapping::Side,
 };
 use f4_oracle::game::Game;
-use glam::Vec3;
+use f4_physics::{Filter, Pose, Sought, Sweep};
+use glam::{Quat, Vec3};
 
 use crate::{
     original::{self, Object, call, extra, read, room, write},
@@ -188,7 +189,8 @@ fn add_wire_points(place: &mut Place, random: &mut Random) {
         return;
     }
     let points: Vec<Object> = original::array(list, POINTS);
-    let names: &[usize] = if random.below(2) == 0 { &[0] } else { &[1, 2] };
+    let choices: [&[usize]; 5] = [&[0], &[0], &[1, 2], &[1], &[2]];
+    let names = choices[random.below(5) as usize];
     for (&name, &point) in names.iter().zip(&points) {
         write(point, NAME, read::<Object>(NAMES[name], 0));
     }
@@ -310,6 +312,114 @@ fn surround<'a>(game: &'a Game, parts: &[Description], random: &mut Random) -> (
     (place, Power { powered, wired })
 }
 
+/// The player wants to fix an end of the wire.
+fn click(
+    laying: &mut Laying<usize>,
+    place: &Place,
+    power: &Power,
+    limits: &WireLimits,
+    wire: &Placed,
+    fixings: &mut [u32; 3],
+) {
+    const SET_LENGTH: usize = 0x1_4009_a800;
+    let game = place.stage.game;
+    let ours = laying.fix(power, limits);
+    let is_done = call!(game, 0x1_4020_cda0, fn(Object) -> bool, place.stage.view);
+    assert_eq!(!matches!(ours, Fixing::Refused), is_done, "{ours:?}");
+    scene().sparks.clear();
+    fixings[match ours {
+        Fixing::Begun(_) => 0,
+        Fixing::Done(_) => {
+            // The player holds the next wire, which has no length yet.
+            write(at::HELD, 0, handle(game, wire.reference));
+            let (list, half) = (extra(wire.reference), [0.0_f32; 3]);
+            call!(game, SET_LENGTH, fn(Object, Object, Object, &[f32; 3], Object), list, 0, 0, &half, 0);
+            1
+        }
+        Fixing::Refused => 2,
+    }] += 1;
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn wires_touch_the_same_things() {
+    /// `Workshop::CheckSplineIntersections`.
+    const TOUCHES: usize = 0x1_401f_b870;
+    let parts = load(&PARTS);
+    let mut game = prepare();
+    let _own = replace_all(&mut game, &STAND_INS);
+    // How often a wire touches and not: one that is hardly in something, and one that is deeper.
+    let mut counts = [[0; 2]; 2];
+    let (mut total, mut wrong) = (0, Vec::new());
+    for case in 0..400 {
+        let mut random = Random::new(20_000 + case);
+        set_dirt(random.below(2) == 0);
+        let mut place = Place::new(&game);
+        let mut what = parts[random.below(parts.len() as u32) as usize].clone();
+        let kind = [Kind::Solid { is_stackable: true }, Kind::Plant, Kind::Tree][random.below(3) as usize];
+        let is_joined = random.below(2) == 0;
+        what.kind = kind;
+        place.add(&what, Vec3::ZERO, random.between(0.0, 6.0), is_joined);
+        if random.below(2) == 0 {
+            // Layers that are in the way of wires, and some that are not.
+            place.change_layer([1, 2, 4, 9, 10, 29, 3, 8, 13, 17][random.below(10) as usize], None);
+        }
+        if !is_joined && random.below(6) == 0 {
+            make_wire(&place.placed[0]);
+            place.ours.things[0].kind = Kind::Wire;
+        }
+        let post = parts.iter().find(|part| part.name.ends_with("DeerFence_Post01.nif")).unwrap();
+        let wire = place.stage.add(0x100, post, Vec3::Z * 1500.0, Vec3::ZERO, true);
+        make_wire(&wire);
+        place.look(view_at(&mut random, Vec3::ZERO, 500.0));
+        write(at::CURRENT_END, 0, 0_u32);
+        for _ in 0..12 {
+            // Somewhere near, and then right at the surface.
+            let way = f4_core::maths::direction(Vec3::from_array(std::array::from_fn(|_| random.signed_unit())));
+            let depth = random.between(0.05, 3.0);
+            let Some(at) = touching(&place, post, way, depth) else { continue };
+            wire.set_pose(at, 0.0);
+            wire.follow();
+            place.stage.sync(&wire);
+            let end = (!is_joined && random.below(4) == 0).then_some(0);
+            let ends = [end.map_or(0, |end: usize| place.placed[end].reference), 0];
+            let theirs = call!(
+                &game,
+                TOUCHES,
+                fn(Object, Object, Object, Object) -> bool,
+                place.stage.view,
+                wire.reference,
+                ends[0],
+                ends[1]
+            );
+            let ours = goes_through_things(&place, &post.blocks, &wire.transform(), [end, None]);
+            total += 1;
+            counts[usize::from(depth > 1.4)][usize::from(theirs)] += 1;
+            if ours != theirs {
+                wrong.push(format!("{case} {} {kind:?} joined {is_joined} {depth}: ours {ours}", what.name));
+            }
+        }
+    }
+    println!("{total} places, {counts:?}, {} differ", wrong.len());
+    wrong.iter().take(10).for_each(|wrong| println!("{wrong}"));
+    assert!(counts.iter().flatten().all(|&count| count > 50), "{counts:?}");
+    assert!(wrong.len() * 200 <= total, "{} of {total} differ", wrong.len());
+}
+
+/// Where something that comes from far away is so deep in the only thing there.
+fn touching(place: &Place, what: &Description, way: Vec3, depth: f32) -> Option<Vec3> {
+    const FAR: f32 = 1000.0;
+    let sought = Sought { layers: Some(u64::MAX), filter: Filter { group: 6, ..Filter::default() } };
+    let goal = place.ours.things[0].place.point(place.ours.things[0].bounds.center());
+    let from = goal - way * FAR;
+    let steps = what.blocks.iter().filter_map(|block| {
+        let pose = Pose { position: from + block.place.translation, rotation: Quat::from_mat3(&block.place.rotation) };
+        let to = pose.position + way * FAR * 1.5;
+        place.physics().sweep(&Sweep { shape: &block.shape, from: pose, to, sought }).map(|hit| hit.distance)
+    });
+    steps.min_by(f32::total_cmp).map(|distance| from + way * (distance + depth))
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn wires_are_laid_the_same() {
@@ -337,6 +447,8 @@ fn wires_are_laid_the_same() {
         let mut hold = Hold { middle, ..Hold::default() };
         hold.push_away(radius, &rules);
         let mut laying: Laying<usize> = Laying::default();
+        // Where the model of the wire is, which follows once a picture is done.
+        let mut shown: Transform = wire.transform();
         for picture in 0..20 {
             let spot = place.spot(&mut random);
             let view = view_at(&mut random, spot, 500.0);
@@ -356,8 +468,12 @@ fn wires_are_laid_the_same() {
                 let has_changed = laying.aim(seen.zip(neighbor.as_ref()));
                 assert_eq!(usize::from(has_changed), scene().told, "{case} {picture}: whether the menu is told");
             }
+            if random.below(8) == 0 {
+                // The player is faster than the picture.
+                click(&mut laying, &place, &power, &limits, &wire, &mut fixings);
+                continue;
+            }
             let before = wire.place();
-            let shown: Transform = wire.transform();
             call!(&game, 0x1_401e_f4e0, fn(Object), place.stage.view);
             let (held, _) = hold.pose(&view);
             let ours = laying.frame(&place, &power, held, &what.blocks, &shown, &limits);
@@ -371,33 +487,10 @@ fn wires_are_laid_the_same() {
                 break;
             }
             wire.follow();
+            shown = wire.transform();
             place.stage.sync(&wire);
             if random.below(3) == 0 {
-                let ours = laying.fix(&power, &limits);
-                let is_done = call!(&game, 0x1_4020_cda0, fn(Object) -> bool, place.stage.view);
-                assert_eq!(!matches!(ours, Fixing::Refused), is_done, "{case} {picture}: {ours:?}");
-                fixings[match ours {
-                    Fixing::Begun(_) => 0,
-                    Fixing::Done(_) => 1,
-                    Fixing::Refused => 2,
-                }] += 1;
-                scene().sparks.clear();
-                if matches!(ours, Fixing::Done(_)) {
-                    // The player holds the next wire, which has no length yet.
-                    write(at::HELD, 0, handle(&game, wire.reference));
-                    let set = 0x1_4009_a800;
-                    let half = [0.0_f32; 3];
-                    call!(
-                        &game,
-                        set,
-                        fn(Object, Object, Object, &[f32; 3], Object),
-                        extra(wire.reference),
-                        0,
-                        0,
-                        &half,
-                        0
-                    );
-                }
+                click(&mut laying, &place, &power, &limits, &wire, &mut fixings);
             }
             let theirs = ends(&place);
             let goal = laying.goal();

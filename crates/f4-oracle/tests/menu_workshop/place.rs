@@ -11,10 +11,11 @@ use f4_gameplay::settlement::{
     snapping::Point,
 };
 use f4_oracle::game::Game;
-use f4_physics::{BodyKey, Physics};
+use f4_physics::{BodyKey, Bounds, Change, Filter, Physics, Sought};
 use glam::Vec3;
 
 use crate::{
+    havok::bits,
     original::{Object, call, read, write},
     stage::{Placed, Stage},
     world::{Description, Ours},
@@ -30,15 +31,22 @@ pub struct Place<'a> {
     pub placed: Vec<Placed<'a>>,
     /// The points of each thing, some of which have another name than in its file.
     points: Vec<Vec<Point<'static>>>,
+    /// Our bodies of everything but the last thing.
+    bodies: Vec<BodyKey>,
 }
+
+const EVERYWHERE: Bounds = Bounds { min: Vec3::splat(-1e5), max: Vec3::splat(1e5) };
 
 impl<'a> Place<'a> {
     pub fn new(game: &'a Game) -> Self {
-        Self { stage: Stage::new(game), ours: Ours::new(), placed: Vec::new(), points: Vec::new() }
+        Self { stage: Stage::new(game), ours: Ours::new(), placed: Vec::new(), points: Vec::new(), bodies: Vec::new() }
     }
 
     /// Adds something, or a joined mesh, which belongs to nothing.
     pub fn add(&mut self, what: &Description, place: Vec3, heading: f32, is_joined: bool) {
+        self.bodies.clear();
+        let all = Sought { layers: Some(u64::MAX), ..Sought::default() };
+        self.ours.engine.bodies_in(EVERYWHERE, all, &mut self.bodies);
         let id = 0x200 + self.placed.len() as u32;
         let angles = Vec3::Z * heading;
         let placed = self.stage.add(id, what, place, angles, false);
@@ -49,6 +57,23 @@ impl<'a> Place<'a> {
         self.ours.add(what, place, angles, group, is_joined);
         self.placed.push(placed);
         self.points.push(self.ours.things.last().map_or_else(Vec::new, |thing| thing.points().to_vec()));
+    }
+
+    /// Puts all bodies of the last thing into another layer, and into a group if there is one.
+    pub fn change_layer(&mut self, layer: u8, group: Option<u16>) {
+        let change = |filter: Filter| Filter { layer, group: group.unwrap_or(filter.group), ..filter };
+        let Some(placed) = self.placed.last() else { return };
+        for (body, state) in self.stage.bodies(placed) {
+            self.stage.physics.physics.set_filter(body, bits(change(f4_scene::collision::filter(state.filter))));
+        }
+        let mut bodies = Vec::new();
+        self.ours.engine.bodies_in(EVERYWHERE, Sought { layers: Some(u64::MAX), ..Sought::default() }, &mut bodies);
+        for body in bodies {
+            if !self.bodies.contains(&body) {
+                let filter = self.ours.engine.body(body).map(|body| body.filter).unwrap_or_default();
+                self.ours.engine.change(body, Change::Filter(change(filter)));
+            }
+        }
     }
 
     /// Calls the first points of the last thing so.
