@@ -5,7 +5,7 @@ use std::{cell::RefCell, ffi::c_void};
 use f4_navigation::{
     avoid::{
         bounds::{Bounds, BoundsSettings, Survey},
-        outline::Outline,
+        outline::{Outline, Side},
         queue::{Queue, QueueSettings},
     },
     follow::track::Track,
@@ -108,9 +108,12 @@ impl<'a> Original<'a> {
     }
 }
 
-/// An outline that often goes right past somebody.
+/// An outline that often goes right past somebody. Some that go around something lack their last edge.
 fn outline_near(choices: &mut Choices, position: Vec3, direction: Vec3) -> Outline {
-    let outline = any_outline(choices);
+    let mut outline = any_outline(choices);
+    if outline.side == Side::Inside && choices.one_in(2) {
+        outline.points.pop();
+    }
     let near = position + direction * choices.between(-2.0, 12.0) - outline.points[0];
     Outline { points: outline.points.iter().map(|&point| point + near).collect(), ..outline }
 }
