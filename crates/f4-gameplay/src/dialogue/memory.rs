@@ -1,8 +1,9 @@
 //! What was said.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use f4_forms::{Forms, Link, answer::Answer, dialogue::Topic, global::Global};
+use f4_save::form::LineChanges;
 
 use super::flags::{self, IS_REFUSAL, IS_SAID_ONCE, IS_SAID_WITH_MEMBERS, REPEATS_FREELY};
 
@@ -17,6 +18,25 @@ pub struct Date {
     pub day: u32,
     /// The hour of the day, from 0 to 24.
     pub hour: f32,
+}
+
+impl Date {
+    /// Whether so many days are over since this date, by the strange rules of [`Memory::wake`].
+    pub(crate) fn is_over_after(self, days: f32, now: Self) -> bool {
+        const HOURS: f32 = 24.0;
+        /// What the original takes for the last hour of a day.
+        const LAST_HOUR: f32 = 23.0;
+
+        let is_later_day = now.day > self.day || now.month > self.month || now.year > self.year;
+        let hour = self.hour + days * HOURS;
+        if hour > LAST_HOUR {
+            is_later_day && now.hour >= hour - LAST_HOUR
+        } else if is_later_day {
+            now.hour <= hour || hour.is_nan()
+        } else {
+            now.hour >= hour
+        }
+    }
 }
 
 /// What was said so far.
@@ -50,6 +70,11 @@ impl Memory {
     /// Whether an answer has to wait until it can be said again.
     pub fn is_resting(&self, answer: Link<Answer>) -> bool {
         self.resting.contains_key(&answer)
+    }
+
+    /// Lets an answer count as one that the player has not heard yet.
+    pub fn forget_heard(&mut self, answer: Link<Answer>) {
+        self.heard.remove(&answer);
     }
 
     /// Remembers that an answer was said to its end.
@@ -95,7 +120,7 @@ impl Memory {
                     Some(global) => globals(global),
                     None => f32::from(form.data.reset_time) * (1.0 / 65_535.0),
                 };
-                !is_over(*said, days, now)
+                !said.is_over_after(days, now)
             })
         });
     }
@@ -117,6 +142,31 @@ impl Memory {
             if forms.get(*answer).is_some_and(|form| form.data.flags & IS_SAID_ONCE != 0) {
                 self.said.remove(answer);
             }
+        }
+    }
+
+    /// What a save has of an answer. All else of it is in what a save has of the player.
+    pub fn changes(&self, answer: Link<Answer>) -> LineChanges {
+        let mut changes = LineChanges::empty();
+        changes.set(LineChanges::SAID, self.is_said(answer));
+        // The save calls it marked, as that is all that one sees in a file.
+        changes.set(LineChanges::MARKED, self.is_heard(answer));
+        changes
+    }
+
+    /// All answers that a save has to have, sorted by their numbers.
+    pub fn changed(&self) -> Vec<(Link<Answer>, LineChanges)> {
+        let answers: BTreeSet<_> = self.said.union(&self.heard).map(|answer| answer.id).collect();
+        answers.into_iter().map(Link::new).map(|answer| (answer, self.changes(answer))).collect()
+    }
+
+    /// Takes over what a save has of an answer.
+    pub fn load(&mut self, answer: Link<Answer>, changes: LineChanges) {
+        if changes.contains(LineChanges::SAID) {
+            self.said.insert(answer);
+        }
+        if changes.contains(LineChanges::MARKED) {
+            self.heard.insert(answer);
         }
     }
 
@@ -144,22 +194,5 @@ impl Memory {
 
     pub(super) fn forget_group(&mut self, group: Link<Answer>) {
         self.of_group.remove(&group);
-    }
-}
-
-/// Whether the time of an answer is over that was said at a date.
-fn is_over(said: Date, days: f32, now: Date) -> bool {
-    const HOURS: f32 = 24.0;
-    /// What the original takes for the last hour of a day.
-    const LAST_HOUR: f32 = 23.0;
-
-    let is_later_day = now.day > said.day || now.month > said.month || now.year > said.year;
-    let hour = said.hour + days * HOURS;
-    if hour > LAST_HOUR {
-        is_later_day && now.hour >= hour - LAST_HOUR
-    } else if is_later_day {
-        now.hour <= hour || hour.is_nan()
-    } else {
-        now.hour >= hour
     }
 }

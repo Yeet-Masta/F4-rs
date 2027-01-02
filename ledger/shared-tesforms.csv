@@ -309,8 +309,8 @@ address,status,rust_path,note
 0x1402c1150,todo,,
 0x1402c1180,todo,,
 0x1402c1220,todo,,
-0x1402c12d0,todo,,
-0x1402c1420,todo,,
+0x1402c12d0,ported,f4_gameplay::scenes::speech::Company::turns_body,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1402c1420,ported,f4_gameplay::scenes::speech::Company::choose_head_target,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c1580,dropped,,only functions and tables that nothing uses refer to it
 0x1402c15b0,dropped,,nothing in the executable refers to it
 0x1402c15e0,dropped,,nothing in the executable refers to it
@@ -335,12 +335,12 @@ address,status,rust_path,note
 0x1402c1f10,generated,,
 0x1402c1fa0,dropped,,nothing in the executable refers to it
 0x1402c2010,dropped,,nothing in the executable refers to it
-0x1402c2060,todo,,
+0x1402c2060,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1402c2070,generated,,
 0x1402c2130,todo,,
 0x1402c2140,todo,,
 0x1402c2150,todo,,
-0x1402c21f0,todo,,
+0x1402c21f0,ported,f4_gameplay::scenes::plan::Plan,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c2210,dropped,,only functions and tables that nothing uses refer to it
 0x1402c2220,dropped,,nothing in the executable refers to it
 0x1402c2230,dropped,,nothing in the executable refers to it
@@ -353,21 +353,21 @@ address,status,rust_path,note
 0x1402c23d0,dropped,,nothing in the executable refers to it
 0x1402c2410,generated,,
 0x1402c2560,dropped,,only functions and tables that nothing uses refer to it
-0x1402c2600,todo,,
-0x1402c2610,todo,,
+0x1402c2600,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
+0x1402c2610,ported,f4_gameplay::scenes::performance::Performance::note_listener,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c26e0,todo,,
 0x1402c29d0,dropped,,nothing in the executable refers to it
 0x1402c2a20,dropped,,nothing in the executable refers to it
 0x1402c2a70,ported,f4_forms::scene::ActionKind,
-0x1402c2ae0,todo,,
-0x1402c2af0,todo,,
-0x1402c2fd0,todo,,
-0x1402c31a0,todo,,
+0x1402c2ae0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
+0x1402c2af0,ported,f4_gameplay::scenes::reply::Company::start_reply,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1402c2fd0,ported,f4_gameplay::scenes::reply::Company::end_reply,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1402c31a0,ported,f4_gameplay::scenes::reply::Company::update_reply,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c36c0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x1402c36d0,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x1402c36e0,todo,,
+0x1402c36e0,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c3700,todo,,
-0x1402c3790,todo,,
+0x1402c3790,ported,f4_gameplay::scenes::reply::Company::reply_topic,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c3880,ported,f4_gameplay::scenes::speaks::Speaks::answer,crates/f4-oracle/tests/talking/lines.rs::the_same_lines_are_chosen_in_scenes
 0x1402c3970,todo,,
 0x1402c3ac0,dropped,,nothing in the executable refers to it
@@ -390,16 +390,16 @@ address,status,rust_path,note
 0x1402c41f0,ported,f4_forms::scene::ActionKind,
 0x1402c4380,todo,,
 0x1402c44a0,todo,,
-0x1402c4550,todo,,
-0x1402c4660,todo,,
-0x1402c4670,todo,,
-0x1402c4690,todo,,
-0x1402c4d80,todo,,
-0x1402c4f80,todo,,
+0x1402c4550,ported,f4_gameplay::scenes::choice::Company::wait_for_choice,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1402c4660,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
+0x1402c4670,ported,f4_gameplay::scenes::choice::Performance::choose,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1402c4690,ported,f4_gameplay::scenes::choice::Company::start_choice,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1402c4d80,ported,f4_gameplay::scenes::choice::Company::end_choice,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1402c4f80,ported,f4_gameplay::scenes::choice::Company::update_choice,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c5cc0,todo,,
 0x1402c5d00,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x1402c5d80,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x1402c5dc0,todo,,
+0x1402c5dc0,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c5e10,todo,,
 0x1402c5ea0,todo,,
 0x1402c6050,dropped,,nothing in the executable refers to it
@@ -430,13 +430,13 @@ address,status,rust_path,note
 0x1402c7000,ported,f4_forms::scene::ActionKind,
 0x1402c7110,todo,,
 0x1402c72a0,todo,,
-0x1402c72f0,todo,,
-0x1402c7300,todo,,
-0x1402c76a0,todo,,
-0x1402c77e0,todo,,
+0x1402c72f0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
+0x1402c7300,ported,f4_gameplay::radio::broadcast::Broadcast::start,crates/f4-oracle/tests/radio/broadcasts.rs::programs_of_the_owner_go_on_in_the_same_way
+0x1402c76a0,ported,f4_gameplay::radio::broadcast::Broadcast::end,crates/f4-oracle/tests/radio/broadcasts.rs::programs_of_the_owner_go_on_in_the_same_way
+0x1402c77e0,ported,f4_gameplay::radio::broadcast::Broadcast::update,crates/f4-oracle/tests/radio/broadcasts.rs::programs_of_the_owner_go_on_in_the_same_way
 0x1402c7ad0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x1402c7bd0,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x1402c7cb0,todo,,
+0x1402c7cb0,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c7ce0,todo,,
 0x1402c7d70,dropped,,nothing in the executable refers to it
 0x1402c7da0,dropped,,only functions and tables that nothing uses refer to it
@@ -462,14 +462,14 @@ address,status,rust_path,note
 0x1402c8680,ported,f4_forms::scene::ActionKind,
 0x1402c8850,todo,,
 0x1402c8880,todo,,
-0x1402c89d0,todo,,
+0x1402c89d0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1402c89e0,ported,f4_gameplay::scenes::performance::next_scene,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x1402c8af0,ported,f4_gameplay::scenes::performance::Performance::start_others,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x1402c8d10,ported,f4_gameplay::scenes::performance::Performance::start_others,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
-0x1402c8d30,todo,,
+0x1402c8d30,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1402c8d40,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x1402c8df0,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x1402c8e90,todo,,
+0x1402c8e90,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c8eb0,dropped,,nothing in the executable refers to it
 0x1402c8ee0,dropped,,only functions and tables that nothing uses refer to it
 0x1402c8f20,dropped,,nothing in the executable refers to it
@@ -17758,7 +17758,7 @@ address,status,rust_path,note
 0x14058c870,ported,f4_forms::scene::extra::Scene::set_actor_flag,crates/f4-oracle/tests/plugin_forms/forms.rs::actors_of_scenes_change_the_same
 0x14058c8e0,dropped,,nothing in the executable refers to it
 0x14058c950,todo,,
-0x14058c9e0,todo,,
+0x14058c9e0,ported,f4_gameplay::scenes::company::Company::can_miss,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058ca40,ported,f4_gameplay::scenes::plan::Plan::inherit,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058cb40,todo,,
 0x14058cb60,ported,f4_gameplay::scenes::performance::Performance::is_near,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
@@ -17768,28 +17768,28 @@ address,status,rust_path,note
 0x14058ccb0,ported,f4_forms::scene::Scene,
 0x14058ce60,ported,f4_gameplay::scenes::performance::Performance::prepare,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058d1b0,ported,f4_gameplay::scenes::performance::Performance::play,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
-0x14058d540,todo,,
+0x14058d540,ported,f4_gameplay::scenes::company::Company::can_join,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058d630,todo,,"needs f4_gameplay::scenes::Performance, which the task 2-scenes changes now"
 0x14058d740,dropped,,nothing in the executable refers to it
 0x14058d770,todo,,
 0x14058d820,todo,,"needs f4_gameplay::scenes::Performance, which the task 2-scenes changes now"
-0x14058d890,todo,,
+0x14058d890,ported,f4_gameplay::scenes::performance::Performance::disturb,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058d8f0,ported,f4_gameplay::scenes::performance::Performance::calm,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058da70,ported,f4_gameplay::scenes::performance::Performance::end,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058de30,todo,,
-0x14058e050,todo,,
-0x14058e330,todo,,
-0x14058e450,todo,,
+0x14058e050,ported,f4_gameplay::scenes::small_talk::Company::prepare_small_talk,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14058e330,ported,f4_gameplay::scenes::performance::Performance::restart_actor,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14058e450,ported,f4_gameplay::scenes::change::Company::finish_speech,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058e4c0,todo,,
 0x14058e4f0,todo,,
 0x14058e530,dropped,,nothing in the executable refers to it
 0x14058e560,todo,,
-0x14058e5b0,todo,,
+0x14058e5b0,ported,f4_gameplay::scenes::performance::Performance::note_talk,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058e640,todo,,
 0x14058e660,todo,,
 0x14058e710,ported,f4_save::scene::ChangedScene::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x14058e930,todo,,
-0x14058ec40,todo,,
+0x14058e930,ported,f4_gameplay::scenes::saved::Performance::load,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14058ec40,ported,f4_gameplay::scenes::performance::Performance::forget,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058ed30,todo,,
 0x14058ed90,ported,f4_gameplay::scenes::performance::Performance::player_walks_away,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058ee80,ported,f4_gameplay::scenes::performance::Performance::player_walks_away,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
@@ -17797,37 +17797,37 @@ address,status,rust_path,note
 0x14058ef40,ported,f4_gameplay::scenes::performance::Performance::start_in,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058efa0,ported,f4_gameplay::scenes::performance::Performance::go_to,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058f050,todo,,
-0x14058f140,todo,,
+0x14058f140,ported,f4_gameplay::radio::broadcast::Broadcast::play_part,"untested: read in the machine code, and the test does the same by hand"
 0x14058f240,ported,f4_gameplay::scenes::performance::Performance::is_alone,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058f2f0,todo,,
 0x14058f530,todo,,
-0x14058f5e0,todo,,
+0x14058f5e0,ported,f4_gameplay::scenes::company::Company::number_of,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058f6f0,todo,,
 0x14058f810,ported,f4_save::quest::SharedQuests,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x14058f8a0,ported,f4_save::quest::SharedQuests,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x14058f8f0,todo,,
-0x14058f910,todo,,
+0x14058f910,ported,f4_gameplay::scenes::choice::Performance::choose,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058fa10,ported,f4_gameplay::scenes::performance::Performance::restart_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058fac0,ported,f4_gameplay::scenes::performance::Performance::update_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058fb70,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
-0x14058fca0,todo,,
+0x14058fca0,ported,f4_gameplay::scenes::company::Company::gather,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058fdb0,dropped,,nothing in the executable refers to it
-0x14058fde0,todo,,
+0x14058fde0,ported,f4_gameplay::scenes::change::Company::finish_speech,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14058ffa0,dropped,,nothing in the executable refers to it
 0x140590010,dropped,,nothing in the executable refers to it
 0x140590040,dropped,,only functions and tables that nothing uses refer to it
-0x140590080,todo,,
+0x140590080,ported,f4_gameplay::scenes::company::Company::gather,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x140590500,ported,f4_gameplay::scenes::performance::Performance::update_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x140590810,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x1405908e0,dropped,,nothing in the executable refers to it
-0x140590990,todo,,
+0x140590990,ported,f4_gameplay::scenes::company::Company::can_join,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x140590dd0,dropped,,nothing in the executable refers to it
 0x140590e30,todo,,"needs f4_gameplay::scenes::Performance, which the task 2-scenes changes now"
 0x140590ef0,dropped,,nothing in the executable refers to it
 0x140590f40,dropped,,nothing in the executable refers to it
 0x140590ff0,dropped,,nothing in the executable refers to it
 0x1405910c0,dropped,,nothing in the executable refers to it
-0x140591120,todo,,"needs f4_gameplay::scenes::Performance, which the task 2-scenes changes now"
+0x140591120,ported,f4_gameplay::radio::broadcast::Broadcast::play_part,"untested: read in the machine code, and the test does the same by hand"
 0x1405911d0,todo,,
 0x1405913e0,dropped,,nothing in the executable refers to it
 0x1405914a0,dropped,,nothing in the executable refers to it
@@ -17886,7 +17886,7 @@ address,status,rust_path,note
 0x140592f60,dropped,,nothing in the executable refers to it
 0x140592fd0,dropped,,nothing in the executable refers to it
 0x140593040,dropped,,nothing in the executable refers to it
-0x1405930b0,todo,,
+0x1405930b0,ported,f4_gameplay::scenes::performance::Performance::start_others_early,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x140593150,dropped,,nothing in the executable refers to it
 0x1405931c0,dropped,,nothing in the executable refers to it
 0x140593230,dropped,,nothing in the executable refers to it
@@ -18026,19 +18026,19 @@ address,status,rust_path,note
 0x140597710,todo,,
 0x140597750,todo,,
 0x140597760,ported,f4_gameplay::scenes::plan::Plan::inherit,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
-0x140597790,todo,,
-0x1405977a0,todo,,
-0x1405977b0,todo,,
+0x140597790,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
+0x1405977a0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
+0x1405977b0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1405977c0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x140597830,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x1405978d0,todo,,
-0x1405978e0,todo,,
+0x1405978d0,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1405978e0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1405978f0,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x140597910,ported,f4_gameplay::scenes::plan::is_in_phase,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
-0x140597940,todo,,
+0x140597940,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x140597950,ported,f4_gameplay::scenes::performance::Performance::end_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
-0x140597980,todo,,
-0x140597990,todo,,
+0x140597980,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
+0x140597990,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1405979a0,dropped,,nothing in the executable refers to it
 0x1405979d0,dropped,,only functions and tables that nothing uses refer to it
 0x140597a10,dropped,,nothing in the executable refers to it
@@ -18070,16 +18070,16 @@ address,status,rust_path,note
 0x140598980,todo,,
 0x140598a30,todo,,
 0x140598ae0,todo,,
-0x140598b10,todo,,
+0x140598b10,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x140598b20,todo,,
-0x140598b30,todo,,
-0x140598c10,todo,,
-0x1405994c0,todo,,
-0x1405997e0,todo,,
-0x14059a060,todo,,
-0x14059a1b0,todo,,
+0x140598b30,ported,f4_gameplay::scenes::speech::Company::turns_body,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x140598c10,ported,f4_gameplay::scenes::speech::Company::start_speech,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1405994c0,ported,f4_gameplay::scenes::speech::Company::end_speech,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x1405997e0,ported,f4_gameplay::scenes::speech::Company::update_speech,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14059a060,ported,f4_gameplay::scenes::speech::Company::choose_head_target,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14059a1b0,ported,f4_gameplay::scenes::saved::Performance::load,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14059a240,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x14059a2f0,todo,,
+0x14059a2f0,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14059a380,todo,,
 0x14059a410,todo,,
 0x14059a580,dropped,,nothing in the executable refers to it
@@ -18129,18 +18129,18 @@ address,status,rust_path,note
 0x14059b9f0,dropped,,nothing in the executable refers to it
 0x14059ba40,ported,f4_forms::scene::ActionKind,
 0x14059bb30,todo,,
-0x14059bc40,todo,,
+0x14059bc40,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x14059bc50,todo,,
-0x14059bd40,todo,,
-0x14059bf50,todo,,
-0x14059bf80,todo,,
-0x14059c0e0,todo,,
-0x14059c1d0,todo,,
+0x14059bd40,ported,f4_gameplay::scenes::packages::Company::start_packages,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14059bf50,ported,f4_gameplay::scenes::packages::Company::has_packages_for,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14059bf80,ported,f4_gameplay::scenes::packages::Company::update_packages,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14059c0e0,ported,f4_gameplay::scenes::packages::Company::leave_packages,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14059c1d0,ported,f4_gameplay::scenes::saved::Performance::load,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14059c240,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x14059c2b0,todo,,
+0x14059c2b0,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14059c2d0,todo,,
-0x14059c370,todo,,
-0x14059c430,todo,,
+0x14059c370,ported,f4_gameplay::scenes::packages::Company::start_packages,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
+0x14059c430,ported,f4_gameplay::scenes::packages::Company::start_packages,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14059c570,dropped,,nothing in the executable refers to it
 0x14059c5a0,dropped,,nothing in the executable refers to it
 0x14059c5c0,dropped,,nothing in the executable refers to it
@@ -18166,14 +18166,14 @@ address,status,rust_path,note
 0x14059cf90,todo,,
 0x14059cfe0,todo,,
 0x14059d080,ported,f4_forms::scene::ActionKind,
-0x14059d1f0,todo,,
+0x14059d1f0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x14059d200,ported,f4_gameplay::scenes::performance::Performance::start_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14059d240,ported,f4_gameplay::scenes::performance::Performance::end_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14059d380,ported,f4_gameplay::scenes::performance::Performance::go_on_with_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14059d3b0,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14059d3d0,ported,f4_save::scene::Action::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x14059d460,ported,f4_save::scene::Action::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x14059d550,todo,,
+0x14059d550,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14059d570,dropped,,nothing in the executable refers to it
 0x14059d5e0,dropped,,nothing in the executable refers to it
 0x14059d620,dropped,,nothing in the executable refers to it
@@ -18242,7 +18242,7 @@ address,status,rust_path,note
 0x14059f720,todo,,
 0x14059f770,ported,f4_save::scene::Phase,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x14059f7d0,ported,f4_save::scene::Phase,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
-0x14059f880,todo,,
+0x14059f880,ported,f4_gameplay::scenes::performance::Performance::forget_actions,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x14059f8a0,dropped,,nothing in the executable refers to it
 0x14059f8d0,dropped,,only functions and tables that nothing uses refer to it
 0x14059f910,dropped,,nothing in the executable refers to it
@@ -20881,8 +20881,8 @@ address,status,rust_path,note
 0x14061a7f0,todo,,
 0x14061a820,ported,f4_gameplay::dialogue::chooser::Chooser::answer_in,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x14061a940,ported,f4_gameplay::dialogue::chooser::Chooser::collect_of_topic,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
-0x14061aa60,todo,,
-0x14061aaf0,todo,,
+0x14061aa60,ported,f4_gameplay::scenes::persuading::Persuading::result_of_topic,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
+0x14061aaf0,ported,f4_gameplay::scenes::persuading::Persuading::forget_scene,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
 0x14061ab60,dropped,,nothing in the executable refers to it
 0x14061abb0,todo,,
 0x14061abf0,todo,,
@@ -21017,18 +21017,18 @@ address,status,rust_path,note
 0x140620f20,ported,f4_gameplay::dialogue::memory::Memory::is_said_in_group,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140621040,ported,f4_gameplay::dialogue::memory::Memory::finish,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140621210,ported,f4_gameplay::dialogue::memory::Memory::forget_group,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
-0x1406213c0,todo,,
+0x1406213c0,ported,f4_gameplay::dialogue::memory::Memory::forget_heard,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
 0x140621400,todo,,
 0x1406214a0,ported,f4_forms::answer::Answer,
 0x140621620,todo,,
 0x140621710,dropped,,nothing in the executable refers to it
 0x140621840,todo,,
 0x1406218e0,ported,f4_forms::answer::Answer,
-0x140621a60,todo,,
+0x140621a60,ported,f4_forms::answer::Answer,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
 0x140621b00,ported,f4_forms::answer::Answer,
 0x140621c80,dropped,,nothing in the executable refers to it
-0x140621cb0,todo,,
-0x140621d50,todo,,
+0x140621cb0,ported,f4_gameplay::scenes::persuading::Persuading::result,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
+0x140621d50,ported,f4_gameplay::scenes::persuading::Persuading::set_result,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
 0x140621f00,todo,,
 0x140621ff0,ported,f4_forms::answer::Answer,
 0x140622120,todo,,
@@ -21052,12 +21052,12 @@ address,status,rust_path,note
 0x1406234f0,ported,f4_gameplay::dialogue::line::Line::scene,crates/f4-oracle/tests/talking/lines.rs::lines_bring_about_the_same
 0x140623580,ported,f4_gameplay::dialogue::memory::Memory::finish,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140623660,ported,f4_gameplay::dialogue::memory::Memory::forget_topic,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
-0x140623680,todo,,
+0x140623680,ported,f4_gameplay::scenes::change::Company::begin_scene,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x140623960,ported,f4_save::player::SpokenLines,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x1406239a0,ported,f4_save::player::SpokenLines,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140623c00,todo,,
-0x140623ca0,todo,,
-0x140623d00,todo,,
+0x140623ca0,ported,f4_gameplay::dialogue::memory::Memory::load,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
+0x140623d00,ported,f4_gameplay::dialogue::memory::Memory::load,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
 0x140623d60,todo,,
 0x140623df0,ported,f4_gameplay::dialogue::line::Line::responses,crates/f4-oracle/tests/talking/lines.rs::lines_bring_about_the_same
 0x140623e80,dropped,,nothing in the executable refers to it
