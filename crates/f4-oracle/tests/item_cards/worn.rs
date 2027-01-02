@@ -152,7 +152,7 @@ fn the_same_things_are_the_best() {
             let usual: Vec<_> = (0..things.len()).filter(|&place| !is_odd(&things[place])).collect();
             let compared: Vec<_> = usual.iter().map(|&place| things[place].clone()).collect();
             let judge = Player { forms, own: &own.ours };
-            let of_ammo = |thing: &Thing<'_>| damage_of_ammo(thing.object.id(), thing.item.health());
+            let of_ammo = |thing: &Thing<'_>| damage_of_ammo(thing.object.id());
             let ours = best_of_each(&compared, &judge, of_ammo, forms);
             let ours: BTreeMap<_, _> = ours.into_iter().map(|(rivals, place)| (rivals, usual[place])).collect();
 

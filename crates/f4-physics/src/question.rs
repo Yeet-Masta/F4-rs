@@ -41,6 +41,8 @@ pub struct Answer {
 pub struct Solid<'a> {
     /// Its points and its radius.
     pub hull: Hull<'a>,
+    /// The radius that rays meet.
+    ray_radius: f32,
     /// The shape itself.
     shape: &'a Shape,
 }
@@ -78,7 +80,18 @@ impl<'a> Solid<'a> {
             Shape::Convex { points, radius, .. } => (points.as_slice(), *radius),
             Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => return None,
         };
-        Some(Self { hull: Hull { points, radius }, shape })
+        Some(Self { hull: Hull { points, radius }, ray_radius: radius, shape })
+    }
+
+    /// The same if it is none of the solids of a mesh.
+    #[must_use]
+    pub fn outside_of_mesh(self) -> Self {
+        match self.shape {
+            Shape::Capsule { radius, .. } => Self { ray_radius: radius * Shape::ROUND_PART_OF_CAPSULE, ..self },
+            Shape::Sphere { .. } | Shape::Convex { .. } | Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => {
+                self
+            }
+        }
     }
 
     /// The box around it at a place.
@@ -138,10 +151,10 @@ impl Question for Line {
         cast::triangle(*self, corners).map(|met| self.answer(met))
     }
 
-    fn ask_solid(&self, Solid { shape, hull }: Solid, _: f32) -> Option<Answer> {
+    fn ask_solid(&self, Solid { hull, ray_radius, shape }: Solid, _: f32) -> Option<Answer> {
         let met = match shape {
             Shape::Sphere { center, radius } => cast::ball(*self, *center, *radius),
-            Shape::Capsule { ends, radius } => cast::capsule(*self, *ends, *radius),
+            Shape::Capsule { ends, .. } => cast::capsule(*self, *ends, ray_radius),
             Shape::Convex { sides, radius, .. } if !sides.is_empty() => cast::sides(*self, sides, *radius),
             Shape::Convex { .. } | Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => {
                 cast::points(*self, hull.points, hull.radius)

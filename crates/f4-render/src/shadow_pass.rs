@@ -17,7 +17,7 @@ use crate::{
     geometry_pass::{Material, Slot},
     layer::bound,
     light::{Lamp, LampShape, SunPart, focus::Focus},
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose},
     resources::{Constants, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
     surface::{Look, bone_matrices, matrix, threshold},
@@ -154,6 +154,12 @@ impl<'a> ShadowPass<'a> {
         Ok(Self { device: device.clone(), group, pipelines: Pipelines::default(), image, layers, frame })
     }
 
+    /// The same pass with places for constants that it shares with others.
+    #[must_use]
+    pub(crate) fn sharing(self, frame: &FrameBuffer) -> Self {
+        Self { frame: frame.beside(&self.device), ..self }
+    }
+
     /// Prepares something at a place. The result is `None` if it throws no shadow.
     ///
     /// # Errors
@@ -209,7 +215,7 @@ impl<'a> ShadowPass<'a> {
         }));
         let color = material.textures.iter().find(|(slot, _)| *slot == Slot::Diffuse);
         let textures: Vec<_> = color.iter().map(|(_, texture)| (PICTURE, *texture)).collect();
-        let sampler = sampler(&self.device, material.tiling);
+        let sampler = self.frame.sampler(&self.device, material.tiling);
         let sampler = |_| &sampler;
         let groups =
             constants.into_iter().zip(&layouts).zip(&translations).map(|((constants, layout), translation)| {

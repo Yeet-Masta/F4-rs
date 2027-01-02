@@ -3,9 +3,9 @@
 use std::borrow::Cow;
 
 use crate::{
-    Forms, Link,
+    FormId, Forms, Link,
     equipment::Equipment,
-    instance::{Assembly, MadeArmor, MadeWeapon},
+    instance::{Assembly, Buildable, MadeArmor, MadeWeapon},
     keyword::Keyword,
     part::{NamingRule, NamingRules, PropertyRule},
     template::Template,
@@ -84,22 +84,41 @@ impl PropertyRule {
     }
 }
 
-/// The name of an object with its parts: that of its template, or one that the rules make, or that of its form.
+/// The name that its parts give an object: that of its template, or one that the rules make. Nothing if neither does.
 fn name_of<'a, T: Described>(
     object: &'a T,
     equipment: &Equipment,
     templates: &'a [Template],
     assembly: &Assembly,
     forms: &Forms,
-) -> Cow<'a, str> {
-    let template = assembly.template.and_then(|template| templates.get(usize::from(template)));
-    let of_template =
-        template.filter(|template| !template.is_title_internal).and_then(|template| template.title.as_deref());
-    if let Some(title) = of_template.filter(|title| !title.is_empty()) {
-        return Cow::Borrowed(title);
+) -> Option<Cow<'a, str>> {
+    title_of_template(templates, assembly).map(Cow::Borrowed).or_else(|| {
+        let rules = forms.get(equipment.naming_rules?)?;
+        rules.data.name(object, forms).map(Cow::Owned)
+    })
+}
+
+/// The name of the template of an object, if players see that.
+fn title_of_template<'a>(templates: &'a [Template], assembly: &Assembly) -> Option<&'a str> {
+    let template = templates.get(usize::from(assembly.template?)).filter(|template| !template.is_title_internal)?;
+    template.title.as_deref().filter(|title| !title.is_empty())
+}
+
+impl Assembly {
+    /// The name that these parts give an object, or nothing if it keeps that of its form. Only weapons and armor have
+    /// rules for it, but any template can have a name. As in the original, rules only count with a part or a template.
+    pub fn name_for(&self, object: FormId, forms: &Forms) -> Option<String> {
+        if self.template.is_none() && self.parts.is_empty() {
+            return None;
+        }
+        if let Some(weapon) = forms.weapons.get(object) {
+            return MadeWeapon::new(weapon, self, forms).name_by_parts(self, forms).map(Cow::into_owned);
+        }
+        if let Some(armor) = forms.armor.get(object) {
+            return MadeArmor::new(armor, self, forms).name_by_parts(self, forms).map(Cow::into_owned);
+        }
+        title_of_template(Buildable::find(forms, object)?.templates, self).map(str::to_owned)
     }
-    let rules = equipment.naming_rules.and_then(|rules| forms.get(rules));
-    rules.and_then(|rules| rules.data.name(object, forms)).map_or(Cow::Borrowed(object.title()), Cow::Owned)
 }
 
 macro_rules! named {
@@ -109,6 +128,11 @@ macro_rules! named {
             ///
             /// That is the name of its template, or one that the rules make of its labels, or that of its form.
             pub fn name(&self, assembly: &Assembly, forms: &Forms) -> Cow<'_, str> {
+                self.name_by_parts(assembly, forms).unwrap_or(Cow::Borrowed(self.title()))
+            }
+
+            /// The name that its parts give it: that of its template, or one that the rules make of its labels.
+            fn name_by_parts(&self, assembly: &Assembly, forms: &Forms) -> Option<Cow<'_, str>> {
                 name_of(self, &self.form.data.equipment, &self.form.templates, assembly, forms)
             }
         }

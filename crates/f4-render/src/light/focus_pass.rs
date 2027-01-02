@@ -63,7 +63,7 @@ impl<'a> FocusPass<'a> {
     ) -> Result<()> {
         let constants = vec![(group::GEOMETRY, sharper_shadow(self.shader, size, view, focus))];
         let area = view.combined() * Lamp { shape: focus.area, ..Lamp::default() }.reach(view.position);
-        self.marker.draw(device, pass, area);
+        self.marker.draw((device, drawn.frame), pass, area);
         self.darken.draw(device, pass, Some(area), &Resources { constants, ..*drawn })
     }
 }

@@ -119,6 +119,7 @@ impl Form {
     /// The question is in the space of the shape, and `piece` says where that is.
     pub fn ask<Q: Question>(&self, question: &Q, piece: Piece, search: &mut Search) {
         if let Some(solid) = Solid::of(&self.shape) {
+            let solid = if piece.solid.is_some() { solid } else { solid.outside_of_mesh() };
             search.ask(&piece, |limit| question.ask_solid(solid, limit));
             return;
         }

@@ -1,9 +1,8 @@
 //! Bodies that move: a port of the original's engine, Havok.
 //!
-//! [`Engine`] takes bodies, knows how each of them moves, changes it when it is told to, and finds where they touch.
-//! **Nothing moves by itself yet**: what solves contacts and joints comes in parts of its own. It gets a step in three
-//! pieces: [`Engine::begin_step`], then its own work with [`Engine::contacts_mut`] and [`Engine::go`], and then
-//! [`Engine::finish`].
+//! [`Engine`] takes bodies, knows how each of them moves, changes it when it is told to, finds where they touch, and
+//! pushes them apart there. **Joints hold nothing yet, and nothing comes to rest.** A step has three pieces:
+//! [`Engine::begin_step`], then [`Engine::solve`], which takes what else holds bodies, and then [`Engine::finish`].
 //!
 //! # What a step needs, and where it is
 //!
@@ -16,6 +15,7 @@
 //! | What rests, and what is about to wake | [`Islands`] |
 //! | What has to be done before the next step | [`Engine::todo`], [`Engine::new_pairs`] |
 //! | What touches, and what is remembered of that from step to step | [`Engine::contacts`] |
+//! | What pushed in the last step | [`Engine::pushes`] |
 //! | Shapes, materials, layers, and all that questions ask | [`World`] |
 //! | Joints, and the poses that they pull towards | [`Group`] |
 //!
@@ -51,9 +51,10 @@ pub mod quality;
 mod reach;
 mod rules;
 mod sleep;
-mod solver;
+pub mod solver;
 mod step;
 pub mod touches;
+pub mod walker;
 pub mod weight;
 
 use f4_core::maths::Transform;
@@ -70,6 +71,7 @@ use self::{
     grid::{Box16, Grid},
     islands::Islands,
     motion::Motion,
+    solver::Push,
     touches::Touches,
 };
 use crate::{
@@ -86,10 +88,10 @@ slotmap::new_key_type! {
     pub struct MotionKey;
 }
 
-/// A world of bodies that move, in which **nothing moves by itself yet**.
+/// A world of bodies that move.
 ///
-/// Bodies can be added, changed and asked for. A [step](Physics::step) finds what touches, and what comes into triggers and
-/// goes out of them, and then nothing moves. Joints are known, but hold nothing, and characters stay where they are put.
+/// Bodies can be added, changed and asked for. In a [step](Physics::step) they fall, and are pushed apart where they touch.
+/// Joints are known, but hold nothing yet, and characters stay where they are put.
 #[derive(Debug)]
 pub struct Engine {
     world: World,
@@ -114,6 +116,8 @@ pub struct Engine {
     /// Where each body is in the list of what has to be done.
     todo_places: SecondaryMap<BodyKey, usize>,
     new_pairs: Vec<[BodyKey; 2]>,
+    /// What pushed in the last step.
+    pushes: Vec<Push>,
     characters: SlotMap<CharacterKey, (Character, CharacterState)>,
     /// How much faster everything falls after a second, in meters a second.
     gravity: Vec3,
@@ -215,6 +219,7 @@ impl Engine {
             todo: Vec::new(),
             todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
+            pushes: Vec::new(),
             characters: SlotMap::with_key(),
             gravity: space.gravity / METER,
             seconds: SECONDS,
@@ -506,10 +511,11 @@ impl Physics for Engine {
         }
     }
 
-    /// Finds out what touches, and tells what came into triggers and went out of them. **Nothing moves yet.**
+    /// Lets everything fall, pushes apart what touches, and tells what came into triggers and went out of them. How hard
+    /// something was hit is in [`Engine::pushes`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
-        self.settle();
+        self.solve(&mut ());
         self.finish();
     }
 }

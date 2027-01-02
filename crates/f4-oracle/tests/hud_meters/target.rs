@@ -10,9 +10,11 @@ use f4_oracle::game::game;
 use f4_ui::hud::{
     meters::{
         EnemyHealth,
-        target::{AimTarget, Chooser, Choosing, LookTarget, People, Person, PlannedHealth, Situation, VatsTarget},
+        target::{
+            AimTarget, Chooser, Choosing, LookTarget, People, Person, PlannedHealth, Situation, Targets, VatsTarget,
+        },
     },
-    values::{Fact, Knows},
+    values::Fact,
 };
 use f4_world::ReferenceKey;
 use glam::Vec3;
@@ -204,10 +206,7 @@ extern "win64" fn told_what_to_do() -> Address {
 struct Ours {
     keys: Vec<ReferenceKey>,
     people: Vec<Somebody>,
-    vats: Fact<VatsTarget>,
-    aim: Fact<AimTarget>,
-    look: Fact<LookTarget>,
-    planned: Fact<PlannedHealth>,
+    targets: Targets,
 }
 
 impl Ours {
@@ -215,17 +214,6 @@ impl Ours {
         self.people.get(self.keys.iter().position(|other| *other == key)?)
     }
 }
-
-macro_rules! knows {
-    ($($type:ty: $field:ident),*) => {$(
-        impl Knows<$type> for Ours {
-            fn fact(&self) -> &Fact<$type> {
-                &self.$field
-            }
-        }
-    )*};
-}
-knows!(VatsTarget: vats, AimTarget: aim, LookTarget: look, PlannedHealth: planned);
 
 impl People for Ours {
     fn exists(&self, key: ReferenceKey) -> bool {
@@ -356,16 +344,16 @@ fn the_same_enemy_is_shown() {
             let key = |who: Option<usize>| who.map(|number| keys[number]);
             match &step {
                 Step::Vats(who) => {
-                    receive(0, 0x1_40a5_f530, tell(&mut ours.vats, key(*who).map(VatsTarget), handle(*who)));
+                    receive(0, 0x1_40a5_f530, tell(&mut ours.targets.vats, key(*who).map(VatsTarget), handle(*who)));
                 }
                 Step::Aim(who) => {
-                    receive(0x20, 0x1_40a5_f490, tell(&mut ours.aim, key(*who).map(AimTarget), handle(*who)));
+                    receive(0x20, 0x1_40a5_f490, tell(&mut ours.targets.aim, key(*who).map(AimTarget), handle(*who)));
                 }
                 Step::Look(who) => {
-                    receive(0x40, 0x1_40a5_f3f0, tell(&mut ours.look, key(*who).map(LookTarget), handle(*who)));
+                    receive(0x40, 0x1_40a5_f3f0, tell(&mut ours.targets.look, key(*who).map(LookTarget), handle(*who)));
                 }
                 Step::Planned(health) => {
-                    let event = tell(&mut ours.planned, health.map(PlannedHealth), health.map(f32::to_bits));
+                    let event = tell(&mut ours.targets.planned, health.map(PlannedHealth), health.map(f32::to_bits));
                     receive(0x60, 0x1_40a5_f5d0, event);
                 }
                 Step::Change(number, somebody) => ours.people[*number] = somebody.clone(),
@@ -389,7 +377,7 @@ fn the_same_enemy_is_shown() {
             set(speech, 0x14, handle(speaker).unwrap_or(u32::MAX));
             world.set_time(situation.now, 0.0);
 
-            chooser.update(&ours, &situation, &choosing);
+            chooser.update(&ours.targets, &ours, &situation, &choosing);
             call!(0x1_40ad_9b30, (Address), model);
             prop_assert_eq!(chooser.shown.get().cloned(), shown(model), "after {:?}", step);
         }

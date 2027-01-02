@@ -1296,14 +1296,14 @@ address,status,rust_path,note
 0x141cbb780,dropped,,nothing in the executable refers to it
 0x141cbb7c0,todo,,
 0x141cbb820,todo,,
-0x141cbb870,todo,,
+0x141cbb870,generated,,
 0x141cbb910,dropped,,nothing in the executable refers to it
 0x141cbb940,ported,f4_formats::nif::particles::StrengthModifier,
 0x141cbb990,ported,f4_formats::nif::Nif::get,
 0x141cbb9a0,todo,,
 0x141cbb9b0,todo,,
 0x141cbba00,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141cbba50,todo,,
+0x141cbba50,generated,,
 0x141cbbad0,dropped,,nothing in the executable refers to it
 0x141cbbb10,todo,,
 0x141cbbba0,ported,f4_scene::particles::change::Change::apply,
@@ -2279,9 +2279,9 @@ address,status,rust_path,note
 0x141ce4e70,dropped,,nothing that the game calls leads to it
 0x141ce4f00,dropped,,nothing that the game calls leads to it
 0x141ce5000,generated,,
-0x141ce50f0,todo,,
+0x141ce50f0,generated,,
 0x141ce51e0,dropped,,nothing in the executable refers to it
-0x141ce5220,todo,,
+0x141ce5220,ported,f4_formats::nif::particles::MultiEmitterController,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141ce52a0,ported,f4_formats::nif::Nif::get,
 0x141ce52b0,todo,,
 0x141ce52d0,todo,,
@@ -2289,10 +2289,10 @@ address,status,rust_path,note
 0x141ce53a0,generated,,
 0x141ce5460,dropped,,nothing in the executable refers to it
 0x141ce54b0,dropped,,nothing in the executable refers to it
-0x141ce5500,todo,,
-0x141ce5610,todo,,
+0x141ce5500,generated,,
+0x141ce5610,ported,f4_scene::particles::master::Visits::next,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141ce5800,dropped,,nothing in the executable refers to it
-0x141ce5840,todo,,
+0x141ce5840,ported,f4_scene::particles::master::Visits::ages,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141ce5af0,generated,,
 0x141ce5b00,generated,,
 0x141ce5ba0,generated,,
@@ -2673,7 +2673,7 @@ address,status,rust_path,note
 0x141cf9c00,dropped,,nothing in the executable refers to it
 0x141cf9c20,dropped,,nothing in the executable refers to it
 0x141cf9c60,dropped,,nothing in the executable refers to it
-0x141cf9cb0,todo,,
+0x141cf9cb0,generated,,
 0x141cf9d80,dropped,,nothing in the executable refers to it
 0x141cf9dc0,ported,f4_formats::nif::object::MasterParticleSystem,
 0x141cf9e20,ported,f4_formats::nif::Nif::get,
@@ -2681,32 +2681,32 @@ address,status,rust_path,note
 0x141cf9f20,todo,,
 0x141cf9fd0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cf9fe0,generated,,
-0x141cfa070,todo,,
+0x141cfa070,generated,,
 0x141cfa100,generated,,
-0x141cfa180,todo,,
+0x141cfa180,ported,f4_scene::particles::master::Master::update,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141cfa270,todo,,
 0x141cfa320,todo,,
 0x141cfa3d0,todo,,
 0x141cfa3e0,dropped,,nothing in the executable refers to it
-0x141cfa3f0,todo,,
+0x141cfa3f0,ported,f4_scene::particles::master::Master::update,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141cfa4a0,dropped,,nothing in the executable refers to it
 0x141cfa520,todo,,
 0x141cfa560,dropped,,nothing in the executable refers to it
-0x141cfa5a0,todo,,
+0x141cfa5a0,ported,f4_scene::particles::master::Master::update,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141cfa810,dropped,,nothing in the executable refers to it
 0x141cfa970,dropped,,nothing in the executable refers to it
 0x141cfa9d0,dropped,,nothing in the executable refers to it
-0x141cfaa20,todo,,
+0x141cfaa20,ported,f4_scene::particles::master::Master::update,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141cfab10,generated,,
-0x141cfab20,todo,,
+0x141cfab20,ported,f4_scene::particles::master::nearest,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141cfac30,merged,,0x140033510
-0x141cfacc0,todo,,
+0x141cfacc0,ported,f4_scene::particles::master::Master::update,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141cfae20,merged,,0x140034520
 0x141cfaea0,merged,,0x14162eaf0
 0x141cfaf80,dropped,,nothing in the executable refers to it
 0x141cfb010,generated,,
 0x141cfb0a0,dropped,,nothing that the game calls leads to it
-0x141cfb120,todo,,
+0x141cfb120,ported,f4_scene::particles::master::nearest,crates/f4-oracle/tests/particle_forces/masters.rs::many_places_share_particles_as_in_the_game
 0x141cfb200,generated,,
 0x141cfb260,dropped,,nothing in the executable refers to it
 0x141cfb2c0,dropped,,nothing in the executable refers to it
@@ -2739,7 +2739,7 @@ address,status,rust_path,note
 0x141cfbd00,dropped,,nothing in the executable refers to it
 0x141cfbd70,dropped,,nothing in the executable refers to it
 0x141cfbdc0,generated,,
-0x141cfbeb0,todo,,
+0x141cfbeb0,generated,,
 0x141cfbf40,dropped,,nothing in the executable refers to it
 0x141cfbf70,ported,f4_formats::nif::particles::StrengthModifier,
 0x141cfbfc0,ported,f4_formats::nif::Nif::get,
@@ -2747,10 +2747,10 @@ address,status,rust_path,note
 0x141cfbfe0,todo,,
 0x141cfc030,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cfc080,dropped,,nothing in the executable refers to it
-0x141cfc0e0,todo,,
+0x141cfc0e0,generated,,
 0x141cfc170,dropped,,nothing in the executable refers to it
-0x141cfc210,todo,,
-0x141cfc470,todo,,
+0x141cfc210,ported,f4_scene::particles::speed::Carried::carry,crates/f4-oracle/tests/particle_forces/animated.rs::particles_follow_animations_and_things_that_move
+0x141cfc470,ported,f4_scene::particles::speed::Carried::start,crates/f4-oracle/tests/particle_forces/animated.rs::particles_follow_animations_and_things_that_move
 0x141cfc510,todo,,
 0x141cfc540,generated,,
 0x141cfc5a0,generated,,
@@ -2832,7 +2832,7 @@ address,status,rust_path,note
 0x141cfd9a0,generated,,
 0x141cfd9b0,generated,,
 0x141cfda10,generated,,
-0x141cfda20,todo,,
+0x141cfda20,generated,,
 0x141cfdb20,dropped,,nothing in the executable refers to it
 0x141cfdb70,ported,f4_formats::nif::particles::FrameModifier,
 0x141cfdc80,ported,f4_formats::nif::Nif::get,
@@ -2846,7 +2846,7 @@ address,status,rust_path,note
 0x141cfe100,generated,,
 0x141cfe120,generated,,
 0x141cfe180,generated,,
-0x141cfe190,todo,,
+0x141cfe190,generated,,
 0x141cfe280,dropped,,nothing in the executable refers to it
 0x141cfe2e0,ported,f4_formats::nif::particles::ScaleModifier,
 0x141cfe380,ported,f4_formats::nif::Nif::get,

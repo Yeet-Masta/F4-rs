@@ -1,6 +1,86 @@
-//! Places that somebody wants to stay away from.
+//! What somebody stays away from: fixed places, edges of the meshes, others who walk, and what stands in the way.
+//!
+//! A [`Hazard`] makes ways longer that go through it, so the search for a path goes around. The rest is for who walks
+//! already. [`Outline`](outline::Outline) and [`MovingBall`](outline::MovingBall) say when somebody would run into
+//! something at a velocity, and [`choice::choose`] finds one at which they do not.
+//!
+//! Five helpers look after a path while somebody follows it, and each gives a [`Verdict`] on it:
+//!
+//! - [`Bounds`](bounds::Bounds): they would leave the meshes.
+//! - [`Others`](others::Others): somebody stands in the way.
+//! - [`Progress`](progress::Progress): they do not get ahead.
+//! - [`Clearance`](clearance::Clearance): something is where they will be when they stop, such as a door.
+//! - [`ahead::look`]: more of the way is loaded by now.
+
+pub mod ahead;
+pub mod bounds;
+pub mod choice;
+pub mod clearance;
+pub mod doors;
+pub mod edges;
+pub mod others;
+pub mod outline;
+pub mod progress;
+pub mod queue;
+pub mod saved;
 
 use glam::Vec3;
+
+use crate::walk::Body;
+
+/// Somebody who walks, as the helpers see them in a frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mover<'a> {
+    /// How they stand and move.
+    pub body: &'a Body,
+    /// The level unit vector in which they move in the world, as
+    /// [`direction_from_body`](crate::walk::angles::direction_from_body) gives it.
+    pub direction: Vec3,
+    /// How large they are.
+    pub size: Size,
+    /// How long the frame takes, in seconds.
+    pub seconds: f32,
+}
+
+/// How large somebody is, in game units.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Size {
+    /// How much room they take, from their middle.
+    pub radius: f32,
+    /// How much room they need on paths, from their middle.
+    pub path_radius: f32,
+    /// From their left to their right.
+    pub width: f32,
+    /// From their front to their back.
+    pub length: f32,
+    /// How tall they are.
+    pub height: f32,
+}
+
+/// What is to become of somebody's path.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Verdict {
+    /// Nothing is wrong with it.
+    #[default]
+    Continue,
+    /// They stop for now, and look again in the next frame.
+    Stop,
+    /// They wait until a door is open.
+    Wait,
+    /// They need another path.
+    Repath,
+    /// They cannot go on, because of this place if it is known.
+    Fail(Option<Trouble>),
+}
+
+/// A place where somebody did not get through.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Trouble {
+    /// Its middle.
+    pub position: Vec3,
+    /// How far it reaches.
+    pub radius: f32,
+}
 
 /// A place to avoid, such as one where a fight goes on.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -10,6 +10,7 @@ pub mod collision;
 pub mod combined;
 pub mod decals;
 pub mod distant;
+pub mod effects;
 pub mod facing;
 pub mod fade;
 pub mod grass;

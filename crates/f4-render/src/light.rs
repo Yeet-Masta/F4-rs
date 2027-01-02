@@ -7,7 +7,7 @@ use wgpu::*;
 
 use crate::{
     FrameBuffer, View,
-    depths::{depth_view, use_world_depths},
+    depths::use_world_depths,
     frame::{linear, rows},
     geometry_pass::{Targets, new_target},
     resources::{Constants, Resources, group},
@@ -265,7 +265,7 @@ impl<'a> LightPass<'a> {
             dimension: Some(TextureViewDimension::CubeArray),
             ..TextureViewDescriptor::default()
         });
-        let (lamps, shadows) = (LampPass::new(device, groups), ShadowPass::new(device, groups)?);
+        let (lamps, shadows) = (LampPass::new(device, groups), ShadowPass::new(device, groups)?.sharing(frame));
         let (device, frame) = (device.clone(), frame.clone());
         Ok(Self {
             device,
@@ -298,9 +298,10 @@ impl<'a> LightPass<'a> {
         let casters = casters.into();
         let Lights { sun, lamps, masks, .. } = lights;
         let size = [lit.image.width(), lit.image.height()];
+        let view_of = |image| self.frame.view(image);
         let [color, normal, surroundings, material, own_light, _] = drawn.images.each_ref().map(view_of);
         let [light, reflection, image] = [&lit.light, &lit.reflection, &lit.image].map(view_of);
-        let depth = depth_view(&drawn.depth);
+        let depth = self.frame.depth_view(&drawn.depth);
         let sampler = |_| &self.point;
 
         let textures = [
@@ -438,10 +439,6 @@ mod composite_slot {
     pub const DEPTH: u32 = 7;
     /// What is around things, as cubes.
     pub const REFLECTED: u32 = 8;
-}
-
-fn view_of(texture: &Texture) -> TextureView {
-    texture.create_view(&TextureViewDescriptor::default())
 }
 
 #[cfg(test)]

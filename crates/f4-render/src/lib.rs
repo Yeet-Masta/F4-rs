@@ -19,6 +19,7 @@ mod layer;
 pub mod light;
 pub mod limb_cut;
 pub mod mark_pass;
+pub mod menus;
 pub mod mesh;
 mod resources;
 mod screen_pass;
@@ -36,7 +37,7 @@ pub use camera::View;
 pub use features::Features;
 pub use frame::Frame;
 pub use layer::{Layer, draw_layers, is_seen};
-pub use resources::FrameBuffer;
+pub use resources::{FrameBuffer, Held, Made, new_buffer};
 
 /// What a graphics card must be able to do.
 pub const NEEDED: wgpu::Features = wgpu::Features::TEXTURE_COMPRESSION_BC

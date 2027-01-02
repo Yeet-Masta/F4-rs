@@ -5,6 +5,7 @@ use std::sync::Arc;
 use f4_formats::plugin::Record;
 use f4_forms::{
     Any, Link,
+    instance::Assembly,
     placed::{LinkedObject, PowerLink, Radio},
     zone::EncounterZone,
 };
@@ -56,6 +57,8 @@ struct KeptExtra {
     lock: Option<Lock>,
     door: Option<Door>,
     item: Option<Item>,
+    assembly: Option<Assembly>,
+    part_rank: Option<u32>,
     role: Option<Role>,
     map_marker: Option<MapMarker>,
     attached_to: Option<Link<Any>>,
@@ -77,6 +80,8 @@ impl KeptExtra {
             locks,
             doors,
             items,
+            assemblies,
+            part_ranks,
             roles,
             map_markers,
             attached_to,
@@ -94,6 +99,8 @@ impl KeptExtra {
             lock: locks.remove(key),
             door: doors.remove(key),
             item: items.remove(key),
+            assembly: assemblies.remove(key),
+            part_rank: part_ranks.remove(key),
             role: roles.remove(key),
             map_marker: map_markers.remove(key),
             attached_to: attached_to.remove(key),
@@ -114,6 +121,8 @@ impl KeptExtra {
             lock,
             door,
             item,
+            assembly,
+            part_rank,
             role,
             map_marker,
             attached_to,
@@ -133,6 +142,8 @@ impl KeptExtra {
         put(&mut extra.locks, key, lock);
         put(&mut extra.doors, key, door);
         put(&mut extra.items, key, item);
+        put(&mut extra.assemblies, key, assembly);
+        put(&mut extra.part_ranks, key, part_rank);
         put(&mut extra.roles, key, role);
         put(&mut extra.map_markers, key, map_marker);
         put(&mut extra.attached_to, key, attached_to);

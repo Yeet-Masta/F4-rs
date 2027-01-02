@@ -35,6 +35,8 @@ struct Counts {
     pairs: usize,
     /// Pairs that only one world has.
     close_pairs: usize,
+    /// Pairs with something stretched that only the game has, as its boxes around that are larger.
+    loose_pairs: usize,
     both: usize,
     only_ours: usize,
     only_theirs: usize,
@@ -72,8 +74,12 @@ struct Limits {
     other_order: f32,
 }
 
-/// A place at the surface of a mesh that is in the middle of the world, in units of the game.
+/// A place at the surface of something that is in the middle of the world, in units of the game.
 fn on_surface(shape: &Shape, random: &mut Random) -> Vec3 {
+    if let Shape::Convex { points, .. } = shape {
+        let [one, other] = [(); 2].map(|()| points[random.below(points.len() as u32) as usize]);
+        return (one + other) * 0.5;
+    }
     let Shape::Mesh(mesh) = shape else { return Vec3::ZERO };
     if mesh.triangles.is_empty() {
         // Some have only solid pieces.
@@ -139,6 +145,11 @@ fn compare_pairs(both: &Both, counts: &mut Counts) {
     let own: BTreeSet<_> = both.ours.contacts().pairs().map(|pair| pair.map(number)).collect();
     let wanted: BTreeSet<_> = theirs::pairs(&both.theirs).into_iter().collect();
     for pair in own.symmetric_difference(&wanted) {
+        // The game takes a box around the solid as it is without its rotation, and then one around that box.
+        if both.is_stretched(pair[0]) && wanted.contains(pair) {
+            counts.loose_pairs += 1;
+            continue;
+        }
         // Boxes that are beside each other in the grid can be rounded to other cells.
         let bounds = |body: Number| both.ours.details(both.body(body as usize - 1)).unwrap().last_bounds;
         let apart = cells_apart(&bounds(pair[0]), &bounds(pair[1]));
@@ -305,6 +316,20 @@ fn compounds_touch_meshes_at_the_same_points() {
     let [floors, movers] = [Kind::Mesh, Kind::Compound].map(|kind| samples(&game, 29, kind));
     let counts = compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 4, worlds: 60 });
     counts.check(&Limits { by_one: 0.07, other_points: 0.04, other_order: 0.1 });
+}
+
+/// Buildings are put together from blocks in other sizes than those that they are made from.
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn solid_bodies_touch_stretched_ones_at_the_same_points() {
+    let mut game = game();
+    let mut floors = samples(&game, 307, Kind::FixedSolid);
+    floors.retain(|sample| sample.known.has_stretched());
+    assert!(floors.len() > 10, "there are only {}", floors.len());
+    let movers = samples(&game, 29, Kind::Solid);
+    let counts = compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 5, worlds: 60 });
+    assert!(counts.loose_pairs * 5 < counts.pairs);
+    counts.check(&Limits { by_one: 0.01, other_points: 0.04, other_order: 0.08 });
 }
 
 /// How long the game and our engine take to find the contacts of a step, in microseconds. Only a release build says much.

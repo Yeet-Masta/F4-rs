@@ -20,7 +20,7 @@ use crate::{
         LIGHT_FORMAT, Lights,
         reach::{MOST_ON_CLEAR, lamps_on},
     },
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose},
     resources::{Resources, group},
     shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::{Look, bone_matrices, vertex_material},
@@ -130,7 +130,7 @@ impl<'a> ForwardPass<'a> {
         };
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
 
-        let tiled = sampler(&self.device, material.tiling);
+        let tiled = self.frame.sampler(&self.device, material.tiling);
         let is_own = |slot| material.textures.iter().any(|&(own, _)| place(own) == Some(slot));
         let sampler = |slot| if is_own(slot) { &tiled } else { &self.clamped };
         let textures = material.textures.iter().filter_map(|&(slot, texture)| Some((place(slot)?, texture)));

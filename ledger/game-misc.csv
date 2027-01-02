@@ -530,94 +530,94 @@ address,status,rust_path,note
 0x140cbbe90,dropped,,nothing in the executable refers to it
 0x140cbc160,dropped,,nothing in the executable refers to it
 0x140cbc1b0,dropped,,nothing in the executable refers to it
-0x140cbc220,todo,,
-0x140cbc250,todo,,
-0x140cbcc90,todo,,
-0x140cbce70,todo,,
-0x140cbcea0,todo,,
-0x140cbcf70,todo,,
-0x140cbcfa0,todo,,
-0x140cbcfe0,todo,,
+0x140cbc220,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbc250,ported,f4_game::game::Game::frame,crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages
+0x140cbcc90,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbce70,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbcea0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbcf70,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbcfa0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbcfe0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140cbd090,todo,,
-0x140cbd0e0,todo,,
+0x140cbd0e0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbd100,dropped,,nothing in the executable refers to it
-0x140cbd190,todo,,
-0x140cbd2b0,todo,,
-0x140cbd2d0,todo,,
-0x140cbd2e0,todo,,
-0x140cbd370,todo,,
-0x140cbd390,todo,,
-0x140cbd3b0,todo,,
-0x140cbd3d0,todo,,
-0x140cbd3e0,todo,,
-0x140cbd400,todo,,
-0x140cbd430,todo,,
-0x140cbd450,todo,,
-0x140cbd4b0,todo,,
-0x140cbd4f0,todo,,
-0x140cbd5b0,todo,,
+0x140cbd190,ported,f4_game::game::Game::frame,crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages
+0x140cbd2b0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd2d0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd2e0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd370,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd390,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd3b0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd3d0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd3e0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd400,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd430,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd450,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd4b0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd4f0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd5b0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbd5d0,todo,,
-0x140cbd640,todo,,
+0x140cbd640,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140cbd650,dropped,,nothing in the executable refers to it
-0x140cbd670,todo,,
+0x140cbd670,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbd690,dropped,,nothing in the executable refers to it
 0x140cbd6b0,dropped,,nothing in the executable refers to it
-0x140cbd6d0,todo,,
-0x140cbd700,todo,,
+0x140cbd6d0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd700,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbd710,todo,,
-0x140cbd780,todo,,
-0x140cbd7b0,todo,,
-0x140cbd7d0,todo,,
+0x140cbd780,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd7b0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd7d0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbd800,dropped,,nothing in the executable refers to it
-0x140cbd820,todo,,
-0x140cbd830,todo,,
-0x140cbd860,todo,,
-0x140cbd8e0,todo,,
+0x140cbd820,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd830,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd860,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd8e0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbd900,dropped,,nothing in the executable refers to it
-0x140cbd920,todo,,
-0x140cbd9a0,todo,,
-0x140cbd9c0,todo,,
-0x140cbd9e0,todo,,
+0x140cbd920,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd9a0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd9c0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbd9e0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbda00,todo,,
 0x140cbda40,todo,,
-0x140cbda80,todo,,
+0x140cbda80,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbdaa0,todo,,
-0x140cbdae0,todo,,
-0x140cbdb10,todo,,
+0x140cbdae0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbdb10,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
 0x140cbdb30,dropped,,nothing in the executable refers to it
-0x140cbdb80,todo,,
-0x140cbdc10,todo,,
-0x140cbdc60,todo,,
-0x140cbdc70,todo,,
-0x140cbdce0,todo,,
-0x140cbdd20,todo,,
-0x140cbdd50,todo,,
-0x140cbddc0,todo,,
-0x140cbdde0,todo,,
-0x140cbddf0,todo,,
-0x140cbde60,todo,,
-0x140cbdea0,todo,,
-0x140cbdeb0,todo,,
-0x140cbded0,todo,,
-0x140cbdef0,todo,,
-0x140cbdf20,todo,,
+0x140cbdb80,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbdc10,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbdc60,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbdc70,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbdce0,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbdd20,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbdd50,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbddc0,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbdde0,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbddf0,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbde60,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbdea0,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbdeb0,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
+0x140cbded0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbdef0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbdf20,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbdf40,dropped,,nothing in the executable refers to it
 0x140cbdf50,todo,,
 0x140cbdfa0,todo,,
 0x140cbdff0,todo,,
-0x140cbe130,todo,,
-0x140cbe170,todo,,
-0x140cbe190,todo,,
+0x140cbe130,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbe170,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbe190,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbe1b0,todo,,
-0x140cbe290,todo,,
-0x140cbe2b0,todo,,
+0x140cbe290,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbe2b0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbe2c0,todo,,
-0x140cbe510,todo,,
+0x140cbe510,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbe530,dropped,,nothing in the executable refers to it
-0x140cbe5a0,todo,,
-0x140cbe5d0,todo,,
-0x140cbe650,todo,,
-0x140cbe670,todo,,
+0x140cbe5a0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbe5d0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbe650,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbe670,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140cbe850,dropped,,nothing in the executable refers to it
 0x140cbe8a0,dropped,,nothing in the executable refers to it
 0x140cbe920,dropped,,nothing in the executable refers to it
@@ -640,18 +640,18 @@ address,status,rust_path,note
 0x140cbefd0,dropped,,nothing in the executable refers to it
 0x140cbf070,dropped,,nothing in the executable refers to it
 0x140cbf0c0,dropped,,nothing in the executable refers to it
-0x140cbf140,todo,,
-0x140cbf150,todo,,
-0x140cbf160,todo,,
-0x140cbf1a0,todo,,
-0x140cbf220,todo,,
-0x140cbf230,todo,,
+0x140cbf140,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbf150,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140cbf160,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbf1a0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbf220,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140cbf230,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbf240,dropped,,nothing in the executable refers to it
 0x140cbf270,merged,,0x1401223b0
 0x140cbf360,dropped,,nothing in the executable refers to it
 0x140cbf4a0,dropped,,nothing in the executable refers to it
 0x140cbf580,dropped,,nothing in the executable refers to it
-0x140cbf610,todo,,
+0x140cbf610,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140cbf6c0,dropped,,nothing in the executable refers to it
 0x140cbf760,dropped,,nothing in the executable refers to it
 0x140cbf7c0,dropped,,nothing in the executable refers to it
@@ -659,11 +659,11 @@ address,status,rust_path,note
 0x140cbf820,dropped,,nothing in the executable refers to it
 0x140cbf8e0,dropped,,nothing in the executable refers to it
 0x140cbf920,dropped,,nothing in the executable refers to it
-0x140cbf9b0,todo,,
+0x140cbf9b0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140cbfa50,dropped,,nothing in the executable refers to it
 0x140cbfac0,dropped,,nothing in the executable refers to it
 0x140cbfb20,dropped,,nothing in the executable refers to it
-0x140cbfb90,todo,,
+0x140cbfb90,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140cbfc20,dropped,,nothing in the executable refers to it
 0x140cbfc80,dropped,,nothing in the executable refers to it
 0x140cbfce0,dropped,,nothing in the executable refers to it
@@ -671,18 +671,18 @@ address,status,rust_path,note
 0x140cbfdd0,dropped,,nothing in the executable refers to it
 0x140cbfe20,generated,,
 0x140cbfe30,todo,,
-0x140cc0000,todo,,
+0x140cc0000,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
 0x140cc0020,dropped,,nothing in the executable refers to it
 0x140cc00b0,dropped,,nothing in the executable refers to it
 0x140cc00e0,dropped,,nothing in the executable refers to it
 0x140cc0170,dropped,,nothing in the executable refers to it
 0x140cc01a0,dropped,,nothing in the executable refers to it
 0x140cc01d0,dropped,,nothing in the executable refers to it
-0x140cc0490,todo,,
+0x140cc0490,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
 0x140cc0640,dropped,,nothing in the executable refers to it
-0x140cc06a0,todo,,
+0x140cc06a0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140cc06d0,dropped,,nothing in the executable refers to it
-0x140cc0720,todo,,
+0x140cc0720,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140cc0850,dropped,,nothing in the executable refers to it
 0x140cc0890,dropped,,nothing in the executable refers to it
 0x140cc0970,dropped,,nothing in the executable refers to it
@@ -1178,13 +1178,13 @@ address,status,rust_path,note
 0x140d0c160,dropped,,only what is dropped calls it
 0x140d0c4f0,todo,,
 0x140d0cbb0,dropped,,nothing in the executable refers to it
-0x140d0cbc0,todo,,
-0x140d0cc00,todo,,
-0x140d0cc80,todo,,
-0x140d0cdc0,todo,,
-0x140d0cdf0,todo,,
-0x140d0ce20,todo,,
-0x140d0ce50,todo,,
+0x140d0cbc0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0cc00,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0cc80,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0cdc0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0cdf0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0ce20,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0ce50,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d0ce90,dropped,,nothing in the executable refers to it
 0x140d0cf20,dropped,,nothing in the executable refers to it
 0x140d0cf40,dropped,,nothing in the executable refers to it
@@ -1196,8 +1196,8 @@ address,status,rust_path,note
 0x140d0d190,dropped,,nothing in the executable refers to it
 0x140d0d250,dropped,,nothing in the executable refers to it
 0x140d0d310,dropped,,nothing that the game calls leads to it
-0x140d0d470,todo,,
-0x140d0d630,todo,,
+0x140d0d470,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0d630,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d0d7b0,dropped,,nothing in the executable refers to it
 0x140d0d840,dropped,,nothing in the executable refers to it
 0x140d0d8d0,dropped,,nothing in the executable refers to it
@@ -1205,13 +1205,13 @@ address,status,rust_path,note
 0x140d0da10,dropped,,nothing in the executable refers to it
 0x140d0dd70,dropped,,nothing in the executable refers to it
 0x140d0de40,dropped,,nothing in the executable refers to it
-0x140d0de70,todo,,
+0x140d0de70,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d0dfa0,generated,,
 0x140d0e0b0,merged,,0x1401249a0
-0x140d0e170,todo,,
-0x140d0e230,todo,,
-0x140d0e4e0,todo,,
-0x140d0e5c0,todo,,
+0x140d0e170,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0e230,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0e4e0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0e5c0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d0e660,generated,,
 0x140d0e704,generated,,
 0x140d0e710,generated,,
@@ -1223,8 +1223,8 @@ address,status,rust_path,note
 0x140d0e8c0,generated,,
 0x140d0e920,generated,,
 0x140d0e980,generated,,
-0x140d0ea10,todo,,
-0x140d0ec50,todo,,
+0x140d0ea10,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0ec50,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d0ee80,dropped,,nothing in the executable refers to it
 0x140d0eed0,dropped,,nothing in the executable refers to it
 0x140d0ef20,dropped,,nothing in the executable refers to it
@@ -1250,16 +1250,16 @@ address,status,rust_path,note
 0x140d0fa70,merged,,0x140043a30
 0x140d0fa80,merged,,0x140043a30
 0x140d0fa90,merged,,0x140043a30
-0x140d0faa0,todo,,
-0x140d0fab0,todo,,
-0x140d0fac0,todo,,
-0x140d0fad0,todo,,
-0x140d0fae0,todo,,
-0x140d0faf0,todo,,
-0x140d0fb00,todo,,
-0x140d0fb10,todo,,
-0x140d0fe70,todo,,
-0x140d0ffb0,todo,,
+0x140d0faa0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0fab0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0fac0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0fad0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0fae0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0faf0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0fb00,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0fb10,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0fe70,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d0ffb0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d0ffc0,dropped,,nothing in the executable refers to it
 0x140d0ffd0,dropped,,nothing in the executable refers to it
 0x140d0ffe0,dropped,,nothing in the executable refers to it
@@ -1276,20 +1276,20 @@ address,status,rust_path,note
 0x140d10090,dropped,,nothing in the executable refers to it
 0x140d100a0,dropped,,nothing in the executable refers to it
 0x140d100b0,dropped,,nothing in the executable refers to it
-0x140d10100,todo,,
+0x140d10100,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d10390,merged,,0x14010bdf0
-0x140d10540,todo,,
-0x140d10640,todo,,
-0x140d10740,todo,,
-0x140d10920,todo,,
-0x140d10aa0,todo,,
-0x140d10bf0,todo,,
+0x140d10540,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d10640,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d10740,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d10920,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d10aa0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
+0x140d10bf0,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d10d50,dropped,,nothing in the executable refers to it
 0x140d10de0,dropped,,nothing in the executable refers to it
 0x140d10e70,dropped,,nothing in the executable refers to it
 0x140d10f70,dropped,,nothing in the executable refers to it
 0x140d10fc0,merged,,0x14010d9d0
-0x140d11160,todo,,
+0x140d11160,dropped,,"copies files to a faster disk, which `bEnableFileCaching` turns off unless somebody changes it. The system keeps files in memory"
 0x140d111e0,todo,,
 0x140d114b0,todo,,
 0x140d114c0,dropped,,nothing in the executable refers to it
@@ -1643,33 +1643,33 @@ address,status,rust_path,note
 0x140d24120,dropped,,nothing in the executable refers to it
 0x140d24170,dropped,,nothing in the executable refers to it
 0x140d241c0,todo,,
-0x140d242f0,todo,,
-0x140d24310,todo,,
-0x140d24340,todo,,
-0x140d24370,todo,,
-0x140d243a0,todo,,
-0x140d243d0,todo,,
-0x140d24400,todo,,
-0x140d24430,todo,,
-0x140d24450,todo,,
-0x140d24480,todo,,
-0x140d245a0,todo,,
-0x140d245d0,todo,,
-0x140d245f0,todo,,
-0x140d24610,todo,,
-0x140d246c0,todo,,
-0x140d24810,todo,,
-0x140d24950,todo,,
+0x140d242f0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24310,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24340,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24370,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d243a0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d243d0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24400,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24430,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24450,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24480,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d245a0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d245d0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d245f0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24610,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d246c0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24810,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24950,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d24970,dropped,,nothing in the executable refers to it
-0x140d249d0,todo,,
-0x140d24b50,todo,,
+0x140d249d0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24b50,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d24c50,dropped,,nothing in the executable refers to it
-0x140d24cc0,todo,,
+0x140d24cc0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d24d80,dropped,,nothing in the executable refers to it
 0x140d24db0,dropped,,nothing in the executable refers to it
 0x140d24e20,dropped,,nothing in the executable refers to it
-0x140d24e80,todo,,
-0x140d24f80,todo,,
+0x140d24e80,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d24f80,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d24fb0,dropped,,nothing in the executable refers to it
 0x140d25030,dropped,,nothing in the executable refers to it
 0x140d250c0,dropped,,nothing in the executable refers to it
@@ -1678,14 +1678,14 @@ address,status,rust_path,note
 0x140d251b0,dropped,,nothing in the executable refers to it
 0x140d25240,dropped,,nothing in the executable refers to it
 0x140d252d0,dropped,,nothing in the executable refers to it
-0x140d25360,todo,,
-0x140d253f0,todo,,
-0x140d25480,todo,,
-0x140d25520,todo,,
-0x140d255b0,todo,,
-0x140d25650,todo,,
+0x140d25360,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d253f0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d25480,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d25520,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d255b0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d25650,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d256e0,merged,,0x140d255b0
-0x140d25780,todo,,
+0x140d25780,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d25850,dropped,,nothing in the executable refers to it
 0x140d25880,dropped,,nothing in the executable refers to it
 0x140d258d0,dropped,,nothing in the executable refers to it
@@ -1694,16 +1694,16 @@ address,status,rust_path,note
 0x140d259e0,dropped,,nothing in the executable refers to it
 0x140d25a00,dropped,,nothing in the executable refers to it
 0x140d25a60,dropped,,nothing in the executable refers to it
-0x140d26110,todo,,
+0x140d26110,generated,,
 0x140d261c0,merged,,0x140d26110
 0x140d26270,merged,,0x140d26110
 0x140d26320,merged,,0x140d26110
 0x140d263d0,merged,,0x140d26110
-0x140d26480,todo,,
-0x140d26570,todo,,
+0x140d26480,generated,,
+0x140d26570,generated,,
 0x140d26620,merged,,0x140d26110
-0x140d266d0,todo,,
-0x140d267e0,todo,,
+0x140d266d0,generated,,
+0x140d267e0,generated,,
 0x140d26900,dropped,,nothing in the executable refers to it
 0x140d26920,dropped,,nothing in the executable refers to it
 0x140d26940,dropped,,nothing in the executable refers to it
@@ -1716,20 +1716,20 @@ address,status,rust_path,note
 0x140d26a20,dropped,,nothing in the executable refers to it
 0x140d26a40,dropped,,nothing in the executable refers to it
 0x140d26a60,dropped,,nothing in the executable refers to it
-0x140d26a80,todo,,
-0x140d26c60,todo,,
-0x140d26e40,todo,,
-0x140d27050,todo,,
-0x140d27220,todo,,
-0x140d27430,todo,,
+0x140d26a80,generated,,
+0x140d26c60,generated,,
+0x140d26e40,generated,,
+0x140d27050,generated,,
+0x140d27220,generated,,
+0x140d27430,generated,,
 0x140d27640,merged,,0x140d27430
 0x140d27850,merged,,0x140d27430
-0x140d27a60,todo,,
-0x140d27c30,todo,,
+0x140d27a60,generated,,
+0x140d27c30,generated,,
 0x140d27e20,merged,,0x140d27430
 0x140d28030,merged,,0x140d27430
-0x140d28240,todo,,
-0x140d282b0,todo,,
+0x140d28240,generated,,
+0x140d282b0,generated,,
 0x140d28320,dropped,,nothing in the executable refers to it
 0x140d28360,dropped,,nothing in the executable refers to it
 0x140d283e0,dropped,,nothing in the executable refers to it
@@ -1757,7 +1757,7 @@ address,status,rust_path,note
 0x140d28a30,dropped,,nothing in the executable refers to it
 0x140d28a80,dropped,,nothing in the executable refers to it
 0x140d28ab0,dropped,,nothing in the executable refers to it
-0x140d28ae0,todo,,
+0x140d28ae0,generated,,
 0x140d28bd0,dropped,,nothing in the executable refers to it
 0x140d28d90,dropped,,nothing in the executable refers to it
 0x140d28dd0,dropped,,nothing in the executable refers to it
@@ -1773,16 +1773,16 @@ address,status,rust_path,note
 0x140d296b0,generated,,
 0x140d297c0,generated,,
 0x140d298d0,generated,,
-0x140d29c10,todo,,
-0x140d29ce0,todo,,
-0x140d29dc0,todo,,
-0x140d29e70,todo,,
+0x140d29c10,generated,,
+0x140d29ce0,generated,,
+0x140d29dc0,generated,,
+0x140d29e70,generated,,
 0x140d29f50,merged,,0x140d29c10
-0x140d2a020,todo,,
-0x140d2a170,todo,,
-0x140d2a230,todo,,
-0x140d2a300,todo,,
-0x140d2a4d0,todo,,
+0x140d2a020,generated,,
+0x140d2a170,generated,,
+0x140d2a230,generated,,
+0x140d2a300,generated,,
+0x140d2a4d0,generated,,
 0x140d2a620,dropped,,nothing in the executable refers to it
 0x140d2a680,dropped,,nothing in the executable refers to it
 0x140d2a6d0,dropped,,nothing in the executable refers to it
@@ -1790,7 +1790,7 @@ address,status,rust_path,note
 0x140d2a770,dropped,,nothing in the executable refers to it
 0x140d2a7c0,dropped,,nothing in the executable refers to it
 0x140d2a810,dropped,,nothing in the executable refers to it
-0x140d2a860,todo,,
+0x140d2a860,generated,,
 0x140d2a8e0,dropped,,nothing in the executable refers to it
 0x140d2a930,dropped,,nothing in the executable refers to it
 0x140d2a980,dropped,,nothing in the executable refers to it
@@ -1805,7 +1805,7 @@ address,status,rust_path,note
 0x140d2ad00,dropped,,nothing in the executable refers to it
 0x140d2ad60,dropped,,nothing in the executable refers to it
 0x140d2ade0,dropped,,nothing in the executable refers to it
-0x140d2ae40,todo,,
+0x140d2ae40,generated,,
 0x140d2aed0,dropped,,nothing in the executable refers to it
 0x140d2af90,dropped,,nothing in the executable refers to it
 0x140d2afd0,dropped,,nothing in the executable refers to it
@@ -1846,15 +1846,15 @@ address,status,rust_path,note
 0x140d2bbc0,dropped,,nothing in the executable refers to it
 0x140d2bc10,dropped,,nothing in the executable refers to it
 0x140d2bc60,merged,,0x1407cdfb0
-0x140d2bd20,todo,,
-0x140d2bde0,todo,,
-0x140d2bea0,todo,,
+0x140d2bd20,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2bde0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2bea0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2bf70,merged,,0x1407cdfb0
 0x140d2c030,merged,,0x1407cdfb0
 0x140d2c0f0,merged,,0x1407cdfb0
 0x140d2c1b0,merged,,0x1407cdfb0
 0x140d2c270,merged,,0x140d2bea0
-0x140d2c340,todo,,
+0x140d2c340,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2c400,merged,,0x1407cdfb0
 0x140d2c4c0,merged,,0x1407cdfb0
 0x140d2c580,dropped,,nothing in the executable refers to it
@@ -1863,22 +1863,22 @@ address,status,rust_path,note
 0x140d2c660,dropped,,nothing in the executable refers to it
 0x140d2c6c0,dropped,,nothing in the executable refers to it
 0x140d2c710,dropped,,nothing in the executable refers to it
-0x140d2c760,todo,,
+0x140d2c760,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2c7f0,dropped,,nothing in the executable refers to it
-0x140d2c860,todo,,
-0x140d2c8f0,todo,,
+0x140d2c860,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2c8f0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2c980,dropped,,nothing that the game calls leads to it
 0x140d2ca10,merged,,0x140d2c860
-0x140d2caa0,todo,,
+0x140d2caa0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2cbf0,dropped,,nothing in the executable refers to it
 0x140d2cc40,dropped,,nothing in the executable refers to it
 0x140d2cc90,dropped,,nothing in the executable refers to it
-0x140d2ccf0,todo,,
+0x140d2ccf0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2cd70,dropped,,nothing in the executable refers to it
-0x140d2cdc0,todo,,
-0x140d2ce40,todo,,
+0x140d2cdc0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2ce40,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2ceb0,dropped,,nothing in the executable refers to it
-0x140d2cf00,todo,,
+0x140d2cf00,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2cff0,dropped,,nothing in the executable refers to it
 0x140d2d0a0,dropped,,nothing in the executable refers to it
 0x140d2d0e0,dropped,,nothing in the executable refers to it
@@ -1887,13 +1887,13 @@ address,status,rust_path,note
 0x140d2d210,dropped,,nothing in the executable refers to it
 0x140d2d270,dropped,,nothing in the executable refers to it
 0x140d2d2d0,dropped,,nothing that the game calls leads to it
-0x140d2d340,todo,,
+0x140d2d340,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2d3d0,dropped,,nothing in the executable refers to it
-0x140d2d430,todo,,
+0x140d2d430,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2d4b0,dropped,,nothing that the game calls leads to it
 0x140d2d540,dropped,,nothing in the executable refers to it
-0x140d2d5a0,todo,,
-0x140d2d630,todo,,
+0x140d2d5a0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2d630,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2d6a0,dropped,,nothing in the executable refers to it
 0x140d2d6d0,dropped,,nothing in the executable refers to it
 0x140d2d700,dropped,,nothing in the executable refers to it
@@ -1927,16 +1927,16 @@ address,status,rust_path,note
 0x140d2ea70,dropped,,nothing in the executable refers to it
 0x140d2ead0,dropped,,nothing in the executable refers to it
 0x140d2eb30,dropped,,nothing in the executable refers to it
-0x140d2eea0,todo,,
-0x140d2eeb0,todo,,
-0x140d2eec0,todo,,
-0x140d2eed0,todo,,
-0x140d2eee0,todo,,
-0x140d2eef0,todo,,
-0x140d2ef00,todo,,
-0x140d2ef10,todo,,
-0x140d2ef20,todo,,
-0x140d2ef30,todo,,
+0x140d2eea0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2eeb0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2eec0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2eed0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2eee0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2eef0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2ef00,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2ef10,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2ef20,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2ef30,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2ef40,dropped,,nothing in the executable refers to it
 0x140d2ef60,dropped,,nothing in the executable refers to it
 0x140d2ef80,dropped,,nothing in the executable refers to it
@@ -1961,16 +1961,16 @@ address,status,rust_path,note
 0x140d2f220,dropped,,nothing in the executable refers to it
 0x140d2f240,dropped,,nothing in the executable refers to it
 0x140d2f260,dropped,,nothing in the executable refers to it
-0x140d2f280,todo,,
+0x140d2f280,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2f2c0,merged,,0x140d2f280
 0x140d2f300,merged,,0x140d2f280
 0x140d2f340,merged,,0x140d2f280
 0x140d2f380,merged,,0x140d2f280
-0x140d2f3c0,todo,,
-0x140d2f400,todo,,
+0x140d2f3c0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2f400,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2f440,merged,,0x140d2f280
-0x140d2f480,todo,,
-0x140d2f500,todo,,
+0x140d2f480,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2f500,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2f580,dropped,,nothing in the executable refers to it
 0x140d2f590,dropped,,nothing in the executable refers to it
 0x140d2f5a0,dropped,,nothing in the executable refers to it
@@ -2015,17 +2015,17 @@ address,status,rust_path,note
 0x140d2fd10,dropped,,nothing in the executable refers to it
 0x140d2fd40,dropped,,nothing in the executable refers to it
 0x140d2fd70,dropped,,nothing in the executable refers to it
-0x140d2fda0,todo,,
-0x140d2fdd0,todo,,
+0x140d2fda0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2fdd0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2fe00,merged,,0x140d2fdd0
 0x140d2fe30,merged,,0x140d2fdd0
 0x140d2fe60,merged,,0x140d2fdd0
 0x140d2fe90,merged,,0x140d2fdd0
-0x140d2fec0,todo,,
-0x140d2fef0,todo,,
+0x140d2fec0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2fef0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d2ff20,merged,,0x140d2fdd0
-0x140d2ff50,todo,,
-0x140d2ffc0,todo,,
+0x140d2ff50,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d2ffc0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d30030,dropped,,nothing in the executable refers to it
 0x140d30040,dropped,,nothing in the executable refers to it
 0x140d30050,dropped,,nothing in the executable refers to it
@@ -2072,46 +2072,46 @@ address,status,rust_path,note
 0x140d30780,dropped,,nothing in the executable refers to it
 0x140d307b0,dropped,,nothing in the executable refers to it
 0x140d307e0,merged,,0x1407cf0f0
-0x140d30890,todo,,
-0x140d30940,todo,,
-0x140d309f0,todo,,
+0x140d30890,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d30940,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d309f0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d30ab0,merged,,0x1407cf0f0
 0x140d30b60,merged,,0x1407cf0f0
 0x140d30c10,merged,,0x1407cf0f0
 0x140d30cc0,merged,,0x1407cf0f0
 0x140d30d70,merged,,0x140d309f0
-0x140d30e30,todo,,
+0x140d30e30,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d30ee0,merged,,0x1407cf0f0
 0x140d30f90,merged,,0x1407cf0f0
 0x140d31040,merged,,0x14010ac40
-0x140d31480,todo,,
-0x140d31590,todo,,
-0x140d316a0,todo,,
-0x140d317d0,todo,,
-0x140d318e0,todo,,
-0x140d319f0,todo,,
-0x140d31b90,todo,,
-0x140d31d40,todo,,
-0x140d31ed0,todo,,
-0x140d32060,todo,,
+0x140d31480,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d31590,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d316a0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d317d0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d318e0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d319f0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d31b90,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d31d40,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d31ed0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d32060,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d321f0,merged,,0x140d31d40
-0x140d32380,todo,,
+0x140d32380,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d325a0,dropped,,nothing in the executable refers to it
 0x140d32610,dropped,,nothing in the executable refers to it
-0x140d32690,todo,,
+0x140d32690,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d326b0,merged,,0x140d32690
 0x140d326d0,merged,,0x140d32690
 0x140d326f0,merged,,0x140d32690
 0x140d32710,merged,,0x140d32690
-0x140d32730,todo,,
+0x140d32730,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d32940,merged,,0x140d32690
 0x140d32960,merged,,0x140d32690
-0x140d32980,todo,,
+0x140d32980,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d32b70,merged,,0x140d32690
 0x140d32b90,todo,,
 0x140d32d60,todo,,
-0x140d32e40,todo,,
-0x140d32ec0,todo,,
+0x140d32e40,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d32ec0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d33020,dropped,,nothing in the executable refers to it
 0x140d33060,dropped,,nothing in the executable refers to it
 0x140d330b0,dropped,,nothing in the executable refers to it
@@ -2119,42 +2119,42 @@ address,status,rust_path,note
 0x140d33140,dropped,,nothing in the executable refers to it
 0x140d33180,dropped,,nothing in the executable refers to it
 0x140d331a0,dropped,,nothing in the executable refers to it
-0x140d33280,todo,,
-0x140d33300,todo,,
-0x140d33390,todo,,
-0x140d33420,todo,,
+0x140d33280,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33300,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33390,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33420,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d33470,merged,,0x140d33280
-0x140d334f0,todo,,
+0x140d334f0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d33540,merged,,0x140d33420
-0x140d33590,todo,,
-0x140d33620,todo,,
-0x140d33690,todo,,
+0x140d33590,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33620,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33690,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d33840,dropped,,nothing in the executable refers to it
 0x140d33860,dropped,,nothing in the executable refers to it
 0x140d33880,dropped,,nothing in the executable refers to it
 0x140d33890,dropped,,nothing in the executable refers to it
-0x140d338a0,todo,,
-0x140d33950,todo,,
-0x140d33a00,todo,,
-0x140d33ac0,todo,,
-0x140d33b70,todo,,
-0x140d33c20,todo,,
-0x140d33cb0,todo,,
-0x140d33d80,todo,,
+0x140d338a0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33950,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33a00,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33ac0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33b70,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33c20,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33cb0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d33d80,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d33e20,dropped,,nothing in the executable refers to it
-0x140d33ec0,todo,,
+0x140d33ec0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d33f60,merged,,0x140d33d80
-0x140d34000,todo,,
-0x140d34630,todo,,
+0x140d34000,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d34630,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d34640,merged,,0x140d34630
 0x140d34650,merged,,0x140d34630
 0x140d34660,merged,,0x140d34630
 0x140d34670,merged,,0x140d34630
-0x140d34680,todo,,
-0x140d34690,todo,,
+0x140d34680,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d34690,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d346a0,merged,,0x140d34630
-0x140d346b0,todo,,
-0x140d346c0,todo,,
+0x140d346b0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d346c0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d346d0,dropped,,nothing in the executable refers to it
 0x140d346e0,dropped,,nothing in the executable refers to it
 0x140d346f0,dropped,,nothing in the executable refers to it
@@ -2177,10 +2177,10 @@ address,status,rust_path,note
 0x140d34d20,dropped,,nothing in the executable refers to it
 0x140d34da0,dropped,,nothing in the executable refers to it
 0x140d34e20,dropped,,nothing in the executable refers to it
-0x140d34ea0,todo,,
+0x140d34ea0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d34f30,merged,,0x140d34ea0
-0x140d34fc0,todo,,
-0x140d35050,todo,,
+0x140d34fc0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x140d35050,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x140d350e0,merged,,0x140d34ea0
 0x140d35170,merged,,0x140d34ea0
 0x140d35200,merged,,0x140d34ea0
@@ -2208,36 +2208,36 @@ address,status,rust_path,note
 0x140d379e0,todo,,
 0x140d37db0,todo,,
 0x140d38700,todo,,
-0x140d38af0,todo,,
+0x140d38af0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d38b40,todo,,
 0x140d38de0,todo,,
-0x140d38e60,todo,,
-0x140d397e0,todo,,
+0x140d38e60,ported,f4_game::game::Game::frame,crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages
+0x140d397e0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d39850,dropped,,nothing in the executable refers to it
-0x140d398c0,todo,,
-0x140d39910,todo,,
-0x140d399c0,todo,,
+0x140d398c0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140d39910,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
+0x140d399c0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d39a60,todo,,
 0x140d39b30,todo,,
-0x140d39c60,todo,,
+0x140d39c60,dropped,,does nothing
 0x140d39c70,todo,,
-0x140d39d50,todo,,
+0x140d39d50,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d39db0,todo,,
-0x140d39e00,todo,,
+0x140d39e00,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d39e40,todo,,
 0x140d3a040,dropped,,nothing in the executable refers to it
-0x140d3a090,todo,,
+0x140d3a090,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d3a0a0,todo,,
 0x140d3a330,todo,,
-0x140d3a560,todo,,
+0x140d3a560,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d3a5a0,todo,,
 0x140d3a9c0,todo,,
 0x140d3ab00,dropped,,nothing in the executable refers to it
-0x140d3b4e0,todo,,
+0x140d3b4e0,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d3b5c0,todo,,
 0x140d3b600,dropped,,nothing in the executable refers to it
 0x140d3b6f0,dropped,,nothing in the executable refers to it
-0x140d3b790,todo,,
+0x140d3b790,dropped,,does nothing
 0x140d3b7a0,todo,,
 0x140d3b7d0,todo,,
 0x140d3b800,todo,,
@@ -2246,11 +2246,11 @@ address,status,rust_path,note
 0x140d3c120,todo,,
 0x140d3c1f0,dropped,,nothing in the executable refers to it
 0x140d3c220,todo,,
-0x140d3c320,todo,,
+0x140d3c320,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d3c330,todo,,
 0x140d3c380,todo,,
 0x140d3c5a0,todo,,
-0x140d3c6b0,todo,,
+0x140d3c6b0,dropped,,"gives a global object, which is a field here"
 0x140d3c6d0,dropped,,nothing in the executable refers to it
 0x140d3c6f0,dropped,,nothing in the executable refers to it
 0x140d3c710,dropped,,nothing in the executable refers to it
@@ -2259,15 +2259,15 @@ address,status,rust_path,note
 0x140d3c810,todo,,
 0x140d3c8b0,todo,,
 0x140d3c920,todo,,
-0x140d3ca30,todo,,
-0x140d3ca50,todo,,
+0x140d3ca30,dropped,,"gives a global object, which is a field here"
+0x140d3ca50,dropped,,"gives a global object, which is a field here"
 0x140d3ca70,todo,,
 0x140d3cb80,dropped,,it does nothing in this version of the game
 0x140d3cb90,dropped,,it does nothing in this version of the game
-0x140d3cba0,todo,,
-0x140d3cbb0,todo,,
+0x140d3cba0,dropped,,does nothing
+0x140d3cbb0,dropped,,does nothing
 0x140d3cbc0,todo,,
-0x140d3cbd0,todo,,
+0x140d3cbd0,dropped,,does nothing
 0x140d3cbe0,todo,,
 0x140d3ce10,todo,,
 0x140d3d1b0,todo,,
@@ -2277,11 +2277,11 @@ address,status,rust_path,note
 0x140d3dc10,todo,,
 0x140d3e1c0,todo,,
 0x140d3e270,todo,,
-0x140d3e480,todo,,
+0x140d3e480,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140d3e4d0,dropped,,nothing in the executable refers to it
 0x140d3e500,dropped,,nothing in the executable refers to it
-0x140d3e560,todo,,
-0x140d3e590,todo,,
+0x140d3e560,dropped,,asks to be told of the stages in which the program starts and ends
+0x140d3e590,dropped,,asks to be told of the stages in which the program starts and ends
 0x140d3e5e0,dropped,,nothing in the executable refers to it
 0x140d3e620,todo,,
 0x140d3e7d0,todo,,
@@ -2310,16 +2310,16 @@ address,status,rust_path,note
 0x140d40190,todo,,
 0x140d40780,dropped,,nothing in the executable refers to it
 0x140d40840,todo,,
-0x140d40910,todo,,
+0x140d40910,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
 0x140d40950,dropped,,nothing in the executable refers to it
 0x140d40a40,dropped,,nothing in the executable refers to it
-0x140d40c00,todo,,
-0x140d40c10,todo,,
+0x140d40c00,dropped,,says yes to ending the program after a crash. Rust sets no such filter
+0x140d40c10,dropped,,gives memory back that nobody uses: `Drop` and `Arc` do that here
 0x140d40c30,dropped,,nothing in the executable refers to it
 0x140d40cb0,dropped,,nothing in the executable refers to it
 0x140d40d40,dropped,,nothing in the executable refers to it
-0x140d40d70,todo,,
-0x140d40db0,todo,,
+0x140d40d70,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x140d40db0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x140d40eb0,todo,,
 0x140d41170,todo,,
 0x140d41330,todo,,
@@ -2337,9 +2337,9 @@ address,status,rust_path,note
 0x140d42310,todo,,
 0x140d42440,dropped,,nothing in the executable refers to it
 0x140d424d0,todo,,
-0x140d42520,todo,,
+0x140d42520,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d42550,dropped,,nothing in the executable refers to it
-0x140d42580,todo,,
+0x140d42580,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d425d0,dropped,,nothing in the executable refers to it
 0x140d42650,dropped,,nothing in the executable refers to it
 0x140d426d0,dropped,,nothing in the executable refers to it
@@ -2367,10 +2367,10 @@ address,status,rust_path,note
 0x140d42f40,generated,,
 0x140d42fb0,dropped,,nothing in the executable refers to it
 0x140d42ff0,dropped,,nothing in the executable refers to it
-0x140d43060,todo,,
+0x140d43060,dropped,,sorts a list: `sort_unstable_by` of `std`
 0x140d43170,merged,,0x14011f940
 0x140d43200,dropped,,nothing in the executable refers to it
-0x140d43440,todo,,
+0x140d43440,generated,,
 0x140d434d0,dropped,,nothing in the executable refers to it
 0x140d43520,dropped,,nothing in the executable refers to it
 0x140d43570,dropped,,nothing in the executable refers to it
@@ -2384,7 +2384,7 @@ address,status,rust_path,note
 0x140d43890,todo,,
 0x140d43940,todo,,
 0x140d439f0,dropped,,nothing in the executable refers to it
-0x140d43a50,todo,,
+0x140d43a50,generated,,
 0x140d43af0,dropped,,nothing in the executable refers to it
 0x140d43b60,dropped,,nothing in the executable refers to it
 0x140d43b90,dropped,,nothing in the executable refers to it
@@ -2480,7 +2480,7 @@ address,status,rust_path,note
 0x140d465e0,generated,,
 0x140d46660,dropped,,nothing that the game calls leads to it
 0x140d466e0,dropped,,nothing in the executable refers to it
-0x140d467d0,todo,,
+0x140d467d0,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d46900,generated,,
 0x140d469a0,generated,,
 0x140d46a40,generated,,
@@ -2519,14 +2519,14 @@ address,status,rust_path,note
 0x140d47ce0,dropped,,nothing in the executable refers to it
 0x140d47d10,dropped,,nothing in the executable refers to it
 0x140d47d40,dropped,,nothing in the executable refers to it
-0x140d47d80,todo,,
-0x140d47e40,todo,,
+0x140d47d80,generated,,
+0x140d47e40,generated,,
 0x140d47eb0,dropped,,nothing in the executable refers to it
 0x140d47ee0,dropped,,nothing in the executable refers to it
 0x140d47f30,dropped,,nothing in the executable refers to it
-0x140d47f60,todo,,
+0x140d47f60,generated,,
 0x140d48060,dropped,,nothing in the executable refers to it
-0x140d480d0,todo,,
+0x140d480d0,generated,,
 0x140d48140,dropped,,nothing in the executable refers to it
 0x140d48170,dropped,,nothing in the executable refers to it
 0x140d481b0,dropped,,nothing in the executable refers to it
@@ -2538,7 +2538,7 @@ address,status,rust_path,note
 0x140d482e0,dropped,,nothing in the executable refers to it
 0x140d48310,dropped,,nothing in the executable refers to it
 0x140d48340,dropped,,nothing in the executable refers to it
-0x140d48380,todo,,
+0x140d48380,generated,,
 0x140d48400,dropped,,nothing in the executable refers to it
 0x140d48450,dropped,,nothing in the executable refers to it
 0x140d484c0,dropped,,nothing in the executable refers to it
@@ -2608,7 +2608,7 @@ address,status,rust_path,note
 0x140d4a130,todo,,
 0x140d4a1a0,dropped,,nothing in the executable refers to it
 0x140d4a210,generated,,
-0x140d4a270,todo,,
+0x140d4a270,generated,,
 0x140d4a2d0,dropped,,nothing in the executable refers to it
 0x140d4a330,dropped,,nothing in the executable refers to it
 0x140d4a3c0,dropped,,nothing in the executable refers to it
@@ -2636,7 +2636,7 @@ address,status,rust_path,note
 0x140d4ace0,dropped,,nothing in the executable refers to it
 0x140d4ad40,dropped,,nothing in the executable refers to it
 0x140d4ada0,dropped,,nothing in the executable refers to it
-0x140d4ae10,todo,,
+0x140d4ae10,generated,,
 0x140d4ae40,dropped,,nothing in the executable refers to it
 0x140d4ae90,dropped,,nothing in the executable refers to it
 0x140d4aed0,dropped,,nothing in the executable refers to it
@@ -2663,13 +2663,13 @@ address,status,rust_path,note
 0x140d4b570,dropped,,nothing in the executable refers to it
 0x140d4b5a0,dropped,,nothing in the executable refers to it
 0x140d4b5d0,dropped,,nothing in the executable refers to it
-0x140d4b600,todo,,
+0x140d4b600,generated,,
 0x140d4b6b0,dropped,,nothing in the executable refers to it
 0x140d4b740,dropped,,nothing in the executable refers to it
 0x140d4b7c0,dropped,,nothing in the executable refers to it
 0x140d4b840,dropped,,nothing in the executable refers to it
 0x140d4b870,dropped,,nothing in the executable refers to it
-0x140d4b8e0,todo,,
+0x140d4b8e0,generated,,
 0x140d4b960,dropped,,nothing in the executable refers to it
 0x140d4bab0,dropped,,nothing in the executable refers to it
 0x140d4bc00,todo,,
@@ -2677,12 +2677,12 @@ address,status,rust_path,note
 0x140d4bd60,dropped,,nothing in the executable refers to it
 0x140d4bdf0,todo,,
 0x140d4be80,dropped,,nothing in the executable refers to it
-0x140d4bfb0,todo,,
+0x140d4bfb0,generated,,
 0x140d4c030,dropped,,nothing in the executable refers to it
-0x140d4c240,todo,,
+0x140d4c240,generated,,
 0x140d4c2b0,dropped,,nothing in the executable refers to it
 0x140d4c400,dropped,,nothing in the executable refers to it
-0x140d4c490,todo,,
+0x140d4c490,generated,,
 0x140d4c530,dropped,,nothing in the executable refers to it
 0x140d4c570,dropped,,nothing in the executable refers to it
 0x140d4c630,dropped,,nothing in the executable refers to it
@@ -2695,17 +2695,17 @@ address,status,rust_path,note
 0x140d4cbb0,dropped,,nothing in the executable refers to it
 0x140d4cc10,dropped,,nothing in the executable refers to it
 0x140d4cc70,dropped,,nothing in the executable refers to it
-0x140d4cce0,todo,,
+0x140d4cce0,generated,,
 0x140d4cd60,dropped,,nothing in the executable refers to it
 0x140d4cdb0,dropped,,nothing in the executable refers to it
-0x140d4ce00,todo,,
-0x140d4ce70,todo,,
+0x140d4ce00,generated,,
+0x140d4ce70,dropped,,does nothing
 0x140d4ce80,dropped,,nothing that the game calls leads to it
-0x140d4ce90,todo,,
+0x140d4ce90,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d4cf50,dropped,,nothing that the game calls leads to it
-0x140d4cf60,todo,,
+0x140d4cf60,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d4d110,dropped,,nothing in the executable refers to it
-0x140d4d170,todo,,
+0x140d4d170,dropped,,"gives a global object, which is a field here"
 0x140d4d180,dropped,,nothing in the executable refers to it
 0x140d4d190,dropped,,nothing in the executable refers to it
 0x140d4d1a0,dropped,,nothing in the executable refers to it
@@ -2721,7 +2721,7 @@ address,status,rust_path,note
 0x140d4d270,dropped,,nothing in the executable refers to it
 0x140d4d280,dropped,,nothing in the executable refers to it
 0x140d4d290,dropped,,"the registry of Windows; its one setting says where the game's folder is, which the program is told"
-0x140d4d320,todo,,
+0x140d4d320,generated,,
 0x140d4d390,dropped,,nothing in the executable refers to it
 0x140d4d3c0,dropped,,nothing in the executable refers to it
 0x140d4d3f0,dropped,,nothing in the executable refers to it
@@ -2995,7 +2995,7 @@ address,status,rust_path,note
 0x140d50c40,merged,,0x14010ac40
 0x140d50f40,merged,,0x14010ac40
 0x140d51240,merged,,0x14010ac40
-0x140d51590,todo,,
+0x140d51590,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d515e0,todo,,
 0x140d516d0,todo,,
 0x140d51730,todo,,
@@ -3010,9 +3010,9 @@ address,status,rust_path,note
 0x140d51bd0,todo,,
 0x140d51c30,todo,,
 0x140d51c70,todo,,
-0x140d51cd0,todo,,
+0x140d51cd0,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d52190,dropped,,nothing in the executable refers to it
-0x140d52290,todo,,
+0x140d52290,dropped,,asks to be told of the stages in which the program starts and ends
 0x140d527a0,merged,,0x14010bdf0
 0x140d52950,merged,,0x14010bdf0
 0x140d52b00,merged,,0x14010bdf0
@@ -3021,15 +3021,15 @@ address,status,rust_path,note
 0x140d52db0,dropped,,nothing in the executable refers to it
 0x140d52e30,dropped,,nothing in the executable refers to it
 0x140d52eb0,dropped,,nothing in the executable refers to it
-0x140d52f40,todo,,
+0x140d52f40,generated,,
 0x140d53350,todo,,
 0x140d53420,dropped,,nothing in the executable refers to it
 0x140d534e0,todo,,
 0x140d53540,dropped,,nothing in the executable refers to it
 0x140d53580,todo,,
 0x140d535f0,todo,,
-0x140d536c0,todo,,
-0x140d53720,todo,,
+0x140d536c0,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d53720,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d53790,merged,,0x14010d9d0
 0x140d53930,merged,,0x14010d9d0
 0x140d53ad0,merged,,0x14010d9d0
@@ -3038,12 +3038,12 @@ address,status,rust_path,note
 0x140d53eb0,dropped,,nothing in the executable refers to it
 0x140d54060,dropped,,nothing in the executable refers to it
 0x140d540d0,dropped,,nothing in the executable refers to it
-0x140d54140,todo,,
-0x140d54180,todo,,
-0x140d541f0,todo,,
-0x140d54420,todo,,
-0x140d54490,todo,,
-0x140d54510,todo,,
+0x140d54140,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d54180,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d541f0,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d54420,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d54490,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d54510,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
 0x140d54550,dropped,,nothing in the executable refers to it
 0x140d54570,dropped,,nothing in the executable refers to it
 0x140d545b0,dropped,,nothing in the executable refers to it
@@ -3057,7 +3057,7 @@ address,status,rust_path,note
 0x140d54970,dropped,,nothing in the executable refers to it
 0x140d54a10,dropped,,nothing in the executable refers to it
 0x140d54a70,merged,,0x1407a9d90
-0x140d54b60,todo,,
+0x140d54b60,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
 0x140d54c50,merged,,0x1407a9d90
 0x140d54d40,merged,,0x1407a9d90
 0x140d54e30,merged,,0x1401223b0
@@ -3065,19 +3065,19 @@ address,status,rust_path,note
 0x140d55030,dropped,,nothing in the executable refers to it
 0x140d55050,dropped,,nothing in the executable refers to it
 0x140d550d0,dropped,,nothing in the executable refers to it
-0x140d551c0,todo,,
+0x140d551c0,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
 0x140d55210,generated,,
-0x140d55240,todo,,
-0x140d55270,todo,,
-0x140d552a0,todo,,
-0x140d552d0,todo,,
+0x140d55240,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d55270,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d552a0,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d552d0,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
 0x140d553e0,dropped,,only what is dropped calls it
 0x140d55440,dropped,,only what is dropped calls it
 0x140d554a0,generated,,
 0x140d55510,generated,,
-0x140d55570,todo,,
-0x140d555c0,todo,,
-0x140d556a0,todo,,
+0x140d55570,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d555c0,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
+0x140d556a0,dropped,,"how much memory is left for what, and files about it: Rust has one allocator"
 0x140d557a0,dropped,,nothing in the executable refers to it
 0x140d557f0,dropped,,nothing in the executable refers to it
 0x140d55840,ported,f4_gameplay::statistics::Statistics::revert,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
@@ -3101,7 +3101,7 @@ address,status,rust_path,note
 0x140d56150,dropped,,nothing in the executable refers to it
 0x140d56170,dropped,,nothing in the executable refers to it
 0x140d561e0,generated,,
-0x140d56240,todo,,
+0x140d56240,generated,,
 0x140d56250,todo,,
 0x140d562f0,dropped,,nothing in the executable refers to it
 0x140d56410,dropped,,nothing in the executable refers to it
@@ -3134,147 +3134,147 @@ address,status,rust_path,note
 0x140d57470,generated,,
 0x140d57f00,dropped,,nothing in the executable refers to it
 0x140d57f50,dropped,,nothing in the executable refers to it
-0x140d57fa0,todo,,
-0x140d58140,todo,,
-0x140d58160,todo,,
+0x140d57fa0,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d58140,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d58160,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d58300,dropped,,nothing in the executable refers to it
-0x140d583f0,todo,,
-0x140d585d0,todo,,
+0x140d583f0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d585d0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d586f0,todo,,
-0x140d589f0,todo,,
-0x140d58ae0,todo,,
-0x140d58bb0,todo,,
-0x140d58c80,todo,,
-0x140d58d70,todo,,
-0x140d58e50,todo,,
+0x140d589f0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d58ae0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d58bb0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d58c80,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d58d70,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d58e50,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d58fd0,dropped,,nothing in the executable refers to it
-0x140d59100,todo,,
-0x140d591d0,todo,,
-0x140d592a0,todo,,
-0x140d593a0,todo,,
-0x140d59480,todo,,
+0x140d59100,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d591d0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d592a0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d593a0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59480,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d59600,dropped,,nothing in the executable refers to it
-0x140d596c0,todo,,
-0x140d597d0,todo,,
-0x140d598b0,todo,,
-0x140d599c0,todo,,
-0x140d59aa0,todo,,
-0x140d59b70,todo,,
-0x140d59c60,todo,,
-0x140d59d60,todo,,
-0x140d59e30,todo,,
-0x140d59f00,todo,,
-0x140d59fc0,todo,,
-0x140d5a090,todo,,
-0x140d5a190,todo,,
-0x140d5a260,todo,,
-0x140d5a350,todo,,
-0x140d5a430,todo,,
-0x140d5a510,todo,,
+0x140d596c0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d597d0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d598b0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d599c0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59aa0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59b70,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59c60,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59d60,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59e30,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59f00,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d59fc0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a090,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a190,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a260,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a350,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a430,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a510,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d5a600,dropped,,nothing in the executable refers to it
-0x140d5a6e0,todo,,
-0x140d5a7b0,todo,,
-0x140d5a8c0,todo,,
-0x140d5a9a0,todo,,
-0x140d5ab40,todo,,
+0x140d5a6e0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a7b0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a8c0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5a9a0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ab40,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d5ac10,dropped,,nothing in the executable refers to it
-0x140d5acd0,todo,,
-0x140d5adb0,todo,,
-0x140d5ae70,todo,,
-0x140d5af30,todo,,
-0x140d5b030,todo,,
-0x140d5b120,todo,,
-0x140d5b220,todo,,
-0x140d5b320,todo,,
-0x140d5b420,todo,,
-0x140d5b500,todo,,
-0x140d5b5f0,todo,,
-0x140d5b6e0,todo,,
-0x140d5b7b0,todo,,
-0x140d5b8a0,todo,,
-0x140d5b990,todo,,
-0x140d5bac0,todo,,
-0x140d5bbb0,todo,,
-0x140d5bca0,todo,,
-0x140d5bd90,todo,,
-0x140d5be80,todo,,
-0x140d5bf40,todo,,
-0x140d5c020,todo,,
-0x140d5c100,todo,,
-0x140d5c1d0,todo,,
-0x140d5c2a0,todo,,
-0x140d5c370,todo,,
+0x140d5acd0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5adb0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ae70,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5af30,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b030,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b120,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b220,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b320,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b420,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b500,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b5f0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b6e0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b7b0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b8a0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5b990,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5bac0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5bbb0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5bca0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5bd90,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5be80,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5bf40,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5c020,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5c100,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5c1d0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5c2a0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5c370,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d5c450,todo,,
-0x140d5c590,todo,,
-0x140d5c6e0,todo,,
+0x140d5c590,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5c6e0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d5c7d0,dropped,,nothing in the executable refers to it
-0x140d5c8c0,todo,,
-0x140d5c990,todo,,
-0x140d5ca80,todo,,
-0x140d5cb70,todo,,
-0x140d5cc60,todo,,
-0x140d5cd70,todo,,
-0x140d5ce60,todo,,
-0x140d5cf30,todo,,
-0x140d5d000,todo,,
-0x140d5d0c0,todo,,
+0x140d5c8c0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5c990,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ca80,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5cb70,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5cc60,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5cd70,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ce60,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5cf30,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d000,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d0c0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d5d180,dropped,,nothing in the executable refers to it
 0x140d5d250,dropped,,nothing in the executable refers to it
-0x140d5d330,todo,,
-0x140d5d3f0,todo,,
-0x140d5d4b0,todo,,
-0x140d5d570,todo,,
-0x140d5d630,todo,,
-0x140d5d6f0,todo,,
-0x140d5d7b0,todo,,
-0x140d5d8a0,todo,,
-0x140d5d960,todo,,
-0x140d5da50,todo,,
-0x140d5db60,todo,,
-0x140d5dc20,todo,,
-0x140d5dcf0,todo,,
+0x140d5d330,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d3f0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d4b0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d570,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d630,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d6f0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d7b0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d8a0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5d960,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5da50,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5db60,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5dc20,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5dcf0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d5ddc0,todo,,
-0x140d5df60,todo,,
-0x140d5e030,todo,,
-0x140d5e100,todo,,
-0x140d5e1f0,todo,,
-0x140d5e2c0,todo,,
-0x140d5e380,todo,,
-0x140d5e480,todo,,
-0x140d5e550,todo,,
-0x140d5e610,todo,,
-0x140d5e6d0,todo,,
-0x140d5e790,todo,,
-0x140d5e870,todo,,
-0x140d5e930,todo,,
-0x140d5ea30,todo,,
-0x140d5eb10,todo,,
-0x140d5ebd0,todo,,
-0x140d5ecb0,todo,,
-0x140d5ed80,todo,,
-0x140d5ee70,todo,,
-0x140d5ef70,todo,,
-0x140d5f040,todo,,
+0x140d5df60,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e030,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e100,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e1f0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e2c0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e380,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e480,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e550,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e610,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e6d0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e790,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e870,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5e930,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ea30,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5eb10,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ebd0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ecb0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ed80,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ee70,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ef70,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5f040,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d5f120,todo,,
 0x140d5f230,todo,,
 0x140d5f310,todo,,
 0x140d5f430,todo,,
-0x140d5f560,todo,,
-0x140d5f620,todo,,
-0x140d5f700,todo,,
-0x140d5f820,todo,,
-0x140d5f8f0,todo,,
-0x140d5f9e0,todo,,
-0x140d5fac0,todo,,
-0x140d5fbc0,todo,,
-0x140d5fcf0,todo,,
-0x140d5fdd0,todo,,
-0x140d5fe90,todo,,
-0x140d5ff50,todo,,
-0x140d60040,todo,,
-0x140d60120,todo,,
-0x140d60200,todo,,
-0x140d602c0,todo,,
+0x140d5f560,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5f620,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5f700,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5f820,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5f8f0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5f9e0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5fac0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5fbc0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5fcf0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5fdd0,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5fe90,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d5ff50,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d60040,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d60120,dropped,,"puts work off for the main thread. Here it is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d60200,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
+0x140d602c0,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d60440,todo,,
 0x140d63690,dropped,,nothing in the executable refers to it
 0x140d63740,dropped,,nothing in the executable refers to it
@@ -3326,7 +3326,7 @@ address,status,rust_path,note
 0x140d64c00,dropped,,nothing in the executable refers to it
 0x140d64d60,dropped,,nothing in the executable refers to it
 0x140d64d80,dropped,,nothing in the executable refers to it
-0x140d64e40,todo,,
+0x140d64e40,generated,,
 0x140d64f40,generated,,
 0x140d64f50,dropped,,nothing in the executable refers to it
 0x140d64f60,dropped,,nothing in the executable refers to it
@@ -3352,8 +3352,8 @@ address,status,rust_path,note
 0x140d65580,dropped,,nothing in the executable refers to it
 0x140d655a0,merged,,0x140043a30
 0x140d655b0,dropped,,nothing in the executable refers to it
-0x140d65680,todo,,
-0x140d657e0,todo,,
+0x140d65680,generated,,
+0x140d657e0,generated,,
 0x140d65970,dropped,,nothing in the executable refers to it
 0x140d65a50,todo,,
 0x140d65af0,dropped,,nothing in the executable refers to it
@@ -3734,9 +3734,9 @@ address,status,rust_path,note
 0x142a9dda0,generated,,
 0x142a9ddd0,generated,,
 0x142a9e0b0,dropped,,nothing in the executable refers to it
-0x142a9e0c0,todo,,
-0x142a9e0e0,todo,,
-0x142a9e100,todo,,
+0x142a9e0c0,generated,,
+0x142a9e0e0,generated,,
+0x142a9e100,generated,,
 0x142a9e120,dropped,,nothing in the executable refers to it
 0x142a9e130,dropped,,nothing in the executable refers to it
 0x142a9e140,dropped,,nothing in the executable refers to it
@@ -4065,7 +4065,7 @@ address,status,rust_path,note
 0x142aa3650,generated,f4_core::settings::Settings,
 0x142aa36b0,generated,,
 0x142aa36e0,generated,,
-0x142aa3710,todo,,
+0x142aa3710,generated,,
 0x142aa3730,dropped,,nothing in the executable refers to it
 0x142aa3760,dropped,,nothing in the executable refers to it
 0x142aa3770,dropped,,nothing in the executable refers to it
@@ -4110,7 +4110,7 @@ address,status,rust_path,note
 0x142aa3eb0,generated,,
 0x142aa3ed0,generated,,
 0x142aa3ee0,generated,,
-0x142aa3ef0,todo,,
+0x142aa3ef0,generated,,
 0x142aa3f90,generated,,
 0x142aa3fb0,generated,,
 0x142aa3fd0,generated,,
@@ -4258,8 +4258,8 @@ address,status,rust_path,note
 0x142bd7840,dropped,,nothing that the game calls leads to it
 0x142bd7850,generated,f4_core::settings::Settings,
 0x142bd7890,generated,,
-0x142bd78f0,todo,,
-0x142bd7950,todo,,
+0x142bd78f0,generated,,
+0x142bd7950,generated,,
 0x142bd79b0,generated,,
 0x142bd79c0,generated,,
 0x142bd79d0,generated,,

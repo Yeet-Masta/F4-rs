@@ -760,7 +760,7 @@ impl Field for LeveledActor {
 pub struct ChangedName {
     /// Where it comes from.
     pub source: NameSource,
-    /// The bits are not known yet.
+    /// Has [`IS_WRITTEN`](Self::IS_WRITTEN). The other bits are not known yet.
     pub flags: u16,
     /// What to put into the text, by the words that stand for it there.
     pub replacements: Vec<Replacement>,
@@ -790,6 +790,11 @@ fields! {
         /// The form.
         pub form: FormId,
     }
+}
+
+impl ChangedName {
+    /// The bit of a name that the player or a script wrote, and not of one that the parts of a thing make.
+    pub const IS_WRITTEN: u16 = 1;
 }
 
 impl NameSource {
