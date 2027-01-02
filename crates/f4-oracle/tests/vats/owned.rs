@@ -13,13 +13,14 @@ use f4_forms::{
     camera::{CameraPath, CameraShot, Zoom},
     equipment::{AimModel, Weapon},
     load_order::{Found, LoadOrder, Plugin},
+    projectile::Projectile,
 };
 use f4_oracle::{data, game::Game, records::GameForm, shading::Memory};
 
 use super::kept;
 
 /// The types of records that matter here.
-const READ: [Tag; 6] = [Weapon::TAG, AimModel::TAG, Zoom::TAG, BodyParts::TAG, CameraPath::TAG, CameraShot::TAG];
+const READ: [Tag; 7] = [Projectile::TAG, Weapon::TAG, AimModel::TAG, Zoom::TAG, BodyParts::TAG, CameraPath::TAG, CameraShot::TAG];
 
 /// A record with its fields.
 struct Raw {

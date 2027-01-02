@@ -81,6 +81,15 @@ pub struct Mark {
     pub body: Option<[Vec3; 2]>,
 }
 
+/// What is shot.
+#[derive(Clone, Copy, Debug)]
+pub struct Bullet<'a> {
+    /// Its record.
+    pub record: &'a Record,
+    /// Whether it takes the place of another one for the camera: see [`uses_other_projectile`].
+    pub is_for_camera: bool,
+}
+
 /// How a shot leaves the weapon.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Launch {
@@ -92,7 +101,7 @@ pub struct Launch {
     pub pitch: f32,
     /// What else is true of it: whether it flies past what is near, goes through people, or misses on purpose.
     pub state: Flying,
-    /// Whether it leaves a trace whatever its turn is, or never does. Nothing says that this is as always.
+    /// Whether it leaves a trace, whichever shot in a row it is. Nothing says that this is as always.
     pub tracer: Option<bool>,
     /// Whether one sees it at all.
     pub is_visible: bool,
@@ -137,9 +146,9 @@ pub fn turn_to(position: Vec3, height: f32, goal: Vec3, record: Option<&Record>)
 }
 
 impl AimSettings {
-    /// How a shot of a command flies. `record` is what is shot, after [`uses_other_projectile`] was asked. `seconds` is
-    /// how long a frame is.
-    pub fn launch(&self, command: &Command, record: &Record, gunner: &Gunner, mark: &Mark, seconds: f32) -> Launch {
+    /// How a shot of a command flies. `seconds` is how long a frame is.
+    pub fn launch(&self, command: &Command, bullet: Bullet<'_>, gunner: &Gunner, mark: &Mark, seconds: f32) -> Launch {
+        let Bullet { record, is_for_camera } = bullet;
         let hits = command.is(State::HITS);
         let is_beam = record.flags & Record::BEAM != 0;
         let origin = gunner.eyes.filter(|_| is_beam).unwrap_or(gunner.origin);
@@ -156,6 +165,7 @@ impl AimSettings {
                 angle <= self.hide_angle.to_radians()
             });
 
+        let leaves_trace = hits && !is_for_camera && record.tracer_interval > 0;
         let mut state = Flying::empty();
         state.set(Flying::IGNORES_NEAR, hits && record.flags & (Record::MISSILE | Record::ARROW) != 0);
         state.set(Flying::PENETRATES, record.flags & Record::PENETRATES != 0 && gunner.penetrates);
@@ -168,7 +178,7 @@ impl AimSettings {
             heading: within_half_turn(heading),
             pitch: falling_pitch(way, record).unwrap_or(pitch),
             state,
-            tracer: if is_visible { None } else { Some(false) },
+            tracer: if is_visible { leaves_trace.then_some(true) } else { Some(false) },
             is_visible,
             spread: gunner.weapon.filter(|_| hits).map(|weapon| Spread {
                 is_forced: weapon.is_automatic || weapon.pellets > 1,
@@ -218,7 +228,7 @@ mod tests {
     use f4_forms::projectile::Projectile as Record;
     use glam::Vec3;
 
-    use super::{AimSettings, Goal, Gunner, Launch, Mark, turn_to};
+    use super::{AimSettings, Bullet, Goal, Gunner, Launch, Mark, turn_to};
     use crate::{
         projectile::State as Flying,
         vats::command::{Command, Deed, State},
@@ -233,7 +243,7 @@ mod tests {
         let body = [Vec3::new(-20.0, 990.0, -60.0), Vec3::new(30.0, 1010.0, 60.0)];
         AimSettings::default().launch(
             &command,
-            record,
+            Bullet { record, is_for_camera: false },
             &gunner,
             &Mark { node, goal: Goal::Node, body: Some(body) },
             0.1,

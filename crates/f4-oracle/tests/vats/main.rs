@@ -7,6 +7,7 @@ use f4_oracle::{
     shading::Memory,
 };
 
+mod aiming;
 mod chance;
 mod critical;
 mod hunts;
