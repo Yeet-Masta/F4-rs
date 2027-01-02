@@ -89,7 +89,9 @@ fn corners(shape: &Shape, place: [u16; 3], random: &mut Random) -> impl Iterator
     /// The corners of a square, from its upper right one on.
     const SQUARE: [Vec2; 4] = [Vec2::new(1.0, 1.0), Vec2::new(1.0, -1.0), Vec2::new(-1.0, -1.0), Vec2::new(-1.0, 1.0)];
     const LAST: u16 = Cards::SIDE - 1;
-    let &Shape { half_size, middle: [near, far], start_turn, pictures: [columns, rows], box_size } = shape;
+    let &Shape { half_size, middle: [near, far], start_turn, pictures, box_size } = shape;
+    // A shape without pictures has one.
+    let [columns, rows] = pictures.map(|count| count.max(1));
     let step = box_size * (1.0 / f32::from(LAST));
     let mut position = place.map(|place| f32::from(place) * step + box_size);
     for part in &mut position {
@@ -102,7 +104,7 @@ fn corners(shape: &Shape, place: [u16; 3], random: &mut Random) -> impl Iterator
     let angle = ((random.unit() - 0.5) * start_turn).to_radians();
     let turn = Mat2::from_angle(-angle);
     let middle = turn * (Vec2::X * (random.unit() * (far - near)));
-    let picture = random.index_between(0, columns * rows);
+    let picture = random.index_between(0, columns.wrapping_mul(rows));
     let size = Vec2::new(1.0 / columns as f32, 1.0 / rows as f32);
     let start = Vec2::new((picture % columns) as f32, (picture / columns) as f32) * size;
     let corners = SQUARE.map(|corner| {
@@ -148,6 +150,14 @@ mod tests {
         assert!(
             cards.shifts.iter().all(|shift| shift.cmpge(Vec3::ZERO).all() && shift.cmplt(Vec3::splat(900.0)).all())
         );
+    }
+
+    #[test]
+    fn strange_numbers_of_pictures_do_no_harm() {
+        for pictures in [[0, 0], [0, 3], [1 << 16, 1 << 16], [u32::MAX, 2]] {
+            let cards = Cards::new(&Shape { pictures, ..SHAPE }, &mut Random::new(7));
+            assert!(numbers(&cards).iter().flatten().all(|number| number.is_finite()), "{pictures:?}");
+        }
     }
 
     #[test]
