@@ -78,7 +78,7 @@ pub(crate) fn reach(
 }
 
 /// The edge through which a ray leaves a triangle, and where. It leaves none that the goal is in.
-fn exit(corners: [Vec3; 3], start: Vec3, goal: Vec3) -> Option<(usize, Vec3)> {
+pub(crate) fn exit(corners: [Vec3; 3], start: Vec3, goal: Vec3) -> Option<(usize, Vec3)> {
     if plane::height_over(corners, goal).is_some() {
         return None;
     }

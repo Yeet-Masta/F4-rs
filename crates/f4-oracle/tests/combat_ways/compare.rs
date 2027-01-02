@@ -21,6 +21,8 @@ fn compare_steps(ground: &Ground, ours: &[Step], theirs: &GameSteps) -> Result<(
     /// The flags of a place.
     const IS_DONE: u8 = 1;
     const IS_PREFERRED: u8 = 4;
+    /// Places that a purpose adds to a triangle have this, too. Nobody asks for it.
+    const IS_END: u8 = 2;
     let numbers: HashMap<usize, usize> =
         theirs.iter().enumerate().map(|(number, &(address, _))| (address, number)).collect();
     for (number, (ours, (_, theirs))) in ours.iter().zip(theirs).enumerate() {
@@ -34,14 +36,14 @@ fn compare_steps(ground: &Ground, ours: &[Step], theirs: &GameSteps) -> Result<(
         let their_edge = (ground.key(theirs.entry_mesh), theirs.entry_triangle);
         let is_same_edge = is_start
             || edge == their_edge && ours.edge.is_none_or(|edge| edge.edge() as i32 == theirs.entry_edge)
-            || ours.edge.is_none() && theirs.entry_triangle == u16::MAX;
+            || ours.edge.is_none() && (theirs.entry_triangle == u16::MAX || theirs.entry_mesh == 0);
         let is_same = ground.key(theirs.mesh) == Some(at.mesh())
             && theirs.triangle == at.triangle()
             && bits(spot.place.position) == bits(theirs.position)
             && ours.cost.to_bits() == theirs.cost.to_bits()
             && ours.rest.to_bits() == theirs.rest.to_bits()
             && spot.walked.to_bits() == theirs.distance.to_bits()
-            && (spot.label, spot.stage, flags) == (theirs.label, theirs.stage, theirs.flags)
+            && (spot.label, spot.stage, flags) == (theirs.label, theirs.stage, theirs.flags & !IS_END)
             && ours.before == numbers.get(&theirs.before).copied()
             && is_same_edge;
         if !is_same {

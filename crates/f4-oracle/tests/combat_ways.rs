@@ -7,6 +7,8 @@ mod beside;
 mod compare;
 #[path = "combat_ways/fighter.rs"]
 mod fighter;
+#[path = "combat_ways/fighting.rs"]
+mod fighting;
 #[path = "combat_ways/ground.rs"]
 mod ground;
 #[path = "combat_ways/known.rs"]

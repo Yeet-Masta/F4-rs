@@ -544,6 +544,7 @@ impl<'a> Job<'a> {
     fn search(&mut self, purpose: &mut dyn Purpose, manner: &dyn Manner) -> (Outcome, Found) {
         let goal = self.aim.map(|goal| goal.position);
         let mut search = Search::new(self.request, goal, self.finder.ground, self.finder.settings, &self.narrow);
+        purpose.begin();
         for start in self.starts() {
             search.add_start(start, 0.0, purpose);
         }

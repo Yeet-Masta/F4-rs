@@ -16,6 +16,7 @@ mod finder;
 mod goals;
 mod kinds;
 mod search;
+mod shooting;
 
 use f4_core::settings::settings;
 use f4_navigation::{Destination, Path};
@@ -30,6 +31,7 @@ pub use self::{
     goals::{GoTo, Judged, Manner, Purpose, Usual, Verdict},
     kinds::{Danger, DrawBack, EscapeSettings, Flee, GetBehind, KeepAway, KeepHeading, Known, LeaveDanger},
     search::{Found, Link, Search, Spot, Step},
+    shooting::{Aim, Covered, Covers, FightingPlaceSettings, Range, Shoot, Shooter, TakeCover},
 };
 
 settings! {

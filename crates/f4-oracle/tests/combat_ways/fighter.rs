@@ -163,6 +163,7 @@ pub fn prepare(game: &mut Game) {
         unsafe {
             crate::beside::prepare(game);
             crate::places::prepare(game);
+            crate::fighting::prepare(game);
             game.replace(0x1_424a_4370, is_beside_frame as *const c_void);
             if *game.global::<usize>(SHAPES) == 0 {
                 game.function::<unsafe extern "win64" fn()>(0x1_408c_a090)();

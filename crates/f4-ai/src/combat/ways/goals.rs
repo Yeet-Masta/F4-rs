@@ -40,6 +40,9 @@ pub struct Judged<'a> {
 
 /// What a fighter looks for.
 pub trait Purpose: Debug {
+    /// Forgets what the last search found out. There is another one if the way that was found is too narrow.
+    fn begin(&mut self) {}
+
     /// An estimate of what the way costs from here to a goal.
     fn rest(&self, spot: &Spot) -> f32;
 

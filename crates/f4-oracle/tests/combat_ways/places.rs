@@ -21,7 +21,7 @@ use crate::{
 
 /// What is dangerous in both programs: some balls, of which each is only there for a while.
 #[derive(Clone, Debug, Default)]
-struct Dangers(Vec<(Sphere, f32)>);
+pub struct Dangers(Vec<(Sphere, f32)>);
 
 impl Danger for Dangers {
     fn threatens(&self, place: Sphere, seconds: f32) -> bool {
@@ -102,7 +102,7 @@ fn vector(offset: usize, vector: Vec3) -> [(usize, u32); 3] {
 }
 
 /// Looks for places of one kind in both programs.
-fn compare_kind(kind: impl Fn(&Case<'_>, &mut Counts, &Request, &Walker, &mut Random)) {
+pub fn compare_kind(kind: impl Fn(&Case<'_>, &mut Counts, &Request, &Walker, &mut Random)) {
     let mut counts = Counts::default();
     on_meshes(400, |case, random| {
         for _ in 0..8 {
@@ -117,7 +117,7 @@ fn compare_kind(kind: impl Fn(&Case<'_>, &mut Counts, &Request, &Walker, &mut Ra
 
 /// Finds the way here, and compares.
 #[expect(clippy::too_many_arguments, reason = "what both programs get")]
-fn compare_one(
+pub fn compare_one(
     case: &Case<'_>,
     counts: &mut Counts,
     request: &Request,
@@ -139,7 +139,7 @@ fn any_enemy(request: &Request, random: &mut Random) -> KeepAway {
     KeepAway { from: start + offset, distance: [200.0, 600.0, 1500.0][random.below(3) as usize] }
 }
 
-fn any_dangers(request: &Request, random: &mut Random) -> Dangers {
+pub fn any_dangers(request: &Request, random: &mut Random) -> Dangers {
     let count = random.below(4);
     let ball = |_| {
         let offset = Vec3::from_array(std::array::from_fn(|_| random.signed_unit())) * 800.0;

@@ -262,6 +262,17 @@ impl Meshes {
         ray::reach(self, start, goal, can_cross)
     }
 
+    /// The edge through which one leaves a triangle straight towards a goal, and where. There is none if the goal is above
+    /// or below the triangle.
+    ///
+    /// # Panics
+    ///
+    /// If the mesh is no longer loaded.
+    pub fn exit(&self, start: Location, goal: Vec3) -> Option<(EdgeAt, Vec3)> {
+        let (edge, position) = ray::exit(self.corners(start.at), start.position, goal)?;
+        Some((start.at.edges()[edge], position))
+    }
+
     /// Both ends of an edge.
     ///
     /// # Panics
