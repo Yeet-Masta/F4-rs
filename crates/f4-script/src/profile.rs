@@ -347,8 +347,9 @@ mod tests {
 
     #[test]
     fn a_stack_is_measured_from_its_first_function() {
+        let class = Name::new("Trap");
         let mut profiler = profiler();
-        let begun = |on| Watched::Begun { class: Name::new("trap"), on };
+        let begun = |on| Watched::Begun { class, on };
         profiler.obey(Order::Begin(begun(Some(Handle::Form(FormId(1))))));
         profiler.note(Step::Begun, subject(0));
         assert!(lines(&mut profiler).is_empty(), "it is on something else");

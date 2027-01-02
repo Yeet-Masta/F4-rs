@@ -315,7 +315,7 @@ impl Weapons {
     fn is_called_for(&self, key: KeptKey, wielder: &impl Wielder, hands: &Hands<'_>) -> bool {
         let main = wielder.main_slot().map_or(Slots::empty(), |slot| hands.place(slot).used);
         let chosen = self.in_slots(&self.current, main).map(|key| &self.items[key]);
-        self.items[key].is_called_for(chosen, wielder)
+        self.items[key].is_called_for(chosen, || self.arms(wielder), wielder)
     }
 
     /// Puts into both sets what nobody may take out of their hands.
