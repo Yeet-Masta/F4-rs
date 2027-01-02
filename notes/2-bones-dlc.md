@@ -68,10 +68,6 @@ None. The exact root is in the row about estimates of the processor in `notes/2-
 
 No row changed. The functions were `ported` already, and their rows name functions that are still there.
 
-## Found beside it
-
-`cargo test --workspace --lib` fails in `f4-formats` at `json::write::tests::in_one_line` and `with_a_line_for_each_member`: another crate turns on a feature of `serde_json` that keeps the order of members. With `-p f4-formats` they pass.
-
 ## Slices that should follow
 
 1. **Looking, without estimates**: take the seeds above, and the exceptions `ROUNDED` and `STRAIGHT_DOWN`, and find out why it is so much less exact than aiming.
