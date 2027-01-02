@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, record::Field};
+use crate::{Any, FormType, Forms, Link, person::Person, record::Field};
 
 /// What two people are to each other.
 #[derive(Clone, Debug, PartialEq)]
@@ -34,6 +34,10 @@ impl FormType for Relationship {
             self.is_secret = packed >> 31 != 0;
             self.association = field.link();
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.people.iter_mut().for_each(|person| forms.only(person, &[Person::TAG]));
     }
 }
 

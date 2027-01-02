@@ -12,7 +12,10 @@ use f4_forms::{
 };
 use f4_oracle::{game::game, records::GameForm};
 
-use crate::{Special, compare, compare_one, extra_data, field, lights::same_room_light, map_entries, raw, shown, text};
+use crate::{
+    Special, compare_one, compare_records, extra_data, field, found, lights::same_room_light, map_entries, raw, shown,
+    text,
+};
 
 pub const SPECIAL: Special = Special::NONE;
 
@@ -37,7 +40,7 @@ fn same_extra_data_of_cell(data: &Cell, list: usize) {
         assert_eq!(data.owner_rank, extra(0x23).map(|extra| extra.get(0x18)));
         // For old records, it already gave the owner the place of the plugin, which is the first one.
         let owner = data.owner.as_ref().map(|owner| {
-            let id = owner.owner.map_or(0, |link| link.id.0 & 0xff_ffff);
+            let id = owner.owner.map_or(0, found);
             (id, owner.reference, owner.is_no_crime)
         });
         let theirs =
@@ -74,7 +77,7 @@ fn same_extra_data_of_cell(data: &Cell, list: usize) {
         let theirs: BTreeMap<u32, u32> =
             entries.iter().map(|entry| (entry.get(0), entry.get(4))).filter(|&(id, _)| id != 0).collect();
         // It already gave these the place of the plugin, which is the first one.
-        let ours = data.combined.references.iter().map(|(link, &mesh)| (link.id.0 & 0xff_ffff, mesh));
+        let ours = data.combined.references.iter().map(|(link, &mesh)| (found(*link), mesh));
         assert!(ours.filter(|&(id, _)| id != 0).collect::<BTreeMap<_, _>>() == theirs);
         assert_eq!(data.combined.meshes, combined.map_or_else(Vec::new, |extra| extra.array::<u32>(0x48)));
     }
@@ -201,5 +204,5 @@ fn cells_mean_the_same() {
         compare_one(version, &data, same_cell);
     }
     let texts = [b"FULL", b"DATA", b"MHDT", b"XCRI", b"XWCN", b"XWCU"];
-    compare::<Cell>(&texts, &[b"XRNK", b"XILL", b"XCIM", b"XGDR"], false, same_cell);
+    compare_records::<Cell>(&texts, &[b"XRNK", b"XILL", b"XCIM", b"XGDR"], false, same_cell);
 }

@@ -12,8 +12,8 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, field, labels::make_labels, models::same_swapped_model, number_field, parts::same_object, raw,
-    read, shown,
+    Special, compare, field, labels::make_labels, linked::number_of, models::same_swapped_model, number_field,
+    parts::same_object, raw, read, shown,
 };
 
 pub const SPECIAL: Special = Special::NONE;
@@ -27,11 +27,11 @@ fn same_leveled(ours: &Leveled, theirs: &GameForm) {
         assert_eq!([ours.chance_of_none, ours.flags, ours.most], [chance_of_none, flags, most]);
         assert_eq!([raw(ours.global_chance_of_none)], theirs.get::<[u64; 1]>(8));
         let special = game().function::<extern "win64" fn(usize) -> u64>(0x1_4015_b830)(theirs.address);
-        assert_eq!(raw(ours.special_global), special);
+        assert_eq!(raw(ours.special_global), number_of(special));
         let keywords = GameForm { address: theirs.get(0x10) };
         let keywords = if keywords.address == 0 { Vec::new() } else { keywords.array::<[u64; 2]>(0) };
         let keywords: Vec<_> = keywords.into_iter().map(|[keyword, chance]| (keyword, chance as u32)).collect();
-        let ours_are = ours.keywords.iter().map(|&(keyword, chance)| (raw(Some(keyword)), chance));
+        let ours_are = ours.keywords.iter().map(|&(keyword, chance)| (u64::from(keyword.id.0), chance));
         assert_eq!(ours_are.collect::<Vec<_>>(), keywords);
         if ours.entries.len() > u8::MAX.into() {
             // Another test shows what the game does with so many.

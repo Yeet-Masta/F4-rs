@@ -22,6 +22,8 @@ const MOST_STEPS: usize = 1000;
 pub struct Crossing {
     /// The place on the edge, with the triangle before it.
     pub from: Location,
+    /// The edge, as one of that triangle.
+    pub from_edge: EdgeAt,
     /// The same edge from the other side.
     pub to: EdgeAt,
     /// How one gets to the other side, if that is not simply the next triangle.
@@ -55,7 +57,7 @@ pub(crate) fn reach(
         let kind = meshes.edge_kind(edge);
         let before = Location { at, position };
         let Some(behind) = meshes.other_side(edge).filter(|_| step + 1 < MOST_STEPS) else { return Err(before) };
-        let crossing = Crossing { from: before, to: behind, kind };
+        let crossing = Crossing { from: before, from_edge: edge, to: behind, kind };
         if !can_cross(&crossing) {
             return Err(before);
         }
@@ -78,7 +80,7 @@ pub(crate) fn reach(
 }
 
 /// The edge through which a ray leaves a triangle, and where. It leaves none that the goal is in.
-fn exit(corners: [Vec3; 3], start: Vec3, goal: Vec3) -> Option<(usize, Vec3)> {
+pub(crate) fn exit(corners: [Vec3; 3], start: Vec3, goal: Vec3) -> Option<(usize, Vec3)> {
     if plane::height_over(corners, goal).is_some() {
         return None;
     }

@@ -21,8 +21,8 @@ use crate::{
     Special, compare, compare_one,
     conditions::{conditions, same_conditions},
     each_record, field,
-    labels::{OTHERS, PLACES, make_labels},
-    raw, shown, text, with_origin,
+    labels::{OTHERS, PLACES, make_labels, same_place},
+    linked, raw, shown, text, with_origin,
 };
 
 pub const SPECIAL: Special = Special { size_in_version, ..Special::NONE };
@@ -84,9 +84,13 @@ fn same_topic(ours: &Form<Topic>, theirs: &GameForm, quests: &BTreeSet<u32>) {
         assert_eq!((ours.flags, numbers), (theirs.get(0x30), theirs.get(0x34)));
         assert_eq!(raw(ours.branch), theirs.get::<u64>(0x38));
         // The port keeps a quest that does not exist.
-        let quest = Some(raw(ours.quest) as u32 & 0xff_ffff).filter(|quest| quests.contains(quest));
         let address: usize = theirs.get(0x40);
-        assert_eq!(quest, (address != 0).then(|| GameForm { address }.get(0x14)));
+        if linked::is_linked() {
+            assert_eq!(raw(ours.quest), address as u64);
+        } else {
+            let quest = Some(raw(ours.quest) as u32 & 0xff_ffff).filter(|quest| quests.contains(quest));
+            assert_eq!(quest, (address != 0).then(|| GameForm { address }.get(0x14)));
+        }
         assert_eq!(raw(ours.occasion_label), theirs.get::<u64>(0x48));
     }
 }
@@ -107,7 +111,7 @@ fn topics_mean_the_same() {
 }
 
 /// Where the game has the topic that the next answers belong to.
-const LAST_TOPIC: usize = 0x1_459d_b480;
+pub const LAST_TOPIC: usize = 0x1_459d_b480;
 
 /// For the tests that change it.
 static TOPICS: Mutex<()> = Mutex::new(());
@@ -126,7 +130,12 @@ fn same_answer(ours: &Form<Answer>, theirs: &GameForm) {
         assert_eq!((raw(ours.reset_global), raw(ours.same_as)), theirs.get(0x28));
         same_conditions(&ours.conditions, &conditions(theirs, 0x38));
         assert_eq!(ours.subtitle_priority, theirs.get::<u8>(0x42));
-        assert_eq!([ours.flags, ours.reset_time], theirs.get::<[u16; 2]>(0x44));
+        let [mut flags, reset_time] = theirs.get::<[u16; 2]>(0x44);
+        if linked::is_linked() && ours.output.is_none() {
+            // Then the game takes a default object, and takes the flag away here, as the test has none.
+            flags |= ours.flags & Answer::HAS_OUTPUT;
+        }
+        assert_eq!([ours.flags, ours.reset_time], [flags, reset_time]);
         let next = |address: usize| (address != 0).then_some(GameForm { address });
         let responses: Vec<_> = std::iter::successors(next(theirs.get(0x48)), |form| next(form.get(0x8))).collect();
         assert_eq!(ours.responses.len(), responses.len());
@@ -144,17 +153,18 @@ fn same_answer(ours: &Form<Answer>, theirs: &GameForm) {
             assert_eq!(ours.prompt.as_deref().unwrap_or_default(), f4_formats::reader::text(prompt.to_bytes()));
         }
         if ours.flags & Answer::HAS_OUTPUT != 0 {
-            assert_eq!(raw(ours.output), ask::<u64>(form, 0x1_4062_2bf0));
+            assert_eq!(raw(ours.output), linked::number_of(ask(form, 0x1_4062_2bf0)));
         }
         let name: *const c_char = ask(form, 0x1_4062_1620);
         let name = (!name.is_null()).then(|| f4_formats::reader::text(CStr::from_ptr(name).to_bytes()));
         assert_eq!(ours.file_name.as_deref(), name.as_deref());
     }
     assert_eq!(ours.forced_alias.unwrap_or(u32::MAX), ask::<u32>(form, 0x1_4062_1840));
-    assert_eq!(raw(ours.speaker), ask::<u64>(form, 0x1_4062_21e0));
+    assert_eq!(raw(ours.speaker), linked::number_of(ask(form, 0x1_4062_21e0)));
     assert_eq!((ours.challenge, ours.greet_distance), (ask(form, 0x1_4062_1a60), ask(form, 0x1_4062_2400)));
-    assert_eq!((raw(ours.scene), ours.scene_phase), (ask::<u64>(form, 0x1_4062_2620), ask(form, 0x1_4062_26d0)));
-    assert_eq!(raw(ours.group), ask::<u64>(form, 0x1_4062_1400));
+    assert_eq!(raw(ours.scene), linked::number_of(ask(form, 0x1_4062_2620)));
+    assert_eq!(ours.scene_phase, ask::<u32>(form, 0x1_4062_26d0));
+    assert_eq!(raw(ours.group), linked::number_of(ask(form, 0x1_4062_1400)));
 
     fn same_response(ours: &Response, theirs: &GameForm) {
         let form = theirs.address;
@@ -164,13 +174,18 @@ fn same_answer(ours: &Form<Answer>, theirs: &GameForm) {
             assert_eq!(ours.percentage, theirs.get::<u16>(0x10));
             let [number, shows_emotion]: [u8; 2] = theirs.get(0x12);
             assert_eq!((ours.number, ours.shows_emotion), (number, shows_emotion != 0));
-            let face = PLACES.with_borrow(|places| places.get(usize::from(theirs.get::<u16>(0x14))).copied());
-            assert_eq!(ours.face.map(|link| (15, link.id.0)), face);
+            let place = theirs.get::<u16>(0x14);
+            if linked::is_linked() {
+                same_place(ours.face, 15, place);
+            } else {
+                let face = PLACES.with_borrow(|places| places.get(usize::from(place)).copied());
+                assert_eq!(ours.face.map(|link| (15, link.id.0)), face);
+            }
         }
-        assert_eq!(raw(ours.sound), ask::<u64>(form, 0x1_4061_2ac0));
-        assert_eq!(raw(ours.speaker_idle), ask::<u64>(form, 0x1_4061_2680));
-        assert_eq!(raw(ours.listener_idle), ask::<u64>(form, 0x1_4061_28a0));
-        assert_eq!(raw(ours.camera_path), ask::<u64>(form, 0x1_4061_2d40));
+        assert_eq!(raw(ours.sound), linked::number_of(ask(form, 0x1_4061_2ac0)));
+        assert_eq!(raw(ours.speaker_idle), linked::number_of(ask(form, 0x1_4061_2680)));
+        assert_eq!(raw(ours.listener_idle), linked::number_of(ask(form, 0x1_4061_28a0)));
+        assert_eq!(raw(ours.camera_path), linked::number_of(ask(form, 0x1_4061_2d40)));
         assert_eq!(ours.camera_target.unwrap_or(u32::MAX), ask::<u32>(form, 0x1_4061_2f60));
         assert_eq!(ours.camera_location.unwrap_or(u32::MAX), ask::<u32>(form, 0x1_4061_3180));
         assert_eq!(ours.stops_with_scene, ask::<bool>(form, 0x1_4061_33a0));

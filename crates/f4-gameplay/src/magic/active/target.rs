@@ -3,12 +3,13 @@
 use f4_forms::{
     Any, FormId, Link,
     equipment::{Ammo, Weapon},
-    magic::{Archetype, Casting, Delivery, SpellKind},
+    magic::{Casting, Delivery, SpellKind},
 };
 use f4_world::{ActorKey, ReferenceKey, events::Event};
+use glam::Vec3;
 
 use super::{
-    ActiveEffect, ActiveEffects, Between, Condition, Conduct, Death, EffectKey, Marks, PerkQuestion, Rules, ValueKind,
+    ActiveEffect, ActiveEffects, Between, Condition, Conduct, EffectKey, Marks, PerkQuestion, Rules, ValueKind,
     ValueWork, Work, World,
     dispel::Chosen,
     taper,
@@ -16,15 +17,15 @@ use super::{
 };
 use crate::{
     conditions::people::magic::Hand,
-    magic::{Effect, EffectFlags, Enchantable, MagicItem, Strength, Traits},
+    magic::{Effect, EffectFlags, Enchantable, MagicItem, Strength, Traits, effects::Deed},
 };
 
 /// The effects of somebody, with everything that is needed to let something happen to them.
 pub struct Affected<'a, W> {
-    pub(super) rules: &'a Rules<'a>,
-    pub(super) effects: &'a mut ActiveEffects,
-    pub(super) whose: ReferenceKey,
-    pub(super) world: &'a mut W,
+    pub(in crate::magic) rules: &'a Rules<'a>,
+    pub(in crate::magic) effects: &'a mut ActiveEffects,
+    pub(in crate::magic) whose: ReferenceKey,
+    pub(in crate::magic) world: &'a mut W,
 }
 
 /// One effect of some magic that hits somebody.
@@ -44,6 +45,8 @@ pub struct Hit {
     pub cast: Cast,
     /// Whether it came with something that flew or worked in an area.
     pub is_from_afar: bool,
+    /// Where the player wants somebody to appear whom it summons.
+    pub room: Option<Vec3>,
 }
 
 /// How well something was cast.
@@ -61,6 +64,18 @@ pub struct Cast {
     pub both_hands_strength: Option<f32>,
     /// Whether it comes back with a loaded game or a loaded person, so that it does not look as if it just began.
     pub is_loaded: bool,
+    /// Whether it comes from a [cloak](Archetype::Cloak).
+    pub cloak: Option<Cloaked>,
+}
+
+/// How a cloak lets its spell hit somebody.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cloaked {
+    /// How strong the cloak is. The spell itself has its own strength, but those whose level is too high for this are
+    /// left alone.
+    pub magnitude: f32,
+    /// Whether this is the effect that matters most. One sees and hears nothing of the others.
+    pub is_main: bool,
 }
 
 impl Default for Cast {
@@ -72,6 +87,7 @@ impl Default for Cast {
             with_both_hands: false,
             both_hands_strength: None,
             is_loaded: false,
+            cloak: None,
         }
     }
 }
@@ -146,76 +162,6 @@ mod place {
     pub const INCOMING_DURATION: Place = Place(42);
     pub const DAMAGE: Place = Place(112);
     pub const INCOMING_DAMAGE: Place = Place(113);
-}
-
-/// On whom effects of an archetype work.
-#[derive(Clone, Copy, PartialEq)]
-enum Need {
-    /// On anything.
-    Nothing,
-    /// On people.
-    Person,
-    /// On people who live.
-    Living,
-    /// On people who live and whose level is not above the magnitude.
-    Level,
-    /// [`World::accepts`] says it.
-    Other,
-}
-
-impl Need {
-    fn of(archetype: Archetype) -> Self {
-        match archetype {
-            Archetype::ValueModifier
-            | Archetype::Absorb
-            | Archetype::DualValueModifier
-            | Archetype::Stimpak
-            | Archetype::AccumulatingMagnitude
-            | Archetype::PeakValueModifier
-            | Archetype::Damage => Self::Living,
-            Archetype::Calm | Archetype::Demoralize | Archetype::Frenzy | Archetype::Rally | Archetype::Banish => {
-                Self::Level
-            }
-            Archetype::Invisibility
-            | Archetype::Chameleon
-            | Archetype::Darkness
-            | Archetype::NightEye
-            | Archetype::SummonCreature
-            | Archetype::CureDisease
-            | Archetype::CureParalysis
-            | Archetype::CureAddiction
-            | Archetype::CurePoison
-            | Archetype::Etherealize
-            | Archetype::Immunity
-            | Archetype::Jetpack => Self::Person,
-            Archetype::Script
-            | Archetype::Cloak
-            | Archetype::SpawnHazard
-            | Archetype::BoundWeapon
-            | Archetype::Unused1
-            | Archetype::Unused2
-            | Archetype::Concussion => Self::Nothing,
-            Archetype::Dispel
-            | Archetype::Disarm
-            | Archetype::CommandSummoned
-            | Archetype::Light
-            | Archetype::Lock
-            | Archetype::Open
-            | Archetype::DetectLife
-            | Archetype::Telekinesis
-            | Archetype::Paralyze
-            | Archetype::Reanimate
-            | Archetype::SoulTrap
-            | Archetype::TurnUndead
-            | Archetype::Guide
-            | Archetype::Stagger
-            | Archetype::SlowTime
-            | Archetype::EnhanceWeapon
-            | Archetype::SpawnScriptedReference
-            | Archetype::Disguise
-            | Archetype::PermanentReanimate => Self::Other,
-        }
-    }
 }
 
 impl<W: World> Affected<'_, W> {
@@ -327,7 +273,9 @@ impl<W: World> Affected<'_, W> {
         for place in 0..item.effects.len() {
             let cast = Cast { is_loaded, ..Cast::default() };
             let hand = Some(Hand::Instant);
-            works |= self.hit(&Hit { magic, place, caster, hand, object, cast, is_from_afar: false }).succeeded();
+            works |= self
+                .hit(&Hit { magic, place, caster, hand, object, cast, is_from_afar: false, room: None })
+                .succeeded();
         }
         works
     }
@@ -396,36 +344,10 @@ impl<W: World> Affected<'_, W> {
         is_addicted.then_some(Refusal::Addicted)
     }
 
-    /// Why an archetype does not work on the target.
-    fn does_not_suit(
-        &mut self,
-        archetype: Archetype,
-        item: &MagicItem<'_>,
-        effect: &Effect<'_>,
-        hit: &Hit,
-    ) -> Option<Refusal> {
-        let target = self.world.actor(self.whose);
-        let lives = target.is_some_and(|target| !self.world.is_dead(target, Death::Real));
-        let suits = match Need::of(archetype) {
-            Need::Nothing => true,
-            Need::Person => target.is_some(),
-            Need::Living | Need::Level => lives,
-            Need::Other => self.world.accepts(archetype, self.whose, hit),
-        };
-        if !suits {
-            return Some(Refusal::WrongTarget);
-        }
-        let is_too_strong = Need::of(archetype) == Need::Level
-            && target.is_some_and(|target| {
-                let level = self.world.level(target);
-                f32::from(level) > self.highest_level(item, effect, hit)
-            });
-        is_too_strong.then_some(Refusal::TooStrong)
-    }
-
     /// The highest level of people on whom an effect works, for those that change how people feel.
     pub fn highest_level(&mut self, item: &MagicItem<'_>, effect: &Effect<'_>, hit: &Hit) -> f32 {
-        let magnitude = hit.cast.magnitude.unwrap_or_else(|| effect.magnitude());
+        let cloak = hit.cast.cloak.map(|cloak| cloak.magnitude);
+        let magnitude = cloak.or(hit.cast.magnitude).unwrap_or_else(|| effect.magnitude());
         let question = PerkQuestion {
             place: place::MAGNITUDE,
             magic: Some(hit.magic),
@@ -504,6 +426,8 @@ impl<W: World> Affected<'_, W> {
             return Outcome::Refused(Refusal::TooFar);
         }
         let key = self.make(effect, hit, is_worn);
+        self.set_place(key, hit.room);
+        self.look_for_witnesses(key);
         self.adjust(key, hit.cast.strength, hit.cast.only_hostile);
         if let Some(both_hands) = hit.cast.both_hands_strength {
             self.adjust(key, both_hands, false);
@@ -615,8 +539,12 @@ impl<W: World> Affected<'_, W> {
             ..ActiveEffect::new(hit.magic, hit.place, effect, self.rules)
         };
         active.marks.set(Marks::WORN, is_worn);
-        active.take_cast(&hit.cast);
-        self.effects.effects.insert(active)
+        let key = self.effects.effects.insert(active);
+        self.set_growth(key);
+        if let Some(active) = self.effects.get_mut(key) {
+            active.take_cast(&hit.cast);
+        }
+        key
     }
 
     /// Changes how strong an effect is, as [`Strength::scaled`] says.
@@ -656,7 +584,9 @@ impl<W: World> Affected<'_, W> {
             }
         }
         match &mut kind {
-            Some(ValueKind::Dual { weight, .. } | ValueKind::Stimpak { weight, .. }) => {
+            Some(
+                ValueKind::Dual { weight, .. } | ValueKind::Stimpak { weight, .. } | ValueKind::Enchants { weight, .. },
+            ) => {
                 if let Some(caster) = caster {
                     *weight = self.world.ask_perks(caster, of_caster(place::SECOND_WEIGHT), *weight);
                 }
@@ -702,7 +632,8 @@ impl ActiveEffect {
     /// An effect as its record has it, which has not hit anybody.
     fn new(magic: FormId, place: usize, effect: &Effect<'_>, rules: &Rules<'_>) -> Self {
         let taper = taper(effect);
-        let work = ValueWork::of(effect, rules).map_or(Work::Other, Work::Values);
+        let work =
+            ValueWork::of(effect, rules).map_or_else(|| Work::Deed(Deed::of(effect.base.data.archetype)), Work::Values);
         let mut marks = Marks::empty();
         marks.set(Marks::HAS_CONDITIONS, !effect.applied.conditions.0.is_empty());
         let fades = !effect.flags().contains(EffectFlags::RECOVERS) && taper.duration != 0.0;
@@ -730,7 +661,11 @@ impl ActiveEffect {
 
     /// Takes over how it was cast, except for what makes it stronger.
     fn take_cast(&mut self, cast: &Cast) {
-        self.marks.set(Marks::BOTH_HANDS, cast.with_both_hands);
+        match cast.cloak {
+            Some(Cloaked { is_main: false, .. }) => self.marks |= Marks::QUIET,
+            Some(_) => {}
+            None => self.marks.set(Marks::BOTH_HANDS, cast.with_both_hands),
+        }
         if let Some(magnitude) = cast.magnitude {
             self.magnitude = magnitude;
         }

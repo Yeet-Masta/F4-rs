@@ -3,7 +3,11 @@
 //! A slot without [parents](EquipSlot::parents) is a base slot, such as the right hand. The others are made of them:
 //! something for both hands takes both, and something for either hand takes one.
 
-use crate::{Form, Forms, Link, body::BodyPart, body::BodyParts, combat::EquipSlot};
+use crate::{
+    Form, Forms, Link,
+    body::{BodyPart, BodyParts},
+    combat::EquipSlot,
+};
 
 /// Goes through a slot and what it is made of.
 ///

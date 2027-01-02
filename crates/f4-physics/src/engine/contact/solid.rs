@@ -97,8 +97,6 @@ impl Solid {
 
     /// Everything that is near a line: a very thin block around it, with almost all of the radius.
     fn capsule(ends: [Vec3; 2], radius: f32) -> Self {
-        /// How thick the block is, compared with the radius.
-        const THICKNESS: f32 = 0.01;
         /// The original does not work the angles of these sides out.
         const SPREAD: u8 = 4;
         /// The corners of each side, by the numbers of the corners. A bit that is set stands for the low end of an axis.
@@ -116,7 +114,7 @@ impl Solid {
         let along = way.try_normalize().unwrap_or(Vec3::X);
         let axes = Mat3::from_cols(along, across(along).0, across(along).1);
         let middle = (ends[0] + ends[1]) * 0.5;
-        let thickness = radius * THICKNESS;
+        let thickness = radius * CAPSULE_THICKNESS;
         let half_size = Vec3::new(length * 0.5 + thickness, thickness, thickness);
         let corner = |index: u16| {
             let sign = |axis: u16| if index >> axis & 1 == 0 { 1.0 } else { -1.0 };
@@ -128,7 +126,7 @@ impl Solid {
         };
         Self {
             points: (0..8).map(corner).collect(),
-            radius: radius - thickness,
+            radius: rim_of_capsule(radius),
             sides: SIDES.map(side).to_vec(),
             kind: Kind::Capsule,
         }
@@ -396,6 +394,14 @@ impl Polygon {
     pub fn corners(&self) -> &[Vec3] {
         &self.corners[..self.count]
     }
+}
+
+/// How thick the block inside of a capsule is, compared with its radius.
+const CAPSULE_THICKNESS: f32 = 0.01;
+
+/// How far a capsule reaches beyond the block inside of it. For another capsule, this is all of its radius.
+pub fn rim_of_capsule(radius: f32) -> f32 {
+    radius - radius * CAPSULE_THICKNESS
 }
 
 /// Two directions that are at right angles to another one and to each other.

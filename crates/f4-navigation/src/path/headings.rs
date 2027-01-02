@@ -88,7 +88,11 @@ impl Job<'_> {
 
 impl PathBuilder<'_> {
     /// How far somebody gets from a point toward a position, without climbing.
-    fn go(&self, from: Option<Location>, position: Vec3, goal: Vec3) -> Result<Vec3, Vec3> {
+    ///
+    /// # Errors
+    ///
+    /// If the way ends before that, with the place where it does.
+    pub fn go(&self, from: Option<Location>, position: Vec3, goal: Vec3) -> Result<Vec3, Vec3> {
         let Some(from) = from else { return Err(position) };
         let end = ray::reach(self.meshes, from, goal, |crossing| crossing.kind != Some(EdgeKind::LedgeUp));
         end.map(|end| end.position).map_err(|end| end.position)
@@ -106,15 +110,20 @@ impl PathBuilder<'_> {
     }
 
     /// The place on a mesh at a position close to a point.
-    fn place_beside(&self, hint: &PathPoint, position: Vec3, space: Place) -> Option<Location> {
-        let same = match hint.footing {
+    pub fn place_beside(&self, hint: &PathPoint, position: Vec3, space: Place) -> Option<Location> {
+        let same = self.triangle_beside(hint, position);
+        Some(Location { at: same.or_else(|| self.triangle_around(position, space))?, position })
+    }
+
+    /// The triangle at a position close to a point, if that is on the same mesh.
+    pub fn triangle_beside(&self, hint: &PathPoint, position: Vec3) -> Option<TriangleAt> {
+        match hint.footing {
             Footing::Triangle(at) => self.meshes.triangle_at_or_around(at, position),
             Footing::Mesh(mesh) => {
                 self.meshes.key(mesh).and_then(|key| self.meshes.triangle_exactly_below(key, position))
             }
             Footing::Unknown => None,
-        };
-        Some(Location { at: same.or_else(|| self.triangle_around(position, space))?, position })
+        }
     }
 
     /// The triangle at a position, on any mesh around it.
@@ -129,12 +138,15 @@ impl PathBuilder<'_> {
     fn room_ahead(&self, point: &PathPoint, ahead: Vec3, space: Place) -> (Vec3, Vec3) {
         let start = point.position;
         let goal = start + ahead;
-        let mut end = self.go(self.place_of_point(point, space), start, goal).map_or_else(|end| end, |_| goal);
+        let place = self.place_of_point(point, space);
+        let mut end = self.go(place, start, goal).map_or_else(|end| end, |_| goal);
+        // From now on, the triangle is known also for a point that only had a mesh.
+        let hint = place.map_or(*point, |place| PathPoint { footing: Footing::Triangle(place.at), ..*point });
         let way = end - start;
         let offset = maths::direction(way.cross(Vec3::Z)) * self.walker.radius;
         for side in [-offset, offset] {
             let from = start + side;
-            if let Err(reached) = self.go(self.place_beside(point, from, space), from, end + side)
+            if let Err(reached) = self.go(self.place_beside(&hint, from, space), from, end + side)
                 && (reached - from).length_squared() < way.length_squared()
             {
                 end = reached;

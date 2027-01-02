@@ -48,7 +48,7 @@ impl Mode {
 }
 
 /// One of the two lists of the menu.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Side {
     /// What the player has.
     Player,

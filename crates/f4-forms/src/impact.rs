@@ -3,8 +3,8 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
-    explosion::Hazard,
+    Any, FormType, Forms, Link,
+    explosion::{Explosion, Hazard},
     material::{Decal, TextureSet},
     model::Model,
     physics::MaterialType,
@@ -119,19 +119,28 @@ impl FormType for Impact {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.sounds.iter_mut().for_each(|sound| forms.link_sound(sound));
+        forms.only(&mut self.explosion, &[Explosion::TAG]);
+        if self.uses_decal_of_textures {
+            let textures = self.textures.and_then(|textures| forms.get(textures));
+            self.decal = textures.and_then(|textures| textures.data.decal.clone()).unwrap_or_default();
+        }
+    }
 }
 
 /// What happens where something hits a surface, for each kind of surface.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ImpactSet {
-    /// The kinds of surfaces and what happens there.
+    /// The kinds of surfaces and what happens there. Of several for the same one, the last counts.
     pub impacts: Vec<(Link<MaterialType>, Link<Impact>)>,
 }
 
 impl ImpactSet {
     /// What happens for this kind of surface.
     pub fn impact(&self, material: Link<MaterialType>) -> Option<Link<Impact>> {
-        self.impacts.iter().find(|(from, _)| *from == material).map(|&(_, impact)| impact)
+        self.impacts.iter().rfind(|(from, _)| *from == material).map(|&(_, impact)| impact)
     }
 }
 
@@ -142,9 +151,12 @@ impl FormType for ImpactSet {
         if field.tag.0 == *b"PNAM"
             && let (Some(material), Some(impact)) = (field.link(), field.link())
         {
-            self.impacts.retain(|(other, _)| *other != material);
             self.impacts.push((material, impact));
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.impacts.retain(|&(material, impact)| forms.has(material) && forms.has(impact));
     }
 }
 

@@ -165,8 +165,10 @@ impl<W: World> Affected<'_, W> {
         for &key in &ended {
             self.end(key, true);
         }
-        for key in ended {
-            self.remove(key);
+        // While time goes by for all of them, they leave the list when that is done.
+        match &mut self.effects.leaving {
+            Some(leaving) => leaving.extend(ended),
+            None => ended.into_iter().for_each(|key| self.remove(key)),
         }
     }
 

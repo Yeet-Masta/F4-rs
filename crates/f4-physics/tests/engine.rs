@@ -232,8 +232,7 @@ fn a_limb_that_comes_off_has_no_joints() {
     let system = engine.add(&System { bodies, joints }, &Transform::IDENTITY);
     assert_eq!(engine.group(system).unwrap().joints.len(), 3);
     engine.sever(engine.bodies(system)[1]);
-    let left: Vec<_> =
-        engine.group(system).unwrap().joints.iter().map(|(first, second, _)| (*first, *second)).collect();
+    let left: Vec<_> = engine.group(system).unwrap().joints.iter().map(|held| held.bodies).collect();
     assert_eq!(left, [(engine.bodies(system)[2], None)]);
 }
 
