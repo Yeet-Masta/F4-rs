@@ -8,6 +8,7 @@
 mod clock;
 mod kind;
 mod list;
+mod model;
 mod shapes;
 mod source;
 
@@ -28,6 +29,7 @@ pub use self::{
     clock::{Clock, Tick},
     kind::{ExtraKind, Kind},
     list::{Blast, Design, List, Shower},
+    model::Model,
     shapes::{Near, Shapes, Solid, Surroundings, solids},
     source::{Explosion, Hit, Obstruction, Shot, Start, ray},
 };
@@ -93,15 +95,6 @@ pub struct Debris {
     causes: Causes,
     /// What explosions do to debris in the next step.
     pushes: Vec<Push>,
-}
-
-/// A model of debris, in its own space.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Model {
-    /// The corners of its triangles.
-    pub points: Vec<Vec3>,
-    /// The triangles.
-    pub triangles: Vec<[u32; 3]>,
 }
 
 /// What made debris in this frame.

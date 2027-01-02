@@ -44,6 +44,12 @@ pub struct Library {
     pub answers: Vec<Option<(f32, Vec3)>>,
     /// The rays: from, to, filter and layers.
     pub rays: Vec<(Vec3, Vec3, u32, u64)>,
+    /// The corners and triangles of the shapes of a mesh, and which of them the game takes next.
+    pub shapes: Vec<(Vec<u8>, Vec<[u16; 3]>)>,
+    pub next_shape: usize,
+    /// The projectile of a shot, and where it begins and points to.
+    pub projectile: usize,
+    pub aim: (Vec3, [f32; 2]),
     /// How far along the last ray something was.
     fraction: f32,
     /// The world of physics.
@@ -436,6 +442,49 @@ unsafe extern "win64" fn fraction() -> f32 {
     library().fraction
 }
 
+/// Stands for `GetTriShapeDataAccess`, with the corners and triangles that the graphics card would have.
+unsafe extern "win64" fn mesh_data(_: usize, _: bool) -> *mut [usize; 7] {
+    /// Of a `TriShapeDataAccess`.
+    const CORNERS: usize = 5;
+    const TRIANGLES: usize = 6;
+    let mut library = library();
+    let shape = library.next_shape;
+    library.next_shape += 1;
+    let (corners, triangles) = &library.shapes[shape];
+    let mut access = [0; 7];
+    access[CORNERS] = corners.as_ptr() as usize;
+    access[TRIANGLES] = triangles.as_ptr() as usize;
+    Box::leak(Box::new(access))
+}
+
+/// Stands for `Actor::GetCurrentAmmo` and the like, which our shot does not need.
+unsafe extern "win64" fn class_of(name: *const c_char) -> *const c_char {
+    name
+}
+unsafe extern "win64" fn projectile() -> *const Memory {
+    library().projectile as *const Memory
+}
+/// Stands for the constructor of `ProjectileLaunchData`.
+unsafe extern "win64" fn start_launch(launch: *mut u8) {
+    const SIZE: usize = 0xa0;
+    // SAFETY: the object is not smaller.
+    unsafe { launch.write_bytes(0, SIZE) };
+}
+/// Stands for `Projectile::SetOriginAndDirection`.
+unsafe extern "win64" fn aim(launch: *mut u8) -> bool {
+    const PLACE: usize = 0;
+    const HEADING: usize = 0x4c;
+    const PITCH: usize = 0x50;
+    let (place, [heading, pitch]) = library().aim;
+    // SAFETY: a `ProjectileLaunchData` has these fields.
+    unsafe {
+        *launch.add(PLACE).cast::<Vec3>() = place;
+        *launch.add(HEADING).cast::<f32>() = heading;
+        *launch.add(PITCH).cast::<f32>() = pitch;
+    }
+    true
+}
+
 /// Addresses in the game.
 pub mod at {
     /// A flag of each thread: that it uses worlds without locks.
@@ -509,7 +558,14 @@ fn prepare(game: &mut Game) {
         // SAFETY: the table of imports has the address of a function there, and the stand-in takes its arguments.
         unsafe { *game.global(slot) = function };
     }
-    let replaced: [(usize, *const c_void); 8] = [
+    let replaced: [(usize, *const c_void); 15] = [
+        (0x1_41d2_c2a0, mesh_data as _),
+        (0x1_41d0_dec0, nothing as _),
+        (0x1_40d7_53c0, class_of as _),
+        (0x1_40db_4ea0, nothing as _),
+        (0x1_4034_c870, projectile as _),
+        (0x1_4012_41c0, start_launch as _),
+        (0x1_40fc_ada0, aim as _),
         (0x1_41d7_f270, collision_object as _),
         (0x1_41d8_0870, is_trigger as _),
         (0x1_4027_4b10, world as _),
@@ -685,23 +741,32 @@ impl<'a> Original<'a> {
         }
     }
 
-    /// A creature has fired, as `SpawnDebrisFromCreature` remembers it.
-    pub fn shoot(&mut self, class: &str, place: Vec3, velocity: Vec3) {
-        #[repr(C)]
-        struct Shot {
-            cell: usize,
-            class: *const c_char,
-            place: Vec3,
-            velocity: Vec3,
+    /// Somebody of a class fires, by `SpawnDebrisFromCreature`. Angles are as the game has them: the heading, and how far
+    /// down it points.
+    pub fn shoot(&mut self, class: &str, number: u32, speed: f32, place: Vec3, [heading, down]: [f32; 2]) {
+        const NUMBER: usize = 0x14;
+        const SPEED: usize = 0xc8;
+        let mut projectile = Memory::new();
+        projectile.set(NUMBER, number);
+        projectile.set(SPEED, speed);
+        {
+            let mut library = library();
+            library.projectile = projectile.address();
+            library.aim = (place, [heading, down]);
         }
-        const _: () = assert!(size_of::<Shot>() == 0x28);
-        let class = CString::new(class).unwrap().into_raw();
-        let shot = Box::leak(Box::new(Shot { cell: 0, class, place, velocity }));
-        // SAFETY: the list is empty, and the game does not change the one that it gets instead.
+        // The stand-in for the name of the class takes the actor itself for it.
+        let mut actor = Memory::new();
+        let class = CString::new(class).unwrap();
+        for (index, letter) in class.as_bytes_with_nul().iter().enumerate() {
+            actor.set(index, *letter);
+        }
+        let actor: &'static Memory = Box::leak(actor);
+        let weapon = [0_usize; 2];
+        // SAFETY: its signature.
         unsafe {
-            let list = self.game.global::<List<Shot>>(at::SHOTS);
-            (*list).items = shot;
-            *self.game.global::<u32>(at::SHOTS + 0x10) = 1;
+            let spawn: unsafe extern "win64" fn(*const [usize; 2], *const Memory, u32) =
+                self.game.function(0x1_4026_8680);
+            spawn(&raw const weapon, actor, 0);
         }
     }
 
@@ -712,8 +777,6 @@ impl<'a> Original<'a> {
             for process in [0x1_4026_8d50, 0x1_4026_90d0, 0x1_4026_92f0] {
                 self.game.function::<unsafe extern "win64" fn()>(process)();
             }
-            // The list of shots is ours, and the game must not free it.
-            *self.game.global::<usize>(at::SHOTS) = 0;
         }
     }
 
@@ -820,6 +883,17 @@ impl<'a> Original<'a> {
                 (body, solids[first_solid as usize..][..count as usize].to_vec())
             })
             .collect()
+    }
+
+    /// Lets the game make the form of a mesh, by `ConvertMeshToFlexAsset`: its corners, its triangles, and how far apart the
+    /// balls should be.
+    pub fn form(&mut self, root: usize, scale: f32, spacing: f32) -> Option<(Vec<Vec3>, Vec<[i32; 3]>, f32)> {
+        // SAFETY: its signature.
+        unsafe {
+            let make: unsafe extern "win64" fn(usize, f32, f32, *const c_char) = self.game.function(0x1_4025_f0f0);
+            make(root, scale, spacing, c"".as_ptr());
+        }
+        library().form.take()
     }
 
     /// Random numbers that are the same as the game's next ones.

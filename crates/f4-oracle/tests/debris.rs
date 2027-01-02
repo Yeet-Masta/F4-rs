@@ -81,6 +81,7 @@ const LIST: &str = "# kind, model, size, frequency, speed, spread, spacing, life
     Nothing\n\
     CREATURE, Mole Rat, 0, DT_GOO, 0.25, 0.5, 3, 8\n\
     creature, Mirelurk Queen, 4660, DT_GOO\n\
+    creature, Sentry, 4660, DT_METAL, 1, 2, 1, 4\n\
     CREATURE, Ghoul, 0, DT_UNKNOWN, 1, 1, 1, 1\n";
 
 /// A thin strip that gets as many balls as the stand-in for the library gives a piece: one for each letter of its path.
@@ -182,7 +183,7 @@ fn lists_are_read_as_in_the_game() {
     let mut original = Original::new(&mut game);
     original.read_list(LIST);
     let list = List::read(LIST);
-    assert_eq!((list.pieces.len(), list.explosions.len(), list.creatures.len()), (9, 2, 2));
+    assert_eq!((list.pieces.len(), list.explosions.len(), list.creatures.len()), (9, 2, 3));
 
     let loaded = std::mem::take(&mut library().loaded);
     let ours: Vec<_> = list.pieces.iter().map(|it| (it.model.clone(), it.scale, it.spacing)).collect();
@@ -374,12 +375,15 @@ fn explosions_and_shots_make_the_same_pieces() {
             let weapon = Explosion::weapon_of(weapon, form == FUSION_CORE).to_owned();
             both.ours.explode(Explosion { weapon, place, radius, force, lift: LIFT });
         }
-        let class = *pick(&mut chance, &["Mole Rat", "molerat", "Mirelurk Queen", "Ghoul"]);
-        let velocity = Shot::velocity(chance.between(-3.0, 3.0), chance.between(-1.5, 1.5), 900.0);
-        let place = vector(&mut chance, 2500.0);
-        both.theirs.shoot(class, place, velocity);
-        both.ours.shoot(Shot { class: class.to_owned(), projectile: 1, place, velocity });
-        // The game looks for the class only here, and for the projectile before.
+        for _ in 0..2 {
+            let class = *pick(&mut chance, &["Mole Rat", "molerat", "Mirelurk Queen", "Ghoul", "Sentry"]);
+            let projectile = *pick(&mut chance, &[4660, 77]);
+            let (heading, pitch) = (chance.between(-3.0, 3.0), chance.between(-1.5, 1.5));
+            let (place, speed) = (vector(&mut chance, 2500.0), chance.between(100.0, 900.0));
+            both.theirs.shoot(class, projectile, speed, place, [heading, -pitch]);
+            let velocity = Shot::velocity(heading, pitch, speed);
+            both.ours.shoot(Shot { class: class.to_owned(), projectile, place, velocity });
+        }
         both.frame(1.0 / 60.0, &[]);
         both.theirs.add_all();
         made += both.compare_from(0);
@@ -525,6 +529,64 @@ fn numbers_of_the_solver_match() {
         assert_eq!(parameters[11..14], [0.0, RULES.rest_speed, RULES.top_speed]);
         assert_eq!(parameters[16], RULES.damping);
     }
+}
+
+#[test]
+#[ignore = "needs the game and its meshes"]
+fn models_have_the_same_triangles() {
+    let archive = Archive::open(data::folder().join("Fallout4 - Nvflex.ba2")).unwrap();
+    let mut game = game();
+    let mut original = Original::new(&mut game);
+    let mut chance = Random::new(12);
+    let (mut models, mut moved) = (0, 0);
+    for entry in archive.entries() {
+        let path = data::path_of(entry).to_ascii_lowercase();
+        if !path.contains("debris") || !path.ends_with(".nif") {
+            continue;
+        }
+        let file = archive.read(entry).unwrap();
+        let mesh = Nif::read(&file).unwrap();
+        let shapes: Vec<_> = mesh.blocks.iter().filter_map(Block::shape).collect();
+        library().shapes = shapes.iter().map(|it| (it.vertices.clone(), it.triangles.clone())).collect();
+        library().next_shape = 0;
+        let root = original.game.load_scene(file, |class| matches!(class, "NiNode" | "BSFadeNode" | "BSTriShape"));
+        // The game only takes shapes that the graphics card has, and asks that for how their corners are laid out.
+        for object in root.all().into_iter().filter(|object| object.is("BSTriShape")) {
+            const ON_THE_CARD: usize = 0x148;
+            const LAYOUT: usize = 0x150;
+            // SAFETY: a `BSTriShape` has an address and a number here.
+            unsafe {
+                let layout = object.get::<u64>(LAYOUT);
+                object.set(ON_THE_CARD, std::ptr::from_ref(Box::leak(Box::new([layout; 4]))));
+            }
+        }
+        let (scale, spacing) = (chance.between(0.5, 2.0), chance.between(0.5, 2.0));
+        let (points, triangles, apart) = original.form(root.address(), scale, spacing).unwrap();
+        let model = Model::of(&mesh);
+        assert_eq!(model.triangles.len(), triangles.len(), "{path}");
+        for (ours, theirs) in model.triangles.iter().zip(&triangles) {
+            assert_eq!(*ours, theirs.map(|corner| corner as u32), "{path}");
+        }
+        // The game forgets that a shape can be moved and turned in its mesh, so that only its form is the same then.
+        let is_moved = mesh
+            .blocks
+            .iter()
+            .filter(|block| block.shape().is_some())
+            .any(|block| block.placed().is_some_and(|placed| placed.transform != Transform::IDENTITY));
+        for (ours, theirs) in model.points.iter().zip(&points) {
+            if is_moved {
+                let [own, other] = [ours.distance(model.points[0]) * scale, theirs.distance(points[0])];
+                assert!((own - other).abs() < 1e-3 * (1.0 + other), "{path}: {own} and {other}");
+            } else {
+                assert_close(*ours * scale, *theirs, 1e-4, &path);
+            }
+        }
+        moved += u32::from(is_moved);
+        assert!((apart - 0.05 * METER * 0.75 * spacing).abs() < 1e-5);
+        models += 1;
+    }
+    println!("{models} models, {moved} of them with moved shapes");
+    assert!(models >= 15);
 }
 
 /// How many solids of each form were the same.
@@ -825,7 +887,14 @@ fn debris_gets_the_same_solids() {
                 assert!(!has_solids, "the game does not have body {index}: {:?}", ours.shape(index));
                 // The game's boxes are larger than ours, and on a grid.
                 let is_here = theirs.is_some_and(|theirs| !theirs.is_empty()) && ours.bounds(index).touches(&bounds);
-                assert!(!is_here, "only the game has body {index}: {:?}", ours.shape(index));
+                // A stretched solid that one can see through stops debris there, and here no such solid does.
+                let is_pane = ours.filter(index).layer == 3 && matches!(ours.shape(index), Shape::Convex { .. });
+                assert!(
+                    !is_here || is_pane,
+                    "only the game has body {index}, {:?}: {:?}",
+                    ours.filter(index),
+                    ours.shape(index)
+                );
                 left += 1;
                 continue;
             };

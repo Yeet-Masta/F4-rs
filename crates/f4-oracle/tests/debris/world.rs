@@ -151,6 +151,10 @@ impl Bodies {
         &self.0[index].shape
     }
 
+    pub fn filter(&self, index: usize) -> Filter {
+        self.0[index].filter
+    }
+
     pub fn bounds(&self, index: usize) -> Bounds {
         self.0[index].bounds
     }
