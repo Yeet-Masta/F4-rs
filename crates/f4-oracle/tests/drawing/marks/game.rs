@@ -221,7 +221,7 @@ proptest! {
             game.global::<usize>(SCENE).write(0);
         }
         let ours = light_from_lamps(&ours, place);
-        prop_assert!(ours.distance(theirs) < 1e-5, "{ours} instead of {theirs}");
+        prop_assert_eq!(ours, theirs);
     }
 
     #[test]
