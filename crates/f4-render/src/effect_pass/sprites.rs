@@ -1,5 +1,7 @@
 //! Particles as squares that face the camera.
 
+use std::rc::Rc;
+
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::nif::{
     particles::{ParticleData, ParticleSystem},
@@ -118,10 +120,10 @@ impl Axes {
     }
 }
 
-/// Particles on the graphics card, as one camera sees them.
+/// What one camera sees of something that is different in each picture, such as particles as squares.
 pub struct Squares {
-    /// Their triangles.
-    pub mesh: Mesh,
+    /// Its triangles.
+    pub mesh: Rc<Mesh>,
     /// Where the mesh is in the world.
     pub place: Transform,
 }
@@ -188,7 +190,7 @@ impl Sprites {
         let around_middle = Sphere { center: Vec3::ZERO, ..bound };
         let middle = Transform { translation: bound.center, ..Transform::IDENTITY };
         Squares {
-            mesh: Mesh::from_corners(device, &corners, &triangles, Self::LAYOUT, around_middle),
+            mesh: Rc::new(Mesh::from_corners(device, &corners, &triangles, Self::LAYOUT, around_middle)),
             place: *place * middle,
         }
     }
@@ -200,9 +202,8 @@ impl Sprites {
 
         let [right, up, forward] = [0, 1, 2].map(|row| view.view.row(row).truncate());
         let to_space = place.rotation.transpose();
-        let mut axes = Axes { right: to_space * right, up: to_space * up };
-        // The original does not turn this into the space of the particles, so that they can be in a wrong order if their
-        // system is turned.
+        let axes = Axes { right: to_space * right, up: to_space * up };
+        let forward = to_space * forward;
         let depth = |sprite: &Sprite| forward.dot(sprite.position);
         let mut order: Vec<_> = sprites.iter().collect();
         order.sort_by(|a, b| depth(b).total_cmp(&depth(a)));
@@ -211,7 +212,7 @@ impl Sprites {
         let mut corners = Vec::with_capacity(order.len() * 4 * Self::LAYOUT.size());
         for sprite in order {
             let alpha = sprite.color.w * self.fade.at(place.point(sprite.position).distance(view.position));
-            let Axes { right, up } = self.sides(sprite, alpha, &mut axes);
+            let Axes { right, up } = self.sides(sprite, alpha, axes);
             let from_middle = sprite.position - middle;
             // All are from 0 to 1. What is outside becomes the nearest of these.
             let color = sprite.color.with_w(alpha).to_array().map(|part| (part * 255.0) as u8);
@@ -227,10 +228,7 @@ impl Sprites {
     }
 
     /// The ways from the middle of a particle to its right and upper side. `axes` are those of the picture.
-    ///
-    /// Those that go where they fly turn `axes` for all that come after them, as in the original. So one that flies
-    /// straight at the camera makes the others disappear.
-    fn sides(&self, sprite: &Sprite, alpha: f32, axes: &mut Axes) -> Axes {
+    fn sides(&self, sprite: &Sprite, alpha: f32, axes: Axes) -> Axes {
         /// Turned particles that are less solid than this are left out.
         const LEAST_ALPHA: f32 = 0.05;
 
@@ -246,13 +244,13 @@ impl Sprites {
             }
             Orientation::AlongFlight => {
                 let to_camera = axes.right.cross(axes.up);
-                axes.up = on_picture.normalize_or_zero();
-                axes.right = axes.up.cross(to_camera);
-                (Axes { up: axes.up * height, ..*axes }, sprite.size)
+                // One that flies straight at the camera has no such direction, and is not seen.
+                let up = on_picture.normalize_or_zero();
+                (Axes { right: up.cross(to_camera), up: up * height }, sprite.size)
             }
             // Only speed changes the shape of these.
-            Orientation::Upright if aspect.is_none() => (*axes, sprite.size),
-            Orientation::Upright => (Axes { up: axes.up * height, ..*axes }, sprite.size),
+            Orientation::Upright if aspect.is_none() => (axes, sprite.size),
+            Orientation::Upright => (Axes { up: axes.up * height, ..axes }, sprite.size),
         };
         Axes { right: right * size, up: up * size }
     }
@@ -260,7 +258,9 @@ impl Sprites {
 
 #[cfg(test)]
 mod tests {
-    use glam::Mat4;
+    use std::f32::consts::FRAC_PI_2;
+
+    use glam::{Mat3, Mat4};
 
     use super::*;
 
@@ -329,10 +329,31 @@ mod tests {
     }
 
     #[test]
+    fn the_farthest_particle_of_a_turned_system_comes_first() {
+        // What is to the right in the system is far away in the world.
+        let turned = Transform { rotation: Mat3::from_rotation_y(FRAC_PI_2), ..Transform::IDENTITY };
+        let at = |position| Sprite { position, ..sprite(0.0) };
+        let (near, far) = (at(Vec3::new(3.0, 0.0, 10.0)), at(Vec3::new(1.0, 0.0, 20.0)));
+        let drawn = |all: &[Sprite]| sprites().corners(all, Vec3::ZERO, &turned, &VIEW);
+        // The original goes by their places in the system, and has the near one first.
+        assert_eq!(drawn(&[near, far]), [drawn(&[far]), drawn(&[near])].concat());
+    }
+
+    #[test]
     fn colors_end_where_screens_do() {
         // The original keeps the lowest byte, and has 126, 255, 205 and 254 for these.
         let bright = Sprite { color: Vec4::new(1.5, 1.0, -0.2, 2.0), ..sprite(5.0) };
         assert_eq!(corners(&sprites(), &[bright])[8..12], [255, 255, 0, 255]);
+    }
+
+    #[test]
+    fn particles_that_fly_at_the_camera_do_not_hide_others() {
+        let along_flight = Sprites { orientation: Orientation::AlongFlight, ..sprites() };
+        let flying = |distance, velocity| Sprite { velocity, ..sprite(distance) };
+        let [at_camera, upwards] = [flying(9.0, -Vec3::X), flying(5.0, Vec3::Y)];
+        let size = 4 * Sprites::LAYOUT.size();
+        // In the original, all four corners of the nearer one are in its middle then.
+        assert_eq!(corners(&along_flight, &[at_camera, upwards])[size..], corners(&along_flight, &[upwards]));
     }
 
     #[test]
