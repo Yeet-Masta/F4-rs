@@ -106,6 +106,8 @@ So it costs up to ten more images, and about 3 ms of the processor where it cost
 - No picture was compared with one of the running game.
 - That the images of the sun leave people with sharper shadows out, how the pass multiplies, and the order of the passes were read in `DeferredLightsImpl` and not compared, as they need a graphics device.
 - On a real graphics card nothing was measured.
+- The two tests of the viewer with the real game (`f4`, `view::tests`) pass one after the other, in 7.5 minutes on `llvmpipe`. Side by side they need more than the 15 GB of this machine, and the system ends them. `f4 view` needs `vm.max_map_count` above its usual value outside.
+- `drawing` takes 117 s in debug on 4 processors, of which the older tests are the most.
 - Lamps without shadows that the camera sees nothing of behind walls are still drawn: that needs rooms.
 
 ## Slices that should follow
