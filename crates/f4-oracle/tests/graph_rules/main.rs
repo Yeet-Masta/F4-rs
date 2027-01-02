@@ -7,6 +7,7 @@
 //! What is sampled can be compared in full with `F4_ALL_RULES`.
 
 mod edited;
+mod tween;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -179,6 +180,28 @@ struct Happened {
     modifiers: usize,
     events: usize,
     changes: usize,
+    /// Variables that an expression set to something outside of the limits that the file has for them.
+    beyond_limits: usize,
+}
+
+/// How many variables that the expressions of a modifier have just set are outside of their limits in the file.
+fn beyond_limits(file: &Packfile, modifier: Object, graph: &Graph) -> usize {
+    let limits = objects(first(file, "hkbBehaviorGraphData").unwrap(), "variableBounds").into_iter().map(|limits| {
+        ["min", "max"].map(|member| {
+            let Some(Value::Struct(value)) = limits.get(member) else { panic!("no {member}") };
+            f32::from_bits(value.get("value").unwrap().as_integer().unwrap() as u32)
+        })
+    });
+    let limits: BTreeMap<_, _> = names(file, "variableNames").into_iter().zip(limits).collect();
+    let texts = linked(modifier, "expressions").map(|list| objects(list, "expressionsData")).unwrap_or_default();
+    let targets =
+        texts.into_iter().filter_map(|data| Some(text(data, "expression").split_once('=')?.0.trim().to_owned()));
+    let is_real = |name: &String| graph.variables().any(|(other, is_real)| is_real && other.eq_ignore_ascii_case(name));
+    let is_beyond = |name: &String| {
+        let value = graph.real(name).unwrap();
+        limits.get(name).is_some_and(|[low, high]| value < *low || value > *high)
+    };
+    targets.filter(|name| is_real(name) && is_beyond(name)).count()
 }
 
 /// Lets both graphs run with the same inputs, and gives what differs first.
@@ -267,14 +290,16 @@ struct Plan<'a> {
     /// What the folders of the changed files begin with.
     name: &'a str,
     classes: &'a [&'a str],
-    /// How many modifiers of each class there are at most, and how often each of them runs.
+    /// How many modifiers of each class there are at most, in all files and in each, and how often each of them runs.
     most: usize,
+    most_in_a_file: usize,
     rounds: usize,
     steps: usize,
     holder: Holder,
 }
 
-const SAMPLE: Plan = Plan { name: "", classes: &RULES, most: 25, rounds: 1, steps: 200, holder: Holder::Graph };
+const SAMPLE: Plan =
+    Plan { name: "", classes: &RULES, most: 16, most_in_a_file: 2, rounds: 1, steps: 200, holder: Holder::Graph };
 
 /// Runs modifiers alone. `change` changes something more about each.
 fn compare_rules(
@@ -289,14 +314,18 @@ fn compare_rules(
     for path in graphs(game.behaviors()) {
         let data = read(game.behaviors(), path).unwrap();
         let file = Packfile::read(&data).unwrap();
+        let mut in_this_file: BTreeMap<&str, usize> = BTreeMap::new();
         let wanted = file.objects().filter(|object| plan.classes.contains(&object.class_name()) && is_rule(*object));
         for modifier in wanted.flat_map(|modifier| std::iter::repeat_n(modifier, plan.rounds)) {
             let class = modifier.class().unwrap().name;
             let of_class = happened.entry(class).or_default();
-            if of_class.modifiers >= plan.most && !compares_all() {
+            let in_this_file = in_this_file.entry(class).or_default();
+            let is_enough = of_class.modifiers >= plan.most || *in_this_file >= plan.most_in_a_file;
+            if is_enough && !compares_all() {
                 continue;
             }
             let Some(mut edited) = only(&data, &file, modifier, plan.holder) else { continue };
+            *in_this_file += 1;
             seed += 1;
             change(&mut edited, &file, modifier, &mut Random::new(seed));
             let data = edited.finish();
@@ -309,6 +338,7 @@ fn compare_rules(
                 let texts: Vec<_> = texts.into_iter().flatten().map(|data| text(data, "expression")).collect();
                 problems.push(format!("{path}, {class} {} {texts:?}: {problem}", text(modifier, "name")));
             }
+            of_class.beyond_limits += beyond_limits(&file, modifier, &ours);
         }
     }
     for (class, happened) in &happened {
@@ -330,7 +360,7 @@ fn each_modifier_alone_acts_as_in_the_game() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn modifiers_begin_and_end_as_in_the_game() {
-    let happened = compare_rules(&Plan { name: "Driven", most: 15, holder: Holder::Events, ..SAMPLE }, |_, _, _, _| {});
+    let happened = compare_rules(&Plan { name: "Driven", most: 12, holder: Holder::Events, ..SAMPLE }, |_, _, _, _| {});
     assert!(happened["BSEventOnDeactivateModifier"].events > 50);
 }
 
@@ -459,9 +489,11 @@ impl Author<'_> {
     }
 }
 
+/// The number that stands for variables with a fraction. Higher ones are no numbers.
+const REAL: i64 = 4;
+
 /// The variables of a file that are numbers, each with its kind.
 fn numbers(file: &Packfile) -> Vec<(String, i64)> {
-    const LAST: i64 = 4;
     let infos = objects(first(file, "hkbBehaviorGraphData").unwrap(), "variableInfos");
     let kinds = infos.into_iter().map(|info| {
         let Some(Value::Struct(kind)) = info.get("type") else {
@@ -470,10 +502,11 @@ fn numbers(file: &Packfile) -> Vec<(String, i64)> {
         kind.get("type").unwrap().as_integer().unwrap()
     });
     let all = names(file, "variableNames").into_iter().zip(kinds);
-    all.filter(|(name, kind)| *kind <= LAST && !name.is_empty()).collect()
+    all.filter(|(name, kind)| *kind <= REAL && !name.is_empty()).collect()
 }
 
-const EXPRESSIONS: Plan = Plan { classes: &["hkbEvaluateExpressionModifier"], most: usize::MAX, ..SAMPLE };
+const EXPRESSIONS: Plan =
+    Plan { classes: &["hkbEvaluateExpressionModifier"], most: usize::MAX, most_in_a_file: usize::MAX, ..SAMPLE };
 
 /// Gives a modifier other expressions.
 fn change_expressions(edited: &mut Edited, modifier: Object, mut write: impl FnMut() -> String) {
@@ -485,7 +518,56 @@ fn change_expressions(edited: &mut Edited, modifier: Object, mut write: impl FnM
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn all_expressions_of_the_files_act_as_in_the_game() {
-    compare_rules(&Plan { name: "Expressions", ..EXPRESSIONS }, |_, _, _, _| {});
+    let happened = compare_rules(&Plan { name: "Expressions", ..EXPRESSIONS }, |_, _, _, _| {});
+    // Files have limits for variables, but they do not count.
+    assert!(happened[EXPRESSIONS.classes[0]].beyond_limits > 20);
+}
+
+/// The conditions of transitions in all files, with the variables in each and their kinds.
+fn conditions(behaviors: Behaviors) -> Vec<(String, Vec<(String, i64)>)> {
+    let mut all = Vec::new();
+    for path in graphs(behaviors) {
+        let data = read(behaviors, path).unwrap();
+        let file = Packfile::read(&data).unwrap();
+        for condition in file.objects().filter(|object| object.class_name() == "hkbExpressionCondition") {
+            let text = text(condition, "expression");
+            let mut used: Vec<_> = numbers(&file).into_iter().filter(|(name, _)| text.contains(name)).collect();
+            used.sort_by_key(|(name, _)| std::cmp::Reverse(name.len()));
+            all.push((text, used));
+        }
+    }
+    all
+}
+
+/// Conditions are in graphs that do not always get to them, so modifiers work them out here, with other variables of the
+/// same kinds.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn all_conditions_of_the_files_are_true_when_they_are_in_the_game() {
+    let conditions = conditions(game().behaviors());
+    assert!(conditions.len() >= 40, "only {} conditions", conditions.len());
+    let mut left = conditions.iter();
+    let plan = Plan { name: "Conditions", most: conditions.len(), ..EXPRESSIONS };
+    compare_rules(&plan, |edited, file, modifier, _| {
+        let mut numbers = numbers(file);
+        // Names that are a part of others come after them.
+        numbers.sort_by_key(|(name, _)| std::cmp::Reverse(name.len()));
+        let target = numbers.iter().find(|(_, kind)| *kind == REAL).unwrap();
+        change_expressions(edited, modifier, || {
+            let Some((text, used)) = left.next() else { return "nothing".into() };
+            let mut text = text.clone();
+            let mut others = numbers.iter().filter(|other| *other != target);
+            for (name, kind) in used {
+                let (other, _) = others.find(|(_, other)| other == kind).expect("there are enough variables");
+                text = text.replace(name, &other.to_ascii_uppercase());
+            }
+            for (other, _) in &numbers {
+                text = text.replace(&other.to_ascii_uppercase(), other);
+            }
+            format!("{} = {text}", target.0)
+        });
+    });
+    assert!(left.next().is_none(), "some conditions are left");
 }
 
 #[test]
