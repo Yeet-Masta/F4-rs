@@ -10,6 +10,7 @@ use wgpu::{
 
 use crate::{
     Frame,
+    depths::{self, FROM_PLACE},
     frame::rows,
     shader::{BindingKind, Error, Result, Translation},
 };
@@ -48,29 +49,38 @@ impl<'a> Constants<'a> {
 
 /// What does not change during a frame, on the graphics card.
 #[derive(Clone, Debug)]
-pub struct FrameBuffer(Buffer);
+pub struct FrameBuffer {
+    /// What the game's shaders know.
+    frame: Buffer,
+    /// What gives the depths of corners, see [`depths::from_place`].
+    from_place: Buffer,
+}
 
 impl FrameBuffer {
     /// A buffer without a frame yet.
     pub fn new(device: &Device) -> Self {
-        Self(device.create_buffer(&BufferDescriptor {
+        let frame = device.create_buffer(&BufferDescriptor {
             label: None,
             size: (Frame::SIZE * size_of::<Vec4>()) as u64,
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
-        }))
+        });
+        Self { frame, from_place: changing(device, &depths::TURNED.to_array()) }
     }
 
     /// Sets the frame for everything that is submitted after this.
     pub fn set(&self, queue: &Queue, frame: &Frame) {
-        queue.write_buffer(&self.0, 0, &frame_bytes(frame));
+        queue.write_buffer(&self.frame, 0, &frame_bytes(frame));
+        queue.write_buffer(&self.from_place, 0, &bytes(&depths::from_place(&frame.view).to_array()));
     }
 
     /// Sets the frame for the commands that come after this.
     pub(crate) fn set_later(&self, device: &Device, commands: &mut CommandEncoder, frame: &Frame) {
-        let contents = frame_bytes(frame);
-        let new = buffer(device, &contents, BufferUsages::COPY_SRC);
-        commands.copy_buffer_to_buffer(&new, 0, &self.0, 0, contents.len() as u64);
+        let from_place = bytes(&depths::from_place(&frame.view).to_array());
+        for (contents, to) in [(frame_bytes(frame), &self.frame), (from_place, &self.from_place)] {
+            let new = buffer(device, &contents, BufferUsages::COPY_SRC);
+            commands.copy_buffer_to_buffer(&new, 0, to, 0, contents.len() as u64);
+        }
     }
 }
 
@@ -118,7 +128,8 @@ impl Resources<'_> {
         let entries = translation.bindings.iter().zip(&buffers).map(|(binding, buffer)| {
             let slot = binding.slot;
             let resource = match binding.kind {
-                BindingKind::Constants(_) if slot == FRAME => self.frame.0.as_entire_binding(),
+                BindingKind::Constants(_) if slot == FRAME => self.frame.frame.as_entire_binding(),
+                BindingKind::Constants(_) if slot == FROM_PLACE => self.frame.from_place.as_entire_binding(),
                 BindingKind::Constants(_)
                     if let Some((_, buffer)) = shared.iter().find(|(place, _)| *place == slot) =>
                 {

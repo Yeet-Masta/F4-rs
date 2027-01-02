@@ -3,10 +3,10 @@
 //! - [`Topics`] are all topics in the order in which they are tried.
 //! - [`Memory`] is what was said so far. It changes while the game runs, and saves have it.
 //! - [`Chooser`] picks an answer.
-//! - [`Line`] is an answer while somebody says it, response by response.
+//! - [`Line`] is an answer while somebody says it, response by response. What it brings about is a list of [`Effect`]s.
 //!
-//! What dialogue needs to know about the rest of the game comes through [`Circumstances`]. Nothing here makes a sound
-//! or moves a face: a [`Line`] says what should happen, as a list of [`Effect`]s.
+//! What dialogue needs to know about the rest of the game comes through [`Circumstances`]. How a line is said is in
+//! [`talking`](crate::talking).
 
 mod chooser;
 mod flags;
@@ -21,7 +21,7 @@ use f4_world::ReferenceKey;
 
 pub use self::{
     chooser::{Chooser, Quests},
-    line::{Effect, Line, Moment, Progress, Voice, VoiceFile, VoiceSettings},
+    line::{Effect, Line, Moment, VoiceFile},
     memory::{Date, Memory},
     topics::{Labels, Occasion, Topics},
 };

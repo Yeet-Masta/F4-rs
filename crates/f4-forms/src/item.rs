@@ -1,6 +1,7 @@
 //! What people carry, and what they keep it in.
 
 pub mod extra;
+mod extra_contents;
 
 use f4_formats::plugin::Tag;
 

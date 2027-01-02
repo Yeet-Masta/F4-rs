@@ -15,12 +15,12 @@ use wgpu::*;
 use crate::{
     Features, FrameBuffer, View,
     blend::BlendMode,
-    geometry_pass::{DECAL_BIAS, DEPTH_FORMAT},
+    depths::{DECAL_BIAS, DEPTH_FORMAT, NEARER_OR_SAME},
     layer::{Layer, bound, distance},
     light::LIGHT_FORMAT,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose},
     resources::{Constants, Resources, group},
-    shader::{BONES, Error, Program, Result, translate},
+    shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::{bone_matrices, matrix, threshold},
 };
 
@@ -314,7 +314,8 @@ impl<'a> GlowPass<'a> {
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations =
+            vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
         let state = PipelineState {
             layout,
             two_sided: false,
@@ -322,7 +323,7 @@ impl<'a> GlowPass<'a> {
             depth: DepthStencilState {
                 format: DEPTH_FORMAT,
                 depth_write_enabled: Some(false),
-                depth_compare: Some(CompareFunction::LessEqual),
+                depth_compare: Some(NEARER_OR_SAME),
                 stencil: StencilState::default(),
                 bias: DECAL_BIAS,
             },

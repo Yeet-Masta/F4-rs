@@ -103,6 +103,15 @@ impl Extra {
         if let Some(radius) = placed.radius {
             self.radii.insert(key, radius);
         }
+        if let Some(station) = &placed.radio {
+            self.stations.insert(key, **station);
+        }
+        if let Some(container) = placed.spawn_container {
+            self.spawn_containers.insert(key, container);
+        }
+        if let Some(parent) = placed.acoustic_parent {
+            self.acoustic_parents.insert(key, parent);
+        }
         if !placed.power_links.is_empty() {
             self.power_links.insert(key, placed.power_links.clone());
         }

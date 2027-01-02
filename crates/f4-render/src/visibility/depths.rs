@@ -26,6 +26,11 @@ impl Depths {
         Self(depths)
     }
 
+    /// How far one sees at a pixel.
+    pub(super) fn at(&self, column: usize, row: usize) -> f32 {
+        self.0[row][column]
+    }
+
     /// Whether one sees as far as `depth` at any pixel of a rectangle.
     pub(super) fn reach(&self, rectangle: &Rectangle, depth: f32) -> bool {
         let depth = depth.min(1.0) - ERROR;

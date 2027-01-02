@@ -8,6 +8,7 @@ use f4_formats::{
 };
 
 use super::{
+    aim::{self, BoneModifier},
     curve::Curve,
     expression::{self, Expression},
     family::{Family, Source},
@@ -62,20 +63,13 @@ fn kind_of_variable(number: i64) -> variables::Kind {
         2 => variables::Kind::Short,
         3 => variables::Kind::Integer,
         4 => variables::Kind::Real,
+        6..=8 => variables::Kind::Vector,
         _ => variables::Kind::Other,
     }
 }
 
 fn narrow<T: TryFrom<i64>>(members: Members, name: &str) -> Result<T> {
     members.integer(name)?.try_into().map_err(|_| members.invalid(format!("{name} is out of range")))
-}
-
-/// A part of an object, with members of its own.
-fn part<'a>(members: Members<'a>, name: &str) -> Result<Members<'a>> {
-    match members.0.get(name) {
-        Some(Value::Struct(part)) => Ok(Members(part)),
-        _ => Err(members.invalid(format!("no usable {name}"))),
-    }
 }
 
 fn optional_index(number: i64) -> Option<usize> {
@@ -148,16 +142,29 @@ pub(super) fn graph(file: &Packfile, family: &mut Family, has_place_for_added: b
 /// The variables of a file. Those that are new to the family begin with the values of this file.
 fn variables(data: Members, strings: Members, family: &mut Family) -> Result<Vec<(LocalVariable, variables::Kind)>> {
     let names = kinds(strings.texts("variableNames")?, data.objects("variableInfos")?)?;
-    let values = match data.object("variableInitialValues")? {
-        Some(values) => Members(values).objects("wordVariableValues")?,
-        None => Vec::new(),
+    let (values, vectors) = match data.object("variableInitialValues")?.map(Members) {
+        Some(values) => (values.objects("wordVariableValues")?, values.vectors("quadVariableValues")?),
+        None => Default::default(),
     };
     let mut values = values.into_iter();
     let mut variables = Vec::with_capacity(names.len());
     for (name, kind) in names {
-        let value = values.next().map(|value| narrow(Members(value), "value")).transpose()?.unwrap_or_default();
+        let value: i32 = values.next().map(|value| narrow(Members(value), "value")).transpose()?.unwrap_or_default();
         let number = family.variables.add(&name);
         if number as usize == family.starts.len() {
+            let value = match kind {
+                variables::Kind::Vector => {
+                    let vector = optional_index(value.into()).and_then(|index| vectors.get(index));
+                    family.vectors.push(vector.copied().unwrap_or_default());
+                    family.vectors.len() as i32 - 1 // a file cannot have that many
+                }
+                // No file has an object there.
+                variables::Kind::Other => {
+                    family.grips += 1;
+                    family.grips as i32 - 1 // as above
+                }
+                _ => value,
+            };
             family.starts.push((kind, value));
         }
         variables.push((LocalVariable(number), kind));
@@ -168,6 +175,12 @@ fn variables(data: Members, strings: Members, family: &mut Family) -> Result<Vec
 /// Reads the weights of a `hkbBoneWeightArray`.
 pub(super) fn bone_weights(members: Members) -> Result<Arc<[f32]>> {
     Ok(members.reals("boneWeights")?.into())
+}
+
+/// Reads the numbers of a `hkbBoneIndexArray`.
+pub(super) fn bone_numbers(members: Members) -> Result<Arc<[i16]>> {
+    let number = |number: i64| number.try_into().map_err(|_| members.invalid(format!("no bone {number}")));
+    members.integers("boneIndices")?.into_iter().map(number).collect()
 }
 
 /// Reads an animation, and the events in it. There is none if the file has no animation.
@@ -221,6 +234,7 @@ fn member(class: &str, path: &str) -> Option<Member> {
         ("hkbClipGenerator", "cropStartAmountLocalTime") => Member::Cropped(0),
         ("hkbClipGenerator", "cropEndAmountLocalTime") => Member::Cropped(1),
         ("hkbManualSelectorGenerator", "selectedGeneratorIndex") => Member::Selected,
+        ("BSOffsetAnimationGenerator", "fOffsetVariable") => Member::OffsetPlace,
         ("hkbStateMachine", "startStateId") => Member::StartState,
         ("hkbStateMachine", "currentStateId") => Member::CurrentState,
         ("hkbStateMachine", "isActive") => Member::IsRunning,
@@ -272,19 +286,9 @@ impl Member {
                 | Self::IsActive(_)
                 | Self::AssignedReal(_)
                 | Self::AssignedInteger(_)
-                | Self::BoneOutput(_)
-        )
+        ) || matches!(self, Self::OfBones(setting) if setting.is_output())
     }
 }
-
-/// What modifiers that move bones tell variables.
-const BONE_OUTPUTS: [(&str, &str); 5] = [
-    ("BSDirectAtModifier", "active"),
-    ("BSDirectAtModifier", "currentHeadingOffset"),
-    ("BSDirectAtModifier", "currentPitchOffset"),
-    ("BSDirectAtModifier", "currentGain"),
-    ("BSLookAtModifier", "targetOutsideLimits"),
-];
 
 impl Reader<'_> {
     /// An event by its number in the file. Negative numbers stand for none.
@@ -308,7 +312,7 @@ impl Reader<'_> {
 
     /// An event with what comes with it, which is a part of an object.
     fn signal(&mut self, members: Members, name: &str) -> Result<Signal> {
-        self.signal_of(part(members, name)?)
+        self.signal_of(members.part(name)?)
     }
 
     fn signal_of(&mut self, members: Members) -> Result<Signal> {
@@ -335,11 +339,9 @@ impl Reader<'_> {
         let mut bindings = Vec::new();
         let kind = self.kind(members, number, &mut bindings)?;
         let class = object.class_name();
-        let own =
-            self.bindings(members, |path| match BONE_OUTPUTS.iter().position(|output| *output == (class, path)) {
-                Some(output) => Some(Member::BoneOutput(output)),
-                None => member(class, path),
-            })?;
+        let own = self.bindings(members, |path| {
+            member(class, path).or_else(|| aim::Setting::find(class, path).map(Member::OfBones))
+        })?;
         // The bindings of a node come before those of its parts.
         bindings.splice(0..0, own);
         let has_output = bindings.iter().any(|binding| binding.is_output);
@@ -424,6 +426,8 @@ impl Reader<'_> {
             "BSOffsetAnimationGenerator" => Kind::Offset {
                 child: self.link(members, "pDefaultGenerator")?,
                 clip: self.link(members, "pOffsetClipGenerator")?,
+                place: members.real("fOffsetVariable")?,
+                range: [members.real("fOffsetRangeStart")?, members.real("fOffsetRangeEnd")?],
             },
             "BSBoneSwitchGenerator" => {
                 let mut children: Vec<_> = self.link(members, "pDefaultGenerator")?.into_iter().collect();
@@ -454,7 +458,7 @@ impl Reader<'_> {
             "hkbBlendingTransitionEffect" | "hkbGeneratorTransitionEffect" => {
                 Kind::Transition(self.transition(members)?)
             }
-            _ if members.0.is_a("hkbModifier") => self.modifier(members)?,
+            _ if members.0.is_a("hkbModifier") => self.modifier(members, parts)?,
             other => return Err(members.invalid(format!("graphs with a {other} are not known"))),
         })
     }
@@ -553,8 +557,8 @@ impl Reader<'_> {
                 to_nested: narrow(way, "toNestedStateId")?,
                 priority: narrow(way, "priority")?,
                 flags: WayFlags::from_bits_truncate(narrow::<i16>(way, "flags")?.cast_unsigned()),
-                trigger: self.window(part(way, "triggerInterval")?)?,
-                begin: self.window(part(way, "initiateInterval")?)?,
+                trigger: self.window(way.part("triggerInterval")?)?,
+                begin: self.window(way.part("initiateInterval")?)?,
             });
         }
         Ok(ways.into())
@@ -739,7 +743,7 @@ impl Reader<'_> {
         })
     }
 
-    fn modifier(&mut self, members: Members) -> Result<Kind> {
+    fn modifier(&mut self, members: Members, parts: &mut Vec<Binding>) -> Result<Kind> {
         let is_enabled = members.flag("enable")?;
         let modifier = match members.0.class_name() {
             "hkbModifierList" => {
@@ -828,7 +832,7 @@ impl Reader<'_> {
                 lowest: members.real("lowerBound")?,
                 ranges: self.ranges(members)?,
             },
-            _ => self.moves_bones(members)?,
+            _ => self.modifier_of_bones(members, parts)?,
         };
         Ok(Kind::Modifier { is_enabled, modifier })
     }
@@ -846,40 +850,26 @@ impl Reader<'_> {
         })
     }
 
-    fn moves_bones(&mut self, members: Members) -> Result<Modifier> {
-        let Some(class) = members.0.class().map(|class| class.name) else {
-            return Err(members.invalid("a modifier of an unknown class"));
+    /// `parts` gets what the parts of the modifier are bound to.
+    fn modifier_of_bones(&mut self, members: Members, parts: &mut Vec<Binding>) -> Result<Modifier> {
+        let class = members.0.class_name();
+        let sent = match class {
+            "BSLookAtModifier" => self.signal(members, "targetOutOfLimitEvent")?,
+            "BSPassByTargetTriggerModifier" => self.signal(members, "triggerEvent")?,
+            _ => Signal::default(),
         };
-        let mut outputs = [BoneOutput::Bool(false); BONE_OUTPUTS.len()];
-        for (output, (owner, member)) in outputs.iter_mut().zip(BONE_OUTPUTS) {
-            if owner == class {
-                *output = match members.0.get(member) {
-                    Some(Value::Real(value)) => BoneOutput::Real(value),
-                    Some(Value::Bool(value)) => BoneOutput::Bool(value),
-                    _ => return Err(members.invalid(format!("no usable {member}"))),
-                };
+        if class == "hkbJigglerModifier" {
+            for (index, group) in members.objects("jigglerGroups")?.into_iter().enumerate() {
+                let bones = Member::OfBones(aim::Setting::Jiggled(index));
+                parts.extend(self.bindings(Members(group), |path| (path == "boneIndices").then_some(bones))?);
             }
         }
-        let notices = match class {
-            "BSLookAtModifier" => vec![self.event(members, "restoreDefaultRefPosEventId")?],
-            "BSDirectAtModifier" => vec![self.event(members, "useCurrentSourceBonePoseEventId")?],
-            "BSLookAtCapturePoseModifier" | "BSDirectAtCapturePoseModifier" => {
-                vec![self.event(members, "capturePoseEventId")?]
-            }
-            "BSLimbCycleModifier" => {
-                let bones = members.object("limbBoneIndexA")?.map(|bones| Members(bones).list("boneIndices"));
-                // There is nothing to choose between with one limb or none. Limbs that a variable gives are several.
-                let are_bound = members.object("variableBindingSet")?.is_some();
-                if are_bound || bones.transpose()?.is_some_and(|bones| bones.len() > 1) {
-                    let mut event = |name| -> Result<_> { Ok(self.signal(members, name)?.event) };
-                    vec![event("EventCycleLeft")?, event("EventCycleRight")?, event("EventCycleReset")?]
-                } else {
-                    Vec::new()
-                }
-            }
-            _ => Vec::new(),
+        let event = |name: &str| match members.0.get(name) {
+            Some(Value::Struct(event)) => self.event(Members(event), "id"),
+            _ => self.event(members, name),
         };
-        Ok(Modifier::MovesBones { outputs, notices: notices.into_iter().flatten().collect() })
+        let bones = BoneModifier::read(members, event, sent)?;
+        Ok(bones.map_or(Modifier::Ragdoll, Modifier::Bones))
     }
 
     fn ranges(&mut self, members: Members) -> Result<Arc<[Range]>> {

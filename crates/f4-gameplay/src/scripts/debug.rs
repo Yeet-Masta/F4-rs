@@ -7,7 +7,11 @@ use std::{sync::Arc, time::Duration};
 
 use f4_core::name::Name;
 use f4_forms::FormId;
-use f4_script::{Call, Class, Handle, Natives, Object, Scripted, Waiting, native::Severity};
+use f4_script::{
+    Call, Class, Handle, Natives, Object, Scripted, Waiting,
+    native::Severity,
+    profile::{Order, Watched},
+};
 
 pub use self::{
     logs::{Logging, Logs, WallTime},
@@ -126,15 +130,23 @@ pub fn add_to<E: DebugHost + 'static>(natives: &mut Natives<E>) {
         .function("SetGodMode", |_: &mut Call<'_>, game: &mut E, is_on: bool| game.set_god_mode(is_on))
         // In the released game, it does nothing.
         .function("ShowRefPosition", |_: &mut Call<'_>, _: &mut E, _: Option<Object<ObjectReference>>| ())
-        .function("StartScriptProfiling", |call: &mut Call<'_>, _: &mut E, _: Arc<str>| refuse_to_measure(call))
-        .function("StartStackProfiling", |call: &mut Call<'_>, _: &mut E| refuse_to_measure(call))
-        .function("StartStackRootProfiling", |call: &mut Call<'_>, _: &mut E, _: Arc<str>, _: Option<Scripted>| {
-            refuse_to_measure(call);
+        .function("StartScriptProfiling", |call: &mut Call<'_>, _: &mut E, name: Arc<str>| {
+            call.profile(Order::Begin(Watched::Class(Name::new(&name))));
         })
-        .function("StopScriptProfiling", |call: &mut Call<'_>, _: &mut E, _: Arc<str>| refuse_to_measure(call))
-        .function("StopStackProfiling", |call: &mut Call<'_>, _: &mut E| refuse_to_measure(call))
-        .function("StopStackRootProfiling", |call: &mut Call<'_>, _: &mut E, _: Arc<str>, _: Option<Scripted>| {
-            refuse_to_measure(call);
+        .function("StartStackProfiling", |call: &mut Call<'_>, _: &mut E| {
+            call.profile(Order::Begin(Watched::Stack(call.stack())));
+        })
+        .function("StartStackRootProfiling", |call: &mut Call<'_>, _: &mut E, name: Arc<str>, on: Option<Scripted>| {
+            call.profile(Order::Begin(begun(&name, on)));
+        })
+        .function("StopScriptProfiling", |call: &mut Call<'_>, _: &mut E, name: Arc<str>| {
+            call.profile(Order::End(Watched::Class(Name::new(&name))));
+        })
+        .function("StopStackProfiling", |call: &mut Call<'_>, _: &mut E| {
+            call.profile(Order::End(Watched::Stack(call.stack())));
+        })
+        .function("StopStackRootProfiling", |call: &mut Call<'_>, _: &mut E, name: Arc<str>, on: Option<Scripted>| {
+            call.profile(Order::End(begun(&name, on)));
         })
         .function("Trace", trace)
         .function("TraceFunction", trace_function)
@@ -229,9 +241,9 @@ fn notify<E: DebugHost>(_: &mut Call<'_>, game: &mut E, text: Arc<str>) {
     }
 }
 
-/// All functions that measure how long scripts take, as if `bEnableProfiling:Papyrus` were off. The port cannot do it.
-fn refuse_to_measure(call: &mut Call<'_>) {
-    call.complain(Severity::Warning, "Script profiling is disabled - profiling request ignored");
+/// Stacks that begin with a function of a class, on one thing or on any.
+fn begun(class: &str, on: Option<Scripted>) -> Watched {
+    Watched::Begun { class: Name::new(class), on: on.and_then(|script| script.handle) }
 }
 
 /// `Function Trace(string asTextToPrint, int aiSeverity = 0) native global`. The severity only has to be one that there

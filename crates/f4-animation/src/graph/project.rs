@@ -6,6 +6,7 @@ use f4_formats::{Result, hkx::Packfile};
 
 use super::{
     family::{Family, Files, Folders, Listed, file_name, join, required, split},
+    feet::{FeetInfo, HandsInfo},
     names::{EventId, Names},
     node::Listens,
     read,
@@ -28,6 +29,9 @@ pub(super) struct Body {
     pub skeleton: Skeleton,
     /// What swaps left and right for some clips.
     pub mirror: Option<Mirror>,
+    /// What the feet need to stand on the ground, and the hands to hold something.
+    pub feet: Option<FeetInfo>,
+    pub hands: Option<HandsInfo>,
 }
 
 /// A graph that can be [added](super::Graph::add) to others, such as the one for walking or for a weapon.
@@ -41,6 +45,8 @@ pub(super) struct Properties {
     values: Vec<i32>,
     /// Weights of bones, by the values of properties that stand for them.
     weights: Vec<Option<Arc<[f32]>>>,
+    /// The numbers of bones, in the same way.
+    bones: Vec<Option<Arc<[i16]>>>,
 }
 
 impl Properties {
@@ -48,8 +54,9 @@ impl Properties {
         let mut properties = Self::default();
         let Some(values) = character.object("characterPropertyValues")? else { return Ok(properties) };
         for value in Members(values).list("variantVariableValues")?.iter() {
-            let object = value.as_object().filter(|object| object.is_a("hkbBoneWeightArray"));
-            properties.weights.push(object.map(|object| read::bone_weights(Members(object))).transpose()?);
+            let of_class = |class| value.as_object().filter(|object| object.is_a(class)).map(Members);
+            properties.weights.push(of_class("hkbBoneWeightArray").map(read::bone_weights).transpose()?);
+            properties.bones.push(of_class("hkbBoneIndexArray").map(read::bone_numbers).transpose()?);
         }
         let values = Members(values).objects("wordVariableValues")?;
         for (name, value) in strings.texts("characterPropertyNames")?.iter().zip(values) {
@@ -70,6 +77,11 @@ impl Properties {
     /// The weights of bones that the value of a property stands for.
     pub fn weights(&self, value: i32) -> Option<&Arc<[f32]>> {
         self.weights.get(usize::try_from(value).ok()?)?.as_ref()
+    }
+
+    /// The numbers of bones that the value of a property stands for.
+    pub fn bones(&self, value: i32) -> Option<&Arc<[i16]>> {
+        self.bones.get(usize::try_from(value).ok()?)?.as_ref()
     }
 }
 
@@ -130,7 +142,11 @@ impl Project {
         let skeleton = skeleton(&join(folder, &strings.text("rigName")?), files)?;
         let swap = character.object("mirroredSkeletonInfo")?;
         let swap = swap.map(|swap| Mirror::read(swap, &skeleton)).transpose()?;
-        let body = Arc::new(Body { skeleton, mirror: swap });
+        let feet = character.object("footIkDriverInfo")?.map(Members);
+        let feet = feet.map(|feet| FeetInfo::read(feet, character, &skeleton)).transpose()?;
+        let hands = character.object("handIkDriverInfo")?.map(Members);
+        let hands = hands.map(|hands| HandsInfo::read(hands, &skeleton)).transpose()?;
+        let body = Arc::new(Body { skeleton, mirror: swap, feet, hands });
         let sides = ["mirroredSyncPointSubstringsA", "mirroredSyncPointSubstringsB"].map(|name| strings.texts(name));
         let [one, two] = sides;
         let pairs: Vec<_> = one?.into_iter().zip(two?).collect();

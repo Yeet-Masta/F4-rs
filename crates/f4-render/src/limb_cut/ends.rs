@@ -15,12 +15,14 @@ use super::{Blade, Pieces, Section};
 use crate::{
     Features, FrameBuffer, View,
     blend::BlendMode,
-    geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Material, Object, Stage as When, TARGET_FORMATS, Technique},
+    depths::{DECAL_BIAS, DEPTH_FORMAT, FROM_PLACE, NEARER_OR_SAME},
+    geometry_pass::{Material, Object, Stage as When, TARGET_FORMATS, Technique},
     layer::seen_bound,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
     resources::{Resources, buffer, group},
     shader::{
-        BONES, Binding, BindingKind, Component, Dimension, Error, Program, Result, Stage, Translation, translate,
+        BONES, Binding, BindingKind, Component, DEPTH_FROM_PLACE, Dimension, Error, Program, Result, Stage,
+        Translation, translate_for_picture,
     },
     surface::{Look, bone_matrices, pixel_geometry, vertex_geometry, vertex_material},
 };
@@ -376,7 +378,7 @@ impl<'a> Ends<'a> {
 
     fn flesh_pipeline(&self, pixel: &Shader<'_>, two_sided: bool) -> Result<Pipeline> {
         let program = Program::read(pixel.code)?;
-        let translations = vec![flesh_shader(&program)?, translate(&program, 0)?];
+        let translations = vec![flesh_shader(&program)?, translate_for_picture(&program, 0, None)?];
         let device = &self.device;
         let module = |translation: &Translation| {
             let source = ShaderSource::Wgsl(translation.source.as_str().into());
@@ -435,7 +437,8 @@ impl<'a> Ends<'a> {
         two_sided: bool,
     ) -> Result<Pipeline> {
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations =
+            vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
         let targets = targets(&pixel, BlendMode::Standard.state(), ColorWrites::COLOR);
         let depth = depth(false, DECAL_BIAS);
         let state = PipelineState { layout, two_sided, targets: &targets, depth, depth_slot: None };
@@ -488,7 +491,7 @@ fn depth(is_written: bool, bias: DepthBiasState) -> DepthStencilState {
     DepthStencilState {
         format: DEPTH_FORMAT,
         depth_write_enabled: Some(is_written),
-        depth_compare: Some(CompareFunction::LessEqual),
+        depth_compare: Some(NEARER_OR_SAME),
         stencil: StencilState::default(),
         bias,
     }
@@ -538,12 +541,13 @@ fn flesh_shader(pixel: &Program) -> Result<Translation> {
     let bind = |slot, kind: BindingKind| Binding { number: kind.first() + slot, slot, kind };
     let (dimension, component) = (Dimension::D2, Component::Float);
     Ok(Translation {
-        source: format!("{fields}}}\n{SOURCE}{values}    return output;\n}}\n"),
+        source: format!("{fields}}}\n{SOURCE}{DEPTH_FROM_PLACE}{values}    return output;\n}}\n"),
         bindings: vec![
             bind(group::GEOMETRY, BindingKind::Constants(END)),
             bind(BONES[0], BindingKind::Constants(OF_BONES)),
             bind(BONES[1], BindingKind::Constants(OF_BONES)),
             bind(12, BindingKind::Constants(FRAME)),
+            bind(FROM_PLACE, BindingKind::Constants(1)),
             bind(HEIGHT_SLOT, BindingKind::Texture { dimension, component, is_depth: false }),
             bind(HEIGHT_SLOT, BindingKind::Sampler { compares: false }),
         ],

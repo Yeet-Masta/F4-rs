@@ -1,6 +1,7 @@
 //! Races: what people and creatures have in common.
 
 pub mod attack;
+pub mod extra;
 pub mod face;
 pub mod figure;
 pub mod movement;

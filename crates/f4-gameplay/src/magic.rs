@@ -10,6 +10,7 @@ pub mod cast;
 mod cost;
 mod description;
 mod effect;
+pub mod extra;
 mod item;
 pub mod made;
 mod resistance;

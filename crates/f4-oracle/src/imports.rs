@@ -43,7 +43,9 @@ fn find_for_text(name: &str) -> Option<*const c_void> {
         "_strtoi64" => strtoll as *const c_void,
         "atoi" => atoi as *const c_void,
         "atof" => atof as *const c_void,
+        "div" => div as *const c_void,
         "strtod" => strtod as *const c_void,
+        "sscanf" => sscanf as *const c_void,
         "_itoa_s" => itoa_s as *const c_void,
         "isalpha" => isalpha as *const c_void,
         "isdigit" => isdigit as *const c_void,
@@ -72,6 +74,7 @@ fn find_for_text(name: &str) -> Option<*const c_void> {
         "_stricmp" => stricmp as *const c_void,
         "strstr" => strstr as *const c_void,
         "strchr" => strchr as *const c_void,
+        "strpbrk" => strpbrk as *const c_void,
         "strrchr" => strrchr as *const c_void,
         _ => return None,
     };
@@ -129,6 +132,10 @@ fn find_for_system(name: &str) -> Option<*const c_void> {
         "free" => free as *const c_void,
         // The constructor of `std::locale::id`: gives the object, which is zero already.
         "DecodePointer" | "EncodePointer" | "??0id@locale@std@@QEAA@_K@Z" => same_pointer as *const c_void,
+        // What containers of the C++ library note about iterators. Zeros say that there are none.
+        "?_Orphan_all@_Container_base12@std@@QEAAXXZ" | "??1_Container_base12@std@@QEAA@XZ" => {
+            nothing as *const c_void
+        }
         "ResetEvent"
         | "SetEvent"
         | "ReleaseSemaphore"
@@ -185,6 +192,12 @@ unsafe extern "win64" fn nothing(_: *mut c_void) {}
 /// Encodes or decodes a pointer, or registers a function to call at the end: the result is the same.
 pub extern "win64" fn same_pointer(pointer: *mut c_void) -> *mut c_void {
     pointer
+}
+
+/// The quotient in the lower half of the result, and the rest in the upper one.
+extern "win64" fn div(number: c_int, by: c_int) -> u64 {
+    let [quotient, rest] = [number / by, number % by].map(|part| u64::from(part as u32));
+    quotient | rest << 32
 }
 
 /// The answer of functions that only matter with several threads, or that have nothing to do here.
@@ -362,6 +375,7 @@ from_libc! {
     stricmp(a: *const c_char, b: *const c_char) -> c_int = libc::strcasecmp;
     strstr(text: *const c_char, part: *const c_char) -> *mut c_char = libc::strstr;
     strchr(text: *const c_char, letter: c_int) -> *mut c_char = libc::strchr;
+    strpbrk(text: *const c_char, letters: *const c_char) -> *mut c_char = libc::strpbrk;
     strrchr(text: *const c_char, letter: c_int) -> *mut c_char = libc::strrchr;
     strncpy(to: *mut c_char, from: *const c_char, size: usize) -> *mut c_char = libc::strncpy;
     strcpy(to: *mut c_char, from: *const c_char) -> *mut c_char = libc::strcpy;
@@ -592,6 +606,25 @@ unsafe extern "win64" fn sprintf() {
 unsafe extern "win64" fn strtoul(text: *const c_char, end: *mut *mut c_char, base: c_int) -> u32 {
     // SAFETY: the game vouches for its arguments.
     unsafe { libc::strtoul(text, end, base) }.try_into().unwrap_or(u32::MAX)
+}
+
+/// Only for a single number, as the game's reader of JSON wants it.
+///
+/// # Safety
+///
+/// The two texts must have an end, and `number` must be a place for a number.
+unsafe extern "win64" fn sscanf(text: *const c_char, format: *const c_char, number: *mut f64) -> c_int {
+    // SAFETY: as the caller promises.
+    unsafe {
+        assert_eq!(CStr::from_ptr(format), c"%lf", "`sscanf` is only here for this format");
+        let mut end = ptr::null_mut();
+        let value = libc::strtod(text, &raw mut end);
+        if ptr::eq(end, text) {
+            return 0;
+        }
+        number.write(value);
+    }
+    1
 }
 
 unsafe extern "win64" fn strtol(text: *const c_char, end: *mut *mut c_char, base: c_int) -> i32 {

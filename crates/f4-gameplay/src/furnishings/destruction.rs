@@ -9,6 +9,7 @@ use f4_core::settings::settings;
 use f4_forms::{
     Forms, Link,
     actor_value::ActorValue,
+    combat::DamageType,
     destructible::{Destructible, DestructionStage},
     explosion::Explosion,
 };
@@ -146,6 +147,11 @@ pub fn resisted(thing: &Destructible, damage: f32, value: Option<Link<ActorValue
         let is_it = percent != 0 && forms.get(kind).is_some_and(|kind| kind.data.resistance == value);
         if is_it { damage * (1.0 - (percent as f32 * 0.01).min(1.0)) } else { damage }
     })
+}
+
+/// What is left of some damage of a kind, which [a value](DamageType::resistance) resists.
+pub fn resisted_kind(thing: &Destructible, damage: f32, kind: &DamageType, forms: &Forms) -> f32 {
+    resisted(thing, damage, kind.resistance, forms)
 }
 
 impl Danger {

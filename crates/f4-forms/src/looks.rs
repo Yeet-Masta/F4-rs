@@ -1,5 +1,7 @@
 //! What people look like: what their records leave to the race, or say in another way than the race does.
 
+mod extra;
+
 use std::borrow::Cow;
 
 use crate::{

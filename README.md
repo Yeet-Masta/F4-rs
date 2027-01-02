@@ -39,6 +39,7 @@ The full plan, the rules and the reasons behind design choices are in [`HANDOFF.
 | `crates/f4-platform` | Finding files: which archive or loose file wins. |
 | `crates/f4-scene` | What there is to draw at a place: things, lamps, land, water, sky and particles. |
 | `crates/f4-render` | Draws it with `wgpu` and the game's shaders, which are translated when the program runs. |
+| `crates/f4-flash` | Runs the game's menus, which are Flash movies, in [our copy of Ruffle](https://github.com/Yeet-Masta/ruffle/tree/scaleform). |
 | `crates/f4` | The `f4` command-line program: `inspect` shows what is in a file or archive, `view` and `walk` show places. |
 | `crates/f4-oracle` | Tests that compare the Rust with the original. Never a dependency of a shipped crate. |
 | `xtask` | Project tools, run with `cargo xtask`. |
@@ -49,6 +50,7 @@ The full plan, the rules and the reasons behind design choices are in [`HANDOFF.
 
 - The nightly Rust toolchain pinned in [`rust-toolchain.toml`](rust-toolchain.toml). `rustup` installs it automatically.
 - Clang 21 (`clang-21`) to build the C++ that some tests compare against. Ubuntu 26.04 has it in its repositories.
+- Java 8 or later (`java` in the `PATH`), only to build. The Flash player for the menus, [Ruffle](https://github.com/ruffle-rs/ruffle), and our crate `f4-flash` have parts in ActionScript, whose compiler is a Java program that comes with Ruffle. The finished program does not need it. On Ubuntu: `apt install default-jre-headless`; on Windows: `winget install EclipseAdoptium.Temurin.21.JRE`.
 - For the tests that use the game itself: a copy of the owner's Fallout 4 files. See below.
 
 ## Getting started

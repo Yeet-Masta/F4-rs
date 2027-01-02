@@ -1,5 +1,7 @@
 //! What changes over time: controllers change an object, interpolators say how, keys hold the values.
 
+mod extra;
+
 use f4_core::name::Name;
 use glam::{Quat, Vec3};
 

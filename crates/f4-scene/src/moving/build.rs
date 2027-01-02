@@ -1,6 +1,6 @@
 //! What moves in a mesh, and who moves it.
 
-use std::{collections::HashMap, iter::successors};
+use std::{collections::HashMap, iter::successors, mem::take};
 
 use f4_core::name::Name;
 use f4_formats::nif::{
@@ -37,6 +37,26 @@ pub fn moving(mesh: &Nif) -> Moving {
         builder.add_sequences(root, manager);
     }
     builder.moving
+}
+
+/// The block of a mesh with its sequences, and that of the object which has them.
+pub(super) fn manager(mesh: &Nif) -> Option<(usize, usize)> {
+    objects(mesh).iter().find_map(|object| {
+        let mut controllers = controllers_of(mesh, object.controllers);
+        let (number, _) = controllers.find(|(_, block)| matches!(block, Block::NiControllerManager(_)))?;
+        Some((object.block, number))
+    })
+}
+
+/// Adds the sequence in a block of a mesh to what moves in it already.
+pub(super) fn add_sequence(moving: &mut Moving, mesh: &Nif, sequence: usize) {
+    let Some((root, number)) = manager(mesh) else { return };
+    let Some(Block::NiControllerManager(manager)) = mesh.blocks.get(number) else { return };
+    let sources = moving.source_blocks.iter().enumerate().map(|(source, &block)| (block, source)).collect();
+    let mut builder = Builder { mesh, sources, moving: take(moving) };
+    let objects = builder.names(manager.names);
+    builder.add_sequence(Link(Some(sequence)), root, &objects);
+    *moving = builder.moving;
 }
 
 /// Something that can have controllers.
@@ -239,14 +259,18 @@ impl Builder<'_> {
         self.moving.can_play = Clock::of(&manager.controller).is_running();
         let objects = self.names(manager.names);
         for &link in &manager.sequences {
-            let Some(Block::NiControllerSequence(block)) = self.mesh.get(link) else { continue };
-            let items = block.items.iter().filter_map(|item| self.item(item, root, &objects)).collect();
-            let texts: &[TextKey] = match self.mesh.get(block.text_keys) {
-                Some(Block::NiTextKeyExtraData(texts)) => &texts.keys,
-                _ => &[],
-            };
-            self.moving.sequences.push(Sequence::new(block, texts, items));
+            self.add_sequence(link, root, &objects);
         }
+    }
+
+    fn add_sequence(&mut self, link: Link, root: usize, objects: &HashMap<Name, usize>) {
+        let Some(Block::NiControllerSequence(block)) = self.mesh.get(link) else { return };
+        let items = block.items.iter().filter_map(|item| self.item(item, root, objects)).collect();
+        let texts: &[TextKey] = match self.mesh.get(block.text_keys) {
+            Some(Block::NiTextKeyExtraData(texts)) => &texts.keys,
+            _ => &[],
+        };
+        self.moving.sequences.push(Sequence::new(block, texts, items));
     }
 
     /// The objects that sequences can find, by the names that they have in the scene.
@@ -329,7 +353,7 @@ impl Builder<'_> {
 }
 
 /// What tells controllers of one kind for the same object apart.
-fn controller_id(block: &Block) -> String {
+pub(super) fn controller_id(block: &Block) -> String {
     match block {
         Block::NiLightColorController(light) if light.color & 1 == 0 => "Diffuse".to_owned(),
         Block::NiLightColorController(_) => "Ambient".to_owned(),
