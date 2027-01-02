@@ -7308,12 +7308,12 @@ address,status,rust_path,note
 0x140af8520,dropped,,nothing in the executable refers to it
 0x140af86f0,dropped,,nothing in the executable refers to it
 0x140af8740,dropped,,nothing in the executable refers to it
-0x140af8790,todo,,
-0x140af8bb0,todo,,
-0x140af9200,todo,,
-0x140af92d0,todo,,
+0x140af8790,ported,f4_ui::pipboy::map::way::Goal::stand,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140af8bb0,ported,f4_ui::pipboy::map::place::of_player,crates/f4-oracle/tests/pipboy_map/place.rs::the_player_is_at_the_same_place
+0x140af9200,dropped,,"Stand::Player says that a marker is where the player is, so nothing has to stand there"
+0x140af92d0,dropped,,"Stand::Player says that a marker is where the player is, so nothing has to stand there"
 0x140af92f0,dropped,,nothing in the executable refers to it
-0x140af9300,todo,,
+0x140af9300,ported,f4_ui::pipboy::map::way::shares_map,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140af93e0,dropped,,nothing in the executable refers to it
 0x140af9460,dropped,,nothing in the executable refers to it
 0x140af94f0,dropped,,nothing in the executable refers to it
@@ -9651,55 +9651,55 @@ address,status,rust_path,note
 0x140b858b0,generated,,
 0x140b85990,dropped,,nothing in the executable refers to it
 0x140b859e0,dropped,,nothing in the executable refers to it
-0x140b85a30,todo,,
-0x140b85a60,todo,,
+0x140b85a30,dropped,,nobody has to listen: Guide::changes has what happened
+0x140b85a60,dropped,,nobody has to listen: Guide::changes has what happened
 0x140b85a90,dropped,,nothing in the executable refers to it
-0x140b85ac0,todo,,
-0x140b85af0,todo,,
+0x140b85ac0,dropped,,nobody has to listen: Guide::changes has what happened
+0x140b85af0,dropped,,nobody has to listen: Guide::changes has what happened
 0x140b85b20,dropped,,nothing in the executable refers to it
-0x140b85b50,todo,,
-0x140b85b80,todo,,
+0x140b85b50,dropped,,"only the app on a phone, which is left out"
+0x140b85b80,dropped,,"only the app on a phone, which is left out"
 0x140b85bb0,dropped,,nothing in the executable refers to it
-0x140b85c30,todo,,
-0x140b85c80,todo,,
-0x140b85d60,todo,,
-0x140b85e00,todo,,
-0x140b85e40,todo,,
-0x140b85f30,todo,,
-0x140b86000,todo,,
-0x140b86620,todo,,
-0x140b86720,todo,,
-0x140b86ee0,todo,,
-0x140b86fa0,todo,,
-0x140b87140,todo,,
-0x140b872d0,todo,,
-0x140b87410,todo,,
-0x140b87550,todo,,
-0x140b878f0,todo,,
-0x140b87b20,todo,,
-0x140b87be0,todo,,
-0x140b88100,todo,,
-0x140b88120,todo,,
-0x140b88260,todo,,
-0x140b883b0,todo,,
+0x140b85c30,ported,f4_ui::pipboy::map::page::MapPage::new,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b85c80,generated,,
+0x140b85d60,ported,f4_ui::pipboy::map::page::MapPage::call,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b85e00,ported,f4_ui::pipboy::map::page::MapPage::call,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b85e40,ported,f4_ui::pipboy::map::page::MapPage::travel,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b85f30,ported,f4_ui::pipboy::map::page::MapPage::call,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b86000,ported,f4_ui::pipboy::map::page::MapPage::show,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b86620,ported,f4_ui::pipboy::map::page::MapPage::show_markers,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b86720,ported,f4_ui::pipboy::map::page::show_places,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b86ee0,ported,f4_ui::pipboy::map::page::show_doors,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b86fa0,ported,f4_ui::pipboy::map::page::show_quests,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b87140,ported,f4_ui::pipboy::map::page::MapPage::show_markers,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b872d0,ported,f4_ui::pipboy::map::page::MapPage::show_markers,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b87410,ported,f4_ui::pipboy::map::page::MapPage::show_markers,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b87550,ported,f4_ui::pipboy::map::page::Shown::new,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b878f0,ported,f4_ui::pipboy::map::page::MapPage::hear,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b87b20,ported,f4_ui::pipboy::map::page::MapPage::call,"untested: tells the movie at once, as prepare_pictures promises that it finds both pictures"
+0x140b87be0,ported,f4_ui::pipboy::map::page::MapPage::center,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b88100,ported,f4_ui::pipboy::map::page::MapPage::call,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b88120,ported,f4_ui::pipboy::map::page::MapPage::put_marker,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b88260,ported,f4_ui::pipboy::map::page::MapPage::hear,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b883b0,ported,f4_ui::pipboy::map::page::MapPage::hear,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
 0x140b884e0,dropped,,nothing in the executable refers to it
 0x140b88510,merged,,0x1409fb6c0
-0x140b88540,todo,,
-0x140b885e0,todo,,
-0x140b88680,todo,,
-0x140b88720,todo,,
-0x140b88aa0,todo,,
-0x140b88bf0,todo,,
-0x140b88c00,todo,,
-0x140b88dc0,todo,,
-0x140b88e30,todo,,
-0x140b88eb0,todo,,
-0x140b88f50,todo,,
-0x140b89070,todo,,
-0x140b89530,todo,,
-0x140b89950,todo,,
-0x140b89b70,todo,,
-0x140b89cd0,todo,,
+0x140b88540,dropped,,nobody has to listen: Guide::changes has what happened
+0x140b885e0,dropped,,nobody has to listen: Guide::changes has what happened
+0x140b88680,dropped,,"only the app on a phone, which is left out"
+0x140b88720,ported,f4_scene::local_map::Camera::corners,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
+0x140b88aa0,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
+0x140b88bf0,ported,f4_scene::local_map::Camera::new,"untested: a new camera begins with the same zoom, and the map is made once for each opening"
+0x140b88c00,ported,f4_scene::local_map::Camera::new,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_camera_sees_the_same
+0x140b88dc0,dropped,,"only the app on a phone, which is left out"
+0x140b88e30,ported,f4_scene::local_map::Camera::new,"untested: a new camera begins with the same zoom, and the map is made once for each opening"
+0x140b88eb0,generated,,
+0x140b88f50,ported,f4_scene::local_map::picture::PicturePass::draw,"untested: gives the picture to the movie, which the owner of both does"
+0x140b89070,dropped,,"only the app on a phone, which is left out"
+0x140b89530,ported,f4_ui::pipboy::map::page::shown_place,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b89950,ported,f4_ui::pipboy::map::page::supply_lines,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b89b70,ported,f4_ui::pipboy::map::page::show_doors,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140b89cd0,ported,f4_ui::pipboy::map::page::show_quests,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
 0x140b89f40,dropped,,nothing that the game calls leads to it
 0x140b8a050,dropped,,nothing that the game calls leads to it
 0x140b8a140,dropped,,nothing in the executable refers to it
@@ -9720,10 +9720,10 @@ address,status,rust_path,note
 0x140b8a860,dropped,,nothing that the game calls leads to it
 0x140b8a900,merged,,0x140b8a860
 0x140b8a9a0,merged,,0x140b8a7c0
-0x140b8aa40,todo,,
+0x140b8aa40,generated,,
 0x140b8ab10,merged,,0x140b8a860
 0x140b8ac60,dropped,,nothing in the executable refers to it
-0x140b8acf0,todo,,
+0x140b8acf0,ported,f4_ui::pipboy::map::page::number,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
 0x140b8ad80,merged,,0x1409fc280
 0x140b8ae10,dropped,,nothing in the executable refers to it
 0x140b8aea0,merged,,0x1409fc280
@@ -9865,7 +9865,7 @@ address,status,rust_path,note
 0x140b93d00,dropped,,menus run on one thread
 0x140b93d30,ported,f4_ui::pipboy::menu::functions::ALL,crates/f4-oracle/tests/pipboy/menu.rs::the_movie_finds_the_same_functions
 0x140b94080,ported,f4_ui::pipboy::menu::PipboyMenu::call,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
-0x140b94e10,todo,,
+0x140b94e10,ported,f4_ui::pipboy::map::page::MapPage::call,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
 0x140b94e50,ported,f4_ui::pipboy::menu::PipboyMenu::wants,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
 0x140b94eb0,ported,f4_ui::pipboy::menu::PipboyMenu::act,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
 0x140b95210,ported,f4_ui::pipboy::menu::PipboyMenu::stick,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
@@ -9886,7 +9886,7 @@ address,status,rust_path,note
 0x140b960c0,dropped,,nothing in the executable refers to it
 0x140b960f0,ported,f4_ui::pipboy::pages::Pages::entered,crates/f4-oracle/tests/pipboy/menu.rs::the_menu_does_the_same
 0x140b96960,ported,f4_ui::pipboy::Pipboy::begin_game,crates/f4-oracle/tests/pipboy/tree.rs::groups_are_emptied_and_filled_in_the_same_order
-0x140b969b0,todo,,
+0x140b969b0,ported,f4_ui::pipboy::map::travel::survival_allows,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
 0x140b96af0,dropped,,nothing in the executable refers to it
 0x140b96b90,dropped,,nothing in the executable refers to it
 0x140b96c10,dropped,,nothing in the executable refers to it
@@ -9903,7 +9903,7 @@ address,status,rust_path,note
 0x140b97010,merged,,0x1409edf00
 0x140b97040,merged,,0x140a24760
 0x140b97060,merged,,0x1409edf00
-0x140b97090,todo,,
+0x140b97090,ported,f4_ui::pipboy::map::page::MapPage::call,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
 0x140b97180,dropped,,nothing in the executable refers to it
 0x140b971f0,merged,,0x140b16ac0
 0x140b972b0,generated,,
@@ -12472,60 +12472,60 @@ address,status,rust_path,note
 0x140c23190,merged,,0x140a02c50
 0x140c233f0,dropped,,nothing in the executable refers to it
 0x140c23440,dropped,,nothing in the executable refers to it
-0x140c23490,todo,,
-0x140c23640,todo,,
-0x140c23670,todo,,
-0x140c236a0,todo,,
-0x140c236d0,todo,,
-0x140c23780,todo,,
-0x140c23850,todo,,
-0x140c23920,todo,,
-0x140c239f0,todo,,
-0x140c23ff0,todo,,
-0x140c24200,todo,,
-0x140c24390,todo,,
-0x140c24730,todo,,
-0x140c247a0,todo,,
-0x140c247f0,todo,,
-0x140c24820,todo,,
-0x140c24840,todo,,
-0x140c24870,todo,,
-0x140c24930,todo,,
-0x140c24950,todo,,
-0x140c24a60,todo,,
-0x140c24cf0,todo,,
+0x140c23490,ported,f4_ui::pipboy::map::source::MapSource::fill,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c23640,ported,f4_ui::pipboy::map::page::member,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140c23670,ported,f4_ui::pipboy::map::page::member,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140c236a0,ported,f4_ui::pipboy::map::page::member,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140c236d0,ported,f4_ui::pipboy::map::page::key_of,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140c23780,ported,f4_ui::pipboy::map::page::movie_value,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140c23850,ported,f4_ui::pipboy::map::page::movie_value,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140c23920,ported,f4_ui::pipboy::map::page::movie_value,crates/f4-oracle/tests/pipboy_map/page.rs::the_movie_shows_and_does_the_same
+0x140c239f0,ported,f4_ui::pipboy::map::source::MapSource::fill,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c23ff0,ported,f4_ui::pipboy::map::source::MapSource::clear,untested: it puts back a new source
+0x140c24200,ported,f4_ui::pipboy::map::source::MapSource::clear,untested: it puts back a new source
+0x140c24390,ported,f4_ui::pipboy::map::source::MapSource::update_place,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c24730,ported,f4_ui::pipboy::map::source::MapSource::update,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c247a0,ported,f4_ui::pipboy::map::source::MapSource::take,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c247f0,ported,f4_ui::pipboy::map::source::MapSource::take,"untested: the owner of the quests tells it as Change::Quests, like the other event of quests"
+0x140c24820,ported,f4_ui::pipboy::map::source::MapSource::take,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c24840,ported,f4_ui::pipboy::map::source::MapSource::take,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c24870,ported,f4_ui::pipboy::map::source::MapSource::take,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c24930,ported,f4_ui::pipboy::map::source::MapSource::take,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c24950,ported,f4_ui::pipboy::map::source::MapSource::show_cleared,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c24a60,ported,f4_ui::pipboy::map::source::MapSource::take,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c24cf0,ported,f4_ui::pipboy::map::source::MapSource::add_place,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c252d0,dropped,,nothing in the executable refers to it
-0x140c25300,todo,,
+0x140c25300,ported,f4_ui::pipboy::map::source::MapSource::show_quests,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c254c0,dropped,,nothing in the executable refers to it
-0x140c25560,todo,,
-0x140c257e0,todo,,
-0x140c25940,todo,,
-0x140c25a50,todo,,
-0x140c25bb0,todo,,
-0x140c25cf0,todo,,
-0x140c25e90,todo,,
-0x140c26200,todo,,
-0x140c26440,todo,,
-0x140c26830,todo,,
-0x140c269c0,todo,,
-0x140c26c40,todo,,
-0x140c26e70,todo,,
-0x140c27150,todo,,
-0x140c27380,todo,,
-0x140c27660,todo,,
-0x140c27740,todo,,
+0x140c25560,ported,f4_ui::pipboy::map::source::MapSource::fill,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c257e0,ported,f4_ui::pipboy::map::source::MapSource::move_player,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c25940,ported,f4_ui::pipboy::map::source::MapSource::turn_player,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c25a50,ported,f4_ui::pipboy::map::source::MapSource::show_names,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c25bb0,ported,f4_ui::pipboy::map::source::MapSource::fill_places,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c25cf0,ported,f4_ui::pipboy::map::source::MapSource::fill_doors,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c25e90,ported,f4_ui::pipboy::map::source::MapSource::fill_doors,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c26200,ported,f4_ui::pipboy::map::source::MapSource::show_doors,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c26440,ported,f4_ui::pipboy::map::source::MapSource::show_quests,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c26830,ported,f4_ui::pipboy::map::source::MapSource::show_quests,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c269c0,ported,f4_ui::pipboy::map::source::MapSource::show_quests_and_doors,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c26c40,ported,f4_ui::pipboy::map::source::MapSource::fill,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c26e70,ported,f4_ui::pipboy::map::source::MapSource::show_goals,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c27150,ported,f4_ui::pipboy::map::source::MapSource::fill,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c27380,ported,f4_ui::pipboy::map::source::MapSource::show_goals,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c27660,ported,f4_ui::pipboy::map::source::show_at,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c27740,ported,f4_ui::pipboy::map::source::move_to,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c278f0,dropped,,nothing in the executable refers to it
-0x140c279a0,todo,,
-0x140c27c90,todo,,
-0x140c27d40,todo,,
-0x140c27de0,todo,,
+0x140c279a0,ported,f4_ui::pipboy::map::source::MapSource::fill,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c27c90,ported,f4_ui::pipboy::map::source::MapSource::show_world_corners,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c27d40,ported,f4_ui::pipboy::map::source::MapSource::show_local_corners,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c27de0,ported,f4_ui::pipboy::map::source::Side::show_corners,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c28140,dropped,,nothing in the executable refers to it
 0x140c28170,merged,,0x1409fb6c0
-0x140c28250,todo,,
+0x140c28250,ported,f4_ui::pipboy::map::source::settlement,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c283a0,dropped,,nothing in the executable refers to it
-0x140c28430,todo,,
-0x140c28560,todo,,
-0x140c287e0,todo,,
+0x140c28430,ported,f4_ui::pipboy::map::source::MapSource::show_cleared,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c28560,ported,f4_ui::pipboy::map::source::settlement,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
+0x140c287e0,ported,f4_ui::pipboy::map::source::MapSource::show_quests,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c28e80,dropped,,nothing in the executable refers to it
 0x140c28f00,dropped,,nothing in the executable refers to it
 0x140c28f80,merged,,0x1409f8a10
@@ -12548,7 +12548,7 @@ address,status,rust_path,note
 0x140c297f0,dropped,,nothing in the executable refers to it
 0x140c29890,dropped,,nothing in the executable refers to it
 0x140c29940,dropped,,nothing in the executable refers to it
-0x140c299f0,todo,,
+0x140c299f0,generated,,
 0x140c29ac0,dropped,,nothing in the executable refers to it
 0x140c29b80,dropped,,nothing in the executable refers to it
 0x140c29c30,dropped,,nothing in the executable refers to it
@@ -12557,15 +12557,15 @@ address,status,rust_path,note
 0x140c29d20,dropped,,nothing in the executable refers to it
 0x140c29d70,dropped,,nothing in the executable refers to it
 0x140c29dd0,dropped,,nothing that the game calls leads to it
-0x140c29e60,todo,,
+0x140c29e60,generated,,
 0x140c29f60,merged,,0x140a3d370
 0x140c29fd0,merged,,0x140c29dd0
 0x140c2a060,dropped,,nothing that the game calls leads to it
 0x140c2a0d0,dropped,,nothing in the executable refers to it
 0x140c2a170,merged,,0x140b8a860
-0x140c2a250,todo,,
+0x140c2a250,ported,f4_ui::pipboy::map::source::settlement,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c2a340,merged,,0x140c2a250
-0x140c2a430,todo,,
+0x140c2a430,ported,f4_ui::pipboy::map::source::settlement,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c2a560,dropped,,nothing in the executable refers to it
 0x140c2a5d0,dropped,,nothing in the executable refers to it
 0x140c2a640,dropped,,nothing in the executable refers to it
@@ -12583,12 +12583,12 @@ address,status,rust_path,note
 0x140c2ac40,dropped,,nothing in the executable refers to it
 0x140c2ac90,dropped,,nothing in the executable refers to it
 0x140c2acb0,generated,,
-0x140c2ae20,todo,,
-0x140c2af90,todo,,
+0x140c2ae20,generated,,
+0x140c2af90,generated,,
 0x140c2b0c0,dropped,,nothing in the executable refers to it
 0x140c2b150,dropped,,nothing in the executable refers to it
 0x140c2b1e0,dropped,,nothing in the executable refers to it
-0x140c2b2a0,todo,,
+0x140c2b2a0,ported,f4_ui::pipboy::map::source::MapSource::show_quests,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c2b380,dropped,,nothing in the executable refers to it
 0x140c2b3f0,dropped,,nothing in the executable refers to it
 0x140c2b460,dropped,,nothing in the executable refers to it
@@ -12601,7 +12601,7 @@ address,status,rust_path,note
 0x140c2c0d0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c2c1b0,merged,,0x140c2bfe0
 0x140c2c2a0,dropped,,nothing in the executable refers to it
-0x140c2c2e0,todo,,
+0x140c2c2e0,generated,,
 0x140c2c390,dropped,,nothing in the executable refers to it
 0x140c2c3e0,dropped,,nothing in the executable refers to it
 0x140c2c430,dropped,,nothing in the executable refers to it
@@ -12629,7 +12629,7 @@ address,status,rust_path,note
 0x140c2cfe0,dropped,,nothing in the executable refers to it
 0x140c2d030,dropped,,nothing in the executable refers to it
 0x140c2d080,dropped,,nothing in the executable refers to it
-0x140c2d0e0,todo,,
+0x140c2d0e0,ported,f4_ui::pipboy::map::source::MapSource::show_quests,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x140c2d210,dropped,,nothing in the executable refers to it
 0x140c2d230,ported,f4_ui::pipboy::data::Tree::set,crates/f4-oracle/tests/pipboy/tree.rs::the_tree_is_the_same_after_the_same_changes
 0x140c2d300,dropped,,nothing in the executable refers to it
@@ -12674,13 +12674,13 @@ address,status,rust_path,note
 0x140c2e490,generated,,
 0x140c2e530,generated,,
 0x140c2e5c0,dropped,,nothing in the executable refers to it
-0x140c2e650,todo,,
+0x140c2e650,generated,,
 0x140c2e6f0,generated,,
 0x140c2e750,generated,,
 0x140c2e7b0,generated,,
-0x140c2e800,todo,,
-0x140c2e810,todo,,
-0x140c2e820,todo,,
+0x140c2e800,dropped,,the enum Value says itself what it is
+0x140c2e810,dropped,,the enum Value says itself what it is
+0x140c2e820,dropped,,the enum Value says itself what it is
 0x140c2e830,dropped,,nothing in the executable refers to it
 0x140c2e850,dropped,,nothing in the executable refers to it
 0x140c2e870,dropped,,nothing in the executable refers to it
@@ -12711,12 +12711,12 @@ address,status,rust_path,note
 0x140c2f660,dropped,,nothing in the executable refers to it
 0x140c2f6b0,dropped,,nothing in the executable refers to it
 0x140c2f710,merged,,0x140c1c280
-0x140c2f790,todo,,
+0x140c2f790,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c2f7d0,dropped,,nothing in the executable refers to it
-0x140c2f820,todo,,
+0x140c2f820,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c2f860,merged,,0x140c1c3c0
-0x140c2f8a0,todo,,
-0x140c2f910,todo,,
+0x140c2f8a0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c2f910,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c2f990,generated,,
 0x140c2fae0,generated,,
 0x140c2fc30,generated,,
@@ -12738,11 +12738,11 @@ address,status,rust_path,note
 0x140c30840,generated,,
 0x140c308a0,generated,,
 0x140c30900,generated,,
-0x140c30960,todo,,
-0x140c30970,todo,,
-0x140c30990,todo,,
-0x140c309b0,todo,,
-0x140c309d0,todo,,
+0x140c30960,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c30970,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c30990,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c309b0,dropped,,"only the app on a phone, which is left out, gets this"
+0x140c309d0,dropped,,"only the app on a phone, which is left out, gets this"
 0x140c309f0,dropped,,nothing in the executable refers to it
 0x140c30a00,dropped,,nothing in the executable refers to it
 0x140c30a10,dropped,,nothing in the executable refers to it
@@ -16416,7 +16416,7 @@ address,status,rust_path,note
 0x142a82750,dropped,,nothing in the executable refers to it
 0x142a82760,dropped,,nothing in the executable refers to it
 0x142a82770,generated,,
-0x142a82780,todo,,
+0x142a82780,dropped,,"Stand::Player says that a marker is where the player is, so nothing has to stand there"
 0x142a82790,generated,,
 0x142a827b0,generated,,
 0x142a827d0,generated,,
