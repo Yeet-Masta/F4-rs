@@ -386,6 +386,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Bodies in a save that was made by a thing which is then put somewhere else before it is loaded | Reads velocities wrongly if bodies have states, and mixes up all that follow | Reads them | Ragdolls that are moved by scripts while they are far away | `f4_world::body::tests` |
 | Who cuts the last corner of a path, and is behind the last point that they could go to | Looks for the point with the number -1, and the game crashes | The shortcut ends, and they stop or turn as at any end | Nobody wants the crash | See `notes/2-path-follow.md` |
 | An arc of a path that is measured at one place only, or on which something is before the beginning | Reads beyond the list | Gives the first point | Nobody: it takes other settings | None |
+| Somebody who does nothing at all (no process) talks in a scene | Reads at address 0, and crashes | The action is over | Nobody, as far as known | None, as the original crashes |
 
 ## Found, and not changed yet
 
@@ -454,6 +455,7 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | Whether something in the way of a shot goes away is asked with a full turn in radians where degrees belong, so the check is for about 3 degrees to either side, and a fighter who aims elsewhere counts as blocked sooner | It changes how people fight |
 | Bodies in a save of a thing that is then also turned before it is loaded: the original turns them around the middle of the world, so that they end up far away, and then drops them where the thing is | It changes what players see, if scripts do that |
 | How people follow paths: "halfway" to the next thing to do is a fifth of the sum of both places; the animation that starts a path nearly always counts as too fast for a short one; one for the end that is longer than the path makes somebody stop right away, and its way to stop follows from how fast they get faster; who travels unseen with more than one stop ahead counts the way behind them; who will be exactly at a point is said to be at the end; a corrected animation turns the direction of the walk further, and not back; what flies to a goal goes at a tenth of its slowest speed for the last 400 units | It changes how people walk, and nobody has compared it on a screen |
+| Scenes and talk: scripts hear twice of the end of a line that was said by order and interrupted, and once per response that a line begins; a scene asks whether it can go on without somebody who is not there, and not without the thing that talks; when a package is done, the first active package action of its actor ends, which can be another one; a scene that was forgotten still goes to the phase that was about to come; a line with a challenge can take longer than a day until it can be tried again | Scripts of mods may rely on it, and it changes what players see |
 
 ## Kept for good
 
