@@ -45,7 +45,8 @@ pub struct Thing {
     pub required: f32,
     /// How far it gives power without wires, in game units: `PowerRadiation` of its base.
     pub radius: f32,
-    /// Whether it uses power: it has the keyword `WorkshopCanBePowered`, or the actor value of that name.
+    /// Whether it uses power: it has the keyword `WorkshopCanBePowered`, or the actor value
+    /// `WorkshopCanBePoweredAV`.
     pub uses_power: bool,
     /// Whether wires can be fixed to it: it has the keyword `WorkshopPowerConnection`, or the actor value of that
     /// name.

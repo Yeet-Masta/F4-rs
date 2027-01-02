@@ -32,6 +32,10 @@ pub mod value {
     pub const REQUIRED: usize = 0x350;
     pub const SHARES_WHEN_SNAPPED: usize = 0x3f8;
     pub const TAKES_WIRES: usize = 0x400;
+    pub const FOOD: usize = 0x358;
+    pub const WATER: usize = 0x360;
+    pub const SAFETY: usize = 0x368;
+    pub const BED: usize = 0x370;
     pub const GATE: usize = 0x408;
     pub const GATE_OUTPUT: usize = 0x410;
 }
@@ -42,14 +46,32 @@ pub mod known {
     pub const USES_POWER_VALUE: usize = 0x1_458d_f838;
     pub const TAKES_WIRES: usize = 0x1_458d_f8e0;
     pub const ITEM: usize = 0x1_458d_ff40;
+    pub const WORK_OBJECT: usize = 0x1_459d_72a8;
+    pub const IS_RESOURCE: usize = 0x1_458e_0058;
+    pub const MISSING_FOOD: usize = 0x1_458e_04b8;
+    pub const MISSING_WATER: usize = 0x1_458e_04f0;
+    pub const MISSING_SAFETY: usize = 0x1_458e_0528;
+    pub const POPULATION: usize = 0x1_459d_c670;
+    pub const ROBOTS: usize = 0x1_459d_c6a8;
+    pub const HAPPINESS: usize = 0x1_459d_c6e0;
+    pub const HAPPINESS_TARGET: usize = 0x1_459d_c750;
+    pub const PROVISIONER: usize = 0x1_458e_0598;
     pub const WORKSHOP: usize = 0x1_458d_fde8;
 }
 
-/// An actor value of one thing.
+/// An actor value of one thing. What it is now is the sum.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Value {
     pub base: f32,
-    pub current: f32,
+    pub damage: f32,
+    /// What else changes it.
+    pub rest: f32,
+}
+
+impl Value {
+    pub fn now(&self) -> f32 {
+        self.base + self.rest + self.damage
+    }
 }
 
 /// What the stand-ins know and were told.
@@ -68,6 +90,16 @@ pub struct World {
     pub told: Vec<(Object, bool)>,
     /// Events for the animations of things.
     pub events: Vec<(Object, String)>,
+    /// Actors that cannot move.
+    pub machines: HashSet<Object>,
+    pub dead: HashSet<Object>,
+    /// Who works at a thing, by its list of extra data.
+    pub owners: HashMap<Object, Object>,
+    /// Bases of furniture that one can sleep on.
+    pub beds: HashSet<Object>,
+    pub workbench: Object,
+    /// How much there is to eat and to drink in the workbench.
+    pub stored: [u32; 2],
     /// The base of all switches.
     pub switch: Object,
 }
@@ -112,16 +144,49 @@ extern "win64" fn find_form(id: u32) -> Object {
     world().forms.get(&id).copied().unwrap_or(0)
 }
 
+/// The actor value of the thing with this owner of actor values.
+fn change_value<R>(owner: Object, value: Object, action: impl FnOnce(&mut Value) -> R) -> R {
+    action(world().values.entry((owner - VALUES, value)).or_default())
+}
+
+/// Damage is one of three things that change actor values.
+fn assert_damage(kind: u32) {
+    const DAMAGE: u32 = 2;
+    assert_eq!(kind, DAMAGE);
+}
+
 extern "win64" fn current_value(owner: Object, value: Object) -> f32 {
-    world().values.get(&(owner - VALUES, value)).copied().unwrap_or_default().current
+    change_value(owner, value, |value| value.now())
 }
 
 extern "win64" fn base_value(owner: Object, value: Object) -> f32 {
-    world().values.get(&(owner - VALUES, value)).copied().unwrap_or_default().base
+    change_value(owner, value, |value| value.base)
+}
+
+extern "win64" fn set_base(owner: Object, value: Object, number: f32) {
+    change_value(owner, value, |value| value.base = number);
+}
+
+extern "win64" fn change_base(owner: Object, value: Object, number: f32) {
+    change_value(owner, value, |value| value.base += number);
+}
+
+extern "win64" fn change_damage(owner: Object, kind: u32, value: Object, number: f32) {
+    assert_damage(kind);
+    change_value(owner, value, |value| value.damage += number);
+}
+
+extern "win64" fn damage(owner: Object, kind: u32, value: Object) -> f32 {
+    assert_damage(kind);
+    change_value(owner, value, |value| value.damage)
+}
+
+extern "win64" fn restore_value(owner: Object, value: Object, number: f32) {
+    change_value(owner, value, |value| value.damage = (value.damage + number).min(0.0));
 }
 
 extern "win64" fn set_value(owner: Object, value: Object, number: f32) {
-    world().values.entry((owner - VALUES, value)).or_default().current = number;
+    change_value(owner, value, |value| value.rest = number - value.base - value.damage);
 }
 
 extern "win64" fn has_keyword(owner: Object, keyword: Object, _: Object) -> bool {
@@ -163,6 +228,53 @@ extern "win64" fn update_power(thing: Object, is_off: bool) {
 
 extern "win64" fn nothing() {}
 
+/// The object with all forms that the game knows by name. Nobody here looks for more in it than one keyword.
+extern "win64" fn default_objects() -> Object {
+    static OBJECTS: OnceLock<Object> = OnceLock::new();
+    *OBJECTS.get_or_init(|| room(0xe00))
+}
+
+extern "win64" fn is_machine(thing: Object) -> bool {
+    world().machines.contains(&thing)
+}
+
+extern "win64" fn is_dead(thing: Object, _: bool) -> bool {
+    world().dead.contains(&thing)
+}
+
+extern "win64" fn worker(extra: Object) -> Object {
+    world().owners.get(&extra).copied().unwrap_or(0)
+}
+
+extern "win64" fn is_bed(base: Object) -> bool {
+    world().beds.contains(&base)
+}
+
+/// Gives the workbench as the only place where things are stored.
+extern "win64" fn find_containers(containers: Object, _: bool) {
+    /// Adds a reference to such a list, which then counts as one that holds on to it.
+    const ADD: usize = 0x1_4021_ecb0;
+    let workbench = world().workbench;
+    // SAFETY: the test that runs holds the game, which called this. The signature is that of the original.
+    let add: unsafe extern "win64" fn(Object, &Object) -> u32 = unsafe { std::mem::transmute(ADD) };
+    // SAFETY: the list is the one that the game wants to have filled.
+    unsafe { add(containers, &workbench) };
+}
+
+extern "win64" fn has_container(thing: Object) -> Object {
+    thing
+}
+
+/// Counts what is stored: the second argument leads to where the game wants both numbers.
+extern "win64" fn count_stored(_: Object, counting: Object) {
+    let counts: Object = read(counting, 8);
+    let stored = world().stored;
+    for (place, count) in [(8, stored[0]), (0x18, stored[1])] {
+        let to: Object = read(counts, place);
+        write(to, 0, read::<u32>(to, 0) + count);
+    }
+}
+
 extern "win64" fn add_change(_: Object, _: u32) -> bool {
     true
 }
@@ -193,6 +305,13 @@ pub fn alone() -> MutexGuard<'static, Game> {
         game.replace(0x1_4020_38f0, update_power as *const c_void);
         game.replace(0x1_4020_4610, nothing as *const c_void);
         game.replace(0x1_4020_1610, find_near as *const c_void);
+        game.replace(0x1_4006_b2a0, default_objects as *const c_void);
+        game.replace(0x1_40da_75a0, is_machine as *const c_void);
+        game.replace(0x1_4008_b090, worker as *const c_void);
+        game.replace(0x1_4031_5110, is_bed as *const c_void);
+        game.replace(0x1_4020_6e10, find_containers as *const c_void);
+        game.replace(0x1_4040_11f0, has_container as *const c_void);
+        game.replace(0x1_4022_4820, count_stored as *const c_void);
         game.replace(0x1_40d0_9a20, save_number as *const c_void);
         game.replace(0x1_40d0_9c70, save_number as *const c_void);
         game.replace(0x1_40d0_6e20, load_data as *const c_void);
@@ -206,7 +325,7 @@ pub fn alone() -> MutexGuard<'static, Game> {
         // It looks there whether a save is being loaded.
         const SAVES: usize = 0x1_45a7_3360;
         write(SAVES, 0, room(0x1000));
-        for keyword in [known::USES_POWER, known::TAKES_WIRES, known::ITEM, known::WORKSHOP] {
+        for keyword in [known::USES_POWER, known::TAKES_WIRES, known::ITEM, known::WORKSHOP, known::WORK_OBJECT] {
             write(keyword, 0, game.create_form(Keyword::TAG).unwrap().address);
         }
         let value = game.create_form(Tag(*b"AVIF")).unwrap().address;
@@ -234,8 +353,8 @@ pub fn known_form(place: usize) -> Object {
 
 /// Puts a copy of a table of virtual functions in the place of the one that an object has, with other functions.
 fn change_functions(object: Object, place: usize, functions: &[(usize, *const c_void)]) {
-    const COUNT: usize = 11;
-    let mut table: Vec<usize> = (0..COUNT).map(|slot| read(read(object, place), slot * 8)).collect();
+    let count = if place == 0 { 240 } else { 11 };
+    let mut table: Vec<usize> = (0..count).map(|slot| read(read(object, place), slot * 8)).collect();
     for &(slot, function) in functions {
         table[slot] = function as usize;
     }
@@ -266,8 +385,19 @@ pub fn prepare_thing(thing: Object, id: FormId, base: Object) {
     write(thing, ID, id.0);
     write(thing, 0x18, read::<u16>(thing, 0x18) | IS_PERSISTENT);
     write(thing, BASE, base);
-    let values = [(1, current_value as *const c_void), (3, base_value as _), (9, set_value as _)];
+    let values = [
+        (1, current_value as *const c_void),
+        (3, base_value as _),
+        (4, set_base as _),
+        (5, change_base as _),
+        (6, change_damage as _),
+        (7, damage as _),
+        (8, restore_value as _),
+        (9, set_value as _),
+    ];
     change_functions(thing, VALUES, &values);
+    const IS_DEAD: usize = 0x600 / 8;
+    change_functions(thing, 0, &[(IS_DEAD, is_dead as _)]);
     change_functions(thing, KEYWORDS, &[(1, has_keyword as _)]);
     change_functions(thing, ANIMATIONS, &[(1, notify as _)]);
     world().forms.insert(id.0, thing);

@@ -7,3 +7,5 @@
 mod original;
 #[path = "settlements/power.rs"]
 mod power;
+#[path = "settlements/resources.rs"]
+mod resources;

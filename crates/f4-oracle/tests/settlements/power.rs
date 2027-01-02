@@ -20,24 +20,24 @@ use crate::original::{
 };
 
 /// The things of a settlement, here and in the game.
-struct Settlement<'g> {
+pub struct Settlement<'g> {
     game: &'g Game,
     limits: GateLimits,
-    ours: Network,
+    pub ours: Network,
     things: Vec<Thing>,
     links: HashMap<FormId, Vec<PowerLink>>,
     /// The references of the game.
-    theirs: Vec<Object>,
+    pub theirs: Vec<Object>,
     wires: usize,
     /// What the game keeps about the settlement.
-    extra: Object,
+    pub extra: Object,
     wire_base: Object,
     plain_base: Object,
 }
 
 const FIRST: u32 = 0x0100_0800;
 const FIRST_WIRE: u32 = 0x0100_8000;
-const WORKSHOP: FormId = FormId(0x0100_0100);
+pub const WORKSHOP: FormId = FormId(0x0100_0100);
 
 impl Things for Settlement<'_> {
     fn thing(&self, id: FormId) -> Option<Thing> {
@@ -93,7 +93,7 @@ fn lines_of(grid: &Grid) -> Vec<GameLine> {
 }
 
 impl<'g> Settlement<'g> {
-    fn new(game: &'g Game, seed: u32) -> Self {
+    pub fn new(game: &'g Game, seed: u32) -> Self {
         const MAKE_EXTRA: usize = 0x1_400a_9190;
         const ADD_EXTRA: usize = 0x1_4004_2fa0;
         let plain_base = game.create_form(f4_formats::plugin::Tag(*b"STAT")).unwrap().address;
@@ -118,7 +118,7 @@ impl<'g> Settlement<'g> {
         }
     }
 
-    fn id(place: usize) -> FormId {
+    pub fn id(place: usize) -> FormId {
         FormId(FIRST + place as u32)
     }
 
@@ -128,10 +128,10 @@ impl<'g> Settlement<'g> {
 
     fn set_value(&self, place: usize, kind: usize, base: f32, current: f32) {
         let key = (self.theirs[place], actor_value(self.game, kind));
-        world().values.insert(key, Value { base, current });
+        world().values.insert(key, Value { base, rest: current - base, damage: 0.0 });
     }
 
-    fn add(&mut self, thing: Thing, random: &mut Random) {
+    pub fn add(&mut self, thing: Thing, random: &mut Random) {
         let theirs = make_things(self.game, 1)[0];
         self.add_as(theirs, thing, random);
     }
@@ -164,7 +164,8 @@ impl<'g> Settlement<'g> {
         // A keyword says the same as these two.
         let by_keyword = random.below(2) == 0;
         self.set_value(place, value::TAKES_WIRES, 0.0, number(thing.takes_wires && !by_keyword));
-        let uses_power = Value { base: 0.0, current: number(thing.uses_power && !by_keyword) };
+        let uses_power = number(thing.uses_power && !by_keyword);
+        let uses_power = Value { rest: uses_power, ..Value::default() };
         let mut known_world = world();
         known_world.values.insert((theirs, known_form(known::USES_POWER_VALUE)), uses_power);
         for (has, keyword) in [(thing.takes_wires, known::TAKES_WIRES), (thing.uses_power, known::USES_POWER)] {
@@ -235,7 +236,7 @@ impl<'g> Settlement<'g> {
         self.power_links(Self::id(place)).iter().map(|link| link.object.unwrap().id).collect()
     }
 
-    fn connect(&mut self, a: usize, b: usize, wire: Option<FormId>) -> Change {
+    pub fn connect(&mut self, a: usize, b: usize, wire: Option<FormId>) -> Change {
         let theirs = wire.map_or(0, |wire| world().forms[&wire.0]);
         let (from, to) = (self.theirs[a], self.theirs[b]);
         call!(self.game, 0x1_401f_6e20, fn(Object, Object, Object, Object), self.extra, from, to, theirs);
@@ -264,7 +265,7 @@ impl<'g> Settlement<'g> {
         }
     }
 
-    fn has_line(&self, a: usize, b: usize) -> bool {
+    pub fn has_line(&self, a: usize, b: usize) -> bool {
         let to = Self::id(b);
         self.ours.grid(Self::id(a)).is_some_and(|grid| grid.lines(Self::id(a)).any(|line| line.to == to))
     }
@@ -288,7 +289,7 @@ impl<'g> Settlement<'g> {
             let is_powered = call!(self.game, 0x1_401f_7840, fn(Object, Object) -> bool, self.extra, theirs);
             assert_eq!(self.ours.is_powered(id, self), is_powered, "{place}");
             if thing.gate.is_some() && self.ours.grid(id).is_some() {
-                let theirs = world().values.get(&(theirs, output)).copied().unwrap_or_default().current;
+                let theirs = world().values.get(&(theirs, output)).copied().unwrap_or_default().now();
                 let ours = thing.gate_output.map_or(-1.0, |is_on| f32::from(u8::from(is_on)));
                 assert_eq!(ours, theirs, "gate {place} of {:?}", self.things);
             }
@@ -478,7 +479,7 @@ fn compare(game: &Game, seed: u32, count: usize, steps: usize, any_thing: impl F
 }
 
 /// Settings of a test whose cases are whole settlements.
-fn settlements() -> ProptestConfig {
+pub fn settlements() -> ProptestConfig {
     let config = many_cases();
     let cases = if config.cases == 10_000 { 400 } else { config.cases };
     ProptestConfig { cases, failure_persistence: None, ..config }
