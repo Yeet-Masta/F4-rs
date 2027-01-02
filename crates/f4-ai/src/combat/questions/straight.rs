@@ -79,12 +79,15 @@ impl WaySettings {
     ///
     /// Nothing holds up those who do not stand on a mesh. `can_cross` says which edges they can cross; ledges are never
     /// among them.
+    ///
+    /// # Panics
+    ///
+    /// If a mesh is no longer loaded.
     pub fn on_ground(
         &self,
         way: &Way,
         walker: &Walker,
         care: Care,
-
         floor: &impl Floor,
         mut can_cross: impl FnMut(&Crossing) -> bool,
     ) -> Option<Vec3> {

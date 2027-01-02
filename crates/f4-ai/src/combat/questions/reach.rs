@@ -255,8 +255,13 @@ pub struct Hands<'a> {
     pub held: &'a [Held<'a>],
     /// The weapon that they have if they hold none.
     pub bare: Held<'a>,
-    /// Whether they use that now: nothing else is in the slot for it.
+    /// Whether they [use that](uses_bare_hands) now.
     pub uses_bare: bool,
+}
+
+/// Whether somebody fights with their bare hands: they have a slot for that, and nothing is in it.
+pub fn uses_bare_hands<S>(slot: Option<S>, is_empty: impl FnOnce(S) -> bool) -> bool {
+    slot.is_some_and(is_empty)
 }
 
 impl Hands<'_> {

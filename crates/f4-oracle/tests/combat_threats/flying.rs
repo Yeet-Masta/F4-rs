@@ -50,7 +50,7 @@ proptest! {
         let throw = if is_high { Throw::High } else { Throw::Low };
         let gravity = [0.0, random.between(0.05, 1.5)][random.below(2) as usize];
         let flight = Flight { speed: random.between(300.0, 6000.0), fall: gravity * world_fall, throw };
-        let size = [0.5, 300.0, 3000.0, 9000.0][random.below(4) as usize];
+        let size = [0.5, 1.0, 300.0, 3000.0, 9000.0][random.below(5) as usize];
         let start = vector(random, 500.0);
         let goal = start + vector(random, size);
         let velocity = vector(random, 300.0) * random.below(3).min(1) as f32;

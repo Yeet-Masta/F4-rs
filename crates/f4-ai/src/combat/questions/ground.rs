@@ -22,6 +22,10 @@ pub trait Floor {
 }
 
 /// The other side of an edge, if an actor can simply walk over it: it is no ledge, and they can be on the triangle there.
+///
+/// # Panics
+///
+/// If a mesh is no longer loaded.
 pub fn behind_edge(meshes: &Meshes, edge: EdgeAt, moves: Moves) -> Option<EdgeAt> {
     if is_ledge(meshes.edge_kind(edge)) {
         return None;
@@ -58,6 +62,10 @@ impl Line {
     /// # Errors
     ///
     /// If something is in the way.
+    ///
+    /// # Panics
+    ///
+    /// If a mesh is no longer loaded.
     pub fn go(self, floor: &impl Floor, start: Location, goal: Vec3) -> Result<Location, Location> {
         go(floor, start, goal, |crossing| self.allows(crossing))
     }
@@ -91,6 +99,10 @@ pub fn standing(moves: Moves) -> Reach {
 }
 
 /// Whether an actor has so much room around a place: no edge that they cannot walk over is nearer than `radius`.
+///
+/// # Panics
+///
+/// If a mesh is no longer loaded.
 pub fn has_room(meshes: &Meshes, place: Location, radius: f32, moves: Moves) -> bool {
     let mut around = Around::new(meshes, place);
     let reach = radius * radius;
@@ -171,6 +183,10 @@ impl RoomSettings {
     ///
     /// This moves them away from one wall after the other, the nearest first, and always in about the same direction. So
     /// nobody goes back and forth between two walls.
+    ///
+    /// # Panics
+    ///
+    /// If a mesh is no longer loaded.
     pub fn find(&self, floor: &impl Floor, place: Location, radius: f32, moves: Moves) -> Option<Location> {
         let mut walls = walls_around(floor.meshes(), place, radius, moves);
         if walls.is_empty() {

@@ -10,7 +10,10 @@ use f4_ai::combat::{
     formulas::Range,
     questions::{
         motion::Anticipation,
-        reach::{Arm, Counting, Hands, Held, Item, Missile, Power, PowerKind, RangeSettings, Ranges, is_in_range},
+        reach::{
+            Arm, Counting, Hands, Held, Item, Missile, Power, PowerKind, RangeSettings, Ranges, is_in_range,
+            uses_bare_hands,
+        },
         strikes::{Opponent, StrikeSettings, Striker},
     },
 };
@@ -773,4 +776,45 @@ proptest! {
 #[test]
 fn being_near_enough_is_a_matter_of_squares() {
     assert!(is_in_range(24.9, 3.0, 2.0) && !is_in_range(25.0, 3.0, 2.0));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn bare_hands_need_an_empty_slot() {
+    const USES_BARE: usize = 0x1_410b_1da0;
+    /// Where a weapon has the part that knows its slot, and that the function that gives it.
+    const SLOT_OF: usize = 0xf0;
+    const SLOT: usize = 0x38;
+    unsafe extern "win64" fn slot_of(part: usize) -> usize {
+        // SAFETY: a weapon of the test, which has its slot behind that.
+        unsafe { at(part, 8) }
+    }
+    unsafe extern "win64" fn in_slot(process: usize, item: *mut [usize; 2], _slot: usize) -> *mut [usize; 2] {
+        // SAFETY: a process of the test, which has the thing there, and room for the result.
+        unsafe { item.write([at(process, 0x80), 0]) };
+        item
+    }
+
+    let mut game = game();
+    for (has_slot, has_process, is_empty) in
+        [(true, true, true), (true, true, false), (true, false, true), (false, true, true)]
+    {
+        let (mut weapon, mut functions) = (Object::new(0x110), Object::new(0x40));
+        let (mut person, mut process) = (Object::new(0xe00), Object::new(0x100));
+        functions.set(SLOT, slot_of as *const c_void);
+        weapon.set(SLOT_OF, functions.address());
+        weapon.set(SLOT_OF + 8, if has_slot { functions.address() } else { 0 });
+        process.set(0x80, if is_empty { 0 } else { weapon.address() });
+        person.set(0x300, if has_process { process.address() } else { 0 });
+        person.set(about::BARE, [weapon.address(), 0]);
+        // SAFETY: the signature is that of the original, for somebody who has what it looks at.
+        let theirs = unsafe {
+            let uses_bare = game.function::<unsafe extern "win64" fn(usize) -> bool>(USES_BARE);
+            let functions = [(0x1_40df_fd80, bare as *const c_void), (0x1_40e2_bf70, in_slot as *const c_void)];
+            replaced(&mut game, &functions, || uses_bare(person.address()))
+        };
+        // Who is so far away that they have no process has nothing in any slot that one could ask for.
+        let slot = (has_slot && has_process).then_some(());
+        assert_eq!(uses_bare_hands(slot, |()| is_empty), theirs);
+    }
 }

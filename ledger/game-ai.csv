@@ -25228,7 +25228,7 @@ address,status,rust_path,note
 0x1410b1800,ported,f4_ai::combat::questions::sight::sees,crates/f4-oracle/tests/combat_threats/sight.rs::people_see_each_other_the_same
 0x1410b1af0,ported,f4_ai::combat::questions::sight::sees_exactly,crates/f4-oracle/tests/combat_threats/sight.rs::people_see_each_other_the_same
 0x1410b1cf0,ported,f4_ai::combat::questions::sight::has_clear_view,crates/f4-oracle/tests/combat_threats/sight.rs::people_see_each_other_the_same
-0x1410b1da0,todo,,
+0x1410b1da0,ported,f4_ai::combat::questions::reach::uses_bare_hands,crates/f4-oracle/tests/combat_threats/hands.rs::bare_hands_need_an_empty_slot
 0x1410b1e70,ported,f4_ai::combat::questions::reach::Hands::strike,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
 0x1410b1ef0,ported,f4_ai::combat::questions::reach::Hands::cast,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
 0x1410b2080,ported,f4_ai::combat::questions::reach::Hands::shoot,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
