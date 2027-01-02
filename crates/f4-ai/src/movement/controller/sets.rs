@@ -170,20 +170,17 @@ impl Set {
     }
 
     const fn nudgers(self) -> &'static [Part] {
-        use Part::{Approach, Attached, Follower, Glide, Steering};
+        use Part::{Approach, Attached, Follower, Glide, Player, Steering};
         match self {
             Self::Walks | Self::FollowsFixedPath | Self::AnimatedTurning => &[Follower, Steering],
             Self::Ordered => &[Steering],
             Self::Attached => &[Attached],
-            Self::Animated | Self::AnimatedFacing | Self::PlayerAnimated => &[Approach],
-            Self::AnimatedByWay | Self::PlayedAfterAnimation => &[Glide],
-            Self::Flies
-            | Self::Forced
-            | Self::Played
-            | Self::PlayerAnimatedTurning
-            | Self::ForcedAnimatedTurning
-            | Self::Travels
-            | Self::FliesFar => &[],
+            Self::Animated | Self::AnimatedFacing => &[Approach],
+            Self::PlayerAnimated => &[Approach, Player],
+            Self::AnimatedByWay => &[Glide],
+            Self::Played | Self::PlayerAnimatedTurning => &[Player],
+            Self::PlayedAfterAnimation => &[Player, Glide],
+            Self::Flies | Self::Forced | Self::ForcedAnimatedTurning | Self::Travels | Self::FliesFar => &[],
         }
     }
 

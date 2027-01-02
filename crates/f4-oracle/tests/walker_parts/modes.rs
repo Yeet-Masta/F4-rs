@@ -187,8 +187,9 @@ fn the_same_parts_run() {
         let mut pair = Pair { original, ours: Modes::default(), set: None };
         for step in 0..60 {
             let kind = choices.0.below(4);
-            let correction = correction(kind);
             pair.original.set_correction(kind);
+            // Who has got new parts knows no correction until some of them run.
+            let correction = pair.set.and_then(|_| correction(kind));
             let now = Now { plays_idle: choices.one_in(3), animated: Set::animated(correction.as_ref()) };
             PLAYS_IDLE.set(now.plays_idle);
             let did = pair.act(choices, now);

@@ -228,14 +228,14 @@ impl Modes {
         }
     }
 
-    /// Lets the hands of the player move somebody, or the AI. Whoever calls this also has to forget an animation that
-    /// was to begin, if that changes something.
+    /// Lets the hands of the player move somebody, or the AI. If that changes something, whoever calls this also has to
+    /// forget an animation that was to begin. Its correction does not count any more.
     pub fn set_played(&mut self, is_played: bool, now: Now) -> Option<Set> {
         if self.is_played == is_played {
             return None;
         }
         self.is_played = is_played;
-        self.choose_again(false, now)
+        self.choose_again(false, Now { animated: Set::animated(None), ..now })
     }
 
     /// Lets somebody begin or stop to fly. While an animation moves them, that only counts afterwards.
