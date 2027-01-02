@@ -275,7 +275,7 @@ impl<'a> Builder<'a> {
             counter: Counter::default(),
             timetable: Timetable::default(),
             amount,
-            rest: 0.0,
+            rest: 0.5,
         })
     }
 

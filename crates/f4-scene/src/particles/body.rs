@@ -54,11 +54,13 @@ struct Corner {
 }
 
 impl Body {
-    /// From parts of a mesh. Those without places or directions for their corners make no particles.
+    /// From parts of a mesh, and how large it is in the world. Those without places or directions for their corners make
+    /// no particles.
     ///
     /// Larger triangles make more particles, by how large they are before bones move them.
-    pub fn new(parts: &[Part<'_>]) -> Self {
-        let shapes: Vec<_> = parts.iter().map(|part| Shape::new(part.shape, part.place.in_mesh().scale)).collect();
+    pub fn new(parts: &[Part<'_>], scale: f32) -> Self {
+        let shape = |part: &Part<'_>| Shape::new(part.shape, part.place.in_mesh().scale * scale);
+        let shapes: Vec<_> = parts.iter().map(shape).collect();
         let choice = Choice::new(shapes.iter().enumerate().map(|(index, shape)| (shape.triangles.weight, index)));
         Self { shapes, choice }
     }
