@@ -660,14 +660,14 @@ address,status,rust_path,note
 0x1414d6f40,dropped,,nothing in the executable refers to it
 0x1414d6fd0,dropped,,nothing in the executable refers to it
 0x1414d7070,dropped,,only functions that nothing reaches refer to it
-0x1414d8420,todo,,
+0x1414d8420,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
 0x1414d8430,dropped,,only functions that nothing reaches refer to it
 0x1414d8440,generated,,
 0x1414d8460,generated,,
 0x1414d8470,generated,,
 0x1414d8490,generated,,
 0x1414d84b0,generated,,
-0x1414d84c0,todo,,
+0x1414d84c0,generated,,
 0x1414d8550,generated,,
 0x1414d8570,generated,,
 0x1414d85f0,todo,,
@@ -4164,7 +4164,7 @@ address,status,rust_path,note
 0x1417c24f0,dropped,,nothing in the executable refers to it
 0x1417c2510,dropped,,nothing in the executable refers to it
 0x1417c2530,dropped,,only functions that nothing reaches refer to it
-0x1417c2630,todo,,
+0x1417c2630,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x1417c2670,generated,,
 0x1417c2680,generated,,
 0x1417c2e10,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
@@ -4969,7 +4969,7 @@ address,status,rust_path,note
 0x1419325e0,dropped,,nothing in the executable refers to it
 0x141932620,dropped,,nothing in the executable refers to it
 0x141994780,dropped,,nothing in the executable refers to it
-0x141994790,todo,,
+0x141994790,generated,,
 0x1419947b0,dropped,,nothing in the executable refers to it
 0x1419947f0,dropped,,nothing in the executable refers to it
 0x141994850,todo,,
@@ -5009,12 +5009,12 @@ address,status,rust_path,note
 0x141996bc0,generated,,
 0x141996bd0,generated,,
 0x141996be0,generated,,
-0x141996bf0,todo,,
+0x141996bf0,generated,,
 0x141996c60,generated,,
 0x141996c80,generated,,
 0x141996c90,generated,,
 0x141996ca0,generated,,
-0x141996cb0,todo,,
+0x141996cb0,generated,,
 0x141996d10,dropped,,nothing in the executable refers to it
 0x141997070,dropped,,nothing in the executable refers to it
 0x1419970b0,dropped,,nothing in the executable refers to it
@@ -5266,15 +5266,15 @@ address,status,rust_path,note
 0x141a5e730,dropped,,nothing in the executable refers to it
 0x141a5e740,dropped,,nothing in the executable refers to it
 0x141a5e750,generated,,
-0x141a5e760,todo,,
+0x141a5e760,generated,,
 0x141a6a590,dropped,,nothing in the executable refers to it
 0x141a6a5a0,dropped,,nothing in the executable refers to it
 0x141a6a5b0,todo,,
 0x141a6a5c0,generated,,
-0x141a6a5e0,todo,,
+0x141a6a5e0,generated,,
 0x141a6a640,dropped,,nothing in the executable refers to it
 0x141a6a670,generated,,
-0x141a6a680,todo,,
+0x141a6a680,generated,,
 0x141a6a710,generated,,
 0x141a6a720,generated,,
 0x141a6a730,dropped,,nothing in the executable refers to it
@@ -5609,7 +5609,7 @@ address,status,rust_path,note
 0x141defcb0,generated,,
 0x141df0060,generated,,
 0x141df0080,generated,,
-0x141df0090,todo,,
+0x141df0090,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df00f0,generated,,
 0x141df0100,generated,,
 0x141df0140,dropped,,nothing in the executable refers to it
@@ -5741,7 +5741,7 @@ address,status,rust_path,note
 0x141df3880,generated,,
 0x141df3890,generated,,
 0x141df38a0,generated,,
-0x141df38b0,todo,,
+0x141df38b0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df38d0,generated,,
 0x141df38e0,generated,,
 0x141df38f0,generated,,
@@ -5761,7 +5761,7 @@ address,status,rust_path,note
 0x141df39d0,generated,,
 0x141df39e0,generated,,
 0x141df39f0,generated,,
-0x141df3a00,todo,,
+0x141df3a00,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df3a20,generated,,
 0x141df3a30,todo,,
 0x141df3a40,todo,,
@@ -5771,7 +5771,7 @@ address,status,rust_path,note
 0x141df3a80,todo,,
 0x141df3a90,todo,,
 0x141df3aa0,todo,,
-0x141df3ab0,todo,,
+0x141df3ab0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df3ad0,generated,,
 0x141df3ae0,todo,,
 0x141df3af0,todo,,
@@ -6238,7 +6238,7 @@ address,status,rust_path,note
 0x141e0b2a0,dropped,,only functions that nothing reaches refer to it
 0x141e0b5e0,dropped,,nothing in the executable refers to it
 0x141e0b650,dropped,,nothing in the executable refers to it
-0x141e0c270,todo,,
+0x141e0c270,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e0c2c0,generated,,
 0x141e0c2d0,generated,,
 0x141e0c320,todo,,
@@ -6279,7 +6279,7 @@ address,status,rust_path,note
 0x141e104e0,dropped,,nothing in the executable refers to it
 0x141e10550,dropped,,nothing in the executable refers to it
 0x141e105a0,todo,,
-0x141e10600,todo,,
+0x141e10600,dropped,,the class of a shape is a variant of f4_physics::Shape
 0x141e10610,dropped,,nothing in the executable refers to it
 0x141e10630,dropped,,nothing in the executable refers to it
 0x141e10660,dropped,,nothing in the executable refers to it
@@ -6298,7 +6298,7 @@ address,status,rust_path,note
 0x141e12320,dropped,,nothing in the executable refers to it
 0x141e124b0,dropped,,nothing in the executable refers to it
 0x141e124f0,dropped,,nothing in the executable refers to it
-0x141e12540,todo,,
+0x141e12540,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e12570,dropped,,nothing in the executable refers to it
 0x141e12580,dropped,,nothing in the executable refers to it
 0x141e12590,generated,,
@@ -6759,104 +6759,104 @@ address,status,rust_path,note
 0x142011a40,todo,,
 0x142012970,todo,,
 0x142012b40,todo,,
-0x142adfca0,todo,,
-0x142adfcc0,todo,,
-0x142adfd30,todo,,
+0x142adfca0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142adfcc0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142adfd30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142adfda0,generated,,
 0x142adfe00,generated,,
 0x142ae1c80,todo,,
 0x142ae1ce0,todo,,
-0x142ae1d40,todo,,
+0x142ae1d40,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae1db0,generated,,
 0x142ae1f10,todo,,
-0x142ae1ff0,todo,,
+0x142ae1ff0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae2060,todo,,
-0x142ae20c0,todo,,
+0x142ae20c0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae2130,generated,,
-0x142ae3140,todo,,
-0x142ae3c90,todo,,
+0x142ae3140,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae3c90,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae3d00,todo,,
 0x142ae3d60,todo,,
-0x142ae3dc0,todo,,
+0x142ae3dc0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae3e20,todo,,
 0x142ae4420,todo,,
 0x142ae4490,todo,,
-0x142ae44f0,todo,,
+0x142ae44f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae4560,generated,,
-0x142ae45c0,todo,,
-0x142ae4620,todo,,
+0x142ae45c0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae4620,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae4690,generated,,
-0x142ae46f0,todo,,
+0x142ae46f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae5840,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x142ae58b0,generated,,
 0x142ae5da0,todo,,
 0x142ae5e10,todo,,
 0x142ae5e70,todo,,
 0x142ae5ee0,todo,,
-0x142ae7410,todo,,
-0x142ae7450,todo,,
+0x142ae7410,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae7450,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae74c0,todo,,
 0x142ae7520,todo,,
 0x142ae7590,todo,,
-0x142ae75f0,todo,,
-0x142ae7670,todo,,
-0x142ae7680,todo,,
+0x142ae75f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae7670,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae7680,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae8370,todo,,
-0x142ae8380,todo,,
-0x142ae83f0,todo,,
+0x142ae8380,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae83f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae8400,todo,,
-0x142ae8480,todo,,
-0x142ae84f0,todo,,
-0x142ae8500,todo,,
+0x142ae8480,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae84f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae8500,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae8770,todo,,
-0x142ae9190,todo,,
+0x142ae9190,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae9210,todo,,
 0x142ae9280,todo,,
-0x142af95c0,todo,,
+0x142af95c0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142af9630,generated,,
 0x142afa780,todo,,
 0x142afa790,todo,,
 0x142afa800,todo,,
-0x142afaa90,todo,,
-0x142afab00,todo,,
+0x142afaa90,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142afab00,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142afab70,generated,,
 0x142afbc70,todo,,
 0x142afbce0,todo,,
-0x142afc030,todo,,
-0x142afc0a0,todo,,
+0x142afc030,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142afc0a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142afc110,generated,,
-0x142afc520,todo,,
-0x142afc590,todo,,
+0x142afc520,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142afc590,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142afc5f0,generated,,
 0x142affc20,todo,,
-0x142b00380,todo,,
-0x142b003f0,todo,,
+0x142b00380,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b003f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b00460,generated,,
 0x142b00d80,todo,,
 0x142b00df0,todo,,
-0x142b012f0,todo,,
+0x142b012f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b01350,generated,,
-0x142b01f00,todo,,
+0x142b01f00,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b01f70,generated,,
 0x142b03970,todo,,
 0x142b039e0,todo,,
 0x142b03a50,todo,,
 0x142b04620,todo,,
 0x142b04680,todo,,
-0x142b05630,todo,,
+0x142b05630,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b056a0,generated,,
-0x142b05700,todo,,
+0x142b05700,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b05770,generated,,
-0x142b05b00,todo,,
-0x142b05b70,todo,,
+0x142b05b00,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b05b70,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b05be0,generated,,
-0x142b07030,todo,,
+0x142b07030,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b070a0,generated,,
-0x142b074b0,todo,,
+0x142b074b0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b07520,generated,,
-0x142b07a90,todo,,
-0x142b07b00,todo,,
-0x142b07b70,todo,,
+0x142b07a90,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b07b00,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b07b70,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b07be0,generated,,
 0x142b07d10,todo,,
 0x142b07d90,todo,,
@@ -6867,14 +6867,14 @@ address,status,rust_path,note
 0x142b080d0,todo,,
 0x142b08130,todo,,
 0x142b081a0,todo,,
-0x142b082d0,todo,,
-0x142b08330,todo,,
+0x142b082d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b08330,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b083a0,generated,,
 0x142b084d0,todo,,
 0x142b08540,todo,,
 0x142b085b0,todo,,
-0x142b086e0,todo,,
-0x142b08750,todo,,
+0x142b086e0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b08750,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b087c0,generated,,
 0x142b08820,todo,,
 0x142b08890,todo,,
@@ -6900,36 +6900,36 @@ address,status,rust_path,note
 0x142b096a0,todo,,
 0x142b09710,todo,,
 0x142b09770,todo,,
-0x142b098a0,todo,,
-0x142b098b0,todo,,
-0x142b09920,todo,,
-0x142b09990,todo,,
-0x142b09a00,todo,,
-0x142b09a70,todo,,
-0x142b09ae0,todo,,
-0x142b09b50,todo,,
+0x142b098a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b098b0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09920,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09990,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09a00,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09a70,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09ae0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09b50,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b09bc0,todo,,
-0x142b09c30,todo,,
-0x142b09cb0,todo,,
-0x142b09cc0,todo,,
-0x142b09d30,todo,,
+0x142b09c30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09cb0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09cc0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09d30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b09d40,todo,,
 0x142b09db0,todo,,
-0x142b09e20,todo,,
-0x142b09e90,todo,,
-0x142b09f00,todo,,
-0x142b09f70,todo,,
+0x142b09e20,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09e90,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09f00,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b09f70,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b09fe0,todo,,
 0x142b0a050,todo,,
 0x142b0a0c0,todo,,
 0x142b0a130,todo,,
-0x142b0a1a0,todo,,
+0x142b0a1a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0a210,todo,,
-0x142b0a280,todo,,
-0x142b0a2f0,todo,,
-0x142b0a360,todo,,
-0x142b0a3d0,todo,,
-0x142b0a440,todo,,
+0x142b0a280,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0a2f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0a360,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0a3d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0a440,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0a4b0,todo,,
 0x142b0a510,todo,,
 0x142b0ab20,todo,,
@@ -6977,9 +6977,9 @@ address,status,rust_path,note
 0x142b0f630,todo,,
 0x142b0f760,todo,,
 0x142b0f7d0,todo,,
-0x142b0f900,todo,,
+0x142b0f900,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0f970,generated,,
-0x142b0fb10,todo,,
+0x142b0fb10,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0fb80,generated,,
 0x142b0fcb0,todo,,
 0x142b0fd20,todo,,
@@ -6987,7 +6987,7 @@ address,status,rust_path,note
 0x142b100b0,todo,,
 0x142b10360,todo,,
 0x142b103d0,todo,,
-0x142b10430,todo,,
+0x142b10430,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b104a0,generated,,
 0x142b10500,todo,,
 0x142b10570,todo,,
@@ -7023,9 +7023,9 @@ address,status,rust_path,note
 0x142b11640,todo,,
 0x142b116b0,todo,,
 0x142b11710,todo,,
-0x142b11770,todo,,
-0x142b117e0,todo,,
-0x142b117f0,todo,,
+0x142b11770,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b117e0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b117f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b11860,generated,,
 0x142b118c0,todo,,
 0x142b11930,todo,,
@@ -7074,25 +7074,25 @@ address,status,rust_path,note
 0x142b13210,todo,,
 0x142b13350,todo,,
 0x142b133d0,todo,,
-0x142b133f0,todo,,
+0x142b133f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b13460,generated,,
 0x142b134c0,todo,,
 0x142b13530,todo,,
-0x142b13590,todo,,
-0x142b135f0,todo,,
-0x142b13650,todo,,
+0x142b13590,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b135f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b13650,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b136b0,todo,,
 0x142b13720,todo,,
 0x142b13780,todo,,
 0x142b137e0,todo,,
 0x142b13840,todo,,
 0x142b138a0,todo,,
-0x142b13900,todo,,
-0x142b13960,todo,,
-0x142b139d0,todo,,
-0x142b13a40,todo,,
+0x142b13900,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b13960,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b139d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b13a40,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b13ab0,generated,,
 0x142b13b10,generated,,
-0x142b13b70,todo,,
+0x142b13b70,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b14e50,todo,,
 0x142c00ab0,generated,,

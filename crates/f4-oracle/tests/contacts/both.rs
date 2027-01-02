@@ -1,6 +1,6 @@
 //! The same bodies in a world of the game and in one of ours.
 
-use std::{array, collections::BTreeSet, sync::Arc};
+use std::{array, collections::BTreeSet};
 
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::{
@@ -14,14 +14,13 @@ use f4_physics::{
         Space, Start,
         contact::{Found, PointMemory},
     },
-    shape::Part,
 };
 use f4_scene::collision;
 use glam::{Mat3, Quat, Vec3};
 use slotmap::Key;
 
 use crate::{
-    files::{self, Known},
+    files::Known,
     original::{Collision, Number, System, World},
     theirs,
 };
@@ -43,6 +42,8 @@ pub enum Kind {
     Mesh,
     /// Those of several parts that can be moved.
     Compound,
+    /// Solid ones that never move.
+    FixedSolid,
 }
 
 impl Kind {
@@ -52,35 +53,25 @@ impl Kind {
             && match *body.shape {
                 Shape::Mesh(_) => self == Self::Mesh,
                 Shape::Compound(_) => self == Self::Compound && moves,
-                _ => self == Self::Solid && moves,
+                _ => self == if moves { Self::Solid } else { Self::FixedSolid },
             }
     }
 }
 
-/// A shape whose capsules are as thick as they were when the file was made.
-///
-/// There, Havok had taken the thickness of the block away that it puts inside of each, and `collision::system` takes what is
-/// left for all of it.
-fn with_whole_capsules(shape: &Arc<Shape>) -> Arc<Shape> {
-    const LEFT: f32 = 0.99;
-    match &**shape {
-        &Shape::Capsule { ends, radius } => Arc::new(Shape::Capsule { ends, radius: radius / LEFT }),
-        Shape::Compound(parts) => {
-            let part = |part: &Part| Part { shape: with_whole_capsules(&part.shape), ..part.clone() };
-            Arc::new(Shape::Compound(parts.iter().map(part).collect()))
-        }
-        Shape::Sphere { .. } | Shape::Convex { .. } | Shape::Mesh(_) | Shape::Heights(_) => Arc::clone(shape),
-    }
-}
+/// Where most meshes of the base game are.
+pub const MESHES: &str = "Fallout4 - Meshes.ba2";
+/// Where those are that were put together for a place.
+const COMBINED_MESHES: &str = "Fallout4 - MeshesExtra.ba2";
 
-/// The meshes of the game whose names fit, as far as they have a single body that fits too.
+/// The meshes of an archive whose names fit, as far as they have a single body that fits too.
 pub fn samples_of(
     game: &Game,
+    archive: &str,
     every: usize,
     fits_name: impl Fn(&str) -> bool,
     fits: impl Fn(&f4_physics::Body) -> bool,
 ) -> Vec<Sample> {
-    let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
+    let archive = Archive::open(data::folder().join(archive)).unwrap();
     let entries = archive.entries().iter().filter(|entry| fits_name(&data::path_of(entry).to_ascii_lowercase()));
     let mut samples = Vec::new();
     for entry in entries.step_by(every) {
@@ -88,8 +79,7 @@ pub fn samples_of(
         let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
         for block in &mesh.blocks {
             let Block::BhkPhysicsSystem(system) = block else { continue };
-            let mut ours = collision::system(&system.data).unwrap();
-            ours.bodies.iter_mut().for_each(|body| body.shape = with_whole_capsules(&body.shape));
+            let ours = collision::system(&system.data).unwrap();
             if let [body] = &ours.bodies[..]
                 && fits(body)
             {
@@ -103,13 +93,15 @@ pub fn samples_of(
 
 /// Every so many meshes of the base game, as far as they have a body of some kind.
 pub fn samples(game: &Game, every: usize, kind: Kind) -> Vec<Sample> {
-    samples_of(game, every, |name| name.ends_with(".nif"), |body| kind.has(body))
+    let archive = if kind == Kind::FixedSolid { COMBINED_MESHES } else { MESHES };
+    samples_of(game, archive, every, |name| name.ends_with(".nif"), |body| kind.has(body))
 }
 
 /// The triggers of some meshes.
 pub fn triggers(game: &Game, names: &[&str]) -> Vec<Sample> {
     let wanted: Vec<_> = names.iter().map(|name| name.to_ascii_lowercase()).collect();
-    let samples = samples_of(game, 1, |name| wanted.iter().any(|wanted| wanted == name), |body| body.is_trigger);
+    let samples =
+        samples_of(game, MESHES, 1, |name| wanted.iter().any(|wanted| wanted == name), |body| body.is_trigger);
     assert_eq!(samples.len(), names.len());
     samples
 }
@@ -163,12 +155,6 @@ impl<'a> Both<'a> {
 
     pub fn add(&mut self, sample: &'a Sample, pose: Pose) {
         let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
-        for (&place, corners) in sample.known.corners() {
-            self.ours.contacts_mut().know_corners(files::shape(&sample.ours, place), corners.clone());
-        }
-        for (&place, seams) in sample.known.seams() {
-            self.ours.contacts_mut().know_seams(files::shape(&sample.ours, place), seams.clone());
-        }
         let ours = self.ours.add(&sample.ours, &place);
         let first = self.ours.bodies(ours).first().and_then(|&body| self.ours.world().filter(body));
         let group = first.map_or(0, |filter| filter.group);
@@ -181,6 +167,11 @@ impl<'a> Both<'a> {
     pub fn pieces(&self, found: &Found) -> [u32; 2] {
         // The first body is the world itself.
         array::from_fn(|at| self.samples[number(found.bodies[at]) as usize - 1].known.number(0, found.pieces[at]))
+    }
+
+    /// Whether a body is made from a solid in another size.
+    pub fn is_stretched(&self, body: Number) -> bool {
+        self.samples[body as usize - 1].known.has_stretched()
     }
 
     /// Whether two bodies were near each other before the last step.

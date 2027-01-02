@@ -4,10 +4,11 @@ use f4_core::name::Name;
 use f4_formats::reader::text;
 use f4_forms::{
     FormId,
+    instance::{Assembly, Attached},
     placed::{LinkedObject, PowerLink},
 };
 use f4_save::{
-    Extra, ReferenceChanges, SavedPlugins, Text,
+    Extra, LongList, ReferenceChanges, SavedPlugins, Text,
     base_actor::FactionRank,
     extra::{self, Override},
 };
@@ -98,9 +99,13 @@ const NO_INSTANCE: i32 = -1;
 
 impl From<&extra::ChangedName> for GivenName {
     fn from(saved: &extra::ChangedName) -> Self {
-        let extra::ChangedName { source, flags: _, replacements } = saved;
+        let extra::ChangedName { source, flags, replacements } = saved;
         let (source, quest) = match source {
-            extra::NameSource::Given(name) => (NameSource::Written(text(&name.0).into_owned()), None),
+            extra::NameSource::Given(name) => {
+                let name = text(&name.0).into_owned();
+                let is_written = flags & extra::ChangedName::IS_WRITTEN != 0;
+                (if is_written { NameSource::Written(name) } else { NameSource::OfParts(name) }, None)
+            }
             extra::NameSource::Quest { message, quest, instance } => (
                 message.link().map_or(NameSource::Base, NameSource::Message),
                 quest.link().map(|quest| (quest, instance.cast_unsigned())),
@@ -112,7 +117,7 @@ impl From<&extra::ChangedName> for GivenName {
 }
 
 impl From<&GivenName> for extra::ChangedName {
-    /// Whether somebody gave the name is not known here: [`Order::arrange`](super::Order::arrange) adds it.
+    /// What the other bits of a name mean is not known: [`Order::arrange`](super::Order::arrange) adds them.
     fn from(name: &GivenName) -> Self {
         let quest = || name.quest.map_or((FormId(0), NO_INSTANCE), |(quest, run)| (quest.id, run.cast_signed()));
         let of_quest = |message| {
@@ -123,15 +128,44 @@ impl From<&GivenName> for extra::ChangedName {
             NameSource::Base => of_quest(FormId(0)),
             NameSource::Message(message) => of_quest(message.id),
             // The original has no place for a text next to a quest.
-            NameSource::Written(_) if name.quest.is_some() => of_quest(FormId(0)),
-            NameSource::Written(name) => extra::NameSource::Given(as_text(name)),
+            NameSource::Written(_) | NameSource::OfParts(_) if name.quest.is_some() => of_quest(FormId(0)),
+            NameSource::Written(name) | NameSource::OfParts(name) => extra::NameSource::Given(as_text(name)),
         };
+        let is_written = matches!(name.source, NameSource::Written(_)) && name.quest.is_none();
         let token = |(word, form): &(Name, f4_forms::Link<f4_forms::Any>)| extra::Replacement {
             word: as_text(word),
             form: form.id,
         };
-        Self { source, flags: 0, replacements: name.tokens.iter().map(token).collect() }
+        let flags = if is_written { Self::IS_WRITTEN } else { 0 };
+        Self { source, flags, replacements: name.tokens.iter().map(token).collect() }
     }
+}
+
+/// What a template of parts has that is none.
+const NO_TEMPLATE: u16 = u16::MAX;
+
+/// The parts that a save has for something. A part whose plugin is gone is gone too.
+pub fn assembly(saved: &extra::Mods) -> Assembly {
+    let part = |saved: &extra::Mod| {
+        let &extra::Mod { ref form, place, rank, is_disabled } = saved;
+        Some(Attached { part: form.link()?, index: place, rank, is_disabled })
+    };
+    Assembly {
+        template: Some(saved.combination).filter(|&template| template != NO_TEMPLATE),
+        parts: saved.mods.0.iter().filter_map(part).collect(),
+    }
+}
+
+/// Parts as a save has them.
+pub fn saved_mods(assembly: &Assembly) -> Extra {
+    let part = |attached: &Attached| {
+        let Attached { part, index, rank, is_disabled } = *attached;
+        extra::Mod { form: part.id, place: index, rank, is_disabled }
+    };
+    Extra::Mods(extra::Mods {
+        combination: assembly.template.unwrap_or(NO_TEMPLATE),
+        mods: LongList(assembly.parts.iter().map(part).collect()),
+    })
 }
 
 /// Text as the game's files have it.
@@ -245,6 +279,12 @@ impl References {
             Extra::Radius(radius) => {
                 self.extra.radii.insert(key, *radius);
             }
+            Extra::Mods(saved) => {
+                self.extra.assemblies.insert(key, assembly(saved));
+            }
+            Extra::ModRank(rank) => {
+                self.extra.part_ranks.insert(key, *rank);
+            }
             Extra::EncounterZone(_) | Extra::Location(_) | Extra::LocationType(_) => {
                 let Some(role) = self.extra.roles.entry(key) else { return false };
                 let role = role.or_default();
@@ -328,6 +368,8 @@ impl References {
             Extra::PowerLinks(links.iter().map(link).collect())
         }));
         all.extend(extra.radii.get(key).map(|&radius| Extra::Radius(radius)));
+        all.extend(extra.assemblies.get(key).map(saved_mods));
+        all.extend(extra.part_ranks.get(key).map(|&rank| Extra::ModRank(rank)));
         if let Some(role) = extra.roles.get(key) {
             all.extend(role.encounter_zone.map(|zone| Extra::EncounterZone(zone.id)));
             all.extend(role.location.map(|location| Extra::Location(location.id)));
@@ -386,6 +428,12 @@ impl References {
             }
             Extra::Radius(_) => {
                 extra.radii.remove(key);
+            }
+            Extra::Mods(_) => {
+                extra.assemblies.remove(key);
+            }
+            Extra::ModRank(_) => {
+                extra.part_ranks.remove(key);
             }
             // What the map shows goes back to its record, and not away.
             _ => {}

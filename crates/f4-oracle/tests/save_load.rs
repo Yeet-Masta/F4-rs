@@ -723,6 +723,7 @@ fn some_extra(name_flags: u16, random: &mut Random) -> Vec<Extra> {
         Extra::Favorite(random.below(12) as i8 - 1),
         Extra::NotWearable(()),
         Extra::OwnerRank(rank as i32 - 500),
+        Extra::ModRank(1 + tries),
         Extra::Lock(Lock { level: level as u8, flags: random.below(8) as u8, key: FormId(0), tries }),
         Extra::Ghost(true),
         Extra::Teleport(Teleport {

@@ -15,7 +15,7 @@ use f4_physics::{
 use glam::{Quat, Vec3};
 
 use crate::{
-    both::{Both, Kind, Sample, any_turn, samples, samples_of},
+    both::{Both, Kind, MESHES, Sample, any_turn, samples, samples_of},
     measure::{FILTER, above, ball, part, person},
     original::bits,
     original_walker::{self, Settings},
@@ -145,7 +145,8 @@ fn walk(game: &Game, samples: &[Sample], shape: &Shape, random: &mut Random) -> 
 fn people_walk_over_meshes_in_the_same_way() {
     let game = game();
     let meshes = samples(&game, 87, Kind::Mesh);
-    let stairs = samples_of(&game, 2, |name| name.contains("stair"), |body| matches!(*body.shape, Shape::Mesh(_)));
+    let stairs =
+        samples_of(&game, MESHES, 2, |name| name.contains("stair"), |body| matches!(*body.shape, Shape::Mesh(_)));
     println!("{} meshes, {} stairs", meshes.len(), stairs.len());
     let mut random = Random::new(5);
     for (name, samples) in [("meshes", &meshes), ("stairs", &stairs)] {
@@ -162,7 +163,8 @@ fn people_walk_over_meshes_in_the_same_way() {
 fn walks_take_about_as_long() {
     const STEPS: u32 = 300;
     let game = game();
-    let stairs = samples_of(&game, 9, |name| name.contains("stair"), |body| matches!(*body.shape, Shape::Mesh(_)));
+    let stairs =
+        samples_of(&game, MESHES, 9, |name| name.contains("stair"), |body| matches!(*body.shape, Shape::Mesh(_)));
     let mut random = Random::new(6);
     let mut times = [Duration::ZERO; 2];
     for sample in &stairs {

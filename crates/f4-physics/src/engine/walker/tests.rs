@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use f4_core::maths::{Plane, Transform};
+use f4_core::maths::Transform;
 use glam::{Mat3, Vec3};
 
 use super::{
@@ -26,21 +26,10 @@ fn world() -> Engine {
     Engine::new(layers, Space { gravity: Vec3::ZERO, ..Space::EXTERIOR })
 }
 
-fn block(half_size: Vec3) -> Shape {
-    let axes = [Vec3::X, Vec3::Y, Vec3::Z];
-    let corner = |number: usize| {
-        let sign = |axis: usize| if number >> axis & 1 == 0 { -1.0 } else { 1.0 };
-        half_size * Vec3::new(sign(0), sign(1), sign(2)) * METER
-    };
-    let side = |axis: Vec3| Plane::at(axis, half_size * axis * METER);
-    let sides = axes.into_iter().flat_map(|axis| [side(axis), side(-axis)]).collect();
-    Shape::Convex { points: (0..8).map(corner).collect(), sides, radius: 0.0 }
-}
-
 /// Adds a block at a place, in a layer. `mover` says what can move it.
 fn add(engine: &mut Engine, half_size: Vec3, place: Transform, layer: u8, mover: Mover) -> SystemKey {
     let body = Body {
-        shape: Arc::new(block(half_size)),
+        shape: Arc::new(Shape::block(half_size * METER)),
         materials: vec![Material::default()],
         pose: Pose::default(),
         motion: mover,

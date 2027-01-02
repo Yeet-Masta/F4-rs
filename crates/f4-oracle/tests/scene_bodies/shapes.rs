@@ -27,7 +27,7 @@ struct Met {
 }
 
 /// Each system of bodies in some meshes.
-fn systems(every: usize, mut each: impl FnMut(&str, &[u8])) {
+pub fn systems(every: usize, mut each: impl FnMut(&str, &[u8])) {
     for (path, _, mesh) in meshes(every, |_| true) {
         let Nif { blocks, .. } = mesh;
         for block in blocks {
@@ -89,7 +89,7 @@ fn compare(path: &str, ours: &World, theirs: &questions::World, random: &mut Ran
 }
 
 /// Every how many meshes are looked at: all with `F4_ALL`, and otherwise as many as a test has time for.
-fn every(usual: usize) -> usize {
+pub fn every(usual: usize) -> usize {
     if std::env::var_os("F4_ALL").is_some() { 1 } else { usual }
 }
 
@@ -141,6 +141,8 @@ fn shapes_in_another_size_are_met_at_the_same_places() {
 #[ignore = "needs the game's executable and files"]
 fn several_bodies_become_one_of_the_same_shape() {
     let game = game();
+    // Loading a mesh needs it, and no other test may have run before.
+    game.havok();
     let mut random = Random::new(5);
     let (mut met, mut several) = (Met::default(), 0);
     systems(every(67), |path, data| {

@@ -16,12 +16,15 @@ pub mod effects;
 pub mod indicators;
 pub mod markers;
 pub mod message;
+pub mod messages;
 pub mod meter;
 pub mod meters;
 pub mod modes;
+pub mod notifications;
 pub mod panel;
 pub mod power_armor;
 pub mod radiation;
+pub mod subtitles;
 pub mod values;
 pub mod widgets;
 
@@ -32,7 +35,7 @@ use f4_world::{Message, MessageKind, Payload};
 
 use self::{
     message::Order,
-    modes::{Mode, Part},
+    modes::{Mode, Part, shows_cockpit},
     panel::{Fading, Moment, Panel},
     power_armor::Cockpit,
     values::{Fact, Knows, Watch},
@@ -155,7 +158,7 @@ pub struct Settings {
 /// What the HUD asks about the player when it opens.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Player {
-    /// Whether they can walk. Later changes come as [orders](Order::for_change).
+    /// Whether they can walk. Later changes come as [orders](message::for_change).
     pub can_move: bool,
     /// Whether they are in power armor.
     pub wears_power_armor: bool,
@@ -182,6 +185,11 @@ pub trait Host: Surroundings + buttons::Host + power_armor::Host {
     ///
     /// Whoever finds out what the player looks at has to look again at each news here.
     fn modes(&mut self) -> &mut Fact<Vec<Mode>>;
+
+    /// Whether the player sees the cockpit of power armor: they wear it, and no mode hides it.
+    fn sees_cockpit(&mut self) -> bool {
+        self.wears_power_armor() && self.modes().get().is_some_and(|modes| shows_cockpit(modes))
+    }
 
     /// A text with the picture of the button for an action, as the movie shows it: see
     /// [`Input::label`](f4_platform::input::Input::label).
@@ -407,7 +415,9 @@ impl<E: Host> Hud<E> {
 
     fn take(&mut self, order: &Order, reach: &mut Reach<'_, E>) {
         if let Order::SetMode { mode, is_on } = *order {
-            self.set_mode(mode, is_on, reach);
+            if let Some(mode) = Mode::find(mode) {
+                self.set_mode(mode, is_on, reach);
+            }
         } else {
             self.each(reach, |_, widget, scene| widget.take(order, scene));
         }
@@ -446,8 +456,8 @@ impl<E: Host> Menu<E> for Hud<E> {
                 Reaction::Handled
             }
             (MessageKind::Update, _) => {
-                if let Some(order) = Order::of(message) {
-                    self.take(&order, reach);
+                if let Payload::Hud(order) = &message.payload {
+                    self.take(order, reach);
                 }
                 Reaction::PassOn
             }

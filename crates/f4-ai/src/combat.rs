@@ -2,6 +2,7 @@
 //! the numbers that decide what somebody does.
 
 pub mod aim;
+pub mod area;
 pub mod board;
 pub mod controller;
 pub mod events;
@@ -10,6 +11,7 @@ pub mod group;
 pub mod questions;
 pub mod shapes;
 pub mod state;
+pub mod target;
 pub mod threat;
 pub mod tree;
 pub mod weapons;

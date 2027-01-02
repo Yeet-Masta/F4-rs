@@ -2,7 +2,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    ffi::{CStr, c_void},
+    ffi::{CStr, CString, c_char, c_void},
     path::Path,
     sync::{Mutex, PoisonError},
 };
@@ -314,6 +314,72 @@ fn classes_are_as_the_game_describes_them() {
     }
 }
 
+/// Finds classes, ancestors and sizes by both, as the code for graphs and bodies asks for them.
+#[test]
+#[ignore = "needs the game's executable"]
+fn classes_are_found_as_in_the_game() {
+    /// `hkHavokCurrentClasses::hkHavokDefaultClassRegistry`, the list that the game's reader asks.
+    const REGISTRY: usize = 0x1_45b0_2b98;
+    type ByName = unsafe extern "win64" fn(*const c_void, *const c_char) -> *const GameClass;
+    type IsSuperClass = unsafe extern "win64" fn(*const GameClass, *mut bool, *const GameClass) -> *mut bool;
+    type ItemSize = unsafe extern "win64" fn(*const GameMember) -> i32;
+
+    let game = &*game();
+    game.havok();
+    let registry = game.global::<c_void>(REGISTRY).cast_const();
+    // SAFETY: the signatures of `hkStaticClassNameRegistry::getClassByName`, `hkClass::isSuperClass`, which returns the
+    // address of its answer, and `hkClassMember::getArrayMemberSize`.
+    let (by_name, is_super_class, item_size) = unsafe {
+        (
+            game.function::<ByName>(0x1_417f_b440),
+            game.function::<IsSuperClass>(0x1_414f_f470),
+            game.function::<ItemSize>(0x1_417c_4c40),
+        )
+    };
+    let find = |name: &str| {
+        let name = CString::new(name).expect("names have no zero in them");
+        // SAFETY: the start of the game has filled the registry, and the name ends with a zero.
+        unsafe { by_name(registry, name.as_ptr()).as_ref() }
+    };
+
+    assert!(Class::find("hkNoSuchClass").is_none() && find("hkNoSuchClass").is_none());
+    let classes: Vec<_> = Class::all()
+        .iter()
+        .map(|class| {
+            let same = find(class.name).unwrap_or_else(|| panic!("the game does not know {}", class.name));
+            assert_eq!(same.name(), class.name);
+            assert_eq!(Class::find(class.name).map(|found| found.name), Some(class.name));
+            (*class, same)
+        })
+        .collect();
+
+    let mut relatives = 0;
+    for &(class, same) in &classes {
+        for &(other, other_same) in &classes {
+            let mut theirs = false;
+            // SAFETY: both are classes of the game, and the answer is a byte.
+            unsafe { is_super_class(other_same, &raw mut theirs, same) };
+            assert_eq!(class.is_a(other.name), theirs, "{} and {}", class.name, other.name);
+            relatives += usize::from(theirs && class.name != other.name);
+        }
+    }
+    assert!(relatives > 300, "only {relatives} pairs of a class and its ancestor");
+
+    let mut lists = 0;
+    for &(class, same) in &classes {
+        for (member, same) in class.members.iter().zip(same.members()) {
+            // The game gives no size for enums, which are never in the lists of these classes.
+            if let Kind::Array(item) = member.kind {
+                // SAFETY: a member of the game's own class, which is a list.
+                let theirs = unsafe { item_size(same) };
+                assert_eq!(i32::try_from(item.size()), Ok(theirs), "{}::{}", class.name, member.name);
+                lists += 1;
+            }
+        }
+    }
+    assert!(lists > 100, "only {lists} lists");
+}
+
 /// A file that the game has read, and how its objects are related to ours.
 struct InGame<'a> {
     /// The address of each object by its place in the file.
@@ -488,6 +554,114 @@ fn compare(game: &Game, data: &[u8]) -> Result<(), String> {
         return Err(format!("{objects} of {} objects belong to the root", file.objects().len()));
     }
     Ok(())
+}
+
+/// Calls `check` with the files of Havok in every tenth mesh of the game's first archive, and the path of the mesh.
+fn each_in_some_meshes(mut check: impl FnMut(&str, &[u8])) {
+    const STEP: usize = 10;
+    let archives = archives();
+    let (_, archive) =
+        archives.iter().find(|(path, _)| path.ends_with("Fallout4 - Meshes.ba2")).expect("the game's meshes");
+    let meshes = archive.entries().iter().filter(|entry| path_of(entry).to_ascii_lowercase().ends_with(".nif"));
+    for entry in meshes.step_by(STEP).filter(|entry| !TOO_NEW.contains(&path_of(entry))) {
+        let mesh = Nif::read(&archive.read(entry).unwrap()).unwrap();
+        havok_data(&mesh).for_each(|data| check(path_of(entry), data));
+    }
+}
+
+/// Looks for the members of objects by number and by name.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn members_are_found_as_in_the_game() {
+    type Count = unsafe extern "win64" fn(*const GameClass) -> i32;
+    type ByIndex = unsafe extern "win64" fn(*const GameClass, i32) -> *const GameMember;
+    type ByName = unsafe extern "win64" fn(*const GameClass, *const c_char) -> *const GameMember;
+
+    let game = &*game();
+    game.havok();
+    let of_game = game_classes(game);
+    // SAFETY: the signatures of `hkClass::getNumMembers`, `getMember` and `getMemberByName`.
+    let (count, by_index, by_name) = unsafe {
+        (
+            game.function::<Count>(0x1_414f_f920),
+            game.function::<ByIndex>(0x1_414f_f720),
+            game.function::<ByName>(0x1_414f_f7a0),
+        )
+    };
+
+    let mut seen = BTreeSet::new();
+    each_in_some_meshes(|_, data| {
+        let file = Packfile::read(data).unwrap();
+        for object in file.objects() {
+            let Some(class) = object.class().filter(|class| seen.insert(class.name)) else { continue };
+            let same = of_game[class.name];
+            let ours: Vec<_> = object.members().collect();
+            // SAFETY: the game's own class.
+            assert_eq!(i32::try_from(ours.len()), Ok(unsafe { count(same) }), "{}", class.name);
+            for (index, (member, value)) in (0..).zip(&ours) {
+                let name = CString::new(member.name).unwrap();
+                // SAFETY: the class has as many members, and one of this name.
+                let (numbered, named) = unsafe { (&*by_index(same, index), &*by_name(same, name.as_ptr())) };
+                assert_eq!((member.name, member.offset), (&*numbered.name(), numbered.offset.into()));
+                assert!(std::ptr::eq(numbered, named), "{} has two members {}", class.name, member.name);
+                let found = object.get(member.name);
+                assert_eq!(format!("{found:?}"), format!("{:?}", Some(value)), "{}::{}", class.name, member.name);
+            }
+            // SAFETY: as above, but without such a member.
+            let theirs = unsafe { by_name(same, c"noSuchMember".as_ptr()) };
+            assert!(object.get("noSuchMember").is_none() && theirs.is_null());
+        }
+    });
+    assert!(seen.len() >= 40, "only {seen:?}");
+}
+
+/// A `hkRootLevelContainer::NamedVariant`, an object in the root of a file.
+#[repr(C)]
+struct GameVariant {
+    name: *const u8,
+    class_name: *const u8,
+    object: *const u8,
+}
+
+/// Looks for the objects in the root of a file by their class, one after the other.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn objects_are_found_by_class_as_in_the_game() {
+    type ByClass = unsafe extern "win64" fn(*const u8, *const c_char, *const u8) -> *const u8;
+
+    let game = &*game();
+    game.havok();
+    // SAFETY: the signature of `hkRootLevelContainer::findObjectByType`, which goes on after the object that it gets.
+    let by_class = unsafe { game.function::<ByClass>(0x1_4174_8eb0) };
+
+    let (mut roots, mut repeated) = (0, 0);
+    each_in_some_meshes(|path, data| {
+        let file = Packfile::read(data).unwrap();
+        let Some(variants) = file.root().get("namedVariants") else { return };
+        let classes: Vec<_> = variants
+            .as_list()
+            .unwrap()
+            .iter()
+            .map(|entry| entry.as_object().unwrap().get("variant").unwrap().as_object().unwrap().class_name())
+            .collect();
+        let root = load(game, data);
+        // SAFETY: the root begins with the address of a list, which is as long as in the file.
+        let theirs: &[GameVariant] = unsafe { std::slice::from_raw_parts(read_at(root, 0), classes.len()) };
+        for class in BTreeSet::from_iter(&classes) {
+            let name = CString::new(*class).unwrap();
+            let expected = classes.iter().zip(theirs).filter(|(own, _)| *own == class).map(|(_, same)| same.object);
+            let expected: Vec<_> = expected.chain([std::ptr::null()]).collect();
+            let mut previous = std::ptr::null();
+            for &object in &expected {
+                // SAFETY: the root of a file that the game has read, and an object of it or nothing.
+                previous = unsafe { by_class(root, name.as_ptr(), previous) };
+                assert_eq!(previous, object, "{class} in {path}");
+            }
+            repeated += usize::from(expected.len() > 2);
+        }
+        roots += 1;
+    });
+    assert!(roots >= 20 && repeated > 0, "{roots} files, {repeated} with two objects of a class");
 }
 
 /// Collision, ragdolls and cloth of a sample of meshes, which the game's own loader of meshes has to take too.
