@@ -3,8 +3,8 @@
 //! Locations are places that people have names for, one inside the other, such as a room in a town. Areas with enemies
 //! say how strong who is there is. Regions have weather, sounds and the borders of a world.
 //!
-//! What plugins say about them stays in their records. [`Atlas`] has what only all records together say, and is made
-//! once. [`Places`] has what changes while the game runs.
+//! What plugins say about them stays in their records. [`Atlas`] has what only all records together say. [`Places`] has
+//! what changes while the game runs.
 
 use std::collections::{HashMap, HashSet};
 

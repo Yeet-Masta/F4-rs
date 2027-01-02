@@ -224,6 +224,11 @@ impl LocationState {
         self.values.iter().find(|(other, _)| *other == keyword).map_or(0.0, |&(_, value)| value)
     }
 
+    /// All numbers that scripts wrote down, in the order of their keywords' first ones that were not 0.
+    pub fn values(&self) -> &[(Link<Keyword>, f32)] {
+        &self.values
+    }
+
     /// Writes down a number for a keyword.
     pub fn set_value(&mut self, keyword: Link<Keyword>, value: f32) {
         match self.values.iter_mut().find(|(other, _)| *other == keyword) {
@@ -533,7 +538,7 @@ mod tests {
     fn numbers_for_keywords_begin_with_0() {
         let mut state = LocationState::default();
         state.set_value(link(0x800), 0.0);
-        assert!(state.values.is_empty());
+        assert!(state.values().is_empty());
         state.set_value(link(0x800), 2.5);
         assert_eq!([0x800, 0x801].map(|keyword| state.value(link(keyword))), [2.5, 0.0]);
     }

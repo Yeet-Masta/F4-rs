@@ -724,6 +724,11 @@ fn region(place: u32, random: &mut Random) -> MadeUp {
     const IS_BORDER: u32 = 0x40;
     let real = |random: &mut Random, highest: u32| (random.below(highest) as f32).to_bits();
     let mut fields = vec![field(b"WNAM", &[WORLDS.0 + random.below(WORLDS.1)])];
+    if random.below(2) == 0 {
+        // Around everything, so that many regions are often in the same place.
+        let corners = [-9000.0_f32, -9000.0, 9000.0, -9000.0, 9000.0, 9000.0, -9000.0, 9000.0].map(f32::to_bits);
+        fields.extend([field(b"RPLI", &[0]), field(b"RPLD", &corners)]);
+    }
     for _ in 0..random.below(3) {
         // Few numbers, so that corners are often exactly beside or above a point.
         let corners = (0..2 * (3 + random.below(3))).map(|_| (random.below(17) as f32 * 1024.0 - 8192.0).to_bits());
@@ -734,7 +739,7 @@ fn region(place: u32, random: &mut Random) -> MadeUp {
         if random.below(4) == 0 {
             continue;
         }
-        let is_override = random.below(3) == 0;
+        let is_override = random.below(8) == 0;
         let priority = [0, 50, 100, random.below(101)][random.below(4) as usize];
         // The game crashes if nothing but regions with the priority 0 count instead of others.
         let priority = if is_override { priority.max(1) } else { priority };
@@ -1642,6 +1647,7 @@ impl<'g> Playing<'g> {
         const ALL_CLEARED: usize = 0x134;
         const PERSISTENT: usize = 0xb8;
         const SPECIAL: usize = 0xd0;
+        const VALUES: usize = 0x110;
         let (game, forms) = (self.game, &self.owned.forms);
         let theirs = find_form(location.id.0);
         let record = &forms.get(location).unwrap().data;
@@ -1656,6 +1662,11 @@ impl<'g> Playing<'g> {
             let value = call!(game, 0x1_4037_fd70, fn(Object, Object) -> f32, theirs, find_form(keyword.id.0));
             assert!(same(ours.value(keyword), value));
         }
+        // SAFETY: a list of keywords with their numbers.
+        let values = unsafe { GameForm { address: theirs }.array::<(Object, f32)>(VALUES) };
+        let values: Vec<_> =
+            values.into_iter().map(|(keyword, value)| (Link::new(id_of(keyword).unwrap()), value)).collect();
+        assert_eq!(ours.values(), values);
         // SAFETY: the types are those of the lists.
         let (persistent, special) = unsafe {
             let form = GameForm { address: theirs };
