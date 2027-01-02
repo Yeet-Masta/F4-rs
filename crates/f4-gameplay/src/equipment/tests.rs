@@ -360,8 +360,12 @@ fn the_first_of_the_fullest_cells_is_loaded() {
     person.gear.in_use.as_mut().unwrap()[0].ammo = None;
     person.does(|dressing| dressing.use_picked_up(CELLS, &ByNumber));
     assert_eq!(person.gear.in_use()[0].ammo, Some(CELLS));
-    let cells = person.inventory.get(CELLS).unwrap().stacks();
-    assert_eq!(cells.iter().map(Stack::is_worn).collect::<Vec<_>>(), [false, true, false]);
+    // What is worn comes first.
+    let first = &person.inventory.get(CELLS).unwrap().stacks()[0];
+    assert!(first.is_worn());
+    let mut full = Particulars::default();
+    full.item.rename("Full");
+    assert_eq!(first.particulars.item.name, full.item.name);
 }
 
 #[test]
