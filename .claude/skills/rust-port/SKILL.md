@@ -51,6 +51,7 @@ General porting and Rust advice does not all fit here:
 | `f4-gameplay` | `Engine`, rules of the game, functions for scripts | World, physics, scripts |
 | `f4-animation`, `f4-navigation`, `f4-audio` | Skeletons and behavior graphs; ways on navigation meshes; sound. Each begins with its first slice | What that slice needs, from below |
 | `f4-ui` | Menus | World |
+| `f4-flash` | Runs Flash movies in our Ruffle, for the menus | `f4-ui`. Beside `f4-render` |
 | `f4-game` | The frame and its stages | All of these |
 | `f4-render`, `f4-scene` | Drawing; what is drawn. The scene is above the renderer | Formats; forms |
 | `f4-platform`, `f4` | Finding files; the program | |

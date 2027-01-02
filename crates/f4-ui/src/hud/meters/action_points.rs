@@ -9,7 +9,7 @@ use crate::{
         Place, Scene, Widget,
         message::{MeterKind, Order},
         meter::{Bar, Meter, ValueMeter},
-        modes::{Part, shows_cockpit},
+        modes::Part,
         panel::{Moment, Panel},
         values::Watch,
     },
@@ -97,8 +97,7 @@ impl ActionPointsMeter {
 
     /// Plays the sound for too few action points, if the player sees the meter or the cockpit of power armor.
     fn play_too_few<E: Host>(&mut self, scene: &mut Scene<'_, '_, E>) {
-        let sees_cockpit = scene.reach.engine.wears_power_armor()
-            && scene.reach.engine.modes().get().is_some_and(|modes| shows_cockpit(modes));
+        let sees_cockpit = scene.reach.engine.sees_cockpit();
         if !self.was_heard && (self.meter.meter.bar.panel.can_be_seen(&scene.now) || sees_cockpit) {
             self.was_heard = true;
             scene.play(Some(Name::new(Self::TOO_FEW)));

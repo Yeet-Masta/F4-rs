@@ -2235,9 +2235,9 @@ address,status,rust_path,note
 0x141dd7130,dropped,,nothing in the executable refers to it
 0x141dd7160,dropped,,nothing in the executable refers to it
 0x141dd7180,todo,,
-0x141dd71f0,todo,,
-0x141dd75f0,todo,,
-0x141dd7600,todo,,
+0x141dd71f0,ported,f4_physics::engine::contact::pair::is_behind,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
+0x141dd75f0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x141dd7600,ported,f4_physics::engine::contact::pair::Engine::update_group,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
 0x141dd76e0,ported,f4_scene::collision::shape::Surfaces::listed,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141e14a70,todo,,
 0x141e14a80,todo,,

@@ -16,8 +16,8 @@ use crate::{
 
 /// What a single item, or a pile of the same ones, has of its own.
 ///
-/// A reference has at most one of these, and something that lies in a container has one for each pile. Its
-/// modifications will come with the slice about them.
+/// A reference has at most one of these, and something that lies in a container has one for each pile. Its parts are in
+/// [`Extra::assemblies`](crate::Extra::assemblies), or beside this in the container.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Item {
     count: i16,
@@ -116,8 +116,7 @@ impl Item {
     ///
     /// Nothing happens without a name, or if a quest or a message gave it one.
     pub fn rename(&mut self, name: &str) {
-        let is_free =
-            self.name.as_ref().is_none_or(|old| matches!(old.source, NameSource::Written(_) | NameSource::Base));
+        let is_free = self.name.as_ref().is_none_or(|old| !old.is_from_quest());
         if !name.is_empty() && is_free {
             self.name.get_or_insert_default().source = NameSource::Written(name.to_owned());
         }
@@ -141,13 +140,20 @@ pub enum NameSource {
     /// From its base. Only the tags in it are replaced.
     #[default]
     Base,
-    /// Somebody wrote it.
+    /// Somebody wrote it: the player or a script.
     Written(String),
+    /// Its [parts](f4_forms::instance::Assembly) make it, so it changes with them.
+    OfParts(String),
     /// From the title of a message, where `<BaseName>` stands for the name of its base.
     Message(Link<Message>),
 }
 
 impl GivenName {
+    /// Whether a quest or a message gave it, so that nobody else can change it.
+    pub(crate) fn is_from_quest(&self) -> bool {
+        self.quest.is_some() || matches!(self.source, NameSource::Message(_))
+    }
+
     /// The form for a label, whose case does not matter.
     pub fn token(&self, label: Name) -> Option<Link<Any>> {
         self.tokens.iter().find(|(known, _)| *known == label).map(|&(_, form)| form)
@@ -172,7 +178,7 @@ impl GivenName {
     ) -> String {
         match &self.source {
             NameSource::Base => base_name.to_owned(),
-            NameSource::Written(name) => name.clone(),
+            NameSource::Written(name) | NameSource::OfParts(name) => name.clone(),
             &NameSource::Message(message) => {
                 let is_base = |tag: Tag<'_>| !base_name.is_empty() && tag.name.eq_ignore_ascii_case("BaseName");
                 tags::replace(message_title(message).unwrap_or_default(), |tag| {

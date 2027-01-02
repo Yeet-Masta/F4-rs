@@ -20,7 +20,7 @@ use f4_world::{Message, MessageKind, Payload};
 use super::lock::BarHost;
 use crate::{
     buttons::MenuBar,
-    hud::{message::Order, modes::Mode},
+    hud::{message::set_mode, modes::Mode},
     menu::{Action, Depth, Display, Features, Menu, MenuKind, Reach, Reaction, Surface},
     movie::Value,
     names::{GameMenu, Named, named},
@@ -343,7 +343,7 @@ impl ScopeMenu {
         if before != Stage::Left {
             self.stop_looking(reach);
         }
-        reach.engine.messages().push(Order::SetMode { mode: Mode::Scope, is_on: false }.message());
+        reach.engine.messages().push(set_mode(Mode::Scope, false).into());
         let seconds = reach.engine.scope().leave;
         reach.engine.change(Change::Fade(Fade { darkens: false, seconds, number: visit.number }));
         reach.engine.change(Change::SimplifyFarThings(true));
@@ -372,7 +372,7 @@ impl ScopeMenu {
                 self.look_through(reach);
                 let seconds = reach.engine.scope().show;
                 reach.engine.change(Change::Fade(Fade { darkens: false, seconds, number }));
-                reach.engine.messages().push(Order::SetMode { mode: Mode::Scope, is_on: true }.message());
+                reach.engine.messages().push(set_mode(Mode::Scope, true).into());
             }
             Stage::Showing => visit.stage = Stage::Looking,
             Stage::Leaving => {

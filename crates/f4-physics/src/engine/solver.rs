@@ -175,6 +175,7 @@ impl Engine {
     pub fn solve(&mut self, held: &mut impl Hold) {
         self.pushes.clear();
         self.exceeded.clear();
+        self.rested.clear();
         if self.seconds.is_nan() || self.seconds <= 0.0 {
             return;
         }

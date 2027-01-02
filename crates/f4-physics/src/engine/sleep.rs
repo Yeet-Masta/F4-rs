@@ -33,7 +33,6 @@ impl Engine {
     /// Lets all groups rest that have stood still, or of which somebody [wants](crate::Change::Sleep) it. `joined` are the
     /// bodies that joints hold together.
     pub(super) fn lay_to_rest(&mut self, joined: &[[BodyKey; 2]]) {
-        self.rested.clear();
         let awake: Vec<MotionKey> = self.moving.iter().flatten().copied().collect();
         let can_rest = |key: &MotionKey| self.motions.get(*key).is_some_and(|motion| motion.rest.is_enough());
         if self.tired.is_empty() && !awake.iter().any(can_rest) {
@@ -87,12 +86,12 @@ impl Engine {
     /// Lets two bodies rest and wake together from now on, because something holds them together. If only one of them rests,
     /// it wakes.
     pub fn tie(&mut self, bodies: [BodyKey; 2]) {
-        let [one, other] = bodies.map(|key| self.bodies.get(key).map(|body| body.activity));
+        let [Some(one), Some(other)] = bodies.map(|key| self.bodies.get(key).map(|body| body.activity)) else { return };
         match (one, other) {
-            (Some(Activity::Resting(one)), Some(Activity::Resting(other))) => self.islands.connect(one, other),
-            (Some(Activity::Resting(_)), Some(Activity::Awake(_))) => self.mark(bodies[0]),
-            (Some(Activity::Awake(_)), Some(Activity::Resting(_))) => self.mark(bodies[1]),
-            _ => {}
+            (Activity::Resting(one), Activity::Resting(other)) => self.islands.connect(one, other),
+            (Activity::Resting(_), Activity::Awake(_)) => self.mark(bodies[0]),
+            (Activity::Awake(_), Activity::Resting(_)) => self.mark(bodies[1]),
+            (Activity::None, _) | (_, Activity::None) | (Activity::Awake(_), Activity::Awake(_)) => {}
         }
     }
 

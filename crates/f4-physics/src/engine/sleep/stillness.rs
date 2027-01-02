@@ -77,11 +77,8 @@ impl Motion {
         let between = u32::from(STEPS) << doublings;
         if known > 0 {
             seen.follow(before, self.last_velocity, between);
-            if seen.was_hit(
-                known,
-                magnitude_of_square(self.last_velocity.length_squared()),
-                steps_before == 2 * between,
-            ) {
+            let speed = magnitude_of_square(self.last_velocity.length_squared());
+            if seen.was_hit(known, speed, steps_before == 2 * between) {
                 count = 0;
             }
         }

@@ -4,7 +4,11 @@ use std::{collections::BTreeMap, f32::consts::PI, iter};
 
 use glam::{DVec3, Mat3, Vec3};
 
-use crate::{METER, Polyhedron, engine::body::Place, shape::Shape};
+use crate::{
+    METER, Polyhedron,
+    engine::body::Place,
+    shape::{Corners, Shape},
+};
 
 /// A solid shape.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,15 +50,6 @@ pub struct Side {
     pub spread: u8,
 }
 
-/// The corners of a side of a [`Shape::Convex`], which the shape does not have. Files do.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Corners {
-    /// Their places among the points, counterclockwise if one looks at the side from outside.
-    pub corners: Vec<u16>,
-    /// As in [`Side::spread`].
-    pub spread: u8,
-}
-
 /// Which side of a solid touches something.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Face {
@@ -90,30 +85,14 @@ impl Solid {
                 Some(Self { points: vec![*center * size], radius: radius * size, sides: Vec::new(), kind: Kind::Ball })
             }
             Shape::Capsule { ends, radius } => Some(Self::capsule(ends.map(|end| end * size), radius * size)),
-            Shape::Convex { points, sides, radius } => {
+            Shape::Convex { points, sides, corners, radius } => {
                 let points: Vec<_> = points.iter().map(|point| *point * size).collect();
                 let planes: Vec<_> = sides.iter().map(|side| (side.normal, side.distance * size)).collect();
-                let sides = with_corners(&points, &planes);
+                let sides = known_sides(&points, &planes, corners).unwrap_or_else(|| with_corners(&points, &planes));
                 Some(Self { points, radius: radius * size, sides, kind: Kind::Edged })
             }
             Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => None,
         }
-    }
-
-    /// The same with the corners of its sides as somebody knows them, in the order of [`Shape::Convex::sides`]. Otherwise,
-    /// they are found from the points, which mostly has the same result.
-    #[must_use]
-    pub fn with_corners(mut self, known: &[Corners]) -> Self {
-        let count = self.points.len();
-        let fits = |known: &Corners| {
-            known.corners.len() > 2 && known.corners.iter().all(|&corner| usize::from(corner) < count)
-        };
-        for (side, known) in self.sides.iter_mut().zip(known).filter(|(_, known)| fits(known)) {
-            side.corners.clone_from(&known.corners);
-            side.corners.truncate(MOST_CORNERS);
-            side.spread = known.spread;
-        }
-        self
     }
 
     /// Everything that is near a line: a very thin block around it, with almost all of the radius.
@@ -430,6 +409,18 @@ pub fn across(direction: Vec3) -> (Vec3, Vec3) {
     (side, direction.cross(side))
 }
 
+/// The sides with the corners that somebody knows, if there are some for each side that can be right.
+fn known_sides(points: &[Vec3], planes: &[(Vec3, f32)], known: &[Corners]) -> Option<Vec<Side>> {
+    let fits = |Corners { corners, .. }: &Corners| {
+        corners.len() > 2 && corners.iter().all(|&corner| usize::from(corner) < points.len())
+    };
+    let side = |(&(normal, distance), Corners { corners, spread }): (&(Vec3, f32), &Corners)| {
+        let corners = corners.iter().copied().take(MOST_CORNERS).collect();
+        Side { normal, distance, corners, spread: *spread }
+    };
+    (known.len() == planes.len() && known.iter().all(fits)).then(|| planes.iter().zip(known).map(side).collect())
+}
+
 /// Finds the corners of each side and how far it is turned away from what is beside it.
 fn with_corners(points: &[Vec3], planes: &[(Vec3, f32)]) -> Vec<Side> {
     let corners = corners_by_hull(points, planes);
@@ -556,4 +547,31 @@ fn nearest(polygon: &[Vec3], normal: Vec3, point: Vec3) -> Vec3 {
         from + edge * ((point - from).dot(edge) / edge.length_squared()).clamp(0.0, 1.0)
     });
     on_edge.min_by(|one, other| one.distance_squared(point).total_cmp(&other.distance_squared(point))).unwrap_or(point)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A block whose first side has some corners that somebody knows, and the others the right ones with an angle of 9.
+    fn block(first: &[u16]) -> Solid {
+        let Shape::Convex { points, sides, radius, .. } = Shape::block(Vec3::ONE * METER) else { panic!("no block") };
+        let found = Solid::new(&Shape::block(Vec3::ONE * METER), 1.0).expect("it is solid");
+        let mut corners: Vec<_> =
+            found.sides.into_iter().map(|side| Corners { corners: side.corners, spread: 9 }).collect();
+        corners[0].corners = first.to_vec();
+        Solid::new(&Shape::Convex { points, sides, corners, radius }, 1.0).expect("it is solid")
+    }
+
+    #[test]
+    fn known_corners_count_if_they_can_be_right() {
+        // The side to the east has the corners with an odd number.
+        let found = Solid::new(&Shape::block(Vec3::ONE * METER), 1.0).expect("it is solid");
+        assert_eq!(found.sides[0].corners, [1, 3, 7, 5]);
+        // Another first corner is as right, and stays as somebody knows it.
+        let known = block(&[3, 7, 5, 1]);
+        assert_eq!((&known.sides[0].corners[..], known.sides[0].spread), (&[3, 7, 5, 1][..], 9));
+        // There is no corner with the number 8, and a side has more than two.
+        assert_eq!([block(&[1, 3, 7, 8]), block(&[1, 3])], [found.clone(), found]);
+    }
 }

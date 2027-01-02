@@ -19,7 +19,7 @@ pub use self::{
 use super::{
     Scene, Widget,
     markers::{self, Area, Icon, Marker, View},
-    modes::{self, Mode, Part},
+    modes::{Mode, Part},
     panel::Panel,
     values::Knows,
 };
@@ -189,7 +189,7 @@ impl Compass {
     fn show_markers<E: Host>(&mut self, scene: &mut Scene<'_, '_, E>) {
         let settings = *scene.reach.engine.compass();
         let direction = scene.reach.engine.direction();
-        let shows_cockpit = scene.reach.engine.modes().get().is_some_and(|modes| modes::shows_cockpit(modes));
+        let shows_cockpit = scene.reach.engine.sees_cockpit();
         let all = scene.reach.engine.markers().to_vec();
         let colors = scene.colors;
         let scale = Scale { half_width: self.half_width, beyond: settings.strip.beyond_edge };
