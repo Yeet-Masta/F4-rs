@@ -206,3 +206,159 @@ fn shuffled(count: usize, random: &mut Random) -> Vec<u32> {
     }
     order
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use f4_forms::{
+        condition::{Conditions, CountedConditions},
+        package::{Package, Procedure, ProcedureName, Step, StepKind, StepOrder, Steps},
+    };
+
+    use super::{
+        Outcome, Performer, Progress, Turn,
+        behavior::{Person, Request},
+        go_on,
+    };
+    use crate::packages::rules::flags::Manner;
+
+    const REPEATS: u32 = 1;
+    const NEEDS_ALL: u32 = 2;
+
+    /// Somebody whose procedures are known by their first input, and who notes what happens to them.
+    struct Actor {
+        manner: Manner,
+        random: Random,
+        /// Procedures that cannot be done now.
+        blocked: Vec<u8>,
+        /// What a procedure says, by its number. Others go on.
+        outcomes: Vec<(u8, Outcome)>,
+        notes: String,
+    }
+
+    impl Person for Actor {
+        fn manner(&mut self) -> &mut Manner {
+            &mut self.manner
+        }
+        fn reconsider_combat(&mut self) {}
+        fn is_fighting(&mut self) -> bool {
+            false
+        }
+        fn has_weapon_drawn(&self) -> bool {
+            false
+        }
+        fn follows_player(&mut self) -> bool {
+            false
+        }
+        fn request(&mut self, _: Request) {}
+    }
+
+    impl Performer for Actor {
+        type State = u8;
+
+        fn hold(&mut self, _: &Conditions) -> bool {
+            true
+        }
+        fn has_input(&mut self, input: u8) -> bool {
+            !self.blocked.contains(&input)
+        }
+        fn begin(&mut self, procedure: &Procedure) -> u8 {
+            procedure.inputs[0].unwrap()
+        }
+        fn go_on(&mut self, _: &Procedure, state: &mut u8, _: &mut Turn) -> Outcome {
+            self.notes += &format!("{state} ");
+            self.outcomes.iter().find(|(number, _)| number == state).map_or(Outcome::Continues, |&(_, outcome)| outcome)
+        }
+        fn stop(&mut self, state: u8) {
+            self.notes += &format!("-{state} ");
+        }
+        fn forget_sandbox_place(&mut self) {}
+        fn random(&mut self) -> &mut Random {
+            &mut self.random
+        }
+    }
+
+    fn actor(outcomes: &[(u8, Outcome)]) -> Actor {
+        Actor {
+            manner: Manner::from(&Package::default()),
+            random: Random::new(1),
+            blocked: Vec::new(),
+            outcomes: outcomes.to_vec(),
+            notes: String::new(),
+        }
+    }
+
+    fn step(what: StepKind) -> Step {
+        Step { conditions: CountedConditions::default(), what }
+    }
+
+    /// To sit somewhere. Its input has this number.
+    fn sit(number: u8, flags: u32) -> Step {
+        let mut procedure = Procedure::default();
+        (procedure.name, procedure.inputs) = (Some(ProcedureName::Sit), vec![Some(number)]);
+        procedure.flags = flags;
+        step(StepKind::Procedure(procedure))
+    }
+
+    /// Steps to sit somewhere, with the numbers from 0.
+    fn group(order: StepOrder, flags: u32, count: u8) -> Step {
+        let steps = (0..count).map(|number| sit(number, 0)).collect();
+        step(StepKind::Steps(Steps { order, flags, steps, changes: None }))
+    }
+
+    /// Goes on for a frame, and gives the notes of it.
+    fn frame(step: &Step, progress: &mut Option<Progress<u8>>, actor: &mut Actor, rechecks: bool) -> String {
+        go_on(&Package::default(), step, progress, actor, Turn { rechecks, ..Turn::default() });
+        std::mem::take(&mut actor.notes)
+    }
+
+    #[test]
+    fn a_sequence_has_one_step_in_each_frame() {
+        let (step, mut progress) = (group(StepOrder::Sequence, REPEATS, 3), None);
+        let mut actor = actor(&[(0, Outcome::Succeeded), (1, Outcome::Failed), (2, Outcome::Succeeded)]);
+        let notes: String = (0..4).map(|_| frame(&step, &mut progress, &mut actor, false)).collect();
+        assert_eq!(notes, "0 -0 1 -1 2 -2 0 -0 ");
+    }
+
+    #[test]
+    fn a_stack_goes_back_to_an_earlier_step_only_if_it_looks_again() {
+        let (step, mut progress) = (group(StepOrder::Stacked, 0, 2), None);
+        let mut actor = actor(&[]);
+        actor.blocked = vec![0];
+        assert_eq!(frame(&step, &mut progress, &mut actor, true), "1 ");
+        actor.blocked.clear();
+        assert_eq!(frame(&step, &mut progress, &mut actor, false), "1 ");
+        assert_eq!(frame(&step, &mut progress, &mut actor, true), "-1 0 ");
+    }
+
+    #[test]
+    fn steps_at_once_end_with_the_first_or_with_all() {
+        let outcomes = [(0, Outcome::Succeeded)];
+        // What comes after the one that ends the group has no turn in that frame.
+        let any = group(StepOrder::Simultaneous, 0, 2);
+        assert_eq!(frame(&any, &mut None, &mut actor(&outcomes), true), "0 ");
+        let all = group(StepOrder::Simultaneous, NEEDS_ALL, 2);
+        assert_eq!(frame(&all, &mut None, &mut actor(&outcomes), true), "0 1 ");
+    }
+
+    #[test]
+    fn steps_by_chance_all_have_their_turn_before_one_comes_again() {
+        let (step, mut progress) = (group(StepOrder::Random, REPEATS, 4), None);
+        let mut actor = actor(&[0, 1, 2, 3].map(|number| (number, Outcome::Succeeded)));
+        for _ in 0..20 {
+            let mut round: Vec<_> = (0..4).map(|_| frame(&step, &mut progress, &mut actor, false)).collect();
+            round.sort_unstable();
+            assert_eq!(round, ["0 -0 ", "1 -1 ", "2 -2 ", "3 -3 "]);
+        }
+    }
+
+    #[test]
+    fn whoever_leaves_does_not_finish_the_package() {
+        const ENDS_PACKAGE: u32 = 1;
+        let step = sit(0, ENDS_PACKAGE);
+        for (outcome, is_done) in [(Outcome::Succeeded, true), (Outcome::Failed, false), (Outcome::Left, false)] {
+            let turn = go_on(&Package::default(), &step, &mut None, &mut actor(&[(0, outcome)]), Turn::default());
+            assert_eq!(turn.is_done, is_done);
+        }
+    }
+}

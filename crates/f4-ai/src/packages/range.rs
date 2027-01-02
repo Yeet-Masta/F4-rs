@@ -89,6 +89,33 @@ impl Moment {
     }
 }
 
+/// How long a leader has to go on standing before somebody stops to range ahead.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Patience(Moment);
+
+impl Default for Patience {
+    fn default() -> Self {
+        Self(Moment::LONG_AGO)
+    }
+}
+
+impl Patience {
+    /// Looks at the leader in a frame. `leader_speed` is in game units for each second.
+    ///
+    /// `is_busy` tells whether one of the two is in a fight, or the follower does what the player told them.
+    pub fn look(&mut self, leader_speed: f32, is_busy: bool, habits: &Habits, now: f32) {
+        const STANDS: f32 = 5.0;
+        if leader_speed > STANDS || is_busy {
+            self.0 = Moment::after(now, habits.seconds_until_idle);
+        }
+    }
+
+    /// Whether the leader has stood for long enough.
+    pub fn is_over(self, now: f32) -> bool {
+        self.0.seconds_left(now) <= 0.0
+    }
+}
+
 mod saves {
     use f4_formats::Result;
     use f4_save::{Reader, Writer};

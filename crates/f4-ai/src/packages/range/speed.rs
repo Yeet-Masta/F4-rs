@@ -150,3 +150,19 @@ impl Gaits {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Chase, Pace, Sight};
+
+    #[test]
+    fn nobody_is_faster_on_the_screen_than_looks_right() {
+        let chase =
+            Chase { speed: 2.0, leader_speed: 2.0, distance: 2000.0, is_in_formation: false, sight: Sight::OnScreen };
+        // They want 2.5, and get (0.5 * 5 - 2 * 0.125) * 0.1 faster in a tenth of a second.
+        assert!((Pace::NORMAL.speed(&Chase { speed: 1.0, ..chase }, 0.1) - 1.7375).abs() < 1e-5);
+        assert_eq!(Pace::NORMAL.speed(&chase, 0.1), 2.15);
+        assert_eq!(Pace::NORMAL.speed(&Chase { sight: Sight::OffScreen, ..chase }, 0.1), 2.85);
+        assert_eq!(Pace::SNEAKING.speed(&chase, 0.1), 1.25);
+    }
+}

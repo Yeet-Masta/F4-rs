@@ -236,3 +236,47 @@ fn sort_up(followers: &mut [ActorKey], rank: &impl Fn(ActorKey) -> u32) {
     sort_up(before, rank);
     sort_up(&mut after[1..], rank);
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+    use f4_world::{ActorKey, Reference, References};
+
+    use super::{Formations, Place};
+
+    fn people<const COUNT: usize>() -> [ActorKey; COUNT] {
+        let mut references = References::default();
+        std::array::from_fn(|number| {
+            let reference = references.add(Reference::actor(FormId(number as u32 + 1))).unwrap();
+            references.actor(reference).unwrap()
+        })
+    }
+
+    #[test]
+    fn two_of_a_group_share_a_row() {
+        let [leader, first, second, third] = people();
+        let mut formations = Formations::default();
+        for (follower, group, spacing) in [(first, 1, 50.0), (second, 0, 30.0), (third, 1, 50.0)] {
+            formations.follow(follower, leader, group, spacing, 10.0, |_| true);
+        }
+        let place = |behind, side| Some(Place { behind, side });
+        assert_eq!(formations.place(second), place(30.0, 0.0));
+        let mut row = [first, third].map(|follower| formations.place(follower));
+        row.sort_unstable_by_key(|place| place.map(|place| place.side as i32));
+        assert_eq!(row, [place(80.0, -1.0), place(80.0, 1.0)]);
+    }
+
+    #[test]
+    fn who_says_nothing_for_two_seconds_is_out() {
+        let [leader, first, second] = people();
+        let mut formations = Formations::default();
+        formations.follow(first, leader, 0, 50.0, 10.0, |_| true);
+        formations.follow(second, leader, 0, 50.0, 11.5, |_| true);
+        assert!(formations.place(first).is_some() || formations.place(second).is_some());
+        formations.update(12.0, |_| true);
+        assert_eq!([first, second].map(|follower| formations.place(follower)), [None; 2]);
+        assert_eq!(formations.followers.len(), 1);
+        formations.update(13.5, |_| true);
+        assert_eq!(formations, Formations::default());
+    }
+}

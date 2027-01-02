@@ -5,14 +5,16 @@
 //! the frame, so both sides get the same ones as long as they ask the same.
 
 mod range;
+mod simple;
 
 use std::{
     cell::RefCell,
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     ffi::c_void,
     fs,
     ptr::null,
     sync::{MutexGuard, Once},
+    time::SystemTime,
 };
 
 use f4_ai::packages::{
@@ -23,14 +25,15 @@ use f4_ai::packages::{
         go_on,
         saves::{Keeper, Remembered},
         simple::Wait,
+        steps,
     },
 };
 use f4_core::random::Random;
 use f4_formats::plugin::{self, Field, Fields, GroupKind, Item, Items, Record, Tag};
 use f4_forms::{
-    Form, FormType,
+    Form, FormId, FormType, Link,
     condition::Conditions,
-    load_order::{Plugin, Slot},
+    load_order::{Found, LoadOrder, Plugin, Slot},
     package::{Package, Procedure, ProcedureName, Step, StepKind, StepOrder},
     record::Origin,
 };
@@ -1094,4 +1097,131 @@ fn saves_say_the_same_about_steps() {
         }
     }
     assert!(fitting > 100 && others > 100, "{fitting} {others}");
+}
+
+/// All packages of the owner, as the last plugin that has them says.
+fn load_packages() -> HashMap<FormId, Package> {
+    fn visit(items: Items<'_>, plugin: &Plugin, packages: &mut HashMap<FormId, Package>) {
+        for item in items {
+            match item.unwrap() {
+                Item::Record(record) if record.tag == PACKAGE => {
+                    let form = Form::<Package>::read(&record, Origin { plugin, texts: None }, None).unwrap().0;
+                    packages.insert(form.id, form.data);
+                }
+                Item::Record(_) => {}
+                Item::Group(group) if matches!(group.kind, GroupKind::Type(tag) if tag != PACKAGE) => {}
+                Item::Group(group) => visit(group.items, plugin, packages),
+            }
+        }
+    }
+    let contents: HashMap<String, Vec<u8>> = data::files("esm")
+        .into_iter()
+        .map(|path| (path.file_name().unwrap().to_str().unwrap().to_owned(), fs::read(path).unwrap()))
+        .collect();
+    let found = contents.iter().map(|(name, data)| Found {
+        name: name.clone(),
+        written: SystemTime::UNIX_EPOCH,
+        header: plugin::read(data).unwrap().0,
+    });
+    let order = LoadOrder::new(found.collect(), &[], "").unwrap();
+    let mut packages = HashMap::new();
+    for plugin in order.plugins() {
+        visit(plugin::read(&contents[&plugin.name]).unwrap().1, plugin, &mut packages);
+    }
+    packages
+}
+
+/// Somebody for whom all goes well.
+struct Anybody {
+    manner: Manner,
+    random: Random,
+}
+
+impl Person for Anybody {
+    fn manner(&mut self) -> &mut Manner {
+        &mut self.manner
+    }
+
+    fn reconsider_combat(&mut self) {}
+
+    fn is_fighting(&mut self) -> bool {
+        false
+    }
+
+    fn has_weapon_drawn(&self) -> bool {
+        false
+    }
+
+    fn follows_player(&mut self) -> bool {
+        false
+    }
+
+    fn request(&mut self, _: Request) {}
+}
+
+impl Performer for Anybody {
+    type State = Option<ProcedureName>;
+
+    fn hold(&mut self, _: &Conditions) -> bool {
+        true
+    }
+
+    fn has_input(&mut self, _: u8) -> bool {
+        true
+    }
+
+    fn begin(&mut self, procedure: &Procedure) -> Option<ProcedureName> {
+        procedure.name
+    }
+
+    fn go_on(&mut self, procedure: &Procedure, state: &mut Option<ProcedureName>, _: &mut Turn) -> Outcome {
+        assert_eq!(*state, procedure.name);
+        Outcome::Succeeded
+    }
+
+    fn stop(&mut self, _: Option<ProcedureName>) {}
+
+    fn forget_sandbox_place(&mut self) {}
+
+    fn random(&mut self) -> &mut Random {
+        &mut self.random
+    }
+}
+
+/// Every package of the owner has steps, its own or those of its template, and a way through them. The game knows all of
+/// their procedures.
+#[test]
+#[ignore = "needs the game's plugins"]
+fn every_package_has_steps() {
+    fn note(step: &Step, procedures: &mut BTreeMap<String, u32>) {
+        match &step.what {
+            StepKind::Procedure(procedure) => {
+                *procedures.entry(format!("{:?}", procedure.name.unwrap())).or_default() += 1;
+            }
+            StepKind::Steps(group) => group.steps.iter().for_each(|step| note(step, procedures)),
+        }
+    }
+
+    // The packages that count are those of the last plugin that has them.
+    let forms = load_packages();
+    let find = |link: Link<Package>| forms.get(&link.id);
+    let (mut procedures, mut without) = (BTreeMap::new(), Vec::new());
+    for (id, package) in &forms {
+        let Some(step) = steps(package, find) else {
+            without.push(*id);
+            continue;
+        };
+        note(step, &mut procedures);
+        // They can begin with them, and go on for a while.
+        let (mut ours, mut progress) = (Anybody { manner: Manner::from(package), random: Random::new(1) }, None);
+        for frame in 0..10 {
+            go_on(package, step, &mut progress, &mut ours, Turn { rechecks: frame % 2 == 0, ..Turn::default() });
+        }
+    }
+    println!("{} packages, {} without steps, and procedures {procedures:?}", forms.len(), without.len());
+    assert!(forms.len() > 4000);
+    // The owner's files have one package with nothing in it but its quest. Nobody can do it.
+    for id in without {
+        assert!(forms[&id].based_on.is_none() && forms[&id].inputs.is_empty(), "{id:?}");
+    }
 }

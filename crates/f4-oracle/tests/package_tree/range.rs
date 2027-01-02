@@ -7,7 +7,7 @@ use std::{cell::RefCell, collections::BTreeMap, ffi::c_void};
 
 use f4_ai::packages::{
     range::{
-        Habits, Inputs,
+        Habits, Inputs, Patience,
         course::{self, Action, Course, Pastime},
         formations::{Formations, Place},
         speed::{Chase, Gaits, Pace, Sight},
@@ -72,6 +72,11 @@ fn scene<R>(action: impl FnOnce(&mut Scene) -> R) -> R {
 
 fn did(what: Did) {
     scene(|scene| scene.did.push(what));
+}
+
+/// How often somebody was told to stop since the last time.
+pub(crate) fn take_stops() -> u32 {
+    scene(|scene| scene.did.drain(..).filter(|&did| did == Did::Stop).count()) as u32
 }
 
 /// Where the clock of the AI is, the time that the game runs in milliseconds, and how long a frame takes.
@@ -159,10 +164,10 @@ unsafe extern "win64" fn speed_of(movement: usize) -> f32 {
 unsafe extern "win64" fn save_form(buffer: usize, form: usize, _: u32) {
     // SAFETY: the game passes an actor, and a buffer with enough room, which has its data and the position there.
     unsafe {
-        let number: u32 = GameForm { address: form }.get(NUMBER);
+        let code = if form == 0 { [0; 3] } else { [0x40, 0, GameForm { address: form }.get::<u32>(NUMBER) as u8] };
         let buffer = GameForm { address: buffer };
         let position: u32 = buffer.get(0x14);
-        write(buffer.get(8), position as usize, [0x40, 0, number as u8]);
+        write(buffer.get(8), position as usize, code);
         write(buffer.address, 0x14, position + 3);
     }
 }
@@ -1046,4 +1051,63 @@ fn people_hurry_at_the_same_distance() {
     };
     // SAFETY: both take the process, the actor, the mode and a flag.
     unsafe { game.with_replaced(0x1_40e3_bc40, set_mode as *const c_void, compare) };
+}
+
+/// When somebody begins to do other things while the leader stands.
+#[test]
+#[ignore = "needs private/kit and private/pdb"]
+fn people_have_the_same_patience() {
+    const LOOK: usize = 0x1_4001_51e0;
+    const IS_OVER: usize = 0x1_40e7_9ea0;
+    const COMMANDED: usize = 0x1_40eb_5ce0;
+    /// Where the function that tells whether somebody is in a fight is in the table of actors.
+    const FIGHTS: usize = 0x7f0;
+    /// The part of a process that has the time.
+    const NEAR: usize = 0x8;
+    thread_local!(static COMMANDED_ACTOR: RefCell<usize> = const { RefCell::new(0) });
+    unsafe extern "win64" fn commanded(_: usize) -> usize {
+        COMMANDED_ACTOR.with_borrow(|&actor| actor)
+    }
+
+    let mut game = made_up_world();
+    // SAFETY: the function only takes the player, and nothing else here calls it.
+    unsafe { game.replace(COMMANDED, commanded as *const c_void) };
+    let mut over = 0;
+    for seed in 0..50 {
+        let habits = game.settings::<Habits>(seed);
+        let mut random = Random::new(seed + 1);
+        let theirs = Range::new(&game);
+        // SAFETY: the actors are those of `new_actor`, and the process has so much room.
+        let process: usize = unsafe { GameForm { address: theirs.follower }.get(super::PROCESS) };
+        let near = room(0x98);
+        // SAFETY: as above. This is long ago.
+        unsafe {
+            write(process, NEAR, near);
+            write(near, 0x464, f32::MIN);
+        }
+        let mut ours = Patience::default();
+        let mut now = 0.0;
+        for _ in 0..200 {
+            now += random.between(0.0, 3.0);
+            set_clock(&game, now);
+            let speed = [5.0, random.between(0.0, 20.0), 0.0, 0.0][random.below(4) as usize];
+            let busy = [(); 3].map(|()| random.below(12) == 0);
+            set_actor(theirs.leader, Vec3::ZERO, speed);
+            for (actor, fights) in [theirs.follower, theirs.leader].into_iter().zip(busy) {
+                // SAFETY: both have a table of their own with this place, and both functions have this signature.
+                unsafe {
+                    let class: usize = GameForm { address: actor }.get(0);
+                    write(class, FIGHTS, function(if fights { yes as *const c_void } else { no as *const c_void }));
+                }
+            }
+            COMMANDED_ACTOR.set(if busy[2] { theirs.follower } else { 0 });
+            theirs.call::<()>(&game, LOOK);
+            ours.look(speed, busy.contains(&true), &habits, now);
+            // SAFETY: the signature is that of the original.
+            let is_over = unsafe { game.function::<unsafe extern "win64" fn(usize) -> bool>(IS_OVER)(process) };
+            assert_eq!(ours.is_over(now), is_over, "seed {seed} at {now}");
+            over += u32::from(is_over);
+        }
+    }
+    assert!((1000..9000).contains(&over), "{over}");
 }
