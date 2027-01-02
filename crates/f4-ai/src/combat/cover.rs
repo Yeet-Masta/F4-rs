@@ -23,7 +23,7 @@ pub use self::{
     place::{CoverPlace, Enemy, Hidden, Leaner, PlaceFlags, PlaceKey, Stance},
     reservations::{Claim, Free, Reservations},
     search::{Candidate, Connected, CoverGround, CoverSearch, CoverWorld},
-    seeker::{Heights, Seeker, Wishes, height_in_steps},
+    seeker::{Build, Heights, Quarry, Seeker, Wishes, height_in_steps},
     stretches::{Offset, Stretch, StretchFlags},
 };
 
@@ -68,6 +68,12 @@ settings! {
         moved_time: f32 = Game("fCombatCoverObstacleMovedTime", 1.0),
         /// How far away all other enemies have to be.
         other_threats: f32 = Game("fCombatCoverSecondaryThreatMinDistance", 512.0),
+        /// Other enemies count if they were seen at most so many seconds ago.
+        others_time: f32 = Game("fCombatCoverSecondaryThreatLastSeenTime", 5.0),
+        /// Fighters aim at a part of the enemy that was seen at most so many seconds ago.
+        aim_time: f32 = Game("fCombatCoverLastVisibleLocationTime", 7.5),
+        /// That part has to be so near to where the enemy is now.
+        aim_distance: f32 = Game("fCombatCoverLastVisibleLocationDistance", 128.0),
         /// By how many degrees the enemy has to be farther in front than they have to be for cover in use.
         angle_margin: f32 = Game("fCombatCoverSearchCheckAngleOffset", 5.0),
         /// Cover that protects somebody who crouches has at least this part of their height.
@@ -89,6 +95,18 @@ settings! {
         same_edge: f32 = Game("fCombatCoverCheckCoverEdgeVertexThreshold", 4.0),
         /// Only at cover that is narrower than so many times their radius do fighters change the side.
         side_change_width: f32 = Game("fCombatCoverLocationUpdateActorRadiusMult", 4.0),
+    }
+}
+
+impl CoverSettings {
+    /// How old what the group saw of other enemies can be, in seconds.
+    pub fn others_time(&self) -> f32 {
+        self.others_time
+    }
+
+    /// How old what somebody saw of the enemy can be, in seconds, for others to aim there.
+    pub fn aim_time(&self) -> f32 {
+        self.aim_time
     }
 }
 

@@ -1,16 +1,30 @@
 //! Fighters who look for cover, in both programs.
 
 use f4_ai::combat::{
-    cover::{CoverSettings, Edge, Heights, Seeker, Stretch, Wishes},
+    cover::{Build, CoverSettings, Edge, Heights, Quarry, Seeker, Stretch, Wishes},
     formulas::Range,
+    state::{Report, TargetSight, Trace, Traces},
 };
 use f4_core::random::Random;
 use f4_navigation::Location;
-use f4_oracle::{game::Game, records::GameForm};
-use f4_world::ActorKey;
+use f4_oracle::{
+    game::{Game, game},
+    records::GameForm,
+};
+use f4_world::{
+    ActorKey,
+    time::{Clock, TimeStamp},
+};
 use glam::Vec3;
 
-use crate::{edges::is_broken, ground::Ground, room, world::Maps};
+use crate::{
+    actor::{self, Answers, Knows},
+    edges::is_broken,
+    fighting::NOW,
+    ground::Ground,
+    room,
+    world::Maps,
+};
 
 /// Objects count those that use them at 8. With so many, the game never frees one.
 pub const MANY_USERS: u32 = 1 << 20;
@@ -163,16 +177,8 @@ pub fn any_seeker(place: Vec3, threat: Vec3, settings: &CoverSettings, random: &
     /// What the original's behaviors ask for, and some more.
     const WISHES: [u32; 9] = [0x201, 0x201, 0x201, 0x205, 0x102, 6, 1, 7, 0x801];
     let mut wishes = Wishes::from_bits_retain(WISHES[random.below(9) as usize]);
-    let can_lean = random.below(3) != 0 && !wishes.contains(Wishes::KEEP_OFF);
-    wishes.set(Wishes::CAN_LEAN, can_lean);
     wishes.set(Wishes::KEEP_SIDE, random.below(8) == 0);
-    let size = [0.5, 1.0, 1.0, 1.3][random.below(4) as usize] * (0.9 + random.unit() * 0.2);
-    let tall = [128.0, 80.0, 50.0, 64.0, 70.0, 120.0].map(|height| height * size);
-    let tall = if random.below(6) == 0 { [tall[0]; 6] } else { tall };
-    let over = [Some(44.0 * size), can_lean.then_some(90.0 * size)];
-    let over = if random.below(8) == 0 { [None, None] } else { over };
-    let reach =
-        |random: &mut Random| can_lean.then(|| if random.below(12) == 0 { -1.0 } else { random.between(5.0, 60.0) });
+    let build = any_build(random);
     let away = place.distance(threat);
     let range = |random: &mut Random| {
         let min = if random.below(2) == 0 { 0.0 } else { away * random.unit() };
@@ -182,20 +188,41 @@ pub fn any_seeker(place: Vec3, threat: Vec3, settings: &CoverSettings, random: &
     let offset = |random: &mut Random| {
         Vec3::new(random.signed_unit(), random.signed_unit(), random.signed_unit() * 0.1) * 1500.0
     };
-    Seeker {
-        actor: ActorKey::default(),
-        wishes,
-        liked: range(random),
-        possible: range(random),
-        radius: [15.0, 24.0, 32.0, 32.0, 60.0][random.below(5) as usize] * (0.9 + random.unit() * 0.2),
-        high_reach: reach(random),
-        low_reach: reach(random),
+    let sight = TargetSight { report: Report { is_known: true, ..Report::NOTHING }, ..TargetSight::UNKNOWN };
+    let others: Vec<_> = (0..others).map(|_| threat + offset(random)).collect();
+    let enemy = Quarry {
+        place: threat,
+        sight: &sight,
+        traces: None,
+        seen_by_group: None,
+        aim_offset: Vec3::Z * 60.0,
+        others: &others,
+        now: Clock::default(),
+    };
+    let seeker =
+        Seeker::new(ActorKey::default(), place, wishes, [range(random), range(random)], &build, &enemy, settings);
+    // Aims far to the side make more places possible.
+    Seeker { aims_at: threat + Vec3::Z * 60.0, ..seeker }
+}
+
+/// How anybody could be built.
+pub fn any_build(random: &mut Random) -> Build {
+    let size = [0.5, 1.0, 1.0, 1.3][random.below(4) as usize] * (0.9 + random.unit() * 0.2);
+    let tall = [128.0, 80.0, 50.0, 64.0, 70.0, 120.0].map(|height| height * size);
+    let has_weapon = random.below(8) != 0;
+    let mut reach = |usual: f32| if has_weapon && random.below(12) != 0 { usual } else { 0.0 };
+    let weapon = [0.0, reach(44.0 * size), 0.0, reach(90.0 * size), reach(25.0 * size), reach(40.0 * size)];
+    let head = [None, Some(70.0 * size), None, Some(-3.0), Some(8.0 * size), None];
+    let weapon = [0, 1, 2, 3, 4, 5].map(|stance| weapon[stance] * (0.5 + random.unit()));
+    Build {
+        tall: if random.below(6) == 0 { [tall[0]; 6] } else { tall },
+        hovers: if random.below(8) == 0 { random.signed_unit() * 50.0 } else { 0.0 },
+        width: [30.0, 48.0, 64.0, 64.0, 120.0][random.below(5) as usize] * (0.9 + random.unit() * 0.2),
+        length: random.between(10.0, 40.0),
         speed: random.between(100.0, 500.0),
-        heights: Heights::new(tall, over, can_lean || wishes.contains(Wishes::SHOOT), settings),
-        place,
-        threat,
-        aims_at: threat + Vec3::Z * 60.0,
-        other_threats: (0..others).map(|_| threat + offset(random)).collect(),
+        can_lean: random.below(3) != 0,
+        weapon,
+        head,
     }
 }
 
@@ -288,4 +315,80 @@ pub struct GameCandidate {
     pub edge: GameEdge,
     pub stretch: GameStretch,
     pub offset: f32,
+}
+
+fn any_place(around: Vec3, far: f32, random: &mut Random) -> Vec3 {
+    around + Vec3::new(random.signed_unit(), random.signed_unit(), random.signed_unit()) * far
+}
+
+/// Lets both programs make somebody who looks for cover out of an actor and what they know.
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_need_the_same_cover() {
+    let mut game = game();
+    actor::prepare(&mut game);
+    let settings: CoverSettings = game.settings(0);
+    // SAFETY: the game has the time there.
+    unsafe { *game.global::<f32>(0x1_45ac_7a08) = NOW };
+    let mut random = Random::new(42);
+    let mut counts = [0; 3];
+    for _ in 0..3000 {
+        let build = any_build(&mut random);
+        let (place, enemy) = (any_place(Vec3::ZERO, 2000.0, &mut random), any_place(Vec3::ZERO, 2000.0, &mut random));
+        let mut is = || random.below(3) != 0;
+        let report = Report {
+            is_detected: is(),
+            is_lost: is(),
+            is_known: is(),
+            is_suspected: is(),
+            is_investigated: false,
+            is_confirmed: false,
+            ..Report::NOTHING
+        };
+        let mut now = Clock::default();
+        now.advance(NOW);
+        let sight = TargetSight {
+            report,
+            visible_place: if random.below(6) == 0 { Vec3::ZERO } else { any_place(enemy, 150.0, &mut random) },
+            seen_at: TimeStamp::from_now([-1.0, -7.5, -20.0][random.below(3) as usize], now),
+            ..TargetSight::UNKNOWN
+        };
+        let known = Trace { place: any_place(enemy, 500.0, &mut random), at: TimeStamp::now(now) };
+        let traces = (random.below(3) != 0).then_some(Traces { known, attacked: Trace::default() });
+        let seen_by_group = (random.below(2) == 0).then(|| any_place(enemy, 150.0, &mut random));
+        let aim_offset = Vec3::new(1.0, 2.0, 70.0);
+        let knows = Knows { suspected: sight.suspected_place(enemy, traces.as_ref()), seen_by_group, aim_offset };
+        actor::set_answers(Answers {
+            half_width: build.width * 0.5,
+            length: build.length,
+            build,
+            knows,
+            ..actor::answers()
+        });
+        let ranges = [(); 2].map(|()| Range { min: random.between(0.0, 500.0), max: random.between(500.0, 3000.0) });
+        let wishes = [0x201, 0x205, 0x102, 6, 1, 0x40002][random.below(6) as usize];
+        let quarry = Quarry {
+            place: enemy,
+            sight: &sight,
+            traces: traces.as_ref(),
+            seen_by_group,
+            aim_offset,
+            others: &[],
+            now,
+        };
+        let wanted = Wishes::from_bits_retain(wishes);
+        let ours = Seeker::new(ActorKey::default(), place, wanted, ranges, &build, &quarry, &settings);
+        let in_game = ranges.map(|range| [range.min, range.max]);
+        let theirs = actor::search_data(&mut game, wishes, in_game, (&sight, now), [place, enemy]);
+        let words = |seeker: GameSeeker| {
+            // SAFETY: it is made of plain numbers, and has no gaps up to the list of others.
+            unsafe { std::mem::transmute::<GameSeeker, [u32; 30]>(seeker) }
+                .map(|word| if word == 1 << 31 { 0 } else { word })
+        };
+        assert_eq!(words(game_seeker(&ours))[..21], words(theirs)[..21], "{ours:#?} {theirs:#?} {build:?} {quarry:?}");
+        counts[0] += usize::from(ours.aims_at == sight.visible_place);
+        counts[1] += usize::from(Some(ours.aims_at) == seen_by_group);
+        counts[2] += usize::from(ours.wishes.contains(Wishes::ENEMY_IS_LOST));
+    }
+    assert!(counts.iter().all(|&count| count > 50), "{counts:?}");
 }

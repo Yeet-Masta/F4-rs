@@ -47,6 +47,7 @@ fn any_enemy(place: &CoverPlace, random: &mut Random) -> Answers {
         reach: random.between(-40.0, 60.0),
         can_hit: random.below(4) != 0,
         angles: None,
+        ..answers()
     }
 }
 

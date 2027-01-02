@@ -1,11 +1,14 @@
 //! Somebody who looks for cover: how large they are, what they can do there, and what they are afraid of.
 
 use bitflags::bitflags;
-use f4_world::ActorKey;
-use glam::Vec3;
+use f4_world::{ActorKey, time::Clock};
+use glam::{Vec2, Vec3};
 
-use super::{CoverSettings, Kind, edges::LEDGE_HEIGHT};
-use crate::combat::formulas::Range;
+use super::{CoverSettings, Kind, Stance, edges::LEDGE_HEIGHT};
+use crate::combat::{
+    formulas::Range,
+    state::{TargetSight, Traces},
+};
 
 bitflags! {
     /// What somebody wants of cover, and what they can do there. Saves have these numbers.
@@ -25,8 +28,8 @@ bitflags! {
         const ONLY_HIGH = 1 << 11;
         /// They can lean on cover. This follows from what they are.
         const CAN_LEAN = 1 << 16;
-        /// They go from cover to cover on a way. The enemy counts as being a little ahead on it.
-        const IS_ON_WAY = 1 << 17;
+        /// The enemy got lost. Whoever goes from cover to cover then hides from what is ahead on the way.
+        const ENEMY_IS_LOST = 1 << 17;
         /// Once they are there, they do not change the side.
         const KEEP_SIDE = 1 << 18;
     }
@@ -53,12 +56,13 @@ pub struct Heights {
     pub crouched: u8,
 }
 
+/// The size of a step of heights, in game units.
+const STEP: f32 = 8.0;
+
 /// A height in the steps in which meshes have it. One that is missing or negative is the greatest number.
 ///
 /// `is_needed` is for what cover has to hide: that is rounded up, unless it is nearly the lower step.
 pub fn height_in_steps(height: f32, is_needed: bool) -> u8 {
-    /// The size of a step in game units.
-    const STEP: f32 = 8.0;
     /// So much of a step does not count.
     const SLACK: f32 = 0.25;
     /// The greatest height that a mesh can have.
@@ -73,26 +77,93 @@ pub fn height_in_steps(height: f32, is_needed: bool) -> u8 {
 }
 
 impl Heights {
-    /// The heights for an actor who is so tall in each [stance](super::Stance). `over` is how high they shoot over very
-    /// low cover and over low cover, if they can.
-    pub fn new(tall: [f32; 6], over: [Option<f32>; 2], leans: bool, settings: &CoverSettings) -> Self {
-        let [standing, crouched, _, low, _, high] = tall;
+    /// The heights for somebody who `leans` on cover, or does as if. Their weapon or eyes are `over` very low and low cover.
+    fn new(build: &Build, over: [f32; 2], leans: bool, settings: &CoverSettings) -> Self {
+        let tall = |stance: Stance| build.tall[stance as usize] + build.hovers.max(0.0);
         let needed = |height| height_in_steps(height, true);
-        let [very_low, mid] = over.map(|height| height_in_steps(height.unwrap_or(-1.0), false));
-        let as_crouched = needed(crouched);
-        let low_height = if leans { needed(low) } else { as_crouched };
-        // At least a step higher than what one can shoot over.
-        let least_mid = low_height.wrapping_add(8);
+        let [very_low, mid] = over.map(|height| height_in_steps(height, false));
+        let (standing, crouched) = (needed(tall(Stance::Standing)), needed(tall(Stance::Crouched)));
+        let low = if leans { needed(tall(Stance::Low)) } else { crouched };
+        // At least a step higher than what one can lean on.
+        let least_mid = low.wrapping_add(STEP as u8);
         Self {
-            least: needed(settings.least_part * crouched),
+            least: needed(settings.least_part * tall(Stance::Crouched)),
             very_low,
-            low: low_height,
-            low_narrow: if leans { needed(settings.narrow_part * low) } else { as_crouched },
+            low,
+            low_narrow: if leans { needed(settings.narrow_part * tall(Stance::Low)) } else { crouched },
             mid: mid.max(least_mid),
-            high: if leans { needed(high) } else { needed(standing) },
-            standing: needed(standing),
-            crouched: as_crouched,
+            high: if leans { needed(tall(Stance::High)) } else { standing },
+            standing,
+            crouched,
         }
+    }
+}
+
+/// How somebody is built.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Build {
+    /// How tall they are in each [`Stance`].
+    pub tall: [f32; 6],
+    /// How high above the ground they fly, or 0.
+    pub hovers: f32,
+    /// How wide they are.
+    pub width: f32,
+    /// How far they reach forward.
+    pub length: f32,
+    /// How fast they run, in game units in a second.
+    pub speed: f32,
+    /// Whether there are animations that let them lean on cover.
+    pub can_lean: bool,
+    /// Where their weapon is in each [`Stance`]: how far to the side in those past an end of cover, and how high in all
+    /// others. Nothing above 0 stands for no weapon.
+    pub weapon: [f32; 6],
+    /// The same for their head, as far as the animations say so.
+    pub head: [Option<f32>; 6],
+}
+
+impl Build {
+    /// Where their weapon is in a stance, or their head if it is enough to look. It is negative if there is neither.
+    fn reach(&self, stance: Stance, wishes: Wishes) -> f32 {
+        let (weapon, head) = (self.weapon[stance as usize], self.head[stance as usize]);
+        let head = head.filter(|&head| wishes.contains(Wishes::LOOK) && head > 0.0);
+        if weapon > 0.0 { weapon } else { head.unwrap_or(-1.0) }
+    }
+}
+
+/// What a fighter knows of the enemy from whom they want to hide.
+#[derive(Clone, Copy, Debug)]
+pub struct Quarry<'a> {
+    /// Where the enemy is.
+    pub place: Vec3,
+    /// What the fighter knows of them.
+    pub sight: &'a TargetSight,
+    /// Where the group had them last.
+    pub traces: Option<&'a Traces>,
+    /// Where somebody of the group saw a part of them, at most [so many seconds](CoverSettings::aim_time) ago.
+    pub seen_by_group: Option<Vec3>,
+    /// Where one aims at them, as seen from where they stand.
+    pub aim_offset: Vec3,
+    /// Where other enemies were seen, at most [so many seconds](CoverSettings::others_time) ago.
+    pub others: &'a [Vec3],
+    /// Now.
+    pub now: Clock,
+}
+
+impl Quarry<'_> {
+    /// The point at which somebody aims who believes the enemy to be at a place. A part of them that was seen a short while ago
+    /// counts if it is still about there.
+    fn aims_at(&self, threat: Vec3, settings: &CoverSettings) -> Vec3 {
+        let seen = if !self.sight.report.is_known {
+            None
+        } else if self.sight.seen_at.elapsed(self.now) < settings.aim_time {
+            Some(self.sight.visible_place)
+        } else {
+            self.seen_by_group
+        };
+        let is_near = |seen: &Vec3| {
+            *seen != Vec3::ZERO && (*seen - threat).truncate().abs().cmplt(Vec2::splat(settings.aim_distance)).all()
+        };
+        seen.filter(is_near).unwrap_or(threat + self.aim_offset)
     }
 }
 
@@ -128,6 +199,44 @@ pub struct Seeker {
 }
 
 impl Seeker {
+    /// Somebody with wishes, who would like to be in one range from the enemy, and can be in another one.
+    pub fn new(
+        actor: ActorKey,
+        place: Vec3,
+        mut wishes: Wishes,
+        [mut liked, mut possible]: [Range; 2],
+        build: &Build,
+        enemy: &Quarry<'_>,
+        settings: &CoverSettings,
+    ) -> Self {
+        let report = &enemy.sight.report;
+        let can_lean = build.can_lean && !wishes.contains(Wishes::KEEP_OFF);
+        wishes.set(Wishes::CAN_LEAN, can_lean);
+        wishes.set(Wishes::ENEMY_IS_LOST, report.is_lost && !report.is_suspected);
+        let reach = |stance| build.reach(stance, wishes);
+        let leaning_reach = |stance| can_lean.then(|| reach(stance));
+        let over = [reach(Stance::Crouched), leaning_reach(Stance::Low).unwrap_or(f32::MAX)];
+        if !report.is_known {
+            (liked.min, possible.min) = (0.0, 0.0);
+        }
+        let threat = enemy.sight.place(enemy.place, enemy.traces);
+        Self {
+            actor,
+            wishes,
+            liked,
+            possible,
+            radius: (build.width * 0.5).max(build.length),
+            high_reach: leaning_reach(Stance::High),
+            low_reach: leaning_reach(Stance::Mid),
+            speed: build.speed,
+            heights: Heights::new(build, over, can_lean || wishes.contains(Wishes::SHOOT), settings),
+            place,
+            threat,
+            aims_at: if wishes.contains(Wishes::SHOOT) { enemy.aims_at(threat, settings) } else { Vec3::ZERO },
+            other_threats: enemy.others.to_vec(),
+        }
+    }
+
     pub(super) fn can_lean(&self) -> bool {
         self.wishes.contains(Wishes::CAN_LEAN)
     }

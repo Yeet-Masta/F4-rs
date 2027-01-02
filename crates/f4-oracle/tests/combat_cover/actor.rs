@@ -9,11 +9,15 @@ use std::{
     },
 };
 
-use f4_ai::combat::cover::{Side, Stance};
+use f4_ai::combat::{
+    cover::{Build, Side, Stance},
+    state::TargetSight,
+};
 use f4_oracle::{game::Game, records::GameForm};
+use f4_world::time::Clock;
 use glam::Vec3;
 
-use crate::room;
+use crate::{fighting::NOW, room, seekers::GameSeeker};
 
 /// What the actor and the enemy are like.
 #[derive(Clone, Copy, Debug)]
@@ -27,10 +31,31 @@ pub struct Answers {
     pub half_width: f32,
     pub length: f32,
     pub reach: f32,
+    pub build: Build,
+    pub knows: Knows,
     pub can_hit: bool,
     /// The angles that the game has set.
     pub angles: Option<[f32; 2]>,
 }
+
+/// What a fighter and their group know of the enemy.
+#[derive(Clone, Copy, Debug)]
+pub struct Knows {
+    pub suspected: Option<Vec3>,
+    pub seen_by_group: Option<Vec3>,
+    pub aim_offset: Vec3,
+}
+
+const NOBODY: Build = Build {
+    tall: [0.0; 6],
+    hovers: 0.0,
+    width: 0.0,
+    length: 0.0,
+    speed: 0.0,
+    can_lean: false,
+    weapon: [0.0; 6],
+    head: [None; 6],
+};
 
 static ANSWERS: Mutex<Answers> = Mutex::new(Answers {
     enemy: Vec3::ZERO,
@@ -41,6 +66,8 @@ static ANSWERS: Mutex<Answers> = Mutex::new(Answers {
     half_width: 0.0,
     length: 0.0,
     reach: 0.0,
+    build: NOBODY,
+    knows: Knows { suspected: None, seen_by_group: None, aim_offset: Vec3::ZERO },
     can_hit: false,
     angles: None,
 });
@@ -117,6 +144,146 @@ extern "win64" fn reach(_: usize, _: u32, _: usize) -> f32 {
     answers().reach
 }
 
+/// What a fighter is asked when they look for cover.
+mod asked {
+    use super::{Vec3, answers};
+
+    /// `Actor::GetFireLocationHorizontalOffset`, and the same for the height.
+    pub unsafe extern "win64" fn weapon(_: usize, _: u32, stance: *const u8) -> f32 {
+        // SAFETY: the game gives a stance.
+        answers().build.weapon[usize::from(unsafe { *stance })]
+    }
+
+    /// `Actor::GetStanceLocationOffset`.
+    pub unsafe extern "win64" fn head(_: usize, part: u32, stance: *const u8, place: *mut [f32; 3]) -> bool {
+        assert_eq!(part, 0);
+        // SAFETY: the game gives a stance, and room for a place.
+        unsafe {
+            let Some(head) = answers().build.head[usize::from(*stance)] else { return false };
+            *place = [head; 3];
+        }
+        true
+    }
+
+    /// `Actor::CanEnterCover`, and whether they fly, which is a function of their class.
+    pub extern "win64" fn can_lean(_: usize) -> bool {
+        answers().build.can_lean
+    }
+
+    pub extern "win64" fn flies(_: usize) -> bool {
+        answers().build.hovers > 0.0
+    }
+
+    /// `Actor::GetFloatHeight`.
+    pub extern "win64" fn hovers(_: usize) -> f32 {
+        answers().build.hovers
+    }
+
+    /// `CombatPath::CalculateSpeed`.
+    pub extern "win64" fn speed(_: usize, _: u32) -> f32 {
+        answers().build.speed
+    }
+
+    /// `Actor::GetStanceHeights`. The list has room for six in itself.
+    pub unsafe extern "win64" fn tall(_: usize, list: *mut u8) {
+        // SAFETY: the game gives such a list.
+        unsafe { list.add(8).cast::<[f32; 6]>().write(answers().build.tall) };
+    }
+
+    /// `CombatState::GetTargetLastSuspectedLocation`.
+    pub unsafe extern "win64" fn suspected(_: usize, place: *mut [f32; 3]) -> bool {
+        let suspected = answers().knows.suspected;
+        if let Some(suspected) = suspected {
+            // SAFETY: the game gives room for a place.
+            unsafe { *place = suspected.into() };
+        }
+        suspected.is_some()
+    }
+
+    /// `CombatGroup::GetTargetLastVisibleLocation`.
+    pub unsafe extern "win64" fn seen_by_group(_: usize, _: usize, place: *mut [f32; 3], _: f32) -> bool {
+        let seen = answers().knows.seen_by_group;
+        if let Some(seen) = seen {
+            // SAFETY: as above.
+            unsafe { *place = seen.into() };
+        }
+        seen.is_some()
+    }
+
+    /// `CombatGroup::BuildTargetLastSeenLocationArray`, without anybody else.
+    pub extern "win64" fn others(_: usize, _: usize, _: f32, _: usize) {}
+
+    /// `CombatUtilities::GetTargetAttackOffset`.
+    pub unsafe extern "win64" fn aim_offset(place: *mut [f32; 3], _: usize, _: u32) -> *mut [f32; 3] {
+        let offset: Vec3 = answers().knows.aim_offset;
+        // SAFETY: as above.
+        unsafe { *place = offset.into() };
+        place
+    }
+}
+
+/// Lets the game make a `CombatCoverSearchData` from an actor here. The flags are what the state knows from 0x20 on.
+pub fn search_data(
+    game: &mut Game,
+    wishes: u32,
+    ranges: [[f32; 2]; 2],
+    (sight, now): (&TargetSight, Clock),
+    places: [Vec3; 2],
+) -> GameSeeker {
+    const CREATE: usize = 0x1_4100_90e0;
+    const PLACE: usize = 0xd0;
+    /// Where a controller has the state, the fighter and the target.
+    const STATE: usize = 0x48;
+    const PEOPLE: usize = 0x178;
+    /// Where the state has what is known, and where and when the target was seen.
+    const REPORT: usize = 0x20;
+    const SEEN: usize = 0x3c;
+    type Create = unsafe extern "win64" fn(*mut GameSeeker, usize, u32, *const [f32; 2], *const [f32; 2]) -> usize;
+    let people = places.map(|place| {
+        let person = object(0x600, asked::flies as *const () as usize);
+        // SAFETY: there is room for this.
+        unsafe { person.add(PLACE).cast::<[f32; 3]>().write(place.into()) };
+        person.expose_provenance()
+    });
+    let (controller, state) = (object(0x300, 0), object(0x200, 0));
+    let report = &sight.report;
+    let stand_ins: [(usize, *const c_void); 11] = [
+        (0x1_40e0_4a80, asked::weapon as *const c_void),
+        (0x1_40e0_4b60, asked::weapon as *const c_void),
+        (0x1_40e0_4ce0, asked::head as *const c_void),
+        (0x1_40e0_4140, asked::can_lean as *const c_void),
+        (0x1_40d8_6820, asked::hovers as *const c_void),
+        (0x1_411d_ac00, asked::speed as *const c_void),
+        (0x1_40d8_6c70, asked::tall as *const c_void),
+        (0x1_4108_d640, asked::suspected as *const c_void),
+        (0x1_4102_8af0, asked::seen_by_group as *const c_void),
+        (0x1_4102_8eb0, asked::others as *const c_void),
+        (0x1_410a_ed20, asked::aim_offset as *const c_void),
+    ];
+    let mut data = std::mem::MaybeUninit::<GameSeeker>::zeroed();
+    // SAFETY: there is room for all of this, and the signatures are those of the original.
+    unsafe {
+        state.add(REPORT).cast::<[bool; 4]>().write([
+            report.is_detected,
+            report.is_lost,
+            report.is_known,
+            report.is_suspected,
+        ]);
+        state.add(SEEN).cast::<[f32; 3]>().write(sight.visible_place.into());
+        state.add(SEEN + 0xc).cast::<f32>().write(NOW - sight.seen_at.elapsed(now));
+        controller.add(STATE).cast::<usize>().write(state.expose_provenance());
+        controller.add(PEOPLE).cast::<[usize; 2]>().write(people);
+        for (address, function) in stand_ins {
+            game.replace(address, function);
+        }
+        let create: Create = game.function(CREATE);
+        create(data.as_mut_ptr(), controller.expose_provenance(), wishes, &ranges[0], &ranges[1]);
+        // Others ask for one reach only.
+        game.replace(0x1_40e0_4a80, reach as *const c_void);
+        data.assume_init()
+    }
+}
+
 /// The check of an aim controller whether a place will do.
 extern "win64" fn can_hit(_: usize, _: usize, _: usize) -> bool {
     answers().can_hit
@@ -166,7 +333,7 @@ pub fn prepare(game: &mut Game) {
 /// Room for an object whose functions are all the same one.
 fn object(size: usize, function: usize) -> *mut u8 {
     let object = Box::leak(room(size)).as_mut_ptr().cast::<u8>();
-    let functions = vec![function; 64].leak().as_ptr().expose_provenance();
+    let functions = vec![function; 128].leak().as_ptr().expose_provenance();
     // SAFETY: there is room for the address.
     unsafe { object.cast::<usize>().write(functions) };
     object

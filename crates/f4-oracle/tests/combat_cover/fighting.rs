@@ -16,7 +16,7 @@ use crate::{INFO, world::Maps};
 pub static SEARCH: AtomicU32 = AtomicU32::new(0);
 
 /// The time in the game.
-const NOW: f32 = 1000.0;
+pub const NOW: f32 = 1000.0;
 
 /// The questions that get made-up answers.
 #[derive(Clone, Copy, Debug)]
