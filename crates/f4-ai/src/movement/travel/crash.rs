@@ -68,8 +68,9 @@ pub fn fall(
 }
 
 fn errand(goer: &Goer, radius: f32, ground: Vec3) -> Errand {
-    /// As fast as they can fly without hurry, and that is also how fast they are at the ground.
+    /// As fast as they can without a sprint.
     const PACE: f32 = 2.0;
+    /// How fast they still are at the ground.
     const END_PACE: f32 = 1.0;
 
     let start = Start { position: goer.position, place: goer.place, heading: None };

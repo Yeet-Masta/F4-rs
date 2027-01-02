@@ -10,7 +10,7 @@
 //! | [`crash`] | Falling out of the sky |
 //! | [`news`] | New paths, collisions, and legs that change their direction |
 //! | [`doors`] | Doors on the way |
-//! | [`leap`] | Being put to another place at once |
+//! | [`leap`] | Being put to another place at once, alone or with everybody who belongs to somebody |
 //! | [`safe_place`] | A place where one can stand, for who was put somewhere |
 //! | [`spot`] | On which triangle somebody stands |
 //! | [`on_mesh`] | Walking without the physics, far away |

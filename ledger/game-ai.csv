@@ -7571,7 +7571,7 @@ address,status,rust_path,note
 0x140d85f40,todo,,
 0x140d864d0,dropped,,"f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out"
 0x140d86500,ported,f4_ai::movement::travel::goer::path_radius,crates/f4-oracle/tests/actor_travel/requests.rs::people_of_all_races_ask_for_the_same_ways
-0x140d86550,todo,,
+0x140d86550,dropped,,a product of two fields; `Goer::flight_radius` gets it
 0x140d86590,dropped,,"f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out"
 0x140d865d0,dropped,,"f4_ai::values::Sizes has it as a field, and f4_ai::values::Body works it out"
 0x140d86610,dropped,,only passes the call on
