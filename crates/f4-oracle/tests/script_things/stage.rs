@@ -18,11 +18,13 @@ pub struct Side {
     /// What it wrote into the log: how bad it is, and the text.
     pub complaints: Vec<(u32, String)>,
     asked: HashMap<String, u32>,
+    /// Whether aliases link things already.
+    pub has_aliases: bool,
 }
 
 impl Side {
     pub fn new(seed: u32) -> Self {
-        Self { seed, ..Self::default() }
+        Self { seed, has_aliases: true, ..Self::default() }
     }
 
     /// Writes down that something is done.

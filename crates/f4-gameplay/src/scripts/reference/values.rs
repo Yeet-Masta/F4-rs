@@ -258,3 +258,23 @@ fn cripple(world: &mut impl Values, who: ActorKey, condition: Link<Value>) {
         world.cripple(who, Blow::Part(part));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{Form, FormId, actor_value::ActorValue};
+
+    use super::is_allowed;
+
+    #[test]
+    fn choices_are_whole_and_not_too_high() {
+        const IS_CHOICE: u32 = 1 << 2;
+        // How aggressive somebody is, which goes from 0 to 3.
+        let value =
+            |flags| Form { id: FormId(700), data: ActorValue { flags, ..ActorValue::default() }, ..Form::default() };
+        let allowed = |number| is_allowed(&value(IS_CHOICE), number);
+        assert_eq!([0.0, 3.0, 4.0, 1.5, 3e9].map(allowed), [true, true, false, false, false]);
+        // The original does not refuse these either.
+        assert_eq!([-1.0, f32::NAN].map(allowed), [true; 2]);
+        assert!(is_allowed(&value(0), 1.5));
+    }
+}

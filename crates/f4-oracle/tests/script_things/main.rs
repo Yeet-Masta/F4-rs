@@ -4,6 +4,8 @@
 //! The game makes the references, and its own functions fill them. What lies outside of these functions, such as
 //! whether somebody is dead, answers both sides alike, and what they do there is written down and compared.
 
+use std::collections::BTreeMap;
+
 use f4_core::random::Random;
 use f4_forms::{FormId, Link};
 use f4_gameplay::scripts::reference::{self, ObjectReference, activity::PlaceUse, keywords::KeywordChanges};
@@ -34,7 +36,7 @@ use self::{
 };
 
 /// Things that the game made, which are in no cell here.
-const MADE: [FormId; 2] = [FormId(0xff00_0800), FormId(0xff00_0801)];
+const MADE: [FormId; 3] = [FormId(0xff00_0800), FormId(0xff00_0801), FormId(0xff00_0802)];
 /// The one who carries items, and the items with their numbers.
 const OWNER: FormId = FormId(0xc03);
 const ITEMS: [(u16, FormId); 3] = [(1, BASES[0].1), (2, BASES[0].1), (5, BASES[3].1)];
@@ -42,6 +44,18 @@ const ITEMS: [(u16, FormId); 3] = [(1, BASES[0].1), (2, BASES[0].1), (5, BASES[3
 const DISABLED: u32 = 1 << 11;
 const DELETED: u32 = 1 << 5;
 const IGNORES_FRIENDLY_HITS: u32 = 1 << 20;
+
+/// Parts of deeds and complaints that are not their first word.
+const SAID: [&str; 8] = [
+    "attempt made",
+    "cannot be modified",
+    "cannot be set",
+    "change 0",
+    "change 2",
+    "forced from the base",
+    "value of person",
+    "was not created",
+];
 
 /// The same things here and in the game.
 struct Both {
@@ -52,6 +66,8 @@ struct Both {
     things: Vec<(FormId, ReferenceKey, Object)>,
     /// The extra data of each item in the game.
     items: Vec<(Carried, Object)>,
+    /// What kinds of deeds and complaints came up.
+    said: Vec<String>,
 }
 
 fn name(text: &str) -> f4_core::name::Name {
@@ -65,7 +81,7 @@ impl Both {
         ours.lock_levels = original.game.settings::<LockLevels>(seed);
         let mut natives = Natives::default();
         reference::add_to(&mut natives);
-        Self { original, ours, natives, things: Vec::new(), items: Vec::new() }
+        Self { original, ours, natives, things: Vec::new(), items: Vec::new(), said: Vec::new() }
     }
 
     /// Adds what is in our world already to that of the game.
@@ -88,7 +104,7 @@ impl Both {
     fn in_room(seed: u32, random: &mut Random) -> Self {
         let mut both = Self::new(seed);
         both.ours.enter(Some(ROOMS[0]), Vec2::ZERO);
-        for (id, base) in MADE.into_iter().zip([0, 2]) {
+        for (id, base) in MADE.into_iter().zip([0, 2, 6]) {
             let mut made = Reference::object(id);
             made.base = Some(Link::new(BASES[base].1));
             both.ours.references.add(made).unwrap();
@@ -110,6 +126,18 @@ impl Both {
             both.ours.references.set_door(from.1, Some(door));
         }
         both.add_items();
+        // Many are linked to the same few, and people to the same one.
+        let (count, people) = (both.things.len() as u32, 9..11);
+        let links: Vec<_> = (0..20)
+            .map(|_| ([count, 3].map(|count| random.below(count) as usize), random.below(3) as usize))
+            .chain(people.map(|who| ([who, 0], 1)))
+            .collect();
+        for ([from, to], keyword) in links {
+            let keyword = [None, Some(KEYWORDS[0]), Some(KEYWORDS[1])][keyword];
+            let [from, to] = [from, to].map(|place| both.things[place]);
+            both.original.link(from.2, to.2, keyword);
+            both.ours.references.set_linked(from.1, keyword.map(Link::new), Some(Link::new(to.0)));
+        }
         let speaker = world::speaker(&both.ours.side);
         both.original.set_speaker(both.theirs(speaker));
         for list in LISTS {
@@ -211,7 +239,7 @@ impl Both {
             ValueType::Object(class) => {
                 let forms = self.forms_of(class);
                 let none = random.below(5) == 0;
-                let form = Some(forms[random.below(forms.len() as u32) as usize]).filter(|_| !none);
+                let form = (!none).then_some(forms[random.below(forms.len() as u32) as usize]);
                 let value =
                     form.map_or(Value::None, |form| Value::Object { handle: Handle::Form(form), class: *class });
                 (value, form.map_or(0, original::find) as u64)
@@ -231,7 +259,7 @@ impl Both {
             "formlist" => LISTS.to_vec(),
             // Health, those that are choices, radiation, conditions, one that scripts may not change, and others.
             "actorvalue" => {
-                [724, 700, 701, 703, 705, 737, 880, 881, 880, 760, 702, plugin::CHOICE.0].map(FormId).to_vec()
+                [724, 724, 700, 701, 703, 705, 737, 880, 880, 880, 881, 760, 702, plugin::CHOICE.0].map(FormId).to_vec()
             }
             "form" => {
                 let bases = BASES.iter().map(|base| base.1);
@@ -246,7 +274,9 @@ impl Both {
         let (function, address) = FUNCTIONS[place];
         let class = name(ObjectReference::NAME);
         let native = self.natives.get(class, name(function)).unwrap_or_else(|| panic!("{function} is missing"));
-        let (id, _, theirs) = self.things[random.below(self.things.len() as u32) as usize];
+        // People and what the game made can do most.
+        let first = if random.below(3) == 0 { BASES.len() as u32 - 2 } else { 0 };
+        let (id, _, theirs) = self.things[(first + random.below(self.things.len() as u32 - first)) as usize];
         let mut handle = Handle::Form(id);
         let receiver = if native.receiver() == Some(Reading::MaybeCarried) {
             // A reference, who carries the item, and its number.
@@ -307,6 +337,11 @@ impl Both {
     fn same_deeds(&mut self, context: &str) {
         with_theirs(|theirs| {
             let ours = &mut self.ours.side;
+            let said = ours.deeds.iter().chain(ours.complaints.iter().map(|(_, text)| text));
+            self.said.extend(said.flat_map(|text| {
+                let words = text.split(' ').next().map(str::to_owned);
+                words.into_iter().chain(SAID.iter().filter(|said| text.contains(**said)).map(|&said| said.to_owned()))
+            }));
             assert_eq!(std::mem::take(&mut ours.deeds), std::mem::take(&mut theirs.deeds), "{context}");
             assert_eq!(std::mem::take(&mut ours.complaints), std::mem::take(&mut theirs.complaints), "{context}");
         });
@@ -399,6 +434,172 @@ proptest! {
         let mut both = Both::in_room(seed, random);
         for _ in 0..80 {
             both.call(random.below(FUNCTIONS.len() as u32) as usize, random);
+        }
+    }
+}
+
+/// Functions that do all that they can only in a few cases.
+const RARE: [&str; 13] = [
+    "BlockActivation",
+    "CountActorsLinkedToMe",
+    "CountRefsLinkedToMe",
+    "DamageValue",
+    "FindAllReferencesOfType",
+    "GetActorsLinkedToMe",
+    "GetLinkedRefChildren",
+    "GetLocRefTypes",
+    "GetRefsLinkedToMe",
+    "IsFurnitureInUse",
+    "IsFurnitureMarkerInUse",
+    "IsIgnoringFriendlyHits",
+    "SetLocRefType",
+];
+
+/// What comes up in many cases, as the function with its answer, or as the first word of a deed.
+fn count_answers(cases: u32) -> BTreeMap<String, u32> {
+    let mut counts = BTreeMap::new();
+    for seed in 0..cases {
+        let random = &mut Random::new(seed);
+        let mut both = Both::in_room(seed, random);
+        for _ in 0..80 {
+            // Some do much only rarely.
+            let is_rare = |&place: &usize| RARE.contains(&FUNCTIONS[place].0);
+            let all = 0..FUNCTIONS.len();
+            let choice: Vec<_> = if random.below(2) == 0 { all.filter(is_rare).collect() } else { all.collect() };
+            let place = choice[random.below(choice.len() as u32) as usize];
+            let answer = match both.call(place, random) {
+                Answer::Nothing => "nothing".to_owned(),
+                Answer::Whole(number) => number.min(3).to_string(),
+                Answer::Number(bits) => if bits == 0 { "0" } else { "a number" }.to_owned(),
+                Answer::Bool(truth) => truth.to_string(),
+                Answer::Form(form) => if form.is_some() { "a form" } else { "no form" }.to_owned(),
+                Answer::List(forms) => format!("{} forms", forms.len().min(2)),
+            };
+            *counts.entry(format!("{}: {answer}", FUNCTIONS[place].0)).or_default() += 1;
+        }
+        for deed in both.said {
+            *counts.entry(deed).or_default() += 1;
+        }
+    }
+    counts
+}
+
+/// The random things and calls are of use only if functions get to all that they can do.
+#[test]
+#[ignore = "needs the game's executable"]
+fn everything_happens() {
+    let counts = count_answers(400);
+    let yes_or_no = [
+        "Activate",
+        "HasEffectKeyword",
+        "HasKeyword",
+        "HasKeywordInFormList",
+        "HasLocRefType",
+        "IsActivateChild",
+        "IsActivationBlocked",
+        "IsFurnitureInUse",
+        "IsFurnitureMarkerInUse",
+        "IsIgnoringFriendlyHits",
+        "IsInDialogueWithPlayer",
+        "IsLockBroken",
+        "IsLocked",
+    ];
+    let lists = [
+        "FindAllReferencesOfType",
+        "FindAllReferencesWithKeyword",
+        "GetActorsLinkedToMe",
+        "GetLinkedRefChain",
+        "GetLinkedRefChildren",
+        "GetLocRefTypes",
+        "GetRefsLinkedToMe",
+    ];
+    let counted = ["CountActorsLinkedToMe", "CountLinkedRefChain", "CountRefsLinkedToMe"];
+    let forms = ["GetBaseObject", "GetCurrentScene", "GetLinkedRef", "GetVoiceType"];
+    let said = [
+        "Action",
+        "Cannot",
+        "Limiting",
+        "None",
+        "activate",
+        "animations",
+        "attempt made",
+        "cannot be modified",
+        "cannot be set",
+        "change 0",
+        "change 2",
+        "close",
+        "cripple",
+        "forced from the base",
+        "hurt",
+        "last",
+        "legs",
+        "lock",
+        "look",
+        "restore",
+        "set",
+        "stagger",
+        "value of person",
+        "was not created",
+    ];
+    let wanted = yes_or_no
+        .iter()
+        .flat_map(|function| [format!("{function}: true"), format!("{function}: false")])
+        .chain(lists.iter().flat_map(|function| [0, 1, 2].map(|count| format!("{function}: {count} forms"))))
+        .chain(counted.iter().flat_map(|function| [0, 1].map(|count| format!("{function}: {count}"))))
+        .chain(forms.iter().map(|function| format!("{function}: a form")))
+        .chain(said.iter().map(|&deed| deed.to_owned()));
+    let missing: Vec<_> = wanted.filter(|wanted| !counts.contains_key(wanted)).collect();
+    assert!(missing.is_empty(), "{missing:?} of {counts:#?}");
+}
+
+proptest! {
+    #![proptest_config(few_cases())]
+
+    /// Outside, things are looked for in the squares that one can see, and among what is always there.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn the_same_is_near_outside(seed: u32) {
+        const SQUARES: i32 = 5;
+        let random = &mut Random::new(seed);
+        let mut both = Both::new(seed);
+        both.ours.enter(None, Vec2::ZERO);
+        LISTS.into_iter().for_each(|list| both.original.set_added(list, &[]));
+        let world = Link::new(plugin::WORLD);
+        let there: Vec<_> = plugin::outside().filter(|thing| both.ours.references.key(thing.0).is_some()).collect();
+        for &(id, ..) in &there {
+            both.add(id);
+            let (_, key, theirs) = both.things[both.things.len() - 1];
+            both.original.set_position(theirs, both.ours.references.get(key).unwrap().position);
+        }
+        let is_seen = |[x, y]: [i32; 2]| x.abs() <= SQUARES / 2 && y.abs() <= SQUARES / 2;
+        let squares = (0..SQUARES * SQUARES).map(|at| [at / SQUARES, at % SQUARES].map(|at| at - SQUARES / 2));
+        let squares: Vec<_> = squares
+            .map(|square| {
+                let here = both.ours.cells.contents(Place::Square(world, square.map(|at| at as i16)));
+                (square, here.iter().map(|&key| both.theirs(both.ours.id(key))).collect())
+            })
+            .collect();
+        let rest: Vec<_> = there.iter().filter(|thing| !is_seen(thing.2)).map(|thing| both.theirs(thing.0)).collect();
+        prop_assert!(!rest.is_empty());
+        both.original.enter(None, &squares, &rest);
+
+        for (wanted, address) in [(BASES[random.below(9) as usize].1, 0), (LISTS[2], 0), (KEYWORDS[0], 1), (LISTS[1], 1)] {
+            let (id, _, theirs) = both.things[random.below(both.things.len() as u32) as usize];
+            let radius = [1000.0, 3000.0, 4096.0, 9000.0, 20_000.0, -2000.0, f32::NAN, 1e30][random.below(8) as usize];
+            let (function, address) = FUNCTIONS[8 + address];
+            let class = name(ObjectReference::NAME);
+            let native = both.natives.get(class, name(function)).unwrap();
+            let arguments =
+                vec![Value::Object { handle: Handle::Form(wanted), class: name("Form") }, Value::Number(radius)];
+            let given = [original::find(wanted) as u64, radius.to_bits().into()];
+            let theirs = both.original.call(address, theirs as u64, &given, native.result());
+            let script = Scripted { handle: Some(Handle::Form(id)), class };
+            let mut complaints = Vec::new();
+            let call = &mut Call::new(stack(), &mut complaints);
+            let Ok(Outcome::Done(ours)) = native.call(call, &mut both.ours, Some(script), arguments) else {
+                panic!("{function} takes no time");
+            };
+            assert_eq!(answer_of(ours, native.result()), theirs, "{function} of {wanted} within {radius} of {id}");
         }
     }
 }

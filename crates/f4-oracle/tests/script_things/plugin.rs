@@ -188,7 +188,7 @@ fn made_up() -> Plugin {
 
 /// An empty form of each kind that plugins can have, with their kinds and numbers.
 pub fn one_of_each() -> (Forms, Vec<(Tag, FormId)>) {
-    let letters = || (b'A'..=b'Z').chain([b'_']);
+    let letters = || (b'A'..=b'Z').chain(*b"_");
     let pairs = || letters().flat_map(|one| letters().map(move |other| [one, other]));
     let tags = pairs().flat_map(|[a, b]| pairs().map(move |[c, d]| Tag([a, b, c, d])));
     let kinds: Vec<_> = tags.filter(|&tag| Forms::has_type(tag)).zip((0x1000..).map(FormId)).collect();

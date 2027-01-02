@@ -404,3 +404,25 @@ fn set_location_ref_type(
         None => locations.take_role(key, references),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link};
+
+    use super::KeywordChanges;
+
+    #[test]
+    fn the_last_word_about_a_keyword_counts() {
+        let [one, other] = [1, 2].map(|id| Link::new(FormId(id)));
+        let mut changes = KeywordChanges::default();
+        changes.set(one, true);
+        changes.set(other, false);
+        changes.set(one, false);
+        assert_eq!([one, other].map(|keyword| changes.get(keyword)), [Some(false); 2]);
+
+        changes.reset(one);
+        assert_eq!([one, other].map(|keyword| changes.get(keyword)), [None, Some(false)]);
+        changes.reset(other);
+        assert!(changes.is_empty());
+    }
+}

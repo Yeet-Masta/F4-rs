@@ -204,8 +204,9 @@ mod stand_ins {
         const KEYWORD: usize = 0x10;
         const THING: usize = 0x18;
         let keyword = Some(id_of(read(finder, KEYWORD))).filter(|&keyword| keyword != FormId(0));
-        let link = with_theirs(|side| alias_link(side, FormId(read(aliases, THING)), keyword));
-        write(finder, FOUND, link.map_or(0, find));
+        let link =
+            with_theirs(|side| side.has_aliases.then(|| alias_link(side, FormId(read(aliases, THING)), keyword)));
+        write(finder, FOUND, link.flatten().map_or(0, find));
     }
 
     pub extern "win64" fn is_dead(thing: Object, needs_to_be_mortal: bool) -> bool {
@@ -425,6 +426,8 @@ fn replacements() -> Vec<(usize, *const c_void)> {
         (0x1_4141_fdf0, fill_from_scrap as *const c_void),
         (0x1_4139_4f80, fill_from_scrap as *const c_void),
         (0x1_4142_00b0, fill_from_heap as *const c_void),
+        // What gives the cell of a world for what is always there. Here, the cell stands for the world as well.
+        (0x1_4049_68a0, itself as *const c_void),
         // `BGSInventoryInterface::HandleItemRemoval`.
         (0x1_401a_4050, nothing as *const c_void),
     ]
@@ -642,6 +645,14 @@ impl Original {
         call!(self.game, 0x1_400d_fe90, fn(Object) -> Object, teleport);
         write(teleport, 8, self.handle(to));
         call!(self.game, 0x1_4008_63c0, fn(Object, Object) -> Object, self.extra(from), teleport);
+    }
+
+    /// Links something to another thing for a keyword, whatever aliases say.
+    pub fn link(&self, from: Object, to: Object, keyword: Option<FormId>) {
+        with_theirs(|side| side.has_aliases = false);
+        let keyword = keyword.map_or(0, find);
+        call!(self.game, 0x1_4048_1020, fn(Object, Object, Object), from, to, keyword);
+        with_theirs(|side| side.has_aliases = true);
     }
 
     pub fn set_cell(&self, thing: Object, cell: FormId) {
