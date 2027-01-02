@@ -341,6 +341,7 @@ impl Engine {
             new.last_velocity = speed.linear;
             new.bodies.push(key);
             new.cell = others.cell;
+            new.heaviness = others.heaviness;
             body.motion = Some(new_key);
             body.follow(new);
             body.measure(new, &bounds);

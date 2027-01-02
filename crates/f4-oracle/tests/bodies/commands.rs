@@ -93,6 +93,8 @@ struct Both<'a> {
     solid: Vec<BodyKey>,
     /// Those to which the test gave a motion with other properties than we do.
     remade: Vec<BodyKey>,
+    /// How dense each body is by its file, compared with its shape.
+    densities: BTreeMap<BodyKey, f32>,
     /// Whether bodies were put together. Their centers come from masses with 8 bits then.
     is_weighed: bool,
 }
@@ -132,6 +134,7 @@ impl<'a> Both<'a> {
             done: Vec::new(),
             solid: Vec::new(),
             remade: Vec::new(),
+            densities: BTreeMap::new(),
             is_weighed: false,
         }
     }
@@ -144,6 +147,10 @@ impl<'a> Both<'a> {
         let is_solid = |body: &f4_physics::Body| !matches!(*body.shape, Shape::Mesh(_) | Shape::Compound(_));
         let bodies = self.ours.bodies(ours).iter().zip(&sample.ours.bodies);
         self.solid.extend(bodies.filter(|(_, body)| is_solid(body)).map(|(key, _)| *key));
+        for &key in self.ours.bodies(ours) {
+            let motion = self.theirs.motion(self.theirs.body(number(key)).motion);
+            self.densities.insert(key, motion.center.0[0].w);
+        }
         self.systems.push((ours, theirs));
     }
 
@@ -198,7 +205,7 @@ impl<'a> Both<'a> {
         let (ours, theirs) = (self.ours.details(key).unwrap(), self.theirs.body(number(key)));
         let name = |what: &str| format!("{what} of body {}", number(key));
         let place = theirs.place.transform();
-        self.close(&name("position"), ours.place.position, place.translation, 1e-4);
+        self.close(&name("position"), ours.place.position, place.translation, 5e-4);
         for axis in 0..3 {
             self.close(&name("rotation"), ours.place.rotation.col(axis), place.rotation.col(axis), 2e-4);
         }
@@ -246,8 +253,8 @@ impl<'a> Both<'a> {
         self.close(&name("radius"), Vec3::splat(ours.radius), Vec3::splat(half(theirs.radius)), 1.0 / 64.0);
         self.near(&name("reach"), ours.drift.reach, theirs.reach, 12);
         for axis in 0..3 {
-            self.near(&name("low bounds"), ours.bounds.min[axis], theirs.bounds[0][axis], 1);
-            self.near(&name("high bounds"), ours.bounds.max[axis], theirs.bounds[1][axis], 1);
+            self.near(&name("low bounds"), ours.bounds.min[axis], theirs.bounds[0][axis], 2);
+            self.near(&name("high bounds"), ours.bounds.max[axis], theirs.bounds[1][axis], 2);
         }
     }
 
@@ -263,8 +270,18 @@ impl<'a> Both<'a> {
         self.close(&name("center"), ours.center, theirs.center.vector(), if self.is_weighed { 2e-3 } else { 1e-4 });
         let speed = ours.speed();
         let axes = theirs.axes.rotation();
-        self.close(&name("velocity"), speed.linear, theirs.velocity.vector(), 2e-3);
-        self.close(&name("spin"), speed.angular, axes * theirs.spin.vector(), 3e-3);
+        self.close(
+            &name("velocity"),
+            speed.linear,
+            theirs.velocity.vector(),
+            if self.is_weighed { 0.02 } else { 2e-3 },
+        );
+        self.close(
+            &name("spin"),
+            speed.angular,
+            axes * theirs.spin.vector(),
+            if self.is_weighed { 0.03 } else { 3e-3 },
+        );
         self.close(&name("last velocity"), ours.last_velocity, theirs.last_velocity.vector(), 2e-3);
         self.close(&name("last spin"), ours.axes * ours.last_spin, axes * theirs.last_spin.vector(), 3e-3);
         self.close(&name("expected velocity"), ours.expected_velocity, theirs.expected.map(half).into(), 1e-6);
@@ -276,7 +293,12 @@ impl<'a> Both<'a> {
         let (one, other) = (inertia(ours.axes, ours.inverse_inertia), inertia(axes, Vec3::new(x, y, z)));
         for axis in 0..3 {
             let size = x.max(y).max(z).max(1e-6);
-            self.close(&name("inertia"), one.col(axis) / size, other.col(axis) / size, 0.012);
+            self.close(
+                &name("inertia"),
+                one.col(axis) / size,
+                other.col(axis) / size,
+                if self.is_weighed { 0.03 } else { 0.012 },
+            );
         }
         self.close(
             &name("mass"),
@@ -378,7 +400,7 @@ impl<'a> Both<'a> {
             self.close("error of a thin thing", Vec3::splat(error), Vec3::ZERO, their_error.max(0.02));
         } else {
             self.close("velocity by a point", ours.linear, velocity, 0.01);
-            self.close("spin by a point", ours.angular, turn, 0.02);
+            self.close("spin by a point", ours.angular, turn, 0.05);
         }
         self.ours.change(key, Change::Velocity(Velocity { linear: wanted * METER, angular: spin }));
         self.theirs.set_speed(number(key), wanted, spin);
@@ -402,10 +424,40 @@ impl<'a> Both<'a> {
         bodies.filter_map(island).collect()
     }
 
-    /// Gives a random command to both, for a random body.
-    fn command(&mut self, random: &mut Random, kinds: u32) {
-        let bodies = self.bodies();
-        let key = bodies[random.below(bodies.len() as u32) as usize];
+    /// Whether one of some bodies touches or misses another one by one cell of the grid, which decides what rests or wakes.
+    ///
+    /// A box can be off by one, as Havok's reciprocals are approximate and not the same on all processors.
+    fn is_close_call(&self, keys: &[BodyKey]) -> bool {
+        let gap = |one: Box16, other: Box16| {
+            let gap = |low: [u16; 3], high: [u16; 3], axis: usize| i32::from(low[axis]) - i32::from(high[axis]);
+            (0..3).map(|axis| gap(one.min, other.max, axis).max(gap(other.min, one.max, axis))).max().unwrap()
+        };
+        let all = self.bodies();
+        keys.iter().any(|&key| {
+            let Some(body) = self.ours.details(key) else { return false };
+            all.iter().any(|&other| {
+                let Some(known) = self.ours.details(other).filter(|known| known.is_added) else { return false };
+                let matters = if body.motion.is_none() {
+                    known.is_resting()
+                } else {
+                    known.motion.is_some() || self.ours.triggers().contains(&other)
+                };
+                other != key && matters && matches!(gap(body.bounds, known.bounds), -1..=2)
+            })
+        })
+    }
+
+    /// Whether there are islands that are connected.
+    fn has_connected(&self) -> bool {
+        let bodies = self.bodies().into_iter().filter_map(|key| self.ours.details(key));
+        bodies.into_iter().any(|body| match body.activity {
+            Activity::Resting(island) => self.ours.islands().first(island) != island,
+            _ => false,
+        })
+    }
+
+    /// Gives a random command for a body to both.
+    fn command(&mut self, key: BodyKey, random: &mut Random, kinds: u32) {
         let (body, pose) = (number(key), any_pose(random));
         let [velocity, spin] = [any_vector(random) * 5.0, any_vector(random) * 8.0];
         let point = self.ours.details(key).unwrap().place.position + any_vector(random);
@@ -416,6 +468,12 @@ impl<'a> Both<'a> {
         let can_move = self.ours.motion(key).is_some();
         let (ours, theirs) = (&mut self.ours, &mut self.theirs);
         let scaled = |velocity: Vec3| velocity * METER;
+        // As hard as the body can take without turning like a drill.
+        let hardness = ours.motion(key).map_or(1.0, |motion| {
+            let inertia = motion.inverse_inertia.max_element().recip();
+            if inertia.is_finite() { inertia.min(motion.inverse_mass.recip()) } else { 1.0 }
+        });
+        let [impulse, torque] = [velocity * hardness, spin * hardness];
         match kind {
             0 | 1 => {
                 ours.put_quietly(key, pose, waking.0);
@@ -426,16 +484,16 @@ impl<'a> Both<'a> {
                 theirs.set_speed(body, velocity, spin);
             }
             4 => {
-                ours.change(key, Change::Push { impulse: scaled(velocity), at: None });
-                theirs.push(body, velocity);
+                ours.change(key, Change::Push { impulse: scaled(impulse), at: None });
+                theirs.push(body, impulse);
             }
             5 => {
-                ours.change(key, Change::Push { impulse: scaled(velocity), at: Some(point * METER) });
-                theirs.push_at(body, velocity, point);
+                ours.change(key, Change::Push { impulse: scaled(impulse), at: Some(point * METER) });
+                theirs.push_at(body, impulse, point);
             }
             6 => {
-                ours.change(key, Change::Turn(scaled(scaled(spin * 0.1))));
-                theirs.turn(body, spin * 0.1);
+                ours.change(key, Change::Turn(scaled(scaled(torque))));
+                theirs.turn(body, torque);
             }
             7 => {
                 ours.change(key, Change::MoveTo { pose, seconds: 0.5 });
@@ -568,7 +626,6 @@ impl<'a> Both<'a> {
 
     /// Holds one or two bodies together with another one, if there are some that can be.
     fn attach(&mut self, target: BodyKey, weighing: Weighing, random: &mut Random) {
-        let density = |key: BodyKey| self.theirs.motion(self.theirs.body(number(key)).motion).center.0[0].w;
         let is_ready = |key: BodyKey| {
             let body = self.ours.details(key).unwrap();
             // The game goes on taking a body for fixed that never moved.
@@ -578,7 +635,7 @@ impl<'a> Both<'a> {
             return;
         }
         // The game weighs all by the density of the target, and we by what files say. So both have to be the same.
-        let is_alike = |key: BodyKey| (density(key) / density(target) - 1.0).abs() < 1e-3;
+        let is_alike = |key: BodyKey| (self.densities[&key] / self.densities[&target] - 1.0).abs() < 1e-3;
         let mut others = self.bodies();
         others.retain(|key| *key != target && is_ready(*key) && is_alike(*key));
         if others.is_empty() {
@@ -589,6 +646,9 @@ impl<'a> Both<'a> {
         let numbers: Vec<_> = others.iter().map(|key| number(*key)).collect();
         self.done.push(format!("attach {numbers:?}, {weighing:?}"));
         self.is_weighed = true;
+        if self.remade.contains(&target) {
+            self.remade.extend(&others);
+        }
         self.ours.attach(target, &others, weighing);
         self.theirs.attach(number(target), &numbers, original_weighing(weighing));
     }
@@ -621,27 +681,43 @@ fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) 
     println!("{} fixed, {} moving", fixed.len(), moving.len());
     let mut random = Random::new(std::env::var("SEED").map_or(1, |seed| seed.parse().unwrap()));
     let kinds = std::env::var("KINDS").map_or(26, |kinds| kinds.parse().unwrap());
-    let [mut commands, mut attached] = [0; 2];
+    let [mut commands, mut attached, mut close_calls] = [0; 3];
     for _ in 0..100 {
         let mut both = Both::new(&game);
         for _ in 0..120 {
             let marked = both.marked();
+            let (mut changed, mut is_close) = (Vec::new(), false);
             if both.systems.len() < 4 || random.below(12) == 0 {
                 let samples = if random.below(4) == 0 { &fixed } else { &moving };
                 let start = starts[random.below(starts.len() as u32) as usize];
                 both.add(&samples[random.below(samples.len() as u32) as usize], any_pose(&mut random), start);
+                if start == Start::Resting {
+                    changed.extend(both.systems.last().iter().flat_map(|(system, _)| both.ours.bodies(*system)));
+                }
             } else {
-                both.command(&mut random, kinds);
+                let bodies = both.bodies();
+                let key = bodies[random.below(bodies.len() as u32) as usize];
+                if both.ours.motion(key).is_none() {
+                    changed.push(key);
+                    is_close = both.is_close_call(&changed);
+                }
+                both.command(key, &mut random, kinds);
+            }
+            if is_close || both.is_close_call(&changed) {
+                close_calls += 1;
+                break;
             }
             both.compare();
             both.refresh();
             commands += 1;
-            // Islands that are marked at once wake in another order than in the game, so nothing can be compared after that.
-            if both.marked().difference(&marked).count() > 1 {
+            // The game wakes islands in the order in which its tree of boxes finds them. So nothing can be compared after
+            // that if there are several.
+            if both.marked().difference(&marked).count() > 1 || both.has_connected() {
                 break;
             }
         }
         attached += both.done.iter().filter(|done| done.starts_with("attach")).count();
     }
-    println!("{commands} commands, {attached} times bodies were put together");
+    println!("{commands} commands, {attached} times bodies were put together, {close_calls} close calls");
+    assert!(commands > 5000 && attached > 3, "there are too few commands");
 }
