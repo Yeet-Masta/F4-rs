@@ -872,11 +872,11 @@ address,status,rust_path,note
 0x14174e280,dropped,,nothing in the executable refers to it
 0x14174e2e0,todo,,
 0x14174e330,ported,f4_physics::mass::Matter::mass,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
-0x14174e400,todo,,
+0x14174e400,ported,f4_scene::collision::shape::mass,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x14174e4a0,dropped,,nothing in the executable refers to it
 0x14174e5b0,todo,,
-0x14174e640,todo,,
-0x14174e780,todo,,
+0x14174e640,ported,f4_scene::collision::shape::mass,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x14174e780,ported,f4_scene::collision::shape::mass,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x14174e830,dropped,,nothing in the executable refers to it
 0x14174e840,dropped,,nothing in the executable refers to it
 0x14174e880,dropped,,nothing in the executable refers to it

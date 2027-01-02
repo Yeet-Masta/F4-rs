@@ -2889,7 +2889,7 @@ address,status,rust_path,note
 0x1416dc3e0,todo,,
 0x1416dc400,todo,,
 0x1416dc480,dropped,,nothing in the executable refers to it
-0x1416df360,todo,,
+0x1416df360,ported,f4_physics::size::Stretch::new,crates/f4-oracle/tests/scene_bodies/shapes.rs::shapes_in_another_size_are_met_at_the_same_places
 0x1416df480,generated,,
 0x1416df4b0,todo,,
 0x1416df4c0,ported,f4_physics::form::Form::bounds_at,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
@@ -3063,7 +3063,7 @@ address,status,rust_path,note
 0x141722cd0,todo,,
 0x141723070,ported,f4_physics::engine::weight::Weight::held,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1417233b0,dropped,,only functions that nothing reaches refer to it
-0x141723460,ported,f4_physics::engine::weight::principal_axes,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141723460,ported,f4_physics::mass::principal_axes,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1417235c0,dropped,,nothing in the executable refers to it
 0x141723660,dropped,,only functions that nothing reaches refer to it
 0x141723910,dropped,,nothing in the executable refers to it
@@ -4068,7 +4068,7 @@ address,status,rust_path,note
 0x1417badf0,dropped,,nothing in the executable refers to it
 0x1417bae20,todo,,
 0x1417bb1e0,todo,,
-0x1417bb470,todo,,
+0x1417bb470,ported,f4_physics::size::Stretch::new,crates/f4-oracle/tests/scene_bodies/shapes.rs::shapes_in_another_size_are_met_at_the_same_places
 0x1417bb6c0,todo,,
 0x1417bbb00,dropped,,only functions that nothing reaches refer to it
 0x1417bc110,dropped,,only functions that nothing reaches refer to it

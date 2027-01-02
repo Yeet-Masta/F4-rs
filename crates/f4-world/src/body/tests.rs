@@ -321,3 +321,23 @@ fn nothing_collides_any_more_without_bodies() {
     assert!(bodies.iter().all(|&body| physics.body(body).is_none()) && thing.first_tied(ROOT).is_none());
     assert!(thing.parts().iter().all(|part| part.flags().is_empty()));
 }
+
+#[test]
+fn what_is_too_fast_is_there_at_once() {
+    let (mut physics, mut thing) = added(&doll(), 1.0, Leader::Place);
+    thing.set_motion_below(&mut physics, ROOT, Motion::Keyframed);
+    let top = physics.top_speed(thing.body(&physics, ARM).unwrap()).unwrap();
+    // Half a turn in the time for a third of it, and a way that takes three times as long.
+    let turned = Transform { rotation: glam::Mat3::from_rotation_z(3.0), ..to(100.0, 0.0, 0.0) };
+    let far = to(0.0, 0.0, 200.0 + top.linear);
+    for (part, place, seconds) in [(ARM, turned, 1.0 / top.angular), (HAT, far, 1.0 / 3.0)] {
+        let body = thing.body(&physics, part).unwrap();
+        thing.set_place(part, place);
+        thing.update(&mut physics, Times { step: seconds, ahead: 0.0 });
+        let state = physics.body(body).unwrap();
+        assert!(state.velocity.angular.length() < 1e-3 && state.velocity.linear.length() < 1e-3, "{state:?}");
+        let world = thing.parts()[part].world();
+        assert!(state.pose.position.abs_diff_eq(world.translation, 0.5), "{state:?}");
+        assert!(state.pose.rotation.dot(Quat::from_mat3(&world.rotation)).abs() > 0.999, "{state:?}");
+    }
+}
