@@ -80,7 +80,7 @@ pub enum Problem {
     /// It is damaged, or no save.
     #[error("the save is broken: {0}")]
     Broken(#[from] f4_formats::Error),
-    /// It is from before the game came out.
+    /// It is older than all that the game can load.
     #[error("the save has version {0}, which is too old")]
     TooOld(u32),
     /// A later version of the game wrote it.
