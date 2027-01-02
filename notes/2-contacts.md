@@ -181,6 +181,13 @@ dropped	no file of the game has a trigger of this kind	0x1418eba90 0x141788f30 0
 dropped	one tree has all bodies, and filters decide about each pair	0x141769de0 0x141769e60 0x141769e70 0x141769e90 0x141dcdaf0 0x141dcdbe0 0x141dcdbf0 0x141dcdc10 0x141dcdc90 0x141dcdce0 0x141dcdd20
 ```
 
+Left as `todo`, 130 rows that I had looked through for this slice, as they belong to others:
+
+- Slice 10: `injectJacobian`, `reuseJacobian` and what else copies prepared contacts, modifiers for bounce, soft contacts and events of contacts, and `processNarrowPhaseResults`, which also gives them to the solver.
+- Questions: nearest points of meshes, compounds and fields of heights (`getClosestPoints…`), which `World` answers in its own way, and rays, points and boxes that the original's tree answers.
+- Smooth edges, as above.
+- Fields of distances (`hknpSignedDistanceField…`). Whether any file has one was not looked up.
+
 ## Slices that should follow
 
 10 (the solver) can begin. Beside it, a small one: the reader gives corners and seams, and the whole radius of capsules, which `2-objects` can take along. Then smooth edges, once something throws a grenade or a character is a body.
