@@ -129,6 +129,19 @@ pub fn did(deed: Deed) {
     SCENE.with_borrow_mut(|scene| scene.act(deed));
 }
 
+/// Takes back what was written down last.
+pub fn forget_last() {
+    SCENE.with_borrow_mut(|scene| scene.notes.pop());
+}
+
+/// An object full of zeros that stays as long as the program.
+pub fn leaked(size: usize) -> usize {
+    let object = Object::new(size);
+    let address = object.address();
+    std::mem::forget(object);
+    address
+}
+
 /// Where the game has the numbers of a posture.
 mod place {
     pub const STATE: usize = 0x128;
@@ -145,6 +158,7 @@ const OWN_DATA: usize = 0x198;
 const DATA_SIZE: usize = 0x140;
 /// Where that has its flags, its capacity and how long it is charged.
 const FLAGS: usize = 0x110;
+const AMMO: usize = 0x68;
 const CAPACITY: usize = 0x130;
 const FULL_POWER: usize = 0xf8;
 /// The sound that it makes while nothing happens.
@@ -206,6 +220,11 @@ impl Held {
         let mut data = Object::new(0xa8);
         data.set(8, 1_000_000_u32);
         Self { form, stats, index: EquipIndex(place as u32), hum, data, instance }
+    }
+
+    /// What it shoots, for the game.
+    pub fn set_ammo(&mut self, address: usize) {
+        self.instance.set(AMMO, address);
     }
 
     /// The form and what its parts change, as the game hands it on.
@@ -307,8 +326,9 @@ fn index_of(data: usize) -> EquipIndex {
 /// The numbers of default actions begin here, as the game gets them in place of addresses.
 const ACTIONS: usize = 0xac00;
 
-fn action(number: usize) -> Action {
-    match number - ACTIONS {
+/// An action by its place among the default objects.
+pub fn action(number: u32) -> Action {
+    match number {
         37 => Action::Strike,
         56 => Action::Draw,
         57 => Action::PutAway,
@@ -330,7 +350,7 @@ fn panic_in_game(reason: &str) -> ! {
 }
 
 fn begin(number: usize, actor: usize) -> Beginning {
-    let action = action(number);
+    let action = action((number - ACTIONS) as u32);
     if action == Action::Draw && DRAWS.get() != 1 {
         panic_in_game("the graph does not know that the weapon is drawn");
     }

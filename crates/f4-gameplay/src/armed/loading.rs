@@ -274,6 +274,8 @@ pub struct Habits {
     pub is_lucky: bool,
     /// Whether V.A.T.S. is open, and still chooses.
     pub chooses_in_vats: bool,
+    /// Whether the weapon is made for ammunition with many shots in each.
+    pub uses_cells: bool,
 }
 
 impl PlayersGun {
@@ -286,7 +288,7 @@ impl PlayersGun {
             !habits.chooses_in_vats
         } else {
             let is_loaded = loader.load(supply);
-            if supply.is_some_and(|supply| !supply.is_cell())
+            if !habits.uses_cells
                 && let Some(kept) = self.kept_rounds.take()
             {
                 loader.magazine.rounds = loader.magazine.rounds.min(kept);
