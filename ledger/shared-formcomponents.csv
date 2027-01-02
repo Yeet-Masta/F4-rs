@@ -380,7 +380,7 @@ address,status,rust_path,note
 0x140054d10,todo,,
 0x140054d20,dropped,,nothing in the executable refers to it
 0x140054d30,todo,,
-0x140054d70,todo,,
+0x140054d70,ported,f4_forms::vitals::Properties::of,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x140054d90,todo,,
 0x140054da0,todo,,
 0x140054db0,todo,,
@@ -878,7 +878,7 @@ address,status,rust_path,note
 0x140148a20,todo,,
 0x140148a90,ported,f4_forms::inheritance::People::complete,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140148ae0,dropped,,nothing in the executable refers to it
-0x140148b50,todo,,
+0x140148b50,ported,f4_forms::legendary::LegendaryOdds::is_next,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x140148c40,todo,,
 0x140149340,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
 0x140149410,todo,,
@@ -886,7 +886,7 @@ address,status,rust_path,note
 0x140149690,ported,f4_forms::inheritance::People::list_for,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140149700,todo,,
 0x140149720,todo,,
-0x1401497f0,todo,,
+0x1401497f0,ported,f4_forms::levels::PersonStats::level_beside,crates/f4-oracle/tests/record_values/levels.rs::people_have_the_same_level_beside_the_player
 0x140149870,todo,,
 0x140149890,todo,,
 0x1401498b0,todo,,
@@ -1103,7 +1103,7 @@ address,status,rust_path,note
 0x14014f090,todo,,
 0x14014f110,todo,,
 0x14014f150,dropped,,nothing in the executable refers to it
-0x14014f1f0,todo,,
+0x14014f1f0,ported,f4_forms::added::can_be_in,crates/f4-oracle/tests/record_values/added.rs::lists_can_have_the_same_types
 0x14014f2a0,todo,,
 0x14014f320,todo,,
 0x14014f340,todo,,
@@ -1313,7 +1313,7 @@ address,status,rust_path,note
 0x140154ee0,todo,,
 0x140154f10,dropped,,nothing in the executable refers to it
 0x140154f60,todo,,
-0x140154fb0,todo,,
+0x140154fb0,ported,f4_forms::vitals::Properties::of,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x140155000,ported,f4_forms::record::Field::links_with_numbers,
 0x140155140,todo,,
 0x140155280,todo,,
@@ -1525,16 +1525,16 @@ address,status,rust_path,note
 0x14015ba50,todo,,
 0x14015bb10,ported,f4_forms::leveled::Leveled,
 0x14015bdb0,ported,f4_forms::draw::Draw::take,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
-0x14015c590,todo,,
+0x14015c590,ported,f4_forms::inheritance::Choice::take,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x14015c690,ported,f4_forms::draw::Draw::entries,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
-0x14015c850,todo,,
+0x14015c850,ported,f4_forms::added::AddedEntries::add,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
 0x14015c940,ported,f4_forms::draw::add,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015cbd0,dropped,,nothing in the executable refers to it
 0x14015cc40,todo,,
 0x14015ced0,todo,,
 0x14015d1b0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
-0x14015d1e0,todo,,
-0x14015d3d0,todo,,
+0x14015d1e0,ported,f4_forms::added::AddedEntries::clear,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
+0x14015d3d0,ported,f4_forms::added::AddedEntries::add,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
 0x14015d490,todo,,
 0x14015d5a0,todo,,
 0x14015d6b0,todo,,

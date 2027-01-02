@@ -173,7 +173,7 @@ impl All {
                 let mut numbers = numbers.to_vec();
                 let owner = numbers.first().and_then(|id| find(u32::from_le_bytes(*id)));
                 if (record.tag, part.tag) == (Race::TAG, Tag(*b"TTEC")) {
-                    data.extend(field(part.tag, &resolve_colors(part.data, record.version, &find)));
+                    data.extend(field(part.tag, &resolve_colors(part.data, record.version, find)));
                     continue;
                 }
                 let links = match (&record.tag.0, &part.tag.0) {
@@ -202,7 +202,7 @@ impl All {
                 };
                 let step = if matches!(&part.tag.0, b"LLKC" | b"PRPS" | b"DNAM") { 2 } else { 1 };
                 for number in numbers[links].iter_mut().step_by(step) {
-                    *number = resolve_link(*number, &find);
+                    *number = resolve_link(*number, find);
                 }
                 data.extend(field(part.tag, &[numbers.as_flattened(), rest].concat()));
             }
