@@ -15,6 +15,8 @@ Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came wi
 - **What is open stands open**, such as a door that somebody has left open in the save. One sees it, can go through it, and sees the next room behind it. A closed door hides that room.
 - **The camera is that of the game.** The eye follows the player softly, also up stairs, V changes the view, the wheel zooms, and walls stop the camera.
 - **The player has a body**, which one sees from behind: it stands, walks, jogs and runs with the animations of its race, in the clothes and with the head that the plugins give it.
+- **What the editor joined is drawn as one**, with `2-combined`. Pictures outside take half of the time.
+- **Lamps flicker as in the game**, with `2-lamps-draw`, and the player has a sharper shadow of the sun than others.
 - **Limbs can come off**, with `2-cut-limbs`. Only the guest of `f4 view ... without` loses one yet.
 - **What the running game has made is there too**, such as the houses that somebody has built in a settlement.
 
@@ -35,6 +37,10 @@ Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came wi
 In `f4-render`, clones of a pass share their shaders (`Pipelines`), and nothing that was made ready borrows the mesh any more, so that a thread can hand it over.
 
 **Two changes that saved most of the time of a frame:** asking the graphics card how much of the sun one sees no longer waits for the answer, which took 12 ms of each frame outside. The answer of a few frames ago is used. And shaders of effects are made ready in the background, where one frame took 70 ms before.
+
+**Who works beside the picture** (`crates/f4-game/src/crew.rs`). A `Crew` has the threads that make cells ready, read what is far away, or read bodies. If one of them fails with a panic, whoever asks for results fails with the same one, so the program ends. Before, it waited for ever behind a door, or went on without the cell or the ground.
+
+**Meshes that the editor joined** (`crates/f4/src/view/joined.rs`, from `2-combined`) stand in for the things in them, if each stands where its record says, is there, and is closed. A thing that is open, or that a save has moved or switched off, has its whole joined mesh left out, and all in it are drawn one by one. What looks the same is joined once more for the whole cell. In rooms, walls hide less of it then, and it still is faster: 1.5 s in place of 2.0 s for 159 pictures of 53 rooms. Joined only once, one of these pictures also differed from the one without the map.
 
 **What is solid** (`crates/f4-game/src/solids.rs`, with `2-ground`). `Solids` follows the `Change`s as the viewer does, and has the `f4_physics::World`. Another thread reads the land and the meshes of a cell, and turns them into bodies. The frame then puts those of one cell into the world. Bodies leave it as soon as one cannot touch their cell any more, so those of a world are not in a room, which has the same coordinates. `footing.rs` walks: it is the walk of `2-ground`, moved from the window into the game.
 
@@ -137,6 +143,16 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 
 - Before the two changes above, the longest frame took 97 ms until the processor was done.
 - **The camera and the body of the player** make no difference to that flight: three flights each with this and with `main` of group 11, in turns, are 21.5 and 22.0 ms on average. Seen from behind, a picture takes 1.5 ms longer than without the player. The body itself is ready in 22 ms, and then takes 20 µs in each frame. Clothes and head are made for the first picture, so that the first V is not noticed (36 ms, and 167 ms before).
+- **Joined meshes** save about half of each picture. This is the same look around, flying, with both programs in turns. Half of the pictures take less than:
+
+  | Place | Before | Now |
+  |---|---:|---:|
+  | Red Rocket, until the processor is done | 28.1 and 28.2 ms | 13.2 and 13.8 ms |
+  | Red Rocket, until the graphics card is done too | 37.2 and 37.0 ms | 17.6 and 18.0 ms |
+  | The museum in Concord | 10.7 and 10.6 ms | 3.6 and 3.7 ms |
+  | Vault 111 | 4.2 and 3.7 ms | 3.6 and 3.9 ms |
+  | The Dugout Inn | 5.5 and 5.7 ms | 1.8 and 2.0 ms |
+
 - **Walking on the ground** takes half of the frames less than 17.4 µs in Sanctuary, 99 of 100 less than 43 µs, and the longest 2.4 ms. In the vault it is 32, 79 and 102 µs.
 - **Leaving out what walls hide** takes a picture of a room from 23 to 17 ms on average, over 159 pictures of 320 by 180 in 53 rooms. Two of three lamps are left out. One of the pictures differs, in `TheCastleAttackersHoldingCell`, which `notes/2-view-visibility.md` knows.
 - **A save** is loaded and drawn in 3.3 to 3.9 s, with 1.8 to 2.2 GB of memory.
@@ -147,7 +163,7 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 
 ## Planted errors
 
-111, one after the other. 14 were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, things without a known box that are left out, the wheel, a camera that does not know who flies, and a player without head, without suit, with an open neck or in front of their own eyes, and a player who walks in place of running after they stood. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
+116, one after the other. 14 were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, things without a known box that are left out, the wheel, a camera that does not know who flies, and a player without head, without suit, with an open neck or in front of their own eyes, and a player who walks in place of running after they stood. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
 
 | Where | Found | Missed |
 |---|---|---|
@@ -157,6 +173,7 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 | Ground | 14 | |
 | Camera, steering, and which side of a triangle was met | 18 | |
 | Body and its drawing | 12 | |
+| Who works beside the picture, and open things in joined meshes | 5 | |
 | Cells of the viewer, with the real game | 3: cells that are gone are kept, cells that are too far away stay in the picture, the first picture does not wait | 2 |
 
 Missed are:
@@ -175,8 +192,8 @@ What the same code does wrong at a start and after a walk is not found by compar
 - In the first person, one sees no arms and no own shadow.
 - Only the Commonwealth and a few rooms were walked through, and no world of an add-on.
 - No mod was loaded.
-- If a thread that makes cells ready crashes while one has just come through a door, the program waits for ever.
-- What is switched on, moved or taken away while its cell is there is not drawn anew. Nothing does that yet.
+- What is switched on, moved, opened or taken away while its cell is there is not drawn anew. Nothing does that yet. Who adds it has to make the whole cell ready again, or to keep in mind that the thing can be in a joined mesh.
+- No test sees that the viewer gives the sharper shadow to the player, and that they are not in the usual images too. Pictures show it: the chin throws a shadow on the chest.
 
 ## Decisions
 
@@ -207,7 +224,10 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Worlds and what they take from their parents (`f4_world::world::Worldspace`) | `Day`, `Solids` and the viewer. My own function for that is gone, and so is `water::usual` | The map, flying, trespassing, and what the player has seen (`f4_world::seen`) |
 | Doors (`f4_world::door`) | `Game` | Opening and closing while one looks, locks (`f4_world::lock`), sounds |
 | Models, land, water, sky, lamps, shadows, particles, grass, distant land (`f4_scene`, `f4_render`) | The viewer | |
-| Lamps that flicker, which lamps light what, sharper shadows (`f4_scene::light::flicker`, `rooms`, `f4_render::light::reach`, `focus`) | Nobody | Work in the viewer alone. `notes/2-lamps.md` lists it, with a distance for shadows that is wrong today |
+| Lamps that flicker, and which of them one gets (`f4_scene::light::flicker`, `f4_render::light::reach`) | The viewer, in each picture | |
+| Which room a lamp lights (`f4_scene::light::rooms`) | Nobody | `RoomLamps` in the viewer, with the rooms of `f4_render::visibility` (`notes/2-lamps-draw.md`) |
+| Sharper shadows of the sun (`f4_render::light::focus`) | The viewer, for the player | Those who talk, once the camera shows a talk |
+| Meshes that the editor joined (`f4_scene::combined`, `f4_render::batch`) | The viewer, in each cell that has them | Their bodies (`_Physics.NIF`). Things keep their own |
 | What walls hide (`f4_render::visibility`) | The viewer, in rooms | |
 | Weather, calendar, wind, rain (`f4_world::weather`, `calendar`) | `Day`, in `Stage::Surroundings`, and the viewer | Thunder and the sound of rain. Snow on the ground |
 | Marks of hits (`f4_scene::decals::marks`, `f4_render::mark_pass`) | `Game::hit`, which only the option `--hits` calls | Whoever shoots. Marks on people (`mark_pass::skin`) and glow need bodies |
