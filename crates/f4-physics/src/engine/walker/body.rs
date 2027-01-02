@@ -101,6 +101,14 @@ impl BodyWalker {
     /// of steep slopes. Those that it keeps go into `extra`.
     pub fn look(&mut self, engine: &mut Engine, extra: &mut Extra, mut keep: impl FnMut(&Engine, &Footfall) -> Kept) {
         self.footfalls.clear();
+        // Of two walkers who touch each other, both decide.
+        for found in &extra.dropped {
+            if let Some(footfall) = self.footfall(engine, found)
+                && keep(engine, &footfall) == Kept::Yes
+            {
+                self.footfalls.push(footfall);
+            }
+        }
         let mut kept = Vec::new();
         for found in std::mem::take(&mut engine.contacts.found) {
             let Some(footfall) = self.footfall(engine, &found) else {
@@ -110,6 +118,7 @@ impl BodyWalker {
             if keep(engine, &footfall) == Kept::No {
                 // Nothing pushes here in this step.
                 engine.contacts.remember(&found, &[PointMemory::default(); 4], false);
+                extra.dropped.push(found);
                 continue;
             }
             kept.push(found);
@@ -260,9 +269,14 @@ impl Engine {
     }
 }
 
-/// Contacts that were not found but made up, for one step.
+/// What walkers change of the contacts of one step.
 #[derive(Clone, Debug, Default)]
-pub struct Extra(Vec<Contact>);
+pub struct Extra {
+    /// Contacts that were not found but made up.
+    added: Vec<Contact>,
+    /// Those that were found, and that somebody [did not keep](Kept::No).
+    dropped: Vec<Found>,
+}
 
 /// A contact at one point that was made up.
 #[derive(Clone, Debug)]
@@ -302,7 +316,7 @@ impl Extra {
             engine.change(body, Change::Wake);
         }
         let motions = [Some(walker), footfall.body].map(|body| engine.motion(body?));
-        self.0.push(Contact {
+        self.added.push(Contact {
             places: motions.map(|motion| motion.and_then(|motion| Some((motion.cell, motion.place?)))),
             ends: motions.map(End::new),
             normal: footfall.normal,
@@ -318,7 +332,7 @@ impl solver::Hold for Extra {
     /// The original solves these after the contacts between two bodies that move, and before those with what never moves.
     /// Here they come before both.
     fn hold(&mut self, round: usize, pace: &Pace, movers: &mut Movers) {
-        for contact in &mut self.0 {
+        for contact in &mut self.added {
             let places = contact.places.map(|place| place.map_or(0, |(cell, place)| movers.place_in(cell, place)));
             let mut pair = movers.pair(places);
             contact.solve(pace, round + 1 == pace.rounds, &mut pair);

@@ -1028,77 +1028,77 @@ address,status,rust_path,note
 0x141d96060,todo,,
 0x141d96070,todo,,
 0x141d96170,todo,,
-0x141d966a0,todo,,
-0x141d96830,todo,,
-0x141d97b20,todo,,
-0x141d97bb0,todo,,
-0x141d97c40,todo,,
+0x141d966a0,dropped,,memory of an object that is a value here
+0x141d96830,ported,f4_physics::character::figure::Form::figure,crates/f4-oracle/tests/actor_movement/walks.rs::figures_are_the_same
+0x141d97b20,dropped,,memory of an object that is a value here
+0x141d97bb0,dropped,,memory of an object that is a value here
+0x141d97c40,dropped,,memory of an object that is a value here
 0x141d97ca0,todo,,
-0x141d98360,todo,,
-0x141d984f0,todo,,
-0x141d985a0,todo,,
-0x141d985d0,todo,,
-0x141d985e0,todo,,
-0x141d98640,todo,,
-0x141d98680,todo,,
+0x141d98360,dropped,,memory of an object that is a value here
+0x141d984f0,dropped,,memory of an object that is a value here
+0x141d985a0,dropped,,memory of an object that is a value here
+0x141d985d0,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
+0x141d985e0,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
+0x141d98640,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
+0x141d98680,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
 0x141d98690,todo,,
-0x141d98730,todo,,
-0x141d98ca0,todo,,
-0x141d98de0,todo,,
+0x141d98730,ported,f4_physics::engine::walker::room::Engine::has_room,crates/f4-oracle/tests/actor_movement/scenes.rs::room_for_people_is_found_in_the_same_way
+0x141d98ca0,ported,f4_physics::engine::walker::frame::Engine::add_actor,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141d98de0,ported,f4_physics::engine::walker::actor::Actor::take_orders,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141d98e10,todo,,
 0x141d98eb0,dropped,,nothing in the executable refers to it
-0x141d98f20,todo,,
+0x141d98f20,dropped,,"only counts references to bodies, which keys make needless"
 0x141d98f60,todo,,
 0x141d98ff0,todo,,
 0x141d99010,todo,,
 0x141d99080,todo,,
 0x141d990f0,todo,,
-0x141d99310,todo,,
+0x141d99310,ported,f4_physics::engine::walker::course::Course::fallen,crates/f4-physics/src/engine/walker/actor/tests.rs::who_goes_over_an_edge_falls_and_knows_how_far
 0x141d99390,todo,,
-0x141d993a0,todo,,
+0x141d993a0,dropped,,two states that are fields of an enum: `character::Kind`
 0x141d993f0,todo,,
 0x141d99570,todo,,
 0x141d99710,dropped,,nothing in the executable refers to it
 0x141d997a0,todo,,
 0x141d99810,dropped,,nothing in the executable refers to it
-0x141d99830,todo,,
+0x141d99830,ported,f4_physics::engine::walker::actor::Actor::begin,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141d9a530,todo,,
-0x141d9a5e0,todo,,
+0x141d9a5e0,ported,f4_physics::engine::walker::actor::Actor::decide,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141d9a610,todo,,
-0x141d9a640,todo,,
+0x141d9a640,ported,f4_physics::engine::walker::actor::Actor::decide,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141d9a6a0,todo,,
-0x141d9a6c0,todo,,
-0x141d9a750,todo,,
-0x141d9a7a0,todo,,
-0x141d9a7e0,todo,,
+0x141d9a6c0,ported,f4_physics::engine::walker::course::Course::nudge,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141d9a750,ported,f4_physics::engine::walker::course::Course::add_push,crates/f4-oracle/tests/actor_movement/course.rs::stances_change_in_the_same_way
+0x141d9a7a0,ported,f4_physics::engine::walker::actor::Actor::take,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141d9a7e0,ported,f4_physics::engine::walker::actor::Actor::turned,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
 0x141d9a850,todo,,
 0x141d9a890,todo,,
 0x141d9a8a0,todo,,
 0x141d9a8e0,todo,,
 0x141d9a8f0,dropped,,nothing in the executable refers to it
 0x141d9a930,todo,,
-0x141d9a940,todo,,
-0x141d9a9d0,todo,,
+0x141d9a940,ported,f4_physics::engine::walker::actor::Actor::end,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
+0x141d9a9d0,ported,f4_physics::engine::walker::actor::Actor::turn_shape,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141d9ab20,dropped,,only functions that nothing reaches refer to it
 0x141d9b5c0,todo,,
 0x141d9b6c0,todo,,
 0x141d9b700,todo,,
 0x141d9b7c0,todo,,
-0x141d9b830,todo,,
+0x141d9b830,ported,f4_physics::engine::walker::room::Hindrances::layers,crates/f4-oracle/tests/actor_movement/scenes.rs::room_for_people_is_found_in_the_same_way
 0x141d9b8d0,todo,,
 0x141d9bc60,todo,,
-0x141d9c080,todo,,
-0x141d9c330,todo,,
+0x141d9c080,ported,f4_physics::engine::walker::actor::Actor::pushes,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141d9c330,ported,f4_physics::engine::walker::actor::Hands::shove,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_things_in_the_same_way
 0x141d9c690,todo,,
-0x141d9c6b0,todo,,
-0x141d9c720,todo,,
-0x141d9c8d0,todo,,
+0x141d9c6b0,dropped,,"only counts references to bodies, which keys make needless"
+0x141d9c720,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141d9c8d0,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141d9cc10,todo,,
 0x141d9cd50,todo,,
-0x141d9ce30,todo,,
+0x141d9ce30,ported,f4_physics::engine::walker::stairs::Stride::can_climb,crates/f4-oracle/tests/actor_movement/steps.rs::steps_are_found_in_the_same_way
 0x141d9dcd0,todo,,
-0x141d9dd30,todo,,
-0x141d9dd50,todo,,
+0x141d9dd30,ported,f4_physics::engine::walker::room::is_solid,crates/f4-oracle/tests/actor_movement/scenes.rs::room_for_people_is_found_in_the_same_way
+0x141d9dd50,ported,f4_physics::engine::walker::course::Course::wear_off,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
 0x141d9dda0,dropped,,nothing in the executable refers to it
 0x141d9ddb0,dropped,,only functions that nothing reaches refer to it
 0x141d9ddc0,dropped,,nothing in the executable refers to it
@@ -1140,7 +1140,7 @@ address,status,rust_path,note
 0x141da1370,dropped,,nothing in the executable refers to it
 0x141da13e0,dropped,,nothing in the executable refers to it
 0x141da1690,dropped,,nothing in the executable refers to it
-0x141da1710,todo,,
+0x141da1710,dropped,,memory of an object that is a value here
 0x141da1860,dropped,,nothing in the executable refers to it
 0x141da1990,dropped,,nothing in the executable refers to it
 0x141da19d0,dropped,,only functions that nothing reaches refer to it
@@ -1157,8 +1157,8 @@ address,status,rust_path,note
 0x141da1f70,dropped,,nothing in the executable refers to it
 0x141da1fd0,dropped,,nothing in the executable refers to it
 0x141da2030,dropped,,nothing in the executable refers to it
-0x141da2060,todo,,
-0x141da21c0,todo,,
+0x141da2060,dropped,,memory of an object that is a value here
+0x141da21c0,dropped,,memory of an object that is a value here
 0x141da2210,dropped,,nothing in the executable refers to it
 0x141da2270,dropped,,only functions that nothing reaches refer to it
 0x141da22a0,dropped,,nothing in the executable refers to it
@@ -1191,14 +1191,14 @@ address,status,rust_path,note
 0x141da2fc0,dropped,,nothing in the executable refers to it
 0x141da2ff0,dropped,,nothing in the executable refers to it
 0x141da3020,dropped,,only functions that nothing reaches refer to it
-0x141da3110,todo,,
+0x141da3110,ported,f4_physics::character::figure::pencil,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141da3d80,dropped,,only functions that nothing reaches refer to it
 0x141da3e00,dropped,,only functions that nothing reaches refer to it
 0x141da3ed0,dropped,,nothing in the executable refers to it
 0x141da3f50,dropped,,only functions that nothing reaches refer to it
-0x141da4000,todo,,
+0x141da4000,ported,f4_physics::character::figure::capsule,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141da4480,generated,,
-0x141da44e0,todo,,
+0x141da44e0,dropped,,a shape that several share is an `Arc`; nobody looks for an equal one
 0x141da4880,dropped,,nothing in the executable refers to it
 0x141da4900,dropped,,nothing in the executable refers to it
 0x141da4960,dropped,,nothing in the executable refers to it
@@ -1773,46 +1773,46 @@ address,status,rust_path,note
 0x141dc28e0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc2900,dropped,,it always gives 1
 0x141dc2910,todo,,
-0x141dc2a90,todo,,
-0x141dc2c50,todo,,
+0x141dc2a90,dropped,,memory of an object that is a value here
+0x141dc2c50,dropped,,memory of an object that is a value here
 0x141dc2d00,dropped,,the filter of a walker is a field of its own (engine/walker/shape.rs)
-0x141dc2d30,todo,,
-0x141dc2df0,todo,,
+0x141dc2d30,ported,f4_physics::engine::walker::frame::Engine::add_actor,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141dc2df0,ported,f4_physics::engine::walker::frame::Engine::remove_actor,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
 0x141dc2eb0,ported,f4_physics::engine::walker::footing::Footing::arrange,crates/f4-oracle/tests/walkers/footing.rs::the_game_treats_what_is_touched_in_the_same_way
 0x141dc3f60,todo,,
 0x141dc4000,todo,,
 0x141dc4040,ported,f4_physics::engine::walker::footing::Footing::shove,"untested: it hands over to whoever knows the walker, as the original does"
 0x141dc4060,ported,f4_physics::engine::walker::shape::ShapeWalker::meet_others,untested: two_people_cannot_walk_through_each_other checks it without the game
 0x141dc4160,dropped,,what triggers notice is in a list of Notice (engine/walker/shape.rs)
-0x141dc4350,todo,,
+0x141dc4350,ported,f4_physics::engine::walker::actor::Actor::go,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dc46c0,ported,f4_physics::engine::walker::shape::ShapeWalker::stay,untested: triggers_are_told_of_who_comes_and_goes checks it without the game
-0x141dc4890,todo,,
-0x141dc4ae0,todo,,
+0x141dc4890,ported,f4_physics::engine::walker::frame::Crowd::tell,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141dc4ae0,ported,f4_physics::engine::walker::actor::Actor::end,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141dc4d50,ported,f4_physics::engine::walker::shape::ShapeWalker::leave_triggers,untested: triggers_are_told_of_who_comes_and_goes checks it without the game
-0x141dc4d70,todo,,
-0x141dc4eb0,todo,,
+0x141dc4d70,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dc4eb0,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dc50c0,todo,,
-0x141dc5130,todo,,
+0x141dc5130,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dc5460,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc54b0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc54c0,ported,f4_physics::engine::walker::shape::ShapeWalker::set_shape,untested: it only hands over
-0x141dc5500,todo,,
+0x141dc5500,ported,f4_physics::engine::walker::frame::Engine::add_actor,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dc5590,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc5600,dropped,,only colors of debug drawing
 0x141dc5610,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
-0x141dc5630,todo,,
-0x141dc56a0,todo,,
+0x141dc5630,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
+0x141dc56a0,ported,f4_physics::engine::walker::actor::Actor::state,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dc5720,ported,f4_physics::engine::walker::shape::ShapeWalker::predicted,untested: moving_ground_takes_them_along checks it without the game
 0x141dc5b30,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
-0x141dc5b70,todo,,
+0x141dc5b70,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
 0x141dc5c50,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc5c80,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc5ca0,ported,f4_physics::engine::walker::shape::ShapeWalker::go,crates/f4-oracle/tests/walkers/scenes.rs::things_are_pushed_as_hard
 0x141dc5e70,todo,,
 0x141dc5ec0,ported,f4_physics::engine::walker::shape::ShapeWalker::ground,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
 0x141dc5ef0,ported,f4_physics::engine::walker::shape::ShapeWalker::touches,crates/f4-oracle/tests/walkers/shapes.rs::people_walk_over_meshes_in_the_same_way
-0x141dc6040,todo,,
-0x141dc61f0,todo,,
+0x141dc6040,ported,f4_physics::engine::walker::room::Engine::is_stuck,crates/f4-oracle/tests/actor_movement/scenes.rs::room_for_people_is_found_in_the_same_way
+0x141dc61f0,ported,f4_physics::engine::walker::actor::Actor::turn_shape,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141dc6200,dropped,,what touches somebody without carrying them is in a list of Encounter (engine/walker/footing.rs)
 0x141dc6220,ported,f4_physics::engine::walker::shape::ShapeWalker::forget,untested: it only empties a list
 0x141dc6260,todo,,
@@ -1883,7 +1883,7 @@ address,status,rust_path,note
 0x141dc8640,dropped,,lists and sets of the standard library
 0x141dc86a0,dropped,,nothing in the executable refers to it
 0x141dc8710,dropped,,nothing in the executable refers to it
-0x141dc8770,todo,,
+0x141dc8770,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
 0x141dc8860,dropped,,lists and sets of the standard library
 0x141dc89a0,todo,,
 0x141dc8c60,dropped,,does nothing
@@ -1941,41 +1941,41 @@ address,status,rust_path,note
 0x141dc99d0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dc99f0,dropped,,it always gives 1
 0x141dc9a00,todo,,
-0x141dc9ab0,todo,,
+0x141dc9ab0,dropped,,memory of an object that is a value here
 0x141dc9c10,dropped,,it empties a list that is made anew in each step (engine/walker/footing.rs)
 0x141dc9c30,ported,f4_physics::engine::walker::footing::Steps::keep,crates/f4-oracle/tests/walkers/footing.rs::the_game_sorts_contacts_in_the_same_way
 0x141dc9f10,todo,,
-0x141dca010,todo,,
-0x141dca050,todo,,
-0x141dca1a0,todo,,
+0x141dca010,ported,f4_physics::engine::walker::actor::Actor::begin,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141dca050,ported,f4_physics::engine::walker::actor::Actor::walk,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141dca1a0,ported,f4_physics::engine::walker::actor::Actor::end,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141dca470,ported,f4_physics::engine::walker::footing::Steps::bumped,untested: it only adds to a list
 0x141dca560,dropped,,does nothing
-0x141dca570,todo,,
-0x141dca640,todo,,
-0x141dca720,todo,,
-0x141dca7d0,todo,,
+0x141dca570,dropped,,memory of an object that is a value here
+0x141dca640,ported,f4_physics::engine::walker::frame::Engine::add_actor,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141dca720,ported,f4_physics::engine::walker::frame::Engine::remove_actor,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
+0x141dca7d0,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dca900,dropped,,nothing in the executable refers to it
-0x141dca960,todo,,
+0x141dca960,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dcadd0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcadf0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcae00,todo,,
-0x141dcaeb0,todo,,
+0x141dcaeb0,ported,f4_physics::engine::walker::frame::Engine::add_actor,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dcaf70,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcafe0,dropped,,only colors of debug drawing
 0x141dcaff0,dropped,,a body that walks leaves no gap before what it touches: it always gives 0
-0x141dcb000,todo,,
-0x141dcb240,todo,,
+0x141dcb000,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
+0x141dcb240,ported,f4_physics::engine::walker::actor::Actor::state,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dcb3a0,todo,,
 0x141dcb440,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
-0x141dcb480,todo,,
+0x141dcb480,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
 0x141dcb520,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcb580,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
 0x141dcb5e0,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
 0x141dcb610,todo,,
 0x141dcb650,ported,f4_physics::engine::walker::body::BodyWalker::ground,crates/f4-oracle/tests/walkers/bodies.rs::bodies_walk_over_meshes_in_the_same_way
-0x141dcb6a0,todo,,
-0x141dcba60,todo,,
-0x141dcbb40,todo,,
+0x141dcb6a0,ported,f4_physics::engine::walker::room::Engine::is_stuck,crates/f4-physics/src/engine/walker/actor/tests.rs::only_what_is_in_the_way_hinders
+0x141dcba60,ported,f4_physics::engine::walker::room::Engine::is_stuck,crates/f4-physics/src/engine/walker/actor/tests.rs::only_what_is_in_the_way_hinders
+0x141dcbb40,ported,f4_physics::engine::walker::actor::Actor::turn_shape,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141dcbe20,dropped,,what touches somebody without carrying them is in a list of Encounter (engine/walker/footing.rs)
 0x141dcbfe0,dropped,,does nothing
 0x141dcbff0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
@@ -1984,7 +1984,7 @@ address,status,rust_path,note
 0x141dcc070,dropped,,does nothing
 0x141dcc080,dropped,,nothing has to hold bodies for a step: keys of what is gone are no error
 0x141dcc0a0,todo,,
-0x141dcc1f0,todo,,
+0x141dcc1f0,ported,f4_physics::engine::walker::actor::Actor::walk,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141dccd30,dropped,,nothing in the executable refers to it
 0x141dccd80,dropped,,nothing in the executable refers to it
 0x141dccdd0,dropped,,nothing in the executable refers to it
@@ -2013,7 +2013,7 @@ address,status,rust_path,note
 0x141dcd730,dropped,,only functions that nothing reaches refer to it
 0x141dcd7b0,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
 0x141dcd850,dropped,,only functions that nothing reaches refer to it
-0x141dcd8e0,todo,,
+0x141dcd8e0,ported,f4_physics::engine::walker::actor::Actor::put,crates/f4-physics/src/engine/walker/actor/tests.rs::somebody_can_be_put_elsewhere_and_become_larger
 0x141dcd9a0,dropped,,signals became lists that are returned (engine/walker/shape.rs)
 0x141dcd9b0,dropped,,nothing in the executable refers to it
 0x141dcd9c0,dropped,,only functions that nothing reaches refer to it
@@ -2070,14 +2070,14 @@ address,status,rust_path,note
 0x141dced40,dropped,,only functions that nothing reaches refer to it
 0x141dced50,dropped,,nothing in the executable refers to it
 0x141dd1ea0,generated,,
-0x141dd1f70,todo,,
-0x141dd2070,todo,,
-0x141dd2220,todo,,
-0x141dd22b0,todo,,
+0x141dd1f70,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dd2070,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dd2220,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dd22b0,dropped,,"who walks is in one list, so nobody registers for a step"
 0x141dd2330,dropped,,lists and sets of the standard library
-0x141dd2380,todo,,
-0x141dd2750,todo,,
-0x141dd28e0,todo,,
+0x141dd2380,ported,f4_physics::engine::walker::frame::Crowd::go,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141dd2750,ported,f4_physics::engine::walker::frame::Crowd::go,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141dd28e0,ported,f4_physics::engine::walker::frame::Engine::step_with_actors,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
 0x141dd2980,dropped,,nothing in the executable refers to it
 0x141dd29a0,dropped,,nothing in the executable refers to it
 0x141dd29c0,dropped,,only functions that nothing reaches refer to it
@@ -2117,17 +2117,17 @@ address,status,rust_path,note
 0x141dd3dd0,todo,,
 0x141dd3ec0,dropped,,it only names a task for a tool that measures
 0x141dd3ed0,dropped,,it only names a task for a tool that measures
-0x141dd3ee0,todo,,
+0x141dd3ee0,dropped,,one job of a list for threads; `Crowd` calls all in one loop
 0x141dd3fd0,todo,,
 0x141dd40c0,generated,,
-0x141dd4190,todo,,
-0x141dd4290,todo,,
-0x141dd4440,todo,,
-0x141dd44d0,todo,,
-0x141dd4550,todo,,
-0x141dd4600,todo,,
-0x141dd4810,todo,,
-0x141dd48f0,todo,,
+0x141dd4190,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dd4290,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dd4440,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dd44d0,dropped,,"who walks is in one list, so nobody registers for a step"
+0x141dd4550,dropped,,one job of a list for threads; `Crowd` calls all in one loop
+0x141dd4600,ported,f4_physics::engine::walker::frame::Crowd::walk,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141dd4810,ported,f4_physics::engine::walker::frame::Crowd::walk,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
+0x141dd48f0,ported,f4_physics::engine::walker::frame::Engine::step_with_actors,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
 0x141dd49c0,dropped,,nothing in the executable refers to it
 0x141dd49e0,dropped,,nothing in the executable refers to it
 0x141dd4a00,dropped,,only functions that nothing reaches refer to it
@@ -2161,17 +2161,17 @@ address,status,rust_path,note
 0x141dd5a30,dropped,,only functions that nothing reaches refer to it
 0x141dd5ac0,dropped,,lists and sets of the standard library
 0x141dd5be0,dropped,,it only names a task for a tool that measures
-0x141dd5bf0,todo,,
-0x141dd5d30,todo,,
+0x141dd5bf0,dropped,,one job of a list for threads; `Crowd` calls all in one loop
+0x141dd5d30,dropped,,memory of an object that is a value here
 0x141dd5d80,dropped,,nothing in the executable refers to it
 0x141dd5da0,todo,,
 0x141dd5e30,dropped,,does nothing
 0x141dd5e40,dropped,,does nothing
 0x141dd5e50,todo,,
-0x141dd5e60,todo,,
+0x141dd5e60,ported,f4_physics::engine::walker::actor::Hands::shove,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_things_in_the_same_way
 0x141dd5f30,dropped,,does nothing
 0x141dd5f40,todo,,
-0x141dd5f50,todo,,
+0x141dd5f50,ported,f4_physics::engine::walker::lean::Lean::with_ground,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141dd60f0,dropped,,does nothing
 0x141dd6100,todo,,
 0x141dd6110,dropped,,nothing in the executable refers to it
@@ -2181,7 +2181,7 @@ address,status,rust_path,note
 0x141dd6190,dropped,,nothing in the executable refers to it
 0x141dd61a0,dropped,,nothing in the executable refers to it
 0x141dd61b0,dropped,,nothing in the executable refers to it
-0x141dd61c0,todo,,
+0x141dd61c0,dropped,,memory of an object that is a value here
 0x141dd62b0,dropped,,the global allocator of Rust takes its place
 0x141dd6350,dropped,,the global allocator of Rust takes its place
 0x141dd63a0,dropped,,the global allocator of Rust takes its place
@@ -2239,55 +2239,55 @@ address,status,rust_path,note
 0x141dd75f0,todo,,
 0x141dd7600,todo,,
 0x141dd76e0,ported,f4_scene::collision::shape::Surfaces::listed,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
-0x141e14a70,todo,,
-0x141e14a80,todo,,
-0x141e14ac0,todo,,
-0x141e14ae0,todo,,
-0x141e14af0,todo,,
+0x141e14a70,dropped,,the enum `Stance` says it
+0x141e14a80,ported,f4_physics::engine::walker::course::Course::climb,crates/f4-oracle/tests/actor_movement/course.rs::stances_change_in_the_same_way
+0x141e14ac0,dropped,,memory of an object that is a value here
+0x141e14ae0,dropped,,the enum `Stance` says it
+0x141e14af0,ported,f4_physics::engine::walker::course::Course::hover,crates/f4-oracle/tests/actor_movement/course.rs::stances_change_in_the_same_way
 0x141e14d40,generated,,
-0x141e14db0,todo,,
+0x141e14db0,dropped,,the enum `Stance` says it
 0x141e14dc0,dropped,,does nothing
 0x141e14dd0,dropped,,nothing in the executable refers to it
-0x141e14e00,todo,,
-0x141e14e30,todo,,
-0x141e14e40,todo,,
-0x141e15420,todo,,
-0x141e15580,todo,,
-0x141e155a0,todo,,
-0x141e155b0,todo,,
-0x141e157b0,todo,,
-0x141e15860,todo,,
-0x141e15880,todo,,
-0x141e15890,todo,,
-0x141e160c0,todo,,
-0x141e16170,todo,,
-0x141e16190,todo,,
-0x141e161a0,todo,,
-0x141e16510,todo,,
+0x141e14e00,dropped,,memory of an object that is a value here
+0x141e14e30,dropped,,the enum `Stance` says it
+0x141e14e40,ported,f4_physics::engine::walker::course::Course::fall,crates/f4-oracle/tests/actor_movement/course.rs::stances_change_in_the_same_way
+0x141e15420,dropped,,memory of an object that is a value here
+0x141e15580,dropped,,memory of an object that is a value here
+0x141e155a0,dropped,,the enum `Stance` says it
+0x141e155b0,ported,f4_physics::engine::walker::course::Course::jump,crates/f4-oracle/tests/actor_movement/course.rs::stances_change_in_the_same_way
+0x141e157b0,dropped,,memory of an object that is a value here
+0x141e15860,dropped,,memory of an object that is a value here
+0x141e15880,dropped,,the enum `Stance` says it
+0x141e15890,ported,f4_physics::engine::walker::course::Course::walk,crates/f4-oracle/tests/actor_movement/course.rs::stances_change_in_the_same_way
+0x141e160c0,dropped,,memory of an object that is a value here
+0x141e16170,dropped,,memory of an object that is a value here
+0x141e16190,dropped,,the enum `Stance` says it
+0x141e161a0,ported,f4_physics::engine::walker::course::Course::swim,crates/f4-oracle/tests/actor_movement/course.rs::stances_change_in_the_same_way
+0x141e16510,dropped,,memory of an object that is a value here
 0x141e165c0,todo,,
 0x141e168c0,dropped,,does nothing
-0x141e168d0,todo,,
+0x141e168d0,ported,f4_physics::engine::walker::lean::Feeler::of,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141e169a0,todo,,
 0x141e16a50,todo,,
 0x141e16b60,dropped,,does nothing
-0x141e16b70,todo,,
+0x141e16b70,ported,f4_physics::engine::walker::actor::Actor::turns_other,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
 0x141e16e70,todo,,
-0x141e16eb0,todo,,
+0x141e16eb0,ported,f4_physics::engine::walker::lean::Lean::with_ends,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141e16ff0,todo,,
 0x141e17030,todo,,
 0x141e17040,dropped,,nothing in the executable refers to it
 0x141e17080,dropped,,nothing in the executable refers to it
 0x141e170d0,dropped,,nothing in the executable refers to it
-0x141e17120,todo,,
-0x141e173f0,todo,,
+0x141e17120,ported,f4_physics::engine::walker::lean::Lean::with_ends,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
+0x141e173f0,ported,f4_physics::engine::walker::lean::Stand::height_under,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141e17b00,todo,,
 0x141e17c10,dropped,,only functions that nothing reaches refer to it
-0x141e17d30,todo,,
+0x141e17d30,ported,f4_physics::engine::walker::lean::Stand::can_stand_on,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141e17e20,dropped,,nothing in the executable refers to it
 0x141e17e30,dropped,,only functions that nothing reaches refer to it
 0x141e17e70,generated,,
 0x141e17ed0,generated,,
-0x141e17f30,todo,,
+0x141e17f30,ported,f4_physics::engine::walker::lean::Stand::can_stand_on,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
 0x141e1a950,todo,,
 0x141e1a960,todo,,
 0x141e1a970,todo,,
@@ -2296,14 +2296,14 @@ address,status,rust_path,note
 0x141e1ac00,dropped,,nothing in the executable refers to it
 0x141e1ad30,dropped,,nothing in the executable refers to it
 0x141e1ae70,todo,,
-0x141e1af90,todo,,
-0x141e1b0d0,todo,,
-0x141e1b0e0,todo,,
+0x141e1af90,dropped,,memory of an object that is a value here
+0x141e1b0d0,ported,f4_physics::engine::walker::shape::ShapeWalker::take,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141e1b0e0,ported,f4_physics::engine::walker::shape::ShapeWalker::take,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141e1b900,todo,,
 0x141e1b920,todo,,
-0x141e1bae0,todo,,
-0x141e1bb10,todo,,
-0x141e1bb90,todo,,
+0x141e1bae0,dropped,,"only counts references to bodies, which keys make needless"
+0x141e1bb10,dropped,,memory of an object that is a value here
+0x141e1bb90,ported,f4_physics::engine::walker::shape::Found::hide,crates/f4-physics/src/engine/walker/actor/tests.rs::a_solid_just_under_a_floor_is_not_touched
 0x141e1be40,dropped,,nothing in the executable refers to it
 0x141e1bfb0,dropped,,nothing in the executable refers to it
 0x141e1c030,dropped,,nothing in the executable refers to it
@@ -2328,7 +2328,7 @@ address,status,rust_path,note
 0x141e1ccf0,dropped,,nothing in the executable refers to it
 0x141e1cda0,generated,f4_physics::engine::walker::shape::ShapeWalker,
 0x141e1ce60,generated,f4_physics::engine::walker::shape::ShapeWalker,
-0x141e1cf30,todo,,
+0x141e1cf30,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141e1d040,dropped,,the world of a walker is an argument (engine/walker.rs)
 0x141e1d060,dropped,,nothing in the executable refers to it
 0x141e1d080,dropped,,nothing in the executable refers to it
@@ -2346,9 +2346,9 @@ address,status,rust_path,note
 0x141e1e1a0,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
 0x141e1e240,dropped,,"the frame asks walkers itself, so they subscribe to nothing"
 0x141e1e2b0,ported,f4_physics::engine::walker::body::Extra::add,untested: bodies_go_up_steps and nobody_pushes_who_cannot_be_moved check it without the game
-0x141e1e560,todo,,
+0x141e1e560,ported,f4_physics::engine::walker::frame::Crowd::tell,crates/f4-oracle/tests/actor_movement/scenes.rs::people_push_each_other_in_the_same_way
 0x141e1e7e0,generated,f4_physics::engine::walker::shape::ShapeWalker,
-0x141e1e8c0,todo,,
+0x141e1e8c0,ported,f4_physics::engine::walker::actor::Actor::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141e1e9b0,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
 0x141e1eae0,ported,f4_physics::engine::walker::body::Extra::add,untested: bodies_go_up_steps and nobody_pushes_who_cannot_be_moved check it without the game
 0x141e1eca0,dropped,,nothing in the executable refers to it
@@ -2475,8 +2475,8 @@ address,status,rust_path,note
 0x142af7aa0,generated,,
 0x142af7ad0,generated,,
 0x142af7af0,generated,,
-0x142af7b20,todo,,
-0x142af7b30,todo,,
+0x142af7b20,dropped,,a constant
+0x142af7b30,dropped,,a constant
 0x142af7b40,generated,f4_core::settings::Settings,
 0x142af7ba0,generated,f4_core::settings::Settings,
 0x142af7c10,todo,,
@@ -2585,7 +2585,7 @@ address,status,rust_path,note
 0x142b14b00,generated,,
 0x142b14b20,generated,,
 0x142b14b50,generated,,
-0x142b14b70,todo,,
+0x142b14b70,dropped,,a constant
 0x142b14cb0,generated,,
 0x142b14ce0,generated,,
 0x142b14d00,generated,,

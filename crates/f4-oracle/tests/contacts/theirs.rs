@@ -199,7 +199,7 @@ pub fn forget() {
 }
 
 /// What `stepCollide` gives to `stepSolve`.
-pub struct Collided(*mut c_void);
+pub struct Collided(pub *mut c_void);
 
 /// The first half of a step, which finds contacts.
 pub fn collide(world: &mut World) -> Collided {

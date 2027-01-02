@@ -91,7 +91,7 @@ slotmap::new_key_type! {
 /// A world of bodies that move.
 ///
 /// Bodies can be added, changed and asked for. In a [step](Physics::step) they fall, and are pushed apart where they touch.
-/// Joints are known, but hold nothing yet, and characters stay where they are put.
+/// Joints are known, but hold nothing yet.
 #[derive(Debug)]
 pub struct Engine {
     world: World,
@@ -118,7 +118,8 @@ pub struct Engine {
     new_pairs: Vec<[BodyKey; 2]>,
     /// What pushed in the last step.
     pushes: Vec<Push>,
-    characters: SlotMap<CharacterKey, (Character, CharacterState)>,
+    /// All who walk.
+    crowd: walker::frame::Crowd,
     /// How much faster everything falls after a second, in meters a second.
     gravity: Vec3,
     /// How long the last step was.
@@ -220,7 +221,7 @@ impl Engine {
             todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
             pushes: Vec::new(),
-            characters: SlotMap::with_key(),
+            crowd: Default::default(),
             gravity: space.gravity / METER,
             seconds: SECONDS,
         }
@@ -489,34 +490,29 @@ impl Physics for Engine {
     }
 
     fn add_character(&mut self, character: &Character, pose: Pose) -> CharacterKey {
-        let state = CharacterState { pose, velocity: Vec3::ZERO, stance: Default::default(), support: None, fall: 0.0 };
-        self.characters.insert((character.clone(), state))
+        self.add_actor(character, pose)
     }
 
     fn remove_character(&mut self, character: CharacterKey) {
-        self.characters.remove(character);
+        self.remove_actor(character);
     }
 
     fn character(&self, character: CharacterKey) -> Option<CharacterState> {
-        self.characters.get(character).map(|(_, state)| *state)
+        self.actor_state(character)
     }
 
-    /// Does nothing yet.
-    fn steer(&mut self, _: CharacterKey, _: &Steering) {}
+    fn steer(&mut self, character: CharacterKey, steering: &Steering) {
+        self.steer_actor(character, steering);
+    }
 
     fn replace_character(&mut self, character: CharacterKey, settings: &Character, pose: Pose) {
-        if let Some((known, state)) = self.characters.get_mut(character) {
-            known.clone_from(settings);
-            state.pose = pose;
-        }
+        self.replace_actor(character, settings, pose);
     }
 
-    /// Lets everything fall, pushes apart what touches, and tells what came into triggers and went out of them. How hard
-    /// something was hit is in [`Engine::pushes`].
+    /// Lets everybody walk and everything fall, pushes apart what touches, and tells what came into triggers and went out of
+    /// them. How hard something was hit is in [`Engine::pushes`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
-        self.begin_step(seconds, events);
-        self.solve(&mut ());
-        self.finish();
+        self.step_with_actors(seconds, events);
     }
 }
 

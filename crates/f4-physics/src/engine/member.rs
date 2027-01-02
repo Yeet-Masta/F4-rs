@@ -493,7 +493,8 @@ impl Engine {
     /// only the game moves.
     pub(super) fn can_touch(&self, one: BodyKey, other: BodyKey) -> bool {
         let is_held = |key| self.motion_of(key).is_none_or(|(_, motion)| motion.is_keyframed());
-        !(is_held(one) && is_held(other)) && self.collide(one, other)
+        let is_ghost = |key| self.bodies.get(key).is_some_and(|body| body.is_ghost);
+        !(is_held(one) && is_held(other)) && ![one, other].into_iter().any(is_ghost) && self.collide(one, other)
     }
 
     /// The bodies that rest in some cells, in the order of their islands and then of their keys.

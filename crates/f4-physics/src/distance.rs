@@ -105,6 +105,18 @@ pub struct Start {
     count: u8,
 }
 
+impl Start {
+    /// How many points of the second one were the nearest.
+    pub fn corners_of_second(&self) -> usize {
+        let places = &self.places[..usize::from(self.count)];
+        places
+            .iter()
+            .enumerate()
+            .filter(|(at, [_, second])| places[..*at].iter().all(|[_, known]| known != second))
+            .count()
+    }
+}
+
 /// The nearest points of two sets of points. It is faster with the `start` that the last search between the same two left
 /// there, and the result is the same.
 pub fn between(first: &[Vec3], second: &[Vec3], start: &mut Start) -> Between {

@@ -3710,16 +3710,16 @@ address,status,rust_path,note
 0x14177fd80,todo,,
 0x14177fe00,todo,,
 0x14177ff80,todo,,
-0x141780250,todo,,
-0x141780710,todo,,
-0x141780bc0,todo,,
+0x141780250,ported,f4_physics::engine::contact::smooth::smooth,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141780710,ported,f4_physics::engine::contact::smooth::smooth_alone,crates/f4-oracle/tests/actor_movement/scenes.rs::slopes_are_climbed_in_the_same_way
+0x141780bc0,ported,f4_physics::engine::contact::smooth::Motion::new,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141781860,dropped,,only functions that nothing reaches refer to it
-0x141781ab0,dropped,,only functions that nothing reaches refer to it
+0x141781ab0,ported,f4_physics::engine::contact::smooth::smooth,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141781f30,dropped,,nothing in the executable refers to it
 0x141781f80,dropped,,nothing in the executable refers to it
 0x141782000,dropped,,nothing in the executable refers to it
 0x141782090,dropped,,nothing in the executable refers to it
-0x141782130,dropped,,only functions that nothing reaches refer to it
+0x141782130,ported,f4_physics::engine::contact::touch::Contact::turn_to,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141782280,dropped,,only functions that nothing reaches refer to it
 0x141782da0,ported,f4_physics::engine::contact::pair::longest_kept_way,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
 0x141782e50,ported,f4_physics::engine::contact::near::Seeker::search,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
@@ -4550,10 +4550,10 @@ address,status,rust_path,note
 0x1418ff500,dropped,,nothing in the executable refers to it
 0x1418ff560,dropped,,nothing in the executable refers to it
 0x141900110,dropped,,only functions that nothing reaches refer to it
-0x141900c50,todo,,
-0x141901310,todo,,
-0x141901850,dropped,,nothing in the executable refers to it
-0x141901870,todo,,
+0x141900c50,ported,f4_physics::engine::contact::smooth::smooth,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141901310,ported,f4_physics::engine::contact::smooth::Motion::ahead,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x141901850,dropped,,"sorts contacts, which the standard library does"
+0x141901870,dropped,,"sorts contacts, which the standard library does"
 0x141901b30,dropped,,nothing in the executable refers to it
 0x141901bb0,ported,f4_physics::distance::between,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_at_the_same_points
 0x141903e80,dropped,,nothing in the executable refers to it

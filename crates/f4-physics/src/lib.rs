@@ -36,7 +36,7 @@ use glam::Quat;
 
 pub use self::{
     body::{Body, BodyState, Change, Filter, Joint, Motion, Pose, System, Velocity},
-    character::{Character, CharacterState, Stance, Steering},
+    character::{Character, CharacterState, Figure, Stance, Steering},
     engine::Engine,
     event::Event,
     hull::Polyhedron,

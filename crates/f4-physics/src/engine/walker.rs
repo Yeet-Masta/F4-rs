@@ -16,9 +16,15 @@
 //!
 //! Lengths are in meters here, as in all of the engine.
 
+pub mod actor;
 mod body;
+pub mod course;
 pub mod footing;
+pub mod frame;
+pub mod lean;
+pub mod room;
 mod shape;
+pub mod stairs;
 pub mod steering;
 mod surfaces;
 #[cfg(test)]
