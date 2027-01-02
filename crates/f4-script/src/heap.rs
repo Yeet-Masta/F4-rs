@@ -126,6 +126,8 @@ pub(crate) struct Object {
     pub is_ready: bool,
     /// Whether it begins anew as soon as nobody is in it. Until then, nobody gets in.
     pub awaits_reset: bool,
+    /// Whether it is on its thing because a plugin says so, and not because of what happened in the game.
+    pub is_from_plugin: bool,
 }
 
 /// The items of an array. All have the same type at first, but a cast can leave nothing in the place of one.

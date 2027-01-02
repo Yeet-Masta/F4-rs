@@ -34,6 +34,11 @@ pub(super) fn whole(number: f32) -> i32 {
     if number.abs() < LIMIT { number as i32 } else { i32::MIN }
 }
 
+/// Whether a number stands for yes. What is no number does not, as little as 0.
+pub(super) fn is_yes(number: f32) -> bool {
+    number != 0.0 && !number.is_nan()
+}
+
 /// Keeps a number between two others. If they are the wrong way round, `high` counts.
 pub(super) fn limit(number: f32, low: f32, high: f32) -> f32 {
     let raised = if number > low { number } else { low };
@@ -56,7 +61,7 @@ impl Kind {
     /// The bits for a number that an expression gives.
     pub fn bits(self, number: f32) -> Option<i32> {
         match self {
-            Self::Bool => Some(i32::from(number != 0.0)),
+            Self::Bool => Some(i32::from(is_yes(number))),
             Self::Byte => Some(i32::from(whole(number) as i8)),
             Self::Short => Some(i32::from(whole(number) as i16)),
             Self::Integer => Some(whole(number)),
@@ -81,7 +86,7 @@ impl Slot<'_> {
     pub fn take(self, bits: i32, kind: Kind) -> bool {
         match self {
             Self::Bool(slot) => {
-                let value = kind.real(bits) != 0.0;
+                let value = is_yes(kind.real(bits));
                 return std::mem::replace(slot, value) != value;
             }
             Self::Byte(slot) => *slot = kind.whole(bits) as i8,

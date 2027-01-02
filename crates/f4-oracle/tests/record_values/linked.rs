@@ -15,6 +15,7 @@ use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, T
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     answer::Answer,
+    furnishing::{MovableStatic, Static},
     item::{Key, MiscItem},
     keyword::{Action, Keyword, LocationRefType},
     list::FormList,
@@ -126,11 +127,12 @@ pub fn target<T>(link: Link<T>) -> u32 {
         tags.into_iter().collect()
     });
     let Some(tag) = LINKED.forms.type_of(link.id) else { return 0 };
-    // For the game, actions and kinds of references are labels, too, and keys are ordinary items. The port does not find
-    // them as such.
+    // For the game, actions and kinds of references are labels, too, keys are ordinary items, and what can move is static.
+    // The port does not find them as such.
     let is_kind_of = match tag {
         Action::TAG | LocationRefType::TAG => type_name::<T>() == type_name::<Keyword>(),
         Key::TAG => type_name::<T>() == type_name::<MiscItem>(),
+        MovableStatic::TAG => type_name::<T>() == type_name::<Static>(),
         _ => false,
     };
     let is_right = is_kind_of || type_name::<T>() == type_name::<Any>() || TAGS.get(type_name::<T>()) == Some(&tag);

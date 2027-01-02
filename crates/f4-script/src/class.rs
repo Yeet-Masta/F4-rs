@@ -17,8 +17,10 @@ mod warning;
 use std::{collections::HashMap, sync::Arc};
 
 use f4_core::name::Name;
+use f4_formats::script::FunctionKind;
 
 pub(crate) use self::code::{Arithmetic, ArrayStep, Calculation, Callee, Comparison, Operand, Place, Search, Step};
+pub(crate) use self::link::LooseFunction;
 use self::natives::Signature;
 pub use self::{
     about::{About, AboutFunction, AboutProperty, AboutStruct, AboutVariable, Flags},
@@ -33,11 +35,11 @@ pub use self::{
 pub(crate) const BASE: &str = "ScriptObject";
 
 /// A class of scripts in [`Classes`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct ClassId(usize);
 
 /// A type of struct in [`Classes`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct StructId(usize);
 
 /// The type of a variable.
@@ -186,6 +188,8 @@ pub(crate) struct Function {
     /// The class that has it in its script.
     pub class: ClassId,
     pub state: Name,
+    /// What it is for. Those of a property have its name.
+    pub kind: FunctionKind,
     pub returns: Type,
     pub is_global: bool,
     pub parameters: Vec<(Name, Type)>,

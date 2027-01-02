@@ -7,7 +7,7 @@ use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_forms::FormId;
 use f4_script::{
-    Call, Handle, Natives, Request, StackId, Surroundings, Value,
+    Call, Handle, Natives, NoScript, Request, StackId, Surroundings, Value,
     native::{Outcome, Severity},
     registrations::{Registrations, functions},
     timers::Moment,
@@ -241,8 +241,8 @@ const CLASSES: [(&str, u32); 9] = [
 ];
 
 impl Surroundings for Ours {
-    fn script(&mut self, _: Name) -> Option<Script> {
-        None
+    fn script(&mut self, _: Name) -> Result<Script, NoScript> {
+        Err(NoScript::Missing)
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

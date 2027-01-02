@@ -8,7 +8,7 @@ use f4_oracle::{
     shading::{Memory, nothing},
 };
 use f4_render::sky_pass::Look;
-use f4_scene::sky::Sky;
+use f4_scene::sky::{Drift, Sky};
 use glam::{Mat3, Vec2, Vec3, Vec4};
 use proptest::prelude::*;
 
@@ -38,7 +38,7 @@ struct Seen {
     stars: (f32, [[f32; 4]; 3]),
 }
 
-fn original(game: &mut Game, sky: &Sky<'_>, days: u32, seconds: f32) -> Seen {
+fn original(game: &mut Game, object: &mut Memory, days: u32, seconds: f32) -> Seen {
     const OFFSETS: usize = 0x1467_32a10;
     const DOME_COLORS: usize = 0x1467_329d8;
     /// In a `NiAVObject`.
@@ -49,14 +49,6 @@ fn original(game: &mut Game, sky: &Sky<'_>, days: u32, seconds: f32) -> Seen {
     const PROPERTY: usize = 0x138;
     /// In a `BSSkyShaderProperty`.
     const COLOR: usize = 0x70;
-
-    let [mut object, _climate, mut of_weather] = original_sky(sky);
-    let clouds = &sky.weather.clouds;
-    of_weather.set(0x228, array::from_fn::<u8, 32, _>(|layer| clouds[layer].speed[1]));
-    of_weather.set(0x248, array::from_fn::<u8, 32, _>(|layer| clouds[layer].speed[0]));
-    of_weather.set(0x268, array::from_fn::<_, 32, _>(|layer| clouds[layer].colors));
-    of_weather.set(0x668, array::from_fn::<_, 32, _>(|layer| clouds[layer].alphas));
-    of_weather.set(0xdf0, sky.weather.cloud_count);
 
     let functions = [nothing as *const c_void; 0x60];
     let [mut node, mut geometry, mut glare, mut property, mut of_glare] = [(); 5].map(|()| Memory::new());
@@ -94,12 +86,12 @@ fn original(game: &mut Game, sky: &Sky<'_>, days: u32, seconds: f32) -> Seen {
             new(&raw mut **property);
             geometry.set(PROPERTY, property.address());
         }
-        game.function::<unsafe extern "win64" fn(*mut Memory)>(0x14064ea90)(&raw mut *object);
+        game.function::<unsafe extern "win64" fn(*mut Memory)>(0x14064ea90)(object);
         for (address, updated) in
             [(0x140644bd0, &mut dome), (0x14065a8d0, &mut sun), (0x140645e20, &mut layers), (0x140658fd0, &mut stars)]
         {
             let update: unsafe extern "win64" fn(*mut Memory, *mut Memory, f32) = game.function(address);
-            update(&raw mut **updated, &raw mut *object, seconds);
+            update(&raw mut **updated, object, seconds);
         }
         (game.global::<[Vec2; 32]>(OFFSETS).read(), game.global::<[Vec4; 3]>(DOME_COLORS).read_unaligned())
     };
@@ -112,6 +104,18 @@ fn original(game: &mut Game, sky: &Sky<'_>, days: u32, seconds: f32) -> Seen {
         clouds: array::from_fn(|layer| (colors[layer].extend(alphas[layer]), offsets[layer])),
         stars: (stars.get(0x18), of_stars.get(ROTATION)),
     }
+}
+
+/// The game's sky with the clouds of a weather that does not change.
+fn original_clouds(sky: &Sky<'_>) -> [Box<Memory>; 3] {
+    let [object, climate, mut of_weather] = original_sky(sky);
+    let clouds = &sky.weather.clouds;
+    of_weather.set(0x228, array::from_fn::<u8, 32, _>(|layer| clouds[layer].speed[1]));
+    of_weather.set(0x248, array::from_fn::<u8, 32, _>(|layer| clouds[layer].speed[0]));
+    of_weather.set(0x268, array::from_fn::<_, 32, _>(|layer| clouds[layer].colors));
+    of_weather.set(0x668, array::from_fn::<_, 32, _>(|layer| clouds[layer].alphas));
+    of_weather.set(0xdf0, sky.weather.cloud_count);
+    [object, climate, of_weather]
 }
 
 /// A weather in which all layers of clouds are there.
@@ -130,6 +134,61 @@ fn cloudy() -> impl Strategy<Value = Weather> {
     })
 }
 
+/// Sets the days that are over, for everything in the game that asks for them.
+pub fn set_days(days: u32) {
+    // SAFETY: as for `days_passed`.
+    unsafe { (&raw mut DAYS).write(days) };
+}
+
+/// Compares what one sees in the sky with the game, whose clouds have moved as `drift` says. Gives how much one sees of the
+/// stars.
+pub fn compare(game: &mut Game, sky: &Sky<'_>, object: &mut Memory, days: u32, seconds: f32, drift: &Drift) -> f32 {
+    let theirs = original(game, object, days, seconds);
+    let is_close = |ours: Vec4, theirs: Vec4| ours.abs_diff_eq(theirs, 1e-4);
+    // Nothing is there if one sees nothing of it.
+    let is_same =
+        |ours: Option<Look>, theirs: Vec4| ours.map_or(theirs.w <= 0.0, |ours| is_close(ours.colors[0], theirs));
+
+    for (ours, theirs) in sky.dome(1.0).colors.into_iter().zip(theirs.dome) {
+        assert!(is_close(ours, theirs), "{ours} {theirs}");
+    }
+    for (ours, theirs) in [sky.disc(1.0), sky.glare()].into_iter().zip(theirs.sun) {
+        assert!(is_same(ours, theirs) || super::is_edge(sky), "{ours:?} {theirs}");
+    }
+    // Without any night, neither place is a number when the sun is gone.
+    if theirs.sun_place.is_finite() {
+        assert!(sky.sun_place().abs_diff_eq(theirs.sun_place, 0.01), "{} {}", sky.sun_place(), theirs.sun_place);
+    }
+    for (layer, (color, offset)) in theirs.clouds.into_iter().enumerate() {
+        assert!(drift.offset(layer).abs_diff_eq(offset, 1e-3), "{layer}: {drift:?} {offset}");
+        // While the weather changes, there can be two textures, which share the alpha. A layer can also have none.
+        let ours = sky.clouds(layer, drift, 1.0);
+        let Some((_, first)) = ours.first() else { continue };
+        let alpha: f32 = ours.iter().map(|(_, look)| look.colors[0].w).sum();
+        assert!(
+            first.offset == drift.offset(layer) && first.colors[0].truncate().abs_diff_eq(color.truncate(), 1e-4),
+            "{ours:?} {color}"
+        );
+        let has_both = sky.change.is_none() || ours.len() == 2;
+        assert!(!has_both || (alpha - color.w).abs() < 1e-4, "{layer}: {ours:?} {color}");
+    }
+    let (visible, rows) = theirs.stars;
+    let stars = sky.stars(1.0);
+    if sky.color(SkyColor::Stars) == Vec3::ZERO {
+        // Black stars are not shown.
+        assert!(stars.is_none(), "{stars:?}");
+    } else {
+        let ours = stars.map_or(0.0, |stars| stars.colors[0].w);
+        assert!((ours - visible).abs() < 1e-4, "{stars:?} {visible}");
+    }
+    if stars.is_some() {
+        // Its rows are the columns of ours.
+        let turn = Mat3::from_cols_array_2d(&rows.map(|[x, y, z, _]| [x, y, z]));
+        assert!(sky.stars_turn(days).abs_diff_eq(turn, 1e-3), "{} {turn}", sky.stars_turn(days));
+    }
+    visible
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(5_000))]
 
@@ -142,40 +201,10 @@ proptest! {
         days in 0_u32..1000,
         seconds in 0.0_f32..1000.0,
     ) {
-        let sky = Sky { weather: &weather, climate: &climate, hour };
-        let theirs = original(&mut game(), &sky, days, seconds);
-        let is_close = |ours: Vec4, theirs: Vec4| ours.abs_diff_eq(theirs, 1e-4);
-        // Nothing is there if one sees nothing of it.
-        let is_same = |ours: Option<Look>, theirs: Vec4| ours.map_or(theirs.w <= 0.0, |ours| is_close(ours.colors[0], theirs));
-
-        for (ours, theirs) in sky.dome(1.0).colors.into_iter().zip(theirs.dome) {
-            prop_assert!(is_close(ours, theirs), "{ours} {theirs}");
-        }
-        for (ours, theirs) in [sky.disc(1.0), sky.glare()].into_iter().zip(theirs.sun) {
-            prop_assert!(is_same(ours, theirs) || super::is_edge(&sky), "{ours:?} {theirs}");
-        }
-        // Without any night, neither place is a number when the sun is gone.
-        if theirs.sun_place.is_finite() {
-            prop_assert!(sky.sun_place().abs_diff_eq(theirs.sun_place, 0.01), "{} {}", sky.sun_place(), theirs.sun_place);
-        }
-        for (layer, (color, offset)) in theirs.clouds.into_iter().enumerate() {
-            let ours = sky.clouds(layer, seconds, 1.0).unwrap().1;
-            prop_assert!(is_close(ours.colors[0], color), "{layer}: {ours:?} {color}");
-            prop_assert!(ours.offset.abs_diff_eq(offset, 1e-3), "{layer}: {ours:?} {offset}");
-        }
-        let (visible, rows) = theirs.stars;
-        let stars = sky.stars(1.0);
-        if sky.color(SkyColor::Stars) == Vec3::ZERO {
-            // Black stars are not shown.
-            prop_assert!(stars.is_none(), "{stars:?}");
-        } else {
-            let ours = stars.map_or(0.0, |stars| stars.colors[0].w);
-            prop_assert!((ours - visible).abs() < 1e-4, "{stars:?} {visible}");
-        }
-        if stars.is_some() {
-            // Its rows are the columns of ours.
-            let turn = Mat3::from_cols_array_2d(&rows.map(|[x, y, z, _]| [x, y, z]));
-            prop_assert!(sky.stars_turn(days).abs_diff_eq(turn, 1e-3), "{} {turn}", sky.stars_turn(days));
-        }
+        let sky = Sky::new(&weather, &climate, hour);
+        let [mut original, _climate, _weather] = original_clouds(&sky);
+        let mut drift = Drift::default();
+        drift.go_on(&sky, seconds);
+        compare(&mut game(), &sky, &mut original, days, seconds, &drift);
     }
 }

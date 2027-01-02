@@ -84,9 +84,9 @@ struct Answer {
 
 /// A solid shape that asks, in both worlds.
 #[derive(Clone)]
-struct Visitor {
-    ours: Arc<Shape>,
-    theirs: original::Shape,
+pub struct Visitor {
+    pub ours: Arc<Shape>,
+    pub theirs: original::Shape,
 }
 
 /// How much of what was asked about a kind of piece had the same answer.
@@ -193,7 +193,7 @@ fn kind_of(shape: &Shape, piece: Piece) -> Kind {
             let part = &parts[piece.part.unwrap() as usize].shape;
             kind_of(part, Piece { part: None, ..piece })
         }
-        Shape::Heights(_) => panic!("no file has these"),
+        Shape::Heights(_) => panic!("no mesh has these"),
     }
 }
 
@@ -305,7 +305,7 @@ impl<'a> Both<'a> {
 }
 
 /// A place for our world.
-fn pose(place: &Transform) -> Pose {
+pub fn pose(place: &Transform) -> Pose {
     Pose { position: place.translation * METER, rotation: Quat::from_mat3(&place.rotation) }
 }
 
@@ -354,28 +354,46 @@ impl Visitor {
     /// To moving shapes and for what is near, Havok takes eight points that it stores around the line of a capsule for
     /// the line itself. Its capsules are some millimeters thicker than their radius then. To rays they are not.
     fn or_capsule(&self, kind: Kind) -> Kind {
-        if matches!(*self.ours, Shape::Capsule { .. }) { Kind::Capsule } else { kind }
+        if self.is_capsule() { Kind::Capsule } else { kind }
+    }
+
+    pub fn is_capsule(&self) -> bool {
+        matches!(*self.ours, Shape::Capsule { .. })
     }
 }
 
 /// The solid shapes that ask: balls, and those of the meshes so far.
 #[derive(Default)]
-struct Visitors(Vec<Visitor>);
+pub struct Visitors(Vec<Visitor>);
 
 impl Visitors {
-    /// Adds the solid bodies of a mesh, and returns one of all.
-    fn any(&mut self, game: &Game, both: &Both, random: &mut Random) -> Visitor {
-        const MOST: u32 = 200;
+    /// How many shapes are kept.
+    const MOST: u32 = 200;
+
+    /// Adds the solid bodies of a mesh.
+    pub fn add(&mut self, system: &System, collision: Collision, random: &mut Random) {
         let is_solid = |shape: &Shape| !matches!(shape, Shape::Mesh(_) | Shape::Compound(_));
-        let solids = both.system.bodies.iter().zip(both.collision.shapes()).filter(|(body, _)| is_solid(&body.shape));
+        let solids = system.bodies.iter().zip(collision.shapes()).filter(|(body, _)| is_solid(&body.shape));
         for (body, theirs) in solids {
             let visitor = Visitor { ours: Arc::clone(&body.shape), theirs };
-            if self.0.len() < MOST as usize {
+            if self.0.len() < Self::MOST as usize {
                 self.0.push(visitor);
             } else {
-                self.0[random.below(MOST) as usize] = visitor;
+                self.0[random.below(Self::MOST) as usize] = visitor;
             }
         }
+    }
+
+    /// Adds a capsule that the game makes.
+    pub fn add_capsule(&mut self, game: &Game, random: &mut Random) {
+        let (ends, radius) = ([(); 2].map(|()| any_vector(random) * 0.5), random.between(0.01, 0.3));
+        let theirs = original::capsule(game, ends, radius);
+        let ours = Shape::Capsule { ends: ends.map(|end| end * METER), radius: radius * METER };
+        self.0.push(Visitor { ours: Arc::new(ours), theirs });
+    }
+
+    /// One of them, or a new ball.
+    pub fn any(&self, game: &Game, random: &mut Random) -> Visitor {
         if self.0.is_empty() || random.below(2) == 0 {
             let radius = random.between(0.01, 0.4);
             let ours = Shape::Sphere { center: Vec3::ZERO, radius: radius * METER };
@@ -492,11 +510,12 @@ fn moving_shapes_meet_the_same() {
     let mut all = BTreeMap::<Kind, Found>::new();
     let mut visitors = Visitors::default();
     each_mesh(&game, 97, 2, |both, random| {
+        visitors.add(&both.system, both.collision, random);
         for _ in 0..10 {
             let (target, size) = any_target(both, random);
             let way = any_vector(random).normalize() * (size * 2.0 + 0.5);
             let (from, to) = (target - way, target + way);
-            let visitor = visitors.any(&game, both, random);
+            let visitor = visitors.any(&game, random);
             let place = Transform { rotation: any_rotation(random), translation: from, scale: 1.0 };
             let theirs = both.their_answers(&both.theirs.sweep(visitor.theirs, &place, to));
             let sweep = Sweep { shape: &visitor.ours, from: pose(&place), to: to * METER, sought: Sought::default() };
@@ -548,10 +567,11 @@ fn what_is_near_is_the_same() {
     let mut all = BTreeMap::<Kind, Found>::new();
     let mut visitors = Visitors::default();
     each_mesh(&game, 97, 3, |both, random| {
+        visitors.add(&both.system, both.collision, random);
         for _ in 0..20 {
             let (target, size) = any_target(both, random);
             let distance = random.between(0.0, size.min(2.0));
-            let visitor = visitors.any(&game, both, random);
+            let visitor = visitors.any(&game, random);
             let place = Transform { rotation: any_rotation(random), translation: target, scale: 1.0 };
             let theirs = both.their_answers(&both.theirs.closest(visitor.theirs, &place, distance));
             let ours = both.near(&visitor.ours, &place, distance);

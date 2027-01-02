@@ -17,6 +17,7 @@ use f4_formats::{
 use f4_forms::{
     Form, FormId, FormType, Forms, Link,
     cell::Cell,
+    land::Land,
     load_order::Plugin,
     placed::{
         EnableParent, PlacedArrow, PlacedBarrier, PlacedBeam, PlacedCone, PlacedFlame, PlacedGrenade, PlacedHazard,
@@ -188,6 +189,8 @@ struct Part {
     /// Which of the sources has it.
     source: usize,
     bytes: Range<usize>,
+    /// Whether the things in it are always there, so that only the land is still to be read.
+    is_always: bool,
 }
 
 impl fmt::Debug for CellRecords {
@@ -243,13 +246,12 @@ impl CellRecords {
                 Item::Group(group) => {
                     let group_end = end - items.left();
                     let Some(within) = self.enter(within, group.kind, forms) else { continue };
-                    if let (GroupKind::CellTemporary(_), Some(place), false) =
-                        (group.kind, within.square, within.is_always)
-                    {
+                    if let (GroupKind::CellTemporary(_), Some(place)) = (group.kind, within.square) {
                         let bytes = group_end - group.items.left()..group_end;
-                        self.parts.entry(place).or_default().push(Part { source, bytes });
+                        let is_always = within.is_always;
+                        self.parts.entry(place).or_default().push(Part { source, bytes, is_always });
                         // Nothing in the first plugin changes what another one has.
-                        if self.sources[source].plugin.masters.is_empty() {
+                        if !is_always && self.sources[source].plugin.masters.is_empty() {
                             continue;
                         }
                     }
@@ -346,7 +348,8 @@ impl CellRecords {
     /// If a plugin cannot be read or is broken there.
     pub fn read(&self, place: Place) -> Result<Vec<PlacedThing>, Error> {
         let mut things = Vec::new();
-        for Part { source: number, bytes } in self.parts.get(&place).into_iter().flatten() {
+        let parts = self.parts.get(&place).into_iter().flatten().filter(|part| !part.is_always);
+        for Part { source: number, bytes, .. } in parts {
             let source = &self.sources[*number];
             let data = source.data.part(bytes.clone())?;
             for item in Items::new(&data) {
@@ -363,9 +366,29 @@ impl CellRecords {
         Ok(things)
     }
 
+    /// Reads the land of a cell, if a plugin has any. A later plugin changes what an earlier one says.
+    ///
+    /// # Errors
+    ///
+    /// If a plugin cannot be read or is broken there.
+    pub fn land(&self, place: Place) -> Result<Option<Form<Land>>, Error> {
+        let mut land = None;
+        for Part { source, bytes, .. } in self.parts.get(&place).into_iter().flatten() {
+            let Source { plugin, data } = &self.sources[*source];
+            for item in Items::new(&data.part(bytes.clone())?) {
+                let Item::Record(record) = item? else { continue };
+                if record.tag == Land::TAG && record.flags & Record::IGNORED == 0 {
+                    land = Some(Form::read(&record, Origin { plugin, texts: None }, land.as_ref())?.0);
+                }
+            }
+        }
+        Ok(land)
+    }
+
     /// The cells that have something which is not always there.
     pub fn places(&self) -> impl Iterator<Item = Place> {
-        self.parts.keys().copied()
+        let parts = self.parts.iter().filter(|(_, parts)| parts.iter().any(|part| !part.is_always));
+        parts.map(|(&place, _)| place)
     }
 }
 

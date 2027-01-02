@@ -16,7 +16,10 @@ use std::sync::Arc;
 
 use glam::{Affine3A, Mat3A, Vec3};
 
-pub use self::fabric::{Buffer, Fabric, Operator, Rule};
+pub use self::{
+    fabric::{Buffer, Fabric, Operator, Rule},
+    solver::{Moment, Wind},
+};
 use crate::{
     body::{Pose, Velocity},
     shape::Bounds,

@@ -11,12 +11,13 @@ use std::{
 use anyhow::{Context, Result, bail};
 use f4_core::settings::settings;
 use f4_formats::{
-    plugin::{self, Header},
+    plugin::{self, Group, GroupKind, Header, Item, Record},
     strings::{StringTable, TextEnds},
 };
 use f4_forms::{
-    Forms,
+    FormId, FormType, Forms,
     load_order::{ADD_ONS, Found, LoadOrder, LoadOrderError, MAIN, Plugin, Slot},
+    person::Person,
     record::Texts,
 };
 use f4_platform::{
@@ -70,9 +71,11 @@ pub struct Installed {
     /// The settings of the player and of plugins.
     pub settings: SettingsFiles,
     /// The archives and loose files.
-    pub files: Files,
+    pub files: Arc<Files>,
     /// The plugins that are loaded.
     pub order: LoadOrder,
+    /// The names of the plugins that are creations.
+    pub creations: Vec<String>,
     /// What is missing or broken and was left out, a line for each.
     pub problems: Vec<String>,
     data: PathBuf,
@@ -86,6 +89,8 @@ pub struct Game {
     /// What they come from.
     pub installed: Installed,
     contents: HashMap<String, Vec<u8>>,
+    /// The place in the load order of the last plugin that has something about a person.
+    last_about: HashMap<FormId, usize>,
 }
 
 impl Installed {
@@ -114,7 +119,7 @@ impl Installed {
         let chosen = chosen.unwrap_or_default();
         problems.take(settings.add_plugins(&data, &chosen));
         let list = read_creations(game).with_context(|| game.join("Fallout4.ccc").display().to_string());
-        let creations = problems.take(list).unwrap_or_default();
+        let listed = problems.take(list).unwrap_or_default();
 
         let mut archives = settings.archives();
         if let Some(language) = &options.language {
@@ -122,7 +127,7 @@ impl Installed {
         }
         let mut files = Files::new(&data);
         let add_ons = if settings.group::<AtStart>().add_ons_first { &ADD_ONS[..] } else { &[] };
-        let creations: Vec<&str> = creations.iter().map(|name| &**name).filter(|name| files.exists(name)).collect();
+        let creations: Vec<&str> = listed.iter().map(|name| &**name).filter(|name| files.exists(name)).collect();
         let plugins: Vec<&str> = creations.iter().copied().chain(turned_on(&chosen)).collect();
         files.add_all(&archives, add_ons, &plugins)?;
 
@@ -131,7 +136,9 @@ impl Installed {
             files.add_plugin(&archives, &plugin.name);
         }
         problems.0.extend(files.problems().iter().map(ToString::to_string));
-        Ok(Self { settings, files, order, problems: problems.0, data, language: archives.language })
+        let creations = creations.into_iter().map(ToOwned::to_owned).collect();
+        let (files, problems, language) = (Arc::new(files), problems.0, archives.language);
+        Ok(Self { settings, files, order, creations, problems, data, language })
     }
 
     /// The folder of the game, in which its program is.
@@ -179,20 +186,23 @@ impl Game {
     /// Loads what the player has chosen. What cannot be loaded is among the [problems](Installed::problems).
     pub fn load(options: &Options) -> Result<Self> {
         let mut installed = Installed::find(options)?;
-        let mut contents = HashMap::new();
+        let (mut contents, mut last_about) = (HashMap::new(), HashMap::new());
         let mut forms = Forms::default();
-        for plugin in installed.order.clone().plugins() {
+        for (place, plugin) in installed.order.clone().plugins().iter().enumerate() {
             let path = installed.data.join(&plugin.name);
             let texts = installed.texts(plugin);
             let content = fs::read(&path).with_context(|| path.display().to_string())?;
             match forms.load(plugin, &content, texts.as_ref()) {
-                Ok(()) => _ = contents.insert(plugin.name.clone(), content),
+                Ok(()) => {
+                    last_about.extend(people(plugin, &content)?.into_iter().map(|person| (person, place)));
+                    contents.insert(plugin.name.clone(), content);
+                }
                 Err(error) => {
                     installed.problems.push(format!("{}: {error}. The rest of it is left out", path.display()));
                 }
             }
         }
-        Ok(Self { forms: Arc::new(forms), installed, contents })
+        Ok(Self { forms: Arc::new(forms), installed, contents, last_about })
     }
 
     /// Where the contents of cells are in the plugins. They are read from the disk when the player comes near.
@@ -205,6 +215,13 @@ impl Game {
             added.with_context(|| path.display().to_string())?;
         }
         Ok(records)
+    }
+
+    /// The plugin that made somebody, and the last one that changed them, or else the same.
+    pub fn plugins_of(&self, person: FormId) -> Option<[&Plugin; 2]> {
+        let plugins = self.installed.order.plugins();
+        let made_by = plugins.iter().find(|plugin| plugin.slot.form_id(person.0) == person)?;
+        Some([made_by, plugins.get(*self.last_about.get(&person)?)?])
     }
 
     /// The plugins in their order, with their contents. Broken ones are left out.
@@ -341,6 +358,24 @@ fn put_in_order(
     Ok(order)
 }
 
+/// Everybody of whom a plugin says something.
+fn people(plugin: &Plugin, content: &[u8]) -> f4_formats::Result<Vec<FormId>> {
+    let mut people = Vec::new();
+    for item in plugin::read(content)?.1 {
+        if let Item::Group(Group { kind: GroupKind::Type(Person::TAG), items, .. }) = item? {
+            for item in items {
+                match item? {
+                    Item::Record(record) if record.flags & Record::IGNORED == 0 => {
+                        people.push(plugin.form_id(record.id));
+                    }
+                    Item::Record(_) | Item::Group(_) => {}
+                }
+            }
+        }
+    }
+    Ok(people)
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, SystemTime};
@@ -376,6 +411,16 @@ mod tests {
             self.write(&format!("game/Data/{name}"), [&b"TES4"[..], &size, &[0; 16], &fields].concat());
             let file = File::options().write(true).open(self.0.join("game/Data").join(name)).unwrap();
             file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(second)).unwrap();
+        }
+
+        /// Adds people to a plugin that is there.
+        fn people(&self, plugin: &str, people: &[u32]) {
+            let path = self.0.join("game/Data").join(plugin);
+            let people = people.iter().flat_map(|id| [&b"NPC_"[..], &[0; 8], &id.to_le_bytes(), &[0; 8]].concat());
+            let people: Vec<u8> = people.collect();
+            let size = (people.len() as u32 + 24).to_le_bytes();
+            let group = [&b"GRUP"[..], &size, b"NPC_", &[0; 12], &people].concat();
+            fs::write(&path, [fs::read(&path).unwrap(), group].concat()).unwrap();
         }
 
         fn options(&self) -> Options {
@@ -473,6 +518,24 @@ mod tests {
         // Creations come first, whatever `Plugins.txt` says.
         folder.write("player/Plugins.txt", "*mod.esp\n*ccCreation.esl\n");
         assert_eq!(folder.find().0, [MAIN, "ccCreation.esl", "Two.esm", "one.esm", "mod.esp"]);
+    }
+
+    #[test]
+    fn the_last_plugin_about_somebody_counts() {
+        let folder = Folder::new("people");
+        folder.plugin(MAIN, 0, 1.0, &[]);
+        folder.people(MAIN, &[0x900, 0x901]);
+        folder.plugin("one.esp", 1, 1.0, &[MAIN]);
+        folder.people("one.esp", &[0x900, 0x0100_0900]);
+        folder.plugin("two.esp", 2, 1.0, &[MAIN]);
+        folder.people("two.esp", &[0x900]);
+        folder.write("player/Plugins.txt", "*one.esp\n*two.esp\n");
+        let game = Game::load(&folder.options()).unwrap();
+        let plugins = |id| game.plugins_of(FormId(id)).map(|plugins| plugins.map(|plugin| &*plugin.name));
+        assert_eq!(plugins(0x900), Some([MAIN, "two.esp"]));
+        assert_eq!(plugins(0x901), Some([MAIN; 2]));
+        assert_eq!(plugins(0x0100_0900), Some(["one.esp"; 2]));
+        assert_eq!(plugins(0x902), None);
     }
 
     #[test]

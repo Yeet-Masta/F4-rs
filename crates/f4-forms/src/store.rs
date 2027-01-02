@@ -666,6 +666,13 @@ impl Forms {
     pub fn named(&self, name: Name) -> Option<FormId> {
         self.names.get(&name).copied()
     }
+
+    /// The name of a form, if it has one. This looks through all names, so it is for somebody who reads the answer.
+    pub fn name_of(&self, id: FormId) -> Option<Name> {
+        // A plugin can give a form another name, and then it has both.
+        let names = self.names.iter().filter(|&(_, &named)| named == id).map(|(&name, _)| name);
+        names.min_by(|one, other| one.cmp(other))
+    }
 }
 
 #[cfg(test)]

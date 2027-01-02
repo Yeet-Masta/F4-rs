@@ -747,7 +747,7 @@ address,status,rust_path,note
 0x1426e38d0,dropped,,nothing in the executable refers to it
 0x1426e39a0,todo,,
 0x1426e3bc0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x1426e3c40,todo,,
+0x1426e3c40,ported,f4_script::machine::saved::read::Loader::make_objects,crates/f4-oracle/tests/script_saves/lives.rs::any_life_goes_on_after_loading
 0x1426e3ca0,todo,,
 0x1426e3d10,todo,,
 0x1426e3e90,todo,,
@@ -952,10 +952,10 @@ address,status,rust_path,note
 0x1426ebfa0,todo,,
 0x1426ec040,todo,,
 0x1426ec110,todo,,
-0x1426ec190,todo,,
-0x1426ec220,todo,,
-0x1426ec6c0,todo,,
-0x1426ec8a0,todo,,
+0x1426ec190,ported,f4_script::machine::saved::write::Writer::object,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x1426ec220,ported,f4_script::machine::saved::write::Writer::object,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x1426ec6c0,dropped,,everything in the lists of the machine is there
+0x1426ec8a0,ported,f4_script::machine::saved::read::Loader::fill_objects,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
 0x1426ed160,todo,,
 0x1426ed210,todo,,
 0x1426ed2c0,ported,f4_script::machine::cleanup::Machine::free_unneeded,crates/f4-oracle/tests/script_machine/stacks.rs::unneeded_objects_go_away
@@ -1027,9 +1027,9 @@ address,status,rust_path,note
 0x1426ef370,dropped,,"reads or fills the union behind a variable, which is an enum here"
 0x1426ef470,dropped,,"reads or fills the union behind a variable, which is an enum here"
 0x1426ef4a0,dropped,,"reads or fills the union behind a variable, which is an enum here"
-0x1426ef530,todo,,
-0x1426ef6f0,todo,,
-0x1426efb50,todo,,
+0x1426ef530,ported,f4_script::machine::saved::write::Writer::value,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x1426ef6f0,ported,f4_script::machine::saved::write::Writer::value,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x1426efb50,ported,f4_script::machine::saved::read::Loader::variable,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x1426f03e0,ported,f4_script::machine::text::Machine::text_of,crates/f4-oracle/tests/script_machine/steps.rs::one_value_makes_another
 0x1426f0740,todo,,
 0x1426f08c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-oracle/tests/script_events/life.rs::who_listens_to_an_item_listens_to_it_elsewhere
@@ -1360,9 +1360,9 @@ address,status,rust_path,note
 0x142701af0,generated,,
 0x142701b10,generated,,
 0x142701d60,ported,f4_script::machine::calls::Execution::push,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
-0x142701ff0,todo,,
-0x142702290,todo,,
-0x142702860,todo,,
+0x142701ff0,ported,f4_script::machine::saved::write::Writer::frame,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142702290,ported,f4_script::machine::saved::write::Writer::frame,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142702860,ported,f4_script::machine::saved::read::Loader::frame,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x142703960,generated,,
 0x142703a20,generated,,
 0x142703b30,ported,f4_script::machine::calls::Execution::pop,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
@@ -1373,10 +1373,10 @@ address,status,rust_path,note
 0x1427040c0,dropped,,nothing in the executable refers to it
 0x142704120,todo,,
 0x142704350,todo,,
-0x142704440,todo,,
-0x142704500,todo,,
-0x142704a50,todo,,
-0x142704d40,todo,,
+0x142704440,ported,f4_script::machine::saved::write::Writer::stack,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142704500,ported,f4_script::machine::saved::write::Writer::stack,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142704a50,dropped,,everything in the lists of the machine is there
+0x142704d40,ported,f4_script::machine::saved::read::Loader::stack,crates/f4-oracle/tests/script_saves.rs::machines_go_on_after_loading
 0x142705370,ported,f4_script::machine::crowd::Machine::describe_stack,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x1427053e0,ported,f4_script::machine::crowd::Machine::describe_stack,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x142705790,todo,,
@@ -1390,7 +1390,7 @@ address,status,rust_path,note
 0x142707040,ported,f4_script::machine::crowd::State::name,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x142707100,dropped,,nothing in the executable refers to it
 0x142707140,todo,,
-0x142707180,todo,,
+0x142707180,ported,f4_script::machine::saved::read::Function::is_same_as,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x1427074b0,todo,,
 0x1427076c0,todo,,
 0x142707860,dropped,,nothing in the executable refers to it
@@ -1561,45 +1561,45 @@ address,status,rust_path,note
 0x14270dd00,generated,,
 0x14270dd50,generated,,
 0x14270de00,todo,,
-0x14270deb0,todo,,
+0x14270deb0,generated,,
 0x14270ded0,ported,f4_formats::script::Script::read,
-0x14270e0b0,todo,,
+0x14270e0b0,generated,,
 0x14270e130,ported,f4_formats::script::Input::name,
 0x14270e220,ported,f4_formats::script::Input::name,
 0x14270e280,dropped,,nothing in the executable refers to it
 0x14270e310,dropped,,nothing in the executable refers to it
-0x14270e340,todo,,
+0x14270e340,ported,f4_save::scripts::texts::Texts::bytes,crates/f4-oracle/tests/script_saves.rs::machines_go_on_after_loading
 0x14270e3b0,dropped,,nothing in the executable refers to it
 0x14270e450,todo,,
-0x14270e570,todo,,
-0x14270e620,todo,,
-0x14270e6f0,todo,,
-0x14270e710,todo,,
-0x14270e840,todo,,
-0x14270e8d0,todo,,
-0x14270e9e0,todo,,
-0x14270ea90,todo,,
-0x14270eb40,todo,,
-0x14270ec50,todo,,
-0x14270ed40,todo,,
-0x14270ed60,todo,,
-0x14270edb0,todo,,
-0x14270ee90,todo,,
-0x14270eee0,todo,,
-0x14270f340,todo,,
-0x14270f3e0,todo,,
-0x14270f660,todo,,
-0x14270f8b0,todo,,
-0x14270fa10,todo,,
+0x14270e570,generated,,
+0x14270e620,generated,,
+0x14270e6f0,generated,,
+0x14270e710,ported,f4_save::scripts::texts::Texts::add,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14270e840,generated,,
+0x14270e8d0,ported,f4_save::scripts::texts::Texts::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14270e9e0,ported,f4_save::scripts::value::TextId::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14270ea90,generated,,
+0x14270eb40,generated,,
+0x14270ec50,ported,f4_save::scripts::value::TextId::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14270ed40,generated,,
+0x14270ed60,generated,,
+0x14270edb0,ported,f4_save::scripts::machine::Machine::read,crates/f4-oracle/tests/script_saves.rs::machines_go_on_after_loading
+0x14270ee90,generated,,
+0x14270eee0,ported,f4_script::machine::saved::read::Loader::find_places,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x14270f340,generated,,
+0x14270f3e0,ported,f4_script::machine::saved::read::Loader::find_places,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x14270f660,ported,f4_script::machine::saved::read::Loader::find_places,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x14270f8b0,ported,f4_script::machine::saved::read::Loader::find_places,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x14270fa10,generated,,
 0x14270fa30,generated,,
-0x14270faa0,todo,,
-0x14270fcf0,todo,,
-0x14270fd90,todo,,
-0x14270fe00,todo,,
-0x14270ff30,todo,,
-0x14270ffd0,todo,,
-0x142710070,todo,,
-0x142710150,todo,,
+0x14270faa0,ported,f4_script::machine::saved::write::Writer::classes,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14270fcf0,ported,f4_script::machine::saved::write::Writer::members,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14270fd90,generated,,
+0x14270fe00,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14270ff30,generated,,
+0x14270ffd0,generated,,
+0x142710070,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142710150,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x142710230,todo,,
 0x142710240,todo,,
 0x142710250,todo,,
@@ -1664,7 +1664,7 @@ address,status,rust_path,note
 0x142712910,dropped,,nothing in the executable refers to it
 0x142712940,dropped,,nothing in the executable refers to it
 0x1427129b0,dropped,,nothing in the executable refers to it
-0x142712a80,todo,,
+0x142712a80,generated,,
 0x142712b70,merged,,0x1427129b0
 0x142712c40,dropped,,nothing in the executable refers to it
 0x142712cc0,dropped,,nothing in the executable refers to it
@@ -1674,16 +1674,16 @@ address,status,rust_path,note
 0x142712ec0,dropped,,nothing in the executable refers to it
 0x142712f40,dropped,,nothing in the executable refers to it
 0x142712fc0,dropped,,nothing in the executable refers to it
-0x142713040,todo,,
-0x142713400,todo,,
+0x142713040,ported,f4_script::machine::saved::read::Loader::check_member,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x142713400,ported,f4_script::machine::saved::read::Loader::check_member,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x1427137c0,merged,,0x141317c50
 0x142713940,todo,,
 0x142713ab0,merged,,0x142713940
 0x142713c20,dropped,,nothing in the executable refers to it
 0x142713cc0,dropped,,nothing in the executable refers to it
 0x142713d60,dropped,,nothing in the executable refers to it
-0x142713df0,todo,,
-0x142714140,todo,,
+0x142713df0,ported,f4_script::machine::saved::write::Writer::members,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142714140,ported,f4_script::machine::saved::write::Writer::members,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x1427144c0,dropped,,nothing in the executable refers to it
 0x1427144f0,dropped,,nothing in the executable refers to it
 0x142714520,dropped,,nothing in the executable refers to it
@@ -1834,10 +1834,10 @@ address,status,rust_path,note
 0x142718000,dropped,,nothing in the executable refers to it
 0x142718050,todo,,
 0x1427180c0,ported,f4_script::machine::text::listed,crates/f4-oracle/tests/script_machine/steps.rs::one_value_makes_another
-0x142718290,todo,,
-0x142718340,todo,,
-0x142718440,todo,,
-0x142718450,todo,,
+0x142718290,ported,f4_script::machine::saved::write::Writer::values,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142718340,ported,f4_script::machine::saved::write::Writer::values,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142718440,dropped,,everything in the lists of the machine is there
+0x142718450,ported,f4_script::machine::saved::read::Loader::fill_arrays,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x142718610,ported,f4_script::machine::arrays::Execution::create_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
 0x142718790,todo,,
 0x142718880,dropped,,nothing in the executable refers to it
@@ -1925,10 +1925,10 @@ address,status,rust_path,note
 0x14271b700,merged,,0x1412d3fb0
 0x14271b7e0,generated,,
 0x14271b860,ported,f4_script::machine::text::listed,crates/f4-oracle/tests/script_machine/steps.rs::one_value_makes_another
-0x14271baf0,todo,,
-0x14271bb70,todo,,
-0x14271be00,todo,,
-0x14271bed0,todo,,
+0x14271baf0,ported,f4_script::machine::saved::write::Writer::values,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14271bb70,ported,f4_script::machine::saved::write::Writer::values,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14271be00,dropped,,everything in the lists of the machine is there
+0x14271bed0,ported,f4_script::machine::saved::read::Loader::fill_structs,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x14271c440,ported,f4_script::heap::Heap::add_record,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
 0x14271c470,ported,f4_script::heap::Heap::add_record,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
 0x14271c4b0,todo,,
@@ -2370,9 +2370,9 @@ address,status,rust_path,note
 0x142730330,generated,,
 0x142730630,todo,,
 0x142730650,dropped,,nothing in the executable refers to it
-0x142730670,todo,,
-0x1427307e0,todo,,
-0x142730940,todo,,
+0x142730670,ported,f4_script::machine::saved::write::Writer::errand,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x1427307e0,ported,f4_script::machine::saved::read::Loader::request,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x142730940,ported,f4_script::machine::saved::write::Writer::suspended,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x142730a50,dropped,,nothing in the executable refers to it
 0x142730b50,ported,f4_script::machine::Machine::new,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142731200,todo,,
@@ -2383,7 +2383,7 @@ address,status,rust_path,note
 0x1427317c0,ported,f4_script::machine::schedule::Machine::update,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142731ec0,ported,f4_script::machine::schedule::Machine::run_scripts,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142732080,ported,f4_script::machine::crowd::Machine::watch_crowd,crates/f4-oracle/tests/script_machine/stacks.rs::more_memory_helps
-0x142732090,todo,,
+0x142732090,dropped,,scripts stop at once as none runs on another thread
 0x142732100,todo,,
 0x1427323a0,todo,,
 0x1427324d0,ported,f4_script::machine::Machine::find_class,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
@@ -2431,7 +2431,7 @@ address,status,rust_path,note
 0x142737550,todo,,
 0x142737560,todo,,
 0x142737570,todo,,
-0x142737580,todo,,
+0x142737580,dropped,,hands out a patch that does nothing
 0x142737590,todo,,
 0x1427375f0,todo,,
 0x142737650,todo,,
@@ -2439,37 +2439,37 @@ address,status,rust_path,note
 0x1427376f0,todo,,
 0x142737720,ported,f4_script::machine::binding::Machine::can_be_on,crates/f4-oracle/tests/script_events/life.rs::what_cannot_be_there_is_in_the_log
 0x1427378a0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x142737a00,todo,,
+0x142737a00,ported,f4_script::machine::saved::read::Loader::make_objects,crates/f4-oracle/tests/script_saves/lives.rs::any_life_goes_on_after_loading
 0x1427381f0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x142738330,todo,,
 0x1427385c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x1427388f0,ported,f4_script::machine::Machine::unbind,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x142739080,ported,f4_script::machine::Machine::create,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
 0x142739230,ported,f4_script::machine::binding::fill::Machine::set_values,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x142739d70,todo,,
-0x14273a3f0,todo,,
-0x14273b1d0,todo,,
-0x14273b240,todo,,
-0x14273b250,todo,,
-0x14273b2d0,todo,,
+0x142739d70,ported,f4_script::machine::saved::write::Machine::save,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14273a3f0,ported,f4_script::machine::saved::read::Machine::load,crates/f4-oracle/tests/script_saves.rs::machines_go_on_after_loading
+0x14273b1d0,dropped,,scripts always stop so that no save is invalid
+0x14273b240,dropped,,a constant of the format
+0x14273b250,dropped,,the tables of a save go away by themselves
+0x14273b2d0,dropped,,the tables of a save go away by themselves
 0x14273b550,todo,,
-0x14273c390,todo,,
-0x14273c3a0,todo,,
-0x14273c3b0,todo,,
-0x14273c490,todo,,
-0x14273c720,todo,,
-0x14273c730,todo,,
-0x14273c740,todo,,
-0x14273c810,todo,,
-0x14273c820,todo,,
-0x14273c830,todo,,
+0x14273c390,ported,f4_script::machine::saved::write::Machine::number_of,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14273c3a0,dropped,,does nothing
+0x14273c3b0,ported,f4_script::machine::saved::read::Loader::object,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x14273c490,ported,f4_script::machine::saved::read::Loader::object,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x14273c720,ported,f4_script::machine::saved::write::struct_number,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14273c730,dropped,,does nothing
+0x14273c740,ported,f4_script::machine::saved::read::Loader::variable,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x14273c810,ported,f4_script::machine::saved::write::array_number,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14273c820,dropped,,does nothing
+0x14273c830,ported,f4_script::machine::saved::read::Loader::variable,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x14273c9e0,todo,,
-0x14273cab0,todo,,
-0x14273cac0,todo,,
-0x14273cad0,todo,,
-0x14273cae0,todo,,
-0x14273caf0,todo,,
-0x14273cb00,todo,,
+0x14273cab0,generated,,
+0x14273cac0,generated,,
+0x14273cad0,generated,,
+0x14273cae0,generated,,
+0x14273caf0,generated,,
+0x14273cb00,generated,,
 0x14273cb10,todo,,
 0x14273cc00,ported,f4_script::machine::crowd::Machine::describe_stacks,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x14273cf40,ported,f4_script::native::Call::say_with_caller,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
@@ -2482,7 +2482,7 @@ address,status,rust_path,note
 0x14273d9b0,ported,f4_script::machine::cast::Execution::can_cast,crates/f4-oracle/tests/script_machine/calls.rs::casts_find_other_scripts_on_the_thing
 0x14273db60,ported,f4_script::machine::calls::Execution::queue,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14273dde0,ported,f4_script::machine::calls::Execution::queue,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x14273e0a0,todo,,
+0x14273e0a0,ported,f4_script::machine::saved::Execution::stop,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14273e140,ported,f4_script::machine::calls::Execution::call_native,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14273e700,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14273e810,ported,f4_script::machine::calls::Execution::attempt_call,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
@@ -2502,7 +2502,7 @@ address,status,rust_path,note
 0x142741810,ported,f4_script::class::link::Classes::link,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x142741940,ported,f4_script::machine::binding::Machine::begin_anew,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142741a90,todo,,
-0x142741bc0,todo,,
+0x142741bc0,ported,f4_script::machine::saved::Execution::go_on_after_freezing,crates/f4-oracle/tests/script_saves.rs::machines_go_on_after_loading
 0x142741d00,ported,f4_script::machine::calls::Execution::suspend,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
 0x142741f50,ported,f4_script::machine::queue::Queue::pop_fairly,crates/f4-oracle/tests/script_machine/stacks.rs::crowds_hurry
 0x142742070,ported,f4_script::machine::schedule::Machine::add_stack,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
@@ -2513,38 +2513,38 @@ address,status,rust_path,note
 0x142742870,ported,f4_script::machine::binding::Machine::begin_init,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142742db0,todo,,
 0x142742f40,ported,f4_script::machine::arrays::Execution::create_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
-0x142743070,todo,,
+0x142743070,dropped,,scripts stop at once as none runs on another thread
 0x142743240,ported,f4_script::machine::queue::Queue::pop,crates/f4-oracle/tests/script_machine/stacks.rs::lines_get_full
 0x142743340,todo,,
 0x142743640,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
 0x142743b10,ported,f4_script::machine::schedule::Machine::call,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
-0x142743ea0,todo,,
-0x142744590,todo,,
-0x1427448a0,todo,,
-0x142746380,todo,,
-0x1427464e0,todo,,
-0x142746990,todo,,
-0x142746af0,todo,,
-0x142747290,todo,,
-0x142747490,todo,,
-0x142747e20,todo,,
-0x142748070,todo,,
-0x142748420,todo,,
-0x142748530,todo,,
-0x142748860,todo,,
-0x142748970,todo,,
-0x142748d00,todo,,
-0x142748e60,todo,,
-0x142749700,todo,,
-0x142749820,todo,,
-0x142749ac0,todo,,
-0x142749cb0,todo,,
-0x142749f90,todo,,
-0x14274a0c0,todo,,
-0x14274a340,todo,,
-0x14274a470,todo,,
-0x14274a6c0,todo,,
-0x14274a990,todo,,
+0x142743ea0,ported,f4_script::machine::saved::write::Machine::save,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142744590,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x1427448a0,ported,f4_script::machine::saved::read::Loader::make_objects,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x142746380,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x1427464e0,ported,f4_script::machine::saved::read::Loader::make_structs,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x142746990,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142746af0,ported,f4_script::machine::saved::read::Loader::make_arrays,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x142747290,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142747490,ported,f4_script::machine::saved::read::Loader::make_stacks,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x142747e20,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142748070,ported,f4_script::machine::saved::read::Loader::fill_objects,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x142748420,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142748530,ported,f4_script::machine::saved::read::Loader::fill_structs,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x142748860,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142748970,ported,f4_script::machine::saved::read::Loader::fill_arrays,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x142748d00,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142748e60,ported,f4_script::machine::saved::read::Loader::fill_stacks,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
+0x142749700,ported,f4_script::machine::saved::write::Writer::errand,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142749820,ported,f4_script::machine::saved::read::Loader::fill_queues,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x142749ac0,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::objects_go_when_their_stacks_end
+0x142749cb0,ported,f4_script::machine::saved::read::Loader::fill_loans,crates/f4-oracle/tests/script_saves/lives.rs::objects_go_when_their_stacks_end
+0x142749f90,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14274a0c0,ported,f4_script::machine::saved::read::Loader::fill_frozen,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
+0x14274a340,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x14274a470,ported,f4_script::machine::saved::read::Loader::fill_listeners,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
+0x14274a6c0,ported,f4_script::machine::saved::write::Writer::suspended,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14274a990,ported,f4_script::machine::saved::read::Loader::fill_queues,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
 0x14274b100,todo,,
 0x14274b420,dropped,,nothing in the executable refers to it
 0x14274b470,todo,,
@@ -2588,7 +2588,7 @@ address,status,rust_path,note
 0x14274d4e0,dropped,,nothing in the executable refers to it
 0x14274d540,dropped,,nothing in the executable refers to it
 0x14274d5b0,dropped,,nothing in the executable refers to it
-0x14274d640,todo,,
+0x14274d640,ported,f4_script::machine::saved::problem::LoadProblem,crates/f4-oracle/tests/script_saves.rs::changed_scripts_keep_the_same
 0x14274d7a0,dropped,,nothing in the executable refers to it
 0x14274d810,dropped,,nothing in the executable refers to it
 0x14274d880,dropped,,nothing in the executable refers to it
@@ -2613,7 +2613,7 @@ address,status,rust_path,note
 0x14274e830,crate,,std
 0x14274e940,dropped,,nothing in the executable refers to it
 0x14274e9a0,todo,,
-0x14274ead0,todo,,
+0x14274ead0,ported,f4_script::machine::saved::read::Loader::hurry,crates/f4-oracle/tests/script_saves/lives.rs::who_is_in_an_object_that_begins_anew_comes_first
 0x14274ed90,todo,,
 0x14274eef0,todo,,
 0x14274f010,todo,,
@@ -2655,18 +2655,18 @@ address,status,rust_path,note
 0x142750cb0,dropped,,nothing in the executable refers to it
 0x142750d10,dropped,,nothing in the executable refers to it
 0x142750d80,dropped,,nothing in the executable refers to it
-0x142750e00,todo,,
+0x142750e00,generated,,
 0x142750f50,dropped,,nothing in the executable refers to it
 0x142750fd0,dropped,,nothing in the executable refers to it
 0x142751040,dropped,,nothing in the executable refers to it
 0x1427510b0,dropped,,nothing in the executable refers to it
-0x142751130,todo,,
-0x1427511e0,todo,,
+0x142751130,generated,,
+0x1427511e0,generated,,
 0x142751290,dropped,,nothing in the executable refers to it
 0x142751320,dropped,,nothing in the executable refers to it
 0x1427513b0,dropped,,nothing in the executable refers to it
 0x142751440,dropped,,nothing in the executable refers to it
-0x1427514e0,todo,,
+0x1427514e0,generated,,
 0x142751610,todo,,
 0x142751730,todo,,
 0x1427517f0,todo,,
@@ -2678,10 +2678,10 @@ address,status,rust_path,note
 0x142751cc0,crate,,std
 0x142751db0,dropped,,nothing that the game calls leads to it
 0x142751e30,dropped,,nothing that the game calls leads to it
-0x142751ed0,todo,,
+0x142751ed0,generated,,
 0x142751fa0,dropped,,nothing that the game calls leads to it
 0x142752040,dropped,,nothing that the game calls leads to it
-0x1427520c0,todo,,
+0x1427520c0,ported,f4_script::machine::saved::write::Writer::write,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x1427521b0,dropped,,nothing that the game calls leads to it
 0x142752250,dropped,,nothing that the game calls leads to it
 0x1427522f0,dropped,,nothing that the game calls leads to it
@@ -3041,18 +3041,18 @@ address,status,rust_path,note
 0x14275e590,dropped,,nothing in the executable refers to it
 0x14275e600,dropped,,nothing in the executable refers to it
 0x14275e630,dropped,,nothing in the executable refers to it
-0x14275e6b0,todo,,
-0x14275e940,todo,,
-0x14275ebd0,todo,,
+0x14275e6b0,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14275e940,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14275ebd0,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14275edc0,dropped,,nothing in the executable refers to it
 0x14275ee40,dropped,,nothing in the executable refers to it
-0x14275ee90,todo,,
+0x14275ee90,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14275f150,todo,,
 0x14275f220,todo,,
 0x14275f2f0,dropped,,nothing in the executable refers to it
 0x14275f310,dropped,,nothing in the executable refers to it
-0x14275f340,todo,,
-0x14275f520,todo,,
+0x14275f340,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14275f520,ported,f4_save::scripts::machine::Machine::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14275f7c0,dropped,,nothing in the executable refers to it
 0x14275f830,generated,,
 0x14275f890,generated,,
@@ -3179,7 +3179,7 @@ address,status,rust_path,note
 0x142762f80,generated,,
 0x142763000,dropped,,nothing in the executable refers to it
 0x142763070,generated,,
-0x142763120,todo,,
+0x142763120,generated,,
 0x1427632d0,crate,,std
 0x142763480,generated,,
 0x142763570,dropped,,nothing in the executable refers to it
@@ -3337,7 +3337,7 @@ address,status,rust_path,note
 0x142768050,crate,,std
 0x142768060,generated,,
 0x142768190,merged,,0x1426f2e70
-0x142768290,todo,,
+0x142768290,generated,,
 0x1427682c0,dropped,,nothing in the executable refers to it
 0x1427682d0,dropped,,nothing in the executable refers to it
 0x1427682e0,dropped,,nothing in the executable refers to it
@@ -3588,8 +3588,8 @@ address,status,rust_path,note
 0x14276e0f0,generated,,
 0x14276e160,ported,f4_script::machine::calls::Execution::prepare,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x14276e230,generated,,
-0x14276e2a0,todo,,
-0x14276e320,todo,,
+0x14276e2a0,ported,f4_save::scripts::stack::Stack::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14276e320,ported,f4_save::scripts::stack::Stack::read,crates/f4-oracle/tests/script_saves.rs::machines_go_on_after_loading
 0x14276e380,ported,f4_script::machine::calls::Execution::prepare,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x14276e9e0,ported,f4_script::machine::stack::Execution::take_turn,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14276f000,ported,f4_script::machine::stack::Execution::end,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
@@ -4233,17 +4233,17 @@ address,status,rust_path,note
 0x142789640,dropped,,"steps are not packed into bits here, see Step"
 0x142789770,dropped,,"steps are not packed into bits here, see Step"
 0x142789830,dropped,,nothing in the executable refers to it
-0x1427898e0,todo,,
+0x1427898e0,ported,f4_save::scripts::function::Argument::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x142789b40,ported,f4_formats::script::code::Value::read,
 0x14278a040,dropped,,"steps are not packed into bits here, see Step"
 0x14278a060,dropped,,"steps are not packed into bits here, see Step"
 0x14278a070,dropped,,"steps are not packed into bits here, see Step"
 0x14278a0d0,dropped,,"steps are not packed into bits here, see Step"
-0x14278a0e0,todo,,
-0x14278a1b0,todo,,
+0x14278a0e0,dropped,,steps are numbered and nothing is packed
+0x14278a1b0,dropped,,steps are numbered and nothing is packed
 0x14278a250,dropped,,"steps are not packed into bits here, see Step"
 0x14278a270,dropped,,"steps are not packed into bits here, see Step"
-0x14278a5f0,todo,,
+0x14278a5f0,dropped,,steps are numbered and nothing is packed
 0x14278a640,dropped,,"steps are not packed into bits here, see Step"
 0x14278a670,dropped,,"steps are not packed into bits here, see Step"
 0x14278a880,dropped,,"steps are not packed into bits here, see Step"
@@ -4256,9 +4256,9 @@ address,status,rust_path,note
 0x14278aca0,generated,,
 0x14278ad40,generated,,
 0x14278ae70,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/steps.rs::variables_with_the_same_name
-0x14278b1b0,todo,,
+0x14278b1b0,ported,f4_script::machine::saved::function::Writer::place,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14278b4e0,ported,f4_script::class::code::steps,crates/f4-oracle/tests/script_machine/random.rs::steps_in_any_order_do_the_same
-0x14278bca0,todo,,
+0x14278bca0,ported,f4_script::machine::saved::function::Writer::step,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14278bed0,ported,f4_script::class::code::steps,crates/f4-oracle/tests/script_machine/random.rs::steps_in_any_order_do_the_same
 0x14278bfd0,todo,,
 0x14278c000,dropped,,nothing in the executable refers to it
@@ -4275,9 +4275,9 @@ address,status,rust_path,note
 0x14278cde0,dropped,,nothing in the executable refers to it
 0x14278ce80,ported,f4_script::class::link::check_functions,crates/f4-oracle/tests/script_linking/files.rs::files_with_wrong_bytes
 0x14278cf40,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x14278d630,todo,,
-0x14278dc00,todo,,
-0x14278dd80,todo,,
+0x14278d630,ported,f4_script::machine::saved::function::to_saved,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14278dc00,ported,f4_script::machine::saved::function::to_saved,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14278dd80,ported,f4_save::scripts::function::Function::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14278e260,ported,f4_formats::script::Function::read,
 0x14278eb00,generated,,
 0x14278ec10,generated,,
@@ -4285,15 +4285,15 @@ address,status,rust_path,note
 0x14278edf0,generated,,
 0x14278f290,dropped,,"steps are not packed into bits here, see Step"
 0x14278f2d0,dropped,,"steps are not packed into bits here, see Step"
-0x14278f3c0,todo,,
-0x14278f470,todo,,
+0x14278f3c0,ported,f4_save::scripts::function::Instruction::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14278f470,ported,f4_save::scripts::function::Argument::write,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14278f530,dropped,,"steps are not packed into bits here, see Step"
 0x14278f5e0,dropped,,"steps are not packed into bits here, see Step"
-0x14278f5f0,todo,,
-0x14278f680,todo,,
-0x14278f780,todo,,
-0x14278f8e0,todo,,
-0x14278f8f0,todo,,
+0x14278f5f0,generated,,
+0x14278f680,ported,f4_script::machine::saved::function::Writer::step,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14278f780,ported,f4_script::machine::saved::function::Writer::distance,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x14278f8e0,dropped,,does nothing
+0x14278f8f0,ported,f4_script::machine::saved::function::to_saved,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
 0x14278f9b0,ported,f4_script::class::link::Linker::convert_function,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x14278fa80,todo,,
 0x14278fb40,todo,,
@@ -4440,22 +4440,22 @@ address,status,rust_path,note
 0x142794560,generated,,
 0x142794650,dropped,,nothing in the executable refers to it
 0x1427946e0,dropped,,nothing in the executable refers to it
-0x142794710,todo,,
-0x142794870,todo,,
-0x142794af0,todo,,
+0x142794710,ported,f4_script::machine::saved::write::Writer::call,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142794870,ported,f4_script::machine::saved::write::Writer::call,crates/f4-oracle/tests/script_saves.rs::machines_are_saved_as_by_the_game
+0x142794af0,ported,f4_script::machine::saved::read::Loader::request,crates/f4-oracle/tests/script_saves.rs::damaged_saves_do_the_same
 0x142794f50,generated,,
 0x142794fc0,generated,,
 0x142795030,ported,f4_script::machine::events::listeners::Listeners::add_to_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142795220,ported,f4_script::machine::events::listeners::Listeners::remove_from_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142795360,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427953f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
-0x142795620,todo,,
-0x1427956d0,todo,,
-0x142795800,todo,,
+0x142795620,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x1427956d0,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
+0x142795800,ported,f4_script::machine::saved::read::Loader::listeners,crates/f4-oracle/tests/script_saves/lives.rs::damaged_wishes_do_the_same
 0x142795f70,todo,,
 0x142796040,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427960c0,dropped,,nothing in the executable refers to it
-0x142796100,todo,,
+0x142796100,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x1427962a0,ported,f4_script::machine::events::Machine::owner_of_event,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142796430,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427966f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::many_listen_to_one
@@ -4495,7 +4495,7 @@ address,status,rust_path,note
 0x1427980a0,dropped,,nothing in the executable refers to it
 0x1427980e0,merged,,0x1412dce50
 0x142798160,dropped,,nothing in the executable refers to it
-0x142798300,todo,,
+0x142798300,ported,f4_script::machine::saved::write::Writer::targets,crates/f4-oracle/tests/script_saves/lives.rs::any_life_is_saved_as_by_the_game
 0x1427983a0,generated,,
 0x142798410,generated,,
 0x142798470,dropped,,nothing in the executable refers to it

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use f4_oracle::data::{archives, path_of};
 
 /// Kinds that `f4-formats` reads. Other tests check every such file.
-const READ: [&str; 18] = [
+const READ: [&str; 20] = [
     "bgem",
     "bgsm",
     "bto",
@@ -24,10 +24,12 @@ const READ: [&str; 18] = [
     "bin",
     "xwm",
     "wav",
+    "hkx",
+    "uvd",
 ];
 
 /// Kinds that wait for the part of the game that uses them.
-const LATER: [&str; 5] = ["hkx", "uvd", "swf", "gfx", "lst"];
+const LATER: [&str; 3] = ["swf", "gfx", "lst"];
 
 /// Kinds that the game does not need: notes and sources of its makers, and text of parts that come later.
 const TEXT: [&str; 9] = ["txt", "hko", "xml", "log", "obj", "max", "dat", "fxp", ""];

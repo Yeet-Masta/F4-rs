@@ -40,7 +40,7 @@ use f4_oracle::{
 };
 use f4_save::{FormNumbers, Part, PartContents, Reader, Writer};
 use f4_script::{
-    Call, Handle, Natives, Request, StackId, Surroundings, Value,
+    Call, Handle, Natives, NoScript, Request, StackId, Surroundings, Value,
     native::{Outcome, Severity},
 };
 use proptest::{collection::vec, prelude::*, sample::select};
@@ -1484,8 +1484,8 @@ impl Counting for Engine {
 
 /// Neither function works on a thing, and there is no script.
 impl Surroundings for Engine {
-    fn script(&mut self, _: Name) -> Option<Script> {
-        None
+    fn script(&mut self, _: Name) -> Result<Script, NoScript> {
+        Err(NoScript::Missing)
     }
 
     fn describe(&self, _: Option<Handle>) -> String {
