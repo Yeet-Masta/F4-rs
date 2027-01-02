@@ -10,7 +10,7 @@
 pub mod history;
 pub mod shapes;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use f4_forms::{
     cell::Cell,
@@ -45,9 +45,8 @@ pub fn usable(
     for (thing, &mesh) in &combined.references {
         things.entry(mesh).or_default().push(thing.id);
     }
-    let mut used = HashSet::new();
-    let meshes = combined.meshes.iter().filter(|&&mesh| used.insert(mesh)).filter_map(|mesh| {
-        // Without anything in it, nobody can say whether it shows what is there.
+    let meshes = combined.meshes.iter().filter_map(|mesh| {
+        // Without anything in it, nobody can say whether it shows what is there. It can be in the list twice.
         let things = things.remove(mesh)?;
         let is_as_made = |&thing: &FormId| !changed.contains(&thing) && is_as_recorded(thing);
         let path = || format!(r"{folder}\{:08X}_{mesh:08X}_OC.nif", cell.id.0 & LOWER_DIGITS);
@@ -72,6 +71,8 @@ fn folder(cell: FormId, plugins: &[Plugin]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use f4_forms::{Link, load_order::LoadOrder};
 
     use super::*;

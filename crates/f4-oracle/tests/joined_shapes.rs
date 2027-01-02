@@ -17,7 +17,7 @@ use f4_core::maths::{AngleOrder, Sphere, Transform, rotation};
 use f4_formats::{
     nif::{
         Block, Nif,
-        shape::{TriShape, VertexLayout},
+        shape::{TriShape, VertexLayout, VertexPart},
     },
     plugin::{self, Header, Tag},
 };
@@ -432,6 +432,7 @@ impl Owned {
                 corners: corners(&part.shape.vertices, part.shape.geometry.layout, &place),
                 triangles: part.shape.triangles.clone(),
                 material: look.material(&own).map_or(own, |new| new.to_lowercase()),
+                line: None,
             }
         });
         parts.collect()
@@ -440,9 +441,18 @@ impl Owned {
 
 /// Triangles with the places of their corners in the world.
 struct Piece {
-    corners: Vec<Vec3>,
+    corners: Vec<Corner>,
     triangles: Vec<[u16; 3]>,
     material: String,
+    /// The line of a palette that has to be in its colors.
+    line: Option<f32>,
+}
+
+#[derive(Clone, Copy)]
+struct Corner {
+    place: Vec3,
+    /// White if it has none.
+    color: [u8; 3],
 }
 
 impl Piece {
@@ -452,18 +462,27 @@ impl Piece {
         const CLOSE: f32 = 0.1;
         self.triangles == other.triangles
             && self.corners.len() == other.corners.len()
-            && self.corners.iter().zip(&other.corners).all(|(one, other)| one.abs_diff_eq(*other, CLOSE))
+            && self.corners.iter().zip(&other.corners).all(|(one, other)| one.place.abs_diff_eq(other.place, CLOSE))
+    }
+
+    /// Whether its colors are those of another one with the line of a palette.
+    fn has_colors_of(&self, other: &Self) -> bool {
+        let line = self.line.unwrap_or(1.0);
+        let is_same = |(ours, own): (u8, u8)| (f32::from(ours) - f32::from(own) * line).abs() < 0.75;
+        self.corners.iter().zip(&other.corners).all(|(ours, own)| ours.color.into_iter().zip(own.color).all(is_same))
     }
 }
 
-fn corners(bytes: &[u8], layout: VertexLayout, place: &Transform) -> Vec<Vec3> {
+fn corners(bytes: &[u8], layout: VertexLayout, place: &Transform) -> Vec<Corner> {
+    let color = layout.offset(VertexPart::Color);
     let corner = |corner: &[u8]| {
         let numbers = if layout.has_full_precision() {
             [0, 4, 8].map(|at| f32::from_le_bytes(*corner[at..].first_chunk().unwrap()))
         } else {
             [0, 2, 4].map(|at| f16::from_le_bytes(*corner[at..].first_chunk().unwrap()).to_f32())
         };
-        place.point(numbers.into())
+        let color = color.map_or([u8::MAX; 3], |at| *corner[at..].first_chunk().unwrap());
+        Corner { place: place.point(numbers.into()), color }
     };
     bytes.chunks_exact(layout.size()).map(corner).collect()
 }
@@ -491,15 +510,23 @@ fn copies(file: &Nif, shared: &SharedFiles) -> Vec<Piece> {
         });
         for copies in &combined.shapes.copies {
             let triangles: u32 = copies.triangles.iter().map(|[count, _]| count).sum();
-            for _ in &copies.copies {
+            for copy in &copies.copies {
                 let corners: Vec<_> = left.by_ref().take(triangles as usize).flatten().collect();
                 let material = material(file, shape);
-                pieces.push(Piece { corners, triangles: Vec::new(), material });
+                let line = has_palette(file, shape).then_some(copy.palette_scale);
+                pieces.push(Piece { corners, triangles: Vec::new(), material, line });
             }
         }
         assert!(left.next().is_none(), "more triangles than in the copies");
     }
     pieces
+}
+
+/// Whether the colors of a surface are from a palette, or how solid it is.
+fn has_palette(file: &Nif, shape: &TriShape) -> bool {
+    const PALETTE: u64 = 1 << 4 | 1 << 5;
+    let look = file.get(shape.geometry.shader);
+    matches!(look, Some(Block::BSLightingShaderProperty(look)) if look.surface.shader.flags & PALETTE != 0)
 }
 
 /// The same with a corner of its own for each corner of a triangle.
@@ -518,7 +545,8 @@ fn joined_meshes_show_the_things_that_are_in_them() {
     let owned = Owned::load();
     let step = if env::var_os("F4_ALL_CELLS").is_some() { 1 } else { STEP };
     let cells = owned.forms.cells.iter().filter(|cell| !cell.data.combined.references.is_empty()).step_by(step);
-    let [same, without_thing, without_copy, other_look, left_out, used] = [(); 6].map(|()| AtomicUsize::new(0));
+    let [same, without_thing, without_copy, other_look, left_out, used, other_color, with_line] =
+        [(); 8].map(|()| AtomicUsize::new(0));
     let count = |counter: &AtomicUsize, more| _ = counter.fetch_add(more, Ordering::Relaxed);
     data::each(&cells.collect::<Vec<_>>(), |cell| {
         let things = cell::things([(&owned.plugin, &owned.data[..])], cell.id);
@@ -542,7 +570,9 @@ fn joined_meshes_show_the_things_that_are_in_them() {
                     count(&without_copy, 1);
                     continue;
                 };
-                copies.swap_remove(at);
+                let copy = copies.swap_remove(at);
+                count(&other_color, (!copy.has_colors_of(&piece)).into());
+                count(&with_line, copy.line.is_some_and(|line| line != 1.0).into());
                 count(&same, 1);
                 count(&other_look, has_other_look.into());
             }
@@ -552,10 +582,13 @@ fn joined_meshes_show_the_things_that_are_in_them() {
     });
     let [same, without_thing, without_copy, other_look, left_out, used] =
         [same, without_thing, without_copy, other_look, left_out, used].map(AtomicUsize::into_inner);
+    let [other_color, with_line] = [other_color, with_line].map(AtomicUsize::into_inner);
     println!("{used} meshes used, {left_out} not: {same} the same, {without_thing} without a thing");
     println!("{without_copy} without a copy, {other_look} with another material");
+    println!("{with_line} with a line of a palette, {other_color} with other colors");
     assert!(same >= 5_000 && used >= 200 && left_out >= 50, "{same} in {used} meshes, {left_out} not used");
     // Some models were changed after the meshes were made.
     assert!((without_thing + without_copy) * 200 <= same, "{without_thing} and {without_copy} of {same} are alone");
+    assert!(with_line >= 100 && other_color * 200 <= same, "{with_line} have a line, {other_color} other colors");
     assert!(other_look * 50 <= same, "{other_look} of {same} look different");
 }
