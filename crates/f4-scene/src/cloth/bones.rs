@@ -172,18 +172,16 @@ impl Bones {
         let root = self.root.and_then(|root| self.in_world(root, body)).unwrap_or_default().translation;
         let way = root - self.origin;
         if way.length_squared() > FAR * FAR {
-            self.teleport(cloth, &Pose { position: -way, rotation: Quat::IDENTITY }, false);
+            self.teleport(cloth, &Pose { position: -way, rotation: Quat::IDENTITY });
             self.origin = root;
         }
     }
 
     /// Takes the cloth and what is known about the bones to another place.
-    fn teleport(&mut self, cloth: &mut Cloth, way: &Pose, only_needed: bool) {
+    fn teleport(&mut self, cloth: &mut Cloth, way: &Pose) {
         cloth.teleport(way);
-        for (last, needed) in self.last.iter_mut().zip(&self.needs) {
-            if *needed || !only_needed {
-                *last = after(way, last);
-            }
+        for last in &mut self.last {
+            *last = after(way, last);
         }
         for chained in &mut self.chain {
             chained.before = after(way, &chained.before);
@@ -215,7 +213,7 @@ impl Bones {
         let (root, rest) = (pose(&root), self.from_root[bone]);
         let moved = after(&between(&root, &pose(&place)), &inverse(&rest));
         let way = after(&after(&root, &moved), &inverse(&root));
-        self.teleport(cloth, &way, false);
+        self.teleport(cloth, &way);
         // What hangs on a bone of the body goes along with that. The rest has to be moved.
         for own in self.chain.iter_mut().filter_map(|chained| chained.own.as_mut()) {
             if own.parent.is_none() {
@@ -256,7 +254,7 @@ impl Bones {
             let turn = root.rotation.angle_between(self.previous_root.rotation);
             if way > limits.longest_way * limits.longest_way || turn > limits.largest_turn {
                 let [old, new] = [self.previous_root, root].map(|place| self.near_origin(&place));
-                self.teleport(cloth, &after(&new, &inverse(&old)), true);
+                self.teleport(cloth, &after(&new, &inverse(&old)));
             }
             self.previous_root = root;
         }

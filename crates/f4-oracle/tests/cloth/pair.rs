@@ -182,7 +182,10 @@ impl<'a> Pair<'a> {
                     }
                     // Jumps can throw particles thousands of units away, where nothing is exact.
                     let way = furthest(&state.particles.positions, &state.particles.previous);
-                    apart.cloth.add(state.apart(cloth) / way.max(1.0));
+                    // They can even tear cloth to pieces. Then both have to be torn.
+                    if !(state.is_torn() && !cloth.is_finite()) {
+                        apart.cloth.add(state.apart(cloth) / way.max(1.0));
+                    }
                     state.give(cloth);
                 }
                 steps += 1;
@@ -246,6 +249,12 @@ impl State {
             carrier: cloth.carrier(),
             volumes: cloth.volume_frames(),
         }
+    }
+
+    /// Whether some of its particles are nowhere.
+    fn is_torn(&self) -> bool {
+        let Particles { positions, previous, normals } = &self.particles;
+        [positions, previous, normals].into_iter().flatten().any(|vector| !vector.is_finite())
     }
 
     /// The most that it differs from ours, in units. Turns count as if something was 10 units away, and speeds as the way
