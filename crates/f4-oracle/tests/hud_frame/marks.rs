@@ -17,7 +17,7 @@ use proptest::prelude::*;
 
 use super::{
     player::Replaced,
-    world::{Address, World, call, get, lock, memory, set},
+    world::{Address, World, call, lock, memory, set},
 };
 
 /// What our game knows about all this.
