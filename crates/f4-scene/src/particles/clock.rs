@@ -7,7 +7,7 @@ use f4_formats::nif::animation::{Key, Keys};
 use crate::moving::Births;
 pub use crate::moving::{
     clock::Clock,
-    keys::{is_on, value, with_directions},
+    keys::{Timeline, is_on, value, with_directions},
 };
 
 /// A stretch of time in which an emitter works. All but the first are times of its controller.
@@ -34,6 +34,34 @@ pub enum Switch {
     Fixed(bool),
     /// It goes by keys, of which there is at least one.
     Keys(Vec<Key<u8>>),
+}
+
+/// Whether something is on that goes by itself.
+#[derive(Clone, Debug)]
+pub enum OnOff {
+    /// As the last key says.
+    Switch(Switch),
+    /// It also changes for a moment if a key was passed since the last look.
+    Timeline(Timeline),
+}
+
+impl OnOff {
+    /// Whether it is on at a time. Times should go on from call to call.
+    pub fn at(&mut self, time: f32) -> bool {
+        match self {
+            Self::Switch(switch) => switch.at(time),
+            Self::Timeline(timeline) => timeline.at(Some(time)),
+        }
+    }
+}
+
+impl Switch {
+    fn at(&self, time: f32) -> bool {
+        match self {
+            Self::Fixed(is_on) => *is_on,
+            Self::Keys(keys) => is_on(keys, time),
+        }
+    }
 }
 
 /// How many particles an emitter makes in a second.
@@ -95,10 +123,7 @@ impl Timetable {
             self.last = None;
             return Vec::new();
         };
-        let was_on = match switch {
-            Switch::Fixed(is_on) => *is_on,
-            Switch::Keys(keys) => is_on(keys, time),
-        };
+        let was_on = switch.at(time);
         let last = self.last.replace(Look { rate, time, was_on }).filter(|last| last.rate == rate);
         let Some(last) = last else { return Vec::new() };
         match switch {

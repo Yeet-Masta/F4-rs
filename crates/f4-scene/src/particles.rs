@@ -31,7 +31,7 @@ pub use self::{
 };
 use self::{
     change::{Change, Moment},
-    clock::{Clock, Timetable},
+    clock::{Clock, OnOff, Timetable},
     emit::{Counter, Source},
     ties::Tie,
 };
@@ -130,11 +130,11 @@ enum Effect {
     /// Makes particles, by the keys in two blocks.
     Emission { origin: usize, shown: usize, rate: usize },
     /// Turns a modifier on and off.
-    Active { modifier: usize, values: Keys<u8> },
+    Active { modifier: usize, values: OnOff },
     /// A number of an emitter or of a modifier.
     Number { modifier: usize, number: ParticleNumber, values: Keys<f32> },
     /// Whether one can see the particles.
-    Shown(Keys<u8>),
+    Shown(OnOff),
 }
 
 #[derive(Clone, Debug)]
@@ -264,12 +264,12 @@ impl System {
                     cloud.work(origin, Some(Births { shown, rate, time: Some(clock.at(now)) }), random);
                 }
                 Effect::Active { modifier, values } => {
-                    cloud.set_active(*modifier, clock::is_on(&values.keys, clock.at(now)));
+                    cloud.set_active(*modifier, values.at(clock.at(now)));
                 }
                 Effect::Number { modifier, number, values } => {
                     cloud.set_number(*modifier, *number, clock::value(values, clock.at(now)));
                 }
-                Effect::Shown(values) => cloud.shown = clock::is_on(&values.keys, clock.at(now)),
+                Effect::Shown(values) => cloud.shown = values.at(clock.at(now)),
             }
         }
     }

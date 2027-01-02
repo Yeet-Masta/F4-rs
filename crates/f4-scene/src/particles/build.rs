@@ -18,7 +18,7 @@ use super::{
     Cloud, Controller, Effect, Origin, Step, System,
     body::{Body, BodyPose, BodySurface},
     change::{Axis, Change, Decay, Symmetry},
-    clock::{Clock, Rate, Switch, Timetable, with_directions},
+    clock::{Clock, OnOff, Rate, Switch, Timeline, Timetable, with_directions},
     collide::Collider,
     emit::{Choice, Counter, Source, Surface, Triangle},
     speed::{Carried, Inherited},
@@ -197,9 +197,9 @@ impl<'a> Builder<'a> {
             }
             Block::NiPSysModifierActiveCtlr(controller) => Effect::Active {
                 modifier: named(controller)?,
-                values: switch(self.mesh, controller.controller.interpolator)?,
+                values: on_off(self.mesh, controller.controller.interpolator)?,
             },
-            Block::NiVisController(controller) => Effect::Shown(switch(self.mesh, controller.interpolator)?),
+            Block::NiVisController(controller) => Effect::Shown(on_off(self.mesh, controller.interpolator)?),
             _ => {
                 let (number, controller) = particle_number(block)?;
                 let values = numbers(self.mesh, controller.controller.interpolator)?;
@@ -451,11 +451,14 @@ fn particle_number(block: &Block) -> Option<(ParticleNumber, &ModifierController
 }
 
 /// When something is on, if it does without a sequence.
-fn switch(mesh: &Nif, interpolator: Link) -> Option<Keys<u8>> {
-    Some(match emitter_switch(mesh, interpolator)? {
-        Switch::Fixed(is_on) => constant(is_on.into()),
-        Switch::Keys(keys) => Keys { curve: Curve::Step, keys },
-    })
+fn on_off(mesh: &Nif, interpolator: Link) -> Option<OnOff> {
+    if let Some(Block::NiBoolTimelineInterpolator(block)) = mesh.get(interpolator)
+        && let Some(Block::NiBoolData(keys)) = mesh.get(block.keys)
+        && let Some(timeline) = Timeline::new(keys)
+    {
+        return Some(OnOff::Timeline(timeline));
+    }
+    emitter_switch(mesh, interpolator).map(OnOff::Switch)
 }
 
 /// What turns an emitter on and off. Without keys, it is always on or always off.
