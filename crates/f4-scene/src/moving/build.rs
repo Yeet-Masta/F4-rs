@@ -162,10 +162,10 @@ impl Builder<'_> {
             }
             Block::NiPSysEmitterCtlr(emitter) => {
                 let modifier = self.modifier(target, &emitter.controller)?;
-                let life_span = emitter_life_span(self.mesh.blocks.get(modifier)?)?;
+                self.moving.life_spans.insert(modifier, life_span(self.mesh.blocks.get(modifier)?)?);
                 let (rate, shown) =
                     (self.input(emitter.controller.controller.interpolator), self.input(emitter.visibility));
-                Effect::Births { modifier, rate, shown, life_span }
+                Effect::Births { modifier, rate, shown }
             }
             Block::NiPSysModifierActiveCtlr(controller) => {
                 let modifier = self.modifier(target, controller)?;
@@ -361,7 +361,7 @@ fn particle_number(block: &Block) -> Option<(ParticleNumber, &ModifierController
 }
 
 /// How long the particles of an emitter last at least.
-fn emitter_life_span(block: &Block) -> Option<f32> {
+fn life_span(block: &Block) -> Option<f32> {
     Some(match block {
         Block::NiPSysBoxEmitter(emitter) => emitter.emitter.life_span[0],
         Block::NiPSysSphereEmitter(emitter) => emitter.emitter.life_span[0],

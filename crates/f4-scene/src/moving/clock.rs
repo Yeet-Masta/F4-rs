@@ -100,11 +100,13 @@ impl Clock {
         self.cycle == Cycle::Loop
     }
 
-    /// Leaves out the time since the last look if that is longer than this.
-    pub fn skip_gap(&mut self, now: f32, longest: Option<f32>) {
-        if self.last.zip(longest).is_some_and(|(last, longest)| now - last > longest) {
+    /// Leaves out the time since the last look if that is longer than this, and says whether it did.
+    pub fn skip_gap(&mut self, now: f32, longest: Option<f32>) -> bool {
+        let is_gap = self.last.zip(longest).is_some_and(|(last, longest)| now - last > longest);
+        if is_gap {
             self.last = Some(now);
         }
+        is_gap
     }
 
     /// Its time, between its start and its end.

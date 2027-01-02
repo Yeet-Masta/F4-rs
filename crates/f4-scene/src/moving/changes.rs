@@ -30,7 +30,8 @@ pub enum Value {
     Number(Number, f32),
     /// A color.
     Color(Color, Vec3),
-    /// Where an emitter is in its keys. Nothing if it has no sequence at the moment, so that it makes no particles.
+    /// Where an emitter is in its keys. Nothing if it has no sequence at the moment, so that it makes no particles. This
+    /// does not come after a gap that is longer than its particles live. The time since the last one is left out then.
     Births(Option<Births>),
 }
 

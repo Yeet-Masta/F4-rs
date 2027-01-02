@@ -13,7 +13,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_formats::nif::{Block, Nif};
+use f4_formats::nif::{Block, Nif, particles::ParticleSystem};
 use f4_oracle::{
     data::{archives, each, path_of},
     game::{Game, game, text},
@@ -21,7 +21,7 @@ use f4_oracle::{
     shading::{Memory, nothing},
 };
 use f4_scene::moving::{
-    Blend, Change, Color, Event, Moving, Number, Start, Value,
+    Births, Blend, Change, Color, Event, Moving, Number, Start, Value,
     changes::{EffectNumber, ParticleNumber, SurfaceNumber},
 };
 use glam::Vec3;
@@ -239,13 +239,7 @@ fn original_state(mesh: &Nif, pairs: &[Pair]) -> State {
                 Block::NiParticleSystem(system) => {
                     for controller in controllers(object).filter(|controller| controller.is("NiPSysModifierCtlr")) {
                         let Some(modifier) = link(controller, 0x58) else { continue };
-                        let name = modifier.name();
-                        let is_it = |number: &usize| {
-                            mesh.blocks[*number].modifier().is_some_and(|modifier| *modifier.name == *name)
-                        };
-                        let Some(block) = system.modifiers.iter().filter_map(|link| link.0).find(is_it) else {
-                            continue;
-                        };
+                        let Some(block) = modifier_block(mesh, system, controller) else { continue };
                         set(block, "active".into(), &[modifier.get::<u8>(0x28).into()]);
                         for (class, number, offset) in PARTICLE_NUMBERS {
                             if controller.is(class) {
@@ -319,6 +313,47 @@ fn apply(changes: &[Change], state: &mut State) {
             Value::Births(_) => {}
         }
     }
+}
+
+/// The modifier in a block of a particle system that a controller of the game changes.
+fn modifier_block(mesh: &Nif, system: &ParticleSystem, controller: SceneObject<'_>) -> Option<usize> {
+    let name = link(controller, 0x58)?.name();
+    let is_it = |block: &usize| mesh.blocks[*block].modifier().is_some_and(|modifier| *modifier.name == *name);
+    system.modifiers.iter().filter_map(|link| link.0).find(is_it)
+}
+
+/// The controllers of the game that make particles, each with the block of its emitter.
+fn emitters<'a>(mesh: &Nif, pairs: &[Pair<'a>]) -> Vec<(usize, SceneObject<'a>)> {
+    let mut emitters = Vec::new();
+    for &(number, object) in pairs {
+        let Block::NiParticleSystem(system) = &mesh.blocks[number] else { continue };
+        let all = controllers(object).filter(|controller| controller.is("NiPSysEmitterCtlr"));
+        emitters.extend(all.filter_map(|controller| Some((modifier_block(mesh, system, controller)?, controller))));
+    }
+    emitters
+}
+
+/// Compares what time it is for emitters, and gives how many there were.
+fn compare_births(mesh: &Nif, changes: &[Change], emitters: &[(usize, SceneObject)]) -> Result<usize, String> {
+    const LAST_TIME: usize = 0x70;
+    let mut count = 0;
+    for change in changes {
+        let Value::Births(Some(Births { shown, time: Some(time), .. })) = change.value else { continue };
+        // The game does not look at the time if an emitter is off for good.
+        let Some(Block::NiBoolInterpolator(shown)) = mesh.blocks.get(shown) else { continue };
+        if mesh.get(shown.keys).is_none() {
+            continue;
+        }
+        let same: Vec<_> = emitters.iter().filter(|(block, _)| *block == change.block).collect();
+        let [(_, controller)] = same[..] else { continue };
+        // SAFETY: the type of this field of a `NiPSysEmitterCtlr`.
+        let expected: f32 = unsafe { controller.get(LAST_TIME) };
+        if (time - expected).abs() > 1e-5 * expected.abs().max(1.0) {
+            return Err(format!("it is {time} instead of {expected} for the emitter in {}", change.block));
+        }
+        count += 1;
+    }
+    Ok(count)
 }
 
 /// How many numbers were the same to the last bit, and how many were only nearly so.
@@ -732,6 +767,7 @@ struct Tally {
     skipped: AtomicUsize,
     sounds: AtomicUsize,
     finished: AtomicUsize,
+    births: AtomicUsize,
     numbers: Counts,
 }
 
@@ -750,6 +786,7 @@ fn run(game: &Game, mesh: &Nif, contents: Vec<u8>, seed: u32, tally: &Tally) -> 
         theirs.name_texts();
         tally.with_sequences.fetch_add(1, Ordering::Relaxed);
     }
+    let emitters = emitters(mesh, &pairs);
     let mut random = Random::new(seed);
     let mut state = original_state(mesh, &pairs);
     let mut now = 0.0;
@@ -768,8 +805,10 @@ fn run(game: &Game, mesh: &Nif, contents: Vec<u8>, seed: u32, tally: &Tally) -> 
         // Many keys are at a thirtieth of a second.
         now += if random.below(2) == 0 { 0.001 + random.unit() * 0.4 } else { (1 + random.below(9)) as f32 / 30.0 };
         root.update(Some(now));
-        apply(&ours.update(now), &mut state);
+        let changes = ours.update(now);
+        apply(&changes, &mut state);
         let at = |error| format!("step {step} at {now}: {error}");
+        tally.births.fetch_add(compare_births(mesh, &changes, &emitters).map_err(at)?, Ordering::Relaxed);
         compare(mesh, &state, &original_state(mesh, &pairs), &tally.numbers).map_err(at)?;
         let Some(theirs) = &theirs else { continue };
         let (mut sounds, mut finished) = (Vec::new(), Vec::new());
@@ -830,18 +869,20 @@ fn run_all(is_varied: bool) {
         contents.and_then(run_one).map_err(|error| format!("{}: {error}", path_of(entry)))
     });
     let count = |number: &AtomicUsize| number.load(Ordering::Relaxed);
-    let Tally { meshes, with_sequences, skipped, sounds, finished, numbers } = &tally;
+    let Tally { meshes, with_sequences, skipped, sounds, finished, births, numbers } = &tally;
     println!(
-        "{} meshes, {} with sequences, {} skipped; {} sounds, {} ends; {} numbers are the same, {} nearly",
+        "{} meshes, {} with sequences, {} skipped; {} sounds, {} ends, {} times of emitters; {} numbers are the same, {} nearly",
         count(meshes),
         count(with_sequences),
         count(skipped),
         count(sounds),
         count(finished),
+        count(births),
         count(&numbers.same),
         count(&numbers.near)
     );
     assert!(count(meshes) > 300 && count(with_sequences) > 100 && count(sounds) > 500 && count(finished) > 100);
+    assert!(count(births) > 1000);
 }
 
 #[test]

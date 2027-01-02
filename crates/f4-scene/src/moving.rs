@@ -13,6 +13,8 @@ mod path;
 pub mod sequences;
 mod sources;
 
+use std::collections::HashMap;
+
 use f4_formats::nif::Nif;
 use glam::{Mat3, Vec3};
 
@@ -36,6 +38,8 @@ pub struct Moving {
     /// The block of each source.
     source_blocks: Vec<usize>,
     mixers: Vec<Mixer>,
+    /// How long the particles of emitters live, by the block of the emitter. Controllers can change that.
+    life_spans: HashMap<usize, f32>,
     sequences: Vec<Sequence>,
     /// The sequences that run, in the order in which they have started. Some may have stopped since the last look.
     playing: Vec<usize>,
@@ -78,7 +82,6 @@ enum Effect {
         modifier: usize,
         rate: Input,
         shown: Input,
-        life_span: f32,
     },
     Active {
         modifier: usize,
@@ -140,8 +143,8 @@ impl Moving {
             self.update_sequences(now);
         }
         let mut changes = Vec::new();
-        let Self { controllers, sources, source_blocks, mixers, .. } = self;
-        let mut values = Values { sources, source_blocks, mixers };
+        let Self { controllers, sources, source_blocks, mixers, life_spans, .. } = self;
+        let mut values = Values { sources, source_blocks, mixers, life_spans };
         for controller in controllers {
             controller.update(now, &mut values, &mut changes);
         }
@@ -308,7 +311,8 @@ const SPECIAL_IDLE: &str = "SpecialIdle";
 struct Values<'a> {
     sources: &'a mut [Source],
     source_blocks: &'a [usize],
-    mixers: &'a mut [Mixer],
+    mixers: &'a [Mixer],
+    life_spans: &'a mut HashMap<usize, f32>,
 }
 
 impl Values<'_> {
@@ -365,10 +369,15 @@ impl Controller {
         if !self.clock.is_running() && (must_run || !self.is_managed) {
             return;
         }
-        if let Effect::Births { life_span, .. } = self.effect {
-            self.clock.skip_gap(now, self.clock.repeats().then_some(life_span));
+        if let Effect::Births { modifier, .. } = self.effect
+            && self.clock.repeats()
+            && self.clock.skip_gap(now, values.life_spans.get(&modifier).copied())
+        {
+            // It is as if no time had passed.
+            return;
         }
-        let time = (!self.is_managed).then(|| self.clock.at(now));
+        let own_time = self.clock.at(now);
+        let time = (!self.is_managed).then_some(own_time);
         let mut change = |block, value: Option<Value>| changes.extend(value.map(|value| Change { block, value }));
         match &self.effect {
             Effect::Group(movers) => {
@@ -399,14 +408,18 @@ impl Controller {
                     change(self.target, value.map(|value| Value::Number(Number::Lightning(number), value)));
                 }
             }
-            &Effect::Births { modifier, rate, shown, .. } => {
+            &Effect::Births { modifier, rate, shown } => {
                 let births = values.strongest(rate, time).zip(values.strongest(shown, time));
                 let births = births.map(|((rate, time), (shown, _))| Births { shown, rate, time });
                 change(modifier, Some(Value::Births(births)));
             }
             &Effect::Active { modifier, input } => change(modifier, values.get(input, time).map(Value::Active)),
             &Effect::Particles { modifier, number, input } => {
-                change(modifier, values.get(input, time).map(|value| Value::Number(Number::Particles(number), value)));
+                let value = values.get(input, time);
+                if let (ParticleNumber::LifeSpan, Some(life_span)) = (number, value) {
+                    values.life_spans.insert(modifier, life_span);
+                }
+                change(modifier, value.map(|value| Value::Number(Number::Particles(number), value)));
             }
         }
     }
