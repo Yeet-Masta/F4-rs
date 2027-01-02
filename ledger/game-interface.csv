@@ -10791,48 +10791,48 @@ address,status,rust_path,note
 0x140bc6d20,dropped,,nothing in the executable refers to it
 0x140bc6d70,dropped,,nothing in the executable refers to it
 0x140bc6da0,merged,,0x1409fb6c0
-0x140bc6dd0,todo,,
-0x140bc70c0,todo,,
-0x140bc7340,todo,,
-0x140bc7460,todo,,
-0x140bc78e0,todo,,
+0x140bc6dd0,ported,f4_ui::menus::terminal::kind,crates/f4-oracle/tests/hacking/terminal.rs::the_menu_is_like_the_game_s
+0x140bc70c0,ported,f4_ui::menus::terminal::TerminalMenu::receive,"untested: the tests do not delete the menu of the game, and what it lets go of are its movie and the HUD"
+0x140bc7340,ported,f4_ui::menus::terminal::kind,crates/f4-oracle/tests/hacking/terminal.rs::the_menu_is_like_the_game_s
+0x140bc7460,ported,f4_ui::menus::terminal::TerminalMenu::call,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc78e0,ported,f4_ui::menus::terminal::TerminalMenu::update,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bc7d60,todo,,
-0x140bc87c0,todo,,
+0x140bc87c0,ported,f4_ui::menus::terminal::TerminalMenu::go_to_list,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bc8ea0,todo,,
-0x140bc93e0,todo,,
-0x140bc94d0,todo,,
-0x140bc95b0,todo,,
-0x140bc97c0,todo,,
-0x140bc9a10,todo,,
-0x140bc9aa0,todo,,
-0x140bc9e00,todo,,
+0x140bc93e0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc94d0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_header,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc95b0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_welcome,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc97c0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_body,crates/f4-oracle/tests/hacking/terminal.rs::every_terminal_has_the_same_pages
+0x140bc9a10,ported,f4_ui::menus::terminal::screen::TerminalMenu::name_exit,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc9aa0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_page,crates/f4-oracle/tests/hacking/terminal.rs::every_terminal_has_the_same_pages
+0x140bc9e00,ported,f4_ui::menus::terminal::screen::TerminalMenu::hide_list,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bc9ea0,dropped,,nothing in the executable refers to it
-0x140bc9f40,todo,,
-0x140bc9fe0,todo,,
-0x140bca1e0,todo,,
-0x140bca2c0,todo,,
-0x140bca390,todo,,
-0x140bca440,todo,,
-0x140bca4c0,todo,,
-0x140bca6a0,todo,,
-0x140bca740,todo,,
-0x140bca870,todo,,
-0x140bcac00,todo,,
-0x140bcac60,todo,,
-0x140bcae50,todo,,
+0x140bc9f40,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_text,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bc9fe0,ported,f4_ui::menus::terminal::screen::TerminalMenu::show_picture,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca1e0,ported,f4_ui::menus::terminal::screen::TerminalMenu::answer,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca2c0,ported,f4_ui::menus::terminal::screen::TerminalMenu::log,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca390,ported,f4_ui::menus::terminal::screen::TerminalMenu::is_writing,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca440,ported,f4_ui::menus::terminal::screen::TerminalMenu::selected,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca4c0,ported,f4_ui::menus::terminal::TerminalMenu::choose_entry,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca6a0,ported,f4_ui::menus::terminal::TerminalMenu::act,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca740,ported,f4_ui::menus::terminal::TerminalMenu::act,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bca870,ported,f4_ui::menus::terminal::TerminalMenu::release,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bcac00,ported,f4_ui::menus::terminal::TerminalMenu::wants,crates/f4-oracle/tests/hacking/terminal.rs::the_menu_is_like_the_game_s
+0x140bcac60,ported,f4_ui::menus::terminal::tapes::TerminalMenu::use_slot,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bcae50,ported,f4_ui::menus::terminal::tapes::TerminalMenu::use_slot,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bcaff0,todo,,
-0x140bcb060,todo,,
-0x140bcb190,todo,,
-0x140bcb1d0,todo,,
-0x140bcb230,todo,,
+0x140bcb060,ported,f4_ui::menus::terminal::buttons::kind,crates/f4-oracle/tests/hacking/terminal.rs::the_buttons_say_the_same
+0x140bcb190,ported,f4_ui::menus::terminal::buttons::kind,crates/f4-oracle/tests/hacking/terminal.rs::the_buttons_say_the_same
+0x140bcb1d0,ported,f4_ui::menus::terminal::buttons::TerminalButtons::call,crates/f4-oracle/tests/hacking/terminal.rs::the_buttons_say_the_same
+0x140bcb230,ported,f4_ui::menus::terminal::buttons::TerminalButtons::receive,crates/f4-oracle/tests/hacking/terminal.rs::the_buttons_say_the_same
 0x140bcb4e0,dropped,,nothing in the executable refers to it
 0x140bcb510,dropped,,nothing in the executable refers to it
 0x140bcb530,todo,,
-0x140bcb580,todo,,
+0x140bcb580,ported,f4_ui::menus::terminal::TerminalMenu::choose_entry,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bcb610,dropped,,nothing in the executable refers to it
 0x140bcb6b0,dropped,,nothing in the executable refers to it
 0x140bcb700,dropped,,nothing in the executable refers to it
-0x140bcb740,todo,,
+0x140bcb740,ported,f4_ui::menus::terminal::TerminalMenu::log_in,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bcb820,todo,,
 0x140bcb980,dropped,,nothing in the executable refers to it
 0x140bcb9f0,dropped,,nothing in the executable refers to it
@@ -10840,22 +10840,22 @@ address,status,rust_path,note
 0x140bcba60,todo,,
 0x140bcbac0,todo,,
 0x140bcbb10,dropped,,nothing in the executable refers to it
-0x140bcbb70,todo,,
-0x140bcbbd0,todo,,
-0x140bcbdd0,todo,,
-0x140bcc050,todo,,
-0x140bcc830,todo,,
-0x140bcce20,todo,,
-0x140bcd1a0,todo,,
-0x140bcd3f0,todo,,
-0x140bcd500,todo,,
-0x140bcdb50,todo,,
-0x140bcdd40,todo,,
-0x140bcddc0,todo,,
+0x140bcbb70,ported,f4_gameplay::hacking::tries,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcbbd0,ported,f4_gameplay::hacking::Hacking::new,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcbdd0,ported,f4_gameplay::hacking::board::Board::new,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcc050,ported,f4_gameplay::hacking::dictionary::Dictionary::choose,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcc830,ported,f4_gameplay::hacking::dictionary::Dictionary::read,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcce20,ported,f4_ui::menus::terminal::hacking::TerminalMenu::go_on_hacking,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bcd1a0,ported,f4_gameplay::hacking::Hacking::pointed,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcd3f0,ported,f4_ui::menus::terminal::hacking::TerminalMenu::light,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bcd500,ported,f4_gameplay::hacking::Hacking::choose,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcdb50,ported,f4_gameplay::hacking::Hacking::step,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcdd40,ported,f4_gameplay::hacking::board::place_at,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcddc0,ported,f4_gameplay::hacking::board::place_in_text,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
 0x140bcde50,dropped,,nothing in the executable refers to it
 0x140bcdec0,dropped,,nothing in the executable refers to it
-0x140bcdf10,todo,,
-0x140bcdf50,todo,,
+0x140bcdf10,ported,f4_gameplay::hacking::board::place_in_text,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
+0x140bcdf50,ported,f4_gameplay::hacking::dictionary::likeness,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
 0x140bcdfa0,dropped,,nothing in the executable refers to it
 0x140bcdfb0,dropped,,nothing in the executable refers to it
 0x140bcdfc0,dropped,,nothing in the executable refers to it
@@ -10865,8 +10865,8 @@ address,status,rust_path,note
 0x140bce1a0,todo,,
 0x140bce2b0,todo,,
 0x140bce3e0,dropped,,nothing in the executable refers to it
-0x140bce460,todo,,
-0x140bce770,todo,,
+0x140bce460,ported,f4_gameplay::hacking::pages::entries,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bce770,ported,f4_gameplay::hacking::pages::entries,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bce840,todo,,
 0x140bce990,dropped,,nothing in the executable refers to it
 0x140bcea10,dropped,,nothing in the executable refers to it
@@ -10890,8 +10890,8 @@ address,status,rust_path,note
 0x140bcf180,dropped,,nothing in the executable refers to it
 0x140bcf1e0,dropped,,nothing in the executable refers to it
 0x140bcf260,generated,,
-0x140bcf2d0,todo,,
-0x140bcf380,todo,,
+0x140bcf2d0,generated,,
+0x140bcf380,generated,,
 0x140bcf490,dropped,,nothing that the game calls leads to it
 0x140bcf580,dropped,,nothing in the executable refers to it
 0x140bcf5a0,dropped,,nothing in the executable refers to it
@@ -10904,16 +10904,16 @@ address,status,rust_path,note
 0x140bcf890,dropped,,nothing in the executable refers to it
 0x140bcf920,dropped,,nothing in the executable refers to it
 0x140bcf970,dropped,,nothing in the executable refers to it
-0x140bcf9e0,todo,,
+0x140bcf9e0,generated,,
 0x140bcfa60,dropped,,nothing in the executable refers to it
-0x140bcfad0,todo,,
-0x140bcfb90,todo,,
+0x140bcfad0,generated,,
+0x140bcfb90,generated,,
 0x140bcfc40,dropped,,nothing in the executable refers to it
 0x140bcfc90,dropped,,nothing that the game calls leads to it
 0x140bcfdb0,dropped,,nothing that the game calls leads to it
-0x140bcfe60,todo,,
-0x140bcfef0,todo,,
-0x140bcffb0,todo,,
+0x140bcfe60,generated,,
+0x140bcfef0,generated,,
+0x140bcffb0,generated,,
 0x140bd00a0,dropped,,nothing in the executable refers to it
 0x140bd0130,dropped,,nothing in the executable refers to it
 0x140bd01c0,merged,,0x140b0f110
@@ -10926,7 +10926,7 @@ address,status,rust_path,note
 0x140bd04d0,dropped,,nothing in the executable refers to it
 0x140bd0580,dropped,,nothing in the executable refers to it
 0x140bd05e0,merged,,0x140b16ac0
-0x140bd06a0,todo,,
+0x140bd06a0,ported,f4_gameplay::hacking::board::Board::text,crates/f4-oracle/tests/hacking/words.rs::made_up_words_make_the_same_games
 0x140bd0820,generated,,
 0x140bd0990,dropped,,nothing in the executable refers to it
 0x140bd0a20,dropped,,nothing in the executable refers to it
@@ -10952,19 +10952,19 @@ address,status,rust_path,note
 0x140bd1120,generated,,
 0x140bd1190,generated,,
 0x140bd1200,dropped,,nothing in the executable refers to it
-0x140bd1260,todo,,
+0x140bd1260,generated,,
 0x140bd1390,merged,,0x140b16d10
 0x140bd14b0,dropped,,nothing in the executable refers to it
 0x140bd1510,dropped,,nothing in the executable refers to it
 0x140bd1580,generated,,
 0x140bd1610,dropped,,nothing in the executable refers to it
-0x140bd1780,todo,,
+0x140bd1780,generated,,
 0x140bd1790,todo,,
-0x140bd17e0,todo,,
+0x140bd17e0,ported,f4_ui::menus::terminal::TerminalMenu::go_on,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bd1800,dropped,,nothing in the executable refers to it
-0x140bd1820,todo,,
+0x140bd1820,generated,,
 0x140bd19b0,dropped,,nothing in the executable refers to it
-0x140bd1a00,todo,,
+0x140bd1a00,generated,,
 0x140bd1a70,generated,,
 0x140bd1ac0,generated,,
 0x140bd1b50,generated,,
@@ -10974,7 +10974,7 @@ address,status,rust_path,note
 0x140bd1c90,dropped,,nothing in the executable refers to it
 0x140bd1d30,generated,,
 0x140bd1d90,dropped,,nothing in the executable refers to it
-0x140bd1e20,todo,,
+0x140bd1e20,generated,,
 0x140bd1ea0,dropped,,nothing in the executable refers to it
 0x140bd1ee0,dropped,,nothing in the executable refers to it
 0x140bd1f20,dropped,,nothing in the executable refers to it
@@ -10991,33 +10991,33 @@ address,status,rust_path,note
 0x140bd2280,generated,,
 0x140bd2340,generated,,
 0x140bd2490,dropped,,nothing in the executable refers to it
-0x140bd2540,todo,,
+0x140bd2540,generated,,
 0x140bd25e0,generated,,
 0x140bd2660,generated,,
-0x140bd26f0,todo,,
+0x140bd26f0,ported,f4_ui::menus::terminal::tapes::TerminalMenu::watch_tape,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bd2770,dropped,,nothing in the executable refers to it
 0x140bd27f0,generated,,
 0x140bd2830,generated,,
 0x140bd2870,generated,,
 0x140bd2970,dropped,,nothing in the executable refers to it
 0x140bd29d0,generated,,
-0x140bd2a80,todo,,
+0x140bd2a80,dropped,,"scripts answer with a message, and nothing about it is saved"
 0x140bd2a90,dropped,,nothing in the executable refers to it
 0x140bd2aa0,dropped,,nothing in the executable refers to it
 0x140bd2ac0,dropped,,nothing in the executable refers to it
 0x140bd2ad0,dropped,,nothing in the executable refers to it
 0x140bd2ae0,generated,,
-0x140bd2b40,todo,,
+0x140bd2b40,dropped,,"scripts answer with a message, and nothing about it is saved"
 0x140bd2b50,dropped,,nothing in the executable refers to it
 0x140bd2b60,dropped,,nothing in the executable refers to it
 0x140bd2b70,dropped,,nothing in the executable refers to it
 0x140bd2b80,dropped,,nothing in the executable refers to it
 0x140bd2b90,dropped,,nothing in the executable refers to it
 0x140bd2ba0,dropped,,nothing in the executable refers to it
-0x140bd2bb0,todo,,
+0x140bd2bb0,dropped,,"scripts answer with a message, and nothing about it is saved"
 0x140bd2bc0,dropped,,nothing in the executable refers to it
-0x140bd2c60,todo,,
-0x140bd2cf0,todo,,
+0x140bd2c60,ported,f4_ui::menus::terminal::TerminalMenu::act,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bd2cf0,dropped,,"scripts answer with a message, and nothing about it is saved"
 0x140bd2d10,merged,,0x1409f5800
 0x140bd2d20,dropped,,nothing in the executable refers to it
 0x140bd2d30,dropped,,nothing in the executable refers to it
@@ -11048,13 +11048,13 @@ address,status,rust_path,note
 0x140bd2f10,generated,,
 0x140bd3040,dropped,,nothing in the executable refers to it
 0x140bd30d0,dropped,,nothing in the executable refers to it
-0x140bd3170,todo,,
-0x140bd31e0,todo,,
-0x140bd31f0,todo,,
-0x140bd32f0,todo,,
+0x140bd3170,ported,f4_ui::menus::terminal::TerminalMenu::go_on,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
+0x140bd31e0,dropped,,"scripts answer with a message, and nothing about it is saved"
+0x140bd31f0,generated,,
+0x140bd32f0,ported,f4_ui::menus::terminal::tapes::TerminalMenu::insert_tape,crates/f4-oracle/tests/hacking/terminal.rs::terminals_answer_the_same
 0x140bd3360,generated,,
 0x140bd34b0,generated,,
-0x140bd35c0,todo,,
+0x140bd35c0,dropped,,"scripts answer with a message, and nothing about it is saved"
 0x140bd3690,dropped,,nothing in the executable refers to it
 0x140bd3710,dropped,,nothing in the executable refers to it
 0x140bd3760,dropped,,nothing in the executable refers to it
@@ -14705,38 +14705,38 @@ address,status,rust_path,note
 0x14129bf40,dropped,,nothing in the executable refers to it
 0x14129bfb0,dropped,,nothing in the executable refers to it
 0x14129c010,dropped,,nothing in the executable refers to it
-0x14129c050,todo,,
-0x14129c080,todo,,
-0x14129c0b0,todo,,
-0x14129c5a0,todo,,
-0x14129c700,todo,,
-0x14129c770,todo,,
-0x14129c8f0,todo,,
-0x14129c940,todo,,
-0x14129c9f0,todo,,
-0x14129ca70,todo,,
-0x14129cae0,todo,,
-0x14129cb70,todo,,
+0x14129c050,dropped,,whoever implements Host::unlock tells everybody
+0x14129c080,dropped,,whoever implements Host::unlock tells everybody
+0x14129c0b0,ported,f4_ui::menus::lock::LockMenu::open,crates/f4-oracle/tests/hacking/lock.rs::the_menu_is_like_the_game_s
+0x14129c5a0,ported,f4_ui::menus::lock::LockMenu::receive,"untested: the tests do not delete the menu of the game, and what it lets go of are models and effects"
+0x14129c700,ported,f4_ui::menus::lock::LockMenu::receive,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129c770,ported,f4_ui::menus::lock::LockMenu::update,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129c8f0,ported,f4_ui::menus::lock::LockMenu::is_ready,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129c940,ported,f4_ui::menus::lock::mechanism::Mechanism::turn,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129c9f0,ported,f4_ui::menus::lock::mechanism::Mechanism::turn,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129ca70,ported,f4_ui::menus::lock::mechanism::Mechanism::turn,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129cae0,ported,f4_ui::menus::lock::LockMenu::act,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129cb70,ported,f4_ui::menus::lock::opening,crates/f4-oracle/tests/hacking/lock.rs::the_same_locks_can_be_picked
 0x14129ccc0,todo,,
-0x14129d2b0,todo,,
+0x14129d2b0,ported,f4_ui::menus::lock::LockMenu::clean_up,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129d370,dropped,,nothing in the executable refers to it
-0x14129d3f0,todo,,
-0x14129d520,todo,,
-0x14129d7e0,todo,,
-0x14129d850,todo,,
-0x14129d910,todo,,
-0x14129db60,todo,,
-0x14129dc00,todo,,
-0x14129ddd0,todo,,
-0x14129dea0,todo,,
-0x14129df30,todo,,
-0x14129e2c0,todo,,
+0x14129d3f0,ported,f4_ui::menus::lock::LockMenu::show_lock,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129d520,ported,f4_ui::menus::lock::mechanism::Mechanism::new,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129d7e0,ported,f4_ui::menus::lock::LockMenu::end,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129d850,ported,f4_ui::menus::lock::LockMenu::take_pick,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129d910,ported,f4_ui::menus::lock::LockMenu::finish,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129db60,ported,f4_ui::menus::lock::Running::begin,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129dc00,ported,f4_ui::menus::lock::LockMenu::go_on,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129ddd0,ported,f4_ui::menus::lock::LockMenu::end,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129dea0,ported,f4_ui::menus::lock::mechanism::Mechanism::farthest_angle,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129df30,ported,f4_ui::menus::lock::mechanism::Mechanism::strain,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129e2c0,ported,f4_ui::menus::lock::mechanism::Mechanism::turn_pick,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129e490,todo,,
-0x14129e830,todo,,
+0x14129e830,ported,f4_ui::menus::lock::mechanism::Mechanism::turn_lock,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129ea50,todo,,
-0x14129eae0,todo,,
-0x14129eb90,todo,,
-0x14129ed50,todo,,
+0x14129eae0,ported,f4_ui::menus::lock::mechanism::Mechanism::turn,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129eb90,ported,f4_ui::menus::lock::LockMenu::is_caught,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
+0x14129ed50,dropped,,whoever implements Host::unlock tells everybody
 0x14129edf0,dropped,,nothing in the executable refers to it
 0x14129ee30,dropped,,nothing in the executable refers to it
 0x14129eeb0,merged,,0x1409f8a10
@@ -17221,7 +17221,7 @@ address,status,rust_path,note
 0x142a8bfb0,todo,,
 0x142a8bff0,generated,f4_core::settings::Settings,
 0x142a8c050,generated,f4_core::settings::Settings,
-0x142a8c1a0,todo,,
+0x142a8c1a0,generated,,
 0x142a8c1d0,generated,,
 0x142a8c200,generated,,
 0x142a8c230,generated,,
@@ -17230,16 +17230,16 @@ address,status,rust_path,note
 0x142a8c280,generated,,
 0x142a8c2b0,generated,,
 0x142a8c2e0,generated,,
-0x142a8c2f0,todo,,
+0x142a8c2f0,generated,,
 0x142a8c350,generated,,
 0x142a8c380,generated,,
 0x142a8c3a0,generated,,
 0x142a8c3c0,generated,,
 0x142a8c3e0,generated,,
 0x142a8c400,generated,,
-0x142a8c420,todo,,
-0x142a8c460,todo,,
-0x142a8c4a0,todo,,
+0x142a8c420,generated,,
+0x142a8c460,generated,,
+0x142a8c4a0,generated,,
 0x142a8c4c0,generated,,
 0x142a8c4d0,generated,,
 0x142a8c4e0,generated,,
@@ -18200,7 +18200,7 @@ address,status,rust_path,note
 0x142acd8d0,generated,,
 0x142acd8f0,generated,,
 0x142acd910,generated,f4_core::settings::Settings,
-0x142acd980,todo,,
+0x142acd980,generated,,
 0x142acd9c0,generated,,
 0x142acd9f0,generated,,
 0x142acda20,generated,,
@@ -19447,11 +19447,11 @@ address,status,rust_path,note
 0x142bd0d60,generated,,
 0x142bd0e20,generated,,
 0x142bd0e30,generated,,
-0x142bd0e40,todo,,
+0x142bd0e40,generated,,
 0x142bd0f10,generated,,
 0x142bd0f80,generated,,
 0x142bd0fe0,generated,,
-0x142bd1030,todo,,
+0x142bd1030,generated,,
 0x142bd1060,generated,,
 0x142bd10c0,generated,,
 0x142bd10d0,generated,,
