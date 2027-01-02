@@ -4,6 +4,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod crc;
+pub mod debug;
 pub mod formulas;
 pub mod maths;
 pub mod name;

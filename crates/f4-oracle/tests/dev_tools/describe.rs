@@ -188,6 +188,7 @@ fn described(function: usize, object: usize, parent: usize) -> String {
     if written[0] == 0 {
         String::new()
     } else {
+        // SAFETY: the function has just written the address of a text there.
         unsafe { f4_oracle::game::text(ptr::with_exposed_provenance(written[0])) }
     }
 }

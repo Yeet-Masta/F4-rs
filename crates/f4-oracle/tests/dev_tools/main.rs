@@ -21,7 +21,13 @@ mod kitchen;
 #[expect(dead_code, reason = "the tests of frames use more of it")]
 mod pair;
 
+#[path = "../visibility/library.rs"]
+#[expect(dead_code, reason = "the tests of visibility itself use more of it")]
+mod library;
+
 mod describe;
 mod editor;
+mod pictures;
 mod profile;
+mod shapes;
 mod story;
