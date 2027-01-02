@@ -4,6 +4,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 mod inspect;
+mod play;
 mod view;
 
 use std::{
@@ -13,7 +14,10 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 
-use self::view::{Guest, Options, Wish};
+use self::{
+    play::Way,
+    view::{Guest, Options, Wish},
+};
 
 const USAGE: &str = "\
 usage: f4 inspect <file> [<path in it>]
@@ -21,6 +25,11 @@ usage: f4 inspect <file> [<path in it>]
   Shows what is in an archive, plugin, mesh, script, material, texture, string table, voice file or
   save, and in smaller files that belong to them.
   With an archive and a path, shows that file of the archive.
+
+       f4 play <file> [<path in it>] [around|away|echo|radio]
+
+  Plays a sound or a spoken line, on disk or in an archive: as it is, or so that it goes around the
+  listener, goes far away and comes back, is in a large hall, or comes from an old radio.
 
        f4 view [<Data folder>] <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]]
                [with <who> <animation> [<seconds>]] [<options>]
@@ -54,6 +63,10 @@ fn main() -> Result<()> {
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["inspect", file] => inspect::file(&mut out, file.as_ref()),
         ["inspect", archive, path] => inspect::archived(&mut out, archive.as_ref(), path),
+        ["play", file, ref way @ ..] if let Some((path, way)) = played(way) => match path {
+            Some(path) => play::archived(&mut out, file.as_ref(), path, way),
+            None => play::file(&mut out, file.as_ref(), way),
+        },
         ["view", ref rest @ ..] => {
             let (options, rest) = take_options(rest)?;
             let [cell, picture, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
@@ -70,6 +83,16 @@ fn main() -> Result<()> {
         // Whoever reads the output, such as `head`, has seen enough.
         Err(error) if error.downcast_ref::<io::Error>().is_some_and(|e| e.kind() == ErrorKind::BrokenPipe) => Ok(()),
         result => result,
+    }
+}
+
+/// The path in an archive, if there is one, and how to play it.
+fn played<'a>(words: &[&'a str]) -> Option<(Option<&'a str>, Way)> {
+    match *words {
+        [] => Some((None, Way::Plain)),
+        [word] => Some(Way::named(word).map_or((Some(word), Way::Plain), |way| (None, way))),
+        [path, way] => Some((Some(path), Way::named(way)?)),
+        _ => None,
     }
 }
 
