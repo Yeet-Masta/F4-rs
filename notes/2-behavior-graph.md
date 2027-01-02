@@ -134,7 +134,7 @@ Both graphs get the same random events, variables and steps (from 0 to 0.7 s), e
 | `every_graph_can_be_read` | files | All 450 files with graphs |
 | `damaged_files_do_no_harm` | none | 400 graphs with wrong or missing bytes are refused, or run without harm |
 
-`F4_GRAPH_RUNS=<n>` lets each character run with `n` seeds. 14 runs of the person, 8 of walking, 3 in cover, 10 of the creatures and 12 of the machines were equal as well.
+`F4_GRAPH_RUNS=<n>` lets each character run with `n` seeds. 14 runs of the person, 8 of walking, 8 in cover, 10 of the creatures and 12 of the machines were equal as well.
 
 **What the comparison found** that reading had got wrong, all repaired: the two events for the next state were the wrong way round; a step goes round a clip at most twice; conditions with text are true; animations are found by the name of their file, in a list of the character; variables can crop an animation while it plays; clips for tasks have no animation of their own; the seed of the dice; and in which order events that cancel each other count.
 
