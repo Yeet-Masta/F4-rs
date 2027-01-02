@@ -593,6 +593,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A beam that stays on, after a save was loaded | Does not look for what is in its way any more until it ends | Goes on | Who saves while such a beam shines | None |
 | The side of a surface that was hit, in saves | Random for the ground, as it is never set | "Front" | Nobody: nothing was found that reads it | `they_live_and_are_saved_the_same` |
 | Walls of magic with `fMagicBarrierSpacing` at 0 | The game hangs | One piece | Mods with that setting | `walls_grow_to_both_sides` |
+| Scenes that are templates of each other in a circle | Looks for the first one for ever | Ends after 64 | Mods with such scenes | `templates_in_a_circle_end` |
+| Two people go to each other, and the first one is gone | Crashes the game | The meeting ends | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -755,3 +757,4 @@ Mistakes that mods may rely on:
 - **The menus for a character** (`2-menu-character`): a pair of shapes that is moved twice before the face is shown only shows the second way until the head is made anew. Undoing a tint can lose one percent of its strength. Triggers that were down while a region was changed only count again after they went up. A detail that is tried out is known by its place alone, in all groups.
 - **How magic is drawn** (`2-effects-draw`): the least distance of a drop of rain from its middle is only read to be taken off the greatest one, so drops begin at 0.
 - **Ways through a fight** (`2-combat-ways`): with two starts on one triangle, both are lost if the second one costs less, as the first is taken out of the queue and never put back. Areas that are forbidden do not count when a way is straightened, so the straight line can go through one. Nobody goes on a second time from a triangle, also if a cheaper way there is found later.
+- **People who talk** (`2-talk`): only some people were meant to look for a greeting in a frame, but nothing looks at the answer. With whom one has chatted is forgotten after 120 seconds of looking at others, as the time is only taken off then. Nothing ever sets the pause for remarks about property. The time for which somebody minds the player after a talk is taken off from itself. Who uses `DialogueActivate` on the player looks for a new way in each frame.
