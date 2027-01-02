@@ -161,8 +161,8 @@ impl Cells {
     }
 
     /// The record of a reference. What the game made has none.
-    pub fn record(&self, key: ReferenceKey) -> Option<&PlacedThing> {
-        self.origins.get(key).map(|origin| &*origin.thing)
+    pub fn record(&self, key: ReferenceKey) -> Option<&Arc<PlacedThing>> {
+        self.origins.get(key).map(|origin| &origin.thing)
     }
 
     /// The cell that has the record of a reference in the plugins.
@@ -446,7 +446,7 @@ impl Cells {
                 continue;
             }
             if is_always_there(reference) {
-                reset_in_world(key, kind, self.record(key), game.references);
+                reset_in_world(key, kind, self.record(key).map(|thing| &**thing), game.references);
             }
             reset.references.push(key);
             if kind == Kind::Container {

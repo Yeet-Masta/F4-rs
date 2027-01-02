@@ -199,6 +199,9 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The leveled list that an item comes from, once the load order changed | Is saved with its plain number, and is another list or none | Moves with its plugin | Who changes the load order: containers are filled again as they should | `leveled_lists_move_with_their_plugins` in `crates/f4-world/src/saved/tests.rs` |
 | A weather, region or climate whose plugin is gone | Is forgotten when the game is loaded | Stays in the save until the weather changes | Nobody | None |
 | A slot for equipment that is made of itself | Never ends | Is left out | Mods with such a slot | `a_slot_made_of_itself_ends` in `crates/f4-forms/src/body/slots.rs` |
+| A path with several starts where the last one is beside the navigation meshes, and an earlier one was close to one | Reads through a description that is not there, and crashes | The path begins with a straight piece, if gaps are allowed | Mods that give actors such starts | `without_start` in `crates/f4-oracle/tests/paths/builder.rs` counts them |
+| Meshes with three or more animations at once, of which only the strongest counts | Still counts one that has stopped, and then nothing changes any more | Only counts those that run | Nobody: no file has it | None against the game |
+| Something that follows a closed way whose upper side may flip | Makes a rotation of axes that are not at right angles | The same axes, but another rotation of them | Nobody: no file has it | None |
 
 ## Found, and not changed yet
 
@@ -250,6 +253,7 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | A body that physics moved over the border of its cell, without anything else noting that, is back where the plugin has it when the game is loaded | There is one in the four saves. `places_that_cannot_be_are_not_believed` in `crates/f4-world/src/saved/tests.rs` |
 | Something that a script brought or hid, although it is only there with something else, follows the other thing when the game is loaded | A quest could count on it. There are 8 in the four saves |
 | `SameFaction` is true if the first one is in any faction which the other one has not left, `IsCurrentSpell` takes the spell for the source and the source for the spell, and more in `notes/2-conditions-people.md` | Scripts and records of mods may count on it. The plugins of the owner ask none of them |
+| A text exactly at the end of an animation of a mesh is never passed on, and while an animation comes in little by little, all its texts are passed on at once | A sound or a script there comes never, or too early |
 
 ## Kept for good
 

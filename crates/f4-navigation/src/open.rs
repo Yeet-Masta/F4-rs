@@ -67,12 +67,22 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
         }
     }
 
-    /// Finds a way to a goal. `steps` adds the ways to go on from a node, which gets all nodes to look at those before
-    /// it. Gives nothing if there is no start.
+    pub(crate) fn node(&self, number: usize) -> &Node<P, L> {
+        &self.nodes[number]
+    }
+
+    /// Whether a way that costs this much is of no use, as one to the same place is known that is as cheap.
+    pub(crate) fn is_useless(&self, key: &K, cost: f32) -> bool {
+        // One that is not a number is useless too, or the search would not end.
+        self.by_key.get(key).is_some_and(|&node| !is_better(cost, self.nodes[node].cost))
+    }
+
+    /// Finds a way to a goal. `steps` adds the ways to go on from the node with a number. Gives nothing if there is no
+    /// start.
     pub(crate) fn find(
         mut self,
         is_goal: impl Fn(&P) -> bool,
-        mut steps: impl FnMut(&[Node<P, L>], usize, &mut Vec<Step<K, P, L>>),
+        mut steps: impl FnMut(&Self, usize, &mut Vec<Step<K, P, L>>),
     ) -> Option<Found<P, L>> {
         let mut current = self.queue.pop()?;
         let mut best = current;
@@ -81,7 +91,7 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
             if is_goal(&self.nodes[current].place) {
                 return Some(self.way_to(current, true));
             }
-            steps(&self.nodes, current, &mut next);
+            steps(&self, current, &mut next);
             better.extend(next.drain(..).filter_map(|step| self.improve(step)));
             for (node, link) in better.drain(..) {
                 self.follow(node, current, link);
@@ -101,9 +111,7 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
         let node = match self.by_key.entry(key) {
             Entry::Occupied(entry) => {
                 let node = *entry.get();
-                // Never if one of them is not a number, as the search would not end.
-                let is_better = cost < self.nodes[node].cost;
-                if !is_better {
+                if !is_better(cost, self.nodes[node].cost) {
                     return None;
                 }
                 self.nodes[node].cost = cost;
@@ -142,6 +150,11 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
     }
 }
 
+/// Whether a way is cheaper than another one to the same place. Never if one of them is not a number.
+fn is_better(cost: f32, other: f32) -> bool {
+    cost < other
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,8 +165,8 @@ mod tests {
         open.start(0, 0, 9.0);
         let found = open.find(
             |&place| place == goal,
-            |nodes, current, steps| {
-                let Node { place, cost, .. } = nodes[current];
+            |open, current, steps| {
+                let Node { place, cost, .. } = *open.node(current);
                 let from_here = links.iter().filter(|link| link.0 == place);
                 steps.extend(from_here.map(|&(_, end, price)| {
                     let rest = f32::from(goal.abs_diff(end)) * 0.01;

@@ -68,6 +68,16 @@ pub enum Pace {
     Paused,
 }
 
+impl Pace {
+    /// How many of the seconds of a frame go by in the world.
+    pub const fn of_world(self, seconds: f32) -> f32 {
+        match self {
+            Self::Running => seconds,
+            Self::Paused => 0.0,
+        }
+    }
+}
+
 impl Stage {
     /// All stages in their order.
     pub const ORDER: [Self; 14] = [

@@ -1,10 +1,10 @@
 //! Finding the triangle that somebody stands on.
 
 use f4_forms::navmesh::{Grid, NavMesh};
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 
 use crate::{
-    meshes::{MeshKey, Meshes, TriangleAt, center, corners, is_deleted, surface},
+    meshes::{Location, MeshKey, Meshes, TriangleAt, center, corners, is_deleted, surface},
     plane,
     walker::{Moves, Surface},
 };
@@ -23,6 +23,9 @@ pub struct Reach {
 }
 
 impl Reach {
+    /// What counts as standing there if nothing else is known.
+    pub const USUAL: Self = Self { down: 180.0, up: 64.0, moves: None, water: None };
+
     fn includes(&self, position: Vec3, ground: Vec3, room: f32, surface: Surface) -> bool {
         /// How far the ground under water can be above somebody who swims.
         const UP_IN_WATER: f32 = 64.0;
@@ -108,6 +111,21 @@ impl Meshes {
             .map(|(triangle, distance)| (TriangleAt { mesh: key, triangle }, distance))
     }
 
+    /// The triangle at a position close to another triangle: this one, or else another one of the same mesh.
+    pub(crate) fn triangle_at_or_around(&self, hint: TriangleAt, position: Vec3) -> Option<TriangleAt> {
+        let distance = distance_from_room(self.mesh(hint.mesh), hint.triangle, position, &Reach::USUAL);
+        if distance.is_some_and(|distance| distance <= 0.0) {
+            return Some(hint);
+        }
+        self.triangle_exactly_below(hint.mesh, position)
+    }
+
+    /// The triangle below a position that is neither under the ground nor over the room above it.
+    pub(crate) fn triangle_exactly_below(&self, key: MeshKey, position: Vec3) -> Option<TriangleAt> {
+        let below = self.triangle_below(key, position, &Reach::USUAL);
+        below.filter(|&(_, distance)| distance == 0.0).map(|(at, _)| at)
+    }
+
     /// The triangle that somebody stands on, or else one of those nearby.
     ///
     /// It looks in the same square of the grid only. Outside of the grid, or if that square is empty, it is the triangle
@@ -117,18 +135,83 @@ impl Meshes {
     ///
     /// If the mesh is no longer loaded.
     pub fn closest_triangle(&self, key: MeshKey, position: Vec3, reach: &Reach) -> Option<Closest> {
+        self.closest_with_distance(key, position, reach).map(|(closest, _)| closest)
+    }
+
+    /// The closest triangle, and how far its room is if the position is over or under it.
+    fn closest_with_distance(&self, key: MeshKey, position: Vec3, reach: &Reach) -> Option<(Closest, Option<f32>)> {
         let mesh = self.mesh(key);
-        let found = |triangle, is_on| Closest { at: TriangleAt { mesh: key, triangle }, is_on };
+        let beside = |triangle| (Closest { at: TriangleAt { mesh: key, triangle }, is_on: false }, None);
         let square = in_square(&mesh.grid, position).filter(|triangles| !triangles.is_empty());
         let Some(square) = square else {
             let all = (0..=u16::MAX).take(mesh.triangles.len());
-            return closest_middle(mesh, all, position, reach).map(|triangle| found(triangle, false));
+            return closest_middle(mesh, all, position, reach).map(beside);
         };
-        if let Some((triangle, _)) = on_triangle(mesh, square, position, reach) {
-            return Some(found(triangle, true));
+        if let Some((triangle, distance)) = on_triangle(mesh, square, position, reach) {
+            return Some((Closest { at: TriangleAt { mesh: key, triangle }, is_on: true }, Some(distance)));
         }
         let present = square.iter().copied().filter(|&triangle| !is_deleted(&mesh.triangles[usize::from(triangle)]));
-        closest_middle(mesh, present, position, reach).map(|triangle| found(triangle, false))
+        closest_middle(mesh, present, position, reach).map(beside)
+    }
+
+    /// The triangle that somebody stands on, on any of these meshes.
+    ///
+    /// It is the one whose room is closest, or that of the first mesh where it is closer than 1.
+    pub(crate) fn triangle_below_any(&self, keys: &[MeshKey], position: Vec3, reach: &Reach) -> Option<TriangleAt> {
+        let mut best: Option<(TriangleAt, f32)> = None;
+        for (at, distance) in keys.iter().filter_map(|&key| self.triangle_below(key, position, reach)) {
+            if best.is_none_or(|(_, least)| distance < least) {
+                best = Some((at, distance));
+            }
+            if distance < CLOSE_ENOUGH {
+                break;
+            }
+        }
+        best.map(|(at, _)| at)
+    }
+
+    /// The place on one of these meshes that is closest to a position, more or less: the middles of triangles count,
+    /// and a height counts more than a distance on the level.
+    ///
+    /// # Panics
+    ///
+    /// If a mesh is no longer loaded.
+    pub fn closest_place(&self, keys: &[MeshKey], position: Vec3, reach: &Reach) -> Option<Location> {
+        /// How much more a height above the triangle counts, and one below it.
+        const ABOVE: f32 = 5.0;
+        const BELOW: f32 = 10.0;
+        /// How far the place is inside the triangle, as part of the way from its edge to its middle.
+        const INSIDE: f32 = 0.1;
+        let (mut best, mut least) = (None, f32::MAX);
+        for &key in keys {
+            let Some((Closest { at, .. }, distance)) = self.closest_with_distance(key, position, reach) else {
+                continue;
+            };
+            if distance.is_some_and(|distance| distance < CLOSE_ENOUGH) {
+                let height = plane::height_at(self.corners(at), position).unwrap_or(position.z);
+                return Some(Location { at, position: position.with_z(height) });
+            }
+            let offset = position - self.center(at);
+            let weight = if offset.z >= 0.0 { ABOVE } else { BELOW };
+            let distance = offset.xy().length_squared() + offset.z * weight * offset.z;
+            if distance < least {
+                (best, least) = (Some(at), distance);
+            }
+        }
+        let at = best?;
+        let (middle, corners) = (self.center(at), self.corners(at));
+        let edges = (0..3).map(|edge| [corners[edge], corners[(edge + 1) % 3]]);
+        let border = edges
+            .filter(|[start, end]| start != end)
+            .find_map(|edge| plane::crossing_on_first(edge, [middle, position]));
+        let position = match border {
+            Some(border) => middle * INSIDE + border * (1.0 - INSIDE),
+            None if plane::height_over(corners, position).is_some() => {
+                position.with_z(plane::height_at(corners, position).unwrap_or(position.z))
+            }
+            None => middle,
+        };
+        Some(Location { at, position })
     }
 }
 
@@ -170,6 +253,7 @@ mod tests {
     use f4_forms::{Link, form::FormId, navmesh::Triangle};
 
     use super::*;
+    use crate::test_floor::Floor;
 
     #[test]
     fn triangles_around_come_once() {
@@ -209,5 +293,32 @@ mod tests {
         assert_eq!(stacked(-0.5, -0.75), Some(0));
         assert_eq!(stacked(-2.0, -2.5), Some(1));
         assert_eq!(stacked(-2.0, -60.0), None);
+    }
+
+    #[test]
+    fn the_first_mesh_that_is_close_enough_counts() {
+        // The position is a little over the room of the first mesh, and in that of the second one, which is higher.
+        let mut meshes = Meshes::default();
+        let first = Floor::new(1, 1).add(&mut meshes, 0x800);
+        let mut higher = Floor::new(1, 1).into_mesh();
+        higher.vertices.iter_mut().for_each(|vertex| vertex[2] += 100.0);
+        let second = meshes.insert(Link::new(FormId(0x801)), Arc::new(higher)).unwrap();
+        let reach = Reach { down: 300.0, ..Reach::USUAL };
+        let on = |height| {
+            let position = Vec3::new(50.0, 20.0, height);
+            meshes.triangle_below_any(&[first, second], position, &reach).map(|at| at.mesh)
+        };
+        assert_eq!([150.0, 200.5, 202.0].map(on), [Some(first), Some(first), Some(second)]);
+    }
+
+    #[test]
+    fn somebody_over_the_room_of_a_triangle_is_not_on_it() {
+        let mut meshes = Meshes::default();
+        let mut low = Floor::new(1, 1).into_mesh();
+        low.triangles.iter_mut().for_each(|triangle| triangle.height = 100.0);
+        let mesh = meshes.insert(Link::new(FormId(0x800)), Arc::new(low)).unwrap();
+        let hint = meshes.triangle_at(mesh, 0).unwrap();
+        let at = |height| meshes.triangle_at_or_around(hint, Vec3::new(50.0, 20.0, height));
+        assert_eq!([-65.0, -60.0, 90.0, 150.0].map(at), [None, Some(hint), Some(hint), None]);
     }
 }

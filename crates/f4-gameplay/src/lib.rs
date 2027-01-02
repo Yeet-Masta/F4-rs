@@ -22,6 +22,7 @@ pub mod inventory;
 pub mod magic;
 pub mod progress;
 pub mod projectile;
+pub mod quests;
 pub mod radio;
 pub mod saved;
 pub mod scenes;
