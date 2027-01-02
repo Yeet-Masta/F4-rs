@@ -32,7 +32,7 @@ pub use self::{
     native::{Call, Native, Natives, Waiting},
     report::Report,
     request::{Event, Finished, Related, Request, Run, StackId, Ticket},
-    surroundings::Surroundings,
+    surroundings::{NoScript, Surroundings},
     time::{Limits, Time},
     value::{Carried, Class, FormOrItem, Object, Reading, ReferenceOrItem, Scripted, Value, ValueType},
 };

@@ -44,7 +44,7 @@ pub use self::{
     events::{Deaf, happening},
 };
 use crate::{
-    Finished, Handle, Native, StackId, Value,
+    Finished, Handle, Native, Natives, StackId, Value,
     class::{About, AboutStruct, ClassId, Classes, Property, Type},
     heap::{Heap, ObjectId, Variable},
     report::Report,
@@ -178,6 +178,16 @@ impl Machine {
         let mut problems = Vec::new();
         self.classes.expect_native(class, function, native, &mut problems);
         self.log.extend(problems.into_iter().map(Report::Link));
+    }
+
+    /// Says that the game has all these functions, as [`expect_native`](Self::expect_native) does for one.
+    ///
+    /// This comes before the first script: a function that a script declares but that nobody told of is only found when
+    /// it is called.
+    pub fn expect_natives<E>(&mut self, natives: &Natives<E>) {
+        for (class, function, native) in natives.iter() {
+            self.expect_native(class, function, native);
+        }
     }
 
     /// What a class has, if it was linked and can be used.
