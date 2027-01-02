@@ -5,9 +5,10 @@
 
 mod clothes;
 mod drawing;
+mod things;
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     ffi::{CString, c_void},
     fs, ptr,
     sync::{LazyLock, Once},
@@ -52,6 +53,8 @@ struct Owned {
     files: Files,
     /// The paths of all Havok files with animations below `Meshes`, in lower case and in order.
     animations: Vec<String>,
+    /// The same for all meshes.
+    meshes: Vec<String>,
 }
 
 static OWNED: LazyLock<Owned> = LazyLock::new(|| {
@@ -75,12 +78,12 @@ static OWNED: LazyLock<Owned> = LazyLock::new(|| {
     let paths = archives.flat_map(|(_, archive)| {
         archive.entries().iter().map(|entry| path_of(entry).to_ascii_lowercase()).collect::<Vec<_>>()
     });
-    let paths = paths.filter_map(|path| path.strip_prefix(r"meshes\").map(str::to_owned));
-    let mut animations: Vec<_> =
-        paths.filter(|path| path.contains(r"\animations\") && path.ends_with(".hkx")).collect();
-    animations.sort();
-    animations.dedup();
-    Owned { forms, files, animations }
+    // A file can be in several archives.
+    let paths: BTreeSet<_> = paths.filter_map(|path| path.strip_prefix(r"meshes\").map(str::to_owned)).collect();
+    let (animations, others): (Vec<_>, Vec<_>) =
+        paths.into_iter().partition(|path| path.contains(r"\animations\") && path.ends_with(".hkx"));
+    let meshes = others.into_iter().filter(|path| path.ends_with(".nif")).collect();
+    Owned { forms, files, animations, meshes }
 });
 
 fn read(path: &str) -> f4_formats::Result<Vec<u8>> {
@@ -180,10 +183,7 @@ fn list<T>(items: &[T]) -> List {
 
 /// Classes of blocks that have a place or belong to a skin.
 fn is_needed(class: &str) -> bool {
-    class == "BSFadeNode"
-        || class.contains("Node") && !class.starts_with("bhk")
-        || class.contains("TriShape")
-        || class.starts_with("BSSkin")
+    ["Node", "TriShape", "BSSkin"].iter().any(|part| class.contains(part))
 }
 
 /// Somebody in the game: the mesh of a skeleton whose bones move.
@@ -202,11 +202,12 @@ impl<'a> Theirs<'a> {
         // The first scene makes the game ready for more classes.
         static READY: Once = Once::new();
         READY.call_once(|| {
-            // SAFETY: these let the game load two more classes and skins, as it does when it starts.
+            // SAFETY: these let the game load three more classes and skins, as it does when it starts.
             unsafe {
                 let register: unsafe extern "win64" fn(*const i8, usize) = game.function(0x1_41bb_a390);
                 register(c"BSSubIndexTriShape".as_ptr(), 0x1_41cd_4e50);
                 register(c"BSMeshLODTriShape".as_ptr(), 0x1_428b_d030);
+                register(c"BSBlastNode".as_ptr(), 0x1_41cc_0440);
                 game.function::<unsafe extern "win64" fn()>(0x1_41bb_3e50)();
             }
         });
@@ -249,12 +250,7 @@ impl<'a> Theirs<'a> {
     /// Lets the bones move each skin of a mesh.
     fn wear(&self, file: Vec<u8>) -> Vec<Skin<'a>> {
         let shapes = self.game.load_scene(file, is_needed).all().into_iter().filter(|object| object.is("BSGeometry"));
-        let skins = shapes.filter_map(|shape| {
-            // SAFETY: a `BSGeometry` has its skin here.
-            let skin = unsafe { shape.at(0x140) };
-            (skin.address() != 0).then_some(Skin { game: self.game, shape, skin })
-        });
-        let skins: Vec<_> = skins.collect();
+        let skins: Vec<_> = shapes.filter_map(|shape| Skin::of(self.game, shape)).collect();
         skins.iter().for_each(|skin| self.bind(skin.skin));
         self.scene.update(None);
         skins
@@ -277,12 +273,6 @@ impl<'a> Theirs<'a> {
                 bind((&raw const closure).cast(), bone);
             }
             skin.set(0x48, self.scene.address());
-            // Where the matrices go, those of the last picture too, and how many bytes there are for them. The game would
-            // ask for memory in a way that is not ready here. Everything else of a scene stays as well.
-            for offset in [0xa0, 0xa8] {
-                skin.set(offset, Vec::leak(vec![Vec4::ZERO; bones.len() * 3]).as_mut_ptr());
-            }
-            skin.set(0xb8, u32::try_from(bones.len() * size_of::<[Vec4; 3]>()).unwrap());
         }
     }
 }
@@ -307,7 +297,29 @@ struct Skin<'a> {
     skin: SceneObject<'a>,
 }
 
-impl Skin<'_> {
+impl<'a> Skin<'a> {
+    /// The skin of a shape, if it has one.
+    fn of(game: &'a Game, shape: SceneObject<'a>) -> Option<Self> {
+        // SAFETY: a `BSGeometry` has its skin here, and a skin how many bones it has.
+        let (skin, bones) = unsafe {
+            let skin = shape.at(0x140);
+            if skin.address() == 0 {
+                return None;
+            }
+            (skin, skin.get::<u32>(0x38) as usize)
+        };
+        // SAFETY: these are the fields for what is allocated.
+        unsafe {
+            // Where the matrices go, those of the last picture too, and how many bytes there are for them. The game would
+            // ask for memory in a way that is not ready here. Everything else of a scene stays as well.
+            for offset in [0xa0, 0xa8] {
+                skin.set(offset, Vec::leak(vec![Vec4::ZERO; bones * 3]).as_mut_ptr());
+            }
+            skin.set(0xb8, u32::try_from(bones * size_of::<[Vec4; 3]>()).unwrap());
+        }
+        Some(Self { game, shape, skin })
+    }
+
     fn matrices(&self) -> Vec<f32> {
         /// How many pictures the game has drawn. It only works out the matrices anew for the next one.
         const LAST_PICTURE: usize = 0xbc;
