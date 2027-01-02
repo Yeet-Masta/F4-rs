@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod cell;
+pub mod cells;
 pub mod door;
 pub mod enabling;
 pub mod extra;

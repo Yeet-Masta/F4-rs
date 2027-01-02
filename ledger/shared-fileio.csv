@@ -525,8 +525,8 @@ address,status,rust_path,note
 0x1400fb360,todo,,
 0x1400fb770,dropped,,nothing in the executable refers to it
 0x1400fb880,dropped,,nothing in the executable refers to it
-0x1400fb9d0,todo,,
-0x1400fbb00,todo,,
+0x1400fb9d0,ported,f4_world::cells::nearby::Nearby::bring_needed_forward,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1400fbb00,ported,f4_world::cells::nearby::Nearby::move_behind_attached,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1400fbba0,dropped,,nothing in the executable refers to it
 0x1400fbd00,todo,,
 0x1400fbe70,todo,,
@@ -543,7 +543,7 @@ address,status,rust_path,note
 0x1400fccb0,todo,,
 0x1400fcd40,todo,,
 0x1400fcd90,todo,,
-0x1400fce20,todo,,
+0x1400fce20,ported,f4_world::cells::nearby::Nearby::new,crates/f4-oracle/tests/cells.rs::other_settings_have_the_same_cells
 0x1400fcf00,todo,,
 0x1400fcf10,todo,,
 0x1400fcf20,todo,,
@@ -592,7 +592,7 @@ address,status,rust_path,note
 0x1400ff750,todo,,
 0x1400ff970,todo,,
 0x1400ffca0,todo,,
-0x140100140,todo,,
+0x140100140,ported,f4_world::cells::nearby::Nearby::clear_grid,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401001e0,todo,,
 0x140100330,todo,,
 0x140100430,todo,,
@@ -601,7 +601,7 @@ address,status,rust_path,note
 0x140100520,todo,,
 0x140100670,todo,,
 0x140100720,todo,,
-0x1401007a0,todo,,
+0x1401007a0,ported,f4_world::cells::nearby::Nearby::keep,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401008b0,todo,,
 0x140100a60,todo,,
 0x140100b60,todo,,
@@ -1683,8 +1683,8 @@ address,status,rust_path,note
 0x140132f70,dropped,,nothing in the executable refers to it
 0x140132f90,todo,,
 0x140133010,todo,,
-0x140133170,todo,,
-0x1401332a0,todo,,
+0x140133170,ported,f4_world::cells::contents::CellRecords::note_change,crates/f4-oracle/tests/cells.rs::nothing_is_lost_on_a_way_through_the_commonwealth
+0x1401332a0,ported,f4_world::cells::contents::CellRecords::read,crates/f4-oracle/tests/cells.rs::nothing_is_lost_on_a_way_through_the_commonwealth
 0x140133390,todo,,
 0x140133420,todo,,
 0x1401336c0,dropped,,nothing in the executable refers to it
