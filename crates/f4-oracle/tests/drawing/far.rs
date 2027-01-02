@@ -242,6 +242,19 @@ fn real_land_hides_distant_land() {
         let seen = see(loaded);
         assert!(seen.iter().zip(expected).all(|(&ours, expected)| is_near(ours, expected)), "{loaded:?}: {seen:?}");
     }
+
+    // Spots repeat all over the world, though the place in the land's own texture does not.
+    let spots = texture(&device, &queue, [NO_SPOTS, [150; 3], NO_SPOTS, [150; 3]], false);
+    let mut textures = textures;
+    textures[3].1 = &spots;
+    let spotted = pass.prepare(&halves[0], &Material { textures: &textures, ..material }, [Pose::from(&place); 2]);
+    pass.set_surroundings(&queue, &Surroundings { loaded: None, camera: view.position, shine });
+    let seen = draw((&device, &queue), &pass, &view, &[spotted.unwrap()]);
+    let brightest = |pixel: usize| seen[pixel].into_iter().max().unwrap_or(0);
+    let all =
+        (0..SIZE).map(|row| brightest(row * SIZE + SIZE / 4)).chain((0..SIZE / 4).map(|column| brightest(column)));
+    let (least, most) = all.fold((u8::MAX, 0), |(least, most), part| (least.min(part), most.max(part)));
+    assert!(most - least > 10, "{least} to {most}");
 }
 
 #[test]
@@ -260,8 +273,7 @@ fn blocks_that_change_places_fill_the_picture() {
     let mut block = |color: [u8; 3], amount: f32, is_appearing: bool| {
         let mut look = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
         look.features |= Features::DISTANT_OBJECT;
-        look.features.set(Features::INVERTED_FADE, !is_appearing);
-        look.alpha = amount;
+        let look = look.faded(amount, is_appearing);
         let color = texture(&device, &queue, [color; 4], true);
         let material = Material {
             technique: Technique::new(look.features, &Shape { is_see_through: amount < 1.0, ..Shape::default() }),

@@ -29,11 +29,6 @@ impl Kept {
         let (depth, drawing) = (depth.clone(), drawing.clone());
         Object { depth, drawing, mesh, patches: Vec::new(), stage: *stage, bound: *bound }
     }
-
-    /// Takes other triangles with the same corners, such as [some of its own](Mesh::with_triangles).
-    pub fn set_mesh(&mut self, mesh: Mesh) {
-        self.mesh = mesh;
-    }
 }
 
 impl From<Object<'_>> for Kept {

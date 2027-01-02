@@ -358,13 +358,6 @@ impl Workshop<'_> {
 const TEXTURES: &str = r"Textures\";
 
 impl Dress {
-    /// The same things with a fading look, where less than all is there.
-    pub fn faded(&self, amount: f32, is_appearing: bool) -> Look {
-        let mut look = Look { alpha: amount, ..self.look.clone() };
-        look.features.set(Features::INVERTED_FADE, !is_appearing);
-        look
-    }
-
     /// Its textures as passes take them.
     pub fn textures(&self) -> Vec<(Slot, &TextureView)> {
         self.textures.iter().map(|(slot, texture)| (*slot, texture)).collect()

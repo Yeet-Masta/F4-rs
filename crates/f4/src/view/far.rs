@@ -318,7 +318,7 @@ impl<'a> Far<'a> {
                 }
                 count.blocks += 1;
                 if amount < 1.0 {
-                    let look = dress.faded(amount, is_appearing);
+                    let look = dress.look.faded(amount, is_appearing);
                     objects.extend(library.drawn(prepare(pass, mesh, place, dress, &look)));
                 } else {
                     objects.push(whole.object());

@@ -124,6 +124,15 @@ impl Look {
 }
 
 impl Look {
+    /// The same while only an amount of it is there. What disappears leaves out the pixels that an equal amount of what
+    /// appears in its place has.
+    #[must_use]
+    pub fn faded(&self, amount: f32, is_appearing: bool) -> Self {
+        let mut look = Self { alpha: amount, ..self.clone() };
+        look.features.set(Features::INVERTED_FADE, !is_appearing);
+        look
+    }
+
     /// How land looks. `grounds` are its sorts of ground when they are wet, the lowest first. -1 is for the game's usual
     /// numbers.
     pub fn land(grounds: [Wetness; 4]) -> Self {
