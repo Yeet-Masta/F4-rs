@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod cell;
+pub mod cloth;
 pub mod collision;
 pub mod decals;
 pub mod distant;
