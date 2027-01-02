@@ -51,14 +51,19 @@ pub struct Trace {
 /// Where the group had its target last.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Traces {
-    /// Where somebody saw them.
-    pub seen: Trace,
-    /// Where somebody noticed them.
-    pub detected: Trace,
     /// Where they were while the group knew it.
     pub known: Trace,
-    /// Whether the group has an idea of where they are.
-    pub is_suspected: bool,
+    /// From where they attacked.
+    pub attacked: Trace,
+}
+
+impl Traces {
+    /// The later one of both, if there is any.
+    pub fn last(&self) -> Option<Vec3> {
+        let Self { known, attacked } = self;
+        let has_any = known.at != TimeStamp::NEVER || attacked.at != TimeStamp::NEVER;
+        has_any.then(|| if is_later(known.at, attacked.at) { known.place } else { attacked.place })
+    }
 }
 
 settings! {
@@ -177,26 +182,14 @@ impl TargetSight {
         if self.report.is_known { Some(target) } else { last_known }
     }
 
-    /// Where the target could be: where they are if the group knows it, or the last trace if the group has an idea.
+    /// Where the target could be: where they are if the group knows it, or else their last trace.
     pub fn suspected_place(&self, target: Vec3, traces: Option<&Traces>) -> Option<Vec3> {
-        if self.report.is_known {
-            return Some(target);
-        }
-        let traces = traces.filter(|traces| traces.is_suspected)?;
-        let is_seen_last = is_later(traces.seen.at, traces.detected.at);
-        Some(if is_seen_last { traces.seen.place } else { traces.detected.place })
+        if self.report.is_known { Some(target) } else { traces.and_then(Traces::last) }
     }
 
     /// Where the fighter believes the target to be. Without any trace that is where the target is.
     pub fn place(&self, target: Vec3, traces: Option<&Traces>) -> Vec3 {
-        let Some(Traces { detected, known, .. }) = traces.filter(|_| !self.report.is_known) else { return target };
-        if detected.at == TimeStamp::NEVER && known.at == TimeStamp::NEVER {
-            target
-        } else if is_later(detected.at, known.at) {
-            detected.place
-        } else {
-            known.place
-        }
+        self.suspected_place(target, traces).unwrap_or(target)
     }
 
     /// Whether the fighter really fights the target. `target` is where the target is.
@@ -249,16 +242,12 @@ mod tests {
     #[test]
     fn the_last_trace_says_where_the_target_could_be() {
         let trace = |place, seconds| Trace { place, at: TimeStamp::from_now(seconds, Clock::default()) };
-        let traces = Traces {
-            seen: trace(Vec3::X, 1.0),
-            detected: trace(Vec3::Y, 2.0),
-            known: trace(Vec3::Z, 3.0),
-            is_suspected: true,
-        };
-        let target = TargetSight::UNKNOWN;
+        let traces = Traces { known: trace(Vec3::X, 1.0), attacked: trace(Vec3::Y, 2.0) };
+        let mut target = TargetSight::UNKNOWN;
         assert_eq!(target.suspected_place(Vec3::ONE, Some(&traces)), Some(Vec3::Y));
-        assert_eq!(target.place(Vec3::ONE, Some(&traces)), Vec3::Z);
+        assert_eq!(target.suspected_place(Vec3::ONE, Some(&Traces::default())), None);
         assert_eq!(target.place(Vec3::ONE, Some(&Traces::default())), Vec3::ONE);
-        assert_eq!(target.suspected_place(Vec3::ONE, Some(&Traces { is_suspected: false, ..traces })), None);
+        target.report.is_known = true;
+        assert_eq!(target.place(Vec3::ONE, Some(&traces)), Vec3::ONE);
     }
 }

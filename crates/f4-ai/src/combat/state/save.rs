@@ -126,7 +126,7 @@ impl State {
                 let has_place = reader.version() >= WITH_PLACES;
                 let place = has_place.then(|| load_place(things, reader)).transpose()?;
                 let distance = reader.read()?;
-                let since = if has_place { load_time(clock, reader)? } else { TimeStamp::NEVER };
+                let since = if has_place { load_time(clock, reader)? } else { TimeStamp::now(clock) };
                 Ok(UnreachableTarget { target, place, distance, since })
             })?,
             places: load_list(reader, |reader| {

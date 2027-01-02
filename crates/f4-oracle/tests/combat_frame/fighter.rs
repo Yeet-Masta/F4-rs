@@ -30,7 +30,7 @@ use proptest::prelude::*;
 use slotmap::{Key, KeyData};
 
 use super::{
-    saves::{Saving, prepare, saved_state},
+    saves::{Saving, cases, prepare, saved_state},
     stage::{Actor, Object, Shared, replaced, set_time},
 };
 
@@ -1263,7 +1263,7 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::with_cases(1_000) })]
+    #![proptest_config(cases(1_000))]
 
     #[test]
     #[ignore = "needs the game's executable"]

@@ -2,6 +2,9 @@
 
 mod combat_frame {
     mod fighter;
+    mod hearing;
+    mod lines;
+    mod questions;
     mod saves;
     #[path = "../detection/stage.rs"]
     #[expect(dead_code, reason = "fights need less of it than detection")]

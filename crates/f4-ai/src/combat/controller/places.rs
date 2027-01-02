@@ -85,6 +85,9 @@ pub struct StraightPath {
 impl StraightPath {
     /// Where the fighter can go: to the end if it is good, or else to a good place on the way.
     pub fn goal(&self, checks: PlaceChecks, settings: &StraightPathSettings, judge: &impl PlaceJudge) -> Option<Vec3> {
+        /// Shorter ways have no direction.
+        const SMALLEST: f32 = 1e-6;
+
         let Self { start, mut end, speed, min_distance } = *self;
         let is_too_short =
             |end: Vec3| min_distance < 0.0 || (start - end).length_squared() < min_distance * min_distance;
@@ -97,8 +100,10 @@ impl StraightPath {
         if checks.is_empty() {
             return Some(end);
         }
-        let length = (end - start).length();
-        let direction = if length > 0.0 { (end - start) / length } else { Vec3::ZERO };
+        let (direction, length) = match (end - start).length() {
+            length if length > SMALLEST => ((end - start) * (1.0 / length), length),
+            _ => (Vec3::ZERO, 0.0),
+        };
         let is_reversed = checks.contains(PlaceChecks::FROM_START);
         if !is_reversed && checks.allow(end, length / speed, judge) {
             return Some(end);
