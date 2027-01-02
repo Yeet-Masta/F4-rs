@@ -18,6 +18,7 @@ use super::{
     recipes::{NeededPerk, is_shown, needed_perks},
     sorting::sort,
     stock::Stock,
+    to_whole,
 };
 use crate::inventory::{Particulars, moving::Supply as Chance, worth::Carried};
 
@@ -139,18 +140,18 @@ impl<'a> Subject<'a> {
         for supply in stock.supplies() {
             let part = catalog.loose_part(supply.object).and_then(|part| catalog.forms.get(part));
             let Some(part) = part.filter(fits) else { continue };
-            let is_it = |offer: &&mut Offer<'_>| offer.part.id == part.id && u32::from(offer.rank) == supply.part_rank;
-            if !offers.iter_mut().any(|mut offer| is_it(&&mut offer)) {
+            let is_it = |offer: &Offer<'_>| offer.part.id == part.id && u32::from(offer.rank) == supply.part_rank;
+            if !offers.iter().any(is_it) {
+                // As in the original, only the lowest byte of the rank counts.
                 offers.push(loose(part, supply.part_rank as u8));
             }
-            for offer in offers.iter_mut().filter(is_it) {
+            for offer in offers.iter_mut().filter(|offer| is_it(offer)) {
                 offer.loose = Some(supply.object);
             }
         }
     }
 
-    /// The best rank of a part that the player can make. It grows with the perks that change the ranks of the labels
-    /// that the thing or the part has.
+    /// The best rank of a part that the player can make: the ranks of all labels together that the thing or the part has.
     fn player_rank(&self, part: &Part, rules: &PlayerParts, catalog: &Catalog<'_>) -> u8 {
         let list = |list: Link<FormList>| catalog.forms.get(list).map(|list| &list.data.forms[..]);
         let forms = catalog.bench_forms;
@@ -158,7 +159,7 @@ impl<'a> Subject<'a> {
         let Some((labels, ranks)) = lists.filter(|(labels, ranks)| labels.len() == ranks.len()) else { return 1 };
         let ranks = labels.iter().zip(ranks).filter_map(|(label, rank)| {
             let label = Link::<Keyword>::new(catalog.forms.keywords.get((*label)?.id)?.id);
-            let rank = catalog.forms.globals.get((*rank)?.id)?.data.value as i32;
+            let rank = to_whole(catalog.forms.globals.get((*rank)?.id)?.data.value);
             (self.object.labels(None, catalog.forms).contains(&label) || has_label(part, label)).then_some(rank)
         });
         let rank = ranks.fold(0, i32::wrapping_add).cast_unsigned();

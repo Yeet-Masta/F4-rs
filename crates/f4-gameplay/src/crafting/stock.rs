@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 
 use f4_forms::{Any, FormId, Link, item::MiscItem};
 
-use super::{Catalog, Needs, sorting::sort};
+use super::{Catalog, Needs, sorting::sort, to_whole};
 use crate::inventory::{Inventory, Stack};
 
 /// All things that somebody can use at a workbench.
@@ -60,7 +60,7 @@ impl Stock {
         let is_needed = |stack: &Stack| stack.particulars.is_needed_by_quest(catalog.forms);
         let supplies = all.held().iter().map(|held| Supply {
             object: held.object(),
-            count: held.stacks().iter().fold(0, |count, stack| stack.count.wrapping_add(count)),
+            count: held.count(),
             needed_by_quests: all.count_needed_by_quests(held.object(), catalog.forms),
             is_kept: held.stacks().first().is_some_and(is_needed),
             part_rank: held
@@ -212,7 +212,7 @@ fn by_price(left: Option<&MiscItem>, right: Option<&MiscItem>) -> Ordering {
         (Some(left), Some(right)) => {
             let (left, right) = (left.item.worth, right.item.worth);
             // As in the original, less than a whole unit of weight makes no difference.
-            let by_weight = || ((right.weight - left.weight) as i32).cmp(&0);
+            let by_weight = || to_whole(right.weight - left.weight).cmp(&0);
             left.price.wrapping_sub(right.price).cmp(&0).then_with(by_weight)
         }
         (left, right) => right.is_some().cmp(&left.is_some()),

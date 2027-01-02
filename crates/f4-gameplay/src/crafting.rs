@@ -56,7 +56,7 @@ impl<'a> Needs<'a> {
     fn count(&self, count: u32) -> u32 {
         let Some(factor) = self.repair_factor else { return count };
         let part = count as f32 * factor;
-        if part < 1.0 { 1 } else { part as u32 }
+        if part < 1.0 { 1 } else { part as i64 as u32 }
     }
 }
 
@@ -69,7 +69,7 @@ pub struct BenchForms {
     pub scrap_recipe: Option<Link<Keyword>>,
     /// The label of things that cannot be taken apart.
     pub not_scrap: Option<Link<Keyword>>,
-    /// Labels of weapons, armor and parts that the player may make better ones of.
+    /// Labels of weapons, armor and parts for which the player makes better parts.
     pub skill_labels: Option<Link<FormList>>,
     /// The ranks that each of these labels adds, as global variables.
     pub skill_ranks: Option<Link<FormList>>,
@@ -84,7 +84,7 @@ impl BenchForms {
             let object = forms.default_objects.get(forms.named(Name::new(name))?)?.data.form?;
             forms.get(Link::<T>::new(object.id)).map(|form| Link::new(form.id))
         }
-        let keyed = forms.default_object_lists.iter().filter_map(|list| *list.data.forms.get(NO_PART)?).last();
+        let keyed = forms.default_object_lists.iter().filter_map(|list| *list.data.forms.get(NO_PART)?).next_back();
         let no_part = keyed.and_then(|label| forms.keywords.get(label.id));
         Self {
             no_part: no_part.map(|label| Link::new(label.id)),
@@ -120,7 +120,7 @@ impl<'a> Catalog<'a> {
         });
         let mut recipes = HashMap::new();
         // The lists of things that are taken apart in the same way, each with its last recipe.
-        let mut scrap_lists: Vec<(&FormList, Link<Recipe>)> = Vec::new();
+        let mut scrap_lists: Vec<(&Form<FormList>, Link<Recipe>)> = Vec::new();
         for recipe in &forms.recipes {
             let Some(product) = recipe.data.product else { continue };
             let link = Link::new(recipe.id);
@@ -132,17 +132,17 @@ impl<'a> Catalog<'a> {
                 recipes.entry(item.id).or_insert(link);
             }
             if is_scrap {
-                match scrap_lists.iter_mut().find(|(other, _)| std::ptr::eq(*other, &raw const list.data)) {
+                match scrap_lists.iter_mut().find(|(other, _)| other.id == list.id) {
                     Some((_, recipe)) => *recipe = link,
-                    None => scrap_lists.push((&list.data, link)),
+                    None => scrap_lists.push((list, link)),
                 }
             }
         }
-        // Some things are in several lists. In the original, the place of the lists in a table decides, which mods change by
-        // chance. For all that come with the game, it is the first one.
+        // Some things are in several lists. In the original, it depends on a hash table which one counts, so that other
+        // lists of a mod can change it. For all things of the official plugins, it is the first one.
         let mut scrap_recipes = HashMap::new();
         for (list, recipe) in scrap_lists {
-            for item in list.forms.iter().flatten() {
+            for item in list.data.forms.iter().flatten() {
                 scrap_recipes.entry(item.id).or_insert(recipe);
             }
         }
@@ -188,6 +188,12 @@ impl<'a> Catalog<'a> {
         let scrap = component.and_then(|component| component.data.scrap);
         scrap.filter(|scrap| self.forms.misc_items.get(scrap.id).is_some()).map_or(object, |scrap| scrap.id)
     }
+}
+
+/// A float without what is behind the point. What does not fit becomes the lowest number, as on x86.
+fn to_whole(number: f32) -> i32 {
+    const LIMIT: f32 = 2_147_483_648.0;
+    if (-LIMIT..LIMIT).contains(&number) { number as i32 } else { i32::MIN }
 }
 
 /// The name that players see of something that can be carried, of a component or of a list. It is empty if it has none.
