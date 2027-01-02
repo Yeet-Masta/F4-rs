@@ -3,6 +3,7 @@
 
 mod channels;
 mod exchanges;
+mod files;
 #[expect(dead_code, reason = "the tests of clips use more of it")]
 #[path = "../clips/original.rs"]
 mod original;
