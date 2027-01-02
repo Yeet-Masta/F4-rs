@@ -5,12 +5,15 @@
 
 #[path = "factions/player.rs"]
 mod player;
+#[path = "factions/possessions.rs"]
+mod possessions;
 #[path = "factions/stage.rs"]
 mod stage;
 #[path = "factions/town.rs"]
 mod town;
 
 use std::{
+    collections::BTreeMap,
     ffi::c_void,
     sync::{
         Mutex, OnceLock,
@@ -37,7 +40,7 @@ use f4_oracle::{numbers::number, stand_ins::Perk};
 use f4_world::ReferenceKey;
 use proptest::prelude::*;
 
-use stage::Stage;
+use stage::{Event, Stage};
 use town::{call, owners, town};
 
 /// Settings of a test whose cases make people, whom the game never frees: 2,000 of them, or as many as
@@ -336,10 +339,12 @@ fn steal(stage: &mut Stage, random: &mut Random) {
         owner: None,
         allows_warning: random.below(3) > 0,
         is_ride: false,
+        is_from_horse: from.is_some() && random.below(5) == 0,
         is_never_ignored: false,
     };
     let who = stage.keys[thief];
     stage.act(|law, scene| law.steal(who, theft, scene));
+    stage.set_horse(theft.is_from_horse);
     stage.act_there(|game, people| {
         let instance = if has_loot { instance.as_ptr().expose_provenance() } else { 0 };
         let from = from.map_or(0, |from| people[from]);
@@ -381,9 +386,18 @@ fn trespass(stage: &mut Stage, random: &mut Random) {
     });
 }
 
-/// Lets witnesses react to what they saw, on both sides.
+/// Lets a witness react to what they saw, on both sides, or sometimes somebody who may not have seen anything.
 fn react(stage: &mut Stage, random: &mut Random) {
-    let who = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
+    let saw = |&who: &usize| stage.law.offenses.get(stage.keys[who]).is_some_and(|offense| offense.reacts_to.is_some());
+    let witnesses: Vec<_> = (1..stage.keys.len()).filter(saw).collect();
+    let who = if witnesses.is_empty() || random.below(5) == 0 {
+        1 + random.below(stage.keys.len() as u32 - 1) as usize
+    } else {
+        witnesses[random.below(witnesses.len() as u32) as usize]
+    };
+    if random.below(3) == 0 {
+        stage.hide_player_from(who);
+    }
     let witness = stage.keys[who];
     stage.act(|law, scene| law.react(witness, scene));
     stage.act_there(|game, people| {
@@ -435,6 +449,28 @@ fn leave(stage: &mut Stage, random: &mut Random) {
     }
 }
 
+/// Lets the player give up, so that victims forgive what was done in the last seconds. Then some of it is remembered
+/// again, all on both sides.
+fn give_up(stage: &mut Stage, random: &mut Random) {
+    let mut now = stage.now;
+    now.seconds += random.below(8) as f32;
+    stage.set_time(now.seconds, now.day, now.date);
+    let seconds = random.below(8) as f32;
+    let ours = stage.act(|law, scene| law.take_recent(seconds, scene));
+    let theirs =
+        stage.act_there(|game, _| call!(game, 0x1_40f0_a3e0, fn(usize, f32) -> usize, stage.lists_there(), seconds));
+    let theirs = stage::items(theirs);
+    let numbers: Vec<_> = ours.iter().map(|&key| stage.law.crimes.get(key).unwrap().number).collect();
+    let numbers_there: Vec<u32> = theirs.iter().map(|&crime| town::read(crime, 0x48)).collect();
+    assert_eq!(numbers, numbers_there);
+    for (key, crime) in ours.into_iter().zip(theirs) {
+        if random.below(2) == 0 {
+            stage.act(|law, scene| law.remember_again(key, scene));
+            stage.act_there(|game, people| call!(game, 0x1_40da_4260, fn(usize, usize), people[0], crime));
+        }
+    }
+}
+
 /// Lets factions make peace with the player if they were angry for long enough, on both sides.
 fn wait_days(stage: &mut Stage, random: &mut Random) {
     let mut now = stage.now;
@@ -479,13 +515,44 @@ scenes!(witnesses_react_alike: attack, murder, steal, pick_pocket, react, react,
 scenes!(crimes_are_forgotten_alike: attack, murder, steal, pick_pocket, wait, wait, react);
 
 scenes!(factions_make_peace_alike: attack, murder, steal, wait_days);
+scenes!(players_who_give_up_are_treated_alike: attack, murder, steal, pick_pocket, give_up);
 scenes!(people_who_leave_are_forgotten_alike: attack, murder, steal, pick_pocket, leave);
+
+/// So that the tests above mean something: each kind of thing that can happen does, and not only by chance.
+#[test]
+#[ignore = "needs the game's files"]
+fn everything_happens_in_these_scenes() {
+    let mut counts = BTreeMap::<String, usize>::new();
+    let acts = [attack, murder, steal, pick_pocket, trespass, react, react, wait, leave];
+    for seed in 0..5_000 {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        for _ in 0..6 {
+            acts[random.below(acts.len() as u32) as usize](&mut stage, random);
+            stage.events_there();
+        }
+        for event in stage.events_here() {
+            let name = match event {
+                Event::Said { line, .. } => format!("said {line}"),
+                Event::Read(kind, _) => format!("read {kind}"),
+                Event::Attacked(.., is_crime) => format!("attacked {is_crime}"),
+                Event::Killed(.., is_crime, _) => format!("killed {is_crime}"),
+                event => format!("{event:?}").split(['(', ' ']).next().unwrap_or_default().to_owned(),
+            };
+            *counts.entry(name).or_default() += 1;
+        }
+    }
+    println!("{counts:#?}");
+    // Nine lines about crimes that are seen and minded or not, one about a friend who died, and 20 other things.
+    assert_eq!(counts.len(), 30);
+    assert!(counts.values().all(|&count| count > 2), "{counts:?}");
+}
 
 /// The original leaves some crimes in a list after their memory is free, which ours does not.
 #[test]
 #[ignore = "needs the game's files"]
 fn the_game_forgets_to_take_some_crimes_out() {
-    let lost = (0..300).map(|seed| {
+    let lost = (0..1_000).map(|seed| {
         let random = &mut Random::new(seed);
         let mut stage = Stage::new(random);
         for _ in 0..3 {
@@ -578,7 +645,8 @@ proptest! {
             acts[random.below(4) as usize](&mut stage, random);
         }
         // What the settings above make of these is for the other tests.
-        (stage.events_here(), stage.events_there());
+        stage.events_here();
+        stage.events_there();
         let count = stage.keys.len();
         for who in 1..count {
             let level = if random.below(2) == 0 { random.below(9) } else { Level::Acquaintance as u32 };

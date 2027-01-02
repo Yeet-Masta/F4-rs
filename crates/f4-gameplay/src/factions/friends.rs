@@ -31,7 +31,8 @@ impl OwnerFriends {
     pub fn favor(&self, faction: Link<Faction>, favors: &Favors, forms: &Forms) -> i32 {
         let counts = self.counts.get(&faction).filter(|_| can_own(faction, forms));
         let levels = counts.into_iter().flat_map(|counts| counts.iter().zip(Level::ALL));
-        levels.filter(|&(&count, _)| count > 0).last().map_or(0, |(_, level)| favors.value(level))
+        let worst = levels.rev().find(|&(&count, _)| count > 0);
+        worst.map_or(0, |(_, level)| favors.value(level))
     }
 }
 

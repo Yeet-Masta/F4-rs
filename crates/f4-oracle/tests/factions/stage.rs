@@ -3,7 +3,7 @@
 use std::{
     ffi::c_void,
     mem, ptr,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
 };
 
 use f4_core::random::Random;
@@ -24,7 +24,7 @@ use f4_world::{ActorKey, Reference, ReferenceKey, References, ownership::Who};
 
 use super::{
     player::player,
-    town::{Object, PLAYER_BASE, PROCESS_LISTS, Town, call, owners, read, town, write, zeroed},
+    town::{Object, PLAYER_BASE, PROCESS_LISTS, Town, call, clear_table, owners, read, town, write, zeroed},
 };
 
 /// What somebody did or was told, in numbers that both sides have. People are numbered by their places on the stage.
@@ -68,6 +68,7 @@ struct Answers {
     looked_for: Vec<Vec<bool>>,
     fighting: Vec<bool>,
     sneaking: Vec<bool>,
+    is_horse: bool,
     owner: Object,
     faction_of_place: Object,
     events: Vec<Event>,
@@ -161,6 +162,10 @@ extern "win64" fn only_one(base: Object) -> Object {
     with(|answers| answers.people.iter().copied().find(|&who| read::<Object>(who, BASE) == base).unwrap_or(0))
 }
 
+extern "win64" fn is_horse(_: Object) -> bool {
+    with(|answers| answers.is_horse)
+}
+
 extern "win64" fn nothing() -> Object {
     0
 }
@@ -177,7 +182,6 @@ fn on_stage(answers: &Answers, who: Object) -> usize {
     place(answers, who).unwrap_or(usize::MAX)
 }
 
-#[expect(clippy::too_many_arguments, reason = "the original has them")]
 extern "win64" fn greet(
     _: Object,
     who: Object,
@@ -332,7 +336,7 @@ const STATE: usize = 0x130;
 const PROCESS: usize = 0x300;
 
 fn replace_all(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 36] = [
+    let stand_ins: [(usize, *const c_void); 37] = [
         (0x1_40da_a580, detection as *const c_void),
         (0x1_40d9_06e0, would_attack as *const c_void),
         (0x1_40d9_0cc0, would_help as *const c_void),
@@ -347,6 +351,7 @@ fn replace_all(game: &mut Game) {
         (0x1_4047_ed20, owner as *const c_void),
         (0x1_4038_0ee0, faction_of_place as *const c_void),
         (0x1_405b_4000, only_one as *const c_void),
+        (0x1_40db_4ed0, is_horse as *const c_void),
         // Keywords, places, the list of events, and what stops somebody from talking.
         (0x1_401e_29d0, nothing as *const c_void),
         (0x1_4040_eff0, nothing as *const c_void),
@@ -421,10 +426,21 @@ impl Stage {
                 }
             }
         }
-        let crime_faction = super::town::any_faction(random);
+        // Mostly one that minds crimes, and others that share them.
+        let crime_faction = any_crime_faction(random);
+        let group = owners().get(crime_faction).and_then(|faction| owners().get(faction.data.crime.group?));
+        let allies = group.into_iter().flat_map(|group| group.data.forms.iter().flatten());
+        let allies: Vec<_> = allies.map(|ally| Link::<Faction>::new(ally.id)).collect();
         for who in 1..town.people.len() {
-            if random.below(4) > 0 {
-                town.set_crime_faction(who, crime_faction);
+            if random.below(6) == 0 {
+                town.set_crime_faction(who, any_faction_that(Kind::IgnoresViolence, random));
+            }
+            match random.below(6) {
+                0 => {}
+                1 | 2 if !allies.is_empty() => {
+                    town.set_crime_faction(who, allies[random.below(allies.len() as u32) as usize]);
+                }
+                _ => town.set_crime_faction(who, crime_faction),
             }
         }
         let mut references = References::default();
@@ -458,6 +474,11 @@ impl Stage {
         stage
     }
 
+    /// The player hides, so that somebody does not see them any more.
+    pub fn hide_player_from(&self, who: usize) {
+        with(|answers| answers.detection[who][0] = 0);
+    }
+
     fn address(&self, place: usize) -> Object {
         self.town.people[place].address
     }
@@ -473,9 +494,7 @@ impl Stage {
         let detection = levels.collect();
         let game_faction = |faction: Option<Link<Faction>>| faction.map_or(0, |link| self.town.game_faction(link));
         let of_place = (random.below(2) == 0).then(|| super::town::any_faction(random));
-        for place in 0..count {
-            self.conditions[place] = make_up_condition(place, random);
-        }
+        self.conditions = (0..count).map(|place| make_up_condition(place, random)).collect();
         let people: Vec<_> = self.town.people.iter().map(|somebody| somebody.address).collect();
         let all = |is: fn(&Condition) -> bool| self.conditions.iter().map(is).collect::<Vec<_>>();
         let combatants = all(|condition| condition.is_combatant);
@@ -491,6 +510,7 @@ impl Stage {
                 looked_for,
                 fighting,
                 sneaking,
+                is_horse: false,
                 owner: 0,
                 faction_of_place: game_faction(of_place),
                 events: Vec::new(),
@@ -651,6 +671,11 @@ impl Stage {
                 Happening::WellKnown(_) => Event::WellKnown,
             },
         })
+    }
+
+    /// Lets everybody be a horse, or nobody.
+    pub fn set_horse(&mut self, is_horse: bool) {
+        with(|answers| answers.is_horse = is_horse);
     }
 
     /// Makes somebody the owner of everything that is asked about, or nobody.
@@ -879,7 +904,7 @@ pub struct Feeling {
 }
 
 /// The items of a list of the game, whose nodes have an item and the next node.
-fn items(mut node: Object) -> Vec<Object> {
+pub fn items(mut node: Object) -> Vec<Object> {
     let mut items = Vec::new();
     while node != 0 {
         items.extend(Some(read::<Object>(node, 0)).filter(|&item| item != 0));
@@ -913,6 +938,41 @@ fn line(kind: CrimeKind, minds: bool) -> i32 {
 /// The bits of how somebody is that are 0 if they are well.
 const ALIVE: u32 = 0x1e_0000;
 const DEAD: u32 = 2;
+
+/// Some faction, and more often than by chance one that wants fines or shares its crimes.
+fn any_crime_faction(random: &mut Random) -> Link<Faction> {
+    let kind = match random.below(5) {
+        0 => Kind::WantsFines,
+        1 => Kind::SharesCrimes,
+        2 => Kind::IgnoresViolence,
+        _ => return super::town::any_faction(random),
+    };
+    any_faction_that(kind, random)
+}
+
+/// What is special about a faction.
+#[derive(Clone, Copy)]
+enum Kind {
+    WantsFines,
+    SharesCrimes,
+    IgnoresViolence,
+}
+
+fn any_faction_that(kind: Kind, random: &mut Random) -> Link<Faction> {
+    static SPECIAL: LazyLock<[Vec<Link<Faction>>; 3]> = LazyLock::new(|| {
+        let those = |is_such: fn(&Faction) -> bool| {
+            let factions = owners().factions.iter().filter(|faction| is_such(&faction.data));
+            factions.map(|faction| Link::new(faction.id)).collect()
+        };
+        [
+            those(|faction| faction.crime.values.murder > 0),
+            those(|faction| faction.crime.values.murder > 0 && faction.crime.group.is_some()),
+            those(|faction| faction.flags & (Faction::IGNORES_ASSAULT | Faction::IGNORES_MURDER) != 0),
+        ]
+    });
+    let factions = &SPECIAL[kind as usize];
+    factions[random.below(factions.len() as u32) as usize]
+}
 
 fn make_up_condition(place: usize, random: &mut Random) -> Condition {
     let mut is = |chance: u32| random.below(100) < chance;
@@ -1007,16 +1067,6 @@ fn reset_player(game: &Game, player: Object) {
         write(faction, 0xf0, [0_u32; 2]);
         write(faction, 0xf8, [-f32::MAX, f32::MAX]);
     }
-}
-
-/// Makes a table of the game empty: it has no entries, and makes new ones.
-fn clear_table(table: Object) {
-    const CAPACITY: usize = 0xc;
-    const FREE: usize = 0x10;
-    const ENTRIES: usize = 0x28;
-    write(table, CAPACITY, 0_u32);
-    write(table, FREE, 0_u32);
-    write(table, ENTRIES, 0_usize);
 }
 
 impl People for Stage {

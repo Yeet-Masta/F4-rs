@@ -16,8 +16,10 @@ pub const SECONDS_BETWEEN_LOOKS: f32 = 20.0;
 pub struct Ware<'a> {
     /// What kind of form it is.
     pub tag: Tag,
-    /// Its keywords, with the one that all of its kind have. Nothing if its kind has none.
+    /// Its keywords. Nothing if its kind cannot have any.
     pub keywords: Option<&'a [Link<Any>]>,
+    /// The keyword that all things of its kind have. If there is one, no other keyword counts, as in the original.
+    pub keyword_of_kind: Option<Link<Any>>,
     /// What it can be taken apart into. Only for a [`MiscItem`].
     pub components: &'a [Link<Any>],
 }
@@ -57,7 +59,10 @@ pub fn trades(vendor: &Vendor, ware: &Ware<'_>, trade: Trade, takes_all: bool, f
     let is_meant = match ware.keywords {
         Some(_) if takes_all => true,
         keywords => {
-            let is_listed = keywords.is_some_and(|keywords| keywords.iter().any(has));
+            let is_listed = keywords.is_some_and(|keywords| match &ware.keyword_of_kind {
+                Some(keyword) => has(keyword),
+                None => keywords.iter().any(has),
+            });
             let has_listed_part = ware.tag == MiscItem::TAG && ware.components.iter().any(has);
             // Without keywords, and without a part that is in the list, nobody trades it.
             (keywords.is_some() || has_listed_part) && (is_listed || has_listed_part) != vendor.list_is_exceptions

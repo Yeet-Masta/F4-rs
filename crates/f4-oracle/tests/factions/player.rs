@@ -58,6 +58,7 @@ pub fn player(town: &mut Town) -> Object {
         unsafe { has_no_number.write(0) };
         let base = town.make_base(owners().people.get(PLAYER_BASE).unwrap());
         write(player, 0xe0, base);
+        write(player, 0x14, 0x14_u32);
         player
     });
     for place in PLAYER {

@@ -32,8 +32,6 @@ pub struct Thing<'a> {
     pub tag: Tag,
     /// What one of it is worth, in caps. -1 if it has no value.
     pub value: i32,
-    /// What all of it is worth.
-    pub whole_value: i32,
     /// What it says itself about whose it is.
     pub own: Option<&'a Ownership>,
     /// What its cell says.
@@ -141,8 +139,7 @@ fn may_use_of(
         // As in the original, things of others count like those of nobody then.
         !needs_owner
     };
-    is_one_of_them
-        || (user.acts_for_player || user.is_player && faction.is_some()) && ties.allow(owner, thing.whole_value)
+    is_one_of_them || (user.acts_for_player || user.is_player && faction.is_some()) && ties.allow(owner, thing.value)
 }
 
 impl User<'_> {

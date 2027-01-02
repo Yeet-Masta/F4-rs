@@ -30,6 +30,8 @@ pub struct Theft {
     pub allows_warning: bool,
     /// It is a horse or power armor, for which nobody only warns.
     pub is_ride: bool,
+    /// What it is taken from is a horse.
+    pub is_from_horse: bool,
     /// Its owner has a keyword with which nobody ignores the theft.
     pub is_never_ignored: bool,
 }
@@ -360,7 +362,7 @@ impl Law {
             && !theft.is_ride;
         if thief == player {
             self.commit(CrimeKind::Steal, theft.count);
-            if from.is_some() && theft.is_ride {
+            if theft.is_from_horse {
                 self.consequences.push(Consequence::Happened(Happening::HorseStolen));
             }
         }

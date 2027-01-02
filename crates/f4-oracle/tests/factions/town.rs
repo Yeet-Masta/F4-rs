@@ -8,7 +8,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_formats::plugin::{self, Header, Item, Items, Record, Tag};
+use f4_formats::plugin::{self, Field, Fields, Header, Item, Items, Record, Tag};
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     faction::Faction,
@@ -86,9 +86,30 @@ fn originals() -> &'static [Original] {
         let contents = fs::read(data::folder().join("Fallout4.esm")).unwrap();
         let mut found = Vec::new();
         collect(plugin::read(&contents).unwrap().1, &mut found);
+        share_crimes(&mut found);
         found
     });
     &ORIGINALS
+}
+
+/// Lets half of the factions that want fines for murder share the crimes against all of these, as no faction of the
+/// owner that wants fines shares any.
+fn share_crimes(records: &mut Vec<Original>) {
+    const GROUP: u32 = 0xff_fff0;
+    let wants_fines = |record: &&mut Original| {
+        let mut fields = Fields::new(&record.data).map(Result::unwrap);
+        // Two bytes say what guards do, and then there is the fine for murder.
+        let is_fine = |field: Field<'_>| field.tag == Tag(*b"CRVA") && field.data[2..4] != [0; 2];
+        record.tag == Faction::TAG && fields.any(is_fine)
+    };
+    let mut group = Vec::new();
+    for (place, record) in records.iter_mut().filter(wants_fines).enumerate() {
+        group.extend([&b"LNAM\x04\0"[..], &record.id.to_le_bytes()].concat());
+        if place % 2 == 0 {
+            record.data.extend([&b"CRGR\x04\0"[..], &GROUP.to_le_bytes()].concat());
+        }
+    }
+    records.push(Original { tag: FormList::TAG, id: GROUP, version: 131, data: group });
 }
 
 /// The factions, people and relationships of the owner's `Fallout4.esm`.
@@ -134,6 +155,16 @@ extern "win64" fn forget_attitudes(_: Object, _: bool) {}
 /// Stands in for what puts a form into the lists of all forms, or takes it out.
 extern "win64" fn list_form(_: Object, _: Object) -> bool {
     true
+}
+
+/// Makes a table of the game empty: it has no entries, and makes new ones.
+pub fn clear_table(table: Object) {
+    const CAPACITY: usize = 0xc;
+    const FREE: usize = 0x10;
+    const ENTRIES: usize = 0x28;
+    write(table, CAPACITY, 0_u32);
+    write(table, FREE, 0_u32);
+    write(table, ENTRIES, 0_usize);
 }
 
 /// Where the game keeps the lists of who is near, and of crimes.
@@ -360,7 +391,9 @@ impl Town {
                 call!(game, 0x1_40da_4780, fn(Object, Object), address, theirs);
             }
             _ => {
-                let is_none = random.below(4) == 0;
+                // After somebody had no such faction, the original never goes back to that of their base, even if they
+                // get another one and leave it. `CrimeFaction` cannot say that.
+                let is_none = random.below(4) == 0 || actor.crime_faction == CrimeFaction::Nobody;
                 actor.crime_faction = if is_none { CrimeFaction::Nobody } else { CrimeFaction::Other(faction) };
                 let theirs = if is_none { 0 } else { theirs };
                 call!(game, 0x1_4009_6dd0, fn(Object, Object), read(address, 0x100), theirs);
