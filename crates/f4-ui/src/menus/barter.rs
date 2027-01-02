@@ -13,5 +13,5 @@ mod view;
 
 pub use basket::{Basket, Chosen, Way};
 pub use host::{Deed, Host, Investment, Question};
-pub use menu::{BarterMenu, kind};
+pub use menu::{BarterMenu, COLORED, kind};
 pub use view::View;

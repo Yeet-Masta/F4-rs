@@ -7,7 +7,7 @@ use f4_forms::FormId;
 use f4_world::Message;
 
 use super::{Exchange, Mode, Side, View, Wish};
-use crate::items::list::Entry;
+use crate::{items::list::Entry, objects::color::GameColors};
 
 /// What the menu is opened for.
 #[derive(Clone, Debug, PartialEq)]
@@ -91,6 +91,9 @@ pub trait Host {
 
     /// Switches the HUD to its mode `ContainerMode`, or back.
     fn set_shown(&mut self, is_shown: bool);
+
+    /// The colors that are set now.
+    fn colors(&self) -> GameColors;
 
     /// Draws the list of the container in the color of the HUD, or in the one that warns.
     fn set_warning(&mut self, warns: bool);

@@ -4,7 +4,7 @@ use std::{
     ffi::{CStr, CString, c_char, c_void},
     sync::{
         Mutex,
-        atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed},
+        atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering::Relaxed},
     },
 };
 
@@ -294,6 +294,14 @@ extern "win64" fn nothing() -> usize {
     0
 }
 
+/// Whether the game shows what is dark behind parts of its menu.
+pub static IS_SHADED: AtomicBool = AtomicBool::new(true);
+
+/// `BSGFxShaderFXTarget::SetBackgroundEnabled`
+extern "win64" fn set_shaded(_: Address, is_shaded: bool) {
+    IS_SHADED.store(is_shaded, Relaxed);
+}
+
 /// `BSTEventSource<InvInterfaceStateChangeEvent>::Notify`
 extern "win64" fn hear(list: Address, event: Address) {
     /// Where a menu has its lists, and what listens to them.
@@ -339,7 +347,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_4128_a810, show_model as *const c_void),
         // `ExamineMenu::ShowInspectMenu`, and `BSGFxShaderFXTarget::SetBackgroundEnabled`.
         (0x1_40b1_9a90, show_alone as *const c_void),
-        (0x1_420f_1d10, nothing as *const c_void),
+        (0x1_420f_1d10, set_shaded as *const c_void),
         // `PlayerCharacter::GetInventoryEncumbrance`, `TESNPC::GetShortName`, `TESObjectREFR::GetDisplayFullName`.
         (0x1_40e9_a4c0, encumbrance as *const c_void),
         (0x1_405b_40b0, short_name as *const c_void),
@@ -506,6 +514,7 @@ impl<'g> Shop<'g> {
         const FACTION_CHEST: usize = 0xd0;
         let (game, loaded) = (self.game, self.loaded);
         SEED.store(round, Relaxed);
+        IS_SHADED.store(true, Relaxed);
         locked(&UPDATED).clear();
         // The only actor value that prices ask for. Armor asks for one too.
         let charisma = random.below(25) as f32;

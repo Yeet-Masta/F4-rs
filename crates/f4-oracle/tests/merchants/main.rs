@@ -7,6 +7,7 @@
 #[path = "../item_cards/loaded.rs"]
 mod loaded;
 mod losses;
+mod owners;
 #[path = "../item_cards/player.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
