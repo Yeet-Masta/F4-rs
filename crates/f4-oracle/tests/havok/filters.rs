@@ -220,10 +220,13 @@ fn things_get_the_same_groups() {
             pose: Pose::default(),
             motion: Motion::Fixed,
             mass: body::Mass::default(),
+            shape_mass: None,
             damping: body::Damping::default(),
             top_speed: body::TopSpeed::default(),
             filter,
             is_trigger: false,
+            reports_hits: false,
+            starts_held: false,
         };
         let system = System { bodies: filters.iter().map(body).collect(), joints: Vec::new() };
         let key = ours.add(&system, &Transform::IDENTITY);

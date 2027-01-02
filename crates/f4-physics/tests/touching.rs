@@ -34,10 +34,13 @@ fn body(shape: &Arc<Shape>, motion: Motion, is_trigger: bool) -> Body {
         pose: Pose { position: Vec3::ZERO, rotation: Quat::IDENTITY },
         motion,
         mass: Mass { kilograms: 10.0, ..Mass::default() },
+        shape_mass: None,
         damping: Damping::default(),
         top_speed: TopSpeed { linear: 100.0 * METER, angular: 30.0 },
         filter: Filter::default(),
         is_trigger,
+        reports_hits: false,
+        starts_held: false,
     }
 }
 
