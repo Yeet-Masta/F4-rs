@@ -87,8 +87,8 @@ One number was not worked out here: that bit 31 of a person's flags stands for i
 
 ## Slices that should follow
 
-1. **`tools-draw`**: lines, triangles and panels over the picture, and the calls in the table above. It makes 30 of these commands visible. `2-dev-tools` needs the same for its pictures.
-2. Each part that one of the 79 waits for takes its commands out of `fate.rs`. The largest groups are switches of the renderer (18), animations (6), the HUD and quests (4 each).
+1. **`tools-draw`**: lines, triangles and panels over the picture, and the calls in the table above. It makes 33 of these commands visible. `2-dev-tools` needs the same for its pictures.
+2. Each part that one of the 79 waits for takes its commands out of `fate.rs`. The largest groups are switches of the renderer (20), animations (6), the HUD and quests (4 each).
 
 ## All commands
 
