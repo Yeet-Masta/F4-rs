@@ -56,6 +56,17 @@ pub struct Found {
     pub stations: Vec<Spot>,
 }
 
+impl Found {
+    /// Makes the way lead from its end to its start.
+    pub(super) fn turn_around(&mut self, meshes: &Meshes) {
+        self.spots.reverse();
+        self.edges.reverse();
+        for edge in self.edges.iter_mut().flatten() {
+            *edge = meshes.other_side(*edge).unwrap_or(*edge);
+        }
+    }
+}
+
 /// How a search ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -152,10 +163,6 @@ impl<'a> Search<'a> {
         self.by_triangle.clear();
         self.queue = Queue::default();
         (self.current, self.first, self.best) = (None, None, None);
-    }
-
-    pub(super) fn first_spot(&self) -> Option<&Spot> {
-        Some(&self.steps[self.first?].spot)
     }
 
     /// Adds a place to begin at, with what it costs to begin there.

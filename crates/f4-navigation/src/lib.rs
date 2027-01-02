@@ -43,7 +43,7 @@ pub use self::{
     avoid::{Hazard, HazardKind},
     line::{Action, Footing, Goal, Line, PathPoint},
     locate::{Closest, Reach},
-    map::{Map, MapRoute, MapSearch, Stand},
+    map::{Map, MapRoute, MapSearch, Stand, place_around},
     meshes::{BrokenMesh, EdgeAt, Location, MeshKey, Meshes, TriangleAt},
     path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Remark, Request, Severity, Start, Stop},
     queue::Queue,

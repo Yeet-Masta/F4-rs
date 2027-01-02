@@ -3,7 +3,7 @@
 use f4_ai::combat::{
     questions::distances::HeightSettings,
     shapes::{Member, Solid},
-    ways::{Area, Areas, Request, SearchSettings, WayFinder},
+    ways::{Area, Areas, PossibleGoal, Request, SearchSettings, Way, WayFinder},
 };
 use f4_core::{maths::Sphere, random::Random};
 use f4_forms::{Link, form::FormId};
@@ -17,10 +17,10 @@ use glam::Vec3;
 use crate::{
     beside::Beside,
     compare::compare,
-    fighter::{build, fill, prepare},
+    fighter::{GameWay, build, fill, prepare},
     ground::{Ground, records},
     room,
-    world::place_at,
+    world::{GameSpot, Maps, place_at, spot},
 };
 
 fn any_offset(random: &mut Random, far: f32) -> Vec3 {
@@ -116,14 +116,13 @@ pub fn any_request(ground: &Ground, random: &mut Random) -> (Request, Walker) {
 
 /// How many ways were compared, and what became of them.
 #[derive(Debug, Default)]
-struct Counts {
-    places: usize,
-    ways: usize,
-    done: usize,
-    searches: usize,
-    steps: usize,
-    points: usize,
-    again: usize,
+pub struct Counts {
+    pub ways: usize,
+    pub done: usize,
+    pub searches: usize,
+    pub steps: usize,
+    pub points: usize,
+    pub again: usize,
 }
 
 /// The numbers of some meshes to begin with: one of this many, so that all tests together end within a minute.
@@ -136,76 +135,161 @@ pub fn some_places(usual: usize) -> Vec<u32> {
     records().keys().copied().skip(number - 1).step_by(of).collect()
 }
 
+/// Runs a test on many meshes, each time with a few that lead to each other, and with the settings of the game.
+pub fn on_meshes(usual: usize, mut test: impl FnMut(&Case<'_>, &mut Random)) {
+    for number in some_places(usual) {
+        let mut random = Random::new(number);
+        let mut game = game();
+        Maps::new(&mut game);
+        prepare(&mut game);
+        let most = 1 + random.below(5) as usize;
+        let Some(ground) = Ground::load(game, number, most, &mut random) else { continue };
+        let (settings, heights) = (ground.game.settings(0), ground.game.settings(0));
+        test(&Case { number, ground: &ground, settings: &settings, heights: &heights }, &mut random);
+    }
+}
+
+/// The meshes around one of them, and what both programs need to look for ways there.
+#[derive(Clone, Copy)]
+pub struct Case<'a> {
+    pub number: u32,
+    pub ground: &'a Ground,
+    settings: &'a SearchSettings,
+    heights: &'a HeightSettings,
+}
+
+impl Case<'_> {
+    pub fn finder<'a>(&'a self, walker: &'a Walker) -> WayFinder<'a> {
+        let Ground { maps, meshes, world, settings, .. } = self.ground;
+        WayFinder {
+            ground: PathBuilder { map: &maps.map, meshes, surroundings: world, settings, walker },
+            off_meshes: Some(&Beside),
+            settings: self.settings,
+            heights: self.heights,
+            keeps_steps: true,
+        }
+    }
+
+    /// Makes sure that two ways are the same, and counts them.
+    pub fn check(&self, counts: &mut Counts, request: &Request, ours: &Way, theirs: &GameWay, is_goal_known: bool) {
+        if let Err(problem) = compare(self.ground, ours, theirs, is_goal_known) {
+            let problem: String = problem.chars().take(3000).collect();
+            let (number, path) = (self.number, &ours.path);
+            panic!(
+                "mesh {number:x}, way {}: {problem}\n{:?}, {} points, loaded {:?}, game {} {:?}\n{request:?}",
+                counts.ways,
+                path.outcome,
+                path.points.len(),
+                path.loaded,
+                theirs.is_done,
+                theirs.loaded,
+            );
+        }
+        counts.ways += 1;
+        counts.done += usize::from(theirs.is_done);
+        counts.searches += theirs.searches.len();
+        counts.steps += theirs.searches.iter().map(Vec::len).sum::<usize>();
+        counts.points += theirs.points.len();
+        counts.again += usize::from(theirs.searches.len() > 1);
+    }
+}
+
 /// Lets both programs look for ways to known goals around many meshes.
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn ways_to_known_goals_are_the_same() {
     const CREATE: usize = 0x1_411f_2320;
     let mut counts = Counts::default();
-    for number in some_places(200) {
-        let mut random = Random::new(number);
-        let mut game = game();
-        let most = 1 + random.below(5) as usize;
-        let Some(ground) = Ground::load(
-            {
-                // The map has to be there before the rest.
-                crate::world::Maps::new(&mut game);
-                prepare(&mut game);
-                game
-            },
-            number,
-            most,
-            &mut random,
-        ) else {
-            continue;
-        };
-        counts.places += 1;
-        let (settings, heights): (SearchSettings, HeightSettings) = (ground.game.settings(0), ground.game.settings(0));
-        for case in 0..10 {
-            let (request, walker) = any_request(&ground, &mut random);
-            let finder = WayFinder {
-                ground: PathBuilder {
-                    map: &ground.maps.map,
-                    meshes: &ground.meshes,
-                    surroundings: &ground.world,
-                    settings: &ground.settings,
-                    walker: &walker,
-                },
-                off_meshes: Some(&Beside),
-                settings: &settings,
-                heights: &heights,
-                keeps_steps: true,
-            };
-            let ours = finder.go_to(&request);
+    on_meshes(200, |case, random| {
+        for _ in 0..10 {
+            let (request, walker) = any_request(case.ground, random);
+            let ours = case.finder(&walker).go_to(&request);
             let mut memory = room(0x168);
             // SAFETY: the signature is that of the constructor of `CombatPathingRequestStandard`, which is this large.
             let theirs = unsafe {
                 let place = memory.as_mut_ptr().cast::<u8>();
-                ground.game.function::<unsafe extern "win64" fn(*mut u8)>(CREATE)(place);
-                fill(&ground.game, place, &request, &walker);
-                build(&ground, place)
+                case.ground.game.function::<unsafe extern "win64" fn(*mut u8)>(CREATE)(place);
+                fill(&case.ground.game, place, &request, &walker);
+                build(case.ground, place)
             };
-            if let Err(problem) = compare(&ground, &ours, &theirs, true) {
-                let problem: String = problem.chars().take(3000).collect();
-                panic!(
-                    "mesh {number:x}, case {case}: {problem}\n{:?} {} points, {:?} {:?}, game {} {} stops {:?}\n{request:?}\n{walker:?} {counts:?}",
-                    ours.path.outcome,
-                    ours.path.points.len(),
-                    ours.path.loaded,
-                    ours.path.stops,
-                    theirs.is_done,
-                    theirs.stops.len(),
-                    theirs.loaded
-                );
-            }
-            counts.ways += 1;
-            counts.done += usize::from(theirs.is_done);
-            counts.searches += theirs.searches.len();
-            counts.steps += theirs.searches.iter().map(Vec::len).sum::<usize>();
-            counts.points += theirs.points.len();
-            counts.again += usize::from(theirs.searches.len() > 1);
+            case.check(&mut counts, &request, &ours, &theirs, true);
         }
-    }
+    });
     println!("{counts:?}");
     assert!(counts.ways > 100 && counts.done * 4 > counts.ways && counts.again > 3, "{counts:?}");
+}
+
+/// `CombatPathingLocationWeightedGoal`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+struct GameGoal {
+    spot: GameSpot,
+    radius: f32,
+    _a: u32,
+    cost: f32,
+    _b: u32,
+}
+
+/// Lets both programs look for ways to the best of several goals.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn ways_to_one_of_several_goals_are_the_same() {
+    const CREATE: usize = 0x1_411f_2280;
+    /// Where the request has its goals, and the number of the one that it chose.
+    const GOALS: usize = 0x168;
+    const CHOSEN: usize = 0x198;
+    const NONE: u32 = u32::MAX;
+    let mut counts = Counts::default();
+    let mut chosen_others = 0;
+    on_meshes(300, |case, random| {
+        for _ in 0..8 {
+            let (request, walker) = any_request(case.ground, random);
+            let goals: Vec<_> = (0..random.below(5))
+                .map(|_| {
+                    let Start { position, place, .. } = any_end(case.ground, random);
+                    let radius = [-1.0, 0.0, 35.0, 35.0, 300.0][random.below(5) as usize];
+                    let cost = [0.0, 0.0, 200.0, 2000.0][random.below(4) as usize];
+                    PossibleGoal { position, place, radius, cost }
+                })
+                .collect();
+            let (ours, chosen) = case.finder(&walker).go_to_any(&request, &goals);
+            let to_game = |goal: &PossibleGoal| GameGoal {
+                spot: spot(goal.position, goal.place),
+                radius: goal.radius,
+                _a: 0,
+                cost: goal.cost,
+                _b: 0,
+            };
+            let in_game: Vec<_> = goals.iter().map(to_game).collect();
+            let mut memory = room(0x1a0);
+            // SAFETY: the signature is that of the constructor of `CombatPathingRequestMultiGoal`, which is this large.
+            let (theirs, their_choice, goal) = unsafe {
+                let place = memory.as_mut_ptr().cast::<u8>();
+                case.ground.game.function::<unsafe extern "win64" fn(*mut u8)>(CREATE)(place);
+                fill(&case.ground.game, place, &request, &walker);
+                let count = in_game.len();
+                place.add(GOALS).cast::<[usize; 3]>().write([
+                    in_game.leak().as_ptr().expose_provenance(),
+                    count,
+                    count,
+                ]);
+                let theirs = build(case.ground, place);
+                let goal: [f32; 3] = place.add(0x58).cast::<[f32; 3]>().read();
+                (theirs, place.add(CHOSEN).cast::<u32>().read(), goal)
+            };
+            // The game first makes steps for the start, and then forgets them.
+            let mut theirs = theirs;
+            for (ours, theirs) in ours.tries.iter().zip(&mut theirs.searches) {
+                theirs.drain(..theirs.len().saturating_sub(ours.len()));
+            }
+            case.check(&mut counts, &request, &ours, &theirs, false);
+            assert_eq!(chosen.map_or(NONE, |chosen| chosen as u32), their_choice, "{goals:?} {request:?}");
+            if theirs.is_done {
+                assert_eq!(ours.goal.position.to_array(), goal, "{goals:?} {request:?}");
+            }
+            chosen_others += usize::from(chosen.is_some_and(|chosen| chosen > 0));
+        }
+    });
+    println!("{counts:?}, {chosen_others} not to the first goal");
+    assert!(counts.ways > 50 && counts.done * 6 > counts.ways && chosen_others > 10, "{counts:?}");
 }

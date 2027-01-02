@@ -188,7 +188,7 @@ enum Gap {
 
 impl PathBuilder<'_> {
     /// What the walker can stand on.
-    fn reach(&self) -> Reach {
+    pub fn reach(&self) -> Reach {
         Reach { down: 0.0, up: UP, moves: Some(self.walker.moves), water: None }
     }
 

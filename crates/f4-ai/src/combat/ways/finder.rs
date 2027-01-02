@@ -3,10 +3,10 @@
 use std::{collections::HashSet, fmt::Debug};
 
 use f4_core::maths;
-use f4_forms::{Link, navigation::Navigation};
+use f4_forms::{Link, navigation::Navigation, navmesh::Place};
 use f4_navigation::{
     Action, Allowance, EdgeAt, EdgeKind, Facing, Footing, Goal, Hazard, Location, MapSearch, MeshKey,
-    Outcome as Reached, Path, PathBuilder, PathPoint, Presence, Reach, Route, Start, Stop, Surface,
+    Outcome as Reached, Path, PathBuilder, PathPoint, Presence, Reach, Route, Start, Stop, Surface, place_around,
 };
 use glam::Vec3;
 
@@ -28,6 +28,19 @@ pub trait OffMeshes: Debug {
 
     /// The points from a place to one of several at the edges of meshes. The last point is on the mesh.
     fn way_to_mesh(&self, from: &Stop, edges: &[Location]) -> Option<Vec<PathPoint>>;
+}
+
+/// A goal among several.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PossibleGoal {
+    /// Where it is.
+    pub position: Vec3,
+    /// The cell around it.
+    pub place: Place,
+    /// It is enough to get this close. Nobody goes to a goal with a negative number.
+    pub radius: f32,
+    /// How much worse it is than a goal without a cost, in game units that one would walk for it.
+    pub cost: f32,
 }
 
 /// Looks for ways of somebody who fights.
@@ -94,8 +107,27 @@ impl WayFinder<'_> {
         if purpose.is_goal_of_request() {
             (job.target_radius, job.target_height) = (request.path.goal.radius, request.target_height);
         }
-        let found = job.look(purpose, manner);
+        let found = job.look(|job| job.search(purpose, manner));
         job.finish(found, false)
+    }
+
+    /// Looks for the cheapest way to one of several goals. Also gives the number of the one that it leads to.
+    ///
+    /// The search begins at the goals, each with its cost, and looks for the start.
+    pub fn go_to_any(&self, request: &Request, goals: &[PossibleGoal]) -> (Way, Option<usize>) {
+        let mut job = Job::new(*self, request);
+        job.target_height = request.target_height;
+        let mut chosen = None;
+        let found = job.look(|job| {
+            let (result, goal) = job.search_backward(goals);
+            chosen = goal;
+            result
+        });
+        let mut way = job.finish(found, false);
+        if let Some(goal) = chosen.map(|number| &goals[number]).filter(|_| found.is_ok()) {
+            (way.goal.position, way.goal.place, way.goal.radius) = (goal.position, goal.place, goal.radius);
+        }
+        (way, chosen)
     }
 }
 
@@ -124,7 +156,7 @@ impl<'a> Job<'a> {
     }
 
     /// The place on the meshes where somebody is who may swim.
-    fn stop_at(&self, position: Vec3, place: f4_forms::navmesh::Place) -> Stop {
+    fn stop_at(&self, position: Vec3, place: Place) -> Stop {
         let ground = &self.finder.ground;
         let mut stop = Stop::at(position, place);
         ground.find_mesh(&mut stop, &ground.reach_in_water(position, place));
@@ -334,12 +366,7 @@ impl<'a> Job<'a> {
         }
         let radius = self.finder.settings.goal_beside_meshes;
         let edges = self.edges_near(self.goal, radius);
-        let is_near = |edge: &&Location| {
-            self.walking_distance_squared(edge.position, self.target) < self.target_radius * self.target_radius
-        };
-        let from_start = |edge: &&Location| distance_squared(self.start.position, edge.position);
-        let near = edges.iter().filter(is_near).min_by(|one, other| from_start(one).total_cmp(&from_start(other)));
-        if let Some(&edge) = near {
+        if let Some(edge) = self.closest_of(&edges, self.target, self.target_radius) {
             self.goal = self.stop_on(edge);
             return Ok(());
         }
@@ -466,11 +493,11 @@ impl<'a> Job<'a> {
     }
 
     /// Looks for a place, a few times if the way there turns out to be too narrow.
-    fn look(&mut self, purpose: &mut dyn Purpose, manner: &dyn Manner) -> Result<Reached, NoWay> {
+    fn look(&mut self, mut search: impl FnMut(&mut Self) -> (Outcome, Found)) -> Result<Reached, NoWay> {
         self.get_onto_meshes()?;
         loop {
             let mut reached = Reached::Complete;
-            let (outcome, found) = self.search(purpose, manner);
+            let (outcome, found) = search(self);
             if outcome == Outcome::Failed {
                 let [first, .., last] = &found.spots[..] else { return Err(NoWay) };
                 if !self.is_worth_it([first.place.position, last.place.position]) {
@@ -495,10 +522,51 @@ impl<'a> Job<'a> {
             search.add_start(start, 0.0, purpose);
         }
         let result = search.find(purpose, manner, self.target_radius);
-        if self.finder.keeps_steps {
-            self.tries.push(search.steps().to_vec());
-        }
+        let steps = self.finder.keeps_steps.then(|| search.steps().to_vec());
+        self.tries.extend(steps);
         result
+    }
+
+    /// Searches from several goals to the start. Also gives the number of the goal to which the way leads.
+    fn search_backward(&mut self, goals: &[PossibleGoal]) -> ((Outcome, Found), Option<usize>) {
+        let Some(&start) = self.starts().first() else { return ((Outcome::Failed, Found::default()), None) };
+        let mut purpose = GoTo::new(start);
+        let places: Vec<_> = goals.iter().map(|goal| self.place_of_goal(goal)).collect();
+        let mut search = Search::new(self.request, self.finder.ground, self.finder.settings, &self.narrow);
+        search.is_backward = true;
+        for (place, goal) in places.iter().zip(goals) {
+            if let Some(place) = place {
+                search.add_start(*place, goal.cost, &purpose);
+            }
+        }
+        // However large something in the way is, the fighter is at the start already.
+        let (outcome, mut found) = search.find(&mut purpose, &Usual, f32::MAX);
+        let steps = self.finder.keeps_steps.then(|| search.steps().to_vec());
+        self.tries.extend(steps);
+        found.turn_around(self.finder.ground.meshes);
+        let chosen = found.spots.last().and_then(|last| places.iter().position(|place| *place == Some(last.place)));
+        ((outcome, found), chosen)
+    }
+
+    /// The place on a mesh where somebody gets to a goal: the goal itself, or an edge that is close enough.
+    fn place_of_goal(&self, goal: &PossibleGoal) -> Option<Location> {
+        if goal.radius < 0.0 {
+            return None;
+        }
+        let ground = &self.finder.ground;
+        let mut stop = Stop::at(goal.position, goal.place);
+        ground.find_mesh(&mut stop, &ground.reach());
+        self.location_of(&stop).or_else(|| {
+            let edges = self.edges_near(stop, goal.radius);
+            self.closest_of(&edges, goal.position, goal.radius)
+        })
+    }
+
+    /// The place closest to the start among those that are close enough to a goal.
+    fn closest_of(&self, edges: &[Location], goal: Vec3, radius: f32) -> Option<Location> {
+        let is_near = |edge: &&Location| self.walking_distance_squared(edge.position, goal) < radius * radius;
+        let from_start = |edge: &Location| distance_squared(self.start.position, edge.position);
+        edges.iter().filter(is_near).min_by(|one, other| from_start(one).total_cmp(&from_start(other))).copied()
     }
 
     /// Whether another try can find a way around edges that were too narrow. Then the points of this one are forgotten.
@@ -537,7 +605,7 @@ impl<'a> Job<'a> {
             edges: found.edges.iter().flatten().copied().collect(),
             is_complete: true,
         };
-        let [first, .., last] = route.triangles[..] else { return false };
+        let (Some(&first), Some(&last)) = (route.triangles.first(), route.triangles.last()) else { return false };
         let f4_navigation::Request { goal, preference, area, ref hazards, .. } = self.request.path;
         let PathBuilder { meshes, settings, walker, surroundings, .. } = self.finder.ground;
         let search = f4_navigation::Search {
@@ -602,11 +670,14 @@ impl<'a> Job<'a> {
     }
 
     fn stop_of(&self, point: &PathPoint) -> Stop {
-        match point.footing {
+        let here = Stop::at(point.position, place_around(point.position, self.start.place));
+        let mut stop = match point.footing {
             Footing::Triangle(at) => self.stop_on(Location { at, position: point.position }),
-            Footing::Mesh(mesh) => Stop { mesh: Some(mesh), ..Stop::at(point.position, self.start.place) },
-            Footing::Unknown => Stop::at(point.position, self.start.place),
-        }
+            Footing::Mesh(mesh) => Stop { mesh: Some(mesh), ..here },
+            Footing::Unknown => here,
+        };
+        self.finder.ground.find_mesh(&mut stop, &Reach::USUAL);
+        stop
     }
 
     /// Lets the last point be at the door to which the part of the way leads that is loaded.

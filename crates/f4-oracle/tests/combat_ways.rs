@@ -11,6 +11,8 @@ mod fighter;
 mod ground;
 #[path = "combat_ways/known.rs"]
 mod known;
+#[path = "combat_ways/places.rs"]
+mod places;
 #[path = "paths/world.rs"]
 #[expect(dead_code, reason = "fighters need less of it than paths do")]
 mod world;

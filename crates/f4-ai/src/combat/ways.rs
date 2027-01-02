@@ -14,6 +14,7 @@ mod areas;
 mod costs;
 mod finder;
 mod goals;
+mod kinds;
 mod search;
 
 use f4_core::settings::settings;
@@ -22,8 +23,9 @@ use f4_navigation::{Destination, Path};
 pub use self::{
     areas::{Area, Areas},
     costs::Leg,
-    finder::{OffMeshes, WayFinder},
+    finder::{OffMeshes, PossibleGoal, WayFinder},
     goals::{GoTo, Judged, Manner, Purpose, Usual, Verdict},
+    kinds::{Danger, DrawBack, EscapeSettings, Flee, GetBehind, KeepAway, KeepHeading, Known, LeaveDanger},
     search::{Found, Search, Spot, Step},
 };
 
