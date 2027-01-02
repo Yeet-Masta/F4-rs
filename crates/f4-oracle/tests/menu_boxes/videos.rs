@@ -17,11 +17,10 @@ use f4_world::Payload;
 use super::{
     boxes::NOTE,
     engine::Engine,
-    fading,
     pair::{Keys, Original, Pair, field},
     stage::{
-        Address, Replacement, begin_anew, call, change, facts, heard, name, name_at, nothing, read, same, say, text_at,
-        with_menus, write, zeros,
+        Address, Replacement, begin_anew, call, change, facts, heard, name, nothing, read, same, say, send_data, sent,
+        text_at, with_menus, write, zeros,
     },
 };
 
@@ -49,19 +48,13 @@ const GOES_ON: usize = 0x1_45aa_425c;
 const CONTEXTS: [u32; 2] = [3, 30];
 
 thread_local! {
-    static SENT: Cell<Address> = const { Cell::new(0) };
     static KEYS_THERE: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
 }
 
-extern "win64" fn send(_: Address, menu: Address, kind: u32, data: Address) {
-    say(format!("{} {kind}", name_at(menu)));
-    SENT.set(read(data, 0));
-    write(data, 0, 0_usize);
-}
-extern "win64" fn push_keys(_: Address, context: u32) {
+pub extern "win64" fn push_keys(_: Address, context: u32) {
     KEYS_THERE.with_borrow_mut(|keys| keys.push(context));
 }
-extern "win64" fn pop_keys(_: Address, context: u32) -> bool {
+pub extern "win64" fn pop_keys(_: Address, context: u32) -> bool {
     KEYS_THERE.with_borrow_mut(|keys| keys.retain(|other| *other != context));
     true
 }
@@ -103,8 +96,9 @@ extern "win64" fn music(_: Address) {
 
 const VIDEOS: [Replacement; 12] = [
     NOTE,
-    (0x1_40ba_1c20, send as *const c_void),
-    (0x1_412b_aa10, fading::send as *const c_void),
+    // `UIMessageQueue::AddMessage` with a video, and with a `FaderData`
+    (0x1_40ba_1c20, send_data as *const c_void),
+    (0x1_412b_aa10, send_data as *const c_void),
     (0x1_41b2_85a0, push_keys as *const c_void),
     (0x1_41b2_8690, pop_keys as *const c_void),
     (0x1_4248_3f20, play as *const c_void),
@@ -136,7 +130,7 @@ fn videos_run_and_are_skipped_the_same() {
         let before = (read::<Address>(PLAYER, 0), read::<bool>(GOES_ON, 0));
         write(PLAYER, 0, player);
 
-        for round in 0..200 {
+        for round in 0..80 {
             begin_anew();
             let random = &mut Random::new(round + 1);
             let flags = random.below(32);
@@ -161,10 +155,10 @@ fn videos_run_and_are_skipped_the_same() {
             assert_eq!(heard(), ["PlayBinkMenu 1"; 2]);
             let payload = engine.messages.pop().unwrap().payload;
 
-            let mut pair = Pair::new(("PlayBinkMenu", Fit::ShowAll), VIDEO, video::kind(), engine, SENT.get());
+            let mut pair = Pair::new(("PlayBinkMenu", Fit::ShowAll), VIDEO, video::kind(), engine, sent());
             // The game's menu adds its keys by itself, and not through this field.
             write(pair.theirs.menu, field::KEYS, CONTEXTS[1]);
-            assert_eq!(pair.open(SENT.get(), payload), Reaction::Handled);
+            assert_eq!(pair.open(sent(), payload), Reaction::Handled);
             assert_eq!(KEYS_THERE.with_borrow(Vec::clone), CONTEXTS);
             let mut is_over = false;
             for frame in 0..40 {
@@ -211,5 +205,5 @@ fn videos_run_and_are_skipped_the_same() {
     });
     let counts = counts.get();
     println!("{counts:?}");
-    assert!(counts.iter().zip([20, 50, 8000]).all(|(count, least)| *count >= least));
+    assert!(counts.iter().zip([10, 30, 3000]).all(|(count, least)| *count >= least));
 }

@@ -95,6 +95,9 @@ pub trait Host: Basics {
     /// Whether the key for an action of walking around is down. No menu hears of these while the game loads.
     fn is_key_down(&self, action: &str) -> bool;
 
+    /// Where the left and the right stick are, to the right and up.
+    fn sticks(&self) -> [[f32; 2]; 2];
+
     /// Ends effects on the picture, such as blood.
     fn clear_screen_effects(&mut self);
 }
@@ -136,7 +139,7 @@ pub enum Occasion {
     Moment,
 }
 
-/// What opens the menu.
+/// What opens the menu, which shows only an icon until [`set_out`] says more.
 pub fn opening() -> Message {
     message(GameMenu::Loading, MessageKind::Show)
 }
@@ -152,34 +155,30 @@ pub fn simplify() -> Message {
     message(GameMenu::Loading, MessageKind::Update)
 }
 
-/// A movement of a stick.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Stick {
-    /// The left one, which moves the model, to the right and up.
-    Left([f32; 2]),
-    /// The right one, which turns it.
-    Right([f32; 2]),
-}
-
 /// A stick that may still be held from before the menu opened. It counts only after it was let go.
 #[derive(Clone, Copy, Debug, Default)]
 struct Held {
     is_ready: bool,
     was_held: bool,
+    /// Where it was in the last frame.
+    before: [f32; 2],
 }
 
 impl Held {
-    /// Whether a movement counts.
-    fn takes(&mut self, position: [f32; 2]) -> bool {
-        if self.is_ready {
-            return true;
+    /// Whether the player does something with the stick, which is also so when they let it go.
+    fn moves(&mut self, position: [f32; 2]) -> bool {
+        const MIDDLE: [f32; 2] = [0.0; 2];
+
+        let before = std::mem::replace(&mut self.before, position);
+        if position == MIDDLE && before == MIDDLE {
+            return false;
         }
-        if position == [0.0; 2] {
-            self.is_ready = true;
-        } else {
-            self.was_held = true;
+        if !self.is_ready {
+            self.is_ready = position == MIDDLE;
+            self.was_held |= position != MIDDLE;
+            return false;
         }
-        false
+        true
     }
 }
 
@@ -200,6 +199,8 @@ pub struct LoadingMenu {
     /// The sticks, left and right.
     sticks: [Held; 2],
     frames: u32,
+    /// How long the last frame was.
+    seconds: f32,
     mouse: [f32; 2],
     is_mouse_down: bool,
     /// How far the mouse has moved with its button down.
@@ -268,6 +269,15 @@ impl LoadingMenu {
         }
     }
 
+    /// Learns where the player goes, if the message says so. Without that, there is only the icon.
+    fn learn<E: Host>(&mut self, message: &Message, reach: &mut Reach<'_, E>) {
+        match reach.engine.journeys().unwrap(&message.payload) {
+            Some(journey) => self.set_out(journey, reach),
+            None if self.occasion == Occasion::Journey => self.tell(reach, "SetMinimalMode", &[]),
+            None => {}
+        }
+    }
+
     fn set_out<E: Host>(&mut self, journey: Journey, reach: &mut Reach<'_, E>) {
         if std::mem::replace(&mut self.has_hint, true) {
             return;
@@ -309,29 +319,27 @@ impl LoadingMenu {
         reach.engine.play(if self.is_hologram { "UILoadScreenShaderEnter" } else { "UILoadScreenShaderExit" });
     }
 
-    /// Takes a movement of a stick, and says whether that was for the menu. It comes in every frame in which the stick is
-    /// not in the middle, and once when it is there again.
-    pub fn stick<E: Host>(&mut self, stick: Stick, seconds: f32, reach: &mut Reach<'_, E>) -> bool {
+    /// What the sticks do to the model, in the time of the frame before.
+    fn use_sticks<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         let settings = reach.engine.model_settings();
-        let Some(model) = &mut self.model else { return false };
-        let [left, right] = &mut self.sticks;
-        match stick {
-            Stick::Left(position) => {
-                if !left.takes(position) {
-                    return false;
-                }
-                let counts = |share: f32| if share.abs() < settings.stick_least { 0.0 } else { share };
-                model.pan(Vec2::from(position.map(|share| seconds * counts(share) * settings.stick_to_pan)));
-            }
-            Stick::Right(position) => {
-                if !self.can_turn || !right.takes(position) || position[0].abs() <= settings.stick_least {
-                    return false;
-                }
-                model.turn(-(position[0] * seconds * settings.stick_to_turn));
-            }
+        let seconds = self.seconds;
+        let [left, right] = reach.engine.sticks();
+        let [held_left, held_right] = &mut self.sticks;
+        if held_left.moves(left)
+            && let Some(model) = &mut self.model
+        {
+            let counts = |share: f32| if share.abs() < settings.stick_least { 0.0 } else { share };
+            model.pan(Vec2::from(left.map(|share| seconds * counts(share) * settings.stick_to_pan)));
+            model.touch();
         }
-        model.touch();
-        true
+        if self.can_turn
+            && held_right.moves(right)
+            && right[0].abs() > settings.stick_least
+            && let Some(model) = &mut self.model
+        {
+            model.turn(-(right[0] * seconds * settings.stick_to_turn));
+            model.touch();
+        }
     }
 
     /// What the mouse and keys do to the model.
@@ -390,15 +398,12 @@ impl<E: Host> Menu<E> for LoadingMenu {
 
     fn receive(&mut self, message: &Message, reach: &mut Reach<'_, E>) -> Reaction {
         match message.kind {
-            MessageKind::Show => self.open(reach),
-            MessageKind::Hide | MessageKind::ForceHide => self.close(reach),
-            MessageKind::Update if message.menu == GameMenu::Loading.name() => {
-                match reach.engine.journeys().unwrap(&message.payload) {
-                    Some(journey) => self.set_out(journey, reach),
-                    None if self.occasion == Occasion::Journey => self.tell(reach, "SetMinimalMode", &[]),
-                    None => {}
-                }
+            MessageKind::Show => {
+                self.open(reach);
+                self.learn(message, reach);
             }
+            MessageKind::Hide | MessageKind::ForceHide => self.close(reach),
+            MessageKind::Update if message.menu == GameMenu::Loading.name() => self.learn(message, reach),
             MessageKind::Update => {}
             _ => return Reaction::PassOn,
         }
@@ -439,6 +444,8 @@ impl<E: Host> Menu<E> for LoadingMenu {
 
     fn update(&mut self, seconds: f32, reach: &mut Reach<'_, E>) {
         self.painted.follow(reach);
+        self.use_sticks(reach);
+        self.seconds = seconds;
         if let Some(screen) = self.hints.with_model().filter(|_| self.has_hint) {
             self.hints.forget_model();
             let form = reach.engine.forms().loading_screens.get(screen);

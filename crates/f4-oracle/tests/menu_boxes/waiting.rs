@@ -393,8 +393,7 @@ fn the_offer_to_wait_gives_way_to_the_same_menus() {
             begin_anew();
             let random = &mut Random::new(round + 1);
             let thing = things()[0];
-            let mut engine = Engine::default();
-            engine.seat = Some(thing.1);
+            let engine = Engine { seat: Some(thing.1), ..Engine::default() };
             write(SEAT, 0, thing.0);
             let pipboy = super::stage::the(super::stage::global::PIPBOY);
             let mut pair = Pair::new(("SitWaitMenu", Fit::Stretch), SIT, wait::sit_kind(), engine, 0);

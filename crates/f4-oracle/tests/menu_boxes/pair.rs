@@ -77,7 +77,8 @@ impl Plain {
             Value::Unsigned(number) => (4, (*number).into()),
             Value::Number(number) => (5, number.to_bits()),
             Value::Text(content) => (6, text(content) as u64),
-            Value::Object(_) => panic!("no menu here is given objects"),
+            // No menu here looks at the objects that it gets.
+            Value::Object(_) => (10, 0),
         };
         Self { interface: 0, kind, bits, extra: 0 }
     }
@@ -240,7 +241,8 @@ impl Pair {
         let MenuKind { movie, root, behavior, functions, open, .. } = kind;
         let ours = open(&mut engine);
         let mut our_movie = Running::open(&files(&movie)[0]);
-        begin_movie(&mut our_movie, &root, fit, stage::SCREEN);
+        begin_movie(&mut our_movie, &root, fit, Screen { size: engine.size, ..stage::SCREEN });
+        assert_eq!(our_movie.stage(), theirs.movie.stage(), "where {name} is");
 
         let their_names: Vec<_> = theirs.numbers.iter().map(|(name, _)| name.clone()).collect();
         assert_eq!(functions, their_names, "the functions of {name}");
@@ -369,6 +371,11 @@ impl Pair {
 
     /// Lets the time of both movies go on. What the game's menu did before counts as well.
     pub fn advance(&mut self, seconds: f32) {
+        self.advance_with(seconds, |_| {});
+    }
+
+    /// The same, with something that happens before ours goes on.
+    pub fn advance_with(&mut self, seconds: f32, between: impl FnOnce(&mut Engine)) {
         self.time += (seconds * 1000.0) as u64;
         let (time, name) = (self.time, self.name);
         write(stage::global::SECONDS, 0, seconds);
@@ -376,6 +383,7 @@ impl Pair {
         let advance = self.theirs.original.advance.unwrap_or(ADVANCE);
         self.theirs.run(|menu| call!(advance, fn(Address, f32, u64), menu, seconds, time));
         let theirs_did = heard();
+        between(&mut self.engine);
         self.advance_ours(seconds);
         assert_eq!(heard(), theirs_did, "{name} goes on");
         self.compare("going on");
@@ -396,9 +404,10 @@ impl Pair {
     fn advance_ours(&mut self, seconds: f32) {
         let open: Vec<_> = facts(|facts| facts.open.iter().map(|menu| Name::new(menu)).collect());
         let Self { ours, our_movie, behavior, cursor, functions, engine, .. } = self;
-        let mut reach = Reach { movie: our_movie, engine, behavior, cursor, open: &open, functions, added: &[] };
-        ours.update(seconds, &mut reach);
-        drop(reach);
+        ours.update(
+            seconds,
+            &mut Reach { movie: our_movie, engine, behavior, cursor, open: &open, functions, added: &[] },
+        );
         let mut answers = OurAnswers { ours: &mut **ours, engine, behavior, cursor, open: &open, functions };
         our_movie.advance(seconds, &mut answers);
     }
@@ -471,7 +480,9 @@ impl Pair {
         extern "win64" fn event_name(event: Address) -> Address {
             event + 0x28
         }
+        const GAMEPAD: u32 = 2;
         write(event, 0, TABLE.as_ptr());
+        write(event, 8, GAMEPAD);
         write(event, 0x28, read::<Address>(stage::name(&action.name), 0));
         write(event, 0x38, action.value);
         write(event, 0x3c, action.held);

@@ -38,6 +38,7 @@ pub struct Engine {
     pub videos: Parcels<Video>,
     pub journeys: Parcels<Journey>,
     pub choices: Choices<u32>,
+    pub choosing: choices::Settings,
     pub seat: Option<ReferenceKey>,
     /// What is known about the furniture of the test, and whether one can wait there.
     pub furniture: (Option<Seat>, bool),
@@ -52,8 +53,16 @@ pub struct Engine {
     pub forms: Option<&'static Forms>,
     /// Loading screens whose conditions are true.
     pub level: Option<Level>,
-    pub holds: fn(&Conditions) -> bool,
+    pub holds: fn(&Conditions, Option<FormId>) -> bool,
     pub loading: loading::Settings,
+    /// The size of the screen.
+    pub size: [u32; 2],
+    /// A model that is loaded since the last frame, and how ours is drawn.
+    pub loaded: Option<Setup>,
+    pub placed: Option<Model>,
+    pub heard: Heard,
+    pub keys_down: Vec<&'static str>,
+    pub sticks: [[f32; 2]; 2],
     pub fader: fader::Settings,
 }
 
@@ -68,6 +77,7 @@ impl Default for Engine {
             videos: Parcels::default(),
             journeys: Parcels::default(),
             choices: Choices::default(),
+            choosing: choices::Settings::default(),
             seat: None,
             furniture: (None, false),
             is_offered: true,
@@ -80,8 +90,14 @@ impl Default for Engine {
             random: Random::new(1),
             forms: None,
             level: None,
-            holds: |_| true,
+            holds: |_, _| true,
             loading: loading::Settings::default(),
+            size: stage::SCREEN.size,
+            loaded: None,
+            placed: None,
+            heard: Heard::default(),
+            keys_down: Vec::new(),
+            sticks: [[0.0; 2]; 2],
             fader: fader::Settings::default(),
         }
     }
@@ -176,7 +192,7 @@ impl prompt::Host for Engine {
 impl choices::Host for Engine {
     type Source = u32;
     fn settings(&self) -> choices::Settings {
-        choices::Settings::default()
+        self.choosing
     }
     fn choices(&self) -> &Choices<u32> {
         &self.choices
@@ -185,7 +201,7 @@ impl choices::Host for Engine {
         say(format!("choose {source} {}", slot as u32));
     }
     fn screen(&self) -> [u32; 2] {
-        stage::SCREEN.size
+        self.size
     }
     fn turn_camera(&mut self, [right, up]: [f32; 2]) {
         say(format!("camera {right} {up}"));
@@ -261,8 +277,8 @@ impl generic::Host for Engine {
     fn animate_player(&mut self, event: &str) {
         say(format!("animate {event}"));
     }
-    fn run_command(&mut self, command: &str, _: Option<ReferenceKey>) {
-        say(format!("run {command}"));
+    fn run_command(&mut self, command: &str, target: Option<ReferenceKey>) {
+        say(format!("run {command} {}", target.is_some()));
     }
     fn take_console_text(&mut self) -> Option<Arc<str>> {
         self.console.take()
@@ -330,8 +346,8 @@ impl loading::Host for Engine {
     fn forms(&self) -> &Forms {
         self.forms.expect("the test has plugins")
     }
-    fn holds(&self, conditions: &Conditions, _: Option<FormId>) -> bool {
-        (self.holds)(conditions)
+    fn holds(&self, conditions: &Conditions, location: Option<FormId>) -> bool {
+        (self.holds)(conditions, location)
     }
     fn random(&mut self) -> &mut Random {
         &mut self.random
@@ -344,7 +360,7 @@ impl loading::Host for Engine {
         self.level
     }
     fn screen(&self) -> [u32; 2] {
-        stage::SCREEN.size
+        self.size
     }
     fn show_room(&mut self, is_shown: bool) {
         say(format!("room {is_shown}"));
@@ -353,15 +369,22 @@ impl loading::Host for Engine {
         say(format!("model of {screen}"));
     }
     fn loaded_model(&mut self) -> Option<Setup> {
-        None
+        self.loaded.take()
     }
-    fn place_model(&mut self, _: &Model) {}
+    fn place_model(&mut self, model: &Model) {
+        self.placed = Some(model.clone());
+    }
     fn set_hologram(&mut self, is_on: bool) {
         say(format!("hologram {is_on}"));
     }
-    fn set_heard(&mut self, _: Heard) {}
-    fn is_key_down(&self, _: &str) -> bool {
-        false
+    fn set_heard(&mut self, heard: Heard) {
+        self.heard = heard;
+    }
+    fn is_key_down(&self, action: &str) -> bool {
+        self.keys_down.contains(&action)
+    }
+    fn sticks(&self) -> [[f32; 2]; 2] {
+        self.sticks
     }
     fn clear_screen_effects(&mut self) {
         say("clear effects");

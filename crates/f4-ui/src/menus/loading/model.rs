@@ -173,7 +173,7 @@ impl Model {
             angle: 0.0,
             zoom: 0.0,
             place: setup.place,
-            spins: false,
+            spins: true,
             spins_back: false,
             now: Duration::ZERO,
             turned: None,
@@ -196,11 +196,14 @@ impl Model {
 
     /// Lets time go by. When nobody touches it, it turns on its own.
     pub fn go_on(&mut self, seconds: f32, settings: &Settings) -> Heard {
-        self.now = self.now.saturating_add(Duration::try_from_secs_f32(seconds).unwrap_or_default());
-        if self.can_spin && self.spins {
+        let passed = Duration::try_from_secs_f32(seconds).unwrap_or_default();
+        let spins_on = self.can_spin && self.spins;
+        if spins_on {
             let direction = if self.spins_back { -1.0 } else { 1.0 };
             self.turn(-(settings.spin * seconds * direction));
-        } else if !self.is_recent(self.touched, settings.spin_delay, true) {
+        }
+        self.now = self.now.saturating_add(passed);
+        if !spins_on && !self.is_recent(self.touched, settings.spin_delay, true) {
             self.spins = true;
         }
         let is_recent = |time| self.is_recent(time, settings.sound_delay, false);

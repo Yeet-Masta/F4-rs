@@ -50,8 +50,8 @@ pub struct Program {
     pub opening: Arc<str>,
     /// The same for when it closes.
     pub closing: Arc<str>,
-    /// Whether it is shown on the Pip-Boy.
-    pub is_on_pipboy: bool,
+    /// Whether the arm with the Pip-Boy is raised for it. The Pip-Boy's screen shows the others as well.
+    pub raises_pipboy: bool,
     /// How the movie fits the screen.
     pub fit: Fit,
     /// The thing that commands of the program work on.
@@ -72,7 +72,7 @@ impl Program {
             file: file.into(),
             opening: Arc::default(),
             closing: Arc::default(),
-            is_on_pipboy: true,
+            raises_pipboy: true,
             fit: Fit::AsMade,
             target: None,
             features: Features::PAUSES | Features::IS_UPDATED | Features::HIDES_OTHERS,
@@ -87,36 +87,34 @@ impl Program {
         Self { skips_opening: true, features, ..Self::new("remoteaccess") }
     }
 
-    /// What the Pip-Boy shows when the player finds it. The Pip-Boy itself opens after this.
-    pub fn boot_sequence() -> Self {
-        let menu = GameMenu::PipboyOpeningSequence;
-        Self { menu, skips_opening: true, skips_closing: true, ..Self::new("pipboybootsequence") }
+    /// What the Pip-Boy shows when the player finds it, with an event for the player's body. The Pip-Boy itself opens
+    /// after this.
+    pub fn boot_sequence(opening: &str) -> Self {
+        let (menu, opening) = (GameMenu::PipboyOpeningSequence, opening.into());
+        Self { menu, opening, skips_opening: true, skips_closing: true, ..Self::new("pipboybootsequence") }
     }
 
     /// Registers the program among the menus, in the place of the one before, and raises the arm for it.
     ///
-    /// The original opens only programs on the Pip-Boy. Others wait until somebody else opens the menu.
+    /// The original opens only programs that raise the Pip-Boy. Others wait until somebody else opens the menu.
     pub fn open<E: Host + 'static>(self, menus: &mut Menus<E>, host: &mut E) {
         let (menu, opening) = (self.menu, Arc::clone(&self.opening));
-        let (is_on_pipboy, skips_opening) = (self.is_on_pipboy, self.skips_opening);
+        let (raises_pipboy, skips_opening) = (self.raises_pipboy, self.skips_opening);
         menus.add(menu.name(), self.into_kind());
-        if is_on_pipboy {
+        if raises_pipboy {
             host.open_pipboy(menu, &opening, skips_opening);
         }
     }
 
     /// How the menu is registered while it shows this.
-    fn into_kind<E: Host>(self) -> MenuKind<E> {
+    pub fn into_kind<E: Host>(self) -> MenuKind<E> {
         let functions = ["HideMenu", "ExecuteCommand", "PlaySound"];
         let features = self.features;
-        let is_on_pipboy = self.is_on_pipboy;
         let mut kind = MenuKind::new(self.file.to_string(), ROOT, Depth::Standard, features, functions, move |_| {
             Box::new(GenericMenu { root: None, program: self.clone() })
         });
         kind.behavior.keys = Some(Context::Menu);
-        if is_on_pipboy {
-            kind.behavior.surface = Surface::Model(Word::FlatScreenModel.name());
-        }
+        kind.behavior.surface = Surface::Model(Word::FlatScreenModel.name());
         kind
     }
 }

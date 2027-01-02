@@ -50,12 +50,11 @@ pub fn zeros(size: usize) -> Address {
 
 /// Text that ends with a zero byte, or nothing for no address.
 pub fn text_at(address: Address) -> String {
-    // SAFETY: what the game gives as text is one.
     if address == 0 {
-        String::new()
-    } else {
-        unsafe { CStr::from_ptr(address as *const c_char) }.to_string_lossy().into()
+        return String::new();
     }
+    // SAFETY: what the game gives as text is one.
+    unsafe { CStr::from_ptr(address as *const c_char) }.to_string_lossy().into()
 }
 
 /// A text for the game, which is never freed.
@@ -94,6 +93,8 @@ pub struct Facts {
 }
 
 thread_local! {
+    /// What belongs to the last message that had something.
+    static SENT: Cell<Address> = const { Cell::new(0) };
     static LOG: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     static FACTS: RefCell<Facts> = RefCell::default();
     /// What the game wants for the menu that is open.
@@ -180,6 +181,12 @@ mod instead {
     pub extern "win64" fn send(_: Address, menu: Address, kind: u32) {
         say(format!("{} {kind}", name_at(menu)));
     }
+    /// `UIMessageQueue::AddMessage` for a message with more, which is taken from who sends it.
+    pub extern "win64" fn send_data(_: Address, menu: Address, kind: u32, data: Address) {
+        say(format!("{} {kind}", name_at(menu)));
+        SENT.set(read(data, 0));
+        write(data, 0, 0_usize);
+    }
     pub extern "win64" fn push_mode(mode: Address) {
         say(format!("mode {} true", name_at(mode)));
     }
@@ -229,7 +236,12 @@ mod instead {
         call!(0x1_4004_4040, fn(Address, Address, usize) -> bool, result, html, 0)
     }
 }
-pub use instead::{nothing, same};
+pub use instead::{nothing, same, send_data};
+
+/// What belongs to the last message that the game sent through [`send_data`].
+pub fn sent() -> Address {
+    SENT.get()
+}
 
 /// What stands in the place of a function of the game.
 pub type Replacement = (usize, *const c_void);

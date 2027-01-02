@@ -19,8 +19,8 @@ use super::{
     pair::{FRAME, Original, Pair, Theirs, begin_movie, read_all},
     player::Running,
     stage::{
-        Address, Replacement, SCREEN, begin_anew, call, global, heard, name_at, nothing, read, say, the, with_menus,
-        write, zeros,
+        Address, Replacement, SCREEN, begin_anew, call, global, heard, nothing, read, say, send_data, sent, the,
+        with_menus, write, zeros,
     },
 };
 
@@ -39,8 +39,6 @@ const CLOSES: usize = 0x1_4380_6248;
 const IS_BLOCKED: usize = 0x251;
 
 thread_local! {
-    /// What belongs to the last message.
-    static SENT: RefCell<Address> = const { RefCell::new(0) };
     /// Whether the last that was shown is a veil.
     static IS_COVERED: Cell<bool> = const { Cell::new(false) };
 }
@@ -65,19 +63,13 @@ extern "win64" fn show(source: Address) {
     say(format!("veil {veil:?} {share}"));
 }
 
-/// `UIMessageQueue::AddMessage` with a `FaderData`, which it takes from who sends it.
-pub extern "win64" fn send(_: Address, menu: Address, kind: u32, data: Address) {
-    say(format!("{} {kind}", name_at(menu)));
-    SENT.replace(read(data, 0));
-    write(data, 0, 0_usize);
-}
-
 const FADING: [Replacement; 4] = [
     NOTE,
     // `BSTEventSource::UnregisterSink`, as nobody listens
     (0x1_4126_efc0, nothing as *const c_void),
     (0x1_4126_e680, show as *const c_void),
-    (0x1_412b_aa10, send as *const c_void),
+    // `UIMessageQueue::AddMessage` with a `FaderData`
+    (0x1_412b_aa10, send_data as *const c_void),
 ];
 
 /// An `IFadeDoneCallback`.
@@ -140,7 +132,7 @@ fn ask(random: &mut Random, number: u32, engine: &mut Engine) -> (Address, Paylo
         }
     }
     assert_eq!(heard(), ["FaderMenu 1"; 2]);
-    (SENT.take(), engine.messages.pop().unwrap().payload)
+    (sent(), engine.messages.pop().unwrap().payload)
 }
 
 #[test]
@@ -151,7 +143,8 @@ fn the_picture_goes_and_comes_the_same() {
     with_menus(&FADING, || {
         // Whoever closes all menus says so with the message.
         let closing_all = zeros(0x38);
-        write(closing_all, 0x20, read::<Address>(call!(0x1_4204_aa70, fn() -> Address,), 0));
+        let name: Address = call!(0x1_4204_aa70, fn() -> Address,);
+        write(closing_all, 0x20, read::<Address>(name, 0));
         let all = || Payload::Text("ClosingAllMenus".into());
         let blocked = || read::<bool>(the(global::PLAYER_CONTROLS), IS_BLOCKED);
 
