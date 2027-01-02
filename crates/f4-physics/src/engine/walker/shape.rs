@@ -576,10 +576,15 @@ impl ShapeWalker {
     fn push_of(&self, engine: &Engine, body: BodyKey, point: Vec3, normal: Vec3, seconds: f32) -> Option<Vec3> {
         /// How much of the speed between both is made up for in a step.
         const PART: f32 = 0.9;
+        const PART_OF_SKEW: f32 = 0.4;
 
-        let motion = engine.motion(body)?;
+        let (body, motion) = engine.present(body)?;
+        let motion = motion?;
         let apart = (motion.velocity_at(point) - self.velocity).dot(normal);
-        let change = -apart * PART;
+        // The original means to push harder what is deep in them. But instead of the depth, it takes how far the center of
+        // mass is from the origin of the body, seen along the normal.
+        let skew = normal.dot(motion.center - body.place.position).min(0.0);
+        let change = skew / seconds * PART_OF_SKEW - apart * PART;
         let push = if change < 0.0 {
             let arm = motion.axes.conjugate() * (point - motion.center).cross(normal);
             let give = (arm * arm * motion.inverse_inertia).element_sum() + motion.inverse_mass;

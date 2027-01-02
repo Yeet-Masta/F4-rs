@@ -120,7 +120,6 @@ fn things_are_pushed_as_hard() {
     let game = game();
     let samples = samples(&game, 29, Kind::Solid);
     let mut random = Random::new(8);
-    let mut shown = 0;
     let (mut pushed, mut apart, mut places) = (0, Vec::new(), Vec::new());
     for _ in 0..WORLDS {
         let mut both = worlds::both(&game);
@@ -144,12 +143,6 @@ fn things_are_pushed_as_hard() {
                     pushed += 1;
                     let change = theirs.velocity.distance(before);
                     apart.push(ours.velocity.distance(theirs.velocity) / change.max(0.01));
-                    if std::env::var_os("SHOW").is_some() && *apart.last().unwrap() > 0.5 && shown < 6 {
-                        shown += 1;
-                        println!("{thing} before {before} ours {} theirs {} mass {}", ours.velocity, theirs.velocity, both.ours.motion(both.body(thing)).unwrap().inverse_mass.recip());
-                        for t in pair.ours.touches() { println!("  ours {} n {} d {}", number(t.body), t.normal, t.distance); }
-                        for t in pair.theirs.touches() { println!("  theirs {} n {} d {} filter {:x}", t.body, t.normal, t.distance, t.filter); }
-                    }
                 }
             }
             worlds::follow(&mut both);
