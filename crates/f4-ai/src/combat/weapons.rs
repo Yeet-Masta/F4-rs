@@ -32,6 +32,7 @@ use f4_world::{
 };
 use slotmap::SecondaryMap;
 
+pub(in crate::combat) use self::save::{load_object, save_object};
 pub use self::{
     choose::Equipment,
     item::{Category, EquipRanges, EquipTimes, Gun, Hand, Item, Kind, OptimalRanges, Shot, Use},
@@ -466,6 +467,11 @@ impl Weapons {
     }
 
     /// Forgets the items that are in no list.
+    /// Forgets everything, as the fight is over.
+    pub fn end(self, wielder: &mut impl Wielder) {
+        self.items.keys().for_each(|key| wielder.drop_key(key));
+    }
+
     fn tidy(&mut self, wielder: &mut impl Wielder) {
         let Self { items, by_category, wanted, current, equipped, .. } = self;
         let equipped = equipped.iter().map(|equipped| equipped.item);

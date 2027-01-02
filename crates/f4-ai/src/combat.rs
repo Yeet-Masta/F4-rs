@@ -8,6 +8,7 @@ pub mod attacks;
 pub mod board;
 pub mod controller;
 pub mod events;
+pub mod fighter;
 pub mod formulas;
 pub mod group;
 pub mod magic;
