@@ -12,7 +12,7 @@ use f4_core::{
 };
 use f4_formats::{
     plugin,
-    visibility::{ObjectId, TreeNode, VisibilityMap},
+    visibility::{Bounds, ObjectId, TreeNode, VisibilityMap},
 };
 use f4_forms::{
     Forms,
