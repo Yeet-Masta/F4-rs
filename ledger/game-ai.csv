@@ -491,7 +491,7 @@ address,status,rust_path,note
 0x140853bf0,dropped,,nothing in the executable refers to it
 0x140853cc0,dropped,,nothing in the executable refers to it
 0x140853eb0,dropped,,nothing in the executable refers to it
-0x140853f20,todo,,
+0x140853f20,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x140853f80,dropped,,nothing in the executable refers to it
 0x140853fe0,dropped,,nothing in the executable refers to it
 0x140854050,dropped,,nothing in the executable refers to it
@@ -502,13 +502,13 @@ address,status,rust_path,note
 0x140854440,dropped,,nothing in the executable refers to it
 0x1408544b0,dropped,,nothing in the executable refers to it
 0x140854520,dropped,,nothing in the executable refers to it
-0x140854540,todo,,
+0x140854540,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x1408545b0,dropped,,nothing in the executable refers to it
 0x140854620,dropped,,nothing in the executable refers to it
 0x140854690,todo,,
 0x140854700,generated,,
 0x140854800,dropped,,nothing in the executable refers to it
-0x140854910,todo,,
+0x140854910,ported,f4_ai::combat::tree::outline::if_lucky,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x140854a30,dropped,,nothing in the executable refers to it
 0x140854b40,dropped,,nothing in the executable refers to it
 0x140854c50,dropped,,nothing in the executable refers to it
@@ -517,7 +517,7 @@ address,status,rust_path,note
 0x140854da0,dropped,,nothing in the executable refers to it
 0x140854dc0,dropped,,nothing in the executable refers to it
 0x140854de0,dropped,,nothing in the executable refers to it
-0x140854e00,todo,,
+0x140854e00,ported,f4_ai::combat::tree::outline::with_value,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x140854ef0,dropped,,nothing in the executable refers to it
 0x140854ff0,dropped,,nothing in the executable refers to it
 0x1408550f0,dropped,,nothing in the executable refers to it
@@ -574,7 +574,7 @@ address,status,rust_path,note
 0x1408572d0,todo,,
 0x1408574b0,todo,,
 0x140857690,dropped,,nothing in the executable refers to it
-0x140857730,todo,,
+0x140857730,ported,f4_ai::combat::tree::outline::conditional,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1408577e0,dropped,,nothing in the executable refers to it
 0x140857880,dropped,,nothing in the executable refers to it
 0x140857920,dropped,,nothing in the executable refers to it
@@ -608,7 +608,7 @@ address,status,rust_path,note
 0x140858730,dropped,,nothing in the executable refers to it
 0x1408587a0,dropped,,nothing in the executable refers to it
 0x140858830,dropped,,nothing in the executable refers to it
-0x1408588e0,todo,,
+0x1408588e0,generated,f4_ai::combat::tree::thread::Frame,
 0x140858970,dropped,,nothing in the executable refers to it
 0x1408589d0,dropped,,nothing in the executable refers to it
 0x140858a00,dropped,,nothing in the executable refers to it
@@ -623,7 +623,7 @@ address,status,rust_path,note
 0x140858c40,dropped,,nothing in the executable refers to it
 0x140858c70,todo,,
 0x140858ca0,dropped,,nothing in the executable refers to it
-0x140858cd0,todo,,
+0x140858cd0,ported,f4_ai::combat::tree::outline::tell,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x140858d60,dropped,,nothing in the executable refers to it
 0x140858df0,dropped,,nothing in the executable refers to it
 0x140858e50,dropped,,nothing in the executable refers to it
@@ -733,9 +733,9 @@ address,status,rust_path,note
 0x14085cf40,dropped,,nothing in the executable refers to it
 0x14085cfa0,generated,,
 0x14085d200,dropped,,nothing in the executable refers to it
-0x14085d480,todo,,
-0x14085d500,todo,,
-0x14085d580,todo,,
+0x14085d480,ported,f4_ai::combat::tree::Machine::tell,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14085d500,ported,f4_ai::combat::tree::Machine::tell,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14085d580,ported,f4_ai::combat::tree::Machine::tell,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14085d600,merged,,0x14085d480
 0x14085d680,merged,,0x14085d480
 0x14085d700,merged,,0x14085d480
@@ -752,7 +752,7 @@ address,status,rust_path,note
 0x14085ddf0,dropped,,nothing in the executable refers to it
 0x14085de30,dropped,,nothing in the executable refers to it
 0x14085de80,dropped,,nothing in the executable refers to it
-0x14085ded0,todo,,
+0x14085ded0,generated,f4_ai::combat::tree::node::Node,
 0x14085df30,dropped,,nothing in the executable refers to it
 0x14085df90,dropped,,nothing in the executable refers to it
 0x14085dfc0,dropped,,nothing in the executable refers to it
@@ -1092,11 +1092,11 @@ address,status,rust_path,note
 0x140868550,generated,,
 0x1408685b0,generated,,
 0x140868610,generated,,
-0x140868670,todo,,
-0x1408686e0,todo,,
-0x140868750,todo,,
-0x140868760,todo,,
-0x140868790,todo,,
+0x140868670,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1408686e0,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140868750,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140868760,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140868790,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408687a0,merged,,0x140868760
 0x1408687d0,merged,,0x140868760
 0x140868800,merged,,0x140868760
@@ -1191,7 +1191,7 @@ address,status,rust_path,note
 0x14086bf00,dropped,,nothing in the executable refers to it
 0x14086bf20,todo,,
 0x14086c010,dropped,,nothing in the executable refers to it
-0x14086c050,todo,,
+0x14086c050,dropped,,"what nodes remember is a list of frames, which grows by itself"
 0x14086c110,todo,,
 0x14086c1c0,dropped,,nothing in the executable refers to it
 0x14086c1f0,todo,,
@@ -1292,22 +1292,22 @@ address,status,rust_path,note
 0x14086ebd0,dropped,,nothing in the executable refers to it
 0x14086ebe0,dropped,,nothing in the executable refers to it
 0x14086ec10,dropped,,nothing in the executable refers to it
-0x14086ec80,todo,,
-0x14086ed10,todo,,
-0x14086ed90,todo,,
-0x14086ede0,todo,,
-0x14086ee40,todo,,
+0x14086ec80,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ed10,ported,f4_ai::combat::tree::choose::Machine::choose_next,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ed90,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ede0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ee40,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14086eee0,merged,,0x14086ee40
-0x14086ef80,todo,,
-0x14086f000,todo,,
+0x14086ef80,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086f000,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14086f090,todo,,
-0x14086f110,todo,,
+0x14086f110,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14086f160,todo,,
 0x14086f1b0,todo,,
 0x14086f240,todo,,
 0x14086f2c0,todo,,
-0x14086f350,todo,,
-0x14086f3f0,todo,,
+0x14086f350,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086f3f0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14086f440,todo,,
 0x14086f4a0,todo,,
 0x14086f500,todo,,
@@ -1316,46 +1316,46 @@ address,status,rust_path,note
 0x14086f620,todo,,
 0x14086f690,todo,,
 0x14086f700,todo,,
-0x14086f760,todo,,
+0x14086f760,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14086f7e0,merged,,0x14086f4a0
-0x14086f840,todo,,
+0x14086f840,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14086f890,todo,,
 0x14086f900,todo,,
 0x14086f960,todo,,
 0x14086f9b0,todo,,
 0x14086fa30,dropped,,nothing in the executable refers to it
 0x14086fab0,todo,,
-0x14086fbb0,todo,,
+0x14086fbb0,ported,f4_ai::combat::tree::Machine::tell_frame,crates/f4-ai/src/combat/tree/tests.rs::an_event_wakes_who_waits_for_it
 0x14086fc00,merged,,0x14086fbb0
 0x14086fc50,merged,,0x14086fbb0
 0x14086fca0,merged,,0x14086fbb0
 0x14086fcf0,merged,,0x14086fbb0
 0x14086fd40,merged,,0x14086fbb0
 0x14086fd90,merged,,0x14086fbb0
-0x14086fdf0,todo,,
-0x14086fe70,todo,,
-0x14086fe80,todo,,
+0x14086fdf0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086fe70,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086fe80,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14086fe90,merged,,0x14086fe70
-0x14086fea0,todo,,
-0x14086ff00,todo,,
-0x14086ff30,todo,,
-0x14086ff90,todo,,
-0x14086ffd0,todo,,
+0x14086fea0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ff00,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ff30,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ff90,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14086ffd0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140870000,merged,,0x14086ff90
-0x140870040,todo,,
+0x140870040,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140870080,merged,,0x14086ffd0
-0x1408700b0,todo,,
+0x1408700b0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408700c0,merged,,0x14086fe70
-0x1408700d0,todo,,
+0x1408700d0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408700e0,merged,,0x14086ff00
 0x140870110,merged,,0x1408700b0
 0x140870120,merged,,0x1408700b0
-0x140870130,todo,,
-0x140870160,todo,,
-0x140870190,todo,,
-0x1408701d0,todo,,
-0x140870210,todo,,
-0x140870280,todo,,
+0x140870130,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140870160,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140870190,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1408701d0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140870210,ported,f4_ai::combat::tree::steps::Machine::end_context,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140870280,ported,f4_ai::combat::tree::thread::Thread::fail,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140870310,dropped,,nothing in the executable refers to it
 0x140870340,dropped,,nothing in the executable refers to it
 0x140870370,dropped,,nothing in the executable refers to it
@@ -1376,7 +1376,7 @@ address,status,rust_path,note
 0x140870b80,dropped,,nothing in the executable refers to it
 0x140870be0,dropped,,nothing in the executable refers to it
 0x140870c40,dropped,,nothing in the executable refers to it
-0x140870ca0,todo,,
+0x140870ca0,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x140870d00,dropped,,nothing in the executable refers to it
 0x140870d60,dropped,,nothing in the executable refers to it
 0x140870dc0,dropped,,nothing in the executable refers to it
@@ -1385,7 +1385,7 @@ address,status,rust_path,note
 0x140870ee0,dropped,,nothing in the executable refers to it
 0x140870f40,dropped,,nothing in the executable refers to it
 0x140870fa0,dropped,,nothing in the executable refers to it
-0x140871000,todo,,
+0x140871000,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x140871060,dropped,,nothing in the executable refers to it
 0x1408710c0,dropped,,nothing in the executable refers to it
 0x140871120,dropped,,nothing in the executable refers to it
@@ -1399,8 +1399,8 @@ address,status,rust_path,note
 0x140871420,dropped,,nothing in the executable refers to it
 0x140871480,dropped,,nothing in the executable refers to it
 0x1408714e0,dropped,,nothing in the executable refers to it
-0x140871540,todo,,
-0x140871640,todo,,
+0x140871540,dropped,,names the kind of a node for a comparison; the kinds are an enum here
+0x140871640,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x140871740,todo,,
 0x140871820,todo,,
 0x140871900,todo,,
@@ -1428,7 +1428,7 @@ address,status,rust_path,note
 0x1408723f0,dropped,,nothing in the executable refers to it
 0x140872440,dropped,,nothing in the executable refers to it
 0x140872490,dropped,,nothing in the executable refers to it
-0x140872590,todo,,
+0x140872590,ported,f4_ai::combat::tree::Here::context,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408725e0,dropped,,nothing in the executable refers to it
 0x140872610,dropped,,nothing in the executable refers to it
 0x140872620,dropped,,nothing in the executable refers to it
@@ -1530,13 +1530,13 @@ address,status,rust_path,note
 0x140875850,merged,,0x1408757d0
 0x1408758d0,todo,,
 0x140875950,merged,,0x1408758d0
-0x140875a80,todo,,
+0x140875a80,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x140875ae0,merged,,0x140875a80
 0x140875b40,merged,,0x140875a80
 0x140875ba0,merged,,0x140875a80
-0x140875c00,todo,,
+0x140875c00,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x140875c60,merged,,0x140875c00
-0x140875cc0,todo,,
+0x140875cc0,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x140875d20,merged,,0x140875cc0
 0x140875d80,merged,,0x140875cc0
 0x140875de0,merged,,0x140875cc0
@@ -1557,16 +1557,16 @@ address,status,rust_path,note
 0x140876380,merged,,0x140875cc0
 0x1408763e0,merged,,0x140875cc0
 0x140876440,merged,,0x140875cc0
-0x1408764a0,todo,,
+0x1408764a0,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x1408764b0,merged,,0x1408764a0
 0x1408764c0,todo,,
 0x1408764d0,merged,,0x1408764c0
-0x1408764e0,todo,,
-0x140876540,todo,,
-0x140876550,todo,,
-0x1408765c0,todo,,
-0x140876620,todo,,
-0x140876680,todo,,
+0x1408764e0,dropped,,names the kind of a node for a comparison; the kinds are an enum here
+0x140876540,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140876550,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1408765c0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140876620,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140876680,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408767a0,dropped,,nothing in the executable refers to it
 0x1408767e0,dropped,,nothing in the executable refers to it
 0x140876880,dropped,,nothing in the executable refers to it
@@ -1583,11 +1583,11 @@ address,status,rust_path,note
 0x140876e00,merged,,0x140876d90
 0x140876e70,dropped,,nothing in the executable refers to it
 0x140876ea0,dropped,,nothing in the executable refers to it
-0x140876ed0,todo,,
-0x140876fd0,todo,,
-0x140877090,todo,,
-0x1408770f0,todo,,
-0x140877180,todo,,
+0x140876ed0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140876fd0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140877090,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1408770f0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140877180,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408771f0,todo,,
 0x140877260,todo,,
 0x1408772d0,todo,,
@@ -1596,11 +1596,11 @@ address,status,rust_path,note
 0x140877430,merged,,0x140877350
 0x1408774a0,todo,,
 0x140877520,todo,,
-0x1408775a0,todo,,
-0x1408775d0,todo,,
-0x140877630,todo,,
+0x1408775a0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1408775d0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140877630,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408776a0,merged,,0x140877260
-0x140877710,todo,,
+0x140877710,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140877770,merged,,0x1408775a0
 0x1408777a0,todo,,
 0x140877820,todo,,
@@ -1631,7 +1631,7 @@ address,status,rust_path,note
 0x140878e40,merged,,0x140004eb0
 0x140878e50,merged,,0x140004eb0
 0x140878e60,dropped,,nothing in the executable refers to it
-0x140878e70,todo,,
+0x140878e70,ported,f4_ai::combat::tree::thread::Thread::pause,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140878e80,dropped,,nothing in the executable refers to it
 0x140878ee0,dropped,,nothing in the executable refers to it
 0x140878ef0,dropped,,nothing in the executable refers to it
@@ -1698,12 +1698,12 @@ address,status,rust_path,note
 0x14087aef0,generated,,
 0x14087afd0,todo,,
 0x14087b090,todo,,
-0x14087b190,todo,,
+0x14087b190,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14087b230,dropped,,nothing in the executable refers to it
-0x14087b280,todo,,
-0x14087b2a0,todo,,
-0x14087b2c0,todo,,
-0x14087b2e0,todo,,
+0x14087b280,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14087b2a0,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14087b2c0,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14087b2e0,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14087b340,todo,,
 0x14087b390,merged,,0x14087b2c0
 0x14087b3b0,merged,,0x14087b2c0
@@ -1712,7 +1712,7 @@ address,status,rust_path,note
 0x14087b410,merged,,0x14087b2c0
 0x14087b430,merged,,0x14087b2c0
 0x14087b450,merged,,0x14087b2c0
-0x14087b470,todo,,
+0x14087b470,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14087b480,merged,,0x14087b2c0
 0x14087b4a0,merged,,0x14087b2c0
 0x14087b4c0,merged,,0x14087b2c0
@@ -1802,13 +1802,13 @@ address,status,rust_path,note
 0x14087ec00,dropped,,nothing in the executable refers to it
 0x14087ec70,todo,,
 0x14087ecd0,todo,,
-0x14087eef0,todo,,
+0x14087eef0,ported,f4_ai::combat::tree::steps::Machine::update_watch,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14087f010,dropped,,nothing in the executable refers to it
-0x14087f060,todo,,
-0x14087f0f0,todo,,
-0x14087f180,todo,,
-0x14087f1b0,todo,,
-0x14087f1c0,todo,,
+0x14087f060,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14087f0f0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14087f180,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14087f1b0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14087f1c0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14087f220,merged,,0x14087f1b0
 0x14087f230,merged,,0x14087f1b0
 0x14087f240,merged,,0x14087f1b0
@@ -1829,7 +1829,7 @@ address,status,rust_path,note
 0x14087f370,merged,,0x14087f1b0
 0x14087f380,todo,,
 0x14087f430,todo,,
-0x14087f540,todo,,
+0x14087f540,ported,f4_ai::combat::tree::steps::Machine::update_context,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14087f590,todo,,
 0x14087f5e0,todo,,
 0x14087f610,merged,,0x14087f590
@@ -1849,14 +1849,14 @@ address,status,rust_path,note
 0x140881f10,dropped,,nothing in the executable refers to it
 0x140881f60,dropped,,nothing in the executable refers to it
 0x140881fa0,dropped,,nothing in the executable refers to it
-0x140881ff0,todo,,
+0x140881ff0,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x140882000,merged,,0x140881ff0
 0x140882010,merged,,0x140881ff0
 0x140882020,merged,,0x140881ff0
-0x140882030,todo,,
-0x140882040,todo,,
+0x140882030,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x140882040,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x140882080,merged,,0x140882040
-0x1408820c0,todo,,
+0x1408820c0,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1408820d0,merged,,0x1408820c0
 0x1408820e0,merged,,0x1408820c0
 0x1408820f0,merged,,0x1408820c0
@@ -1925,7 +1925,7 @@ address,status,rust_path,note
 0x140883ad0,dropped,,nothing in the executable refers to it
 0x140883b40,dropped,,nothing in the executable refers to it
 0x140883b90,dropped,,nothing in the executable refers to it
-0x140883bf0,todo,,
+0x140883bf0,ported,f4_ai::combat::tree::outline::conditional,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x140883c90,dropped,,nothing in the executable refers to it
 0x140883d20,dropped,,nothing in the executable refers to it
 0x140883dc0,dropped,,nothing in the executable refers to it
@@ -2008,17 +2008,17 @@ address,status,rust_path,note
 0x1408858d0,generated,,
 0x140885960,merged,,0x140011910
 0x140885980,dropped,,nothing in the executable refers to it
-0x140885990,todo,,
+0x140885990,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408859f0,todo,,
-0x140885ab0,todo,,
+0x140885ab0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140885b10,merged,,0x14086f960
 0x140885b60,todo,,
 0x140885c10,dropped,,nothing in the executable refers to it
 0x140885c90,merged,,0x14086fbb0
-0x140885ce0,todo,,
-0x140885d90,todo,,
-0x140885dc0,todo,,
-0x140885e00,todo,,
+0x140885ce0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140885d90,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140885dc0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140885e00,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140885e30,merged,,0x140870210
 0x140885ea0,todo,,
 0x140885eb0,dropped,,nothing in the executable refers to it
@@ -2033,12 +2033,12 @@ address,status,rust_path,note
 0x1408862c0,dropped,,nothing in the executable refers to it
 0x1408862e0,dropped,,nothing in the executable refers to it
 0x140886300,merged,,0x140875a80
-0x140886360,todo,,
+0x140886360,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x1408863c0,merged,,0x140875cc0
 0x140886420,merged,,0x140875cc0
 0x140886480,merged,,0x140875cc0
 0x1408864f0,todo,,
-0x1408865f0,todo,,
+0x1408865f0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140886650,todo,,
 0x140886700,todo,,
 0x140886780,todo,,
@@ -2051,11 +2051,11 @@ address,status,rust_path,note
 0x140886af0,todo,,
 0x140886c00,todo,,
 0x140886c10,dropped,,nothing in the executable refers to it
-0x140886c20,todo,,
+0x140886c20,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140886cb0,merged,,0x14087f1b0
 0x140886cc0,merged,,0x14087f1b0
 0x140886cd0,merged,,0x14087f1b0
-0x140886ce0,todo,,
+0x140886ce0,ported,f4_ai::combat::tree::steps::Machine::update_await,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140886d90,todo,,
 0x140886da0,todo,,
 0x140886dd0,merged,,0x140881ff0
@@ -2199,15 +2199,15 @@ address,status,rust_path,note
 0x14088c620,dropped,,nothing in the executable refers to it
 0x14088c630,generated,,
 0x14088c6a0,merged,,0x14086ee40
-0x14088c740,todo,,
+0x14088c740,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14088c7a0,todo,,
 0x14088c830,todo,,
-0x14088c910,todo,,
+0x14088c910,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14088c950,merged,,0x14088c910
 0x14088c990,merged,,0x14088c910
 0x14088c9d0,dropped,,nothing in the executable refers to it
 0x14088ca50,merged,,0x14086fbb0
-0x14088cab0,todo,,
+0x14088cab0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14088cb30,todo,,
 0x14088cba0,merged,,0x14088cb30
 0x14088cc10,merged,,0x14088cb30
@@ -2347,7 +2347,7 @@ address,status,rust_path,note
 0x140893b00,merged,,0x1400014f0
 0x140893b60,dropped,,nothing in the executable refers to it
 0x140893bb0,merged,,0x1400014f0
-0x140893cf0,todo,,
+0x140893cf0,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x140893d70,dropped,,nothing in the executable refers to it
 0x140893df0,dropped,,nothing in the executable refers to it
 0x140893ea0,dropped,,nothing in the executable refers to it
@@ -2474,11 +2474,11 @@ address,status,rust_path,note
 0x140896ea0,dropped,,nothing in the executable refers to it
 0x140896eb0,dropped,,nothing in the executable refers to it
 0x140896ec0,dropped,,nothing in the executable refers to it
-0x140896f30,todo,,
-0x140896f90,todo,,
+0x140896f30,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140896f90,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140897030,todo,,
 0x1408970e0,todo,,
-0x1408971f0,todo,,
+0x1408971f0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140897280,merged,,0x14086f3f0
 0x1408972d0,todo,,
 0x140897340,todo,,
@@ -2490,17 +2490,17 @@ address,status,rust_path,note
 0x140897580,merged,,0x140897390
 0x1408975e0,dropped,,nothing in the executable refers to it
 0x140897680,merged,,0x14086fbb0
-0x1408976d0,todo,,
+0x1408976d0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140897780,merged,,0x1408700b0
 0x140897790,merged,,0x14086fe70
 0x1408977a0,todo,,
 0x140897830,todo,,
 0x140897890,todo,,
-0x1408978f0,todo,,
+0x1408978f0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140897920,merged,,0x14086ff00
-0x140897950,todo,,
-0x140897980,todo,,
-0x1408979b0,todo,,
+0x140897950,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x140897980,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1408979b0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140897a00,merged,,0x140870210
 0x140897a70,todo,,
 0x140897b60,dropped,,nothing in the executable refers to it
@@ -2516,7 +2516,7 @@ address,status,rust_path,note
 0x140897f20,dropped,,nothing in the executable refers to it
 0x140897f80,dropped,,nothing in the executable refers to it
 0x140897fe0,todo,,
-0x140898020,todo,,
+0x140898020,ported,f4_ai::combat::tree::Here::context,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x140898070,merged,,0x140872590
 0x1408980c0,dropped,,nothing in the executable refers to it
 0x1408980d0,dropped,,nothing in the executable refers to it
@@ -2535,7 +2535,7 @@ address,status,rust_path,note
 0x140898540,merged,,0x140875cc0
 0x1408985a0,merged,,0x140875cc0
 0x140898600,merged,,0x140875cc0
-0x140898660,todo,,
+0x140898660,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408986b0,dropped,,nothing in the executable refers to it
 0x1408986d0,todo,,
 0x140898700,dropped,,nothing in the executable refers to it
@@ -2567,7 +2567,7 @@ address,status,rust_path,note
 0x1408992e0,merged,,0x140886af0
 0x140899400,dropped,,nothing in the executable refers to it
 0x140899450,merged,,0x14087f180
-0x140899480,todo,,
+0x140899480,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1408994e0,merged,,0x14087f1b0
 0x1408994f0,merged,,0x14087f1b0
 0x140899500,merged,,0x14087f1b0
@@ -2651,12 +2651,12 @@ address,status,rust_path,note
 0x14089b890,dropped,,nothing in the executable refers to it
 0x14089b8a0,dropped,,nothing in the executable refers to it
 0x14089b8b0,dropped,,nothing in the executable refers to it
-0x14089b8c0,todo,,
+0x14089b8c0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14089b960,merged,,0x14088c7a0
 0x14089b9f0,todo,,
 0x14089bad0,todo,,
 0x14089bb10,dropped,,nothing in the executable refers to it
-0x14089bba0,todo,,
+0x14089bba0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14089bc20,todo,,
 0x14089bc90,merged,,0x140870210
 0x14089bd00,dropped,,nothing in the executable refers to it
@@ -25425,11 +25425,11 @@ address,status,rust_path,note
 0x1410bef60,dropped,,nothing in the executable refers to it
 0x1410befb0,dropped,,nothing in the executable refers to it
 0x1410bf000,todo,,
-0x1410bf070,todo,,
-0x1410bf170,todo,,
-0x1410bf200,todo,,
-0x1410bf210,todo,,
-0x1410bf220,todo,,
+0x1410bf070,ported,f4_ai::combat::tree::steps::Machine::add_child,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bf170,ported,f4_ai::combat::tree::steps::Machine::send_child,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bf200,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410bf210,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410bf220,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1410bf230,dropped,,nothing in the executable refers to it
 0x1410bf240,dropped,,nothing in the executable refers to it
 0x1410bf2c0,dropped,,nothing in the executable refers to it
@@ -25439,35 +25439,35 @@ address,status,rust_path,note
 0x1410bf410,merged,,0x1400014f0
 0x1410bf510,merged,,0x140008400
 0x1410bf560,dropped,,nothing in the executable refers to it
-0x1410bf5b0,todo,,
-0x1410bf690,todo,,
-0x1410bf710,todo,,
-0x1410bf7e0,todo,,
-0x1410bf9c0,todo,,
-0x1410bfa50,todo,,
-0x1410bfbb0,todo,,
-0x1410bfc60,todo,,
-0x1410bfd60,todo,,
-0x1410bff20,todo,,
-0x1410c0000,todo,,
-0x1410c0090,todo,,
-0x1410c00d0,todo,,
-0x1410c0210,todo,,
-0x1410c02c0,todo,,
-0x1410c0360,todo,,
-0x1410c03c0,todo,,
-0x1410c0570,todo,,
-0x1410c0a50,todo,,
-0x1410c0b30,todo,,
-0x1410c0b70,todo,,
-0x1410c0bb0,todo,,
+0x1410bf5b0,ported,f4_ai::combat::tree::Machine::default,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bf690,ported,f4_ai::combat::tree::Machine::stop,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bf710,ported,f4_ai::combat::tree::Machine::start,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bf7e0,ported,f4_ai::combat::tree::Machine::update,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bf9c0,ported,f4_ai::combat::tree::steps::Machine::run_queue,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bfa50,ported,f4_ai::combat::tree::Machine::stop,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bfbb0,ported,f4_ai::combat::tree::Machine::abort_at,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bfc60,ported,f4_ai::combat::tree::thread::Machine::add_to_order,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bfd60,ported,f4_ai::combat::tree::thread::Machine::add_all_to_order,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410bff20,ported,f4_ai::combat::tree::thread::Machine::enqueue,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c0000,ported,f4_ai::combat::tree::steps::Machine::run_queue,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c0090,ported,f4_ai::combat::tree::save::Machine::running,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c00d0,ported,f4_ai::combat::tree::resource::Machine::resource_mut,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c0210,ported,f4_ai::combat::tree::resource::Machine::priority_of,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c02c0,ported,f4_ai::combat::tree::resource::Machine::resource_mut,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c0360,ported,f4_ai::combat::tree::resource::Machine::leave_resource,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c03c0,ported,f4_ai::combat::tree::save::Machine::save,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c0570,ported,f4_ai::combat::tree::save::Machine::load,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c0a50,ported,f4_ai::combat::tree::Machine::find_at,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c0b30,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
+0x1410c0b70,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
+0x1410c0bb0,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
 0x1410c0bf0,dropped,,nothing in the executable refers to it
-0x1410c0c30,todo,,
-0x1410c0c60,todo,,
-0x1410c0ca0,todo,,
-0x1410c0d60,todo,,
+0x1410c0c30,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
+0x1410c0c60,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
+0x1410c0ca0,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
+0x1410c0d60,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
 0x1410c0d90,dropped,,nothing in the executable refers to it
-0x1410c0de0,todo,,
+0x1410c0de0,ported,f4_ai::combat::tree::save::Machine::load,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c0ed0,dropped,,nothing in the executable refers to it
 0x1410c0f50,dropped,,nothing in the executable refers to it
 0x1410c0fe0,dropped,,nothing in the executable refers to it
@@ -25475,13 +25475,13 @@ address,status,rust_path,note
 0x1410c1050,dropped,,nothing in the executable refers to it
 0x1410c10a0,merged,,0x1400014f0
 0x1410c1100,dropped,,nothing in the executable refers to it
-0x1410c1140,todo,,
+0x1410c1140,generated,f4_ai::combat::tree::forest::Forest,
 0x1410c12a0,dropped,,nothing in the executable refers to it
 0x1410c12f0,dropped,,nothing in the executable refers to it
-0x1410c1350,todo,,
+0x1410c1350,generated,f4_ai::combat::tree::forest::Forest,
 0x1410c1410,dropped,,nothing in the executable refers to it
 0x1410c1480,dropped,,nothing in the executable refers to it
-0x1410c14f0,todo,,
+0x1410c14f0,generated,f4_ai::combat::tree::forest::Forest,
 0x1410c1590,merged,,0x14088a520
 0x1410c1650,merged,,0x14001e370
 0x1410c17c0,merged,,0x140010200
@@ -25491,7 +25491,7 @@ address,status,rust_path,note
 0x1410c1a80,dropped,,nothing in the executable refers to it
 0x1410c1ab0,dropped,,nothing in the executable refers to it
 0x1410c1b30,dropped,,nothing in the executable refers to it
-0x1410c1bb0,todo,,
+0x1410c1bb0,generated,f4_ai::combat::tree::forest::Forest,
 0x1410c1c50,dropped,,nothing in the executable refers to it
 0x1410c1ce0,dropped,,nothing in the executable refers to it
 0x1410c1d30,dropped,,nothing in the executable refers to it
@@ -25500,7 +25500,7 @@ address,status,rust_path,note
 0x1410c1e70,dropped,,nothing in the executable refers to it
 0x1410c1ea0,dropped,,nothing in the executable refers to it
 0x1410c1ed0,dropped,,nothing in the executable refers to it
-0x1410c1f70,todo,,
+0x1410c1f70,generated,f4_ai::combat::tree::forest::Forest,
 0x1410c2010,merged,,0x14088b570
 0x1410c2170,dropped,,nothing in the executable refers to it
 0x1410c2250,dropped,,nothing in the executable refers to it
@@ -25559,58 +25559,58 @@ address,status,rust_path,note
 0x1410c3480,merged,,0x1406c1900
 0x1410c35e0,dropped,,nothing in the executable refers to it
 0x1410c3630,dropped,,nothing in the executable refers to it
-0x1410c3680,todo,,
-0x1410c36b0,todo,,
-0x1410c3700,todo,,
-0x1410c37b0,todo,,
-0x1410c3830,todo,,
-0x1410c38b0,todo,,
+0x1410c3680,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c36b0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3700,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c37b0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3830,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c38b0,ported,f4_ai::combat::tree::choose::Machine::choose,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c38d0,dropped,,nothing in the executable refers to it
 0x1410c3940,dropped,,nothing in the executable refers to it
-0x1410c3970,todo,,
-0x1410c3af0,todo,,
-0x1410c3b40,todo,,
-0x1410c3b60,todo,,
-0x1410c3b90,todo,,
-0x1410c3d70,todo,,
-0x1410c3dc0,todo,,
-0x1410c3de0,todo,,
-0x1410c3e10,todo,,
-0x1410c3e90,todo,,
-0x1410c3f50,todo,,
-0x1410c3fb0,todo,,
-0x1410c3fe0,todo,,
-0x1410c3ff0,todo,,
-0x1410c4040,todo,,
-0x1410c4080,todo,,
-0x1410c40e0,todo,,
+0x1410c3970,ported,f4_ai::combat::tree::choose::Machine::choose,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3af0,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3b40,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3b60,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c3b90,ported,f4_ai::combat::tree::choose::draw,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3d70,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3dc0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3de0,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c3e10,ported,f4_ai::combat::tree::choose::Machine::choose,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3e90,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c3f50,ported,f4_ai::combat::tree::choose::Machine::choose,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3fb0,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c3fe0,ported,f4_ai::combat::tree::choose::Machine::choose,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c3ff0,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c4040,ported,f4_ai::combat::tree::choose::Machine::choose,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4080,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c40e0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c4150,generated,,
-0x1410c4200,todo,,
-0x1410c4330,todo,,
-0x1410c4520,todo,,
-0x1410c46d0,todo,,
-0x1410c4750,todo,,
-0x1410c4850,todo,,
-0x1410c4960,todo,,
-0x1410c49c0,todo,,
-0x1410c4a00,todo,,
+0x1410c4200,ported,f4_ai::combat::tree::steps::Machine::begin_together,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4330,ported,f4_ai::combat::tree::steps::Machine::update_together,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4520,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c46d0,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4750,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4850,ported,f4_ai::combat::tree::steps::Machine::begin_together,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4960,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c49c0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4a00,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c4a30,generated,,
-0x1410c4a90,todo,,
-0x1410c4b10,todo,,
-0x1410c4c10,todo,,
-0x1410c4c80,todo,,
-0x1410c4cc0,todo,,
-0x1410c4d80,todo,,
-0x1410c4df0,todo,,
-0x1410c4f10,todo,,
-0x1410c4f80,todo,,
-0x1410c4fd0,todo,,
-0x1410c5020,todo,,
-0x1410c5060,todo,,
-0x1410c5090,todo,,
-0x1410c50d0,todo,,
-0x1410c50e0,todo,,
-0x1410c50f0,todo,,
+0x1410c4a90,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4b10,ported,f4_ai::combat::tree::steps::Machine::update_while,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4c10,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4c80,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4cc0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4d80,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c4df0,ported,f4_ai::combat::tree::steps::Machine::update_repeat,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4f10,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4f80,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c4fd0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5020,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c5060,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5090,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c50d0,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c50e0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c50f0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c5120,dropped,,nothing in the executable refers to it
 0x1410c5130,dropped,,nothing in the executable refers to it
 0x1410c51b0,dropped,,nothing in the executable refers to it
@@ -25625,39 +25625,39 @@ address,status,rust_path,note
 0x1410c5600,dropped,,nothing in the executable refers to it
 0x1410c5770,dropped,,nothing in the executable refers to it
 0x1410c57c0,dropped,,nothing in the executable refers to it
-0x1410c5810,todo,,
-0x1410c58a0,todo,,
-0x1410c5940,todo,,
-0x1410c5a90,todo,,
-0x1410c5ba0,todo,,
-0x1410c5c20,todo,,
-0x1410c5c40,todo,,
-0x1410c5cd0,todo,,
-0x1410c5da0,todo,,
+0x1410c5810,ported,f4_ai::combat::tree::resource::Resource::new,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c58a0,ported,f4_ai::combat::tree::resource::Machine::leave_resource,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5940,ported,f4_ai::combat::tree::resource::Machine::claim,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5a90,ported,f4_ai::combat::tree::resource::Machine::release,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5ba0,ported,f4_ai::combat::tree::resource::Machine::seize,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5c20,ported,f4_ai::combat::tree::resource::Machine::give_back,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5c40,ported,f4_ai::combat::tree::resource::Machine::reset,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5cd0,ported,f4_ai::combat::tree::resource::Machine::finish_reset,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5da0,ported,f4_ai::combat::tree::resource::Machine::reprioritize,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c5e40,dropped,,nothing in the executable refers to it
-0x1410c5e80,todo,,
-0x1410c5f10,todo,,
-0x1410c6090,todo,,
-0x1410c62f0,todo,,
-0x1410c6310,todo,,
+0x1410c5e80,ported,f4_ai::combat::tree::resource::Machine::clear_owner,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c5f10,ported,f4_ai::combat::tree::save::Machine::save,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6090,ported,f4_ai::combat::tree::save::Machine::load_resource,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c62f0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6310,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c6370,generated,,
-0x1410c63f0,todo,,
-0x1410c64b0,todo,,
-0x1410c65f0,todo,,
-0x1410c6620,todo,,
-0x1410c66a0,todo,,
-0x1410c6740,todo,,
-0x1410c6860,todo,,
-0x1410c68b0,todo,,
-0x1410c6900,todo,,
-0x1410c6930,todo,,
-0x1410c6960,todo,,
-0x1410c6990,todo,,
-0x1410c6a10,todo,,
-0x1410c6a60,todo,,
-0x1410c6ae0,todo,,
-0x1410c6b20,todo,,
-0x1410c6bc0,todo,,
+0x1410c63f0,ported,f4_ai::combat::tree::steps::Machine::begin_claim,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c64b0,ported,f4_ai::combat::tree::steps::Machine::update_claim,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c65f0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6620,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c66a0,ported,f4_ai::combat::tree::save::Machine::save,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6740,ported,f4_ai::combat::tree::save::Machine::load_resource,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6860,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c68b0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6900,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6930,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6960,ported,f4_ai::combat::tree::save::Machine::save,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6990,ported,f4_ai::combat::tree::save::Machine::load_resource,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6a10,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6a60,ported,f4_ai::combat::tree::steps::Machine::begin_priority,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6ae0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6b20,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c6bc0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c6c70,dropped,,nothing in the executable refers to it
 0x1410c6cf0,dropped,,nothing in the executable refers to it
 0x1410c6d80,dropped,,nothing in the executable refers to it
@@ -25682,30 +25682,30 @@ address,status,rust_path,note
 0x1410c7570,dropped,,nothing in the executable refers to it
 0x1410c7670,dropped,,nothing in the executable refers to it
 0x1410c76c0,dropped,,nothing in the executable refers to it
-0x1410c7710,todo,,
-0x1410c7810,todo,,
-0x1410c7930,todo,,
-0x1410c79f0,todo,,
-0x1410c7be0,todo,,
-0x1410c7c10,todo,,
-0x1410c7c40,todo,,
-0x1410c7c80,todo,,
-0x1410c7cb0,todo,,
-0x1410c7cf0,todo,,
-0x1410c7d20,todo,,
-0x1410c7d50,todo,,
-0x1410c7d80,todo,,
-0x1410c7de0,todo,,
-0x1410c7e40,todo,,
-0x1410c7ec0,todo,,
-0x1410c7f30,todo,,
-0x1410c7fd0,todo,,
-0x1410c7ff0,todo,,
-0x1410c8050,todo,,
-0x1410c80b0,todo,,
-0x1410c8190,todo,,
-0x1410c8200,todo,,
-0x1410c83c0,todo,,
+0x1410c7710,ported,f4_ai::combat::tree::thread::Machine::add_thread_below,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7810,ported,f4_ai::combat::tree::thread::Machine::remove,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7930,ported,f4_ai::combat::tree::steps::Machine::begin_frame,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c79f0,ported,f4_ai::combat::tree::steps::Machine::step,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7be0,ported,f4_ai::combat::tree::thread::Thread::ascend,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7c10,ported,f4_ai::combat::tree::thread::Thread::ascend_to,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7c40,ported,f4_ai::combat::tree::thread::Thread::descend,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7c80,ported,f4_ai::combat::tree::thread::Thread::descend_to,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7cb0,ported,f4_ai::combat::tree::thread::Thread::restart,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7cf0,ported,f4_ai::combat::tree::Here::is_first_update,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7d20,ported,f4_ai::combat::tree::Here::is_after_child,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7d50,ported,f4_ai::combat::tree::thread::Machine::is_below,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7d80,ported,f4_ai::combat::tree::thread::Machine::are_related,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7de0,ported,f4_ai::combat::tree::thread::Machine::resume,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7e40,ported,f4_ai::combat::tree::thread::Machine::abort,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7ec0,ported,f4_ai::combat::tree::thread::Machine::suspend,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7f30,ported,f4_ai::combat::tree::thread::Machine::end_suspension,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7fd0,ported,f4_ai::combat::tree::thread::Thread::set_failed,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c7ff0,ported,f4_ai::combat::tree::Machine::find_at,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c8050,ported,f4_ai::combat::tree::save::Machine::save_sized,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c80b0,ported,f4_ai::combat::tree::save::Machine::load_sized,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c8190,ported,f4_ai::combat::tree::thread::Machine::mark_aborted,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c8200,ported,f4_ai::combat::tree::save::Machine::save_thread,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410c83c0,ported,f4_ai::combat::tree::save::Machine::load_thread,crates/f4-oracle/tests/combat_tree/walk.rs::saves_from_other_trees_are_read_as_far_as_possible
 0x1410c86f0,dropped,,nothing in the executable refers to it
 0x1410c8740,dropped,,nothing in the executable refers to it
 0x1410c87c0,dropped,,nothing in the executable refers to it
@@ -25726,7 +25726,7 @@ address,status,rust_path,note
 0x1410c8d90,dropped,,nothing in the executable refers to it
 0x1410c8dd0,dropped,,nothing in the executable refers to it
 0x1410c8ea0,dropped,,nothing in the executable refers to it
-0x1410c8f20,todo,,
+0x1410c8f20,ported,f4_ai::combat::tree::thread::Machine::add_thread_below,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410c8fa0,dropped,,nothing in the executable refers to it
 0x1410c8fe0,dropped,,nothing in the executable refers to it
 0x1410c9020,dropped,,nothing in the executable refers to it
@@ -25735,17 +25735,17 @@ address,status,rust_path,note
 0x1410c9230,generated,,
 0x1410c9390,dropped,,nothing in the executable refers to it
 0x1410c93e0,dropped,,nothing in the executable refers to it
-0x1410c9430,todo,,
-0x1410c94c0,todo,,
-0x1410c94f0,todo,,
-0x1410c9500,todo,,
+0x1410c9430,ported,f4_ai::combat::tree::outline::node,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c94c0,ported,f4_ai::combat::tree::outline::node,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c94f0,generated,f4_ai::combat::tree::outline::node,
+0x1410c9500,generated,f4_ai::combat::tree::outline::node,
 0x1410c9550,generated,,
-0x1410c9590,todo,,
-0x1410c95a0,todo,,
-0x1410c95f0,todo,,
-0x1410c96b0,todo,,
-0x1410c97a0,todo,,
-0x1410c9860,todo,,
+0x1410c9590,dropped,,says yes to everything; `Forest::new` checks each node
+0x1410c95a0,ported,f4_ai::combat::tree::outline::node,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c95f0,ported,f4_ai::combat::tree::outline::link,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c96b0,ported,f4_ai::combat::tree::outline::all,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410c97a0,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
+0x1410c9860,dropped,,"the fighter is passed in as the `Mind`, and not found through the thread that runs"
 0x1410c9930,dropped,,nothing in the executable refers to it
 0x1410c99b0,dropped,,nothing in the executable refers to it
 0x1410c9a40,dropped,,nothing in the executable refers to it
@@ -25755,7 +25755,7 @@ address,status,rust_path,note
 0x1410c9b90,dropped,,nothing in the executable refers to it
 0x1410c9bb0,dropped,,nothing in the executable refers to it
 0x1410c9bf0,dropped,,nothing in the executable refers to it
-0x1410c9c20,todo,,
+0x1410c9c20,generated,f4_ai::combat::tree::outline::node,
 0x1410c9cb0,dropped,,nothing in the executable refers to it
 0x1410c9cf0,generated,,
 0x1410c9d60,generated,,
@@ -25763,14 +25763,14 @@ address,status,rust_path,note
 0x1410c9e20,dropped,,nothing in the executable refers to it
 0x1410c9ee0,dropped,,nothing in the executable refers to it
 0x1410c9f30,dropped,,nothing in the executable refers to it
-0x1410c9f80,todo,,
-0x1410ca080,todo,,
-0x1410ca110,todo,,
-0x1410ca1b0,todo,,
-0x1410ca1e0,todo,,
-0x1410ca240,todo,,
-0x1410ca2e0,todo,,
-0x1410ca380,todo,,
+0x1410c9f80,ported,f4_ai::combat::tree::forest::Forest::new,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410ca080,ported,f4_ai::combat::tree::forest::Forest::root,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410ca110,ported,f4_ai::combat::tree::forest::Forest::root_named,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410ca1b0,ported,f4_ai::combat::tree::forest::Forest::root_named,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410ca1e0,ported,f4_ai::combat::tree::forest::Forest::new,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410ca240,ported,f4_ai::combat::tree::outline::all,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410ca2e0,dropped,,says yes to everything; `Forest::new` checks each node
+0x1410ca380,ported,f4_ai::combat::tree::outline::whole::combat,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1410ca520,dropped,,nothing in the executable refers to it
 0x1410ca5a0,dropped,,nothing in the executable refers to it
 0x1410ca630,dropped,,nothing in the executable refers to it
@@ -25784,8 +25784,8 @@ address,status,rust_path,note
 0x1410ca8f0,merged,,0x140010200
 0x1410caa60,dropped,,nothing in the executable refers to it
 0x1410caaf0,dropped,,nothing in the executable refers to it
-0x1410cab20,todo,,
-0x1410cab60,todo,,
+0x1410cab20,generated,f4_ai::combat::tree::forest::Forest,
+0x1410cab60,generated,f4_ai::combat::tree::node::Node,
 0x1410cab90,dropped,,nothing in the executable refers to it
 0x1410cabc0,dropped,,nothing in the executable refers to it
 0x1410cabf0,dropped,,nothing in the executable refers to it
@@ -25795,14 +25795,14 @@ address,status,rust_path,note
 0x1410cae10,merged,,0x140868790
 0x1410cae20,dropped,,nothing in the executable refers to it
 0x1410caf70,merged,,0x140011790
-0x1410cb080,todo,,
-0x1410cb0e0,todo,,
+0x1410cb080,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cb0e0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410cb120,dropped,,nothing in the executable refers to it
 0x1410cb180,generated,,
 0x1410cb220,dropped,,nothing in the executable refers to it
 0x1410cb280,merged,,0x140011ca0
 0x1410cb300,merged,,0x140875cc0
-0x1410cb410,todo,,
+0x1410cb410,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410cb480,generated,,
 0x1410cb590,merged,,0x14087b2c0
 0x1410cb5b0,dropped,,nothing in the executable refers to it
@@ -25815,40 +25815,40 @@ address,status,rust_path,note
 0x1410cb850,dropped,,nothing in the executable refers to it
 0x1410cb860,dropped,,nothing in the executable refers to it
 0x1410cb8b0,dropped,,nothing in the executable refers to it
-0x1410cb900,todo,,
+0x1410cb900,generated,f4_ai::combat::tree::node::Node,
 0x1410cb940,generated,,
-0x1410cb9a0,todo,,
+0x1410cb9a0,dropped,,"does nothing, or gives a field"
 0x1410cb9b0,dropped,,nothing in the executable refers to it
 0x1410cb9e0,todo,,
 0x1410cba70,todo,,
-0x1410cbb40,todo,,
-0x1410cbb80,todo,,
-0x1410cbbc0,todo,,
-0x1410cbbd0,todo,,
-0x1410cbbe0,todo,,
-0x1410cbbf0,todo,,
-0x1410cbc00,todo,,
-0x1410cbc10,todo,,
-0x1410cbc20,todo,,
+0x1410cbb40,ported,f4_ai::combat::tree::forest::Forest::place_of_child,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbb80,ported,f4_ai::combat::tree::forest::Forest::place_of_child,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbbc0,dropped,,"does nothing, or gives a field"
+0x1410cbbd0,dropped,,"does nothing, or gives a field"
+0x1410cbbe0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbbf0,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbc00,dropped,,"does nothing, or gives a field"
+0x1410cbc10,dropped,,"does nothing, or gives a field"
+0x1410cbc20,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1410cbc30,dropped,,nothing in the executable refers to it
-0x1410cbc40,todo,,
-0x1410cbc60,todo,,
-0x1410cbc80,todo,,
-0x1410cbca0,todo,,
-0x1410cbcc0,todo,,
-0x1410cbce0,todo,,
-0x1410cbd00,todo,,
-0x1410cbd20,todo,,
-0x1410cbd40,todo,,
-0x1410cbda0,todo,,
-0x1410cbdd0,todo,,
-0x1410cbde0,todo,,
-0x1410cbe00,todo,,
-0x1410cbe10,todo,,
-0x1410cbe60,todo,,
-0x1410cbec0,todo,,
-0x1410cbf20,todo,,
-0x1410cbf80,todo,,
+0x1410cbc40,dropped,,passes the call on to the node inside; a node has its value itself here
+0x1410cbc60,dropped,,passes the call on to the node inside; a node has its value itself here
+0x1410cbc80,dropped,,passes the call on to the node inside; a node has its value itself here
+0x1410cbca0,dropped,,passes the call on to the node inside; a node has its value itself here
+0x1410cbcc0,dropped,,passes the call on to the node inside; a node has its value itself here
+0x1410cbce0,dropped,,passes the call on to the node inside; a node has its value itself here
+0x1410cbd00,dropped,,passes the call on to the node inside; a node has its value itself here
+0x1410cbd20,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410cbd40,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbda0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbdd0,ported,f4_ai::combat::tree::steps::Machine::abort_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbde0,ported,f4_ai::combat::tree::forest::check,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410cbe00,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbe10,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbe60,dropped,,names the kind of a node for a comparison; the kinds are an enum here
+0x1410cbec0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410cbf20,ported,f4_ai::combat::tree::forest::Forest::new,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
+0x1410cbf80,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x1410cbff0,dropped,,nothing in the executable refers to it
 0x1410cc070,dropped,,nothing in the executable refers to it
 0x1410cc100,dropped,,nothing in the executable refers to it
@@ -25995,10 +25995,10 @@ address,status,rust_path,note
 0x1410d5300,dropped,,nothing in the executable refers to it
 0x1410d5350,dropped,,nothing in the executable refers to it
 0x1410d5380,dropped,,nothing in the executable refers to it
-0x1410d53c0,todo,,
+0x1410d53c0,generated,f4_ai::combat::tree::node::Node,
 0x1410d5400,dropped,,nothing in the executable refers to it
 0x1410d5440,dropped,,nothing in the executable refers to it
-0x1410d5480,todo,,
+0x1410d5480,generated,f4_ai::combat::tree::node::Node,
 0x1410d54e0,dropped,,nothing in the executable refers to it
 0x1410d5510,dropped,,nothing in the executable refers to it
 0x1410d5540,dropped,,nothing in the executable refers to it
@@ -26087,22 +26087,22 @@ address,status,rust_path,note
 0x1410d77c0,dropped,,nothing in the executable refers to it
 0x1410d77d0,generated,,
 0x1410d7840,generated,,
-0x1410d78b0,todo,,
+0x1410d78b0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410d7910,merged,,0x140896f90
-0x1410d79b0,todo,,
-0x1410d7a30,todo,,
+0x1410d79b0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410d7a30,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410d7a60,merged,,0x1410d7a30
 0x1410d7a90,todo,,
-0x1410d7b20,todo,,
-0x1410d7bb0,todo,,
+0x1410d7b20,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410d7bb0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410d7c10,todo,,
 0x1410d7c70,todo,,
 0x1410d7ce0,todo,,
-0x1410d7dc0,todo,,
+0x1410d7dc0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410d7e70,merged,,0x14086fe80
 0x1410d7e80,todo,,
 0x1410d7ee0,todo,,
-0x1410d7f30,todo,,
+0x1410d7f30,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410d7f60,merged,,0x14086fe70
 0x1410d7f70,merged,,0x140870210
 0x1410d7fe0,dropped,,nothing in the executable refers to it
@@ -26128,14 +26128,14 @@ address,status,rust_path,note
 0x1410d8650,merged,,0x140875cc0
 0x1410d86b0,merged,,0x140875cc0
 0x1410d8710,merged,,0x140875cc0
-0x1410d8770,todo,,
+0x1410d8770,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410d87e0,dropped,,nothing in the executable refers to it
 0x1410d8820,todo,,
 0x1410d8860,todo,,
 0x1410d8960,todo,,
 0x1410d89f0,todo,,
 0x1410d8a90,todo,,
-0x1410d8b00,todo,,
+0x1410d8b00,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410d8b60,merged,,0x140898970
 0x1410d8bc0,merged,,0x140886780
 0x1410d8d00,todo,,
@@ -26216,7 +26216,7 @@ address,status,rust_path,note
 0x1410dc9d0,dropped,,nothing in the executable refers to it
 0x1410dcab0,dropped,,nothing in the executable refers to it
 0x1410dcb20,dropped,,nothing in the executable refers to it
-0x1410dcb90,todo,,
+0x1410dcb90,ported,f4_ai::combat::tree::outline::act,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1410dcc00,dropped,,nothing in the executable refers to it
 0x1410dcc70,dropped,,nothing in the executable refers to it
 0x1410dcce0,dropped,,nothing in the executable refers to it
@@ -26304,24 +26304,24 @@ address,status,rust_path,note
 0x1410de890,merged,,0x140896f90
 0x1410de930,todo,,
 0x1410dea10,todo,,
-0x1410dead0,todo,,
+0x1410dead0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410deb50,merged,,0x1408971f0
-0x1410debe0,todo,,
+0x1410debe0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410dec30,merged,,0x14089bad0
 0x1410dec70,merged,,0x14088c910
 0x1410decb0,merged,,0x14088c910
 0x1410decf0,merged,,0x14088c910
 0x1410ded30,dropped,,nothing in the executable refers to it
-0x1410dedc0,todo,,
+0x1410dedc0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410dee40,merged,,0x1408700b0
-0x1410dee50,todo,,
+0x1410dee50,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410dee80,merged,,0x1408700b0
 0x1410dee90,merged,,0x1408700b0
 0x1410deea0,merged,,0x1408700b0
 0x1410deeb0,merged,,0x1408700b0
-0x1410deec0,todo,,
+0x1410deec0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410deef0,merged,,0x140870210
-0x1410def70,todo,,
+0x1410def70,ported,f4_ai::combat::tree::Here::place,crates/f4-ai/src/combat/tree/tests.rs::what_is_seized_comes_back
 0x1410defd0,dropped,,nothing in the executable refers to it
 0x1410df030,dropped,,nothing in the executable refers to it
 0x1410df090,dropped,,nothing in the executable refers to it
@@ -26343,20 +26343,20 @@ address,status,rust_path,note
 0x1410df5d0,merged,,0x140875cc0
 0x1410df630,merged,,0x140875cc0
 0x1410df690,merged,,0x140875cc0
-0x1410df6f0,todo,,
+0x1410df6f0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410df750,merged,,0x140898660
-0x1410df7a0,todo,,
+0x1410df7a0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410df800,merged,,0x140876540
 0x1410df810,merged,,0x140876540
 0x1410df820,dropped,,nothing in the executable refers to it
 0x1410df830,todo,,
 0x1410df900,merged,,0x1408775a0
-0x1410df930,todo,,
+0x1410df930,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410df990,merged,,0x1408775a0
 0x1410df9c0,merged,,0x1408775a0
 0x1410df9f0,merged,,0x1408775a0
 0x1410dfa20,merged,,0x1408775a0
-0x1410dfa50,todo,,
+0x1410dfa50,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410dfad0,todo,,
 0x1410dfbc0,merged,,0x14087b280
 0x1410dfbe0,merged,,0x14087b470
@@ -26432,7 +26432,7 @@ address,status,rust_path,note
 0x1410e50a0,dropped,,nothing in the executable refers to it
 0x1410e5170,dropped,,nothing in the executable refers to it
 0x1410e52d0,dropped,,nothing in the executable refers to it
-0x1410e5330,todo,,
+0x1410e5330,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x1410e53f0,dropped,,nothing in the executable refers to it
 0x1410e54f0,dropped,,nothing in the executable refers to it
 0x1410e5550,dropped,,nothing in the executable refers to it
@@ -26671,19 +26671,19 @@ address,status,rust_path,note
 0x1410ec6d0,dropped,,nothing in the executable refers to it
 0x1410ec6e0,merged,,0x140896f90
 0x1410ec780,merged,,0x1408859f0
-0x1410ec840,todo,,
-0x1410ec8a0,todo,,
+0x1410ec840,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410ec8a0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410ec900,merged,,0x140885b60
 0x1410ec980,todo,,
 0x1410ec9f0,merged,,0x14086f440
 0x1410eca50,todo,,
 0x1410ecac0,todo,,
 0x1410ecb40,dropped,,nothing in the executable refers to it
-0x1410ecbc0,todo,,
-0x1410ecc40,todo,,
+0x1410ecbc0,ported,f4_ai::combat::tree::Machine::tell_frame,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410ecc40,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410eccc0,merged,,0x1408700d0
 0x1410eccd0,merged,,0x140885e00
-0x1410ecd00,todo,,
+0x1410ecd00,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410ecd30,todo,,
 0x1410ecda0,merged,,0x1410ecd00
 0x1410ecdd0,merged,,0x1410ecd00
@@ -26769,7 +26769,7 @@ address,status,rust_path,note
 0x1410ef090,merged,,0x140876d90
 0x1410ef120,dropped,,nothing in the executable refers to it
 0x1410ef160,todo,,
-0x1410ef270,todo,,
+0x1410ef270,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410ef300,merged,,0x140886700
 0x1410ef370,todo,,
 0x1410ef3f0,todo,,
@@ -26792,7 +26792,7 @@ address,status,rust_path,note
 0x1410f0250,merged,,0x14087a000
 0x1410f0300,dropped,,nothing in the executable refers to it
 0x1410f0360,todo,,
-0x1410f03b0,todo,,
+0x1410f03b0,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410f0420,merged,,0x14087b2a0
 0x1410f0440,merged,,0x14087b2c0
 0x1410f0460,todo,,
@@ -26828,8 +26828,8 @@ address,status,rust_path,note
 0x1410f1240,merged,,0x14087e9e0
 0x1410f1250,dropped,,nothing in the executable refers to it
 0x1410f12a0,dropped,,nothing in the executable refers to it
-0x1410f1300,todo,,
-0x1410f1390,todo,,
+0x1410f1300,ported,f4_ai::combat::tree::steps::Machine::update_choice,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1410f1390,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410f1420,merged,,0x14087f1b0
 0x1410f1430,merged,,0x14087f1b0
 0x1410f1440,merged,,0x14087f1b0
@@ -26959,7 +26959,7 @@ address,status,rust_path,note
 0x1410f5ea0,merged,,0x140868760
 0x1410f5ed0,merged,,0x140868760
 0x1410f5f00,merged,,0x140868760
-0x1410f5f30,todo,,
+0x1410f5f30,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1410f5fb0,todo,,
 0x1410f6070,todo,,
 0x1410f6150,merged,,0x14089bad0
@@ -27005,7 +27005,7 @@ address,status,rust_path,note
 0x1410f7010,merged,,0x1408991c0
 0x1410f7050,merged,,0x1408991c0
 0x1410f7090,merged,,0x14087b470
-0x1410f70a0,todo,,
+0x1410f70a0,dropped,,does nothing; `Mind::update_context` does the same by default
 0x1410f70b0,merged,,0x14087f1b0
 0x1410f70c0,merged,,0x14087f1b0
 0x1410f70d0,merged,,0x14087f1b0
@@ -27092,7 +27092,7 @@ address,status,rust_path,note
 0x1410fd660,todo,,
 0x1410fd840,todo,,
 0x1410fda20,dropped,,nothing in the executable refers to it
-0x1410fdab0,todo,,
+0x1410fdab0,ported,f4_ai::combat::tree::outline::context,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1410fdb30,dropped,,nothing in the executable refers to it
 0x1410fdc10,todo,,
 0x1410fdcb0,dropped,,nothing in the executable refers to it
@@ -27228,7 +27228,7 @@ address,status,rust_path,note
 0x141101f90,merged,,0x14086f960
 0x141101fe0,merged,,0x14086f500
 0x141102040,dropped,,nothing in the executable refers to it
-0x1411020f0,todo,,
+0x1411020f0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141102170,merged,,0x1408700b0
 0x141102180,merged,,0x140870190
 0x1411021c0,merged,,0x14086ff90
@@ -27240,7 +27240,7 @@ address,status,rust_path,note
 0x141102300,dropped,,nothing in the executable refers to it
 0x141102310,merged,,0x14101df10
 0x141102320,dropped,,nothing in the executable refers to it
-0x141102350,todo,,
+0x141102350,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x1411023b0,dropped,,nothing in the executable refers to it
 0x141102410,dropped,,nothing in the executable refers to it
 0x141102470,dropped,,nothing in the executable refers to it
@@ -27677,7 +27677,7 @@ address,status,rust_path,note
 0x141112020,merged,,0x14086f500
 0x141112080,merged,,0x14086f440
 0x1411120e0,dropped,,nothing in the executable refers to it
-0x1411121a0,todo,,
+0x1411121a0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411121f0,merged,,0x14086ff90
 0x141112230,merged,,0x14086fea0
 0x141112290,merged,,0x14086ff90
@@ -28387,9 +28387,9 @@ address,status,rust_path,note
 0x14112e6f0,merged,,0x1410cb0e0
 0x14112e720,merged,,0x14086fe80
 0x14112e730,merged,,0x1410cb0e0
-0x14112e760,todo,,
-0x14112e7c0,todo,,
-0x14112e820,todo,,
+0x14112e760,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14112e7c0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14112e820,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14112e860,merged,,0x140870210
 0x14112e8d0,dropped,,nothing in the executable refers to it
 0x14112e950,dropped,,nothing in the executable refers to it
@@ -28574,7 +28574,7 @@ address,status,rust_path,note
 0x141134bb0,merged,,0x140877260
 0x141134c20,todo,,
 0x141134c80,todo,,
-0x141134cf0,todo,,
+0x141134cf0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141134d60,merged,,0x140877970
 0x141134e00,merged,,0x140877970
 0x141134ea0,merged,,0x140877970
@@ -28862,7 +28862,7 @@ address,status,rust_path,note
 0x141141fa0,dropped,,nothing in the executable refers to it
 0x141142000,merged,,0x141016050
 0x1411420b0,dropped,,nothing in the executable refers to it
-0x141142170,todo,,
+0x141142170,dropped,,settings are numbers in the structs that need them
 0x141142180,todo,,
 0x141142380,dropped,,nothing in the executable refers to it
 0x1411423a0,dropped,,nothing in the executable refers to it
@@ -29099,12 +29099,12 @@ address,status,rust_path,note
 0x141148d50,merged,,0x140011910
 0x141148d70,merged,,0x140011910
 0x141148d90,merged,,0x14088c600
-0x141148da0,todo,,
-0x141148e00,todo,,
+0x141148da0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141148e00,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141148e60,merged,,0x140896f90
 0x141148f00,todo,,
 0x141148f80,todo,,
-0x141149030,todo,,
+0x141149030,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141149090,todo,,
 0x1411490f0,todo,,
 0x141149140,todo,,
@@ -29224,8 +29224,8 @@ address,status,rust_path,note
 0x14114c160,merged,,0x140876d90
 0x14114c1f0,merged,,0x141114830
 0x14114c2b0,todo,,
-0x14114c3e0,todo,,
-0x14114c430,todo,,
+0x14114c3e0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14114c430,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14114c490,todo,,
 0x14114c510,todo,,
 0x14114c570,merged,,0x14114c510
@@ -29234,7 +29234,7 @@ address,status,rust_path,note
 0x14114c670,todo,,
 0x14114c720,merged,,0x1410d8b00
 0x14114c780,merged,,0x1408775a0
-0x14114c7b0,todo,,
+0x14114c7b0,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14114c810,merged,,0x140877970
 0x14114c8b0,dropped,,nothing in the executable refers to it
 0x14114c8f0,merged,,0x141104410
@@ -29299,8 +29299,8 @@ address,status,rust_path,note
 0x14114e3f0,dropped,,nothing in the executable refers to it
 0x14114e440,dropped,,nothing in the executable refers to it
 0x14114e4a0,merged,,0x140886c20
-0x14114e530,todo,,
-0x14114e590,todo,,
+0x14114e530,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14114e590,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14114e5f0,merged,,0x14087f180
 0x14114e620,merged,,0x14087f1b0
 0x14114e630,merged,,0x14087f1b0
@@ -29311,7 +29311,7 @@ address,status,rust_path,note
 0x14114e6a0,merged,,0x14087f1b0
 0x14114e6b0,merged,,0x14087f1b0
 0x14114e6c0,merged,,0x14087f1b0
-0x14114e6d0,todo,,
+0x14114e6d0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14114e6e0,dropped,,nothing in the executable refers to it
 0x14114e6f0,merged,,0x140886da0
 0x14114e720,merged,,0x14087f540
@@ -29401,7 +29401,7 @@ address,status,rust_path,note
 0x141154a60,dropped,,nothing in the executable refers to it
 0x141154aa0,dropped,,nothing in the executable refers to it
 0x141154ae0,dropped,,nothing in the executable refers to it
-0x141154b00,todo,,
+0x141154b00,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x141154b40,dropped,,nothing in the executable refers to it
 0x141154b60,dropped,,nothing in the executable refers to it
 0x141154ba0,dropped,,nothing in the executable refers to it
@@ -29422,7 +29422,7 @@ address,status,rust_path,note
 0x141155200,dropped,,nothing in the executable refers to it
 0x141155300,dropped,,nothing in the executable refers to it
 0x141155400,dropped,,nothing in the executable refers to it
-0x1411554f0,todo,,
+0x1411554f0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141155550,dropped,,nothing in the executable refers to it
 0x1411555a0,dropped,,nothing in the executable refers to it
 0x141155630,dropped,,nothing in the executable refers to it
@@ -29592,14 +29592,14 @@ address,status,rust_path,note
 0x141159800,merged,,0x140011910
 0x141159820,dropped,,nothing in the executable refers to it
 0x141159830,generated,,
-0x141159880,todo,,
-0x141159900,todo,,
-0x141159970,todo,,
-0x1411599f0,todo,,
+0x141159880,ported,f4_ai::combat::tree::choose::Machine::choose_next,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141159900,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141159970,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411599f0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141159a40,todo,,
 0x141159ab0,merged,,0x141159a40
-0x141159b20,todo,,
-0x141159ba0,todo,,
+0x141159b20,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141159ba0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141159bf0,merged,,0x14086f960
 0x141159c40,todo,,
 0x141159cd0,todo,,
@@ -29609,16 +29609,16 @@ address,status,rust_path,note
 0x141159e60,merged,,0x14086f960
 0x141159eb0,todo,,
 0x141159f20,merged,,0x14088c910
-0x141159f60,todo,,
+0x141159f60,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141159f70,merged,,0x140870190
 0x141159fb0,merged,,0x14086fe80
-0x141159fc0,todo,,
-0x14115a020,todo,,
+0x141159fc0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14115a020,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14115a090,merged,,0x141159fc0
 0x14115a0f0,merged,,0x141159fc0
 0x14115a150,merged,,0x14086ff90
 0x14115a190,merged,,0x140870190
-0x14115a1d0,todo,,
+0x14115a1d0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14115a240,merged,,0x1408700b0
 0x14115a250,dropped,,nothing in the executable refers to it
 0x14115a260,dropped,,nothing in the executable refers to it
@@ -29639,7 +29639,7 @@ address,status,rust_path,note
 0x14115a7e0,todo,,
 0x14115a820,merged,,0x140875a80
 0x14115a880,merged,,0x140875a80
-0x14115a8e0,todo,,
+0x14115a8e0,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x14115a940,merged,,0x140875cc0
 0x14115a9a0,merged,,0x140875cc0
 0x14115aa00,merged,,0x140875cc0
@@ -29651,11 +29651,11 @@ address,status,rust_path,note
 0x14115ac40,merged,,0x140875cc0
 0x14115aca0,merged,,0x140875cc0
 0x14115ad00,merged,,0x140875cc0
-0x14115ad60,todo,,
-0x14115ada0,todo,,
-0x14115add0,todo,,
+0x14115ad60,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14115ada0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14115add0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14115ae10,dropped,,nothing in the executable refers to it
-0x14115ae50,todo,,
+0x14115ae50,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14115aed0,merged,,0x1411041b0
 0x14115af50,todo,,
 0x14115aff0,todo,,
@@ -29667,7 +29667,7 @@ address,status,rust_path,note
 0x14115b2e0,todo,,
 0x14115b360,merged,,0x1408775a0
 0x14115b3f0,dropped,,nothing in the executable refers to it
-0x14115b450,todo,,
+0x14115b450,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14115b4b0,merged,,0x140886aa0
 0x14115b4d0,merged,,0x14087b2c0
 0x14115b4f0,merged,,0x14087b340
@@ -29680,7 +29680,7 @@ address,status,rust_path,note
 0x14115b720,merged,,0x14087b470
 0x14115b730,todo,,
 0x14115b750,dropped,,nothing in the executable refers to it
-0x14115b7a0,todo,,
+0x14115b7a0,ported,f4_ai::combat::tree::steps::Machine::update_choice,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14115b7f0,merged,,0x14087f1c0
 0x14115b850,merged,,0x14087f1b0
 0x14115b860,merged,,0x14087f1b0
@@ -29728,13 +29728,13 @@ address,status,rust_path,note
 0x14115cb60,dropped,,nothing in the executable refers to it
 0x14115cbb0,merged,,0x1400014f0
 0x14115cc40,dropped,,nothing in the executable refers to it
-0x14115cc80,todo,,
+0x14115cc80,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x14115cce0,dropped,,nothing in the executable refers to it
-0x14115cd20,todo,,
+0x14115cd20,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x14115cd80,dropped,,nothing in the executable refers to it
 0x14115cda0,dropped,,nothing in the executable refers to it
 0x14115cdc0,dropped,,nothing in the executable refers to it
-0x14115ce00,todo,,
+0x14115ce00,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x14115ce30,dropped,,nothing in the executable refers to it
 0x14115ce70,dropped,,nothing in the executable refers to it
 0x14115ce90,dropped,,nothing in the executable refers to it
@@ -29791,11 +29791,11 @@ address,status,rust_path,note
 0x14115e320,dropped,,nothing in the executable refers to it
 0x14115e380,merged,,0x140875cc0
 0x14115e3e0,merged,,0x140875cc0
-0x14115e440,todo,,
-0x14115e4a0,todo,,
-0x14115e4c0,todo,,
-0x14115e4e0,todo,,
-0x14115e520,todo,,
+0x14115e440,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14115e4a0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14115e4c0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14115e4e0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x14115e520,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14115e550,merged,,0x1408775a0
 0x14115e580,merged,,0x1411041b0
 0x14115e600,merged,,0x14087b470
@@ -29849,7 +29849,7 @@ address,status,rust_path,note
 0x141161530,merged,,0x1400014f0
 0x141161760,dropped,,nothing in the executable refers to it
 0x1411617c0,todo,,
-0x141161820,todo,,
+0x141161820,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x141161880,dropped,,nothing in the executable refers to it
 0x1411618e0,dropped,,nothing in the executable refers to it
 0x1411619f0,dropped,,nothing in the executable refers to it
@@ -30137,7 +30137,7 @@ address,status,rust_path,note
 0x14116bde0,dropped,,nothing in the executable refers to it
 0x14116be90,merged,,0x14086fbb0
 0x14116bee0,merged,,0x14086fdf0
-0x14116bf60,todo,,
+0x14116bf60,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14116bfa0,merged,,0x14116bf60
 0x14116bfe0,merged,,0x1408700b0
 0x14116bff0,merged,,0x140897a70
@@ -30347,7 +30347,7 @@ address,status,rust_path,note
 0x141173950,merged,,0x14085c8c0
 0x141173a10,merged,,0x14085c8c0
 0x141173cd0,merged,,0x14085d480
-0x141173d50,todo,,
+0x141173d50,ported,f4_ai::combat::tree::Machine::tell,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141173dd0,merged,,0x14085d480
 0x141173e90,dropped,,nothing in the executable refers to it
 0x141173ee0,merged,,0x1410cab60
@@ -30605,7 +30605,7 @@ address,status,rust_path,note
 0x14117be20,merged,,0x140011910
 0x14117be40,dropped,,nothing in the executable refers to it
 0x14117be50,dropped,,nothing in the executable refers to it
-0x14117be80,todo,,
+0x14117be80,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14117bee0,merged,,0x140885b60
 0x14117bf60,todo,,
 0x14117bff0,merged,,0x14086f960
@@ -30616,7 +30616,7 @@ address,status,rust_path,note
 0x14117c1d0,todo,,
 0x14117c220,merged,,0x14086fbb0
 0x14117c270,merged,,0x140885e00
-0x14117c2a0,todo,,
+0x14117c2a0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x14117c2d0,merged,,0x140870190
 0x14117c310,merged,,0x140885dc0
 0x14117c350,merged,,0x140885dc0
@@ -30934,13 +30934,13 @@ address,status,rust_path,note
 0x141186420,dropped,,nothing in the executable refers to it
 0x141186440,dropped,,nothing in the executable refers to it
 0x141186460,dropped,,nothing in the executable refers to it
-0x141186480,todo,,
+0x141186480,ported,f4_ai::combat::tree::outline::with_value,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1411864a0,dropped,,nothing in the executable refers to it
-0x1411864c0,todo,,
+0x1411864c0,ported,f4_ai::combat::tree::outline::with_value,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1411865d0,dropped,,nothing in the executable refers to it
 0x1411866d0,dropped,,nothing in the executable refers to it
 0x1411867d0,dropped,,nothing in the executable refers to it
-0x1411868d0,todo,,
+0x1411868d0,ported,f4_ai::combat::tree::outline::with_value,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1411869d0,dropped,,nothing in the executable refers to it
 0x141186ad0,dropped,,nothing in the executable refers to it
 0x141186b40,dropped,,nothing in the executable refers to it
@@ -30985,21 +30985,21 @@ address,status,rust_path,note
 0x141187ca0,merged,,0x140868760
 0x141187cd0,dropped,,nothing in the executable refers to it
 0x141187ce0,todo,,
-0x141187d50,todo,,
+0x141187d50,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141187db0,merged,,0x14115e1f0
 0x141187df0,todo,,
 0x141187e20,merged,,0x1408700b0
 0x141187e30,dropped,,nothing in the executable refers to it
 0x141187e90,dropped,,nothing in the executable refers to it
-0x141187ef0,todo,,
+0x141187ef0,ported,f4_ai::combat::tree::Here::running_child,crates/f4-ai/src/combat/tree/tests.rs::another_child_takes_over_when_its_turn_comes
 0x141187f50,merged,,0x140875cc0
 0x141187fb0,merged,,0x140875cc0
-0x141188010,todo,,
-0x141188070,todo,,
-0x1411880a0,todo,,
-0x1411880f0,todo,,
-0x141188120,todo,,
-0x141188150,todo,,
+0x141188010,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141188070,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411880a0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411880f0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141188120,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141188150,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141188180,todo,,
 0x1411881b0,todo,,
 0x141188240,merged,,0x1408775a0
@@ -31138,7 +31138,7 @@ address,status,rust_path,note
 0x1411903e0,dropped,,nothing in the executable refers to it
 0x1411904b0,dropped,,nothing in the executable refers to it
 0x1411905a0,dropped,,nothing in the executable refers to it
-0x1411905f0,todo,,
+0x1411905f0,ported,f4_ai::combat::tree::choose::Machine::test,crates/f4-ai/src/combat/tree/tests.rs::tests_are_put_together
 0x141190630,dropped,,nothing in the executable refers to it
 0x141190710,dropped,,nothing in the executable refers to it
 0x141190770,dropped,,nothing in the executable refers to it
@@ -31166,10 +31166,10 @@ address,status,rust_path,note
 0x1411914e0,dropped,,nothing in the executable refers to it
 0x1411916f0,dropped,,nothing in the executable refers to it
 0x141191820,dropped,,nothing in the executable refers to it
-0x141191950,todo,,
+0x141191950,ported,f4_ai::combat::tree::outline::conditional,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1411919e0,dropped,,nothing in the executable refers to it
 0x141191a60,dropped,,nothing in the executable refers to it
-0x141191ad0,todo,,
+0x141191ad0,ported,f4_ai::combat::tree::outline::act,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x141191b60,dropped,,nothing in the executable refers to it
 0x141191bd0,dropped,,nothing in the executable refers to it
 0x141191c40,dropped,,nothing in the executable refers to it
@@ -31198,7 +31198,7 @@ address,status,rust_path,note
 0x141192640,dropped,,nothing in the executable refers to it
 0x141192690,dropped,,nothing in the executable refers to it
 0x1411926c0,dropped,,nothing in the executable refers to it
-0x141192700,todo,,
+0x141192700,generated,f4_ai::combat::tree::node::Node,
 0x141192750,dropped,,nothing in the executable refers to it
 0x141192780,dropped,,nothing in the executable refers to it
 0x1411927b0,dropped,,nothing in the executable refers to it
@@ -31282,7 +31282,7 @@ address,status,rust_path,note
 0x1411940e0,merged,,0x140896f90
 0x141194180,todo,,
 0x141194260,todo,,
-0x141194320,todo,,
+0x141194320,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141194380,todo,,
 0x141194420,merged,,0x14086f500
 0x141194480,merged,,0x14086f960
@@ -31294,8 +31294,8 @@ address,status,rust_path,note
 0x141194730,merged,,0x1408700d0
 0x141194740,merged,,0x14086ff90
 0x141194780,merged,,0x140885dc0
-0x1411947c0,todo,,
-0x141194800,todo,,
+0x1411947c0,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x141194800,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141194840,merged,,0x140885dc0
 0x141194880,merged,,0x140870210
 0x1411948f0,dropped,,nothing in the executable refers to it
@@ -31318,8 +31318,8 @@ address,status,rust_path,note
 0x141194f70,merged,,0x140875cc0
 0x141194fd0,merged,,0x140875cc0
 0x141195030,merged,,0x140875cc0
-0x141195090,todo,,
-0x1411950d0,todo,,
+0x141195090,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411950d0,ported,f4_ai::combat::tree::choose::Machine::whole_value,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x141195110,todo,,
 0x141195130,dropped,,nothing in the executable refers to it
 0x141195160,dropped,,nothing in the executable refers to it
@@ -31997,15 +31997,15 @@ address,status,rust_path,note
 0x1411adb90,merged,,0x140011910
 0x1411adbb0,merged,,0x140011910
 0x1411adbd0,merged,,0x140011910
-0x1411adbf0,todo,,
-0x1411adc90,todo,,
-0x1411add00,todo,,
-0x1411add80,todo,,
-0x1411ade00,todo,,
-0x1411ade80,todo,,
-0x1411adee0,todo,,
+0x1411adbf0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411adc90,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411add00,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411add80,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411ade00,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411ade80,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
+0x1411adee0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411adf40,todo,,
-0x1411adfb0,todo,,
+0x1411adfb0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411ae010,merged,,0x1411adee0
 0x1411ae070,todo,,
 0x1411ae0d0,todo,,
@@ -32013,7 +32013,7 @@ address,status,rust_path,note
 0x1411ae210,todo,,
 0x1411ae2c0,merged,,0x14086ff90
 0x1411ae300,merged,,0x140870190
-0x1411ae340,todo,,
+0x1411ae340,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411ae380,todo,,
 0x1411ae3e0,todo,,
 0x1411ae410,todo,,
@@ -32194,7 +32194,7 @@ address,status,rust_path,note
 0x1411b3780,merged,,0x140875cc0
 0x1411b37e0,merged,,0x140875cc0
 0x1411b3840,merged,,0x140875cc0
-0x1411b38a0,todo,,
+0x1411b38a0,dropped,,names the kind of a node for a comparison; the kinds are an enum here
 0x1411b3900,merged,,0x1408764c0
 0x1411b3910,merged,,0x1408764c0
 0x1411b3920,merged,,0x1408764c0
@@ -32207,12 +32207,12 @@ address,status,rust_path,note
 0x1411b40f0,merged,,0x1411b4080
 0x1411b4160,merged,,0x1411b4080
 0x1411b41d0,merged,,0x1411b4080
-0x1411b4260,todo,,
+0x1411b4260,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411b4320,merged,,0x141104230
 0x1411b43c0,merged,,0x1411041b0
 0x1411b4440,todo,,
 0x1411b44f0,todo,,
-0x1411b4590,todo,,
+0x1411b4590,ported,f4_ai::combat::tree::save::Machine::load_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411b45f0,todo,,
 0x1411b4670,merged,,0x1411041b0
 0x1411b46f0,merged,,0x140877970
@@ -32348,7 +32348,7 @@ address,status,rust_path,note
 0x1411b95b0,dropped,,nothing in the executable refers to it
 0x1411b9600,dropped,,nothing in the executable refers to it
 0x1411b9650,dropped,,nothing in the executable refers to it
-0x1411b96b0,todo,,
+0x1411b96b0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411b9730,merged,,0x14087f1b0
 0x1411b9740,merged,,0x14087f1b0
 0x1411b9750,merged,,0x14087f1b0
@@ -32356,7 +32356,7 @@ address,status,rust_path,note
 0x1411b9770,merged,,0x14087f1b0
 0x1411b9780,merged,,0x14087f1b0
 0x1411b9790,merged,,0x14087f1b0
-0x1411b97a0,todo,,
+0x1411b97a0,ported,f4_ai::combat::tree::steps::Machine::update_node,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411b9830,merged,,0x140886da0
 0x1411b9860,merged,,0x14087f5e0
 0x1411b9890,merged,,0x14087f5e0
@@ -32499,7 +32499,7 @@ address,status,rust_path,note
 0x1411c5810,dropped,,nothing in the executable refers to it
 0x1411c58c0,merged,,0x141186480
 0x1411c58e0,dropped,,nothing in the executable refers to it
-0x1411c5900,todo,,
+0x1411c5900,ported,f4_ai::combat::tree::outline::with_value,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x1411c59f0,dropped,,nothing in the executable refers to it
 0x1411c5ae0,dropped,,nothing in the executable refers to it
 0x1411c5b30,dropped,,nothing in the executable refers to it
@@ -32860,9 +32860,9 @@ address,status,rust_path,note
 0x1411d01e0,dropped,,nothing in the executable refers to it
 0x1411d0210,dropped,,nothing in the executable refers to it
 0x1411d0270,merged,,0x141159880
-0x1411d02f0,todo,,
+0x1411d02f0,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411d0390,merged,,0x140896f90
-0x1411d0430,todo,,
+0x1411d0430,ported,f4_ai::combat::tree::steps::Machine::begin,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411d04d0,todo,,
 0x1411d0580,todo,,
 0x1411d0600,todo,,
@@ -32885,7 +32885,7 @@ address,status,rust_path,note
 0x1411d0d80,merged,,0x14086fbb0
 0x1411d0dd0,merged,,0x14086fbb0
 0x1411d0e20,merged,,0x14086fbb0
-0x1411d0e70,todo,,
+0x1411d0e70,ported,f4_ai::combat::tree::steps::Machine::exit,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411d0f20,merged,,0x1408700b0
 0x1411d0f30,merged,,0x141159f60
 0x1411d0f40,todo,,
@@ -33034,7 +33034,7 @@ address,status,rust_path,note
 0x1411d52c0,merged,,0x14087a000
 0x1411d5320,merged,,0x14087a000
 0x1411d5380,merged,,0x14087a000
-0x1411d5420,todo,,
+0x1411d5420,ported,f4_ai::combat::tree::save::Machine::save_state,crates/f4-oracle/tests/combat_tree/walk.rs::both_walk_through_the_same_nodes_in_the_same_frames
 0x1411d5480,merged,,0x14087b280
 0x1411d54a0,merged,,0x14087b470
 0x1411d54b0,merged,,0x14115b450
@@ -39757,7 +39757,7 @@ address,status,rust_path,note
 0x142abc210,dropped,,nothing in the executable refers to it
 0x142abc220,dropped,,nothing in the executable refers to it
 0x142abc230,generated,,
-0x142abc240,todo,,
+0x142abc240,ported,f4_ai::combat::tree::outline::all,crates/f4-oracle/tests/combat_tree/built.rs::trees_are_those_that_the_game_builds
 0x142abc280,generated,,
 0x142abc2a0,generated,,
 0x142abc2c0,generated,,
