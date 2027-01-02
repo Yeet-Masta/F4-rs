@@ -22,7 +22,7 @@ mod plate;
 pub mod solid;
 mod touch;
 
-use std::mem;
+use std::{mem, sync::Arc};
 
 pub use self::{
     pieces::PieceKey,
@@ -41,7 +41,7 @@ use super::{
     quality::{Care, Quality},
     touches::Touches,
 };
-use crate::{BodyKey, shape::Shape};
+use crate::{BodyKey, query::Hit, shape::Shape};
 
 /// All pairs of bodies that are near each other.
 #[derive(Clone, Debug, Default)]
@@ -89,6 +89,26 @@ impl Contacts {
     /// Lets go of what was worked out for shapes that no body has any more.
     pub(super) fn clean(&mut self) {
         self.pieces.clean();
+    }
+
+    /// Which piece of a body a question has hit. Two triangles can be one.
+    pub(super) fn piece_of(&mut self, shape: &Arc<Shape>, hit: &Hit) -> PieceKey {
+        let triangles = |shape: &Shape| match shape {
+            Shape::Mesh(mesh) => mesh.triangles.len() as u32,
+            _ => 0,
+        };
+        let piece = match (hit.triangle, hit.solid) {
+            (Some(triangle), _) => triangle,
+            (None, None) => 0,
+            (None, Some(solid)) => {
+                let part = hit.part.and_then(|part| match &**shape {
+                    Shape::Compound(parts) => parts.get(part as usize).map(|part| &*part.shape),
+                    _ => None,
+                });
+                triangles(part.unwrap_or(shape)) + solid
+            }
+        };
+        self.pieces.key(shape, hit.part, piece)
     }
 
     /// What touches in this step, in the order in which the solver takes it. Triggers touch nothing.

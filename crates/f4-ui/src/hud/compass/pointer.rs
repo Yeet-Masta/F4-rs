@@ -77,7 +77,7 @@ impl Pointer {
         &mut self,
         marker: &Marker,
         settings: &Settings,
-        shows_cockpit: bool,
+        sees_cockpit: bool,
         movie: &mut dyn Movie,
         game: &mut dyn Calls,
     ) {
@@ -86,7 +86,7 @@ impl Pointer {
         let has_moved = change(&mut self.distance_squared, marker.distance_squared) || has_new_frame;
         self.has_new_color |= change(&mut self.warns, marker.is_hostile);
         let has_new_symbol = change(&mut self.symbol, marker.symbol());
-        let has_new_detail = change(&mut self.detail, marker.detail(shows_cockpit)) || has_new_frame || has_new_symbol;
+        let has_new_detail = change(&mut self.detail, marker.detail(sees_cockpit)) || has_new_frame || has_new_symbol;
 
         if has_new_frame {
             self.clip.stop_at(movie, self.frame, game);
@@ -117,7 +117,7 @@ impl Pointer {
             picture.align(movie, Line::Bottom, settings.strip.picture_bottom);
         }
         if has_moved && has_distance {
-            self.show_distance(marker, &icon, settings, shows_cockpit, movie);
+            self.show_distance(marker, &icon, settings, sees_cockpit, movie);
         }
     }
 
@@ -127,7 +127,7 @@ impl Pointer {
         marker: &Marker,
         icon: &Clip,
         settings: &Settings,
-        shows_cockpit: bool,
+        sees_cockpit: bool,
         movie: &mut dyn Movie,
     ) {
         /// There is only room for two digits.
@@ -135,7 +135,7 @@ impl Pointer {
 
         if let Some(field) = icon.part(movie, "Distance_tf") {
             let distance = marker.distance as i64;
-            let text = if distance <= MOST && !shows_cockpit { format!("{distance:02}") } else { String::new() };
+            let text = if distance <= MOST && !sees_cockpit { format!("{distance:02}") } else { String::new() };
             movie.set_member(field.object(), "autoSize", "center".into());
             field.show_text(movie, &text);
         }

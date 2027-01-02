@@ -121,6 +121,15 @@ struct Heard {
     distance_squared: f32,
 }
 
+/// Whether one sees a subtitle of more than two lines, which needs the place of the compass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LongSubtitle(pub bool);
+
+/// Whether one sees a subtitle that is wider than the movie has it at first. It needs the place of the meters beside it: for
+/// health and action points, and of the warning that the player is tired.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WideSubtitle(pub bool);
+
 /// What people say now, of which one line is shown.
 #[derive(Debug, Default)]
 pub struct Subtitles {
@@ -128,10 +137,8 @@ pub struct Subtitles {
     /// Who says the one that is shown. They keep their place against others who are as far away.
     speaker: Option<ReferenceKey>,
     shown: Fact<Subtitle>,
-    /// Whether one sees more than two lines.
-    pub(super) is_long: bool,
-    /// Whether one sees one that is wider than the movie has it at first.
-    pub(super) is_wide: bool,
+    long: Fact<LongSubtitle>,
+    wide: Fact<WideSubtitle>,
 }
 
 impl Subtitles {
@@ -140,15 +147,20 @@ impl Subtitles {
         &self.shown
     }
 
-    /// Whether one sees a subtitle of more than two lines. The compass has to know.
-    pub fn is_long(&self) -> bool {
-        self.is_long
+    /// Whether one sees a long one.
+    pub fn long(&self) -> &Fact<LongSubtitle> {
+        &self.long
     }
 
-    /// Whether one sees a subtitle that is wider than usual. The meters for health, radiation and action points have to
-    /// know, and so has the warning about fatigue.
-    pub fn is_wide(&self) -> bool {
-        self.is_wide
+    /// Whether one sees a wide one.
+    pub fn wide(&self) -> &Fact<WideSubtitle> {
+        &self.wide
+    }
+
+    /// Takes over how the movie shows it.
+    fn set_size(&mut self, is_long: bool, is_wide: bool) {
+        self.long.update(LongSubtitle(is_long));
+        self.wide.update(WideSubtitle(is_wide));
     }
 
     /// Somebody says something, if the player wants to read it.

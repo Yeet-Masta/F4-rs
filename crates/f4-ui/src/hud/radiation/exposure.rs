@@ -66,18 +66,17 @@ pub struct Situation {
     pub wears_power_armor: bool,
     /// See [`RadiationShare`].
     pub share: f32,
+    /// Whether the sound of the counter is paused. Then no other one begins.
+    pub is_silent: bool,
 }
 
-/// What plays the sound of the counter.
-pub trait Counter {
-    /// Lets the sound that plays now fade, for so many milliseconds.
-    fn fade(&mut self, milliseconds: u32);
-
-    /// Whether the sound that plays now is paused.
-    fn is_paused(&self) -> bool;
-
-    /// Plays this sound.
-    fn play(&mut self, sound: Name);
+/// What happens to the sound of the counter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tick {
+    /// The sound that plays now fades for so many milliseconds.
+    Fade(u32),
+    /// This sound plays from now on.
+    Play(Name),
 }
 
 /// When the counter ticks faster.
@@ -185,9 +184,8 @@ impl<K: Copy + PartialEq> Exposure<K> {
         situation: &Situation,
         dosage: &Dosage,
         ticking: &Ticking,
-        counter: &mut impl Counter,
-    ) {
-        let Situation { now, sees_pipboy, wears_power_armor, share } = *situation;
+    ) -> Vec<Tick> {
+        let Situation { now, sees_pipboy, wears_power_armor, share, is_silent } = *situation;
         // The Pip-Boy has a place of its own for it, but not in power armor.
         let shows_around = !self.around.is_empty() && (!sees_pipboy || wears_power_armor);
         let sources = if shows_around { u32::try_from(self.around.len()).unwrap_or(u32::MAX) } else { 0 };
@@ -214,7 +212,7 @@ impl<K: Copy + PartialEq> Exposure<K> {
         if now >= self.eaten_until {
             self.eaten.clear();
         }
-        self.tick(now, dosage, ticking, counter);
+        self.tick(now, is_silent, dosage, ticking)
     }
 
     /// Adds up the radiation around, and forgets what gives none any more.
@@ -232,25 +230,27 @@ impl<K: Copy + PartialEq> Exposure<K> {
     }
 
     /// Plays the sound for how much radiation there is, again and again.
-    fn tick(&mut self, now: u64, dosage: &Dosage, ticking: &Ticking, counter: &mut impl Counter) {
+    fn tick(&mut self, now: u64, is_silent: bool, dosage: &Dosage, ticking: &Ticking) -> Vec<Tick> {
+        let mut ticks = Vec::new();
         let wanted = self.radiation.get().map(|Radiation(radiation)| ticking.sound(*radiation));
         let is_same = self.sound == wanted;
         if !is_same {
-            counter.fade(dosage.sound_fades);
+            ticks.push(Tick::Fade(dosage.sound_fades));
             if wanted.is_none() {
                 self.repeats_at = None;
             }
         }
         if is_same && self.repeats_at.is_none_or(|then| now < then) {
-            return;
+            return ticks;
         }
         self.sound = wanted;
         if let Some(sound) = wanted
-            && !counter.is_paused()
+            && !is_silent
         {
-            counter.play(sound);
+            ticks.push(Tick::Play(sound));
             self.repeats_at = Some(now + u64::from(dosage.sound_lasts));
         }
+        ticks
     }
 }
 

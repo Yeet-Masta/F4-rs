@@ -2,6 +2,7 @@
 
 use std::{
     cell::RefCell,
+    error::Error,
     fmt, mem,
     rc::Rc,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -14,6 +15,7 @@ use ruffle_core::{
 use url::ParseError;
 
 use crate::{
+    draw::{Canvas, Drawn, Sheet},
     fonts::{Desktop, FoundFont, Imports, Style},
     requests::{Asking, Request, Shared, address},
     scaleform::{Program, with_scaleform},
@@ -28,6 +30,9 @@ pub enum OpenError {
     /// The file is no movie, or a broken one.
     #[error("this is not a movie that can be read")]
     Contents(#[from] SwfError),
+    /// The graphics card cannot draw it.
+    #[error("the graphics card cannot draw movies")]
+    Canvas(#[source] Box<dyn Error>),
 }
 
 /// A Flash movie that runs without a window, in a player of its own. It stays on its thread.
@@ -84,6 +89,31 @@ impl Flash {
     ///
     /// As for [`Self::open`].
     pub fn open_with(path: &str, contents: &[u8], shared: &Shared) -> Result<Self, OpenError> {
+        Self::begin(path, contents, shared, None)
+    }
+
+    /// The same for a movie that one sees. Its [picture](Self::look) has this size in pixels.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::open`], or if it cannot be drawn.
+    pub fn open_on(
+        canvas: &Canvas,
+        size: [u32; 2],
+        path: &str,
+        contents: &[u8],
+        shared: &Shared,
+    ) -> Result<Self, OpenError> {
+        let sheet = Sheet::new(canvas, size).map_err(OpenError::Canvas)?;
+        Self::begin(path, contents, shared, Some((sheet, size)))
+    }
+
+    fn begin(
+        path: &str,
+        contents: &[u8],
+        shared: &Shared,
+        sheet: Option<(Sheet, [u32; 2])>,
+    ) -> Result<Self, OpenError> {
         let contents = with_scaleform(contents)?;
         let address = address(path)?;
         let movie = SwfMovieData::from_data(&contents, address.to_string(), None, None)?;
@@ -92,7 +122,11 @@ impl Flash {
 
         let executor = NullExecutor::new();
         let requests = Rc::default();
-        let player = PlayerBuilder::new()
+        let mut builder = PlayerBuilder::new();
+        if let Some((sheet, [width, height])) = sheet {
+            builder = builder.with_renderer(sheet).with_viewport_dimensions(width, height, 1.0);
+        }
+        let player = builder
             .with_navigator(Asking::new(Rc::clone(&imports), Rc::clone(&requests), executor.spawner()))
             .with_ui(Desktop::new(Rc::clone(&imports)))
             .with_external_interface(Box::new(Program::new(Rc::clone(&shared.words))))
@@ -102,6 +136,8 @@ impl Flash {
             .with_autoplay(true)
             .with_movie(movie)
             .build();
+        // What the movie leaves free shows the world behind it.
+        lock(&player).set_window_mode("transparent");
         let mut flash = Self { player, executor, requests, imports };
         flash.executor.run();
         Ok(flash)
@@ -118,9 +154,17 @@ impl Flash {
         for _ in 0..STEPS {
             lock(&self.player).tick(step);
         }
-        // Many things of the menus arrange themselves only when they are told that they will be drawn.
-        lock(&self.player).render_no_draw();
+        // Many things of the menus arrange themselves only when they are told that they will be drawn. If one sees the movie,
+        // this also takes down what it shows.
+        lock(&self.player).render();
         self.executor.run();
+    }
+
+    /// What it looks like now, if it was opened [for that](Self::open_on).
+    ///
+    /// This draws only what has changed since the last time. So whoever does not show the movie need not ask.
+    pub fn look(&mut self) -> Option<Drawn> {
+        Sheet::of(lock(&self.player).renderer_mut()).map(Sheet::look)
     }
 
     /// The frame that its timeline is at, from 1. Nothing if the first has not run yet.
