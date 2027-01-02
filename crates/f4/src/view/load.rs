@@ -146,6 +146,11 @@ impl Installed {
         self.data.parent().unwrap_or(&self.data)
     }
 
+    /// The folder of plugins and archives.
+    pub fn data(&self) -> &Path {
+        &self.data
+    }
+
     /// The texts of a plugin that has them in files of their own.
     fn texts(&mut self, plugin: &Plugin) -> Option<Texts> {
         if !plugin.header.localized {

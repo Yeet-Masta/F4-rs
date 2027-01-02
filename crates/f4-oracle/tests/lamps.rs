@@ -650,12 +650,13 @@ proptest! {
         let original = View::new(&place, &frustum);
 
         let ours = Focus::new(sun, Sphere { center, radius }, center + offset, from, most);
-        prop_assert!(ours.camera.view.abs_diff_eq(original.view, 1e-5));
-        prop_assert!(ours.camera.projection.abs_diff_eq(original.projection, 1e-5));
-        prop_assert!(ours.camera.position.abs_diff_eq(original.position, 1e-3));
+        let camera = ours.image.camera();
+        prop_assert!(camera.view.abs_diff_eq(original.view, 1e-5));
+        prop_assert!(camera.projection.abs_diff_eq(original.projection, 1e-5));
+        prop_assert!(camera.position.abs_diff_eq(original.position, 1e-3));
         let [_, size, same, _] = images.get::<[u32; 4]>(0xd0);
         prop_assert_eq!(size, same);
-        prop_assert!(ours.size.abs_diff(size) <= 1, "{} and {size}", ours.size);
+        prop_assert!(ours.image.size.iter().all(|ours| ours.abs_diff(size) <= 1), "{:?} and {size}", ours.image.size);
         let LampShape::Box { middle, half_size, rotation } = ours.area else { panic!("a box") };
         prop_assert!(middle.abs_diff_eq(drawn.get(0xa0), 1e-2));
         prop_assert!(half_size.abs_diff_eq(drawn.get(0xac), 1e-2));

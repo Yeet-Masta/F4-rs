@@ -1,10 +1,13 @@
 //! Sharper shadows of the sun for a few people: each has an image of its own.
+//!
+//! The images for the whole scene leave these people out. So their shadows come after the light of the sun, one by one:
+//! each takes away the light in a long box that begins at the person and goes the way of the sun.
 
 use f4_core::maths::{Frustum, Sphere, Transform};
 use glam::{Mat3, Vec3};
 
-use super::LampShape;
-use crate::View;
+use super::{LampShape, SunPart};
+use crate::shadow_pass::Caster;
 
 /// The most things that have such shadows, as in the game's `iMaxFocusShadows`. It is the player, if they can be seen.
 pub const MOST: usize = 1;
@@ -46,10 +49,8 @@ impl<K: PartialEq> Focused<K> {
 /// The image for the shadows of one thing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Focus {
-    /// Sees the whole thing from the sun.
-    pub camera: View,
-    /// How many pixels of the image it uses on each side.
-    pub size: u32,
+    /// Shows the whole thing from the sun.
+    pub image: SunPart,
     /// Where the image says what is in the shadow: around the thing, and far behind it.
     pub area: LampShape,
 }
@@ -79,15 +80,58 @@ impl Focus {
         };
         let place_of_camera = Transform { rotation, translation: center - radius * forward, scale: 1.0 };
         let doublings = ((STEPS * DOUBLE_EVERY - place.distance(from)) / DOUBLE_EVERY).max(0.0);
+        let size = ((LEAST * 2_f32.powf(doublings)) as u32).min(most);
         Self {
-            camera: View::new(&place_of_camera, &frustum),
-            size: ((LEAST * 2_f32.powf(doublings)) as u32).min(most),
+            image: SunPart { place: place_of_camera, frustum, size: [size; 2] },
             area: LampShape::Box {
                 middle: center + forward * LENGTH,
                 half_size: Vec3::new(radius + LENGTH, radius, radius),
                 rotation,
             },
         }
+    }
+}
+
+/// Somebody, or a thing, with a sharper shadow of the sun.
+#[derive(Clone, Copy)]
+pub struct Subject<'a> {
+    /// Where it stands.
+    pub place: Vec3,
+    /// The sphere around all of it.
+    pub bound: Sphere,
+    /// Its parts that throw shadows.
+    pub casters: &'a [Caster],
+}
+
+impl<'a> Subject<'a> {
+    /// Who stands at a place and consists of this, if that is anything.
+    pub fn new(place: Vec3, casters: &'a [Caster]) -> Option<Self> {
+        let bound = casters.iter().map(|caster| caster.bound).reduce(Sphere::merge)?;
+        Some(Self { place, bound, casters })
+    }
+}
+
+/// Everything that throws shadows in a picture.
+#[derive(Clone, Default)]
+pub struct Casters<'a> {
+    /// What only has the usual shadows.
+    pub usual: Vec<&'a Caster>,
+    /// Who has sharper ones of the sun, as [`Focused`] chooses them. Nothing of them belongs into `usual`.
+    pub sharper: Vec<Subject<'a>>,
+}
+
+impl<'a, I: IntoIterator<Item = &'a Caster>> From<I> for Casters<'a> {
+    /// All of them have the usual shadows.
+    fn from(usual: I) -> Self {
+        Self { usual: usual.into_iter().collect(), sharper: Vec::new() }
+    }
+}
+
+impl<'a> Casters<'a> {
+    /// What throws shadows of lamps, for which nobody is special.
+    pub(crate) fn of_lamps(&self) -> Vec<&'a Caster> {
+        let sharper = self.sharper.iter().flat_map(|subject| subject.casters);
+        self.usual.iter().copied().chain(sharper).collect()
     }
 }
 
@@ -108,7 +152,7 @@ mod tests {
     #[test]
     fn near_things_have_larger_images() {
         let thing = Sphere { center: Vec3::ZERO, radius: 50.0 };
-        let size = |distance| Focus::new(Mat3::IDENTITY, thing, Vec3::ZERO, Vec3::Y * distance, 2048).size;
+        let size = |distance| Focus::new(Mat3::IDENTITY, thing, Vec3::ZERO, Vec3::Y * distance, 2048).image.size[0];
         assert_eq!([0.0, 450.0, 1350.0, 1800.0, 9000.0].map(size), [2048, 1024, 256, 128, 128]);
     }
 
@@ -116,8 +160,9 @@ mod tests {
     fn the_sun_sees_the_whole_thing() {
         let thing = Sphere { center: Vec3::new(10.0, 0.0, 0.0), radius: 50.0 };
         let focus = Focus::new(Mat3::IDENTITY, thing, Vec3::ZERO, Vec3::ZERO, 2048);
-        assert_eq!(focus.camera.position, Vec3::new(-40.0, 0.0, 0.0));
-        let see = |point: Vec3| focus.camera.combined().project_point3(point - focus.camera.position);
+        let camera = focus.image.camera();
+        assert_eq!(camera.position, Vec3::new(-40.0, 0.0, 0.0));
+        let see = |point: Vec3| camera.combined().project_point3(point - camera.position);
         // It sees from a tenth of the radius on, and a little farther than to the other side.
         assert!(see(Vec3::new(-35.0, 50.0, 0.0)).abs_diff_eq(Vec3::Y, 1e-5));
         assert!(see(Vec3::new(70.0, 0.0, 50.0)).abs_diff_eq(Vec3::new(1.0, 0.0, 1.0), 1e-5));

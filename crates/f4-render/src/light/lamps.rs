@@ -8,7 +8,7 @@ use f4_formats::shader::{Shader, ShaderGroup};
 use glam::{Mat3, Mat4, Vec3, Vec4};
 use wgpu::*;
 
-use super::{LIGHT_FORMAT, LIGHTS, find, light_slot, set_image};
+use super::{LIGHT_FORMAT, LIGHTS, find, light_slot, reach::SHADOW_DISTANCE, set_image};
 use crate::{
     View,
     frame::linear,
@@ -188,7 +188,7 @@ impl Lamp {
         let mut frustum = self.frustum();
         if self.shadow.is_some() && !frustum.orthographic {
             // Its shadows are in the lower left corner of a larger image.
-            let larger = shadow_pass::SIZE as f32 / self.shadow_size(view.position) as f32;
+            let larger = shadow_pass::SIZE as f32 / self.shadow_image_size(view.position, shadow_pass::SIZE) as f32;
             frustum.right = frustum.left + (frustum.right - frustum.left) * larger;
             frustum.top = frustum.bottom + (frustum.top - frustum.bottom) * larger;
         }
@@ -228,10 +228,10 @@ pub fn lamp(shader: &Shader, size: [u32; 2], view: &View, lamp: &Lamp) -> Vec<f3
     }
     if let Some(shadow) = lamp.shadow {
         let whole = shadow_pass::SIZE as f32;
-        let part = lamp.shadow_size(view.position) as f32 / whole;
+        let part = lamp.shadow_image_size(view.position, shadow_pass::SIZE) as f32 / whole;
         // How much nearer than its shadow a thing can be, and how far apart the places are that are mixed.
         constants.set(BIAS, &[shadow.bias * BIAS_STEP, 0.0, part / whole, part / whole]);
-        constants.set(REACH, &[if shadow.never_fades { ENDLESS } else { shadow_pass::DISTANCE.powi(2) }]);
+        constants.set(REACH, &[if shadow.never_fades { ENDLESS } else { SHADOW_DISTANCE.powi(2) }]);
         // Where the used part of the image is: its middle and half its size for cones, and else what is left beside it.
         let part = match lamp.shape {
             LampShape::Cone { power, .. } => [power, part * 0.5, part * 0.5],

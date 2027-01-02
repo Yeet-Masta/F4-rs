@@ -2568,16 +2568,16 @@ address,status,rust_path,note
 0x14283b040,generated,,
 0x14283b060,generated,,
 0x14283b080,dropped,,nothing in the executable refers to it
-0x14283b090,todo,,
-0x14283b5a0,todo,,
-0x14283b650,todo,,
-0x14283b6a0,todo,,
+0x14283b090,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283b5a0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283b650,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283b6a0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x14283b940,dropped,,nothing in the executable refers to it
-0x14283ba20,todo,,
-0x14283d740,todo,,
-0x14283e650,todo,,
-0x14283e780,todo,,
-0x14283e890,todo,,
+0x14283ba20,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283d740,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283e650,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283e780,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283e890,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x14283e940,dropped,,nothing in the executable refers to it
 0x14283e9c0,dropped,,nothing in the executable refers to it
 0x14283ea50,merged,,0x141d010e0
@@ -2589,7 +2589,7 @@ address,status,rust_path,note
 0x14283ebd0,generated,,
 0x14283ecb0,generated,,
 0x14283ede0,dropped,,nothing in the executable refers to it
-0x14283eed0,todo,,
+0x14283eed0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x14283f230,merged,,0x141709760
 0x14283f510,dropped,,nothing in the executable refers to it
 0x14283f5f0,dropped,,nothing in the executable refers to it
@@ -2598,8 +2598,8 @@ address,status,rust_path,note
 0x14283f7f0,merged,,0x140038640
 0x14283f8b0,dropped,,nothing in the executable refers to it
 0x14283f8d0,dropped,,nothing in the executable refers to it
-0x14283f8f0,todo,,
-0x14283f9c0,todo,,
+0x14283f8f0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14283f9c0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x14283fa90,dropped,,nothing in the executable refers to it
 0x14283fab0,dropped,,nothing in the executable refers to it
 0x14283fb10,dropped,,nothing in the executable refers to it
@@ -2610,7 +2610,7 @@ address,status,rust_path,note
 0x14283fd60,dropped,,nothing in the executable refers to it
 0x14283feb0,dropped,,nothing in the executable refers to it
 0x14283ff20,dropped,,nothing in the executable refers to it
-0x14283ff40,todo,,
+0x14283ff40,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x14283ffe0,dropped,,nothing in the executable refers to it
 0x142840110,dropped,,nothing in the executable refers to it
 0x1428401b0,merged,,0x140805590
@@ -2639,7 +2639,7 @@ address,status,rust_path,note
 0x142840e70,generated,,
 0x142840eb0,dropped,,nothing in the executable refers to it
 0x142840f20,generated,,
-0x142840f30,todo,,
+0x142840f30,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x142840f40,generated,,
 0x142840fc0,generated,,
 0x142841060,generated,,
@@ -2697,42 +2697,42 @@ address,status,rust_path,note
 0x142842510,todo,,
 0x142842700,todo,,
 0x142842800,dropped,,nothing in the executable refers to it
-0x1428429e0,todo,,
-0x142843080,todo,,
-0x142843090,todo,,
-0x1428430a0,todo,,
+0x1428429e0,dropped,,"reads joined meshes that have their triangles themselves, which none of the 168,253 meshes of the game does"
+0x142843080,dropped,,"reads joined meshes that have their triangles themselves, which none of the 168,253 meshes of the game does"
+0x142843090,dropped,,"reads joined meshes that have their triangles themselves, which none of the 168,253 meshes of the game does"
+0x1428430a0,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x1428431c0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x1428431d0,generated,,
-0x142843260,todo,,
-0x142843460,todo,,
-0x1428444a0,todo,,
-0x142844f40,todo,,
-0x142845520,todo,,
+0x142843260,dropped,,"reads joined meshes that have their triangles themselves, which none of the 168,253 meshes of the game does"
+0x142843460,ported,f4_render::batch::join,crates/f4-oracle/tests/joined_shapes.rs::copies_become_the_same_corners
+0x1428444a0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x142844f40,dropped,,only whoever makes joined meshes writes them; the game only reads them
+0x142845520,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
 0x142845580,dropped,,nothing in the executable refers to it
-0x142845600,todo,,
+0x142845600,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
 0x142845720,dropped,,nothing in the executable refers to it
 0x142845770,dropped,,nothing in the executable refers to it
 0x1428457b0,dropped,,nothing that the game calls leads to it
-0x1428459f0,todo,,
+0x1428459f0,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x142845ad0,ported,f4_formats::nif::shape::CombinedShapes,
 0x142846200,ported,f4_formats::nif::Nif::get,
-0x142846210,todo,,
-0x142846220,todo,,
+0x142846210,dropped,,"reads joined meshes that have their triangles themselves, which none of the 168,253 meshes of the game does"
+0x142846220,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x142846370,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x142846380,generated,,
-0x142846440,todo,,
+0x142846440,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x142846480,dropped,,nothing in the executable refers to it
 0x142846500,dropped,,nothing that the game calls leads to it
 0x1428465c0,dropped,,nothing in the executable refers to it
 0x142846660,dropped,,nothing in the executable refers to it
-0x142846710,todo,,
-0x142846a60,todo,,
-0x142846f10,todo,,
+0x142846710,ported,f4_render::batch::join,crates/f4-oracle/tests/joined_shapes.rs::copies_become_the_same_corners
+0x142846a60,ported,f4_render::batch::join,crates/f4-oracle/tests/joined_shapes.rs::copies_become_the_same_corners
+0x142846f10,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
 0x1428473d0,generated,,
-0x1428473f0,todo,,
+0x1428473f0,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x142847650,dropped,,nothing in the executable refers to it
 0x1428476c0,generated,,
-0x1428476f0,todo,,
+0x1428476f0,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x1428478a0,dropped,,nothing in the executable refers to it
 0x142847920,dropped,,nothing in the executable refers to it
 0x1428479b0,dropped,,nothing in the executable refers to it
@@ -2747,11 +2747,11 @@ address,status,rust_path,note
 0x142847d30,dropped,,nothing in the executable refers to it
 0x142847d50,dropped,,nothing in the executable refers to it
 0x142847e40,dropped,,nothing in the executable refers to it
-0x142847fd0,todo,,
+0x142847fd0,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x142848080,dropped,,nothing that the game calls leads to it
 0x142848130,dropped,,nothing that the game calls leads to it
-0x1428481d0,todo,,
-0x142848280,todo,,
+0x1428481d0,dropped,,only whoever makes joined meshes writes them; the game only reads them
+0x142848280,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x1428483a0,dropped,,nothing that the game calls leads to it
 0x142848450,dropped,,nothing in the executable refers to it
 0x142848480,dropped,,nothing in the executable refers to it
@@ -3023,12 +3023,12 @@ address,status,rust_path,note
 0x142859aa0,dropped,,nothing in the executable refers to it
 0x142859ae0,todo,,
 0x142859b60,todo,,
-0x14285a090,todo,,
-0x14285a120,todo,,
-0x14285a1e0,todo,,
-0x14285a390,todo,,
-0x14285a4d0,todo,,
-0x14285a780,todo,,
+0x14285a090,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14285a120,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14285a1e0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14285a390,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14285a4d0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14285a780,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x14285a7a0,dropped,,nothing in the executable refers to it
 0x14285a7b0,dropped,,nothing in the executable refers to it
 0x14285a840,dropped,,nothing in the executable refers to it
@@ -3254,11 +3254,11 @@ address,status,rust_path,note
 0x14286dc90,todo,,
 0x14286dea0,todo,,
 0x14286dec0,dropped,,nothing in the executable refers to it
-0x14286df30,todo,,
-0x14286e0f0,todo,,
-0x14286e100,todo,,
-0x14286e110,todo,,
-0x14286e190,todo,,
+0x14286df30,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14286e0f0,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14286e100,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14286e110,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
+0x14286e190,dropped,,"joins what looks the same, which one only notices by its speed; f4_render::batch does that"
 0x14286e1b0,dropped,,nothing that the game calls leads to it
 0x14286e2d0,dropped,,nothing in the executable refers to it
 0x14286e3b0,dropped,,nothing in the executable refers to it
@@ -4016,14 +4016,14 @@ address,status,rust_path,note
 0x1428a1070,generated,,
 0x1428a1180,dropped,,nothing that the game calls leads to it
 0x1428a1200,dropped,,nothing in the executable refers to it
-0x1428a1670,todo,,
+0x1428a1670,dropped,,only debris of the library NvFlex is drawn like this; nothing calls what would collect other things for it
 0x1428a1b20,dropped,,nothing that the game calls leads to it
 0x1428a1ca0,dropped,,nothing in the executable refers to it
 0x1428a1d50,dropped,,nothing that the game calls leads to it
-0x1428a1dc0,todo,,
+0x1428a1dc0,dropped,,only debris of the library NvFlex is drawn like this; nothing calls what would collect other things for it
 0x1428a2020,dropped,,nothing in the executable refers to it
 0x1428a2080,dropped,,nothing in the executable refers to it
-0x1428a20e0,todo,,
+0x1428a20e0,dropped,,only debris of the library NvFlex is drawn like this; nothing calls what would collect other things for it
 0x1428a2140,dropped,,nothing in the executable refers to it
 0x1428a21d0,dropped,,nothing in the executable refers to it
 0x1428a21f0,merged,,0x140032b70
@@ -4623,9 +4623,9 @@ address,status,rust_path,note
 0x1428d91c0,generated,,
 0x1428d9200,generated,,
 0x1428d9280,todo,,
-0x1428d9510,todo,,
-0x1428d95a0,todo,,
-0x1428d9650,todo,,
+0x1428d9510,generated,,
+0x1428d95a0,ported,f4_render::shadow_pass::ShadowPass::draw_focus,crates/f4-oracle/tests/drawing/drawn_lamps.rs::sharper_shadows_are_where_the_others_are
+0x1428d9650,ported,f4_render::shadow_pass::ShadowPass::draw_focus,crates/f4-oracle/tests/drawing/drawn_lamps.rs::sharper_shadows_are_sharper
 0x1428d96a0,todo,,
 0x1428d9820,ported,f4_render::light::focus::Focus::new,crates/f4-oracle/tests/lamps.rs::the_sun_has_the_same_sharper_shadows
 0x1428d9e40,ported,f4_render::light::reach::Lamp::is_in_view,crates/f4-oracle/tests/lamps.rs::cameras_see_the_same_lamps

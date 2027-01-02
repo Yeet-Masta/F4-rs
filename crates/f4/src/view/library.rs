@@ -309,7 +309,8 @@ impl<'a> Library<'a> {
 /// The folder of material files.
 pub const MATERIALS: &str = r"Materials\";
 
-fn part_look(file: &Nif, shape: &TriShape) -> Result<PartLook> {
+/// What a mesh says about the look of a shape in it.
+pub fn part_look(file: &Nif, shape: &TriShape) -> Result<PartLook> {
     let geometry = &shape.geometry;
     let (shader, is_effect) = match file.get(geometry.shader) {
         Some(Block::BSLightingShaderProperty(property)) => (&property.surface.shader, false),

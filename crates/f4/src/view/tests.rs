@@ -76,9 +76,9 @@ fn place_of(running: &Running) -> [f32; 5] {
 /// are in, as the cells only follow half a cell behind a border.
 fn arrive(running: &mut Running, screen: &mut Windowless<'_, '_, '_, '_>) {
     if running.engine.cells.nearby().room().is_none() {
-        let place = &mut running.viewpoint.place;
+        let Viewpoint { place, .. } = running.viewpoint;
         let middle = (place.truncate() / Cell::SIZE).floor() + 0.5;
-        *place = (middle * Cell::SIZE).extend(place.z);
+        running.put(Viewpoint { place: (middle * Cell::SIZE).extend(place.z), ..running.viewpoint });
     }
     /// One cell comes or goes in each frame, and there can be a whole grid of them.
     const FRAMES: f32 = 1.0;
@@ -145,11 +145,11 @@ fn doors_outside(running: &Running) -> (ReferenceKey, ReferenceKey) {
 fn stand_before(door: ReferenceKey, running: &mut Running) {
     let door = running.engine.references.get(door).unwrap().position;
     let place = door + Vec3::new(0.0, -100.0, Viewpoint::HEIGHT);
-    running.viewpoint = Viewpoint { place, heading: 0.0, pitch: 0.0 };
+    running.put(Viewpoint { place, heading: 0.0, pitch: 0.0 });
 }
 
 /// A screen that nobody looks at.
-struct Blind;
+pub struct Blind;
 
 impl Screen for Blind {
     type Error = Infallible;
@@ -185,7 +185,7 @@ fn nobody_falls_through_real_places() {
         let (start, mut costs, mut farthest) = (running.viewpoint, Costs::default(), 0.0_f32);
         for direction in 0..DIRECTIONS {
             let heading = f32::from(direction) / f32::from(DIRECTIONS) * TAU;
-            running.viewpoint = Viewpoint { heading, pitch: 0.0, ..start };
+            running.put(Viewpoint { heading, pitch: 0.0, ..start });
             let mut keys = Keys::with(vec![button("W").unwrap()]);
             for _ in 0..(SECONDS / FRAME) as u32 {
                 let begin = Instant::now();

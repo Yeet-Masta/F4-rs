@@ -252,6 +252,27 @@ mod tests {
     }
 
     #[test]
+    fn far_lamps_with_shadows_are_gone() {
+        let endless = Some(Shadow { never_fades: true, ..SHADOW.unwrap() });
+        let ball = Lamp { radius: 1.0, shadow: SHADOW, ..lamp(0.0) };
+        let cone = Lamp { shape: LampShape::Cone { angle: 1.0, power: 1.0 }, ..ball };
+        let sees = Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 5.0, far: 1e6, orthographic: false };
+        let camera = View::new(&Transform::IDENTITY, &sees);
+        for (lamp, near, far) in [
+            (ball, true, false),
+            (cone, true, false),
+            (Lamp { shadow: None, ..ball }, true, true),
+            (Lamp { shadow: endless, ..ball }, true, true),
+            // The original has these off, near ones too.
+            (Lamp { shadow: endless, ..cone }, true, true),
+        ] {
+            let seen = [-10.0, 10.0]
+                .map(|more| Lamp { position: Vec3::X * (SHADOW_DISTANCE + more), ..lamp }.is_in_view(&camera));
+            assert_eq!(seen, [near, far], "{lamp:?}");
+        }
+    }
+
+    #[test]
     fn dark_and_far_lamps_are_not_there() {
         assert!(lamp(50.0).is_in_view(&camera()));
         assert!(!Lamp { color: Vec3::ZERO, ..lamp(50.0) }.is_in_view(&camera()));

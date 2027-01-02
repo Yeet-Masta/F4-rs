@@ -7,7 +7,6 @@ use f4_world::{
     ReferenceKey, References,
     cells::{Cells, Place},
 };
-use glam::Vec3;
 
 use crate::viewpoint::Viewpoint;
 
@@ -20,7 +19,7 @@ pub fn in_reach(viewpoint: &Viewpoint, references: &References, cells: &Cells) -
     const IN_FRONT: f32 = 0.5;
     let [ahead, _] = viewpoint.ways();
     let ahead = ahead.truncate().normalize_or_zero();
-    let foot = viewpoint.place - Vec3::Z * Viewpoint::HEIGHT;
+    let foot = viewpoint.feet();
     let distances = references.extra.doors.keys().filter_map(|key| {
         let door = references.get(key).filter(|door| !door.is_disabled())?;
         let way = door.position - foot;

@@ -15,6 +15,7 @@ use f4_forms::{
     record::Origin,
 };
 use f4_game::{Game as Running, Viewpoint};
+use f4_gameplay::camera::Eye;
 use f4_render::light::LampShape;
 use f4_world::cells::Place;
 use glam::Mat3;
@@ -51,7 +52,7 @@ fn lamps_reach_as_far_as_they_shine() {
 
 #[test]
 fn what_has_no_known_box_is_drawn() {
-    let view = camera(&Viewpoint::default(), [100, 100]);
+    let view = camera(&Eye::default(), 80.0, [100, 100]);
     let mut hidden = Hidden::new(&view, None);
     assert!(hidden.shows_solid(None));
     assert_eq!(hidden.left_out, LeftOut::default());
@@ -146,7 +147,7 @@ fn compare(
     let Some(&first) = places.first() else { return };
     running.go_to(Place::Room(Link::new(room)), first);
     let mut draw = |from: Viewpoint, screen: &mut Windowless<'_, '_, '_, '_>| {
-        running.viewpoint = from;
+        running.put(from);
         let begin = Instant::now();
         // No time goes by, so that smoke and the eye's adaption to the light stay as they are.
         running.frame(0.0, &mut Keys::default(), screen).unwrap();

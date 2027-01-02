@@ -72,7 +72,7 @@ impl Elsewhere for AfterLine {
                 self.0.push(wish);
                 None
             }
-            // The game has no camera yet that could shake, and no radio.
+            // Nobody reads the mesh yet whose animation is the shaking, and there is no radio.
             WorldWish::ShakeCamera { .. } | WorldWish::SwitchRadio(_) | WorldWish::TuneRadio(_) => Some(wish),
         }
     }

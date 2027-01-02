@@ -130,6 +130,16 @@ impl Actor {
         self.bones[bone.0].place
     }
 
+    /// The bone that a bone hangs on, unless it is the top.
+    pub fn parent(&self, bone: BoneId) -> Option<BoneId> {
+        self.bones[bone.0].parent
+    }
+
+    /// Where a bone is in the space of the one that it hangs on.
+    pub fn within_parent(&self, bone: BoneId) -> Transform {
+        self.bones[bone.0].local
+    }
+
     /// The names of all bones and where each is in the world.
     pub fn bones(&self) -> impl ExactSizeIterator<Item = (Name, Transform)> {
         self.bones.iter().map(|bone| (bone.name, bone.place))

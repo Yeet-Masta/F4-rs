@@ -17,9 +17,11 @@ use f4_world::Reference;
 use f4_world::cells::Place;
 use wgpu::{CommandEncoder, Texture};
 
+#[cfg(test)]
+use super::draw::Things;
 use super::{
     camera::camera,
-    canvas::{Canvas, Shot},
+    canvas::{Canvas, Moving, Shot},
     card::Card,
     cells::Around,
     far::Far,
@@ -28,6 +30,7 @@ use super::{
     load::Game,
     marks::{MarkLooks, Marked},
     mover::Mover,
+    player::Player,
     scene::{Scene, room_map},
     sky::SkyParts,
 };
@@ -50,6 +53,9 @@ pub struct Viewer<'scope, 'env, 'a: 'scope> {
     /// What is far away in the world where the player was last. It stays while they are in a room.
     far: Option<Far<'a>>,
     guest: Option<Mover<'a>>,
+    /// The player, as one sees them from outside. They are made ready for that with the first picture.
+    player: Option<Player<'a>>,
+    people: &'a People<'a>,
     /// For how long the world has moved, in seconds.
     seconds: f32,
     size: [u32; 2],
@@ -108,6 +114,8 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             marks: MarkLooks::default(),
             far: None,
             guest,
+            player: None,
+            people,
             seconds: 0.0,
             size,
         })
@@ -121,7 +129,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
 
     /// Draws a picture. It waits for what has to be there, if the player has just arrived.
     pub fn draw(&mut self, picture: &Picture<'_>) -> Result<(CommandEncoder, Texture)> {
-        let &Picture { engine, changes, has_arrived, viewpoint, day, marks, seconds } = picture;
+        let &Picture { engine, changes, has_arrived, eye, width, body, shows_body, day, marks, seconds } = picture;
         self.look_around(engine)?;
         let scene = self.scene.as_ref().context("the player is nowhere")?;
         let moment = scene.moment(day, engine)?;
@@ -131,7 +139,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             let parts = self.sky.insert(parts.unwrap_or_else(|| SkyParts::new(&self.library, sky, climate)));
             parts.follow(&self.library, sky, has_arrived);
         }
-        let view = camera(&viewpoint, self.size);
+        let view = camera(&eye, width, self.size);
         self.around.follow(changes, engine, &view, &moment);
         if has_arrived {
             self.around.wait();
@@ -152,6 +160,18 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         if let Some(guest) = &mut self.guest {
             guest.go_on(seconds);
         }
+        if let Some(body) = body {
+            let player = match &mut self.player {
+                Some(player) => player,
+                None => self.player.insert(Player::new(self.game, self.people, &self.library, body.actor())?),
+            };
+            player.follow(body);
+        }
+        let guest = self.guest.as_ref().map(|guest| Moving { things: guest.things(), focus: None });
+        // While nobody talks, the game gives this to the player alone: `f4_render::light::focus::MOST`.
+        let player = self.player.as_ref().filter(|_| shows_body);
+        let player = player.map(|player| Moving { things: player.things(), focus: Some(player.place()) });
+        let movers: Vec<_> = guest.into_iter().chain(player).collect();
         self.marks.follow(marks, &self.library, &engine.forms);
         let (lamps, masks) = self.around.lamps();
         let lights = Lights { sun: moment.sun, ambient: moment.ambient, lamps: lamps.to_vec(), masks: masks.to_vec() };
@@ -166,7 +186,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             is_first: has_arrived,
             sky: self.sky.as_ref(),
             marks: Marked { marks, looks: &self.marks },
-            mover: self.guest.as_ref().map(|guest| &guest.things),
+            movers: &movers,
             colors: &self.library.color_table(moment.image_space.colors.as_deref()),
         };
         let scenery: Vec<_> = self.around.seen().map(|(_, scenery)| scenery).collect();
@@ -211,6 +231,12 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
     #[cfg(test)]
     pub fn census(&self) -> Vec<(Place, [usize; 9])> {
         self.around.seen().map(|(place, scenery)| (place, scenery.census())).collect()
+    }
+
+    /// The parts of the player, if one sees them from outside.
+    #[cfg(test)]
+    pub fn seen_player(&self, shows_body: bool) -> Option<&Things<'a>> {
+        self.player.as_ref().filter(|_| shows_body).map(Player::things)
     }
 
     /// What walls have hidden of the last picture, if it was known what they hide.

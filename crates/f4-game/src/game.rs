@@ -6,7 +6,7 @@ mod tests;
 use std::{mem, sync::Arc};
 
 use f4_forms::{Forms, Link, cell::Cell, impact::Impact};
-use f4_gameplay::Engine;
+use f4_gameplay::{Engine, inventory::moving::PLAYER};
 use f4_platform::{
     files::Files,
     input::{Hardware, Input},
@@ -23,15 +23,18 @@ use f4_world::{
 use glam::Vec2;
 
 use crate::{
+    body::{Body, NoBody},
+    camera::{Camera, Situation},
     day::{Day, cell_of, here},
     doors,
     footing::Footing,
-    hands::Hands,
+    hands::{Hands, Wishes},
     hits::{Flight, Hits},
     picture::{Picture, Screen},
     saved::{SaveError, SavedGame, Waiting},
     solids::Solids,
     stage::{Pace, Stage},
+    steering::{SteeringSettings, turned},
     typing::Typing,
     viewpoint::Viewpoint,
 };
@@ -69,12 +72,16 @@ pub struct Game {
     pub day: Day,
     /// What the player does with keys, mouse and gamepad.
     pub hands: Hands,
-    /// Where the player's eyes are.
+    /// Where the player's eyes are. Who changes the place [puts](Self::put) them there.
     pub viewpoint: Viewpoint,
+    /// What they see the game through.
+    pub camera: Camera,
     /// What lines are typed into, if the program of the game was there to say which commands there are.
     pub typing: Option<Typing>,
     /// How they move.
     pub footing: Footing,
+    /// What others see of them, or why there is nothing.
+    pub body: Result<Body, NoBody>,
     /// What stops and carries them.
     pub solids: Solids,
     /// What was hit, by the marks on it.
@@ -83,6 +90,10 @@ pub struct Game {
     pub wants_to_leave: bool,
     /// What happened to cells since the last picture.
     changes: Vec<Change>,
+    /// How the player turns whom one sees from behind.
+    steering: SteeringSettings,
+    /// What the player's hands want in this frame.
+    wishes: Wishes,
     /// Whether the player came to another place since the last picture.
     has_arrived: bool,
     /// The door that the player uses. They are behind it when the next frame begins, as in the original.
@@ -97,7 +108,9 @@ impl Game {
     /// A game that has not begun: the player is nowhere. What is always there is in the world already.
     pub fn new(sources: Sources, mut settings: CurrentSettings, input: Input) -> Self {
         let (solids, hits) = (Solids::new(sources.clone()), Hits::new(&mut settings));
+        let body = Body::of_player(&sources);
         let Sources { forms, records, .. } = sources;
+        let camera = Camera::new(&forms, &mut settings);
         let mut engine = Engine { cells: Cells::new(settings.group(), forms.settings.group()), ..Engine::default() };
         engine.cells.start(records, &mut engine.references, &forms);
         Self {
@@ -106,11 +119,15 @@ impl Game {
             pace: Pace::default(),
             day: Day::new(&forms, &mut settings),
             hands: Hands::new(input, settings.group(), &forms),
+            steering: settings.group(),
             settings,
             engine: Engine { calendar: Calendar::new(&forms), forms, ..engine },
             viewpoint: Viewpoint::default(),
+            camera,
+            wishes: Wishes::default(),
             typing: None,
             footing: Footing::default(),
+            body,
             solids,
             hits,
             wants_to_leave: false,
@@ -131,6 +148,13 @@ impl Game {
             }
         });
         self.arrive(viewpoint, changes.unwrap_or_default());
+    }
+
+    /// Puts the player somewhere at once, near to where they are. The world around them only follows with the next frame.
+    pub fn put(&mut self, viewpoint: Viewpoint) {
+        self.viewpoint = viewpoint;
+        self.footing.arrive();
+        self.camera.arrive(&viewpoint);
     }
 
     /// Brings the player into a cell, to where its visitors stand. Gives that place, or nothing if the cell is empty: then
@@ -185,17 +209,20 @@ impl Game {
             match stage {
                 Stage::Begin => self.begin(pace, seconds),
                 Stage::Controls => self.listen(pace, seconds, devices),
+                Stage::Actors => self.walk(seconds),
                 // How a frame is divided into steps comes with the engine for physics.
                 Stage::Physics => {
                     if let Some(physics) = &mut self.engine.physics {
                         physics.step(seconds, &mut self.engine.physics_events);
                     }
                 }
-                Stage::Surroundings => self.day.go_on(&mut self.engine, pace.of_world(seconds)),
+                Stage::Surroundings => {
+                    self.look(seconds);
+                    self.day.go_on(&mut self.engine, pace.of_world(seconds));
+                }
                 Stage::Picture => self.show(pace.of_world(seconds), screen)?,
                 // What they call does not exist yet.
-                Stage::Actors
-                | Stage::Menus
+                Stage::Menus
                 | Stage::Minds
                 | Stage::Senses
                 | Stage::Plans
@@ -221,7 +248,7 @@ impl Game {
         let position = self.viewpoint.place.truncate();
         let changes = self.with_cells(|cells, game| Some(cells.update(position, game)));
         self.follow(changes.unwrap_or_default());
-        self.solids.go_on();
+        self.solids.go_on(position);
     }
 
     /// Lets everything that the game has for cells follow what happened to them.
@@ -283,8 +310,7 @@ impl Game {
     }
 
     fn arrive(&mut self, viewpoint: Viewpoint, changes: Vec<Change>) {
-        self.viewpoint = viewpoint;
-        self.footing.arrive();
+        self.put(viewpoint);
         self.follow(changes);
         // Else one would fall through the floor that is not there yet.
         self.solids.wait();
@@ -293,22 +319,30 @@ impl Game {
 
     /// Does what the player wants. While the game is paused, that is only to leave.
     fn listen(&mut self, pace: Pace, seconds: f32, devices: &mut impl Hardware) {
-        /// How far one gets in a second, and how many times faster one runs.
-        const SPEED: f32 = 400.0;
-        const RUN: f32 = 8.0;
         /// How many times faster time goes by.
         const HASTE: f32 = 100.0;
         let wishes = self.hands.read(devices, seconds);
+        self.wishes = wishes;
         self.wants_to_leave = wishes.leaves;
         if pace == Pace::Paused {
             return;
         }
-        self.viewpoint.turn(wishes.turn, &self.hands.settings);
-        let speed = if wishes.runs { SPEED * RUN } else { SPEED };
         if wishes.flies {
             self.footing.fly();
         }
-        self.footing.go_on(&mut self.viewpoint, &self.solids.world, wishes.ways, speed, seconds);
+        let mut ways = wishes.ways;
+        if self.camera.is_behind() && !self.footing.flies() {
+            let [ahead, side, up] = ways;
+            let way = Vec2::new(ahead, side);
+            if way != Vec2::ZERO {
+                let (seen, fastest) = (self.camera.heading(), self.hands.fastest.x);
+                self.viewpoint.heading = turned(self.viewpoint.heading, (seen, way), fastest, seconds, &self.steering);
+            }
+            ways = [way.length().min(1.0), 0.0, up];
+        } else if self.camera.lets_player_turn(&wishes) {
+            self.viewpoint.turn(wishes.turn, &self.hands.settings);
+        }
+        self.footing.go_on(&mut self.viewpoint, &self.solids.world, ways, wishes.top_speed(), seconds);
         if wishes.hurries {
             self.engine.calendar.go_on(seconds * (HASTE - 1.0));
         }
@@ -317,15 +351,39 @@ impl Game {
         }
     }
 
+    /// Lets the body of the player do what they do.
+    fn walk(&mut self, seconds: f32) {
+        // Nobody falls or flies with legs that walk.
+        let speed = if self.footing.is_standing() { self.wishes.speed() } else { 0.0 };
+        if let Ok(body) = &mut self.body {
+            body.go_on(self.viewpoint.stand(), speed, seconds);
+        }
+    }
+
+    /// Moves the camera to where the player is now.
+    fn look(&mut self, seconds: f32) {
+        let situation = Situation {
+            wishes: &self.wishes,
+            footing: &self.footing,
+            body: self.body.as_ref().ok(),
+            solids: &self.solids,
+            player: self.engine.references.key(PLAYER),
+        };
+        self.camera.go_on(&mut self.viewpoint, &situation, seconds);
+    }
+
     /// Shows what everything is now.
     fn show<S: Screen>(&mut self, seconds: f32, screen: &mut S) -> Result<(), S::Error> {
         let changes = mem::take(&mut self.changes);
         screen.show(&Picture {
             engine: &self.engine,
             changes: &changes,
+            body: self.body.as_ref().ok(),
+            shows_body: self.camera.shows_player(),
             marks: &self.hits.marks,
             has_arrived: mem::take(&mut self.has_arrived),
-            viewpoint: self.viewpoint,
+            eye: self.camera.eye(),
+            width: self.camera.width(),
             day: &self.day,
             seconds,
         })

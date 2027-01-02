@@ -7,7 +7,7 @@ use f4_formats::{
     save::{ChangedForm as Packed, Save},
 };
 use f4_forms::{FormId, load_order::LoadOrder};
-use f4_gameplay::{Engine, saved::Globals};
+use f4_gameplay::{Engine, inventory::moving::PLAYER, saved::Globals};
 use f4_save::{
     ChangedForm, FormNumbers, Part, PartContents, Reader, ReferenceChanges, SavedPlugins,
     cell::{self, CellChanges, SkyCell},
@@ -64,9 +64,6 @@ pub(crate) struct Waiting {
     sky: Vec<SkyCell>,
     plugins: SavedPlugins,
 }
-
-/// The number of the player's own reference.
-const PLAYER: FormId = FormId(0x14);
 
 impl SavedGame {
     /// Reads the file of a save. Forms whose plugins are gone are left out.

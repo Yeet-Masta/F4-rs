@@ -69,7 +69,7 @@ pass.lay_over(&mut commands, &picture, &[
 
 ## Proof
 
-`crates/f4-oracle/tests/drawing/menus.rs`, profiles `exe` and `base`:
+`crates/f4-oracle/tests/drawing/menus.rs`, profile `base`, and `crates/f4-oracle/tests/menu_pictures.rs`, profile `exe`, for the two that ask the game:
 
 | Test | What it shows |
 |---|---|
@@ -139,9 +139,10 @@ None of these rows was in the brief. `2-ui-stack` left those of drawing to "whoe
 
 ```bash
 T=crates/f4-oracle/tests/drawing/menus.rs
-cargo xtask mark ported "f4_render::menus::monitor::OldMonitor::advance $T::old_monitors_flicker_the_same" 0x1401e2570
-cargo xtask mark ported "f4_render::menus::monitor::OldMonitor::default $T::old_monitors_flicker_the_same" 0x1401e24d0
-cargo xtask mark ported "f4_render::menus::part_of $T::menus_have_the_same_part_of_a_picture" 0x140ae6c80
+G=crates/f4-oracle/tests/menu_pictures.rs
+cargo xtask mark ported "f4_render::menus::monitor::OldMonitor::advance $G::old_monitors_flicker_the_same" 0x1401e2570
+cargo xtask mark ported "f4_render::menus::monitor::OldMonitor::default $G::old_monitors_flicker_the_same" 0x1401e24d0
+cargo xtask mark ported "f4_render::menus::part_of $G::menus_have_the_same_part_of_a_picture" 0x140ae6c80
 cargo xtask mark ported "f4_render::menus::MenuPass::lay_over $T::menus_on_the_screen_lie_over_each_other" 0x142043980 0x142043a80
 cargo xtask mark ported "f4_flash::flash::Flash::look $T::movies_are_drawn_only_when_they_change" 0x14210f450 0x14204d9c0
 cargo xtask mark crate "ruffle_render_wgpu" 0x14204d890 0x14204d8e0 0x14204d910 0x14204d990

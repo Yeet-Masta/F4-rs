@@ -1,6 +1,6 @@
 //! Somebody or something whose bones move.
 
-use std::{collections::HashMap, f32::consts::PI, io::Write, sync::Arc};
+use std::{f32::consts::PI, io::Write};
 
 use anyhow::{Context, Result, bail};
 use f4_animation::{Animation, Contents, Skeleton};
@@ -12,10 +12,8 @@ use f4_formats::hkx::Packfile;
 use f4_forms::{Link, form::FormId, placed::PlacedObject};
 use f4_game::Viewpoint;
 use f4_platform::files::{Files, in_folder};
-use f4_render::mesh::Mesh;
 use f4_scene::{
-    actor::{Actor, Body, Hold, Project, Worn, behavior_of},
-    mesh::Place,
+    actor::{Actor, Body, Project, behavior_of},
     model::Appearance,
 };
 use glam::Vec3;
@@ -23,29 +21,24 @@ use glam::Vec3;
 use super::{
     Guest,
     card::Card,
-    draw::{Painter, Placed, Thing, Things},
+    draw::{Painter, Things},
+    figure::{Dressing, Figure},
     find,
     library::{Library, Model},
-    limbs::{Limb, Shape, Victim},
+    limbs::{Limb, Victim},
     load::Game,
     people,
 };
 
 /// Somebody or something with all that one sees of it, while an animation plays.
 pub struct Mover<'a> {
-    /// What there is to draw, where the bones have it now.
-    pub things: Things<'a>,
-    actor: Actor,
+    figure: Figure<'a>,
     skeleton: Skeleton,
     animation: Animation,
     /// How long it has played.
     seconds: f32,
-    holds: Holds,
     limb: Limb,
 }
-
-/// How each mesh hangs on the bones.
-pub type Holds = HashMap<*const Mesh, Hold>;
 
 /// What a guest consists of.
 struct Looks<'a> {
@@ -72,7 +65,8 @@ impl<'a> Mover<'a> {
         guest: &Guest<'_>,
         viewpoint: &Viewpoint,
     ) -> Result<Self> {
-        let mut painter = Painter::new(Library::new(&game.installed.files, card));
+        let library = Library::new(&game.installed.files, card);
+        let mut painter = Painter::new(library.clone());
         let looks = looks(game, &mut painter, guest.who)?;
         let read = |path: &str| game.installed.files.read(&in_folder(path, r"Meshes\"));
         let project = Project::load(&looks.behavior, read)?;
@@ -81,38 +75,28 @@ impl<'a> Mover<'a> {
         let animation = animation(&game.installed.files, &project, &looks.animations, guest.animation)?;
 
         let actor = Actor::new(&looks.bones.file, &skeleton, looks.root);
-        let mut actor = actor.with_context(|| format!("{} has no bones", guest.who))?;
+        let actor = actor.with_context(|| format!("{} has no bones", guest.who))?;
         let rest = actor.bones().collect();
-        let (mut holds, mut shapes) = (Holds::new(), Vec::new());
+        let (mut dressing, mut shapes) = (Dressing::new(painter, actor), Vec::new());
         for look in &looks.shown {
-            let Some(model) = painter.library.model(look.path) else { continue };
-            let worn = if looks.is_one_mesh { actor.own(&model.file) } else { actor.wear(&model.file) };
-            for Worn { block, hold } in worn {
-                let part = model.parts.iter().find(|part| part.block == block);
-                let Some(part) = part else { continue };
-                holds.insert(Arc::as_ptr(&part.mesh), hold);
-                shapes.push(Shape { mesh: part.mesh.clone(), file: model.file.clone(), block });
+            if let Some(model) = library.model(look.path) {
+                shapes.extend(dressing.put_on(look, &model, looks.is_one_mesh));
             }
-            painter.add(look, &model, &Transform::IDENTITY);
         }
-        actor.move_to(before(viewpoint, &actor));
-        let library = painter.library.clone();
-        let (mut things, _) = painter.finish();
-        // What hangs on nothing is not seen in the original either.
-        things.solid.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
-        things.clear.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
-        things.effects.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
+        let mut figure = dressing.finish();
+        figure.actor.move_to(before(viewpoint, &figure.actor));
+        let Figure { things, holds, .. } = &mut figure;
         let parts = things.solid.len() + things.clear.len() + things.effects.len();
         writeln!(out, "{} has {parts} parts, and {} takes {} s", guest.who, guest.animation, animation.duration())?;
         let limb = match guest.lost {
             Some(lost) => {
                 let victim = Victim { game, card, who: guest.who, rest, shapes: &shapes };
-                victim.lose(out, lost, &library, &mut things, &mut holds)?
+                victim.lose(out, lost, &library, things, holds)?
             }
             None => Limb::default(),
         };
         library.report(out)?;
-        let mut mover = Self { things, actor, skeleton, animation, seconds: 0.0, holds, limb };
+        let mut mover = Self { figure, skeleton, animation, seconds: 0.0, limb };
         mover.go_on(guest.seconds);
         Ok(mover)
     }
@@ -122,34 +106,22 @@ impl<'a> Mover<'a> {
     /// The actor stays in place, also if the animation leads away from there.
     pub fn go_on(&mut self, passed: f32) {
         self.seconds += passed;
-        let Self { things, actor, skeleton, animation, seconds, holds, limb } = self;
+        let Self { figure, skeleton, animation, seconds, limb } = self;
         let duration = animation.duration();
         // Whoever asks for the end gets it, and not the start again.
         let time = if *seconds > duration && duration > 0.0 { *seconds % duration } else { *seconds };
         let moved = animation.pose(time, skeleton);
         let mut pose = skeleton.rest_pose();
         pose.apply(&moved, animation.layer(), 1.0);
-        actor.take(&pose);
-        things.solid.iter_mut().for_each(|thing| hang(thing, actor, holds));
-        things.clear.iter_mut().for_each(|thing| hang(thing, actor, holds));
-        things.effects.iter_mut().for_each(|thing| hang(thing, actor, holds));
-        limb.follow(actor, things);
+        figure.actor.take(&pose);
+        figure.follow();
+        limb.follow(&figure.actor, &mut figure.things);
     }
-}
 
-/// Moves something to where the bones have it.
-fn hang<M, L>(thing: &mut Thing<M, L>, actor: &Actor, holds: &Holds) {
-    let Some(hold) = holds.get(&Arc::as_ptr(&thing.mesh)) else { return };
-    let mut places = actor.places(hold);
-    let mesh = match hold {
-        Hold::Fixed(_) => places.next().unwrap_or_default(),
-        Hold::Skin(_) => {
-            thing.bones.clear();
-            thing.bones.extend(places);
-            actor.place()
-        }
-    };
-    thing.place = Placed { mesh, part: Place::default(), bounds: None };
+    /// What there is to draw, where the bones have it now.
+    pub fn things(&self) -> &Things<'a> {
+        &self.figure.things
+    }
 }
 
 /// What somebody or something looks like, by a name or number.

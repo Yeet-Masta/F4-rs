@@ -1102,7 +1102,7 @@ address,status,rust_path,note
 0x14011ec80,dropped,,nothing in the executable refers to it
 0x14011ecd0,dropped,,nothing in the executable refers to it
 0x14011ed30,dropped,,nothing in the executable refers to it
-0x14011edc0,todo,,
+0x14011edc0,ported,f4_scene::combined::history::Standing::of,crates/f4-oracle/tests/joined_shapes.rs::the_same_changes_make_joined_meshes_useless
 0x14011ee50,dropped,,nothing in the executable refers to it
 0x14011eec0,todo,,
 0x14011ef40,dropped,,nothing in the executable refers to it

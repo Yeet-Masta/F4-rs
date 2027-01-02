@@ -140,15 +140,14 @@ fn way(view: &View, place: Vec2) -> Vec3 {
 
 #[cfg(test)]
 mod tests {
-    use f4_game::Viewpoint;
+    use f4_gameplay::camera::Eye;
 
     use super::*;
     use crate::view::camera::camera;
 
     #[test]
     fn one_looks_through_places_in_the_picture() {
-        let north = Viewpoint { place: Vec3::ZERO, heading: 0.0, pitch: 0.0 };
-        let view = camera(&north, [1000, 500]);
+        let view = camera(&Eye::default(), 80.0, [1600, 900]);
         assert!(way(&view, Vec2::ZERO).abs_diff_eq(Vec3::Y, 1e-6));
         // At the right edge, 40 degrees to the east.
         let east = way(&view, Vec2::X);

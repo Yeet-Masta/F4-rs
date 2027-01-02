@@ -1,7 +1,7 @@
 //! What the camera can run into, as [physics](f4_physics) knows it.
 
 use f4_core::{maths::direction, settings::settings};
-use f4_physics::{BodyKey, Filter, Hit, Physics, Pose, Ray, Shape, Sought, Sweep as Cast};
+use f4_physics::{BodyKey, Filter, Pose, Ray, Shape, Sought, Sweep as Cast, World};
 use f4_world::ReferenceKey;
 use glam::{Quat, Vec3};
 
@@ -17,8 +17,8 @@ settings! {
     }
 }
 
-/// The number of the layer of the camera.
-const CAMERA: u8 = 39;
+/// The number of the layer that the camera has.
+const LAYER: u8 = 39;
 /// The group that the camera belongs to. Nothing else has it.
 const GROUP: u16 = 9;
 /// The layer of walls and everything else that never moves.
@@ -52,10 +52,6 @@ pub trait Bystanders {
     /// Whose body this is. Ground has no owner.
     fn owner(&self, body: BodyKey) -> Option<Owner>;
 
-    /// Whether a triangle was met from behind, so that its own normal, by the order of its corners, points away from
-    /// that of the hit. Physics does not know: to it, triangles have two sides that are alike.
-    fn is_back(&self, hit: &Hit) -> bool;
-
     /// Whether a ball touches the form with which the one whom the camera follows walks.
     fn touches_followed(&self, center: Vec3, radius: f32) -> bool;
 
@@ -66,13 +62,11 @@ pub trait Bystanders {
 /// A world of physics as the camera sees it.
 pub struct Solid<'a> {
     /// The world.
-    pub physics: &'a dyn Physics,
+    pub physics: &'a World,
     /// Whose the bodies are.
     pub bystanders: &'a dyn Bystanders,
     /// See there.
     pub settings: &'a SolidSettings,
-    /// What the layer of the camera collides with, one bit for each layer.
-    pub layers: u64,
     /// What the camera sees past.
     pub ignored: Ignored,
 }
@@ -159,7 +153,7 @@ impl Near {
 
 impl Solid<'_> {
     fn sought(&self, layers: Option<u64>) -> Sought {
-        Sought { filter: Filter { layer: CAMERA, group: GROUP, ..Filter::default() }, layers }
+        Sought { filter: Filter { layer: LAYER, group: GROUP, ..Filter::default() }, layers }
     }
 
     /// What a ball meets on its way, with how far away it is, the nearest first.
@@ -171,8 +165,7 @@ impl Solid<'_> {
         let mut hits = Vec::new();
         self.physics.sweep_all(&Cast { shape: &shape, from: pose, to, sought }, &mut hits);
         let met = hits.into_iter().filter_map(|hit| {
-            let layer = self.physics.body(hit.body)?.filter.layer;
-            let is_back = hit.triangle.is_some() && self.bystanders.is_back(&hit);
+            let (layer, is_back) = (self.physics.filter(hit.body)?.layer, self.physics.is_back(&hit));
             let owner = self.bystanders.owner(hit.body);
             Some((hit.distance.min(length), Met { layer, point: hit.point, is_back, owner }))
         });
@@ -198,7 +191,8 @@ impl Walls for Solid<'_> {
     }
 
     fn ray(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
-        let sought = self.sought(Some(self.layers & !NOT_FOR_RAYS));
+        let layers = self.physics.layers().collides[usize::from(LAYER)];
+        let sought = self.sought(Some(layers & !NOT_FOR_RAYS));
         self.physics.ray(&Ray { from, to, sought }).map(|hit| hit.point)
     }
 
@@ -215,5 +209,66 @@ impl Walls for Solid<'_> {
 
     fn visibility(&self, person: ReferenceKey) -> Visibility {
         self.bystanders.visibility(person)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use f4_core::maths::Transform;
+    use f4_physics::{
+        Body, Layers, Motion, System,
+        body::{Damping, Mass, TopSpeed},
+    };
+
+    use super::*;
+
+    struct Nobody;
+
+    impl Bystanders for Nobody {
+        fn owner(&self, _: BodyKey) -> Option<Owner> {
+            None
+        }
+
+        fn touches_followed(&self, _: Vec3, _: f32) -> bool {
+            false
+        }
+
+        fn visibility(&self, _: ReferenceKey) -> Visibility {
+            Visibility::Visible
+        }
+    }
+
+    /// Whether something of a layer stops a ray of the camera, if the camera collides with these.
+    fn stops_ray(layer: u8, of_camera: u64) -> bool {
+        let mut collides = [0; 64];
+        collides[usize::from(LAYER)] = of_camera;
+        let mut world = World::new(Layers { collides, triggers: 0 });
+        let block = Body {
+            shape: Arc::new(Shape::block(Vec3::splat(10.0))),
+            materials: Vec::new(),
+            pose: Pose { position: Vec3::Y * 50.0, rotation: Quat::IDENTITY },
+            motion: Motion::Fixed,
+            mass: Mass::default(),
+            shape_mass: None,
+            damping: Damping::default(),
+            top_speed: TopSpeed::default(),
+            filter: Filter { layer, ..Filter::default() },
+            is_trigger: false,
+            reports_hits: false,
+            starts_held: false,
+        };
+        world.add(&System { bodies: vec![block], joints: Vec::new() }, &Transform::IDENTITY);
+        let (settings, ignored) = (SolidSettings::default(), Ignored::default());
+        let solid = Solid { physics: &world, bystanders: &Nobody, settings: &settings, ignored };
+        solid.ray(Vec3::ZERO, Vec3::Y * 100.0).is_some()
+    }
+
+    #[test]
+    fn rays_meet_what_stops_the_camera_but_not_all_of_it() {
+        let found = [STATIC, GROUND, 30, 33].map(|layer| stops_ray(layer, u64::MAX));
+        assert_eq!(found, [true, true, false, false]);
+        assert!(!stops_ray(STATIC, !(1 << STATIC)));
     }
 }

@@ -2,36 +2,36 @@ address,status,rust_path,note
 0x141c81450,dropped,,nothing in the executable refers to it
 0x141c81480,dropped,,nothing in the executable refers to it
 0x141c814b0,dropped,,nothing in the executable refers to it
-0x141c814d0,todo,,
-0x141c81570,todo,,
-0x141c815d0,todo,,
-0x141c816f0,todo,,
-0x141c81770,todo,,
-0x141c81790,todo,,
-0x141c817e0,todo,,
-0x141c81830,todo,,
-0x141c81930,todo,,
+0x141c814d0,dropped,,"reads joined meshes that have their triangles themselves, which none of the 168,253 meshes of the game does"
+0x141c81570,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c815d0,ported,f4_formats::combined::SharedShapes::read,crates/f4-oracle/tests/combined.rs::every_shared_shape_can_be_read
+0x141c816f0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c81770,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c81790,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c817e0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c81830,ported,f4_scene::combined::shapes::SharedFiles::open,crates/f4-oracle/tests/joined_shapes.rs::joined_meshes_show_the_things_that_are_in_them
+0x141c81930,ported,f4_scene::combined::shapes::SharedFiles::open,crates/f4-oracle/tests/joined_shapes.rs::joined_meshes_show_the_things_that_are_in_them
 0x141c81950,dropped,,nothing in the executable refers to it
-0x141c81d10,todo,,
+0x141c81d10,ported,f4_scene::combined::shapes::parts,crates/f4-oracle/tests/joined_shapes.rs::joined_meshes_show_the_things_that_are_in_them
 0x141c821b0,dropped,,nothing in the executable refers to it
 0x141c82220,dropped,,nothing in the executable refers to it
-0x141c82350,todo,,
+0x141c82350,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c82370,dropped,,nothing in the executable refers to it
-0x141c82450,todo,,
-0x141c82470,todo,,
-0x141c82490,todo,,
+0x141c82450,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c82470,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c82490,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c82500,dropped,,nothing in the executable refers to it
-0x141c82570,todo,,
-0x141c82df0,todo,,
+0x141c82570,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c82df0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c82e20,dropped,,nothing in the executable refers to it
 0x141c82f00,dropped,,nothing that the game calls leads to it
 0x141c83380,dropped,,nothing that the game calls leads to it
-0x141c83410,todo,,
+0x141c83410,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x141c83580,dropped,,nothing in the executable refers to it
-0x141c83660,todo,,
+0x141c83660,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x141c83970,ported,f4_formats::combined::SharedShapes::open,
-0x141c83bc0,todo,,
-0x141c83c60,todo,,
+0x141c83bc0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c83c60,dropped,,only whoever makes joined meshes writes them; the game only reads them
 0x141c83d00,ported,f4_formats::combined::SharedShapes::open,
 0x141c84180,dropped,,nothing in the executable refers to it
 0x141c84200,dropped,,nothing that the game calls leads to it
@@ -42,29 +42,29 @@ address,status,rust_path,note
 0x141c84540,merged,,0x140032b70
 0x141c845a0,merged,,0x14066ccf0
 0x141c84930,merged,,0x14066d410
-0x141c84ce0,todo,,
+0x141c84ce0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c84d70,dropped,,nothing in the executable refers to it
 0x141c84dd0,dropped,,nothing in the executable refers to it
 0x141c84e30,dropped,,nothing in the executable refers to it
 0x141c84e90,generated,,
 0x141c84f80,dropped,,nothing that the game calls leads to it
-0x141c850f0,todo,,
+0x141c850f0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c85330,dropped,,nothing in the executable refers to it
 0x141c853a0,dropped,,nothing in the executable refers to it
 0x141c85450,dropped,,nothing in the executable refers to it
 0x141c854c0,dropped,,nothing in the executable refers to it
 0x141c85510,dropped,,nothing in the executable refers to it
-0x141c85560,todo,,
+0x141c85560,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c85940,dropped,,nothing that the game calls leads to it
 0x141c85a70,generated,,
 0x141c85b20,merged,,0x14002c680
 0x141c85b80,dropped,,nothing in the executable refers to it
-0x141c85be0,todo,,
-0x141c85ce0,todo,,
+0x141c85be0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c85ce0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c85dc0,merged,,0x14067c4a0
-0x141c85fc0,todo,,
+0x141c85fc0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c860c0,generated,,
-0x141c860e0,todo,,
+0x141c860e0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c861b0,dropped,,nothing in the executable refers to it
 0x141c86220,dropped,,nothing in the executable refers to it
 0x141c86270,dropped,,nothing in the executable refers to it
@@ -76,26 +76,26 @@ address,status,rust_path,note
 0x141c86480,dropped,,nothing in the executable refers to it
 0x141c865a0,dropped,,nothing in the executable refers to it
 0x141c865d0,dropped,,nothing in the executable refers to it
-0x141c86630,todo,,
-0x141c866a0,todo,,
+0x141c86630,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c866a0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c86780,dropped,,nothing in the executable refers to it
-0x141c867a0,todo,,
+0x141c867a0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c86990,dropped,,nothing in the executable refers to it
 0x141c869d0,dropped,,nothing in the executable refers to it
-0x141c86a60,todo,,
+0x141c86a60,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c86ba0,dropped,,nothing in the executable refers to it
 0x141c86c00,dropped,,nothing in the executable refers to it
 0x141c86c40,dropped,,nothing in the executable refers to it
 0x141c86c80,ported,f4_formats::combined::SharedShapes::open,
-0x141c86e70,todo,,
+0x141c86e70,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c86ee0,dropped,,nothing in the executable refers to it
 0x141c86f40,dropped,,nothing in the executable refers to it
 0x141c86f50,dropped,,nothing in the executable refers to it
 0x141c86f70,dropped,,nothing in the executable refers to it
 0x141c86f80,dropped,,nothing in the executable refers to it
 0x141c86fd0,dropped,,nothing in the executable refers to it
-0x141c87010,todo,,
-0x141c870b0,todo,,
+0x141c87010,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c870b0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c871f0,dropped,,nothing in the executable refers to it
 0x141c87210,dropped,,nothing in the executable refers to it
 0x141c87270,dropped,,nothing in the executable refers to it
@@ -108,18 +108,18 @@ address,status,rust_path,note
 0x141c87560,dropped,,nothing that the game calls leads to it
 0x141c87660,merged,,0x140670000
 0x141c877e0,dropped,,nothing in the executable refers to it
-0x141c87810,todo,,
+0x141c87810,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c878d0,dropped,,nothing in the executable refers to it
 0x141c87960,dropped,,nothing in the executable refers to it
 0x141c87980,dropped,,nothing in the executable refers to it
-0x141c879c0,todo,,
+0x141c879c0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c87b40,dropped,,nothing that the game calls leads to it
 0x141c87bc0,dropped,,nothing in the executable refers to it
 0x141c87c40,dropped,,nothing in the executable refers to it
 0x141c87ce0,dropped,,nothing in the executable refers to it
 0x141c87d90,dropped,,nothing that the game calls leads to it
 0x141c87e10,dropped,,nothing in the executable refers to it
-0x141c87e60,todo,,
+0x141c87e60,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c87ed0,dropped,,nothing in the executable refers to it
 0x141c87f60,dropped,,nothing in the executable refers to it
 0x141c881b0,dropped,,nothing in the executable refers to it
@@ -147,12 +147,12 @@ address,status,rust_path,note
 0x141c88c00,dropped,,nothing in the executable refers to it
 0x141c88c40,generated,,
 0x141c88c80,generated,,
-0x141c88ce0,todo,,
+0x141c88ce0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c89100,dropped,,nothing in the executable refers to it
 0x141c89180,dropped,,nothing in the executable refers to it
 0x141c891e0,merged,,0x1406724f0
 0x141c891f0,dropped,,nothing in the executable refers to it
-0x141c89220,todo,,
+0x141c89220,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c89300,generated,,
 0x141c89430,generated,,
 0x141c89580,dropped,,nothing in the executable refers to it
@@ -161,37 +161,37 @@ address,status,rust_path,note
 0x141c89710,generated,,
 0x141c897a0,generated,,
 0x141c89820,merged,,0x140672e10
-0x141c898a0,todo,,
+0x141c898a0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c89930,dropped,,nothing in the executable refers to it
 0x141c89990,dropped,,nothing in the executable refers to it
-0x141c899f0,todo,,
+0x141c899f0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c89ae0,dropped,,nothing in the executable refers to it
-0x141c89b30,todo,,
+0x141c89b30,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c89c90,dropped,,nothing in the executable refers to it
-0x141c89cb0,todo,,
-0x141c8a040,todo,,
+0x141c89cb0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8a040,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8a0f0,dropped,,nothing in the executable refers to it
 0x141c8a150,dropped,,nothing in the executable refers to it
 0x141c8a200,merged,,0x14067df10
-0x141c8a210,todo,,
-0x141c8a220,todo,,
+0x141c8a210,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8a220,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8a230,merged,,0x14067df20
 0x141c8a250,merged,,0x14067df40
-0x141c8a2f0,todo,,
+0x141c8a2f0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8a300,merged,,0x1406737c0
 0x141c8a310,merged,,0x1406737e0
 0x141c8a320,merged,,0x14067dfe0
-0x141c8a340,todo,,
-0x141c8a350,todo,,
-0x141c8a3c0,todo,,
+0x141c8a340,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8a350,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8a3c0,ported,f4_formats::combined::SharedShapes::read,crates/f4-oracle/tests/combined.rs::every_shared_shape_can_be_read
 0x141c8a400,ported,f4_formats::combined::SharedShapes::read,
 0x141c8a730,merged,,0x14067e000
-0x141c8a750,todo,,
-0x141c8a7b0,todo,,
-0x141c8a7c0,todo,,
+0x141c8a750,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8a7b0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8a7c0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8a8a0,dropped,,nothing in the executable refers to it
-0x141c8a8c0,todo,,
-0x141c8a940,todo,,
+0x141c8a8c0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8a940,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8a970,dropped,,nothing in the executable refers to it
 0x141c8a990,merged,,0x14067e050
 0x141c8a9e0,dropped,,nothing in the executable refers to it
@@ -202,56 +202,56 @@ address,status,rust_path,note
 0x141c8ac00,dropped,,nothing in the executable refers to it
 0x141c8ac30,dropped,,nothing in the executable refers to it
 0x141c8ac60,dropped,,nothing in the executable refers to it
-0x141c8ac90,todo,,
+0x141c8ac90,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8ae00,dropped,,nothing in the executable refers to it
 0x141c8ae30,dropped,,nothing in the executable refers to it
 0x141c8aeb0,dropped,,nothing in the executable refers to it
 0x141c8af60,generated,,
 0x141c8b030,generated,,
 0x141c8b080,dropped,,nothing in the executable refers to it
-0x141c8b0b0,todo,,
+0x141c8b0b0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8b150,merged,,0x1406744b0
 0x141c8b160,merged,,0x14160d3c0
-0x141c8b460,todo,,
+0x141c8b460,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8b4f0,merged,,0x14067e280
 0x141c8b500,dropped,,nothing in the executable refers to it
 0x141c8b510,dropped,,nothing in the executable refers to it
 0x141c8b520,dropped,,nothing in the executable refers to it
 0x141c8b530,dropped,,nothing in the executable refers to it
-0x141c8b5d0,todo,,
-0x141c8b7a0,todo,,
-0x141c8b880,todo,,
-0x141c8baa0,todo,,
-0x141c8bad0,todo,,
-0x141c8bd40,todo,,
+0x141c8b5d0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8b7a0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8b880,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8baa0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8bad0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8bd40,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8be60,merged,,0x14002f160
 0x141c8c020,generated,,
 0x141c8c080,dropped,,nothing in the executable refers to it
 0x141c8c100,dropped,,nothing in the executable refers to it
 0x141c8c180,merged,,0x140675dd0
-0x141c8c400,todo,,
+0x141c8c400,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8c510,dropped,,nothing that the game calls leads to it
 0x141c8c5d0,dropped,,nothing in the executable refers to it
-0x141c8c640,todo,,
+0x141c8c640,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8ca30,generated,,
 0x141c8cac0,dropped,,nothing in the executable refers to it
 0x141c8cb50,dropped,,nothing in the executable refers to it
 0x141c8cc10,merged,,0x140677610
-0x141c8cd40,todo,,
+0x141c8cd40,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8ce40,merged,,0x140677870
 0x141c8cf00,dropped,,nothing in the executable refers to it
 0x141c8cf60,generated,,
 0x141c8d010,generated,,
 0x141c8d0e0,generated,,
 0x141c8d180,dropped,,nothing in the executable refers to it
-0x141c8d220,todo,,
-0x141c8d2b0,todo,,
+0x141c8d220,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8d2b0,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8d3a0,merged,,0x14002fb40
 0x141c8d5a0,merged,,0x140677e70
 0x141c8d5b0,dropped,,nothing in the executable refers to it
 0x141c8d5d0,generated,,
-0x141c8d600,todo,,
-0x141c8d660,todo,,
+0x141c8d600,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x141c8d660,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x141c8d6b0,todo,,
 0x141c8d6f0,generated,,
 0x141c8d700,todo,,
@@ -2018,28 +2018,28 @@ address,status,rust_path,note
 0x141cd7ad0,todo,,
 0x141cd7ae0,dropped,,nothing in the executable refers to it
 0x141cd7b00,dropped,,nothing in the executable refers to it
-0x141cd7b20,todo,,
+0x141cd7b20,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
 0x141cd7c60,dropped,,nothing in the executable refers to it
-0x141cd7ce0,todo,,
-0x141cd7cf0,todo,,
-0x141cd7d00,todo,,
-0x141cd7d10,todo,,
+0x141cd7ce0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd7cf0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd7d00,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd7d10,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
 0x141cd7d20,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cd7d30,generated,,
 0x141cd7e00,dropped,,nothing in the executable refers to it
-0x141cd7e40,todo,,
-0x141cd7f40,todo,,
-0x141cd7fb0,todo,,
-0x141cd8040,todo,,
-0x141cd80d0,todo,,
-0x141cd81a0,todo,,
-0x141cd81f0,todo,,
-0x141cd8220,todo,,
+0x141cd7e40,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd7f40,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd7fb0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd8040,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd80d0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd81a0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd81f0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd8220,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
 0x141cd82f0,dropped,,nothing in the executable refers to it
 0x141cd8370,generated,,
 0x141cd83d0,generated,,
-0x141cd83e0,todo,,
-0x141cd83f0,todo,,
+0x141cd83e0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
+0x141cd83f0,dropped,,"the other way of the original to draw copies with one call, in which shaders put them in their places; f4_render::batch joins their corners instead"
 0x141cd8400,dropped,,nothing in the executable refers to it
 0x141cd8410,dropped,,nothing in the executable refers to it
 0x141cd8420,dropped,,nothing in the executable refers to it
@@ -2903,38 +2903,38 @@ address,status,rust_path,note
 0x141cff8f0,generated,,
 0x141cff900,dropped,,nothing in the executable refers to it
 0x141cff910,dropped,,nothing in the executable refers to it
-0x141cff960,todo,,
-0x141cffa70,todo,,
-0x141cffb40,todo,,
-0x141cffd20,todo,,
-0x141cffd30,todo,,
-0x141cffd90,todo,,
-0x141cffda0,todo,,
+0x141cff960,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141cffa70,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141cffb40,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141cffd20,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141cffd30,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141cffd90,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141cffda0,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
 0x141cffdb0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cffdc0,generated,,
-0x141cffe50,todo,,
-0x141cfff30,todo,,
-0x141d00310,todo,,
-0x141d004f0,todo,,
-0x141d00520,todo,,
-0x141d00680,todo,,
-0x141d00810,todo,,
-0x141d008c0,todo,,
-0x141d00cf0,todo,,
-0x141d00d40,todo,,
+0x141cffe50,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141cfff30,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d00310,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d004f0,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d00520,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d00680,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d00810,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d008c0,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d00cf0,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d00d40,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
 0x141d00f60,dropped,,nothing in the executable refers to it
 0x141d00fd0,dropped,,nothing in the executable refers to it
 0x141d01030,generated,,
 0x141d01050,dropped,,nothing in the executable refers to it
 0x141d010e0,dropped,,nothing in the executable refers to it
 0x141d01100,merged,,0x140032b70
-0x141d01160,todo,,
-0x141d012a0,todo,,
+0x141d01160,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
+0x141d012a0,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
 0x141d01420,dropped,,nothing in the executable refers to it
 0x141d01480,dropped,,nothing in the executable refers to it
 0x141d014a0,dropped,,nothing in the executable refers to it
 0x141d014f0,dropped,,nothing in the executable refers to it
-0x141d01550,todo,,
+0x141d01550,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
 0x141d017b0,generated,,
 0x141d017f0,generated,,
 0x141d01850,generated,,
@@ -2943,7 +2943,7 @@ address,status,rust_path,note
 0x141d019e0,dropped,,nothing in the executable refers to it
 0x141d01a50,dropped,,nothing in the executable refers to it
 0x141d01a90,dropped,,nothing in the executable refers to it
-0x141d01ad0,todo,,
+0x141d01ad0,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
 0x141d01d40,generated,,
 0x141d01d50,generated,,
 0x141d01d60,generated,,
@@ -2961,14 +2961,14 @@ address,status,rust_path,note
 0x141d01ff0,generated,,
 0x141d02060,dropped,,nothing in the executable refers to it
 0x141d02090,dropped,,nothing in the executable refers to it
-0x141d020c0,todo,,
+0x141d020c0,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
 0x141d02170,dropped,,nothing in the executable refers to it
 0x141d02180,dropped,,nothing in the executable refers to it
 0x141d02210,generated,,
 0x141d02220,dropped,,nothing in the executable refers to it
 0x141d02260,generated,,
 0x141d022a0,generated,,
-0x141d02330,todo,,
+0x141d02330,dropped,,"joins the parts of a weapon that is held, with their textures in arrays, which one only notices by its speed; no mesh is one"
 0x141d02340,dropped,,nothing in the executable refers to it
 0x141d02350,dropped,,nothing in the executable refers to it
 0x141d023c0,dropped,,nothing in the executable refers to it
@@ -3075,8 +3075,8 @@ address,status,rust_path,note
 0x1429782c0,dropped,,nothing in the executable refers to it
 0x142978300,dropped,,nothing in the executable refers to it
 0x142af4230,dropped,,nothing in the executable refers to it
-0x142af4240,todo,,
-0x142af4260,todo,,
+0x142af4240,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
+0x142af4260,dropped,,"looks for shapes in an index of its own and streams them through a cache; f4_formats::combined::SharedShapes has a sorted list, and whoever makes a cell ready reads what it needs"
 0x142af4280,dropped,,nothing in the executable refers to it
 0x142af4290,dropped,,nothing in the executable refers to it
 0x142af42a0,generated,,

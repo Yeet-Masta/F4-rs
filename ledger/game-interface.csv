@@ -7006,7 +7006,7 @@ address,status,rust_path,note
 0x140ae6b70,todo,,
 0x140ae6c60,todo,,
 0x140ae6c70,todo,,
-0x140ae6c80,ported,f4_render::menus::part_of,crates/f4-oracle/tests/drawing/menus.rs::menus_have_the_same_part_of_a_picture
+0x140ae6c80,ported,f4_render::menus::part_of,crates/f4-oracle/tests/menu_pictures.rs::menus_have_the_same_part_of_a_picture
 0x140ae6d60,todo,,
 0x140ae6e60,todo,,
 0x140ae6fa0,dropped,,nothing in the executable refers to it

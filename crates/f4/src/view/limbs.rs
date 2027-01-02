@@ -31,10 +31,10 @@ use wgpu::TextureView;
 use super::{
     card::Card,
     draw::{SurfaceLook, Thing, Things},
+    figure::Holds,
     find,
     library::Library,
     load::Game,
-    mover::Holds,
     shaders,
 };
 

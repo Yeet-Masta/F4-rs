@@ -566,6 +566,11 @@ impl Camera {
         }
     }
 
+    /// The player was brought to a place, and did not go there. So the first person is there at once.
+    pub fn arrive(&mut self, player: Vec3) {
+        self.views.first_person.begin(player);
+    }
+
     /// Something shakes the camera.
     pub fn shake(&mut self, settings: &ShakeSettings, blow: Blow) {
         self.shake.begin(settings, blow);
