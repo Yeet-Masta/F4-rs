@@ -164,8 +164,12 @@ struct Job {
 
 impl Engine {
     /// Pushes apart what touches, and lets everything go on for the step that [has begun](Self::begin_step). What then
-    /// pushes is in [`pushes`](Self::pushes).
+    /// pushes is in [`pushes`](Self::pushes). A step without time changes nothing.
     pub fn solve(&mut self, held: &mut impl Hold) {
+        self.pushes.clear();
+        if self.seconds.is_nan() || self.seconds <= 0.0 {
+            return;
+        }
         let pace = Pace::new(self.seconds);
         let mut movers = Movers::new(&self.moving, &self.motions, self.gravity, &pace);
         let mut jobs = self.prepare_contacts(&movers, &pace);
@@ -218,6 +222,7 @@ impl Engine {
         });
         // Each contact that was found is remembered by its pair, so that none is missing here.
         let jobs = jobs.collect::<Option<Vec<_>>>().unwrap_or_default();
+        debug_assert_eq!(jobs.len(), found.len(), "a contact is not remembered");
         self.contacts.found = found;
         jobs
     }
@@ -225,7 +230,6 @@ impl Engine {
     /// Writes down what each contact did, and what there is to tell of it.
     fn remember_contacts(&mut self, jobs: Vec<Job>, pace: &Pace) {
         let ends = Movers::ends(&self.moving, &self.motions);
-        self.pushes.clear();
         let found = std::mem::take(&mut self.contacts.found);
         for (found, Job { prepared, movers, solved }) in found.iter().zip(jobs) {
             let Some(surface) = self.contacts.surface_mut(found) else { continue };
@@ -256,13 +260,12 @@ impl Engine {
 
     /// Puts motions into other cells that came nearer to them, and moves the cells along.
     fn change_cells(&mut self) {
-        let awake: Vec<_> = self.moving.iter().flatten().copied().collect();
-        let places = awake.iter().filter_map(|key| self.motions.get(*key)).map(|motion| motion.center);
-        let places: Vec<_> = places.map(|center| (self.cells.nearest(center), center)).collect();
-        for (key, &(cell, _)) in awake.into_iter().zip(&places) {
+        let awake = self.moving.iter().flatten().filter_map(|&key| Some((key, self.motions.get(key)?.center)));
+        let places: Vec<_> = awake.map(|(key, center)| (key, self.cells.nearest(center), center)).collect();
+        for &(key, cell, _) in &places {
             self.move_to_cell(key, cell);
         }
-        self.cells.recount(places);
+        self.cells.recount(places.into_iter().map(|(_, cell, center)| (cell, center)));
     }
 }
 

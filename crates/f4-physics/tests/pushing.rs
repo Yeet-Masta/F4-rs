@@ -105,6 +105,20 @@ fn a_block_lies_on_the_floor_with_its_whole_weight() {
 }
 
 #[test]
+fn a_step_without_time_changes_nothing() {
+    let mut engine = engine();
+    add_floor(&mut engine, surface(0.5, 0.0));
+    let falls = add(&mut engine, body(block(Vec3::ONE), Motion::Dynamic, surface(0.5, 0.0)), Vec3::Z * 0.5);
+    steps(&mut engine, 2);
+    let before = engine.motion(falls).cloned().unwrap();
+    engine.step(0.0, &mut Vec::new());
+    let after = engine.motion(falls).unwrap();
+    assert_eq!((after.center, after.velocity, engine.pushes()), (before.center, before.velocity, &[][..]));
+    steps(&mut engine, 60);
+    assert!(place(&engine, falls).abs_diff_eq(Vec3::Z * 0.5, 0.005), "{:?}", place(&engine, falls));
+}
+
+#[test]
 fn a_block_slides_as_far_as_friction_lets_it() {
     for friction in [0.25, 0.5] {
         let mut engine = engine();

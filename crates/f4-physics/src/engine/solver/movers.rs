@@ -259,7 +259,7 @@ mod tests {
     use super::*;
     use crate::{body::Damping, engine::weight::Weight};
 
-    const PACE: f32 = 1.0 / 60.0;
+    const SECONDS: f32 = 1.0 / 60.0;
 
     /// A motion of 1 kg that nothing holds and nothing pulls at, and how it goes on for a step.
     fn after_a_step(change: impl FnOnce(&mut Motion)) -> Motion {
@@ -270,7 +270,7 @@ mod tests {
         change(&mut motion);
         let mut motions = SlotMap::with_key();
         let key = motions.insert(motion);
-        let pace = Pace::new(PACE);
+        let pace = Pace::new(SECONDS);
         let mut movers = Movers::new(&[vec![key]], &motions, Vec3::ZERO, &pace);
         for _ in 1..pace.rounds {
             movers.go_on(&pace);
@@ -298,7 +298,7 @@ mod tests {
             motion.properties.damping = Damping { linear: 6.0, angular: 100.0 };
         });
         // It has still gone the whole way in this step.
-        assert!((motion.center.x - 2.0 * PACE).abs() < 1e-6 && (motion.velocity.x - 1.8).abs() < 1e-6, "{motion:?}");
+        assert!((motion.center.x - 2.0 * SECONDS).abs() < 1e-6 && (motion.velocity.x - 1.8).abs() < 1e-6, "{motion:?}");
         assert_eq!(motion.spin, Vec3::ZERO);
     }
 
@@ -325,7 +325,7 @@ mod tests {
         // That is 6 radians a second, rounded down to 8 bits.
         assert_eq!((motion.last_spin, motion.spin), (Vec3::Z * 5.968_75, Vec3::Z * 5.968_75));
         // If a push in the last round wants more, its way is cut by as much. But it may always go as fast as before.
-        let slowed = motion.within_limits(Vec3::new(2.0, 0.0, 0.0), 0.5, &Pace::new(PACE));
+        let slowed = motion.within_limits(Vec3::new(2.0, 0.0, 0.0), 0.5, &Pace::new(SECONDS));
         assert_eq!(slowed, Vec3::X);
     }
 
@@ -340,7 +340,7 @@ mod tests {
         assert!((motion.last_velocity - Vec3::X * 2.0).length() < 1e-5, "{motion:?}");
         assert_eq!(motion.expected_velocity, Vec3::ZERO);
         let limits = Motion { velocity: Vec3::X * 2.0, longest_push: 0.01, ..motion };
-        let pushed = limits.within_limits(Vec3::new(9.0, -9.0, 0.3), 1.0, &Pace::new(PACE));
+        let pushed = limits.within_limits(Vec3::new(9.0, -9.0, 0.3), 1.0, &Pace::new(SECONDS));
         assert!(pushed.abs_diff_eq(Vec3::new(2.6, -0.6, 0.3), 1e-5), "{pushed}");
     }
 }
