@@ -5,6 +5,8 @@
 mod access;
 mod line;
 mod menu;
+#[cfg(test)]
+mod tests;
 mod transfer;
 
 pub use access::{Access, Companion, Mode, Side, is_explosive};

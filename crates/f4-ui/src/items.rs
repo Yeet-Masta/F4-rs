@@ -13,6 +13,10 @@ pub mod figures;
 pub mod list;
 pub mod order;
 pub mod shown;
+#[cfg(test)]
+pub(crate) mod testing;
+#[cfg(test)]
+mod tests;
 
 use std::borrow::Cow;
 
