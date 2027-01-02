@@ -235,12 +235,13 @@ impl Engine {
         mass: f32,
         pose: Pose,
     ) -> SystemKey {
+        let center = Mass::of(&shape).map_or(Vec3::ZERO, |mass| mass.center);
         let body = Body {
             shape,
             materials: vec![material],
             pose,
             motion: Motion::Dynamic,
-            mass: Mass { kilograms: mass, inertia: Some(Vec3::INFINITY), ..Mass::default() },
+            mass: Mass { kilograms: mass, center, inertia: Some(Vec3::INFINITY), ..Mass::default() },
             shape_mass: None,
             damping: Damping::default(),
             top_speed: TopSpeed::default(),
