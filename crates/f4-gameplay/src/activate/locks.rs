@@ -14,7 +14,7 @@ settings! {
     /// How hard terminals are to hack.
     pub struct TerminalLevels {
         /// How many steps harder a terminal gets with each level of its place, if its lock gets harder with that.
-        growth_per_level: f32 = Game("fHackLevelMult", 0.15),
+        growth_per_level: f32 = Game("fHackLevelMult", 0.25),
     }
 }
 

@@ -23,7 +23,7 @@ impl<S: Surroundings> Activation<'_, S> {
         let exit = self.references.extra.doors.get(thing).cloned();
         let user = actor.map(|actor| self.surroundings.user(actor));
         if let Some(user) = user {
-            let is_held = user.is_riding && !(is_player && self.player.has_last_mount);
+            let is_held = user.is_riding && !(is_player && self.player.is_made_to_use);
             let is_busy = user.furniture.is_some() && user.is_seated || is_held && exit.is_some();
             if !user.has_mind || is_busy {
                 return false;

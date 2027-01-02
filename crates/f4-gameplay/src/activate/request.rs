@@ -94,7 +94,8 @@ pub enum Request {
         /// What one gets.
         product: Link<Any>,
     },
-    /// The sound of a door that somebody goes through. It is only heard if it is not heard already.
+    /// The sound of a door that somebody goes through. It is only heard if the door has a model and
+    /// the sound is not heard already.
     DoorSound {
         /// The sound.
         sound: Link<Sound>,
@@ -285,9 +286,9 @@ pub enum Request {
     },
     /// The player is put somewhere else.
     PlacePlayer(Arrival),
-    /// What became of the player's escape from guards.
+    /// The player opens a door in jail, and so breaks out.
     Escape {
-        /// Whether they got away through a door. Otherwise it goes on.
+        /// Whether they are out, as the door led somewhere else. Otherwise it begins.
         is_over: bool,
     },
 }

@@ -78,7 +78,7 @@ impl<S: Surroundings> Activation<'_, S> {
     /// Lets the player begin to use furniture.
     fn begin(&mut self, furniture: &Furniture, is_terminal: bool, thing: ReferenceKey, is_in_combat: bool) -> bool {
         if furniture.flags & CAN_SLEEP != 0 {
-            if self.player.is_sentenced && !self.player.is_serving {
+            if self.player.is_sentenced && !self.player.is_escaping {
                 self.requests.push(Request::AskToServeTime);
             } else if self.player.can_pass_time {
                 self.requests.push(Request::Sleep { bed: thing });
@@ -114,7 +114,9 @@ impl<S: Surroundings> Activation<'_, S> {
     }
 
     pub(super) fn use_terminal(&mut self, terminal: &Terminal, task: &Task) -> bool {
-        let &Task { thing, actor: Some(who), is_player, .. } = task else { return false };
+        let &Task { thing, by, actor, is_player, .. } = task;
+        // For a switch, it counts as used, although nothing happens.
+        let Some(who) = actor else { return by.is_some() };
         let user = self.surroundings.user(who);
         if user.is_interacting {
             if is_player {

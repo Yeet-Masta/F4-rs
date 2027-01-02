@@ -147,7 +147,7 @@ pub struct Use {
     pub only_usual: bool,
     /// Whether a script does it. Then most of what forbids it does not count.
     pub from_script: bool,
-    /// Whether an animation does it again and again. Furniture passes it on to what belongs to it.
+    /// Whether an animation does it again and again.
     pub is_repeated: bool,
 }
 
@@ -274,14 +274,11 @@ impl<S: Surroundings> Activation<'_, S> {
             self.use_children(thing, how.by, link);
         }
 
-        let associated = self.furniture(base.id).and_then(|furniture| furniture.associated);
-        let outcome = match associated {
-            _ if !(how.is_repeated && self.furniture(base.id).is_some()) => self.use_as(base.id, &task, link),
-            Some(associated) => {
-                self.use_as(associated.id, &Task { item: None, count: 1, ..task }, link);
-                Outcome::Done
-            }
-            None => Outcome::Done,
+        // What is done again and again is done with nothing in mind first.
+        let again = how.is_repeated.then(|| self.repeat(base.id, &Task { item: None, count: 1, ..task }, link));
+        let outcome = match again {
+            Some(outcome) if outcome != Outcome::Refused => outcome,
+            _ => self.use_as(base.id, &task, link),
         };
         if outcome == Outcome::Done
             && let Some(who) = actor
@@ -293,6 +290,16 @@ impl<S: Surroundings> Activation<'_, S> {
             }
         }
         outcome
+    }
+
+    /// Does what something does as long as an animation with it goes on. Of furniture, only water does something, such as
+    /// that of a pump from which somebody drinks.
+    fn repeat(&mut self, base: FormId, task: &Task, link: u32) -> Outcome {
+        let Some(furniture) = self.furniture(base) else { return self.use_as(base, task, link) };
+        if let Some(water) = furniture.activator.water {
+            self.requests.push(Request::CastWater { water, thing: task.thing, by: task.by });
+        }
+        Outcome::Done
     }
 
     /// What keeps the player from using something, or is done in place of it.
@@ -324,23 +331,24 @@ impl<S: Surroundings> Activation<'_, S> {
         let flags = match forms.type_of(id) {
             Some(Activator::TAG) => forms.activators.get(id).map(|form| form.flags),
             Some(Furniture::TAG) => forms.furniture.get(id).map(|form| form.flags),
-            Some(Person::TAG) => forms.people.get(id).map(|form| form.flags),
+            Some(IdleMarker::TAG) => forms.idle_markers.get(id).map(|form| form.flags),
             Some(Terminal::TAG) => forms.terminals.get(id).map(|form| form.flags),
             _ => None,
         };
         flags.is_none_or(|flags| flags & IS_FOR_CHILDREN != 0)
     }
 
-    /// Whether something is destroyed, or a door that leads nowhere or never opens.
+    /// Whether something is destroyed, or a door that never opens or is only there to be looked at. People leave doors
+    /// without a name alone, unless a room is shown on the way through them.
     fn is_out_of_use(&self, thing: ReferenceKey, base: Link<Any>, by_actor: bool) -> bool {
         let Some(reference) = self.references.get(thing) else { return true };
         if reference.flags & IS_DESTROYED != 0 && self.references.actor(thing).is_none() {
             return true;
         }
         let Some(door) = self.door(base.id) else { return false };
-        let leads_somewhere = self.references.extra.doors.get(thing).is_some_and(|door| door.other.is_some());
+        let has_way = self.references.extra.doors.get(thing).is_some_and(|door| door.cell.is_some());
         let has_no_name = door.title.as_deref().is_none_or(str::is_empty);
-        by_actor && has_no_name && !leads_somewhere || reference.flags & IS_INACCESSIBLE != 0
+        by_actor && has_no_name && !has_way || reference.flags & IS_INACCESSIBLE != 0
     }
 
     /// Whether only others can use something, and this is none of them.

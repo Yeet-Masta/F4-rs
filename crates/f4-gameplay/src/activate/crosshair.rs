@@ -223,7 +223,10 @@ impl<S: Surroundings> Activation<'_, S> {
     fn is_crime_to_open(&self, door: ReferenceKey, may_use: bool) -> bool {
         let player = self.player.key;
         let key = self.references.lock(door).and_then(|lock| lock.key);
-        let behind = || self.surroundings.cell_behind(door).filter(|cell| cell.has_owner && cell.is_interior && !cell.is_public);
+        let behind = || {
+            self.references.extra.doors.get(door)?;
+            self.surroundings.cell_behind(door).filter(|cell| cell.has_owner && cell.is_interior && !cell.is_public)
+        };
         if may_use {
             return behind().is_some_and(|cell| !cell.is_for_player) && !self.has_key(player, key);
         }

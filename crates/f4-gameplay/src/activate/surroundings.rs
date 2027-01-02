@@ -92,14 +92,14 @@ pub struct Player {
     pub is_choosing_target: bool,
     /// Whether the player was sent to jail, and the time there is not over.
     pub is_sentenced: bool,
-    /// Whether the player sleeps off that time already.
-    pub is_serving: bool,
+    /// Whether the player is breaking out of jail.
+    pub is_escaping: bool,
     /// Whether the player can sleep or wait now.
     pub can_pass_time: bool,
     /// Whether the player sleeps or rests, during which others move without being seen.
     pub is_asleep: bool,
-    /// Whether it is known what the player rode last. Then they can go through doors although they ride.
-    pub has_last_mount: bool,
+    /// Whether the game makes the player use something. Then they can go through doors although they ride.
+    pub is_made_to_use: bool,
     /// Seconds until the next greeting can begin.
     pub greeting_pause: f32,
 }
@@ -107,7 +107,7 @@ pub struct Player {
 /// Somebody who uses something.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct User {
-    /// Whether they think at all. Some people only stand there.
+    /// Whether they think at all. Some people only stand there. Without a mind, they never fade, and have no orders.
     pub has_mind: bool,
     /// Whether they are near enough to be seen in everything that they do.
     pub is_near: bool,
