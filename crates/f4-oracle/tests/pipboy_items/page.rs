@@ -878,8 +878,12 @@ fn visit(seed: u32, loaded: &Loaded, game: &Game, player: Address, seen: &mut BT
     let mut junk = BTreeSet::new();
     belongings.stacks.retain(|(object, _)| forms.misc_items.get(*object).is_none() || junk.insert(*object));
     // Nothing else would say which of two lines comes first, if both look the same to who sorts them.
-    for (place, (_, stack)) in belongings.stacks.iter_mut().enumerate() {
-        stack.count = 1 + place as u32;
+    // Stacks that are alike become one, and no two sums of these numbers are the same.
+    let mut next = BTreeMap::new();
+    for (object, stack) in &mut belongings.stacks {
+        let count = next.entry(*object).or_insert(1);
+        stack.count = *count;
+        *count *= 2;
         stack.marks.remove(Marks::IS_TEMPORARY);
     }
     belongings.hand_over(player, loaded, game);

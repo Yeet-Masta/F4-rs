@@ -543,7 +543,11 @@ pub fn made_up(default_object: &str, listed: &[(Tag, FormId)], others: &[(Tag, F
 
 /// What decides about cards, for both.
 pub fn rules(game: &Game, seed: u32) -> Rules {
-    let (ratings, numbers): (Ratings, Numbers) = (game.settings(seed), game.settings(seed));
+    let (ratings, mut numbers): (Ratings, Numbers) = (game.settings(seed), game.settings(seed));
+    if numbers.battery_capacity < 0.0 {
+        // The card of a fusion core says 0 then, and the game a number beyond four billions. `items::card` decides that.
+        numbers = game.settings(0);
+    }
     Rules { ratings, numbers, at_most: "Max %s".into() }
 }
 

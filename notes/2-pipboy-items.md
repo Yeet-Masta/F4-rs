@@ -43,12 +43,22 @@ All names that a movie calls or reads are those of the game.
 | `actor_values_make_the_same_cards_outdated` | Which actor values make which cards new, with survival mode and without it |
 | `all_armor_is_worn_in_the_same_places` | The figure, the covered places and the clothes below, for all armor |
 | `the_page_does_the_same` | 40 visits with 40 steps: what the movie has in it, what it is told, and the deeds |
+| `pictures_follow_from_the_labels` | The picture among favorites for weapons, armor, junk and food with any two of 51 labels |
 | `books_that_teach_are_used_up` | Books that teach something, which is too rare above |
 | `the_game_counts_components_wrong`, `the_game_keeps_shots_that_are_gone` | Two things that ours does in another way, see below |
 
-With `F4_ALL_ITEMS` set, the made-up situations are twenty times as many.
+With `F4_ALL_ITEMS` set, the made-up situations are twenty times as many: 1,200 players and 800 visits. That was run once in release, in 51 seconds, and passes. The first such run found two ties that the tests took for differences, and the charge of fusion cores below.
 
-@RESULTS@
+| Test of `f4-ui` | What it shows |
+|---|---|
+| `components_go_into_the_list_that_the_movie_has_for_them` | A movie can have a list of its own for components. That the original does so too was read, as the stand-in for movies has no lists with members |
+| `places_without_a_line_have_none`, `another_game_has_other_lines_but_the_same_sorting`, three more | What their names say |
+
+**Planted errors:** 43, one after the other, in all nine modules. 35 were caught at once. Eight were missed:
+
+- Four showed gaps, and tests for them were added, which catch all four now: the picture of a laser rifle, which no form of the plugins has without its parts (`pictures_follow_from_the_labels` tries all pairs of 51 labels), a movie with its own list for components, the last shot but one, and a key that is pressed a second time.
+- Two make no difference: where a line goes among others that are the same in everything, and that only weapons show ammunition among the favorites, as nothing else has such a row.
+- Two cannot be caught with the owner's plugins: that conditions do not count for syringes, as the only one with a condition meets it here, and that an effect which is undone at its end gives no health, as no food changes health in that way.
 
 ## Decisions
 
@@ -77,6 +87,7 @@ Changed:
 Found, and not changed:
 
 - The list is not sorted again when only cards change, for example the damage of weapons after the player gets stronger. A new line then goes where a search by halves finds a place.
+- A fusion core's card says `0/0` if `fNewBatteryCapacity` is negative, and the game says numbers beyond four billions. That is a cast in `items::card`, which is not ours here. Only a mod could ask for it.
 - The model of the next ammunition is shown when one shot is left, not when none is.
 
 ## Not tested
@@ -90,7 +101,7 @@ Found, and not changed:
 
 ## Ledger
 
-139 rows with `cargo xtask mark -`: @COUNTS@. The rest of what the page needs stays `todo`:
+139 rows with `cargo xtask mark -`: 113 `ported`, 16 `dropped`, 10 `generated`. The rest of what the page needs stays `todo`:
 
 | Row | Why |
 |---|---|

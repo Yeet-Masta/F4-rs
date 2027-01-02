@@ -277,7 +277,18 @@ impl Both<'_> {
             lines.iter().map(|(number, line)| (self.pairs[number], key(line, belongings, forms))).collect();
         let order: Vec<_> = order.iter().map(|number| self.pairs[number]).collect();
         let keys = |order: &[u32]| order.iter().map(|number| keys[number].clone()).collect::<Vec<_>>();
-        assert_eq!(keys(&order), keys(&their_order), "{about}: order");
+        let (mut ours_sorted, mut theirs_sorted) = (keys(&order), keys(&their_order));
+        for sorted in [&mut ours_sorted, &mut theirs_sorted] {
+            // Health only counts if both of two lines have it, so that any order is right once one of them has none.
+            for same in sorted
+                .chunk_by_mut(|one, other| (&one.0, &one.1, one.2, &one.3) == (&other.0, &other.1, other.2, &other.3))
+            {
+                if same.iter().any(|key| key.4.is_none()) {
+                    same.sort();
+                }
+            }
+        }
+        assert_eq!(ours_sorted, theirs_sorted, "{about}: order");
         assert_eq!(order.iter().copied().collect::<BTreeSet<_>>(), listed, "{about}: lines in the order");
         *seen.entry("lines").or_default() += order.len() as u32;
         drop(lines);
