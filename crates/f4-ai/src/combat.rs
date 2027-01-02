@@ -5,6 +5,7 @@ pub mod board;
 pub mod controller;
 pub mod events;
 pub mod formulas;
+pub mod group;
 pub mod shapes;
 pub mod state;
 pub mod tree;
