@@ -219,9 +219,13 @@ fn place<'a, T>(keys: &'a [Key<T>], time: f32, cursor: &mut usize) -> Option<Pla
     }
     let before = keys.get(*cursor)?;
     let Some(after) = keys.get(*cursor + 1) else {
-        // There is no next time, and the original takes 0 for it if it was here the last time as well.
-        let is_new = *cursor != start || before.time == 0.0;
-        let part = if is_new { 1.0 } else { (time - before.time) / -before.time };
+        let part = match keys {
+            // It is always there.
+            [_] => 0.0,
+            _ if *cursor != start || before.time == 0.0 => 1.0,
+            // There is no next time, and the original takes 0 for it if it was here the last time as well.
+            _ => (time - before.time) / -before.time,
+        };
         return Some(Place { before, after: before, part });
     };
     let duration = after.time - before.time;
@@ -359,6 +363,9 @@ mod tests {
         let mut track = Track::new(places).unwrap();
         let found = [1.0, 1.25, 1.25, 1.5, 1.0].map(|time| track.at(Some(time)));
         assert_eq!(found, [0.0, 2.0, -0.5, -1.0, 0.0].map(|x| Vec3::new(x, 1.0, 0.0)));
+        let only = Keys { curve: Curve::Bezier, keys: places.keys[1..].to_vec() };
+        let mut track = Track::new(&only).unwrap();
+        assert_eq!([0.5, 1.0, 1.5].map(|time| track.at(Some(time))), [Vec3::Y; 3]);
         // Who only asks once does not get that.
         assert_eq!(value(places, 1.5), Vec3::Y);
         // Numbers do not.
