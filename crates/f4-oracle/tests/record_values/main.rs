@@ -25,6 +25,7 @@ mod landscape;
 mod leveled;
 mod levels;
 mod lights;
+mod linked;
 mod loading_screens;
 mod locations;
 mod looks;
@@ -71,6 +72,7 @@ use f4_forms::{
     navigation::Navigation,
     placed::{PlacedGrenade, PlacedHazard, PlacedMissile, PlacedObject, PlacedPerson},
     record::Origin,
+    store::Stored,
     world::World,
 };
 use f4_oracle::{data, game::game, records::GameForm};
@@ -240,7 +242,22 @@ fn records_to_change<T: FormType>() -> Vec<(u16, Vec<u8>)> {
 /// numbers, and with fields that end too early. Each is read for a new form and for one that had another record.
 /// `same` compares the results. `text` names the fields that keep their contents, and `rare`
 /// short ones that few or none of the owner's records have.
-fn compare<T: FormType>(
+///
+/// Then it compares the forms as they are when all plugins are read.
+fn compare<T: Stored>(
+    text: &[&[u8; 4]],
+    rare: &[&[u8; 4]],
+    can_be_short: bool,
+    mut same: impl FnMut(&Form<T>, &GameForm),
+) {
+    if std::env::var_os("F4_ONLY_LINKED").is_none() {
+        compare_records(text, rare, can_be_short, &mut same);
+    }
+    linked::compare(same);
+}
+
+/// The first part of [`compare`], for types that are not read with all plugins.
+fn compare_records<T: FormType>(
     text: &[&[u8; 4]],
     rare: &[&[u8; 4]],
     can_be_short: bool,
@@ -341,9 +358,30 @@ fn compare_one<T: FormType>(version: u16, data: &[u8], same: impl Fn(&Form<T>, &
     same(&read(version, &least, Some(&ours)), &theirs);
 }
 
-/// A link as the game has it before it looks for the form.
+/// A link as the game has it: before it looks for the form, or after that in the second part of [`compare`].
 fn raw<T>(link: Option<Link<T>>) -> u64 {
-    link.map_or(0, |link| link.id.0.into())
+    link.map_or(0, |link| if linked::is_linked() { linked::target(link) } else { link.id.0 }.into())
+}
+
+/// The same where the game looks for the form while it reads the record. It reads the number as one of the first
+/// plugin in the first part of [`compare`].
+fn found<T>(link: Link<T>) -> u32 {
+    if linked::is_linked() { linked::target(link) } else { link.id.0 & 0xff_ffff }
+}
+
+/// The number of a form that the game has found.
+///
+/// # Safety
+///
+/// There must be a form at the address.
+unsafe fn number_at(address: usize) -> u32 {
+    // In the second part of [`compare`], numbers are there instead of addresses.
+    if linked::is_linked() {
+        address as u32
+    } else {
+        // SAFETY: the caller vouches for it, and all forms have their number there.
+        unsafe { GameForm { address }.get(0x14) }
+    }
 }
 
 fn raw_all<T>(links: &[Option<Link<T>>]) -> Vec<u64> {

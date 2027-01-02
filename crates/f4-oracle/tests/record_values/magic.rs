@@ -11,9 +11,10 @@ use f4_oracle::{game::game, records::GameForm};
 use crate::{
     Special, compare,
     conditions::{conditions, same_conditions},
-    each_record, field,
+    each_record, field, found,
     labels::{OTHERS, make_labels, same_keywords},
     models::{same_destructible, same_swapped_model},
+    number_at,
     parts::same_object,
     raw, read, shown, text,
 };
@@ -51,16 +52,6 @@ pub fn choice(number: u32, count: u32) -> Option<u32> {
     Some(number).filter(|&number| number < count)
 }
 
-/// The number of a form at an address in the game.
-///
-/// # Safety
-///
-/// There must be a form.
-unsafe fn number_at(address: usize) -> u32 {
-    // SAFETY: all forms have their number there.
-    unsafe { GameForm { address }.get(0x14) }
-}
-
 /// Compares an effect of magic.
 fn same_magic_effect(ours: &Form<MagicEffect>, theirs: &GameForm) {
     let data = &ours.data;
@@ -76,7 +67,7 @@ fn same_magic_effect(ours: &Form<MagicEffect>, theirs: &GameForm) {
         let next = |node: &(usize, usize)| (node.1 != 0).then(|| GameForm { address: node.1 }.get(0));
         let counters = std::iter::successors(Some(theirs.get::<(usize, usize)>(0x170)), next);
         let counters: Vec<_> = counters.filter(|node| node.0 != 0).map(|node| number_at(node.0)).collect();
-        assert_eq!(data.counters.iter().map(|link| link.id.0 & 0xff_ffff).collect::<Vec<_>>(), counters);
+        assert_eq!(data.counters.iter().map(|link| found(*link)).collect::<Vec<_>>(), counters);
 
         let theirs = GameForm { address: theirs.address + 0x70 };
         assert_eq!((data.flags, data.base_cost.to_bits()), (theirs.get(0), theirs.get(4)));
@@ -115,7 +106,7 @@ fn same_magic(ours: &Magic, theirs: &GameForm) {
         for (ours, address) in ours.effects.iter().zip(effects) {
             let theirs = GameForm { address };
             assert_eq!([ours.magnitude.to_bits(), ours.area, ours.duration], theirs.get::<[u32; 3]>(0));
-            assert_eq!(ours.effect.id.0 & 0xff_ffff, number_at(theirs.get(0x10)));
+            assert_eq!(found(ours.effect), number_at(theirs.get(0x10)));
             same_conditions(&ours.conditions, &conditions(&theirs, 0x20));
         }
     }

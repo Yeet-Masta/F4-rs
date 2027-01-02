@@ -19,7 +19,7 @@ use crate::{
     actor_values::same_properties,
     compare,
     conditions::{conditions, same_conditions},
-    field,
+    field, found,
     labels::{ATTACH_POINT, make_labels, same_keywords, same_places},
     map_entries,
     models::{same_model, same_path},
@@ -228,7 +228,7 @@ fn same_animations(ours: &Animations, theirs: &GameForm) {
     // Nothing to share with is nothing.
     game.shared.retain(|[_, other]| *other != 0);
     // The game reads this as a number of the first plugin.
-    let shared = ours.shared_with.map(|race| race.id.0 & 0xff_ffff);
+    let shared = ours.shared_with.map(found);
     assert_eq!(shared.map(|other| [id, other]).into_iter().collect::<Vec<_>>(), game.shared);
     let owner = if ours.are_for_other { shared.unwrap_or(0) } else { id };
     let lower = |mut set: AnimationSet| {

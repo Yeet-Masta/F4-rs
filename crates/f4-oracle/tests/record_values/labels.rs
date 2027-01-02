@@ -14,7 +14,7 @@ use f4_forms::{
 };
 use f4_oracle::{game::game, records::GameForm};
 
-use crate::{Special, weather::WEATHERS};
+use crate::{Special, found, linked, number_at, weather::WEATHERS};
 
 pub const SPECIAL: Special = Special::NONE;
 
@@ -87,9 +87,12 @@ pub fn make_labels() {
 
 /// Compares a label with the place that the game keeps for it.
 pub fn same_place(ours: Option<Link<Keyword>>, kind: i32, place: u16) {
-    let id = PLACES.with_borrow(|places| places.get(usize::from(place)).copied());
-    // The game reads these as numbers of the first plugin.
-    assert_eq!(ours.map(|link| (kind, link.id.0 & 0xff_ffff)), id);
+    let id = if linked::is_linked() {
+        linked::label_at(kind, place)
+    } else {
+        PLACES.with_borrow(|places| places.get(usize::from(place)).copied())
+    };
+    assert_eq!(ours.map(|link| (kind, found(link))).filter(|(_, id)| *id != 0), id);
 }
 
 /// Compares labels with a `BGSTypedKeywordValueArray` for labels of a kind.
@@ -111,8 +114,8 @@ pub fn same_keywords(ours: &Keywords, theirs: &GameForm, offset: usize) {
     let theirs: Vec<u32> = unsafe {
         let count = theirs.get::<u32>(offset + 0x18) as usize;
         let keywords = GameForm { address: theirs.get(offset + 0x10) };
-        (0..count).map(|place| GameForm { address: keywords.get(place * 8) }.get(0x14)).collect()
+        (0..count).map(|place| number_at(keywords.get(place * 8))).collect()
     };
     // The game reads these as numbers of the first plugin.
-    assert_eq!(ours.0.iter().map(|link| link.id.0 & 0xff_ffff).collect::<Vec<_>>(), theirs);
+    assert_eq!(ours.0.iter().map(|&link| found(link)).collect::<Vec<_>>(), theirs);
 }

@@ -1,0 +1,499 @@
+//! What forms are after all plugins are read: the game's own `InitItem` after its own `Load`, and then the comparison
+//! that the records themselves have.
+
+use std::{
+    any::type_name,
+    cell::{Cell, RefCell},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    ffi::c_void,
+    fs,
+    path::PathBuf,
+    sync::{LazyLock, Mutex, PoisonError},
+};
+
+use f4_core::random::Random;
+use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Tag};
+use f4_forms::{
+    Any, Form, FormId, FormType, Forms, Link,
+    keyword::Keyword,
+    load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
+    store::Stored,
+};
+use f4_oracle::{
+    data,
+    game::{Game, game},
+    records::GameForm,
+};
+
+use crate::field;
+
+/// A record as its plugin has it, without scripts, which need a machine.
+struct Raw {
+    flags: u32,
+    version: u16,
+    data: Vec<u8>,
+}
+
+/// The forms of the owner and some made-up ones.
+struct Linked {
+    plugins: Vec<Plugin>,
+    /// The last whole record of each form, with the place of its plugin.
+    records: BTreeMap<FormId, (usize, Tag, Raw)>,
+    /// Forms of which a record changes only a part, or which one deletes. Other tests are about these.
+    odd: HashSet<FormId>,
+    /// The forms after [`Forms::finish`].
+    forms: Forms,
+}
+
+/// The number of a form that does not exist.
+const MISSING: u32 = 0xff_fff0;
+
+/// Forms up to this one have the same number in all plugins.
+const BUILT_IN: u32 = 0x7ff;
+
+static LINKED: LazyLock<Linked> = LazyLock::new(Linked::new);
+
+thread_local! {
+    /// The plugin of the record that the game reads or links.
+    static PLUGIN: Cell<Option<&'static Plugin>> = const { Cell::new(None) };
+    /// Whether links are compared as they are when all plugins are read.
+    static IS_LINKED: Cell<bool> = const { Cell::new(false) };
+    /// The forms that the game finds in this thread.
+    static GAME_FORMS: RefCell<GameForms> = RefCell::default();
+    /// The memory that the game has asked for and not given back.
+    static BLOCKS: RefCell<HashSet<usize>> = RefCell::default();
+}
+
+/// Forms in the game.
+#[derive(Default)]
+struct GameForms {
+    addresses: HashMap<u32, usize>,
+    ids: HashMap<usize, u32>,
+    /// The keywords of each kind, whose places the game keeps instead of pointers.
+    labels: BTreeMap<i32, Vec<usize>>,
+}
+
+/// Whether links are compared as they are when all plugins are read.
+pub fn is_linked() -> bool {
+    IS_LINKED.get()
+}
+
+/// The form that a link leads to when all plugins are read, or 0 if there is none of its type.
+pub fn target<T>(link: Link<T>) -> u32 {
+    macro_rules! tags {
+        ($($module:ident::$form:ident)*) => {
+            [$((type_name::<f4_forms::$module::$form>(), f4_forms::$module::$form::TAG)),*]
+        };
+    }
+    static TAGS: LazyLock<HashMap<&str, Tag>> = LazyLock::new(|| {
+        let tags = tags! {
+            acoustics::AcousticSpace acoustics::EffectChain acoustics::Reverb activator::Furniture
+            actor_value::ActorValue answer::Answer body::BodyParts camera::CameraPath camera::CameraShot
+            camera::Zoom cell::Cell class::Class color::ColorForm combat::CombatStyle combat::DamageType
+            combat::EquipSlot component::Component dialogue::DialogueBranch dialogue::Topic effect::ArtObject
+            effect::Debris effect::Precipitation effect::ReferenceEffect equipment::Ammo equipment::Armor
+            equipment::ArmorModel equipment::Weapon explosion::Explosion explosion::Hazard faction::Faction
+            footstep::Footstep footstep::FootstepSet furnishing::Static global::Global head::HeadPart idle::Idle
+            image::ImageModifier image::ImageSpace impact::Impact impact::ImpactSet item::Key item::MiscItem
+            keyword::AttractionRule keyword::Keyword keyword::LocationRefType landscape::Grass
+            landscape::GroundTexture leveled::LeveledCharacter leveled::LeveledItem leveled::LeveledSpell
+            light::GodRays light::LensFlare light::LightingTemplate list::FormList list::Outfit
+            magic::Enchantment magic::MagicEffect magic::Spell material::CoverMaterial material::MaterialSwap
+            material::TextureSet message::Message movement::MovementType music::MusicTrack music::MusicType
+            package::Package part::NamingRules part::Part perk::Perk person::Person physics::CollisionLayer
+            physics::MaterialType projectile::Projectile quest::Quest race::Race region::Region
+            relationship::Association scene::Scene shader::EffectShader sky::Climate sound::Sound
+            sound::SoundCategory sound::SoundOutput sound::SoundTags transform::Transform voice::VoiceType
+            water::Water weather::Weather world::World world_location::WorldLocation zone::EncounterZone
+        };
+        tags.into_iter().collect()
+    });
+    let Some(tag) = LINKED.forms.type_of(link.id) else { return 0 };
+    let is_right = type_name::<T>() == type_name::<Any>() || TAGS.get(type_name::<T>()) == Some(&tag);
+    if is_right { link.id.0 } else { 0 }
+}
+
+/// The kind and the number of the label that the game keeps this place for.
+pub fn label_at(kind: i32, place: u16) -> Option<(i32, u32)> {
+    GAME_FORMS.with_borrow(|forms| {
+        let label = forms.labels.get(&kind)?.get(usize::from(place))?;
+        Some((kind, forms.ids[label]))
+    })
+}
+
+impl Linked {
+    fn new() -> Self {
+        // Plugins of mods could have small numbers, for which the made-up one has no room.
+        let is_official = |path: &PathBuf| {
+            let name = path.file_name().unwrap().to_str().unwrap();
+            name.eq_ignore_ascii_case(MAIN) || ADD_ONS.iter().any(|add_on| name.eq_ignore_ascii_case(add_on))
+        };
+        let mut contents = HashMap::new();
+        let found = data::files("esm").into_iter().filter(is_official).map(|path| {
+            let data = fs::read(&path).unwrap();
+            let (header, _) = plugin::read(&data).unwrap();
+            let written = path.metadata().unwrap().modified().unwrap();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            contents.insert(name.clone(), data);
+            Found { name, written, header }
+        });
+        let order = LoadOrder::new(found.collect(), &[], "").unwrap();
+        // The game takes texts as they are in the records here.
+        let without_header = |plugin: &Plugin| Plugin { header: Header::default(), ..plugin.clone() };
+        let plugins = order.plugins().iter().map(without_header).collect();
+        let mut new = Self { plugins, records: BTreeMap::new(), odd: HashSet::new(), forms: Forms::default() };
+        for place in 0..new.plugins.len() {
+            let contents = contents.remove(&new.plugins[place].name).unwrap();
+            new.forms.load(&new.plugins[place], &contents, None).unwrap();
+            new.read(place, plugin::read(&contents).unwrap().1);
+        }
+        new.make_up();
+        new.forms.finish();
+        new
+    }
+
+    fn read(&mut self, place: usize, items: Items<'_>) {
+        /// The flags of a record that only changes a part of a form, of a deleted one, and of a packed one.
+        const PARTIAL: u32 = 0x4000;
+        const DELETED: u32 = 0x20;
+        const IS_PACKED: u32 = 0x4_0000;
+
+        for item in items {
+            match item.unwrap() {
+                Item::Group(group) if matches!(group.kind, GroupKind::Type(tag) if !Forms::has_type(tag) && tag.0 != *b"QUST") =>
+                    {}
+                // What is in cells is read when a cell is shown.
+                Item::Group(group)
+                    if matches!(group.kind, GroupKind::CellPersistent(_) | GroupKind::CellTemporary(_)) => {}
+                Item::Group(group) => self.read(place, group.items),
+                // Settings are no forms.
+                Item::Record(record) if !Forms::has_type(record.tag) || record.tag == Tag(*b"GMST") => {}
+                Item::Record(record) => {
+                    let id = self.plugins[place].form_id(record.id);
+                    if record.flags & (PARTIAL | DELETED) != 0 {
+                        self.odd.insert(id);
+                        continue;
+                    }
+                    let data = without_scripts(&record.data().unwrap());
+                    let raw = Raw { flags: record.flags & !IS_PACKED, version: record.version, data };
+                    self.records.insert(id, (place, record.tag, raw));
+                }
+            }
+        }
+    }
+
+    /// Adds a plugin with forms like those of the owner, of which some links lead nowhere or to other types.
+    fn make_up(&mut self) {
+        /// How many there are of each type at least, and how many of the owner's forms of each type they are made from.
+        const LEAST: usize = 40;
+        const ORIGINALS: usize = 60;
+
+        let mut by_type: BTreeMap<[u8; 4], Vec<FormId>> = BTreeMap::new();
+        for (id, (place, tag, _)) in &self.records {
+            // In the first plugin, all numbers are those that the forms have in the game.
+            if *place == 0 && id.0 > BUILT_IN {
+                by_type.entry(tag.0).or_default().push(*id);
+            }
+        }
+        let types: Vec<_> = by_type.values().collect();
+        let mut random = Random::new(5);
+        let slot = self.plugins.len() as u8;
+        let mut next = u32::from(slot) << 24 | (BUILT_IN + 1);
+        let mut contents = [&b"TES4"[..], &[0; 20]].concat();
+        let mut made = Vec::new();
+        for (tag, ids) in &by_type {
+            let step = ids.len().div_ceil(ORIGINALS);
+            let originals: Vec<_> = ids.iter().step_by(step).collect();
+            for original in originals.iter().cycle().take(originals.len().max(LEAST)) {
+                let (_, _, raw) = &self.records[original];
+                let data = changed_links(&raw.data, |link| {
+                    let tag = self.forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
+                    let (chance, place) = (random.below(8), random.below(types.len() as u32));
+                    let others = match chance {
+                        0 => return Some(MISSING),
+                        1 => types[place as usize],
+                        2 | 3 => by_type.get(&tag.0)?,
+                        _ => return None,
+                    };
+                    Some(others[random.below(others.len() as u32) as usize].0)
+                });
+                let raw = Raw { flags: raw.flags, version: raw.version, data };
+                contents.extend(tag);
+                let head = [raw.data.len() as u32, raw.flags, next, 0, raw.version.into()];
+                contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
+                contents.extend(&raw.data);
+                made.push((FormId(next), (slot.into(), Tag(*tag), raw)));
+                next += 1;
+            }
+        }
+        self.plugins.push(Plugin {
+            name: "Made up".to_owned(),
+            header: Header::default(),
+            slot: Slot::Normal(slot),
+            masters: (0..slot).map(Slot::Normal).collect(),
+        });
+        self.records.extend(made);
+        self.forms.load(self.plugins.last().unwrap(), &contents, None).unwrap();
+    }
+}
+
+fn without_scripts(data: &[u8]) -> Vec<u8> {
+    let parts = Fields::new(data).map(Result::unwrap).filter(|part| part.tag != Tag(*b"VMAD"));
+    parts.flat_map(|part| field(part.tag, part.data)).collect()
+}
+
+/// Gives all numbers in the fields of a record that `change` has others for these.
+fn changed_links(data: &[u8], mut change: impl FnMut(u32) -> Option<u32>) -> Vec<u8> {
+    let mut changed = Vec::new();
+    for part in Fields::new(data).map(Result::unwrap) {
+        let mut value = part.data.to_vec();
+        for number in value.as_chunks_mut::<4>().0 {
+            if let Some(other) = change(u32::from_le_bytes(*number)) {
+                *number = other.to_le_bytes();
+            }
+        }
+        changed.extend(field(part.tag, &value));
+    }
+    changed
+}
+
+/// Puts the start of functions of the game back when it is dropped.
+struct Replaced(Vec<(usize, [u8; 12])>);
+
+impl Replaced {
+    /// Lets the game find [`GAME_FORMS`], and notes the memory that it asks for. Other tests in the process have their own.
+    fn new(game: &mut Game) -> Self {
+        extern "win64" fn form_of_number(number: u32) -> usize {
+            GAME_FORMS.with_borrow(|forms| forms.addresses.get(&number).copied()).unwrap_or(0)
+        }
+        extern "win64" fn to_running_number(number: &mut u32, _file: usize) {
+            if let Some(plugin) = PLUGIN.get().filter(|_| *number > BUILT_IN) {
+                *number = plugin.form_id(*number).0;
+            }
+        }
+        extern "win64" fn place_of_label(label: usize, kind: i32) -> u16 {
+            let place = GAME_FORMS
+                .with_borrow(|forms| forms.labels.get(&kind).and_then(|all| all.iter().position(|it| *it == label)));
+            place.map_or(u16::MAX, |place| place.try_into().unwrap())
+        }
+        extern "win64" fn label_at(kind: i32, place: u16) -> usize {
+            GAME_FORMS
+                .with_borrow(|forms| forms.labels.get(&kind).and_then(|all| all.get(usize::from(place)).copied()))
+                .unwrap_or(0)
+        }
+        extern "win64" fn allocate(_: usize, size: usize, _alignment: u32, _is_aligned: bool) -> *mut c_void {
+            // SAFETY: any size is allowed.
+            let block = unsafe { libc::calloc(1, size.max(1)) };
+            BLOCKS.with_borrow_mut(|blocks| blocks.insert(block.addr()));
+            block
+        }
+        extern "win64" fn reallocate(_: usize, old: *mut c_void, size: usize, _: u32, _: bool) -> *mut c_void {
+            // SAFETY: the game's blocks come from the C library.
+            let block = unsafe { libc::realloc(old, size.max(1)) };
+            BLOCKS.with_borrow_mut(|blocks| {
+                blocks.remove(&old.addr());
+                blocks.insert(block.addr());
+            });
+            block
+        }
+        extern "win64" fn deallocate(_: usize, block: *mut c_void) {
+            BLOCKS.with_borrow_mut(|blocks| blocks.remove(&block.addr()));
+            // SAFETY: as above.
+            unsafe { libc::free(block) };
+        }
+
+        extern "win64" fn nothing() {}
+        extern "win64" fn no() -> bool {
+            false
+        }
+        extern "win64" fn is_in_no_list() -> i32 {
+            -1
+        }
+
+        let functions: [(usize, *const c_void); 14] = [
+            // `TESForm::GetFormByNumericID` and `AddCompileIndex`.
+            (0x1_4015_2c90, form_of_number as *const c_void),
+            (0x1_4015_49f0, to_running_number as *const c_void),
+            // `BGSKeyword::GetIndexForTypedKeyword` and `GetTypedKeywordByIndex`.
+            (0x1_4056_8ff0, place_of_label as *const c_void),
+            (0x1_4056_9070, label_at as *const c_void),
+            // `MemoryManager::Allocate`, `Reallocate` and `Deallocate`.
+            (0x1_41b0_efd0, allocate as *const c_void),
+            (0x1_41b0_f230, reallocate as *const c_void),
+            (0x1_41b0_f2e0, deallocate as *const c_void),
+            // What needs the files of textures and materials: `BSTextureStreamer::Manager::ExistsIn`,
+            // `BGSTextureSet::GetTexturesFromMaterial`, and the one for the colors of image spaces.
+            (0x1_41c9_6fb0, no as *const c_void),
+            (0x1_41cb_6650, no as *const c_void),
+            (0x1_404c_3c10, nothing as *const c_void),
+            (0x1_427d_b200, no as *const c_void),
+            // Lists of all idles and of all camera paths, which do not exist here.
+            (0x1_405a_a220, nothing as *const c_void),
+            (0x1_401e_21a0, is_in_no_list as *const c_void),
+            (0x1_404a_1f20, nothing as *const c_void),
+        ];
+        Self(
+            functions
+                .map(|(address, function)| {
+                    // SAFETY: the code of the game can be read, and the signatures are those of the originals.
+                    unsafe {
+                        let start = game.global::<[u8; 12]>(address).read();
+                        game.replace(address, function);
+                        (address, start)
+                    }
+                })
+                .to_vec(),
+        )
+    }
+}
+
+impl Drop for Replaced {
+    fn drop(&mut self) {
+        for (address, start) in &self.0 {
+            // SAFETY: what was there before. The test still has the game, so that nothing runs in it.
+            unsafe { (*address as *mut [u8; 12]).write(*start) };
+        }
+    }
+}
+
+/// The types of forms whose contents the game wants to know from others. Of the rest it gets empty ones, unless the
+/// test is about them.
+const READ: [Tag; 10] = [
+    Tag(*b"KYWD"),
+    Tag(*b"HDPT"),
+    Tag(*b"TXST"),
+    Tag(*b"CMPO"),
+    Tag(*b"GLOB"),
+    Tag(*b"PACK"),
+    Tag(*b"IDLE"),
+    Tag(*b"ENCH"),
+    Tag(*b"EXPL"),
+    Tag(*b"SOUN"),
+];
+
+/// Lets the game read the record of a form, which may be one of the type that the test is about.
+fn load(game: &Game, id: FormId, tested: Tag) {
+    /// Where a form has its number and its flags.
+    const NUMBER: usize = 0x14;
+    const FLAGS: usize = 0x10;
+    /// The flag of a form of no plugin.
+    const IS_TEMPORARY: u32 = 0x4000;
+
+    let Some((place, tag, raw)) = LINKED.records.get(&id) else { return };
+    if GAME_FORMS.with_borrow(|forms| forms.addresses.contains_key(&id.0)) {
+        return;
+    }
+    PLUGIN.set(Some(&LINKED.plugins[*place]));
+    let form = if *tag == tested || READ.contains(tag) {
+        game.load_form_with(*tag, raw.flags, raw.version, &raw.data)
+    } else {
+        game.create_form(*tag).unwrap_or_else(|| panic!("a form {tag}"))
+    };
+    PLUGIN.set(None);
+    // SAFETY: all forms have their number and their flags there.
+    unsafe {
+        ((form.address + NUMBER) as *mut u32).write(id.0);
+        *((form.address + FLAGS) as *mut u32) &= !IS_TEMPORARY;
+    }
+    GAME_FORMS.with_borrow_mut(|forms| {
+        forms.addresses.insert(id.0, form.address);
+        forms.ids.insert(form.address, id.0);
+        if let Some(keyword) = LINKED.forms.keywords.get(id) {
+            forms.labels.entry(keyword.data.kind as i32).or_default().push(form.address);
+        }
+    });
+}
+
+/// Writes the numbers of forms over their addresses in all memory that belongs to a form, and gives what was there.
+fn numbers_for_links(form: &GameForm) -> Vec<(usize, usize)> {
+    let mut old = Vec::new();
+    let mut seen = HashSet::from([form.address]);
+    let mut left = vec![form.address];
+    while let Some(block) = left.pop() {
+        // SAFETY: a block that the game has not given back.
+        let size = unsafe { libc::malloc_usable_size(block as *mut c_void) };
+        for place in (block..block + size).step_by(8) {
+            // SAFETY: within the block.
+            let value = unsafe { (place as *const usize).read() };
+            if let Some(id) = GAME_FORMS.with_borrow(|forms| forms.ids.get(&value).copied()) {
+                old.push((place, value));
+                // SAFETY: the same.
+                unsafe { (place as *mut usize).write(id as usize) };
+            } else if BLOCKS.with_borrow(|blocks| blocks.contains(&value)) && seen.insert(value) {
+                left.push(value);
+            }
+        }
+    }
+    old
+}
+
+/// Compares all forms of a type as they are when all plugins are read.
+pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
+    /// `TESForm::InitItem`.
+    const LINK_FORM: usize = 0x1_4015_2bc0;
+    /// Other threads use the same forms only one after the other, as each has its own in the game.
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+    let linked = &*LINKED;
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+    let ids: Vec<FormId> = linked
+        .records
+        .iter()
+        .filter(|(id, (_, tag, _))| *tag == T::TAG && !linked.odd.contains(id))
+        .map(|(id, _)| *id)
+        .collect();
+    let mut game = game();
+    let replaced = Replaced::new(&mut game);
+    let actor_values = game.actor_values();
+    GAME_FORMS.with_borrow_mut(|forms| {
+        for value in &actor_values {
+            // SAFETY: all forms have their number there.
+            let id = unsafe { value.get(0x14) };
+            forms.addresses.insert(id, value.address);
+            forms.ids.insert(value.address, id);
+        }
+    });
+    // The game looks for keywords while it reads others.
+    linked.records.iter().filter(|(_, (_, tag, _))| *tag == Keyword::TAG).for_each(|(id, _)| load(&game, *id, T::TAG));
+    let mut needed: BTreeSet<FormId> = BTreeSet::new();
+    for id in &ids {
+        let (place, _, raw) = &linked.records[id];
+        let numbers = raw.data.windows(4).map(|number| u32::from_le_bytes(number.try_into().unwrap()));
+        needed.extend(numbers.map(|number| linked.plugins[*place].form_id(number)));
+    }
+    needed.iter().chain(&ids).for_each(|id| load(&game, *id, T::TAG));
+    let address = |id: &FormId| GAME_FORMS.with_borrow(|forms| forms.addresses[&id.0]);
+    for id in &ids {
+        PLUGIN.set(Some(&linked.plugins[linked.records[id].0]));
+        // SAFETY: the signature is that of the original.
+        game.with_actor_values(|| unsafe {
+            game.function::<unsafe extern "win64" fn(usize)>(LINK_FORM)(address(id));
+        });
+    }
+    PLUGIN.set(None);
+    drop(replaced);
+    drop(game);
+
+    IS_LINKED.set(true);
+    for id in &ids {
+        let form = GameForm { address: address(id) };
+        let old = numbers_for_links(&form);
+        if std::env::var_os("F4_ONLY_LINKED").is_some() {
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                same(T::table(&linked.forms).get(*id).unwrap(), &form)
+            }));
+            if result.is_err() {
+                println!("WRONG {} {id}", T::TAG);
+            }
+        } else {
+            same(T::table(&linked.forms).get(*id).unwrap(), &form);
+        }
+        for (place, value) in old {
+            // SAFETY: what was there before.
+            unsafe { (place as *mut usize).write(value) };
+        }
+    }
+    IS_LINKED.set(false);
+    println!("{} {} linked", T::TAG, ids.len());
+    assert_ne!(ids.len(), 0);
+}
