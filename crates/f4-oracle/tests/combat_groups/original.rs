@@ -307,7 +307,7 @@ mod stand_ins {
         use f4_ai::combat::{group::Scene, state::Place};
         script(|script| {
             let index = script.spaces.iter().position(|&it| it == space);
-            let space = index.and_then(|index| super::super::world::space_of(index));
+            let space = index.and_then(super::super::world::space_of);
             let found = script.world.doors(&Place { position: (*center).into(), space }, radius);
             if found.is_empty() {
                 return;
@@ -722,7 +722,7 @@ pub struct Original {
     looks: Vec<Object>,
     manager: Object,
     _others: Vec<Object>,
-    _tables: Vec<Box<[*const c_void; 8]>>,
+    _tables: [Box<[*const c_void; 8]>; 2],
 }
 
 /// Where a controller has how long its fighter has to walk at once.
@@ -810,7 +810,7 @@ impl Original {
             looks,
             manager,
             _others: others,
-            _tables: vec![part, area],
+            _tables: [part, area],
         };
         for who in 0..PEOPLE {
             let (handle, state) = (this.people[who].handle(), this.states[who].address());
@@ -862,6 +862,12 @@ impl Original {
             let id = *at::<u32>(group);
             script(|script| script.world.people[who].group = Some(id));
         }
+    }
+
+    /// Says in which group the controller of somebody believes to be.
+    pub fn enter(&self, who: usize, group: usize) {
+        // SAFETY: as above.
+        unsafe { *at::<usize>(self.controller(who) + 0x40) = group };
     }
 
     /// Notes in which group somebody is now, as their controller says.

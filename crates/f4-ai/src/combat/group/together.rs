@@ -105,6 +105,31 @@ impl Fights<Squad> {
         }
     }
 
+    /// Puts a fighter back into their group after a save was loaded. If it is not there any more, or they may not fight
+    /// with it, they get one of their own with their target. Gives the one where they are.
+    ///
+    /// This is [`rejoin`](Self::rejoin) with all that a [`Squad`] asks.
+    pub fn return_to(
+        &mut self,
+        id: GroupId,
+        actor: ActorKey,
+        target: Option<ActorKey>,
+        moment: &mut Moment<'_, impl Scene>,
+    ) -> GroupId {
+        if self.enlist(id, actor, moment.scene) {
+            return id;
+        }
+        let id = self.begin_squad(&moment.settings.times, moment.clock);
+        self.enlist(id, actor, moment.scene);
+        if let Some(target) = target {
+            self.target(id, target, moment);
+            if let Some(squad) = self.group_mut(id) {
+                squad.add_attacker(target);
+            }
+        }
+        id
+    }
+
     /// Takes somebody into a group, unless they are one of its targets or may not attack all of them. Says whether
     /// they are in it then.
     pub fn enlist(&mut self, id: GroupId, actor: ActorKey, scene: &mut impl Scene) -> bool {

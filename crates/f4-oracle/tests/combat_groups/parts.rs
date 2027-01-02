@@ -129,7 +129,7 @@ proptest! {
 
         let except = dice.below(PEOPLE as u32) as usize;
         let limit = dice.between(0.0, 60.0);
-        let mut list = Object::new(0x40);
+        let list = Object::new(0x40);
         // SAFETY: `BuildTargetLastSeenLocationArray` with an empty list of the game, and GetMaxTargetDetectionLevel.
         let (places, highest) = unsafe {
             game.function::<unsafe extern "win64" fn(usize)>(0x1_41b1_0fd0)(list.address());

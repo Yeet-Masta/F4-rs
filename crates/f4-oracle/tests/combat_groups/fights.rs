@@ -292,6 +292,7 @@ fn other_than(one: usize, dice: &mut Random) -> usize {
 }
 
 /// Does one thing on both sides. Gives its name.
+#[expect(clippy::too_many_lines, reason = "it is a list of steps, which have nothing to do with each other")]
 fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, TestCaseError> {
     let one = dice.below(PEOPLE as u32) as usize;
     let other = other_than(one, dice);
@@ -300,7 +301,7 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
     let is_empty = |id: GroupId| both.fights.group(id).unwrap().is_empty();
     let chosen = ids.get(pick).copied().zip(both.theirs.groups().get(pick).copied()).filter(|&(id, _)| !is_empty(id));
     let (manager, first, second) = (both.theirs.manager(), both.theirs.person(one), both.theirs.person(other));
-    let kind = dice.below(40);
+    let kind = dice.below(42);
     let own = both.world.people[one].group.map(GroupId).filter(|_| both.world.people[one].has_fighter);
 
     // SAFETY: the methods of `CombatGroup` and `CombatManager` that are named, for groups and people that there are.
@@ -356,9 +357,9 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
                 });
                 let squad = both.fights.group_mut(id).unwrap();
                 if is_target {
-                    squad.remove_target(actor(one))
+                    squad.remove_target(actor(one));
                 } else {
-                    squad.remove_member(actor(one))
+                    squad.remove_member(actor(one));
                 }
                 "RemoveMember or RemoveTarget"
             }
@@ -369,9 +370,9 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
                 });
                 let squad = both.fights.group_mut(id).unwrap();
                 if is_more {
-                    squad.add_attacker(actor(one))
+                    squad.add_attacker(actor(one));
                 } else {
-                    squad.remove_attacker(actor(one))
+                    squad.remove_attacker(actor(one));
                 }
                 "IncrementAttackerCount"
             }
@@ -517,6 +518,23 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
                 }
                 both.sync(game);
                 "nobody"
+            }
+            (38, Some((id, group))) => {
+                let person = &both.world.people[one];
+                if one == PLAYER || !person.is_there || person.group.is_some() {
+                    return Ok("nothing".into());
+                }
+                let target = person.target.filter(|&target| both.world.people[target].is_there);
+                // No group is at the second address.
+                let (id, group) = if dice.below(2) == 0 { (id, group) } else { (GroupId(0), 8) };
+                both.theirs.enter(one, group);
+                let controller = both.theirs.controller(one);
+                play(game, |game| game.function::<Two>(0x1_4089_fd00)(controller, 0));
+                let new = both.with(|fights, moment, _| fights.return_to(id, actor(one), target.map(actor), moment));
+                both.world.people[one].group = Some(new.0);
+                both.world.people[one].has_fighter = true;
+                both.theirs.note_group(one);
+                "InitLoadGame of CombatController"
             }
             (36 | 37, Some(_)) => {
                 play(game, |game| game.function::<Two>(0x1_4108_4610)(manager, 0));
