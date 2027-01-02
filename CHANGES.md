@@ -559,6 +559,14 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Armor that is made from itself, by way of others | Never ends, and crashes | Stays as it is in its record | Mods with such armor | `armor_takes_what_its_base_has_from_its_base` |
 | Scenes that are their own templates, by way of others | Never end, and crash | End. Whether the player talks is then what the last of them says | Mods with such scenes | `scenes_need_a_quest_with_their_actors` |
 | Templates of objects that add to each other in a circle | Never ends | Have no levels | Mods with such objects | None |
+| A book that comes closer | Stays where it was in the last frame before the end | Ends at the reader | Nobody | `a_book_waits_and_then_ends_at_the_reader` |
+| Pictures in books without `img://`, if a later one has it | Cuts off the first six letters of the name | Takes the whole name | Mods with such books | `pictures_are_found_by_their_files` |
+| Letting go of Shift while reading | Only the menu below gets it | The movie of the book gets it too | Nobody | `books_show_and_do_the_same` leaves this key out |
+| Programs on holotapes that give a number of another kind | Nothing happens | It counts | Mods whose programs did nothing there | None |
+| The spelling of what a program on a holotape saved | The one that any part of the game used first for these letters | The program's | Programs that save letters whose case counts | `programs_find_what_they_saved_by_its_name` |
+| Taking a key away from a favorite | Also looks anew at the keys of the first thing that has none, which can change what is remembered for another place | Changes only that thing | Nobody | `menu_favorites_keys` leaves such cases out |
+| Favorites without a place | Only one thing can have the key -1 | Any number can | Nobody: nothing gives -1 | None |
+| A save with fewer than twelve numbers of shots for favorites | Reads behind the end of its list | Nothing is known about the others | Nobody | `saves_have_a_number_for_each_place` |
 
 ## Found, and not changed yet
 
@@ -713,3 +721,4 @@ Mistakes that mods may rely on:
 - **Following, escorting and patrols** (`2-procedures-walk`): people who patrol a line of points, and not a ring, stop at each, as the way behind a point is never ready in time. "Start at the nearest point" starts at the first one in the same room or world, as the original always measures the distance to the very first. After a stay at a point, the next way is made ready as if a ridden patrol went on for ever and a walked one ended. If the first target to follow or pursue is gone, the others are found and not noted, so nobody is followed. Pursuing does not sort its two distances. Whether the leader goes one's own way compares a direction with angles. The last look whether a companion can be seen where they are put tests their height twice, and never their width.
 - **Trade and talking** (`2-menu-people`): the card of something in the basket has the price for the other direction of the deal. A merchant who is short of caps gives what they have, and nobody says so. A player who has to lower a weapon looks at somebody for a second until the menu comes, and that second only ends with the next frame after it.
 - **Forms after all plugins are read** (`2-after-reading`): conditions of an effect that does not exist go to the effect before it. Lists of pairs, such as damage or components, keep forms of any type. Armor that is made from other armor takes its models without the swapped materials. If a scene lacks one actor, the others move up and get the bits of those before them. The time after which a group of answers can be said again can lose 1 on the way to its answers, by rounding. A topic without a branch belongs to no quest if the player says it.
+- **Favorites** (`2-menu-favorites`): the second stimpak of a place is refused without a word while V.A.T.S. forbids it, as the sound for that is the same as for an empty place.

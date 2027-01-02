@@ -418,6 +418,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **People go along** (`2-procedures-walk`): follow somebody, bring others somewhere and wait for them, patrol from marker to marker, wander, pursue, and companions who are put beside the player. Who carries out their orders in the world comes next.
 - **Menus for talking and trade** (`2-menu-people`): answers and how hard they are, who talks with whom and who is interrupted, and trade with its basket, prices and investments. People, scenes and inventories are not connected to them yet.
 - **Forms when all plugins are read** (`2-after-reading`): `Forms::finish` takes out of all lists what does not exist, and gives each form what it gets from others, such as armor, scrap, answers, scenes and templates. It was compared with about 266,000 forms of 106 types. The places that load plugins do not call it yet.
+- **Favorites, books and holotapes** (`2-menu-favorites`): the cross of favorites and what each key does, books and notes with their pages and pictures, and programs on holotapes with what they save. The model of a book comes with the models of menus.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
