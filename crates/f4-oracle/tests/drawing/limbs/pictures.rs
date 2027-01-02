@@ -186,8 +186,9 @@ fn moved_by_four(old: &TriShape) -> TriShape {
     let layout = new.geometry.layout;
     let bones = layout.offset(VertexPart::Bones).unwrap();
     for corner in new.vertices.chunks_exact_mut(layout.size()) {
-        for (bytes, part) in corner[bones..].chunks_exact_mut(2).zip(PARTS) {
-            bytes.copy_from_slice(&f16::from_f32(part).to_le_bytes());
+        let (numbers, _) = corner[bones..].as_chunks_mut();
+        for (number, part) in numbers.iter_mut().zip(PARTS) {
+            *number = f16::from_f32(part).to_le_bytes();
         }
     }
     new
