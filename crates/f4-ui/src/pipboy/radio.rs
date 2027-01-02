@@ -42,10 +42,10 @@ pub trait Stations {
     fn is_in_range(&self, frequency: f32) -> bool;
 
     /// Whether the radio of the Pip-Boy is on.
-    fn is_on(&self) -> bool;
+    fn is_radio_on(&self) -> bool;
 
     /// The frequency that it is set to, whether it is on or not.
-    fn frequency(&self) -> f32;
+    fn radio_frequency(&self) -> f32;
 
     /// What happened since the last frame, in its order.
     fn radio_news(&self) -> &[News];
@@ -73,10 +73,10 @@ pub enum News {
 /// The radio, as far as the Pip-Boy changes it.
 pub trait Dial: Stations {
     /// Sets the radio to a frequency. `is_passing` is for those on the way to a station.
-    fn tune(&mut self, frequency: f32, is_passing: bool);
+    fn tune_radio(&mut self, frequency: f32, is_passing: bool);
 
     /// Switches the radio on or off, with a click.
-    fn switch(&mut self, is_on: bool);
+    fn switch_radio(&mut self, is_on: bool);
 
     /// Lets the animation of the arm show where the needle is, from 0 to 1: its variable `fRadioTune`.
     ///
@@ -111,7 +111,7 @@ impl Tuner {
     /// Goes on for a frame.
     pub fn update(&mut self, dial: &mut impl Dial) {
         let Some(wanted) = self.wanted else { return };
-        let now = dial.frequency();
+        let now = dial.radio_frequency();
         if (now - wanted).abs() <= self.settings.speed {
             self.wanted = None;
             self.settings.set(wanted, false, dial);
@@ -125,7 +125,7 @@ impl Tuner {
 impl Settings {
     /// Sets the radio to a frequency, or the closest one that there is, and lets that be seen and heard.
     fn set(&self, frequency: f32, is_passing: bool, dial: &mut impl Dial) {
-        let old = dial.frequency();
+        let old = dial.radio_frequency();
         let new = if frequency > self.highest {
             self.highest
         } else if frequency < self.lowest {
@@ -137,7 +137,7 @@ impl Settings {
             return;
         }
         let [old, place] = [old, new].map(|frequency| self.place(frequency));
-        dial.tune(new, is_passing);
+        dial.tune_radio(new, is_passing);
         dial.show_needle(place);
         if self.static_distance != 0.0 {
             let per_scale = 1.0 / self.static_distance;
@@ -177,7 +177,7 @@ fn add(frequency: f32, tree: &mut Tree, stations: &impl Stations) {
     let object = tree.push(tree.group(Group::Radio), New::Object);
     tree.insert(object, Name::new(names::TEXT), name);
     tree.insert(object, Name::new(names::FREQUENCY), frequency);
-    let is_active = stations.is_on() && stations.frequency() == frequency;
+    let is_active = stations.is_radio_on() && stations.radio_frequency() == frequency;
     tree.insert(object, Name::new(names::IS_ACTIVE), is_active);
     tree.insert(object, Name::new(names::IS_IN_RANGE), stations.is_in_range(frequency));
 }
@@ -211,7 +211,7 @@ impl<E: Stations> Source<E> for Radio {
                     rows::set(tree, station, names::IS_IN_RANGE, is_in_range);
                 }
                 News::Tuned { frequency, is_passing } => {
-                    let can_be_active = !is_passing && stations.is_on();
+                    let can_be_active = !is_passing && stations.is_radio_on();
                     let is_active = |station: &Entry| (*station, can_be_active && is_at(tree, *station, frequency));
                     for (station, is_active) in listed.iter().map(is_active).collect::<Vec<_>>() {
                         rows::set(tree, station, names::IS_ACTIVE, is_active);
@@ -260,7 +260,7 @@ impl RadioPage {
             return;
         }
         engine.play(Gesture::Radio);
-        if engine.frequency() == NOT_SET {
+        if engine.radio_frequency() == NOT_SET {
             let settings = engine.pipboy().tuner.settings;
             settings.set(settings.middle(), false, engine);
         }
@@ -269,11 +269,11 @@ impl RadioPage {
 
     /// Switches the radio off if it plays this station, and otherwise on and to it.
     fn choose<E: Host + Dial>(&mut self, frequency: f32, engine: &mut E) {
-        if engine.is_on() && engine.frequency() == frequency {
+        if engine.is_radio_on() && engine.radio_frequency() == frequency {
             self.reach_for_dial(engine);
-            engine.switch(false);
+            engine.switch_radio(false);
         } else {
-            engine.switch(true);
+            engine.switch_radio(true);
             engine.pipboy().tuner.seek(frequency);
         }
     }
@@ -331,10 +331,10 @@ mod tests {
         fn is_in_range(&self, _: f32) -> bool {
             false
         }
-        fn is_on(&self) -> bool {
+        fn is_radio_on(&self) -> bool {
             true
         }
-        fn frequency(&self) -> f32 {
+        fn radio_frequency(&self) -> f32 {
             self.frequency
         }
         fn radio_news(&self) -> &[News] {
@@ -343,11 +343,11 @@ mod tests {
     }
 
     impl Dial for Set {
-        fn tune(&mut self, frequency: f32, is_passing: bool) {
+        fn tune_radio(&mut self, frequency: f32, is_passing: bool) {
             self.frequency = frequency;
             self.tuned.push((frequency, is_passing));
         }
-        fn switch(&mut self, _: bool) {}
+        fn switch_radio(&mut self, _: bool) {}
         fn show_needle(&mut self, place: f32) {
             // The scale goes from 80 to 110.
             assert!((place - (self.frequency - 80.0) / 30.0).abs() < 1e-5, "{place} for {}", self.frequency);

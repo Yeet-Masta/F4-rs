@@ -8,7 +8,7 @@ use std::{
     time::SystemTime,
 };
 
-use f4_core::random::Random;
+use f4_core::{name::Name, random::Random};
 use f4_formats::plugin::{self, Fields, Item, Items, Tag};
 use f4_forms::{
     FormId, FormType, Forms,
@@ -20,7 +20,7 @@ use f4_ui::{
     Movie, Value,
     movie::Object,
     pipboy::{
-        data::Group,
+        data::{Group, Source, Tree as ValueTree},
         menu::Part,
         quests::{Course, Follow, Journal, News, Objective, ObjectiveKey, Progress, page::QuestsPage, source::Quests},
     },
@@ -810,5 +810,60 @@ fn the_same_quests_are_followed() {
             }
         }
         assert!(started > 100 && ended > 100, "{started} began, {ended} ended");
+    });
+}
+
+/// Where a single objective leads to, as the game's own function for one target after the other says.
+#[test]
+#[ignore = "needs the game"]
+fn objectives_lead_to_the_same() {
+    /// `GetQuestTargetInfoFunctor`.
+    #[repr(C)]
+    struct Search {
+        targets: Address,
+        is_found: bool,
+        form: u32,
+    }
+    with_game(&stand_ins(), |game| {
+        let loaded: &'static Loaded = Box::leak(Box::new(Loaded::made_up(game)));
+        let random = &mut Random::new(19);
+        let mut counts = [0; 2];
+        for _ in 0..series(1_500) {
+            let mut world = World::new(loaded, random);
+            let Some(mut objective) = world.journal.first().copied() else { continue };
+            objective = Objective { progress: Progress::Open, is_displayed: true, ..objective };
+            world.journal = vec![objective];
+            let scene = Scene::of(game);
+            world.courses.keys().for_each(|quest| scene.set_targets(&world, *quest));
+            scene.take_over(game, &world);
+            WORLD.set(world.clone());
+
+            let (mut tree, name) = (ValueTree::default(), |name| Name::new(name));
+            Quests::default().fill(&mut tree, &world, false);
+            let list = tree.member(tree.items(tree.group(Group::Quests))[0], name("objectives")).unwrap();
+            let found = tree.member(tree.items(list)[0], name("questTargetID"));
+            let ours = found.and_then(|entry| tree.value(entry).cloned());
+
+            let address = loaded.objective(objective.key);
+            let (mut targets, quest) = (0, loaded.addresses[&objective.key.quest]);
+            let mut theirs = None;
+            if targets_of(0, &quest, &mut targets) {
+                let mut search = Search { targets, is_found: false, form: 0 };
+                let count: u32 = read(address, place::TARGETS + 8);
+                for target in 0..count as usize {
+                    let target: Address = read(read(address, place::TARGETS), target * 8);
+                    let goes_on = call!(game, 0x1_40c3_9a60, fn(&mut Search, Address) -> u32, &mut search, target);
+                    let is_found = call!(game, 0x1_40c3_a3c0, fn(&Search) -> u8, &search) != 0;
+                    assert_eq!(goes_on == 0, is_found, "it stops at the first one");
+                    if is_found {
+                        theirs = Some(search.form.cast_signed().into());
+                        break;
+                    }
+                }
+            }
+            counts[usize::from(ours.is_some())] += 1;
+            assert_eq!(ours, theirs, "{objective:?}");
+        }
+        assert!(counts.iter().all(|count| *count > 100), "too few of one kind: {counts:?}");
     });
 }

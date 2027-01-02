@@ -51,10 +51,10 @@ impl Stations for World {
     fn is_in_range(&self, frequency: f32) -> bool {
         self.in_range.contains(&frequency.to_bits())
     }
-    fn is_on(&self) -> bool {
+    fn is_radio_on(&self) -> bool {
         self.is_on
     }
-    fn frequency(&self) -> f32 {
+    fn radio_frequency(&self) -> f32 {
         self.frequency
     }
     fn radio_news(&self) -> &[News] {
@@ -69,11 +69,11 @@ impl World {
 }
 
 impl Dial for World {
-    fn tune(&mut self, frequency: f32, is_passing: bool) {
+    fn tune_radio(&mut self, frequency: f32, is_passing: bool) {
         self.frequency = frequency;
         self.note(format!("tune {frequency:?} {is_passing}"));
     }
-    fn switch(&mut self, is_on: bool) {
+    fn switch_radio(&mut self, is_on: bool) {
         self.is_on = is_on;
         self.note(format!("switch {is_on} true"));
     }
@@ -101,11 +101,11 @@ impl Stations for Engine<World> {
     fn is_in_range(&self, frequency: f32) -> bool {
         self.world.is_in_range(frequency)
     }
-    fn is_on(&self) -> bool {
-        self.world.is_on()
+    fn is_radio_on(&self) -> bool {
+        self.world.is_radio_on()
     }
-    fn frequency(&self) -> f32 {
-        self.world.frequency()
+    fn radio_frequency(&self) -> f32 {
+        self.world.radio_frequency()
     }
     fn radio_news(&self) -> &[News] {
         self.world.radio_news()
@@ -123,13 +123,13 @@ impl Engine<World> {
 }
 
 impl Dial for Engine<World> {
-    fn tune(&mut self, frequency: f32, is_passing: bool) {
+    fn tune_radio(&mut self, frequency: f32, is_passing: bool) {
         self.flush();
-        self.world.tune(frequency, is_passing);
+        self.world.tune_radio(frequency, is_passing);
     }
-    fn switch(&mut self, is_on: bool) {
+    fn switch_radio(&mut self, is_on: bool) {
         self.flush();
-        self.world.switch(is_on);
+        self.world.switch_radio(is_on);
     }
     fn show_needle(&mut self, place: f32) {
         self.world.show_needle(place);
@@ -185,7 +185,7 @@ extern "win64" fn frequency() -> f32 {
     theirs(|world| world.frequency)
 }
 extern "win64" fn tune(frequency: f32, is_passing: bool) {
-    theirs(|world| world.tune(frequency, is_passing));
+    theirs(|world| world.tune_radio(frequency, is_passing));
 }
 extern "win64" fn switch(is_on: bool, is_heard: bool) {
     theirs(|world| {
