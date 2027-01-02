@@ -42,6 +42,13 @@ impl Bodies {
         }
     }
 
+    /// Lets one object and its body follow each other, or not any more, whatever hangs on it.
+    pub fn set_part_following(&mut self, part: usize, follows: bool) {
+        if let Some(Link::Body(tie)) = self.parts.get_mut(part).map(|part| &mut part.link) {
+            tie.flags.set(TieFlags::FOLLOWS, follows);
+        }
+    }
+
     /// Says whether an animation [moves](TieFlags::ANIMATED) the object of a body, as it does with the bones of somebody
     /// who has a ragdoll.
     pub fn set_animated(&mut self, part: usize, is_animated: bool) {

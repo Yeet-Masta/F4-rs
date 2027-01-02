@@ -2,9 +2,10 @@
 
 use std::borrow::Cow;
 
-use f4_world::ReferenceKey;
+use f4_world::{CommandKind, ReferenceKey};
 
-use super::command::{Command, Errand, Words};
+use super::command::{Errand, Words};
+use crate::menus::prompt::choices::{self, Choice};
 
 /// In which way the player would use what they look at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -187,44 +188,25 @@ pub struct Player<'a> {
     /// Whom they tell what to do.
     pub commanded: Option<Commanded<'a>>,
     /// What they would tell somebody.
-    pub command: Option<Command>,
+    pub command: Option<CommandKind>,
     /// The robot that they are building, if a workbench for robots is open.
     pub robot: Option<ReferenceKey>,
 }
 
-/// Something that a perk, a companion or a script lets the player do with what they look at.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Choice<'a> {
-    /// What the button says, with the name on a line before it if that is not the one of the thing.
-    pub text: Cow<'a, str>,
-    /// Whether it works now.
-    pub is_enabled: bool,
-}
-
-/// What buttons there are for such things.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Buttons {
-    /// Only one button, which takes the place of the usual one.
-    One,
-    /// That one, and a second one.
-    Two,
-    /// Something else that has no buttons of its own here.
-    Other,
-}
-
-/// All that decides about what the HUD says.
+/// All that decides about what the HUD says. `S` is who offers [choices](Choice).
 #[derive(Clone, Debug)]
-pub struct Sight<'a> {
+pub struct Sight<'a, S> {
     /// What is in front of the player.
     pub found: Found,
     /// What is asked about what counts of it. There is one if [`Found::target`] has one.
     pub target: Option<Target<'a>>,
     /// The player.
     pub player: Player<'a>,
-    /// Which buttons take the place of the usual ones, if any do.
-    pub buttons: Option<Buttons>,
-    /// What they do.
-    pub choices: &'a [Choice<'a>],
+    /// Which buttons take the place of the usual ones, if any do: [`Choices::rollover`](choices::Choices::rollover).
+    pub buttons: Option<choices::Rollover>,
+    /// What a perk, a companion or a script lets the player do with what they look at. If the name of the thing is another
+    /// one then, it is on a line before the text.
+    pub choices: &'a [Choice<S>],
     /// The name of a door that one passes without using it, as long as its model is there.
     pub door: Option<&'a str>,
     /// Whether the menu for companions is open.

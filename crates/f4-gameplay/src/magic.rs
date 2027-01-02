@@ -14,7 +14,7 @@ pub mod effects;
 pub mod extra;
 mod item;
 pub mod made;
-mod resistance;
+pub(crate) mod resistance;
 mod strength;
 
 pub use archetype::{Associated, Nature, Traits};

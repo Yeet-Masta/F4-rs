@@ -4823,7 +4823,7 @@ address,status,rust_path,note
 0x140a91080,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a911d0,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a91570,ported,f4_ui::hud::quick_container::keeper::Keeper::note_menu,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
-0x140a91600,todo,,
+0x140a91600,ported,f4_ui::hud::quick_container::keeper::Keeper::set_fitting,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a91630,todo,,
 0x140a91760,ported,f4_ui::hud::quick_container::keeper::Keeper::note_moved,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a91880,ported,f4_ui::hud::quick_container::keeper::Keeper::clear,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
@@ -5837,7 +5837,7 @@ address,status,rust_path,note
 0x140ab60b0,dropped,,nothing in the executable refers to it
 0x140ab6100,generated,,
 0x140ab6240,generated,,
-0x140ab66a0,todo,,
+0x140ab66a0,ported,f4_ui::hud::facts::Facts::update,crates/f4-oracle/tests/hud_frame/whole.rs::the_same_is_found_out_first
 0x140ab6aa0,todo,,
 0x140ab6bc0,ported,f4_ui::hud::rollover::finder::Finder::look,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab8390,ported,f4_ui::hud::rollover::finder::Finder::press,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
@@ -7326,9 +7326,9 @@ address,status,rust_path,note
 0x140af97f0,dropped,,nothing in the executable refers to it
 0x140af9820,ported,f4_ui::menus::barter::basket::add,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140af9a80,ported,f4_ui::menus::barter::basket::remove,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
-0x140af9b70,todo,,
-0x140af9d50,todo,,
-0x140af9e70,todo,,
+0x140af9b70,ported,f4_ui::menus::barter::menu::BarterMenu::open,crates/f4-oracle/tests/merchants_colors.rs::the_same_parts_have_colors
+0x140af9d50,ported,f4_ui::menus::barter::menu::BarterMenu::close,crates/f4-oracle/tests/merchants_colors.rs::the_same_parts_have_colors
+0x140af9e70,ported,f4_gameplay::inventory::trade::opening::open,crates/f4-oracle/tests/merchants/vendors.rs::the_same_people_trade
 0x140af9fc0,ported,f4_ui::menus::barter::menu::BarterMenu::take_back,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afa220,ported,f4_ui::menus::barter::menu::BarterMenu::agree,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afa6e0,ported,f4_ui::menus::barter::menu::BarterMenu::invest,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
@@ -7340,7 +7340,7 @@ address,status,rust_path,note
 0x140afbb90,ported,f4_ui::menus::barter::menu::BarterMenu::entry,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afbc70,ported,f4_ui::menus::barter::menu::BarterMenu::call,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afbd00,ported,f4_ui::menus::barter::menu::BarterMenu::open,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
-0x140afbe90,todo,,
+0x140afbe90,ported,f4_ui::menus::barter::menu::BarterMenu::set_hidden,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afbed0,ported,f4_ui::menus::barter::menu::BarterMenu::show_purse,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afc050,ported,f4_ui::menus::barter::menu::BarterMenu::refresh,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afc3c0,ported,f4_ui::menus::barter::basket::Basket::owed,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
@@ -7357,14 +7357,14 @@ address,status,rust_path,note
 0x140afd210,ported,f4_ui::menus::barter::basket::Basket::change,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afd650,dropped,,nothing in the executable refers to it
 0x140afd690,ported,f4_ui::menus::barter::basket::add,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
-0x140afd7b0,todo,,
+0x140afd7b0,ported,f4_gameplay::inventory::trade::deals::real_stack,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
 0x140afd800,ported,f4_ui::menus::barter::basket::Basket::deeds,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afdb80,dropped,,nothing in the executable refers to it
 0x140afdbf0,dropped,,nothing that the game calls leads to it
-0x140afdcf0,todo,,
+0x140afdcf0,ported,f4_gameplay::inventory::trade::deals::Shop::buy,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
 0x140afe310,dropped,,nothing in the executable refers to it
 0x140afe3c0,dropped,,nothing in the executable refers to it
-0x140afe490,todo,,
+0x140afe490,ported,f4_gameplay::inventory::trade::deals::real_stack,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
 0x140afe570,dropped,,nothing in the executable refers to it
 0x140afe630,ported,f4_ui::menus::barter::menu::BarterMenu::insert,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afe940,ported,f4_ui::menus::barter::menu::BarterMenu::insert,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
@@ -7410,8 +7410,8 @@ address,status,rust_path,note
 0x140b00320,dropped,,nothing in the executable refers to it
 0x140b00390,dropped,,nothing in the executable refers to it
 0x140b00420,generated,,
-0x140b004b0,todo,,
-0x140b00540,todo,,
+0x140b004b0,dropped,,looks into the form of a container that has no inventory yet; here everybody has one
+0x140b00540,dropped,,looks into the form of a container that has no inventory yet; here everybody has one
 0x140b006a0,dropped,,nothing in the executable refers to it
 0x140b00710,dropped,,nothing in the executable refers to it
 0x140b00780,dropped,,nothing in the executable refers to it
@@ -7432,9 +7432,9 @@ address,status,rust_path,note
 0x140b01010,dropped,,nothing in the executable refers to it
 0x140b010a0,merged,,0x140a98af0
 0x140b01150,merged,,0x140a98af0
-0x140b01200,todo,,
+0x140b01200,dropped,,"goes through the stacks of a thing, which is an iterator here"
 0x140b01300,merged,,0x140a98af0
-0x140b013b0,todo,,
+0x140b013b0,ported,f4_gameplay::inventory::trade::deals::Shop::receive,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
 0x140b01480,dropped,,nothing in the executable refers to it
 0x140b01520,dropped,,nothing in the executable refers to it
 0x140b015c0,dropped,,nothing in the executable refers to it
@@ -7679,7 +7679,7 @@ address,status,rust_path,note
 0x140b0c2d0,ported,f4_ui::menus::container::line::Load::room_for,crates/f4-oracle/tests/item_cards/moves.rs::things_move_with_the_same_deeds
 0x140b0c2f0,ported,f4_ui::menus::container::menu::ContainerMenu::refresh,crates/f4-oracle/tests/item_cards/menus.rs::the_menu_tells_its_movie_the_same
 0x140b0c3c0,ported,f4_ui::menus::container::menu::ContainerMenu::call,crates/f4-oracle/tests/item_cards/menus.rs::the_menu_tells_its_movie_the_same
-0x140b0c430,todo,,
+0x140b0c430,ported,f4_ui::menus::container::colors::Part::paint,crates/f4-oracle/tests/merchants_colors.rs::the_same_parts_have_colors
 0x140b0c630,dropped,,nothing in the executable refers to it
 0x140b0c660,dropped,,nothing in the executable refers to it
 0x140b0c680,merged,,0x1409fb690
@@ -13586,7 +13586,7 @@ address,status,rust_path,note
 0x141263640,dropped,,nothing in the executable refers to it
 0x1412636e0,dropped,,Host::opening says what the menu is for
 0x141263730,dropped,,nothing in the executable refers to it
-0x141263750,todo,,
+0x141263750,ported,f4_ui::menus::container::menu::ContainerMenu::open,crates/f4-oracle/tests/merchants_colors.rs::the_same_parts_have_colors
 0x141263850,generated,f4_ui::menus::container::menu::ContainerMenu,
 0x1412638c0,ported,f4_ui::menus::container::menu::ContainerMenu::open,crates/f4-oracle/tests/item_cards/menus.rs::the_menu_tells_its_movie_the_same
 0x1412640b0,ported,f4_ui::menus::container::menu::ContainerMenu::press,crates/f4-oracle/tests/item_cards/menus.rs::the_menu_tells_its_movie_the_same
@@ -15489,7 +15489,7 @@ address,status,rust_path,note
 0x1412be490,todo,,
 0x1412be590,dropped,,nothing in the executable refers to it
 0x1412be5e0,dropped,,nothing in the executable refers to it
-0x1412be630,ported,f4_ui::hud::rollover::command::Command::text,crates/f4-oracle/tests/hud_rollover/commands.rs::companions_are_told_the_same
+0x1412be630,ported,f4_ui::hud::rollover::command::Words::of_command,crates/f4-oracle/tests/hud_rollover/commands.rs::companions_are_told_the_same
 0x1412be980,dropped,,nothing in the executable refers to it
 0x1412bea10,ported,f4_platform::input::Input::label,crates/f4-oracle/tests/input.rs::labels_are_the_same
 0x1412c05b0,ported,f4_platform::input::pictures::picture,crates/f4-oracle/tests/input.rs::labels_are_the_same

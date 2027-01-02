@@ -102,9 +102,12 @@ impl Engine {
     }
 }
 
-/// Whether two bodies can come into the same cells now, but could not in the last step.
+/// Whether two bodies can come into the same cells now, but could not in the last step. What goes through others never
+/// comes near them.
 fn came_near(one: &Body, other: &Body) -> bool {
-    one.motion != other.motion && one.bounds.touches(&other.bounds) && !one.last_bounds.touches(&other.last_bounds)
+    let is_solid = !one.goes_through && !other.goes_through;
+    let is_near = one.bounds.touches(&other.bounds) && !one.last_bounds.touches(&other.last_bounds);
+    is_solid && is_near && one.motion != other.motion
 }
 
 #[cfg(test)]

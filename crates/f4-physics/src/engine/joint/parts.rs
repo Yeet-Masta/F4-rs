@@ -1,6 +1,6 @@
 //! What a joint is made of in a step.
 
-use glam::{Mat3, Vec3};
+use glam::{Mat3, Quat, Vec3};
 
 use super::{
     Memory, Pair,
@@ -72,6 +72,37 @@ pub struct Ties {
     /// The first frame, seen from its body.
     first_frame: Mat3,
     pub ends: [End; 2],
+}
+
+/// How far a joint is turned and leans, as its limits see it.
+#[derive(Clone, Copy, Debug)]
+pub struct Angles {
+    /// Around each axis.
+    pub turn: [f32; 3],
+    /// Of each pair of axes that can lean away from each other.
+    pub lean: [f32; 2],
+}
+
+impl Angles {
+    /// Measures a joint between two bodies.
+    pub fn new(joint: &Joint, bodies: [Place; 2]) -> Self {
+        let [first, second] = [0, 1].map(|at| bodies[at].rotation * Mat3::from_quat(joint.frames[at].rotation));
+        let is_limb = joint.turn.iter().all(|turn| *turn != Limit::Locked);
+        let turn = [0, 1, 2].map(|axis| {
+            if is_limb {
+                Twist::new([&first, &second], axis, (axis + 1) % 3).angle
+            } else {
+                angle::between_sides([&first, &second], axis)
+            }
+        });
+        let lean = joint.lean.map(|lean| {
+            lean.map_or(0.0, |lean| {
+                let [one, other] = lean.axes.map(usize::from);
+                first.col(one).dot(second.col(other)).clamp(-1.0, 1.0).acos()
+            })
+        });
+        Self { turn, lean }
+    }
 }
 
 impl Ties {
@@ -210,7 +241,7 @@ fn motors(
             add(axis, &|wanted, rule| ties.around(target.axis, wanted, rule), now, target.angle, now, TORQUE);
         } else {
             let now = angle::nearest_turn(angle::around([first, second], axis), memory.angle);
-            let target = angle::around([&target, second], axis);
+            let target = angle::twist(Quat::from_mat3(&(second.transpose() * target)), axis);
             add(axis, &|wanted, rule| ties.around(first.col(axis), wanted, rule), now, target, now, TORQUE);
         }
     }

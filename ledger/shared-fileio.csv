@@ -1048,9 +1048,9 @@ address,status,rust_path,note
 0x140119e10,todo,,
 0x140119e80,todo,,
 0x140119f50,dropped,,nothing in the executable refers to it
-0x140119fe0,todo,,
-0x14011a350,todo,,
-0x14011a3e0,todo,,
+0x140119fe0,ported,f4_gameplay::inventory::trade::deals::Shop::offer,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
+0x14011a350,dropped,,"throws away the container with the offer, which is a value here"
+0x14011a3e0,ported,f4_gameplay::inventory::trade::offer::display,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
 0x14011a6f0,todo,,
 0x14011a850,todo,,
 0x14011ab20,dropped,,nothing in the executable refers to it
@@ -1151,7 +1151,7 @@ address,status,rust_path,note
 0x1401204b0,todo,,
 0x140120570,dropped,,nothing in the executable refers to it
 0x1401205e0,dropped,,nothing in the executable refers to it
-0x140120680,todo,,
+0x140120680,dropped,,"asks whether something in the shop is offered already, which each is once"
 0x140120750,dropped,,nothing in the executable refers to it
 0x1401207a0,dropped,,nothing that the game calls leads to it
 0x140120830,dropped,,nothing that the game calls leads to it

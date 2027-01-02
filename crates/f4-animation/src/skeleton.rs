@@ -90,6 +90,11 @@ impl Skeleton {
         Self { name: Name::new(""), bones, slots: vec![] }
     }
 
+    /// Moves all bones farther apart.
+    pub(crate) fn scale(&mut self, factor: f32) {
+        self.bones.iter_mut().for_each(|bone| bone.rest.translation *= factor);
+    }
+
     /// The bones. Each comes after its parent.
     pub fn bones(&self) -> &[Bone] {
         &self.bones

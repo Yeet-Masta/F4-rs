@@ -180,8 +180,8 @@ pub struct Situation {
     pub is_menu_open: bool,
     /// Whether one of them is about to open.
     pub is_menu_coming: bool,
-    /// How many [choices](super::super::rollover::sight::Choice) there are, if a menu or buttons show them.
-    pub choices: Option<usize>,
+    /// How many [choices](crate::menus::prompt::choices::Choice) there are.
+    pub choices: usize,
 }
 
 impl Situation {
@@ -200,7 +200,7 @@ impl Situation {
             && !is_busy
             && !is_hidden
             && !is_unusable
-            && self.choices.is_none_or(|count| count == FITTING)
+            && matches!(self.choices, 0 | FITTING)
             && candidate.what.can_be_opened()
     }
 }

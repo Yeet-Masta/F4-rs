@@ -127,11 +127,11 @@ address,status,rust_path,note
 0x141889c00,dropped,,nothing in the executable refers to it
 0x141889c10,dropped,,nothing in the executable refers to it
 0x141889c30,dropped,,nothing in the executable refers to it
-0x1418a53b0,todo,,
-0x1418a53f0,todo,,
-0x1418a5700,todo,,
-0x1418a5980,todo,,
-0x1418a5b60,todo,,
+0x1418a53b0,ported,f4_animation::ragdoll::frame::Marks::new,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1418a53f0,ported,f4_animation::ragdoll::frame::Candidates::find,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1418a5700,ported,f4_animation::ragdoll::frame::Candidates::new,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1418a5980,ported,f4_animation::ragdoll::frame::Marks::place,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1418a5b60,ported,f4_animation::ragdoll::frame::Marks::tilt,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
 0x1418a5d90,dropped,,nothing in the executable refers to it
 0x1418a6030,dropped,,nothing in the executable refers to it
 0x1418a60a0,dropped,,nothing in the executable refers to it
@@ -245,7 +245,7 @@ address,status,rust_path,note
 0x1418dd740,dropped,,nothing in the executable refers to it
 0x1418dd950,dropped,,nothing in the executable refers to it
 0x1418ddaf0,dropped,,nothing in the executable refers to it
-0x1418ddb90,todo,,
+0x1418ddb90,dropped,,crate std
 0x1418ddc40,generated,,
 0x1418ddca0,generated,,
 0x1418ddd00,dropped,,nothing in the executable refers to it
@@ -623,22 +623,22 @@ address,status,rust_path,note
 0x141a6a440,generated,,
 0x141a6a460,generated,,
 0x141a6a470,dropped,,nothing in the executable refers to it
-0x141a745f0,todo,,
-0x141a74620,todo,,
-0x141a74660,todo,,
-0x141a748f0,todo,,
+0x141a745f0,dropped,,"what drives a ragdoll is a function of the engine and not an object, so there is none to make"
+0x141a74620,dropped,,crate std
+0x141a74660,ported,f4_physics::engine::drive::Engine::pull,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x141a748f0,ported,f4_physics::engine::drive::Engine::pull,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
 0x141a74ab0,dropped,,nothing in the executable refers to it
 0x141a74b00,todo,,
-0x141a74ba0,todo,,
+0x141a74ba0,dropped,,crate std
 0x141a74c90,dropped,,only functions that nothing reaches refer to it
-0x141a74e20,todo,,
+0x141a74e20,dropped,,"what drives a ragdoll is a function of the engine and not an object, so there is none to make"
 0x141a750b0,dropped,,nothing in the executable refers to it
 0x141a75100,generated,,
-0x141a75160,todo,,
-0x141a75410,todo,,
-0x141a75490,todo,,
-0x141a75530,todo,,
-0x141a75e70,todo,,
+0x141a75160,dropped,,crate std
+0x141a75410,ported,f4_physics::engine::drive::follow::Engine::follow,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x141a75490,ported,f4_physics::engine::drive::follow::Engine::follow,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x141a75530,ported,f4_physics::engine::drive::follow::Engine::follow,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x141a75e70,ported,f4_physics::engine::drive::follow::Engine::goals,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
 0x141a76380,dropped,,nothing in the executable refers to it
 0x141a763d0,dropped,,nothing in the executable refers to it
 0x141a76450,dropped,,nothing in the executable refers to it
@@ -649,10 +649,10 @@ address,status,rust_path,note
 0x141a76860,dropped,,nothing in the executable refers to it
 0x141a768f0,dropped,,nothing in the executable refers to it
 0x141a769b0,dropped,,nothing in the executable refers to it
-0x141a76a20,todo,,
-0x141a76a80,todo,,
-0x141a76ad0,todo,,
-0x141a76b90,todo,,
+0x141a76a20,ported,f4_physics::engine::drive::follow::Engine::follow,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x141a76a80,ported,f4_physics::engine::drive::follow::Engine::follow,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x141a76ad0,dropped,,"what drives a ragdoll is a function of the engine and not an object, so there is none to make"
+0x141a76b90,ported,f4_physics::engine::drive::follow::Engine::follow,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
 0x141a76ee0,generated,,
 0x141a76f40,dropped,,nothing that the game calls leads to it
 0x141a77030,dropped,,nothing in the executable refers to it

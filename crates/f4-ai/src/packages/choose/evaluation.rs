@@ -2,7 +2,7 @@
 
 use super::{
     chosen::Chosen,
-    commands::{CommandKind, CommandMode},
+    commands::{CommandMode, ends_by_itself},
     errand::{Terms, record},
     errands::{Asked, Closeness, Errands, Marks, Moment, Posture, Request, Surroundings, flags_of, kind_of},
 };
@@ -94,7 +94,7 @@ impl<S> Errands<S> {
     }
 
     fn can_look<W: Surroundings<State = S>>(&self, world: &W) -> bool {
-        let is_kept = |kind: CommandKind| !(kind.ends_by_itself() && self.is_done());
+        let is_kept = |kind| !(ends_by_itself(kind) && self.is_done());
         !world.waits_for_player() && !self.command.kind.is_some_and(is_kept)
     }
 

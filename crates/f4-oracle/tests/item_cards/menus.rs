@@ -547,6 +547,10 @@ impl Host for Engine<'_> {
 
     fn set_shown(&mut self, _: bool) {}
 
+    fn colors(&self) -> f4_ui::objects::color::GameColors {
+        Default::default()
+    }
+
     fn set_warning(&mut self, warns: bool) {
         self.log(format!("warning {warns}"));
     }

@@ -63,7 +63,7 @@ impl Engine {
                 self.tie([first, second]);
             }
         }
-        self.groups.insert(key, Group { joints, drive: None });
+        self.groups.insert(key, Group { joints, ..Group::default() });
         key
     }
 
@@ -273,6 +273,17 @@ impl Engine {
     pub fn show(&mut self, system: SystemKey, start: Start) {
         let bodies = self.world.bodies(system).to_vec();
         self.enter(&bodies, start);
+    }
+
+    /// Lets some bodies into the world again, as [`show`](Self::show) does with a system. Joints hold nothing while one of
+    /// their bodies is not there.
+    pub fn show_bodies(&mut self, bodies: &[BodyKey], start: Start) {
+        self.enter(bodies, start);
+    }
+
+    /// The system that a body came with.
+    pub fn system_of(&self, body: BodyKey) -> Option<SystemKey> {
+        self.groups.keys().find(|key| self.world.bodies(*key).contains(&body))
     }
 
     /// Takes some bodies out of the world, but keeps them, as [`hide`](Self::hide) does with a system.

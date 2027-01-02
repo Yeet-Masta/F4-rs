@@ -19,10 +19,13 @@ use f4_ui::{
     },
     menu::{Action, Reach},
     menus::{
-        barter::{self, BarterMenu, Deed, Host, Investment, Question, View},
-        container::{Purse, Side},
+        barter::{self, BarterMenu, COLORED, Deed, Host, Investment, Question, View},
+        container::{
+            Purse, Side,
+            colors::{Look, SHARED},
+        },
     },
-    objects::items,
+    objects::{color::GameColors, items},
 };
 use f4_world::{Message, MessageKind, Payload};
 
@@ -212,6 +215,11 @@ impl Host for Engine<'_> {
         self.log(format!("sound of {object} {is_taken}"));
     }
 
+    fn colors(&self) -> GameColors {
+        // So that the movie stays as it is: the game's menu is not made by its constructor here.
+        GameColors { hud: [1.0; 3], ..GameColors::default() }
+    }
+
     fn set_shown(&mut self, _: bool) {}
 
     fn take_changes(&mut self, side: Side) -> Option<Vec<FormId>> {
@@ -255,9 +263,18 @@ impl Ours<'_> {
         movie: &mut dyn Movie,
         action: impl FnOnce(&mut BarterMenu, &mut Reach<'_, Engine<'_>>) -> R,
     ) -> R {
+        self.with_open(movie, &[Name::new("BarterMenu")], action)
+    }
+
+    /// Does the same while these menus are open.
+    fn with_open<R>(
+        &mut self,
+        movie: &mut dyn Movie,
+        open: &[Name],
+        action: impl FnOnce(&mut BarterMenu, &mut Reach<'_, Engine<'_>>) -> R,
+    ) -> R {
         let Self { menu, engine, behavior, cursor } = self;
-        let open = [Name::new("BarterMenu")];
-        let mut reach = Reach { movie, engine, behavior, cursor, open: &open, functions: &[], added: &[] };
+        let mut reach = Reach { movie, engine, behavior, cursor, open, functions: &[], added: &[] };
         action(menu, &mut reach)
     }
 }
@@ -428,6 +445,19 @@ impl<'a, 'g> Pair<'a, 'g> {
         assert_eq!(ours, is_taken, "{button}");
     }
 
+    /// Lets the player look at a single thing until they have seen enough, if they have begun to. Says whether they had.
+    fn end_inspecting(&mut self) -> bool {
+        if self.our_movie.member(&self.roots[0], "visible").is_true() {
+            return false;
+        }
+        for open in [&["BarterMenu", "ExamineMenu"][..], &["BarterMenu"]] {
+            let open: Vec<_> = open.iter().map(|name| Name::new(name)).collect();
+            self.ours.with_open(&mut self.our_movie, &open, |menu, reach| menu.update(0.1, reach));
+        }
+        self.there(|game, menu| call!(game, 0x1_40af_be90, fn(Address, bool), menu, false));
+        true
+    }
+
     /// Lets time go on in both movies.
     fn advance(&mut self, frames: u32) {
         for _ in 0..frames {
@@ -462,6 +492,15 @@ impl<'a, 'g> Pair<'a, 'g> {
         let ours = shown(&mut self.our_movie, &self.roots[0]);
         let theirs = shown(&mut self.their_movie, &self.roots[1]);
         compare(&ours, &theirs, about);
+
+        // What is dark behind brackets and caps goes with the menu, while a single thing is shown.
+        let menu = &self.ours.menu;
+        let parts = || SHARED.iter().chain(&COLORED).zip(menu.colored());
+        assert_eq!(parts().count(), SHARED.len() + COLORED.len(), "the movie lacks some");
+        let shaded = parts().filter(|(part, _)| part.look == Look::Shaded);
+        let ours: Vec<_> = shaded.map(|(_, colored)| colored.backdrop().is_some()).collect();
+        assert_eq!(ours, [super::shop::IS_SHADED.load(Relaxed); 3], "{about}");
+        assert!(parts().all(|(part, colored)| colored.tint().is_some() == (part.look == Look::Hud)));
     }
 }
 
@@ -565,6 +604,10 @@ fn one_visit(shop: &Shop<'_>, round: u32, movies: [Running; 2], seen: &mut BTree
             *seen.entry(format!("{} {is_yes}", kind_of(question))).or_default() += 1;
             pair.compare(&format!("{round} {step}: {question:?} {is_yes}"));
         }
+        if pair.end_inspecting() {
+            *seen.entry("end of inspecting".to_owned()).or_default() += 1;
+            pair.compare(&format!("{round} {step}: end of inspecting"));
+        }
         pair.advance(1);
         pair.hand_out();
         pair.advance(2);
@@ -659,5 +702,6 @@ fn trade_goes_the_same() {
         {
             assert!(has_seen(&format!("{} true", kind_of(question))), "nobody agreed to {question:?}");
         }
+        assert!(has_seen("end of inspecting"));
     }
 }

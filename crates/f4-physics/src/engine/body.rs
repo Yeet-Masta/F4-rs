@@ -68,6 +68,8 @@ pub struct Body {
     pub drops_contacts: bool,
     /// Whether its [`bounds`](Self::bounds) are others than in the last step, or its motion has another cell.
     pub has_new_bounds: bool,
+    /// Whether it goes [through](super::Engine::let_through) what it comes near.
+    pub goes_through: bool,
 }
 
 /// What a body does in the world.
@@ -191,6 +193,7 @@ impl Body {
             needs_contacts: true,
             drops_contacts: false,
             has_new_bounds: false,
+            goes_through: false,
         };
         body.follow_nothing();
         body

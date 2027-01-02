@@ -4,8 +4,8 @@ use f4_core::settings::{self, Source, Value};
 
 use super::Facts;
 use crate::hud::{
-    self, ammo, colors, compass, crosshair, effects, indicators, meters, notifications, panel, power_armor, radiation,
-    subtitles, widgets,
+    self, ammo, colors, compass, crosshair, effects, indicators, meters, notifications, panel, power_armor,
+    quick_container, radiation, subtitles, widgets,
 };
 
 /// The settings of the HUD and of who finds out what it shows.
@@ -38,6 +38,8 @@ pub struct Settings {
     pub nearby: compass::Showing,
     /// The crosshair.
     pub crosshair: crosshair::Settings,
+    /// The small list of a container.
+    pub list: quick_container::Settings,
     /// What the instruments of power armor measure against.
     pub scales: power_armor::Scales,
     /// Which hits and explosives are shown.
@@ -75,6 +77,7 @@ impl Default for Settings {
             compass: compass::Settings::default(),
             nearby: compass::Showing::default(),
             crosshair: crosshair::Settings::default(),
+            list: quick_container::Settings::default(),
             scales: power_armor::Scales::default(),
             warning: indicators::Warning::default(),
             choosing: meters::target::Choosing::default(),
@@ -95,8 +98,8 @@ impl Facts {
         visit_all!(compass.strip, compass.markers, compass.floating);
         let Settings { palette, appearing, dosage, ammunition, effects, effect_colors, .. } = &mut self.settings;
         visit_all!(*palette, *appearing, *dosage, *ammunition, *effects, *effect_colors);
-        let Settings { nearby, crosshair, scales, warning, choosing, reading, .. } = &mut self.settings;
-        visit_all!(*nearby, *crosshair, *scales, *warning, *choosing, *reading);
+        let Settings { nearby, crosshair, list, scales, warning, choosing, reading, .. } = &mut self.settings;
+        visit_all!(*nearby, *crosshair, *list, *scales, *warning, *choosing, *reading);
         let notifications::Settings { messages, timing, pauses, counting, perks, subtitles } = &mut self.told.settings;
         visit_all!(*messages, *timing, *pauses, *counting, *perks, *subtitles);
     }

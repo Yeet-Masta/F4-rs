@@ -217,7 +217,7 @@ impl Engine {
     }
 
     /// Lets a body move in another way. Nothing that never moves does.
-    fn set_speed(&mut self, key: BodyKey, speed: Velocity) {
+    pub(super) fn set_speed(&mut self, key: BodyKey, speed: Velocity) {
         let Some((_, motion)) = self.motion_of(key) else { return };
         let now = motion.speed();
         let is_same = |one: Vec3, other: Vec3| one.abs_diff_eq(other, f32::EPSILON);
@@ -227,7 +227,7 @@ impl Engine {
     }
 
     /// Lets something change how a body moves. It wakes, as does all that rests together with it.
-    fn hit(&mut self, key: BodyKey, change: impl FnOnce(&mut Motion)) {
+    pub(super) fn hit(&mut self, key: BodyKey, change: impl FnOnce(&mut Motion)) {
         let Some(body) = self.bodies.get(key) else { return };
         let Some(motion) = body.motion.and_then(|motion| self.motions.get_mut(motion)) else { return };
         change(motion);
@@ -244,8 +244,14 @@ impl Engine {
         self.hit(body, |motion| motion.set_velocity_at(velocity / METER, point / METER));
     }
 
+    /// The velocity that brings a body somewhere after some seconds, in units of the game. Nothing that never moves has one.
+    pub fn velocity_to(&self, body: BodyKey, pose: Pose, seconds: f32) -> Option<Velocity> {
+        let speed = self.speed_to(body, &Place::new(pose), seconds)?;
+        Some(Velocity { linear: speed.linear * METER, ..speed })
+    }
+
     /// The speed that brings a body somewhere after some seconds.
-    fn speed_to(&self, key: BodyKey, place: &Place, seconds: f32) -> Option<Velocity> {
+    pub(super) fn speed_to(&self, key: BodyKey, place: &Place, seconds: f32) -> Option<Velocity> {
         let (_, motion) = self.motion_of(key)?;
         let body = self.bodies.get(key)?;
         let linear = (place.point(body.center) - motion.center) / seconds;
@@ -483,6 +489,16 @@ impl Engine {
         motion.rest.sights = None;
         if self.bodies.get(key).is_some_and(Body::is_resting) {
             self.mark(key);
+        }
+    }
+
+    /// Lets a body go through everything that it comes near from now on, or not any more.
+    ///
+    /// This only counts when two bodies come near each other. What touches already goes on doing so until both part, and
+    /// what the body is in when it stops going through things does not push it out. So a limb can be taken out of a wall.
+    pub fn let_through(&mut self, key: BodyKey, goes_through: bool) {
+        if let Some(body) = self.bodies.get_mut(key) {
+            body.goes_through = goes_through;
         }
     }
 
