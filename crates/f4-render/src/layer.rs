@@ -7,7 +7,6 @@ use crate::{
     View,
     camera::sees,
     geometry_pass::use_world_depths,
-    light::Lamp,
     mesh::{Drawing, Mesh, Pose},
     skin,
 };
@@ -91,10 +90,4 @@ pub(crate) fn bound(mesh: &Mesh, pose: Pose<'_>) -> Sphere {
 /// How far ahead of the camera something is.
 pub(crate) fn distance(view: &View, bound: Sphere) -> f32 {
     view.view.row(2).truncate().dot(bound.center - view.position)
-}
-
-/// The lamps that reach something.
-pub(crate) fn near_lamps(lamps: &[Lamp], bound: Sphere) -> Vec<Lamp> {
-    let reaches = |lamp: &&Lamp| lamp.position.distance(bound.center) < lamp.radius + bound.radius;
-    lamps.iter().filter(reaches).copied().collect()
 }

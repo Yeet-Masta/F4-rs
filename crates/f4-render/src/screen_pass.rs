@@ -38,6 +38,8 @@ pub enum Area {
     Things,
     /// Those that a [`Marker`] has marked for a cube. The pass takes the marks away and adds to what is there.
     Marked,
+    /// The same, but the pass multiplies what is there.
+    Shaded,
 }
 
 impl Area {
@@ -45,7 +47,7 @@ impl Area {
         let stencil = match self {
             Self::Screen => return None,
             Self::Things => StencilState::default(),
-            Self::Marked => {
+            Self::Marked | Self::Shaded => {
                 let (compare, pass_op) = (CompareFunction::NotEqual, StencilOperation::Zero);
                 let back = StencilFaceState { compare, pass_op, ..StencilFaceState::IGNORE };
                 StencilState { front: StencilFaceState::IGNORE, back, read_mask: !0, write_mask: !0 }
@@ -180,7 +182,7 @@ impl ScreenPass {
         let entries = translation.bindings.iter().map(|binding| binding.layout_with_depth(Stage::Pixel, depth_slot));
         let entries: Vec<_> = entries.collect();
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
-        let is_cube = area == Area::Marked;
+        let is_cube = matches!(area, Area::Marked | Area::Shaded);
         let place_layout = place_layout(device);
         let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             bind_group_layouts: &[is_cube.then_some(&place_layout), Some(&layout)],
@@ -188,8 +190,16 @@ impl ScreenPass {
         });
         let vertex = module(device, if is_cube { CUBE } else { TRIANGLE });
         let pixel = module(device, &translation.source);
-        let add = BlendComponent { src_factor: BlendFactor::One, dst_factor: BlendFactor::One, ..Default::default() };
-        let blend = (area != Area::Screen).then_some(BlendState { color: add, alpha: add });
+        let sum = |src_factor, dst_factor| BlendComponent { src_factor, dst_factor, operation: BlendOperation::Add };
+        let add = sum(BlendFactor::One, BlendFactor::One);
+        let blend = match area {
+            Area::Screen => None,
+            Area::Things | Area::Marked => Some(BlendState { color: add, alpha: add }),
+            Area::Shaded => Some(BlendState {
+                color: sum(BlendFactor::Dst, BlendFactor::Zero),
+                alpha: sum(BlendFactor::One, BlendFactor::Zero),
+            }),
+        };
         let targets: Vec<_> = targets
             .iter()
             .map(|&format| Some(ColorTargetState { format, blend, write_mask: ColorWrites::ALL }))

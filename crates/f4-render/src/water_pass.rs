@@ -16,8 +16,11 @@ use crate::{
     blend::BlendMode,
     frame::{linear, rows},
     geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets, depth_view},
-    layer::{Layer, bound, distance, draw_layers, near_lamps},
-    light::{LIGHT_FORMAT, Lamp, Lights, Sun},
+    layer::{Layer, bound, distance, draw_layers},
+    light::{
+        LIGHT_FORMAT, Lamp, Lights, Sun,
+        reach::{MOST_ON_WATER, lamps_on},
+    },
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose},
     resources::{Constants, Resources, group},
     shader::{Error, Program, Result, translate},
@@ -307,9 +310,6 @@ fn copy_target(device: &Device, image: &Texture) -> Texture {
 }
 
 impl<'a> WaterPass<'a> {
-    /// The most lamps that water reflects.
-    pub const LAMPS: usize = 6;
-
     /// Takes all groups of the game's shaders, and an image like those that water will be drawn into.
     ///
     /// # Errors
@@ -373,8 +373,7 @@ impl<'a> WaterPass<'a> {
             let surface = layer(Part::Distant, &[])?.ok_or_else(missing)?;
             return Ok(Water { mark: None, tint: None, surface, shine: None });
         }
-        let mut lamps = near_lamps(&lights.lamps, bound);
-        lamps.truncate(Self::LAMPS);
+        let lamps: Vec<_> = lamps_on(&lights.lamps, bound, MOST_ON_WATER).into_iter().copied().collect();
         Ok(Water {
             mark: Some(layer(Part::Mark, &[])?.ok_or_else(missing)?),
             tint: Some(layer(Part::Tint, &[])?.ok_or_else(missing)?),
