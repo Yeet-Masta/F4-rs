@@ -627,3 +627,89 @@ fn the_same_kinds_can_be_looked_for() {
     }
     assert!(allowed > 30, "{allowed}");
 }
+
+/// Calls a function of the port alone.
+fn ask(world: &mut World, function: &str, thing: FormId, arguments: Vec<Value>) -> Value {
+    let mut natives = Natives::default();
+    reference::add_to(&mut natives);
+    let class = name(ObjectReference::NAME);
+    let script = Scripted { handle: Some(Handle::Form(thing)), class };
+    let mut complaints = Vec::new();
+    let native = natives.get(class, name(function)).unwrap();
+    match native.call(&mut Call::new(stack(), &mut complaints), world, Some(script), arguments) {
+        Ok(Outcome::Done(answer)) => answer,
+        outcome => panic!("{function}: {outcome:?}"),
+    }
+}
+
+fn thing_value(thing: FormId) -> Value {
+    Value::Object { handle: Handle::Form(thing), class: name(ObjectReference::NAME) }
+}
+
+/// The game never ends with the first of these, or follows as many links as the script says.
+#[test]
+fn circles_come_to_an_end() {
+    let mut world = World::new(0);
+    world.enter(Some(ROOMS[0]), Vec2::ZERO);
+    let things: Vec<_> = plugin::things().map(|thing| thing.0).collect();
+    let keys: Vec<_> = things.iter().map(|&id| world.key(id)).collect();
+    world.used_with.insert(keys[0], vec![things[1]]);
+    world.used_with.insert(keys[1], vec![things[0]]);
+    let mut is_child = |parent: usize| ask(&mut world, "IsActivateChild", things[parent], vec![thing_value(things[0])]);
+    assert_eq!([0, 1, 2].map(&mut is_child), [true, true, false].map(Value::Bool));
+
+    // Three that no alias links: the first leads to the second, and that and the third lead to each other.
+    let free: Vec<_> = (0..things.len())
+        .filter(|&place| world::alias_link(&world.side, things[place], None).is_none())
+        .take(3)
+        .collect();
+    for [from, to] in [[0, 1], [1, 2], [2, 1]] {
+        world.references.set_linked(keys[free[from]], None, Some(Link::new(things[free[to]])));
+    }
+    let mut after =
+        |links| ask(&mut world, "GetNthLinkedRef", things[free[0]], vec![Value::Integer(links), Value::None]);
+    let expected = [0, 1, 2, 1, 2, 1].map(|place| thing_value(things[free[place]]));
+    assert_eq!([0, 1, 2, 3, 4, i32::MAX].map(&mut after), expected);
+}
+
+/// The game looks for the old link among those of aliases first. So it goes on saying that the thing is linked to what
+/// its own link led to.
+#[test]
+fn the_own_link_is_forgotten_although_an_alias_has_one() {
+    let mut world = World::new(1);
+    world.enter(Some(ROOMS[0]), Vec2::ZERO);
+    let things: Vec<_> = plugin::things().map(|thing| thing.0).collect();
+    let linked = things.iter().find_map(|&id| Some((id, world::alias_link(&world.side, id, None)?)));
+    let (thing, by_alias) = linked.expect("some things are in aliases");
+    let others: Vec<_> = things.into_iter().filter(|&id| ![thing, by_alias].contains(&id)).collect();
+    for other in &others[..2] {
+        ask(&mut world, "SetLinkedRef", thing, vec![thing_value(*other), Value::None]);
+        assert_eq!(ask(&mut world, "GetLinkedRef", thing, vec![Value::None]), thing_value(by_alias));
+    }
+    let mut children = |of| ask(&mut world, "GetLinkedRefChildren", of, vec![Value::None]);
+    assert_eq!(children(others[0]), Value::None);
+    assert_eq!(children(others[1]), Value::List(vec![thing_value(thing)]));
+}
+
+/// What the game does in the place of that.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_forgets_the_wrong_link() {
+    const SEED: u32 = 1;
+    let mut both = Both::new(SEED);
+    both.ours.enter(Some(ROOMS[0]), Vec2::ZERO);
+    plugin::things().for_each(|thing| both.add(thing.0));
+    let has_alias = |id: &FormId| world::alias_link(&both.ours.side, *id, None);
+    let (thing, by_alias) =
+        plugin::things().find_map(|(id, _)| Some((id, has_alias(&id)?))).expect("some things are in aliases");
+    let others: Vec<_> = plugin::things().map(|other| other.0).filter(|id| ![thing, by_alias].contains(id)).collect();
+    let [theirs, old, new] = [thing, others[0], others[1]].map(|id| both.theirs(id));
+    both.original.link(theirs, old, None);
+    let address = |function| FUNCTIONS.iter().find(|known| known.0 == function).unwrap().1;
+    both.original.call(address("SetLinkedRef"), theirs as u64, &[new as u64, 0], &ValueType::None);
+    let forms = ValueType::List(Box::new(ValueType::Object(name(ObjectReference::NAME))));
+    for other in [old, new] {
+        let children = both.original.call(address("GetLinkedRefChildren"), other as u64, &[0], &forms);
+        assert_eq!(children, Answer::List(vec![thing]));
+    }
+}

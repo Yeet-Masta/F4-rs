@@ -13,8 +13,9 @@ use super::{ObjectReference, Parts, Reference, Things, find, note_change};
 
 /// What the functions need to know and to do about using things.
 pub trait Usage: Things {
-    /// Lets somebody, or nobody, use something because a script wants it. With `only_usual`, scripts do not hear of it,
-    /// and what they forbid does not count. Says whether something came of it.
+    /// Lets somebody use something because a script wants it. With `only_usual`, scripts do not hear of it, and what they
+    /// forbid does not count. With nobody, it is used as if the game did it, and not a script. Says whether something came
+    /// of it.
     fn activate(&mut self, thing: ReferenceKey, by: Option<ReferenceKey>, only_usual: bool) -> bool;
 
     /// Forbids to use something, or allows it again. Scripts still hear of whoever tries. If it `is_hidden`, the
