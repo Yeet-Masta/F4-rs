@@ -558,6 +558,10 @@ fn people_of_all_races_ask_for_the_same_ways() {
                 journey.maneuver = None;
             }
             both.check(&journey.errand, journey.maneuver.as_ref());
+            // The state of somebody says the same about them, for whoever avoids them.
+            let state = both.me.wrapping_byte_add(place::STATE);
+            let radius = call!(game, 0x1_40dc_3530, (Address) -> f32, state);
+            assert_eq!(both.goer.path_radius.to_bits(), radius.to_bits());
         }
         count += 1;
     }

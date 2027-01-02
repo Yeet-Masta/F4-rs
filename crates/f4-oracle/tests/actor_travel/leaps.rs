@@ -4,9 +4,10 @@ use std::{cell::RefCell, ffi::c_void, ptr};
 
 use f4_ai::movement::travel::{
     jail::{Companion, JailOrder},
-    leap::{Leap, LeapDeed, Leaper},
+    leap::{Arrival, Leap, LeapDeed, Leaper, warp},
 };
 use f4_forms::{FormId, Link, cell::Cell, location::Location, navmesh::Place};
+use f4_navigation::follow::Warp;
 use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
@@ -34,6 +35,9 @@ struct Scene {
     player_travels: bool,
     has_moved: bool,
     companions: Vec<Companion>,
+    /// Who rides on them, by their forms. 0 is a seat without anybody.
+    passengers: Option<Vec<u32>>,
+    procedure: Option<u32>,
 }
 
 thread_local! {
@@ -226,6 +230,96 @@ mod answers {
         put(inside, 0x28, MANY_USERS);
         // SAFETY: the game passes an empty smart pointer.
         unsafe { door.write(inside) };
+    }
+
+    // For the end of a path.
+
+    pub unsafe extern "win64" fn interruption(_: Address) -> Address {
+        scene(|scene| scene.procedure).map_or(ptr::null_mut(), |procedure| {
+            let package = memory(0x100);
+            put(package, 0xc0, procedure);
+            package
+        })
+    }
+
+    pub unsafe extern "win64" fn is_ridden(_: Address) -> bool {
+        scene(|scene| scene.passengers.is_some())
+    }
+
+    /// The list of who rides on somebody.
+    pub unsafe extern "win64" fn interactions(_: Address) -> Address {
+        let passengers = scene(|scene| scene.passengers.clone()).unwrap();
+        let (list, all) = (memory(0x40), memory(0x40));
+        for (number, form) in passengers.iter().enumerate() {
+            let interaction = object(&[]);
+            put(interaction, 0x100, *form);
+            put(all, 8 * number, interaction);
+        }
+        put(list, 0x18, all);
+        put(list, 0x28, passengers.len() as u32);
+        list
+    }
+
+    pub unsafe extern "win64" fn passenger(interaction: Address, who: *mut Address) -> bool {
+        let form: u32 = get(interaction, 0x100);
+        if form != 0 {
+            let passenger = memory(0x1000);
+            put(passenger, place::FORM, form);
+            put(passenger, 0x28, MANY_USERS);
+            // SAFETY: the game passes an empty smart pointer.
+            unsafe { who.write(passenger) };
+        }
+        form != 0
+    }
+
+    pub unsafe extern "win64" fn kind_of_cell(_: Address) -> u32 {
+        7
+    }
+
+    pub unsafe extern "win64" fn world_of_cell(cell: Address) -> u64 {
+        get::<u32>(cell, 0x10).into()
+    }
+
+    pub unsafe extern "win64" fn room_of_cell(cell: Address) -> u64 {
+        get::<u32>(cell, 0x14).into()
+    }
+
+    /// What both functions that put people elsewhere are told.
+    unsafe fn put_there(name: &'static str, who: Address, to: *const [f32; 3], angles: [f32; 2], rest: [u32; 5]) {
+        // SAFETY: the game passes a position.
+        let position = unsafe { *to }.map(f32::to_bits);
+        log(name, [get(who, place::FORM)].into_iter().chain(position).chain(angles.map(f32::to_bits)).chain(rest));
+    }
+
+    pub unsafe extern "win64" fn put_elsewhere(
+        who: Address,
+        to: *const [f32; 3],
+        heading: f32,
+        pitch: f32,
+        room: u32,
+        world: u32,
+        starts_anew: bool,
+        with_mount: bool,
+        ignores_bans: bool,
+    ) {
+        let rest = [room, world, starts_anew.into(), with_mount.into(), ignores_bans.into()];
+        // SAFETY: as the game passes them.
+        unsafe { put_there("put", who, to, [heading, pitch], rest) };
+    }
+
+    pub unsafe extern "win64" fn put_followers(
+        who: Address,
+        to: *const [f32; 3],
+        heading: f32,
+        pitch: f32,
+        room: u32,
+        world: u32,
+        keep_distance: bool,
+        even_if_seen: bool,
+    ) {
+        let rest = [room, world, keep_distance.into(), even_if_seen.into(), 0];
+        // SAFETY: as the game passes them.
+        unsafe { put_there("followers", who, to, [heading, pitch], rest) };
     }
 
     pub unsafe extern "win64" fn position(door: Address) -> Address {
@@ -517,6 +611,80 @@ fn companions_go_to_jail_in_the_same_way() {
             })
             .collect();
         assert_eq!(ours, stage::done(), "{companions:?}");
+        assert!(is_complete());
+    }
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn people_warp_with_the_same_others() {
+    const WARNS_TO_LEAVE: u32 = 0x31;
+
+    let mut game = game();
+    let _restored = prepare(&mut game);
+    let _others = stand_in! { game,
+        0x1_40e7_2bb0 => answers::interruption,
+        0x1_404d_e3d0 => answers::is_ridden,
+        0x1_403f_74d0 => answers::interactions,
+        0x1_40f1_ca40 => answers::passenger,
+        0x1_4077_61b0 => answers::kind_of_cell,
+        0x1_4077_6450 => answers::world_of_cell,
+        0x1_4077_6520 => answers::room_of_cell,
+        0x1_40d7_7c50 => answers::put_elsewhere,
+        0x1_40d8_52d0 => answers::put_followers,
+    };
+    let mut choices = Choices::new(33);
+    for _ in 0..20_000 {
+        begin();
+        let me = made(&Actor::any(&mut choices), &[], &[]);
+        let count = choices.0.below(4);
+        let passengers = choices.one_in(2).then(|| (0..count).map(|_| choices.0.below(5)).collect::<Vec<_>>());
+        let procedure = (!choices.one_in(3)).then(|| choices.0.below(3) + WARNS_TO_LEAVE - 1);
+        SCENE.replace(Scene { passengers: passengers.clone(), procedure, ..Scene::default() });
+        let (position, angles) = (choices.vector(5000.0), choices.vector(3.0));
+        let to = Warp { position, place: stage::any_place(&mut choices), angles };
+
+        let message = memory(0x100);
+        // SAFETY: the location is in the middle of the message.
+        stage::put_place(unsafe { message.byte_add(0x10) }, to.position, Some(to.place));
+        functions(get(message, 0x30), 0, &[(1, answers::kind_of_cell as *const c_void)]);
+        put(message, 0x40, to.angles.to_array());
+        assert_eq!(call!(game, 0x1_40db_0fc0, (Address, Address) -> u32, me, message), 1);
+
+        let [world, room] = stage::cell_of(to.place);
+        let own = get::<u32>(me, place::FORM);
+        let put_there = |name, who, leap: Leap, flags: [bool; 3]| {
+            let numbers = [who].into_iter().chain(leap.position.to_array().map(f32::to_bits));
+            let angles = [leap.heading, leap.pitch].map(f32::to_bits);
+            Did::Other(name, numbers.chain(angles).chain([room, world]).chain(flags.map(u32::from)).collect())
+        };
+        let riders = passengers.into_iter().flatten().filter(|form| *form != 0);
+        let arrivals = warp(&to, procedure == Some(WARNS_TO_LEAVE), riders);
+        let ours: Vec<_> = arrivals
+            .into_iter()
+            .map(|arrival| match arrival {
+                Arrival::Traveler(leap) => {
+                    put_there("put", own, leap, [leap.starts_anew, leap.with_mount, leap.ignores_bans])
+                }
+                Arrival::Passenger(who, leap) => {
+                    put_there("put", who, leap, [leap.starts_anew, leap.with_mount, leap.ignores_bans])
+                }
+                Arrival::Followers(warp) => {
+                    let [heading, pitch] = [warp.angles.z, warp.angles.x];
+                    let leap = Leap {
+                        position: warp.position,
+                        place: warp.place,
+                        heading,
+                        pitch,
+                        starts_anew: false,
+                        with_mount: false,
+                        ignores_bans: false,
+                    };
+                    put_there("followers", own, leap, [false; 3])
+                }
+            })
+            .collect();
+        assert_eq!(ours, stage::done(), "{to:?}");
         assert!(is_complete());
     }
 }
