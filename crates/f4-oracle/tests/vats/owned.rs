@@ -21,7 +21,16 @@ use f4_oracle::{data, game::Game, records::GameForm, shading::Memory};
 use super::kept;
 
 /// The types of records that matter here.
-const READ: [Tag; 8] = [ActorValue::TAG, Projectile::TAG, Weapon::TAG, AimModel::TAG, Zoom::TAG, BodyParts::TAG, CameraPath::TAG, CameraShot::TAG];
+const READ: [Tag; 8] = [
+    ActorValue::TAG,
+    Projectile::TAG,
+    Weapon::TAG,
+    AimModel::TAG,
+    Zoom::TAG,
+    BodyParts::TAG,
+    CameraPath::TAG,
+    CameraShot::TAG,
+];
 
 /// A record with its fields.
 struct Raw {

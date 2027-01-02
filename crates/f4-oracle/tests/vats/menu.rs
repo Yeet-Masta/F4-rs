@@ -7,18 +7,30 @@ use std::{
 
 use f4_ai::values::Action;
 use f4_core::random::Random;
-use f4_forms::{actor_value::ActorValueKind, body::BodyParts, equipment::{Weapon, WeaponKind}};
+use f4_forms::{
+    actor_value::ActorValueKind,
+    body::BodyParts,
+    equipment::{Weapon, WeaponKind},
+};
 use f4_gameplay::vats::{
     chance::strikes,
     plan::{Arm, Arsenal, Boosts, Plan, PlanSettings, Step, Wish, health_left, places},
     targets::{Candidate, Chooser, Somebody, Target, TargetSettings, Targets, View, limbs_for_blows, next_part},
 };
-use f4_oracle::{game::Game, records::GameForm, shading::{Memory, nothing}};
+use f4_oracle::{
+    game::Game,
+    records::GameForm,
+    shading::{Memory, nothing},
+};
 use glam::{EulerRot, Mat3, Vec3};
 
 use super::{
-    functions, kept, layout::command, original::state_of, owned::owned, perks::{self, ASK_PERKS, Perks}, prepared, set_player,
-    with_all,
+    functions, kept,
+    layout::command,
+    original::state_of,
+    owned::owned,
+    perks::{self, ASK_PERKS, Perks},
+    prepared, set_player, with_all,
     world::{action_number, key, person},
 };
 
@@ -177,6 +189,10 @@ mod stand_ins {
     }
     pub extern "win64" fn show_health(_: usize, percent: &f32) {
         facts(|facts| facts.shown = *percent);
+    }
+
+    pub extern "win64" fn yes() -> bool {
+        true
     }
 
     pub extern "win64" fn is_child(_: usize) -> bool {
@@ -338,7 +354,9 @@ impl<'g> Menu<'g> {
 
     fn call<R>(&mut self, address: usize, argument: usize) -> R {
         // SAFETY: all that the tests call have such signatures.
-        unsafe { self.game.function::<unsafe extern "win64" fn(usize, usize) -> R>(address)(self.this.address(), argument) }
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(usize, usize) -> R>(address)(self.this.address(), argument)
+        }
     }
 }
 
@@ -469,15 +487,18 @@ fn targets_have_the_same_order() {
             let closure = [menu.this.address(), (&raw const view.position).addr(), (&raw const forward).addr()];
             // SAFETY: the signature of the function that compares two targets. It gets what it remembers.
             let first = unsafe {
-                let compare =
-                    game.function::<unsafe extern "win64" fn(&[usize; 3], u32, u32) -> i32>(COMPARE);
+                let compare = game.function::<unsafe extern "win64" fn(&[usize; 3], u32, u32) -> i32>(COMPARE);
                 (1..count as u32).fold(0, |best, next| if compare(&closure, next, best) < 0 { next } else { best })
             };
             let heading = random.unit() * 6.0;
             let place = vector(&mut random, 500.0);
             let mut ours = Targets::new(list.iter().copied(), place, heading);
             ours.choose_first(&settings, &view);
-            assert_eq!(ours.chosen().map(|target| person(target.key)), Some(first as usize), "{number}: {list:?} {view:?}");
+            assert_eq!(
+                ours.chosen().map(|target| person(target.key)),
+                Some(first as usize),
+                "{number}: {list:?} {view:?}"
+            );
 
             // The list of the game has those whom the player sees, and the one who is chosen.
             let chosen = (random.below(3) != 0).then(|| random.below(count as u32) as usize);
@@ -579,19 +600,14 @@ fn bodies_have_the_same_parts() {
             });
             menu.call::<()>(COLLECT, 0);
 
-            let chooser = Chooser {
-                strikes,
-                is_restricted,
-                is_lost: &|limb| lost >> limb & 1 != 0,
-                has_node: &has_node,
-            };
+            let chooser =
+                Chooser { strikes, is_restricted, is_lost: &|limb| lost >> limb & 1 != 0, has_node: &has_node };
             let ours = chooser.parts(body, &owned().forms);
             let count = menu.this.get::<u32>(object::PART_COUNT) as usize;
             let lit = facts(|facts| std::mem::take(&mut facts.lit));
             let theirs: Vec<(u8, Vec<u8>)> = (0..count)
                 .map(|place| {
-                    let [part, _, effect]: [usize; 3] =
-                        menu.this.get(object::PARTS + 8 + place * object::SIZE_OF_PART);
+                    let [part, _, effect]: [usize; 3] = menu.this.get(object::PARTS + 8 + place * object::SIZE_OF_PART);
                     let segments = lit.iter().filter(|(other, _)| *other == effect).map(|&(_, segment)| segment);
                     // SAFETY: a part has its kind there.
                     (unsafe { GameForm { address: part }.get(0x115) }, segments.collect())
@@ -757,7 +773,10 @@ fn the_same_is_planned() {
                 // SAFETY: a command has all of these.
                 unsafe {
                     assert_eq!(action_number(ours.deed), theirs.get::<u32>(command::ACTION));
-                    assert_eq!(ours.target.map_or(0, |target| person(target) as u32 + 1), theirs.get::<u32>(command::TARGET));
+                    assert_eq!(
+                        ours.target.map_or(0, |target| person(target) as u32 + 1),
+                        theirs.get::<u32>(command::TARGET)
+                    );
                     assert_eq!(ours.limb.map(u32::from), Some(theirs.get::<u32>(0xc)), "{limbs:?}");
                     assert_eq!(state_of(ours.state), theirs.get::<u16>(command::STATE));
                     assert_eq!(ours.loaded, theirs.get::<u32>(command::LOADED));
@@ -814,6 +833,92 @@ fn the_same_is_planned() {
         println!("{steps} steps, {reloads} of them to load the weapon");
         assert!(steps > 5000 && reloads > 300);
     });
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn a_stick_and_the_middle_of_the_picture_choose_the_same() {
+    /// What comes on top while the menu waits for the player.
+    const MORE: [(usize, *const c_void); 9] = [
+        (0x1_40bd_5630, stand_ins::yes as *const c_void),
+        (0x1_40bd_a210, nothing as *const c_void),
+        (0x1_40bd_e3c0, nothing as *const c_void),
+        (0x1_40bd_e050, nothing as *const c_void),
+        (0x1_40d3_c6b0, nothing as *const c_void),
+        (0x1_40fe_4ed0, nothing as *const c_void),
+        (0x1_40d7_20c0, nothing as *const c_void),
+        (0x1_40d9_82c0, nothing as *const c_void),
+        (0x1_40bd_4620, middle as *const c_void),
+    ];
+    const UPDATE: usize = 0x1_40bd_be40;
+    /// Where the menu has how its camera is turned, as rows, and where it is.
+    const TURN: usize = 0x120;
+    /// Where it has what it waits for, and how the stick for targets is held.
+    const STATE: usize = 0x1238;
+    const STICK: usize = 0x1530;
+    const LIMB: u32 = 3;
+    const MIDDLE: u32 = 4;
+
+    /// The middle of somebody's body, which they have beside where they stand.
+    unsafe extern "win64" fn middle(person: usize, out: &mut Vec3) {
+        // SAFETY: the test has it there.
+        *out = unsafe { *((person + BODY) as *const Vec3) };
+    }
+    const BODY: usize = 0x3010;
+
+    let mut game = prepared();
+    let all: Vec<_> = REPLACED.iter().copied().chain(MORE).collect();
+    // SAFETY: the stand-ins take the arguments of the originals that they look at.
+    unsafe {
+        with_all(&mut game, &all, |game| {
+            FACTS.set(Facts { missing: 9, ..Facts::default() });
+            let (mut menu, mut random) = (Menu::new(game), Random::new(1));
+            let player = kept();
+            player.set(0x58, functions(&[(8, stand_ins::action_points as *const c_void)]));
+            set_player(game, player);
+            let mut changes = [0; 2];
+            for number in 0..10_000 {
+                let settings: TargetSettings = game.settings(if number % 2 == 0 { 0 } else { number });
+                let count = 1 + random.below(COUNT as u32) as usize;
+                let view = View {
+                    position: vector(&mut random, 500.0),
+                    turn: Mat3::from_euler(EulerRot::ZXY, random.unit() * 6.0, random.unit() - 0.5, 0.0),
+                };
+                menu.set_targets(count);
+                let list = (0..count).map(|who| {
+                    let middle = vector(&mut random, 2000.0);
+                    menu.people[who].set(BODY, middle);
+                    Target { key: key(who), position: middle, middle, is_peaceful: false }
+                });
+                // The order of the list does not matter here. It begins with the one who is farthest to the left.
+                let mut ours = Targets::new(list, Vec3::ZERO, 0.0);
+                for (place, target) in ours.list().iter().enumerate() {
+                    menu.order.set(place * 8, [person(target.key) as u32, 0]);
+                }
+                let chosen = random.below(count as u32);
+                ours.choose_again(ours.list().get(chosen as usize).map(|target| target.key));
+                menu.this.set(object::TARGET, chosen);
+                let axes = [view.turn.x_axis, view.turn.y_axis, view.turn.z_axis].map(|axis| axis.extend(0.0));
+                menu.this.set(TURN, axes);
+                menu.this.set(TURN + 0x30, view.position);
+                let uses_stick = random.below(2) == 0;
+                let stick = [random.unit() * 2.0 - 1.0, random.unit() * 2.0 - 1.0];
+                menu.this.set(STATE, if uses_stick { LIMB } else { MIDDLE });
+                menu.this.set(STICK, if uses_stick { stick } else { [0.0; 2] });
+                game.function::<unsafe extern "win64" fn(usize, f32)>(UPDATE)(menu.this.address(), 0.01);
+                if uses_stick {
+                    ours.choose_towards(&settings, &view, stick);
+                } else {
+                    ours.choose_faced(&view);
+                }
+                let theirs = facts(|facts| facts.chosen.take()).unwrap_or(chosen) as usize;
+                assert_eq!(ours.chosen(), ours.list().get(theirs), "{number}: {view:?} {stick:?} {:?}", ours.list());
+                changes[usize::from(uses_stick)] += u32::from(theirs as u32 != chosen);
+            }
+            println!("another target by the middle of the picture, and by the stick: {changes:?}");
+            assert!(changes.iter().all(|&count| count > 1000));
+        });
+    }
 }
 
 /// What each command does here.

@@ -9,7 +9,8 @@ use f4_gameplay::{
     projectile::State as Flying,
     vats::{
         aiming::{
-            AimSettings, Bullet, Firing, Goal, Gunner, Launch, Mark, PENETRATION, Spread, turn_to, uses_other_projectile,
+            AimSettings, Bullet, Firing, Goal, Gunner, Launch, Mark, PENETRATION, Spread, turn_to,
+            uses_other_projectile,
         },
         command::{Aim, Command, Deed, State},
     },
@@ -290,10 +291,8 @@ fn shots_fly_the_same_way() {
                     if has_muzzle { muzzle.address() } else { 0 },
                 );
 
-                let camera = CameraShot {
-                    flags: if hides_tracer { CameraShot::NO_TRACER } else { 0 },
-                    ..CameraShot::default()
-                };
+                let camera =
+                    CameraShot { flags: if hides_tracer { CameraShot::NO_TRACER } else { 0 }, ..CameraShot::default() };
                 let usual = all[place_of_record];
                 let is_for_camera = uses_other_projectile(has_shot.then_some(&camera), usual);
                 let record = other.filter(|_| is_for_camera).map_or(usual, |(other, _)| other);
@@ -315,11 +314,8 @@ fn shots_fly_the_same_way() {
                     (false, _) if has_sphere => Goal::Bounds(sphere),
                     (false, _) => Goal::Node,
                 };
-                let mark = Mark {
-                    node: place,
-                    goal,
-                    body: (has_target && is_actor && has_pose).then(|| pose.map(scaled)),
-                };
+                let mark =
+                    Mark { node: place, goal, body: (has_target && is_actor && has_pose).then(|| pose.map(scaled)) };
                 let ours = settings.launch(&ours, Bullet { record, is_for_camera }, &gunner, &mark, seconds);
 
                 let what = format!("shot {number}: {ours:?} {mark:?} {gunner:?} {record:?}");
@@ -329,7 +325,8 @@ fn shots_fly_the_same_way() {
                 let [their_heading, their_pitch]: [f32; 2] = launch.get(0x4c);
                 // The original leaves the heading undefined for a miss at something without a body that falls.
                 let their_heading = if their_heading == f32::MAX { look[0] } else { their_heading };
-                let angle = |angle: f32, other: f32| is_near(angle, other) || is_near((angle - other).abs(), 6.283_185_5);
+                let angle =
+                    |angle: f32, other: f32| is_near(angle, other) || is_near((angle - other).abs(), 6.283_185_5);
                 assert!(angle(heading, their_heading), "{heading} here, {their_heading} in the game: {what}");
                 assert!(is_near(pitch, their_pitch), "{pitch} here, {their_pitch} in the game: {what}");
                 let has = |state: bool| u8::from(state);
@@ -361,7 +358,8 @@ fn people_turn_the_same_way() {
     const TURN: usize = 0x1_40fe_0090;
 
     let mut game = prepared();
-    let all: Vec<_> = owned().forms.projectiles.iter().map(|form| (&form.data, show(&form.data, 0).address())).collect();
+    let all: Vec<_> =
+        owned().forms.projectiles.iter().map(|form| (&form.data, show(&form.data, 0).address())).collect();
     // SAFETY: the signature of `AimActorAtObject`, and the objects have all that it looks at.
     unsafe {
         with_all(&mut game, &REPLACED, |game| {
@@ -391,7 +389,11 @@ fn people_turn_the_same_way() {
                     ..Facts::default()
                 });
                 let pointer = node.address();
-                game.function::<unsafe extern "win64" fn(usize, &usize, bool)>(TURN)(shooter.address(), &pointer, strikes);
+                game.function::<unsafe extern "win64" fn(usize, &usize, bool)>(TURN)(
+                    shooter.address(),
+                    &pointer,
+                    strikes,
+                );
                 // Without a head, a blow goes straight ahead.
                 let height = match (strikes, has_head) {
                     (true, true) => heights[0],
