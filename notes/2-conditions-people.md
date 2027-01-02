@@ -81,7 +81,7 @@ The first run differed for 19 functions. Most were mistakes of the test, which g
 
 ### Planted errors
 
-61 different ones, one at a time, in all files but `idles.rs`. 60 were found by the comparison with the game. **One was missed at first**: wrong limits for the directions in `MovementIdleMatches`, as too few questions matched what somebody does. Now they match more often, it is found, and a test without the game looks at the limits.
+62 different ones, one at a time, in all files. 61 were found by the comparison with the game. **One was missed at first**: wrong limits for the directions in `MovementIdleMatches`, as too few questions matched what somebody does. Now they match more often, it is found, and a test without the game looks at the limits.
 
 ## Decisions
 
