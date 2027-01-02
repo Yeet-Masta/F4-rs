@@ -117,9 +117,9 @@ impl Toward {
     fn name(self) -> &'static str {
         match self {
             Self::Side(side) => side.name(),
-            Self::TurnRight => "TurnRight",
-            Self::TurnAround => "TurnBackward",
-            Self::TurnLeft => "TurnLeft",
+            Self::TurnRight => "FacingRight",
+            Self::TurnAround => "FacingBackward",
+            Self::TurnLeft => "FacingLeft",
         }
     }
 }

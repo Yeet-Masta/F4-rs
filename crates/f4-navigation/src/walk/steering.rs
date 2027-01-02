@@ -141,6 +141,23 @@ struct Moment<'a> {
 }
 
 impl Steering {
+    /// Goes on after something else has moved somebody. `moves_freely` says whether no animation moves them now.
+    pub fn resume(&mut self, moves_freely: bool, animations: &mut impl Animations, body: &Body) {
+        if self.state == State::Waits && !animations.is_waiting() {
+            self.state = State::Animated;
+        }
+        match self.state {
+            State::Animated if moves_freely => animations.forget(),
+            State::Turns if moves_freely => self.state = State::Steers,
+            State::Stops => self.state = State::Adjusts,
+            State::Steers | State::Animated | State::Waits | State::Adjusts | State::Ended | State::Turns => {}
+        }
+        self.turned_in_place = false;
+        if body.motion.speed >= SLOWEST {
+            self.swing = body.turn;
+        }
+    }
+
     /// Changes `step` to what somebody does in a frame. Some states leave parts of it as they are.
     pub fn next<A: Animations>(
         &mut self,

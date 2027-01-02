@@ -158,6 +158,12 @@ impl PlayerSteering {
         Self { control, smoothing, ..Self::default() }
     }
 
+    /// Goes on after something else has moved the player. From now on the hands decide about `control`.
+    pub fn resume(&mut self, control: Control, animations: &mut impl Animations) {
+        self.control = control;
+        self.follow_animation(animations);
+    }
+
     /// What the player does in a frame, and whether the legs have to blend into another direction.
     pub fn next<A: Animations>(
         &mut self,

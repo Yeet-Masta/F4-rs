@@ -205,11 +205,11 @@ impl Animations for Stage {
 #[repr(C, align(16))]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Idle {
-    vectors: [Aligned; 10],
-    duration: f32,
-    windows: [[f32; 2]; 2],
-    steps: [f32; 4],
-    has_release: bool,
+    pub vectors: [Aligned; 10],
+    pub duration: f32,
+    pub windows: [[f32; 2]; 2],
+    pub steps: [f32; 4],
+    pub has_release: bool,
     _a: [u32; 2],
     name: usize,
     pub number: u32,

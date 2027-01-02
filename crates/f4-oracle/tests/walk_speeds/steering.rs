@@ -297,6 +297,20 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
             // Back to where they were.
             prop_assert!(saves.load(saves::save(&mut steering), 33));
         }
+        if choices.one_in(40) {
+            // Something else moved them for a while.
+            let moves_freely = choices.one_in(2);
+            stage.is_waiting = choices.one_in(2);
+            let resume = saves::Original::new(&game, [0, 0x1_4255_1560], original.agent);
+            let (is_read, done, _) = act(&stage, || resume.load(vec![saves::Value::Flag(moves_freely)], 33));
+            prop_assert!(is_read);
+            let asked = stage.events.len();
+            let body = stage.body;
+            steering.resume(moves_freely, &mut stage, &body);
+            assert_same_events(&stage.events.split_off(asked), &done)?;
+            prop_assert_eq!(numbers(&steering), original.state(), "after frame {}", frame);
+            assert_vectors!(steering.swing, get::<Aligned>(original.agent, 0x60));
+        }
         seen.states[numbers(&steering).0 as usize] += 1;
         seen.blends += u32::from(!blend.is_empty());
         if stage.events.iter().any(|event| matches!(event, Event::Played(..))) {

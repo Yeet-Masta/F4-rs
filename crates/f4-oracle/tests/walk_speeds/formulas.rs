@@ -42,7 +42,8 @@ proptest! {
         type Between = unsafe extern "win64" fn(&Vec3, &Vec3) -> f32;
         assert_same!(angles::heading(from), call!(game, 0x1_424e_9fa0, (&Vec3) -> f32, &from));
         assert_same!(angles::elevation(from), call!(game, 0x1_424e_9fc0, (&Vec3) -> f32, &from));
-        let pairs: [(fn(Vec3, Vec3) -> f32, usize); 2] =
+        type Between = fn(Vec3, Vec3) -> f32;
+        let pairs: [(Between, usize); 2] =
             [(angles::heading_between, 0x1_424e_9ff0), (angles::elevation_between, 0x1_424e_a060)];
         for (ours, address) in pairs {
             // SAFETY: both take two vectors.
@@ -78,9 +79,14 @@ proptest! {
         if direction.x != 0.0 || direction.y != 0.0 {
             let mut theirs = Vec3::ZERO;
             call!(game, 0x1_424e_9ba0, (&Vec3, *mut Vec3), &direction, &mut theirs);
-            let difference = angles::all_wrapped(angles::angles_to(direction) - theirs);
-            // Steep directions have no exact heading, and the game's own arc tangent is a rough one.
-            prop_assert!(difference.abs().max_element() < 2e-3, "{difference} for {direction}");
+            let ours = angles::angles_to(direction);
+            // The game's own arc tangent is a rough one. Near the poles, the same direction can have the opposite heading.
+            let [same, other] = [ours, theirs].map(angles::direction);
+            prop_assert!(same.abs_diff_eq(other, 2e-3), "{ours} here, {theirs} in the game for {direction}");
+            if direction.truncate().length() > 0.01 * direction.length() {
+                let difference = angles::all_wrapped(ours - theirs);
+                prop_assert!(difference.abs().max_element() < 2e-3, "{difference} for {direction}");
+            }
         }
     }
 
@@ -102,7 +108,8 @@ proptest! {
             speed::acceleration(&speeds, pace),
             call!(game, 0x1_424e_b320, (f32, &Speeds) -> f32, pace, &speeds)
         );
-        let parts: [(fn(&Speeds, f32, f32) -> f32, usize); 2] =
+        type Part = fn(&Speeds, f32, f32) -> f32;
+        let parts: [(Part, usize); 2] =
             [(speed::part_of_fastest_turn, 0x1_424e_b330), (speed::turn_acceleration, 0x1_424e_b3e0)];
         for (ours, address) in parts {
             // SAFETY: both take a speed and a part or an acceleration.

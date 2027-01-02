@@ -168,6 +168,7 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
     /// Where the controller has the parts that only the player has.
     const HANDS: usize = 0x1_458e_1b10;
     const BODY: usize = 0x1_458e_1b18;
+    const SAVES: [usize; 2] = [0x1_4028_45c0, 0x1_4028_4600];
     let mut game = game();
     let (settings, choice) = (game.settings(settings_seed), game.settings(settings_seed));
     let mut parts = Parts::new(&mut game);
@@ -256,9 +257,22 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
                 _ => 0,
             };
             let shape = saves::Shape { highest: &[2], flags: Some(flags), zeros: 0..0 };
-            let saves = saves::Original::new(&game, [0x1_4028_45c0, 0x1_4028_4600], agent);
+            let saves = saves::Original::new(&game, SAVES, agent);
             saves::compare(&mut driver.clone(), &saves, &mut choices, &shape)?;
             prop_assert!(saves.load(saves::save(&mut driver), 33));
+        }
+
+        if choices.one_in(60) {
+            // Something else moved them for a while.
+            let number = choices.0.below(3);
+            let resume = saves::Original::new(&game, [0, 0x1_4028_39c0], agent);
+            let (is_read, done, _) = act(&stage, || resume.load(vec![saves::Value::Whole(number)], 33));
+            prop_assert!(is_read);
+            stage.events.clear();
+            let control = [Control::Whole, Control::Looking, Control::Pitch][number as usize];
+            driver.resume(control, &mut stage);
+            assert_same_events(&stage.events, &done)?;
+            prop_assert_eq!(saves::save(&mut driver), saves::Original::new(&game, SAVES, agent).save());
         }
 
         // What is added to an animation.
