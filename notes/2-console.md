@@ -58,7 +58,7 @@ All of them take 15 seconds in debug.
 
 `F4_CONSOLE_TEXTS=20000-500000` compares other texts. With the finished code, 1.6 million of them were the same.
 
-Thirteen tests in `crates/f4-script` need nothing.
+Fifteen tests in `crates/f4-script` need nothing.
 
 **Planted errors:** 30, one at a time. 20 were found at once, and one had been planted in the wrong way. Nine were missed: three because the made-up texts never had such a form, number or variable, four at limits, one about the reference of a line, and one about a variable that goes back to nothing. Words and the three tests `every_kind_of_parameter_takes_the_same_forms`, `limits_are_the_same` and `lines_are_about_the_same` were added for them. Now all 30 are found.
 
