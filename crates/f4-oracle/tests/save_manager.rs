@@ -208,8 +208,14 @@ fn play_time_reads_the_same() {
 
 /// Files of several characters, each changed at a time of its own.
 fn folders() -> impl Strategy<Value = Vec<(String, Stored)>> {
-    let character = select(vec!["000000AA_", "000000AAM", "000000AASM", "000000BBS", "000000CC_"]);
-    let name = (select(vec!["Save", "Autosave", "Quicksave", "Exitsave", "boss"]), 0u32..8, character, 1u32..100);
+    let character =
+        select(vec!["000000AA_", "000000AAM", "000000AAM", "000000AASM", "000000BBS", "000000BBSM", "000000CC_"]);
+    let name = (
+        select(vec!["Save", "Autosave", "Autosave", "Autosave", "Quicksave", "Exitsave", "boss"]),
+        0u32..4,
+        character,
+        1u32..100,
+    );
     let named = name.prop_map(|(word, number, character, time)| {
         format!("{word}{number}_{character}4E_World_000102_203001010000{:02}_5_2.fos", time % 60)
     });
@@ -236,7 +242,7 @@ fn folders_are_listed_the_same() {
     let mut loader = Loader::new();
     let place = Place::new("list");
     let folder = Folder::new(&place.0);
-    let (mut people, mut quicksaves) = (BTreeSet::new(), 0);
+    let (mut people, mut quicksaves, mut replaced) = (BTreeSet::new(), 0, 0);
     check(400, &folders(), |files| {
         // On Linux, a file is only found by a name with the same letters. The game makes no others.
         let files = files.into_iter().filter(|(file, _)| !file.ends_with(".FOS"));
@@ -267,10 +273,37 @@ fn folders_are_listed_the_same() {
             quicksaves += u32::from(quicksave.is_some());
             prop_assert_eq!(quicksave, loader.quicksave());
         }
+
+        // The next autosave replaces the one with its number, or the newest of them if several have it.
+        let scene = Scene {
+            player: b"Nora",
+            place: b"World",
+            level: 5,
+            play_time: PlayTime::default(),
+            is_survival: false,
+            is_modded: true,
+            moment: Moment(BEGINNING + 100 * SECOND),
+        };
+        let id = CharacterId { number: 0xaa, is_survival: false, is_modded: true };
+        {
+            let mut world = world();
+            (world.player, world.place, world.is_modded) = (scene.player.into(), scene.place.into(), true);
+            world.now = scene.moment.0;
+        }
+        loader.set_character(id, 0);
+        loader.save(Kind::Autosave);
+        let new = Stored { time: scene.moment.0, number: 0, player: b"Nora".into() };
+        let bytes = |number| Stored { number, ..new.clone() }.bytes();
+        let before = place.files().len();
+        let mut saves = Saves::new(folder.clone(), Settings::default(), id);
+        saves.save(Target::Next(Kind::Autosave), &scene, bytes).unwrap();
+        let theirs: BTreeSet<_> = world().files.keys().cloned().collect();
+        prop_assert_eq!(place.files(), theirs);
+        replaced += u32::from(place.files().len() == before);
         Ok(())
     });
-    assert_eq!(people.len(), 4, "{people:?}");
-    assert!(quicksaves > 100, "only {quicksaves} quicksaves");
+    assert_eq!(people.len(), 5, "{people:?}");
+    assert!(quicksaves > 100 && replaced > 50, "only {quicksaves} quicksaves and {replaced} replaced autosaves");
 }
 
 /// A character as both show it. The game keeps equal names once, whatever the case of their letters.

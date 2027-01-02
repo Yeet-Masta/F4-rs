@@ -191,6 +191,20 @@ fn only_a_few_autosaves_stay() {
 }
 
 #[test]
+fn the_newest_of_two_equal_autosaves_is_replaced() {
+    let place = Place::new();
+    for (file, seconds) in
+        [("Autosave1_000000AB_1.fos", 1), ("Autosave1_000000AB_2.fos", 2), ("Autosave3_000000AB_.fos", 3)]
+    {
+        place.put(file, &save_of("Nora", 15, 1), seconds);
+    }
+    let mut saves = saves(&place);
+    let name = save(&mut saves, &place, Target::Next(Kind::Autosave), 4);
+    let left = [&*name, "Autosave3_000000AB_", "Autosave1_000000AB_1"];
+    assert_eq!(names(&place.folder().saves().unwrap()), left);
+}
+
+#[test]
 fn a_new_quicksave_replaces_the_old_one() {
     let place = Place::new();
     let mut saves = saves(&place);
