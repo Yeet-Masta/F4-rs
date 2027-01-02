@@ -13,7 +13,7 @@ use f4_forms::{
     FormId, Forms, Link,
     load_order::{Found, LoadOrder},
 };
-use f4_game::{Game, Typing, Viewpoint};
+use f4_game::{Game, Typing, Viewpoint, game::Sources};
 use f4_gameplay::{
     Engine,
     commands::{Files, Running},
@@ -195,8 +195,10 @@ fn lines_ask_the_running_game() {
     let program = fs::read(program).unwrap();
     let input = Input::new(&Tables::default(), None, Settings::default()).unwrap();
     let settings = CurrentSettings::new(SettingsFiles::default());
-    let mut game = Game::new(Arc::new(forms), Arc::new(records), settings, input);
-    game.typing = Some(Typing::new(&program, Path::new("nowhere"), &game.engine.forms).unwrap());
+    let files = Arc::new(f4_scene::files::Files::new("nowhere"));
+    let sources = Sources { forms: Arc::new(forms), records: Arc::new(records), files };
+    let mut game = Game::new(sources, settings, input);
+    game.typing = Some(Typing::new(&program, Path::new("nowhere")).unwrap());
     game.go_to(Place::Room(Link::new(FormId(room))), Viewpoint::default());
     game.engine.calendar.hour = 18.25;
 
