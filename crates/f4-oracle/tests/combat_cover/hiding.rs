@@ -54,7 +54,7 @@ fn game_spot(ground: &Ground, place: Location) -> GameSpot {
 
 /// How much was compared.
 #[derive(Debug, Default)]
-struct Counts {
+pub struct Counts {
     triangles: usize,
     candidates: usize,
     at_end: usize,
@@ -100,7 +100,7 @@ fn compare_candidates(ours: &CoverSearch<'_>, theirs: &[GameCandidate], known: u
 }
 
 /// Somebody looks at one triangle after the other in both programs, and tries what they find.
-fn look_around(ground: &Ground, found: &mut Found, counts: &mut Counts, random: &mut Random) {
+pub fn look_around(ground: &Ground, found: &mut Found, counts: &mut Counts, random: &mut Random) {
     const HAS_COVER: usize = 0x1_4100_c2f0;
     const FIND: usize = 0x1_4100_c370;
     const TRY: usize = 0x1_4100_c530;

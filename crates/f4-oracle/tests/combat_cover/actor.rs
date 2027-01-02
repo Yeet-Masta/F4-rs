@@ -134,8 +134,8 @@ pub fn prepare(game: &mut Game) {
         game.replace(0x1_40db_8e40, stance as *const c_void);
         game.replace(0x1_40d8_6eb0, yes as *const c_void);
         game.replace(0x1_40d8_6930, height as *const c_void);
-        game.replace(0x1_40d8_6660, width as *const c_void);
-        game.replace(0x1_40d8_6590, length as *const c_void);
+        game.replace(0x1_40d8_6590, width as *const c_void);
+        game.replace(0x1_40d8_6660, length as *const c_void);
         game.replace(0x1_40d8_64d0, radius as *const c_void);
         game.replace(0x1_40df_ff60, weapon as *const c_void);
         game.replace(0x1_40e0_4a80, reach as *const c_void);

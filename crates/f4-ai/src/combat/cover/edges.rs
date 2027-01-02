@@ -434,7 +434,7 @@ pub fn heights_on_way(
         let ends = if side == Side::Right { [from, to] } else { [to, from] };
         return Some(start.heights_within(meshes, ends));
     }
-    let pieces = Pieces::of(meshes, start.mesh)?;
+    let pieces = Pieces::of(meshes, start.mesh).filter(|_| start.mesh == end.mesh)?;
     let (mut number, last) = (start.piece_at(pieces, from)?, end.piece_at(pieces, to)?);
     let [mut least, mut greatest] = [pieces.get(number)?.height(); 2];
     for _ in 0..pieces.0.covers.len() {

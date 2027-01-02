@@ -304,7 +304,8 @@ impl CoverPlace {
     /// the edge.
     pub fn leaning(&self, leaner: &Leaner, side: Side, enemy: Vec3, settings: &CoverSettings) -> ([Vec3; 2], [f32; 2]) {
         let Leaner { radius, reach } = *leaner;
-        let hides = self.stretch.beside_end(side, self.stretch.ends[side.index()], reach, radius);
+        let sight = self.stretch.sight[side.index()].unwrap_or(f32::MAX);
+        let hides = self.stretch.beside_end(side, sight, reach, radius);
         let at = |offset: f32| self.edge.along * (offset - self.offset.along()) + self.hides_at;
         let lean = Lean { side, reach: Some(reach), radius, enemy };
         let attacks = lean.from(&self.edge, &self.stretch, at(hides), hides, settings);

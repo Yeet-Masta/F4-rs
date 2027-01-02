@@ -25,6 +25,8 @@ mod looking;
 mod seekers;
 #[path = "combat_cover/taken.rs"]
 mod taken;
+#[path = "combat_cover/using.rs"]
+mod using;
 #[path = "combat_cover/ways.rs"]
 mod ways;
 #[path = "paths/world.rs"]
