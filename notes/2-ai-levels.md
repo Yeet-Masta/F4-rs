@@ -71,7 +71,9 @@ There are 2 ms in a frame from 30 frames in a second on, and 0.5 ms below 20. Wh
 
 12 tests in `f4-ai` have numbers worked out by hand, and run in CI.
 
-PLANTED
+60 errors were planted, one at a time, in all files: conditions left out or turned around, other limits, a wrong order of the lists, wrong numbers. 59 were found by the tests with the game. The one that was missed let somebody who has never thought wait for their turn. That only matters if the calendar goes slower than 0.3 times as fast as play. The crowds have such a calendar too now, and it is found.
+
+One real error was found only by the 3,000 crowds: that somebody was in a wrong list was forgotten when they stopped thinking. So 300 crowds are the default now and not 60.
 
 **What the comparison cannot show**
 

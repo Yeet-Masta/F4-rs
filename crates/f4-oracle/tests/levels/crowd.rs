@@ -194,7 +194,7 @@ impl Both<'_> {
 fn start<'a>(game: &'a mut Game, random: &mut Random) -> Both<'a> {
     let stage = Stage::random(random);
     let original = Original::new(game, stage.clone());
-    let time_scale = [20.0, 1.0, 100.0][random.below(3) as usize];
+    let time_scale = [20.0, 1.0, 100.0, 0.1][random.below(4) as usize];
     let day = (random.between(70.0, 99.0) as u32) << 13 | (random.below(12) + 1) << 9 | (random.below(28) + 1);
     let now = Now { hour: random.between(0.0, 24.0), day, time_scale, hours_passed: 100 };
     original.set_time(&now);
