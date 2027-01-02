@@ -13,7 +13,7 @@ use f4_platform::input::{
 };
 use f4_ui::{
     favorites::{self, Bag, Favorites, Hindrances, PLACES, Place},
-    menu::Surface,
+    menu::{Action, Surface},
     menus::favorites::{self as menu, Host},
     movie::{Input, screen::Fit},
     objects::color::GameColors,
@@ -274,6 +274,7 @@ struct Engine {
     layers: Layers,
     forms: Forms,
     player: ReferenceKey,
+    hindrances: Hindrances,
 }
 
 impl Engine {
@@ -287,6 +288,7 @@ impl Engine {
             layers: Layers::default(),
             forms: Forms::default(),
             player,
+            hindrances: Hindrances::empty(),
         }
     }
 
@@ -313,7 +315,7 @@ impl favorites::Host for Engine {
         &self.forms
     }
     fn hindrances(&self) -> Hindrances {
-        Hindrances::empty()
+        self.hindrances
     }
     fn weapon(&self) -> Option<Stack> {
         None
@@ -560,12 +562,8 @@ fn the_cross_is_the_same_kind_of_menu() {
             assert_eq!(ours.keys, Some(Context::Menu));
             assert_eq!(f4_ui::menu::Behavior { surface: theirs.surface, ..ours }, theirs);
             for action in ["PrimaryAttack", "SecondaryAttack", "Cancel", "Jump"] {
-                let forbidden = f4_ui::menu::Action {
-                    name: f4_core::name::Name::new(action),
-                    value: 1.0,
-                    held: 0.0,
-                    is_forbidden: true,
-                };
+                let forbidden =
+                    Action { name: f4_core::name::Name::new(action), value: 1.0, held: 0.0, is_forbidden: true };
                 let menu = menu::FavoritesMenu::default();
                 assert_eq!(f4_ui::Menu::<Engine>::wants(&menu, &forbidden), both.theirs.wants_forbidden(action));
             }
@@ -608,11 +606,84 @@ fn keys_mean_the_same() {
                 call!(TAKE, (Address, Address), memory(0x400) + 0x10, event);
                 let theirs = (get::<u32>(event, 0x24) == 2, heard());
                 let mut engine = Engine::new(&things);
-                let action =
-                    f4_ui::menu::Action { name: f4_core::name::Name::new(action), value, held, is_forbidden: false };
+                let action = Action { name: f4_core::name::Name::new(action), value, held, is_forbidden: false };
                 let is_taken = Favorites::default().act(&action, &mut engine);
                 assert_eq!((is_taken, heard()), theirs, "{action:?}");
             }
         }
     });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_keeps_the_player_from_favorites() {
+    /// `FavoritesManager::ShouldHandleEvent`, which has a part of the manager as its first argument.
+    const WANTS: usize = 0x1_4126_f6c0;
+    const PART: usize = 0x10;
+    /// Whether the manager knows that the HUD lists what is in a container.
+    const LISTS: usize = 0x2b0;
+    /// How many menus that stop time are open, for what has all menus.
+    const MENUS: usize = 0x1e0;
+    /// Where somebody has whether they live, and the bits for it.
+    const LIFE: usize = 0x130;
+    const LIFE_SHIFT: u32 = 17;
+    static HINDRANCES: Mutex<Hindrances> = Mutex::new(Hindrances::empty());
+
+    extern "win64" fn is_allowed(_: Address, feature: u32) -> bool {
+        assert_eq!(feature, f4_platform::input::layers::Features::FAVORITES.bits());
+        !lock(&HINDRANCES).contains(Hindrances::SWITCHED_OFF)
+    }
+    extern "win64" fn can_change_view(_: Address) -> bool {
+        !lock(&HINDRANCES).contains(Hindrances::FIXED_VIEW)
+    }
+    extern "win64" fn has_camera(_: Address, state: u32) -> bool {
+        assert_eq!(state, 12, "the camera for talking");
+        lock(&HINDRANCES).contains(Hindrances::DIALOGUE)
+    }
+    /// Copies the list of what is in a container, which is empty here.
+    extern "win64" fn copy_list(to: *mut [u8; 0xb8], _: Address) {
+        // SAFETY: the game gives a place for a copy of this size.
+        unsafe { to.write([0; 0xb8]) };
+    }
+    extern "win64" fn is_building() -> bool {
+        lock(&HINDRANCES).contains(Hindrances::WORKSHOP)
+    }
+    with_border(
+        [
+            (0x1_41b2_0d70, is_allowed as *const c_void),
+            (0x1_40f4_2a90, can_change_view as *const c_void),
+            (0x1_4124_e7f0, has_camera as *const c_void),
+            (0x1_401e_f270, is_building as *const c_void),
+            (0x1_40a8_f960, copy_list as *const c_void),
+        ],
+        || {
+            let (menus, player) = (memory(0x400), memory(0x1000));
+            let _globals = [Changed::new(global::MENUS, menus), Changed::new(global::PLAYER, player)];
+            let manager = memory(0x400);
+            let mut engine = Engine::new(&[]);
+            for bits in 0..=Hindrances::all().bits() {
+                let hindrances = Hindrances::from_bits_truncate(bits);
+                *lock(&HINDRANCES) = hindrances;
+                *lock(&WORLD) = World {
+                    open: if hindrances.contains(Hindrances::IS_OPEN) { vec![MENU.to_owned()] } else { Vec::new() },
+                    uses_gamepad: false,
+                };
+                set(menus, MENUS, u32::from(hindrances.contains(Hindrances::PAUSE)));
+                set(manager, LISTS, hindrances.contains(Hindrances::CONTAINER));
+                engine.hindrances = hindrances;
+                // 1 is for somebody who dies, 2 for the dead, and others live.
+                let lives = if hindrances.contains(Hindrances::DEATH) { [1, 2] } else { [0, 3] };
+                for (life, action) in lives.into_iter().zip(["Quickkey3", "QuickkeyUp"]) {
+                    set(player, LIFE, life << LIFE_SHIFT);
+                    let event = memory(0x40);
+                    set(event, 0, 0x1_42d1_e238_usize);
+                    set(event, 0x28, name(action));
+                    let theirs = call!(WANTS, (Address, Address) -> bool, manager + PART, event);
+                    let action =
+                        Action { name: f4_core::name::Name::new(action), value: 1.0, held: 0.0, is_forbidden: false };
+                    assert_eq!(Favorites::default().act(&action, &mut engine), theirs, "{hindrances:?}");
+                }
+            }
+        },
+    );
 }

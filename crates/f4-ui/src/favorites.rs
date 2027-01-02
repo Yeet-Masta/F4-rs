@@ -100,8 +100,8 @@ bitflags! {
     /// What keeps the player from using favorites. A single one is enough.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
     pub struct Hindrances: u32 {
-        /// A menu is open in which keys mean something else.
-        const MENU = 1;
+        /// A menu is open that stops time.
+        const PAUSE = 1;
         /// The cross is open already.
         const IS_OPEN = 1 << 1;
         /// Somebody switched favorites off: see `layers::Features::FAVORITES`.
@@ -192,11 +192,18 @@ impl Default for Favorites {
 
 /// Keys: who has which one.
 impl Favorites {
-    /// Gives stacks of a form a key, or takes it away from them. Who had the key before loses it.
+    /// What was last at a place, also if the player has none of it any more.
+    pub fn last(&self, place: Place) -> Option<FormId> {
+        self.last[place.number()]
+    }
+
+    /// Gives stacks of a form a key, or takes it away from them. What was at that place before loses it. Any number of things
+    /// can be favorites without a place.
     pub fn assign(&mut self, object: FormId, stacks: &[u16], key: Option<i8>, bag: &mut impl Bag) {
-        if let Some(key) = key
-            && let Some(old) = find(bag.tree(), key.into()).map(|line| line.object())
-            && let Some(stack) = bag.keys(old).iter().position(|other| *other == Some(key))
+        let place = key.and_then(Place::new);
+        if let Some(place) = place
+            && let Some(old) = find(bag.tree(), place).map(|line| line.object())
+            && let Some(stack) = bag.keys(old).iter().position(|other| *other == key)
         {
             self.set_key(old, stack, None, bag);
         }
@@ -206,7 +213,7 @@ impl Favorites {
             }
             self.set_key(object, usize::from(*stack), key, bag);
         }
-        if let Some(place) = key.and_then(Place::new) {
+        if let Some(place) = place {
             self.shots[place.number()] = None;
         }
     }
@@ -228,7 +235,7 @@ impl Favorites {
     /// nothing else took its place.
     pub fn hear_new(&mut self, object: FormId, stack: u16, bag: &mut impl Bag) {
         let place = Place::all().find(|place| self.last[place.number()] == Some(object));
-        if let Some(place) = place.filter(|place| find(bag.tree(), place.key().into()).is_none()) {
+        if let Some(place) = place.filter(|place| find(bag.tree(), *place).is_none()) {
             self.assign(object, &[stack], Some(place.key()), bag);
         }
     }
@@ -238,16 +245,18 @@ impl Favorites {
     pub fn finish_load(&mut self, objects: &[FormId], bag: &mut impl Bag) {
         let mut taken = Vec::new();
         for object in objects {
-            for (stack, key) in bag.keys(*object).into_iter().enumerate() {
+            for stack in 0..bag.keys(*object).len() {
+                // Stacks that look the same again become one, so that there can be fewer now.
+                let key = bag.keys(*object).get(stack).copied().flatten();
                 let Some(key) = key.filter(|key| *key >= 0) else { continue };
                 if taken.contains(&key) {
                     self.set_key(*object, stack, None, bag);
                     continue;
                 }
                 taken.push(key);
-                self.forget(*object);
-                if let Some(place) = Place::new(key) {
-                    self.last[place.number()] = Some(*object);
+                match Place::new(key) {
+                    Some(place) => self.remember(*object, place),
+                    None => self.forget(*object),
                 }
             }
         }
@@ -368,14 +377,14 @@ fn number(tree: &Tree, entry: Entry, name: &str) -> Option<i32> {
     member(tree, entry, name).map(|value| Value::from(value).integer())
 }
 
-/// The first line of the Pip-Boy's list with a key.
-fn find(tree: &Tree, key: i32) -> Option<Line<'_>> {
-    Line::all(tree).find(|line| number(tree, line.entry, names::KEY) == Some(key))
+/// The line of the Pip-Boy's list that is at a place.
+fn find(tree: &Tree, place: Place) -> Option<Line<'_>> {
+    Line::all(tree).find(|line| number(tree, line.entry, names::KEY) == Some(place.key().into()))
 }
 
 /// The stack at a place. If several look the same, this is the first one.
 pub fn stack_at(tree: &Tree, place: Place) -> Option<Stack> {
-    let line = find(tree, place.key().into())?;
+    let line = find(tree, place)?;
     Some(Stack { object: line.object(), place: line.stacks().next()? })
 }
 
