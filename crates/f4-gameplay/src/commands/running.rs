@@ -67,6 +67,17 @@ pub trait Files {
 
     /// The text of a batch file with this path from the folder of the game, if there is one.
     fn batch_file(&mut self, path: &str) -> Option<String>;
+
+    /// The command `RefreshINI`: reads the files with settings again. Gives back why that did not work, or nothing at all
+    /// if nobody can do it yet.
+    fn refresh_settings(&mut self) -> Option<Result<(), String>> {
+        None
+    }
+
+    /// The command `SaveIniFiles`: writes the settings into their files. Gives back the same.
+    fn save_settings(&mut self) -> Option<Result<(), String>> {
+        None
+    }
 }
 
 /// Methods for what nobody knows yet, by their name, what they are asked with, and the type of their answer.

@@ -78,6 +78,8 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "SetSSRVerticalStretchingPower" => {
             set_reflections(game, call, "fSSLRVerticalStretchingPower", "Vertical Stretching", 4)
         }
+        "RefreshINI" => refresh_settings(game),
+        "SaveIniFiles" => save_settings(game),
         "SetConsoleOuputFile" => {
             say_output_file(game, call);
             Some(())
@@ -170,6 +172,22 @@ fn set_reflections(game: &mut Running<'_>, call: &Call<'_>, setting: &str, what:
         return None;
     }
     say(game, &format!("Setting SSR {what} Power to {power:.digits$}"))
+}
+
+/// Reads the files with settings again.
+fn refresh_settings(game: &mut Running<'_>) -> Option<()> {
+    match game.files.refresh_settings()? {
+        Ok(()) => say(game, "The in-game settings have been refreshed from the Fallout4.ini file."),
+        Err(problem) => say(game, &format!("The settings could not be read: {problem}")),
+    }
+}
+
+/// Writes the settings into their files. As in the original, it says nothing if that works.
+fn save_settings(game: &mut Running<'_>) -> Option<()> {
+    match game.files.save_settings()? {
+        Ok(()) => Some(()),
+        Err(problem) => say(game, &format!("The settings could not be saved: {problem}")),
+    }
 }
 
 /// Says to which file the console writes. The released game does not write one.

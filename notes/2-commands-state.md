@@ -2,11 +2,11 @@
 
 No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train11`.
 
-**Outside of the brief's paths:** `commands/running.rs` has a new field, `Running::lent`, as `notes/2-commands.md` says for what `Running` has not. In the tests, the programs `commands_about_scripts` and `commands_about_quests` are new, and `commands_about_people` and `commands_about_world` say that they do not use all of `asking.rs`. In `script_machine/original.rs`, the field `game` is public now.
+**Outside of the brief's paths:** `commands/running.rs` has a new field, `Running::lent`, as `notes/2-commands.md` says for what `Running` has not, and its trait `Files` has two new methods, which by default say that nobody can do it yet. In the tests, the programs `commands_about_scripts` and `commands_about_quests` are new, and `commands_about_people` and `commands_about_world` say that they do not use all of `asking.rs`. In `script_machine/original.rs`, the field `game` is public now.
 
 ## What is there now
 
-Of the 211 rows of slices 45 and 46, 99 were closed here and 9 before; 103 stay open. 52 commands have code of their own now, of 117 in the two groups. Two more were done by others (`RefreshINI`, `SaveIniFiles`), three by the console itself, and 60 still say that they are not there yet.
+Of the 211 rows of slices 45 and 46, 99 were closed here and 9 before; 103 stay open. Of the 116 commands in the two groups, 48 have code here now, two are done by the console itself (`GetSelectedRef`, `RunConsoleBatch`), four are empty in the released game, and 62 still wait. One of these is `PickRefByID`, which works but for one thing.
 
 | File in `crates/f4-gameplay/src/commands/` | Commands |
 |---|---|
@@ -16,7 +16,7 @@ Of the 211 rows of slices 45 and 46, 99 were closed here and 9 before; 103 stay 
 | `state/search.rs` | `Help`, `FindForm`, `ShowGlobalVars`, `DumpFormList` |
 | `state/quests.rs` | `ShowQuests`, `ShowQuestVars`, `ShowQuestAliases`, `ClearQuestAliases`, `ShowQuestLog`, `ShowFullQuestLog`, `ShowQuestTargets`, `SendDialogueEvent` |
 | `state/controls.rs` | `ForceEnablePlayerControls`, `ResetForceEnabledPlayerControls`, `ResetInputEnableLayer` |
-| `state.rs` | `SetConsoleScopeQuest`, `ShowLinkedLocations`, four settings of reflections, and those that only print a line |
+| `state.rs` | `SetConsoleScopeQuest`, `ShowLinkedLocations`, four settings of reflections, `RefreshINI`, `SaveIniFiles`, and those that only print a line |
 
 ### In `f4` today, most of them still say `not there yet`
 
@@ -30,6 +30,8 @@ Of the 211 rows of slices 45 and 46, 99 were closed here and 9 before; 103 stay 
 | `scope_quest` | `f4_game::Typing`, which has to keep it from line to line | `SetConsoleScopeQuest` |
 | `location_links` | `f4_world::places::LocationLinks` | `ShowLinkedLocations` |
 | `controls` | `f4_platform::input::layers::InputLayers`, through the trait `Controls` | the three about controls |
+
+`RefreshINI` and `SaveIniFiles` need `Files::refresh_settings` and `Files::save_settings` in `f4_game::typing`, which only have to call `CurrentSettings::refresh` and `save`. What these do is proven already (`the_console_and_scripts_do_the_same`); what is missing is that somebody can type them.
 
 Without any of it, `FindForm`, `ShowGlobalVars`, `DumpFormList`, `Help` for forms and variables (filters 3 and 4), and the lines that are only printed work now. The settings of reflections work as soon as something declares them to `CurrentSettings`.
 
@@ -78,6 +80,7 @@ Their rows stay `todo`.
 | `lines_find_the_same` | `Help` with nine words, six filters and seven types, `FindForm`, and `ShowGlobalVars`, with the game's table of commands and forms that the game has read |
 | `lines_change_the_same_controls_and_settings` | 500 times eleven commands |
 | `forms_of_all_types_are_found` | A form of every type that the game has and the port has a table of |
+| `lines_read_and_write_the_files_of_settings` | What `RefreshINI` and `SaveIniFiles` ask for and say, against the C++ |
 | `lines_show_lists_and_links` | `DumpFormList`, `ShowLinkedLocations` and `SetConsoleScopeQuest` against lines worked out from the C++, and not against the game |
 
 `F4_` variables are not needed: all of it takes about 15 seconds in debug.
@@ -144,7 +147,7 @@ Checked over the whole diff: `own-`, `err-`, `num-`, `name-`, `pat-`, `type-`, `
 
 ## Slices that should follow
 
-1. Small, and worth most: lend the commands and the scope quest in `f4_game::typing`, and quests and scripts once the game has them. Then `help` works in `f4`.
+1. Small, and worth most: in `f4_game::typing`, lend the commands and the scope quest, and let `Files` read and save the settings. Then quests and scripts, once the game has them. `help` needs only the first of it.
 2. Small: a way for commands to select something, and the five commands that do.
 3. Small: open `fill_aliases`, `begin` and stages in `f4_gameplay::quests`, and the three commands that need them.
 4. The switches for minds, when people think in the running game.

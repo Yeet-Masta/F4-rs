@@ -425,3 +425,53 @@ fn forms_of_all_types_are_found() {
     let missing: Vec<_> = expected.filter(|line| !running.lines.contains(line)).collect();
     assert!(missing.is_empty() && tags.len() > 120, "{} types, without {missing:?}", tags.len());
 }
+
+/// Files with settings that cannot be written.
+#[derive(Default)]
+struct ReadOnly {
+    refreshed: u32,
+}
+
+impl Files for ReadOnly {
+    fn ini_setting(&self, _: &str) -> Answer {
+        0.0.into()
+    }
+
+    fn set_ini_setting(&mut self, _: &str, _: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn batch_file(&mut self, _: &str) -> Option<String> {
+        None
+    }
+
+    fn refresh_settings(&mut self) -> Option<Result<(), String>> {
+        self.refreshed += 1;
+        Some(Ok(()))
+    }
+
+    fn save_settings(&mut self) -> Option<Result<(), String>> {
+        Some(Err("it is full".to_owned()))
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_read_and_write_the_files_of_settings() {
+    fn type_line(name: &str, files: &mut dyn Files) -> (Option<f32>, Vec<String>) {
+        let call = f4_script::console::Call { command: COMMANDS.named(name).unwrap(), about: None, arguments: &[] };
+        let mut engine = Engine::default();
+        let mut running = Running::new(&mut engine, files);
+        (running.change_state(&call), running.lines)
+    }
+    let mut files = ReadOnly::default();
+    let refreshed = "The in-game settings have been refreshed from the Fallout4.ini file.".to_owned();
+    assert_eq!(type_line("RefreshINI", &mut files), (Some(0.0), vec![refreshed]));
+    assert_eq!(files.refreshed, 1);
+    let problem = "The settings could not be saved: it is full".to_owned();
+    assert_eq!(type_line("SaveIniFiles", &mut files), (Some(0.0), vec![problem]));
+    for name in ["RefreshINI", "SaveIniFiles"] {
+        let (worked, lines) = type_line(name, &mut NotedFiles::default());
+        assert!(worked.is_none() && lines.len() == 1, "{lines:?}");
+    }
+}
