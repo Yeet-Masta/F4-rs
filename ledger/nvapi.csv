@@ -1,11 +1,11 @@
 address,status,rust_path,note
-0x142938060,todo,,
-0x142938090,todo,,
-0x1429380c0,todo,,
-0x142938200,todo,,
-0x142938300,todo,,
-0x142938380,todo,,
-0x142938400,todo,,
+0x142938060,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142938090,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x1429380c0,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142938200,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142938300,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142938380,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142938400,dropped,,extras for graphics cards of one maker; f4_render draws without them
 0x142938590,dropped,,nothing in the executable refers to it
 0x142938680,dropped,,nothing in the executable refers to it
 0x1429387e0,dropped,,nothing in the executable refers to it
@@ -27,11 +27,11 @@ address,status,rust_path,note
 0x142939e70,dropped,,nothing in the executable refers to it
 0x142939fe0,dropped,,nothing in the executable refers to it
 0x14293a150,dropped,,nothing in the executable refers to it
-0x14293a2b0,todo,,
+0x14293a2b0,dropped,,nothing in the executable refers to it
 0x14293a410,dropped,,nothing in the executable refers to it
 0x14293a570,dropped,,nothing in the executable refers to it
 0x14293a6d0,dropped,,nothing in the executable refers to it
-0x14293a830,todo,,
+0x14293a830,dropped,,nothing in the executable refers to it
 0x14293a990,dropped,,nothing in the executable refers to it
 0x14293ab00,dropped,,nothing in the executable refers to it
 0x14293ac60,dropped,,nothing in the executable refers to it
@@ -42,7 +42,7 @@ address,status,rust_path,note
 0x14293b350,dropped,,nothing in the executable refers to it
 0x14293b4b0,dropped,,nothing in the executable refers to it
 0x14293b610,dropped,,nothing in the executable refers to it
-0x14293b770,todo,,
+0x14293b770,dropped,,nothing in the executable refers to it
 0x14293b8e0,dropped,,nothing in the executable refers to it
 0x14293ba40,dropped,,nothing in the executable refers to it
 0x14293bba0,dropped,,nothing in the executable refers to it
@@ -59,7 +59,7 @@ address,status,rust_path,note
 0x14293caf0,dropped,,nothing in the executable refers to it
 0x14293cc60,dropped,,nothing in the executable refers to it
 0x14293cdd0,dropped,,nothing in the executable refers to it
-0x14293cf40,todo,,
+0x14293cf40,dropped,,nothing in the executable refers to it
 0x14293d0b0,dropped,,nothing in the executable refers to it
 0x14293d210,dropped,,nothing in the executable refers to it
 0x14293d370,dropped,,nothing in the executable refers to it
@@ -93,14 +93,14 @@ address,status,rust_path,note
 0x14293fae0,dropped,,nothing in the executable refers to it
 0x14293fc40,dropped,,nothing in the executable refers to it
 0x14293fdb0,dropped,,nothing in the executable refers to it
-0x14293ff10,todo,,
+0x14293ff10,dropped,,nothing in the executable refers to it
 0x142940070,dropped,,nothing in the executable refers to it
 0x1429401d0,dropped,,nothing in the executable refers to it
 0x142940330,dropped,,nothing in the executable refers to it
 0x1429404a0,dropped,,nothing in the executable refers to it
 0x142940610,dropped,,nothing in the executable refers to it
 0x142940770,dropped,,nothing in the executable refers to it
-0x1429408d0,todo,,
+0x1429408d0,dropped,,nothing in the executable refers to it
 0x142940a30,dropped,,nothing in the executable refers to it
 0x142940b90,dropped,,nothing in the executable refers to it
 0x142940cf0,dropped,,nothing in the executable refers to it
@@ -130,10 +130,10 @@ address,status,rust_path,note
 0x142942e40,dropped,,nothing in the executable refers to it
 0x142942fa0,dropped,,nothing in the executable refers to it
 0x142943100,dropped,,nothing in the executable refers to it
-0x142943270,todo,,
+0x142943270,dropped,,nothing in the executable refers to it
 0x1429433e0,dropped,,nothing in the executable refers to it
 0x142943550,dropped,,nothing in the executable refers to it
-0x1429436d0,todo,,
+0x1429436d0,dropped,,nothing in the executable refers to it
 0x142943830,dropped,,nothing in the executable refers to it
 0x142943990,dropped,,nothing in the executable refers to it
 0x142943af0,dropped,,nothing in the executable refers to it
@@ -177,7 +177,7 @@ address,status,rust_path,note
 0x142947040,dropped,,nothing in the executable refers to it
 0x1429471a0,dropped,,nothing in the executable refers to it
 0x142947300,dropped,,nothing in the executable refers to it
-0x142947460,todo,,
+0x142947460,dropped,,nothing in the executable refers to it
 0x1429475c0,dropped,,nothing in the executable refers to it
 0x142947720,dropped,,nothing in the executable refers to it
 0x142947880,dropped,,nothing in the executable refers to it
@@ -203,12 +203,12 @@ address,status,rust_path,note
 0x1429494d0,dropped,,nothing in the executable refers to it
 0x142949630,dropped,,nothing in the executable refers to it
 0x142949790,dropped,,nothing in the executable refers to it
-0x142949900,todo,,
+0x142949900,dropped,,nothing in the executable refers to it
 0x142949a70,dropped,,nothing in the executable refers to it
 0x142949be0,dropped,,nothing in the executable refers to it
 0x142949d50,dropped,,nothing in the executable refers to it
 0x142949ec0,dropped,,nothing in the executable refers to it
-0x14294a030,todo,,
+0x14294a030,dropped,,nothing in the executable refers to it
 0x14294a1a0,dropped,,nothing in the executable refers to it
 0x14294a310,dropped,,nothing in the executable refers to it
 0x14294a480,dropped,,nothing in the executable refers to it
@@ -304,22 +304,22 @@ address,status,rust_path,note
 0x142952500,dropped,,nothing in the executable refers to it
 0x142952660,dropped,,nothing in the executable refers to it
 0x1429527f0,dropped,,nothing in the executable refers to it
-0x142952960,todo,,
+0x142952960,dropped,,nothing in the executable refers to it
 0x142952ac0,dropped,,nothing in the executable refers to it
 0x142952c20,dropped,,nothing in the executable refers to it
 0x142952da0,dropped,,nothing in the executable refers to it
 0x142952f10,dropped,,nothing in the executable refers to it
-0x142953070,todo,,
-0x1429531d0,todo,,
+0x142953070,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x1429531d0,dropped,,nothing in the executable refers to it
 0x142953330,dropped,,nothing in the executable refers to it
 0x142953490,dropped,,nothing in the executable refers to it
 0x142953610,dropped,,nothing in the executable refers to it
 0x1429537a0,dropped,,nothing in the executable refers to it
-0x142953950,todo,,
+0x142953950,dropped,,extras for graphics cards of one maker; f4_render draws without them
 0x142953ac0,dropped,,nothing in the executable refers to it
-0x142953c50,todo,,
-0x142953dc0,todo,,
-0x142953f30,todo,,
+0x142953c50,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142953dc0,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x142953f30,dropped,,nothing in the executable refers to it
 0x1429540a0,dropped,,nothing in the executable refers to it
 0x142954200,dropped,,nothing in the executable refers to it
 0x142954360,dropped,,nothing in the executable refers to it
@@ -395,7 +395,7 @@ address,status,rust_path,note
 0x14295a670,dropped,,nothing in the executable refers to it
 0x14295a7d0,dropped,,nothing in the executable refers to it
 0x14295a950,dropped,,nothing in the executable refers to it
-0x14295aab0,todo,,
+0x14295aab0,dropped,,nothing in the executable refers to it
 0x14295ac60,dropped,,nothing in the executable refers to it
 0x14295ae30,dropped,,nothing in the executable refers to it
 0x14295b010,dropped,,nothing in the executable refers to it
@@ -483,7 +483,7 @@ address,status,rust_path,note
 0x142962470,dropped,,nothing in the executable refers to it
 0x1429625d0,dropped,,nothing in the executable refers to it
 0x142962730,dropped,,nothing in the executable refers to it
-0x142962890,todo,,
+0x142962890,dropped,,nothing in the executable refers to it
 0x142962a00,dropped,,nothing in the executable refers to it
 0x142962b60,dropped,,nothing in the executable refers to it
 0x142962cc0,dropped,,nothing in the executable refers to it
@@ -512,7 +512,7 @@ address,status,rust_path,note
 0x142964d30,dropped,,nothing in the executable refers to it
 0x142964ec0,dropped,,nothing in the executable refers to it
 0x142965050,dropped,,nothing in the executable refers to it
-0x1429651e0,todo,,
+0x1429651e0,dropped,,nothing in the executable refers to it
 0x142965370,dropped,,nothing in the executable refers to it
 0x142965500,dropped,,nothing in the executable refers to it
 0x142965690,dropped,,nothing in the executable refers to it
@@ -521,13 +521,13 @@ address,status,rust_path,note
 0x142965b10,dropped,,nothing in the executable refers to it
 0x142965c80,dropped,,nothing in the executable refers to it
 0x142965de0,dropped,,nothing in the executable refers to it
-0x142965f40,todo,,
+0x142965f40,dropped,,nothing in the executable refers to it
 0x1429660b0,dropped,,nothing in the executable refers to it
 0x142966230,dropped,,nothing in the executable refers to it
 0x1429663b0,dropped,,nothing in the executable refers to it
 0x142966510,dropped,,nothing in the executable refers to it
 0x142966670,dropped,,nothing in the executable refers to it
-0x1429667d0,todo,,
+0x1429667d0,dropped,,nothing in the executable refers to it
 0x142966930,dropped,,nothing in the executable refers to it
 0x142966a90,dropped,,nothing in the executable refers to it
 0x142966bf0,dropped,,nothing in the executable refers to it
@@ -566,7 +566,7 @@ address,status,rust_path,note
 0x142969ab0,dropped,,nothing in the executable refers to it
 0x142969c20,dropped,,nothing in the executable refers to it
 0x142969d80,dropped,,nothing in the executable refers to it
-0x142969ee0,todo,,
+0x142969ee0,dropped,,nothing in the executable refers to it
 0x14296a050,dropped,,nothing in the executable refers to it
 0x14296a1b0,dropped,,nothing in the executable refers to it
 0x14296a310,dropped,,nothing in the executable refers to it
@@ -584,8 +584,8 @@ address,status,rust_path,note
 0x14296b3c0,dropped,,nothing in the executable refers to it
 0x14296b520,dropped,,nothing in the executable refers to it
 0x14296b5a0,dropped,,nothing in the executable refers to it
-0x14296b600,todo,,
-0x14296b6a0,todo,,
+0x14296b600,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x14296b6a0,dropped,,extras for graphics cards of one maker; f4_render draws without them
 0x14296b710,dropped,,nothing in the executable refers to it
 0x14296b790,dropped,,nothing in the executable refers to it
 0x14296b800,dropped,,nothing in the executable refers to it
@@ -602,9 +602,9 @@ address,status,rust_path,note
 0x14296c510,dropped,,nothing in the executable refers to it
 0x14296c5f0,dropped,,nothing in the executable refers to it
 0x14296c730,dropped,,nothing in the executable refers to it
-0x14296c800,todo,,
-0x14296c930,todo,,
-0x14296c9f0,todo,,
+0x14296c800,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x14296c930,dropped,,extras for graphics cards of one maker; f4_render draws without them
+0x14296c9f0,dropped,,extras for graphics cards of one maker; f4_render draws without them
 0x14296ca70,dropped,,nothing in the executable refers to it
 0x14296cb00,dropped,,nothing in the executable refers to it
 0x14296cb40,dropped,,nothing in the executable refers to it

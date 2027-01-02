@@ -512,36 +512,36 @@ address,status,rust_path,note
 0x1401805f0,dropped,,nothing in the executable refers to it
 0x140180650,dropped,,nothing in the executable refers to it
 0x140180690,todo,,
-0x1401807a0,todo,,
-0x140180860,todo,,
+0x1401807a0,generated,,
+0x140180860,ported,f4_scene::decals::marks::Marks::add,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x140180a10,todo,,
-0x140180a80,todo,,
+0x140180a80,ported,f4_scene::decals::marks::Marks::add,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x1401817b0,todo,,
 0x140181900,todo,,
 0x1401819f0,todo,,
 0x140181a30,todo,,
 0x140181b10,todo,,
-0x140181c00,todo,,
+0x140181c00,ported,f4_scene::decals::marks::Marks::remove,untested: read only
 0x140181c20,todo,,
 0x140181ca0,todo,,
 0x140181e20,todo,,
-0x140181ee0,todo,,
-0x140181f60,todo,,
+0x140181ee0,ported,f4_scene::decals::marks::Marks::remove_from_cell,untested: read only
+0x140181f60,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
 0x140182000,todo,,
 0x140182210,todo,,
 0x140182510,todo,,
 0x140182560,todo,,
-0x140182570,todo,,
+0x140182570,ported,f4_scene::decals::marks::Marks::remove,untested: read only
 0x1401825f0,todo,,
 0x140182760,todo,,
 0x140182880,todo,,
 0x1401829a0,dropped,,nothing in the executable refers to it
-0x140182a40,todo,,
-0x140182b50,todo,,
+0x140182a40,ported,f4_scene::decals::marks::Marks::remove,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
+0x140182b50,ported,f4_scene::decals::marks::Marks::remove,untested: read only
 0x140182c10,todo,,
-0x140182d90,todo,,
+0x140182d90,ported,f4_scene::decals::spray::Spray::new,untested: read only
 0x140182dc0,dropped,,nothing in the executable refers to it
-0x140182e10,todo,,
+0x140182e10,ported,f4_scene::decals::spray::Spray::throw,crates/f4-oracle/tests/impacts/spray.rs::drops_match
 0x140183860,todo,,
 0x1401838d0,dropped,,it does nothing: it only returns
 0x1401838e0,dropped,,it does nothing: it only returns
@@ -581,15 +581,15 @@ address,status,rust_path,note
 0x140185310,dropped,,nothing in the executable refers to it
 0x1401853b0,dropped,,only functions and tables that nothing uses refer to it
 0x140185500,dropped,,nothing in the executable refers to it
-0x140185520,todo,,
+0x140185520,generated,,
 0x140185710,dropped,,nothing in the executable refers to it
 0x140185760,dropped,,nothing in the executable refers to it
 0x1401857e0,dropped,,nothing in the executable refers to it
 0x140185860,todo,,
 0x1401858c0,todo,,
-0x140185950,todo,,
+0x140185950,generated,,
 0x1401859f0,dropped,,nothing in the executable refers to it
-0x140185a20,todo,,
+0x140185a20,generated,,
 0x140185c10,dropped,,nothing in the executable refers to it
 0x140185c40,dropped,,nothing in the executable refers to it
 0x140185c50,dropped,,only functions and tables that nothing uses refer to it
@@ -604,7 +604,7 @@ address,status,rust_path,note
 0x140185ef0,dropped,,nothing in the executable refers to it
 0x140185fe0,dropped,,nothing in the executable refers to it
 0x1401860a0,dropped,,nothing in the executable refers to it
-0x140186120,todo,,
+0x140186120,generated,,
 0x140186140,dropped,,nothing in the executable refers to it
 0x140186190,dropped,,nothing in the executable refers to it
 0x1401861e0,dropped,,nothing in the executable refers to it
@@ -614,27 +614,27 @@ address,status,rust_path,note
 0x140186310,dropped,,nothing in the executable refers to it
 0x140186350,dropped,,nothing in the executable refers to it
 0x140186390,generated,,
-0x1401863e0,todo,,
+0x1401863e0,generated,,
 0x1401863f0,todo,,
 0x140186630,dropped,,nothing in the executable refers to it
-0x140186690,todo,,
+0x140186690,generated,,
 0x1401866a0,todo,,
-0x140186730,todo,,
+0x140186730,ported,f4_scene::decals::skin::can_have_decals,untested: read only
 0x1401868d0,todo,,
 0x140186990,generated,,
 0x1401869f0,generated,,
-0x140186a40,todo,,
+0x140186a40,generated,,
 0x140186ab0,dropped,,nothing in the executable refers to it
 0x140186b20,dropped,,nothing in the executable refers to it
 0x140186b90,dropped,,only functions and tables that nothing uses refer to it
 0x140186c20,todo,,
 0x140186c80,todo,,
-0x140186ce0,todo,,
+0x140186ce0,generated,,
 0x140186d70,generated,,
 0x140186dc0,dropped,,nothing in the executable refers to it
 0x140186eb0,dropped,,nothing in the executable refers to it
 0x140186f10,dropped,,nothing in the executable refers to it
-0x140186f80,todo,,
+0x140186f80,generated,,
 0x140187030,todo,,
 0x140187090,dropped,,nothing in the executable refers to it
 0x1401870d0,dropped,,nothing in the executable refers to it
@@ -689,9 +689,9 @@ address,status,rust_path,note
 0x140187720,dropped,,nothing in the executable refers to it
 0x140187730,todo,,
 0x140187740,todo,,
-0x140187750,todo,,
+0x140187750,generated,,
 0x140187760,dropped,,nothing in the executable refers to it
-0x140187770,todo,,
+0x140187770,generated,,
 0x140187780,dropped,,nothing in the executable refers to it
 0x140187790,dropped,,nothing in the executable refers to it
 0x1401877a0,dropped,,nothing in the executable refers to it
@@ -716,7 +716,7 @@ address,status,rust_path,note
 0x140187910,todo,,
 0x140187920,todo,,
 0x140187930,todo,,
-0x140187940,todo,,
+0x140187940,generated,,
 0x140187950,merged,,0x140187940
 0x140187960,todo,,
 0x140187970,todo,,
@@ -733,10 +733,10 @@ address,status,rust_path,note
 0x140187fe0,dropped,,nothing in the executable refers to it
 0x140188010,dropped,,nothing in the executable refers to it
 0x140188040,dropped,,nothing in the executable refers to it
-0x140188070,todo,,
-0x140188120,todo,,
+0x140188070,generated,,
+0x140188120,generated,,
 0x140188130,dropped,,nothing in the executable refers to it
-0x140188140,todo,,
+0x140188140,generated,,
 0x140188150,dropped,,nothing in the executable refers to it
 0x140188160,dropped,,nothing in the executable refers to it
 0x140188170,dropped,,nothing in the executable refers to it
@@ -792,9 +792,9 @@ address,status,rust_path,note
 0x140189250,dropped,,nothing in the executable refers to it
 0x140189260,dropped,,nothing in the executable refers to it
 0x140189270,dropped,,nothing in the executable refers to it
-0x140189280,todo,,
-0x140189330,todo,,
-0x1401893d0,todo,,
+0x140189280,generated,,
+0x140189330,generated,,
+0x1401893d0,ported,f4_scene::decals::marks::Marks::update,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x1401894b0,todo,,
 0x140189920,dropped,,nothing in the executable refers to it
 0x140189a20,todo,,
@@ -828,11 +828,11 @@ address,status,rust_path,note
 0x14018a5a0,dropped,,nothing in the executable refers to it
 0x14018a5b0,dropped,,nothing in the executable refers to it
 0x14018a5c0,dropped,,nothing in the executable refers to it
-0x14018a5d0,todo,,
+0x14018a5d0,generated,,
 0x14018a5f0,dropped,,nothing in the executable refers to it
 0x14018a600,dropped,,nothing in the executable refers to it
 0x14018a690,todo,,
-0x14018a790,todo,,
+0x14018a790,generated,,
 0x14018a8e0,dropped,,nothing in the executable refers to it
 0x14018a920,todo,,
 0x14018a960,todo,,
@@ -840,20 +840,20 @@ address,status,rust_path,note
 0x14018aa50,dropped,,nothing in the executable refers to it
 0x14018ab00,todo,,
 0x14018aba0,todo,,
-0x14018abb0,todo,,
-0x14018acc0,todo,,
-0x14018ada0,todo,,
+0x14018abb0,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
+0x14018acc0,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
+0x14018ada0,ported,f4_scene::decals::skin::SkinMarks::add,crates/f4-oracle/tests/impacts/skin.rs::old_decals_on_skin_give_way_as_in_the_game
 0x14018ae10,todo,,
 0x14018af70,todo,,
 0x14018b0d0,generated,,
-0x14018b190,todo,,
+0x14018b190,generated,,
 0x14018b230,dropped,,nothing in the executable refers to it
 0x14018b2a0,generated,,
 0x14018b300,dropped,,nothing in the executable refers to it
-0x14018b370,todo,,
+0x14018b370,generated,,
 0x14018b380,dropped,,nothing in the executable refers to it
-0x14018b390,todo,,
-0x14018b3a0,todo,,
+0x14018b390,generated,,
+0x14018b3a0,generated,,
 0x14018b3b0,dropped,,nothing in the executable refers to it
 0x14018b3c0,dropped,,nothing in the executable refers to it
 0x14018b460,generated,,
@@ -1403,7 +1403,7 @@ address,status,rust_path,note
 0x1401a4580,dropped,,only functions and tables that nothing uses refer to it
 0x1401a4600,dropped,,nothing in the executable refers to it
 0x1401a4620,dropped,,only functions and tables that nothing uses refer to it
-0x1401a4650,todo,,
+0x1401a4650,crate,,std
 0x1401a4760,dropped,,nothing in the executable refers to it
 0x1401a47b0,dropped,,nothing in the executable refers to it
 0x1401a4800,todo,,
@@ -1419,7 +1419,7 @@ address,status,rust_path,note
 0x1401a4f50,dropped,,nothing in the executable refers to it
 0x1401a4f80,dropped,,nothing in the executable refers to it
 0x1401a4fd0,merged,,0x1409e4380
-0x1401a5350,generated,,
+0x1401a5350,crate,,std
 0x1401a53b0,generated,,
 0x1401a5410,todo,,
 0x1401a5420,todo,,
@@ -1427,18 +1427,18 @@ address,status,rust_path,note
 0x1401a5490,dropped,,nothing in the executable refers to it
 0x1401a54b0,dropped,,nothing in the executable refers to it
 0x1401a54d0,dropped,,nothing in the executable refers to it
-0x1401a5500,dropped,,only functions and tables that nothing uses refer to it
+0x1401a5500,crate,,std
 0x1401a5530,dropped,,nothing in the executable refers to it
 0x1401a5550,dropped,,nothing in the executable refers to it
 0x1401a5590,dropped,,nothing in the executable refers to it
 0x1401a55a0,dropped,,nothing in the executable refers to it
 0x1401a55f0,dropped,,nothing in the executable refers to it
-0x1401a5640,todo,,
-0x1401a5680,todo,,
-0x1401a56d0,generated,,
+0x1401a5640,generated,f4_gameplay::inventory::stack::Stack,
+0x1401a5680,generated,f4_gameplay::inventory::stack::Stack,
+0x1401a56d0,generated,f4_gameplay::inventory::stack::Stack,
 0x1401a5760,todo,,
-0x1401a5900,todo,,
-0x1401a5940,todo,,
+0x1401a5900,ported,f4_gameplay::inventory::stack::Stack::can_join,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
+0x1401a5940,ported,f4_gameplay::inventory::stack::Stack::looks_like,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1401a5980,todo,,
 0x1401a5a00,todo,,
 0x1401a5aa0,todo,,
@@ -1448,12 +1448,12 @@ address,status,rust_path,note
 0x1401a5e80,todo,,
 0x1401a5eb0,todo,,
 0x1401a5ef0,dropped,,nothing in the executable refers to it
-0x1401a5f50,generated,,
+0x1401a5f50,generated,f4_gameplay::inventory::stack::Stack,
 0x1401a5f80,todo,,
 0x1401a6070,dropped,,nothing in the executable refers to it
 0x1401a6120,todo,,
 0x1401a6190,todo,,
-0x1401a61d0,todo,,
+0x1401a61d0,ported,f4_gameplay::inventory::Held::count,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a61f0,todo,,
 0x1401a6230,todo,,
 0x1401a62a0,dropped,,nothing in the executable refers to it
@@ -1469,46 +1469,46 @@ address,status,rust_path,note
 0x1401a6b00,todo,,
 0x1401a6b10,todo,,
 0x1401a6c20,todo,,
-0x1401a6c60,todo,,
+0x1401a6c60,ported,f4_gameplay::inventory::Held::used_slots,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a6ca0,todo,,
 0x1401a6cd0,todo,,
 0x1401a6d20,todo,,
 0x1401a6dc0,todo,,
 0x1401a6e50,todo,,
-0x1401a6e90,todo,,
-0x1401a6fd0,todo,,
-0x1401a7190,todo,,
-0x1401a7210,todo,,
+0x1401a6e90,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a6fd0,ported,f4_gameplay::inventory::Inventory::put_on,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a7190,ported,f4_gameplay::inventory::Held::favorite_key,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a7210,ported,f4_gameplay::inventory::Inventory::set_favorite,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a7370,dropped,,nothing in the executable refers to it
-0x1401a74f0,todo,,
+0x1401a74f0,ported,f4_gameplay::inventory::worth::Held::price,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x1401a7550,todo,,
 0x1401a75c0,todo,,
 0x1401a7600,todo,,
-0x1401a76f0,todo,,
-0x1401a77e0,todo,,
-0x1401a78d0,todo,,
-0x1401a7af0,todo,,
+0x1401a76f0,ported,f4_gameplay::inventory::Inventory::poison,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a77e0,ported,f4_gameplay::inventory::Inventory::enchant,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a78d0,ported,f4_gameplay::inventory::stack::take_out,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a7af0,ported,f4_gameplay::inventory::Inventory::remove,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a7c00,todo,,
 0x1401a7c40,todo,,
 0x1401a7c70,todo,,
-0x1401a7ca0,todo,,
-0x1401a7f80,todo,,
+0x1401a7ca0,ported,f4_gameplay::inventory::stack::join,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a7f80,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a7fa0,todo,,
 0x1401a7fc0,dropped,,nothing in the executable refers to it
 0x1401a7ff0,todo,,
-0x1401a8050,todo,,
-0x1401a8060,todo,,
-0x1401a80b0,todo,,
-0x1401a8110,todo,,
-0x1401a8130,todo,,
+0x1401a8050,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a8060,ported,f4_gameplay::inventory::stack::take_out,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a80b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a8110,ported,f4_gameplay::inventory::Inventory::take_all_off,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
+0x1401a8130,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8160,todo,,
-0x1401a8180,todo,,
+0x1401a8180,ported,f4_gameplay::inventory::Inventory::remove,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a81b0,todo,,
 0x1401a8280,todo,,
-0x1401a84b0,todo,,
-0x1401a8580,todo,,
-0x1401a8630,todo,,
-0x1401a8830,todo,,
+0x1401a84b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a8580,ported,f4_gameplay::inventory::stack::take_out,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a8630,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401a8830,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x1401a89c0,dropped,,nothing in the executable refers to it
 0x1401a8a00,todo,,
 0x1401a8a30,todo,,
@@ -1554,28 +1554,28 @@ address,status,rust_path,note
 0x1401aa1a0,dropped,,nothing in the executable refers to it
 0x1401aa210,dropped,,nothing in the executable refers to it
 0x1401aa250,dropped,,nothing in the executable refers to it
-0x1401aa2c0,generated,,
+0x1401aa2c0,generated,f4_gameplay::inventory::stack::Stack,
 0x1401aa330,dropped,,nothing in the executable refers to it
 0x1401aa390,dropped,,nothing in the executable refers to it
 0x1401aa3f0,dropped,,nothing in the executable refers to it
 0x1401aa430,dropped,,nothing in the executable refers to it
 0x1401aa470,dropped,,nothing in the executable refers to it
 0x1401aa4a0,dropped,,only functions and tables that nothing uses refer to it
-0x1401aa4c0,generated,,
+0x1401aa4c0,crate,,std
 0x1401aa4d0,dropped,,nothing in the executable refers to it
 0x1401aa4e0,dropped,,nothing in the executable refers to it
 0x1401aa500,dropped,,nothing in the executable refers to it
-0x1401aa510,todo,,
+0x1401aa510,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401aa5f0,dropped,,nothing in the executable refers to it
 0x1401aa620,merged,,0x1409e4380
 0x1401aaa20,merged,,0x140025040
 0x1401aabf0,generated,,
 0x1401aacc0,merged,,0x140026ac0
-0x1401aae60,todo,,
+0x1401aae60,ported,f4_gameplay::inventory::stack::take_out,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401aaee0,dropped,,only functions and tables that nothing uses refer to it
-0x1401aaef0,todo,,
-0x1401aaf10,todo,,
-0x1401aaf20,todo,,
+0x1401aaef0,ported,f4_gameplay::inventory::Inventory::enchant,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401aaf10,ported,f4_gameplay::inventory::Inventory::set_favorite,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401aaf20,ported,f4_gameplay::inventory::Inventory::poison,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401aaf40,dropped,,nothing in the executable refers to it
 0x1401aaf60,dropped,,nothing in the executable refers to it
 0x1401aaf90,dropped,,nothing in the executable refers to it
@@ -1586,35 +1586,35 @@ address,status,rust_path,note
 0x1401ab040,dropped,,nothing in the executable refers to it
 0x1401ab090,dropped,,nothing in the executable refers to it
 0x1401ab0e0,todo,,
-0x1401ab1c0,todo,,
-0x1401ab250,todo,,
+0x1401ab1c0,generated,f4_gameplay::inventory::stack::Stack,
+0x1401ab250,ported,f4_gameplay::inventory::worth::Inventory::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x1401ab280,todo,,
 0x1401ab2c0,todo,,
-0x1401ab350,todo,,
-0x1401ab3b0,todo,,
-0x1401ab460,todo,,
+0x1401ab350,ported,f4_gameplay::inventory::filling::Inventory::add_contents,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
+0x1401ab3b0,ported,f4_gameplay::inventory::Inventory::add,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401ab460,ported,f4_gameplay::inventory::Inventory::add,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401aba00,todo,,
 0x1401aba60,todo,,
-0x1401abb40,todo,,
+0x1401abb40,ported,f4_gameplay::inventory::Inventory::count,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401abbb0,todo,,
-0x1401abc40,todo,,
+0x1401abc40,ported,f4_gameplay::inventory::Inventory::get,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401abcc0,todo,,
-0x1401abde0,todo,,
-0x1401abe70,todo,,
-0x1401abfb0,todo,,
-0x1401ac0a0,todo,,
-0x1401ac270,todo,,
-0x1401ac290,todo,,
+0x1401abde0,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401abe70,ported,f4_gameplay::inventory::Inventory::take_to_wear_again,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_put_on_again
+0x1401abfb0,ported,f4_gameplay::inventory::Inventory::remove,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401ac0a0,ported,f4_gameplay::inventory::Inventory::remove_where,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401ac270,ported,f4_gameplay::inventory::Inventory::remove_where,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401ac290,ported,f4_gameplay::inventory::Inventory::remove_where,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401ac2b0,todo,,
-0x1401ac2d0,todo,,
-0x1401ac3e0,todo,,
+0x1401ac2d0,ported,f4_gameplay::inventory::Inventory::set_torch_time,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401ac3e0,ported,f4_gameplay::inventory::Inventory::change_torch_time,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401ac510,todo,,
 0x1401ac610,todo,,
-0x1401ac6c0,todo,,
-0x1401ac760,todo,,
+0x1401ac6c0,ported,f4_gameplay::inventory::Inventory::poison,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401ac760,ported,f4_gameplay::inventory::Inventory::enchant,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401ac7f0,todo,,
 0x1401ac880,todo,,
-0x1401ac960,todo,,
+0x1401ac960,ported,f4_gameplay::inventory::worth::Inventory::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x1401ac9e0,todo,,
 0x1401aca10,todo,,
 0x1401acaa0,todo,,
@@ -1623,11 +1623,11 @@ address,status,rust_path,note
 0x1401ad330,todo,,
 0x1401ad400,todo,,
 0x1401ad4a0,todo,,
-0x1401ad570,todo,,
-0x1401ad640,todo,,
+0x1401ad570,ported,f4_gameplay::inventory::Inventory::remove,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401ad640,ported,f4_gameplay::inventory::Inventory::add,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401ad950,dropped,,nothing in the executable refers to it
 0x1401ad980,dropped,,only functions and tables that nothing uses refer to it
-0x1401ad9c0,todo,,
+0x1401ad9c0,ported,f4_gameplay::inventory::filling::Inventory::add_contents,crates/f4-oracle/tests/inventories/things.rs::containers_are_filled_the_same
 0x1401adbc0,dropped,,nothing in the executable refers to it
 0x1401adc30,todo,,
 0x1401add30,dropped,,nothing in the executable refers to it
@@ -1635,8 +1635,8 @@ address,status,rust_path,note
 0x1401adde0,dropped,,nothing in the executable refers to it
 0x1401ade20,dropped,,nothing in the executable refers to it
 0x1401ade70,dropped,,nothing in the executable refers to it
-0x1401adec0,todo,,
-0x1401adee0,todo,,
+0x1401adec0,ported,f4_gameplay::inventory::Inventory::remove_where,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
+0x1401adee0,ported,f4_gameplay::inventory::Inventory::remove_where,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401adef0,todo,,
 0x1401adfd0,dropped,,nothing in the executable refers to it
 0x1401ae0a0,dropped,,nothing in the executable refers to it
@@ -1656,10 +1656,10 @@ address,status,rust_path,note
 0x1401ae840,dropped,,nothing in the executable refers to it
 0x1401ae860,dropped,,only functions and tables that nothing uses refer to it
 0x1401ae8a0,dropped,,nothing in the executable refers to it
-0x1401ae910,todo,,
-0x1401ae9b0,todo,,
-0x1401aeb00,todo,,
-0x1401aeb80,todo,,
+0x1401ae910,crate,,std
+0x1401ae9b0,crate,,std
+0x1401aeb00,crate,,std
+0x1401aeb80,crate,,std
 0x1401aebf0,dropped,,nothing in the executable refers to it
 0x1401aec40,dropped,,nothing in the executable refers to it
 0x1401aec90,dropped,,nothing in the executable refers to it
@@ -1712,7 +1712,7 @@ address,status,rust_path,note
 0x1401b0320,dropped,,nothing in the executable refers to it
 0x1401b0350,dropped,,nothing in the executable refers to it
 0x1401b0390,dropped,,nothing in the executable refers to it
-0x1401b03c0,generated,,
+0x1401b03c0,crate,,std
 0x1401b0460,generated,,
 0x1401b05a0,dropped,,nothing in the executable refers to it
 0x1401b05c0,dropped,,nothing in the executable refers to it
@@ -1724,10 +1724,10 @@ address,status,rust_path,note
 0x1401b07a0,dropped,,nothing in the executable refers to it
 0x1401b07e0,dropped,,nothing in the executable refers to it
 0x1401b0810,dropped,,nothing in the executable refers to it
-0x1401b0840,generated,,
+0x1401b0840,crate,,std
 0x1401b08b0,todo,,
 0x1401b0930,todo,,
-0x1401b0980,generated,,
+0x1401b0980,crate,,std
 0x1401b0a30,dropped,,nothing in the executable refers to it
 0x1401b0b50,dropped,,nothing in the executable refers to it
 0x1401b0b80,dropped,,nothing in the executable refers to it
@@ -1742,13 +1742,13 @@ address,status,rust_path,note
 0x1401b0f80,dropped,,nothing in the executable refers to it
 0x1401b0f90,dropped,,nothing in the executable refers to it
 0x1401b0fa0,generated,,
-0x1401b1000,generated,,
-0x1401b10e0,todo,,
+0x1401b1000,crate,,std
+0x1401b10e0,ported,f4_gameplay::inventory::Inventory::change_torch_time,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401b1130,todo,,
 0x1401b1140,todo,,
 0x1401b11b0,todo,,
 0x1401b11d0,todo,,
-0x1401b11f0,todo,,
+0x1401b11f0,ported,f4_gameplay::inventory::Inventory::set_torch_time,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401b1200,dropped,,nothing in the executable refers to it
 0x1401b1220,dropped,,nothing in the executable refers to it
 0x1401b1240,dropped,,nothing in the executable refers to it
@@ -1819,7 +1819,7 @@ address,status,rust_path,note
 0x1401b3930,todo,,
 0x1401b3ba0,todo,,
 0x1401b3bb0,todo,,
-0x1401b3db0,todo,,
+0x1401b3db0,ported,f4::view::load::Installed::texts,crates/f4/src/view/load.rs::texts_are_in_the_language_or_else_english
 0x1401b4270,todo,,
 0x1401b42e0,dropped,,nothing in the executable refers to it
 0x1401b4330,todo,,
@@ -1846,7 +1846,7 @@ address,status,rust_path,note
 0x1401b5600,dropped,,nothing in the executable refers to it
 0x1401b5640,dropped,,nothing in the executable refers to it
 0x1401b5680,dropped,,nothing in the executable refers to it
-0x1401b5780,todo,,
+0x1401b5780,ported,f4::view::load::Installed::texts_in,crates/f4/src/view/load.rs::texts_are_in_the_language_or_else_english
 0x1401b5cf0,dropped,,nothing in the executable refers to it
 0x1401b5d10,dropped,,nothing in the executable refers to it
 0x1401b5d40,dropped,,nothing in the executable refers to it
@@ -2547,28 +2547,28 @@ address,status,rust_path,note
 0x1401d2600,dropped,,nothing in the executable refers to it
 0x1401d2640,dropped,,nothing in the executable refers to it
 0x1401d26c0,dropped,,nothing in the executable refers to it
-0x1401d2710,todo,,
+0x1401d2710,generated,,
 0x1401d2730,generated,,
-0x1401d2750,todo,,
-0x1401d2770,todo,,
-0x1401d27e0,todo,,
-0x1401d27f0,todo,,
-0x1401d2840,todo,,
+0x1401d2750,generated,,
+0x1401d2770,ported,f4_world::cells::grid::Grid::clear,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d27e0,generated,,
+0x1401d27f0,ported,f4_world::cells::grid::Grid::move_to,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d2840,ported,f4_world::cells::grid::Grid::move_to,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d2a70,generated,,
-0x1401d2b20,todo,,
+0x1401d2b20,ported,f4_world::cells::nearby::Nearby::new,crates/f4-oracle/tests/cells.rs::other_settings_have_the_same_cells
 0x1401d2c30,todo,,
-0x1401d2d00,todo,,
+0x1401d2d00,crate,,std
 0x1401d2d30,dropped,,nothing in the executable refers to it
-0x1401d2d70,todo,,
+0x1401d2d70,ported,f4_world::cells::grid::Grid::set,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d2db0,todo,,
-0x1401d2df0,todo,,
-0x1401d2e40,todo,,
+0x1401d2df0,ported,f4_world::cells::nearby::Nearby::come_out,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d2e40,ported,f4_world::cells::nearby::Nearby::go_on,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d2e60,todo,,
 0x1401d2e90,todo,,
 0x1401d2ec0,todo,,
-0x1401d2f40,todo,,
+0x1401d2f40,ported,f4_world::cells::nearby::Nearby::fill_grid,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d30c0,todo,,
-0x1401d3100,todo,,
+0x1401d3100,ported,f4_world::cells::grid::Grid::shift_line,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d3160,todo,,
 0x1401d3230,todo,,
 0x1401d3320,todo,,
@@ -2577,10 +2577,10 @@ address,status,rust_path,note
 0x1401d35d0,todo,,
 0x1401d3690,todo,,
 0x1401d3720,todo,,
-0x1401d37c0,todo,,
-0x1401d38a0,todo,,
+0x1401d37c0,ported,f4_world::cells::grid::Grid::forget,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d38a0,ported,f4_world::cells::nearby::Nearby::attach_and_detach_waiting,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d38e0,todo,,
-0x1401d3b90,todo,,
+0x1401d3b90,ported,f4_world::cells::nearby::Nearby::unload,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d3cf0,todo,,
 0x1401d3d10,dropped,,nothing in the executable refers to it
 0x1401d3d50,dropped,,only functions and tables that nothing uses refer to it
@@ -2598,9 +2598,9 @@ address,status,rust_path,note
 0x1401d4230,dropped,,nothing in the executable refers to it
 0x1401d4280,dropped,,nothing in the executable refers to it
 0x1401d42d0,dropped,,nothing in the executable refers to it
-0x1401d4370,todo,,
+0x1401d4370,crate,,std
 0x1401d4410,dropped,,nothing in the executable refers to it
-0x1401d44b0,merged,,0x1401d4370
+0x1401d44b0,crate,,std
 0x1401d4550,dropped,,nothing in the executable refers to it
 0x1401d4570,dropped,,nothing in the executable refers to it
 0x1401d45f0,dropped,,nothing in the executable refers to it
@@ -2614,8 +2614,8 @@ address,status,rust_path,note
 0x1401d4990,dropped,,nothing in the executable refers to it
 0x1401d49e0,dropped,,nothing in the executable refers to it
 0x1401d4a10,dropped,,nothing in the executable refers to it
-0x1401d4a40,generated,,
-0x1401d4aa0,generated,,
+0x1401d4a40,crate,,std
+0x1401d4aa0,crate,,std
 0x1401d4bf0,todo,,
 0x1401d4c00,dropped,,nothing in the executable refers to it
 0x1401d4c80,dropped,,nothing in the executable refers to it
@@ -2883,39 +2883,39 @@ address,status,rust_path,note
 0x1401e10b0,dropped,,nothing in the executable refers to it
 0x1401e10c0,dropped,,nothing in the executable refers to it
 0x1401e10e0,dropped,,nothing in the executable refers to it
-0x1401e1120,todo,,
-0x1401e1130,todo,,
-0x1401e11e0,todo,,
-0x1401e1260,todo,,
-0x1401e1320,todo,,
-0x1401e13e0,todo,,
-0x1401e1440,todo,,
-0x1401e14a0,todo,,
-0x1401e14d0,todo,,
-0x1401e1500,todo,,
-0x1401e1590,todo,,
-0x1401e1600,todo,,
-0x1401e1650,todo,,
-0x1401e1660,todo,,
+0x1401e1120,dropped,,the statistics are there as soon as the game is
+0x1401e1130,generated,f4_gameplay::statistics::Statistics,
+0x1401e11e0,ported,f4_gameplay::statistics::Statistics::set,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1401e1260,ported,f4_gameplay::statistics::Statistics::change_at,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1401e1320,ported,f4_gameplay::statistics::Statistics::change_at,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1401e13e0,ported,f4_gameplay::statistics::Statistics::tell,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1401e1440,ported,f4_gameplay::statistics::Statistics::named,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1401e14a0,ported,f4_gameplay::statistics::Statistics::default,crates/f4-oracle/tests/statistics.rs::the_game_has_the_same_statistics
+0x1401e14d0,ported,f4_gameplay::statistics::Statistics::note_score,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1401e1500,ported,f4_gameplay::statistics::Statistics::numbers,crates/f4-oracle/tests/statistics.rs::the_game_has_the_same_statistics
+0x1401e1590,ported,f4_gameplay::statistics::Statistics::with_checksum,crates/f4-oracle/tests/statistics.rs::conditions_find_the_same_numbers
+0x1401e1600,ported,f4_gameplay::statistics::Statistics::named,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1401e1650,ported,f4_gameplay::statistics::Statistics::numbers,crates/f4-oracle/tests/statistics.rs::the_game_has_the_same_statistics
+0x1401e1660,ported,f4_gameplay::statistics::Statistics::note_score,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
 0x1401e1840,dropped,,nothing in the executable refers to it
 0x1401e18c0,dropped,,nothing in the executable refers to it
 0x1401e1950,dropped,,nothing in the executable refers to it
-0x1401e19a0,dropped,,only functions and tables that nothing uses refer to it
+0x1401e19a0,merged,,0x1400014f0
 0x1401e1a20,dropped,,nothing in the executable refers to it
-0x1401e1a40,dropped,,only functions and tables that nothing uses refer to it
-0x1401e1a70,generated,,
+0x1401e1a40,merged,,0x140001590
+0x1401e1a70,crate,,std
 0x1401e1ae0,dropped,,nothing in the executable refers to it
 0x1401e1b70,dropped,,nothing in the executable refers to it
 0x1401e1bc0,dropped,,nothing in the executable refers to it
 0x1401e1c10,dropped,,nothing in the executable refers to it
-0x1401e1c30,generated,,
+0x1401e1c30,crate,,std
 0x1401e1cc0,dropped,,nothing in the executable refers to it
 0x1401e1d20,dropped,,nothing in the executable refers to it
 0x1401e1d50,dropped,,nothing in the executable refers to it
-0x1401e1dc0,generated,,
+0x1401e1dc0,crate,,std
 0x1401e1e80,dropped,,nothing in the executable refers to it
-0x1401e1ec0,generated,,
-0x1401e1f40,generated,,
+0x1401e1ec0,crate,,std
+0x1401e1f40,crate,,std
 0x1401e1fd0,todo,,
 0x1401e20f0,dropped,,nothing in the executable refers to it
 0x1401e21a0,todo,,
@@ -3044,7 +3044,7 @@ address,status,rust_path,note
 0x1401e7090,dropped,,nothing in the executable refers to it
 0x1401e70e0,dropped,,nothing in the executable refers to it
 0x1401e7140,dropped,,nothing in the executable refers to it
-0x1401e7180,todo,,
+0x1401e7180,ported,f4_gameplay::statistics::Statistics::default,crates/f4-oracle/tests/statistics.rs::the_game_has_the_same_statistics
 0x1401e7d70,todo,,
 0x1401e7e60,todo,,
 0x1401e7f40,todo,,
@@ -3379,7 +3379,7 @@ address,status,rust_path,note
 0x1401fc2e0,todo,,
 0x1401fc320,todo,,
 0x1401fc360,todo,,
-0x1401fc400,todo,,
+0x1401fc400,ported,f4_gameplay::progress::experience::WorkshopBuilding::points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x1401fc4b0,dropped,,nothing in the executable refers to it
 0x1401fc4e0,todo,,
 0x1401fc580,todo,,
@@ -5039,7 +5039,7 @@ address,status,rust_path,note
 0x1429add60,generated,,
 0x1429add80,generated,,
 0x1429adda0,generated,,
-0x1429addc0,todo,,
+0x1429addc0,generated,,
 0x1429addf0,generated,,
 0x1429ade00,generated,,
 0x1429ade20,generated,f4_core::settings::Settings,
@@ -5451,7 +5451,7 @@ address,status,rust_path,note
 0x1429b2e00,dropped,,nothing in the executable refers to it
 0x1429b2e10,dropped,,nothing in the executable refers to it
 0x1429b2e20,generated,,
-0x1429b2e30,generated,,
+0x1429b2e30,generated,f4_gameplay::statistics::Statistics,
 0x1429b2e60,generated,,
 0x1429b2e80,generated,,
 0x1429b2eb0,generated,,
@@ -5676,112 +5676,112 @@ address,status,rust_path,note
 0x1429b7710,generated,f4_core::settings::Settings,
 0x1429b7770,generated,f4_core::settings::Settings,
 0x1429b77d0,generated,f4_core::settings::Settings,
-0x1429b7830,generated,,
-0x1429b7860,generated,,
-0x1429b7890,generated,,
-0x1429b78c0,generated,,
-0x1429b78f0,generated,,
-0x1429b7920,generated,,
-0x1429b7950,generated,,
-0x1429b7980,generated,,
-0x1429b79b0,generated,,
-0x1429b79e0,generated,,
-0x1429b7a10,generated,,
-0x1429b7a40,generated,,
-0x1429b7a70,generated,,
-0x1429b7aa0,generated,,
-0x1429b7ad0,generated,,
-0x1429b7b00,generated,,
-0x1429b7b30,generated,,
-0x1429b7b60,generated,,
-0x1429b7b90,generated,,
-0x1429b7bc0,generated,,
-0x1429b7bf0,generated,,
-0x1429b7c20,generated,,
-0x1429b7c50,generated,,
-0x1429b7c80,generated,,
-0x1429b7cb0,generated,,
-0x1429b7ce0,generated,,
-0x1429b7d10,generated,,
-0x1429b7d40,generated,,
-0x1429b7d70,generated,,
-0x1429b7da0,generated,,
-0x1429b7dd0,generated,,
-0x1429b7e00,generated,,
-0x1429b7e30,generated,,
-0x1429b7e60,generated,,
-0x1429b7e90,generated,,
-0x1429b7ec0,generated,,
-0x1429b7ef0,generated,,
-0x1429b7f20,generated,,
-0x1429b7f50,generated,,
-0x1429b7f80,generated,,
-0x1429b7fb0,generated,,
-0x1429b7fe0,generated,,
-0x1429b8010,generated,,
-0x1429b8040,generated,,
-0x1429b8070,generated,,
-0x1429b80a0,generated,,
-0x1429b80d0,generated,,
-0x1429b8100,generated,,
-0x1429b8130,generated,,
-0x1429b8160,generated,,
-0x1429b8190,generated,,
-0x1429b81c0,generated,,
-0x1429b81f0,generated,,
-0x1429b8220,generated,,
-0x1429b8250,generated,,
-0x1429b8280,generated,,
-0x1429b82b0,generated,,
-0x1429b82e0,generated,,
-0x1429b8310,generated,,
-0x1429b8340,generated,,
-0x1429b8370,generated,,
-0x1429b83a0,generated,,
-0x1429b83d0,generated,,
-0x1429b8400,generated,,
-0x1429b8430,generated,,
-0x1429b8460,generated,,
-0x1429b8490,generated,,
-0x1429b84c0,generated,,
-0x1429b84f0,generated,,
-0x1429b8520,generated,,
-0x1429b8550,generated,,
-0x1429b8580,generated,,
-0x1429b85b0,generated,,
-0x1429b85e0,generated,,
-0x1429b8610,generated,,
-0x1429b8640,generated,,
-0x1429b8670,generated,,
-0x1429b86a0,generated,,
-0x1429b86d0,generated,,
-0x1429b8700,generated,,
-0x1429b8730,generated,,
-0x1429b8760,generated,,
-0x1429b8790,generated,,
-0x1429b87c0,generated,,
-0x1429b87f0,generated,,
-0x1429b8820,generated,,
-0x1429b8850,generated,,
-0x1429b8880,generated,,
-0x1429b88b0,generated,,
-0x1429b88e0,generated,,
-0x1429b8910,generated,,
-0x1429b8940,generated,,
-0x1429b8970,generated,,
-0x1429b89a0,generated,,
-0x1429b89d0,generated,,
-0x1429b8a00,generated,,
-0x1429b8a30,generated,,
-0x1429b8a60,generated,,
-0x1429b8a90,generated,,
-0x1429b8ac0,generated,,
-0x1429b8af0,generated,,
-0x1429b8b20,generated,,
-0x1429b8b50,generated,,
-0x1429b8b80,generated,,
-0x1429b8bb0,generated,,
-0x1429b8be0,generated,,
+0x1429b7830,generated,f4_gameplay::statistics::Statistics,
+0x1429b7860,generated,f4_gameplay::statistics::Statistics,
+0x1429b7890,generated,f4_gameplay::statistics::Statistics,
+0x1429b78c0,generated,f4_gameplay::statistics::Statistics,
+0x1429b78f0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7920,generated,f4_gameplay::statistics::Statistics,
+0x1429b7950,generated,f4_gameplay::statistics::Statistics,
+0x1429b7980,generated,f4_gameplay::statistics::Statistics,
+0x1429b79b0,generated,f4_gameplay::statistics::Statistics,
+0x1429b79e0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7a10,generated,f4_gameplay::statistics::Statistics,
+0x1429b7a40,generated,f4_gameplay::statistics::Statistics,
+0x1429b7a70,generated,f4_gameplay::statistics::Statistics,
+0x1429b7aa0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7ad0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7b00,generated,f4_gameplay::statistics::Statistics,
+0x1429b7b30,generated,f4_gameplay::statistics::Statistics,
+0x1429b7b60,generated,f4_gameplay::statistics::Statistics,
+0x1429b7b90,generated,f4_gameplay::statistics::Statistics,
+0x1429b7bc0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7bf0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7c20,generated,f4_gameplay::statistics::Statistics,
+0x1429b7c50,generated,f4_gameplay::statistics::Statistics,
+0x1429b7c80,generated,f4_gameplay::statistics::Statistics,
+0x1429b7cb0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7ce0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7d10,generated,f4_gameplay::statistics::Statistics,
+0x1429b7d40,generated,f4_gameplay::statistics::Statistics,
+0x1429b7d70,generated,f4_gameplay::statistics::Statistics,
+0x1429b7da0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7dd0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7e00,generated,f4_gameplay::statistics::Statistics,
+0x1429b7e30,generated,f4_gameplay::statistics::Statistics,
+0x1429b7e60,generated,f4_gameplay::statistics::Statistics,
+0x1429b7e90,generated,f4_gameplay::statistics::Statistics,
+0x1429b7ec0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7ef0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7f20,generated,f4_gameplay::statistics::Statistics,
+0x1429b7f50,generated,f4_gameplay::statistics::Statistics,
+0x1429b7f80,generated,f4_gameplay::statistics::Statistics,
+0x1429b7fb0,generated,f4_gameplay::statistics::Statistics,
+0x1429b7fe0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8010,generated,f4_gameplay::statistics::Statistics,
+0x1429b8040,generated,f4_gameplay::statistics::Statistics,
+0x1429b8070,generated,f4_gameplay::statistics::Statistics,
+0x1429b80a0,generated,f4_gameplay::statistics::Statistics,
+0x1429b80d0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8100,generated,f4_gameplay::statistics::Statistics,
+0x1429b8130,generated,f4_gameplay::statistics::Statistics,
+0x1429b8160,generated,f4_gameplay::statistics::Statistics,
+0x1429b8190,generated,f4_gameplay::statistics::Statistics,
+0x1429b81c0,generated,f4_gameplay::statistics::Statistics,
+0x1429b81f0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8220,generated,f4_gameplay::statistics::Statistics,
+0x1429b8250,generated,f4_gameplay::statistics::Statistics,
+0x1429b8280,generated,f4_gameplay::statistics::Statistics,
+0x1429b82b0,generated,f4_gameplay::statistics::Statistics,
+0x1429b82e0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8310,generated,f4_gameplay::statistics::Statistics,
+0x1429b8340,generated,f4_gameplay::statistics::Statistics,
+0x1429b8370,generated,f4_gameplay::statistics::Statistics,
+0x1429b83a0,generated,f4_gameplay::statistics::Statistics,
+0x1429b83d0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8400,generated,f4_gameplay::statistics::Statistics,
+0x1429b8430,generated,f4_gameplay::statistics::Statistics,
+0x1429b8460,generated,f4_gameplay::statistics::Statistics,
+0x1429b8490,generated,f4_gameplay::statistics::Statistics,
+0x1429b84c0,generated,f4_gameplay::statistics::Statistics,
+0x1429b84f0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8520,generated,f4_gameplay::statistics::Statistics,
+0x1429b8550,generated,f4_gameplay::statistics::Statistics,
+0x1429b8580,generated,f4_gameplay::statistics::Statistics,
+0x1429b85b0,generated,f4_gameplay::statistics::Statistics,
+0x1429b85e0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8610,generated,f4_gameplay::statistics::Statistics,
+0x1429b8640,generated,f4_gameplay::statistics::Statistics,
+0x1429b8670,generated,f4_gameplay::statistics::Statistics,
+0x1429b86a0,generated,f4_gameplay::statistics::Statistics,
+0x1429b86d0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8700,generated,f4_gameplay::statistics::Statistics,
+0x1429b8730,generated,f4_gameplay::statistics::Statistics,
+0x1429b8760,generated,f4_gameplay::statistics::Statistics,
+0x1429b8790,generated,f4_gameplay::statistics::Statistics,
+0x1429b87c0,generated,f4_gameplay::statistics::Statistics,
+0x1429b87f0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8820,generated,f4_gameplay::statistics::Statistics,
+0x1429b8850,generated,f4_gameplay::statistics::Statistics,
+0x1429b8880,generated,f4_gameplay::statistics::Statistics,
+0x1429b88b0,generated,f4_gameplay::statistics::Statistics,
+0x1429b88e0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8910,generated,f4_gameplay::statistics::Statistics,
+0x1429b8940,generated,f4_gameplay::statistics::Statistics,
+0x1429b8970,generated,f4_gameplay::statistics::Statistics,
+0x1429b89a0,generated,f4_gameplay::statistics::Statistics,
+0x1429b89d0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8a00,generated,f4_gameplay::statistics::Statistics,
+0x1429b8a30,generated,f4_gameplay::statistics::Statistics,
+0x1429b8a60,generated,f4_gameplay::statistics::Statistics,
+0x1429b8a90,generated,f4_gameplay::statistics::Statistics,
+0x1429b8ac0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8af0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8b20,generated,f4_gameplay::statistics::Statistics,
+0x1429b8b50,generated,f4_gameplay::statistics::Statistics,
+0x1429b8b80,generated,f4_gameplay::statistics::Statistics,
+0x1429b8bb0,generated,f4_gameplay::statistics::Statistics,
+0x1429b8be0,generated,f4_gameplay::statistics::Statistics,
 0x1429b8c10,generated,,
 0x1429b8c40,generated,,
 0x1429b8c70,generated,,
@@ -6391,7 +6391,7 @@ address,status,rust_path,note
 0x142b5af30,generated,f4_core::settings::Settings,
 0x142b5af70,dropped,,nothing in the executable refers to it
 0x142b5af80,dropped,,nothing in the executable refers to it
-0x142b5af90,generated,,
+0x142b5af90,generated,f4_gameplay::statistics::Statistics,
 0x142b5b010,dropped,,nothing in the executable refers to it
 0x142b5b020,dropped,,nothing in the executable refers to it
 0x142b5b030,dropped,,nothing in the executable refers to it
@@ -6597,112 +6597,112 @@ address,status,rust_path,note
 0x142b5db60,generated,f4_core::settings::Settings,
 0x142b5dba0,generated,f4_core::settings::Settings,
 0x142b5dbe0,generated,f4_core::settings::Settings,
-0x142b5dc20,generated,,
-0x142b5dc30,generated,,
-0x142b5dc40,generated,,
-0x142b5dc50,generated,,
-0x142b5dc60,generated,,
-0x142b5dc70,generated,,
-0x142b5dc80,generated,,
-0x142b5dc90,generated,,
-0x142b5dca0,generated,,
-0x142b5dcb0,generated,,
-0x142b5dcc0,generated,,
-0x142b5dcd0,generated,,
-0x142b5dce0,generated,,
-0x142b5dcf0,generated,,
-0x142b5dd00,generated,,
-0x142b5dd10,generated,,
-0x142b5dd20,generated,,
-0x142b5dd30,generated,,
-0x142b5dd40,generated,,
-0x142b5dd50,generated,,
-0x142b5dd60,generated,,
-0x142b5dd70,generated,,
-0x142b5dd80,generated,,
-0x142b5dd90,generated,,
-0x142b5dda0,generated,,
-0x142b5ddb0,generated,,
-0x142b5ddc0,generated,,
-0x142b5ddd0,generated,,
-0x142b5dde0,generated,,
-0x142b5ddf0,generated,,
-0x142b5de00,generated,,
-0x142b5de10,generated,,
-0x142b5de20,generated,,
-0x142b5de30,generated,,
-0x142b5de40,generated,,
-0x142b5de50,generated,,
-0x142b5de60,generated,,
-0x142b5de70,generated,,
-0x142b5de80,generated,,
-0x142b5de90,generated,,
-0x142b5dea0,generated,,
-0x142b5deb0,generated,,
-0x142b5dec0,generated,,
-0x142b5ded0,generated,,
-0x142b5dee0,generated,,
-0x142b5def0,generated,,
-0x142b5df00,generated,,
-0x142b5df10,generated,,
-0x142b5df20,generated,,
-0x142b5df30,generated,,
-0x142b5df40,generated,,
-0x142b5df50,generated,,
-0x142b5df60,generated,,
-0x142b5df70,generated,,
-0x142b5df80,generated,,
-0x142b5df90,generated,,
-0x142b5dfa0,generated,,
-0x142b5dfb0,generated,,
-0x142b5dfc0,generated,,
-0x142b5dfd0,generated,,
-0x142b5dfe0,generated,,
-0x142b5dff0,generated,,
-0x142b5e000,generated,,
-0x142b5e010,generated,,
-0x142b5e020,generated,,
-0x142b5e030,generated,,
-0x142b5e040,generated,,
-0x142b5e050,generated,,
-0x142b5e060,generated,,
-0x142b5e070,generated,,
-0x142b5e080,generated,,
-0x142b5e090,generated,,
-0x142b5e0a0,generated,,
-0x142b5e0b0,generated,,
-0x142b5e0c0,generated,,
-0x142b5e0d0,generated,,
-0x142b5e0e0,generated,,
-0x142b5e0f0,generated,,
-0x142b5e100,generated,,
-0x142b5e110,generated,,
-0x142b5e120,generated,,
-0x142b5e130,generated,,
-0x142b5e140,generated,,
-0x142b5e150,generated,,
-0x142b5e160,generated,,
-0x142b5e170,generated,,
-0x142b5e180,generated,,
-0x142b5e190,generated,,
-0x142b5e1a0,generated,,
-0x142b5e1b0,generated,,
-0x142b5e1c0,generated,,
-0x142b5e1d0,generated,,
-0x142b5e1e0,generated,,
-0x142b5e1f0,generated,,
-0x142b5e200,generated,,
-0x142b5e210,generated,,
-0x142b5e220,generated,,
-0x142b5e230,generated,,
-0x142b5e240,generated,,
-0x142b5e250,generated,,
-0x142b5e260,generated,,
-0x142b5e270,generated,,
-0x142b5e280,generated,,
-0x142b5e290,generated,,
-0x142b5e2a0,generated,,
-0x142b5e2b0,generated,,
+0x142b5dc20,generated,f4_gameplay::statistics::Statistics,
+0x142b5dc30,generated,f4_gameplay::statistics::Statistics,
+0x142b5dc40,generated,f4_gameplay::statistics::Statistics,
+0x142b5dc50,generated,f4_gameplay::statistics::Statistics,
+0x142b5dc60,generated,f4_gameplay::statistics::Statistics,
+0x142b5dc70,generated,f4_gameplay::statistics::Statistics,
+0x142b5dc80,generated,f4_gameplay::statistics::Statistics,
+0x142b5dc90,generated,f4_gameplay::statistics::Statistics,
+0x142b5dca0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dcb0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dcc0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dcd0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dce0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dcf0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd00,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd10,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd20,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd30,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd40,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd50,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd60,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd70,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd80,generated,f4_gameplay::statistics::Statistics,
+0x142b5dd90,generated,f4_gameplay::statistics::Statistics,
+0x142b5dda0,generated,f4_gameplay::statistics::Statistics,
+0x142b5ddb0,generated,f4_gameplay::statistics::Statistics,
+0x142b5ddc0,generated,f4_gameplay::statistics::Statistics,
+0x142b5ddd0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dde0,generated,f4_gameplay::statistics::Statistics,
+0x142b5ddf0,generated,f4_gameplay::statistics::Statistics,
+0x142b5de00,generated,f4_gameplay::statistics::Statistics,
+0x142b5de10,generated,f4_gameplay::statistics::Statistics,
+0x142b5de20,generated,f4_gameplay::statistics::Statistics,
+0x142b5de30,generated,f4_gameplay::statistics::Statistics,
+0x142b5de40,generated,f4_gameplay::statistics::Statistics,
+0x142b5de50,generated,f4_gameplay::statistics::Statistics,
+0x142b5de60,generated,f4_gameplay::statistics::Statistics,
+0x142b5de70,generated,f4_gameplay::statistics::Statistics,
+0x142b5de80,generated,f4_gameplay::statistics::Statistics,
+0x142b5de90,generated,f4_gameplay::statistics::Statistics,
+0x142b5dea0,generated,f4_gameplay::statistics::Statistics,
+0x142b5deb0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dec0,generated,f4_gameplay::statistics::Statistics,
+0x142b5ded0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dee0,generated,f4_gameplay::statistics::Statistics,
+0x142b5def0,generated,f4_gameplay::statistics::Statistics,
+0x142b5df00,generated,f4_gameplay::statistics::Statistics,
+0x142b5df10,generated,f4_gameplay::statistics::Statistics,
+0x142b5df20,generated,f4_gameplay::statistics::Statistics,
+0x142b5df30,generated,f4_gameplay::statistics::Statistics,
+0x142b5df40,generated,f4_gameplay::statistics::Statistics,
+0x142b5df50,generated,f4_gameplay::statistics::Statistics,
+0x142b5df60,generated,f4_gameplay::statistics::Statistics,
+0x142b5df70,generated,f4_gameplay::statistics::Statistics,
+0x142b5df80,generated,f4_gameplay::statistics::Statistics,
+0x142b5df90,generated,f4_gameplay::statistics::Statistics,
+0x142b5dfa0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dfb0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dfc0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dfd0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dfe0,generated,f4_gameplay::statistics::Statistics,
+0x142b5dff0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e000,generated,f4_gameplay::statistics::Statistics,
+0x142b5e010,generated,f4_gameplay::statistics::Statistics,
+0x142b5e020,generated,f4_gameplay::statistics::Statistics,
+0x142b5e030,generated,f4_gameplay::statistics::Statistics,
+0x142b5e040,generated,f4_gameplay::statistics::Statistics,
+0x142b5e050,generated,f4_gameplay::statistics::Statistics,
+0x142b5e060,generated,f4_gameplay::statistics::Statistics,
+0x142b5e070,generated,f4_gameplay::statistics::Statistics,
+0x142b5e080,generated,f4_gameplay::statistics::Statistics,
+0x142b5e090,generated,f4_gameplay::statistics::Statistics,
+0x142b5e0a0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e0b0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e0c0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e0d0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e0e0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e0f0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e100,generated,f4_gameplay::statistics::Statistics,
+0x142b5e110,generated,f4_gameplay::statistics::Statistics,
+0x142b5e120,generated,f4_gameplay::statistics::Statistics,
+0x142b5e130,generated,f4_gameplay::statistics::Statistics,
+0x142b5e140,generated,f4_gameplay::statistics::Statistics,
+0x142b5e150,generated,f4_gameplay::statistics::Statistics,
+0x142b5e160,generated,f4_gameplay::statistics::Statistics,
+0x142b5e170,generated,f4_gameplay::statistics::Statistics,
+0x142b5e180,generated,f4_gameplay::statistics::Statistics,
+0x142b5e190,generated,f4_gameplay::statistics::Statistics,
+0x142b5e1a0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e1b0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e1c0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e1d0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e1e0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e1f0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e200,generated,f4_gameplay::statistics::Statistics,
+0x142b5e210,generated,f4_gameplay::statistics::Statistics,
+0x142b5e220,generated,f4_gameplay::statistics::Statistics,
+0x142b5e230,generated,f4_gameplay::statistics::Statistics,
+0x142b5e240,generated,f4_gameplay::statistics::Statistics,
+0x142b5e250,generated,f4_gameplay::statistics::Statistics,
+0x142b5e260,generated,f4_gameplay::statistics::Statistics,
+0x142b5e270,generated,f4_gameplay::statistics::Statistics,
+0x142b5e280,generated,f4_gameplay::statistics::Statistics,
+0x142b5e290,generated,f4_gameplay::statistics::Statistics,
+0x142b5e2a0,generated,f4_gameplay::statistics::Statistics,
+0x142b5e2b0,generated,f4_gameplay::statistics::Statistics,
 0x142b5e2c0,generated,,
 0x142b5e340,generated,,
 0x142b5e400,generated,,

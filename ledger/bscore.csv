@@ -231,15 +231,15 @@ address,status,rust_path,note
 0x141b15bc0,crate,,std
 0x141b15bd0,crate,,std
 0x141b15be0,crate,,std
-0x141b15ca0,todo,,
-0x141b15cd0,todo,,
+0x141b15ca0,dropped,,nothing in the executable refers to it
+0x141b15cd0,dropped,,nothing in the executable refers to it
 0x141b15d70,todo,,
 0x141b15d80,todo,,
 0x141b15da0,todo,,
 0x141b15dc0,dropped,,nothing in the executable refers to it
 0x141b15de0,todo,,
 0x141b15df0,dropped,,nothing in the executable refers to it
-0x141b15e00,todo,,
+0x141b15e00,dropped,,nothing in the executable refers to it
 0x141b15e20,dropped,,nothing in the executable refers to it
 0x141b15e40,dropped,,nothing in the executable refers to it
 0x141b15e60,dropped,,nothing in the executable refers to it
@@ -260,17 +260,17 @@ address,status,rust_path,note
 0x141b16160,dropped,,nothing in the executable refers to it
 0x141b161c0,dropped,,nothing in the executable refers to it
 0x141b161e0,dropped,,nothing in the executable refers to it
-0x141b16250,todo,,
+0x141b16250,dropped,,nothing that the game calls leads to it
 0x141b162f0,dropped,,nothing in the executable refers to it
-0x141b16330,todo,,
+0x141b16330,dropped,,nothing that the game calls leads to it
 0x141b16410,dropped,,nothing in the executable refers to it
 0x141b16470,dropped,,nothing in the executable refers to it
 0x141b164b0,dropped,,nothing in the executable refers to it
 0x141b164f0,dropped,,nothing in the executable refers to it
-0x141b16520,todo,,
-0x141b165d0,todo,,
+0x141b16520,dropped,,nothing that the game calls leads to it
+0x141b165d0,dropped,,nothing that the game calls leads to it
 0x141b16750,crate,,std
-0x141b167b0,todo,,
+0x141b167b0,dropped,,nothing that the game calls leads to it
 0x141b16930,todo,,
 0x141b16950,crate,,std
 0x141b16980,crate,,std
@@ -392,7 +392,7 @@ address,status,rust_path,note
 0x141b1b160,todo,,
 0x141b1b1f0,dropped,,nothing in the executable refers to it
 0x141b1b260,dropped,,nothing in the executable refers to it
-0x141b1b2c0,todo,,
+0x141b1b2c0,generated,,
 0x141b1b390,dropped,,nothing in the executable refers to it
 0x141b1b410,todo,,
 0x141b1b4a0,dropped,,nothing in the executable refers to it
@@ -400,7 +400,7 @@ address,status,rust_path,note
 0x141b1b520,dropped,,nothing in the executable refers to it
 0x141b1b550,dropped,,nothing in the executable refers to it
 0x141b1b580,dropped,,nothing in the executable refers to it
-0x141b1b5b0,todo,,
+0x141b1b5b0,merged,,0x14010ac40
 0x141b1b910,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1b920,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1b940,dropped,,memory heaps of the game; Rust's allocator does their work
@@ -441,20 +441,20 @@ address,status,rust_path,note
 0x141b1cee0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1cfa0,crate,,std
 0x141b1cfb0,crate,,std
-0x141b1d030,todo,,
+0x141b1d030,dropped,,only what is dropped calls it
 0x141b1d060,todo,,
 0x141b1d080,todo,,
-0x141b1d0a0,todo,,
+0x141b1d0a0,dropped,,nothing that the game calls leads to it
 0x141b1d100,dropped,,nothing in the executable refers to it
 0x141b1d150,dropped,,nothing in the executable refers to it
 0x141b1d1a0,crate,,std
 0x141b1d200,dropped,,nothing in the executable refers to it
 0x141b1d260,dropped,,nothing in the executable refers to it
 0x141b1d2a0,dropped,,nothing in the executable refers to it
-0x141b1d380,todo,,
+0x141b1d380,dropped,,only what is dropped calls it
 0x141b1d430,dropped,,nothing in the executable refers to it
-0x141b1d490,todo,,
-0x141b1d5d0,todo,,
+0x141b1d490,dropped,,only what is dropped calls it
+0x141b1d5d0,dropped,,only what is dropped calls it
 0x141b1d640,dropped,,nothing in the executable refers to it
 0x141b1d6a0,dropped,,nothing in the executable refers to it
 0x141b1d6e0,dropped,,nothing in the executable refers to it
@@ -463,10 +463,10 @@ address,status,rust_path,note
 0x141b1d7a0,dropped,,nothing in the executable refers to it
 0x141b1d7d0,dropped,,nothing in the executable refers to it
 0x141b1d800,dropped,,nothing in the executable refers to it
-0x141b1d830,todo,,
-0x141b1db80,todo,,
-0x141b1dd30,todo,,
-0x141b1dd90,todo,,
+0x141b1d830,merged,,0x14010ac40
+0x141b1db80,merged,,0x14010bdf0
+0x141b1dd30,merged,,0x14010cc60
+0x141b1dd90,merged,,0x14010d9d0
 0x141b1df80,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1dfa0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1dfc0,dropped,,memory heaps of the game; Rust's allocator does their work
@@ -527,6 +527,6 @@ address,status,rust_path,note
 0x142aece10,dropped,,memory heaps of the game; Rust's allocator does their work
 0x142aece20,dropped,,memory heaps of the game; Rust's allocator does their work
 0x142bfd390,dropped,,memory heaps of the game; Rust's allocator does their work
-0x142bfd3a0,todo,,
+0x142bfd3a0,dropped,,nothing that the game calls leads to it
 0x142bfd3b0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x142bfd3c0,dropped,,memory heaps of the game; Rust's allocator does their work

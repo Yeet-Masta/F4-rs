@@ -90,7 +90,7 @@ macro_rules! numbers {
         }
     )*};
 }
-numbers!(u8 u16 u32 i8 i16 i32 f32);
+numbers!(u8 u16 u32 u64 i8 i16 i32 f32);
 
 impl Field for () {
     fn read(_: &mut Reader<'_>) -> Result<Self> {

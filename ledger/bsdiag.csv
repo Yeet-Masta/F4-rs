@@ -23,23 +23,23 @@ address,status,rust_path,note
 0x14296f6e0,dropped,,nothing in the executable refers to it
 0x14296f760,dropped,,nothing in the executable refers to it
 0x14296f7e0,dropped,,nothing in the executable refers to it
-0x14296f8d0,todo,,
+0x14296f8d0,dropped,,nothing in the executable refers to it
 0x14296fa00,dropped,,nothing in the executable refers to it
 0x14296fa30,dropped,,nothing in the executable refers to it
 0x14296fa70,dropped,,nothing in the executable refers to it
 0x14296fbd0,dropped,,nothing in the executable refers to it
-0x14296fcf0,todo,,
+0x14296fcf0,dropped,,nothing that the game calls leads to it
 0x14296fe00,dropped,,nothing in the executable refers to it
 0x14296fe50,dropped,,nothing in the executable refers to it
 0x14296fec0,dropped,,nothing in the executable refers to it
 0x14296ff10,dropped,,nothing in the executable refers to it
-0x14296ff60,todo,,
+0x14296ff60,dropped,,nothing that the game calls leads to it
 0x1429700e0,dropped,,nothing in the executable refers to it
 0x142970180,dropped,,nothing in the executable refers to it
-0x1429701f0,todo,,
+0x1429701f0,dropped,,nothing that the game calls leads to it
 0x1429703a0,dropped,,nothing in the executable refers to it
-0x142970400,todo,,
-0x1429704e0,todo,,
+0x142970400,dropped,,nothing that the game calls leads to it
+0x1429704e0,dropped,,nothing that the game calls leads to it
 0x1429705a0,dropped,,nothing in the executable refers to it
 0x1429706d0,dropped,,nothing in the executable refers to it
 0x142970790,dropped,,nothing in the executable refers to it
@@ -47,22 +47,22 @@ address,status,rust_path,note
 0x142970930,dropped,,nothing in the executable refers to it
 0x1429709a0,dropped,,nothing in the executable refers to it
 0x142970a00,dropped,,nothing in the executable refers to it
-0x142970a70,todo,,
+0x142970a70,dropped,,nothing that the game calls leads to it
 0x142970d50,dropped,,nothing in the executable refers to it
 0x142970e30,dropped,,nothing in the executable refers to it
-0x142970ed0,todo,,
+0x142970ed0,dropped,,nothing in the executable refers to it
 0x142970f50,dropped,,nothing in the executable refers to it
 0x142970f70,dropped,,nothing in the executable refers to it
 0x142970fc0,dropped,,nothing in the executable refers to it
 0x142971010,dropped,,nothing in the executable refers to it
 0x142971060,dropped,,nothing in the executable refers to it
-0x142971100,todo,,
+0x142971100,dropped,,nothing that the game calls leads to it
 0x142971270,dropped,,nothing in the executable refers to it
-0x1429712d0,todo,,
+0x1429712d0,dropped,,nothing that the game calls leads to it
 0x142971320,dropped,,nothing in the executable refers to it
 0x142971380,dropped,,nothing in the executable refers to it
-0x1429713d0,todo,,
-0x142971450,todo,,
-0x1429714b0,todo,,
-0x1429715a0,todo,,
-0x142971710,todo,,
+0x1429713d0,dropped,,nothing that the game calls leads to it
+0x142971450,dropped,,nothing that the game calls leads to it
+0x1429714b0,dropped,,nothing in the executable refers to it
+0x1429715a0,dropped,,nothing that the game calls leads to it
+0x142971710,dropped,,nothing that the game calls leads to it

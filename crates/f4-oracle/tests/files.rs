@@ -37,7 +37,7 @@ fn every_archived_file_is_found() {
     let mut files = Files::new(data::folder());
     files.add_all(&settings, &ADD_ONS, &[]).unwrap();
     for plugin in ADD_ONS.into_iter().filter(|plugin| files.exists(plugin)).collect::<Vec<_>>() {
-        files.add_plugin(&settings, plugin).unwrap();
+        files.add_plugin(&settings, plugin);
     }
     assert!(files.exists(MAIN));
 

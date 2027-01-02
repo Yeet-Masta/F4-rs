@@ -3,7 +3,7 @@ address,status,rust_path,note
 0x142b4f6c0,dropped,,nothing in the executable refers to it
 0x142b4f6d0,dropped,,nothing in the executable refers to it
 0x142b4f6e0,dropped,,nothing in the executable refers to it
-0x142b4f6f0,todo,,
+0x142b4f6f0,dropped,,nothing in the executable refers to it
 0x142b4f700,generated,,
 0x142b4f720,generated,,
 0x142b4f740,generated,,

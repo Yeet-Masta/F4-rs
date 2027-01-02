@@ -1,7 +1,7 @@
 address,status,rust_path,note
-0x142af5550,todo,,
+0x142af5550,dropped,,nothing in the executable refers to it
 0x142af5560,dropped,,nothing in the executable refers to it
-0x142af5570,todo,,
+0x142af5570,dropped,,nothing in the executable refers to it
 0x142af5580,dropped,,nothing in the executable refers to it
 0x142af5590,dropped,,nothing in the executable refers to it
 0x142af55a0,generated,,
@@ -21,6 +21,6 @@ address,status,rust_path,note
 0x142af5760,generated,,
 0x142af5780,generated,,
 0x142af57a0,generated,,
-0x142bfebf0,todo,,
+0x142bfebf0,dropped,,nothing that the game calls leads to it
 0x142bfec00,dropped,,nothing in the executable refers to it
-0x142bfec10,todo,,
+0x142bfec10,dropped,,nothing that the game calls leads to it
