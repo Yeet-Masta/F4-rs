@@ -61,7 +61,7 @@ pub struct Theirs {
 impl Theirs {
     /// `begin` is the function that fills the state.
     pub fn new(actor: Address, state: Address, begin: usize) -> Self {
-        let (procedure, context, shared) = (object(0x40), object(0x20), object(0x40));
+        let (procedure, context, shared) = (object(0x60), object(0x20), object(0x40));
         put(shared, 0, actor);
         put(context, 0, [shared, state]);
         put(procedure, 0, class(&[(0x48, begin as *const c_void)]));
@@ -97,6 +97,22 @@ impl Theirs {
         );
     }
 
+    /// Whom an input stands for: one after the other, of whom some are gone. Nothing if there is no such input.
+    pub fn set_target(&self, place: usize, targets: Option<&[Option<ReferenceKey>]>) {
+        let input = targets.map_or(0, |targets| {
+            let functions = class(&[(0x20, target as _), (0x40, has_more as _), (0x48, go_on as _)]);
+            let input = object(0x80);
+            put(input, 0, functions);
+            put(input, 0x10, targets.len() as u32);
+            for (index, &target) in targets.iter().enumerate() {
+                put(input, 0x20 + index * 4, crate::handle(target));
+            }
+            // Lists of inputs have a pointer to a later part of them.
+            input + 8
+        });
+        self.set_input(place, input);
+    }
+
     /// The area that an input stands for. Nothing if it stands for none.
     pub fn set_area(&self, place: usize, area: Option<&Area>) {
         let area = area.map_or(0, build_area);
@@ -123,6 +139,7 @@ impl Theirs {
 pub fn build_area(area: &Area) -> Address {
     let functions = class(&[
         (0x18, contains as _),
+        (0x28, contains as _),
         (0x38, position as _),
         (0x40, cell as _),
         (0x48, world as _),
@@ -181,6 +198,22 @@ unsafe extern "win64" fn cell(area: Address) -> Address {
 
 unsafe extern "win64" fn world(area: Address) -> Address {
     of(area, |area, people| area.world(people)).map_or(0, |world| world.id.0 as usize * 2)
+}
+
+/// Gives the handle of the current target.
+unsafe extern "win64" fn target(input: Address, handle: *mut u32, _: Address) -> *mut u32 {
+    let index: u32 = get(input, 0x14);
+    // SAFETY: the game passes room for a handle.
+    unsafe { handle.write(get(input, 0x20 + index as usize * 4)) };
+    handle
+}
+
+unsafe extern "win64" fn has_more(input: Address) -> bool {
+    get::<u32>(input, 0x14) + 1 < get(input, 0x10)
+}
+
+unsafe extern "win64" fn go_on(input: Address) {
+    put(input, 0x14, get::<u32>(input, 0x14) + 1);
 }
 
 /// What replaces functions of the game.

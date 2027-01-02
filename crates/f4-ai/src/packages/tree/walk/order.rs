@@ -1,6 +1,7 @@
 //! What a procedure asks for when somebody is to go somewhere, and who carries it out.
 
 use f4_navigation::{Destination, Facing, follow::Task};
+use f4_world::ReferenceKey;
 use glam::Vec3;
 use slotmap::new_key_type;
 
@@ -60,6 +61,10 @@ pub struct Order {
     pub start: Option<Where>,
     /// In which direction it begins, if that matters.
     pub start_heading: Option<f32>,
+    /// Whether they are already moving when it begins.
+    pub starts_moving: bool,
+    /// Whom they do not avoid on the way.
+    pub ignores: Option<ReferenceKey>,
 }
 
 /// Where somebody looks at the end of a way.
@@ -83,6 +88,8 @@ impl Order {
             goes_on: false,
             start: None,
             start_heading: None,
+            starts_moving: false,
+            ignores: None,
         }
     }
 

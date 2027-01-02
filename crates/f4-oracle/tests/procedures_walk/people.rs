@@ -1,7 +1,12 @@
 //! Actors, and how the game reads them.
 
-use std::{cell::RefCell, ffi::c_void};
+use std::{
+    cell::{Cell, RefCell},
+    ffi::c_void,
+};
 
+use f4_forms::movement::Speeds;
+use f4_navigation::walk::{Body, Motion};
 use glam::Vec3;
 
 use crate::{
@@ -12,12 +17,18 @@ use crate::{
 /// Where the game has the player, twice.
 const PLAYERS: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
 /// Where an actor has these things.
+const FLAGS: usize = 0x10;
+const NUMBER: usize = 0x14;
 const TYPE: usize = 0x1a;
 const CELL: usize = 0xb8;
 pub const POSITION: usize = 0xd0;
+const EXTRA: usize = 0x100;
 const MOVEMENT: usize = 0x128;
 const STATE: usize = 0x130;
-const PROCESS: usize = 0x300;
+const MORE_FLAGS: usize = 0x2d0;
+pub const PROCESS: usize = 0x300;
+/// Where a cell has the flags of its record.
+const CELL_FLAGS: usize = 0x40;
 const CONTROLLER: usize = 0x318;
 /// What follows an actor here. The game has nothing of its own there.
 const SURFACE: usize = 0x4a0;
@@ -51,6 +62,41 @@ pub struct Person {
     /// Whether companions are not put into their cell, or their world.
     pub cell_is_closed: bool,
     pub world_is_closed: bool,
+    /// Whether this is a thing, and nobody at all.
+    pub is_thing: bool,
+    /// Which way they move, seen from the body, and how fast they turn.
+    pub direction: f32,
+    pub turn: Vec3,
+    pub speeds: Speeds,
+    /// Whether they really get ahead, and whether they stop.
+    pub is_moving: bool,
+    pub is_stopping: bool,
+    pub is_sprinting: bool,
+    /// The bits for how they move.
+    pub movement: u16,
+    pub can_run: bool,
+    pub sneaks: bool,
+    pub scale: f32,
+    pub height: f32,
+    /// How much room there is around them, and how much they need on a way.
+    pub room: f32,
+    pub path_radius: f32,
+    pub acceleration: f32,
+    pub stop_distance: f32,
+    pub swims: bool,
+    pub is_under_water: bool,
+    pub is_dead: bool,
+    pub is_disabled: bool,
+    pub is_deleted: bool,
+    pub is_carried: bool,
+    /// Whether others have to leave their cell.
+    pub cell_is_private: bool,
+    /// Whether they have the other one among those who follow them.
+    pub leads: bool,
+    /// What is added to the distance to their leader because of others.
+    pub behind_others: f32,
+    /// Where their way ends, if they have one.
+    pub way_end: Option<Vec3>,
     /// What is left of their way.
     pub way_left: f32,
     /// At which point of it they are.
@@ -61,6 +107,7 @@ pub struct Person {
 
 thread_local! {
     static PEOPLE: RefCell<Vec<Person>> = const { RefCell::new(Vec::new()) };
+    pub static IS_NEAR: Cell<bool> = const { Cell::new(true) };
 }
 
 /// The one whose actor, movement or other part is at an address.
@@ -75,26 +122,71 @@ fn of<R>(address: Address, offset: usize, answer: impl FnOnce(&Person) -> R) -> 
     })
 }
 
+impl Person {
+    /// How they stand and move, as our code sees it.
+    pub fn body(&self) -> Body {
+        let turned = if self.speed >= 5.0 { self.direction } else { 0.0 };
+        Body {
+            position: self.position,
+            angles: self.angles,
+            motion: Motion { direction: Vec3::new(0.0, 0.0, self.angles.z + turned), speed: self.speed },
+            turn: self.turn,
+            speeds: self.speeds,
+            is_sprinting: self.is_sprinting,
+            ..Body::default()
+        }
+    }
+}
+
 /// Makes the actors of these people, who get the handles from 1.
 pub fn build(people: &[Person]) {
-    let movement = class(&[(0x20, angles as _), (0x28, speed as _), (0x58, width as _)]);
+    let movement = class(&[
+        (0x20, angles as _),
+        (0x28, speed as _),
+        (0x40, turn as _),
+        (0x48, direction as _),
+        (0x50, speeds as _),
+        (0x58, width as _),
+        (0xe0, stop_distance as _),
+        (0xf8, is_sprinting as _),
+    ]);
     let controller = class(&[(0x18, interface as _)]);
-    let functions = class(&[(0x7c8, crate::ways::get_up as _)]);
+    let functions = class(&[
+        (0x338, room as _),
+        (0x600, is_dead as _),
+        (0x638, heading as _),
+        (0x7c8, crate::ways::get_up as _),
+        (0x7f0, is_player as _),
+    ]);
+    let mut cells = Vec::new();
     let things: Vec<_> = people
         .iter()
-        .map(|person| {
+        .zip(1_u32..)
+        .map(|(person, number)| {
             let actor = object(SIZE);
             put(actor, 0, functions);
-            put(actor, TYPE, 0x41_u8);
+            put(actor, TYPE, if person.is_thing { 0x31_u8 } else { 0x41 });
+            put(actor, FLAGS, u32::from(person.is_deleted) << 5 | u32::from(person.is_disabled) << 11);
+            put(actor, MORE_FLAGS, u32::from(person.is_under_water) << 18);
+            put(actor, EXTRA, actor);
+            put(actor, NUMBER, number);
             put(actor, HOLDERS, 0x100_u32);
             put(actor, POSITION, person.position.to_array());
             put(actor, SURFACE, person.surface.to_array());
-            let cell = object(0x200);
+            let cell = match cells.iter().find(|&&(space, _)| space == person.space) {
+                Some(&(_, cell)) => cell,
+                None => {
+                    let cell = object(0x200);
+                    cells.push((person.space, cell));
+                    cell
+                }
+            };
             put(cell, CLOSED, person.cell_is_closed);
             put(cell, 0x10, person.space);
+            put(cell, CELL_FLAGS, u16::from(person.space > 0) | u16::from(person.cell_is_private) << 9);
             put(actor, CELL, cell);
             put(actor, MOVEMENT, movement);
-            put(actor, STATE, u32::from(person.is_flying) * 2 << 14);
+            put(actor, STATE, (u32::from(person.is_flying) * 2) << 14 | u32::from(person.movement));
             put(actor, PROCESS, object(0x200));
             let mover = object(0x20);
             put(mover, 0, controller);
@@ -106,6 +198,11 @@ pub fn build(people: &[Person]) {
         .collect();
     THINGS.set(things);
     PEOPLE.set(people.to_vec());
+}
+
+/// What is true of somebody.
+pub fn get_person(actor: Address) -> Person {
+    of(actor, 0, Person::clone)
 }
 
 /// Makes somebody the player.
@@ -136,6 +233,20 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_40d7_19a0, swims_only as _),
     (0x1_40d7_1b30, avoids_roads as _),
     (0x1_40d7_a580, energy as _),
+    (0x1_40d7_19e0, swims as _),
+    (0x1_40d7_2600, swims as _),
+    (0x1_40db_86e0, is_moving as _),
+    (0x1_40da_f820, is_stopping as _),
+    (0x1_40d7_2380, can_run as _),
+    (0x1_4002_43e0, sneaks as _),
+    (0x1_403f_8540, scale as _),
+    (0x1_40d8_66a0, height as _),
+    (0x1_40d8_6500, path_radius as _),
+    (0x1_40d8_7570, acceleration as _),
+    (0x1_40d8_75a0, one as _),
+    (0x1_40d8_75d0, one as _),
+    (0x1_40db_8920, level as _),
+    (0x1_4008_b660, holder as _),
 ];
 
 /// A world has no object here, see [`crate::places::space_of_game`].
@@ -207,6 +318,79 @@ unsafe extern "win64" fn is_in_air(actor: Address) -> bool {
     of(actor, 0, |person| person.is_in_air)
 }
 
+macro_rules! of_actor {
+    ($($name:ident -> $type:ty;)*) => {$(
+        unsafe extern "win64" fn $name(actor: Address) -> $type {
+            of(actor, 0, |person| person.$name)
+        }
+    )*};
+}
+of_actor! {
+    room -> f32;
+    swims -> bool;
+    is_moving -> bool;
+    is_stopping -> bool;
+    can_run -> bool;
+    sneaks -> bool;
+    scale -> f32;
+    height -> f32;
+    path_radius -> f32;
+    acceleration -> f32;
+}
+
+unsafe extern "win64" fn one(_: Address) -> f32 {
+    1.0
+}
+
+unsafe extern "win64" fn is_dead(actor: Address, _: bool) -> bool {
+    of(actor, 0, |person| person.is_dead)
+}
+
+unsafe extern "win64" fn heading(actor: Address) -> f32 {
+    of(actor, 0, |person| person.angles.z)
+}
+
+unsafe extern "win64" fn is_player(actor: Address) -> bool {
+    get::<Address>(PLAYERS[0], 0) == actor
+}
+
+/// Whether somebody is near the player: 0, or somewhere else: 2.
+unsafe extern "win64" fn level(_: Address) -> u32 {
+    if IS_NEAR.get() { 0 } else { 2 }
+}
+
+/// Stands for `ExtraDataList::GetContainerReferenceHandle`. Everybody is carried by the first person.
+unsafe extern "win64" fn holder(extra: Address, handle: *mut u32) -> *mut u32 {
+    // SAFETY: the game passes room for a handle.
+    unsafe { handle.write(u32::from(of(extra, 0, |person| person.is_carried))) };
+    handle
+}
+
+unsafe extern "win64" fn turn(movement: Address, turn: *mut [f32; 3]) {
+    // SAFETY: the game passes room for it.
+    unsafe { turn.write(of(movement, MOVEMENT, |person| person.turn.to_array())) };
+}
+
+unsafe extern "win64" fn direction(movement: Address, angles: *mut [f32; 3]) {
+    // SAFETY: as above.
+    unsafe { angles.write([0.0, 0.0, of(movement, MOVEMENT, |person| person.direction)]) };
+}
+
+unsafe extern "win64" fn speeds(movement: Address, speeds: *mut Speeds) -> bool {
+    // SAFETY: as above.
+    unsafe { speeds.write(of(movement, MOVEMENT, |person| person.speeds)) };
+    true
+}
+
+unsafe extern "win64" fn stop_distance(movement: Address, _: f32, distance: *mut f32) {
+    // SAFETY: as above.
+    unsafe { distance.write(of(movement, MOVEMENT, |person| person.stop_distance)) };
+}
+
+unsafe extern "win64" fn is_sprinting(movement: Address) -> bool {
+    of(movement, MOVEMENT, |person| person.is_sprinting)
+}
+
 unsafe extern "win64" fn is_sitting(actor: Address, _: bool) -> bool {
     of(actor, 0, |person| person.is_sitting)
 }
@@ -248,9 +432,10 @@ unsafe extern "win64" fn interface(controller: Address, name: Address) -> Addres
     /// The names of what takes messages, and of what follows a way.
     const MESSAGES: usize = 0x1_4659_46a0;
     const FOLLOWS: usize = 0x1_4659_48e0;
+    const GOALS: usize = 0x1_4659_4830;
     thread_local! {
         /// Objects that only have a table of functions, and whom they belong to.
-        static CLASSES: [Address; 2] = {
+        static CLASSES: [Address; 3] = {
             let keep = |address: Address, size: usize| {
                 let copy = Box::leak(vec![0_u64; size / 8].into_boxed_slice()).as_mut_ptr().expose_provenance();
                 for offset in (0..size).step_by(8) {
@@ -260,12 +445,16 @@ unsafe extern "win64" fn interface(controller: Address, name: Address) -> Addres
             };
             [
                 keep(class(&[(0x8, crate::warp::put_somewhere as _)]), 0x800),
+                keep(class(&[(0x18, crate::ways::change_to as _)]), 0x900),
                 keep(
                     class(&[
                         (0x38, follower_way as _),
                         (0x18, follower_place as _),
                         (0x48, follower_left as _),
                         (0xe0, crate::warp::go_on_at as _),
+                        (0x40, follower_end as _),
+                        (0x70, crate::follow::after as _),
+                        (0x80, crate::follow::closest as _),
                     ]),
                     0x800,
                 ),
@@ -274,7 +463,8 @@ unsafe extern "win64" fn interface(controller: Address, name: Address) -> Addres
     }
     let index = match name {
         MESSAGES => 0,
-        FOLLOWS => 1,
+        GOALS => 1,
+        FOLLOWS => 2,
         _ => {
             eprintln!("the game asks for the part {name:#x} of a controller");
             std::process::abort()
@@ -287,7 +477,7 @@ unsafe extern "win64" fn interface(controller: Address, name: Address) -> Addres
 }
 
 /// The actor to which a part of a controller belongs.
-fn owner(part: Address) -> Address {
+pub fn owner(part: Address) -> Address {
     get(part, 0x10)
 }
 
@@ -299,8 +489,22 @@ unsafe extern "win64" fn follower_place(part: Address) -> f32 {
     of(owner(part), 0, |person| person.way_place)
 }
 
+/// Nobody has a way with a length that is below 0.
 unsafe extern "win64" fn follower_left(part: Address, left: *mut f32) -> bool {
-    // SAFETY: the game passes room for a number.
-    unsafe { left.write(of(owner(part), 0, |person| person.way_left)) };
+    let length = of(owner(part), 0, |person| person.way_left);
+    if length >= 0.0 {
+        // SAFETY: the game passes room for a number.
+        unsafe { left.write(length) };
+    }
+    length >= 0.0
+}
+
+unsafe extern "win64" fn follower_end(part: Address, end: *mut [f32; 3], radius: *mut f32) -> bool {
+    let Some(way_end) = of(owner(part), 0, |person| person.way_end) else { return false };
+    // SAFETY: the game passes room for both.
+    unsafe {
+        end.write(way_end.to_array());
+        radius.write(1.0);
+    }
     true
 }

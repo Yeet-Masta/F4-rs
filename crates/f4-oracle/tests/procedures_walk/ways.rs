@@ -19,13 +19,20 @@ use crate::{
 
 /// Where a `BSPathingRequest` has these things.
 pub const START: usize = 0x10;
+const START_BITS: usize = 0x3b;
 const START_HEADING: usize = 0x40;
 const TARGET: usize = 0x48;
 pub const GOAL: usize = 0x58;
 const GOAL_BITS: usize = 0x83;
 const RADIUS: usize = 0x8c;
 pub const END_PACE: usize = 0x90;
-const GOES_ON: usize = 0x13a;
+pub const GOES_ON: usize = 0x13a;
+/// Whom somebody does not avoid, and how many these are.
+const IGNORED: usize = 0xe8;
+const IGNORED_COUNT: usize = 0xf0;
+/// Where the speed of somebody on the way is.
+const PARAMETERS: usize = 0x100;
+const PACE: usize = 0x1c;
 /// How many people have a request at once, so that it is never freed.
 const USERS: u32 = 0x1000;
 
@@ -84,19 +91,29 @@ pub fn request(number: u32) -> Address {
     REQUESTS.with_borrow(|all| number.checked_sub(1).and_then(|index| all.get(index as usize).copied())).unwrap_or(0)
 }
 
-/// Lets somebody else send the person away, on both sides.
-pub fn send_away(ours: &mut Ways) {
-    ours.add();
-    theirs(Ways::add);
-    let request = object(0x188);
-    put(request, 0, object(0x10));
-    put(request, 8, USERS);
-    REQUESTS.with_borrow_mut(|all| all.push(request));
+/// What somebody else asks for.
+const ORDER: Order = Order {
+    goal: Where { position: Vec3::ZERO, space: None },
+    radius: 0.0,
+    is_soft: false,
+    aim: None,
+    end_pace: 0.0,
+    goes_on: false,
+    start: None,
+    start_heading: None,
+    starts_moving: false,
+    ignores: None,
+};
+
+/// The pace of a request of the game, if it has one.
+pub fn pace(request: Address) -> Option<f32> {
+    let parameters: Address = get(request, PARAMETERS);
+    (parameters != 0).then(|| get(parameters, PACE))
 }
 
 /// An order as numbers.
 pub fn numbers(order: &Order) -> Vec<f32> {
-    let Order { goal, radius, is_soft, aim, end_pace, goes_on, start, start_heading } = order;
+    let Order { goal, radius, is_soft, aim, end_pace, goes_on, start, start_heading, starts_moving, ignores } = order;
     let (kind, target) = match aim.map(|aim| aim.at) {
         None => (0.0, Vec3::ZERO),
         Some(Facing::Heading(heading)) => (1.0, Vec3::new(heading, 0.0, 0.0)),
@@ -106,6 +123,7 @@ pub fn numbers(order: &Order) -> Vec<f32> {
     let mut numbers = vec![*radius, f32::from(*is_soft), *end_pace, f32::from(*goes_on)];
     numbers.extend(places::numbers(goal));
     numbers.extend([kind, target.x, target.y, target.z, tolerance, start_heading.unwrap_or(f32::MAX)]);
+    numbers.extend([f32::from(*starts_moving), crate::handle(*ignores) as f32]);
     numbers.extend(start.iter().flat_map(places::numbers));
     numbers
 }
@@ -131,6 +149,8 @@ pub fn read(request: Address) -> Order {
         goes_on: get(request, GOES_ON),
         start: start.space.is_some().then_some(start),
         start_heading: (start_heading != f32::MAX).then_some(start_heading),
+        starts_moving: get::<u8>(request, START_BITS) & 8 != 0,
+        ignores: (get::<u32>(request, IGNORED_COUNT) > 0).then(|| crate::key(get(request, IGNORED))),
     }
 }
 
@@ -143,6 +163,8 @@ fn is_accepted(order: &Order) -> bool {
 #[derive(Debug, Default)]
 pub struct Us {
     pub ways: Ways,
+    /// What was asked for, for each way, and how fast they go there.
+    pub orders: Vec<(Order, Option<f32>)>,
 }
 
 impl Walker for Us {
@@ -159,7 +181,7 @@ impl Walker for Us {
     }
 
     fn go(&mut self, order: &Order) -> Option<WayKey> {
-        if is_accepted(order) { key(self.ways.add()) } else { None }
+        is_accepted(order).then(|| self.add(*order))
     }
 
     fn stop(&mut self) {
@@ -183,7 +205,27 @@ impl Walker for Us {
 impl Us {
     pub fn search(&mut self, numbers: [f32; 7]) -> Option<WayKey> {
         did("search", numbers);
-        key(self.ways.add())
+        Some(self.add(ORDER))
+    }
+
+    pub fn add(&mut self, order: Order) -> WayKey {
+        self.orders.push((order, None));
+        key(self.ways.add()).unwrap()
+    }
+
+    /// What was asked for the way that they are on now.
+    pub fn current(&mut self) -> Option<&mut (Order, Option<f32>)> {
+        self.orders.get_mut((self.ways.current as usize).wrapping_sub(1))
+    }
+
+    /// Lets somebody else send them away, on both sides.
+    pub fn send_away(&mut self) {
+        self.add(ORDER);
+        theirs(Ways::add);
+        let request = object(0x188);
+        put(request, 0, object(0x40));
+        put(request, 8, USERS);
+        REQUESTS.with_borrow_mut(|all| all.push(request));
     }
 }
 
@@ -318,6 +360,21 @@ unsafe extern "win64" fn at_position(_: Address, location: Address, position: Ad
     location
 }
 
+/// Notes that the game has a request now.
+pub fn keep(request: Address) -> u32 {
+    put(request, 8, get::<u32>(request, 8) + USERS);
+    REQUESTS.with_borrow_mut(|all| all.push(request));
+    theirs(Ways::add)
+}
+
+/// Stands for the function of a controller that takes a way with its request.
+pub unsafe extern "win64" fn change_to(_: Address, way: *const Address, request: *const Address) {
+    // SAFETY: the game passes both.
+    let (way, request) = unsafe { (*way, *request) };
+    did("change", numbers(&read(request)).into_iter().chain([get::<u32>(way, 0xa0) as f32]));
+    keep(request);
+}
+
 /// Stands for the same with an actor or another reference.
 unsafe extern "win64" fn at_reference(_: Address, location: Address, reference: Address) -> Address {
     let position = places::vector(reference + crate::people::POSITION);
@@ -335,9 +392,4 @@ unsafe extern "win64" fn in_cell(
 ) -> Address {
     places::write_where(location, places::vector(position), places::space_of_game(cell, world));
     location
-}
-
-/// A place for both sides.
-pub fn somewhere(position: Vec3, space: i32) -> Where {
-    Where { position, space: places::space(space) }
 }

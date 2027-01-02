@@ -1,6 +1,7 @@
 //! Procedures of people who walk with others against the game's: the same states, requests and results in a made-up world.
 
 mod events;
+mod follow;
 mod memory;
 mod package;
 mod people;
@@ -97,6 +98,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
         unsafe {
             memory::replace_all(&mut game, &handles);
             for stand_ins in [
+                follow::STAND_INS,
                 route::STAND_INS,
                 people::STAND_INS,
                 places::STAND_INS,
