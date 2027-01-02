@@ -265,6 +265,11 @@ pub struct Stage {
     pub rules: Option<&'static Rules<'static>>,
 }
 
+/// How tall somebody is. Everybody differs, so that it shows whose height counts.
+pub fn height(person: usize) -> f32 {
+    100.0 + 20.0 * person as f32
+}
+
 impl Stage {
     pub fn new(count: usize, references: &mut References) -> Self {
         let people: Vec<_> = (0..count).map(Person::new).collect();
@@ -613,8 +618,8 @@ impl Scene for Stage {
         self.people[self.index(who)].position.into()
     }
 
-    fn height(&self, _: ActorKey) -> f32 {
-        0.0
+    fn height(&self, who: ActorKey) -> f32 {
+        height(self.index(who.into()))
     }
 
     fn in_reach(&mut self, _: Who) -> Option<ActorKey> {
