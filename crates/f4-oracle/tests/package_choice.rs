@@ -8,7 +8,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     ffi::c_void,
     fs,
-    sync::{Arc, MutexGuard, Once, OnceLock},
+    sync::{MutexGuard, Once, OnceLock},
 };
 
 use f4_ai::packages::{
@@ -32,15 +32,15 @@ use f4_ai::packages::{
 use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Tag};
 use f4_forms::{
-    Form, FormId, FormType, Forms, Link,
+    Any, Form, FormId, FormType, Forms, Link,
     alias::AliasGifts,
     cell::Cell,
     condition::Conditions,
     keyword::Keyword,
     list::FormList,
     load_order::{Plugin, Slot},
-    package::{Package, PackagePlace, PackageTarget, PlaceChoice, Schedule, TargetChoice},
-    person::Person,
+    package::{Package, PackageTarget, PlaceChoice, Schedule, TargetChoice},
+    person::{Person, SpecialPackages},
     placed::{PlacedObject, PlacedPerson},
     quest::Quest,
     world::World,
@@ -577,7 +577,7 @@ impl Theirs<'_> {
         form
     }
 
-    fn overrides(&self, collection: Object, special: &f4_forms::person::SpecialPackages) {
+    fn overrides(&self, collection: Object, special: &SpecialPackages) {
         let lists = [
             special.spectator,
             special.sees_body,
@@ -595,27 +595,34 @@ impl Theirs<'_> {
     fn aliases(&self, actor: Object, aliases: &[&AliasGifts]) {
         const ADD_EXTRA: usize = 0x1_4004_2fa0;
         const CREATE: usize = 0x1_400b_f040;
-        /// The table of packages that replace others, by alias: how many places it has, its end, and its places.
-        const TABLE_SIZE: usize = 0x1_4371_42bc;
-        const TABLE_END: usize = 0x1_4371_42c8;
-        const TABLE: usize = 0x1_4371_42d8;
+        /// The tables of the packages of aliases, and of those that replace others.
+        const TABLES: [usize; 2] = [0x1_4371_4220, 0x1_4371_42b0];
+        /// Where a table has how many places there are, its end, and its places.
+        const PLACES: usize = 0xc;
+        const END: usize = 0x18;
+        const FIRST: usize = 0x28;
 
         let extra = call!(self.game, CREATE, fn(Object) -> Object, room(7));
-        let end: Object = read(TABLE_END, 0);
-        let (mut instances, mut next) = (Vec::new(), end);
+        let mut next = TABLES.map(|table| read::<Object>(table, END));
+        let mut instances = Vec::new();
         for gifts in aliases {
-            let (alias, packages, collection, entry) = (room(1), room(3), room(7), room(3));
+            let (alias, packages, collection) = (room(1), room(3), room(7));
             let given = gifts.packages.iter().flatten().map(|link| self.package(link.id)).filter(|&it| it != 0);
             self.array(packages, given.collect());
             self.overrides(collection, &gifts.special_packages);
             instances.extend([0, alias, packages]);
-            write(entry, 0, [alias, collection, next]);
-            next = entry;
+            for (next, value) in next.iter_mut().zip([packages, collection]) {
+                let entry = room(3);
+                write(entry, 0, [alias, value, *next]);
+                *next = entry;
+            }
         }
         let count = instances.len() as u32 / 3;
         if count > 0 {
-            write(TABLE_SIZE, 0, 1_u32);
-            write(TABLE, 0, next);
+            for (table, first) in TABLES.into_iter().zip(next) {
+                write(table, PLACES, 1_u32);
+                write(table, FIRST, first);
+            }
             self.array(extra + 0x18, instances);
             write(extra, 0x20, count);
             write(extra, 0x28, count);
@@ -762,13 +769,17 @@ impl Both<'_> {
             assert_eq!(again.is_some(), ours.is_some());
             assert_eq!(save(again.as_ref()).0, bytes, "{ours:?}");
 
-            let (loaded, buffer) = (room(6), [0_u64; 10]);
-            call!(self.game, MAKE_ERRAND, fn(Object) -> Object, loaded);
-            let buffer = (&raw const buffer).expose_provenance();
-            write(buffer, 8, bytes.as_ptr().expose_provenance());
-            write(buffer, 0x20, bytes.len() as u32);
-            call!(self.game, LOAD, fn(Object, Object), loaded, buffer);
-            assert_eq!(read::<u32>(buffer, POSITION) as usize, bytes.len(), "the game reads another length");
+            let load = |bytes: &[u8]| {
+                let (loaded, buffer) = (room(6), [0_u64; 10]);
+                call!(self.game, MAKE_ERRAND, fn(Object) -> Object, loaded);
+                let buffer = (&raw const buffer).expose_provenance();
+                write(buffer, 8, bytes.as_ptr().expose_provenance());
+                write(buffer, 0x20, bytes.len() as u32);
+                call!(self.game, LOAD, fn(Object, Object), loaded, buffer);
+                assert_eq!(read::<u32>(buffer, POSITION) as usize, bytes.len(), "the game reads another length");
+                loaded
+            };
+            let loaded = load(&bytes);
             if let Some(ours) = ours {
                 // One that the game makes again has another number.
                 write(read(loaded, 8), 0x14, ours.package.id().0);
@@ -776,6 +787,19 @@ impl Both<'_> {
             }
             let their_bytes = written(|buffer| call!(self.game, SAVE, fn(Object, Object), loaded, buffer));
             assert_eq!(their_bytes, bytes, "{ours:?}");
+
+            // From before the package had another version.
+            if matches!(ours, Some(Errand { package: Chosen::Record(_), .. })) {
+                const VERSION: std::ops::Range<usize> = 4..8;
+                let mut old = bytes.clone();
+                old[VERSION].fill(0);
+                let loaded = load(&old);
+                let their_bytes = written(|buffer| call!(self.game, SAVE, fn(Object, Object), loaded, buffer));
+                let mut reader = Reader::new(&old, &numbers, 68);
+                let again = Errand::load(forms, &NoSteps, &world, &mut reader).unwrap();
+                // The numbers of forms can have other places now.
+                assert_eq!(save(again.as_ref()).0, their_bytes, "{ours:?}");
+            }
         }
         count
     }
@@ -932,20 +956,24 @@ impl<'g> Both<'g> {
         found.map_or(FormId(0), |thing| thing.0)
     }
 
-    /// Lets both do the same, and checks that both want the same and are as far afterwards.
-    fn both(&mut self, what: &str, ours: impl FnOnce(&mut Errands<u32>, &mut Ours<'_>), theirs: impl FnOnce(&Self)) {
-        LINES.take();
-        theirs(self);
-        let their_lines = plain(LINES.take());
-        let mut world = Ours {
+    fn world(&self) -> Ours<'_> {
+        Ours {
             forms: &self.theirs.records.forms,
             aliases: &self.aliases,
             record: self.record,
             references: &self.references,
             things: &self.things,
             lines: Vec::new(),
-        };
+        }
+    }
+
+    /// Lets both do the same, and checks that both want the same and are as far afterwards.
+    fn both(&mut self, what: &str, ours: impl FnOnce(&mut Errands<u32>, &mut Ours<'_>), theirs: impl FnOnce(&Self)) {
+        LINES.take();
+        theirs(self);
+        let their_lines = plain(LINES.take());
         let mut errands = std::mem::take(&mut self.errands);
+        let mut world = self.world();
         ours(&mut errands, &mut world);
         let lines = plain(std::mem::take(&mut world.lines));
         self.errands = errands;
@@ -1438,7 +1466,6 @@ impl Both<'_> {
     fn act(&mut self, random: &mut Random) -> &'static str {
         let (game, actor, process) = (self.game, self.actor(), self.process);
         let is_high = facts().closeness == Closeness::High;
-        let is_near = facts().closeness.is_near();
         match random.below(if is_high { 15 } else { 11 }) {
             0..3 => {
                 self.both(
@@ -1465,37 +1492,7 @@ impl Both<'_> {
                 self.evaluate("ask", false, begins_anew, |errands, world| errands.ask_to_look(begins_anew, world));
                 "ask"
             }
-            6 | 7 => {
-                let (made, theirs) = self.make(random);
-                let remembers = random.below(2) == 0;
-                let is_created = random.below(4) > 0;
-                let priority = if random.below(2) == 0 && is_near { Priority::First } else { Priority::Replaces };
-                self.both(
-                    "give",
-                    |errands, world| {
-                        if remembers {
-                            errands.remember(world);
-                        }
-                        errands.give(made, priority, is_created, world);
-                    },
-                    |_| {
-                        if remembers {
-                            call!(game, 0x1_40e2_bb90, fn(Object, Object), process, actor);
-                        }
-                        call!(
-                            game,
-                            0x1_40d9_6c70,
-                            fn(Object, Object, bool, bool, bool),
-                            actor,
-                            theirs,
-                            priority == Priority::First,
-                            is_created,
-                            false
-                        );
-                    },
-                );
-                "give"
-            }
+            6 | 7 => self.give(random),
             8 => {
                 let keeps_talking = random.below(2) == 0;
                 self.both(
@@ -1558,6 +1555,41 @@ impl Both<'_> {
                 "listen"
             }
         }
+    }
+
+    /// Gives somebody a package that the game made.
+    fn give(&mut self, random: &mut Random) -> &'static str {
+        let (game, actor, process) = (self.game, self.actor(), self.process);
+        let is_near = facts().closeness.is_near();
+        let (made, theirs) = self.make(random);
+        let remembers = random.below(2) == 0;
+        let is_created = random.below(4) > 0;
+        let priority = if random.below(2) == 0 && is_near { Priority::First } else { Priority::Replaces };
+        self.both(
+            "give",
+            |errands, world| {
+                if remembers {
+                    errands.remember(world);
+                }
+                errands.give(made, priority, is_created, world);
+            },
+            |_| {
+                if remembers {
+                    call!(game, 0x1_40e2_bb90, fn(Object, Object), process, actor);
+                }
+                call!(
+                    game,
+                    0x1_40d9_6c70,
+                    fn(Object, Object, bool, bool, bool),
+                    actor,
+                    theirs,
+                    priority == Priority::First,
+                    is_created,
+                    false
+                );
+            },
+        );
+        "give"
     }
 
     fn evaluate(
@@ -1654,7 +1686,7 @@ fn default_list() -> Link<FormList> {
 fn giving_aliases() -> Vec<&'static AliasGifts> {
     let quests = records().forms.quests.iter();
     let gifts = quests.flat_map(|quest| &quest.data.aliases).map(|alias| &alias.gifts);
-    gifts.filter(|gifts| gifts.packages.len() > 1 || gifts.special_packages.enters_combat.is_some()).collect()
+    gifts.filter(|gifts| !gifts.packages.is_empty() || gifts.special_packages != SpecialPackages::default()).collect()
 }
 
 /// People of the owner's game live through made-up days.
@@ -1698,4 +1730,157 @@ fn people_have_the_same_packages() {
         }
     }
     assert!(saved > 1000 && happened.values().all(|&count| count > 100), "{saved} {happened:?}");
+}
+
+/// The packages in a `BSScrapArray`.
+fn packages_in(array: Object) -> Vec<FormId> {
+    let (packages, count): (Object, u32) = (read(array, 8), read(array, 0x18));
+    (0..count as usize).map(|place| id_of(read(packages, place * 8))).collect()
+}
+
+/// People have the same packages for each moment, and would have begun the same while nobody looked.
+#[test]
+#[ignore = "needs private/kit and private/data"]
+fn moments_and_missed_days_have_the_same_packages() {
+    const SPECIAL: [(Occasion, usize); 6] = [
+        (Occasion::Spectacle, 0x1_405b_37d0),
+        (Occasion::Corpse, 0x1_405b_3830),
+        (Occasion::GuardWarning, 0x1_405b_3890),
+        (Occasion::Combat, 0x1_405b_38f0),
+        (Occasion::FollowerOrder, 0x1_405b_3950),
+        (Occasion::Elevator, 0x1_405b_3970),
+    ];
+    const MISSED: usize = 0x1_40d8_ca80;
+    const MAKE_ARRAY: usize = 0x1_40dd_fe40;
+    const LAST_TIME: usize = 0x50;
+    const CHANGE: usize = 0x1_40e2_a5f0;
+
+    let game = made_up_game();
+    let forms = &records().forms;
+    // Those with something to miss.
+    let must_complete = |package: &Link<Package>| {
+        let flags = forms.get(*package).map_or(0, |package| package.data.flags);
+        Flags::from_bits_retain(flags).contains(Flags::MUST_COMPLETE)
+    };
+    let all = forms.people.iter().filter(|person| !person.data.packages.is_empty());
+    let (busy, others): (Vec<_>, Vec<_>) = all.partition(|person| person.data.packages.iter().any(must_complete));
+    // The plugin has few lists for special moments, so people get any lists of packages for these.
+    let is_package = |link: &Link<Any>| forms.packages.get(link.id).is_some();
+    let lists = forms.lists.iter().filter(|list| list.data.forms.iter().flatten().any(is_package));
+    let lists: Vec<_> = lists.map(|list| Link::new(list.id)).collect();
+    let any_lists = |random: &mut Random| {
+        let mut list = || (random.below(3) > 0).then(|| lists[random.below(lists.len() as u32) as usize]);
+        SpecialPackages {
+            default: None,
+            spectator: list(),
+            sees_body: list(),
+            guard_warns: list(),
+            enters_combat: list(),
+            follower_order: list(),
+            elevator: list(),
+        }
+    };
+    let gifts = giving_aliases();
+    let (mut found, mut missed_ones) = ([0; 6], 0);
+    for number in 0..500 {
+        let random = &mut Random::new(number + 1);
+        let people = if random.below(3) == 0 { &others } else { &busy };
+        let mut person = people[random.below(people.len() as u32) as usize].data.clone();
+        person.special_packages = any_lists(random);
+        let person: &Person = Box::leak(Box::new(person));
+        let aliases = (0..random.below(4)).map(|_| {
+            let mut gifts = gifts[random.below(gifts.len() as u32) as usize].clone();
+            gifts.special_packages = if random.below(2) == 0 { any_lists(random) } else { SpecialPackages::default() };
+            &*Box::leak(Box::new(gifts))
+        });
+        let aliases = aliases.collect();
+        KNOWN.with_borrow_mut(|known| known.retain(|&id, _| id < 0xff00_0000 && !THINGS.contains(&id)));
+        let both = Both::new(&game, person, aliases, Closeness::Low);
+        let record: Object = read(both.actor(), field::BASE);
+        for _ in 0..25 {
+            let (day, hour) = (1 + random.below(30), random.between(0.0, 24.0));
+            let weekday = Weekday::ALL[random.below(7) as usize];
+            let now = schedule::Moment { month: 1 + random.below(12) as u8, day: day as u8, weekday, hour };
+            let facts = any_facts(random, now, Closeness::Low, false);
+            both.set(facts);
+            let forms = &both.theirs.records.forms;
+            let world = both.world();
+            for ((occasion, address), found) in SPECIAL.into_iter().zip(&mut found) {
+                let theirs = call!(game, address, fn(Object, Object) -> Object, record, both.actor());
+                let ours = world.choose(Some(occasion), &DoneToday::default());
+                assert_eq!(ours.map_or(FormId(0), |link| link.id), id_of(theirs), "{occasion:?} {facts:?}");
+                *found += u32::from(theirs != 0);
+            }
+
+            // They have one of the packages from an alias or of their own, or none.
+            let candidates =
+                Candidates { forms, aliases: &both.aliases, person: both.record, default: Some(default_list()) };
+            let given = both.aliases.iter().flat_map(|gifts| gifts.packages.iter().flatten().map(|link| link.id));
+            let own = both.record.packages.iter().map(|link| link.id);
+            let all: Vec<_> = given.chain(own).filter(|&id| forms.packages.get(id).is_some()).collect();
+            let current = all.get(random.below(all.len() as u32 + 1) as usize).copied();
+            let theirs = current.map_or(0, |id| both.theirs.package(id));
+            call!(game, CHANGE, fn(Object, Object, Object), both.process, theirs, both.actor());
+            let current = current.map(|id| Chosen::Record(Link::new(id)));
+
+            let back = random.below(40) as u8;
+            let (mut day, mut month, mut year) = (now.day, now.month, 77);
+            for _ in 0..back {
+                if day > 1 {
+                    day -= 1;
+                } else {
+                    day = 28;
+                    (month, year) = if month > 1 { (month - 1, year) } else { (12, year - 1) };
+                }
+            }
+            let packed = (year as u32) << 13 | u32::from(month) << 9 | u32::from(day);
+            write(both.process, LAST_TIME, packed);
+            let array = room(8);
+            call!(game, MAKE_ARRAY, fn(Object) -> Object, array);
+            call!(game, MISSED, fn(Object, Object), both.actor(), array);
+
+            let from = Date { year, month, day, hour: 0 };
+            let until = Date { year: 77, month: now.month, day: now.day, hour: now.hour as u8 };
+            let ours = missed(&candidates.missable(current.as_ref()), from, until, weekday);
+            // What they do now was not missed.
+            let ours = ours.iter().map(|package| package.id);
+            let ours: Vec<_> = ours.filter(|&id| current.as_ref().is_none_or(|current| current.id() != id)).collect();
+            assert_eq!(ours, packages_in(array), "{from:?} {until:?} {weekday:?} {current:?}");
+            missed_ones += ours.len();
+        }
+    }
+    assert!(missed_ones > 100 && found.iter().all(|&count| count > 100), "{missed_ones} {found:?}");
+}
+
+/// What people did on other days is forgotten at the same time, and some of today, too.
+#[test]
+#[ignore = "needs private/kit and private/data"]
+fn the_same_packages_count_as_done() {
+    const ADD: usize = 0x1_40da_6e10;
+    const FORGET: usize = 0x1_4008_bc20;
+    let game = made_up_game();
+    let person = records().forms.people.iter().next().unwrap();
+    KNOWN.with_borrow_mut(|known| known.retain(|id, _| !THINGS.contains(id)));
+    let mut both = Both::new(&game, &person.data, Vec::new(), Closeness::Low);
+    let random = &mut Random::new(3);
+    let now = schedule::Moment { month: 1, day: 1, weekday: Weekday::Monday, hour: 1.0 };
+    both.set(any_facts(random, now, Closeness::Low, false));
+    let packages: Vec<_> = records().packages.keys().copied().collect();
+    let (mut kept, mut forgotten) = (0, 0);
+    for _ in 0..3000 {
+        let day = random.below(3) as u8;
+        if random.below(4) > 0 {
+            let package = packages[random.below(packages.len() as u32) as usize];
+            both.errands.done_today.add(package, day);
+            call!(game, ADD, fn(Object, Object, u8), both.actor(), both.theirs.package(package), day);
+        } else {
+            let before = both.errands.done_today.iter().count();
+            both.errands.done_today.forget_old(day, &records().forms);
+            let after = both.errands.done_today.iter().count();
+            call!(game, FORGET, fn(Object, u8), read(both.actor(), field::EXTRA), day);
+            (kept, forgotten) = (kept + after, forgotten + before - after);
+        }
+        assert_eq!(both.our_state().done_today, both.their_state().done_today);
+    }
+    assert!(kept > 100 && forgotten > 100, "{kept} {forgotten}");
 }
