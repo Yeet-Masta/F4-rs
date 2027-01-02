@@ -133,6 +133,13 @@ fn people_wait_as_long() {
         game.replace(LEVEL, level as *const c_void);
         game.replace(MOVES, is_moving as *const c_void);
     }
+    // SAFETY: the signature is that of the original, and what it makes has the time there.
+    let begins: f32 = unsafe {
+        const NEW: usize = 0x1_406b_e200;
+        GameForm { address: game.function::<unsafe extern "win64" fn() -> usize>(NEW)() }.get(8)
+    };
+    assert_eq!(Wait::default().seconds_left, begins);
+
     let mut finished = 0;
     for seed in 1..2000 {
         let mut random = Random::new(seed);

@@ -34,6 +34,8 @@ settings! {
         falloff: f32 = Game("fRangingComfortZoneFalloffDistanceSC", 64.0),
         /// How many seconds they stay with a waypoint while the leader moves.
         patience: f32 = Game("fRangingRetainCurrentWaypointTimeoutSC", 1.5),
+        /// How near to a waypoint is near enough, in game units.
+        near_enough: f32 = Game("fRangingGoalRadiusSC", 32.0),
         /// How many frames they look ahead to see where the leader will be.
         foresight: f32 = Game("fAIRangeWaypointVelocityFactor", 2.0),
     }
@@ -78,6 +80,9 @@ pub trait Surroundings {
     fn is_on_screen(&mut self, position: Vec3) -> bool;
 }
 
+/// How fast people go to a waypoint at most, in the measure of [speeds](super::speed).
+pub const MOST_SPEED: f32 = 2.5;
+
 /// What decides to which waypoint somebody goes.
 #[derive(Clone, Copy, Debug)]
 pub struct Scene {
@@ -100,7 +105,7 @@ pub enum Choice {
     Nowhere,
     /// To the same one as before.
     Same,
-    /// To this one.
+    /// To this one, until they are [near enough](Scoring::near_enough), and not faster than [`MOST_SPEED`].
     New(Waypoint),
 }
 

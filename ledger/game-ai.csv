@@ -10697,7 +10697,7 @@ address,status,rust_path,note
 0x140e28200,todo,,
 0x140e28240,todo,,
 0x140e282a0,todo,,
-0x140e28af0,todo,,
+0x140e28af0,ported,f4_ai::packages::tree::go_on,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x140e28d10,todo,,
 0x140e28f10,dropped,,nothing in the executable refers to it
 0x140e28f80,todo,,

@@ -54,8 +54,8 @@ struct Scene {
 enum Did {
     /// Looked for a way to this place.
     Go(Vec3),
-    /// Went to the chosen waypoint.
-    GoToWaypoint,
+    /// Went to the chosen waypoint, until it was so near.
+    GoToWaypoint(f32),
     Turn,
     Stop,
     LookAtLeader,
@@ -285,8 +285,9 @@ unsafe extern "win64" fn look_for_way(_: usize, _: usize, place: usize) {
     did(Did::Go(position_of(place)));
 }
 
-unsafe extern "win64" fn go_to_waypoint(_: usize, _: usize) {
-    did(Did::GoToWaypoint);
+/// Stands for `Actor::BuildRequest`.
+unsafe extern "win64" fn go_to_waypoint(_: usize, _: usize, _: usize, near_enough: f32) {
+    did(Did::GoToWaypoint(near_enough));
 }
 
 unsafe extern "win64" fn turn(_: usize) {
@@ -391,7 +392,7 @@ pub(crate) fn prepare(game: &mut Game) {
         (0x1_4000_d790, set_pointer as _),
         (0x1_4002_0560, set_pointer as _),
         (0x1_40da_f390, look_for_way as _),
-        (0x1_40da_e310, go_to_waypoint as _),
+        (0x1_40da_ef70, go_to_waypoint as _),
         (0x1_40da_e940, turn as _),
         (0x1_40da_eda0, stop as _),
         (0x1_40e4_53e0, look_at as _),
@@ -406,7 +407,7 @@ pub(crate) fn prepare(game: &mut Game) {
         // SAFETY: the functions here have the signatures of those that they replace, or ignore the rest of them.
         unsafe { game.replace(address, function) };
     }
-    for address in [0x1_40e3_b410, 0x1_4001_78d0, 0x1_40da_ef70] {
+    for address in [0x1_40e3_b410, 0x1_4001_78d0, 0x1_40da_e310] {
         // SAFETY: as above. What they do does not matter here: the timer of idle animations, the speed and the request.
         unsafe { game.replace(address, nothing as *const c_void) };
     }
@@ -660,6 +661,7 @@ struct Range {
 /// Where the state has its parts.
 const WAYPOINT: usize = 0x78;
 const REQUEST: usize = 0xa0;
+const SPEEDS: usize = 0xa8;
 const MODE: usize = 0xc0;
 const PASTIME: usize = 0xc4;
 const SOLUTION: usize = 0xc8;
@@ -824,13 +826,16 @@ fn people_choose_the_same_waypoints() {
                 ours.choose(&scene, waypoints.iter().flatten(), &mut Sights(seed))
             };
             let is_guided: bool = theirs.call(&game, GUIDE);
-            let goes = scene(|scene| scene.did == [Did::GoToWaypoint]);
+            let goes = scene(|scene| scene.did == [Did::GoToWaypoint(scoring.near_enough)]);
             let what = format!("seed {seed} at {now}: {choice:?} {is_at_waypoint} {has_failed}, {scoring:?}");
             assert_eq!(is_guided, choice != Choice::Nowhere, "{what}");
             assert_eq!(goes, matches!(choice, Choice::New(_)), "{what}");
             if let Choice::New(waypoint) = choice {
                 assert_eq!(theirs.get::<[f32; 3]>(WAYPOINT), waypoint.position, "{what}");
                 assert_eq!(theirs.get::<u32>(WAYPOINT + 0x10), waypoint.flags, "{what}");
+                // SAFETY: what is remembered has the speeds there.
+                let speed: f32 = unsafe { GameForm { address: theirs.get(SPEEDS) }.get(0x1c) };
+                assert_eq!(speed, waypoints::MOST_SPEED);
             }
             let kind = match choice {
                 Choice::Nowhere => "nowhere",

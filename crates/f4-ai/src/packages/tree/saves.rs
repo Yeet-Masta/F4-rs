@@ -1,6 +1,6 @@
 //! How far somebody is with a package, in saves.
 
-use f4_formats::Result;
+use f4_formats::{Error, Result};
 use f4_forms::package::{ProcedureName, Step, StepKind, StepOrder};
 use f4_save::{Reader, Writer};
 
@@ -160,16 +160,27 @@ impl<S> Progress<S> {
     ///
     /// If the data is broken.
     pub fn load<K: Keeper<State = S>>(keeper: &K, reader: &mut Reader<'_>) -> Result<Option<Self>> {
+        /// No package has so many groups in each other. Broken data could have any number.
+        const MOST_LEVELS: u32 = 64;
+        Self::load_below(MOST_LEVELS, keeper, reader)
+    }
+
+    /// Reads a step that can have so many levels of others below it.
+    fn load_below<K: Keeper<State = S>>(levels: u32, keeper: &K, reader: &mut Reader<'_>) -> Result<Option<Self>> {
+        let Some(below) = levels.checked_sub(1) else {
+            // The reader of saves does not say where it is.
+            return Err(Error::Invalid { position: 0, problem: "too many groups of steps in each other".into() });
+        };
         let length: u16 = reader.read()?;
         let name = reader.bytes(length.into())?;
         // Names in the game are the same in capitals.
         let is = |other: &str| name.eq_ignore_ascii_case(other.as_bytes());
         Ok(Some(if is(names::SEQUENCE) {
-            Self::Sequence(Current::load(keeper, reader)?)
+            Self::Sequence(Current::load_below(below, keeper, reader)?)
         } else if is(names::STACKED) {
-            Self::Stacked(Current::load(keeper, reader)?)
+            Self::Stacked(Current::load_below(below, keeper, reader)?)
         } else if is(names::RANDOM) {
-            let current = Current::load(keeper, reader)?;
+            let current = Current::load_below(below, keeper, reader)?;
             let order = (0..load_count(reader)?).map(|_| reader.read()).collect::<Result<_>>()?;
             Self::Random { current, order }
         } else if is(names::SIMULTANEOUS) {
@@ -177,7 +188,7 @@ impl<S> Progress<S> {
             for _ in 0..load_count(reader)? {
                 let place = reader.read()?;
                 // The original keeps those without a name, and crashes when it goes on with them.
-                running.extend(Self::load(keeper, reader)?.map(|progress| (place, progress)));
+                running.extend(Self::load_below(below, keeper, reader)?.map(|progress| (place, progress)));
             }
             Self::Simultaneous(running)
         } else {
@@ -227,8 +238,8 @@ impl<S> Current<S> {
         writer.bytes(self.place.to_le_bytes());
     }
 
-    fn load<K: Keeper<State = S>>(keeper: &K, reader: &mut Reader<'_>) -> Result<Self> {
-        let progress = Progress::load(keeper, reader)?.map(Box::new);
+    fn load_below<K: Keeper<State = S>>(levels: u32, keeper: &K, reader: &mut Reader<'_>) -> Result<Self> {
+        let progress = Progress::load_below(levels, keeper, reader)?.map(Box::new);
         Ok(Self { progress, place: reader.read()? })
     }
 }
@@ -265,5 +276,44 @@ impl HoldPosition {
     pub fn load(world: &impl Surroundings, reader: &mut Reader<'_>) -> Result<Self> {
         let mut area = || Area::load(world, reader);
         Ok(Self { hold: area()?, preferred: area()?, until_engaged: area()? })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_formats::Result;
+    use f4_save::{FormNumbers, Reader, Writer};
+
+    use super::{Keeper, Progress, Remembered};
+
+    /// Remembers nothing but the kind.
+    struct Kinds;
+
+    impl Keeper for Kinds {
+        type State = Remembered;
+
+        fn kind(&self, state: &Remembered) -> Remembered {
+            *state
+        }
+        fn save(&self, _: &Remembered, _: &mut Writer<'_>) {}
+        fn load(&self, kind: Remembered, _: &mut Reader<'_>) -> Result<Remembered> {
+            Ok(kind)
+        }
+    }
+
+    fn load(data: &[u8]) -> Result<Option<Progress<Remembered>>> {
+        Progress::load(&Kinds, &mut Reader::new(data, &FormNumbers::default(), 68))
+    }
+
+    #[test]
+    fn names_are_the_same_in_capitals_and_unknown_ones_are_nothing() {
+        assert_eq!(load(b"\x04\0wAiT").unwrap(), Some(Progress::Procedure(Remembered::Wait)));
+        assert_eq!(load(b"\x04\0Jump").unwrap(), None);
+        assert_eq!(load(b"\0\0").unwrap(), None);
+    }
+
+    #[test]
+    fn groups_without_an_end_are_an_error() {
+        assert!(load(&b"\x08\0Sequence".repeat(100_000)).is_err());
     }
 }
