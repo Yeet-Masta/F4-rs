@@ -1,11 +1,12 @@
-//! The same bodies and joints in a world of the game and in one of ours. Nothing touches, so that only joints push.
+//! The same bodies and joints in a world of the game and in one of ours. Nothing touches, so that only joints push, but for
+//! [`Twins::that_touch`].
 
 use std::ffi::c_void;
 
 use f4_core::maths::Transform;
 use f4_oracle::{game::Game, shading::Memory};
 use f4_physics::{
-    BodyKey, Change, Drive, Engine, Layers, METER, Physics, Pose, System, SystemKey, Velocity,
+    BodyKey, Change, Drive, Engine, Filter, Layers, METER, Physics, Pose, System, SystemKey, Velocity,
     engine::{Space, joint::Held},
 };
 use f4_scene::collision;
@@ -13,6 +14,7 @@ use glam::{Mat3, Quat, Vec3};
 use slotmap::Key;
 
 use crate::{
+    files::{self, Known},
     original::{Collision, Columns, Number, World, vector},
     samples::Sample,
 };
@@ -31,7 +33,6 @@ pub struct Twins<'a> {
 #[derive(Clone, Copy, Debug)]
 pub struct State {
     pub center: Vec3,
-    pub axes: Quat,
     pub velocity: Vec3,
     pub spin: Vec3,
 }
@@ -54,8 +55,8 @@ fn filter() -> *const c_void {
     object.as_ptr().cast()
 }
 
-/// A world of the game for one thread, in which nothing comes to rest or touches.
-fn world(game: &Game) -> World<'_> {
+/// A world of the game for one thread, in which nothing comes to rest, and where either everything touches or nothing.
+fn world(game: &Game, touches: bool) -> World<'_> {
     const ALLOCATOR: usize = 0x30;
     const IS_MULTITHREADED: usize = 0x50;
     const GRAVITY: usize = 0x60;
@@ -74,7 +75,9 @@ fn world(game: &Game) -> World<'_> {
         settings.set(IS_MULTITHREADED, false);
         settings.set(COMES_TO_REST, false);
         settings.set(GRAVITY, vector(gravity));
-        settings.set(FILTER, filter());
+        if !touches {
+            settings.set(FILTER, filter());
+        }
         let layers = Box::leak(Memory::new());
         game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41dc_daf0)(layers);
         settings.set(BROAD_PHASE, &raw const *layers);
@@ -130,10 +133,24 @@ impl<'a> Twins<'a> {
     /// The same with only one of its joints.
     pub fn with_joint(game: &'a Game, sample: &Sample, joint: usize, rotation: Quat) -> Self {
         let mut ours = collision::system(&sample.data).unwrap();
-        ours.joints = vec![ours.joints[joint].clone()];
+        ours.joints = vec![ours.joints[joint]];
         let theirs = Collision::load(game, &sample.data);
         keep_joint(theirs, joint);
         Self::with(game, ours, theirs, rotation)
+    }
+
+    /// The same as [`Self::new`], but bodies collide, also those that a joint holds together.
+    pub fn that_touch(game: &'a Game, sample: &Sample, rotation: Quat) -> Self {
+        let ours = collision::system(&sample.data).unwrap();
+        let mut twins = Self::start(game, &ours, Collision::load(game, &sample.data), rotation, true);
+        for body in twins.bodies() {
+            twins.ours.change(body, Change::Filter(Filter::default()));
+        }
+        let known = Known::read(&sample.data);
+        for (&place, corners) in known.corners() {
+            twins.ours.contacts_mut().know_corners(files::shape(&ours, place), corners.clone());
+        }
+        twins
     }
 
     /// Lets the motors of ours pull the first body of the only joint to where it is turned so against the second one.
@@ -153,11 +170,15 @@ impl<'a> Twins<'a> {
         for body in &mut system.bodies {
             body.filter.is_off = true;
         }
+        Self::start(game, &system, collision, rotation, false)
+    }
+
+    fn start(game: &'a Game, system: &System, collision: Collision, rotation: Quat, touches: bool) -> Self {
         let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
         let mut ours = Engine::with_one_cell(layers, Space { size: 2000.0 * METER, ..Space::EXTERIOR });
-        let mut theirs = world(game);
+        let mut theirs = world(game, touches);
         let place = Transform { rotation: Mat3::from_quat(rotation), translation: Vec3::ZERO, scale: 1.0 };
-        let system = ours.add(&system, &place);
+        let system = ours.add(system, &place);
         add(&mut theirs, collision, Pose { position: Vec3::ZERO, rotation });
         Self { ours, theirs, system }
     }
@@ -182,13 +203,8 @@ impl<'a> Twins<'a> {
         let ours = self.ours.motion(body).unwrap();
         let theirs = self.theirs.motion(self.theirs.body(number(body)).motion);
         [
-            State { center: ours.center, axes: ours.axes, velocity: ours.velocity, spin: ours.spin },
-            State {
-                center: theirs.center.vector(),
-                axes: theirs.axes.rotation(),
-                velocity: theirs.velocity.vector(),
-                spin: theirs.spin.vector(),
-            },
+            State { center: ours.center, velocity: ours.velocity, spin: ours.spin },
+            State { center: theirs.center.vector(), velocity: theirs.velocity.vector(), spin: theirs.spin.vector() },
         ]
     }
 

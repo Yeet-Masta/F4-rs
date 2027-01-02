@@ -123,7 +123,7 @@ fn a_hundred_steps_end_where_the_game_does() {
     let game = game();
     let mut random = Random::new(21);
     let mut all = Vec::new();
-    for kind in [samples::BALL, samples::HINGE, samples::LIMITED_HINGE, samples::LIMB, samples::SLIDER, samples::ROD] {
+    for kind in samples::KINDS {
         all.extend(samples::with(kind, 3).iter().map(|sample| run(&game, sample, &mut random)));
     }
     for (at, near, strays) in [(0, 1e-5, 0.02), (1, 1e-3, 0.06)] {

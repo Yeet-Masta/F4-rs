@@ -23,6 +23,7 @@ pub const LIMITED_HINGE: &str = "hkpLimitedHingeConstraintData";
 pub const LIMB: &str = "hkpRagdollConstraintData";
 pub const SLIDER: &str = "hkpPrismaticConstraintData";
 pub const ROD: &str = "hkpStiffSpringConstraintData";
+pub const KINDS: [&str; 6] = [BALL, HINGE, LIMITED_HINGE, LIMB, SLIDER, ROD];
 /// What moves a joint by itself, and what lets one break.
 pub const MOTOR: &str = "hkpPositionConstraintMotor";
 pub const BREAKABLE: &str = "hknpBreakableConstraintData";

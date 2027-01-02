@@ -3,10 +3,7 @@
 use std::f32::consts::FRAC_PI_2;
 
 use f4_core::random::Random;
-use f4_oracle::{
-    game::{Game, game},
-    shading::Memory,
-};
+use f4_oracle::{game::game, shading::Memory};
 use f4_physics::{Joint, METER, body::Limit};
 use f4_scene::collision;
 use glam::{Mat3, Quat, Vec3};

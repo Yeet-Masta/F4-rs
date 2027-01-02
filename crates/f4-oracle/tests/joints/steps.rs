@@ -2,6 +2,8 @@
 
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
+use f4_physics::Shape;
+use f4_scene::collision;
 use glam::{Quat, Vec3};
 
 use crate::{
@@ -117,4 +119,41 @@ fn sliders_hold_as_in_the_game() {
 #[ignore = "needs the game's executable and its archives"]
 fn rods_hold_as_in_the_game() {
     compare(&game(), &samples::with(samples::ROD, 1), 4).check();
+}
+
+/// Joined bodies overlap in many files, so their joint pulls one way and their contact pushes the other way. Who comes
+/// last in a round wins.
+///
+/// Only half of the bodies have to be the same. Where wide sides overlap, we put their four points in another order than
+/// the game or take others of them, and as the joint presses them together all the time, that shows. With the order of the
+/// game, the speeds are the same. Skeletons are left out, as their bones are so deep in each other that a millionth of a
+/// radian changes the speeds in the game itself by a meter a second.
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn joints_hold_what_touches_as_in_the_game() {
+    /// Of these shapes, a file says all that contacts need.
+    fn is_simple(shape: &Shape) -> bool {
+        matches!(shape, Shape::Sphere { .. } | Shape::Convex { .. })
+    }
+    const MOST_BODIES: usize = 4;
+
+    let fits = |sample: &Sample| {
+        let bodies = collision::system(&sample.data).unwrap().bodies;
+        bodies.len() <= MOST_BODIES && bodies.iter().all(|body| is_simple(&body.shape))
+    };
+    let game = game();
+    let mut random = Random::new(31);
+    let mut differences = Differences::default();
+    let mut touched = 0;
+    for kind in samples::KINDS {
+        for sample in samples::with(kind, usize::MAX).iter().filter(|sample| fits(sample)) {
+            let mut twins = Twins::that_touch(&game, sample, any_turn(&mut random));
+            compare_twins(&mut twins, &mut random, &mut differences);
+            touched += twins.ours.contacts().found().len();
+        }
+    }
+    assert!(touched > 20, "only {touched} contacts");
+    let halves = [differences.velocities, differences.spins, differences.centers].map(|mut all| below(&mut all, 0.5));
+    println!("half differ by less than {halves:?}");
+    assert!(halves[0] < 1.5e-4 && halves[1] < 2e-3 && halves[2] < 5e-6, "{halves:?}");
 }
