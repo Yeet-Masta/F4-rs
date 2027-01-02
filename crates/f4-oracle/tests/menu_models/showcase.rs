@@ -52,6 +52,9 @@ struct Both<'a> {
     ours: Showcase<usize>,
     /// How many were shown.
     count: usize,
+    /// How much more errors count that are in the angle that a thing took over. A thing that stands nearly upright has
+    /// angles that change much with the smallest turn.
+    spread: f32,
 }
 
 /// A thing for both.
@@ -91,7 +94,7 @@ impl<'a> Both<'a> {
         let at = Vec2::new(part(random), part(random));
         ours.spot = Spot { at, distance: 0.5 + part(random) };
         call!(game, 0x1_4128_b630, fn(Address, &Vec3, bool), manager, &at.extend(ours.spot.distance), true);
-        Self { game, manager, ours, count: 0 }
+        Self { game, manager, ours, count: 0, spread: 1.0 }
     }
 
     /// Lets both show something.
@@ -133,7 +136,8 @@ impl<'a> Both<'a> {
         let bounds = self.ours.shown().unwrap().bounds();
         // Each step adds the errors of calculating with places that far away.
         let reach = place.distance(bounds.center) + bounds.radius;
-        let tolerance = place.length() * 2e-5 + reach * 1e-4 + 1e-3;
+        let turned = 1e-4 * self.spread;
+        let tolerance = place.length() * 2e-5 + reach * turned + 1e-3;
         if !ours.translation.abs_diff_eq(place, tolerance) {
             let mut theirs = f4_core::maths::Sphere::default();
             call!(self.game, 0x1_4128_e9b0, fn(usize, &mut f4_core::maths::Sphere), model, &mut theirs);
@@ -148,7 +152,7 @@ impl<'a> Both<'a> {
         assert!(ours.translation.abs_diff_eq(place, tolerance), "{}: {} {place}", about(), ours.translation);
         // The game has a quick and rough function for angles, which it needs to turn a thing as the last one.
         for (ours, theirs) in ours.rotation.to_cols_array_2d().into_iter().zip(axes) {
-            assert!(Vec3::from(ours).abs_diff_eq(theirs, 1e-4), "{}: {ours:?} {theirs}", about());
+            assert!(Vec3::from(ours).abs_diff_eq(theirs, turned), "{}: {ours:?} {theirs}", about());
         }
         assert_eq!(ours.scale, scale, "{}", about());
     }
@@ -218,6 +222,8 @@ impl<'a> Both<'a> {
             0 => {
                 call!(self.game, 0x1_4128_be80, fn(Address), self.manager);
                 self.ours.keep_turn();
+                let up = self.ours.transform().unwrap().rotation.x_axis.z;
+                self.spread = (self.spread / (1.0 - up * up).max(1e-4).sqrt()).min(100.0);
                 "being shown, turned as the last one"
             }
             1 => {
@@ -225,7 +231,10 @@ impl<'a> Both<'a> {
                 self.ours.keep_place();
                 "being shown in the place of the last one"
             }
-            _ => "being shown",
+            _ => {
+                self.spread = 1.0;
+                "being shown"
+            }
         }
     }
 }

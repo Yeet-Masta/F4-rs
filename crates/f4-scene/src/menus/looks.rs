@@ -52,8 +52,8 @@ pub fn exhibit<'a>(id: FormId, sex: Sex, forms: &'a Forms, exists: impl Fn(&str)
     Some(Exhibit { path, swap, color, preview, can_turn, shows_count })
 }
 
-/// What is shown for a form. Magic has a thing for this, and a book without a text may have one.
-fn stand_in(id: FormId, forms: &Forms) -> Option<FormId> {
+/// What is shown for a form. Magic has a thing for this, and so has a book without a text, or it is not shown.
+pub fn stand_in(id: FormId, forms: &Forms) -> Option<FormId> {
     match forms.type_of(id)? {
         Spell::TAG => Some(forms.spells.get(id)?.data.menu_object?.id),
         MagicEffect::TAG => Some(forms.magic_effects.get(id)?.data.menu_object?.id),

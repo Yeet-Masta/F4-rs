@@ -5,5 +5,5 @@ mod looks;
 
 pub use self::{
     extent::{extent, scabbard},
-    looks::{Exhibit, exhibit, first_person_path},
+    looks::{Exhibit, exhibit, first_person_path, stand_in},
 };

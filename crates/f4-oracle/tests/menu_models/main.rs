@@ -4,7 +4,6 @@
 //! The game makes its own `Interface3D::Renderer` and `Inventory3DManager` here, and loads the owner's meshes itself.
 //! Nothing is drawn.
 
-#[cfg(any())]
 mod choice;
 mod items;
 mod lock;

@@ -1,14 +1,14 @@
 //! The owner's forms that menus can show, and their meshes.
 
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     fs,
     sync::LazyLock,
 };
 
 use f4_formats::{
     nif::Nif,
-    plugin::{self, Header, Item, Items, Record, Tag},
+    plugin::{self, Fields, Header, Item, Items, Record, Tag},
 };
 use f4_forms::{
     FormId, Forms,
@@ -24,8 +24,18 @@ const WANTED: [&[u8; 4]; 16] = [
     b"SCOL", b"MSTT", b"SPEL", b"MGEF",
 ];
 
-/// The forms of the official plugins.
-pub static FORMS: LazyLock<Forms> = LazyLock::new(|| {
+/// A record of a plugin with its number in the game, without what scripts and translators need.
+pub struct Raw {
+    pub tag: Tag,
+    /// The number that it has in its plugin.
+    pub id: u32,
+    pub flags: u32,
+    pub version: u16,
+    pub data: Vec<u8>,
+}
+
+/// The records of the official plugins in their order.
+static RECORDS: LazyLock<Vec<(Plugin, Vec<Raw>)>> = LazyLock::new(|| {
     let is_official = |name: &str| ADD_ONS.iter().chain([&MAIN]).any(|other| name.eq_ignore_ascii_case(other));
     let mut contents = HashMap::new();
     let mut found = Vec::new();
@@ -39,28 +49,56 @@ pub static FORMS: LazyLock<Forms> = LazyLock::new(|| {
         }
     }
     let order = LoadOrder::new(found, &[], "").unwrap();
+    let read = |plugin: &Plugin| {
+        let mut records = Vec::new();
+        keep(plugin::read(&contents[&plugin.name]).unwrap().1, &mut records);
+        // The texts are in the records, where these say that they are not.
+        (Plugin { header: Header::default(), ..plugin.clone() }, records)
+    };
+    order.plugins().iter().map(read).collect()
+});
+
+/// The forms of the official plugins.
+pub static FORMS: LazyLock<Forms> = LazyLock::new(|| {
     let mut forms = Forms::default();
-    for plugin in order.plugins() {
-        let mut wanted = [&b"TES4"[..], &[0; 20]].concat();
-        keep(plugin::read(&contents[&plugin.name]).unwrap().1, &mut wanted);
-        // The texts are not there, and nobody needs them: each has its number in place of it.
-        let plugin = Plugin { header: Header::default(), ..plugin.clone() };
-        forms.load(&plugin, &wanted, None).unwrap();
+    for (plugin, records) in &*RECORDS {
+        let mut contents = [&b"TES4"[..], &[0; 20]].concat();
+        for Raw { tag, id, flags, version, data } in records {
+            contents.extend(tag.0);
+            let head = [data.len() as u32, *flags, *id, 0, (*version).into()];
+            contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
+            contents.extend(data);
+        }
+        forms.load(plugin, &contents, None).unwrap();
     }
     forms
 });
 
-fn keep(items: Items<'_>, wanted: &mut Vec<u8>) {
+/// The last record of each form of these types.
+pub fn last_records(tags: &[&[u8; 4]]) -> BTreeMap<FormId, (&'static Plugin, &'static Raw)> {
+    let all = RECORDS.iter().flat_map(|(plugin, records)| records.iter().map(move |record| (plugin, record)));
+    let wanted = all.filter(|(_, record)| tags.iter().any(|tag| record.tag == Tag(**tag)));
+    wanted.map(|(plugin, record)| (plugin.form_id(record.id), (plugin, record))).collect()
+}
+
+fn keep(items: Items<'_>, wanted: &mut Vec<Raw>) {
     for item in items {
         match item.unwrap() {
             Item::Group(group) => keep(group.items, wanted),
             Item::Record(record) if WANTED.iter().any(|tag| record.tag == Tag(**tag)) => {
                 let data = record.data().unwrap();
-                wanted.extend(record.tag.0);
-                let flags = record.flags & !Record::COMPRESSED;
-                let head = [data.len() as u32, flags, record.id, 0, record.version.into()];
-                wanted.extend(head.iter().flat_map(|number| number.to_le_bytes()));
-                wanted.extend(&*data);
+                let fields = Fields::new(&data).map(Result::unwrap).flat_map(|field| match &field.tag.0 {
+                    b"VMAD" => Vec::new(),
+                    // Only whether there is a text matters. A plugin has its number, or 0.
+                    b"DESC" if field.data.iter().all(|&byte| byte == 0) => b"DESC\x01\0\0".to_vec(),
+                    b"DESC" | b"FULL" => [&field.tag.0[..], b"\x05\0Text\0"].concat(),
+                    _ => {
+                        let size = u16::try_from(field.data.len()).expect("no large field is needed here");
+                        [&field.tag.0[..], &size.to_le_bytes(), field.data].concat()
+                    }
+                });
+                let (tag, id, flags) = (record.tag, record.id, record.flags & !Record::COMPRESSED);
+                wanted.push(Raw { tag, id, flags, version: record.version, data: fields.collect() });
             }
             Item::Record(_) => {}
         }
