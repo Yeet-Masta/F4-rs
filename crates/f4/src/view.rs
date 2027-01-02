@@ -46,7 +46,7 @@ use self::{
     card::Card,
     load::{Game, WindowSettings},
     mover::Mover,
-    script::{Hidden, Keys},
+    script::{Windowless, Keys},
     viewer::{Tools, Viewer},
     window::Walk,
 };
@@ -140,7 +140,7 @@ const SIZE: [u32; 2] = [1280, 720];
 
 /// Draws a cell into a `.bmp` file.
 pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()> {
-    hidden(out, wish, |out, _, screen| {
+    without_window(out, wish, |out, _, screen| {
         screen.write(file)?;
         screen.viewer.report(out)
     })
@@ -158,7 +158,7 @@ pub struct Script<'a> {
 pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Result<()> {
     let list = fs::read_to_string(script.keys).with_context(|| script.keys.display().to_string())?;
     let steps = script::read(&list)?;
-    hidden(out, wish, |out, running, screen| {
+    without_window(out, wish, |out, running, screen| {
         let costs = script::follow(&steps, running, screen, script.pictures)?;
         writeln!(out, "{costs}")?;
         screen.viewer.report(out)?;
@@ -168,10 +168,10 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
 }
 
 /// Begins a game without a window, draws its first picture, and does something with both.
-fn hidden<W: Write, R>(
+fn without_window<W: Write, R>(
     out: &mut W,
     wish: &Wish<'_>,
-    action: impl FnOnce(&mut W, &mut Running, &mut Hidden<'_, '_, '_, '_>) -> Result<R>,
+    action: impl FnOnce(&mut W, &mut Running, &mut Windowless<'_, '_, '_, '_>) -> Result<R>,
 ) -> Result<R> {
     let game = load(out, &wish.options)?;
     let mut running = wish.begin(out, &game)?;
@@ -183,7 +183,7 @@ fn hidden<W: Write, R>(
     thread::scope(|scope| {
         let tools = Tools { game: &game, people: &people, card: &card, groups: &groups, guest };
         let mut viewer = Viewer::new(scope, tools, SIZE)?;
-        let mut screen = Hidden::new(&mut viewer, &card);
+        let mut screen = Windowless::new(&mut viewer, &card);
         running.frame(0.0, &mut Keys::default(), &mut screen)?;
         action(out, &mut running, &mut screen)
     })

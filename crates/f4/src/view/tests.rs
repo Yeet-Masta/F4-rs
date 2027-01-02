@@ -28,7 +28,7 @@ impl Drop for NoSettings {
 fn play<R>(
     name: &str,
     (cell, from): (&str, Option<[f32; 5]>),
-    action: impl FnOnce(&mut Running, &mut Hidden<'_, '_, '_, '_>) -> R,
+    action: impl FnOnce(&mut Running, &mut Windowless<'_, '_, '_, '_>) -> R,
 ) -> R {
     let folder = NoSettings::new(name);
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/data");
@@ -39,14 +39,16 @@ fn play<R>(
         language: None,
     };
     let wish = Wish { options, cell, from, hour: None, guest: None };
-    hidden(&mut Vec::new(), &wish, |_, running, screen| Ok(action(running, screen))).unwrap()
+    without_window(&mut Vec::new(), &wish, |_, running, screen| Ok(action(running, screen))).unwrap()
 }
 
 /// What is around the player, by cell: the numbers of things in the world, and how much of what there is to draw.
 type Around = BTreeMap<Place, (Vec<FormId>, [usize; 9])>;
 
-fn around(running: &Running, screen: &Hidden<'_, '_, '_, '_>) -> Around {
+fn around(running: &Running, screen: &Windowless<'_, '_, '_, '_>) -> Around {
     let cells = &running.engine.cells;
+    let is_loaded = |place| cells.nearby().is_loaded(place);
+    assert!(screen.viewer.places().all(is_loaded), "the viewer keeps a cell that is gone");
     let seen = screen.viewer.census().into_iter().map(|(place, drawn)| {
         let id = |&key: &ReferenceKey| running.engine.references.get(key).map(|reference| reference.id());
         let mut things: Vec<_> = cells.contents(place).iter().filter_map(id).collect();
@@ -64,7 +66,7 @@ fn place_of(running: &Running) -> [f32; 5] {
 
 /// Lets time go on until everything around the player is there. Outside, they go to the middle of the square that they
 /// are in, as the cells only follow half a cell behind a border.
-fn arrive(running: &mut Running, screen: &mut Hidden<'_, '_, '_, '_>) {
+fn arrive(running: &mut Running, screen: &mut Windowless<'_, '_, '_, '_>) {
     if running.engine.cells.nearby().room().is_none() {
         let place = &mut running.viewpoint.place;
         let middle = (place.truncate() / Cell::SIZE).floor() + 0.5;

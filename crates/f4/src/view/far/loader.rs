@@ -185,6 +185,9 @@ impl Loader {
 }
 
 impl Workshop<'_> {
+    /// Everything stays for as long as one is in this world, so there are no visits to tell apart.
+    const ONLY_VISIT: u64 = 0;
+
     fn work(&self, job: Job) -> Done {
         match job {
             Job::Block(block) => Done::Block(block, self.block(block)),
@@ -256,7 +259,7 @@ impl Workshop<'_> {
         let make = || self.read_texture(slot, &name);
         // Without a file, each slot has another substitute.
         let key = if self.game.installed.files.exists(&name) { name.clone() } else { format!("{slot:?}") };
-        self.textures.get((key, slot.has_colors()), 0, make)
+        self.textures.get((key, slot.has_colors()), Self::ONLY_VISIT, make)
     }
 
     fn read_texture(&self, slot: Slot, name: &str) -> TextureView {
@@ -284,7 +287,8 @@ impl Workshop<'_> {
         let origin = grass::origin(site.cell);
         let grown = growths.into_iter().map(|growth| {
             let sort = growth.grass;
-            let model = self.models.get(sort.id, 0, || self.grass_model(sort).map(Arc::new).map_err(Arc::new));
+            let make = || self.grass_model(sort).map(Arc::new).map_err(Arc::new);
+            let model = self.models.get(sort.id, Self::ONLY_VISIT, make);
             let patches = growth.patches.iter().map(|patch| {
                 let plants: Vec<_> = patch.plants.iter().map(Plant::numbers).collect();
                 Patch::new(&self.device, &plants, patch.middle, patch.half_size)

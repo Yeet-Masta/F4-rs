@@ -94,7 +94,7 @@ impl Hardware for Keys {
 }
 
 /// Draws pictures that nobody sees, unless they are asked for.
-pub struct Hidden<'v, 'scope, 'env, 'a: 'scope> {
+pub struct Windowless<'v, 'scope, 'env, 'a: 'scope> {
     pub viewer: &'v mut Viewer<'scope, 'env, 'a>,
     pub card: &'a Card,
     /// The last picture.
@@ -105,7 +105,7 @@ pub struct Hidden<'v, 'scope, 'env, 'a: 'scope> {
     frame: Measured,
 }
 
-impl<'v, 'scope, 'env, 'a: 'scope> Hidden<'v, 'scope, 'env, 'a> {
+impl<'v, 'scope, 'env, 'a: 'scope> Windowless<'v, 'scope, 'env, 'a> {
     /// Nothing is drawn yet.
     pub fn new(viewer: &'v mut Viewer<'scope, 'env, 'a>, card: &'a Card) -> Self {
         let (processor, frame) = (Duration::ZERO, Measured::begin());
@@ -121,7 +121,7 @@ impl<'v, 'scope, 'env, 'a: 'scope> Hidden<'v, 'scope, 'env, 'a> {
     }
 }
 
-impl Screen for Hidden<'_, '_, '_, '_> {
+impl Screen for Windowless<'_, '_, '_, '_> {
     type Error = anyhow::Error;
 
     fn show(&mut self, picture: &Picture<'_>) -> Result<()> {
@@ -136,7 +136,7 @@ impl Screen for Hidden<'_, '_, '_, '_> {
 
 /// Does what a list says, with a fixed number of frames for each second and as fast as somebody would play. Says how
 /// long they took. Pictures go into a folder.
-pub fn follow(steps: &[Step], game: &mut Game, screen: &mut Hidden<'_, '_, '_, '_>, pictures: &Path) -> Result<Costs> {
+pub fn follow(steps: &[Step], game: &mut Game, screen: &mut Windowless<'_, '_, '_, '_>, pictures: &Path) -> Result<Costs> {
     const FRAMES: f32 = 60.0;
     let (mut keys, mut costs) = (Keys::default(), Costs::default());
     for step in steps {

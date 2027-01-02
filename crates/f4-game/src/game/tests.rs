@@ -23,7 +23,10 @@ use f4_platform::{
     },
     settings::{SettingsFiles, current::CurrentSettings},
 };
-use f4_world::cells::{CellRecords, Change, Place};
+use f4_world::{
+    Clock, TimeStamp,
+    cells::{CellRecords, Change, Place},
+};
 use glam::Vec3;
 
 use super::Game;
@@ -34,6 +37,7 @@ use crate::{
 };
 
 const WORLD: u32 = 0x900;
+const OTHER_WORLD: u32 = 0x910;
 const ROOM: u32 = 0xa00;
 const DOOR: u32 = 0x802;
 const CRATE: u32 = 0x803;
@@ -45,6 +49,10 @@ const IN_ROOM: [f32; 3] = [100.0, 0.0, 0.0];
 /// Where one comes out of each door, and the way that one looks then, which is away from it.
 const EXITS: [[f32; 4]; 2] = [[5900.0, 2000.0, 500.0, -FRAC_PI_2], [200.0, 0.0, 0.0, FRAC_PI_2]];
 const FRAC_PI_2: f32 = std::f32::consts::FRAC_PI_2;
+/// Doors that nobody takes who wants to go into the house: one that is switched off and one of another world, which are
+/// before it, and one that is a little behind it. They lead to where one comes out of the house.
+const WRONG_DOORS: [(u32, [f32; 3]); 3] =
+    [(0xc02, [5900.0, 2000.0, 500.0]), (0xc03, [5900.0, 2000.0, 500.0]), (0xc04, [6040.0, 2000.0, 500.0])];
 
 const W: i32 = 0x57;
 const E: i32 = 0x45;
@@ -82,12 +90,18 @@ fn thing(id: u32, base: u32, [x, y, z]: [f32; 3], others: &[Vec<u8>]) -> Vec<u8>
     record(b"REFR", id, &[&[field(b"NAME", &base.to_le_bytes())], others, &[place]].concat())
 }
 
-/// A door that leads to another one.
-fn door(which: usize, place: [f32; 3]) -> Vec<u8> {
-    let [x, y, z, heading] = EXITS[which];
+/// A door that leads to another one, and where one comes out of it.
+fn door(id: u32, place: [f32; 3], other: u32, [x, y, z, heading]: [f32; 4]) -> Vec<u8> {
     let exit = numbers(&[x, y, z, 0.0, 0.0, heading]);
-    let leads = field(b"XTEL", &[&DOORS[1 - which].to_le_bytes()[..], &exit, &[0; 8]].concat());
-    thing(DOORS[which], DOOR, place, &[leads])
+    let leads = field(b"XTEL", &[&other.to_le_bytes()[..], &exit, &[0; 8]].concat());
+    thing(id, DOOR, place, &[leads])
+}
+
+/// The same record of something that is not there at first.
+fn switched_off(mut record: Vec<u8>) -> Vec<u8> {
+    const FLAGS: usize = 8;
+    record[FLAGS..][..4].copy_from_slice(&0x800_u32.to_le_bytes());
+    record
 }
 
 /// A cell with what is always there, and with the rest.
@@ -114,16 +128,25 @@ fn plugin() -> Vec<u8> {
         square(number + 0x100, [x, y], &[], &[thing(number, CRATE, [place[0], place[1], 0.0], &[])])
     });
     let squares: Vec<_> = squares.collect();
-    let persistent = square(0x901, [0, 0], &[door(0, HOUSE)], &[]);
-    let blocks = group(0, 4, &[group(0, 5, &squares)]);
+    let [off, elsewhere, behind] = WRONG_DOORS.map(|(id, place)| door(id, place, DOORS[0], EXITS[0]));
+    let house = door(DOORS[0], HOUSE, DOORS[1], EXITS[0]);
+    let persistent = square(WORLD + 1, [0, 0], &[switched_off(off), house, behind], &[]);
+    let other_persistent = square(OTHER_WORLD + 1, [0, 0], &[elsewhere], &[]);
+    let world = |id| record(b"WRLD", id, &[field(b"DATA", &[0])]);
+    let worlds = [
+        world(WORLD),
+        group(WORLD, 1, &[persistent, group(0, 4, &[group(0, 5, &squares)])]),
+        world(OTHER_WORLD),
+        group(OTHER_WORLD, 1, &[other_persistent]),
+    ];
     let inside = thing(0xe00, CRATE, [0.0; 3], &[]);
-    let room = cell(ROOM, &[field(b"DATA", &[1, 0])], &[door(1, IN_ROOM)], &[inside]);
+    let room = cell(ROOM, &[field(b"DATA", &[1, 0])], &[door(DOORS[1], IN_ROOM, DOORS[0], EXITS[1])], &[inside]);
     [
         record(b"TES4", 0, &[]),
         top_group(b"DOOR", &[record(b"DOOR", DOOR, &[])]),
         top_group(b"MISC", &[record(b"MISC", CRATE, &[])]),
         top_group(b"CELL", &[group(0, 2, &[group(0, 3, &[room])])]),
-        top_group(b"WRLD", &[record(b"WRLD", WORLD, &[field(b"DATA", &[0])]), group(WORLD, 1, &[persistent, blocks])]),
+        top_group(b"WRLD", &worlds),
     ]
     .concat()
 }
@@ -294,10 +317,16 @@ fn a_frame_goes_through_its_stages_in_their_order() {
 #[test]
 fn a_menu_stops_time_and_the_player_but_not_the_keys() {
     let mut play = Play::at(2000.0);
-    play.frame(&[W, T]);
+    play.frame(&[W]);
     assert_eq!((play.seen.viewpoint.place.x, play.seen.seconds), (2040.0, 0.1));
+    let begun = TimeStamp::from_now(-0.1, Clock::default());
+    assert_eq!(begun.elapsed(play.game.engine.clock), 0.2);
+    // A minute is 20 in the game, and 2,000 with T.
+    let hours = |seconds: f32| seconds * 20.0 / 3600.0;
+    assert!((play.game.calendar.hour - 12.0 - hours(0.1)).abs() < 1e-5);
+    play.frame(&[T]);
+    assert!((play.game.calendar.hour - 12.0 - hours(0.2 + 0.1 * 99.0)).abs() < 1e-5);
     let (clock, calendar) = (play.game.engine.clock, play.game.calendar);
-    assert!(calendar.hour > 12.0);
 
     play.game.pace = Pace::Paused;
     play.frame(&[W, T, E, ESCAPE]);
@@ -316,7 +345,8 @@ fn cells_come_in_the_frame_after_the_player_moved() {
     play.frame(&[]);
     assert_eq!(loaded(&play.seen.changes), [[0; 2]; 0]);
     play.frame(&[W, LEFT_SHIFT]);
-    assert!(play.seen.viewpoint.place.x > 6144.0);
+    // Running is 3,200 in a second, and a frame has a tenth of one.
+    assert_eq!(play.seen.viewpoint.place.x, 6143.0 + 320.0);
     assert_eq!((loaded(&play.seen.changes), play.seen.has_arrived), (Vec::new(), false));
     play.frame(&[]);
     assert_eq!(loaded(&play.seen.changes), [-2, -1, 0, 1, 2].map(|y| [3, y]));
@@ -326,9 +356,16 @@ fn cells_come_in_the_frame_after_the_player_moved() {
 
 #[test]
 fn a_door_leads_into_a_room_and_out_again() {
-    // The house is a little to the east.
-    let mut play = Play::at(HOUSE[0] - 200.0);
+    // The house is a little to the east, and at first too far away.
+    let mut play = Play::at(HOUSE[0] - 300.0);
+    play.frame(&[E]);
     play.frame(&[]);
+    play.game.viewpoint.place.x = HOUSE[0] - 200.0;
+    play.frame(&[]);
+    assert!(!play.seen.has_arrived);
+    for (wrong, _) in WRONG_DOORS {
+        assert!(play.game.engine.references.key(FormId(wrong)).is_some(), "{wrong:x} is not in the world");
+    }
     let outside = play.around();
     play.frame(&[E]);
     assert!(!play.seen.has_arrived, "one is behind the door when the next frame begins");
@@ -367,5 +404,5 @@ fn who_walks_far_has_the_same_around_them_as_who_begins_there() {
     assert_eq!(other.around(), expected);
     // What was left is out of the world too, but for some cells in case one comes back.
     let count = play.game.engine.references.iter().count();
-    assert!(count <= 47 + DOORS.len(), "{count} things are still there");
+    assert!(count <= 47 + DOORS.len() + WRONG_DOORS.len(), "{count} things are still there");
 }

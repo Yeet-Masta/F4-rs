@@ -181,6 +181,12 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         self.around.seen().map(|(place, scenery)| (place, scenery.census())).collect()
     }
 
+    /// All cells of which there is something, or will be.
+    #[cfg(test)]
+    pub fn places(&self) -> impl Iterator<Item = Place> {
+        self.around.places()
+    }
+
     /// What there is to see, in words, and what could not be drawn as it should be.
     pub fn report(&self, out: &mut impl std::io::Write) -> Result<()> {
         writeln!(out, "{}", self.around.summary())?;

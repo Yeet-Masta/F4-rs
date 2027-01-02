@@ -180,8 +180,7 @@ impl<'a> Around<'a> {
                 Change::Detached(place) => self.show(*place, false),
                 Change::Unloaded { place, .. } => {
                     let gone = self.cells.remove(place).and_then(|cell| cell.scenery);
-                    let oldest = self.cells.values().map(|cell| cell.visit).min().unwrap_or(self.last_visit + 1);
-                    _ = self.tasks.send(Task::PutAway(gone, oldest));
+                    self.put_away(gone);
                 }
             }
         }
@@ -206,8 +205,15 @@ impl<'a> Around<'a> {
                 cell.scenery = Some(scenery);
                 self.collect_lamps();
             }
-            None => _ = self.tasks.send(Task::PutAway(Some(scenery), 0)),
+            None => self.put_away(Some(scenery)),
         }
+    }
+
+    /// Lets others take something from the graphics card that is gone, and forget what only that needed.
+    fn put_away(&self, gone: Option<Box<Scenery<'a>>>) {
+        let oldest = self.cells.values().map(|cell| cell.visit).min().unwrap_or(self.last_visit + 1);
+        // Without anybody left to do it, all goes at once anyway.
+        _ = self.tasks.send(Task::PutAway(gone, oldest));
     }
 
     /// Waits until everything is ready that the player can see.
@@ -237,6 +243,12 @@ impl<'a> Around<'a> {
     pub fn seen(&self) -> impl Iterator<Item = (Place, &Scenery<'a>)> {
         let attached = self.cells.iter().filter(|(_, cell)| cell.is_attached);
         attached.filter_map(|(&place, cell)| Some((place, cell.scenery.as_deref()?)))
+    }
+
+    /// All cells of which there is something, or will be.
+    #[cfg(test)]
+    pub fn places(&self) -> impl Iterator<Item = Place> {
+        self.cells.keys().copied()
     }
 
     /// The lamps of all of that, and the pictures in front of them.
