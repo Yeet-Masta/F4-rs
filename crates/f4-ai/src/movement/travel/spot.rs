@@ -18,7 +18,7 @@ pub struct Stance {
     pub moves: Moves,
     /// How high the water is at which they are, if they are in it. Then triangles at the surface count, too.
     pub water: Option<f32>,
-    /// How far above and below them a triangle can be.
+    /// How far below and above them a triangle can be.
     pub reach: [f32; 2],
 }
 
@@ -46,7 +46,7 @@ pub trait Ground {
     fn surface(&self, spot: &Spot) -> Option<Surface>;
 
     /// Tells a mesh that is loaded from the same one after it was loaded again. Nothing if it is not loaded.
-    fn loading(&self, mesh: Link<Navigation>) -> Option<u32>;
+    fn loading(&self, mesh: Link<Navigation>) -> Option<u64>;
 }
 
 /// What is known about where somebody stands.
@@ -54,7 +54,7 @@ pub trait Ground {
 pub struct KnownSpot {
     spot: Spot,
     /// What [`Ground::loading`] said about its mesh.
-    loading: Option<u32>,
+    loading: Option<u64>,
 }
 
 impl KnownSpot {

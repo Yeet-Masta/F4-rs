@@ -10,6 +10,7 @@
 mod join;
 mod nearby;
 mod room;
+mod stand;
 
 use std::collections::VecDeque;
 

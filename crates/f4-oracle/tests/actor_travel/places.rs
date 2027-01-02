@@ -748,8 +748,8 @@ impl Ground for Scene {
         })
     }
 
-    fn loading(&self, mesh: Link<Navigation>) -> Option<u32> {
-        (mesh.id.0 != 3).then_some(self.generation as u32)
+    fn loading(&self, mesh: Link<Navigation>) -> Option<u64> {
+        (mesh.id.0 != 3).then_some(self.generation as u64)
     }
 }
 

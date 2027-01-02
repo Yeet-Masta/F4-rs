@@ -388,7 +388,7 @@ fn people_get_to_where_they_can_stand() {
 /// One triangle at height 0 that has room for everybody below 200.
 struct Triangle {
     surface: Surface,
-    loading: u32,
+    loading: u64,
     searches: std::cell::Cell<u32>,
 }
 
@@ -410,7 +410,7 @@ impl Ground for Triangle {
         Some(self.surface)
     }
 
-    fn loading(&self, _: Link<Navigation>) -> Option<u32> {
+    fn loading(&self, _: Link<Navigation>) -> Option<u64> {
         Some(self.loading)
     }
 }

@@ -13,19 +13,31 @@
 //! | [`leap`] | Being put to another place at once, alone or with everybody who belongs to somebody |
 //! | [`safe_place`] | A place where one can stand, for who was put somewhere |
 //! | [`spot`] | On which triangle somebody stands |
+//! | [`land`] | The answers to both of these questions, and more, from the meshes that are loaded |
+//! | [`line`] | Who waits for a path, and for whom it is |
+//! | [`ahead`] | Looking for the next path while somebody is still on the last one |
+//! | [`exits`] | Where somebody can begin who gets up from furniture |
+//! | [`landing`] | Markers in a world at which those who fly come down |
+//! | [`papers`] | Requests and paths in saves |
 //! | [`on_mesh`] | Walking without the physics, far away |
 //! | [`facing`] | Whether somebody looks at another one |
 //! | [`jail`] | Followers of a player who goes to jail |
 
+pub mod ahead;
 pub mod crash;
 pub mod doors;
+pub mod exits;
 pub mod facing;
 pub mod flight;
 pub mod goer;
 pub mod jail;
+pub mod land;
+pub mod landing;
 pub mod leap;
+pub mod line;
 pub mod news;
 pub mod on_mesh;
+pub mod papers;
 pub mod safe_place;
 pub mod spot;
 #[cfg(test)]
