@@ -79,6 +79,11 @@ impl Basket {
         self.chosen.iter().fold(0, |sum, chosen| sum.wrapping_add(chosen.caps))
     }
 
+    /// Whether a merchant with so many caps can pay all that the player would get.
+    pub fn can_be_paid(&self, caps: u32) -> bool {
+        i64::from(caps) >= -i64::from(self.owed())
+    }
+
     fn find(&self, owner: Side, object: FormId) -> Option<&Chosen> {
         self.chosen.iter().find(|chosen| chosen.owner == owner && chosen.object == object)
     }

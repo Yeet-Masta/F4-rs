@@ -32,13 +32,16 @@ The game's own menus and ours run side by side, each in its own movie of the sam
 | `dialogue::talk_looks_the_same` | Talks with 30 random steps each: answers, looks, keys, mouse, gamepad, camera, success. The messages are made by the game's `DialogueMenuUtils` | 96 talks | 1,920 talks |
 | `conversation::talks_go_the_same` | Talks with 100 random steps each among five people in three scenes. Every field of the game's `MenuTopicManager` is compared after each step, and every call in its order | 800 talks | 16,000 talks, which are 1.6 million steps |
 
-`F4_ALL_PEOPLE=1` makes twenty times as many, and `F4_FROM=<n>` begins at another seed. Together the three take about 25 seconds in debug. Twelve tests without the game are in `barter/tests.rs` and `dialogue/tests.rs`.
+`F4_ALL_PEOPLE=1` makes twenty times as many, and `F4_FROM=<n>` begins at another seed. Together the three take about 25 seconds in debug. Sixteen tests without the game are in `barter/tests.rs` and `dialogue/tests.rs`.
 
 Places can differ by two 20ths of a pixel. The movie calculates them from the width of a text, and the sum depends on how often it did.
 
 ### Planted errors
 
-PLANTED
+22 different ones, one at a time, in all parts.
+
+- **19 were found** at once: 5 in trade, 6 in the menu for talking, 8 in who talks with whom.
+- **3 showed gaps, and have a test now** that finds them (without the game, in `barter/tests.rs`): a deal in which both sides are worth the same, a merchant who has exactly the caps that they owe, and a player who has exactly what is missing for an investment.
 
 ### What the test found in the first version
 
@@ -68,7 +71,6 @@ PLANTED
 - **Cues and no calls into people**, as `f4-ui` must not know `f4-gameplay`.
 - **A new `Conversation` for each save**. The original clears the old one and leaves some fields as they were.
 - **Kept, although odd:** the card of something in the basket shows the price of the other direction. A frame in which the player turns to somebody still asks whether they could see the one before.
-- **One line in a file of another task:** `hud_frame/marks.rs` had a needless borrow, for which Clippy stopped the build of this branch.
 - **Visibility only** in `menus/container/menu.rs`, `menus/container.rs`, `container/access.rs` (`Side` can be a key) and `items/list.rs`. `kind_with_lists` is the former body of `container::kind`.
 
 ## Rows for CHANGES.md

@@ -76,6 +76,23 @@ fn a_player_who_buys_pays() {
     assert_eq!(deeds(basket, [9, 9]), [Deed::Buy { object: CUP, stacks: vec![(0, 1)] }, Deed::Pay(5)]);
 }
 
+#[test]
+fn an_even_deal_needs_no_caps() {
+    let mut basket = Basket::default();
+    change(&mut basket, Way::In, Side::Container, 1);
+    change(&mut basket, Way::In, Side::Player, 1);
+    let cup = || vec![(0, 1)];
+    let both = [Deed::Buy { object: CUP, stacks: cup() }, Deed::Sell { object: CUP, stacks: cup() }];
+    assert_eq!(deeds(basket, [9, 9]), both);
+}
+
+#[test]
+fn a_merchant_can_give_their_last_cap() {
+    let mut basket = Basket::default();
+    change(&mut basket, Way::In, Side::Player, 1);
+    assert_eq!([4, 5, 6].map(|caps| basket.can_be_paid(caps)), [false, true, true]);
+}
+
 /// The original still takes the caps for things that it forgets when the player invests.
 #[test]
 fn what_is_given_up_costs_nothing() {

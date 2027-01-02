@@ -432,8 +432,7 @@ impl BarterMenu {
             "Cancel" => self.ask(Question::Leave, reach),
             "XButton" => {
                 if self.is_set(reach, "isValidTrade") {
-                    let has_enough =
-                        i64::from(reach.engine.purse(Side::Container).caps) >= -i64::from(self.basket.owed());
+                    let has_enough = self.basket.can_be_paid(reach.engine.purse(Side::Container).caps);
                     self.ask(if has_enough { Question::Agree } else { Question::AgreeToLess }, reach);
                 }
             }
