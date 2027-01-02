@@ -1,6 +1,6 @@
 # 2-hud-compass: compass, crosshair, hits, and the view through a scope (U5c)
 
-Slice 12 (`hud-compass`) of `2-map-interface.md`. **No new dependency.** Begun at `claude/2-ui-hud`, as the brief asks, and no later train was merged before the end.
+Slice 12 (`hud-compass`) of `2-map-interface.md`. **No new dependency.** Begun at `claude/2-ui-hud`, as the brief asks, and no later train was merged. `main` came in at the end, for the pull request.
 
 ## Result
 
@@ -53,6 +53,7 @@ What is not there yet comes in through these:
 
 ## Mods
 
+- **FallUI's HUD runs the same** under the game's `HUDMenu` and under ours with these three parts as well: 50 series. As `2-ui-hud.md` says, `f4_oracle::imports` needs `_ftime64` and `GetTimeZoneInformation` for it, which I added for that run only.
 - Every path that the movie of the game has is asked for once, and if it is missing that piece is left out.
 - The fade of a `Panel` only touches the clip at the place of the part, as HUDFramework needs it. `CompassBar_mc` keeps the color of the HUD, and so does what hangs in it. `CrosshairBase_mc` gets the transparency of `fCrosshairAlphaPercent`.
 - Movies get `requestedState` and `requestedRadius` of `CrosshairBase_mc`, and the classes `CompassMarkerWidget`, `DirectionMarkerWidget` and `FloatingTarget` are made by name.
@@ -76,7 +77,16 @@ All C1, profiles `exe` and `base`. `hud_compass` takes 3 seconds in debug.
 | `the_menu_behaves_the_same`, `weapons_sound_the_same` | The constructor of the menu; all 64 sets of the six keywords |
 | `ui_names::markers_say_the_same` | Now with random settings for the two distances, after `InitializeMarkerDistances` |
 
-@@PLANTED@@
+**Planted errors:** 44, one at a time. 40 were found at once. The other four got past at first, and each is found now: a distance of just 100 that is written, sixteen places instead of fifteen, a crosshair for somebody who rides, and an arrow that stays a millisecond longer. For them, the tests got two chosen series of steps, 250 places around the player, and times that are just over when a frame comes.
+
+| Examples | Found by |
+|---|---|
+| A direction wraps the wrong way; something is not at the edge but beyond it | `directions_are_at_the_same_places` |
+| A marker changes its place with another one; a picture stays; the whole compass is colored | `the_hud_does_the_same` and the one for the cockpit |
+| Eleven places are looked at in a frame; hostility does not go on | `the_same_things_are_on_the_compass` |
+| The camera looks the wrong way behind itself; the left edge is taken away only once | `the_camera_sees_the_same`, `the_crosshair_is_as_wide` |
+| Explosives are not sorted; an old arrow stays beside the new one | `the_same_explosives_are_near`, `arrows_show_the_same_hits` |
+| A fade that was given up counts; the camera does not go back | `both_menus_look_through_the_scope` |
 
 **What the comparison found in the first version:** pictures of places stood on the wrong line, a direction more than half a turn to the left was some last bits beside the original's, and the decompiled source calls a keyword "enemy of a quest" that is the default object `QMLO`, "Quest Marker Location": such a target is shown as a place.
 
@@ -130,7 +140,7 @@ dropped	nobody registers for events: the modes come with each call	0x140a30eb0 0
 - No picture was compared, and nothing was drawn. **The glass on which the scope is drawn** (`Interface3D`, in the constructor of `ScopeMenu`) is for who draws menus onto models. The menu only says that its surface is the model `ScopeMenu`.
 - The button bar of the scope's movie: ours takes it over, and the game's was left out of the comparison. Bars are compared in `scaleform`.
 - Who steadies a weapon: that the original hears only of keys that go down or up is taken from how all menus hear of them.
-- Movies of mods were not run with these parts. Their names were compared with the list in `2-ui-hud.md`.
+- HUDFramework inside of a HUD. What it relies on is in the list in `2-ui-hud.md`, and holds.
 - The HUD inside of our own `Stack`, and in Ruffle.
 
 ## Slices that should follow
