@@ -168,6 +168,14 @@ fn any_people(known: &'static Known, case: &Case, random: &mut Random) -> Vec<(L
     }
     for place in 0..if case.has_two { 2 } else { 1 } {
         change_at_random(known, (case.race, case.sexes[place]), case.people[place], random);
+        let head: Address = get(case.people[place], 0x248);
+        if random.below(4) == 0 && !head.is_null() {
+            // A color that is not for hair, so that the menu does not find it.
+            let colors = &case.head(known, case.sexes[place]).hair_colors;
+            let is_other = |color: &&f4_forms::Form<_>| colors.iter().all(|other| other.id != color.id);
+            let color = known.forms.colors.iter().find(is_other).unwrap();
+            set(head, 0, known.loaded.address(color.id));
+        }
     }
     presets
 }

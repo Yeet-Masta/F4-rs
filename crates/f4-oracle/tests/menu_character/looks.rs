@@ -236,7 +236,7 @@ fn move_mouse_to(ours: &mut Ours<Engine>, theirs: &mut Theirs, place: [f32; 2]) 
     );
 }
 
-/// Turns the camera around the body with the mouse.
+/// Turns the camera around the body with the mouse, and changes how the body is built with a stick.
 fn go_around_body(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, random: &mut Random) -> String {
     const FACE: u32 = 1;
     const BODY: u32 = 2;
@@ -257,6 +257,7 @@ fn go_around_body(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Cloc
     let places = [(); 2].map(|()| [random.below(1920) as f32, random.below(1080) as f32]);
     for place in places {
         move_mouse_to(ours, theirs, place);
+        ours.engine.sticks.push(Stick::Left([(); 2].map(|()| random.signed_unit() * 8.0)));
         frame(ours, theirs, clock, LAST);
     }
     press_mouse(ours, theirs, clock, 1);
@@ -367,6 +368,17 @@ fn any_pick(random: &mut Random) -> Pick {
     }
 }
 
+/// What is under the cursor if it is on the brows, if there are some.
+fn pick_of_brows(ours: &Ours<Engine>, case: &Case) -> Option<Pick> {
+    /// What the tints of brows are for, as in `Region::tint_slot`.
+    const BROWS: u16 = 23;
+
+    let sex = case.sexes[ours.engine.person];
+    let brows = known().regions(case.race)[sex].iter().find(|region| region.tint_slot == Some(BROWS))?.id;
+    let mapping = looks::Mapping::read(known().mapping(case.race, sex), |region| region == brows);
+    (0..256).find(|shade| mapping.region_of_shade(*shade) == Some(brows)).map(Pick::Face)
+}
+
 fn aim_at(ours: &mut Ours<Engine>, case: &Case, pick: Pick) {
     scene(|scene| scene.pick = pick);
     ours.engine.picked = Some(pick);
@@ -383,13 +395,18 @@ fn change_and_go_back(
     case: &Case,
     random: &mut Random,
 ) -> String {
-    let pick = if random.below(3) == 0 { Pick::Eyes } else { any_pick(random) };
+    // By the numbers of `Work`.
+    let work = random.below(8) as usize;
+    let pick = match random.below(3) {
+        0 => Pick::Eyes,
+        // What is chosen there is a tint, and no shape.
+        1 if work == 7 => pick_of_brows(ours, case).unwrap_or_default(),
+        _ => any_pick(random),
+    };
     aim_at(ours, case, pick);
     frame(ours, theirs, clock, LAST);
     let region = Value::Unsigned(ours.engine.region.unwrap_or(u32::MAX));
     let [amount, place] = [Value::Number(f64::from(random.unit())), Value::Unsigned(random.below(8))];
-    // By the numbers of `Work`.
-    let work = random.below(8) as usize;
     let (function, mut arguments) = [
         ("WeightPointChange", vec![amount.clone(), amount.clone()]),
         ("ChangeBoneRegionAxis", vec![region.clone(), Value::Unsigned(random.below(9)), amount.clone()]),
@@ -450,7 +467,7 @@ fn change_while_loading(
         ["ChangeBeard", "ChangeHairStyle", "ChangeHairColor", "ChangeColor", "ChangePresetIntensity"];
 
     let mut done = String::new();
-    let mut is_loading = |ours: &mut Ours<Engine>, is_loading| {
+    let is_loading = |ours: &mut Ours<Engine>, is_loading| {
         ours.engine.scene.is_loading = is_loading;
         scene(|scene| scene.is_loading = is_loading);
     };

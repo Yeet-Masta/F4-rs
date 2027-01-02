@@ -15,7 +15,9 @@ use super::{
     Axis, Change, Choices, Editor, HeadPlace, Host, Mapping, Mode, Named, Opening, Pick, Pose, Question, Redraw,
     Region, Repeating, Stick, Turning, Work, answered,
     choices::{Shape, Shapes, Tints, slot},
-    kind, opening,
+    kind,
+    lists::Feature,
+    opening,
 };
 use crate::{
     Movie,
@@ -198,6 +200,9 @@ fn what_does_not_exist_changes_nothing() {
     editor.set_skin(0);
     editor.set_face_part(0, 0, 1.0);
     assert_eq!((editor.looks.clone(), editor.take_redraws(true, false)), (original, Vec::new()));
+    // The movie gets the last color if somebody has another one.
+    editor.looks.hair_color = Some(Link::new(FormId(99)));
+    assert_eq!((editor.hair_color(), editor.chosen(Feature::HairColor)), (None, Some(1)));
 }
 
 #[test]

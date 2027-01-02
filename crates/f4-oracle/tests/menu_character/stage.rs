@@ -346,7 +346,8 @@ impl Movie for Talkative<'_> {
         self.movie.member(object, name)
     }
     fn set_member(&mut self, object: &Object, name: &str, value: Value) {
-        if object.number() != self.root.number() {
+        // Only setters that are known to call are worth it: for all of them, this would take too long.
+        if object.number() != self.root.number() && name != "selectedIndex" {
             self.movie.set_member(object, name, value);
             return;
         }

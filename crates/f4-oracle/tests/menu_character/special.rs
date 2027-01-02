@@ -7,7 +7,7 @@ use std::{
 
 use f4_core::{name::Name, random::Random};
 use f4_ui::{
-    Value,
+    Movie as _, Value,
     menu::Features,
     menus::special::{self, About, Change, Host, Question},
     movie::screen::Fit,
@@ -331,7 +331,7 @@ fn open(given: Player) -> (Ours<Engine>, Theirs) {
 fn step(ours: &mut Ours<Engine>, theirs: &mut Theirs, random: &mut Random) -> String {
     const KEYS: [&str; 7] = ["YButton", "XButton", "Accept", "Cancel", "Up", "Down", "Start"];
 
-    match random.below(12) {
+    match random.below(13) {
         0..3 => {
             set_frame_time(0.03);
             both(
@@ -379,6 +379,22 @@ fn step(ours: &mut Ours<Engine>, theirs: &mut Theirs, random: &mut Random) -> St
                 both(ours, theirs, |ours| ours.receive(&special::reset_answered(button)), give);
             }
             format!("the answer {button}")
+        }
+        8 => {
+            let place = random.below(8);
+            both(
+                ours,
+                theirs,
+                |ours| {
+                    let list = ours.movie.member(&ours.root, "List_mc").object().unwrap().clone();
+                    ours.with(|_, reach| reach.movie.set_member(&list, "selectedIndex", place.into()));
+                },
+                |theirs| {
+                    let list = theirs.movie.member(&theirs.root, "List_mc").object().unwrap().clone();
+                    theirs.movie.set_member(&list, "selectedIndex", place.into());
+                },
+            );
+            format!("selects {place}")
         }
         _ => {
             let (function, arguments) = any_call(random);
