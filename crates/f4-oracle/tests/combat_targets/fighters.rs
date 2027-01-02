@@ -4,6 +4,7 @@ use std::{cell::RefCell, ffi::c_void, ptr};
 
 use f4_ai::combat::{
     area::{Area, AreaNews, Areas},
+    events::HoldArea,
     group::Scene,
     state::Place,
     target::{Quarry, QuarrySettings},
@@ -191,7 +192,14 @@ proptest! {
                 }
                 _ => {}
             }
+            let has_lost_nothing = told.iter().any(|told| {
+                matches!(told, Told::GivenUp { area: 0, purpose } if *purpose == HoldArea::UntilEngaged as u32)
+            });
             prop_assert_eq!(told, facts(|facts| facts.told.clone()), "round {}", round);
+            // From then on, the game takes every area without a reference for lost. Here none is.
+            if has_lost_nothing {
+                return Ok(());
+            }
             // SAFETY: how many areas the controller has, and the one that counts.
             let (count, active) = unsafe { (*at::<u32>(controller + 0xf0), *at::<usize>(controller + 0xf8)) };
             prop_assert_eq!(sides.fighter.areas.all().len(), count as usize);
