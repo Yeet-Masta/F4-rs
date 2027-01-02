@@ -493,6 +493,11 @@ impl Both<'_> {
             prop_assert_eq!(self.weapons.ranges().reach(), reach);
             let count = game.function::<unsafe extern "win64" fn(usize) -> u32>(0x1_410d_f330)(inventory);
             prop_assert_eq!(Weapons::place_count(Some(&self.ours)), count as usize);
+            for place in 0..count {
+                let slot = game.function::<unsafe extern "win64" fn(usize, u32) -> usize>(0x1_4103_e730);
+                let slot = scene(|scene| scene.loaded.id(slot(inventory, place)));
+                prop_assert_eq!(Weapons::slot_at(place as usize, &self.ours).map(|slot| slot.id), Some(slot));
+            }
 
             // Each item, and whether it is busy or in their hands.
             let busy = 11 * 8;

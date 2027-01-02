@@ -163,9 +163,10 @@ impl Scene {
 
     /// The magic that the record of a staff names, whether it works in a staff or not, or the thing itself.
     pub fn magic_in(&self, object: FormId) -> FormId {
-        self.forms().weapons.get(object).map_or(object, |staff| {
-            staff.data.equipment.enchantment.map_or(FormId(0), |enchantment| enchantment.id)
-        })
+        self.forms()
+            .weapons
+            .get(object)
+            .map_or(object, |staff| staff.data.equipment.enchantment.map_or(FormId(0), |enchantment| enchantment.id))
     }
 
     pub fn can_use(&self, weapon: FormId) -> bool {

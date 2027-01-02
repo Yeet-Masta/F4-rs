@@ -347,16 +347,17 @@ fn made_up(originals: &[Raw], first: u32) -> Vec<Raw> {
         let numbers = [0, 0, index % 3, 0, index % 5, kind, 0, 0, 0].map(u32::to_le_bytes).concat();
         let enchantment = add(Enchantment::TAG, 0, 131, field(b"ENIT", &numbers)).to_le_bytes();
         let slot = slots[index as usize * 5 % slots.len()].to_le_bytes();
-        // Staffs with and without magic, bows, mines, and guns with flags that are rare.
+        // Staffs with and without magic, daggers, bows, mines, and guns with flags that are rare.
         let weapons: Vec<_> = of_type(Weapon::TAG).filter(|weapon| weapon.version >= 131).collect();
         let original = weapons[index as usize * 37 % weapons.len()];
-        for (kind, flags) in [(8, 0), (8, 0), (7, 0), (11, 0), (9, 1 << 13), (9, 1 << 22), (10, 1 << 23), (0, 1 << 15)]
+        for (kind, flags) in
+            [(8, 0), (8, 0), (2, 0), (7, 0), (11, 0), (9, 1 << 13), (9, 1 << 22), (10, 1 << 23), (0, 1 << 15)]
         {
             let parts = Fields::new(&original.data).map(Result::unwrap);
             let data = parts.flat_map(|part| {
                 let mut data = part.data.to_vec();
-                if part.tag.0 == *b"ETYP" && kind == 8 {
-                    // Like spells, staffs go into all kinds of places, above all into either hand.
+                if part.tag.0 == *b"ETYP" && [2, 8].contains(&kind) {
+                    // These go into all kinds of places, above all into either hand.
                     data = if index % 2 == 0 { EITHER_HAND.to_le_bytes().to_vec() } else { slot.to_vec() };
                 }
                 if part.tag.0 == *b"DNAM" {
