@@ -184,6 +184,7 @@ impl Collision {
     pub fn load(game: &Game, file: &[u8]) -> Self {
         const SOURCE: usize = 0x398;
         const DATA: usize = 0x10;
+        game.havok();
         let mut bytes = [&(file.len() as u32).to_le_bytes(), file].concat();
         let source = Memory::new();
         let mut stream = Memory::new();
