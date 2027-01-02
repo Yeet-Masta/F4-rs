@@ -170,7 +170,7 @@ impl ScriptTimers {
 
     fn tell(&mut self, event: &str, now: u32, requests: &mut Vec<Request>) {
         while let Some(Timer { listener, number }) = self.0.pop(now) {
-            requests.push(listener.tell(event, vec![Value::Integer(number as i32)]));
+            requests.push(listener.tell(event, vec![Value::Integer(number.cast_signed())]));
         }
     }
 }

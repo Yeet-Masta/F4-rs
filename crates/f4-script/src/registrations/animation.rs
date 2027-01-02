@@ -8,11 +8,11 @@ use crate::{Handle, Request, StackId, Value, Waiting};
 
 /// Scripts that are told what the animations of things say, and those that stand still until it is said.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Animations(Vec<Wanted>);
+pub struct Animations(Vec<Heard>);
 
 /// What somebody wants to hear. There always is somebody.
 #[derive(Clone, Debug, PartialEq)]
-struct Wanted {
+struct Heard {
     sender: FormId,
     event: Name,
     /// Stacks that stand still, in the order in which they began. One that waits for several things is in each, also
@@ -23,17 +23,17 @@ struct Wanted {
 }
 
 impl Animations {
-    fn wanted_mut(&mut self, sender: FormId, event: Name) -> &mut Wanted {
-        let place = self.0.iter().position(|wanted| wanted.sender == sender && wanted.event == event);
+    fn heard_mut(&mut self, sender: FormId, event: Name) -> &mut Heard {
+        let place = self.0.iter().position(|heard| heard.sender == sender && heard.event == event);
         let place = place.unwrap_or_else(|| {
-            self.0.push(Wanted { sender, event, waiting: Vec::new(), listeners: Vec::new() });
+            self.0.push(Heard { sender, event, waiting: Vec::new(), listeners: Vec::new() });
             self.0.len() - 1
         });
         &mut self.0[place]
     }
 
     fn is_known(&self, sender: FormId) -> bool {
-        self.0.iter().any(|wanted| wanted.sender == sender)
+        self.0.iter().any(|heard| heard.sender == sender)
     }
 
     /// Tells a script each time when the animations of a reference say this. This is `RegisterForAnimationEvent`.
@@ -43,7 +43,7 @@ impl Animations {
         if !has_animations && !self.is_known(sender) {
             return false;
         }
-        let listeners = &mut self.wanted_mut(sender, event).listeners;
+        let listeners = &mut self.heard_mut(sender, event).listeners;
         if !listeners.contains(&listener) {
             listeners.push(listener);
         }
@@ -52,16 +52,16 @@ impl Animations {
 
     /// Lets a script no longer know of it. This is `UnregisterForAnimationEvent`.
     pub fn unregister(&mut self, listener: Listener, sender: FormId, event: Name) {
-        for wanted in self.0.iter_mut().filter(|wanted| wanted.sender == sender && wanted.event == event) {
-            wanted.listeners.retain(|&other| other != listener);
+        for heard in self.0.iter_mut().filter(|heard| heard.sender == sender && heard.event == event) {
+            heard.listeners.retain(|&other| other != listener);
         }
         self.clean();
     }
 
     /// Lets a script no longer know of anything that animations say.
     pub fn unregister_all(&mut self, listener: Listener) {
-        for wanted in &mut self.0 {
-            wanted.listeners.retain(|&other| other != listener);
+        for heard in &mut self.0 {
+            heard.listeners.retain(|&other| other != listener);
         }
         self.clean();
     }
@@ -80,14 +80,14 @@ impl Animations {
             return None;
         }
         for &(sender, event) in events {
-            self.wanted_mut(sender, event).waiting.push(waiting.stack());
+            self.heard_mut(sender, event).waiting.push(waiting.stack());
         }
         Some(waiting)
     }
 
     /// Says that the animations of a reference have said something.
     pub fn tell(&mut self, sender: FormId, event: Name, requests: &mut Vec<Request>) {
-        let Some(place) = self.0.iter().position(|wanted| wanted.sender == sender && wanted.event == event) else {
+        let Some(place) = self.0.iter().position(|heard| heard.sender == sender && heard.event == event) else {
             return;
         };
         self.end_waits(place, true, requests);
@@ -99,16 +99,16 @@ impl Animations {
     /// Says that a reference has no animations any more. Who wanted to hear something of them is forgotten, and is told
     /// that it will never come, unless the reference itself is gone.
     pub fn forget_animations(&mut self, sender: FormId, is_there: bool, requests: &mut Vec<Request>) {
-        while let Some(place) = self.0.iter().position(|wanted| wanted.sender == sender) {
+        while let Some(place) = self.0.iter().position(|heard| heard.sender == sender) {
             self.end_waits(place, false, requests);
-            let Wanted { event, listeners, .. } = self.0.remove(place);
+            let Heard { event, listeners, .. } = self.0.remove(place);
             let tell = |listener: Listener| listener.tell("OnAnimationEventUnregistered", said_by(sender, event));
             requests.extend(listeners.into_iter().filter(|_| is_there).map(tell));
         }
     }
 
     pub(super) fn listeners_mut(&mut self) -> impl Iterator<Item = &mut Listener> {
-        self.0.iter_mut().flat_map(|wanted| &mut wanted.listeners)
+        self.0.iter_mut().flat_map(|heard| &mut heard.listeners)
     }
 
     /// Lets those go on who waited for one thing, and for nothing else.
@@ -116,7 +116,7 @@ impl Animations {
         let mut waiting = std::mem::take(&mut self.0[place].waiting).into_iter();
         while let Some(stack) = waiting.next() {
             let is_over =
-                !waiting.as_slice().contains(&stack) && !self.0.iter().any(|wanted| wanted.waiting.contains(&stack));
+                !waiting.as_slice().contains(&stack) && !self.0.iter().any(|heard| heard.waiting.contains(&stack));
             if is_over {
                 requests.push(Waiting::new(stack).done(was_said));
             }
@@ -124,7 +124,7 @@ impl Animations {
     }
 
     fn clean(&mut self) {
-        self.0.retain(|wanted| !wanted.waiting.is_empty() || !wanted.listeners.is_empty());
+        self.0.retain(|heard| !heard.waiting.is_empty() || !heard.listeners.is_empty());
     }
 }
 

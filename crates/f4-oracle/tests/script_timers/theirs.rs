@@ -993,7 +993,6 @@ impl Theirs<'_> {
         call!(0x1_412e_adb0, self.handlers.fights, object(listener), bits(target) => usize);
     }
 
-    #[expect(clippy::too_many_arguments, reason = "a hit has as many parts")]
     pub fn tell_hit(
         &self,
         target: FormId,

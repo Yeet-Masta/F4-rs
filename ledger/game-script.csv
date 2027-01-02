@@ -128,7 +128,7 @@ address,status,rust_path,note
 0x1412cba80,generated,f4_script::registrations::Registrations,
 0x1412cbbf0,todo,,
 0x1412cbd10,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
-0x1412cbe00,ported,f4_script::registrations::animation::Animations::wanted_mut,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
+0x1412cbe00,ported,f4_script::registrations::animation::Animations::heard_mut,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412cc130,dropped,,nothing in the executable refers to it
 0x1412cc1a0,ported,f4_script::registrations::animation::Animations::tell,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same
 0x1412cc1d0,ported,f4_script::registrations::animation::Animations::forget_animations,crates/f4-oracle/tests/script_timers/games.rs::scripts_are_told_the_same

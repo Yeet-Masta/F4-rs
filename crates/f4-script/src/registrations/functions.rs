@@ -232,14 +232,12 @@ fn register_for_distance<E: Host>(
         Side::Farther => "animation",
     };
     let Some(listener) = bound(call, script, events) else { return };
-    let mut found = Vec::new();
-    for thing in things.map(handle) {
-        match thing.filter(|&thing| is_any(engine, thing, &["ObjectReference", "ReferenceAlias"])) {
-            Some(thing) => found.push(thing),
-            None => return complain_about(call, engine, thing, "is not a valid object to check distance with"),
-        }
+    let things = things.map(handle);
+    let is_valid = |thing| is_any(engine, thing, &["ObjectReference", "ReferenceAlias"]);
+    if let Some(&thing) = things.iter().find(|thing| !thing.is_some_and(is_valid)) {
+        return complain_about(call, engine, thing, "is not a valid object to check distance with");
     }
-    let &[one, other] = &found[..] else { return };
+    let [Some(one), Some(other)] = things else { return };
     if distance >= 0.0 {
         let distances: &mut Distances = &mut engine.registrations().0.distances;
         distances.register(listener, [one, other], side, distance);
@@ -414,14 +412,14 @@ fn join<E: Host>(
     engine: &mut E,
     script: Scripted,
     events: &str,
-    crowd: impl Fn(&mut Registrations) -> &mut Crowd,
+    crowd: impl FnOnce(&mut Registrations) -> &mut Crowd,
 ) {
     if let Some(listener) = bound(call, script, events) {
         crowd(engine.registrations().0).register(listener);
     }
 }
 
-fn leave<E: Host>(engine: &mut E, script: Scripted, crowd: impl Fn(&mut Registrations) -> &mut Crowd) {
+fn leave<E: Host>(engine: &mut E, script: Scripted, crowd: impl FnOnce(&mut Registrations) -> &mut Crowd) {
     if let Some(listener) = Listener::new(script) {
         crowd(engine.registrations().0).unregister(listener);
     }

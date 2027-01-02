@@ -130,6 +130,7 @@ fn has_no_order(step: &Step) -> bool {
 }
 
 /// Does a step on both sides. Gives what the port tells besides its requests: events for all scripts on a thing.
+#[expect(clippy::too_many_lines, reason = "one arm for each kind of step")]
 fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
     use Step::*;
 
@@ -379,14 +380,14 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
         Play { reference, player, number } => {
             const OWNER: FormId = FormId(0x14);
             theirs.play(reference, player, OWNER.0, number);
-            let item = Some(Carried { owner: OWNER, item: number }).filter(|_| number != 0);
+            let item = (number != 0).then_some(Carried { owner: OWNER, item: number });
             let what = ItemHappening::HolotapePlayed { reference, item, player };
             return told_to_all(ours, what.events(related), None, None);
         }
         Speak { player, reference, number, value } => {
             const OWNER: FormId = FormId(0x14);
             theirs.speak(player, reference, OWNER.0, number, "Won", value);
-            let item = Some(Carried { owner: OWNER, item: number }).filter(|_| number != 0);
+            let item = (number != 0).then_some(Carried { owner: OWNER, item: number });
             let what = ItemHappening::HolotapeSpoke { player, reference, item, text: "Won", number: value };
             return told_to_all(ours, what.events(related), None, None);
         }
