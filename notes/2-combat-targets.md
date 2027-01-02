@@ -1,6 +1,6 @@
 # 2-combat-targets: whom to fight, from where, and where to stay (AI37)
 
-No new dependency. Everything is in `crates/f4-ai/src/combat/area.rs`, `area/`, `target.rs` and `target/`; in `combat.rs` only the two lines for them are new. `claude/2-combat-groups` is merged in.
+No new dependency. Everything is in `crates/f4-ai/src/combat/area.rs`, `area/`, `target.rs` and `target/`; in `combat.rs` only the two lines for them are new.
 
 ## The types
 
