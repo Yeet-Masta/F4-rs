@@ -4,7 +4,7 @@ use std::{collections::BTreeSet, ffi::c_void};
 
 use f4_ai::{
     perks::Place,
-    values::{Owner, Records, Rules, State, Traits, Tuning, Values},
+    values::{Owner, Records, Rules, State, Traits, Values},
 };
 use f4_formats::plugin::Tag;
 use f4_forms::{FormType, Forms, Link, actor_value::ActorValue, person::Person};
@@ -15,7 +15,7 @@ use f4_oracle::{
 
 use crate::{
     actor::{self, Made, World, world},
-    changes::Infos,
+    changes::{Infos, tuning},
     plugins::{self, PLUGINS},
 };
 
@@ -150,7 +150,7 @@ fn people_have_their_values() {
     world().armor_rating = 30.0;
     let infos = Infos::new(&game);
     let forms = built_in();
-    let rules = Rules::new(&forms, Tuning::default());
+    let rules = Rules::new(&forms, tuning(&game, 1));
     let people = plugins::links(&PLUGINS.forms.people);
     let step = if std::env::var_os("F4_ALL_PEOPLE").is_some() { 1 } else { people.len() / SAMPLE };
     let mut kinds = BTreeSet::new();

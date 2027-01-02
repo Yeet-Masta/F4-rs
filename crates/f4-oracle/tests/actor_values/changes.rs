@@ -276,7 +276,7 @@ fn compare(game: &Game, forms: &Forms, made: &Made, values: &Values) -> Result<(
     Ok(())
 }
 
-fn tuning(game: &Game, seed: u32) -> Tuning {
+pub fn tuning(game: &Game, seed: u32) -> Tuning {
     Tuning {
         derived: game.settings(seed),
         radiation: game.settings(seed),
@@ -430,7 +430,7 @@ proptest! {
         actor::prepare(&mut game);
         let infos = Infos::new(&game);
         let forms = Forms::default();
-        let rules = Rules::new(&forms, Tuning::default());
+        let rules = Rules::new(&forms, tuning(&game, 1));
         let made = Made::new(&game);
         let world = world().clone();
         let mut values = Values::default();

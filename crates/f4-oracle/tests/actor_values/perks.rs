@@ -4,7 +4,7 @@ use std::{ffi::c_void, sync::Mutex};
 
 use f4_ai::{
     perks::{PerkResult, Perks, Place, RankChange, change_number},
-    values::{Rules, Tuning, Values},
+    values::{Rules, Values},
 };
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
@@ -22,7 +22,7 @@ use proptest::{prelude::*, sample::Index};
 use crate::{
     actor::{self, Made, World, world},
     buffer::{self, Saving},
-    changes::Infos,
+    changes::{Infos, tuning},
     plugins::{self, PLUGINS},
 };
 
@@ -331,7 +331,7 @@ proptest! {
         world().recorded = recorded;
         let world: World = world().clone();
         let infos = Infos::new(&game);
-        let rules = Rules::new(&PLUGINS.forms, Tuning::default());
+        let rules = Rules::new(&PLUGINS.forms, tuning(&game, 1));
         let (mut values, mut consequences) = (Values::default(), Vec::new());
         let mut values = rules.values(&mut values, &world, &mut consequences);
         let all = plugins::links(&PLUGINS.forms.perks);
