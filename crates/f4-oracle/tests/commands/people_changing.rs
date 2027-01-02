@@ -15,7 +15,6 @@ use f4_gameplay::{
         people::{Parts, QuestsNow, Society},
     },
     crime::law::{Consequence, Law},
-    factions::{Factions, relationships::Relationships},
     quests::{
         Quests, Request, World,
         event::{Event, EventKind, Told},
@@ -40,6 +39,11 @@ const CELL: u32 = 0x920;
 const QUEST: u32 = 0x930;
 const OF_EVENT: u32 = 0x931;
 const VARIABLE: u32 = 0x940;
+/// A spell, a perk, a class, and a leveled list with nothing in it.
+const SPELL: u32 = 0x960;
+const PERK: u32 = 0x961;
+const CLASS: u32 = 0x962;
+const LOOT: u32 = 0x963;
 /// A value that nobody may change, and one that can only be a whole number.
 const LOCKED: u32 = 0x950;
 const CHOICE: u32 = 0x951;
@@ -63,7 +67,8 @@ fn forms() -> Forms {
     const TRACKS_CRIME: u32 = 1 << 6;
     let number = |number: u32| number.to_le_bytes().to_vec();
     let person = |id, name, flags: u32| {
-        let stats = [&number(flags)[..], &[0; 16]].concat();
+        // All of them have level 1.
+        let stats = [&number(flags)[..], &[0, 0, 1, 0], &[0; 12]].concat();
         record(b"NPC_", id, name, &[(b"ACBS", stats), (b"SNAM", [&number(GANG)[..], &[2, 0, 0, 0]].concat())])
     };
     let stage = |stage: u16| [(b"INDX", [&stage.to_le_bytes()[..], &[0, 0]].concat()), (b"QSDT", vec![0])];
@@ -89,6 +94,10 @@ fn forms() -> Forms {
         record(b"QUST", OF_EVENT, "Surprise", &[(b"DNAM", vec![0; 12]), (b"ENAM", b"CHRR".to_vec())]),
         record(b"MISC", CAPS, "Caps", &[]),
         record(b"GLOB", VARIABLE, "Count", &[(b"FNAM", b"f".to_vec()), (b"FLTV", 2.5_f32.to_le_bytes().to_vec())]),
+        record(b"SPEL", SPELL, "Spark", &[]),
+        record(b"PERK", PERK, "Luckier", &[(b"DATA", vec![0, 0, 2, 1, 0])]),
+        record(b"CLAS", CLASS, "Smith", &[]),
+        record(b"LVLI", LOOT, "Loot", &[]),
         record(b"AVIF", LOCKED, "Fixed", &[(b"AVFL", number(1 << 3))]),
         record(b"AVIF", CHOICE, "Choice", &[(b"AVFL", number(1 << 2))]),
     ];
@@ -182,8 +191,6 @@ impl World for Nothing {
 
 /// The parts of the game that are not in its state yet.
 struct Kept {
-    factions: Factions,
-    relationships: Relationships,
     law: Law,
     quests: Quests,
     random: Random,
@@ -203,37 +210,29 @@ const CHEST: FormId = FormId(0xff00_0003);
 impl Town {
     fn new() -> Self {
         let forms = forms();
-        let kept = Kept {
-            factions: Factions::default(),
-            relationships: Relationships::from_records(&forms),
-            law: Law::default(),
-            quests: Quests::new(&forms),
-            random: Random::new(1),
-        };
+        let kept = Kept { law: Law::default(), quests: Quests::new(&forms), random: Random::new(1) };
         let mut stage = Stage::new(forms);
         let references = &mut stage.engine.references;
         let player = references.key(FormId(0x14)).unwrap();
         references.get_mut(player).unwrap().base = FormId(PLAYERS_BASE).link();
+        let mut come = Vec::new();
         for (id, base) in [(ALICE, ONLY_ONE), (BOB, ONE_OF_MANY)] {
             let mut person = Reference::actor(id);
             person.base = FormId(base).link();
-            references.add(person).unwrap();
+            come.push(references.add(person).unwrap());
         }
         references.add(Reference::object(CHEST)).unwrap();
+        stage.engine.let_come(&come);
         Self { stage, kept, console: Console::new(COMMANDS.clone()) }
     }
 
     /// What a line prints, without the line itself.
     fn type_line(&mut self, line: &str) -> Vec<String> {
-        let Self { stage, kept: Kept { factions, relationships, law, quests, random }, console } = self;
+        let Self { stage, kept: Kept { law, quests, random }, console } = self;
         let mut running: Running<'_> = stage.running();
         let mut nothing = Nothing;
-        running.people_parts = Parts {
-            factions: Some(factions),
-            relationships: Some(relationships),
-            law: Some(law),
-            quests: Some(QuestsNow { quests, world: &mut nothing, random }),
-        };
+        running.people_parts =
+            Parts { law: Some(law), quests: Some(QuestsNow { quests, world: &mut nothing, random }) };
         console.enter(line, &mut running);
         running.lines.split_off(1)
     }
@@ -243,14 +242,20 @@ impl Town {
         assert!(printed.is_empty(), "{line}: {printed:?}");
     }
 
+    /// Types a line that may print something, but not that it is not there yet.
+    fn type_done(&mut self, line: &str) {
+        let printed = self.type_line(line);
+        let has_failed =
+            printed.iter().any(|line| ["not there yet", "failed", "Error"].iter().any(|word| line.contains(word)));
+        assert!(!has_failed, "{line}: {printed:?}");
+    }
+
     /// The rank of somebody in a faction.
     fn rank(&self, who: FormId, faction: u32) -> Option<i8> {
         let engine = &self.stage.engine;
         let references = &engine.references;
-        let key = references.key(who).unwrap();
-        let person = engine.forms.people.get(references.get(key).unwrap().base.unwrap().id).unwrap();
-        let actor = references.extra.actors.get(references.actor(key).unwrap());
-        self.kept.factions.member(person, actor).rank(Link::new(FormId(faction)))
+        let who = references.actor(references.key(who).unwrap()).unwrap();
+        engine.member(who).unwrap().rank(Link::new(FormId(faction)))
     }
 
     fn owner(&self, what: FormId) -> Option<Who> {
@@ -302,7 +307,7 @@ fn lines_change_relationships_and_owners() {
     let mut town = Town::new();
     town.type_silent("ff000001.setrelationshiprank ff000002 3");
     let people = [ONE_OF_MANY, ONLY_ONE].map(FormId);
-    assert_eq!(town.kept.relationships.level(people).rank(), 3);
+    assert_eq!(town.stage.engine.people.relationships.level(people).rank(), 3);
     // Quests hear who it was, and both ranks. They only show in the debug output which events wait.
     let told = vec![Told::Form(Some(ALICE)), Told::Form(Some(BOB)), Told::Number(0), Told::Number(3)];
     let event = Event { kind: EventKind::named(*b"CHRR").unwrap(), told };
@@ -373,23 +378,100 @@ fn lines_change_quests() {
 fn lines_say_what_cannot_be_done() {
     let mut town = Town::new();
     for (line, expected) in [
-        ("ff000001.setav Fixed 5", "SetValue is not there yet."),
         ("ff000001.modav Fixed 5", "Actor Value 'Fixed' cannot be modified in scripts or the console."),
-        ("ff000001.setav Choice 5", "SetValue is not there yet."),
-        ("ff000001.kill", "KillActor is not there yet."),
+        // Only the game itself knows how many choices a value has, and this one is from a plugin.
+        ("ff000001.setav Choice 5", "Choice - attempt made to set illegal value (5.00)."),
+        ("ff000001.startcombat player", "StartCombat is not there yet."),
         ("resetquest Errand", "ResetQuest is not there yet."),
-        ("player.additem f 10", "AddItem is not there yet."),
+        ("player.drop f 1", "Drop is not there yet."),
         ("ff000001.afan x", "Add Face Anim Note no longer supported"),
     ] {
         let printed = town.type_line(line);
         assert!(printed.first().is_some_and(|first| first.contains(expected)), "{line}: {printed:?}");
     }
-    // How many choices a value has is not known, so neither is what it can be.
     let running = town.stage.running();
-    assert!(running.rule(Link::new(FormId(CHOICE))).is_err());
+    assert!(running.rule(Link::new(FormId(CHOICE))).is_ok_and(|rule| rule.choices == Some(0)));
     assert!(running.rule(Link::new(FormId(LOCKED))).is_ok_and(|rule| rule.is_locked));
     // Without the parts that somebody has to lend, their commands are not there either.
     let mut running = town.stage.running();
-    town.console.enter("ff000001.addfac Town 1", &mut running);
-    assert_eq!(running.lines[1..], ["AddToFaction is not there yet."]);
+    town.console.enter("startquest Errand", &mut running);
+    assert_eq!(running.lines[1..], ["StartQuest is not there yet."]);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_change_values_things_and_life() {
+    let mut town = Town::new();
+    town.type_silent("ff000002.setav Strength 7");
+    assert_eq!(town.type_line("ff000002.getav Strength"), ["GetValue >> 7.00"]);
+    town.type_silent("ff000002.modav Strength 2");
+    town.type_silent("ff000002.damageav Strength 4");
+    assert_eq!(town.type_line("ff000002.getav Strength"), ["GetValue >> 5.00"]);
+    town.type_silent("ff000002.restoreav Strength 1");
+    assert_eq!(town.type_line("ff000002.getav Strength"), ["GetValue >> 6.00"]);
+
+    town.type_silent("player.additem f 10");
+    town.type_silent("player.removeitem f 3");
+    assert_eq!(town.type_line("player.getitemcount f"), ["GetItemCount >> 7.00"]);
+
+    town.type_silent("player.setlevel 3");
+    assert_eq!(town.type_line("player.getlevel"), ["GetLevel >> 3.00"]);
+
+    assert_eq!(town.type_line("ff000002.getdead"), ["GetDead >> 0.00"]);
+    town.type_silent("ff000002.kill");
+    assert_eq!(town.type_line("ff000002.getdead"), ["GetDead >> 1.00"]);
+    town.type_silent("ff000002.resurrect");
+    assert_eq!(town.type_line("ff000002.getdead"), ["GetDead >> 0.00"]);
+    // The other one cannot die any more.
+    town.type_silent("setessential OnlyOne 1");
+    town.type_silent("ff000001.kill");
+    let engine = &town.stage.engine;
+    let alice = engine.references.actor(engine.references.key(ALICE).unwrap()).unwrap();
+    assert!(engine.life(alice).is_down());
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_change_records_lists_and_magic() {
+    let mut town = Town::new();
+    let who = |town: &Town, id| {
+        let references = &town.stage.engine.references;
+        references.actor(references.key(id).unwrap()).unwrap()
+    };
+    assert_eq!(town.type_line("ff000002.addspell Spark"), ["Spell 'Spark' added to OneOfMany"]);
+    assert!(town.stage.engine.knows_spell(who(&town, BOB), Link::new(FormId(SPELL))));
+    town.type_done("ff000002.removespell Spark");
+    assert!(!town.stage.engine.knows_spell(who(&town, BOB), Link::new(FormId(SPELL))));
+    town.type_done("ff000002.addperk Luckier");
+    assert_eq!(town.stage.engine.perk_rank(who(&town, BOB), Link::new(FormId(PERK))), 1);
+    town.type_done("ff000002.addperk Luckier");
+    assert_eq!(town.stage.engine.perk_rank(who(&town, BOB), Link::new(FormId(PERK))), 2);
+    town.type_done("ff000002.removeperk Luckier");
+    assert_eq!(town.stage.engine.perk_rank(who(&town, BOB), Link::new(FormId(PERK))), 0);
+
+    town.type_done("ff000002.setclass Smith");
+    assert_eq!(town.type_line("ff000002.getisclass Smith"), ["GetIsClass >> 1.00"]);
+    assert_eq!(town.type_line("ff000001.getisclass Smith"), ["GetIsClass >> 0.00"]);
+    town.type_done("ff000001.duplicatenpcstats ff000002");
+    assert_eq!(town.type_line("ff000001.getisclass Smith"), ["GetIsClass >> 1.00"]);
+
+    // What a script puts into a list comes out of it.
+    town.type_done("addformtoleveledlist Loot Caps 1 4");
+    town.type_silent("ff000002.additem Loot 2");
+    assert_eq!(town.type_line("ff000002.getitemcount f"), ["GetItemCount >> 8.00"]);
+    town.type_done("revertleveledlist Loot");
+    town.type_silent("ff000002.additem Loot 2");
+    assert_eq!(town.type_line("ff000002.getitemcount f"), ["GetItemCount >> 8.00"]);
+    town.type_silent("ff000002.removeallitems player");
+    assert_eq!(town.type_line("ff000002.getitemcount f"), ["GetItemCount >> 0.00"]);
+    assert_eq!(town.type_line("player.getitemcount f"), ["GetItemCount >> 8.00"]);
+
+    town.type_done("player.advancepclevel");
+    assert_eq!(town.type_line("player.getlevel"), ["GetLevel >> 2.00"]);
+    town.type_silent("player.forceav Strength 9");
+    assert_eq!(town.type_line("player.getav Strength"), ["GetValue >> 9.00"]);
+    town.type_silent("player.setav Experience 100000");
+    // Level 37 takes 1000 points for each of 36 levels and 100 more for each one than for the one before, which are
+    // 99,000. Level 38 would take 103,600.
+    assert_eq!(town.stage.engine.people.player_level(), 37);
 }

@@ -169,7 +169,7 @@ fn is_allowed(value: &Form<Value>, number: f32) -> bool {
 }
 
 /// How many choices a value has. Only the game itself can say that, so values of plugins have none.
-fn choices(value: FormId) -> u32 {
+pub(crate) fn choices(value: FormId) -> u32 {
     const AGGRESSION: FormId = FormId(700);
     const CONFIDENCE: FormId = FormId(701);
     const MORALITY: FormId = FormId(703);

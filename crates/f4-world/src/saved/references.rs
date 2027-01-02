@@ -4,7 +4,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use f4_formats::plugin::Record;
 use f4_forms::FormId;
-use f4_save::{ChangedForm, LongList, ReferenceChanges, SavedPlugins, cell::SkyCell, inventory};
+use f4_save::{
+    ChangedForm, LongList, ReferenceChanges, SavedPlugins, actor::OnlyActor, cell::SkyCell, extra::LeveledActor,
+    inventory,
+};
 
 use super::{
     player::location_of,
@@ -113,6 +116,24 @@ impl SavedReferences {
     /// Keeps what a reference carries until its cell is loaded again.
     pub fn keep_inventory(&mut self, id: FormId, inventory: LongList<inventory::Item>) {
         self.rests.entry(id).or_default().inventory = Some(inventory);
+    }
+
+    /// What the save says about how somebody is who is in the world or was there since. Whoever has people takes it from
+    /// here, and gives it back with [`keep_person`](Self::keep_person) before the next save.
+    pub fn person(&self, id: FormId) -> Option<&OnlyActor> {
+        self.rests.get(&id)?.person()
+    }
+
+    /// Who the save says was chosen for somebody from leveled lists.
+    pub fn leveled(&self, id: FormId) -> Option<&LeveledActor> {
+        self.rests.get(&id)?.leveled()
+    }
+
+    /// Notes how somebody is now, for the next save. Nothing happens if no save has said anything about them so far.
+    pub fn keep_person(&mut self, id: FormId, now: OnlyActor) {
+        if let Some(person) = self.rests.get_mut(&id).and_then(Rest::person_mut) {
+            *person = now;
+        }
     }
 
     /// All changed references for a save, those of cells that are not loaded too. `inventory` gives what somebody in

@@ -11,6 +11,10 @@ use crate::{
 impl RaceNumbers {
     /// The flag of races that the player can choose.
     pub const IS_PLAYABLE: u32 = 1 << 0;
+    /// The flag of races that never move, such as turrets.
+    pub const IS_IMMOBILE: u32 = 1 << 9;
+    /// The flag of races that get health back in a fight as fast as otherwise.
+    pub const RECOVERS_IN_COMBAT: u32 = 1 << 19;
     /// The flag in `more_flags` of races whose women move as the men do.
     pub const MOVES_ALIKE: u32 = 1 << 9;
 }

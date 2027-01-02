@@ -50,6 +50,9 @@ use f4_world::{
 };
 use glam::{Vec2, Vec3};
 
+#[path = "save_load/people.rs"]
+mod people;
+
 /// The player's own reference, which no plugin has. It is always there.
 fn player() -> Reference {
     let mut player = Reference::actor(FormId(0x14));
@@ -146,7 +149,7 @@ fn order_of(save: &Save<'_>) -> LoadOrder {
 
 /// The game's own plugins that a save was made with. Others, such as creations, are not there.
 struct Plugins {
-    forms: Forms,
+    forms: Arc<Forms>,
     records: Arc<CellRecords>,
 }
 
@@ -190,7 +193,7 @@ impl Plugins {
             let file = File::open(data::folder().join(&plugin.name)).unwrap();
             records.add(plugin, data, Box::new(Mutex::new(file)), &forms).unwrap();
         }
-        Self { forms, records: Arc::new(records) }
+        Self { forms: Arc::new(forms), records: Arc::new(records) }
     }
 }
 

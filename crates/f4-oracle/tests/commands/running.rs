@@ -62,7 +62,7 @@ impl Stage {
     /// A world in which only the player is.
     pub fn new(forms: Forms) -> Self {
         let mut engine = Engine { forms: Arc::new(forms), ..Engine::default() };
-        engine.references.add(Reference::actor(FormId(0x14))).unwrap();
+        engine.begin_with_people(1);
         Self { engine, files: NoFiles }
     }
 
@@ -214,7 +214,9 @@ fn lines_ask_the_running_game() {
         let base = game.engine.forms.named(Name::new(name)).unwrap();
         let mut person = Reference::actor(FormId(id));
         person.base = base.link();
-        game.engine.references.add(person).unwrap();
+        let person = game.engine.references.add(person).unwrap();
+        // Chance decides who a raider is, but all of them are human.
+        game.engine.let_come(&[person]);
     }
 
     let mut type_line = |line: &str| game.type_line(line)[1..].to_vec();
@@ -223,7 +225,7 @@ fn lines_ask_the_running_game() {
         ("ff000001.getissex male", "GetIsSex >> 0.00"),
         ("ff000001.getisrace HumanRace", "GetIsRace >> 1.00"),
         ("ff000001.getisrace GhoulRace", "GetIsRace >> 0.00"),
-        ("ff000002.getisrace HumanRace", "GetIsRace is not there yet."),
+        ("ff000002.getisrace HumanRace", "GetIsRace >> 1.00"),
     ] {
         assert_eq!(type_line(line), [answer], "{line}");
     }

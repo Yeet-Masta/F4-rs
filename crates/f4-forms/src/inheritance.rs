@@ -4,6 +4,7 @@
 //! that appears.
 
 use std::{
+    borrow::Cow,
     collections::{HashMap, HashSet},
     mem,
 };
@@ -168,6 +169,12 @@ enum Source<'a> {
 #[derive(Debug)]
 pub struct People<'a> {
     forms: &'a Forms,
+    complete: Cow<'a, CompletePeople>,
+}
+
+/// What [`People`] works out of all forms. It can be kept without them, and somebody in it can change.
+#[derive(Clone, Debug, Default)]
+pub struct CompletePeople {
     people: HashMap<FormId, Form<Person>>,
     /// Who takes the place of a template that is missing.
     nobody: Form<Person>,
@@ -175,6 +182,36 @@ pub struct People<'a> {
     vital_settings: VitalSettings,
     /// How those fight who do not say it.
     default_style: Option<Link<CombatStyle>>,
+}
+
+impl CompletePeople {
+    /// The person with this number.
+    pub fn get(&self, id: FormId) -> Option<&Form<Person>> {
+        self.people.get(&id)
+    }
+
+    /// The person with this number, to change what they are for everybody who is made from them.
+    pub fn get_mut(&mut self, id: FormId) -> Option<&mut Form<Person>> {
+        self.people.get_mut(&id)
+    }
+
+    /// Calculates health and action points anew for everybody who has automatic ones, after the player got to another
+    /// level.
+    pub fn follow_player(&mut self, player_level: u16, forms: &Forms) {
+        let mut people = mem::take(&mut self.people);
+        for person in people.values_mut() {
+            self.take_vitals(person, player_level, forms);
+        }
+        self.people = people;
+    }
+
+    /// Calculates health and action points for somebody who has automatic ones.
+    pub fn take_vitals(&self, person: &mut Form<Person>, player_level: u16, forms: &Forms) {
+        let level = person.data.stats.level_beside(player_level);
+        if let Some(vitals) = self.known_values.vitals(person, level, &self.vital_settings, forms) {
+            (person.data.stats.health, person.data.stats.action_points) = (vitals.health, vitals.action_points);
+        }
+    }
 }
 
 impl<'a> People<'a> {
@@ -187,14 +224,14 @@ impl<'a> People<'a> {
             let id = (*objects.data.forms.get(b"CSTY")?)?.id;
             forms.combat_styles.get(id).map(|style| Link::new(style.id))
         });
-        let mut people = Self {
-            forms,
+        let complete = CompletePeople {
             people: HashMap::new(),
             nobody: nobody(forms),
             known_values: KnownValues::new(forms),
             vital_settings,
             default_style,
         };
+        let mut people = Self { forms, complete: Cow::Owned(complete) };
         let heads = forms.races.iter().flat_map(|race| &race.data.heads);
         let presets: HashSet<_> = heads.flat_map(|head| &head.presets).map(|person| person.id).collect();
         for person in &forms.people {
@@ -203,7 +240,7 @@ impl<'a> People<'a> {
                 new.data.stats.flags |= PersonStats::HAS_OWN_FACE;
             }
             people.take_from_race_and_class(&mut new, player_level);
-            people.people.insert(person.id, new);
+            people.complete.to_mut().people.insert(person.id, new);
         }
         let mut done = HashSet::new();
         for person in &forms.people {
@@ -212,19 +249,25 @@ impl<'a> People<'a> {
         people
     }
 
+    /// The same people again, from what [`into_complete`](Self::into_complete) gave for the same forms.
+    pub fn from_complete(forms: &'a Forms, complete: &'a CompletePeople) -> Self {
+        Self { forms, complete: Cow::Borrowed(complete) }
+    }
+
+    /// What was worked out, without the forms.
+    pub fn into_complete(self) -> CompletePeople {
+        self.complete.into_owned()
+    }
+
     /// Calculates health and action points anew for everybody who has automatic ones, after the player got to another
     /// level.
     pub fn follow_player(&mut self, player_level: u16) {
-        let mut people = mem::take(&mut self.people);
-        for person in people.values_mut() {
-            self.take_vitals(person, player_level);
-        }
-        self.people = people;
+        self.complete.to_mut().follow_player(player_level, self.forms);
     }
 
     /// The person with this number.
     pub fn get(&self, id: FormId) -> Option<&Form<Person>> {
-        self.people.get(&id)
+        self.complete.get(id)
     }
 
     /// Chooses people from the leveled lists that somebody has as templates.
@@ -303,27 +346,19 @@ impl<'a> People<'a> {
             .filter(|other| other.id != person.id && !uses_template(&other.data))
             .map(|other| Link::new(other.id));
         person.data.take_looks_of_race(self.forms);
-        self.take_vitals(person, player_level);
+        self.complete.take_vitals(person, player_level, self.forms);
         self.take_style(&mut person.data);
-    }
-
-    /// Calculates health and action points for those who have automatic ones.
-    fn take_vitals(&self, person: &mut Form<Person>, player_level: u16) {
-        let level = person.data.stats.level_beside(player_level);
-        if let Some(vitals) = self.known_values.vitals(person, level, &self.vital_settings, self.forms) {
-            (person.data.stats.health, person.data.stats.action_points) = (vitals.health, vitals.action_points);
-        }
     }
 
     /// Gives those a way to fight who have none.
     fn take_style(&self, person: &mut Person) {
         let own = person.combat_style.filter(|style| self.forms.get(*style).is_some());
-        person.combat_style = own.or(self.default_style);
+        person.combat_style = own.or(self.complete.default_style);
     }
 
     /// Completes a person, after the templates.
     fn complete(&mut self, id: FormId, player_level: u16, done: &mut HashSet<FormId>) {
-        let Some(person) = self.people.get(&id) else { return };
+        let Some(person) = self.get(id) else { return };
         let templates = &person.data.templates;
         let links: Vec<_> =
             [templates.base].into_iter().chain(templates.parts.into_iter().flatten()).flatten().collect();
@@ -340,7 +375,7 @@ impl<'a> People<'a> {
             self.complete(template.id, player_level, done);
         }
         self.take_parts(&mut new, None, player_level);
-        self.people.insert(id, new);
+        self.complete.to_mut().people.insert(id, new);
     }
 
     /// What a link to a template leads to.
@@ -384,16 +419,16 @@ impl<'a> People<'a> {
             }
             let is_taken = person.data.stats.from_templates & part.bit() != 0;
             if is_taken {
-                take_part(person, part, last.unwrap_or(&self.nobody));
+                take_part(person, part, last.unwrap_or(&self.complete.nobody));
                 if part == PersonPart::Attacks {
                     person.data.attacks = attacks(&person.data, last);
                 }
             }
             if part == PersonPart::Traits && person.data.sounds.is_none() && person.data.sounds_of.is_none() {
-                take_sounds(&mut person.data, &last.unwrap_or(&self.nobody).data);
+                take_sounds(&mut person.data, &last.unwrap_or(&self.complete.nobody).data);
             }
         }
-        self.take_vitals(person, player_level);
+        self.complete.take_vitals(person, player_level, self.forms);
         self.take_style(&mut person.data);
         // So that the lists of others are known when this person appears.
         for part in PersonPart::ALL {

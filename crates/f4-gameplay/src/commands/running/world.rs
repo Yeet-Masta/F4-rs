@@ -5,6 +5,7 @@
 use f4_ai::{
     conditions::{Question, Scope, Surroundings},
     packages::rules::kind::Kind,
+    values::Known,
 };
 use f4_formats::plugin::Tag;
 use f4_forms::{
@@ -37,26 +38,32 @@ use f4_world::{
 use glam::Vec3;
 
 use super::{super::answers, Running, unknown};
-use crate::conditions::world::{
-    behavior::{Behavior, Ward},
-    camera::Camera,
-    commands::{ActionNote, Commands},
-    game::Game,
-    health::{Health, Hit},
-    items::{Among, Items},
-    locations::Places,
-    motion::{Bump, Landing, Motion, Posture},
-    objects::{MarkerOnMap, Objects, Opening, Pending},
-    perks::{Perks, TemplateNow},
-    positions::{Positions, Reach},
-    quests::{AskedOfEvent, Quests},
-    relations::{Infamy, Relations},
-    scenes::{Persuasion, Rumor, Scenes},
-    scripts::{Holder, ScriptOwner, Scripts},
-    time::{Clock, TimeSpan},
-    vats::{ShotNow, VatsShots},
-    weather::Sky,
-    workshops::Workshops,
+use crate::{
+    conditions::{
+        people::values::Values,
+        world::{
+            behavior::{Behavior, Ward},
+            camera::Camera,
+            commands::{ActionNote, Commands},
+            game::Game,
+            health::{Health, Hit},
+            items::{Among, Items},
+            locations::Places,
+            motion::{Bump, Landing, Motion, Posture},
+            objects::{MarkerOnMap, Objects, Opening, Pending},
+            perks::{Perks, TemplateNow},
+            positions::{Positions, Reach},
+            quests::{AskedOfEvent, Quests},
+            relations::{Infamy, Relations},
+            scenes::{Persuasion, Rumor, Scenes},
+            scripts::{Holder, ScriptOwner, Scripts},
+            time::{Clock, TimeSpan},
+            vats::{ShotNow, VatsShots},
+            weather::Sky,
+            workshops::Workshops,
+        },
+    },
+    factions::is_unique,
 };
 
 impl Behavior for Running<'_> {
@@ -115,6 +122,14 @@ impl Game for Running<'_> {
 }
 
 impl Health for Running<'_> {
+    fn action_points_left(&self, actor: ActorKey) -> f32 {
+        self.part_left(actor, Known::ActionPoints.link())
+    }
+
+    fn is_unique(&self, actor: ActorKey) -> bool {
+        self.engine.person(actor).map_or_else(|| self.unknown(), is_unique)
+    }
+
     unknown! {
         last_hit(ActorKey) -> Option<Hit>;
         hits_by_friends(ActorKey) -> u32;
@@ -124,21 +139,25 @@ impl Health for Running<'_> {
         was_eaten(ActorKey) -> bool;
         is_player_eating() -> bool;
         is_injured(ActorKey) -> bool;
-        action_points_left(ActorKey) -> f32;
         is_reanimating(ActorKey) -> bool;
         has_planted_explosive(ActorKey) -> bool;
-        is_unique(ActorKey) -> bool;
     }
 }
 
 impl Items for Running<'_> {
+    fn can_hold_items(&self, holder: ReferenceKey) -> bool {
+        self.engine.can_hold_items(holder)
+    }
+
+    fn items(&self, holder: ReferenceKey) -> Vec<(Link<Any>, u32)> {
+        self.engine.items(holder).into_iter().map(|(object, count)| (Link::new(object), count)).collect()
+    }
+
     fn is_carryable(&self, kind: Tag) -> bool {
         answers::is_item(kind)
     }
 
     unknown! {
-        can_hold_items(ReferenceKey) -> bool;
-        items(ReferenceKey) -> Vec<(Link<Any>, u32)>;
         components(ReferenceKey, Option<Link<Any>>) -> u32;
         count_labeled(ReferenceKey, Link<Keyword>, Among) -> u32;
         wears_labeled(ReferenceKey, Link<Keyword>) -> bool;

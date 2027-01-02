@@ -13840,11 +13840,11 @@ address,status,rust_path,note
 0x1404f0db0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f0e50,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f0ef0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1404f0f90,todo,,
+0x1404f0f90,ported,f4_gameplay::commands::people::values::change_value,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x1404f10d0,todo,,
-0x1404f1180,todo,,
+0x1404f1180,ported,f4_gameplay::commands::people::values::change_value,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x1404f1270,todo,,
-0x1404f15c0,todo,,
+0x1404f15c0,ported,f4_gameplay::commands::people::values::change_value,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x1404f16b0,ported,f4_gameplay::commands::answers::about_the_game,crates/f4-oracle/tests/commands/settings.rs::settings_have_the_same_numbers
 0x1404f1900,todo,,
 0x1404f1d10,ported,f4_platform::settings::current::CurrentSettings::console_get,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
@@ -13854,7 +13854,7 @@ address,status,rust_path,note
 0x1404f2730,todo,,
 0x1404f2830,todo,,
 0x1404f2910,todo,,
-0x1404f2b90,todo,,
+0x1404f2b90,ported,f4_gameplay::commands::people::values::change_value,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x1404f2ca0,todo,,
 0x1404f2cb0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f2cf0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -13863,7 +13863,7 @@ address,status,rust_path,note
 0x1404f2db0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f2df0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f2e80,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x1404f2ec0,todo,,
+0x1404f2ec0,ported,f4_gameplay::commands::people::life::set_essential,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x1404f2f90,todo,,
 0x1404f3160,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1404f31f0,ported,f4_gameplay::commands::world::things::set_position,crates/f4-oracle/tests/commands/changing/things.rs::commands_change_the_same
@@ -14168,7 +14168,7 @@ address,status,rust_path,note
 0x140500bf0,todo,,
 0x140500c40,todo,,
 0x140500eb0,todo,,
-0x140500f30,todo,,
+0x140500f30,ported,f4_gameplay::commands::people::values::set_class,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x140501010,todo,,
 0x140501150,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140501190,todo,,
@@ -14182,7 +14182,7 @@ address,status,rust_path,note
 0x140501510,todo,,
 0x140501680,todo,,
 0x140501730,todo,,
-0x1405017b0,todo,,
+0x1405017b0,ported,f4_gameplay::commands::people::values::update_level,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x140501830,ported,f4_gameplay::commands::world::elsewhere::allow_fast_travel,crates/f4-oracle/tests/commands/changing/asks.rs::others_are_asked_for_the_same
 0x1405018f0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405019c0,ported,f4_gameplay::commands::people::factions::give,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
@@ -14250,7 +14250,7 @@ address,status,rust_path,note
 0x140503ab0,ported,f4_gameplay::commands::people::player::carry_out,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x140503b10,ported,f4_gameplay::commands::anew::fate::Fate::of,crates/f4-oracle/tests/empty_commands.rs::every_empty_command_has_an_answer
 0x140503b20,todo,,
-0x140503ba0,todo,,
+0x140503ba0,ported,f4_gameplay::commands::people::values::copy_class_and_level,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x140503cd0,todo,,
 0x140503d00,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140503da0,ported,f4_gameplay::commands::world::things::ignore_friendly_hits,crates/f4-oracle/tests/commands/changing/things.rs::commands_change_the_same
@@ -14271,8 +14271,8 @@ address,status,rust_path,note
 0x140504950,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x1405049e0,todo,,
 0x140504a50,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
-0x140504af0,todo,,
-0x140504c10,todo,,
+0x140504af0,ported,f4_gameplay::commands::people::magic::add_perk,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
+0x140504c10,ported,f4_gameplay::commands::people::magic::carry_out,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x140504ca0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140504d40,todo,,
 0x140504e30,todo,,
@@ -14605,8 +14605,8 @@ address,status,rust_path,note
 0x1405115c0,ported,f4_gameplay::commands::answers::ask_condition,crates/f4-oracle/tests/commands/people_answers.rs::commands_about_people_answer_the_same
 0x140511650,ported,f4_gameplay::commands::world::game::add_to_list,crates/f4-oracle/tests/commands/changing/asks.rs::lists_links_and_statistics_change_the_same
 0x140511770,ported,f4_gameplay::commands::world::game::revert_list,crates/f4-oracle/tests/commands/changing/asks.rs::lists_links_and_statistics_change_the_same
-0x140511880,todo,,
-0x140511ab0,todo,,
+0x140511880,ported,f4_gameplay::commands::people::things::add_to_list,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
+0x140511ab0,ported,f4_gameplay::commands::people::things::revert_list,crates/f4-oracle/tests/commands/changes/test.rs::commands_change_people_in_the_same_way
 0x140511bc0,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140511c50,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x140511c90,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
@@ -18810,7 +18810,7 @@ address,status,rust_path,note
 0x1405b81b0,ported,f4_forms::inheritance::People::take_parts,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1405b8af0,todo,,
 0x1405b8d20,todo,,
-0x1405b8d30,ported,f4_forms::inheritance::People::take_vitals,crates/f4-oracle/tests/record_values/vitals.rs::people_become_stronger_with_the_player
+0x1405b8d30,ported,f4_forms::inheritance::CompletePeople::take_vitals,crates/f4-oracle/tests/record_values/vitals.rs::people_become_stronger_with_the_player
 0x1405b8d90,todo,,
 0x1405b8f90,ported,f4_scene::head::finished::finished,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x1405b9050,ported,f4_scene::head::parts::parts,crates/f4-oracle/tests/heads.rs::the_same_parts_are_chosen

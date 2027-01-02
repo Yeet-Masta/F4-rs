@@ -9,6 +9,7 @@ use f4_world::{Clock, Message, References, calendar::Calendar, cells::Cells, wea
 
 use crate::{
     commands::{anew::Tools, display::Display},
+    people::{Inventories, People},
     saved::Globals,
     statistics::Statistics,
 };
@@ -39,6 +40,10 @@ pub struct Engine {
     pub references: References,
     /// The cells around the player, and what is remembered about the others.
     pub cells: Cells,
+    /// How everybody is, and who they are.
+    pub people: People,
+    /// What people have, and what is in containers.
+    pub inventories: Inventories,
     /// The world of physics that the player is in, if they are in one.
     pub physics: Option<Box<dyn Physics>>,
     /// What happened in the last steps of physics. Each frame begins with an empty list.
