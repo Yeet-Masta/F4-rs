@@ -15,7 +15,7 @@ use crate::{
     handling::{make_item, open_workbench, some_life},
     loaded::{nothing, with_forms},
     original::{Object, call, read, room, world, write},
-    stage::{CURRENT_WORKSHOP, note, noting, pick, rarely, take_deeds, with_all, write_handle},
+    stage::{CURRENT_WORKSHOP, noting, pick, rarely, take_deeds, with_all, write_handle},
 };
 
 /// What the stand-ins for functions of the game answer.
