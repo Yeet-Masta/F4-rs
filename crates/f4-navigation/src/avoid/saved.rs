@@ -163,8 +163,9 @@ impl<K: Copy + Default> Others<K> {
         archive.errand(&mut self.errand);
         visit_list(&mut self.watched, Watched::default, archive, |watched, archive| watched.visit(archive));
         self.standing.visit(archive);
-        // A state that the original sets to this only.
-        archive.whole(&mut 0);
+        let mut state = u32::from(self.gives_hazards_only);
+        archive.whole(&mut state);
+        self.gives_hazards_only = state != 0;
     }
 }
 

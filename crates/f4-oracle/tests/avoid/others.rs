@@ -209,6 +209,10 @@ pub struct Original<'a> {
     helper: Address,
 }
 
+unsafe extern "win64" fn hazards_only(_: Address, place: Address) {
+    put(place, 0, 1_u32);
+}
+
 /// The second base of the class, for who looks after paths, and the third, for who asks about others.
 const KEEPER: usize = 0x20;
 const ANSWERER: usize = 0x28;
@@ -236,6 +240,12 @@ impl<'a> Original<'a> {
                 (names::PLANNER, follower::planner()),
             ]),
         );
+    }
+
+    /// Reads from what describes the controller that it only gives hazards.
+    fn set_hazards_only(&self) {
+        let description = object(&[(4, hazards_only as *const c_void)]);
+        call!(self.game, 0x1_4254_3de0, (Address, Address), self.helper, description);
     }
 
     pub fn set_path(&self, errand: &Errand<u32>) {
@@ -316,6 +326,10 @@ fn people_look_out_for_others_in_the_same_way() {
         let settings: OthersSettings = game.settings(if seed % 4 == 0 { seed } else { 0 });
         let original = Original::new(&game);
         let mut ours = Others::new(ME);
+        if choices.one_in(10) {
+            original.set_hazards_only();
+            ours = Others::for_hazards_only(ME);
+        }
         let mut person = Person::any(choices);
         let mut town = Town { height: person.size.height, ..Town::default() };
         let mut street = Street::default();

@@ -149,12 +149,20 @@ pub struct Others<K> {
     pub(super) errand: Option<Errand<K>>,
     pub(super) watched: Vec<Watched<K>>,
     pub(super) standing: Standing,
+    /// Whether they only say around whom a path has to go, and do not look after the path.
+    pub(super) gives_hazards_only: bool,
 }
 
 impl<K: Copy + PartialEq> Others<K> {
     /// Somebody who knows nobody yet.
     pub fn new(me: K) -> Self {
-        Self { me, errand: None, watched: Vec::new(), standing: Standing::default() }
+        Self { me, errand: None, watched: Vec::new(), standing: Standing::default(), gives_hazards_only: false }
+    }
+
+    /// Somebody who only asks for [`Self::hazards`], and goes on with the path then, whoever comes. Some controllers want
+    /// that.
+    pub fn for_hazards_only(me: K) -> Self {
+        Self { gives_hazards_only: true, ..Self::new(me) }
     }
 
     /// Everybody whom they watch.
@@ -186,7 +194,8 @@ impl<K: Copy + PartialEq> Others<K> {
         crowd: &dyn Crowd<K>,
         settings: &OthersSettings,
     ) -> Verdict {
-        if !settings.is_used || self.errand.as_ref().is_some_and(|errand| errand.courtesy == Courtesy::None) {
+        let is_rude = self.errand.as_ref().is_some_and(|errand| errand.courtesy == Courtesy::None);
+        if !settings.is_used || self.gives_hazards_only || is_rude {
             return Verdict::Continue;
         }
         self.look_around(mover.seconds, mover, going, crowd, settings);
