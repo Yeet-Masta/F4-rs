@@ -13,8 +13,8 @@ No dependency is new.
 | What is missing, and what is left over | With `RequiredItemArrayHasItem` and `GiveSpareChangeToPlayer`, in the same rounds | The same |
 | Which containers are emptied first | With `RemoveItemFromWorkshopContainers`: 1,000 rounds with one to four containers | The same |
 | Cooking and chemistry: recipes, categories, order, perks | With `FindValidRecipesAndCategories` and the rows of its menu: all 15 labels of workbenches in the owner's plugins, 20 times with other conditions true | The same, 5,077 rows |
-| Parts for weapons and armor: which, how good, what they take, perks, order | With `BuildPossibleModList`: 600 things with up to five parts | The same, 1,596 rows |
-| Whether a part can be made | With `CheckRequirements`, for the same rows | The same, 942 can |
+| Parts for weapons and armor: which, how good, what they take, perks, order | With `BuildPossibleModList`: 600 things with up to five parts. Records made for this test add recipes for no part, ingredients from leveled lists, and labels for better parts | The same, 9,059 rows, of which 5,460 are of a rank above 1 and 5,642 take something from a leveled list |
+| Whether a part can be made | With `CheckRequirements`, for the same rows | The same, 3,052 can |
 | Putting a part on, and what comes off | With `ApplyChangesFunctor` and the function that gives loose parts back | The same parts with the same ranks |
 | What scrapping gives, with perks | With `BuildWeaponScrappingArray`: everything that has a recipe for it, and 600 things with parts | The same |
 | What tags mark | With `DoesItemProvideComponentForFavoritedItem`: each seventh kind of junk, after each of 60 changes | The same |
@@ -76,7 +76,6 @@ Found and not changed, for the owner to decide, as they are of the level "feel":
 
 ## Not tested
 
-- Ingredients from leveled lists: only a plain test, as no recipe of the official plugins has any.
 - The loose parts that are added behind the sorted ones, and which row has a loose part: read in the C++ and a plain test. The original does this while it makes the rows for Flash.
 - `Tags::action` and `Tags::press`, `can_be_scrapped`: plain tests, for the same reason.
 - `BuildSharedContainer`: which containers belong to a workbench. Only what is done with their things was compared.
@@ -94,7 +93,13 @@ These stay `todo`, as only their rules are here: `ExamineMenu::BuildConfirmed`, 
 
 ## Planted errors
 
-PLANTED
+32 were planted, one at a time. The tests against the game found 26 at once, one of them as sorting never ended. Of the other six:
+
+- Four were in rules that nothing of the owner reaches: ranks above 1 (two), leveled lists as ingredients, and tags on a component itself. The test makes records for these now, and finds them.
+- One was about perks whose ranks all need the same level. The game would never end there, so only a plain test finds it.
+- One changed nothing: the original calls two prices equal where one is lower, and its way of sorting treats both answers the same. The code is shorter since.
+
+The plain tests, which CI runs, find 12 of the 32.
 
 ## Slices that should follow
 
@@ -103,8 +108,45 @@ PLANTED
 
 ## Ledger
 
-MARKED rows are `ported`. This was given to `cargo xtask mark -`:
+55 rows are `ported`. This was given to `cargo xtask mark -`:
 
 ```text
-MARKS
+ported	f4_gameplay::crafting::stock::Stock::choose crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x1402e81e0
+ported	f4_gameplay::crafting::stock::Stock::choose untested: asks whether there is a list and then does the same as 0x1402e81e0	0x1402e8170 0x1402e8400
+ported	f4_gameplay::crafting::stock::Stock::choose_things crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x1402e8810
+ported	f4_gameplay::crafting::stock::Stock::choose_junk crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x1402e9d10
+ported	f4_gameplay::crafting::stock::Choice::missing crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x1402e8280 0x1402e8b00
+ported	f4_gameplay::crafting::stock::Stock::of crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x1403fca00 0x140bed200
+ported	f4_gameplay::crafting::stock::Stock::sorted crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x140bece00
+ported	f4_gameplay::crafting::bench::Bench::choose crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x140beb170
+ported	f4_gameplay::crafting::bench::left_over crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x140b25af0 0x140b25f50 0x140b26300
+ported	f4_gameplay::crafting::bench::take_from crates/f4-oracle/tests/crafting.rs::the_same_containers_are_emptied_first	0x140bec360
+ported	f4_gameplay::crafting::recipes::Menu::of crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked	0x140b11a30 0x140b11c90
+ported	f4_gameplay::crafting::recipes::categories_of crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked	0x140b13720
+ported	f4_gameplay::crafting::recipes::by_title crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked	0x140b11e00 0x140b11ec0
+ported	f4_gameplay::crafting::recipes::Menu::offers crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked	0x140b12070
+ported	f4_gameplay::crafting::sorting::divide crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked	0x140b12fd0 0x140b12d60 0x140b12eb0
+ported	f4_gameplay::crafting::recipes::NeededPerk::new crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked	0x140bebd00
+ported	f4_gameplay::crafting::ingredients crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x1402e80e0 0x1402e8640
+ported	f4_gameplay::crafting::parts::Subject::offers crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x140b1b950 0x140b23960
+ported	f4_gameplay::crafting::parts::Subject::add_loose crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x140b23c50 0x140b1bd00
+ported	f4_gameplay::crafting::parts::Subject::add_loose untested: only for containers that nobody looked into, which are filled here before	0x140b23b60
+ported	f4_gameplay::crafting::parts::Offer::compare crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x140b27aa0
+ported	f4_gameplay::crafting::parts::Subject::player_rank crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x1402f2980
+ported	f4_gameplay::crafting::parts::Offer::can_be_made crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x140b1eba0
+ported	f4_gameplay::crafting::parts::Subject::attach crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x140b32230
+ported	f4_gameplay::crafting::parts::came_off crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on	0x140b256e0 0x140b2cfd0
+ported	f4_gameplay::crafting::Catalog::loose_part crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same	0x140344dd0 0x140344e80
+ported	f4_gameplay::crafting::Catalog::recipe_for crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same	0x1402e8480 0x1402e9220
+ported	f4_gameplay::crafting::Catalog::new crates/f4-oracle/tests/crafting.rs::scrap_is_the_same	0x140b226c0
+ported	f4_gameplay::crafting::scrap::scrap crates/f4-oracle/tests/crafting.rs::scrap_is_the_same	0x140b20c30 0x140b2d180
+ported	f4_gameplay::crafting::scrap::add crates/f4-oracle/tests/crafting.rs::scrap_is_the_same	0x140b2dbd0
+ported	f4_gameplay::crafting::scrap::left_of_component crates/f4-oracle/tests/crafting.rs::scrap_is_the_same	0x1402cd880
+ported	f4_gameplay::crafting::worth crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same	0x140169b10
+ported	f4_gameplay::crafting::tags::Tags::toggle crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same	0x1412704b0
+ported	f4_gameplay::crafting::tags::Tags::has crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same	0x141270710
+ported	f4_gameplay::crafting::tags::Tags::marks crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same	0x1412707b0
+ported	f4_gameplay::crafting::tags::Tags::action crates/f4-gameplay/src/crafting/tags.rs::the_button_tags_what_is_missing_and_then_takes_it_back	0x140b218f0 0x140b27840
+ported	f4_gameplay::crafting::tags::Tags::press crates/f4-gameplay/src/crafting/tags.rs::the_button_tags_what_is_missing_and_then_takes_it_back	0x140b22850
+ported	f4_gameplay::inventory::Inventory::count_needed_by_quests crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up	0x1401abbb0
 ```
