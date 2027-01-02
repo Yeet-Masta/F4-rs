@@ -194,6 +194,10 @@ impl Subtitles {
         }
         let before = self.speaker;
         self.measure(people);
+        // What is shown stays if the last line went just now, as in the original. It goes when its speaker is done.
+        if self.lines.is_empty() {
+            return;
+        }
         sort(&mut self.lines, |first, second| comes_before(first, second, self.speaker));
 
         let can_be_read = |heard: &&Heard| match heard.line.importance {

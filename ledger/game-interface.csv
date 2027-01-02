@@ -6895,13 +6895,13 @@ address,status,rust_path,note
 0x140ae1e90,todo,,
 0x140ae1f10,ported,f4_world::message::Message,crates/f4-oracle/tests/hud_frame/orders.rs::stealth_and_the_hud_itself_are_told_the_same
 0x140ae1f80,ported,f4_world::message::Message,crates/f4-oracle/tests/hud_frame/orders.rs::stealth_and_the_hud_itself_are_told_the_same
-0x140ae1ff0,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae2030,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae2070,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae1ff0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2030,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2070,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae20c0,todo,,
 0x140ae2110,todo,,
-0x140ae2180,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae21d0,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2180,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae21d0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae21f0,todo,,
 0x140ae2270,todo,,
 0x140ae22f0,todo,,
@@ -6909,9 +6909,9 @@ address,status,rust_path,note
 0x140ae23f0,todo,,
 0x140ae2470,todo,,
 0x140ae24f0,todo,,
-0x140ae2570,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae25d0,ported,f4_ui::hud::message::Order::for_beginning,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae2690,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2570,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae25d0,ported,f4_ui::hud::message::for_beginning,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2690,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae26e0,todo,,
 0x140ae2730,dropped,,who draws the HUD reads its opacity in each frame: f4_ui::hud::colors::Look
 0x140ae2750,todo,,
@@ -6922,12 +6922,12 @@ address,status,rust_path,note
 0x140ae29a0,todo,,
 0x140ae29d0,todo,,
 0x140ae2a00,todo,,
-0x140ae2a20,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae2a40,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae2a60,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2a20,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2a40,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2a60,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae2a80,ported,f4_ui::hud::widgets::Stealth,crates/f4-oracle/tests/hud_frame/orders.rs::stealth_and_the_hud_itself_are_told_the_same
 0x140ae2aa0,ported,f4_ui::hud::widgets::Stealth,crates/f4-oracle/tests/hud_frame/orders.rs::stealth_and_the_hud_itself_are_told_the_same
-0x140ae2ac0,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2ac0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae2af0,todo,,
 0x140ae2b70,todo,,
 0x140ae2c10,todo,,
@@ -6935,8 +6935,8 @@ address,status,rust_path,note
 0x140ae2cf0,todo,,
 0x140ae2d40,dropped,,nothing in the executable refers to it
 0x140ae2d70,merged,,0x1409fb6c0
-0x140ae2da0,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
-0x140ae2ed0,ported,f4_ui::hud::message::Order::message,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2da0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
+0x140ae2ed0,ported,f4_world::message::Message::from,crates/f4-oracle/tests/hud_frame/orders.rs::others_send_the_same_orders
 0x140ae2fe0,ported,f4_ui::hud::widgets::Stealth,crates/f4-oracle/tests/hud_frame/orders.rs::stealth_and_the_hud_itself_are_told_the_same
 0x140ae3120,dropped,,nothing in the executable refers to it
 0x140ae3240,dropped,,nothing in the executable refers to it
@@ -6955,7 +6955,7 @@ address,status,rust_path,note
 0x140ae37c0,dropped,,nothing in the executable refers to it
 0x140ae3810,merged,,0x140a11360
 0x140ae3860,dropped,,nothing in the executable refers to it
-0x140ae3a40,generated,f4_ui::hud::message::Order,
+0x140ae3a40,generated,f4_world::message::Order,
 0x140ae3aa0,dropped,,nothing in the executable refers to it
 0x140ae3ae0,dropped,,nothing in the executable refers to it
 0x140ae3c50,dropped,,nothing in the executable refers to it
@@ -14012,7 +14012,7 @@ address,status,rust_path,note
 0x141279700,dropped,,nothing in the executable refers to it
 0x141279770,ported,f4_ui::hud::Hud::tell_modes,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
 0x1412798b0,ported,f4_ui::hud::Hud::recolor,crates/f4-oracle/tests/hud_frame/movie.rs::the_hud_does_the_same
-0x141279980,ported,f4_ui::hud::message::Order::for_change,crates/f4-oracle/tests/hud_frame/orders.rs::whoever_cannot_walk_sees_less
+0x141279980,ported,f4_ui::hud::message::for_change,crates/f4-oracle/tests/hud_frame/orders.rs::whoever_cannot_walk_sees_less
 0x1412799d0,ported,f4_ui::hud::power_armor::kind,crates/f4-oracle/tests/hud_frame/orders.rs::the_menus_have_the_same_parts
 0x141279c60,generated,f4_ui::hud::power_armor::CockpitMenu,
 0x141279d10,ported,f4_ui::hud::power_armor::CockpitMenu::update,crates/f4-oracle/tests/hud_frame/movie.rs::the_compass_of_the_cockpit_learns_the_modes

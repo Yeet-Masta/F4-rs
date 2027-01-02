@@ -726,9 +726,10 @@ struct Both {
 }
 
 impl Both {
-    fn new(given: &Given, colors: &GameColors) -> Self {
+    fn new(given: &Given, colors: &GameColors, settings: notifications::Settings) -> Self {
         let mut world = World::new(given.clone());
         let mut engine = Engine { colors: *colors, is_loading: given.is_loading, ..Engine::default() };
+        engine.told.settings = settings;
         engine.player = Player {
             can_move: !given.cannot_move,
             wears_power_armor: given.wears_power_armor,
@@ -777,7 +778,7 @@ impl Both {
 
     /// Lets both know what is new, before the next frame.
     fn tell(&mut self, step: &Step) {
-        let Self { ours, our_news, our_movie, theirs, models, world } = self;
+        let Self { ours, our_movie, theirs, world, .. } = self;
         let engine = &mut ours.engine;
         match step {
             Step::Order(order) => {
@@ -868,6 +869,16 @@ impl Both {
                 call!(0x1_40a4_e520, (Address, f32), theirs.meter, label.len() as f32);
                 call!(0x1_40a4_e600, (Address, bool), theirs.meter, is_long);
             }
+            Step::News(_) | Step::Subtitle(_) | Step::Console(_) => self.tell_news(step),
+            Step::Wait(..) => {}
+        }
+    }
+
+    /// As [`Self::tell`], for what the HUD tells.
+    fn tell_news(&mut self, step: &Step) {
+        let Self { ours, our_news, theirs, models, world, .. } = self;
+        let engine = &mut ours.engine;
+        match step {
             Step::News(event) => {
                 our_news.tell(event, &mut engine.told, &engine.moment);
                 models.tell(event);
@@ -894,7 +905,7 @@ impl Both {
                 engine.is_console_open = *is_open;
                 world.change(|given| given.is_console_open = *is_open);
             }
-            Step::Wait(..) => {}
+            _ => {}
         }
     }
 
@@ -999,8 +1010,13 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
 }
 
 /// Lets both do these steps, and compares them after each.
-fn compare(given: &Given, colors: &GameColors, steps: &[Step]) -> Result<(), TestCaseError> {
-    let mut both = Both::new(given, colors);
+fn compare(
+    given: &Given,
+    colors: &GameColors,
+    settings: &notifications::Settings,
+    steps: &[Step],
+) -> Result<(), TestCaseError> {
+    let mut both = Both::new(given, colors, settings.clone());
     let different = both.differences();
     prop_assert!(different.is_empty(), "at the beginning: {different:#?}");
     prop_assert_eq!(both.ours.engine.modes(), orders::modes(both.theirs.menu));
@@ -1054,18 +1070,18 @@ fn the_hud_does_the_same() {
     let player = prop_oneof![3 => Just(Given::default()), 1 => player];
     let values = (player, any_colors(), prop::collection::vec(any_step(), 1..30));
     let mut game = game();
-    set_usual_settings(&game);
+    let settings = set_usual_settings(&game);
     let _stand_ins = (stand_ins(&mut game), models::stand_ins(&mut game));
     // The cockpit has a test of its own.
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
     game.with_scaleform(files(), |_| {
         for steps in chosen_steps() {
-            let result = compare(&Given::default(), &GameColors::default(), &steps);
+            let result = compare(&Given::default(), &GameColors::default(), &settings, &steps);
             result.unwrap_or_else(|failure| panic!("{failure}"));
         }
         let mut runner = TestRunner::new(cases(count()));
-        let result = runner.run(&values, |(given, colors, steps)| compare(&given, &colors, &steps));
+        let result = runner.run(&values, |(given, colors, steps)| compare(&given, &colors, &settings, &steps));
         result.unwrap_or_else(|failure| panic!("{failure}"));
     });
 }
@@ -1089,13 +1105,19 @@ fn news_come_at_the_same_times() {
     let _stand_ins = (stand_ins(&mut game), models::stand_ins(&mut game));
     // SAFETY: as above.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
-    game.with_scaleform(files(), |_| {
-        let mut runner = TestRunner::new(cases(count() / 2));
-        let result = runner.run(&prop::collection::vec(news_step(), 20..60), |steps| {
-            compare(&Given::default(), &GameColors::default(), &steps)
+    // The first ones have the usual settings. Nobody fades backwards: then the original never lets a picture go.
+    let seeds: Vec<_> = (0..).filter(|seed| news_settings(&game, *seed).timing.fade_speed > 0.0).take(4).collect();
+    for seed in seeds {
+        let settings = news_settings(&game, seed);
+        game.with_scaleform(files(), |_| {
+            let mut runner = TestRunner::new(cases(count().div_ceil(8)));
+            let result = runner.run(&prop::collection::vec(news_step(), 20..60), |steps| {
+                compare(&Given::default(), &GameColors::default(), &settings, &steps)
+            });
+            result.unwrap_or_else(|failure| panic!("with {settings:?}: {failure}"));
         });
-        result.unwrap_or_else(|failure| panic!("{failure}"));
-    });
+    }
+    set_usual_settings(&game);
 }
 
 /// The movies of the game. `F4_MOD` can name the folder of a mod whose movies count before them.
@@ -1159,11 +1181,21 @@ fn count() -> u32 {
 extern "win64" fn nothing() {}
 
 /// Puts back what other tests may have changed, and checks the names and values of ours.
-fn set_usual_settings(game: &Game) {
+fn set_usual_settings(game: &Game) -> notifications::Settings {
     let _: (Fading, widgets::Naming, widgets::Recovering) = (game.settings(0), game.settings(0), game.settings(0));
     let _: (widgets::Pointing, Staying) = (game.settings(0), game.settings(0));
-    let _: (notifications::Counting, notifications::Timing) = (game.settings(0), game.settings(0));
-    let _: (f4_ui::names::Pauses, f4_ui::hud::messages::Showing) = (game.settings(0), game.settings(0));
-    let _: (notifications::Pausing, f4_ui::hud::subtitles::Fitting) = (game.settings(0), game.settings(0));
+    news_settings(game, 0)
+}
+
+/// Gives the game other settings for what the HUD tells, but for a seed of 0.
+fn news_settings(game: &Game, seed: u32) -> notifications::Settings {
     let _: f4_core::formulas::experience::Levels = game.settings(0);
+    notifications::Settings {
+        messages: game.settings(seed),
+        timing: game.settings(seed),
+        pauses: game.settings(seed),
+        counting: game.settings(seed),
+        perks: game.settings(seed),
+        subtitles: game.settings(seed),
+    }
 }

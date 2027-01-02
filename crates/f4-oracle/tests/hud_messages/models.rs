@@ -11,7 +11,7 @@ use f4_forms::FormId;
 use f4_oracle::game::Game;
 use f4_ui::hud::{
     messages::Note,
-    modes::{Mode, Part},
+    modes::Mode,
     notifications::{
         Animation, Around, Counted, Effect, Gain, Help, Notice, Objective, Picture, Progress, Quest, Texts, Told,
     },
@@ -34,6 +34,8 @@ const PERK_PICTURES: [&str; 2] =
     [r"Components\Magazine perks\MP_Live_Love.swf", r"Components\Magazine perks\MP_Picket Fences.swf"];
 /// What marks a place, by the number of its kind: a cave, a city, and nothing that the game knows.
 const PLACES: [u16; 3] = [0, 1, 200];
+
+pub const PLACE: &str = "Concord";
 
 /// What the made-up game answers, and what it was asked to do.
 #[derive(Debug, Default)]
@@ -246,7 +248,7 @@ impl Ours {
             }
             Event::Place(kind, gain, comes) => {
                 let kind = f4_ui::hud::markers::Kind::from_number(kind);
-                notify(Notice::place_found(kind, "Concord".into(), gain, &texts), Some((gain, comes)));
+                notify(Notice::place_found(kind, PLACE.into(), gain, &texts), Some((gain, comes)));
             }
             Event::Gain(gain) => told.notifications.gain(gain, &levels),
             Event::Perk(file, has_sound) => {
@@ -311,16 +313,16 @@ impl Ours {
     }
 }
 
-fn quest_name(number: usize) -> &'static str {
+pub fn quest_name(number: usize) -> &'static str {
     ["Out of Time", "Reunions", "When Freedom Calls"][number]
 }
 
 /// `HUDMessagesModel`, `HUDPerkVaultBoyModel` and `HUDNotificationsModel`.
 pub struct Models {
-    messages: Address,
+    pub messages: Address,
     perks: Address,
-    notifications: Address,
-    quests: [Address; 3],
+    pub notifications: Address,
+    pub quests: [Address; 3],
 }
 
 impl Models {
@@ -345,34 +347,62 @@ impl Models {
         Self { messages, perks, notifications, quests }
     }
 
-    /// Without a HUD, nobody tells the models what the player does.
-    pub fn set_modes(&self, modes: &[Mode]) {
-        let fits = |part: Part| part.shown().is_shown(modes);
-        set(self.messages, 0x15c, fits(Part::Messages));
-        for (offset, part) in [
-            (0x34, Part::QuestUpdates),
-            (0x54, Part::ExperienceMeter),
-            (0x74, Part::TutorialText),
-            (0x94, Part::Messages),
-        ] {
-            set(self.notifications, offset, fits(part));
-        }
-    }
-
     fn gain(&self, gain: &Gain) {
         call!(0x1_40a6_58d0, (Address, Address) -> u32, self.notifications, gain_data(gain));
     }
 
-    /// Adds a `HUDNotificationEvent`. Another test compares how the game makes these.
-    fn notify(&self, kind: &str, title: &str, [quest, objective, place]: [Address; 3], gain: Option<(Gain, Comes)>) {
-        let event = memory(0x40);
-        set(event, 0, name(kind));
-        set(event, 0x8, super::world::exact_name(title));
-        set(event, 0x10, [quest, objective, place]);
+    /// The `HUDNotificationEvent` for something that is news, with its experience. Another test sees that the game makes
+    /// the same ones.
+    pub fn event(&self, event: &Event) -> Option<(Address, Option<(Gain, Comes)>)> {
+        /// Where a place on the map has its kind, and a quest its group.
+        const KIND: usize = 0x12;
+        const GROUP: usize = 0xf7;
+        let nothing: Address = std::ptr::null_mut();
+        let about = |number: usize, kind, gain| {
+            (kind, quest_name(number).to_owned(), [self.quests[number], nothing, nothing], gain)
+        };
+        let (kind, title, records, gain) = match *event {
+            Event::QuestStarted(number) => about(number, "HDT_QUEST_ADDED", None),
+            Event::QuestFailed(number) => about(number, "HDT_QUEST_FAILED", None),
+            Event::QuestCompleted(number, group, gain, comes) => {
+                set(self.quests[number], GROUP, group);
+                about(number, "HDT_QUEST_COMPLETED", Some((gain, comes)))
+            }
+            // No event is sent for what has no text.
+            Event::Objective(_, "", _) => return None,
+            Event::Objective(number, text, progress) => {
+                let objective = memory(0x40);
+                let (kind, title) = match progress {
+                    Progress::Added { is_alternative } => {
+                        set(objective, 0x20, u32::from(is_alternative));
+                        let title = if is_alternative { format!("OR {text}") } else { text.to_owned() };
+                        ("HDT_OBJECTIVE_ADDED", title)
+                    }
+                    Progress::Completed => ("HDT_OBJECTIVE_COMPLETED", format!("Completed: {text}")),
+                    Progress::Failed => ("HDT_OBJECTIVE_FAILED", format!("Failed: {text}")),
+                };
+                (kind, title, [self.quests[number], objective, nothing], None)
+            }
+            Event::Place(kind, gain, comes) => {
+                let place = memory(0x40);
+                set(place, KIND, kind);
+                ("HDT_LOCATION_DISCOVERED", PLACE.to_owned(), [nothing, nothing, place], Some((gain, comes)))
+            }
+            _ => return None,
+        };
+        let made = memory(0x40);
+        set(made, 0, name(kind));
+        set(made, 0x8, super::world::exact_name(&title));
+        set(made, 0x10, records);
         if let Some((gain, _)) = &gain {
-            set(event, 0x28, get::<[u32; 4]>(gain_data(gain), 0));
-            set(event, 0x38, true);
+            set(made, 0x28, get::<[u32; 4]>(gain_data(gain), 0));
+            set(made, 0x38, true);
         }
+        Some((made, gain))
+    }
+
+    fn notify(&self, event: &Event) {
+        let Some((event, gain)) = self.event(event) else { return };
         let gain = |when| gain.filter(|(_, comes)| *comes == when).map(|(gain, _)| gain);
         if let Some(gain) = gain(Comes::Before) {
             self.gain(&gain);
@@ -387,12 +417,7 @@ impl Models {
 
     /// Tells the game's models what happens.
     pub fn tell(&self, event: &Event) {
-        /// Where a place on the map has its kind.
-        const KIND: usize = 0x12;
-        const GROUP: usize = 0xf7;
-        let nothing: Address = std::ptr::null_mut();
         let text = |text: &str| CString::new(text).unwrap();
-        let quest = |number: usize| [self.quests[number], nothing, nothing];
         match *event {
             Event::Note { text: what, sound, comes_once, is_warning } => {
                 let (what, sound) = (text(what), sound.map(text));
@@ -409,34 +434,11 @@ impl Models {
             }
             Event::Radio(what) => call!(0x1_40ae_2af0, (*const c_char), text(what).as_ptr()),
             Event::Clear => call!(0x1_40ae_26e0, (),),
-            Event::QuestStarted(number) => {
-                self.notify("HDT_QUEST_ADDED", quest_name(number), quest(number), None);
-            }
-            Event::QuestFailed(number) => self.notify("HDT_QUEST_FAILED", quest_name(number), quest(number), None),
-            Event::QuestCompleted(number, group, gain, comes) => {
-                // Only when the news come does the game look at the group.
-                set(self.quests[number], GROUP, group);
-                self.notify("HDT_QUEST_COMPLETED", quest_name(number), quest(number), Some((gain, comes)));
-            }
-            Event::Objective(_, "", _) => {}
-            Event::Objective(number, what, progress) => {
-                let objective = memory(0x40);
-                let (kind, title) = match progress {
-                    Progress::Added { is_alternative } => {
-                        set(objective, 0x20, u32::from(is_alternative));
-                        let title = if is_alternative { format!("OR {what}") } else { what.to_owned() };
-                        ("HDT_OBJECTIVE_ADDED", title)
-                    }
-                    Progress::Completed => ("HDT_OBJECTIVE_COMPLETED", format!("Completed: {what}")),
-                    Progress::Failed => ("HDT_OBJECTIVE_FAILED", format!("Failed: {what}")),
-                };
-                self.notify(kind, &title, [self.quests[number], objective, nothing], None);
-            }
-            Event::Place(kind, gain, comes) => {
-                let place = memory(0x40);
-                set(place, KIND, kind);
-                self.notify("HDT_LOCATION_DISCOVERED", "Concord", [nothing, nothing, place], Some((gain, comes)));
-            }
+            Event::QuestStarted(_)
+            | Event::QuestFailed(_)
+            | Event::QuestCompleted(..)
+            | Event::Objective(..)
+            | Event::Place(..) => self.notify(event),
             Event::Gain(gain) => self.gain(&gain),
             Event::Perk(file, has_sound) => {
                 let (file_name, sound) = (name(PERK_PICTURES[file]), if has_sound { file + 1 } else { 0 });
