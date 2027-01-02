@@ -149,6 +149,11 @@ pub mod keys {
             /// The name of each key, and a first value of its type.
             pub(super) const ALL: &[(&str, fn() -> Value)] =
                 &[$(($name, || <$type as Kept>::into_value(Default::default()))),*];
+
+            /// The names of all keys.
+            pub fn names() -> impl Iterator<Item = &'static str> {
+                ALL.iter().map(|&(name, _)| name)
+            }
         };
     }
 

@@ -58,7 +58,7 @@ const CLASSES: [&str; 7] = [
 
 fn thing(kind: usize, index: u64) -> Thing {
     fn key<K: Key>(index: u64) -> K {
-        KeyData::from_ffi(1 << 32 | index + 1).into()
+        KeyData::from_ffi((1 << 32) | (index + 1)).into()
     }
     match kind {
         0 => Thing::Aim(key::<AimKey>(index)),
@@ -192,7 +192,7 @@ unsafe extern "win64" fn create(creator: *const Creator) -> usize {
     address
 }
 
-struct Shared(Object);
+struct Shared(#[expect(dead_code, reason = "it only has to stay")] Object);
 // SAFETY: one test at a time has the game.
 unsafe impl Send for Shared {}
 static CREATED: Mutex<Vec<Shared>> = Mutex::new(Vec::new());
@@ -251,7 +251,7 @@ fn make_factory() {
 }
 
 /// The game's lists of what was written or read: for one fighter, and for a whole save.
-struct Managers([Object; 2]);
+struct Managers(#[expect(dead_code, reason = "they only have to stay")] [Object; 2]);
 
 impl Managers {
     fn new(game: &Game) -> Self {

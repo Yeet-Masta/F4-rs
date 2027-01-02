@@ -38,6 +38,9 @@ use super::{
 const PARTS: usize = 4;
 const LAST_TIME: usize = 0x1_45ac_7a0c;
 
+/// What the fighter sees of the target: in front of them, with nothing between, which part, and two places.
+type Look = (bool, bool, u32, [f32; 3], [f32; 3]);
+
 /// What everybody else answers. Both sides get the same.
 #[derive(Clone, Debug, Default)]
 struct Answers {
@@ -59,7 +62,7 @@ struct Answers {
     level: i32,
     flags: [bool; 5],
     detected_ago: f32,
-    look: Option<(bool, bool, u32, [f32; 3], [f32; 3])>,
+    look: Option<Look>,
     searching: u32,
     strengths: [f32; 2],
     aggression: f32,
@@ -157,9 +160,9 @@ impl Answers {
 
 /// What the stand-ins find, and what was asked for since the last time.
 #[derive(Default)]
-struct Script {
+pub struct Script {
     answers: Answers,
-    log: String,
+    pub log: String,
     actors: [usize; 3],
     controller: usize,
     now: f32,
@@ -174,7 +177,7 @@ struct Script {
 
 static SCRIPT: Mutex<Option<Script>> = Mutex::new(None);
 
-fn script<R>(action: impl FnOnce(&mut Script) -> R) -> R {
+pub fn script<R>(action: impl FnOnce(&mut Script) -> R) -> R {
     action(SCRIPT.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default())
 }
 
@@ -477,10 +480,10 @@ const KIND_SELECTOR: usize = 3;
 const CONFIDENCE: usize = 0x77;
 
 /// Our side of the same.
-struct Mock;
+pub struct Mock;
 
-fn actor(who: usize) -> ActorKey {
-    KeyData::from_ffi(1 << 32 | who as u64 + 1).into()
+pub fn actor(who: usize) -> ActorKey {
+    KeyData::from_ffi((1 << 32) | (who as u64 + 1)).into()
 }
 
 fn number(key: impl Key) -> usize {
@@ -488,7 +491,7 @@ fn number(key: impl Key) -> usize {
 }
 
 fn key<K: Key>(index: usize) -> K {
-    KeyData::from_ffi(1 << 32 | index as u64 + 1).into()
+    KeyData::from_ffi((1 << 32) | (index as u64 + 1)).into()
 }
 
 fn after(seconds: Option<f32>) -> f32 {
@@ -1146,21 +1149,26 @@ fn theirs_normalized(log: &str) -> Vec<String> {
     log.lines().filter(|line| *line != "event Hit").map(str::to_owned).collect()
 }
 
+/// All settings of the frame, the same on both sides.
+fn vary_settings(game: &Game, seed: u32) -> FightSettings {
+    let mut shared = Shared::default();
+    FightSettings {
+        visibility: shared.vary(game, seed),
+        courage: shared.vary(game, seed),
+        dangers: shared.vary(game, 0),
+        damage: shared.vary(game, 0),
+        lines: shared.vary(game, 0),
+        far: shared.vary(game, 0),
+        turning: shared.vary(game, seed),
+        disarming: shared.vary(game, seed),
+    }
+}
+
 /// Fights with this many steps.
 fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
     let mut game = game();
     let mut random = Random::new(seed);
-    let mut shared = Shared::default();
-    // All settings of the frame, the same on both sides.
-    let mut settings = FightSettings::default();
-    settings.visibility = shared.vary(&game, seed);
-    settings.courage = shared.vary(&game, seed);
-    settings.dangers = shared.vary(&game, 0);
-    settings.damage = shared.vary(&game, 0);
-    settings.lines = shared.vary(&game, 0);
-    settings.far = shared.vary(&game, 0);
-    settings.turning = shared.vary(&game, seed);
-    settings.disarming = shared.vary(&game, seed);
+    let settings = vary_settings(&game, seed);
     prepare(&mut game);
 
     let mut replacements = stand_ins();
@@ -1168,9 +1176,9 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
     let mut now = 1.0;
     let mut theirs = {
         let clock = set_time(&game, now);
-        // SAFETY: stand-ins with the signatures of what they replace. The constructor asks for a timer of taunts.
         let mut made = None;
         let pointer = ptr::from_ref(&*game);
+        // SAFETY: stand-ins with the signatures of what they replace. The constructor asks for a timer of taunts.
         unsafe { replaced(&mut game, &replacements, || made = Some(Theirs::new(&*pointer, seed))) };
         script(|script| script.log.clear());
         (made.unwrap(), clock)
