@@ -6,6 +6,7 @@ pub mod order;
 pub mod patrol;
 pub mod route;
 pub mod saves;
+pub mod start;
 pub mod wander;
 pub mod warp;
 

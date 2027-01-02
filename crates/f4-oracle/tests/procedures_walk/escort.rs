@@ -534,24 +534,24 @@ pub fn compare(ours: &Escort, state: Address, context: &str) {
 }
 
 /// Somebody who escorts others, on both sides.
-struct Pair {
+pub struct Pair {
     seed: u32,
-    inputs: Inputs,
-    goal: Option<Area>,
-    targets: Targets,
+    pub inputs: Inputs,
+    pub goal: Option<Area>,
+    pub targets: Targets,
     /// The one who leads, and then the others.
-    people: Vec<Person>,
+    pub people: Vec<Person>,
     traits: Vec<Traits>,
     player: Option<u32>,
     /// The state of the game.
-    state: Address,
-    ours: Escort,
+    pub state: Address,
+    pub ours: Escort,
     us: Us,
-    now: f32,
+    pub now: f32,
 }
 
 impl Pair {
-    fn new(game: &Game, seed: u32, random: &mut Random) -> Self {
+    pub fn new(game: &Game, seed: u32, random: &mut Random) -> Self {
         const NEW: usize = 0x1_406d_0110;
         let player = Some(random.below(COUNT) + 1).filter(|&player| player != GUIDE);
         let mut people: Vec<_> = (1..=COUNT)
@@ -584,14 +584,14 @@ impl Pair {
     }
 
     /// Our escort, and who leads.
-    fn ours(&mut self, guide: Guide) -> (&mut Escort, Ours<'_>) {
+    pub fn ours(&mut self, guide: Guide) -> (&mut Escort, Ours<'_>) {
         let Self { us, people, traits, player, .. } = self;
         let escorter = Ours { us, people, traits, guide, player: *player, escorts_player: false, is_complete: false };
         (&mut self.ours, escorter)
     }
 
     /// Changes the world for a frame, and makes that of the game, with its procedure.
-    fn theirs(&mut self, game: &Game, seconds: f32, random: &mut Random) -> (Theirs, Guide) {
+    pub fn theirs(&mut self, game: &Game, seconds: f32, random: &mut Random) -> (Theirs, Guide) {
         const BEGIN: usize = 0x1_406c_d410;
         change(&mut self.people, &mut self.traits, self.player, random);
         let package_speed = (random.below(3) == 0).then(|| random.below(4) as u8);

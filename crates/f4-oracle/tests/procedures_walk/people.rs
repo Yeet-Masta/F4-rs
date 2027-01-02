@@ -100,8 +100,6 @@ pub struct Person {
     pub cell_is_private: bool,
     /// Whether they have the other one among those who follow them.
     pub leads: bool,
-    /// What is added to the distance to their leader because of others.
-    pub behind_others: f32,
     /// Where their way ends, if they have one.
     pub way_end: Option<Vec3>,
     /// What is left of their way.
@@ -168,6 +166,7 @@ pub fn build(people: &[Person]) {
         (0x7f0, is_player as _),
         (0x2d0, floats as _),
         (0x460, model as _),
+        (0x668, crate::start::sit_at_once as _),
     ]);
     let mut cells = Vec::new();
     let things: Vec<_> = people

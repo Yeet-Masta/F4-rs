@@ -119,6 +119,18 @@ impl Theirs {
         self.set_input(place, area);
     }
 
+    /// Calls a function of the procedure that takes something besides its context.
+    pub fn call(&self, game: &Game, function: usize, argument: Address) {
+        // SAFETY: the signature is that of the original. Those that take less do not look at the last one.
+        unsafe {
+            game.function::<unsafe extern "win64" fn(Address, Address, Address)>(function)(
+                self.procedure,
+                self.context,
+                argument,
+            );
+        }
+    }
+
     /// Calls a function of the procedure for a frame, and gives how it went and whether the package is done.
     pub fn go_on(&self, game: &Game, function: usize, seconds: f32, is_near_player: bool) -> (Outcome, bool) {
         put(self.shared, SECONDS, seconds);
@@ -138,6 +150,7 @@ impl Theirs {
 /// An object of the game for an area. What it answers comes from our area, as that was compared before.
 pub fn build_area(area: &Area) -> Address {
     let functions = class(&[
+        (0x8, copy as _),
         (0x18, contains as _),
         (0x28, contains as _),
         (0x30, heading as _),
@@ -167,6 +180,16 @@ pub fn build_area(area: &Area) -> Address {
 fn of<R>(object: Address, answer: impl FnOnce(&mut Area, &People) -> R) -> R {
     let index: usize = get(object, 8);
     AREAS.with_borrow_mut(|areas| PEOPLE.with_borrow(|people| answer(&mut areas[index], people)))
+}
+
+/// Gives a copy of an area, which can be the same one here.
+unsafe extern "win64" fn copy(area: Address) -> Address {
+    area
+}
+
+/// The area that an object of the game stands for, or none.
+pub fn area_of(object: Address) -> Option<Area> {
+    (object != 0).then(|| of(object, |area, _| *area))
 }
 
 unsafe extern "win64" fn contains(area: Address, actor: Address) -> bool {

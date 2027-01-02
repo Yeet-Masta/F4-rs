@@ -258,7 +258,8 @@ pub struct Follower {
     pub stop_distance: f32,
     /// In which water they can be.
     pub water: InWater,
-    /// How much further away they are because others follow as well, see [`distance::behind_others`].
+    /// How much further away they are because others follow as well, see [`distance::behind_others`]. Nobody makes room
+    /// for others if the leader is a thing.
     pub behind_others: f32,
 }
 

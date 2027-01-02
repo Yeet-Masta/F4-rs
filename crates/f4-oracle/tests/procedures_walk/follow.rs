@@ -53,7 +53,8 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_40da_a460, sees as _),
     (0x1_4040_f6f0, distance_squared as _),
     (0x1_40da_6eb0, leads as _),
-    (0x1_4065_d050, behind_others as _),
+    (0x1_4008_91b0, others_of as _),
+    (0x1_403b_55f0, stop_to_warn as _),
     (0x1_40db_8790, had_time as _),
     (0x1_406d_efc0, catch_up as _),
     (0x1_40e2_2fe0, set_gait as _),
@@ -163,8 +164,27 @@ unsafe extern "win64" fn leads(leader: Address, _: Address) -> bool {
     people::get_person(leader).leads
 }
 
-unsafe extern "win64" fn behind_others(actor: Address, _: Address) -> f32 {
-    people::get_person(actor).behind_others
+/// Stands for `ExtraDataList::GetFollowerExtraData`. Only the leader has any.
+unsafe extern "win64" fn others_of(extra: Address) -> Address {
+    if handle_of(extra) != LEADER {
+        return 0;
+    }
+    OTHERS.with_borrow(|others| {
+        let (data, list) = (object(0x30), object(others.len() * 8 + 8));
+        for (index, &(other, wanted)) in others.iter().enumerate() {
+            put(list, index * 8, other);
+            put(list, index * 8 + 4, wanted);
+        }
+        put(data, 0x18, list);
+        put(data, 0x28, others.len() as u32);
+        data
+    })
+}
+
+/// Stands for `TESObjectCELL::SetWarnToLeave`.
+unsafe extern "win64" fn stop_to_warn(_: Address, warns: bool) {
+    assert!(!warns);
+    did("stop to warn", []);
 }
 
 unsafe extern "win64" fn had_time(_: Address) -> bool {
@@ -300,6 +320,8 @@ const LEADER: u32 = 2;
 
 thread_local! {
     static IS_PLAYER: Cell<bool> = const { Cell::new(false) };
+    /// The handles of all who follow the leader, and how far they want to be from them.
+    static OTHERS: RefCell<Vec<(u32, f32)>> = const { RefCell::new(Vec::new()) };
     /// Whether they are told to stop.
     pub static IS_STOPPING: Cell<bool> = const { Cell::new(false) };
 }
@@ -322,6 +344,20 @@ impl Ours<'_> {
 
     fn own(&self) -> &Person {
         &self.people[0]
+    }
+
+    fn behind_others(&self) -> f32 {
+        let leader = &self.people[LEADER as usize - 1];
+        if leader.is_thing {
+            return 0.0;
+        }
+        let other = |&(other, wanted): &(u32, f32)| {
+            let person = self.person(key(other)).filter(|person| !person.is_gone)?;
+            let distance_squared = person.position.distance_squared(leader.position);
+            Some(distance::Other { person: key(other), distance_squared, wanted, radius: person.radius })
+        };
+        let others = OTHERS.with_borrow(|others| others.iter().filter_map(other).collect());
+        distance::behind_others(others, key(FOLLOWER), &FollowSettings::default())
     }
 }
 
@@ -387,7 +423,7 @@ impl Companion for Ours<'_> {
             } else {
                 InWater::Never
             },
-            behind_others: person.behind_others,
+            behind_others: self.behind_others(),
         }
     }
 
@@ -566,6 +602,30 @@ fn change(person: &mut Person, random: &mut Random) {
     person.movement = swims | if random.below(2) == 0 { Movement::WALKS.bits() } else { Movement::RUNS.bits() };
 }
 
+/// Changes everybody: the follower, the leader, and the others who follow that one.
+fn change_all(people: &mut [Person; 5], leader_walks_freely: bool, random: &mut Random) {
+    for person in &mut *people {
+        change(person, random);
+        person.radius = random.between(10.0, 60.0);
+    }
+    let [follower, leader, others @ ..] = people;
+    for other in others {
+        other.is_gone = random.below(6) == 0;
+    }
+    OTHERS.set(any_others(random));
+    if random.below(4) == 0 {
+        follower.position = leader.position + any_position(random, 250.0);
+    }
+    leader.space = if random.below(40) == 0 { 5 } else { -3 };
+    leader.is_dead = random.below(200) == 0;
+    leader.is_disabled = random.below(200) == 0;
+    leader.is_deleted = random.below(200) == 0;
+    leader.is_carried = random.below(2) == 0;
+    leader.way_end = (!leader_walks_freely).then(|| any_position(random, 500.0));
+    follower.is_sitting = random.below(40) == 0;
+    follower.way_left = if random.below(5) == 0 { -1.0 } else { random.between(0.0, 900.0) };
+}
+
 fn any_points(random: &mut Random) -> Vec<PathPoint> {
     (0..random.below(5) + 2)
         .map(|_| PathPoint {
@@ -577,6 +637,23 @@ fn any_points(random: &mut Random) -> Vec<PathPoint> {
             is_not_loaded: false,
         })
         .collect()
+}
+
+/// Who follows the leader as well.
+fn any_others(random: &mut Random) -> Vec<(u32, f32)> {
+    // Some want the same.
+    let mut others: Vec<_> = (0..random.below(5))
+        .map(|index| {
+            (if index == 0 { FOLLOWER } else { LEADER + index }, [50.0, 128.0, 300.0][random.below(3) as usize])
+        })
+        .collect();
+    if others.is_empty() {
+        return others;
+    }
+    let first = random.below(others.len() as u32) as usize;
+    others.rotate_left(first);
+    others.truncate(random.below(2) as usize + others.len() - 1);
+    others
 }
 
 /// Whom the package is about.
@@ -681,6 +758,21 @@ pub fn compare(ours: &Follow, us: &Us, state: Address, context: &str) {
     }
 }
 
+/// Ends it on both sides.
+fn stop(game: &f4_oracle::game::Game, ours: Follow, us: &mut Us, people: &[Person], state: Address, context: &str) {
+    const CLEAN_UP: usize = 0x1_406d_b2b0;
+    IS_STOPPING.set(true);
+    events::begin(1);
+    ours.stop(&mut Ours { us, people, points: &[], next: &[], gait: Movement::default() });
+    let our_events = events::take();
+    let who = object(0x10);
+    put(who, 0, [thing(FOLLOWER), 0]);
+    // SAFETY: the signature is that of the original.
+    unsafe { game.function::<unsafe extern "win64" fn(Address, Address)>(CLEAN_UP)(state, who) };
+    events::compare(&our_events, &events::take(), &format!("{context} at the end"));
+    IS_STOPPING.set(false);
+}
+
 #[test]
 #[ignore = "needs private/kit"]
 fn people_follow_in_the_same_way() {
@@ -696,7 +788,7 @@ fn people_follow_in_the_same_way() {
         let random = &mut random;
         let kind = [Kind::Follow, Kind::FollowTo, Kind::Pursue, Kind::Pursue][random.below(4) as usize];
         let inputs = kind.any_inputs(random);
-        let mut people = [any_person(random), any_person(random)];
+        let mut people = [(); 5].map(|()| any_person(random));
         people[1].is_thing = random.below(15) == 0;
         people[1].leads = random.below(5) != 0;
         let is_player = !people[1].is_thing && random.below(2) == 0;
@@ -710,23 +802,9 @@ fn people_follow_in_the_same_way() {
         let mut points = any_points(random);
         for frame in 0..30 {
             let context = format!("{kind:?}, seed {seed}, frame {frame}");
-            for person in &mut people {
-                change(person, random);
-                person.cell_is_private = is_private;
-            }
-            let [follower, leader] = &mut people;
-            if random.below(4) == 0 {
-                follower.position = leader.position + any_position(random, 250.0);
-            }
-            leader.space = if random.below(40) == 0 { 5 } else { -3 };
-            leader.is_dead = random.below(200) == 0;
-            leader.is_disabled = random.below(200) == 0;
-            leader.is_deleted = random.below(200) == 0;
-            leader.is_carried = random.below(2) == 0;
-            leader.way_end = (!leader_walks_freely).then(|| any_position(random, 500.0));
-            follower.is_sitting = random.below(40) == 0;
-            follower.behind_others = if random.below(2) == 0 { 0.0 } else { random.between(0.0, 200.0) };
-            follower.way_left = if random.below(5) == 0 { -1.0 } else { random.between(0.0, 900.0) };
+            change_all(&mut people, leader_walks_freely, random);
+            people.iter_mut().for_each(|person| person.cell_is_private = is_private);
+            let follower = &mut people[0];
             if random.below(5) == 0 {
                 points = any_points(random);
             }
@@ -781,22 +859,12 @@ fn people_follow_in_the_same_way() {
             events::compare(&our_events, &events::take(), &format!("{context}, {on_way:?} {:?}", ours.next));
             assert_eq!((outcome, turn.is_done), their_outcome, "{context}");
             compare(&ours, &us, state, &context);
-            if outcome != Outcome::Continues {
+            if outcome != Outcome::Continues || random.below(300) == 0 {
+                stop(&game, ours, &mut us, &people, state, &context);
                 break;
             }
         }
     }
     let rare = ["change", "join ways", "warn", "prepare", "closest", "after", "protect", "sprint"];
     assert!(rare.iter().all(|&what| seen.get(what).is_some_and(|&count| count > 10)), "{seen:?}");
-}
-
-/// Somebody who follows, where others do as well.
-#[test]
-fn others_come_first() {
-    let other = |wanted| distance::Other { distance_squared: 0.0, wanted, radius: 10.0 };
-    let others = [other(100.0), other(100.0), other(300.0)];
-    let settings = FollowSettings::default();
-    let behind = |index| distance::behind_others(&others, index, &settings);
-    assert_eq!([0, 1, 2].map(behind), [0.0, 120.0, 40.0]);
-    assert_eq!(distance::behind_others(&others[..1], 0, &settings), 0.0);
 }

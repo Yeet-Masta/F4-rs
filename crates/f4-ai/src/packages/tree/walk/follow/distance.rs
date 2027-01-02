@@ -1,10 +1,14 @@
 //! How far people are from a leader, and how far they want to be.
 
+use f4_world::ReferenceKey;
+
 use super::{Follow, FollowSettings, Follower, Leader};
 
 /// Somebody who follows a leader, whom others follow as well.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Other {
+    /// The person.
+    pub person: ReferenceKey,
     /// How far they are from the leader, squared.
     pub distance_squared: f32,
     /// How far they want to be from the leader.
@@ -13,21 +17,28 @@ pub struct Other {
     pub radius: f32,
 }
 
-/// How much further away from the leader somebody stays because others are closer already.
+/// How much further away from the leader somebody stays because others come first: those who want to be closer, or who want
+/// the same and are closer now.
 ///
-/// `others` are all who follow the leader, with the closest one first, and `index` is the place of this person among them.
-pub fn behind_others(others: &[Other], index: usize, settings: &FollowSettings) -> f32 {
-    let Some(own) = others.get(index).filter(|_| others.len() > 1) else { return 0.0 };
+/// `others` are all who follow the leader, with this person.
+pub fn behind_others(mut others: Vec<Other>, person: ReferenceKey, settings: &FollowSettings) -> f32 {
+    others.sort_by(|one, other| {
+        let by_wish = one.wanted.total_cmp(&other.wanted);
+        by_wish.then(one.distance_squared.total_cmp(&other.distance_squared))
+    });
     let mut distance = 0.0_f32;
     let mut before: Option<&Other> = None;
-    for other in &others[..=index] {
+    for other in &others {
         if let Some(before) = before {
             distance += before.radius + other.radius + settings.between;
         }
         distance = distance.max(other.wanted);
+        if other.person == person {
+            return distance - other.wanted;
+        }
         before = Some(other);
     }
-    distance - own.wanted
+    0.0
 }
 
 /// How far somebody is from the leader, and how far they want to be, in game units.
@@ -77,5 +88,24 @@ impl Follow {
         }
         let [least, most] = self.range.map(|distance| follower.behind_others + distance);
         Zones { squared, least, most }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use slotmap::KeyData;
+
+    use super::{FollowSettings, Other, ReferenceKey, behind_others};
+
+    /// Somebody who follows, where others do as well.
+    #[test]
+    fn others_come_first() {
+        let key = |number: u64| ReferenceKey::from(KeyData::from_ffi(1 << 32 | number));
+        let other =
+            |number, distance_squared, wanted| Other { person: key(number), distance_squared, wanted, radius: 10.0 };
+        let others = vec![other(3, 0.0, 300.0), other(2, 2.0, 100.0), other(1, 1.0, 100.0)];
+        let behind = |number| behind_others(others.clone(), key(number), &FollowSettings::default());
+        assert_eq!([1, 2, 3].map(behind), [0.0, 120.0, 40.0]);
+        assert_eq!(behind_others(others[2..].to_vec(), key(1), &FollowSettings::default()), 0.0);
     }
 }

@@ -10,6 +10,7 @@ mod people;
 mod places;
 mod route;
 mod saves;
+mod start;
 mod wander;
 mod warp;
 mod ways;
@@ -106,6 +107,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
                 follow::STAND_INS,
                 route::STAND_INS,
                 saves::STAND_INS,
+                start::STAND_INS,
                 patrol::STAND_INS,
                 people::STAND_INS,
                 places::STAND_INS,

@@ -404,7 +404,7 @@ pub fn take_answer(message: Address) -> bool {
 /// Our side of somebody on patrol.
 pub struct Ours<'a> {
     us: &'a mut Us,
-    people: &'a [Person],
+    pub people: &'a [Person],
     world: &'a State,
     made: &'a mut Made,
     searches: &'a mut Vec<SearchKey>,
@@ -800,7 +800,7 @@ pub fn compare(ours: &Patrol, ours_made: &Made, refused: Option<&Order>, state: 
 /// Somebody on patrol, on both sides.
 pub struct Pair {
     seed: u32,
-    inputs: Inputs,
+    pub inputs: Inputs,
     /// The points, and then the person.
     pub people: Vec<Person>,
     pub world: State,

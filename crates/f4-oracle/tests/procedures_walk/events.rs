@@ -50,10 +50,11 @@ pub fn asked(what: &str, numbers: impl IntoIterator<Item = f32>) -> Random {
 /// Whether two numbers are the same, but for what is lost on different ways to the same sum.
 ///
 /// Who turns slowly walks on a circle with a radius of up to 34,000 units. Places on it come from the difference of two
-/// such numbers, of which the last bit is 0.004 units. Nothing else here is off by that much, and angles never are.
+/// such numbers, of which the last bit is 0.004 units. Nothing else here is off by that much. Angles never are, so this is only for what
+/// is larger than they can be.
 pub fn is_close(ours: f32, theirs: f32) -> bool {
     let size = ours.abs().max(theirs.abs());
-    let tolerance = if size > 10.0 { 0.02 } else { 1e-3 };
+    let tolerance = if size > std::f32::consts::TAU { 0.02 } else { 1e-3 };
     ours == theirs || (ours - theirs).abs() <= tolerance + size * 2e-6
 }
 

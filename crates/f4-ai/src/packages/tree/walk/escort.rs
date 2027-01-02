@@ -280,7 +280,7 @@ impl Escort {
     }
 
     /// The goal, if it is still there.
-    fn goal(&self, world: &impl Surroundings) -> Option<&Area> {
+    pub(super) fn goal(&self, world: &impl Surroundings) -> Option<&Area> {
         self.goal.as_ref().filter(|area| area.is_valid(world))
     }
 

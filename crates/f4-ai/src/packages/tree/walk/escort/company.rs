@@ -16,7 +16,7 @@ pub struct Lead {
 
 impl Escort {
     /// Finds the goal and those who are escorted. If that does not work, it fails.
-    pub(super) fn begin<W: Surroundings>(
+    pub(in super::super) fn begin<W: Surroundings>(
         &mut self,
         scene: &Scene<'_, W>,
         goal: impl FnOnce() -> Option<crate::packages::places::Area>,

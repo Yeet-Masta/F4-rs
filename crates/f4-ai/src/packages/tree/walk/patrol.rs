@@ -252,10 +252,10 @@ pub struct Scene<'a, W> {
 }
 
 /// A frame of somebody on patrol.
-struct Visit<'a, W, P> {
-    scene: &'a Scene<'a, W>,
-    patroller: &'a mut P,
-    outcome: Outcome,
+pub(super) struct Visit<'a, W, P> {
+    pub scene: &'a Scene<'a, W>,
+    pub patroller: &'a mut P,
+    pub outcome: Outcome,
 }
 
 impl Patrol {
@@ -304,7 +304,7 @@ impl Patrol {
     }
 
     /// Finds the points, and begins with the first one. If there are none, it fails.
-    fn begin<W: Surroundings, P: Patroller>(
+    pub(super) fn begin<W: Surroundings, P: Patroller>(
         &mut self,
         visit: &mut Visit<'_, W, P>,
         first: impl FnOnce() -> Option<ReferenceKey>,

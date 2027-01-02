@@ -149,12 +149,7 @@ impl Wander {
         walker: &mut impl Wanderer,
         random: &mut Random,
     ) {
-        if !self.has_area(scene.world) {
-            self.area = area();
-            self.prefers_roads = scene.inputs.prefers_roads;
-            self.least_distance = scene.inputs.least_distance.unwrap_or(scene.settings.least_distance);
-        }
-        if !self.has_area(scene.world) {
+        if !self.begin(scene, area) {
             return;
         }
         if scene.is_near_player {
@@ -162,6 +157,16 @@ impl Wander {
         } else if !walker.on_way().walks {
             self.come_back(scene, walker, random);
         }
+    }
+
+    /// Finds the area if it is not known, and says whether there is one.
+    pub(super) fn begin<W: Surroundings>(&mut self, scene: &Scene<'_, W>, area: impl FnOnce() -> Option<Area>) -> bool {
+        if !self.has_area(scene.world) {
+            self.area = area();
+            self.prefers_roads = scene.inputs.prefers_roads;
+            self.least_distance = scene.inputs.least_distance.unwrap_or(scene.settings.least_distance);
+        }
+        self.has_area(scene.world)
     }
 
     fn has_area(&self, world: &impl Surroundings) -> bool {
