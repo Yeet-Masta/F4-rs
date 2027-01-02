@@ -330,7 +330,9 @@ proptest! {
 fn flights_in_cells_are_the_same() {
     let paths = if is_full_run() { paths(200, 20) } else { paths(20, 5) };
     for (seed, path) in (0..).zip(&paths) {
-        fly(seed, 0, Some(path)).unwrap();
+        if let Err(error) = fly(seed, 0, Some(path)) {
+            panic!("path {seed}: {error}");
+        }
     }
     assert!(paths.len() > 20, "{}", paths.len());
 }

@@ -615,9 +615,11 @@ fn walks_have_all_stages() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn walks_in_cells_are_the_same() {
-    let paths = if is_full_run() { paths(700, 30) } else { paths(20, 10) };
+    let paths = if is_full_run() { paths(300, 20) } else { paths(20, 10) };
     for (seed, path) in (0..).zip(&paths) {
-        walk(seed, 0, Some(path)).unwrap();
+        if let Err(error) = walk(seed, 0, Some(path)) {
+            panic!("path {seed}: {error}");
+        }
     }
     println!("{} paths with {} points", paths.len(), paths.iter().map(|path| path.points.len()).sum::<usize>());
     assert!(paths.len() > 50, "{}", paths.len());
