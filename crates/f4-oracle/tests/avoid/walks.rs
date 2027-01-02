@@ -124,7 +124,7 @@ fn walk(seeds: std::ops::Range<u32>, dodges: bool) -> Counts {
                     current_speed: walker.street.current_speed,
                     dodges: true,
                     blocked: walker.evasion.blocked,
-                    is_searching: false,
+                    is_on_way: false,
                 };
                 let verdict = walker.others.next(&mover, &going, &town, &settings);
                 let when = format!("{seed} {frame} {number}");

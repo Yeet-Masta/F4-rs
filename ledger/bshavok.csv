@@ -1053,7 +1053,7 @@ address,status,rust_path,note
 0x141d99010,todo,,
 0x141d99080,todo,,
 0x141d990f0,todo,,
-0x141d99310,todo,,
+0x141d99310,ported,f4_ai::movement::body::fall::distance,crates/f4-oracle/tests/body_speeds/falls.rs::falls_cost_the_same
 0x141d99390,todo,,
 0x141d993a0,todo,,
 0x141d993f0,todo,,
