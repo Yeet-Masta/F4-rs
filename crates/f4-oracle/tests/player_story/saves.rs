@@ -255,6 +255,7 @@ impl Maker {
         }
     }
 
+    #[expect(clippy::too_many_lines, reason = "one line for each field")]
     fn player(&mut self) -> SavedPlayer {
         let chosen_race = self.some_form();
         SavedPlayer {

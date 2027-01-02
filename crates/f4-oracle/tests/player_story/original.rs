@@ -13,6 +13,8 @@ use f4_oracle::{
     shading::Memory,
 };
 
+use crate::{devices, resting, senses};
+
 /// The version of the layout that the last versions of the game write.
 pub const LAYOUT: u8 = 68;
 
@@ -23,7 +25,6 @@ mod place {
     pub const RACE: usize = 0x418;
     pub const NEAREST_TALK: usize = 0x9f8;
     pub const RUNNING_TALK: usize = 0xa00;
-    pub const MARKER: usize = 0xbc4;
     pub const LIGHT: usize = 0xc38;
     pub const POWER_ARMOR: usize = 0xd90;
     pub const AMMO: usize = 0xd80;
@@ -53,8 +54,22 @@ fn outside() -> MutexGuard<'static, Outside> {
 }
 
 /// An object that stays until the process ends, as the game keeps addresses of it.
-fn lasting() -> &'static mut Memory {
+pub fn lasting() -> &'static mut Memory {
     Box::leak(Memory::new())
+}
+
+/// The methods of a made-up object.
+pub struct FunctionTable;
+
+impl FunctionTable {
+    /// Makes a table with these methods, by their places. All others do nothing.
+    pub fn leak(methods: &[(usize, *const c_void)]) -> usize {
+        let mut table = vec![nothing as *const c_void; 0x200];
+        for &(place, method) in methods {
+            table[place] = method;
+        }
+        table.leak().as_ptr().addr()
+    }
 }
 
 /// The form with a number. Any will do for the game here, as it only hands it on.
@@ -77,7 +92,7 @@ unsafe fn number_of(form: usize) -> u32 {
     if form == 0 { 0 } else { unsafe { *((form + 0x14) as *const u32) } }
 }
 
-extern "win64" fn nothing() -> usize {
+pub extern "win64" fn nothing() -> usize {
     0
 }
 
@@ -86,7 +101,7 @@ extern "win64" fn not_found() -> u32 {
     3
 }
 
-extern "win64" fn itself(object: usize) -> usize {
+pub extern "win64" fn itself(object: usize) -> usize {
     object
 }
 
@@ -157,7 +172,9 @@ extern "win64" fn radio_is_on() -> bool {
     // SAFETY: a byte of the game.
     unsafe { *(RADIO_WAITS as *const bool) }
 }
-const RADIO_WAITS: usize = 0x1_45ac_7baa;
+pub const RADIO_WAITS: usize = 0x1_45ac_7baa;
+/// What says that the light of the Pip-Boy goes on in the next frame.
+pub const LIGHT_WAITS: usize = 0x1_45ac_7ba9;
 
 extern "win64" fn has_mods(_: usize, _: bool) -> bool {
     outside().was_modded
@@ -325,8 +342,8 @@ unsafe extern "win64" fn set_region_weather(region: *mut Memory, weather: usize)
 
 /// The game with its player.
 pub struct Original {
-    game: MutexGuard<'static, Game>,
-    player: &'static mut Memory,
+    pub game: MutexGuard<'static, Game>,
+    pub player: &'static mut Memory,
 }
 
 impl Original {
@@ -342,7 +359,8 @@ impl Original {
         const MAKE_VIEWS: usize = 0x1_4124_8ee0;
 
         let mut game = game();
-        for &(address, function) in STAND_INS {
+        let all = [STAND_INS, devices::STAND_INS, resting::STAND_INS, senses::STAND_INS];
+        for &(address, function) in all.into_iter().flatten() {
             // SAFETY: the signatures are those of the original. `nothing` and `itself` stand for functions whose result
             // is not used, or may be 0.
             unsafe { game.replace(address, function) };
@@ -355,6 +373,9 @@ impl Original {
             }
             game.global::<usize>(PLAYER).write(player.address());
             game.global::<usize>(CAMERA).write(0);
+            for waits in [RADIO_WAITS, LIGHT_WAITS] {
+                game.global::<bool>(waits).write(false);
+            }
             type Construct = unsafe extern "win64" fn(*mut Memory) -> usize;
             game.with_actor_values(|| game.function::<Construct>(CONSTRUCTOR)(&raw mut *player));
             let camera = game.global::<usize>(CAMERA).read();
@@ -394,8 +415,6 @@ impl Original {
         const CONSTRUCT_BUFFER: usize = 0x1_4012_3f00;
         /// Where a person has the race that they had before.
         const FORMER_RACE: usize = 0x268;
-        /// What says that the light of the Pip-Boy goes on in the next frame.
-        const LIGHT_WAITS: usize = 0x1_45ac_7ba9;
 
         {
             let former = form(races[0]);
