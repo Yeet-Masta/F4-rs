@@ -222,6 +222,18 @@ fn later_plugins_say_what_is_in_a_cell() {
 }
 
 #[test]
+fn a_cell_that_nobody_asked_for_is_read_when_it_is_needed() {
+    let plugin = [bases(), rooms(&[room(ROOM.0, &[], &[thing(0xc01, ITEM, 0, [0.0; 2], &[])])])].concat();
+    let (_, records) = read(&[("a.esm", plugin)]);
+    let place = Place::Room(Link::new(ROOM));
+    let mut reading = Reading::default();
+    assert_eq!(reading.take(place, &records).unwrap().len(), 1);
+    reading.ask(vec![place], &records);
+    reading.forget(place);
+    assert_eq!(reading.take(place, &records).unwrap().len(), 1);
+}
+
+#[test]
 fn a_broken_file_leaves_an_empty_cell() {
     struct Broken;
     impl PluginData for Broken {
@@ -271,6 +283,9 @@ fn a_room_is_as_one_left_it() {
     world.cells.delete(taken, &mut world.references);
     let made = world.references.add(Reference::object(FormId(0xff00_0001))).unwrap();
     assert_eq!(world.go(|cells, game| cells.move_to(made, Place::Room(Link::new(ROOM)), game)), Moved::Stays);
+
+    // Without a record, it is remembered even if nothing says that it changed.
+    world.references.get_mut(made).unwrap().changes = ReferenceChanges::empty();
 
     world.go_away();
     assert!([0xc01, 0xc02, 0xc03, 0xff00_0001].iter().all(|&id| !world.is_there(id)));

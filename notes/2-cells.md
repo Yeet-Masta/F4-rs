@@ -41,18 +41,20 @@ How the original chooses, in short:
 
 Of the game, these run as they are: `UpdateCurrentGridCell`, `HandleQueuedLoadedAreaShift`, `LoadInterior`, `LeaveInterior`, `SetWorldSpace`, `ClearAllCells`, `GridArrayLoad`, both buffers, the whole grid, and of each cell `AttachToWorld`, `AttachModels`, `Detach` and `UnloadCell`. What they call for drawing, physics, sound, people and files is replaced by nothing. Reading a cell is a stand-in that says that it was read.
 
-Without the game, 11 tests in `crates/f4-world/src/cells/tests.rs` make plugins byte by byte: later plugins that move, change and delete things; plugins that are no masters; a file that cannot be read; changes that stay; resets; doors; things that move; what is only there with something else.
+Without the game, 12 tests in `crates/f4-world/src/cells/tests.rs` make plugins byte by byte: later plugins that move, change and delete things; plugins that are no masters; a file that cannot be read; changes that stay; resets; doors; things that move; what is only there with something else.
 
 ### Planted errors
 
-PLANTED
+25, one at a time: in the order of the grid, its border, both buffers, asking ahead, journeys, the plugin that counts, times of resets, links, reading and remembering. LAST
+21 were found at once. Three were not, and have a test without the game now: something that is not always there any more in a later plugin, a cell that nobody asked for, and something without a record that nothing says has changed. The last one showed code for rooms that could never run, which is gone.
 
 ## Decisions, with reasons
 
 - **Places have no number.** Most squares at the edge of a world have no record, and the original makes cells for them. `Place` names a cell by its room or its square, so it needs no form.
-- **Read ahead by threads, used at a fixed moment.** The original attaches cells later if they are not read yet, so what happens depends on the disk. Here the grid always moves at the same place, and waits if a cell is not ready. It was asked for half a cell before, which is some seconds of running.
+- **Read ahead by threads, used at a fixed moment.** The original attaches cells later if they are not read yet, so what happens depends on the disk (read in the C++). Here the grid always moves at the same place, and waits if a cell is not ready. It was asked for half a cell before, which is some seconds of running.
 - **A thread for each row of cells** (`std::thread`) and no pool: crossing a border is rare, and `rayon` is in no crate that ships yet.
 - **The record stays with each reference** (`Cells::record`), as nothing else has it. `Forms` does not keep placed things.
+- **The records of what is always there stay in memory**: 98,675 in the seven official plugins, about 80 MB.
 - **What is always there** is what has the flag 0x400 or is in the group for that, and **everything from plugins that are no masters**, as in the original: their references never go away, and mods may rely on it.
 - **The last plugin that has a thing decides where it is and whether it is always there.** `f4_scene::cell::things` does not know this yet. It can use `CellRecords` later.
 - **Nothing is noted as a change while a cell is read**, as in the original (a flag of the thread). Otherwise, what is switched off together with something else would be remembered, and would stay off after that was switched on.
