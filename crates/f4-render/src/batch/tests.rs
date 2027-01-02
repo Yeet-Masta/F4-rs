@@ -34,7 +34,7 @@ fn copies_are_at_their_places() {
     let parts = [VertexPart::Position, VertexPart::Texture, VertexPart::Normal, VertexPart::Tangent, VertexPart::Color];
     assert_eq!(parts.map(|part| layout.offset(part)), [Some(0), Some(16), Some(20), Some(24), None]);
     assert!(layout.has_full_precision() && layout.size() == 28);
-    let corners: Vec<_> = joined.corners.chunks_exact(28).collect();
+    let corners: Vec<_> = joined.corners.as_chunks::<28>().0.iter().collect();
     let places = corners.iter().map(|corner| wide_place(corner).truncate());
     for (place, [x, y]) in places.zip([[-2.0, 0.0], [-2.0, 2.0], [-2.0, 4.0], [2.0, 0.0], [2.0, 2.0], [2.0, 4.0]]) {
         assert!(place.abs_diff_eq(Vec3::new(x, y, 0.0), 1e-5), "{place}");

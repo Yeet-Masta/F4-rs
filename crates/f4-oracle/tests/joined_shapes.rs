@@ -1,20 +1,52 @@
-//! Joined meshes, compared with the game: the corners that it makes of copies.
+//! Joined meshes, compared with the game and with the things that the editor made them from.
 
 use std::{
     cell::RefCell,
+    collections::HashMap,
+    env,
     ffi::{CStr, c_char, c_void},
-    ptr, slice,
-    sync::Once,
+    fs, ptr, slice,
+    sync::{
+        Once,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::SystemTime,
 };
 
-use f4_core::maths::{Sphere, Transform};
-use f4_formats::nif::shape::VertexLayout;
+use f4_core::maths::{AngleOrder, Sphere, Transform, rotation};
+use f4_formats::{
+    nif::{
+        Block, Nif,
+        shape::{TriShape, VertexLayout},
+    },
+    plugin::{self, Header, Tag},
+};
+use f4_forms::{
+    Any, Form, FormId, Forms, Link,
+    cell::Cell,
+    furnishing::{Placement, StaticCollection},
+    load_order::{Found, LoadOrder, MAIN, Plugin, Slot},
+    placed::PlacedObject,
+};
 use f4_oracle::{
+    data,
     game::{Game, game},
     shading::{Memory, nothing},
 };
+use f4_platform::files::{Files, in_folder};
 use f4_render::batch::{self, Joined};
+use f4_scene::{
+    cell,
+    combined::{
+        self, JoinedMesh,
+        history::Standing,
+        shapes::{self, JoinedPart, SharedFiles},
+    },
+    mesh,
+    model::Appearance,
+};
 use glam::{Mat3, Quat, Vec3};
+use half::f16;
 use proptest::prelude::*;
 
 /// A shape with its copies, each with the line of a palette.
@@ -257,4 +289,273 @@ proptest! {
         let ours = [forwards, backwards].map(|shapes| joined(narrow, &shapes, palette != 0));
         prop_assert!(ours.iter().any(|ours| is_nearest(ours, &original)), "{original:?}\n{ours:?}");
     }
+}
+
+/// A plugin with a single cell, which is a room or a square of land, and something in it that was changed on a day.
+fn plugin_with(cell: &[u8], (tag, id, date): ([u8; 4], u32, u16)) -> Vec<u8> {
+    let record = |tag: [u8; 4], id: u32, date: u16, data: &[u8]| {
+        let head = [data.len() as u32, 0, id, date.into(), CELL_VERSION.into()].map(u32::to_le_bytes);
+        [&tag, head.as_flattened(), data].concat()
+    };
+    let group = |label: u32, kind: u32, contents: &[u8]| {
+        let head = [contents.len() as u32 + 24, label, kind, 0, 0].map(u32::to_le_bytes);
+        [b"GRUP", head.as_flattened(), contents].concat()
+    };
+    let contents = group(CELL, 6, &group(CELL, 9, &record(tag, id, date, &[])));
+    let cells = [record(*b"CELL", CELL, 0, cell), contents].concat();
+    let header = record(*b"TES4", 0, 0, &[b"HEDR\x0c\0".as_slice(), &[0; 12]].concat());
+    [header, group(u32::from_le_bytes(*b"CELL"), 0, &group(0, 2, &group(0, 3, &cells)))].concat()
+}
+
+const CELL: u32 = 0x800;
+const CELL_VERSION: u16 = 131;
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(300))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn the_same_changes_make_joined_meshes_useless(
+        made in 1_u16..6,
+        changed in 0_u16..6,
+        is_room in any::<bool>(),
+        kind in 0_usize..3,
+        in_mesh in prop::collection::btree_set(0x810_u32..0x814, 0..4),
+        thing in 0x810_u32..0x814,
+        is_of_other_plugin in any::<bool>(),
+    ) {
+        const KINDS: [[u8; 4]; 3] = [*b"REFR", *b"LAND", *b"NAVM"];
+        const NUMBER: usize = 0x14;
+        const DAY_OF_MESHES: usize = 0xee;
+        const DAY_OF_RECORD: usize = 0x2ac;
+        let (tag, thing) = (KINDS[kind], if is_of_other_plugin { thing | 0x0100_0000 } else { thing });
+        // The thing of another plugin is in the mesh too, which does not help.
+        let in_mesh: Vec<_> = in_mesh.into_iter().chain(is_of_other_plugin.then_some(thing)).collect();
+        let pairs = in_mesh.iter().flat_map(|&id| [id, 0xA]);
+        let lists: Vec<_> = [1, in_mesh.len() as u32 * 2, 0xA].into_iter().chain(pairs).collect();
+        let lists: Vec<u8> = lists.iter().flat_map(|number| number.to_le_bytes()).collect();
+        let field = |tag: &[u8; 4], data: &[u8]| [tag, &(data.len() as u16).to_le_bytes()[..], data].concat();
+        let fields =
+            [field(b"DATA", &[u8::from(is_room)]), field(b"PCMB", &made.to_le_bytes()), field(b"XCRI", &lists)].concat();
+
+        let game = game();
+        let cell = game.load_form(Tag(*b"CELL"), CELL_VERSION, &fields);
+        let child = game.create_form(Tag(tag)).unwrap();
+        let mut plugin = Memory::new();
+        plugin.set(DAY_OF_RECORD, changed);
+        let plugin = plugin.address();
+        let of_plugin = &raw const plugin;
+        // SAFETY: forms have their numbers there. The signature is that of the function which `ConstructObject` calls for
+        // whatever it has read: it has the address of a pointer to the plugin, and gets the form and its cell.
+        let day = unsafe {
+            ((cell.address + NUMBER) as *mut u32).write(CELL);
+            ((child.address + NUMBER) as *mut u32).write(thing);
+            let compare: unsafe extern "win64" fn(*const *const usize, usize, usize) = game.function(0x1_4011_edc0);
+            compare(&raw const of_plugin, child.address, cell.address);
+            cell.get::<u16>(DAY_OF_MESHES)
+        };
+
+        let found = Found { name: "first.esm".into(), written: SystemTime::UNIX_EPOCH, header: Header::default() };
+        let mut plugin = LoadOrder::new(vec![found], &[], "*first.esm").unwrap().plugins()[0].clone();
+        // It builds on two others, so that it can name things of both.
+        plugin.masters = vec![Slot::Normal(0), Slot::Normal(1)];
+        let data = plugin_with(&fields, (tag, thing, changed));
+        let ours = Standing::of([(&plugin, &data[..])], FormId(CELL)).unwrap();
+        prop_assert_eq!(ours == Standing::OutOfDate, day == 0);
+    }
+}
+
+/// The first plugin of the owner, and the archives with meshes that belong to it.
+struct Owned {
+    plugin: Plugin,
+    data: Vec<u8>,
+    forms: Forms,
+    files: Files,
+    shared: SharedFiles,
+}
+
+impl Owned {
+    fn load() -> Self {
+        let data = fs::read(data::folder().join(MAIN)).unwrap();
+        let (header, _) = plugin::read(&data).unwrap();
+        let found = Found { name: MAIN.to_owned(), written: SystemTime::UNIX_EPOCH, header };
+        let plugin = LoadOrder::new(vec![found], &[], "").unwrap().plugins()[0].clone();
+        let mut forms = Forms::default();
+        forms.load(&plugin, &data, None).unwrap();
+        let mut files = Files::new(data::folder());
+        for archive in ["Fallout4 - Meshes.ba2", "Fallout4 - MeshesExtra.ba2"] {
+            files.add_archive(archive).unwrap();
+        }
+        Self { plugin, data, forms, files, shared: SharedFiles::open(&data::folder()).unwrap() }
+    }
+
+    /// What a cell has in joined meshes, of which each thing for which `is_there` says no is gone.
+    fn usable(&self, cell: &Form<Cell>, is_there: impl Fn(FormId) -> bool) -> Vec<JoinedMesh> {
+        let standing = Standing::of([(&self.plugin, &self.data[..])], cell.id).unwrap();
+        combined::usable(cell, &standing, slice::from_ref(&self.plugin), is_there)
+    }
+
+    /// The triangles of a thing as its own models have them.
+    fn pieces(&self, thing: &PlacedObject) -> Vec<Piece> {
+        let forms = &self.forms;
+        let place = cell::place(thing);
+        let collection = thing.base.and_then(|base| forms.static_collections.get(base.id));
+        // The editor took apart what stands together.
+        let things: Vec<_> = match collection {
+            Some(Form { data: StaticCollection { model, objects, .. }, .. }) => {
+                let all = objects.iter().flat_map(|(base, places)| places.iter().map(move |place| (base, place)));
+                let one = |(&base, inner): (&Link<Any>, &Placement)| {
+                    let mut thing = thing.clone();
+                    (thing.base, thing.material_swap) = (Some(base), thing.material_swap.or(model.swap));
+                    let rotation = rotation::from_angles(AngleOrder::Xyz, inner.angles.into());
+                    let inner = Transform { rotation, translation: inner.position.into(), scale: inner.scale };
+                    (thing, place * inner)
+                };
+                all.map(one).collect()
+            }
+            None => vec![(thing.clone(), place)],
+        };
+        things.iter().flat_map(|(thing, place)| self.pieces_of_model(thing, place)).collect()
+    }
+
+    fn pieces_of_model(&self, thing: &PlacedObject, place: &Transform) -> Vec<Piece> {
+        let Some(look) = Appearance::of(thing, &self.forms) else { return Vec::new() };
+        let Ok(model) = self.files.read(&in_folder(look.path, r"Meshes\")) else { return Vec::new() };
+        let model = Nif::read(&model).unwrap();
+        // The game puts the root where the thing is, whatever its file says about its place.
+        let root = model.roots.first().and_then(|&root| model.get(root)?.placed());
+        let root = root.map_or(Transform::IDENTITY, |root| root.transform).inverse();
+        let parts = mesh::parts(&model).into_iter().map(|part| {
+            let place = *place * (root * part.place.in_mesh());
+            let own = material(&model, part.shape);
+            Piece {
+                corners: corners(&part.shape.vertices, part.shape.geometry.layout, &place),
+                triangles: part.shape.triangles.clone(),
+                material: look.material(&own).map_or(own, |new| new.to_lowercase()),
+            }
+        });
+        parts.collect()
+    }
+}
+
+/// Triangles with the places of their corners in the world.
+struct Piece {
+    corners: Vec<Vec3>,
+    triangles: Vec<[u16; 3]>,
+    material: String,
+}
+
+impl Piece {
+    /// Whether the same triangles are at the same places.
+    fn is_at(&self, other: &Self) -> bool {
+        /// Places far from the middle of the world are only as exact as this.
+        const CLOSE: f32 = 0.1;
+        self.triangles == other.triangles
+            && self.corners.len() == other.corners.len()
+            && self.corners.iter().zip(&other.corners).all(|(one, other)| one.abs_diff_eq(*other, CLOSE))
+    }
+}
+
+fn corners(bytes: &[u8], layout: VertexLayout, place: &Transform) -> Vec<Vec3> {
+    let corner = |corner: &[u8]| {
+        let numbers = if layout.has_full_precision() {
+            [0, 4, 8].map(|at| f32::from_le_bytes(*corner[at..].first_chunk().unwrap()))
+        } else {
+            [0, 2, 4].map(|at| f16::from_le_bytes(*corner[at..].first_chunk().unwrap()).to_f32())
+        };
+        place.point(numbers.into())
+    };
+    bytes.chunks_exact(layout.size()).map(corner).collect()
+}
+
+/// The file of a material without its folders, in small letters.
+fn material(file: &Nif, shape: &TriShape) -> String {
+    let name = match file.get(shape.geometry.shader) {
+        Some(Block::BSLightingShaderProperty(look)) => &look.surface.shader.object.name,
+        Some(Block::BSEffectShaderProperty(look)) => &look.shader.object.name,
+        _ => return String::new(),
+    };
+    in_folder(name, MATERIALS)[MATERIALS.len()..].to_lowercase()
+}
+
+const MATERIALS: &str = r"Materials\";
+
+/// The copies in a joined mesh, as [`shapes::parts`] has joined them.
+fn copies(file: &Nif, shared: &SharedFiles) -> Vec<Piece> {
+    let mut pieces = Vec::new();
+    for JoinedPart { shape, joined, .. } in shapes::parts(file, shared).unwrap() {
+        let combined = shapes::combined_shapes(file, shape).unwrap();
+        let mut left = joined.iter().flat_map(|joined| {
+            let places = corners(&joined.corners, joined.layout, &joined.place());
+            joined.triangles.iter().map(move |triangle| triangle.map(|corner| places[usize::from(corner)]))
+        });
+        for copies in &combined.shapes.copies {
+            let triangles: u32 = copies.triangles.iter().map(|[count, _]| count).sum();
+            for _ in &copies.copies {
+                let corners: Vec<_> = left.by_ref().take(triangles as usize).flatten().collect();
+                let material = material(file, shape);
+                pieces.push(Piece { corners, triangles: Vec::new(), material });
+            }
+        }
+        assert!(left.next().is_none(), "more triangles than in the copies");
+    }
+    pieces
+}
+
+/// The same with a corner of its own for each corner of a triangle.
+fn spread(piece: Piece) -> Piece {
+    let corners = piece.triangles.as_flattened().iter().map(|&corner| piece.corners[usize::from(corner)]).collect();
+    Piece { corners, triangles: Vec::new(), ..piece }
+}
+
+/// Samples the cells, or looks at all if `F4_ALL_CELLS` is set.
+#[test]
+#[ignore = "needs the game's files"]
+fn joined_meshes_show_the_things_that_are_in_them() {
+    const STEP: usize = 150;
+    /// One thing in so many is gone.
+    const GONE: u32 = 30;
+    let owned = Owned::load();
+    let step = if env::var_os("F4_ALL_CELLS").is_some() { 1 } else { STEP };
+    let cells = owned.forms.cells.iter().filter(|cell| !cell.data.combined.references.is_empty()).step_by(step);
+    let [same, without_thing, without_copy, other_look, left_out, used] = [(); 6].map(|()| AtomicUsize::new(0));
+    let count = |counter: &AtomicUsize, more| _ = counter.fetch_add(more, Ordering::Relaxed);
+    data::each(&cells.collect::<Vec<_>>(), |cell| {
+        let things = cell::things([(&owned.plugin, &owned.data[..])], cell.id);
+        let things: Vec<Form<PlacedObject>> = things.unwrap();
+        let things: HashMap<_, _> = things.into_iter().map(|thing| (thing.id, thing)).collect();
+        let is_there = |id: FormId| things.contains_key(&id) && !id.0.is_multiple_of(GONE);
+        let meshes = owned.usable(cell, is_there);
+        count(&left_out, cell.data.combined.meshes.len() - meshes.len());
+        count(&used, meshes.len());
+        for mesh in meshes {
+            if let Some(gone) = mesh.things.iter().find(|&&thing| !is_there(thing)) {
+                return Err(format!("{}: it shows {gone:?}, which is gone", mesh.path));
+            }
+            // A few files are missing, and their things are drawn one by one.
+            let Ok(file) = owned.files.read(&mesh.path) else { continue };
+            let mut copies = copies(&Nif::read(&file).unwrap(), &owned.shared);
+            for piece in mesh.things.iter().flat_map(|thing| owned.pieces(&things[thing].data)).map(spread) {
+                let places = copies.iter().enumerate().filter(|(_, copy)| copy.is_at(&piece));
+                let found = places.map(|(at, copy)| (copy.material != piece.material, at)).min();
+                let Some((has_other_look, at)) = found else {
+                    count(&without_copy, 1);
+                    continue;
+                };
+                copies.swap_remove(at);
+                count(&same, 1);
+                count(&other_look, has_other_look.into());
+            }
+            count(&without_thing, copies.len());
+        }
+        Ok(())
+    });
+    let [same, without_thing, without_copy, other_look, left_out, used] =
+        [same, without_thing, without_copy, other_look, left_out, used].map(AtomicUsize::into_inner);
+    println!("{used} meshes used, {left_out} not: {same} the same, {without_thing} without a thing");
+    println!("{without_copy} without a copy, {other_look} with another material");
+    assert!(same >= 5_000 && used >= 200 && left_out >= 50, "{same} in {used} meshes, {left_out} not used");
+    // Some models were changed after the meshes were made.
+    assert!((without_thing + without_copy) * 200 <= same, "{without_thing} and {without_copy} of {same} are alone");
+    assert!(other_look * 50 <= same, "{other_look} of {same} look different");
 }
