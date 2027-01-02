@@ -1,5 +1,5 @@
 address,status,rust_path,note
-0x14292b870,todo,,
+0x14292b870,generated,,
 0x14292b9c0,todo,,
 0x14292b9f0,todo,,
 0x14292ba00,dropped,,nothing in the executable refers to it
@@ -15,7 +15,7 @@ address,status,rust_path,note
 0x14292bd50,todo,,
 0x14292be40,todo,,
 0x14292bfd0,dropped,,nothing in the executable refers to it
-0x14292c030,todo,,
+0x14292c030,generated,,
 0x14292c090,todo,,
 0x14292c0a0,todo,,
 0x14292c0b0,todo,,
@@ -33,9 +33,9 @@ address,status,rust_path,note
 0x14292c1e0,todo,,
 0x14292c1f0,dropped,,nothing in the executable refers to it
 0x14292c200,todo,,
-0x14292c210,todo,,
+0x14292c210,dropped,,nothing that the game calls leads to it
 0x14292c270,todo,,
-0x14292c2c0,todo,,
+0x14292c2c0,generated,,
 0x14292c330,todo,,
 0x14292c340,todo,,
 0x14292c350,todo,,
@@ -56,7 +56,7 @@ address,status,rust_path,note
 0x14292c440,todo,,
 0x14292c450,dropped,,nothing in the executable refers to it
 0x14292c460,todo,,
-0x14292c470,todo,,
+0x14292c470,dropped,,only what is dropped calls it
 0x14292c4d0,todo,,
 0x14292c5f0,todo,,
 0x14292c6c0,todo,,
@@ -78,54 +78,54 @@ address,status,rust_path,note
 0x14292c7c0,dropped,,nothing in the executable refers to it
 0x14292c7d0,todo,,
 0x14292c830,todo,,
-0x14292c860,todo,,
-0x14292c8f0,todo,,
-0x14292c9a0,todo,,
-0x14292c9b0,todo,,
-0x14292c9c0,todo,,
-0x14292c9d0,todo,,
-0x14292c9e0,todo,,
-0x14292c9f0,todo,,
-0x14292ca00,todo,,
-0x14292ca10,todo,,
-0x14292ca20,todo,,
-0x14292ca30,todo,,
+0x14292c860,dropped,,only what is dropped calls it
+0x14292c8f0,dropped,,only what is dropped calls it
+0x14292c9a0,dropped,,only what is dropped calls it
+0x14292c9b0,dropped,,only what is dropped calls it
+0x14292c9c0,dropped,,only what is dropped calls it
+0x14292c9d0,dropped,,only what is dropped calls it
+0x14292c9e0,dropped,,only what is dropped calls it
+0x14292c9f0,dropped,,only what is dropped calls it
+0x14292ca00,dropped,,only what is dropped calls it
+0x14292ca10,dropped,,only what is dropped calls it
+0x14292ca20,dropped,,only what is dropped calls it
+0x14292ca30,dropped,,only what is dropped calls it
 0x14292ca40,todo,,
 0x14292caa0,dropped,,nothing in the executable refers to it
 0x14292caf0,todo,,
 0x14292cb10,ported,f4_platform::files::Files::archives_of_add_on,
 0x14292ccc0,ported,f4_platform::files::Files::archives_of_add_on,
 0x14292ce40,dropped,,nothing in the executable refers to it
-0x14292ceb0,todo,,
+0x14292ceb0,generated,,
 0x14292cf20,todo,,
-0x14292cf70,todo,,
+0x14292cf70,generated,,
 0x14292cf90,todo,,
 0x14292cfa0,todo,,
 0x14292cfc0,todo,,
 0x14292d030,todo,,
 0x14292d050,todo,,
-0x14292d070,todo,,
+0x14292d070,generated,,
 0x14292d0c0,todo,,
 0x14292d0d0,todo,,
 0x14292d0e0,todo,,
-0x14292d130,todo,,
+0x14292d130,generated,,
 0x14292d190,todo,,
-0x14292d1e0,todo,,
-0x14292d200,todo,,
-0x14292d220,todo,,
-0x14292d230,todo,,
-0x14292d240,todo,,
-0x14292d250,todo,,
-0x14292d260,todo,,
-0x14292d270,todo,,
-0x14292d280,todo,,
+0x14292d1e0,dropped,,only what is dropped calls it
+0x14292d200,dropped,,only what is dropped calls it
+0x14292d220,dropped,,only what is dropped calls it
+0x14292d230,dropped,,only what is dropped calls it
+0x14292d240,dropped,,only what is dropped calls it
+0x14292d250,dropped,,only what is dropped calls it
+0x14292d260,dropped,,only what is dropped calls it
+0x14292d270,dropped,,only what is dropped calls it
+0x14292d280,dropped,,only what is dropped calls it
 0x14292d2d0,todo,,
-0x14292d320,todo,,
+0x14292d320,generated,,
 0x14292d340,todo,,
 0x14292d3a0,todo,,
 0x14292d3b0,dropped,,nothing in the executable refers to it
 0x14292d3d0,todo,,
-0x14292d3f0,todo,,
+0x14292d3f0,generated,,
 0x14292d440,todo,,
 0x14292d450,todo,,
 0x14292d460,todo,,
@@ -135,35 +135,35 @@ address,status,rust_path,note
 0x14292d550,todo,,
 0x14292d5d0,dropped,,nothing in the executable refers to it
 0x14292d6b0,dropped,,nothing in the executable refers to it
-0x14292d6e0,todo,,
-0x14292d730,todo,,
+0x14292d6e0,generated,,
+0x14292d730,generated,,
 0x14292d750,todo,,
 0x14292d760,todo,,
 0x14292d790,todo,,
 0x14292d7a0,todo,,
 0x14292d7b0,todo,,
-0x14292d7e0,todo,,
+0x14292d7e0,generated,,
 0x14292d800,todo,,
-0x14292d820,todo,,
+0x14292d820,generated,,
 0x14292d870,todo,,
 0x14292d880,todo,,
 0x14292d890,todo,,
 0x14292d8a0,todo,,
 0x14292d8b0,todo,,
-0x14292d8c0,todo,,
+0x14292d8c0,generated,,
 0x14292d8e0,todo,,
 0x14292d970,todo,,
 0x14292d980,todo,,
-0x14292d9c0,todo,,
-0x142b50820,todo,,
+0x14292d9c0,generated,,
+0x142b50820,generated,,
 0x142b50850,generated,f4_core::settings::Settings,
-0x142c0bce0,todo,,
-0x142c0bd50,todo,,
+0x142c0bce0,generated,,
+0x142c0bd50,generated,,
 0x142c0bd60,todo,,
-0x142c0bda0,todo,,
-0x142c0bdc0,todo,,
-0x142c0bdd0,todo,,
-0x142c0bde0,todo,,
-0x142c0be20,todo,,
-0x142c0be30,todo,,
-0x142c0be40,todo,,
+0x142c0bda0,generated,,
+0x142c0bdc0,generated,,
+0x142c0bdd0,generated,,
+0x142c0bde0,generated,,
+0x142c0be20,generated,,
+0x142c0be30,generated,,
+0x142c0be40,generated,,

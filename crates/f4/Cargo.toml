@@ -13,6 +13,7 @@ f4-audio.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
 f4-forms.workspace = true
+f4-gameplay.workspace = true
 f4-platform.workspace = true
 f4-render.workspace = true
 f4-scene.workspace = true

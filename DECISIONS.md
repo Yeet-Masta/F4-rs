@@ -256,6 +256,7 @@ comparison with the game goes on catching mistakes.
 
 - **Havok is ported**, as far as the owner's files and the game use it, behind a `Physics` trait.
 - **The menus stay Flash, and a player runs them:** Ruffle with Scaleform's extensions, or a port, by what the experiment shows (M8.1, three sessions at most). Menus written in Rust with only the art of the `.swf` files were considered. The owner refused them, because mods with Flash menus of their own have to work. So the experiment counts such mods as much as the game's own menus.
+  After the first session (`notes/1-ruffle.md`), Ruffle is what we build on: all 46 menus do the same in it. It needs a patch of our own, as Scaleform differs from Flash on purpose in about ten points. What is open is how its pictures look and get onto the screen, and mods that replace a whole menu.
 - **Mods have to work**, and after the port also those that need F4SE, with its plugins: HANDOFF.md, section 7, M11. Running the original's code for plugins was considered, as it would answer every call at once. It was left out: that code would work on its own copy of
   the game's state, which the Rust program does not keep.
 - **Bethesda.net is dropped.** What the rest of the game asks of it (which add-ons are there, whether one is signed in) needs an answer where it is asked.
@@ -517,6 +518,10 @@ General code that others use lies **among** it in the folders that are still to 
 - **Bulk rules for the engine below the game (4,812 rows).** As for the AI: instances of one template from the same source line are `merged` if their machine code is the same, and destructors that only free memory, start-up code that only makes empty things, factories and plain members of containers are `generated`. So is `GetRTTI`. New is `dropped` for virtual functions that nothing calls, here `IsEqual` and `GetImagespaceFXMacros`: every call through the same place in a table was looked up in the whole executable.
 - **Bulk rules for the menus (5,596 rows).** The rules for the AI also hold for `game-interface`, `bsmenu` and `game-dialogue`, with the additions in `notes/2-map-interface.md`, section 5: `std::function` is `generated` but for running it, and factories only if the constructor is told no number. The shop of the Creation Club, finding and loading mods, and the PNG reader for their pictures are `dropped`.
 - **Bulk rules for scripts (4,464 rows).** Instances of one template are `merged` if their machine code is the same, apart from tables of virtual functions and members of the same template for other types. Destructors that only free memory, start-up code that only makes empty things and names, what `std::function` and cached error texts need, factories and plain members of containers are `generated`. All of it was found in the machine code, with the names from the program database. Numbers that saves have stay open.
+- **Bulk rules for forms and the world (7,475 rows).** As for the AI, with three more: functions that only dead code and unused tables refer to are `dropped`, and so are commands of the console that do nothing and functions whose whole code is a return. All of it was found in the machine code, with the names from the program database, and not by name alone.
+- **Bulk rules for everything else (7,699 rows).** The rules for the AI hold for the other folders too. One is new: a function is `dropped` if nothing leads to it, where an address counts only if an instruction or data can hold it. Numbers for unwinding the stack and the middle of other instructions do not. The first rule of M1 counted both.
+- **Bulk rules for Havok (14,126 rows).** What cannot be reached from the rest of the game is `dropped`, by following every call, address and table in the executable. Classes that no file of the game has count as unreachable, as do Havok's scripts, whose Lua state nothing makes, its other file formats, debug output, allocators and NvFlex.
+- **The executable has 153,548 functions that the ledger does not have**, as the decompilation left them out: small members of templates and copies that nothing uses. Whoever asks who calls a function has to look at them too.
 - **How that was checked:** each pair that is `merged` was compared a second time with a script of its own, and all have the same instructions. For each rule 50 rows were read at first, and 50 more after its last change.
 - **`shared-extradata`:** 113 deleting destructors with the same machine code are `generated`, 193 members of containers are `crate std` (52 were read), and 13 functions of the list itself are `crate slotmap`.
 - **`shared-magic`:** 48 destructors, 26 functions that set up or free globals, and 51 members of lists, sets and factories are `generated`.
@@ -532,6 +537,10 @@ General code that others use lies **among** it in the folders that are still to 
 
 - **The caller loads files.** `f4_scene::distant` only asks about them, so that it has no handles and a test can decide when a file is there.
 - **Mistakes that we fix are repaired in the game too while a test runs**, so that the comparison goes on behind them.
+
+### Devices
+
+- **`gilrs` reads gamepads**, and `winit` keys and the mouse. `gilrs` needs the system's library `udev` on Linux. Each system has it, but not the files for building with it, so `.cargo/config.toml` tells the linker its name. Two of its packages have the licence ISC, which `deny.toml` allows for them.
 
 ### Checking and merging
 

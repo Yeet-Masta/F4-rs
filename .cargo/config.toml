@@ -2,3 +2,8 @@
 xtask = "run --quiet --release --package xtask --"
 # Shows values of the running game: `cargo peek 0x143844420 f32`.
 peek = "run --quiet --package f4-oracle --example peek --"
+
+# `gilrs` needs the system's library `udev` on Linux. Each system has it, but not the files to build with it, for which
+# `pkg-config` would ask. So the linker gets the name of the library itself.
+[target.x86_64-unknown-linux-gnu.libudev]
+rustc-link-lib = ["dylib:+verbatim=libudev.so.1"]
