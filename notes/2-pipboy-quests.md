@@ -33,7 +33,7 @@ Outside the files of the brief are only `rows.rs` and the lines in `pipboy.rs`.
 
 ## Proof
 
-`crates/f4-oracle/tests/pipboy_quests/`, C1, profiles `exe` and `plugins`, 9 tests in TIME in debug. The game's own `PipboyDataManager` has the tree, and its own menus fill the movie.
+`crates/f4-oracle/tests/pipboy_quests/`, C1, profiles `exe` and `plugins`, 9 tests in 12 seconds in debug. The game's own `PipboyDataManager` has the tree, and its own menus fill the movie.
 
 | Test | What is equal |
 |---|---|
@@ -46,13 +46,13 @@ Outside the files of the brief are only `rows.rs` and the lines in `pipboy.rs`.
 | `the_dial_moves_the_same` | 300 series of 60 steps with the game's `PipboyMenu::Call`, `ToggleRadioMode`, `UpdateStationChase` and `SetRadioStation`: each thing that is done to the radio, the animation, sounds and holotapes, in its order, bit for bit. A third of them with other settings |
 | `the_same_numbers_are_listed`, `categories_have_the_same_titles` | 150 series of 20 steps, and the table of titles |
 
-With `F4_ALL_PAGES` there are 20 times as many series. ALLRESULT
+With `F4_ALL_PAGES` there are 20 times as many series. All of that passed in release, in 30 s.
 
 Each test checks that what it is about came up often enough. Six more tests are in the crate and need no game: the dial with numbers worked out by hand, where alternatives stand, and several news in one frame, which the original does not have.
 
 **The C++ misleads in two places.** What it calls the editor ID of a quest in `GenerateStandardQuest` is the file of its animation (`SNAM`). And `Workshop::GetBeds` takes the base of the actor value like `GetPopulation`, unlike all others; only the machine code shows that.
 
-PLANTRESULT
+**54 errors were planted**, one at a time, in all files of the slice. The tests against the game found all of them, and those in the crate eight of them too. None was missed.
 
 **Where the game is not itself:** texts of quests, the list of targets that are shown, `MapMarker::GetTrackingRef`, names of actor values and places, `RadioManager`, the player's animation and sounds are replaced, with the same answers for both. Scaleform is a list of values.
 
@@ -105,7 +105,14 @@ cargo xtask mark ported "f4_ui::pipboy::workshops::rating crates/f4-oracle/tests
 cargo xtask mark ported "f4_ui::pipboy::workshops::Listed::count crates/f4-oracle/tests/pipboy_quests/workshops.rs::settlements_have_the_same" 0x1401ee7d0 0x1401ee810 0x1401ee850 0x1401ee890 0x1401ee8d0 0x1401ee910 0x1401ee950
 ```
 
-RULESRESULT
+## Rules
+
+Checked over the whole diff: `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `num`, `coll`, `closure`, `test`, `unsafe`, `lint`, `anti`. Repaired: what a settlement needs was asked for once for each line, and is asked once now; `is_on`, `frequency`, `tune` and `switch` said too little beside the other traits of an engine and are `is_radio_on` and so on; each item was pushed into the movie by a call of its own, and a list goes there at once now. Left aside:
+
+- `trait-default-methods`: the traits have no defaults, as an answer that somebody forgot would be shown to the player as true.
+- `type-no-stringly`: values of the tree and members in the movie go by text, as movies of mods read them. Each name is a constant or in one table.
+- `coll-map-choice`: quests, objectives and settlements are looked for one after the other. There are few, and their order is that of the page.
+- `perf-collect-once`: `objectives`, `workbenches` and `statistics` give lists, so that an engine can make them from several parts.
 
 ## Slices that should follow
 

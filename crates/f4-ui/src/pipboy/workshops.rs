@@ -132,10 +132,9 @@ fn whole(number: f32) -> u32 {
     movie::Value::from(number).integer().cast_unsigned()
 }
 
-/// How well a settlement does with something, if that can be said.
-fn rating(stock: Stock, workbench: FormId, settlements: &impl Settlements) -> Option<i32> {
+/// How well a settlement does with something, if that can be said. `happiness` is what it is now.
+fn rating(stock: Stock, needs: &Needs, happiness: f32) -> Option<i32> {
     const TOO_LITTLE: i32 = -1;
-    let needs = settlements.needs(workbench);
     let if_bad = |is_bad: bool| if is_bad { TOO_LITTLE } else { 0 };
     Some(match stock {
         Stock::Population => return None,
@@ -145,8 +144,7 @@ fn rating(stock: Stock, workbench: FormId, settlements: &impl Settlements) -> Op
         Stock::Beds => if_bad(!needs.has_enough_beds),
         Stock::Power => needs.power,
         Stock::Happiness => {
-            let now = settlements.stock(workbench, Stock::Happiness);
-            let [future, now] = [needs.future_happiness, now].map(|share| movie::Value::from(share).integer());
+            let [future, now] = [needs.future_happiness, happiness].map(|share| movie::Value::from(share).integer());
             future.wrapping_sub(now)
         }
     })
@@ -194,9 +192,11 @@ impl Listed {
 
     /// Takes over how well the settlement does.
     fn rate(&self, tree: &mut Tree, settlements: &impl Settlements) {
+        let needs = settlements.needs(self.workbench);
+        let happiness = settlements.stock(self.workbench, Stock::Happiness);
         let mut is_well = true;
         for (stock, line) in &self.stocks {
-            if let Some(rating) = rating(*stock, self.workbench, settlements) {
+            if let Some(rating) = rating(*stock, &needs, happiness) {
                 rows::set(tree, *line, names::RATING, rating);
                 is_well &= rating >= 0;
             }
