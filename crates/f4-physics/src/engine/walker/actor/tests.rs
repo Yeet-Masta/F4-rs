@@ -438,3 +438,20 @@ fn shapes_go_through_the_back_of_a_floor() {
         assert_eq!(feet(&engine, who).z > -0.5, stands, "{kind:?}");
     }
 }
+
+#[test]
+fn who_flies_goes_where_they_want() {
+    for kind in KINDS {
+        let mut engine = world();
+        floor(&mut engine);
+        let who = put(&mut engine, &person(kind), Vec3::Z * 0.01);
+        walk(&mut engine, who, &Steering { stance: Some(Stance::Fly), ..Steering::default() }, 1);
+        let start = feet(&engine, who);
+        let way = Vec3::new(1.0, 2.0, 3.0);
+        walk(&mut engine, who, &Steering { velocity: way * METER, ..Steering::default() }, 60);
+        assert!((feet(&engine, who) - start).abs_diff_eq(way, 1e-2), "{kind:?} is at {}", feet(&engine, who));
+        walk(&mut engine, who, &Steering { stance: Some(Stance::Air), ..Steering::default() }, 120);
+        let state = engine.character(who).unwrap();
+        assert!(state.stance == Stance::Ground && feet(&engine, who).z < 0.12, "{kind:?} is {:?}", state.stance);
+    }
+}

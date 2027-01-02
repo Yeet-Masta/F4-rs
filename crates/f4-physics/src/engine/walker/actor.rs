@@ -355,6 +355,11 @@ impl Actor {
         self.course.feet = position - rotation * self.center();
     }
 
+    /// Whether they are where they want to be without looking what is in the way.
+    fn is_put(&self) -> bool {
+        self.steering.is_free || self.course.stance == Stance::Fly
+    }
+
     /// Puts them somewhere else at once. They touch nothing there yet, and stand still.
     pub(super) fn put(&mut self, engine: &mut Engine, pose: Pose) {
         self.heading = heading_of(pose.rotation);
@@ -395,7 +400,11 @@ impl Actor {
         }
         let is_pushed = self.course.push.is_some_and(|push| push.velocity.abs().max_element() > NOTHING);
         self.is_moving = !rests || is_pushed;
-        if steering.is_free {
+        if self.is_put() {
+            // Nothing else lets them stop flying, as nothing of what follows is asked any more.
+            if self.course.stance == Stance::Fly {
+                self.course.stance = self.course.wanted.take().unwrap_or(Stance::Fly);
+            }
             self.heading = self.turned(steering.heading, seconds);
             let position = self.course.feet * METER + steering.velocity * seconds;
             self.put(engine, Pose { position, rotation: rotation_of(self.heading, self.lean) });
@@ -595,7 +604,7 @@ impl Actor {
         known: (&Tempers, &BTreeSet<u32>),
         report: &mut Report,
     ) {
-        if self.steering.is_free {
+        if self.is_put() {
             return;
         }
         self.feel(engine);
@@ -647,8 +656,9 @@ impl Actor {
 
     /// Lets a shape push what was in its way, and takes its body along.
     pub(super) fn settle(&mut self, engine: &mut Engine) {
+        let is_put = self.is_put();
         if let Mover::Shape { walker, .. } = &mut self.mover
-            && !self.steering.is_free
+            && !is_put
         {
             walker.settle(engine);
             self.course.moved = walker.velocity;
@@ -680,7 +690,7 @@ impl Actor {
         known: (&Tempers, &BTreeSet<u32>),
         report: &mut Report,
     ) {
-        if self.steering.is_free {
+        if self.is_put() {
             return;
         }
         self.feel(engine);
@@ -724,7 +734,7 @@ impl Actor {
 
     /// Sees where they came to, and lets them lean with the ground there.
     pub(super) fn end(&mut self, engine: &Engine) {
-        if self.steering.is_free {
+        if self.is_put() {
             return;
         }
         self.find_feet(engine);

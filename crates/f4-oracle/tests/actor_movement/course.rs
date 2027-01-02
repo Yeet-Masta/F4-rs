@@ -200,7 +200,7 @@ impl Outcome {
 }
 
 /// `bhkCharacterState::Update` of the state that somebody is in.
-fn update(game: &Game, controller: &mut MadeUp) {
+fn update(controller: &mut MadeUp) {
     const UPDATE: usize = 9;
     let stance: u32 = controller.memory.get(at::STANCE);
     // SAFETY: the signature of `hknpCharacterStateManager::getState`, and of the function that each state has at this place.
@@ -249,7 +249,7 @@ fn stances_change_in_the_same_way() {
         let mut course = any_course(near, &mut random);
         let before = course.clone();
         write(&course, states, &mut controller);
-        update(&game, &mut controller);
+        update(&mut controller);
         let scene = Scene { seconds: SECONDS, gravity, look: &|from, to| look(&both, from, to) };
         let progress = course.advance(&scene);
         let [ours, theirs] = [Outcome::ours(&course, progress.needs_higher_steps), Outcome::theirs(&controller)];
