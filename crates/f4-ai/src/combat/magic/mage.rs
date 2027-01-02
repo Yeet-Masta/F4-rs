@@ -234,8 +234,10 @@ pub trait Mage {
 
     /// What they would shoot with if they cast something from there.
     fn shot(&self, projectile: Option<Link<Projectile>>, magic: Link<Any>, source: Source, range: f32) -> Shot;
-    /// Gives them another aim, and brings it up to date.
+    /// Gives them another aim.
     fn add_aim(&mut self, aim: Aim) -> AimKey;
+    /// Brings an aim up to date, if it is time for that. See [`Aim::update_if_due`].
+    fn update_aim(&mut self, aim: AimKey);
     /// Takes an aim away.
     fn remove_aim(&mut self, aim: AimKey);
     /// An aim of theirs, to change it.

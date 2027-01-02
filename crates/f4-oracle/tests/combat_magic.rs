@@ -16,6 +16,7 @@ mod combat_magic {
     #[path = "../detection/stage.rs"]
     #[expect(dead_code, reason = "magic needs less of it than detection")]
     mod stage;
+    mod trees;
     mod worth;
 }
 use combat_magic::made_up;

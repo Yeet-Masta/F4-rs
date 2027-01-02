@@ -373,11 +373,11 @@ impl Mage for Ours {
     }
     fn begin_cast(&mut self, source: Source, magic: Link<Any>, target: Option<ActorKey>) -> bool {
         note(("cast", source as usize, magic.id, target.map(place_of)));
-        scene(|scene| scene.yes("begins", 0.9, ()))
+        scene(|scene| scene.begin_cast(source as usize))
     }
     fn begin_cast_with_both(&mut self, target: Option<ActorKey>) -> bool {
         note(("both", target.map(place_of)));
-        scene(|scene| scene.yes("begins", 0.9, ()))
+        scene(|scene| scene.begin_cast(Source::Left as usize))
     }
     fn cast_at_once(&mut self, magic: Link<Any>, target: Option<ActorKey>) {
         note(("at once", magic.id, target.map(place_of)));
@@ -393,8 +393,10 @@ impl Mage for Ours {
         Shot { projectile, speed: 1234.0, blast_radius: 0.0, range, node: None }
     }
     fn add_aim(&mut self, aim: Aim) -> AimKey {
-        note(("update aim", seen(&aim)));
         self.aims.insert(aim)
+    }
+    fn update_aim(&mut self, aim: AimKey) {
+        note(("update aim", seen(&self.aims[aim])));
     }
     fn remove_aim(&mut self, aim: AimKey) {
         self.aims.remove(aim).expect("an aim that was given");

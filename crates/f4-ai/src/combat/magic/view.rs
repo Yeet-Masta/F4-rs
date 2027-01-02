@@ -16,7 +16,7 @@ use crate::{
         board::{Board, Key, keys},
         controller::Fighter,
         weapons::{
-            Category, Item, Kind, Object, Purse, Use,
+            Category, Item, Kind, Object, Price, Purse, Use,
             magic::{Caster, Magic, Vessel},
         },
     },
@@ -172,14 +172,19 @@ impl<'a, M: Mage> View<'a, M> {
         if magic.is_for_oneself() { Some(self.fighter.actor) } else { self.fighter.target() }
     }
 
+    /// What something takes from the fighter who uses it. Nothing if it is free.
+    pub fn price(&self, charm: &Charm) -> Option<Price> {
+        let amount = charm.magic.cost;
+        if amount <= 0.0 {
+            return None;
+        }
+        let from = self.mage.purse(charm.object, self.mage.source_of(charm.slot))?;
+        Some(Price { from, amount })
+    }
+
     /// Whether the fighter can pay for something.
     pub(super) fn can_pay(&self, charm: &Charm) -> bool {
-        let cost = charm.magic.cost;
-        if cost <= 0.0 {
-            return true;
-        }
-        let purse = self.mage.purse(charm.object, self.mage.source_of(charm.slot));
-        purse.is_none_or(|purse| self.mage.value(self.fighter.actor, value_of(purse)) > cost)
+        self.price(charm).is_none_or(|price| self.mage.value(self.fighter.actor, value_of(price.from)) > price.amount)
     }
 
     /// Whether magic works on somebody already. What is held does not count: it can go on.

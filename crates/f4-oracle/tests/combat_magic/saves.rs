@@ -9,7 +9,7 @@ use std::{
 use f4_ai::{
     combat::{
         controller::{Class, Loaded, Saved, Thing, Things},
-        magic::{Memory, Plan, Task},
+        magic::Plan,
     },
     packages::places::Space,
 };
@@ -33,11 +33,19 @@ const AIM: u32 = 2;
 /// The numbers that things have in the save that the game writes now.
 static NUMBERS: Mutex<Option<HashMap<usize, u64>>> = Mutex::new(None);
 
-fn number(object: usize) -> u64 {
+/// Writes which object is meant. Says whether all of it has to follow, as the save does not have it yet.
+fn save_number(buffer: &mut Saving, object: usize) -> bool {
+    if object == 0 {
+        buffer.push(&0_u64.to_le_bytes());
+        return false;
+    }
     let mut numbers = NUMBERS.lock().unwrap_or_else(PoisonError::into_inner);
     let numbers = numbers.get_or_insert_default();
     let next = (numbers.len() as u64 + 1) * 2;
-    *numbers.entry(object).or_insert(next)
+    let number = *numbers.entry(object).or_insert(next);
+    let is_new = number == next;
+    buffer.push(&(number | u64::from(is_new)).to_le_bytes());
+    is_new
 }
 
 /// Lets the game begin with another save.
@@ -47,10 +55,9 @@ pub fn forget_numbers() {
 
 /// Writes an item, or what says when to cast it.
 extern "win64" fn save_object(buffer: &mut Saving, object: usize) {
-    if object == 0 {
-        return buffer.push(&0_u64.to_le_bytes());
+    if !save_number(buffer, object) {
+        return;
     }
-    buffer.push(&(number(object) | 1).to_le_bytes());
     if object == item_in_hands() {
         return buffer.push(&ITEM.to_le_bytes());
     }
@@ -60,18 +67,18 @@ extern "win64" fn save_object(buffer: &mut Saving, object: usize) {
 }
 
 extern "win64" fn save_aim(buffer: &mut Saving, aim: usize) {
-    if aim == 0 {
-        return buffer.push(&0_u64.to_le_bytes());
+    if save_number(buffer, aim) {
+        buffer.push(&AIM.to_le_bytes());
     }
-    buffer.push(&(number(aim) | 1).to_le_bytes());
-    buffer.push(&AIM.to_le_bytes());
 }
 
 extern "win64" fn load_object(buffer: &mut Loading<'static>) -> usize {
-    if u64::from_le_bytes(buffer.take()) == 0 {
-        return 0;
-    }
     let item = item_in_hands();
+    match u64::from_le_bytes(buffer.take()) {
+        0 => return 0,
+        number if number & 1 == 0 => return item,
+        _ => {}
+    }
     if u32::from_le_bytes(buffer.take()) == ITEM {
         return item;
     }
@@ -81,10 +88,11 @@ extern "win64" fn load_object(buffer: &mut Loading<'static>) -> usize {
 }
 
 extern "win64" fn load_aim(buffer: &mut Loading<'static>) -> usize {
-    if u64::from_le_bytes(buffer.take()) == 0 {
-        return 0;
+    match u64::from_le_bytes(buffer.take()) {
+        0 => return 0,
+        number if number & 1 == 0 => {}
+        _ => assert_eq!(u32::from_le_bytes(buffer.take()), AIM),
     }
-    assert_eq!(u32::from_le_bytes(buffer.take()), AIM);
     kept_aim()
 }
 
@@ -173,16 +181,6 @@ pub fn load_plan(class: Class, data: &[u8], ours: &mut Ours, clock: Clock) -> Pl
     let mut plan = Plan::of_class(class).unwrap();
     all_read(data, |reader| plan.load(&mut Loaded::default(), ours, clock, reader));
     plan
-}
-
-/// What ours writes for a part of a tree.
-pub fn memory(memory: &Memory, ours: &Ours, clock: Clock) -> Vec<u8> {
-    written(|writer| memory.save(&mut Saved::default(), ours, clock, writer))
-}
-
-/// What ours reads for it.
-pub fn load_memory(task: Task, data: &[u8], ours: &mut Ours, clock: Clock) -> Memory {
-    all_read(data, |reader| task.load(&mut Loaded::default(), ours, clock, reader))
 }
 
 impl Things for Ours {

@@ -65,7 +65,9 @@ impl Spell {
                 shooting.inaccuracy = if is_held { casting.held_inaccuracy } else { casting.inaccuracy };
             }
             let aim = moment.mage.add_aim(aim);
+            // That can change the target, so the place is looked for after it.
             plan.use_aim(aim, moment);
+            moment.mage.update_aim(aim);
             aim
         });
         let plan_key = moment.mage.new_key();

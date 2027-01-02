@@ -4,14 +4,14 @@
 use f4_ai::combat::{
     aim::{Aim, AimFlags, Rank},
     board::{Board, Key, keys},
-    magic::{Plan, Rules, appraise},
+    magic::{Charm, Mage, Plan, Rules, appraise},
     weapons::{
-        Object as Thing,
+        Object as Thing, Purse,
         magic::{Caster, Durations, Vessel},
     },
 };
 use f4_core::random::Random;
-use f4_forms::{Any, Link};
+use f4_forms::{Any, Link, magic::Delivery};
 use f4_oracle::game::Game;
 use f4_world::time::{Clock, Timer};
 use proptest::prelude::*;
@@ -71,11 +71,17 @@ pub fn case(
     /// So many are looked at to find some that fits.
     const TRIES: usize = 200;
     let all = book.magic_for(vessel);
-    let mut pick = |random: &mut Random| all[random.below(all.len() as u32) as usize];
+    let pick = |random: &mut Random| all[random.below(all.len() as u32) as usize];
     let found = (0..TRIES).find_map(|_| {
         let magic = pick(random);
         let object = Thing::plain(Link::<Any>::new(magic));
-        let found = appraise(object, None, &Ours::with_magic(magic), &settings.0)?;
+        let ours = Ours::with_magic(magic);
+        let found = appraise(object, None, &ours, &settings.0)?;
+        // If no effect of magic that flies is the main one, the original ends as soon as somebody wants to cast it.
+        let known = ours.magic(object)?;
+        if known.delivery == Some(Delivery::Aimed) && !book.has_main_effect(magic) {
+            return None;
+        }
         caster.is_none_or(|caster| caster == found.caster).then_some((magic, found))
     });
     let range = [0.0, random.between(0.0, 3000.0)];
@@ -113,6 +119,8 @@ pub fn item(theirs: &mut Theirs, case: &Case, magic: usize) -> usize {
     let list: usize = read(magic, 0x98);
     write(item, 0x38, read::<usize>(list, case.effect * 8));
     write(item, 0x40, [case.duration, case.magnitude, case.cost, case.range[0], case.range[1]]);
+    let category = call!(function(item, slot::item::CATEGORY), fn(usize) -> u32, item);
+    write(item, 0x24, category | (case.vessel.kind() as u32) << 4);
     item
 }
 
@@ -216,6 +224,17 @@ fn walk(
                 let calls = now.view().calls_for(&thing);
                 let should_equip = function(their_item, slot::item::SHOULD_EQUIP);
                 assert_eq!(calls, call!(should_equip, fn(usize, usize) -> bool, their_item, controller), "{}", about());
+                let price = now.view().price(&Charm::of(&thing).unwrap());
+                let mut found = (0_usize, 0.0_f32);
+                let get = function(their_item, slot::item::PRICE);
+                let has_price =
+                    call!(get, fn(usize, usize, &mut (usize, f32)) -> bool, their_item, controller, &mut found);
+                let theirs = Some(found).filter(|&(value, _)| has_price && value != 0);
+                let ours = price.map(|price| {
+                    let (Purse::Value(value) | Purse::Charge(value)) = price.from;
+                    (book.address(value.id), price.amount)
+                });
+                assert_eq!(ours, theirs, "the price: {}", about());
                 calls
             }
             Step::CanBegin => {

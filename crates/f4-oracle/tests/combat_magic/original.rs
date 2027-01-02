@@ -92,6 +92,19 @@ pub fn keep_aim(aim: usize) {
     places(|places| places.aim = aim);
 }
 
+/// Makes another aim that is the same, for a machine that begins with a save. The one before still has its own.
+pub fn copy_aim() {
+    const SIZE: usize = 0xd0;
+    let aim = kept_aim();
+    if aim != 0 {
+        let mut copy = Object::new(SIZE);
+        copy.set(0, read::<[u8; SIZE]>(aim, 0));
+        copy.set(8, 0_u32);
+        keep_aim(copy.address());
+        std::mem::forget(copy);
+    }
+}
+
 /// Who is at an address, or has a part there, if it is anybody.
 pub fn person_at(address: usize) -> Option<usize> {
     places(|places| places.people.iter().position(|&person| (person..person + SIZE).contains(&address)))
@@ -114,6 +127,9 @@ fn id(address: usize) -> FormId {
 fn point(address: usize) -> Vec3 {
     Vec3::from_array(read(address, 0))
 }
+
+/// Where an object that casts has how far it is with that.
+const PROGRESS: usize = 0x30;
 
 /// Who casts with an object, and from which source.
 fn caster_at(address: usize) -> (usize, usize) {
@@ -344,15 +360,24 @@ mod answers {
         assert_eq!(who(person), ME);
         scene(|scene| scene.yes("can cast", 0.9, source as usize))
     }
+    fn begins(caster: usize, source: usize) -> bool {
+        let begins = scene(|scene| scene.begin_cast(source));
+        if begins {
+            write(caster, PROGRESS, Progress::Charging);
+        }
+        begins
+    }
     pub extern "win64" fn begin_cast(caster: usize, magic: usize, target: usize, _: bool) -> bool {
         let (magic, target) = (id(magic), whom(target));
-        note(("cast", caster_at(caster).1, magic, target));
-        scene(|scene| scene.yes("begins", 0.9, ()))
+        let (_, source) = caster_at(caster);
+        note(("cast", source, magic, target));
+        begins(caster, source)
     }
     pub extern "win64" fn begin_cast_with_both(person: usize, target: usize) -> bool {
         assert_eq!(who(person), ME);
         note(("both", whom(target)));
-        scene(|scene| scene.yes("begins", 0.9, ()))
+        let left = places(|places| places.casters[ME][0]);
+        begins(left, 0)
     }
     pub extern "win64" fn cast_at_once(person: usize, magic: usize, target: usize, _: usize) {
         assert_eq!(who(person), ME);
@@ -382,14 +407,15 @@ mod answers {
     pub extern "win64" fn can_aim_hit(_aim: usize, arc: f32) -> bool {
         scene(|scene| scene.yes("aim hits", 0.8, arc.to_bits()))
     }
+    /// Every new aim is brought up to date once, so this knows the newest one.
     pub extern "win64" fn update_aim(aim: usize) {
+        keep_aim(aim);
         note(("update aim", aim_of(aim)));
     }
-    pub extern "win64" fn begin_firing(aim: usize) {
-        // What its own function does to the flags. The rest belongs to aims.
-        const FLAGS: usize = 0x34;
-        let flags: u32 = read(aim, FLAGS);
-        write(aim, FLAGS, flags & !0x100 | 0x40);
+    /// The destructor. The memory of the aim stays.
+    pub extern "win64" fn remove_aim(aim: usize, _: u32) -> usize {
+        note("remove aim");
+        aim
     }
 
     // Potions.
@@ -444,9 +470,20 @@ fn replace_functions(game: &mut Game) {
         0x1_4040_2290 => cast_at_once, 0x1_40c6_6c10 => release, 0x1_40c6_3910 => interrupt,
         0x1_40c5_4020 => nothing, 0x1_40ff_96c0 => nothing, 0x1_40ff_98b0 => has_release_time,
         0x1_40c5_4070 => nothing, 0x1_40ff_9b40 => release_time, 0x1_4086_3280 => nothing,
-        0x1_410a_f8c0 => projectile_speed, 0x1_40ff_2030 => is_aim_in_range, 0x1_40ff_2e50 => begin_firing,
+        0x1_410a_f8c0 => projectile_speed, 0x1_40ff_2030 => is_aim_in_range, 0x1_40ff_2140 => can_aim_hit, 0x1_40ff_1da0 => update_aim,
+        0x1_40ff_88f0 => remove_aim,
         0x1_40e3_52d0 => take_with_animation, 0x1_4088_d8b0 => equipped_item,
     }
+}
+
+/// Lets the scene say which labels potions have. Their own function for that is the same for all potions.
+pub fn replace_keywords(game: &mut Game, potion: usize) {
+    /// Where a potion has its labels, which have functions of their own, and that one among them.
+    const KEYWORDS: usize = 0x80;
+    const HAS: usize = 8;
+    let function = virtual_function(potion + KEYWORDS, HAS);
+    // SAFETY: the signature was compared with the call.
+    unsafe { game.replace(function, answers::has_keyword as *const c_void) };
 }
 
 /// The actor values, effects and boards that the game's code for magic needs.
@@ -495,7 +532,6 @@ pub mod slot {
     pub const CLASS: usize = 2;
     pub const SAVE: usize = 3;
     pub const LOAD: usize = 4;
-    pub const CATEGORY: usize = 5;
     pub const CAN_BEGIN: usize = 6;
     pub const MUST_STOP: usize = 7;
     pub const CHANCE: usize = 8;
@@ -751,7 +787,7 @@ impl Theirs {
             });
             let caster = &mut self.casters[place][source];
             caster.set(0x28, spell);
-            caster.set(0x30, progress as u32);
+            caster.set(PROGRESS, progress as u32);
             caster.set(0x34, held_for);
         }
     }
@@ -808,7 +844,8 @@ pub type SeenAim = (Option<usize>, u32, u32, [u32; 3]);
 pub fn aim_of(aim: usize) -> SeenAim {
     let target: u32 = read(aim, 0x24);
     let numbers = [0xb4, 0xb0, 0xa8].map(|place| read::<u32>(aim, place));
-    (target.checked_sub(1).map(|target| target as usize), read(aim, 0x34), read(aim, 0x30), numbers)
+    let slot = read::<u32>(aim, 0x30) & 0xff;
+    (target.checked_sub(1).map(|target| target as usize), read(aim, 0x34), slot, numbers)
 }
 
 /// Whether the casters of the game and ours have the same numbers.

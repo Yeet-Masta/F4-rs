@@ -115,6 +115,16 @@ impl<'a> Writer<'a> {
         self.bytes(&text[..length.into()]);
     }
 
+    /// Writes something with its length in front, as a [`count`](Self::count) of bytes.
+    pub fn sized(&mut self, write: impl FnOnce(&mut Writer<'_>)) {
+        let mut inner = Writer::new(self.forms);
+        write(&mut inner);
+        let data = inner.finish();
+        // Nothing in a save comes near the highest count.
+        self.count(u32::try_from(data.len()).unwrap_or(u32::MAX));
+        self.bytes(data);
+    }
+
     /// What was written.
     pub fn finish(self) -> Vec<u8> {
         self.data

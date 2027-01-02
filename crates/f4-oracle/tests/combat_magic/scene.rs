@@ -130,6 +130,11 @@ impl Book {
         if address == 0 { FormId(0) } else { *self.numbers.get(&address).expect("the address of a form") }
     }
 
+    /// Whether one of its effects counts more than the others. That has to cost something.
+    pub fn has_main_effect(&self, magic: FormId) -> bool {
+        self.items[&magic].main_effect(&self.costs).is_some()
+    }
+
     /// The magic that can be in something. Nobody has records of scrolls any more, so enchantments stand for them.
     pub fn magic_for(&self, vessel: Vessel) -> &[FormId] {
         match vessel {
@@ -190,6 +195,8 @@ pub struct Scene {
     /// Who is the player.
     pub player: usize,
     pub is_fleeing: bool,
+    /// From which sources the fighter has begun to cast in this moment.
+    pub begun: [bool; 4],
     /// What is done, and questions that come with numbers.
     pub log: Vec<String>,
 }
@@ -214,7 +221,16 @@ pub fn take_log() -> Vec<String> {
 impl Scene {
     /// Puts up a scene for everybody to see.
     pub fn begin(book: &'static Book, seed: u32) {
-        let mut this = Self { book, seed, step: 0, target: None, player: 1, is_fleeing: false, log: Vec::new() };
+        let mut this = Self {
+            book,
+            seed,
+            step: 0,
+            target: None,
+            player: 1,
+            is_fleeing: false,
+            begun: [false; 4],
+            log: Vec::new(),
+        };
         let mut random = this.dice("cast");
         this.player = random.below(PEOPLE as u32) as usize;
         this.turn(0);
@@ -224,6 +240,7 @@ impl Scene {
     /// Goes on to the next moment.
     pub fn turn(&mut self, step: u32) {
         self.step = step;
+        self.begun = [false; 4];
         let mut random = self.dice("turn");
         self.target = (random.below(12) != 0).then_some(1);
         self.is_fleeing = random.below(6) == 0;
@@ -407,10 +424,15 @@ impl Scene {
     pub fn casts(&self, person: usize, source: usize) -> (Option<FormId>, Progress) {
         let has_any = self.yes("casts", 0.5, (person, source));
         let magic = has_any.then(|| self.one("casts what", &self.book.all, (person, source)));
-        (magic, self.progress(person, source))
+        let is_begun = person == ME && self.begun[source];
+        // The fighter often has free hands. Otherwise they would rarely cast anything.
+        if person == ME && !is_begun && self.yes("rests", 0.6, source) {
+            return (None, Progress::Idle);
+        }
+        (magic, if is_begun { Progress::Charging } else { self.progress(person, source) })
     }
 
-    pub fn progress(&self, person: usize, source: usize) -> Progress {
+    fn progress(&self, person: usize, source: usize) -> Progress {
         const ALL: [Progress; 7] = [
             Progress::Idle,
             Progress::Ready,
@@ -421,6 +443,13 @@ impl Scene {
             Progress::Idle,
         ];
         self.one("progress", &ALL, (person, source))
+    }
+
+    /// The fighter wants to cast something. Says whether that works.
+    pub fn begin_cast(&mut self, source: usize) -> bool {
+        let begins = self.yes("begins", 0.9, ());
+        self.begun[source] |= begins;
+        begins
     }
 
     /// For how long the fighter has held something.
