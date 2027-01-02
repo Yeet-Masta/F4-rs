@@ -15,6 +15,7 @@ use super::{
     Quests, State, Surroundings,
     flags::AliasFlags,
     state::{objective_place, stage_place},
+    without_fraction,
     world::{PLAYER_PERSON, World},
 };
 
@@ -311,7 +312,7 @@ impl Words<'_> {
         let value = self.data?.value(variable)?;
         Some(match member {
             Some(member) => self.world.date(member, value).unwrap_or_default(),
-            None if value - value.floor() < NEARLY_WHOLE => format!("{}", value.floor() as i32),
+            None if value - value.floor() < NEARLY_WHOLE => without_fraction(value.floor()).to_string(),
             None => format!("{value:.2}"),
         })
     }

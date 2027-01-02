@@ -76,3 +76,9 @@ impl Quests {
         Some((self.states.get_mut(&quest)?, forms.quests.get(quest)?))
     }
 }
+
+/// A number without its fraction, as the processor makes it: the lowest there is if it is too large, or not a number.
+fn without_fraction(number: f32) -> i32 {
+    const LIMIT: f32 = -(i32::MIN as f32);
+    if (-LIMIT..LIMIT).contains(&number) { number as i32 } else { i32::MIN }
+}
