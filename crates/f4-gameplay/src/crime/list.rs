@@ -29,6 +29,17 @@ impl Crimes {
         self.crimes.insert(crime)
     }
 
+    /// The crimes of a save, which have numbers already, and the number of the next one.
+    pub(super) fn restore(crimes: impl IntoIterator<Item = Crime>, next_number: u32) -> Self {
+        let mut restored = Self { next_number, ..Self::default() };
+        for crime in crimes {
+            let kind = crime.kind as usize;
+            let key = restored.crimes.insert(crime);
+            restored.listed[kind].insert(0, key);
+        }
+        restored
+    }
+
     /// Puts a crime into the list, if the player did it and it is not there yet.
     pub fn list(&mut self, key: CrimeKey, player: ActorKey) {
         let Some(crime) = self.crimes.get(key).filter(|crime| crime.criminal == Some(player)) else { return };
