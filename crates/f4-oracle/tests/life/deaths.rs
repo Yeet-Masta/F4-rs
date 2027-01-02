@@ -64,7 +64,7 @@ impl Theirs<'_> {
         let (is_player, has_process) = stage(|stage| (stage.subject.is_player(), stage.subject.thinks()));
         match act {
             Act::SetState(state) if is_player => {
-                call!(self, 0x1_40e9_c0c0, fn(usize, u32), actor, state.number().into())
+                call!(self, 0x1_40e9_c0c0, fn(usize, u32), actor, state.number().into());
             }
             Act::SetState(state) => call!(self, 0x1_40d9_8580, fn(usize, u32), actor, state.number().into()),
             Act::Kill(Kill { attacker, damage, is_told, is_limp }) => {

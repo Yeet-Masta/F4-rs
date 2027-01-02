@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 
 use f4_ai::life::{FadeTimes, Faded, Fader, Fading, Visibility};
 use f4_core::random::Random;
-use f4_oracle::game::game;
+use f4_oracle::game::{Game, game};
 
 use super::{
     original::{FRAME, Patch, at, prepare, write},
@@ -72,14 +72,10 @@ extern "win64" fn none() -> usize {
     0
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn people_fade_the_same() {
-    let mut game = game();
-    let cast = prepare(&mut game);
-    let _originals = Patch::originals(&[0x1_40e4_4ad0, 0x1_40e4_4b20]);
-    let _stand_ins = Patch::stand_ins(
-        &mut game,
+/// What fading asks and tells others.
+fn stand_ins(game: &mut Game) -> Patch {
+    Patch::stand_ins(
+        game,
         &[
             (0x1_4040_c750, go_through as _),
             (0x1_40d8_c710, wanted_level as _),
@@ -89,7 +85,70 @@ fn people_fade_the_same() {
             (0x1_40d8_1290, none as _),
             (0x1_40da_eda0, none as _),
         ],
-    );
+    )
+}
+
+/// Somebody random, with what the game has to know of them.
+fn random_fader(random: &mut Random, world: &Stage, high: usize) -> Fader {
+    let who = Fader {
+        is_player: world.subject.is_player(),
+        is_summoned: chance(random, 2),
+        has_model: world.subject.has_model,
+        is_drawn_in_part: chance(random, 2),
+        stays_near: chance(random, 2),
+    };
+    STAYS_NEAR.set(who.stays_near);
+    IS_SUMMONED.set(who.is_summoned);
+    // SAFETY: a number of the process.
+    unsafe { write(high + DRAWN, if who.is_drawn_in_part { 0.5f32 } else { 1.0 }) };
+    who
+}
+
+/// Does one of the things that do not take time, in both.
+fn act(game: &Game, [process, actor]: [usize; 2], random: &mut Random, which: u32, ours: &mut Visibility<usize>) {
+    macro_rules! call {
+        ($address:literal, fn($($type:ty),*), $($argument:expr),*) => {
+            // SAFETY: the function has this signature.
+            unsafe { game.function::<unsafe extern "win64" fn($($type),*)>($address)($($argument),*) }
+        };
+    }
+    let door = chance(random, 2).then_some(0x88);
+    let flag = chance(random, 2);
+    match which {
+        0 => {
+            call!(0x1_40e4_4b20, fn(usize, usize, bool), process, actor, flag);
+            ours.appear(flag);
+        }
+        1 => {
+            call!(0x1_40e4_4b80, fn(usize, usize, usize, bool), process, actor, door.unwrap_or_default(), flag);
+            ours.vanish(door, flag);
+        }
+        2 => {
+            call!(0x1_40e4_4bf0, fn(usize, usize), process, actor);
+            ours.vanish_and_disable();
+        }
+        3 => {
+            call!(0x1_40e4_4c50, fn(usize, usize), process, actor);
+            ours.vanish_and_delete();
+        }
+        4 => {
+            call!(0x1_40e4_5120, fn(usize, usize), process, actor);
+            assert_eq!(RESULT.take().is_drawn_anew, ours.skip_appearing());
+        }
+        _ => {
+            call!(0x1_40e4_5170, fn(usize, usize), process, actor);
+            ours.show();
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_fade_the_same() {
+    let mut game = game();
+    let cast = prepare(&mut game);
+    let _originals = Patch::originals(&[0x1_40e4_4ad0, 0x1_40e4_4b20]);
+    let _stand_ins = stand_ins(&mut game);
     let mut random = Random::new(11);
     let mut kinds = [0; 7];
     for case in 0..40_000u32 {
@@ -121,68 +180,23 @@ fn people_fade_the_same() {
             write(high + DOOR, ours.door.unwrap_or_default());
         }
         for step in 0..8 {
-            let about = || format!("case {case}, step {step}: {ours:?}");
-            let before = about();
+            let before = format!("case {case}, step {step}: {ours:?}");
             RESULT.set(nothing());
-            macro_rules! call {
-                ($address:literal, fn($($type:ty),*) $(-> $result:ty)?, $($argument:expr),*) => {
-                    // SAFETY: the function has this signature.
-                    unsafe { game.function::<unsafe extern "win64" fn($($type),*) $(-> $result)?>($address)($($argument),*) }
-                };
-            }
-            let door = chance(&mut random, 2).then_some(0x88);
-            let flag = chance(&mut random, 2);
             match random.below(14) {
-                0 => {
-                    call!(0x1_40e4_4b20, fn(usize, usize, bool), process, actor, flag);
-                    ours.appear(flag);
-                }
-                1 => {
-                    call!(0x1_40e4_4b80, fn(usize, usize, usize, bool), process, actor, door.unwrap_or_default(), flag);
-                    ours.vanish(door, flag);
-                }
-                2 => {
-                    call!(0x1_40e4_4bf0, fn(usize, usize), process, actor);
-                    ours.vanish_and_disable();
-                }
-                3 => {
-                    call!(0x1_40e4_4c50, fn(usize, usize), process, actor);
-                    ours.vanish_and_delete();
-                }
-                4 => {
-                    call!(0x1_40e4_5120, fn(usize, usize), process, actor);
-                    assert_eq!(RESULT.take().is_drawn_anew, ours.skip_appearing(), "{before}");
-                }
-                5 => {
-                    call!(0x1_40e4_5170, fn(usize, usize), process, actor);
-                    ours.show();
-                }
+                which @ 0..6 => act(&game, [process, actor], &mut random, which, &mut ours),
                 _ => {
                     // Not 0, as a setting can be that too, and then there is no number for how much to fade.
                     let seconds = [0.015625, 0.125, random.between(0.0625, 0.5)][random.below(3) as usize];
                     let duration = chance(&mut random, 3).then(|| random.between(0.0625, 3.0));
-                    let who = Fader {
-                        is_player: world.subject.is_player(),
-                        is_summoned: chance(&mut random, 2),
-                        has_model: world.subject.has_model,
-                        is_drawn_in_part: chance(&mut random, 2),
-                        stays_near: chance(&mut random, 2),
-                    };
-                    STAYS_NEAR.set(who.stays_near);
-                    IS_SUMMONED.set(who.is_summoned);
-                    // SAFETY: a number of the game, and one of the process.
-                    unsafe {
-                        *game.global::<f32>(FRAME) = seconds;
-                        write(high + DRAWN, if who.is_drawn_in_part { 0.5f32 } else { 1.0 });
-                    }
+                    let who = random_fader(&mut random, &world, high);
                     kinds[ours.fading as usize] += 1;
-                    let prevents = call!(
-                        0x1_40e4_4cd0,
-                        fn(usize, usize, f32) -> bool,
-                        process,
-                        actor,
-                        duration.unwrap_or_default()
-                    );
+                    // SAFETY: a number of the game, and the function has this signature.
+                    let prevents = unsafe {
+                        *game.global::<f32>(FRAME) = seconds;
+                        let update =
+                            game.function::<unsafe extern "win64" fn(usize, usize, f32) -> bool>(0x1_40e4_4cd0);
+                        update(process, actor, duration.unwrap_or_default())
+                    };
                     result(|result| result.prevents_actions = prevents);
                     let result = ours.update(seconds, duration, &who, &times);
                     assert_eq!(RESULT.with_borrow(|result| *result), result, "{before}, {who:?}");
@@ -193,7 +207,8 @@ fn people_fade_the_same() {
                 unsafe { (at(high + STATE), at(high + PART), at(high + DOOR)) };
             let theirs = Visibility { fading: ALL[state as usize], part, door: (door != 0).then_some(door) };
             assert_eq!(theirs, ours, "after {before}");
-            let prevents = call!(0x1_40e4_4af0, fn(usize) -> bool, process);
+            // SAFETY: the function has this signature.
+            let prevents = unsafe { game.function::<unsafe extern "win64" fn(usize) -> bool>(0x1_40e4_4af0)(process) };
             assert_eq!(prevents, ours.fading.prevents_actions());
         }
         // Others use the same tables.
