@@ -194,3 +194,9 @@ fn hits_without_damage_keep_what_they_are() {
     hit.take_damage_away();
     assert_eq!((hit.health, hit.total, hit.stagger, hit.marks), (0.0, 0.0, 0, Marks::MELEE));
 }
+
+#[test]
+fn numbers_that_are_too_large_become_the_lowest() {
+    let numbers = [2.9, -2.9, 3.0e9, f32::INFINITY, f32::NAN];
+    assert_eq!(numbers.map(whole), [2, -2, i32::MIN, i32::MIN, i32::MIN]);
+}

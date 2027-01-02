@@ -6,6 +6,7 @@ use f4_physics::BodyKey;
 use f4_world::ReferenceKey;
 
 use super::{Event, Explosion, KnocksDown, Moment, State, Thing, layer};
+use crate::hit::whole;
 
 /// Something that an explosion reaches.
 #[derive(Clone, Debug, PartialEq)]
@@ -226,9 +227,4 @@ impl Explosion {
             }
         }
     }
-}
-
-/// Cuts off what is behind the point. What does not fit becomes the lowest number, as in the original.
-fn whole(number: f32) -> i32 {
-    if number.abs() < 2_147_483_648.0 { number as i32 } else { i32::MIN }
 }

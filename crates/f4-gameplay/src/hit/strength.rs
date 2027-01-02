@@ -16,7 +16,7 @@ use f4_forms::{
     instance::MadeWeapon,
 };
 
-use super::{Bout, Fighters, Hit, Marks, PerkQuestion, Shield, Side, Trait, places};
+use super::{Bout, Fighters, Hit, Marks, PerkQuestion, Shield, Side, Trait, places, whole};
 use crate::magic::resistance::by_strength;
 
 settings! {
@@ -270,7 +270,7 @@ impl<'a, F: Fighters> Bout<'a, '_, F> {
             stagger = self.ask_about(about(places::STAGGER, Side::Aggressor), stagger);
         }
         stagger = self.ask_about(about(places::INCOMING_STAGGER, Side::Target), stagger);
-        (stagger as i32).clamp(0, MOST) as u32
+        whole(stagger).clamp(0, MOST) as u32
     }
 
     /// How much a blow or shot makes the target stagger, if it does not hold that off.

@@ -647,6 +647,11 @@ fn is_blow(weapon: Option<&MadeWeapon<'_>>) -> bool {
     !weapon.is_some_and(|weapon| matches!(weapon.stats.kind, Some(Bow | Staff | Gun | Grenade | Mine)))
 }
 
+/// Cuts off what is behind the point. What does not fit becomes the lowest number, as in the original.
+pub(crate) fn whole(number: f32) -> i32 {
+    if number.abs() < 2_147_483_648.0 { number as i32 } else { i32::MIN }
+}
+
 /// Whether the weapon is a gun.
 fn is_gun(weapon: Option<&MadeWeapon<'_>>) -> bool {
     weapon.is_some_and(|weapon| weapon.stats.kind == Some(f4_forms::equipment::WeaponKind::Gun))
