@@ -14,6 +14,7 @@ use f4_save::Group;
 use crate::world::{Loader, world};
 
 /// What stands for a function of the game.
+#[derive(Clone)]
 struct StandIn<T: 'static> {
     address: usize,
     /// Which step each call of it belongs to. The last counts for all further ones.
@@ -188,19 +189,13 @@ unsafe extern "win64" fn read_form_header(data: *mut u32, _: usize) {
     unsafe { data.write(0x0100_0800) };
 }
 
-fn load_stand_ins() -> Vec<StandIn<LoadStep>> {
+/// What is thrown away before.
+fn before_loading() -> Vec<StandIn<LoadStep>> {
     use LoadStep::{
-        BeginLoading, CalmWater, CancelFiles, CloseMenus, Connect, CutLimbs, DeleteLeftovers, DeleteUnused,
-        DropPassedCells, EnterLocations, FindActorsNearby, FinishFiles, FinishWork, ForgetPipBoy, ForgetTraps, HideHud,
-        HideLoadingScreen, LandFlyers, LeaveVats, LoadForms, LoadParts, PrepareCells, PrepareLand, PreparePlayer,
-        ReadNumbers, ReleaseActors, ResetPipBoy, ResumeCombat, ResumePaths, ResumeQuests, ResumeScripts, RevertForms,
-        RevertParts, SettlePhysics, ShowHud, StartQuests, StopPaths, StopScripts, StopSounds, Tell, TellScripts,
+        BeginLoading, CalmWater, CancelFiles, CloseMenus, FinishWork, ForgetPipBoy, ForgetTraps, HideHud, LeaveVats,
+        ReleaseActors, ResumePaths, RevertForms, StopPaths, StopScripts, StopSounds,
     };
-    let something = Box::leak(Box::new([object(&[])]));
-    let passed_cell = object(&[]);
-    let passed = Box::leak(Box::new([object(&[(0, Box::leak(Box::new([passed_cell])).as_ptr() as usize), (0x10, 1)])]));
     vec![
-        // What is thrown away before.
         of(0x1_40ae_1f80, &[HideHud]),
         of(0x1_40c0_63e0, &[ForgetPipBoy]),
         of(0x1_40d5_8160, &[FinishWork, RevertForms]),
@@ -232,7 +227,13 @@ fn load_stand_ins() -> Vec<StandIn<LoadStep>> {
         of(0x1_4137_39c0, &[BeginLoading]),
         of(0x1_41b2_0f60, &[BeginLoading]),
         quiet(0x1_407e_5200, &[0]),
-        // The save.
+    ]
+}
+
+/// What is read from the save.
+fn while_loading() -> Vec<StandIn<LoadStep>> {
+    use LoadStep::{Connect, LoadForms, LoadParts, ReadNumbers, RevertForms, RevertParts};
+    vec![
         quiet(0x1_400f_f560, &[0]),
         quiet(0x1_40ce_ea70, &[0]),
         quiet(0x1_40cd_9e10, &[0]),
@@ -259,7 +260,18 @@ fn load_stand_ins() -> Vec<StandIn<LoadStep>> {
         of(0x1_40cd_c280, &[Connect]),
         of(0x1_40ce_53e0, &[Connect, Connect, LoadParts(Group::Third)]),
         quiet(0x1_427a_f6c0, &[0]),
-        // What goes on afterwards.
+    ]
+}
+
+/// What makes the game go on. `passed` is the list of cells that stood between others.
+fn after_loading(passed: &'static [usize]) -> Vec<StandIn<LoadStep>> {
+    use LoadStep::{
+        CutLimbs, DeleteLeftovers, DeleteUnused, DropPassedCells, EnterLocations, FindActorsNearby, FinishFiles,
+        HideLoadingScreen, LandFlyers, PrepareCells, PrepareLand, PreparePlayer, ResetPipBoy, ResumeCombat,
+        ResumePaths, ResumeQuests, ResumeScripts, SettlePhysics, ShowHud, StartQuests, Tell, TellScripts,
+    };
+    let something = Box::leak(Box::new([object(&[])]));
+    vec![
         of(0x1_40eb_0800, &[PreparePlayer]),
         quiet(0x1_40cb_cfe0, &[0]),
         of(0x1_40ae_1f10, &[ShowHud]),
@@ -317,9 +329,7 @@ fn load_stand_ins() -> Vec<StandIn<LoadStep>> {
 
 /// Loads a made-up save, whose only changed form is not there. `request` is what was asked for.
 fn load(request: u32) -> Vec<LoadStep> {
-    /// Where the lists of cells are that were passed, and of limbs that wait to be cut. The latter are in a large
-    /// object, which says by two numbers whether there are any.
-    const PASSED: usize = 0x1_400f_cf20;
+    /// Where a large object says by two numbers whether limbs wait to be cut.
     const LIMBS: [usize; 2] = [0x82c0, 0x8340];
 
     let mut loader = Loader::new();
@@ -349,8 +359,10 @@ fn load(request: u32) -> Vec<LoadStep> {
     limbs[LIMBS[1] / 8] = 1;
     loader.point(0x1_458d_4bd0, limbs.as_ptr() as usize);
 
-    let stand_ins = load_stand_ins();
-    let passed = stand_ins.iter().find(|stand_in| stand_in.address == PASSED).unwrap().answers[0];
+    // A list with one cell.
+    let cells = Box::leak(Box::new([object(&[])])).as_ptr() as usize;
+    let passed = object(&[(0, cells), (0x10, 1)]);
+    let stand_ins = [before_loading(), while_loading(), after_loading(Box::leak(Box::new([passed])))].concat();
     let counters = [(0x1_400f_bd00, passed + 0x10), (0x1_402a_dc00, limbs.as_ptr() as usize + LIMBS[1])];
     steps(&mut loader, &stand_ins, &counters, |loader| {
         type Load = unsafe extern "win64" fn(usize, usize, bool, usize) -> bool;

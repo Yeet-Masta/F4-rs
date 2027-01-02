@@ -67,6 +67,8 @@ pub struct World {
     pub asked: Option<String>,
     /// Whether saving is allowed.
     pub can_save: bool,
+    /// The file that a job for loading was made for.
+    loading: Option<String>,
     /// What was done.
     pub actions: Vec<Action>,
     /// What is in the way, for the questions that a function answers.
@@ -483,6 +485,13 @@ unsafe extern "win64" fn add_job(_: usize, _: usize, data: *const u8) {
     world().act(Action::LoadAfterQuestion { ignores_plugins });
 }
 
+/// Stands for the same, and writes down the file only.
+unsafe extern "win64" fn add_loading(_: usize, _: usize, data: *const u8) {
+    const FILE: usize = 0x08;
+    // SAFETY: the game gives what the job needs, with a text there.
+    world().loading = Some(unsafe { game::text(data.add(FILE).cast::<*const u8>().read()) });
+}
+
 /// Functions that answer whether one thing is in the way.
 mod answers {
     use std::ffi::c_void;
@@ -637,6 +646,11 @@ impl Loader {
             (NOTIFY, do_nothing as *const c_void),
             (0x1_40d3_cbd0, do_nothing as *const c_void),
             (SAVING_ALLOWED, can_save as *const c_void),
+            // A list of jobs, which has only one here.
+            (0x1_41b5_03d0, add_loading as *const c_void),
+            (0x1_41b5_0500, do_nothing as *const c_void),
+            (0x1_41b5_0540, succeed as *const c_void),
+            (0x1_41b5_0560, do_nothing as *const c_void),
         ] {
             loader.replace(address, function);
         }
@@ -775,7 +789,7 @@ impl Loader {
         let mut name = [0; 0x110];
         // SAFETY: the function writes up to 0x104 bytes.
         unsafe {
-            self.game.function::<MakeName>(MAKE_FILE_NAME)(self.manager(), name.as_mut_ptr(), false, kind as u32)
+            self.game.function::<MakeName>(MAKE_FILE_NAME)(self.manager(), name.as_mut_ptr(), false, kind as u32);
         };
         CStr::from_bytes_until_nul(&name).unwrap().to_str().unwrap().to_owned()
     }
@@ -909,6 +923,15 @@ impl Loader {
         }
     }
 
+    /// The save that the key for quick loading loads.
+    pub fn quicksave(&self) -> Option<String> {
+        type Load = unsafe extern "win64" fn(*const Memory) -> bool;
+        world().loading = None;
+        // SAFETY: `BGSSaveLoadManager::Quickload`. The job does nothing but to write down its file.
+        unsafe { self.game.function::<Load>(0x1_40ce_e030)(self.manager()) };
+        world().loading.take()
+    }
+
     /// The save that would be loaded after the player died.
     pub fn last(&self) -> Option<String> {
         const LAST: usize = 0x60;
@@ -939,9 +962,6 @@ impl Loader {
             (0x1_40ce_e030, quickload as *const c_void),
             (0x1_40cd_a990, load_chosen as *const c_void),
             (0x1_41b5_03d0, add_job as *const c_void),
-            (0x1_41b5_0500, do_nothing as *const c_void),
-            (0x1_41b5_0540, succeed as *const c_void),
-            (0x1_41b5_0560, do_nothing as *const c_void),
             (0x1_41b2_0ce0, succeed as *const c_void),
         ] {
             self.replace(address, function);

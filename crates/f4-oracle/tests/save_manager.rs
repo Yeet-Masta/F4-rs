@@ -236,7 +236,7 @@ fn folders_are_listed_the_same() {
     let mut loader = Loader::new();
     let place = Place::new("list");
     let folder = Folder::new(&place.0);
-    let mut people = BTreeSet::new();
+    let (mut people, mut quicksaves) = (BTreeSet::new(), 0);
     check(400, &folders(), |files| {
         // On Linux, a file is only found by a name with the same letters. The game makes no others.
         let files = files.into_iter().filter(|(file, _)| !file.ends_with(".FOS"));
@@ -260,10 +260,17 @@ fn folders_are_listed_the_same() {
             let ours = folder.saves_of(id).unwrap();
             let ours: Vec<_> = ours.into_iter().map(|save| save.name).collect();
             prop_assert_eq!(ours, loader.list(number_of(Some(id))));
+
+            loader.set_character(id, 0);
+            let saves = Saves::new(folder.clone(), Settings::default(), id);
+            let quicksave = saves.quicksave().unwrap().map(|save| save.name);
+            quicksaves += u32::from(quicksave.is_some());
+            prop_assert_eq!(quicksave, loader.quicksave());
         }
         Ok(())
     });
     assert_eq!(people.len(), 4, "{people:?}");
+    assert!(quicksaves > 100, "only {quicksaves} quicksaves");
 }
 
 /// A character as both show it. The game keeps equal names once, whatever the case of their letters.

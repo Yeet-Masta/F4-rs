@@ -113,7 +113,7 @@ impl Character {
 /// As much of a name as fits, without half a letter at the end.
 fn shorten(name: &[u8], length: usize) -> &[u8] {
     match str::from_utf8(name) {
-        Ok(name) => name[..name.floor_char_boundary(length)].as_bytes(),
+        Ok(text) => &name[..text.floor_char_boundary(length)],
         Err(_) => &name[..length.min(name.len())],
     }
 }
