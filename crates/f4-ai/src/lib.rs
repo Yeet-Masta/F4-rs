@@ -10,6 +10,7 @@
 
 pub mod combat;
 pub mod conditions;
+pub mod conversation;
 pub mod detection;
 pub mod extra;
 pub mod faces;
