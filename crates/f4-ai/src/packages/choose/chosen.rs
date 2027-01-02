@@ -9,6 +9,7 @@ use f4_forms::{
 
 use crate::packages::{
     inputs::{Inputs, made::Made, older::Older},
+    made::Memory,
     rules::{
         flags::{Flags, Manner},
         kind::{Action, Kind},
@@ -46,6 +47,14 @@ impl Chosen {
             Self::Made(made) => Some(&made.package),
         }
     }
+
+    /// The package to change what it remembers, if the game made it.
+    ///
+    /// If others hold on to it too, they keep it as it was. Only a package to send somebody away is for several people,
+    /// and what it remembers is best kept with the trespasser.
+    pub fn made_mut(&mut self) -> Option<&mut MadePackage> {
+        if let Self::Made(made) = self { Some(Arc::make_mut(made)) } else { None }
+    }
 }
 
 /// A package that the game made, for example to let somebody flee.
@@ -59,6 +68,8 @@ pub struct MadePackage {
     pub action: Action,
     /// What they do it with.
     pub content: Content,
+    /// What it remembers, if it is of a kind that does.
+    pub memory: Option<Memory>,
 }
 
 /// What people do a package with that the game made.
@@ -73,14 +84,15 @@ pub enum Content {
 impl MadePackage {
     /// One with steps, such as to [keep an eye on somebody](Action::KeepAnEyeOn).
     pub fn with_steps(id: FormId, action: Action, made: Made) -> Self {
-        Self { id, package: of_kind(Kind::Custom), action, content: Content::Steps(made) }
+        Self { id, package: of_kind(Kind::Custom), action, content: Content::Steps(made), memory: None }
     }
 
     /// One of an older kind.
     pub fn older(id: FormId, older: Older, action: Action) -> Self {
         let mut package = of_kind(older.kind());
         (package.flags, package.kind_flags) = (older.flags.bits(), older.kind_flags);
-        Self { id, package, action, content: Content::Older(older) }
+        let memory = Memory::new(older.kind());
+        Self { id, package, action, content: Content::Older(older), memory }
     }
 
     /// Takes over from the package that it interrupts how people do it.
