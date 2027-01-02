@@ -368,6 +368,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The movie asks for a line or a place of the list that does not exist | The game crashes | Nothing happens | Mods of the Pip-Boy | `places_without_a_line_have_none` in `crates/f4-ui/src/pipboy/items/line.rs` |
 | Lines of the Pip-Boy that are the same in everything | Change places when the list is sorted again | Stay as they are | Who looks closely | `the_list_is_the_same_whatever_happens` in `crates/f4-oracle/tests/pipboy_items/tree.rs` asks only for equal keys in the order |
 | Something was dropped from the Pip-Boy | The next model is shown while the list is still the old one | It is shown when the list is right | Who looks closely | `the_page_does_the_same` in `crates/f4-oracle/tests/pipboy_items/page.rs` |
+| A negative `iCombatAimMaxIterations` | Guesses some billion times where a target will be, and stands still if the guesses do not get better | 1,000 guesses at most | Nobody with the game's own settings | None |
 
 ## Found, and not changed yet
 
@@ -432,6 +433,8 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | Of more than two points at which bodies touch, not always the one that pushed comes first, although that is meant (`Surface::put_loaded_first`) | It changes how things fall and come to rest |
 | A marker that the player puts on the local map of a world that is moved on the map is not where they pointed, and the number of people in a settlement can jump with the next event | It changes what players see |
 | The Pip-Boy does not sort its list again when only numbers on cards change, such as the damage of weapons after the player gets stronger, and it shows the model of the next ammunition when one shot is left and not when none is | It changes what players see |
+| The settings for the cone of somebody with crippled arms are the wrong way around: `MinCone` widens the widest cone, and `MaxCone` the narrowest one | Only changed settings show it |
+| Whether something in the way of a shot goes away is asked with a full turn in radians where degrees belong, so the check is for about 3 degrees to either side, and a fighter who aims elsewhere counts as blocked sooner | It changes how people fight |
 
 ## Kept for good
 
