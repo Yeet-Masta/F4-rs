@@ -333,7 +333,7 @@ fn nothing_harms_the_same_people() {
         old
     };
     let mut random = Random::new(61);
-    for bits in 0..1u32 << 6 {
+    for bits in 0..1u32 << 7 {
         let bit = |place: u32| bits >> place & 1 == 1;
         let record = Immunity { by_record: bit(0), is_ghost: bit(1), is_child: bit(2) };
         let noted = bit(3).then(|| bit(4));
@@ -343,7 +343,9 @@ fn nothing_harms_the_same_people() {
         let immunity = Immunity { is_ghost, ..record };
         assert_eq!(ask(&game, 0x1_40da_76c0, actor + place::MAGIC), immunity.holds(), "{immunity:?}");
 
-        let ours = PlayerImmunity { by_cheat: bit(5), is_ghost, seconds: random.between(-1.0, 1.0) };
+        // Also the very moment at which it ends.
+        let seconds = if bit(6) { 0.0 } else { random.between(-1.0, 1.0) };
+        let ours = PlayerImmunity { by_cheat: bit(5), is_ghost, seconds };
         // SAFETY: as above, and numbers of the game.
         unsafe {
             *game.global::<f32>(CLOCK) = 0.0;

@@ -46,7 +46,13 @@ All of it is in `f4_ai::life`. Nobody calls it yet: the running game has no acto
 
 10 tests in `f4-ai` have numbers worked out by hand, and run in CI.
 
-(Planted errors: being counted.)
+101 errors were planted, in all files of the module that have rules. 97 were found at once, among them two deeds in the wrong order, `<` for `<=`, a wrong setting and a missing condition. 4 were missed:
+
+- One changed nothing: half of a condition in `set_state` was not needed, and is gone.
+- Who is dead already has the largest number of seconds left. A test with numbers by hand has it now.
+- Limits of followers that end in exactly one half, and a protection of the player that ends at exactly 0 seconds. The random numbers never were that. Both are tested now.
+
+These three are found now.
 
 **What the comparison cannot show:**
 
