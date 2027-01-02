@@ -8,6 +8,8 @@ mod hits;
 mod ours;
 #[path = "projectiles/stage.rs"]
 mod stage;
+#[path = "projectiles/thrown_back.rs"]
+mod thrown_back;
 #[path = "projectiles/thrown.rs"]
 mod thrown;
 
