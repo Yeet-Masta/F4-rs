@@ -3,7 +3,7 @@
 use f4_core::{maths::Transform, random::Random};
 use f4_forms::Forms;
 use f4_gameplay::camera::{
-    self, Bones, CameraSettings, Effect, Eye, Followed, Frame, Surroundings,
+    self, Bones, CameraSettings, Effect, Eye, Followed, Frame, Surroundings, View,
     first_person::{Arms, Doing},
     free::FreeInput,
     solid::{Bystanders, Ignored, Owner, Solid, SolidSettings},
@@ -15,7 +15,7 @@ use f4_platform::settings::current::CurrentSettings;
 use f4_world::ReferenceKey;
 use glam::{Mat3, Vec3};
 
-use crate::{footing::Footing, hands::Wishes, solids::Solids, viewpoint::Viewpoint};
+use crate::{body::Body, footing::Footing, hands::Wishes, solids::Solids, viewpoint::Viewpoint};
 
 /// The camera of the player.
 pub struct Camera {
@@ -35,6 +35,8 @@ pub struct Situation<'a> {
     pub wishes: &'a Wishes,
     /// How they stand.
     pub footing: &'a Footing,
+    /// Their body, if they have one.
+    pub body: Option<&'a Body>,
     /// What is around them.
     pub solids: &'a Solids,
     /// The player, if they are in the world as a reference.
@@ -68,6 +70,21 @@ impl Camera {
         self.camera.fov.of_world(false)
     }
 
+    /// The heading in which it looks.
+    pub fn heading(&self) -> f32 {
+        self.camera.heading()
+    }
+
+    /// Whether one sees the player from behind.
+    pub fn is_behind(&self) -> bool {
+        self.camera.view() == View::ThirdPerson
+    }
+
+    /// Whether one sees the body of the player.
+    pub fn shows_player(&self) -> bool {
+        self.camera.view() != View::FirstPerson && !self.is_in_player
+    }
+
     /// The player was brought to a place, so that it does not come after them softly.
     pub fn arrive(&mut self, viewpoint: &Viewpoint) {
         self.camera.arrive(viewpoint.feet());
@@ -86,7 +103,7 @@ impl Camera {
 
     /// Lets some seconds pass. In the third person, the camera can turn the player.
     pub fn go_on(&mut self, viewpoint: &mut Viewpoint, situation: &Situation<'_>, seconds: f32) {
-        let &Situation { wishes, footing, solids, player } = situation;
+        let &Situation { wishes, footing, body, solids, player } = situation;
         self.seconds += f64::from(seconds);
         let feet = viewpoint.feet();
         let limits = [self.settings.first_person.look_up, self.settings.first_person.look_down];
@@ -102,7 +119,7 @@ impl Camera {
             eye_height: Viewpoint::HEIGHT,
             head_without_body: None,
             pivots_to_face_camera: false,
-            is_screen_space: false,
+            is_screen_space: !footing.flies(),
             desired_speed: wishes.speed(),
             is_bleeding_out: false,
             is_in_power_armor: false,
@@ -131,7 +148,7 @@ impl Camera {
             player_position: feet,
             doing: Doing { may_look: true, walks_freely: footing.is_standing(), ..Doing::default() },
             arms: Some(&arms),
-            bones: Bones::default(),
+            bones: body.map_or_else(Bones::default, Body::for_camera),
             middle: None,
             riding: None,
             player,

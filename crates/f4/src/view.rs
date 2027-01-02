@@ -8,6 +8,7 @@ mod clouds;
 mod costs;
 mod draw;
 mod far;
+mod figure;
 mod hands;
 mod hidden;
 mod library;
@@ -16,6 +17,7 @@ mod load;
 mod marks;
 mod mover;
 mod people;
+mod player;
 mod scene;
 mod script;
 mod shelf;
@@ -219,6 +221,9 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
 /// Writes where a walk ended, and what was not there to walk on.
 fn farewell(out: &mut impl Write, running: &Running) -> Result<()> {
     running.solids.problems.iter().try_for_each(|problem| writeln!(out, "  cannot read {problem}"))?;
+    if let Err(problem) = &running.body {
+        writeln!(out, "  one cannot see the player: {problem}")?;
+    }
     Ok(writeln!(out, "left at {}", where_and_when(running))?)
 }
 

@@ -95,6 +95,11 @@ impl Footing {
         *self = Self { fall: 0.0, flies: !self.flies };
     }
 
+    /// Whether somebody moves by themselves and through everything.
+    pub fn flies(&self) -> bool {
+        self.flies
+    }
+
     /// Whether somebody stands or walks on the ground.
     pub fn is_standing(&self) -> bool {
         !self.flies && self.fall == 0.0
@@ -155,7 +160,7 @@ impl Footing {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::{
         f32::consts::{FRAC_PI_2, PI},
         sync::Arc,
@@ -174,7 +179,7 @@ mod tests {
     const STATIC: u8 = 1;
     const TRIGGER: u8 = 12;
 
-    fn add(world: &mut World, layer: u8, low: [f32; 3], high: [f32; 3]) {
+    pub(crate) fn add(world: &mut World, layer: u8, low: [f32; 3], high: [f32; 3]) {
         let [low, high] = [low, high].map(Vec3::from_array);
         let body = Body {
             shape: Arc::new(Shape::block((high - low) * 0.5)),

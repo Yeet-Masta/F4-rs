@@ -148,7 +148,7 @@ fn stand_before(door: ReferenceKey, running: &mut Running) {
 }
 
 /// A screen that nobody looks at.
-struct Blind;
+pub struct Blind;
 
 impl Screen for Blind {
     type Error = Infallible;

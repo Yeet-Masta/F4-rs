@@ -1,5 +1,8 @@
 //! Frames of a small game that is made here: a world with a house in it, and the room of that house.
 
+mod body;
+mod camera;
+
 use std::{
     collections::BTreeSet,
     convert::Infallible,
@@ -91,6 +94,9 @@ const IMPACT: u32 = 0x821;
 const SOFT_IMPACT: u32 = 0x822;
 
 const W: i32 = 0x57;
+const S: i32 = 0x53;
+const D: i32 = 0x44;
+const V: i32 = 0x56;
 const E: i32 = 0x45;
 const T: i32 = 0x54;
 const G: i32 = 0x47;
@@ -250,13 +256,19 @@ fn note(log: &Log, what: impl Into<String>) {
 #[derive(Default)]
 struct Keys {
     down: Vec<i32>,
+    /// How far the mouse goes to the right in each frame.
+    mouse: i32,
+    /// How far its wheel turns in each frame. Forwards is above zero.
+    wheel: i16,
     log: Log,
 }
 
 impl Hardware for Keys {
-    fn read(&mut self, keyboard: &mut Keyboard, _: &mut Mouse) -> Option<gamepad::State> {
+    fn read(&mut self, keyboard: &mut Keyboard, mouse: &mut Mouse) -> Option<gamepad::State> {
         note(&self.log, "keys");
         (0..256).for_each(|key| keyboard.set(Button(key), self.down.contains(&key)));
+        mouse.move_by([self.mouse, 0]);
+        mouse.turn_wheel(self.wheel);
         None
     }
 

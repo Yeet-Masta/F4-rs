@@ -19,8 +19,10 @@ use f4_world::{
     calendar::Calendar,
     cells::{self, CellRecords, Cells, Change, Clock, Place},
 };
+use glam::Vec2;
 
 use crate::{
+    body::{Body, NoBody},
     camera::{Camera, Situation},
     day::{Day, cell_of, here},
     doors,
@@ -31,6 +33,7 @@ use crate::{
     saved::{SaveError, SavedGame, Waiting},
     solids::Solids,
     stage::{Pace, Stage},
+    steering::{SteeringSettings, turned},
     typing::Typing,
     viewpoint::Viewpoint,
 };
@@ -76,6 +79,8 @@ pub struct Game {
     pub typing: Option<Typing>,
     /// How they move.
     pub footing: Footing,
+    /// What others see of them, or why there is nothing.
+    pub body: Result<Body, NoBody>,
     /// What stops and carries them.
     pub solids: Solids,
     /// What was hit, by the marks on it.
@@ -84,6 +89,8 @@ pub struct Game {
     pub wants_to_leave: bool,
     /// What happened to cells since the last picture.
     changes: Vec<Change>,
+    /// How the player turns whom one sees from behind.
+    steering: SteeringSettings,
     /// What the player's hands want in this frame.
     wishes: Wishes,
     /// Whether the player came to another place since the last picture.
@@ -100,6 +107,7 @@ impl Game {
     /// A game that has not begun: the player is nowhere. What is always there is in the world already.
     pub fn new(sources: Sources, mut settings: CurrentSettings, input: Input) -> Self {
         let (solids, hits) = (Solids::new(sources.clone()), Hits::new(&mut settings));
+        let body = Body::of_player(&sources);
         let Sources { forms, records, .. } = sources;
         let camera = Camera::new(&forms, &mut settings);
         let mut engine = Engine { cells: Cells::new(settings.group(), forms.settings.group()), ..Engine::default() };
@@ -110,6 +118,7 @@ impl Game {
             pace: Pace::default(),
             day: Day::new(&forms, &mut settings),
             hands: Hands::new(input, settings.group(), &forms),
+            steering: settings.group(),
             settings,
             engine: Engine { calendar: Calendar::new(&forms), forms, ..engine },
             viewpoint: Viewpoint::default(),
@@ -117,6 +126,7 @@ impl Game {
             wishes: Wishes::default(),
             typing: None,
             footing: Footing::default(),
+            body,
             solids,
             hits,
             wants_to_leave: false,
@@ -176,6 +186,7 @@ impl Game {
             match stage {
                 Stage::Begin => self.begin(pace, seconds),
                 Stage::Controls => self.listen(pace, seconds, devices),
+                Stage::Actors => self.walk(seconds),
                 // How a frame is divided into steps comes with the engine for physics.
                 Stage::Physics => {
                     if let Some(physics) = &mut self.engine.physics {
@@ -188,8 +199,7 @@ impl Game {
                 }
                 Stage::Picture => self.show(pace.of_world(seconds), screen)?,
                 // What they call does not exist yet.
-                Stage::Actors
-                | Stage::Menus
+                Stage::Menus
                 | Stage::Minds
                 | Stage::Senses
                 | Stage::Plans
@@ -280,13 +290,22 @@ impl Game {
         if pace == Pace::Paused {
             return;
         }
-        if self.camera.lets_player_turn(&wishes) {
-            self.viewpoint.turn(wishes.turn, &self.hands.settings);
-        }
         if wishes.flies {
             self.footing.fly();
         }
-        self.footing.go_on(&mut self.viewpoint, &self.solids.world, wishes.ways, wishes.top_speed(), seconds);
+        let mut ways = wishes.ways;
+        if self.camera.is_behind() && !self.footing.flies() {
+            let [ahead, side, up] = ways;
+            let way = Vec2::new(ahead, side);
+            if way != Vec2::ZERO {
+                let (seen, fastest) = (self.camera.heading(), self.hands.fastest.x);
+                self.viewpoint.heading = turned(self.viewpoint.heading, (seen, way), fastest, seconds, &self.steering);
+            }
+            ways = [way.length().min(1.0), 0.0, up];
+        } else if self.camera.lets_player_turn(&wishes) {
+            self.viewpoint.turn(wishes.turn, &self.hands.settings);
+        }
+        self.footing.go_on(&mut self.viewpoint, &self.solids.world, ways, wishes.top_speed(), seconds);
         if wishes.hurries {
             self.engine.calendar.go_on(seconds * (HASTE - 1.0));
         }
@@ -295,11 +314,21 @@ impl Game {
         }
     }
 
+    /// Lets the body of the player do what they do.
+    fn walk(&mut self, seconds: f32) {
+        // Nobody falls or flies with legs that walk.
+        let speed = if self.footing.is_standing() { self.wishes.speed() } else { 0.0 };
+        if let Ok(body) = &mut self.body {
+            body.go_on(self.viewpoint.stand(), speed, seconds);
+        }
+    }
+
     /// Moves the camera to where the player is now.
     fn look(&mut self, seconds: f32) {
         let situation = Situation {
             wishes: &self.wishes,
             footing: &self.footing,
+            body: self.body.as_ref().ok(),
             solids: &self.solids,
             player: self.engine.references.key(PLAYER),
         };
@@ -312,6 +341,8 @@ impl Game {
         screen.show(&Picture {
             engine: &self.engine,
             changes: &changes,
+            body: self.body.as_ref().ok(),
+            shows_body: self.camera.shows_player(),
             marks: &self.hits.marks,
             has_arrived: mem::take(&mut self.has_arrived),
             eye: self.camera.eye(),

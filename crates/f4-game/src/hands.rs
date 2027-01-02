@@ -15,7 +15,7 @@ use f4_platform::input::{
     event::{Event, Meaning, Press, Signal},
     rumble::Motor,
 };
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 
 /// What the player wants in a frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -52,9 +52,10 @@ impl Wishes {
         if self.runs { SPEED * RUN } else { SPEED }
     }
 
-    /// How fast they want to go.
+    /// How fast they want to go over the ground.
     pub fn speed(&self) -> f32 {
-        self.top_speed() * Vec3::from(self.ways).length().min(1.0)
+        let [ahead, right, _] = self.ways;
+        self.top_speed() * Vec2::new(ahead, right).length().min(1.0)
     }
 }
 
@@ -65,7 +66,7 @@ pub struct Hands {
     /// How looking around feels.
     pub settings: controls::Settings,
     /// The fastest turn to the right and up, in radians per second.
-    fastest: Vec2,
+    pub fastest: Vec2,
 }
 
 impl Hands {

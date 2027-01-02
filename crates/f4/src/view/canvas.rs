@@ -231,8 +231,8 @@ pub struct Shot<'a> {
     pub sky: Option<&'a SkyParts>,
     /// The marks of hits.
     pub marks: Marked<'a>,
-    /// What moves with bones.
-    pub mover: Option<&'a Things<'a>>,
+    /// Those who move with bones.
+    pub movers: &'a [&'a Things<'a>],
     /// The colors that the picture gets in place of its own.
     pub colors: &'a TextureView,
 }
@@ -334,26 +334,26 @@ impl<'a> Canvas<'a> {
         far: Option<&mut Far<'a>>,
         shot: &Shot<'_>,
     ) -> Result<(CommandEncoder, Texture)> {
-        let &Shot { view, sight, lights, moment, seconds, passed, marks, mover, colors, .. } = shot;
+        let &Shot { view, sight, lights, moment, seconds, passed, marks, movers, colors, .. } = shot;
         let mut hidden = Hidden::new(view, sight);
         let Downpour { wetness, rain, .. } = moment.downpour;
         let frame = Frame { wetness, rain, ..Frame::still(view, moment.fog) };
         self.frame.set(&self.queue, &frame);
         let mut turning = Ready::default();
         let solid = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| thing.place.turns());
-        for thing in solid.chain(mover.iter().flat_map(|mover| &mover.solid)) {
+        for thing in solid.chain(movers.iter().flat_map(|mover| &mover.solid)) {
             let (passes, place) = ((&mut self.geometry, &mut self.light.shadows), thing.place.seen_from(view));
             let (object, caster) = prepare_solid(passes, library, thing, &place);
             turning.objects.extend(object.filter(|_| hidden.shows_part(thing, &place)));
             turning.casters.extend(caster);
         }
-        for end in mover.iter().flat_map(|mover| &mover.ends) {
+        for end in movers.iter().flat_map(|mover| &mover.ends) {
             turning.objects.extend(library.drawn(end.prepare(&mut self.ends, view)).into_iter().flatten());
         }
         let squares = scenery.iter().flat_map(|scenery| scenery.clouds.seen_from(view, &self.device));
         let squares: Vec<_> = squares.filter(|(cloud, _)| hidden.shows_cloud(cloud)).collect();
         let mut layers = Vec::new();
-        for things in scenery.iter().map(|scenery| &scenery.things).chain(mover) {
+        for things in scenery.iter().map(|scenery| &scenery.things).chain(movers.iter().copied()) {
             layers.extend(self.prepare_layers(library, things, (view, lights), (&mut turning, &mut hidden)));
         }
         for (cloud, squares) in &squares {
@@ -385,7 +385,7 @@ impl<'a> Canvas<'a> {
         let objects = solid.iter().chain(&turning.objects).chain(&far_objects);
         self.geometry.draw(&mut commands, targets, view, objects);
         let moving = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| !thing.bones.is_empty());
-        let moving = moving.chain(mover.iter().flat_map(|mover| &mover.solid));
+        let moving = moving.chain(movers.iter().flat_map(|mover| &mover.solid));
         marks.draw(&mut self.marks, &mut commands, (targets, &frame), moving, shot)?;
         let casters = scenery.iter().flat_map(|scenery| &scenery.casters).chain(&turning.casters);
         self.light.draw(&mut commands, targets, lit, view, &hidden.lights(lights), casters)?;
