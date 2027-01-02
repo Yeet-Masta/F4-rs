@@ -182,8 +182,8 @@ fn prepare(game: &mut Game) {
 
 /// Calls a function that writes a text about an object, which belongs to another one.
 fn described(function: usize, object: usize, parent: usize) -> String {
-    let written = [0_usize; 2];
-    call!(function, object, written.as_ptr(), parent => usize);
+    let mut written = [0_usize; 2];
+    call!(function, object, written.as_mut_ptr(), parent => usize);
     // SAFETY: the game leaves the address of a text there, or nothing.
     if written[0] == 0 {
         String::new()

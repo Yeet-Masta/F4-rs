@@ -406,9 +406,9 @@ fn cloth_is_drawn_at_the_same_place() {
         // A set of bones, with the place of the cloth in it.
         let mut set = [Vector(Vec4::ZERO); 0x18];
         set[0x17] = origin.into();
-        let theirs = [Vector(Vec4::ZERO); 3];
-        call!(PLACE, set.as_ptr(), theirs.as_ptr() => ());
-        let theirs: [Vec4; 3] = get(theirs.as_ptr() as usize, 0);
+        let mut theirs = [Vector(Vec4::ZERO); 3];
+        call!(PLACE, set.as_ptr(), theirs.as_mut_ptr() => ());
+        let theirs = theirs.map(|vector| vector.0);
         let ours = cloth_in_meters(origin);
         assert!(ours.translation.distance(theirs[0].truncate()) < 1e-5 && ours.rotation == Mat3::IDENTITY);
         assert_eq!(Quat::from_vec4(theirs[1]), Quat::IDENTITY);

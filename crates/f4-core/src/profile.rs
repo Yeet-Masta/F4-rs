@@ -143,6 +143,7 @@ impl FrameTime {
 }
 
 /// Entries as text, with a line for each piece of work and what is in it further to the right.
+#[derive(Clone, Copy, Debug)]
 pub struct Table<'a>(pub &'a [Entry]);
 
 impl fmt::Display for Table<'_> {

@@ -160,10 +160,9 @@ fn times_are_reported_the_same() {
         let mut room = vec![0_u64; 1000];
         let start = room.as_mut_ptr() as usize;
         let end = start + size_of_val(&room[..]);
-        let stream = [start, start, end, end - 0x18];
-        call!(REPORT, numbers.0.as_ptr(), stream.as_ptr() => ());
-        // The game changes it behind our back.
-        let theirs = read_stream(start, get(stream.as_ptr() as usize, 8));
+        let mut stream = [start, start, end, end - 0x18];
+        call!(REPORT, numbers.0.as_ptr(), stream.as_mut_ptr() => ());
+        let theirs = read_stream(start, stream[1]);
         let mut meter = Meter::on();
         ours.report(&mut meter);
         let ours: Vec<_> = meter.take().into_iter().map(Told::from).collect();
@@ -171,9 +170,9 @@ fn times_are_reported_the_same() {
         longest = longest.max(ours.len());
 
         numbers.0[IS_MEASURED / 4] = 0;
-        let stream = [start, start, end, end - 0x18];
-        call!(REPORT, numbers.0.as_ptr(), stream.as_ptr() => ());
-        assert_eq!(get::<usize>(stream.as_ptr() as usize, 8), start);
+        let mut stream = [start, start, end, end - 0x18];
+        call!(REPORT, numbers.0.as_ptr(), stream.as_mut_ptr() => ());
+        assert_eq!(stream[1], start);
     }
     assert!(longest > 80, "{longest}");
 }
@@ -254,8 +253,8 @@ fn written(write_into: impl FnOnce(usize)) -> String {
     const NEW: usize = 0x1_416d_e070;
     const END: usize = 0x1_416d_e130;
     let mut buffer = vec![0_u8; 0x1000];
-    let stream = [0_usize; 4];
-    let address = stream.as_ptr() as usize;
+    let mut stream = [0_usize; 4];
+    let address = stream.as_mut_ptr() as usize;
     call!(NEW, address, buffer.as_mut_ptr(), buffer.len() => usize);
     write_into(address);
     call!(END, address => ());
@@ -598,8 +597,8 @@ fn the_game_hides_the_same_messages() {
     ids.sort_unstable();
     for hides_asserts in [false, true] {
         write(HIDES_ASSERTS, 0, hides_asserts);
-        let memory = vec![0_u64; 0x40];
-        let error = memory.as_ptr() as usize;
+        let mut memory = vec![0_u64; 0x40];
+        let error = memory.as_mut_ptr() as usize;
         call!(NEW, error => usize);
         let mut filter = MessageFilter::of_game(&MessageSettings { hides_asserts });
         let mut shown = [0; 2];
@@ -670,8 +669,8 @@ fn messages_have_the_same_text() {
     game.behaviors();
     // SAFETY: the function gives a number, and what takes its place reads no arguments.
     unsafe { game.replace(TRACE, no_trace as *const c_void) };
-    let memory = vec![0_u64; 0x40];
-    let error = memory.as_ptr() as usize;
+    let mut memory = vec![0_u64; 0x40];
+    let error = memory.as_mut_ptr() as usize;
     call!(NEW, error, take_report as *const () as usize, 0 => usize);
     let mut filter = MessageFilter::default();
     let mut topics = 0;
@@ -753,9 +752,11 @@ fn problems_of_cloth_have_the_same_text() {
     game.havok();
     // SAFETY: what takes its place has the first arguments of `messageWarning`.
     unsafe { game.replace(WARNING, take_warning as *const c_void) };
+    // Havok keeps a flag in the lowest bit of the address of a text, so that it has to be even.
+    let name = u64::from_le_bytes(*b"Skirt\0\0\0");
     for (number, kind) in KINDS {
         // Each object, with the address of the next one where the game looks for it.
-        let definition = [0, 0, c"Skirt".as_ptr() as usize, number];
+        let definition = [0, 0, (&raw const name) as usize, number];
         let definitions = [0, 0, definition.as_ptr() as usize];
         let data = [0, 0, 0, 0, 0, definitions.as_ptr() as usize];
         let cloth = [0, 0, data.as_ptr() as usize];

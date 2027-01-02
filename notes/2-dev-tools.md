@@ -59,6 +59,10 @@ All against functions of the executable (C1), in `crates/f4-oracle/tests/dev_too
 - **3 showed gaps and have a test now** that finds them: `cell_at` where planes cut a place (`places_are_in_the_same_cell`), and two in which events the story's log is about.
 - **1 changes nothing:** ending the grid of a box at 0.95 instead of 1, as ten steps of 0.1 are a little more than 1.
 
+### Debug and release
+
+`dev_tools` takes 33 seconds in debug and 5 in release. Release found five faults in the tests, none in the code: the game wrote into arrays that Rust was told do not change, and a text was at an odd address, where Havok keeps a flag in the lowest bit.
+
 ## Decisions
 
 1. **Openings are drawn if anything is seen through them.** The original draws one each time when something *new* is seen, which depends on the order of its work. All that it draws are in our list, and up to a third more.

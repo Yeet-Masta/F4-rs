@@ -63,6 +63,17 @@ pub struct MessageFilter {
     topics: Vec<u32>,
 }
 
+impl fmt::Display for Importance {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Report => "Report",
+            Self::Warning => "Warning",
+            Self::Assert => "Assert",
+            Self::Error => "Error",
+        })
+    }
+}
+
 impl Source {
     /// The name of the file in small letters, and the line: two sources are the same wherever the files are.
     fn short(&self) -> Self {
@@ -87,7 +98,7 @@ impl fmt::Display for Message {
         if let Some(id) = id {
             write!(f, "[0x{id:08X}] ")?;
         }
-        write!(f, "{importance:?}: {text}")
+        write!(f, "{importance}: {text}")
     }
 }
 
