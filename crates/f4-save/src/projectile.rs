@@ -1,11 +1,12 @@
-//! What changed about projectiles and hazards, which are references that the game made.
+//! What changed about projectiles and hazards, which are references with more than others. Nearly all of them were made
+//! by the game.
 
 use f4_formats::save::Kind;
 use f4_forms::FormId;
 
 use crate::{
     Reader, ReferenceChanges, Writer,
-    fields::{Field, Result, fields},
+    fields::{Field, Result, fields, write_part},
     reference::{ChangedPlace, ChangedReference, OBJECT_EXTRA},
 };
 
@@ -289,6 +290,6 @@ impl ChangedHazard {
     pub(crate) fn write(&self, writer: &mut Writer<'_>) {
         self.place.write(writer);
         self.reference.write(writer);
-        crate::fields::write_part(&self.danger, writer);
+        write_part(&self.danger, writer);
     }
 }

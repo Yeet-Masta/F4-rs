@@ -337,7 +337,7 @@ impl Field for StoryDetail {
 
     fn write(&self, writer: &mut Writer<'_>) {
         let (kind, form) = match *self {
-            Self::Reference(form) => (0, form),
+            Self::Reference(form) => (0u32, form),
             Self::Form(form) => (1, form),
             Self::Location(form) => (2, form),
             Self::Value(value) => {
@@ -347,7 +347,7 @@ impl Field for StoryDetail {
             Self::Keyword(form) => (4, form),
             Self::None => return 5u32.write(writer),
         };
-        u32::write(&kind, writer);
+        kind.write(writer);
         form.write(writer);
     }
 }

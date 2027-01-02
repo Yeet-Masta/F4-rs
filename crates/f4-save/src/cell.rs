@@ -122,7 +122,6 @@ fields! {
 
 impl ChangedCell {
     pub(crate) fn read(changes: CellChanges, reader: &mut Reader<'_>) -> Result<Self> {
-        let is_outdoors = changes.intersects(CellChanges::OUTDOORS | CellChanges::OUTDOORS_FAR);
         let left = if !changes.contains(CellChanges::LEFT) {
             None
         } else if changes.contains(CellChanges::OUTDOORS) {
@@ -134,39 +133,36 @@ impl ChangedCell {
         };
         let form_flags = read_part(reader, changes.contains(CellChanges::FORM_FLAGS))?;
         let flags = read_part(reader, changes.contains(CellChanges::FLAGS))?;
-        let mut this = Self { left, form_flags, flags, ..Self::default() };
-        if changes.contains(CellChanges::SEEN) {
-            // If the cell was never left, only its record says whether it is outdoors. Then the one is right that reads
-            // everything.
-            let start = reader.clone();
-            if !is_outdoors {
-                let seen = Field::read(reader).map(Seen::Indoors);
-                if let Ok(seen) = seen
-                    && let Ok(read) = this.clone().with_rest(seen, changes, reader)
-                    && (left.is_some() || reader.left() == 0)
+        let this = Self { left, form_flags, flags, ..Self::default() };
+        match left {
+            Some(Left::Outdoors(_) | Left::OutdoorsFar(_)) => this.read_rest(changes, true, reader),
+            Some(Left::Indoors { .. }) => this.read_rest(changes, false, reader),
+            None => {
+                // Only its record says whether it is outdoors. So the one is right that reads everything.
+                let mut as_indoors = reader.clone();
+                if let Ok(read) = this.clone().read_rest(changes, false, &mut as_indoors)
+                    && as_indoors.left() == 0
                 {
+                    *reader = as_indoors;
                     return Ok(read);
                 }
-                *reader = start;
+                this.read_rest(changes, true, reader)
             }
-            let seen = Seen::Outdoors(Field::read(reader)?);
-            return this.with_rest(seen, changes, reader);
         }
-        this.read_rest(changes, reader)?;
-        Ok(this)
     }
 
-    fn with_rest(mut self, seen: Seen, changes: CellChanges, reader: &mut Reader<'_>) -> Result<Self> {
-        self.seen = Some(seen);
-        self.read_rest(changes, reader)?;
-        Ok(self)
-    }
-
-    /// Reads what stands behind what was seen.
-    fn read_rest(&mut self, changes: CellChanges, reader: &mut Reader<'_>) -> Result<()> {
+    /// Reads what depends on whether the cell is outdoors, and what stands behind that.
+    fn read_rest(mut self, changes: CellChanges, is_outdoors: bool, reader: &mut Reader<'_>) -> Result<Self> {
+        if changes.contains(CellChanges::SEEN) {
+            self.seen = Some(if is_outdoors {
+                Seen::Outdoors(Field::read(reader)?)
+            } else {
+                Seen::Indoors(Field::read(reader)?)
+            });
+        }
         self.name = read_part(reader, changes.contains(CellChanges::NAME))?;
         self.owner = read_part(reader, changes.contains(CellChanges::OWNER))?;
-        Ok(())
+        Ok(self)
     }
 
     pub(crate) fn write(&self, writer: &mut Writer<'_>) {
