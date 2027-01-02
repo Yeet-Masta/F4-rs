@@ -133,23 +133,18 @@ impl<F: Forms + ?Sized> Compiler<'_, F> {
         }
         let forms = self.forms;
         let invalid = |complaint: &str| format!("Invalid {complaint}'{shown}'");
-        let Some(form) = word.form else { return Err(self.refuse(invalid(kind.complaint), parameter)) };
-        if !kind.takes(form.kind) {
-            let problem = match kind.fits {
-                Fits::NoReference => {
-                    let name = &parameter.name;
-                    return Err(self.complain(format!(
-                        "Form '{shown}' for parameter {name} is a reference, which is not allowed\r\nCompiled script \
-                         not saved!"
-                    )));
-                }
-                Fits::Actor | Fits::Container | Fits::MapMarker if !is_reference(form.kind) => {
-                    invalid("object reference ")
-                }
-                _ => invalid(kind.complaint),
-            };
-            return Err(self.refuse(problem, parameter));
-        }
+        let Some(form) = word.form.filter(|form| kind.takes(form.kind)) else {
+            let is_in_world = word.form.is_some_and(|form| is_reference(form.kind));
+            if kind.fits == Fits::NoReference && is_in_world {
+                let name = &parameter.name;
+                return Err(self.complain(format!(
+                    "Form '{shown}' for parameter {name} is a reference, which is not allowed\r\nCompiled script not \
+                     saved!"
+                )));
+            }
+            let is_general = matches!(kind.fits, Fits::Actor | Fits::Container | Fits::MapMarker) && !is_in_world;
+            return Err(self.refuse(invalid(if is_general { "object reference " } else { kind.complaint }), parameter));
+        };
         let is_right = match kind.fits {
             Fits::Container => forms.has_container(form.id),
             Fits::MapMarker => forms.is_map_marker(form.id),

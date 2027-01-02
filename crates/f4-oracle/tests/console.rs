@@ -385,6 +385,11 @@ fn lines_are_about_the_same() {
         // In expressions too.
         "ref r\nset r to testrefr\nif r.getlocked || testachr.getlocked || getlocked\nshow 1\nendif",
         "ref r\nif r.getlocked\nshow 1\nelse\nshow 2\nendif",
+        // What does nothing does not mind a location where a keyword should be.
+        "sto testbnds 1 testaact\nshow 1",
+        // The last line uses the name for something unknown, which the first one finds.
+        "testachr.settalkingactivatoractor r\nr.getlocked",
+        "help word\naddtofaction r 1\nr.getlocked",
         "ref r\nset r to testachr\nadditem r\nr.additem testmisc 2\nr.getdistance r",
     ];
     for text in texts {

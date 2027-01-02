@@ -6,6 +6,7 @@ use super::{
     compile::Origin,
     expression::evaluate,
     forms::Found,
+    group::Group,
     kind::{Kind, is_reference},
     own::Session,
     script::{Script, instruction, letter},
@@ -266,7 +267,8 @@ impl<W: World + ?Sized> Runner<'_, W> {
         if command.needs_reference && about.is_none() {
             return None;
         }
-        if command.grammar == Grammar::Nothing {
+        // What does nothing does not mind arguments that are wrong.
+        if command.grammar == Grammar::Nothing || command.group == Group::Silent {
             return Some(Vec::new());
         }
         let count = code.short()?;
