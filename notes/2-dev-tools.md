@@ -109,7 +109,6 @@ The one `dropped` row, 0x1413bdca0, is a message that a class to be measured "is
 - Nothing ran in the running game, as nothing shows it yet.
 - `script_machine`: 9 tests `owned::*` need the scripts of the base game (profile `base`), and `visibility.rs::only_a_lack_of_room_makes_the_game_see_more` needs `dlc`. Both were not there, so these 10 stop at the missing files.
 - Path messages about a way straight over the ground ("raycast search") are left out: that way is not ported. The test does not compare them.
-- Ground (`Shape::Heights`) is cut from south-east to north-west in pictures. Which way the original's is cut is not part of the shape.
 - Nobody fills `CollisionTimes` yet: `2-contacts` finds contacts.
 - `DebugTextLook::FONT` is fixed: settings with text cannot be read.
 - Who asks for suggestions of `FIRST_ENTRY` (1) in conditions about furniture: what entry that is.
