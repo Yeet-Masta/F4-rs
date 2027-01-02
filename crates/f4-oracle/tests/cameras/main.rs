@@ -37,7 +37,7 @@ use f4_gameplay::camera::{
     mounted::Mount,
     shake::{Blow, Movement},
     staged::Staged,
-    third_person::{Drawn, ThirdPersonSettings},
+    third_person::{Button, Drawn, Press, ThirdPersonSettings},
     walls::{Sweep, Visibility, Walls},
 };
 use f4_oracle::{
@@ -1653,6 +1653,10 @@ fn on_a_mount() {
         }
         if both.ours.view() == View::Mounted {
             seen += 1;
+            if walk.chance(5) {
+                let button = Button { is_down: walk.chance(50), held: walk.random.between(0.0, 0.6) };
+                buttons::press(both, if walk.chance(70) { Press::Toggle(button) } else { Press::ZoomOut });
+            }
         }
         if frame % 100 == 20 && both.now.riding.is_none() {
             both.now.riding = Some(Mount {

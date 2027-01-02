@@ -1,7 +1,5 @@
 //! Buttons that change the view, as the game's own views take them.
 
-use f4_gameplay::camera::third_person::{Button, Press};
-
 use super::*;
 
 /// Where each view has `HandleEvent` for buttons.
@@ -31,7 +29,7 @@ const FOR_BUTTONS: [(usize, *const c_void); 4] = [
 const PIP_BOY: usize = 0x1_459d_9dd0;
 
 /// Presses a button on both sides.
-fn press(both: &mut Both<'_>, press: Press) {
+pub fn press(both: &mut Both<'_>, press: Press) {
     let (state, function) = match both.ours.view() {
         View::FirstPerson => (0, FIRST_PERSON),
         View::ThirdPerson => (8, THIRD_PERSON),
