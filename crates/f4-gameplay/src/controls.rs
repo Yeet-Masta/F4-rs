@@ -92,6 +92,9 @@ pub struct Situation {
 pub struct Turn {
     /// How fast, to the right and up, in radians per second.
     pub speed: Vec2,
+    /// The same as a part of the fastest turn, before what slows it down up and down or while aiming. The camera turns
+    /// by this while the player does not.
+    pub part: Vec2,
     /// How far the hand moved to the right and up, from -1 to 1. Animations of the weapon in the hand follow it.
     pub strength: Vec2,
 }
@@ -130,7 +133,7 @@ impl Looking {
                 (part, Vec2::new(limit(position.x), limit(position.y)))
             }
         };
-        Turn { speed: part * situation.fastest * settings.factors(situation.sights), strength }
+        Turn { speed: part * situation.fastest * settings.factors(situation.sights), part, strength }
     }
 
     fn count_time_at_edge(&mut self, position: Vec2, seconds: f32) {
@@ -356,6 +359,7 @@ mod tests {
             // 10 steps, times 0.03 and 0.021, of half a turn in a second.
             assert!((turn.speed.x * seconds - 10.0 * 0.03 * 0.021 * PI).abs() < 1e-7, "{turn:?}");
             assert_eq!(turn.strength, Vec2::new(0.5, 0.0));
+            assert!((turn.part.x * seconds - 10.0 * 0.03 * 0.021).abs() < 1e-7, "{turn:?}");
         }
         assert_eq!(Looking::default().turn(Hand::Mouse([10, 0]), &standing(0.0), &settings).speed, Vec2::ZERO);
     }
