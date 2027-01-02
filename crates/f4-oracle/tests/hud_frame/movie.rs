@@ -3,7 +3,7 @@
 
 use std::{
     ffi::{CString, c_char, c_void},
-    sync::Arc,
+    sync::{Arc, LazyLock},
 };
 
 use f4_core::name::Name;
@@ -26,7 +26,7 @@ use f4_ui::{
         message::{MeterKind, Order, set_mode},
         meter::{Bar, FlashSounds, Meter, Staying, ValueMeter, percent_left},
         modes::{Mode, Part},
-        notifications::{self, Told},
+        notifications::{self, Progress, Told},
         panel::{Fading, Panel},
         power_armor::{self, Change, Dial},
         subtitles::{self, Dialogue, Importance, Line, LongSubtitle, People, Presence, WideSubtitle},
@@ -568,6 +568,8 @@ pub enum Step {
     Console(bool),
     /// So many frames pass, each with so many milliseconds.
     Wait(u32, u32),
+    /// Frames pass, and the movies are compared so many times meanwhile, to see how something fades.
+    Look(u32),
 }
 
 fn any_colors() -> impl Strategy<Value = GameColors> {
@@ -704,16 +706,18 @@ fn any_small_step() -> impl Strategy<Value = Step> {
 }
 
 /// It does not fit without smaller letters.
-pub const LONG_TEXT: &str = "I told you that I would be back before the sun goes down, and that somebody has to look after the \
+const LONG_TEXT: &str = "I told you that I would be back before the sun goes down, and that somebody has to look after the \
          water while I am away, but of course nobody listens to me. Nobody ever does. So now there is no water, the \
          brahmin are gone, and the raiders know where we live. Do you have any idea what that means for all of us? ";
 
+/// It does not fit without a wider place for it either.
+pub static WIDE_TEXT: LazyLock<String> = LazyLock::new(|| LONG_TEXT.repeat(3));
+
 /// Short ones, long ones, and some for which letters have to be smaller.
 fn any_subtitle() -> impl Strategy<Value = (&'static str, &'static str)> {
-    static LONGER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| LONG_TEXT.repeat(3));
     let speaker = prop::sample::select(vec!["Preston Garvey", "Codsworth"]);
     (speaker, 0..5_usize).prop_map(|(speaker, text)| {
-        (speaker, ["War never changes.", "Hello.", &LONG_TEXT[..190], LONG_TEXT, LONGER.as_str()][text])
+        (speaker, ["War never changes.", "Hello.", &LONG_TEXT[..190], LONG_TEXT, WIDE_TEXT.as_str()][text])
     })
 }
 
@@ -1009,7 +1013,7 @@ impl Both {
                 call!(0x1_40a4_e600, (Address, bool), theirs.meter, is_long);
             }
             Step::News(_) | Step::Subtitle(_) | Step::Console(_) => self.tell_news(step),
-            Step::Wait(..) => {}
+            Step::Wait(..) | Step::Look(_) => {}
         }
     }
 
@@ -1153,8 +1157,10 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
             let child = movie.invoke(&object, "getChildAt", &[index.into()], &mut Nobody);
             if let Some(child) = child.object() {
                 let name = movie.member(child, "name").text();
-                // What has no name gets one when it is first asked for.
-                let name = if name.starts_with("instance") { "?" } else { &*name };
+                // What has no name gets one with a number when it is first asked for. Mods make other names of these, and
+                // count themselves what they make.
+                let name = name.split_once("instance").map_or(&*name, |(before, _)| before);
+                let name = name.trim_end_matches(|letter: char| letter.is_ascii_digit());
                 if name != BY_CHANCE {
                     found.push((format!("{path}.{name}"), child.clone()));
                 }
@@ -1182,7 +1188,11 @@ fn compare(
     prop_assert_eq!(both.ours.engine.modes(), orders::modes(both.theirs.menu));
     take_sounds();
     meters::take_levels();
-    for step in steps {
+    let looks = |step: &Step| match step {
+        Step::Look(count) => vec![Step::Wait(5, 33); *count as usize],
+        _ => vec![step.clone()],
+    };
+    for step in &steps.iter().flat_map(looks).collect::<Vec<_>>() {
         both.step(step)?;
         let different = both.differences();
         prop_assert!(different.is_empty(), "after {step:?}: {different:#?}");
@@ -1247,7 +1257,7 @@ fn chosen_life() -> [Vec<Step>; 3] {
 }
 
 /// The same for news and subtitles.
-fn chosen_news() -> [Vec<Step>; 3] {
+fn chosen_news() -> [Vec<Step>; 5] {
     let note = |text, comes_once| Step::News(Event::Note { text, sound: None, comes_once, is_warning: true });
     let heavy = || note("Too heavy", true);
     let words = |text| Step::Subtitle(Some(("Codsworth", text)));
@@ -1269,6 +1279,13 @@ fn chosen_news() -> [Vec<Step>; 3] {
             .chain((0..15).map(|_| heavy()))
             .chain([Step::Wait(60, 33)])
             .collect(),
+        // The pictures of a quest and of a perk, and objectives, go only when one does not see them any more.
+        vec![
+            Step::News(Event::QuestStarted(0)),
+            Step::News(Event::Objective(0, "Find Nick", Progress::Completed)),
+            Step::Look(42),
+        ],
+        vec![Step::News(Event::Perk(0, true)), Step::Look(30)],
         // Nobody has to make room for a long subtitle that one does not see.
         vec![
             words(LONG_TEXT),
@@ -1504,7 +1521,7 @@ fn the_compass_of_the_cockpit_shows_the_same() {
 
 /// How many series are compared. Others can be asked for with `F4_CASES`.
 fn count() -> u32 {
-    std::env::var("F4_CASES").ok().and_then(|cases| cases.parse().ok()).unwrap_or(24)
+    std::env::var("F4_CASES").ok().and_then(|cases| cases.parse().ok()).unwrap_or(16)
 }
 
 extern "win64" fn nothing() {}

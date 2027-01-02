@@ -20,6 +20,7 @@ use f4_ui::hud::{
     radiation::{Appearing, Radiation, RadiationShare},
     values::Fact,
 };
+use f4_ui::objects::color::GameColors;
 use proptest::prelude::*;
 
 use super::{
@@ -405,7 +406,7 @@ pub fn stand_ins(game: &mut Game) -> Replaced {
 
 /// Series for what is rare by chance.
 pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
-    use super::movie::{LONG_TEXT, Sight, Step as Any};
+    use super::movie::{Sight, Step as Any, WIDE_TEXT};
     let meters = Any::Meters;
     let hurt = Amount { value: 40.0, damage: -60.0 };
     let whole = Amount { value: 100.0, damage: 0.0 };
@@ -441,11 +442,30 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
         vec![
             meters(Step::Vitals(vitals)),
             Any::Wait(4, 33),
-            subtitles(LONG_TEXT),
+            subtitles(WIDE_TEXT.as_str()),
             mode(f4_ui::hud::modes::Mode::ActivateType, true),
             Any::Wait(6, 33),
             subtitles("Hello."),
             Any::Wait(6, 33),
+        ],
+        // The modes change just after a subtitle needs the place, and after it does not any more.
+        vec![
+            meters(Step::Vitals(vitals)),
+            meters(Step::Tire),
+            subtitles(WIDE_TEXT.as_str()),
+            mode(f4_ui::hud::modes::Mode::ActivateType, true),
+            subtitles("Hello."),
+            mode(f4_ui::hud::modes::Mode::ActivateType, false),
+        ],
+        // One hears that there are too few action points, although a subtitle is in front of the meter.
+        vec![meters(Step::Vitals(vitals)), subtitles(WIDE_TEXT.as_str()), flash()],
+        // Pictures of effects get the new color of the HUD, and keep those that are of their own.
+        vec![
+            meters(Step::Effects(Some(vec![
+                ShownEffect { icon: 3, cause: Cause::Other, is_detrimental: false },
+                ShownEffect { icon: 4, cause: Cause::Ingestible(Urgency::Low), is_detrimental: false },
+            ]))),
+            Any::Recolor(GameColors { hud: [0.1, 0.5, 0.9], ..GameColors::default() }),
         ],
         // A meter that is kept stays, and goes at last.
         vec![
@@ -495,9 +515,9 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
         // Experience for a place goes slowly with the news about it, and other experience goes at once.
         vec![
             Any::News(Event::Place(0, Gain { comes_with_news: true, ..gain(10.0) }, Comes::Before)),
-            Any::Wait(250, 33),
+            Any::Look(50),
             Any::News(Event::Gain(gain(50.0))),
-            Any::Wait(120, 33),
+            Any::Look(25),
         ],
         // The player gets a new level, which the corner says as well.
         vec![Any::News(Event::Gain(gain(980.0))), Any::Wait(220, 33)],
