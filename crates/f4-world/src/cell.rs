@@ -43,6 +43,11 @@ impl CellStates {
         self.states.get(&cell.id)
     }
 
+    /// All cells that the game came across, in no order that means something.
+    pub fn iter(&self) -> impl Iterator<Item = (Link<Cell>, &CellState)> {
+        self.states.iter().map(|(&id, state)| (Link::new(id), state))
+    }
+
     /// What is known of a cell, to change it. It begins as its record says.
     pub fn get_or_add(&mut self, record: &Form<Cell>) -> &mut CellState {
         self.states.entry(record.id).or_insert_with(|| CellState::new(&record.data))
