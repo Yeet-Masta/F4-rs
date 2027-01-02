@@ -75,6 +75,9 @@ pub struct Wall {
     pub piece: u32,
     pub is_trigger: bool,
     pub is_weapon: bool,
+    pub is_movable: bool,
+    /// Whether it is the shield of somebody.
+    pub is_shield: bool,
     /// 0 for no material, 1 for a hard one and 2 for one that holds arrows.
     pub material: u8,
 }
@@ -107,6 +110,7 @@ pub enum Seen {
     Damped([f32; 2]),
     Parted,
     Noticed,
+    Sprayed { point: Vec3, size: f32 },
 }
 
 impl Seen {
@@ -129,6 +133,7 @@ impl Seen {
             Self::Damped(_) => ("Damped", [None; 2]),
             Self::Parted => ("Parted", [None; 2]),
             Self::Noticed => ("Noticed", [None; 2]),
+            Self::Sprayed { .. } => ("Sprayed", [None; 2]),
         }
     }
 
@@ -137,7 +142,7 @@ impl Seen {
         match *self {
             Self::Shown { point, normal, .. } => [point.to_array(), normal.to_array()].concat(),
             Self::Pushed { point, direction } => [point.to_array(), direction.to_array()].concat(),
-            Self::Splashed { point, size } => point.extend(size).to_array().to_vec(),
+            Self::Splashed { point, size } | Self::Sprayed { point, size } => point.extend(size).to_array().to_vec(),
             Self::Exploded { place, scale, .. } => place.extend(scale).to_array().to_vec(),
             Self::Thrown { velocity: vector } | Self::Spun { spin: vector } => vector.to_array().to_vec(),
             Self::Damped(damping) => damping.to_vec(),
@@ -163,8 +168,13 @@ pub struct Traits {
 pub struct Stage {
     /// What is special about each of the references, if they are people.
     pub traits: Vec<Traits>,
-    /// What perks make of the value that they are asked about, and after how many others that comes.
-    pub perk: Option<(usize, f32)>,
+    /// What perks make of a value: the number of what they are asked about, after how many others the value comes, and
+    /// what it is then.
+    pub perks: Vec<(u32, usize, f32)>,
+    /// How high the water is.
+    pub water: Option<f32>,
+    /// How much of the way down the ground is.
+    pub ground: Option<f32>,
     pub walls: Vec<Wall>,
     /// The game's references: objects and people.
     pub references: Vec<usize>,
@@ -243,15 +253,21 @@ extern "win64" fn yes() -> bool {
     true
 }
 
+/// Where a world of Havok has its bodies.
+const BODIES: usize = 0x20;
+
 /// The stand-in for the game's worlds of physics, in which only the places are right that are asked for.
 fn world() -> usize {
     thread_local!(static WORLD: usize = {
         /// Where `bhkWorld` has the world of Havok, and that what it knows about filters.
         const HAVOK: usize = 0x60;
         const MODIFIERS: usize = 0x150;
+        const MOTIONS: usize = 0xe0;
         let (world, havok) = (zeros(0x200), zeros(0x1000));
         put(world, HAVOK, havok);
         put(havok, MODIFIERS, zeros(0x1000));
+        put(havok, BODIES, zeros(0x1000));
+        put(havok, MOTIONS, zeros(0x1000));
         world
     });
     WORLD.with(|&world| world)
@@ -412,12 +428,100 @@ extern "win64" fn commander(person: usize, handle: *mut u32) -> *mut u32 {
     handle
 }
 
-extern "win64" fn perk(_entry: u32, _person: usize, first: *mut f32, second: *mut f32, third: *mut f32) -> bool {
-    if let Some((place, value)) = STAGE.with_borrow(|stage| stage.perk) {
-        // SAFETY: the test says which of the arguments is the value.
-        unsafe { *[first, second, third][place] = value };
-    }
+extern "win64" fn perk(entry: u32, _person: usize, first: *mut f32, second: *mut f32, third: *mut f32) -> bool {
+    STAGE.with_borrow(|stage| {
+        for &(_, place, value) in stage.perks.iter().filter(|(asked, ..)| *asked == entry) {
+            // SAFETY: the test says which of the arguments is the value.
+            unsafe { *[first, second, third][place] = value };
+        }
+    });
     true
+}
+
+/// Whether nothing is between where a cone began and a place. It is the same each time for the same place.
+pub fn is_clear(place: Vec3) -> bool {
+    !(place.x.to_bits() ^ place.y.to_bits()).is_multiple_of(3)
+}
+
+extern "win64" fn has_sight(_projectile: usize, _besides: usize, _world: usize, place: usize) -> bool {
+    is_clear(vector(place))
+}
+
+extern "win64" fn same_force(force: f32) -> f32 {
+    force
+}
+
+/// The factor from the units of the game to those of physics, as the file of cones has it.
+const TO_PHYSICS: usize = 0x145ad6c58;
+
+/// Cones push in the units of physics.
+fn from_physics(vector: Vec3) -> Vec3 {
+    vector / get::<f32>(TO_PHYSICS, 0)
+}
+
+/// As much of a ball of Havok as cones look at.
+pub fn ball(radius: f32) -> usize {
+    const RADIUS: usize = 0x14;
+    let ball = zeros(0x100);
+    put(ball, RADIUS, radius * get::<f32>(TO_PHYSICS, 0));
+    ball
+}
+
+extern "win64" fn push_away(_world: usize, _body: u32, way: usize) {
+    note(Seen::Thrown { velocity: from_physics(vector(way)) });
+}
+
+extern "win64" fn spin(_world: usize, _body: u32, way: usize) {
+    note(Seen::Spun { spin: from_physics(vector(way)) });
+}
+
+extern "win64" fn water_level(_cell: usize, _place: usize, level: *mut f32) -> bool {
+    let water = STAGE.with_borrow(|stage| stage.water);
+    if let Some(water) = water {
+        // SAFETY: the game wants to have the height there.
+        unsafe { *level = water };
+    }
+    water.is_some()
+}
+
+extern "win64" fn finds_ground(_world: usize, question: usize) -> bool {
+    const NORMAL: usize = 0x70;
+    put(question, NORMAL, Vec3::Z.extend(0.0).to_array());
+    STAGE.with_borrow(|stage| stage.ground.is_some())
+}
+
+extern "win64" fn part_of_way(_question: usize) -> f32 {
+    STAGE.with_borrow(|stage| stage.ground.unwrap_or(1.0))
+}
+
+extern "win64" fn spray(size: f32, place: usize) {
+    note(Seen::Sprayed { point: vector(place), size });
+}
+
+extern "win64" fn filter_of_person(_person: usize, filter: *mut u32) -> *mut u32 {
+    // SAFETY: the game wants to have the filter there.
+    unsafe { *filter = 0 };
+    filter
+}
+
+/// Stands in for `ImpactData::FindClosestBone`: finds a bone that has the body that was hit.
+extern "win64" fn find_bone(impact: usize) {
+    const BODY: usize = 0x28;
+    const BONE: usize = 0x40;
+    put(impact, BONE, get::<usize>(impact, BODY));
+}
+
+extern "win64" fn body_of_bone(bone: usize) -> usize {
+    bone
+}
+
+/// The number that a body of the table has for the material of its shape.
+extern "win64" fn material_of_shape(shape: usize, _key: u32) -> u32 {
+    shape as u32
+}
+
+extern "win64" fn material_of_number(number: u32) -> usize {
+    material(number as u8)
 }
 
 extern "win64" fn end(projectile: usize) {
@@ -495,7 +599,7 @@ pub extern "win64" fn stick(projectile: usize) {
     let has_body = get::<usize>(impact, BODY) != 0;
     let is_person = STAGE.with_borrow_mut(|stage| {
         // The original does it twice if something went through two things at once.
-        if has_body && stage.seen.last() != Some(&Seen::Stuck) {
+        if has_body && !stage.seen.contains(&Seen::Stuck) {
             stage.seen.push(Seen::Stuck);
         }
         let person = stage.handles.iter().position(|&handle| handle == struck).map(|index| stage.references[index]);
@@ -525,7 +629,23 @@ pub extern "win64" fn impale(projectile: usize) {
 }
 
 /// What is always answered here, by the address of the original's function.
-const ANSWERED: [(usize, *const c_void); 51] = [
+const ANSWERED: [(usize, *const c_void); 67] = [
+    (0x140fa8b20, has_sight as *const c_void),  // ConeProjectile::CheckLOS
+    (0x14063bb20, same_force as *const c_void), // what the material of something makes of a force
+    (0x141d6d180, push_away as *const c_void),
+    (0x141d6d1b0, spin as *const c_void),
+    (0x1403b4d90, water_level as *const c_void),
+    (0x141d70640, finds_ground as *const c_void),
+    (0x141d72ff0, part_of_way as *const c_void),
+    (0x1407d6760, spray as *const c_void),
+    (0x140fd1d60, nothing as *const c_void), // the material of the ground
+    (0x140d961b0, filter_of_person as *const c_void),
+    (0x140fc8980, find_bone as *const c_void),
+    (0x141d8ce70, body_of_bone as *const c_void),
+    (0x141d8c310, material_of_shape as *const c_void),
+    (0x1404b3580, material_of_number as *const c_void),
+    (0x140fc9700, nothing as *const c_void), // Projectile::Manager::AddWobbleControl
+    (0x1410a7d50, nothing as *const c_void), // CombatThreatMap::RemoveThreat
     (0x140d9c8e0, nothing as *const c_void), // Actor::GetClosestBone
     (0x140d9cab0, nothing as *const c_void), // Actor::GetDamageLocation
     (0x140d73f50, is_ghost as *const c_void),
@@ -584,6 +704,8 @@ pub fn prepare(game: &mut Game) {
     /// Havok's scale and its inverse, as the files of projectiles have them, as numbers and as vectors.
     const TO_HAVOK: usize = 0x145ad6ef8;
     const FROM_HAVOK: usize = 0x145ad6f50;
+    /// The same for cones. What they write into their shape stays in the units of physics.
+    const FROM_HAVOK_FOR_CONES: usize = 0x1437b2ae0;
     /// Where the game keeps the object of V.A.T.S.
     const VATS: usize = 0x1458e2a30;
 
@@ -595,6 +717,7 @@ pub fn prepare(game: &mut Game) {
     unsafe {
         *game.global(TO_HAVOK) = 1.0_f32;
         *game.global(FROM_HAVOK) = [1.0_f32; 4];
+        *game.global(FROM_HAVOK_FOR_CONES) = 1.0_f32;
         *game.global(VATS) = zeros(0x100);
     }
     number_references(game);
@@ -654,11 +777,26 @@ pub fn handle(game: &Game, reference: usize) -> u32 {
 /// Sets the table for a new test: these walls and references, and a body for the projectile.
 pub fn set(game: &Game, walls: Vec<Wall>, references: Vec<usize>, has_lost_limb: bool) -> usize {
     const SYSTEM: usize = 0x20;
+    const SIZE_OF_BODY: usize = 0x90;
+    const FLAGS: usize = 0x40;
+    const FILTER: usize = 0x44;
+    const SHAPE: usize = 0x48;
+    const IS_MOVABLE: u32 = 1 << 1;
+    /// The part of a body that shields are.
+    const SHIELD: u32 = 0x1200;
+    let bodies_of_world: usize = get(get(world(), 0x60), BODIES);
     let bodies: Vec<_> = (0..=walls.len())
         .map(|index| {
             let object = collision_object(index as u32);
-            if walls.get(index).is_some_and(|wall| wall.is_weapon) {
-                put(object, SYSTEM, zeros(0x40));
+            if let Some(wall) = walls.get(index) {
+                if wall.is_weapon {
+                    put(object, SYSTEM, zeros(0x40));
+                }
+                let filter = wall.layer | if wall.is_shield { SHIELD } else { 0 };
+                put(object, BODY_OF_OBJECT + FILTER, filter);
+                put(object, BODY_OF_OBJECT + SHAPE, usize::from(wall.material));
+                let flags = if wall.is_movable { IS_MOVABLE } else { 0_u32 };
+                put(bodies_of_world + index * SIZE_OF_BODY + FLAGS, 0, flags);
             }
             object
         })

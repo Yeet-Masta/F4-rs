@@ -440,6 +440,13 @@ impl Projectile {
     }
 }
 
+/// A spin around any axis, at most 1 around each of the three.
+fn any_spin(random: &mut Random) -> Vec3 {
+    // The last one is chosen first.
+    let [z, y, x] = [(); 3].map(|()| random.between(-1.0, 1.0));
+    Vec3 { x, y, z }
+}
+
 /// The settings for everything that flies.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Rules {

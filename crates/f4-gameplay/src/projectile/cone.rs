@@ -3,7 +3,7 @@
 use glam::Vec3;
 
 use super::{
-    Contact, Event, Kind, Moment, Projectile, Push, State, Struck,
+    Contact, Event, Kind, Moment, Projectile, Push, State, Struck, any_spin,
     contact::{layer, trigger},
 };
 use f4_core::settings::settings;
@@ -38,7 +38,8 @@ impl Projectile {
         {
             self.point_at(aim);
         }
-        if self.speed_factor > 0.0 {
+        // It does not move in its first moment.
+        if self.age > 0.0 {
             self.advance(moment);
             let distance = self.distance;
             if let Kind::Cone(cone) = &mut self.kind
@@ -63,7 +64,8 @@ impl Projectile {
                     && let Some(place) = self.hit(contact, false, moment)
                     && self.reaches_person(contact, moment)
                 {
-                    self.impacts[place].was_cast = true;
+                    // What its spell does takes the place of a hit.
+                    self.impacts[place].is_handled = true;
                     self.cast_at(contact, moment.events);
                 }
                 continue;
@@ -92,8 +94,7 @@ impl Projectile {
         let is_pushed = can_be_pushed && moment.surroundings.is_clear(self, way, None);
         if is_pushed {
             let rules = &moment.rules.cones;
-            let random = &mut *moment.random;
-            let spin = Vec3::from_array([(); 3].map(|()| random.between(-1.0, 1.0)));
+            let spin = any_spin(moment.random);
             moment.events.push(Event::Pushed(Push {
                 body: contact.body,
                 // The original means to push what is at the edge less, but always works out that nothing is.
@@ -123,7 +124,7 @@ impl Projectile {
     /// Whether its hits count already. Those of a cone that hits at once wait until it looks as if it got there.
     pub(super) fn cone_reaches_hits(&self) -> bool {
         /// How long the last step before the end counts, in seconds.
-        const LAST_STEP: f32 = 1.0 / 30.0;
+        const LAST_STEP: f32 = 0.0333;
 
         let is_on_its_way =
             self.state.contains(State::IS_LINE) && self.range - (self.speed() * LAST_STEP).abs() >= self.distance;
@@ -132,6 +133,10 @@ impl Projectile {
 
     /// Raises dust from the ground or water from its surface now and then, whichever is nearer.
     fn raise_dust(&mut self, moment: &mut Moment<'_>) {
+        /// The original has the radius in meters here, as physics does, and uses it with what is in units. So a cone
+        /// counts as far smaller than it is, and the setting for the spray is as large as it is.
+        const METERS_PER_UNIT: f32 = 1.0 / 69.991_25;
+
         let rules = &moment.rules.cones;
         let Kind::Cone(cone) = &mut self.kind else { return };
         cone.since_dust += moment.seconds;
@@ -139,7 +144,7 @@ impl Projectile {
             return;
         }
         cone.since_dust = 0.0;
-        let radius = cone.radius;
+        let radius = cone.radius * METERS_PER_UNIT;
         let water = moment.surroundings.water_level(self.position).map(|level| {
             let distance = (self.position.z + radius - level).abs();
             (level, distance)

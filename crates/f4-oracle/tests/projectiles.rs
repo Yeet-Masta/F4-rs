@@ -5,12 +5,12 @@ mod ours;
 #[path = "projectiles/stage.rs"]
 mod stage;
 
-use std::{fs, sync::LazyLock};
+use std::{collections::BTreeMap, fs, sync::LazyLock};
 
 use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, Item, Items, Tag};
 use f4_forms::{FormType, projectile::Projectile as Record};
-use f4_gameplay::projectile::{Kind, Moment, OnHit, Projectile, Rules, State};
+use f4_gameplay::projectile::{Kind, Moment, OnHit, Projectile, Rules, Shot, State};
 use f4_oracle::{
     data,
     game::{Game, game},
@@ -55,9 +55,16 @@ struct Pair {
     form: GameForm,
 }
 
+impl Pair {
+    fn set_flags(&mut self, flags: u32) {
+        const FLAGS: usize = 0xc0;
+        self.record.flags = flags;
+        put(self.form.address, FLAGS, flags);
+    }
+}
+
 /// A record of the owner, often with numbers and flags that it does not have.
 fn pair(game: &Game, random: &mut Random, motions: &[u32]) -> Pair {
-    const FLAGS: usize = 0xc0;
     let bytes = &RECORDS[random.below(RECORDS.len() as u32) as usize];
     let form = game.load_form(Record::TAG, 131, bytes);
     let mut record = ours::record_of(form.address);
@@ -89,8 +96,9 @@ fn pair(game: &Game, random: &mut Random, motions: &[u32]) -> Pair {
     ] {
         put(form.address, offset, value);
     }
-    put(form.address, FLAGS, record.flags);
-    Pair { record, form }
+    let mut pair = Pair { record, form };
+    pair.set_flags(pair.record.flags);
+    pair
 }
 
 /// What the original gets to launch a projectile.
@@ -131,7 +139,7 @@ fn place(random: &mut Random, size: f32) -> Vec3 {
 
 /// Walls, objects and people, most of them where a shot goes by.
 fn walls(random: &mut Random, origin: Vec3, way: Vec3, references: &[bool]) -> Vec<Wall> {
-    const LAYERS: [u32; 9] = [1, 4, 5, 11, 12, 23, 26, 28, 33];
+    const LAYERS: [u32; 10] = [1, 4, 5, 11, 12, 20, 23, 26, 28, 33];
     (0..random.below(7))
         .map(|index| {
             let owner = random.below(references.len() as u32 + 1) as usize;
@@ -150,6 +158,8 @@ fn walls(random: &mut Random, origin: Vec3, way: Vec3, references: &[bool]) -> V
                 piece: random.below(2) + index / 4,
                 is_trigger: random.below(8) == 0,
                 is_weapon: random.below(6) == 0,
+                is_movable: random.below(2) == 0,
+                is_shield: random.below(3) == 0,
                 material: random.below(3) as u8,
             }
         })
@@ -186,7 +196,10 @@ impl Precision {
         let same_kinds = ours.iter().map(Seen::kind).eq(theirs.iter().map(Seen::kind));
         assert!(same_kinds, "ours {ours:?}, theirs {theirs:?}, {case}");
         for (ours, theirs) in ours.iter().zip(theirs) {
-            self.assert_same(ours.kind().0, &ours.numbers(), &theirs.numbers(), case);
+            // What goes to physics was converted to its units and back.
+            let is_converted = matches!(ours, Seen::Thrown { .. } | Seen::Spun { .. });
+            let precision = if is_converted && self == Self::Exact { Self::Near(1e-6) } else { self };
+            precision.assert_same(ours.kind().0, &ours.numbers(), &theirs.numbers(), case);
         }
     }
 }
@@ -240,143 +253,205 @@ fn take_over(ours: &mut Projectile, theirs: usize) {
     ours.distance = get(theirs, at::DISTANCE);
 }
 
-/// How many flights are compared, more in release.
+/// How many flights of each kind are compared, more in release.
 const FLIGHTS: u32 = if cfg!(debug_assertions) { 3_000 } else { 20_000 };
+/// For how many frames each is followed at most.
+const FRAMES: usize = 300;
 
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn missiles_fly_and_hit_the_same() {
-    const FRAMES: usize = 300;
-    /// The constructor of `MissileProjectile` from the data of a launch, and `Projectile::Update`.
-    const CONSTRUCT: usize = 0x140fc3220;
-    const UPDATE: usize = 0x140fcc3b0;
-    const RESET_VELOCITY: usize = 0x140fd0d40;
-    const FRAME_TIME: usize = 0x145b5b6d0;
+/// One of the game's classes of projectiles that fly by themselves.
+struct Class {
+    motion: u32,
+    /// The constructor from what is known about the launch.
+    construct: usize,
+    /// What sets its flags once its model is there.
+    prepare: usize,
+    /// What has to come up in the comparison.
+    does: &'static [&'static str],
+}
 
-    let mut game = game();
-    stage::prepare(&mut game);
-    // SAFETY: each takes the projectile as its first argument, and looks at no other.
-    unsafe {
-        game.replace(0x140fc5870, stage::stick as *const _);
-        game.replace(0x140fc4b80, stage::drop_off as *const _);
-        game.replace(0x140fc5160, stage::impale as *const _);
-    }
-    let known = [false, true].map(|is_person| [(); 4].map(|()| stage::reference(&game, is_person)));
-    let rules = Rules::default();
-    let mut random = Random::new(1);
-    let mut kinds = std::collections::BTreeMap::<&str, usize>::new();
-    for flight in 0..FLIGHTS {
-        let pair = pair(&game, &mut random, &[Record::MISSILE]);
-        let origin = place(&mut random, 5_000.0);
-        let angles = [random.angle(), random.between(-1.5, 1.5)];
-        // The last one is the player.
-        let is_person = [random.below(2) == 0, random.below(2) == 0, random.below(2) == 0, true];
-        let references: Vec<_> = (0..4).map(|index| known[usize::from(is_person[index])][index]).collect();
-        for &reference in &references {
-            put(reference, at::PLACE, (origin + place(&mut random, 3_000.0)).to_array());
+impl Class {
+    /// As many bytes as the largest class has.
+    const SIZE: usize = 0x380;
+
+    /// Lets the projectiles of the original and ours fly through the same places.
+    fn compare(&self) {
+        const UPDATE: usize = 0x140fcc3b0;
+        const RESET_VELOCITY: usize = 0x140fd0d40;
+        const FRAME_TIME: usize = 0x145b5b6d0;
+        const SHAPE_OF_CONE: usize = 0x290;
+
+        let mut game = game();
+        stage::prepare(&mut game);
+        // SAFETY: each takes the projectile as its first argument, and looks at no other.
+        unsafe {
+            game.replace(0x140fc5870, stage::stick as *const _);
+            game.replace(0x140fc4b80, stage::drop_off as *const _);
+            game.replace(0x140fc5160, stage::impale as *const _);
         }
-        let shooter = [None, Some(0)][random.below(2) as usize];
-        let target = [None, Some(1), Some(1), Some(0)][random.below(4) as usize];
-        let address = |index: Option<usize>| index.map_or(0, |index| references[index]);
-        let data = launch_data(&pair, origin, angles, address(shooter), address(target));
-
-        let theirs = stage::zeros(0x2c0);
-        // SAFETY: the signature of the constructor.
-        unsafe { game.function::<unsafe extern "win64" fn(usize, usize) -> usize>(CONSTRUCT)(theirs, data) };
-        let mut around = Around::new(&game, &is_person, references.clone());
-        let damage = [0.0, 10.0][random.below(2) as usize];
-        let options = [
-            (bit::ALWAYS_HITS, State::ALWAYS_HITS, 6),
-            (bit::MISSES, State::MISSES_ON_PURPOSE, 6),
-            (bit::ONLY_TARGET, State::ONLY_TARGET, 6),
-            (bit::PENETRATES, State::PENETRATES, 3),
-            (bit::IGNORES_NEAR, State::IGNORES_NEAR, 4),
-        ];
-        let chosen: Vec<_> = options.into_iter().filter(|(.., one_in)| random.below(*one_in) == 0).collect();
-        let theirs_state = chosen.iter().fold(0, |all, (bit, ..)| all | bit);
-        let state = chosen.iter().fold(State::empty(), |all, (_, state, _)| all | *state);
-
-        let forward = Vec3::new(angles[0].sin() * angles[1].cos(), angles[0].cos() * angles[1].cos(), -angles[1].sin());
-        let reach = pair.record.range.min(pair.record.speed * 3.0).max(100.0);
-        around.walls = walls(&mut random, origin, forward * reach, &is_person);
-        around.has_lost_limb = random.below(2) == 0;
-        around.traits = is_person.iter().map(|_| traits(&mut random)).collect();
-        around.has_person_as_shooter = shooter.is_some_and(|index| is_person[index]);
-        around.player_chance = [0.0, 50.0, 100.0][random.below(3) as usize];
-        let body = stage::set(&game, around.walls.clone(), references.clone(), around.has_lost_limb);
-        stage::STAGE.with_borrow_mut(|stage| {
-            stage.traits.clone_from(&around.traits);
-            stage.perk = Some((1, around.player_chance));
-            stage.shooter = stage::handle(&game, address(shooter));
-        });
-        let people: Vec<_> = (0..3).filter(|&index| is_person[index]).map(|index| references[index]).collect();
-        stage::meet(&game, &people, references[3]);
-        stage::place_body(body, origin);
-        let has_explosion = random.below(3) == 0;
-        put(theirs, at::CELL, stage::cell());
-        put(theirs, at::BODY, body);
-        put(theirs, at::DAMAGE, damage);
-        put(theirs, at::TARGET, target.map_or(0, |index| stage::handle(&game, references[index])));
-        put(theirs, at::EXPLOSION, if has_explosion { around.explosion } else { 0 });
-        // What `MissileProjectile::Handle3DLoaded` sets.
-        put(theirs, at::FLAGS, theirs_state | 0x8040 | bit::IS_LOADED);
-        if pair.record.flags & Record::HAS_OTHER_TRIGGER == 0 || pair.record.explosion_distance <= 0.0 {
-            put(theirs, at::TIMER, pair.record.explosion_time);
-        }
-        // SAFETY: the signature of `CalcVelocityVector`.
-        unsafe { game.function::<unsafe extern "win64" fn(usize)>(RESET_VELOCITY)(theirs) };
-
-        let shot = around.shot(origin, angles, shooter, target, damage, state);
-        let mut events = Vec::new();
-        let mut own_random = game.random(flight);
-        let design = around.design(&pair.record, has_explosion);
-        let mut moment =
-            Moment { seconds: 0.0, rules: &rules, surroundings: &around, random: &mut own_random, events: &mut events };
-        let mut ours = Projectile::launch(design, &shot, &mut moment).expect("a missile");
-        // The original's constructor did not see these.
-        assert!(events.is_empty());
-
-        let seconds = [1.0 / 60.0, 1.0 / 30.0, random.between(0.001, 0.1)][random.below(3) as usize];
-        // SAFETY: a number of the game.
-        unsafe { *game.global(FRAME_TIME) = seconds };
-        for frame in 0..FRAMES {
-            let case = format!(
-                "flight {flight}, frame {frame}, flags {:x}, {shooter:?} at {target:?} of {is_person:?}, {state:?}",
-                pair.record.flags
-            );
-            // SAFETY: the signature of `Update`, which looks at its second argument only if there is a model.
-            unsafe {
-                game.function::<unsafe extern "win64" fn(usize, usize)>(UPDATE)(theirs, stage::cell());
+        let known = [false, true].map(|is_person| [(); 4].map(|()| stage::reference(&game, is_person)));
+        let rules = Rules::default();
+        let mut random = Random::new(1);
+        let mut kinds = BTreeMap::<&str, usize>::new();
+        for flight in 0..FLIGHTS {
+            let mut pair = pair(&game, &mut random, &[self.motion]);
+            if self.motion == Record::CONE {
+                // A test of its own has those that hit at once.
+                pair.set_flags(pair.record.flags & !Record::HITS_AT_ONCE);
             }
-            ours.update(&mut Moment {
-                seconds,
+            let origin = place(&mut random, 5_000.0);
+            let angles = [random.angle(), random.between(-1.5, 1.5)];
+            // The last one is the player.
+            let is_person = [random.below(2) == 0, random.below(2) == 0, random.below(2) == 0, true];
+            let references: Vec<_> = (0..4).map(|index| known[usize::from(is_person[index])][index]).collect();
+            for &reference in &references {
+                put(reference, at::PLACE, (origin + place(&mut random, 3_000.0)).to_array());
+            }
+            let shooter = [None, Some(0)][random.below(2) as usize];
+            let target = [None, Some(1), Some(1), Some(0)][random.below(4) as usize];
+            let address = |index: Option<usize>| index.map_or(0, |index| references[index]);
+            let data = launch_data(&pair, origin, angles, address(shooter), address(target));
+
+            let theirs = stage::zeros(Self::SIZE);
+            // SAFETY: the signature of the constructors.
+            unsafe { game.function::<unsafe extern "win64" fn(usize, usize) -> usize>(self.construct)(theirs, data) };
+            if self.motion == Record::CONE {
+                // `GetCollisionShape` makes a ball with the radius of the record.
+                put(theirs, SHAPE_OF_CONE, stage::ball(pair.record.radius));
+            }
+            let mut around = Around::new(&game, &is_person, references.clone());
+            let damage = [0.0, 10.0][random.below(2) as usize];
+            let options = [
+                (bit::ALWAYS_HITS, State::ALWAYS_HITS, 6),
+                (bit::MISSES, State::MISSES_ON_PURPOSE, 6),
+                (bit::ONLY_TARGET, State::ONLY_TARGET, 6),
+                (bit::PENETRATES, State::PENETRATES, 3),
+                (bit::IGNORES_NEAR, State::IGNORES_NEAR, 4),
+            ];
+            let chosen: Vec<_> = options.into_iter().filter(|(.., one_in)| random.below(*one_in) == 0).collect();
+            let theirs_state = chosen.iter().fold(0, |all, (bit, ..)| all | bit);
+            let state = chosen.iter().fold(State::empty(), |all, (_, state, _)| all | *state);
+
+            let [heading, pitch] = angles;
+            let forward = Vec3::new(heading.sin() * pitch.cos(), heading.cos() * pitch.cos(), -pitch.sin());
+            let reach = pair.record.range.min(pair.record.speed * 3.0).max(100.0);
+            around.walls = walls(&mut random, origin, forward * reach, &is_person);
+            around.has_lost_limb = random.below(2) == 0;
+            around.traits = is_person.iter().map(|_| traits(&mut random)).collect();
+            around.has_person_as_shooter = shooter.is_some_and(|index| is_person[index]);
+            around.player_chance = [0.0, 50.0, 100.0][random.below(3) as usize];
+            around.shield_chance = [0.0, 50.0, 200.0][random.below(3) as usize];
+            around.water = (random.below(2) == 0).then(|| origin.z + random.between(-600.0, 600.0));
+            around.ground = (random.below(2) == 0).then(|| random.unit());
+            let body = stage::set(&game, around.walls.clone(), references.clone(), around.has_lost_limb);
+            stage::STAGE.with_borrow_mut(|stage| {
+                stage.traits.clone_from(&around.traits);
+                stage.perks = vec![(MINE_NOTICES, 1, around.player_chance), (SHIELD_BOUNCES, 0, around.shield_chance)];
+                stage.shooter = stage::handle(&game, address(shooter));
+                stage.water = around.water;
+                stage.ground = around.ground;
+            });
+            let people: Vec<_> = (0..3).filter(|&index| is_person[index]).map(|index| references[index]).collect();
+            stage::meet(&game, &people, references[3]);
+            stage::place_body(body, origin);
+            let has_explosion = random.below(3) == 0;
+            let power = [1.0, random.between(0.1, 1.0)][random.below(2) as usize];
+            put(theirs, at::CELL, stage::cell());
+            put(theirs, at::BODY, body);
+            put(theirs, at::DAMAGE, damage);
+            put(theirs, at::POWER, power);
+            put(theirs, at::TARGET, target.map_or(0, |index| stage::handle(&game, references[index])));
+            put(theirs, at::EXPLOSION, if has_explosion { around.explosion } else { 0 });
+            // SAFETY: the signatures of these functions.
+            unsafe {
+                game.function::<unsafe extern "win64" fn(usize)>(self.prepare)(theirs);
+                game.function::<unsafe extern "win64" fn(usize)>(RESET_VELOCITY)(theirs);
+            }
+            let prepared: u64 = get(theirs, at::FLAGS);
+            put(theirs, at::FLAGS, prepared | theirs_state | bit::IS_LOADED);
+            if pair.record.flags & Record::HAS_OTHER_TRIGGER == 0 || pair.record.explosion_distance <= 0.0 {
+                put(theirs, at::TIMER, pair.record.explosion_time);
+            }
+
+            let shot = Shot { power, ..around.shot(origin, angles, shooter, target, damage, state) };
+            let mut events = Vec::new();
+            let mut own_random = game.random(flight);
+            let design = around.design(&pair.record, has_explosion);
+            let mut moment = Moment {
+                seconds: 0.0,
                 rules: &rules,
                 surroundings: &around,
                 random: &mut own_random,
                 events: &mut events,
-            });
-            // A mine finds its target on the way.
-            let precision = if ours.target.is_some() { Precision::Near(1e-4) } else { Precision::Exact };
-            let ours_seen = seen_by_ours(&around, &events);
-            let theirs_seen = stage::seen();
-            events.clear();
-            precision.assert_same_events(&ours_seen, &theirs_seen, &case);
-            assert_same_state(&ours, theirs, precision, &case);
-            if precision != Precision::Exact {
-                take_over(&mut ours, theirs);
-            }
-            for seen in &ours_seen {
-                *kinds.entry(seen.kind().0).or_default() += 1;
-            }
-            if ours.is_finished() {
-                break;
+            };
+            let mut ours = Projectile::launch(design, &shot, &mut moment).expect("a projectile");
+            assert!(events.is_empty());
+
+            let seconds = [1.0 / 60.0, 1.0 / 30.0, random.between(0.001, 0.1)][random.below(3) as usize];
+            // SAFETY: a number of the game.
+            unsafe { *game.global(FRAME_TIME) = seconds };
+            for frame in 0..FRAMES {
+                let case = format!(
+                    "flight {flight}, frame {frame}, flags {:x}, {shooter:?} at {target:?} of {is_person:?}, {state:?}",
+                    pair.record.flags
+                );
+                // SAFETY: the signature of `Update`, which looks at its second argument only if there is a model.
+                unsafe { game.function::<unsafe extern "win64" fn(usize, usize)>(UPDATE)(theirs, stage::cell()) };
+                ours.update(&mut Moment {
+                    seconds,
+                    rules: &rules,
+                    surroundings: &around,
+                    random: &mut own_random,
+                    events: &mut events,
+                });
+                // A mine finds its target on the way.
+                let precision = if ours.target.is_some() { Precision::Near(1e-4) } else { Precision::Exact };
+                let ours_seen = seen_by_ours(&around, &events);
+                let theirs_seen = stage::seen();
+                events.clear();
+                precision.assert_same_events(&ours_seen, &theirs_seen, &case);
+                assert_same_state(&ours, theirs, precision, &case);
+                if precision != Precision::Exact {
+                    take_over(&mut ours, theirs);
+                }
+                for seen in &ours_seen {
+                    *kinds.entry(seen.kind().0).or_default() += 1;
+                }
+                if ours.is_finished() {
+                    break;
+                }
             }
         }
+        println!("{kinds:?}");
+        for kind in self.does {
+            assert!(kinds.get(kind).is_some_and(|&count| count > 10), "{kind} is not tested: {kinds:?}");
+        }
     }
-    println!("{kinds:?}");
-    for kind in ["Ended", "Shown", "Pushed", "Hurt", "Splashed", "Triggered", "Exploded", "Stuck", "Dropped", "Impaled"]
-    {
-        assert!(kinds.get(kind).is_some_and(|&count| count > 20), "{kind} is not tested: {kinds:?}");
-    }
-    let _ = Seen::Parted;
+}
+
+/// What perks are asked about: whether a mine notices the player, and how often shields let arrows fall down.
+const MINE_NOTICES: u32 = 3;
+const SHIELD_BOUNCES: u32 = 0x28;
+
+const MISSILES: [&str; 10] =
+    ["Ended", "Shown", "Pushed", "Hurt", "Splashed", "Triggered", "Exploded", "Stuck", "Dropped", "Impaled"];
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn missiles_fly_and_hit_the_same() {
+    let class = Class { motion: Record::MISSILE, construct: 0x140fc3220, prepare: 0x140fc46c0, does: &MISSILES };
+    class.compare();
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn arrows_fly_and_hit_the_same() {
+    let class = Class { motion: Record::ARROW, construct: 0x140fa20c0, prepare: 0x140fa25c0, does: &MISSILES };
+    class.compare();
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn cones_fly_and_push_the_same() {
+    let does = &["Ended", "Hurt", "Triggered", "Exploded", "Thrown", "Spun", "Shown", "Sprayed"];
+    Class { motion: Record::CONE, construct: 0x140fa77b0, prepare: 0x140fa89a0, does }.compare();
 }

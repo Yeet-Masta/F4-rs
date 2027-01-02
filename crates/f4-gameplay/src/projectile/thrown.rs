@@ -3,7 +3,7 @@
 use f4_core::{random::Random, settings::settings};
 use glam::Vec3;
 
-use super::{Contact, Event, Kind, Moment, Projectile, State, Struck, flight::reflect};
+use super::{Contact, Event, Kind, Moment, Projectile, State, Struck, any_spin, flight::reflect};
 
 settings! {
     /// How grenades and mines move and how long they stay.
@@ -149,6 +149,5 @@ impl Projectile {
 
 /// How a grenade turns in the air, which is up to chance.
 fn spin(grenades: &Grenades, random: &mut Random) -> Vec3 {
-    let axis = [(); 3].map(|()| random.between(-1.0, 1.0));
-    Vec3::from_array(axis) * random.between(grenades.least_spin, grenades.most_spin)
+    any_spin(random) * random.between(grenades.least_spin, grenades.most_spin)
 }

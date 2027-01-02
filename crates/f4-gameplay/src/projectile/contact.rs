@@ -372,17 +372,21 @@ impl Projectile {
     fn decide_for_arrow(&mut self, contact: &Contact, random: &mut Random) {
         const ALL: f32 = 100.0;
 
-        let Some(impact) = self.impacts.last() else { return };
+        let Some(impact) = self.impacts.last_mut() else { return };
         let Kind::Arrow(on_hit) = &mut self.kind else { return };
-        let material = impact.contact.material;
-        let mut is_decided = material.is_some_and(|material| material.result.is_some());
-        if let Struck::Person(Person { shield_bounce: Some(chance), .. }) = contact.struck {
-            self.state |= State::HIT_SHIELD;
-            if random.between(0.0, ALL) < chance.min(ALL) {
-                *on_hit = OnHit::Bounces;
-                is_decided = true;
+        let mut is_decided = impact.contact.material.is_some_and(|material| material.result.is_some());
+        if let (Struck::Person(person), Some(_)) = (contact.struck, impact.contact.body) {
+            // For people, it is the limb that counts, also in water.
+            impact.contact.material = contact.material;
+            if let Some(chance) = person.shield_bounce {
+                self.state |= State::HIT_SHIELD;
+                if random.between(0.0, ALL) < chance.min(ALL) {
+                    *on_hit = OnHit::Bounces;
+                    is_decided = true;
+                }
             }
         }
+        let material = impact.contact.material;
         if !is_decided && matches!(*on_hit, OnHit::Undecided | OnHit::Vanishes | OnHit::Bounces) {
             *on_hit = match material {
                 Some(material) if material.holds_arrows => OnHit::Sticks,

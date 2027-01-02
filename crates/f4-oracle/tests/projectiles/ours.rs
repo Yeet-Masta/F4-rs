@@ -41,6 +41,10 @@ pub struct Around {
     /// An explosion of the game.
     pub explosion: usize,
     pub muzzle: Cell<Option<Muzzle>>,
+    /// How many percent of arrows a shield lets fall down.
+    pub shield_chance: f32,
+    pub water: Option<f32>,
+    pub ground: Option<f32>,
     /// How many percent of mines notice the player, who is the last of the references.
     pub player_chance: f32,
     pub traits: Vec<Traits>,
@@ -65,6 +69,9 @@ impl Around {
             explosion: game.create_form(Explosion::TAG).unwrap().address,
             muzzle: Cell::default(),
             player_chance: 100.0,
+            shield_chance: 0.0,
+            water: None,
+            ground: None,
             traits: vec![Traits::default(); references.len()],
             is_outside: false,
             asked: Cell::default(),
@@ -146,7 +153,7 @@ impl Around {
                     carries_shooter: self.traits[index].carries_shooter,
                     is_weapon: wall.is_weapon,
                     limb: None,
-                    shield_bounce: None,
+                    shield_bounce: wall.is_shield.then_some(self.shield_chance),
                     ricochet: None,
                 }),
             };
@@ -159,7 +166,7 @@ impl Around {
                 piece: wall.piece,
                 is_inside: false,
                 is_trigger: wall.is_trigger,
-                is_movable: false,
+                is_movable: wall.is_movable,
                 material: (wall.material > 0).then(|| Material {
                     kind: Link::<MaterialType>::new(FormId(3)),
                     holds_arrows: wall.material == 2,
@@ -212,16 +219,16 @@ impl Surroundings for Around {
             .any(|passerby| meet(&passerby));
     }
 
-    fn is_clear(&self, _projectile: &Projectile, _way: [Vec3; 2], _besides: Option<ReferenceKey>) -> bool {
-        true
+    fn is_clear(&self, _projectile: &Projectile, [_, place]: [Vec3; 2], _besides: Option<ReferenceKey>) -> bool {
+        stage::is_clear(place)
     }
 
-    fn heights(&self, reference: ReferenceKey) -> Option<[Vec3; 3]> {
-        Some([self.place_of(self.index(reference)); 3])
+    fn heights(&self, _reference: ReferenceKey) -> Option<[Vec3; 3]> {
+        None
     }
 
     fn water_level(&self, _place: Vec3) -> Option<f32> {
-        None
+        self.water
     }
 
     fn is_limb_off(&self, _impact: &Impact) -> bool {
@@ -229,16 +236,28 @@ impl Surroundings for Around {
     }
 
     /// Nothing in the test has a model, and what has none counts as gone.
-    fn holder(&self, impact: &Impact) -> Option<Transform> {
-        impact.contact.struck.key().is_none().then_some(Transform::IDENTITY)
+    fn holder(&self, _impact: &Impact) -> Option<Transform> {
+        None
     }
 
     fn is_outside(&self) -> bool {
         self.is_outside
     }
 
-    fn ground(&self, _projectile: &Projectile, _place: Vec3, _depth: f32) -> Option<Contact> {
-        None
+    fn ground(&self, _projectile: &Projectile, place: Vec3, depth: f32) -> Option<Contact> {
+        self.ground.map(|part| Contact {
+            point: place - Vec3::Z * (depth * part),
+            normal: Vec3::Z,
+            part_of_way: part,
+            layer: 1,
+            body: None,
+            piece: 0,
+            is_inside: false,
+            is_trigger: false,
+            is_movable: false,
+            material: None,
+            struck: Struck::World,
+        })
     }
 }
 
@@ -282,14 +301,16 @@ pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
             Event::HitsThrower => seen.push(Seen::Parted),
             Event::Noticed(_) => seen.push(Seen::Noticed),
             Event::Ended => seen.push(Seen::Ended),
+            Event::RaisedDust(ground) => {
+                seen.push(Seen::Shown { owner: None, point: ground.point, normal: ground.normal });
+            }
+            Event::Sprayed { place, size } => seen.push(Seen::Sprayed { point: *place, size: *size }),
+            Event::Pushed(push) => {
+                seen.push(Seen::Thrown { velocity: push.direction * push.force });
+                seen.push(Seen::Spun { spin: push.spin * push.force });
+            }
             // Only ours says these in this way. Where they matter, a test looks at them itself.
-            Event::PassedBy { .. }
-            | Event::ShowedTrail
-            | Event::RaisedDust(_)
-            | Event::Sprayed { .. }
-            | Event::Stretched(_)
-            | Event::Pushed(_)
-            | Event::Cast { .. } => {}
+            Event::PassedBy { .. } | Event::ShowedTrail | Event::Stretched(_) | Event::Cast { .. } => {}
         }
     }
     seen
