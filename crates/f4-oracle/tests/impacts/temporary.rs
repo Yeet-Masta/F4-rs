@@ -76,10 +76,6 @@ fn make_itself() -> Box<Memory> {
     thing
 }
 
-fn close(ours: f32, theirs: f32) -> bool {
-    (ours - theirs).abs() <= 1e-5 * theirs.abs().max(1.0)
-}
-
 /// Where `BSEffectShaderData` has the numbers of a glow.
 mod data {
     pub const FILL: usize = 0x2c;
@@ -186,9 +182,9 @@ fn glows_match() {
                 // The sine of a large angle has few exact digits.
                 assert!(ours.abs_diff_eq(theirs, 2e-4), "{}: {ours} instead of {theirs}", about());
             }
-            assert!(close(shine.fill_scale, number(data::FILL_SCALE)), "{}", about());
+            assert_eq!(shine.fill_scale, number(data::FILL_SCALE), "{}", about());
             for (index, ours) in shine.texture_offset.to_array().into_iter().enumerate() {
-                assert!(close(ours, number(data::TEXTURE_OFFSET + 4 * index)), "{}", about());
+                assert_eq!(ours, number(data::TEXTURE_OFFSET + 4 * index), "{}", about());
             }
             // SAFETY: as above.
             let hole_size = unsafe { ((shown + data::HOLE_SIZE) as *const u8).read() };
@@ -242,7 +238,7 @@ fn blood_on_weapons_matches() {
                 assert_eq!(ours.update(seconds, &settings), goes_on, "{ours:?}");
                 goes_on
             };
-            assert!(close(ours.amount(), theirs.get(0x38)), "{ours:?} instead of {}", theirs.get::<f32>(0x38));
+            assert_eq!(ours.amount(), theirs.get::<f32>(0x38));
             if !goes_on {
                 ends += 1;
                 break;
@@ -322,7 +318,7 @@ fn debris_matches() {
                 assert_eq!(gone.contains(&address), !goes_on);
                 if goes_on {
                     let &(_, visibility) = seen.iter().find(|(mesh, _)| *mesh == address).unwrap();
-                    assert!(close(visibility, MATERIAL_FADED.lock().unwrap().unwrap_or(1.0)));
+                    assert_eq!(visibility, MATERIAL_FADED.lock().unwrap().unwrap_or(1.0));
                     assert_eq!(in_front.contains(&address), effect.get::<u8>(0x42) != 0);
                 }
                 goes_on
@@ -388,7 +384,7 @@ fn meshes_on_the_ground_match() {
             );
         }
         let ours = Bend::new(&place, height, normal);
-        assert!(close(ours.lift, bones.get(0x38)));
+        assert_eq!(ours.lift, bones.get::<f32>(0x38));
         let theirs = rotation_at(&bones, 0);
         // The arc cosine is least exact where the land is nearly flat.
         assert!(ours.rotation.abs_diff_eq(theirs, 1e-3), "{} instead of {theirs}", ours.rotation);
@@ -424,8 +420,9 @@ fn effects_follow_as_in_the_game() {
         unsafe { game.function::<unsafe extern "win64" fn(usize, f32) -> bool>(0x1_4073_4e70)(effect.address(), 0.1) };
         let ours = Follower::new(&start, &before).place(&after);
         let theirs: Vec3 = object.get(0x60);
+        // Places are far from the origin, and both go through an inverse.
         assert!(ours.translation.distance(theirs) < 0.05, "{} instead of {theirs}", ours.translation);
-        assert!(close(ours.scale, object.get(0x6c)));
+        assert_eq!(ours.scale, object.get::<f32>(0x6c));
         assert!(ours.rotation.abs_diff_eq(rotation_at(&object, 0x30), 1e-4));
     }
 }
@@ -477,7 +474,7 @@ fn compare_times(game: &Game, mesh: &Nif, contents: Vec<u8>) -> Option<f32> {
         *block = Block::BSXFlags(Box::new(IntegerData { name: Name::new(""), value: 0 }));
     }
     let ours = run_time(&mesh);
-    assert!(close(ours.unwrap_or(-1.0), theirs), "{ours:?} instead of {theirs}");
+    assert_eq!(ours.unwrap_or(-1.0), theirs);
     ours
 }
 

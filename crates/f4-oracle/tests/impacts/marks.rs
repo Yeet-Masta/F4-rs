@@ -164,6 +164,7 @@ fn field<T: Copy>(address: usize, offset: usize) -> T {
 fn same_decal(effect: usize, ours: &Decal) {
     let decal: usize = field(effect, 0x38);
     let place: Vec3 = field(decal, 0xa0);
+    // The game inverts a matrix of 4 by 4 for things that move, and takes the product apart into a quaternion.
     assert!(place.distance(ours.place) < 2e-2, "{place} instead of {}", ours.place);
     assert_eq!(field::<Vec3>(decal, 0xb0), ours.size);
     let rotation = Mat3::from_cols(field(decal, 0x70), field(decal, 0x80), field(decal, 0x90));
@@ -275,7 +276,7 @@ fn run(game: &mut Game, limits: &Limits, seed: u32) {
         let ours_now: Vec<_> = ours.iter().map(|(mark, visibility)| (pairs[&mark.impact.id.0].0, visibility)).collect();
         assert_eq!(ours_now.len(), theirs_now.len(), "decal {step}");
         for (ours, theirs) in ours_now.iter().zip(&theirs_now) {
-            assert!(ours.0 == theirs.0 && (ours.1 - theirs.1).abs() < 1e-5, "decal {step}: {ours:?} and {theirs:?}");
+            assert_eq!(ours, theirs, "decal {step}");
         }
     }
     println!("{refused} refused, {left} gave way, {removed} removed");

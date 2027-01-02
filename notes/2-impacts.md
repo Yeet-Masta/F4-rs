@@ -37,6 +37,8 @@ All against the game's own functions in the process (C1), in `crates/f4-oracle/t
 | `spray::drops_match` | 1,725 drops that landed |
 | `temporary::*` | 70 shaders in 27,339 steps, blood, debris, 95 meshes that move, followers, the ground |
 
+Numbers are equal to the last bit, or else the test gives the reason for its tolerance beside it: places that the game turns into meters and back, its faster sine, and matrices that it inverts as a whole.
+
 **All meshes:** `F4_ALL_DECALS=1` runs the cuts over every body, creature and piece of clothes: 3,110 shapes, 12,440 decals, 4,561,423 triangles in 38 seconds.
 14 triangles differ. Each of them has a corner where the last bit of a number decides whether it is in. Meshes of newer versions, which the game refuses too, are left out.
 

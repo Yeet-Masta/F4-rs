@@ -127,6 +127,7 @@ fn drops_match() {
             ended += 1;
             continue;
         };
+        // The ray is in meters, so places go there and back.
         assert!(start.distance(drop.start) < 1e-2 && way.distance(drop.end - drop.start) < 1e-2, "{way} {drop:?}");
         assert_eq!(decal.is_some(), hit.is_some());
         let (Some(theirs), Some(hit)) = (decal, hit) else { continue };

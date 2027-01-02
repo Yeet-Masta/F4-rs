@@ -242,6 +242,7 @@ fn check(impact: &Impact, both: &Both, world: &World, (hit, path): (Hit, Vec3), 
     let contact = Contact { path, normal: hit.normal, is_from_behind: world.is_from_behind };
     assert_eq!(effect.duration, impact.duration);
     assert!(effect.direction.distance(contact.effect_direction(impact.direction)) < 2e-6);
+    // The ray is in meters, so places go there and back.
     assert!(effect.place.distance(hit.place) < 1e-3, "{} instead of {}", effect.place, hit.place);
     assert_eq!(world.sounds.expect("sounds").1, [true; 2]);
 
@@ -320,6 +321,7 @@ fn effects_of_all_impacts_match() {
         seed(&game, number);
         let world = play(&mut game, world, both.theirs[&set], from);
         let [their_start, their_way] = world.ray;
+        // The ray is in meters, so places go there and back.
         assert!(start.distance(their_start) < 1e-3 && way.distance(their_way) < 1e-3, "{way} instead of {their_way}");
         let hit = Hit { place: start + way * fraction, normal };
         check(&impact.data, both, &world, (hit, way.normalize()), &mut Random::new(number));
