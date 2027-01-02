@@ -487,8 +487,11 @@ fn the_ground_of_cells_carries_the_player_until_they_fly() {
         play.game.solids.world.bodies_in(all, Sought { layers: Some(u64::MAX), ..Sought::default() }, &mut bodies);
         bodies.len()
     };
-    play.game.solids.wait();
-    (0..60).for_each(|_| play.frame(&[]));
+    // Each frame can ask for more.
+    (0..60).for_each(|_| {
+        play.game.solids.wait();
+        play.frame(&[]);
+    });
     assert_eq!(bodies(&play), 25 * 4);
     play.game.go_to(Place::Room(Link::new(FormId(ROOM))), Viewpoint::default());
     assert_eq!(bodies(&play), 0);

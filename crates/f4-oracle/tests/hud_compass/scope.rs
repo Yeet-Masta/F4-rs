@@ -337,8 +337,8 @@ impl Engine {
     fn take_deeds(&mut self) -> Vec<Deed> {
         // Messages have a list of their own, and in the game their order among the other deeds does not matter.
         let messages = std::mem::take(&mut self.messages);
-        let of_message = |message: &Message| match Order::of(message) {
-            Some(Order::SetMode { mode: Mode::Scope, is_on }) => Deed::Mode(is_on),
+        let of_message = |message: &Message| match &message.payload {
+            Payload::Hud(Order::SetMode { mode, is_on }) if *mode == Mode::Scope.name() => Deed::Mode(*is_on),
             _ => {
                 assert_eq!((message.menu, message.kind), (GameMenu::Scope.name(), MessageKind::Hide));
                 Deed::Hide

@@ -1191,20 +1191,20 @@ address,status,rust_path,note
 0x140027690,ported,f4_forms::package::Procedure,
 0x1400276a0,todo,,
 0x1400276b0,todo,,
-0x1400276c0,todo,,
-0x140027730,todo,,
-0x140027860,todo,,
+0x1400276c0,ported,f4_ai::packages::tree::guard::stay_away::StayAway::go_on,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_stay_away_the_same
+0x140027730,dropped,,registers the class or its names for a factory; enums take their place
+0x140027860,ported,f4_ai::packages::tree::guard::stay_away::StayAway::look_up,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_stay_away_the_same
 0x140027a30,dropped,,nothing in the executable refers to it
-0x140027a80,todo,,
+0x140027a80,ported,f4_ai::packages::tree::guard::stay_away::StayAway::default,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_stay_away_the_same
 0x140027b20,generated,,
-0x140027bb0,todo,,
-0x140027cc0,todo,,
-0x140027cf0,todo,,
-0x140027d30,todo,,
-0x140027f50,todo,,
-0x140028060,todo,,
-0x140028070,todo,,
-0x140028260,todo,,
+0x140027bb0,ported,f4_ai::packages::tree::guard::stay_away::StayAway::go_on,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_stay_away_the_same
+0x140027cc0,generated,,
+0x140027cf0,ported,f4_ai::packages::tree::guard::stay_away::StayAway::stop,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_stay_away_the_same
+0x140027d30,ported,f4_ai::packages::tree::guard::saves::StayAway::save,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x140027f50,ported,f4_ai::packages::tree::guard::saves::StayAway::load,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x140028060,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x140028070,ported,f4_ai::packages::tree::guard::avoided::Avoided::closest,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_stay_away_the_same
+0x140028260,ported,f4_ai::packages::tree::guard::avoided::Avoided::from_iter,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_stay_away_the_same
 0x140028300,dropped,,nothing in the executable refers to it
 0x140028390,dropped,,nothing in the executable refers to it
 0x140028730,dropped,,nothing in the executable refers to it
@@ -1254,7 +1254,7 @@ address,status,rust_path,note
 0x140029990,generated,,
 0x1400299a0,dropped,,nothing in the executable refers to it
 0x1400299b0,todo,,
-0x1400299c0,todo,,
+0x1400299c0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1400299e0,dropped,,nothing in the executable refers to it
 0x1400299f0,merged,,0x140011d60
 0x140029a50,dropped,,nothing in the executable refers to it
@@ -1487,11 +1487,11 @@ address,status,rust_path,note
 0x1406a2060,merged,,0x140001590
 0x1406a2100,dropped,,nothing in the executable refers to it
 0x1406a2150,dropped,,nothing in the executable refers to it
-0x1406a21a0,todo,,
+0x1406a21a0,ported,f4_ai::packages::tree::guard::suspicion::Suspicion::fits,crates/f4-oracle/tests/procedures_guard/watching.rs::the_same_people_are_warned_next
 0x1406a22d0,dropped,,nothing in the executable refers to it
-0x1406a2310,todo,,
-0x1406a23e0,todo,,
-0x1406a2610,todo,,
+0x1406a2310,ported,f4_ai::packages::tree::guard::suspicion::Search::find,crates/f4-oracle/tests/procedures_guard/watching.rs::the_same_people_are_warned_next
+0x1406a23e0,ported,f4_ai::packages::tree::guard::suspicion::Search::find,crates/f4-oracle/tests/procedures_guard/watching.rs::the_same_people_are_warned_next
+0x1406a2610,ported,f4_ai::packages::tree::guard::suspicion::Suspicion::is_about,crates/f4-oracle/tests/procedures_guard/watching.rs::the_same_people_are_warned_next
 0x1406a2750,dropped,,nothing in the executable refers to it
 0x1406a2780,dropped,,nothing in the executable refers to it
 0x1406a27a0,dropped,,nothing in the executable refers to it
@@ -2448,7 +2448,7 @@ address,status,rust_path,note
 0x1406bd5c0,generated,,
 0x1406bd610,todo,,
 0x1406bd690,generated,,
-0x1406bd6e0,todo,,
+0x1406bd6e0,generated,,
 0x1406bd750,generated,,
 0x1406bd7a0,todo,,
 0x1406bd810,generated,,
@@ -3022,17 +3022,17 @@ address,status,rust_path,note
 0x1406cbb70,dropped,,nothing in the executable refers to it
 0x1406cbbc0,dropped,,nothing in the executable refers to it
 0x1406cbc10,ported,f4_forms::package::Procedure,
-0x1406cbc20,todo,,
-0x1406cbdf0,todo,,
+0x1406cbc20,ported,f4_ai::packages::tree::live::meal::Meal::go_on,crates/f4-oracle/tests/procedures_live/eating.rs::people_eat_alike
+0x1406cbdf0,dropped,,registers the class or its names for a factory; enums take their place
 0x1406cbf20,generated,,
-0x1406cbf40,todo,,
-0x1406cbf80,todo,,
-0x1406cbf90,todo,,
-0x1406cbfb0,todo,,
-0x1406cc010,todo,,
-0x1406cc0c0,todo,,
-0x1406cc170,todo,,
-0x1406cc180,todo,,
+0x1406cbf40,ported,f4_ai::packages::tree::live::meal::Meal::stop,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406cbf80,generated,,
+0x1406cbf90,ported,f4_ai::packages::tree::live::meal::Meal::pretended,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406cbfb0,ported,f4_ai::packages::tree::live::meal::Meal::eat,crates/f4-oracle/tests/procedures_live/eating.rs::people_eat_alike
+0x1406cc010,ported,f4_ai::packages::tree::live::saves::Meal::save,crates/f4-oracle/tests/procedures_live/eating.rs::people_eat_alike
+0x1406cc0c0,ported,f4_ai::packages::tree::live::saves::Meal::load,crates/f4-oracle/tests/procedures_live/eating.rs::people_eat_alike
+0x1406cc170,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x1406cc180,ported,f4_ai::packages::tree::live::meal::Meal::eat,crates/f4-oracle/tests/procedures_live/eating.rs::people_eat_alike
 0x1406cc4e0,dropped,,nothing in the executable refers to it
 0x1406cc510,dropped,,nothing in the executable refers to it
 0x1406cc530,dropped,,nothing in the executable refers to it
@@ -3052,9 +3052,9 @@ address,status,rust_path,note
 0x1406ccaa0,dropped,,nothing in the executable refers to it
 0x1406ccae0,dropped,,nothing in the executable refers to it
 0x1406ccb90,dropped,,nothing in the executable refers to it
-0x1406ccbc0,todo,,
+0x1406ccbc0,ported,f4_ai::packages::tree::live::meal::Meal::eat,crates/f4-oracle/tests/procedures_live/eating.rs::people_eat_alike
 0x1406ccc70,dropped,,nothing in the executable refers to it
-0x1406cccc0,todo,,
+0x1406cccc0,ported,f4_ai::packages::tree::live::meal::Meal::eat,crates/f4-oracle/tests/procedures_live/eating.rs::people_eat_alike
 0x1406ccd90,dropped,,nothing in the executable refers to it
 0x1406cce20,dropped,,nothing in the executable refers to it
 0x1406cce70,dropped,,nothing in the executable refers to it
@@ -3069,7 +3069,7 @@ address,status,rust_path,note
 0x1406cd210,merged,,0x140011910
 0x1406cd230,todo,,
 0x1406cd240,dropped,,nothing in the executable refers to it
-0x1406cd250,todo,,
+0x1406cd250,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406cd270,todo,,
 0x1406cd290,todo,,
 0x1406cd2b0,todo,,
@@ -3225,35 +3225,35 @@ address,status,rust_path,note
 0x1406d3c80,dropped,,nothing in the executable refers to it
 0x1406d3cd0,dropped,,nothing in the executable refers to it
 0x1406d3d20,ported,f4_forms::package::Procedure,
-0x1406d3d30,todo,,
-0x1406d3dd0,todo,,
-0x1406d3f00,todo,,
-0x1406d4220,todo,,
-0x1406d43f0,todo,,
-0x1406d4580,todo,,
-0x1406d4660,todo,,
-0x1406d46e0,todo,,
-0x1406d4e40,todo,,
-0x1406d4f10,todo,,
-0x1406d4f50,todo,,
-0x1406d5360,todo,,
-0x1406d5640,todo,,
+0x1406d3d30,ported,f4_ai::packages::tree::guard::flee::Flee::go_on,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d3dd0,dropped,,registers the class or its names for a factory; enums take their place
+0x1406d3f00,ported,f4_ai::packages::tree::guard::flee::Flee::look_up,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d4220,ported,f4_ai::packages::tree::guard::flee::Flee::go_on,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d43f0,ported,f4_ai::packages::tree::guard::flee::Flee::go_on,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d4580,ported,f4_ai::packages::tree::guard::flee::Flee::default,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d4660,generated,,
+0x1406d46e0,ported,f4_ai::packages::tree::guard::flee::Flee::run,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d4e40,generated,,
+0x1406d4f10,ported,f4_ai::packages::tree::guard::flee::Flee::stop,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d4f50,ported,f4_ai::packages::tree::guard::saves::Flee::save,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406d5360,ported,f4_ai::packages::tree::guard::saves::Flee::load,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406d5640,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406d5660,dropped,,nothing in the executable refers to it
 0x1406d5930,dropped,,nothing in the executable refers to it
-0x1406d5d20,todo,,
+0x1406d5d20,ported,f4_ai::packages::tree::guard::flee::door_out,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
 0x1406d5e20,dropped,,nothing in the executable refers to it
-0x1406d5e50,todo,,
-0x1406d6070,todo,,
+0x1406d5e50,ported,f4_ai::packages::tree::guard::avoided::Avoided::closest,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d6070,ported,f4_ai::packages::tree::guard::avoided::Avoided::from_iter,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
 0x1406d6110,dropped,,nothing in the executable refers to it
 0x1406d61a0,dropped,,nothing in the executable refers to it
 0x1406d61f0,dropped,,nothing in the executable refers to it
-0x1406d6240,todo,,
-0x1406d6460,todo,,
-0x1406d66e0,todo,,
-0x1406d67b0,todo,,
+0x1406d6240,ported,f4_ai::packages::tree::guard::flee::Flee::hazards,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d6460,ported,f4_ai::packages::tree::guard::flee::door_out,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d66e0,ported,f4_ai::packages::tree::guard::flee::Flee::shout,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
+0x1406d67b0,ported,f4_ai::packages::tree::guard::flee::Flee::set_out,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
 0x1406d7350,dropped,,nothing in the executable refers to it
 0x1406d7380,dropped,,nothing in the executable refers to it
-0x1406d73c0,todo,,
+0x1406d73c0,ported,f4_ai::packages::tree::guard::flee::Flee::hazards,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
 0x1406d7580,dropped,,nothing in the executable refers to it
 0x1406d7640,dropped,,nothing in the executable refers to it
 0x1406d7700,dropped,,nothing in the executable refers to it
@@ -3267,7 +3267,7 @@ address,status,rust_path,note
 0x1406d7a30,merged,,0x140013840
 0x1406d7a60,dropped,,nothing in the executable refers to it
 0x1406d7aa0,dropped,,nothing in the executable refers to it
-0x1406d7ae0,todo,,
+0x1406d7ae0,ported,f4_ai::packages::tree::guard::avoided::Avoided::forget,crates/f4-oracle/tests/procedures_guard/fleeing.rs::people_flee_the_same
 0x1406d7ce0,dropped,,nothing in the executable refers to it
 0x1406d7e50,dropped,,nothing in the executable refers to it
 0x1406d7ea0,dropped,,nothing in the executable refers to it
@@ -3283,11 +3283,11 @@ address,status,rust_path,note
 0x1406d8350,generated,,
 0x1406d83b0,generated,,
 0x1406d8430,generated,,
-0x1406d84d0,todo,,
+0x1406d84d0,generated,,
 0x1406d8560,merged,,0x140011910
 0x1406d8580,dropped,,nothing in the executable refers to it
 0x1406d8590,dropped,,nothing in the executable refers to it
-0x1406d85a0,todo,,
+0x1406d85a0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406d85c0,dropped,,nothing in the executable refers to it
 0x1406d85d0,dropped,,nothing in the executable refers to it
 0x1406d85e0,todo,,
@@ -3313,20 +3313,20 @@ address,status,rust_path,note
 0x1406d87d0,dropped,,nothing in the executable refers to it
 0x1406d8820,dropped,,nothing in the executable refers to it
 0x1406d8870,ported,f4_forms::package::Procedure,
-0x1406d8880,todo,,
-0x1406d8a10,todo,,
-0x1406d8a40,todo,,
-0x1406d8a70,todo,,
-0x1406d8ba0,todo,,
-0x1406d8d40,todo,,
-0x1406d91a0,todo,,
-0x1406d9550,todo,,
+0x1406d8880,ported,f4_ai::packages::tree::guard::grab::Grab::arrive,crates/f4-oracle/tests/procedures_guard/flying.rs::grabbing_is_the_same
+0x1406d8a10,ported,f4_ai::packages::tree::guard::grab::Grab::take_pose,crates/f4-oracle/tests/procedures_guard/flying.rs::grabbing_is_the_same
+0x1406d8a40,ported,f4_ai::packages::tree::guard::grab::Grab::go_on,crates/f4-oracle/tests/procedures_guard/flying.rs::grabbing_is_the_same
+0x1406d8a70,dropped,,registers the class or its names for a factory; enums take their place
+0x1406d8ba0,ported,f4_ai::packages::tree::guard::grab::Grab::look_up,crates/f4-oracle/tests/procedures_guard/flying.rs::grabbing_is_the_same
+0x1406d8d40,ported,f4_ai::packages::tree::guard::grab::Grab::go_on_near,crates/f4-oracle/tests/procedures_guard/flying.rs::grabbing_is_the_same
+0x1406d91a0,ported,f4_ai::packages::tree::guard::grab::Grab::go_on_far,crates/f4-oracle/tests/procedures_guard/flying.rs::grabbing_is_the_same
+0x1406d9550,generated,,
 0x1406d9580,dropped,,nothing in the executable refers to it
-0x1406d95d0,todo,,
-0x1406d95e0,todo,,
-0x1406d9660,todo,,
-0x1406d9790,todo,,
-0x1406d9870,todo,,
+0x1406d95d0,generated,,
+0x1406d95e0,ported,f4_ai::packages::tree::guard::grab::Grab::stop,crates/f4-oracle/tests/procedures_guard/flying.rs::grabbing_is_the_same
+0x1406d9660,ported,f4_ai::packages::tree::guard::saves::Grab::save,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406d9790,ported,f4_ai::packages::tree::guard::saves::Grab::load,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406d9870,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406d9880,dropped,,nothing in the executable refers to it
 0x1406d9890,dropped,,nothing in the executable refers to it
 0x1406d98c0,dropped,,nothing in the executable refers to it
@@ -3354,7 +3354,7 @@ address,status,rust_path,note
 0x1406da110,generated,,
 0x1406da1b0,generated,,
 0x1406da250,merged,,0x140011910
-0x1406da270,todo,,
+0x1406da270,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406da290,todo,,
 0x1406da2b0,todo,,
 0x1406da2d0,todo,,
@@ -3528,28 +3528,28 @@ address,status,rust_path,note
 0x1406e1af0,dropped,,nothing in the executable refers to it
 0x1406e1b40,dropped,,nothing in the executable refers to it
 0x1406e1b90,ported,f4_forms::package::Procedure,
-0x1406e1ba0,todo,,
-0x1406e1c40,todo,,
-0x1406e1da0,todo,,
-0x1406e1e30,todo,,
-0x1406e1ea0,todo,,
-0x1406e1fd0,todo,,
+0x1406e1ba0,generated,,
+0x1406e1c40,ported,f4_ai::packages::tree::guard::watch::Guard::look_up_thing,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e1da0,ported,f4_ai::packages::tree::guard::watch::Guard::go_on,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e1e30,ported,f4_ai::packages::tree::guard::watch::Guard::guards_any,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e1ea0,dropped,,registers the class or its names for a factory; enums take their place
+0x1406e1fd0,ported,f4_ai::packages::tree::guard::watch::Guard::go_on,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
 0x1406e2030,ported,f4_forms::package::Procedure,
-0x1406e2040,todo,,
-0x1406e20e0,todo,,
-0x1406e2190,todo,,
-0x1406e2220,todo,,
-0x1406e2290,todo,,
-0x1406e23c0,todo,,
-0x1406e2420,todo,,
-0x1406e2450,todo,,
+0x1406e2040,generated,,
+0x1406e20e0,ported,f4_ai::packages::tree::guard::watch::Guard::look_up_areas,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e2190,ported,f4_ai::packages::tree::guard::watch::Guard::go_on_in_areas,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e2220,ported,f4_ai::packages::tree::guard::watch::Guard::guards_any_in_areas,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e2290,dropped,,registers the class or its names for a factory; enums take their place
+0x1406e23c0,ported,f4_ai::packages::tree::guard::watch::Guard::go_on_in_areas,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e2420,generated,,
+0x1406e2450,ported,f4_ai::packages::tree::guard::watch::Guard::watch,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
 0x1406e2760,dropped,,nothing in the executable refers to it
-0x1406e2790,todo,,
-0x1406e2850,todo,,
-0x1406e2870,todo,,
-0x1406e2990,todo,,
-0x1406e2ba0,todo,,
-0x1406e2c20,todo,,
+0x1406e2790,generated,,
+0x1406e2850,ported,f4_ai::packages::tree::guard::watch::Guard::stop,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
+0x1406e2870,ported,f4_ai::packages::tree::guard::saves::Guard::save,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406e2990,ported,f4_ai::packages::tree::guard::saves::Guard::load,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406e2ba0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x1406e2c20,ported,f4_ai::packages::tree::guard::watch::Guard::is_around_any,crates/f4-oracle/tests/procedures_guard/watching.rs::guards_watch_the_same
 0x1406e2d20,dropped,,nothing in the executable refers to it
 0x1406e2d50,dropped,,nothing in the executable refers to it
 0x1406e2d70,dropped,,nothing in the executable refers to it
@@ -3563,7 +3563,7 @@ address,status,rust_path,note
 0x1406e3120,dropped,,nothing in the executable refers to it
 0x1406e3190,dropped,,nothing in the executable refers to it
 0x1406e31c0,dropped,,nothing in the executable refers to it
-0x1406e3240,todo,,
+0x1406e3240,ported,f4_ai::packages::tree::guard::suspicion::Search::find,crates/f4-oracle/tests/procedures_guard/watching.rs::the_same_people_are_warned_next
 0x1406e32e0,dropped,,nothing in the executable refers to it
 0x1406e3320,dropped,,nothing in the executable refers to it
 0x1406e3370,dropped,,nothing in the executable refers to it
@@ -3584,15 +3584,15 @@ address,status,rust_path,note
 0x1406e3920,generated,,
 0x1406e3970,generated,,
 0x1406e39d0,generated,,
-0x1406e3a30,todo,,
+0x1406e3a30,generated,,
 0x1406e3aa0,generated,,
 0x1406e3b40,generated,,
 0x1406e3be0,merged,,0x140011910
 0x1406e3c00,merged,,0x140011910
 0x1406e3c20,todo,,
 0x1406e3c30,todo,,
-0x1406e3c40,todo,,
-0x1406e3c60,todo,,
+0x1406e3c40,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
+0x1406e3c60,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406e3c80,dropped,,nothing in the executable refers to it
 0x1406e3c90,dropped,,nothing in the executable refers to it
 0x1406e3ca0,todo,,
@@ -3660,21 +3660,21 @@ address,status,rust_path,note
 0x1406e50d0,dropped,,nothing in the executable refers to it
 0x1406e5120,dropped,,nothing in the executable refers to it
 0x1406e5170,ported,f4_forms::package::Procedure,
-0x1406e5180,todo,,
-0x1406e5200,todo,,
-0x1406e53c0,todo,,
+0x1406e5180,ported,f4_ai::packages::tree::guard::flight::look_up,crates/f4-oracle/tests/procedures_guard/flying.rs::hovering_is_the_same
+0x1406e5200,ported,f4_ai::packages::tree::guard::flight::Hover::arrive,crates/f4-oracle/tests/procedures_guard/flying.rs::hovering_is_the_same
+0x1406e53c0,ported,f4_ai::packages::tree::guard::flight::Hover::take_pose,crates/f4-oracle/tests/procedures_guard/flying.rs::hovering_is_the_same
 0x1406e5440,todo,,
-0x1406e5450,todo,,
-0x1406e5520,todo,,
-0x1406e5650,todo,,
-0x1406e5b20,todo,,
-0x1406e5f60,todo,,
+0x1406e5450,ported,f4_ai::packages::tree::guard::flight::Hover::go_on,crates/f4-oracle/tests/procedures_guard/flying.rs::hovering_is_the_same
+0x1406e5520,dropped,,registers the class or its names for a factory; enums take their place
+0x1406e5650,ported,f4_ai::packages::tree::guard::flight::Hover::go_on,crates/f4-oracle/tests/procedures_guard/flying.rs::hovering_is_the_same
+0x1406e5b20,ported,f4_ai::packages::tree::guard::flight::Hover::go_on,crates/f4-oracle/tests/procedures_guard/flying.rs::hovering_is_the_same
+0x1406e5f60,generated,,
 0x1406e5f90,dropped,,nothing in the executable refers to it
-0x1406e5fe0,todo,,
-0x1406e5ff0,todo,,
-0x1406e6070,todo,,
-0x1406e6140,todo,,
-0x1406e6280,todo,,
+0x1406e5fe0,dropped,,does nothing: there is nothing to end
+0x1406e5ff0,generated,,
+0x1406e6070,ported,f4_ai::packages::tree::guard::saves::Hover::save,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406e6140,ported,f4_ai::packages::tree::guard::saves::Hover::load,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406e6280,ported,f4_ai::packages::tree::guard::flight::Trip::resume,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
 0x1406e6370,dropped,,nothing in the executable refers to it
 0x1406e63a0,dropped,,nothing in the executable refers to it
 0x1406e63c0,todo,,
@@ -3698,10 +3698,10 @@ address,status,rust_path,note
 0x1406e6b20,generated,,
 0x1406e6b70,generated,,
 0x1406e6bc0,generated,,
-0x1406e6c20,todo,,
+0x1406e6c20,generated,,
 0x1406e6cc0,generated,,
 0x1406e6d60,merged,,0x140011910
-0x1406e6d80,todo,,
+0x1406e6d80,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406e6da0,dropped,,nothing in the executable refers to it
 0x1406e6db0,todo,,
 0x1406e6dd0,todo,,
@@ -3717,15 +3717,15 @@ address,status,rust_path,note
 0x1406e6ee0,dropped,,nothing in the executable refers to it
 0x1406e6f30,dropped,,nothing in the executable refers to it
 0x1406e6f80,ported,f4_forms::package::Procedure,
-0x1406e6f90,todo,,
-0x1406e7040,todo,,
-0x1406e7170,todo,,
-0x1406e7360,todo,,
-0x1406e74e0,todo,,
-0x1406e7510,todo,,
-0x1406e75c0,todo,,
-0x1406e76c0,todo,,
-0x1406e78a0,todo,,
+0x1406e6f90,ported,f4_ai::packages::tree::guard::watch::KeepAnEyeOn::go_on,crates/f4-oracle/tests/procedures_guard/watching.rs::people_keep_an_eye_on_the_same
+0x1406e7040,dropped,,registers the class or its names for a factory; enums take their place
+0x1406e7170,ported,f4_ai::packages::tree::guard::watch::KeepAnEyeOn::go_on,crates/f4-oracle/tests/procedures_guard/watching.rs::people_keep_an_eye_on_the_same
+0x1406e7360,ported,f4_ai::packages::tree::guard::watch::KeepAnEyeOn::go_on,crates/f4-oracle/tests/procedures_guard/watching.rs::people_keep_an_eye_on_the_same
+0x1406e74e0,generated,,
+0x1406e7510,generated,,
+0x1406e75c0,ported,f4_ai::packages::tree::guard::saves::KeepAnEyeOn::save,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406e76c0,ported,f4_ai::packages::tree::guard::saves::KeepAnEyeOn::load,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406e78a0,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
 0x1406e7900,dropped,,nothing in the executable refers to it
 0x1406e7930,dropped,,nothing in the executable refers to it
 0x1406e7950,dropped,,nothing in the executable refers to it
@@ -3751,7 +3751,7 @@ address,status,rust_path,note
 0x1406e80d0,generated,,
 0x1406e8170,merged,,0x140011910
 0x1406e8190,todo,,
-0x1406e81a0,todo,,
+0x1406e81a0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406e81c0,dropped,,nothing in the executable refers to it
 0x1406e81d0,todo,,
 0x1406e81f0,todo,,
@@ -3845,21 +3845,21 @@ address,status,rust_path,note
 0x1406ea170,dropped,,nothing in the executable refers to it
 0x1406ea1c0,dropped,,nothing in the executable refers to it
 0x1406ea210,ported,f4_forms::package::Procedure,
-0x1406ea220,todo,,
-0x1406ea300,todo,,
-0x1406ea4c0,todo,,
+0x1406ea220,ported,f4_ai::packages::tree::guard::flight::Orbit::look_up,crates/f4-oracle/tests/procedures_guard/flying.rs::circling_is_the_same
+0x1406ea300,ported,f4_ai::packages::tree::guard::flight::Orbit::arrive,crates/f4-oracle/tests/procedures_guard/flying.rs::circling_is_the_same
+0x1406ea4c0,ported,f4_ai::packages::tree::guard::flight::Orbit::take_pose,crates/f4-oracle/tests/procedures_guard/flying.rs::circling_is_the_same
 0x1406ea4f0,todo,,
-0x1406ea500,todo,,
-0x1406ea5a0,todo,,
-0x1406ea6d0,todo,,
-0x1406eab80,todo,,
-0x1406eaf80,todo,,
+0x1406ea500,ported,f4_ai::packages::tree::guard::flight::Orbit::go_on,crates/f4-oracle/tests/procedures_guard/flying.rs::circling_is_the_same
+0x1406ea5a0,dropped,,registers the class or its names for a factory; enums take their place
+0x1406ea6d0,ported,f4_ai::packages::tree::guard::flight::Orbit::go_on,crates/f4-oracle/tests/procedures_guard/flying.rs::circling_is_the_same
+0x1406eab80,ported,f4_ai::packages::tree::guard::flight::Orbit::go_on,crates/f4-oracle/tests/procedures_guard/flying.rs::circling_is_the_same
+0x1406eaf80,generated,,
 0x1406eafb0,dropped,,nothing in the executable refers to it
-0x1406eb000,todo,,
-0x1406eb080,todo,,
-0x1406eb180,todo,,
-0x1406eb2d0,todo,,
-0x1406eb3b0,todo,,
+0x1406eb000,generated,,
+0x1406eb080,ported,f4_ai::packages::tree::guard::saves::Orbit::save,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406eb180,ported,f4_ai::packages::tree::guard::saves::Orbit::load,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406eb2d0,ported,f4_ai::packages::tree::guard::flight::Trip::resume,crates/f4-oracle/tests/procedures_guard/saving.rs::saves_are_the_same
+0x1406eb3b0,ported,f4_ai::packages::tree::guard::flight::Orbit::stop,crates/f4-oracle/tests/procedures_guard/flying.rs::circling_is_the_same
 0x1406eb440,dropped,,nothing in the executable refers to it
 0x1406eb470,merged,,0x1406c0f00
 0x1406eb4a0,dropped,,nothing in the executable refers to it
@@ -3882,10 +3882,10 @@ address,status,rust_path,note
 0x1406ebb60,generated,,
 0x1406ebbb0,generated,,
 0x1406ebc00,generated,,
-0x1406ebc60,todo,,
+0x1406ebc60,generated,,
 0x1406ebd00,generated,,
 0x1406ebda0,merged,,0x140011910
-0x1406ebdc0,todo,,
+0x1406ebdc0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406ebde0,todo,,
 0x1406ebe00,todo,,
 0x1406ebe20,todo,,
@@ -4032,43 +4032,43 @@ address,status,rust_path,note
 0x1406f30f0,dropped,,nothing in the executable refers to it
 0x1406f3120,dropped,,nothing in the executable refers to it
 0x1406f3170,dropped,,nothing in the executable refers to it
-0x1406f31f0,todo,,
+0x1406f31f0,ported,f4_ai::packages::tree::live::saves::Sandbox::save,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
 0x1406f32f0,dropped,,nothing in the executable refers to it
 0x1406f3370,dropped,,nothing in the executable refers to it
 0x1406f33f0,dropped,,nothing in the executable refers to it
 0x1406f3460,ported,f4_forms::package::Procedure,
-0x1406f3470,todo,,
-0x1406f3860,todo,,
-0x1406f3bb0,todo,,
-0x1406f3d40,todo,,
-0x1406f40b0,todo,,
-0x1406f41e0,todo,,
-0x1406f43e0,todo,,
-0x1406f4490,todo,,
-0x1406f44f0,todo,,
-0x1406f4640,todo,,
-0x1406f46d0,todo,,
-0x1406f5ad0,todo,,
-0x1406f5e30,todo,,
-0x1406f6280,todo,,
-0x1406f6440,todo,,
-0x1406f6500,todo,,
-0x1406f65b0,todo,,
-0x1406f67c0,todo,,
-0x1406f6970,todo,,
-0x1406f6a50,todo,,
-0x1406f72b0,todo,,
-0x1406f79b0,todo,,
-0x1406f7dc0,todo,,
-0x1406f8ad0,todo,,
-0x1406f9120,todo,,
-0x1406f96a0,todo,,
-0x1406f99d0,todo,,
-0x1406fa940,todo,,
-0x1406faa00,todo,,
-0x1406faf80,todo,,
+0x1406f3470,ported,f4_ai::packages::tree::live::sandbox::Sandbox::begin,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f3860,ported,f4_ai::packages::tree::live::loading::Sandbox::settle,crates/f4-oracle/tests/procedures_live/loading.rs::people_in_a_sandbox_are_loaded_alike
+0x1406f3bb0,ported,f4_ai::packages::tree::live::loading::Sandbox::whereabouts,crates/f4-oracle/tests/procedures_live/loading.rs::people_in_a_sandbox_are_loaded_alike
+0x1406f3d40,ported,f4_ai::packages::tree::live::sandbox::Sandbox::go_on,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f40b0,dropped,,registers the class or its names for a factory; enums take their place
+0x1406f41e0,ported,f4_ai::packages::tree::live::sandbox::Sandbox::new,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f43e0,generated,,
+0x1406f4490,ported,f4_ai::packages::tree::live::sandbox::Sandbox::stop,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f44f0,generated,,
+0x1406f4640,ported,f4_ai::packages::tree::live::sandbox::Sandbox::go_on,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f46d0,ported,f4_ai::packages::tree::live::sandbox::Sandbox::go_on_nearby,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f5ad0,ported,f4_ai::packages::tree::live::sandbox::Sandbox::go_on_far_away,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f5e30,ported,f4_ai::packages::tree::live::sandbox::Sandbox::begin_doing,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f6280,ported,f4_ai::packages::tree::live::sandbox::Sandbox::go_to_next_area,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f6440,ported,f4_ai::packages::tree::live::sandbox::Sandbox::wants_something_else,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f6500,ported,f4_ai::packages::tree::live::sandbox::appointment::Appointments::current,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f65b0,ported,f4_ai::packages::tree::live::sandbox::appointment::Appointments::plan,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f67c0,ported,f4_ai::packages::tree::live::sandbox::Sandbox::is_at_area,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f6970,ported,f4_ai::packages::tree::live::sandbox::choice::Sandbox::choose_anything_else,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f6a50,ported,f4_ai::packages::tree::live::sandbox::choice::Sandbox::choose,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f72b0,ported,f4_ai::packages::tree::live::sandbox::choice::Sandbox::pick,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f79b0,ported,f4_ai::packages::tree::live::sandbox::Sandbox::wants_something_else,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f7dc0,ported,f4_ai::packages::tree::live::sandbox::look_around::Options::allow,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f8ad0,ported,f4_ai::packages::tree::live::saves::Sandbox::save,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f9120,ported,f4_ai::packages::tree::live::saves::Sandbox::load,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f96a0,ported,f4_ai::packages::tree::live::saves::Sandbox::finish_loading,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406f99d0,ported,f4_ai::packages::tree::live::sandbox::ways_in::Sandbox::seek_way,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406fa940,dropped,,"asks to free a place in nobody's name, which does nothing"
+0x1406faa00,ported,f4_ai::packages::tree::live::sandbox::look_around::Sandbox::look_around,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406faf80,ported,f4_ai::packages::tree::live::sandbox::look_around::is_usable,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
 0x1406fb070,dropped,,nothing in the executable refers to it
-0x1406fb0b0,todo,,
+0x1406fb0b0,ported,f4_ai::packages::tree::live::sandbox::ways_in::is_smooth,crates/f4-oracle/tests/procedures_live/sandbox.rs::the_same_ways_are_smooth
 0x1406fb720,dropped,,nothing in the executable refers to it
 0x1406fb7e0,dropped,,nothing in the executable refers to it
 0x1406fb860,merged,,0x140008400
@@ -4084,7 +4084,7 @@ address,status,rust_path,note
 0x1406fbc30,dropped,,nothing in the executable refers to it
 0x1406fbd70,dropped,,nothing in the executable refers to it
 0x1406fbdd0,dropped,,nothing in the executable refers to it
-0x1406fbe20,todo,,
+0x1406fbe20,ported,f4_ai::packages::tree::live::sandbox::look_around::is_usable,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
 0x1406fbeb0,dropped,,nothing in the executable refers to it
 0x1406fbf00,dropped,,nothing in the executable refers to it
 0x1406fbf50,dropped,,nothing in the executable refers to it
@@ -4097,7 +4097,7 @@ address,status,rust_path,note
 0x1406fc190,dropped,,nothing in the executable refers to it
 0x1406fc200,dropped,,nothing in the executable refers to it
 0x1406fc2c0,dropped,,nothing in the executable refers to it
-0x1406fc370,todo,,
+0x1406fc370,generated,,
 0x1406fc3e0,dropped,,nothing in the executable refers to it
 0x1406fc3f0,dropped,,nothing in the executable refers to it
 0x1406fc400,generated,,
@@ -4130,15 +4130,15 @@ address,status,rust_path,note
 0x1406fcd80,dropped,,nothing in the executable refers to it
 0x1406fcdb0,dropped,,nothing in the executable refers to it
 0x1406fcde0,generated,,
-0x1406fce60,todo,,
-0x1406fcea0,todo,,
+0x1406fce60,generated,,
+0x1406fcea0,generated,,
 0x1406fcf00,generated,,
 0x1406fcfa0,merged,,0x140011910
 0x1406fcfc0,dropped,,nothing in the executable refers to it
 0x1406fcfd0,dropped,,nothing in the executable refers to it
 0x1406fcfe0,dropped,,nothing in the executable refers to it
 0x1406fcff0,generated,,
-0x1406fd120,todo,,
+0x1406fd120,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x1406fd140,dropped,,nothing in the executable refers to it
 0x1406fd150,dropped,,nothing in the executable refers to it
 0x1406fd190,dropped,,nothing in the executable refers to it
@@ -4175,8 +4175,8 @@ address,status,rust_path,note
 0x1406fd800,dropped,,nothing in the executable refers to it
 0x1406fd810,dropped,,nothing in the executable refers to it
 0x1406fd870,dropped,,nothing in the executable refers to it
-0x1406fda10,todo,,
-0x1406fdab0,todo,,
+0x1406fda10,generated,,
+0x1406fdab0,generated,,
 0x1406fdc50,merged,,0x140008400
 0x1406fdca0,dropped,,nothing in the executable refers to it
 0x1406fdcf0,ported,f4_forms::package::Procedure,
@@ -4226,38 +4226,38 @@ address,status,rust_path,note
 0x1406fecb0,dropped,,nothing in the executable refers to it
 0x1406fed00,ported,f4_forms::package::Procedure,
 0x1406fed10,todo,,
-0x1406fed20,todo,,
-0x1406fedc0,todo,,
-0x1406fedf0,todo,,
-0x1406ff200,todo,,
-0x1406ff250,todo,,
+0x1406fed20,ported,f4_ai::packages::tree::saves::Remembered::of,crates/f4-oracle/tests/package_tree/main.rs::procedures_have_the_same_names_in_saves
+0x1406fedc0,ported,f4_ai::packages::tree::saves::Remembered::goes_on_after_loading,crates/f4-oracle/tests/package_tree/main.rs::procedures_have_the_same_names_in_saves
+0x1406fedf0,ported,f4_ai::packages::tree::live::loading::Rest::settle,crates/f4-oracle/tests/procedures_live/loading.rs::people_who_rest_are_loaded_alike
+0x1406ff200,ported,f4_ai::packages::tree::live::rest::Rest::new,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1406ff250,ported,f4_ai::packages::tree::live::loading::whereabouts_at_rest,crates/f4-oracle/tests/procedures_live/loading.rs::people_who_rest_are_loaded_alike
 0x1406ff450,todo,,
-0x1406ff460,todo,,
-0x1406ff4f0,todo,,
+0x1406ff460,ported,f4_ai::packages::tree::live::rest::Rest::go_on,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1406ff4f0,dropped,,registers the class or its names for a factory; enums take their place
 0x1406ff620,ported,f4_forms::package::Procedure,
 0x1406ff630,todo,,
-0x1406ff640,todo,,
-0x1406ff6e0,todo,,
-0x1406ff710,todo,,
-0x1406ffb30,todo,,
-0x1406ffb80,todo,,
+0x1406ff640,ported,f4_ai::packages::tree::saves::Remembered::of,crates/f4-oracle/tests/package_tree/main.rs::procedures_have_the_same_names_in_saves
+0x1406ff6e0,ported,f4_ai::packages::tree::saves::Remembered::goes_on_after_loading,crates/f4-oracle/tests/package_tree/main.rs::procedures_have_the_same_names_in_saves
+0x1406ff710,ported,f4_ai::packages::tree::live::loading::Rest::settle,crates/f4-oracle/tests/procedures_live/loading.rs::people_who_rest_are_loaded_alike
+0x1406ffb30,ported,f4_ai::packages::tree::live::rest::Rest::new,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1406ffb80,ported,f4_ai::packages::tree::live::loading::whereabouts_at_rest,crates/f4-oracle/tests/procedures_live/loading.rs::people_who_rest_are_loaded_alike
 0x1406ffbd0,todo,,
-0x1406ffbe0,todo,,
-0x1406ffc70,todo,,
-0x1406ffda0,todo,,
-0x1406ffdd0,todo,,
-0x1406ffe80,todo,,
-0x1406fff20,todo,,
-0x1406fffa0,todo,,
-0x140700000,todo,,
-0x140700050,todo,,
-0x1407000e0,todo,,
-0x140700150,todo,,
-0x140700260,todo,,
-0x1407003c0,todo,,
-0x1407003d0,todo,,
-0x1407007c0,todo,,
-0x140700c00,todo,,
+0x1406ffbe0,ported,f4_ai::packages::tree::live::rest::Rest::go_on,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1406ffc70,dropped,,registers the class or its names for a factory; enums take their place
+0x1406ffda0,ported,f4_ai::packages::tree::live::rest::Rest::new,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1406ffdd0,ported,f4_ai::packages::tree::live::rest::Rest::new,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406ffe80,ported,f4_ai::packages::tree::live::rest::Rest::new,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x1406fff20,ported,f4_ai::packages::tree::live::saves::Rest::finish_loading,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1406fffa0,ported,f4_ai::packages::tree::live::rest::Rest::follow,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
+0x140700000,generated,,
+0x140700050,generated,,
+0x1407000e0,ported,f4_ai::packages::tree::live::rest::Rest::go_on,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x140700150,ported,f4_ai::packages::tree::live::saves::Rest::save,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x140700260,ported,f4_ai::packages::tree::live::saves::Rest::load,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1407003c0,ported,f4_ai::packages::tree::live::saves::Rest::finish_loading,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1407003d0,ported,f4_ai::packages::tree::live::rest::Rest::go_on_nearby,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x1407007c0,ported,f4_ai::packages::tree::live::rest::Rest::go_on_far_away,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
+0x140700c00,ported,f4_ai::packages::tree::live::rest::Rest::use_furniture,crates/f4-oracle/tests/procedures_live/resting.rs::people_sit_and_sleep_alike
 0x140701000,dropped,,nothing in the executable refers to it
 0x140701030,dropped,,nothing in the executable refers to it
 0x140701050,dropped,,nothing in the executable refers to it
@@ -4289,14 +4289,14 @@ address,status,rust_path,note
 0x140701b30,generated,,
 0x140701b80,generated,,
 0x140701bd0,generated,,
-0x140701c30,todo,,
+0x140701c30,generated,,
 0x140701cc0,generated,,
 0x140701d30,generated,,
 0x140701dd0,generated,,
 0x140701e70,merged,,0x140011910
 0x140701e90,merged,,0x140011910
-0x140701eb0,todo,,
-0x140701ed0,todo,,
+0x140701eb0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
+0x140701ed0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x140701ef0,todo,,
 0x140701f10,todo,,
 0x140701f30,todo,,
@@ -4488,25 +4488,25 @@ address,status,rust_path,note
 0x140709450,dropped,,nothing in the executable refers to it
 0x1407094a0,dropped,,nothing in the executable refers to it
 0x1407094f0,ported,f4_forms::package::Procedure,
-0x140709500,todo,,
-0x1407095d0,todo,,
-0x140709620,todo,,
-0x140709700,todo,,
-0x140709830,todo,,
-0x1407098a0,todo,,
+0x140709500,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::default,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x1407095d0,ported,f4_ai::packages::tree::live::loading::Whereabouts,crates/f4-oracle/tests/procedures_live/loading.rs::people_at_idle_markers_are_loaded_alike
+0x140709620,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::go_on,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x140709700,dropped,,registers the class or its names for a factory; enums take their place
+0x140709830,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::default,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x1407098a0,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::new,crates/f4-oracle/tests/procedures_live/sandbox.rs::people_spend_their_time_alike
 0x140709910,dropped,,nothing in the executable refers to it
-0x140709980,todo,,
-0x140709a10,todo,,
-0x140709a60,todo,,
-0x140709a70,todo,,
-0x140709b90,todo,,
-0x140709d00,todo,,
-0x140709e40,todo,,
-0x140709e50,todo,,
-0x14070a020,todo,,
-0x14070a300,todo,,
-0x14070a580,todo,,
-0x14070a680,todo,,
+0x140709980,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::spend_time,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x140709a10,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::stop,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x140709a60,dropped,,empty
+0x140709a70,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::renew_idle,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x140709b90,ported,f4_ai::packages::tree::live::saves::AtMarker::save,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x140709d00,ported,f4_ai::packages::tree::live::saves::AtMarker::load,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x140709e40,dropped,,"links are numbers of forms, so nothing has to be looked up after loading"
+0x140709e50,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::go_on_nearby,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x14070a020,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::go_on_far_away,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x14070a300,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::walk,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x14070a580,ported,f4_ai::packages::tree::live::idle_marker::hurry,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x14070a680,ported,f4_ai::packages::tree::live::idle_marker::AtMarker::stay,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
 0x14070aaa0,dropped,,nothing in the executable refers to it
 0x14070aad0,dropped,,nothing in the executable refers to it
 0x14070aaf0,dropped,,nothing in the executable refers to it
@@ -4534,15 +4534,15 @@ address,status,rust_path,note
 0x14070b320,generated,,
 0x14070b370,generated,,
 0x14070b3c0,generated,,
-0x14070b420,todo,,
-0x14070b4d0,todo,,
-0x14070b530,todo,,
+0x14070b420,generated,,
+0x14070b4d0,ported,f4_navigation::walk::angles::wrapped,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
+0x14070b530,ported,f4_navigation::walk::angles::wrapped,crates/f4-oracle/tests/procedures_live/resting.rs::people_use_idle_markers_alike
 0x14070b5a0,dropped,,nothing in the executable refers to it
 0x14070b5e0,generated,,
 0x14070b680,merged,,0x140011910
 0x14070b6a0,generated,,
 0x14070b6b0,dropped,,nothing in the executable refers to it
-0x14070b6c0,todo,,
+0x14070b6c0,ported,f4_ai::packages::tree::needs::needed,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x14070b6e0,dropped,,nothing in the executable refers to it
 0x14070b720,dropped,,nothing in the executable refers to it
 0x14070b790,todo,,
@@ -5624,7 +5624,7 @@ address,status,rust_path,note
 0x1429a1c10,dropped,,nothing in the executable refers to it
 0x1429a1c30,generated,,
 0x1429a1c50,generated,,
-0x1429a1c70,todo,,
+0x1429a1c70,generated,,
 0x1429a1c90,dropped,,nothing in the executable refers to it
 0x1429a1cb0,dropped,,nothing in the executable refers to it
 0x1429a1cd0,dropped,,nothing in the executable refers to it
@@ -5632,7 +5632,7 @@ address,status,rust_path,note
 0x1429a1d10,dropped,,nothing in the executable refers to it
 0x1429a1d30,dropped,,nothing in the executable refers to it
 0x1429a1d50,dropped,,nothing in the executable refers to it
-0x1429a1d70,todo,,
+0x1429a1d70,generated,,
 0x1429a1d90,generated,,
 0x1429a1db0,generated,,
 0x1429a1dd0,generated,,

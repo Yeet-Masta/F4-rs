@@ -2,7 +2,6 @@
 
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
-use f4_physics::Shape;
 use f4_scene::collision;
 use glam::{Quat, Vec3};
 
@@ -131,16 +130,9 @@ fn rods_hold_as_in_the_game() {
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn joints_hold_what_touches_as_in_the_game() {
-    /// Of these shapes, a file says all that contacts need.
-    fn is_simple(shape: &Shape) -> bool {
-        matches!(shape, Shape::Sphere { .. } | Shape::Convex { .. })
-    }
     const MOST_BODIES: usize = 4;
 
-    let fits = |sample: &Sample| {
-        let bodies = collision::system(&sample.data).unwrap().bodies;
-        bodies.len() <= MOST_BODIES && bodies.iter().all(|body| is_simple(&body.shape))
-    };
+    let fits = |sample: &Sample| collision::system(&sample.data).unwrap().bodies.len() <= MOST_BODIES;
     let game = game();
     let mut random = Random::new(31);
     let mut differences = Differences::default();

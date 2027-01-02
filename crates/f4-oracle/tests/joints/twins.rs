@@ -14,7 +14,6 @@ use glam::{Mat3, Quat, Vec3};
 use slotmap::Key;
 
 use crate::{
-    files::{self, Known},
     original::{Collision, Columns, Number, World, vector},
     samples::Sample,
 };
@@ -145,10 +144,6 @@ impl<'a> Twins<'a> {
         let mut twins = Self::start(game, &ours, Collision::load(game, &sample.data), rotation, true);
         for body in twins.bodies() {
             twins.ours.change(body, Change::Filter(Filter::default()));
-        }
-        let known = Known::read(&sample.data);
-        for (&place, corners) in known.corners() {
-            twins.ours.contacts_mut().know_corners(files::shape(&ours, place), corners.clone());
         }
         twins
     }

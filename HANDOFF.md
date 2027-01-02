@@ -277,7 +277,7 @@ Each has a default so that work never waits. **Tell the owner which default you 
 | Question | Default | Alternative and why it is not the default |
 |---|---|---|
 | **Havok** (29,973 functions, 18,178 of them reachable; source mentions `hk_2014.1.0-r1`) | Decided (the owner, 1 January 2027): write in Rust what the owner's files and the game use, in the steps of section 7: file loading, animation, behaviour graphs, collision, solver, and cloth last. Put it behind a `Physics` trait | `rapier3d` 0.36 may stand in behind that trait until the solver is there. It cannot read the game's baked collision |
-| **Scaleform** (27,087 functions, 18,532 of them reachable; runs the `.swf` menus) | Decided (the owner, 1 January 2027): **a Flash player runs the menus**, because mods that replace menus or add some have to work. Which one is open: [Ruffle](https://github.com/ruffle-rs/ruffle), extended by what Scaleform has beyond Flash, if an experiment shows that it can run the game's menus and those of mods; otherwise a port. The experiment takes three sessions at most, needs nothing from M5 to M7, and compares with the game's own player (oracle C) | Ruffle is not on crates.io; pin a git commit. Scaleform's own ActionScript extensions are the risk. **If Ruffle wins, the expat, PCRE and libpng rows above are not needed**. Menus written in Rust instead were considered and refused: mods with Flash menus of their own would stop working |
+| **Scaleform** (27,087 functions, 18,532 of them reachable; runs the `.swf` menus) | Decided (the owner, 1 January 2027): **a Flash player runs the menus**, because mods that replace menus or add some have to work. It is [Ruffle](https://github.com/ruffle-rs/ruffle), in [our fork](https://github.com/Yeet-Masta/ruffle) with what Scaleform has beyond Flash, and `f4-flash` has it in the workspace. Results are compared with the game's own player (oracle C) | The fork is pinned to a git commit. Scaleform's own ActionScript extensions are the risk. **The expat, PCRE and libpng rows above are not needed.** Menus written in Rust instead were considered and refused: mods with Flash menus of their own would stop working |
 | **Renderer** | Decided: `wgpu`, with the game's shaders translated when the program runs (`DECISIONS.md`) | Direct3D 11 would tie the program to Windows |
 | **Umbra** (954 functions, occlusion culling) | Port the reader and query. Until then, draw without culling | No crate found that reads its baked data |
 | **Audio** | `cpal` for output and a mixer of our own, as the program has to run on Linux without Proton. The mixer is not tried yet. `oxideav-wma` decodes the game's sounds, see `notes/1-sound.md` | XAudio2 exists only on Windows |
@@ -475,7 +475,8 @@ Nightly is the project's compiler, but each `#![feature]` still needs a reason a
 | `f4-world` | Cells, references, streaming, sky, water, weather | `shared/misc`, `shared/sky`, `shared/water`, `shared/extradata` |
 | `f4-ai` | Processes, packages, combat, movement | `game/ai`, `shared/ai` |
 | `f4-gameplay` | Magic, quests, dialogue, inventory, script bindings | `game/magic`, `game/dialogue`, `game/script` |
-| `f4-ui` | Menus, HUD, Pip-Boy, Flash player | `game/interface`, `bsmenu`, `Scaleform` |
+| `f4-flash` | Runs Flash movies in our Ruffle. Above `f4-ui`, beside `f4-render` | `Scaleform` |
+| `f4-ui` | Menus, HUD, Pip-Boy | `game/interface`, `bsmenu` |
 | `f4-audio`, `f4-platform` | Sound; window, input, files | `bsaudio`, `bsmusic`; `bssystem`, `bsdevices`, `bsplatform` |
 | `f4-save` | Save and load of the running game | `game/savegame` |
 | `f4-game` | The executable and main loop | `game/misc` |
