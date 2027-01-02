@@ -47,10 +47,10 @@ impl<'a> Appearance<'a> {
     }
 }
 
-type Found<'a> = (&'a Model, Option<Link<MaterialSwap>>, Option<f32>);
+pub(crate) type Found<'a> = (&'a Model, Option<Link<MaterialSwap>>, Option<f32>);
 
 /// The model of a form, unless only editors show it.
-fn model(id: FormId, forms: &Forms) -> Option<Found<'_>> {
+pub(crate) fn model(id: FormId, forms: &Forms) -> Option<Found<'_>> {
     /// Flag of the records of such forms.
     const IS_MARKER: u32 = 0x80_0000;
     const MARKER: &str = "EditorMarker.NIF";

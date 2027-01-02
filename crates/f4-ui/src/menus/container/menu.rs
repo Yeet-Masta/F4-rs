@@ -5,7 +5,10 @@ use f4_forms::FormId;
 use f4_platform::input::controls::Context;
 use f4_world::{Message, MessageKind, Payload};
 
-use super::{Deed, Ending, EquipCheck, Exchange, Host, Load, Mode, Purse, Side, Transfer, View, Visit, Wish};
+use super::{
+    Deed, Ending, EquipCheck, Exchange, Host, Load, Mode, Purse, Side, Transfer, View, Visit, Wish,
+    colors::{Colors, OWN, SHARED},
+};
 use crate::{
     items::{
         Object, Thing,
@@ -15,19 +18,19 @@ use crate::{
     },
     menu::{Action, Depth, Features, Menu, MenuKind, Reach, Reaction, Surface},
     movie::{Object as MovieObject, Value},
-    objects::clear,
+    objects::{clear, color::Colored},
 };
 
 /// The name of the menu, and of its movie.
 const MENU: &str = "ContainerMenu";
 /// The path to what the menu is in the movie.
-const ROOT: &str = "root1.FilterHolder_mc.Menu_mc";
+pub(in crate::menus) const ROOT: &str = "root1.FilterHolder_mc.Menu_mc";
 /// Where the menu is drawn.
 const MODEL: &str = "Container3D";
 /// The menu that makes the edges of the picture darker.
-const VIGNETTE: &str = "VignetteMenu";
+pub(in crate::menus) const VIGNETTE: &str = "VignetteMenu";
 /// The menu that shows a single thing.
-const EXAMINE: &str = "ExamineMenu";
+pub(in crate::menus) const EXAMINE: &str = "ExamineMenu";
 
 /// The game's half of `ContainerMenu`.
 #[derive(Debug)]
@@ -44,26 +47,28 @@ pub struct ContainerMenu {
     /// Whether the movie still shows how the menu opens.
     is_appearing: bool,
     inspecting: Inspecting,
+    colors: Colors,
 }
 
+/// A list, and how the player wants it.
 #[derive(Debug, Default)]
-struct SortedList {
-    list: List,
-    sorting: Sorting,
+pub(in crate::menus) struct SortedList {
+    pub(in crate::menus) list: List,
+    pub(in crate::menus) sorting: Sorting,
     /// Whether things moved, so that the list has to be made anew.
-    is_old: bool,
+    pub(in crate::menus) is_old: bool,
 }
 
 /// How a list is sorted. Each tab has its own way.
 #[derive(Debug, Default)]
-struct Sorting {
-    tab: usize,
+pub(in crate::menus) struct Sorting {
+    pub(in crate::menus) tab: usize,
     by: [SortBy; Self::TABS.len()],
 }
 
 /// Whether the player looks at a single thing in another menu.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Inspecting {
+pub(in crate::menus) enum Inspecting {
     #[default]
     No,
     /// The other menu is about to open.
@@ -74,6 +79,14 @@ enum Inspecting {
 
 /// How the menu is registered.
 pub fn kind<E: Host + 'static>() -> MenuKind<E> {
+    kind_with_lists(MENU, |_| Box::new(ContainerMenu::default()))
+}
+
+/// How a menu is registered that shows what the player and somebody else have.
+pub(in crate::menus) fn kind_with_lists<E>(
+    name: &'static str,
+    open: impl Fn(&mut E) -> Box<dyn Menu<E>> + Send + Sync + 'static,
+) -> MenuKind<E> {
     const FUNCTIONS: [&str; 17] = [
         "PlaySound",
         "transferItem",
@@ -100,14 +113,13 @@ pub fn kind<E: Host + 'static>() -> MenuKind<E> {
         | Features::SHOWS_ITEMS
         | Features::DRAWS_CURSOR
         | Features::WALKING_IS_DIRECTION;
-    let mut kind =
-        MenuKind::new(MENU, ROOT, Depth::Standard, features, FUNCTIONS, |_| Box::new(ContainerMenu::default()));
+    let mut kind = MenuKind::new(name, ROOT, Depth::Standard, features, FUNCTIONS, open);
     kind.behavior.keys = Some(Context::VirtualController);
     kind.behavior.surface = Surface::Model(Name::new(MODEL));
     kind
 }
 
-fn message(menu: &str, kind: MessageKind) -> Message {
+pub(in crate::menus) fn message(menu: &str, kind: MessageKind) -> Message {
     Message { menu: Name::new(menu), kind, payload: Payload::None }
 }
 
@@ -122,6 +134,7 @@ impl Default for ContainerMenu {
             waits_for_lid: false,
             is_appearing: true,
             inspecting: Inspecting::No,
+            colors: Colors::default(),
         }
     }
 }
@@ -131,11 +144,13 @@ impl Sorting {
     const TABS: [Pages; 8] =
         [Pages::all(), Pages::WEAPONS, Pages::APPAREL, Pages::AID, Pages::MISC, Pages::JUNK, Pages::MODS, Pages::AMMO];
 
-    fn by(&self) -> SortBy {
+    /// How the tab that is open is sorted.
+    pub(in crate::menus) fn by(&self) -> SortBy {
         self.by.get(self.tab).copied().unwrap_or_default()
     }
 
-    fn go_on(&mut self) {
+    /// Sorts that tab in the next way.
+    pub(in crate::menus) fn go_on(&mut self) {
         if let (Some(by), Some(pages)) = (self.by.get_mut(self.tab), Self::TABS.get(self.tab)) {
             *by = by.next(*pages);
         }
@@ -143,14 +158,14 @@ impl Sorting {
 }
 
 impl Side {
-    const BOTH: [Self; 2] = [Self::Player, Self::Container];
+    pub(in crate::menus) const BOTH: [Self; 2] = [Self::Player, Self::Container];
 
-    fn of_container(is_inside: bool) -> Self {
+    pub(in crate::menus) fn of_container(is_inside: bool) -> Self {
         if is_inside { Self::Container } else { Self::Player }
     }
 
     /// The array in the movie with the entries.
-    fn array(self) -> &'static str {
+    pub(in crate::menus) fn array(self) -> &'static str {
         match self {
             Self::Player => "playerListArray",
             Self::Container => "containerListArray",
@@ -213,6 +228,11 @@ impl ContainerMenu {
         }
     }
 
+    /// What the movie shows in colors of the game, for whoever draws it.
+    pub fn colored(&self) -> &[Colored] {
+        self.colors.colored()
+    }
+
     /// Calls a function of the movie.
     fn tell<E: Host>(&mut self, reach: &mut Reach<'_, E>, function: &str, arguments: &[Value]) {
         if let Some(root) = self.root.clone() {
@@ -255,7 +275,15 @@ impl ContainerMenu {
             host.teach("PickpocketingEntered");
             host.show_core();
         }
-        host.set_warning(matches!(self.mode, Mode::Steal | Mode::Pickpocket));
+        let warns = matches!(self.mode, Mode::Steal | Mode::Pickpocket);
+        host.set_warning(warns);
+        if let Some(root) = &self.root {
+            let game_colors = reach.engine.colors();
+            self.colors = Colors::paint(SHARED.iter().chain(&OWN), root, reach.movie, &game_colors);
+            if warns {
+                self.colors.warn(reach.movie, &game_colors);
+            }
+        }
         self.refresh_all(reach);
         self.show_junk(reach);
     }
@@ -539,6 +567,7 @@ impl ContainerMenu {
         let place = reach.movie.member(&root, "selectedIndex").integer();
         let Some(entry) = self.entry(side, place).cloned() else { return };
         self.set(reach, "visible", false.into());
+        self.colors.set_shaded(false, &[]);
         self.inspecting = Inspecting::Soon;
         reach.engine.inspect(side, &entry);
     }
@@ -547,6 +576,7 @@ impl ContainerMenu {
     fn end_inspecting<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         self.inspecting = Inspecting::No;
         self.set(reach, "visible", true.into());
+        self.colors.set_shaded(true, &[]);
         self.tell(reach, "onEndInspect", &[]);
     }
 }
@@ -682,7 +712,7 @@ impl<E: Host> Menu<E> for ContainerMenu {
 }
 
 /// Which list, and which tab of it, a movie wants to sort.
-fn tab(arguments: &[Value]) -> Option<(Side, usize)> {
+pub(in crate::menus) fn tab(arguments: &[Value]) -> Option<(Side, usize)> {
     let [is_inside, tab, ..] = arguments else { return None };
     Some((Side::of_container(is_inside.is_true()), tab.unsigned() as usize))
 }

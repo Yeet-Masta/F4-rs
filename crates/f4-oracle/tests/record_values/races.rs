@@ -17,9 +17,9 @@ use f4_oracle::{game::game, records::GameForm};
 use crate::{
     Special,
     actor_values::same_properties,
-    compare,
+    compare_records,
     conditions::{conditions, same_conditions},
-    field,
+    field, found,
     labels::{ATTACH_POINT, make_labels, same_keywords, same_places},
     map_entries,
     models::{same_model, same_path},
@@ -228,7 +228,7 @@ fn same_animations(ours: &Animations, theirs: &GameForm) {
     // Nothing to share with is nothing.
     game.shared.retain(|[_, other]| *other != 0);
     // The game reads this as a number of the first plugin.
-    let shared = ours.shared_with.map(|race| race.id.0 & 0xff_ffff);
+    let shared = ours.shared_with.map(found);
     assert_eq!(shared.map(|other| [id, other]).into_iter().collect::<Vec<_>>(), game.shared);
     let owner = if ours.are_for_other { shared.unwrap_or(0) } else { id };
     let lower = |mut set: AnimationSet| {
@@ -518,7 +518,7 @@ fn races_mean_the_same() {
     .as_chunks::<4>()
     .0
     .to_vec();
-    compare(&texts.iter().collect::<Vec<_>>(), &[], false, same_race);
+    compare_records(&texts.iter().collect::<Vec<_>>(), &[], false, same_race);
 
     let mut random = Random::new(1);
     let least = field(Tag(*b"PRPS"), &[0; 8]);

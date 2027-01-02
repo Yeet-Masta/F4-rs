@@ -17,9 +17,10 @@ use f4_forms::{
     Form, FormId, FormType, Forms,
     actor_value::ActorValue,
     combat::DamageType,
-    explosion::Explosion,
+    explosion::{Explosion, Hazard},
     global::Global,
     keyword::Keyword,
+    light::Light,
     load_order::{Found, LoadOrder, Plugin},
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     perk::Perk,
@@ -35,13 +36,15 @@ use f4_oracle::{
 use crate::made_up;
 
 /// The types of records that magic needs, in an order in which each only needs those before it.
-const TYPES: [Tag; 12] = [
+const TYPES: [Tag; 14] = [
     ActorValue::TAG,
     Keyword::TAG,
     Global::TAG,
     DamageType::TAG,
     Projectile::TAG,
     Explosion::TAG,
+    Light::TAG,
+    Hazard::TAG,
     MagicEffect::TAG,
     Spell::TAG,
     Enchantment::TAG,

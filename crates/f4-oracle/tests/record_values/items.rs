@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    Form, FormType,
+    Any, Form, FormType, Link,
     item::{Book, Content, Holotape, ItemSounds, Key, MiscItem, Teaches},
 };
 use f4_oracle::{game::game, records::GameForm};
@@ -48,7 +48,8 @@ fn items_mean_the_same() {
         same_item(&ours.item, theirs, 0xe8);
         let components = GameForm { address: theirs.get(0x158) };
         let components = if components.address == 0 { Vec::new() } else { components.array::<[u64; 2]>(0) };
-        let our_components: Vec<_> = ours.components.iter().map(|&(link, n)| [raw(Some(link)), n.into()]).collect();
+        let our_components: Vec<_> =
+            ours.components.iter().map(|&(link, n)| [u64::from(link.id.0), n.into()]).collect();
         assert_eq!(our_components, components.iter().map(|&[link, n]| [link, n as u32 as u64]).collect::<Vec<_>>());
         let order = GameForm { address: theirs.get(0x160) };
         assert_eq!(ours.component_order.is_empty(), order.address == 0);
@@ -88,15 +89,18 @@ fn items_mean_the_same() {
         assert_eq!(shown(&data.title), text(theirs, 0xc0));
         let ItemSounds { pick_up, put_down } = data.sounds;
         assert_eq!([raw(pick_up), raw(put_down)], theirs.get::<[u64; 2]>(0xe0));
-        // The game reads the last two as numbers of the first plugin.
+        // The game reads the last two as numbers of the first plugin. It never looks for their forms.
+        let number = |link: Option<Link<Any>>| link.map_or(0, |link| u64::from(link.id.0 & 0xff_ffff));
         let (kind, link, file) = match &data.content {
             Content::Sound(sound) => (0, raw(*sound), ""),
-            Content::Scene(scene) => (1, raw(*scene) & 0xff_ffff, ""),
+            Content::Scene(scene) => (1, number(*scene), ""),
             Content::Program(file) => (2, 0, &**file),
-            Content::Terminal(terminal) => (3, raw(*terminal) & 0xff_ffff, ""),
+            Content::Terminal(terminal) => (3, number(*terminal), ""),
             Content::Unknown(kind) => (*kind, 0, ""),
         };
-        assert_eq!((kind, link), (theirs.get(0x100), theirs.get(0xf8)));
+        let their_link = theirs.get::<u64>(0xf8);
+        let their_link = if matches!(kind, 1 | 3) { their_link & 0xff_ffff } else { their_link };
+        assert_eq!((kind, link), (theirs.get(0x100), their_link));
         assert!(file.eq_ignore_ascii_case(&text(theirs, 0xf0)), "{file}");
     };
     compare::<Holotape>(&texts, &[], false, same_holotape);

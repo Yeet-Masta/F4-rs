@@ -1046,8 +1046,8 @@ address,status,rust_path,note
 0x14009b940,todo,,
 0x14009b980,todo,,
 0x14009ba30,todo,,
-0x14009bae0,todo,,
-0x14009bb10,todo,,
+0x14009bae0,ported,f4_gameplay::inventory::trade::deals::Shop::invest,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
+0x14009bb10,ported,f4_gameplay::inventory::trade::deals::Shop::invest,crates/f4-oracle/tests/merchants/main.rs::offers_and_deals_are_the_same
 0x14009bbc0,todo,,
 0x14009bc50,todo,,
 0x14009bce0,todo,,
@@ -2414,8 +2414,8 @@ address,status,rust_path,note
 0x1400c9030,todo,,
 0x1400c90a0,ported,f4_save::extra::Override,crates/f4-oracle/tests/save_load.rs::a_no_is_not_a_yes
 0x1400c9100,ported,f4_save::extra::Override,crates/f4-oracle/tests/save_load.rs::a_no_is_not_a_yes
-0x1400c9150,todo,,
-0x1400c91a0,todo,,
+0x1400c9150,ported,f4_save::reference::ChangedReference,crates/f4-oracle/tests/merchants/saves.rs::saves_keep_what_is_invested
+0x1400c91a0,ported,f4_save::reference::ChangedReference,crates/f4-oracle/tests/merchants/saves.rs::saves_keep_what_is_invested
 0x1400c91c0,todo,,
 0x1400c9410,todo,,
 0x1400c9430,todo,,

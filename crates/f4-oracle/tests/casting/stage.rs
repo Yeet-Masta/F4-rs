@@ -22,9 +22,20 @@ use f4_gameplay::magic::{
 use f4_world::{ActorKey, Reference, ReferenceKey, References, events::Event};
 use glam::Vec3;
 
+use crate::body::{Around, Body};
+
+/// The number of the first hazard that can appear, and how many there are.
+pub const FIRST_HAZARD: u32 = 0xff00_1000;
+const HAZARDS: u32 = 2000;
+
 /// Something that magic did to somebody, or asked.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Did {
+    Pushed {
+        who: usize,
+        from: [f32; 3],
+        force: f32,
+    },
     Changed {
         who: usize,
         layer: u32,
@@ -78,10 +89,6 @@ pub enum Did {
     Noticed {
         who: usize,
         what: &'static str,
-    },
-    Worked {
-        what: &'static str,
-        seconds: f32,
     },
     Attacked {
         who: usize,
@@ -146,6 +153,12 @@ pub enum Did {
     /// Target, caster and number.
     Number([u32; 3], bool),
     Irradiated(u32, bool),
+    /// Something that only some kinds of effects do, to somebody or something, with numbers or their bits.
+    Deed {
+        what: &'static str,
+        who: usize,
+        data: Vec<u32>,
+    },
 }
 
 /// How somebody is.
@@ -171,8 +184,12 @@ pub struct Person {
     pub position: [f32; 3],
     /// What perks make of the cost of magic.
     pub cost_factor: f32,
+    /// What only some kinds of effects ask.
+    pub body: Body,
+    /// Whether this is no person, but some door.
+    pub is_thing: bool,
     /// What was added to values on each layer.
-    values: HashMap<FormId, [f32; 3]>,
+    pub values: HashMap<FormId, [f32; 3]>,
 }
 
 impl Person {
@@ -197,6 +214,8 @@ impl Person {
             casts: Vec::new(),
             position: [100.0 * index as f32, 0.0, 0.0],
             cost_factor: 1.0,
+            body: Body::default(),
+            is_thing: false,
             values: HashMap::new(),
         }
     }
@@ -209,6 +228,11 @@ impl Person {
     /// Gives a value this size, without anything that changes it for a time.
     pub fn set(&mut self, value: FormId, size: f32) {
         self.values.insert(value, [size - Self::recorded(value), 0.0, 0.0]);
+    }
+
+    /// What was added to a value on one layer.
+    pub fn modifier(&self, value: FormId, layer: usize) -> f32 {
+        self.values.get(&value).map_or(0.0, |layers| layers[layer])
     }
 
     pub fn value(&self, value: FormId, with_all: bool) -> f32 {
@@ -263,7 +287,12 @@ pub struct Stage {
     /// The effects of everybody and the rules for them, while somebody casts.
     pub effects: Vec<ActiveEffects>,
     pub rules: Option<&'static Rules<'static>>,
+    /// What only some kinds of effects ask.
+    pub around: Around,
 }
+
+/// An obstacle that only counts before held magic hits for the first time.
+pub const AT_FIRST: u32 = 101;
 
 /// How tall somebody is. Everybody differs, so that it shows whose height counts.
 pub fn height(person: usize) -> f32 {
@@ -278,7 +307,15 @@ impl Stage {
             references.actor(key).unwrap()
         };
         let keys = people.iter().map(key).collect();
-        Self { people, keys, perk: (1.0, 0.0), ..Self::default() }
+        let hazard = |number| references.add(Reference::object(FormId(FIRST_HAZARD + number))).unwrap();
+        let around = Around { hazards: (0..HAZARDS).map(hazard).collect(), ..Around::default() };
+        Self { around, people, keys, perk: (1.0, 0.0), ..Self::default() }
+    }
+
+    /// The number of somebody or of a hazard.
+    pub fn id_of(&self, who: ReferenceKey) -> FormId {
+        let hazard = self.around.hazards.iter().position(|&hazard| hazard == who);
+        hazard.map_or_else(|| self.people[self.index(who)].id, |number| FormId(FIRST_HAZARD + number as u32))
     }
 
     pub fn index(&self, who: ReferenceKey) -> usize {
@@ -348,7 +385,7 @@ impl Stage {
     }
 
     /// Lets something happen to the effects of somebody.
-    fn with_effects<R>(&mut self, who: usize, action: impl FnOnce(&mut Affected<'_, Self>) -> R) -> R {
+    pub fn with_effects<R>(&mut self, who: usize, action: impl FnOnce(&mut Affected<'_, Self>) -> R) -> R {
         let mut effects = mem::take(&mut self.effects[who]);
         let whose = self.keys[who].into();
         let rules = self.rules.expect("rules while somebody casts");
@@ -379,7 +416,11 @@ fn name(notice: Notice) -> Option<&'static str> {
 
 impl World for Stage {
     fn actor(&self, who: ReferenceKey) -> Option<ActorKey> {
-        self.keys.iter().copied().find(|&key| ReferenceKey::from(key) == who)
+        self.keys
+            .iter()
+            .zip(&self.people)
+            .find(|(key, _)| ReferenceKey::from(**key) == who)
+            .and_then(|(&key, person)| (!person.is_thing).then_some(key))
     }
 
     fn player(&self) -> Option<ActorKey> {
@@ -568,22 +609,6 @@ impl World for Stage {
             self.did.push(Did::Noticed { who: self.index(who), what });
         }
     }
-
-    fn accepts(&mut self, _: Archetype, _: ReferenceKey, _: &Hit) -> bool {
-        true
-    }
-
-    fn start(&mut self, _: &mut ActiveEffect) {
-        self.did.push(Did::Worked { what: "start", seconds: 0.0 });
-    }
-
-    fn go_on(&mut self, _: &mut ActiveEffect, seconds: f32) {
-        self.did.push(Did::Worked { what: "go on", seconds });
-    }
-
-    fn finish(&mut self, _: &mut ActiveEffect) {
-        self.did.push(Did::Worked { what: "finish", seconds: 0.0 });
-    }
 }
 
 impl Scene for Stage {
@@ -655,8 +680,8 @@ impl Scene for Stage {
         Vec::new()
     }
 
-    fn push(&mut self, _: ActorKey, _: Vec3, _: f32) {
-        panic!("the test has no explosions");
+    fn push(&mut self, who: ActorKey, from: Vec3, force: f32) {
+        self.did.push(Did::Pushed { who: self.index(who.into()), from: from.into(), force });
     }
 
     fn act(&mut self, who: ActorKey, hand: Hand, action: Action) -> bool {
@@ -682,8 +707,8 @@ impl Scene for Stage {
         self.did.push(Did::UsedUp { who: self.index(who.into()), source: hand as u32 });
     }
 
-    fn obstacle(&mut self, _: ActorKey, _: FormId, _: usize) -> Option<Obstacle> {
-        self.obstacle.map(Obstacle::Effect)
+    fn obstacle(&mut self, _: ActorKey, _: FormId, _: usize, goes_on: bool) -> Option<Obstacle> {
+        self.obstacle.filter(|&obstacle| !(goes_on && obstacle == AT_FIRST)).map(Obstacle::Effect)
     }
 
     fn hands_at_work(&self, who: ActorKey) -> Vec<Hand> {

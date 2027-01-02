@@ -10,7 +10,7 @@ use f4_oracle::records::GameForm;
 use crate::{
     Special,
     conditions::{conditions, same_conditions},
-    list, raw, shown, text,
+    linked, list, raw, shown, text,
 };
 
 pub const SPECIAL: Special = Special::NONE;
@@ -39,11 +39,15 @@ pub fn same_faction(ours: &Form<Faction>, theirs: &GameForm) {
         let links = [crime.jail, crime.waiting_place, crime.stolen_things, crime.prisoners_things].map(raw);
         assert_eq!(links, theirs.get::<[u64; 4]>(0x60));
         assert_eq!([raw(crime.group), raw(crime.jail_outfit)], theirs.get::<[u64; 2]>(0x80));
+        // The game replaces these values at once, and the port where it asks for them (`Fines::of`).
+        let has_own = !linked::is_linked() || *flags & Faction::USES_DEFAULT_FINES == 0;
         let values = &crime.values;
         assert_eq!([values.arrests, values.attacks_on_sight], theirs.get::<[u8; 2]>(0x90).map(|value| value != 0));
         let fines = [values.murder, values.assault, values.trespass, values.pickpocket];
-        assert_eq!((fines, values.escape), (theirs.get::<[u16; 4]>(0x92), theirs.get::<u16>(0xa0)));
-        assert_eq!(values.steal_factor.to_bits(), theirs.get::<u32>(0x9c));
+        if has_own {
+            assert_eq!((fines, values.escape), (theirs.get::<[u16; 4]>(0x92), theirs.get::<u16>(0xa0)));
+            assert_eq!(values.steal_factor.to_bits(), theirs.get::<u32>(0x9c));
+        }
 
         assert_eq!((vendor.hours, vendor.radius), (theirs.get::<[u16; 2]>(0xa8), theirs.get::<u32>(0xac)));
         let flags = [vendor.buys_stolen, vendor.list_is_exceptions, vendor.buys_owned];
