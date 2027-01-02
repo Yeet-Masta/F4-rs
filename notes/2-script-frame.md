@@ -95,5 +95,42 @@ Not fixed, as scripts can see it: if `PlayerMoveToAndWait` gets a name that does
 - `Scripts::begin_anew` against the game, as the original wants all its handlers of events for that. A plain test has it.
 - Turns beside each other on several threads, which the original has. Here they come one after the other.
 
-**Not from here:** `f4_script`'s plain test `a_reference_changes_what_its_base_says` fails now and then, also without this branch: names are spelled as another test wrote them first (`size`, `Size`).
+## Planted errors
 
+26, one at a time, in copies whose tests were green before. 25 were found at once, 24 of them by the tests against the game. One is found only by a plain test, as the made-up game has whole milliseconds: that spells and all else get different times. One was not found at first, that the time is over when exactly as much has passed as there is: `one_deed_is_done_however_long_it_takes` finds it now.
+
+They were in clocks (in menus and while frozen), turns, budgets, the order of the two places and of what is left over, room for 512, catching up, names and times of files, severities, hidden and long names of variables, functions that are called at once, and the player's journey.
+
+While the tests were written, they showed what reading had missed: that a function can end its own wait before it returns (`Call::done`), and that results of deeds belong into the same frame.
+
+## Ledger
+
+146 rows, 9 of `bsscript` and 137 of `game-script`, with one `cargo xtask mark -` in three columns: 71 `ported`, 62 `dropped`, 7 `generated`, 6 `crate`. They can be read from the ledger: all rows that this pull request changes.
+
+- **Dropped**: 43 that measure scripts; 11 that read a file piece by piece; loading all scripts at the start to save time (`ScriptArchiveOrder.txt`); counting errors for the reader of files; waiting for other threads; and three that do nothing.
+- **`2-script-saves` closes 21 more** of these files: freezing, and the format of deeds and callbacks. They are not touched here.
+
+These stay `todo` (104, without those 21):
+
+| Which | Who |
+|---|---|
+| `SaveGame`, `LoadGame` and their parts, `StartSaveLoad`, `EndSaveLoad`, `PreSave`, `Revert`, `DropAllRunningData` | `2-save-load`, once timers and deeds are there. `freeze`, `thaw` and `begin_anew` are the parts from here |
+| Things that go away, move, or get another number: `ForceReleaseObject`, `HandleChanged`, `HandleIDRemap`, `UnregisterForAllEvents`, and the events that call them | whoever has registrations (`2-script-timers`). The machine's part is `Machine::forget`, `move_scripts` and `stop_listening` |
+| `SetQuestStage`, `DispatchFragment`, tables of fragments | quests, with slice 4 of `notes/2-script-events.md` |
+| `CallGlobalFunctionLatent` and its three relatives, `LatentCallback`, `EventCallbackAdapter`, `BaseCallbackAdapter` | slice 3 of `notes/2-script-events.md`: functions that need the machine. `Host::finished` gets the results |
+| `SendEventToObjectAndRelated`, `SendEventToRelated` | They are `Event::also`, which nobody has compared with the game yet |
+| `DumpPersistenceInformationToLog`, `GetStackFrame`, `ReloadScripts`, `ConvertObjPathToName` | the console. Whether `ReloadPapyrusScript` is wanted is for the owner |
+| The name of a file before what is wrong with it: `PostCachedError` with a name, `FormatError` without a stack | the slice for `Surroundings::script` |
+| `Store::Open` | whoever implements `Surroundings::script`; `frame::file_of` has the path |
+| Who forgets whom they have noticed (`ForEachActorKnowledge`, `ForHighProcessArray`) | the AI |
+
+The functions of `BSLog` are in `bsmain`, which the brief does not give, and were not marked. `files_are_the_same` proves `BSLog::BSLog` (0x141cf37f0), `CycleLog` (0x141cf3990), `WriteEntry` (0x141cf3d20) and `MakeLogFilename` (0x141cf4060): they are `f4_gameplay::scripts::debug::logs::File::write` and `open`.
+
+## Slices that should follow
+
+1. Requests inside of `Machine::update`, so that events that functions cause run in the same frame.
+2. What each deed does, with `f4_save::scripts::Deed` as `Host::Deed`.
+3. Functions that need the machine: `CallFunction`, `GetPropertyValue`, `SetPropertyValue`, and `Utility.CallGlobalFunction`.
+4. The console commands that print what scripts do.
+
+For the skill, in "A function for scripts" of `recipes.md`: a function that puts something off uses `Later::put_off`; one that ends its own wait uses `Call::done`; one that only writes a line uses `Call::say`.
