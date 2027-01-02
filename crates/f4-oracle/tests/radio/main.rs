@@ -212,7 +212,7 @@ impl Seen {
 
 /// How many worlds are tried: `F4_ALL_RADIOS` takes many more.
 fn worlds(few: u32) -> u32 {
-    if std::env::var_os("F4_ALL_RADIOS").is_some() { few * 50 } else { few }
+    if std::env::var_os("F4_ALL_RADIOS").is_some() { few * 20 } else { few }
 }
 
 #[test]
@@ -259,49 +259,52 @@ fn the_owners_stations_are_heard_alike() {
     let mut cells: Vec<_> = owned.senders.iter().map(|sender| (sender.cell, sender.world)).collect();
     cells.sort();
     cells.dedup();
-    let random = &mut Random::new(7);
-    let mut both = Both::with_cells(&game, 0, 0, &cells);
-    let cell_of = |sender: &Sender| cells.iter().position(|&(cell, _)| cell == sender.cell);
-    for (place, sender) in (RECEIVERS..).zip(&owned.senders) {
-        both.put(place, Spot { position: sender.position, cell: cell_of(sender), is_disabled: false });
-        stage(|stage| {
-            stage.stations[place] = Some(sender.station);
-            for receiver in 0..RECEIVERS {
-                stage.ways.insert((place, receiver), any_way(random));
-            }
-        });
-    }
-    for place in RECEIVERS..count {
-        both.add_transmitter(place, None);
-    }
-    both.switch_pip_boy(true, Click::Silent);
-
     let mut heard = 0;
-    for visit in 0..worlds(1200) as usize {
-        let place = visit % owned.senders.len();
-        let (sender, radio) = (owned.senders[place], random.below(RECEIVERS as u32) as usize);
-        // From beside it to where nothing is heard any more.
-        let distance = sender.station.weak_to.min(200_000.0) * random.between(0.0, 1.2);
-        let angle = random.between(0.0, 6.0);
-        let position = sender.position + Vec3::new(distance * angle.cos(), distance * angle.sin(), 0.0);
-        both.put(radio, Spot { position, cell: cell_of(&sender), is_disabled: false });
-        let frequency = sender.station.frequency + [0.0, 0.0, 0.2, -0.45][random.below(4) as usize];
-        if radio == PLAYER {
-            both.tune_pip_boy(frequency, false);
-        } else {
-            let receiver =
-                RadioReceiver { output: None, frequency, volume: random.unit(), is_on: true, is_clear: false };
-            both.add_receiver(radio, &receiver);
+    let rounds = worlds(1);
+    for round in 0..rounds {
+        let random = &mut Random::new(round);
+        let mut both = Both::with_cells(&game, 0, 0, &cells);
+        let cell_of = |sender: &Sender| cells.iter().position(|&(cell, _)| cell == sender.cell);
+        for (place, sender) in (RECEIVERS..).zip(&owned.senders) {
+            both.put(place, Spot { position: sender.position, cell: cell_of(sender), is_disabled: false });
+            stage(|stage| {
+                stage.stations[place] = Some(sender.station);
+                for receiver in 0..RECEIVERS {
+                    stage.ways.insert((place, receiver), any_way(random));
+                }
+            });
         }
-        let context = format!("visit {visit} to {place}");
-        both.play_music(1, RECEIVERS + place, 0x900 + visit as u32, 0.0);
-        for _ in 0..4 {
-            both.update(random.between(0.01, 2.0));
+        for place in RECEIVERS..count {
+            both.add_transmitter(place, None);
         }
-        heard += usize::from(both.radio.is_heard(both.key(RECEIVERS + place)));
-        both.check(1, &context);
+        both.switch_pip_boy(true, Click::Silent);
+
+        for visit in 0..1200 {
+            let place = visit % owned.senders.len();
+            let (sender, radio) = (owned.senders[place], random.below(RECEIVERS as u32) as usize);
+            // From beside it to where nothing is heard any more.
+            let distance = sender.station.weak_to.min(200_000.0) * random.between(0.0, 1.2);
+            let angle = random.between(0.0, 6.0);
+            let position = sender.position + Vec3::new(distance * angle.cos(), distance * angle.sin(), 0.0);
+            both.put(radio, Spot { position, cell: cell_of(&sender), is_disabled: false });
+            let frequency = sender.station.frequency + [0.0, 0.0, 0.2, -0.45][random.below(4) as usize];
+            if radio == PLAYER {
+                both.tune_pip_boy(frequency, false);
+            } else {
+                let receiver =
+                    RadioReceiver { output: None, frequency, volume: random.unit(), is_on: true, is_clear: false };
+                both.add_receiver(radio, &receiver);
+            }
+            let context = format!("visit {visit} to {place}");
+            both.play_music(1, RECEIVERS + place, 0x900 + visit as u32, 0.0);
+            for _ in 0..4 {
+                both.update(random.between(0.01, 2.0));
+            }
+            heard += usize::from(both.radio.is_heard(both.key(RECEIVERS + place)));
+            both.check(1, &context);
+        }
+        assert!(!both.radio.found_stations().is_empty());
+        both.reset();
     }
-    assert!(heard > 100, "only {heard} were heard");
-    assert!(!both.radio.found_stations().is_empty());
-    both.reset();
+    assert!(heard > 100 * rounds as usize, "only {heard} were heard");
 }

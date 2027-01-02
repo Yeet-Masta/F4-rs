@@ -380,16 +380,23 @@ struct Theirs {
 }
 
 impl Theirs {
-    fn new(action: Object, scene: u32, content: &scene::Radio) -> Self {
+    fn new(action: Object, scene: u32, flags: u32, content: &scene::Radio) -> Self {
         let object = |number: u32| if number == 0 { 0 } else { form(number) };
         // The record has numbers that depend on its plugin. `record_values` compares how they are read.
         write(action, 0x20, content.line.topic.map_or(0, |topic| topic_form(topic.id.0)));
         write(action, 0x28, object(number(content.sound)));
         write(action, 0x30, object(number(content.output)));
         write(action, 0x38, object(number(content.line.occasion)));
-        let holder = blank();
+        write(action, FLAGS, flags);
+        write(action, STATE, 0_u8);
+        static HOLDER: OnceLock<Object> = OnceLock::new();
+        let holder = *HOLDER.get_or_init(|| {
+            let holder = blank();
+            // Its quest, of which nothing is asked but who an alias is.
+            write(holder, 0xa8, blank());
+            holder
+        });
         write(holder, NUMBER, scene);
-        write(holder, 0xa8, blank());
         Self { action, scene: holder }
     }
 
@@ -463,12 +470,8 @@ fn read_scene(game: &Game, record: &SceneRecord) -> Vec<Object> {
     unsafe { scene.array(0x90) }
 }
 
-/// Plays all programs of the owner one after another, on a clock of several days, while radios are turned on and off.
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn programs_of_the_owner_go_on_in_the_same_way() {
-    let owned = owned();
-    let mut game = prepare(COUNT, SPEAKER);
+/// Lets others talk in the game as above.
+fn replace_talk(game: &mut Game) {
     for (address, stand_in) in [
         (0x1_405d_cf60, alias as *const c_void),
         (0x1_407f_a8e0, choose as *const c_void),
@@ -487,91 +490,120 @@ fn programs_of_the_owner_go_on_in_the_same_way() {
         // SAFETY: the signatures are those of the originals, and no other test of this program calls these.
         unsafe { game.replace(address, stand_in) };
     }
-    let mut both = Both::new(&game, 0, 0);
-    let nearby = Spot { position: Vec3::ONE, cell: Some(2), is_disabled: false };
-    for place in 0..COUNT {
-        both.put(place, nearby);
-    }
-    let station =
-        Station { frequency: 95.0, weak_from: 100.0, weak_to: 200.0, is_everywhere: true, is_repeater: false };
-    stage(|stage| stage.stations[SPEAKER] = Some(station));
-    both.add_transmitter(SPEAKER, None);
-    both.tune_pip_boy(95.0, false);
-
-    let random = &mut Random::new(3);
-    let mut stand = Stand { both: &mut both, voices: Ours::default(), speaker: Some(SPEAKER), was_heard: false };
-    let (mut clock, mut count, mut finished) = (0.0_f64, 0, 0);
-    let mut scenes: Vec<_> = owned.scenes.values().collect();
-    scenes.sort_by_key(|scene| scene.id);
-    let rounds = worlds(6) as usize;
-    for record in std::iter::repeat_n(&scenes, rounds).flatten() {
-        let scene = owned.forms.get(Link::<Scene>::new(record.id)).unwrap();
-        if !scene.data.actions.iter().any(|action| matches!(action.kind, ActionKind::Radio(_))) {
-            continue;
-        }
-        let theirs = read_scene(&game, record);
-        for (action, theirs) in scene.data.actions.iter().zip(theirs) {
-            let mut action = action.clone();
-            let ActionKind::Radio(content) = &mut action.kind else { continue };
-            count += 1;
-            if random.below(6) == 0 {
-                // Something is said in several parts with music of their own, while other music plays.
-                content.line.topic = Some(Link::new(FormId(7 * (0x1_0000 + random.below(40)))));
-                content.sound = Some(Link::new(FormId(0x840 + random.below(20))));
-            }
-            let theirs = Theirs::new(theirs, record.id.0, content);
-            write(theirs.scene, 0xb8, if stand.was_heard { WAS_HEARD } else { 0 });
-            // Hardly any have all that is possible, such as holotapes or nobody who speaks.
-            stand.speaker = [Some(SPEAKER), Some(SPEAKER), Some(SPEAKER), Some(PLAYER), None][random.below(5) as usize];
-            if random.below(6) == 0 {
-                action.flags ^= BY_OCCASION;
-                write(theirs.action, FLAGS, action.flags);
-            }
-            let speaker = stand.speaker.map_or(0, |speaker| stand.both.object(speaker));
-            *NOW.lock().unwrap() = [speaker, theirs.scene, theirs.action];
-            (stand.voices.saying, *SAYING.lock().unwrap()) = (None, None);
-            let context = format!("scene {}, action {}", record.id, action.number);
-
-            let mut ours = Broadcast::default();
-            let mut progress = stand.step(&mut ours, &theirs, &action, None, &format!("{context}, start"));
-            for frame in 0..60 {
-                if progress == Progress::IsOver {
-                    finished += 1;
-                    break;
-                }
-                let context = format!("{context}, frame {frame}");
-                match random.below(12) {
-                    0 | 1 => stand.both.switch_pip_boy(random.below(3) != 0, Click::Silent),
-                    2 => stand.both.pause(random.below(4) == 0),
-                    3 => *IS_TAPE_THERE.lock().unwrap() = random.below(3) == 0,
-                    4 => {
-                        let is_disabled = random.below(4) == 0;
-                        stand.voices.gone = is_disabled.then(|| stand.both.key(SPEAKER));
-                        stand.both.put(SPEAKER, Spot { is_disabled, ..nearby });
-                    }
-                    _ => {}
-                }
-                let seconds = [0.016, 0.6, 7.0, 45.0][random.below(4) as usize];
-                clock += f64::from(seconds);
-                stand.both.update(seconds);
-                progress = stand.step(&mut ours, &theirs, &action, Some(seconds), &context);
-                stand.both.check(0, &context);
-            }
-            let key = stand.speaker.map(|speaker| stand.both.key(speaker));
-            stand.end(&mut ours, &theirs, &action, key, &context);
-        }
-    }
-    *IS_TAPE_THERE.lock().unwrap() = false;
-    stand.both.reset();
-    let sought = |sound: &&Made| sound.events.iter().any(|event| matches!(event, Event::Seek(_)));
-    let sought = both.speakers.made.iter().filter(sought).count();
-    assert!(
-        count > 500 * rounds && finished * 2 > count && clock > 86_400.0 && sought > 30,
-        "{count} actions, {finished} finished, {clock} seconds, {sought} times in the middle"
-    );
 }
 
+/// How much was played.
+#[derive(Debug, Default)]
+struct Played {
+    actions: usize,
+    finished: usize,
+    seconds: f64,
+    /// How often music began in the middle.
+    sought: usize,
+}
+
+/// Plays all programs of the owner one after another, on a clock of several days, while radios are turned on and off.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn programs_of_the_owner_go_on_in_the_same_way() {
+    let owned = owned();
+    let mut game = prepare(COUNT, SPEAKER);
+    replace_talk(&mut game);
+    let mut scenes: Vec<_> = owned.scenes.values().collect();
+    scenes.sort_by_key(|scene| scene.id);
+    let mut actions = Vec::new();
+    for record in scenes {
+        let scene = owned.forms.get(Link::<Scene>::new(record.id)).unwrap();
+        if scene.data.actions.iter().any(|action| matches!(action.kind, ActionKind::Radio(_))) {
+            let pairs = scene.data.actions.iter().zip(read_scene(&game, record));
+            actions.extend(pairs.map(|(ours, theirs)| (record.id, ours, theirs)));
+        }
+    }
+    actions.retain(|(_, action, _)| matches!(action.kind, ActionKind::Radio(_)));
+
+    let rounds = worlds(6);
+    let mut played = Played::default();
+    for round in 0..rounds {
+        let random = &mut Random::new(round);
+        let mut both = Both::new(&game, 0, 0);
+        for place in 0..COUNT {
+            both.put(place, NEARBY);
+        }
+        stage(|stage| stage.stations[SPEAKER] = Some(STATION));
+        both.add_transmitter(SPEAKER, None);
+        both.tune_pip_boy(95.0, false);
+        let mut stand = Stand { both: &mut both, voices: Ours::default(), speaker: None, was_heard: false };
+        for (scene, action, theirs) in &actions {
+            stand.play(*scene, action, *theirs, random, &mut played);
+        }
+        *IS_TAPE_THERE.lock().unwrap() = false;
+        both.reset();
+        let sought = |sound: &&Made| sound.events.iter().any(|event| matches!(event, Event::Seek(_)));
+        played.sought += both.speakers.made.iter().filter(sought).count();
+    }
+    let Played { actions, finished, seconds, sought } = played;
+    let is_enough = actions > 500 * rounds as usize && finished * 2 > actions && seconds > 86_400.0 && sought > 30;
+    assert!(is_enough, "{played:?}");
+}
+
+const NEARBY: Spot = Spot { position: Vec3::ONE, cell: Some(2), is_disabled: false };
+const STATION: Station =
+    Station { frequency: 95.0, weak_from: 100.0, weak_to: 200.0, is_everywhere: true, is_repeater: false };
+
 impl Stand<'_, '_> {
+    /// Plays an action to its end, or for some time.
+    fn play(&mut self, scene: FormId, action: &Action, theirs: Object, random: &mut Random, played: &mut Played) {
+        let mut action = action.clone();
+        let flags = action.flags;
+        let ActionKind::Radio(content) = &mut action.kind else { unreachable!() };
+        played.actions += 1;
+        if random.below(6) == 0 {
+            // Something is said in several parts with music of their own, while other music plays.
+            content.line.topic = Some(Link::new(FormId(7 * (0x1_0000 + random.below(40)))));
+            content.sound = Some(Link::new(FormId(0x840 + random.below(20))));
+        }
+        let theirs = Theirs::new(theirs, scene.0, flags, content);
+        write(theirs.scene, 0xb8, if self.was_heard { WAS_HEARD } else { 0 });
+        // Hardly any have all that is possible, such as holotapes or nobody who speaks.
+        self.speaker = [Some(SPEAKER), Some(SPEAKER), Some(SPEAKER), Some(PLAYER), None][random.below(5) as usize];
+        if random.below(6) == 0 {
+            action.flags ^= BY_OCCASION;
+            write(theirs.action, FLAGS, action.flags);
+        }
+        let speaker = self.speaker.map_or(0, |speaker| self.both.object(speaker));
+        *NOW.lock().unwrap() = [speaker, theirs.scene, theirs.action];
+        (self.voices.saying, *SAYING.lock().unwrap()) = (None, None);
+        let context = format!("scene {}, action {}", scene, action.number);
+
+        let mut ours = Broadcast::default();
+        let mut progress = self.step(&mut ours, &theirs, &action, None, &format!("{context}, start"));
+        for frame in 0..60 {
+            if progress == Progress::IsOver {
+                played.finished += 1;
+                break;
+            }
+            let context = format!("{context}, frame {frame}");
+            match random.below(12) {
+                0 | 1 => self.both.switch_pip_boy(random.below(3) != 0, Click::Silent),
+                2 => self.both.pause(random.below(4) == 0),
+                3 => *IS_TAPE_THERE.lock().unwrap() = random.below(3) == 0,
+                4 => {
+                    let is_disabled = random.below(4) == 0;
+                    self.voices.gone = is_disabled.then(|| self.both.key(SPEAKER));
+                    self.both.put(SPEAKER, Spot { is_disabled, ..NEARBY });
+                }
+                _ => {}
+            }
+            let seconds = [0.016, 0.6, 7.0, 45.0][random.below(4) as usize];
+            played.seconds += f64::from(seconds);
+            self.both.update(seconds);
+            progress = self.step(&mut ours, &theirs, &action, Some(seconds), &context);
+            self.both.check(0, &context);
+        }
+        let key = self.speaker.map(|speaker| self.both.key(speaker));
+        self.end(&mut ours, &theirs, &action, key, &context);
+    }
+
     /// Lets both sides end an action.
     fn end(
         &mut self,
