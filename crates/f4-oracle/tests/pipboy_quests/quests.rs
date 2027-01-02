@@ -4,7 +4,7 @@ use std::{
     cell::RefCell,
     collections::{BTreeMap, HashMap, HashSet},
     ffi::c_void,
-    fs,
+    fs, mem,
     time::SystemTime,
 };
 
@@ -22,11 +22,7 @@ use f4_ui::{
     pipboy::{
         data::Group,
         menu::Part,
-        quests::{
-            Course, Follow, Journal, News, Objective, ObjectiveKey, Progress,
-            page::{QuestsPage, Words},
-            source::Quests,
-        },
+        quests::{Course, Follow, Journal, News, Objective, ObjectiveKey, Progress, page::QuestsPage, source::Quests},
     },
 };
 
@@ -420,7 +416,7 @@ fn id_of(form: Address) -> FormId {
 fn set_text(string: Address, text: &str) {
     type Set = unsafe extern "win64" fn(Address, Address, u32) -> bool;
     // SAFETY: `BSString::Set` has this signature, and the game is loaded, as it calls the stand-ins.
-    unsafe { std::mem::transmute::<usize, Set>(0x1_4004_4040)(string, leaked_text(text), 0) };
+    unsafe { mem::transmute::<usize, Set>(0x1_4004_4040)(string, leaked_text(text), 0) };
 }
 
 fn version() -> u32 {
@@ -660,8 +656,16 @@ impl Told {
 
 /// Lets both pages list the objectives of each quest in the movie, and gives how many there are, and how many of them
 /// stand for several.
-fn compare_objectives(game: &Game, both: &Both<'_, Quests>, quests: &[Tree], when: &str) -> [usize; 2] {
+fn compare_objectives(
+    game: &Game,
+    both: &mut Both<'_, Quests>,
+    world: &World,
+    quests: &[Tree],
+    when: &str,
+) -> [usize; 2] {
     let mut counts = [0; 2];
+    let mut engine = Engine::new(world.clone());
+    engine.pipboy.tree = mem::take(&mut both.tree);
     for quest in quests {
         let ask = |store: &mut Store| -> [Object; 3] {
             let object = |store: &mut Store| store.create_object(None).object().unwrap().clone();
@@ -674,22 +678,25 @@ fn compare_objectives(game: &Game, both: &Both<'_, Quests>, quests: &[Tree], whe
             [list, chosen, menu]
         };
         let mut store = Store::new();
-        let [list, chosen, _] = ask(&mut store);
-        let words = Words { or: "OR".into(), failed: "FAILED".into() };
-        QuestsPage::write_objectives(&both.tree, &chosen, &list, &words, &mut store);
+        let objects = ask(&mut store);
+        let list = objects[0].number();
+        let arguments = objects.map(Value::Object);
+        let answer = engine.reach(&mut store, |reach| QuestsPage.call("onQuestSelection", &arguments, reach));
+        assert_eq!((answer, &store.log[..]), (Value::Undefined, &["onObjectivesReady []".to_owned()][..]));
         let objects = ask(&mut locked(&THEIRS));
         let [their_list, their_quest, their_menu] =
             objects.clone().map(|object| Raw::of_object(object.number() as usize));
         locked(&THEIRS).log.clear();
         call!(game, 0x1_40b9_9680, fn(Address, &Raw, &Raw, &Raw), 0, &their_list, &their_quest, &their_menu);
         let theirs = locked(&THEIRS);
-        assert_eq!(store.object(list.number()), theirs.object(objects[0].number()), "objectives {when}");
+        assert_eq!(store.object(list), theirs.object(objects[0].number()), "objectives {when}");
         assert_eq!(theirs.log, ["onObjectivesReady []"]);
-        let Tree::List(lines) = store.object(list.number()) else { panic!("no list") };
+        let Tree::List(lines) = store.object(list) else { panic!("no list") };
         counts[0] += lines.len();
         let is_joined = |line: &&Tree| matches!(member(line, "text"), Tree::Text(text) if text.contains(" OR "));
         counts[1] += lines.iter().filter(is_joined).count();
     }
+    both.tree = engine.pipboy.tree;
     counts
 }
 
@@ -725,11 +732,12 @@ fn live(game: &Game, loaded: &'static Loaded, seed: u32, number_of_series: u32) 
             movies.show(game, 0x1_40b9_9570);
             let quests = movies.compare(&when);
             if step % 4 == 0 {
-                let [lines, joined] = compare_objectives(game, &both, &quests, &when);
+                let [lines, joined] = compare_objectives(game, &mut both, &world, &quests, &when);
                 *counts.entry("lines").or_default() += lines;
                 *counts.entry("joined lines").or_default() += joined;
             }
             *counts.entry("quests").or_default() += quests.len();
+            *counts.entry("frames").or_default() += 1;
             let active = quests.iter().filter(|quest| *member(quest, "active") == Tree::Bool(true));
             *counts.entry("followed quests").or_default() += active.count();
         }

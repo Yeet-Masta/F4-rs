@@ -309,3 +309,76 @@ impl<E: Host + Dial> Part<E> for RadioPage {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Dial, News, Stations, Tuner};
+
+    /// A radio that writes down what is done to it.
+    struct Set {
+        frequency: f32,
+        tuned: Vec<(f32, bool)>,
+        statics: usize,
+    }
+
+    impl Stations for Set {
+        fn found_stations(&self) -> Vec<f32> {
+            Vec::new()
+        }
+        fn station_name(&self, _: f32) -> Option<&str> {
+            None
+        }
+        fn is_in_range(&self, _: f32) -> bool {
+            false
+        }
+        fn is_on(&self) -> bool {
+            true
+        }
+        fn frequency(&self) -> f32 {
+            self.frequency
+        }
+        fn radio_news(&self) -> &[News] {
+            &[]
+        }
+    }
+
+    impl Dial for Set {
+        fn tune(&mut self, frequency: f32, is_passing: bool) {
+            self.frequency = frequency;
+            self.tuned.push((frequency, is_passing));
+        }
+        fn switch(&mut self, _: bool) {}
+        fn show_needle(&mut self, place: f32) {
+            // The scale goes from 80 to 110.
+            assert!((place - (self.frequency - 80.0) / 30.0).abs() < 1e-5, "{place} for {}", self.frequency);
+        }
+        fn let_go_of_dial(&mut self) {}
+        fn play_static(&mut self) {
+            self.statics += 1;
+        }
+        fn stop_holotape(&mut self) {}
+    }
+
+    #[test]
+    fn the_dial_goes_to_a_station_step_by_step() {
+        let mut set = Set { frequency: 90.75, tuned: Vec::new(), statics: 0 };
+        let mut tuner = Tuner::default();
+        tuner.seek(92.25);
+        for _ in 0..5 {
+            tuner.update(&mut set);
+        }
+        // Static is heard each 1.5 on the scale: here between 91.75 and 92.25, at 92.
+        assert_eq!((set.tuned, set.statics), (vec![(91.75, true), (92.25, false)], 1));
+    }
+
+    #[test]
+    fn the_dial_stops_at_the_end_of_the_scale() {
+        let mut set = Set { frequency: 109.5, tuned: Vec::new(), statics: 0 };
+        let mut tuner = Tuner::default();
+        tuner.seek(111.0);
+        for _ in 0..3 {
+            tuner.update(&mut set);
+        }
+        assert_eq!(set.tuned, [(110.0, true)]);
+    }
+}

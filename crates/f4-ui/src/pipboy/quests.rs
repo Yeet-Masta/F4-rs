@@ -7,6 +7,8 @@
 
 pub mod page;
 pub mod source;
+#[cfg(test)]
+mod tests;
 
 use f4_forms::{FormId, Forms, quest::Quest};
 
