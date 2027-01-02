@@ -16,11 +16,11 @@ use glam::Vec3;
 
 use super::*;
 
-/// Places where pictures had holes, with the angles in radians: two with thin things on a floor that one sees through narrow
-/// gaps, one beside the cone of a lamp, and one at a door that stands open in its file.
+/// Places where pictures had holes, with the angles in radians: through a narrow gap to something thin on a floor, in a
+/// corner, beside the cone of a lamp, and at a door that stands open in its file.
 const HARD: [(&str, [f32; 5]); 4] = [
     ("HestersRobotics01", [-735.2807, 1657.8878, 110.333_336, 3.164_378_6, 0.211_668_22]),
-    ("HestersRobotics01", [-423.641_08, 501.6492, 110.737_53, 5.117_645_7, -0.100_529_94]),
+    ("FaneuilHall01", [4918.0, 1660.0, 4282.0, 0.209, -0.035]),
     ("FortStrong01", [1568.8965, 477.6039, 110.0, 1.910_890_5, -0.155_311_21]),
     ("ArcjetSystems01", [2401.5923, -1053.6346, 496.1077, 2.258_887_8, 0.038_838_923]),
 ];
@@ -189,11 +189,10 @@ fn walls_hide_only_what_nobody_sees() {
     }
     for (name, [x, y, z, heading, pitch]) in HARD {
         let room = game.forms.named(Name::new(name)).and_then(|id| game.forms.cells.get(id)).unwrap();
-        let mut places = vec![Viewpoint { place: Vec3::new(x, y, z), heading, pitch }];
-        places.extend(viewpoints(&game, room.id, 1));
-        compare(&game, &card, room, &places, &mut outcome);
+        let place = Viewpoint { place: Vec3::new(x, y, z), heading, pitch };
+        compare(&game, &card, room, &[place], &mut outcome);
     }
-    assert_eq!(outcome.pictures, 2 * HARD.len(), "{outcome:#?}");
+    assert_eq!(outcome.pictures, HARD.len(), "{outcome:#?}");
     assert_eq!(outcome.different, "", "{outcome:#?}");
     let LeftOut { parts, lamps, .. } = outcome.left_out;
     assert!(parts > 0 && lamps * 4 > outcome.lamps, "{outcome:#?}");

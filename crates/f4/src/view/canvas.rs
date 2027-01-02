@@ -18,9 +18,10 @@ use f4_render::{
     light::{LightPass, LightTargets, Lights},
     shadow_pass::Caster,
     sky_pass::{SkyPass, glare_size},
+    visibility::Visible,
     water_pass::{Water, WaterPass},
 };
-use f4_scene::{image, visibility::Sight};
+use f4_scene::image;
 use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, TextureView};
 
 use super::{
@@ -73,7 +74,7 @@ fn add_effect<'a>(effect: Option<Prepared<'a>>, layers: &mut Vec<Layer<'a>>, rea
 pub struct Shot<'a> {
     pub view: &'a View,
     /// What walls hide, if it is known.
-    pub sight: Option<&'a Sight>,
+    pub sight: Option<&'a Visible>,
     pub lights: &'a Lights,
     pub moment: &'a Moment<'a>,
     /// How long waves and clouds have moved.

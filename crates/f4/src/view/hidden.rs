@@ -7,8 +7,9 @@ use f4_formats::visibility::Bounds;
 use f4_render::{
     View, is_seen,
     light::{Lamp, Lights},
+    visibility::Visible,
 };
-use f4_scene::visibility::{Sight, in_world, of_sphere};
+use f4_scene::visibility::{in_world, of_sphere};
 use glam::Vec3;
 
 use super::{clouds::Cloud, draw::Thing, waters::WaterThing};
@@ -17,7 +18,7 @@ use super::{clouds::Cloud, draw::Thing, waters::WaterThing};
 pub struct Hidden<'a> {
     view: &'a View,
     /// What is known about walls. Without it, everything has to be drawn.
-    sight: Option<&'a Sight>,
+    sight: Option<&'a Visible>,
     /// What had not to be drawn so far.
     pub left_out: LeftOut,
 }
@@ -35,7 +36,7 @@ pub struct LeftOut {
 
 impl<'a> Hidden<'a> {
     /// Nothing is left out yet.
-    pub fn new(view: &'a View, sight: Option<&'a Sight>) -> Self {
+    pub fn new(view: &'a View, sight: Option<&'a Visible>) -> Self {
         Self { view, sight, left_out: LeftOut::default() }
     }
 

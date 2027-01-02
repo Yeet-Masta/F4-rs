@@ -21,13 +21,14 @@ use f4_render::{
     View,
     frame::Fog,
     light::{Ambient, Sun},
+    visibility::Visible,
 };
 use f4_scene::{
     cell, image,
     land::{self, Ground},
     light,
     sky::Sky,
-    visibility::{self, RoomMap, Sight},
+    visibility::{self, RoomMap},
     water::{self, Outside},
 };
 use glam::{Vec2, Vec3};
@@ -158,7 +159,7 @@ impl<'a> Scene<'a> {
     }
 
     /// What walls hide from a camera, if it is known.
-    pub fn sight(&self, view: &View) -> Option<Sight> {
+    pub fn sight(&self, view: &View) -> Option<Visible> {
         // Nothing opens or closes doors yet. They are drawn as they are in their files, and some are open there.
         self.map.as_ref()?.seen_from(view, |_| true)
     }

@@ -36,14 +36,10 @@ pub struct RoomMap {
     doors: Vec<Option<FormId>>,
 }
 
-/// What a camera sees of a room.
-#[derive(Clone, Debug)]
-pub struct Sight(Visible);
-
 /// The file with the map of a room, or nothing if the game would not look for one, or if nobody knows when it was made.
 ///
 /// It is in the folder of the first plugin that has the room, even if a later one made the map anew. The original does not
-/// look at the date, which a plugin leaves out if it changes the room with an editor that knows nothing of maps.
+/// look at the date. It is 0 if the last plugin that changes the room does not say one.
 ///
 /// # Errors
 ///
@@ -141,20 +137,13 @@ impl RoomMap {
     /// Looks what a camera sees, or gives nothing if it is in a wall. Then everything has to be drawn.
     ///
     /// Of the doors that the map knows, `is_open` says through which one sees.
-    pub fn seen_from(&self, view: &View, is_open: impl Fn(FormId) -> bool) -> Option<Sight> {
-        let is_open = |door: usize| self.doors[door].is_none_or(&is_open);
-        Visible::new(&self.map, view, &VisibilitySettings::default(), is_open).map(Sight)
-    }
-}
-
-impl Sight {
-    /// How far a box may be from what one sees. The empty space of a map ends up to 64 units before a wall, so that flat
-    /// things on the wall are beyond it, and a map closes narrow gaps. With less than this, pictures had holes.
-    const SLACK: f32 = 128.0;
-
-    /// Whether one may see anything in a box.
-    pub fn sees(&self, bounds: &Bounds) -> bool {
-        self.0.sees(&Bounds { low: bounds.low - Self::SLACK, high: bounds.high + Self::SLACK })
+    pub fn seen_from(&self, view: &View, is_open: impl Fn(FormId) -> bool) -> Option<Visible> {
+        /// The empty space of a map ends up to 64 units before a wall, and a map closes narrow gaps. With less leeway than
+        /// this, pictures had holes, most of all from close to a wall. The game has at most 18, and its camera stays away
+        /// from walls.
+        const LEEWAY: f32 = 128.0;
+        let settings = VisibilitySettings { leeway: LEEWAY, ..VisibilitySettings::default() };
+        Visible::new(&self.map, view, &settings, |door| self.doors[door].is_none_or(&is_open))
     }
 }
 
@@ -341,8 +330,9 @@ mod tests {
                 is_open
             };
             let sight = map.seen_from(&View::new(&camera, &frustum), is_open).unwrap();
-            // Flat things at so many units to the east, of which the door is at 1000.
-            [900.0, 1100.0, 1200.0, 1900.0].map(|x| {
+            // Flat things at so many units to the east, of which the door is at 1000. With its leeway, the room ends 128
+            // behind it, and each thing begins 128 before its place.
+            [900.0, 1250.0, 1265.0, 1900.0].map(|x| {
                 sight.sees(&Bounds { low: Vec3::new(x, 480.0, 480.0), high: Vec3::new(x + 1.0, 520.0, 520.0) })
             })
         };
