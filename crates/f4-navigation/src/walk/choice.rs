@@ -305,8 +305,6 @@ fn at_least(value: f32, least: f32) -> f32 {
 }
 
 /// Plays the animation that fits best to change the speed or the direction. Gives whether there is one.
-///
-/// `must_face` says whether somebody has to look at something while they walk.
 pub(super) fn play_transition<A: Animations>(
     animations: &mut A,
     request: &Request,
