@@ -1,7 +1,7 @@
 //! Both worlds with their own solvers.
 
 use f4_oracle::{game::Game, shading::Memory};
-use f4_physics::BodyKey;
+use f4_physics::{BodyKey, engine::contact::Found};
 use glam::{Quat, Vec3};
 
 use crate::{
@@ -80,19 +80,35 @@ pub fn states(both: &Both, body: BodyKey) -> [State; 2] {
     ]
 }
 
-/// Lets time pass in both.
-pub fn step(both: &mut Both) {
+/// Lets time pass in both, and returns what touched in ours.
+pub fn step(both: &mut Both) -> Vec<Found> {
     both.ours.begin_step(theirs::SECONDS, &mut Vec::new());
+    let found = both.ours.contacts().found().to_vec();
     both.ours.solve(&mut ());
     both.ours.finish();
-    let found = theirs::collide(&mut both.theirs);
-    theirs::solve(&mut both.theirs, found);
+    let collided = theirs::collide(&mut both.theirs);
+    theirs::solve(&mut both.theirs, collided);
+    found
 }
 
-/// What is remembered of the contact of two solid bodies.
+/// Takes all motions of our world to where they are in that of the game, so that the next step begins from the same state.
+pub fn follow(both: &mut Both) {
+    let Both { ours, theirs, .. } = both;
+    ours.go(|motion| {
+        let theirs = theirs.motion(theirs.body(number(motion.bodies[0])).motion);
+        motion.center = theirs.center.vector();
+        motion.axes = theirs.axes.rotation();
+        motion.velocity = theirs.velocity.vector();
+        motion.spin = theirs.spin.vector();
+        motion.last_velocity = theirs.last_velocity.vector();
+        motion.last_spin = theirs.last_spin.vector();
+    });
+}
+
+/// What the game remembers of a contact.
 #[derive(Clone, Copy, Debug)]
 pub struct Remembered {
-    pub bodies: [u32; 2],
+    pub count: usize,
     pub impulses: [f32; 4],
     pub offsets: [f32; 4],
     pub last: [f32; 4],
@@ -100,37 +116,54 @@ pub struct Remembered {
     pub held: f32,
 }
 
-/// What the game remembers of all contacts of solid bodies after a step.
-pub fn remembered(world: &World) -> Vec<Remembered> {
+/// Goes through what the game remembers in one of its lists. Each item begins with two numbers, and says how many lines of
+/// 16 bytes it has.
+fn each_memory(world: &World, list: usize, mut action: impl FnMut([u32; 2], &[[f32; 4]])) {
     const MANAGER: usize = 0x1f0;
     const BLOCKS: usize = 0x20;
     const DATA: usize = 0x20;
     const SIZE: usize = 9;
-    const HELD: usize = 0x20;
-    /// Pairs that touch have more than this, in 16 bytes.
-    const WITHOUT_CONTACT: usize = 2;
 
-    let mut all = Vec::new();
-    // SAFETY: as in `theirs::pairs`. What a pair that touches remembers of its points is at its end.
+    // SAFETY: as in `theirs::pairs`.
     unsafe {
-        let manager = world.memory.get::<*const u8>(MANAGER);
+        let manager = world.memory.get::<*const u8>(MANAGER).add(list);
         for &block in original::list::<*const u8>(manager.cast(), BLOCKS) {
-            let mut cache = block.add(DATA);
+            let mut item = block.add(DATA);
             for _ in 0..block.cast::<u16>().read() {
-                let size = usize::from(cache.add(SIZE).read());
-                if size > WITHOUT_CONTACT {
-                    let points = cache.add(size * 16).cast::<[f32; 4]>();
-                    all.push(Remembered {
-                        bodies: cache.cast::<[u32; 2]>().read(),
-                        impulses: points.sub(3).read(),
-                        offsets: points.sub(2).read(),
-                        last: points.sub(1).read(),
-                        held: half(cache.add(HELD).cast::<u16>().read()),
-                    });
-                }
-                cache = cache.add(size * 16);
+                let size = usize::from(item.add(SIZE).read());
+                action(item.cast::<[u32; 2]>().read(), std::slice::from_raw_parts(item.cast(), size));
+                item = item.add(size * 16);
             }
         }
     }
-    all
+}
+
+/// What the game remembers of all contacts after a step: those of two solid bodies with their numbers, and those of the
+/// pieces of others, each in its order.
+pub fn remembered(world: &World) -> (Vec<([u32; 2], Remembered)>, Vec<Remembered>) {
+    const PAIRS: usize = 0;
+    const PIECES: usize = 0x100;
+    /// The kind of two solid pieces, which is in the lowest byte of the third number. Others only say what comes next.
+    const SOLID: u32 = 1;
+    /// What does not touch has only so many lines.
+    const WITHOUT_CONTACT: usize = 2;
+
+    let contact = |lines: &[[f32; 4]]| {
+        let [.., impulses, offsets, last] = *lines else { unreachable!() };
+        let count = (lines[3][2].to_bits() >> 24) as usize;
+        Remembered { count, impulses, offsets, last, held: half(lines[2][0].to_bits() as u16) }
+    };
+    let touches = |lines: &[[f32; 4]]| lines.len() > WITHOUT_CONTACT && lines[0][2].to_bits() & 0xff == SOLID;
+    let (mut solids, mut pieces) = (Vec::new(), Vec::new());
+    each_memory(world, PAIRS, |bodies, lines| {
+        if touches(lines) {
+            solids.push((bodies, contact(lines)));
+        }
+    });
+    each_memory(world, PIECES, |_, lines| {
+        if touches(lines) {
+            pieces.push(contact(lines));
+        }
+    });
+    (solids, pieces)
 }

@@ -3,6 +3,7 @@
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/both.rs"]
 mod both;
+mod falls;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/files.rs"]
 mod files;

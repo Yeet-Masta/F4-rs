@@ -34,8 +34,9 @@ impl Bounce {
 
         let came: [f32; 4] = std::array::from_fn(|point| {
             let is_known = |place: &usize| marks[point].is_some() && self.marks[*place] == marks[point];
-            // Points can have the same mark, and then each keeps its own speed.
-            std::iter::once(point).chain(0..4).find(is_known).map_or(0.0, |place| self.speeds[place])
+            // Points can have the same mark, and then each keeps its own speed. If there are fewer points than before, the
+            // original does not look at the last ones of the old, and forgets how fast they came.
+            std::iter::once(point).chain(0..speeds.len()).find(is_known).map_or(0.0, |place| self.speeds[place])
         });
         self.marks = marks;
 
