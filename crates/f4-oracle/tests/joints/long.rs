@@ -94,22 +94,21 @@ fn push(twins: &mut Twins, random: &mut Random) {
     }
 }
 
-/// How far bodies are apart in the two worlds at most after 1, 10 and 100 steps, in meters.
-fn run(game: &Game, sample: &Sample, random: &mut Random) -> [f32; 3] {
+/// How far bodies are apart in the two worlds at most after a step and after a hundred, in meters.
+fn run(game: &Game, sample: &Sample, random: &mut Random) -> [f32; 2] {
     let mut twins = Twins::new(game, sample, Quat::IDENTITY);
     push(&mut twins, random);
-    let mut apart = [0.0; 3];
-    for step in 1..=100 {
-        twins.step();
-        if let Some(place) = [1, 10, 100].iter().position(|wanted| *wanted == step) {
-            let distances = twins.moving().into_iter().map(|body| {
-                let [ours, theirs] = twins.states(body);
-                ours.center.distance(theirs.center)
-            });
-            apart[place] = distances.fold(0.0, f32::max);
-        }
-    }
-    apart
+    let apart = |twins: &Twins| {
+        let distances = twins.moving().into_iter().map(|body| {
+            let [ours, theirs] = twins.states(body);
+            ours.center.distance(theirs.center)
+        });
+        distances.fold(0.0, f32::max)
+    };
+    twins.step();
+    let first = apart(&twins);
+    (1..100).for_each(|_| twins.step());
+    [first, apart(&twins)]
 }
 
 #[test]
@@ -117,9 +116,11 @@ fn run(game: &Game, sample: &Sample, random: &mut Random) -> [f32; 3] {
 fn a_hundred_steps_end_where_the_game_does() {
     let game = game();
     let mut random = Random::new(21);
+    let mut all = Vec::new();
     for kind in [samples::BALL, samples::HINGE, samples::LIMITED_HINGE, samples::LIMB, samples::SLIDER, samples::ROD] {
-        for sample in samples::with(kind, 3) {
-            println!("{kind} {} {:?}", sample.name, run(&game, &sample, &mut random));
-        }
+        all.extend(samples::with(kind, 3).iter().map(|sample| run(&game, sample, &mut random)));
     }
+    let worst = |at: usize| all.iter().map(|apart| apart[at]).fold(0.0, f32::max);
+    println!("of {}, bodies are up to {} and then {} meters apart", all.len(), worst(0), worst(1));
+    assert!(all.len() > 12 && worst(0) < 1e-5 && worst(1) < 1e-3, "{all:?}");
 }

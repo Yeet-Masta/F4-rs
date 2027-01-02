@@ -106,9 +106,10 @@ pub fn with(kind: &str, most: usize) -> Vec<Sample> {
     with_all(&[kind], most)
 }
 
-/// The same for those that have objects of several classes.
+/// The same for those that have objects of several classes. If `F4_ALL_JOINTS` is set, it takes all.
 pub fn with_all(classes: &[&str], most: usize) -> Vec<Sample> {
     let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
+    let most = if std::env::var_os("F4_ALL_JOINTS").is_some() { usize::MAX } else { most };
     let mut samples = Vec::new();
     for entry in archive.entries() {
         let name = data::path_of(entry).to_ascii_lowercase();

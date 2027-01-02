@@ -312,6 +312,15 @@ mod tests {
     }
 
     #[test]
+    fn joints_take_their_turn_with_their_cells() {
+        // What never moves is where the other one is. Two cells come after each of them alone.
+        assert_eq!(turn_of([None, Some(3)]), turn_of([Some(3), Some(3)]));
+        assert_eq!(turn_of([Some(4), Some(1)]), turn_of([Some(1), Some(4)]));
+        assert!(turn_of([Some(0), Some(1)]) > turn_of([Some(15), None]).min(turn_of([Some(1), None])));
+        assert_eq!(turn_of([Some(0), None]), 0);
+    }
+
+    #[test]
     fn longer_steps_have_more_rounds() {
         let [short, usual, long] = [1.0 / 120.0, 1.0 / 60.0, 1.0 / 30.0].map(Pace::new);
         assert_eq!([short.rounds, usual.rounds, long.rounds], [4, 4, 8]);
