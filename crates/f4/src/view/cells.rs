@@ -59,7 +59,9 @@ impl Scenery<'_> {
     /// How much there is to draw of each kind.
     #[cfg(test)]
     pub fn census(&self) -> [usize; 9] {
-        let Self { things: Things { solid, clear, effects, lands, waters }, casters, clouds, lamps, masks, .. } = self;
+        let Self { things, casters, clouds, lamps, masks, .. } = self;
+        // Nobody in a cell has lost a limb yet.
+        let Things { solid, clear, effects, lands, waters, ends: _ } = things;
         let solid = [solid.len(), clear.len(), effects.len(), lands.len(), waters.len()];
         let [surfaces, panes, effects, lands, waters] = solid;
         [surfaces, panes, effects, lands, waters, casters.len(), clouds.count(), lamps.len(), masks.len()]

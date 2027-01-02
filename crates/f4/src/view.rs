@@ -11,6 +11,7 @@ mod far;
 mod hands;
 mod hidden;
 mod library;
+mod limbs;
 mod load;
 mod marks;
 mod mover;
@@ -54,7 +55,7 @@ use self::{
     window::Walk,
 };
 
-pub use self::load::Options;
+pub use self::{limbs::Lost, load::Options};
 
 /// The hour if nobody asks for another one.
 const NOON: f32 = 12.0;
@@ -94,6 +95,8 @@ pub struct Guest<'a> {
     pub animation: &'a str,
     /// How long it has played in a picture, in seconds.
     pub seconds: f32,
+    /// A limb that they have lost.
+    pub lost: Option<Lost<'a>>,
 }
 
 /// The form with a name or a number.

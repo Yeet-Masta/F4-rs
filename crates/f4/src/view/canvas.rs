@@ -16,6 +16,7 @@ use f4_render::{
     forward_pass::{self, ForwardPass},
     geometry_pass::{self, GeometryPass, Kept, Object, Targets},
     light::{LightPass, LightTargets, Lights},
+    limb_cut::Ends,
     mark_pass::MarkPass,
     shader,
     shadow_pass::{Caster, ShadowPass},
@@ -51,6 +52,7 @@ pub struct Canvas<'a> {
     pub left_out: Option<LeftOut>,
     geometry: GeometryPass<'a>,
     marks: MarkPass<'a>,
+    ends: Ends<'a>,
     light: LightPass<'a>,
     effect: EffectPass<'a>,
     forward: ForwardPass<'a>,
@@ -244,6 +246,7 @@ impl<'a> Canvas<'a> {
         Ok(Self {
             geometry: GeometryPass::new(device, queue, groups, frame)?,
             marks: MarkPass::new(device, groups)?,
+            ends: Ends::new(device, groups, frame)?,
             light: LightPass::new(device, groups, frame)?,
             effect: EffectPass::new(device, groups, frame)?,
             forward: ForwardPass::new(device, groups, frame)?,
@@ -343,6 +346,9 @@ impl<'a> Canvas<'a> {
             let (object, caster) = prepare_solid(passes, library, thing, &place);
             turning.objects.extend(object.filter(|_| hidden.shows_part(thing, &place)));
             turning.casters.extend(caster);
+        }
+        for end in mover.iter().flat_map(|mover| &mover.ends) {
+            turning.objects.extend(library.drawn(end.prepare(&mut self.ends, view)).into_iter().flatten());
         }
         let squares = scenery.iter().flat_map(|scenery| scenery.clouds.seen_from(view, &self.device));
         let squares: Vec<_> = squares.filter(|(cloud, _)| hidden.shows_cloud(cloud)).collect();
