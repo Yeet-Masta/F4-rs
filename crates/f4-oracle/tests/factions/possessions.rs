@@ -78,6 +78,13 @@ fn give(game: &Game, place: Object, list: usize, owner: Option<(Who, Object)>, r
     Ownership { owner, rank, global: None }
 }
 
+/// The keyword that the game has for all things of a kind.
+static KEYWORD_OF_KIND: Mutex<Object> = Mutex::new(0);
+
+extern "win64" fn keyword_of_kind(_: Object) -> Object {
+    *KEYWORD_OF_KIND.lock().unwrap()
+}
+
 static ATTITUDE: Mutex<Attitude> = Mutex::new(Attitude::Neutral);
 /// The aggression of somebody, and another value, for which the player is spared.
 static VALUES: Mutex<[f32; 2]> = Mutex::new([0.0; 2]);
@@ -114,6 +121,13 @@ proptest! {
             let level = Level::ALL[random.below(9) as usize];
             town.relate([0, who], level);
         }
+        let identity = (random.below(2) == 0).then(|| 1 + random.below(3) as usize);
+        if let Some(who) = identity {
+            let mut handle = 0_u32;
+            let somebody = town.people[who].address;
+            call!(town.game, 0x1_4002_29c0, fn(&mut u32, Object) -> Object, &mut handle, somebody);
+            write(address, 0xcec, handle);
+        }
         let trifles: Trifles = town.game.settings(seed % 3);
         let favors: Favors = town.game.settings(seed % 5);
         let place = random.below(KINDS.len() as u32) as usize;
@@ -143,7 +157,7 @@ proptest! {
             opens_with_key: false,
         };
         let ties = Ties {
-            player: town.member(0),
+            player: town.member(identity.unwrap_or(0)),
             base: PLAYER_BASE,
             friends: &OwnerFriends::default(),
             relationships: &town.relationships,
@@ -156,6 +170,7 @@ proptest! {
             let user = User {
                 id: FormId(read(somebody.address, 0x14)),
                 member: town.member(who),
+                identity: identity.filter(|_| who == 0).map(|who| town.member(who)),
                 is_player: who == 0,
                 acts_for_player: is_teammate,
                 works_for_player: false,
@@ -215,10 +230,12 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn vendors_trade_the_same(seed: u32, hour in 0.0_f32..24.0, hours in [0_u16..25, 0_u16..25], is_vendor: bool) {
+    fn vendors_trade_the_same(seed: u32, hour in prop_oneof![0.0_f32..24.0, (0_u8..24).prop_map(f32::from)], hours in [0_u16..25, 0_u16..25], is_vendor: bool) {
         const VENDOR: Object = 0xa8;
         let random = &mut Random::new(seed);
-        let town = town();
+        let mut town = town();
+        // SAFETY: the signature is that of the original.
+        unsafe { town.game.replace(0x1_4034_4d30, keyword_of_kind as *const c_void) };
         let game = &town.game;
         static LABELS: OnceLock<[Object; 6]> = OnceLock::new();
         static VENDORS: OnceLock<[Object; 4]> = OnceLock::new();
@@ -233,6 +250,9 @@ proptest! {
         let link = |place: usize| Link::<Any>::new(FormId(0x800 + place as u32));
         let mut pick = |from: usize, to: usize| -> Vec<usize> { (from..to).filter(|_| random.below(3) == 0).collect() };
         let (listed, keywords, components) = (pick(0, 6), pick(0, 3), pick(3, 6));
+
+        let of_kind = (random.below(2) == 0).then(|| random.below(3) as usize);
+        *KEYWORD_OF_KIND.lock().unwrap() = of_kind.map_or(0, |place| labels[place]);
 
         const LIST: FormId = FormId(0x900);
         let mut contents = [&b"TES4"[..], &[0; 20], b"FLST"].concat();
@@ -288,7 +308,8 @@ proptest! {
             let [keywords, components] = [&keywords, &components].map(|places| {
                 places.iter().map(|&place| link(place)).collect::<Vec<_>>()
             });
-            let ware = Ware { tag, keywords: Some(&keywords), keyword_of_kind: None, components: &components };
+            let keyword_of_kind = of_kind.map(link);
+            let ware = Ware { tag, keywords: Some(&keywords), keyword_of_kind, components: &components };
             for (trade, buys, is_stolen, asks_all) in [
                 (Trade::Any, false, false, false),
                 (Trade::Any, true, true, true),

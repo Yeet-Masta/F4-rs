@@ -47,8 +47,10 @@ pub struct Thing<'a> {
 pub struct User<'a> {
     /// Their number.
     pub id: FormId,
-    /// Their factions. For the player, those of whoever they pretend to be.
+    /// Their factions.
     pub member: Member<'a>,
+    /// Whom the player pretends to be. Then the factions of that one count, but things of the player are still their own.
+    pub identity: Option<Member<'a>>,
     /// Whether it is the player.
     pub is_player: bool,
     /// Whether they follow the player, or do something that the player tells them.
@@ -60,7 +62,7 @@ pub struct User<'a> {
 /// What the player has to do with owners.
 #[derive(Clone, Copy, Debug)]
 pub struct Ties<'a> {
-    /// The factions of the player.
+    /// The factions of the player, or of whoever they pretend to be.
     pub player: Member<'a>,
     /// The base of the player.
     pub base: FormId,
@@ -134,7 +136,8 @@ fn may_use_of(
     }
     let faction = as_faction(owner, ties.forms);
     let is_one_of_them = if by_faction {
-        faction.is_some_and(|faction| user.member.is_in(faction) && user.has_rank(faction, thing, ties.forms))
+        let member = user.identity.unwrap_or(user.member);
+        faction.is_some_and(|faction| member.is_in(faction) && user.has_rank(faction, thing))
     } else {
         // As in the original, things of others count like those of nobody then.
         !needs_owner
@@ -143,13 +146,11 @@ fn may_use_of(
 }
 
 impl User<'_> {
-    /// Whether their rank in a faction is high enough for a thing.
-    fn has_rank(&self, faction: Link<Faction>, thing: &Thing<'_>, forms: &Forms) -> bool {
-        const NO_RANK: i32 = -1;
-        const NEVER_IN: i32 = -2;
-        let rank = if self.is_player { self.member.rank_of_player(faction, forms) } else { self.member.rank(faction) };
-        let needed = thing.own.and_then(|own| own.rank).unwrap_or(NO_RANK);
-        rank.map_or(NEVER_IN, i32::from) >= needed
+    /// Whether their rank in a faction is high enough for a thing. The player needs none, as the original lets them use
+    /// what belongs to any faction that they are in.
+    fn has_rank(&self, faction: Link<Faction>, thing: &Thing<'_>) -> bool {
+        let Some(needed) = thing.own.and_then(|own| own.rank).filter(|_| !self.is_player) else { return true };
+        self.member.rank(faction).is_some_and(|rank| i32::from(rank) >= needed)
     }
 }
 

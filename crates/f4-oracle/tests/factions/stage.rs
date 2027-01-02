@@ -11,7 +11,7 @@ use f4_forms::{Form, FormId, FormType, Link, faction::Faction, global::Global, p
 use f4_gameplay::{
     crime::{
         Consequence, CrimeKey, CrimeKind, Date, Law, Now, People,
-        law::{Happening, Message, Rules, Scene},
+        law::{Happening, Message, Rules, Scene, Warnings},
         people::{Cause, Condition, Warning},
     },
     factions::{Factions, Member, relationships::Level},
@@ -555,6 +555,8 @@ impl Stage {
             write(read(process, HIGH), IS_ARRESTED, is_arrested);
             write(read(process, MIDDLE), NOTICED_PICKPOCKET, false);
         }
+        self.law.theft_warnings.count = random.integer_between(0, 2);
+        write(people[0], THEFT_WARNINGS, self.law.theft_warnings.count);
         self.law.is_enforced = random.below(20) > 0;
         call!(self.town.game, 0x1_40e9_9c40, fn(Object, bool), people[0], self.law.is_enforced);
         /// Where the game has the player's handle.
@@ -916,6 +918,12 @@ impl Stage {
     pub fn committed(&self) -> [[u32; 6]; 2] {
         [self.law.committed, read(self.address(0), 0xbe0)]
     }
+
+    /// How often thieves were only warned, and for how long that counts.
+    pub fn warnings(&self) -> [(i32, f32); 2] {
+        let Warnings { count, seconds_left } = self.law.theft_warnings;
+        [(count, seconds_left.unwrap_or(-1.0)), read(self.address(0), THEFT_WARNINGS)]
+    }
 }
 
 /// What somebody remembers of a crime.
@@ -950,6 +958,8 @@ pub struct Feeling {
     noticed_pickpocket: bool,
 }
 
+/// Where the player has how often they were warned.
+const THEFT_WARNINGS: usize = 0xa08;
 /// The parts of the mind of somebody who is near.
 const MIDDLE: usize = 8;
 const HIGH: usize = 0x10;
@@ -1048,7 +1058,7 @@ fn make_up_condition(place: usize, random: &mut Random) -> Condition {
         is_in_combat: is(20),
         is_searching: is(50),
         sneaks_perfectly: is(30),
-        is_near: true,
+        is_near: is_player || !is(6),
         ..Condition::default()
     }
 }
@@ -1070,6 +1080,9 @@ fn set_condition(game: &Game, who: Object, place: usize, condition: &Condition) 
         game.havok();
         call!(game, 0x1_40e3_4d00, fn(Object), process);
     }
+    /// How closely the game looks at somebody, from 0 for those near the player.
+    const PROCESS_LEVEL: usize = 0xdf;
+    write(process, PROCESS_LEVEL, u8::from(!condition.is_near));
     let mut handle = 0_u32;
     call!(game, 0x1_4002_29c0, fn(&mut u32, Object) -> Object, &mut handle, who);
     assert_ne!(handle, 0);
@@ -1106,7 +1119,7 @@ fn reset_player(game: &Game, player: Object) {
         clear_table(player + table);
     }
     write(player, 0xbe0, [0_u32; 7]);
-    write(player, 0xa08, (0_u32, -1.0_f32, 0_u32, -1.0_f32));
+    write(player, THEFT_WARNINGS, (0_u32, -1.0_f32, 0_u32, -1.0_f32));
     write(player, 0xcf8, 0_usize);
     write(player, 0xcec, 0_u32);
     /// The bit that says whether the player can commit crimes.

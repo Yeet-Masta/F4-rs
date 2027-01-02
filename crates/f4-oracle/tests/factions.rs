@@ -22,7 +22,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_forms::{FormId, FormType, Link, item::MiscItem};
+use f4_forms::{Form, FormId, FormType, Link, item::MiscItem, person::Person};
 use f4_gameplay::{
     crime::{
         Bounties, CrimeKey, CrimeKind, Fines, People,
@@ -257,6 +257,8 @@ macro_rules! same_memories {
         prop_assert_eq!(ours, theirs, "the last violence");
         let [ours, theirs] = $stage.committed();
         prop_assert_eq!(ours, theirs, "counts");
+        let [ours, theirs] = $stage.warnings();
+        prop_assert_eq!(ours, theirs, "warnings");
     };
 }
 
@@ -375,14 +377,25 @@ fn trespass(stage: &mut Stage, random: &mut Random) {
     let others = stage.keys.len() as u32 - 1;
     let who = if random.below(4) > 0 { 0 } else { 1 + random.below(others) as usize };
     let owner = 1 + random.below(others) as usize;
-    // The game needs something that they come too close to, which can be anybody.
-    let place = 1 + random.below(others) as usize;
     let member = stage.town.member(owner);
-    let owner = match random.below(4) {
+    let owner = match random.below(5) {
         0 => None,
         1 => member.crime_faction().map(|faction| (faction.id, stage.town.game_faction(faction))),
+        // Somebody who is not there, but whose faction wants to know.
+        2 => {
+            let those = |person: &&Form<Person>| {
+                let is_here = stage.town.people.iter().any(|somebody| somebody.person.id == person.id);
+                let faction = person.data.crime_faction.and_then(|faction| owners().get(faction));
+                !is_here && faction.is_some_and(|faction| stage.rules.fines.of(&faction.data).trespass > 0)
+            };
+            let absent: Vec<_> = owners().people.iter().filter(those).collect();
+            let person = absent[random.below(absent.len() as u32) as usize];
+            Some((person.id, stage.town.make_base(person)))
+        }
         _ => Some((member.person, town::read(stage.town.people[owner].address, 0xe0))),
     };
+    // The game needs something that they come too close to, which can be anybody.
+    let place = 1 + random.below(others) as usize;
     let (id, address) = owner.unzip();
     let target = Some(stage.keys[place].into());
     let trespasser = stage.keys[who];
@@ -591,7 +604,7 @@ proptest! {
 #[ignore = "needs the game's files"]
 fn everything_happens_in_these_scenes() {
     let mut counts = BTreeMap::<String, usize>::new();
-    let acts = [attack, murder, steal, pick_pocket, trespass, react, react, wait, leave];
+    let acts = [attack, murder, murder, steal, pick_pocket, trespass, react, react, react, wait, leave];
     for seed in 0..5_000 {
         let random = &mut Random::new(seed);
         let mut stage = Stage::new(random);
@@ -711,6 +724,14 @@ proptest! {
         let acts = [attack, steal, pick_pocket, murder];
         for _ in 0..random.below(3) {
             acts[random.below(4) as usize](&mut stage, random);
+        }
+        // Without an angry faction, it counts what somebody stole.
+        if random.below(2) == 0 {
+            for faction in stage.factions() {
+                stage.law.make_peace(faction);
+                let faction = stage.town.game_faction(faction);
+                call!(stage.town.game, 0x1_405a_55c0, fn(usize, bool, bool), faction, false, false);
+            }
         }
         // What the settings above make of these is for the other tests.
         stage.events_here();

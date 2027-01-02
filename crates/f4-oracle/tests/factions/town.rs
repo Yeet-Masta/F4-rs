@@ -87,6 +87,7 @@ fn originals() -> &'static [Original] {
         let mut found = Vec::new();
         collect(plugin::read(&contents).unwrap().1, &mut found);
         share_crimes(&mut found);
+        fine_trespassers(&mut found);
         found
     });
     &ORIGINALS
@@ -110,6 +111,19 @@ fn share_crimes(records: &mut Vec<Original>) {
         }
     }
     records.push(Original { tag: FormList::TAG, id: GROUP, version: 131, data: group });
+}
+
+/// Lets a third of the factions want a fine for trespassing, as no faction does whose people say that it hears of
+/// crimes.
+fn fine_trespassers(records: &mut [Original]) {
+    const FINE: [u8; 2] = 15_u16.to_le_bytes();
+    for record in records.iter_mut().filter(|record| record.tag == Faction::TAG).step_by(3) {
+        let values = Fields::new(&record.data).map(Result::unwrap).find(|field| field.tag == Tag(*b"CRVA"));
+        let Some(mut values) = values.map(|values| values.data.to_vec()) else { continue };
+        values[6..8].copy_from_slice(&FINE);
+        // The last one counts.
+        record.data.extend([&b"CRVA"[..], &(values.len() as u16).to_le_bytes(), &values].concat());
+    }
 }
 
 /// The factions, people and relationships of the owner's `Fallout4.esm`.

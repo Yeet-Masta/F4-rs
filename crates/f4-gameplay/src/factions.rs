@@ -259,13 +259,12 @@ impl Member<'_> {
         })
     }
 
-    /// Whether they are in a faction. Everybody is in the one that hears of crimes against them.
+    /// Whether they are in a faction.
     pub fn is_in(&self, faction: Link<Faction>) -> bool {
-        let is_in = match self.change(faction) {
+        match self.change(faction) {
             Some(rank) => rank != LEFT,
-            None => rank_in(self.ranks, faction).is_some_and(|rank| rank > LEFT),
-        };
-        is_in || self.crime_faction() == Some(faction)
+            None => self.is_in_by_base(faction),
+        }
     }
 
     /// The faction that hears of crimes against them, if they are still in it.
