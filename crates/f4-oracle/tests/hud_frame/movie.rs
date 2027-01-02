@@ -617,6 +617,21 @@ fn set_colors(colors: &GameColors) {
     call!(0x1_420f_1f40, (*const [[f32; 3]; 8]), &all);
 }
 
+/// The `HUDData` for how hidden the player is.
+fn stealth_data(stealth: Option<&Stealth>) -> Address {
+    let (kind, text, percent, warns) = match stealth {
+        Some(Stealth { text, percent, warns }) => ("HDT_SHOW_STEALTH_METER", &**text, *percent, *warns),
+        None => ("HDT_HIDE_STEALTH_METER", "", 0.0, false),
+    };
+    let data = memory(0x50);
+    set(data, 0x18, name(kind));
+    set(data, 0x20, 1_u32);
+    set(data, 0x28, world::exact_name(text));
+    set(data, 0x3c, warns);
+    set(data, 0x48, percent);
+    data
+}
+
 /// Both, and the world around them.
 struct Both {
     ours: Ours,
@@ -677,17 +692,7 @@ impl Both {
                 assert_eq!(orders::give(theirs.menu, 0, Some(orders::data_of(order))), reaction);
             }
             Step::Stealth(stealth) => {
-                let (kind, text, percent, warns) = match stealth {
-                    Some(Stealth { text, percent, warns }) => ("HDT_SHOW_STEALTH_METER", &**text, *percent, *warns),
-                    None => ("HDT_HIDE_STEALTH_METER", "", 0.0, false),
-                };
-                let data = memory(0x50);
-                set(data, 0x18, name(kind));
-                set(data, 0x20, 1_u32);
-                set(data, 0x28, world::exact_name(text));
-                set(data, 0x3c, warns);
-                set(data, 0x48, percent);
-                orders::give(theirs.menu, 0, Some(data));
+                orders::give(theirs.menu, 0, Some(stealth_data(stealth.as_ref())));
                 match stealth {
                     Some(stealth) => engine.stealth.tell(stealth.clone()),
                     None => engine.stealth.clear(),
