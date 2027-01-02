@@ -12,7 +12,7 @@ The game replaces numbers by pointers there. Here, links stay numbers, and follo
 - **Links whose type does not say enough** are taken away if the other form is none of the types that the game wants, such as what a plant gives.
 - **Sounds**: a link to a sound in the world (`SOUN`) becomes one to what is heard (`SNDR`).
 - **Labels** that are of another kind than the field asks for are taken away.
-- **Values**: limits of weapons, explosions, projectiles, echoes and music; the flag of things that explode when they break; decals that impacts take from textures.
+- **Values**: limits of weapons, explosions, projectiles, echoes and music; the flags of things that explode when they break, and of effects that make walls or bound weapons; decals that impacts take from textures.
 - **From other forms**: levels of templates from the templates that they add to, and in `finish.rs` what depends on forms of the same type: armor from other armor, scrap at the price of its components, answers from their groups, extra parts of heads, and scenes in which the player talks.
 
 `form/number.rs` has the numbers that the game has for types, and for types of objects. `finish::OBJECTS` are the 42 types of what the game calls bound objects.
@@ -31,17 +31,21 @@ What the brief wanted to be put right:
 - **Nobody calls `Forms::finish` yet.** The places that load plugins (`crates/f4/src/view/load.rs`, `f4-world`, tests of other crates) are not files of this task. It is one line behind the last `load`. Until then, lists keep what does not exist, as before.
 - `f4_world::places::Atlas` can take its squares from `Forms::squares`, and then be made from finished forms at once.
 - Two rules are not built again, as they are in `f4-ai`: attacks for a race (`with_those_of_race`) and the packages of every day (`everyday`).
+- `f4_gameplay::dialogue` leaves topics without a branch out by itself (`quest_of`). Finished topics have no quest then, so it does no harm twice.
 - What tells others is left out, as the brief says: topics and scenes tell their quest about them, and effects tell the actor values.
 
 ## Proof
 
 All C1, in `crates/f4-oracle/tests/record_values/`. It needs `exe plugins`.
 
-`compare` has a second part, in `linked.rs`. All official plugins of the owner and a made-up one are read in their order, here and by the game: it makes each form, runs its own `Load` and then its own `TESForm::InitItem`. Then the same comparison runs again that the records have. For that, the memory of a form gets numbers in the place of addresses for a moment. The made-up plugin has at least 40 forms of each type: some links lead nowhere, some to other types, and values are out of range. It also has chains of armor, groups of answers, and perks with lists of items.
+`compare` has a second part, in `linked.rs`. All official plugins of the owner and a made-up one are read in their order, here and by the game: it makes each form, runs its own `Load` and then its own `TESForm::InitItem`. Then the same comparison runs again that the records have. For that, the memory of a form gets numbers in the place of addresses for a moment.
 
-- 102 types and about 240,000 forms are compared like this.
+The made-up plugin (`linked/made_up.rs`) has 150 to 375 forms of each type, like those of the owner. Some links lead nowhere, some to another type, some to what the game nearly takes, and some to other made-up forms. Values are out of range. There are chains of armor, templates and scenes, groups of answers, and perks with lists of items. The first version of it had 40 of each type and passed; better ones then showed thirteen more rules, so its quality matters more than the number of the owner's forms.
+
+- 102 types and about 260,000 forms are compared like this.
+- It ran with 20 other random seeds, too. Seventeen had no difference. With three, the game itself crashed on a made-up condition.
 - `form_numbers.rs` asks the game's factories for the numbers, and its own `dynamic_cast` for the objects.
-- 9 unit tests (`finish.rs`, `store.rs`, `impact.rs`) run without the game, also in CI.
+- Seven unit tests (`finish.rs`, `store.rs`, `impact.rs`) run without the game, also in CI.
 - **Which functions the tests reach was measured**, not guessed: each test ran once with a breakpoint on each of the 557 functions. Rows are `ported` only if their test ran them and compares what they write.
 
 Not linked against the game, only compared as records: land, cells, what is placed in them, packages, regions, worlds, races, quests, nodes of the story manager, locations, actor values and default objects.
@@ -54,7 +58,7 @@ The whole suite took 3 min 53 s on four busy cores before (6 min 37 s of process
 
 ### Planted errors
 
-PLANTED
+30 errors in the rules, one at a time. In the end, the tests found all of them. 14 slipped through at first, as no made-up form had such a case; each led to better made-up forms, and not to an exception. Two more changed nothing, because the code there was not needed; it is gone.
 
 ## Found on the way
 
@@ -67,6 +71,10 @@ PLANTED
 - Collections do not use the path in their record, but `SCOL\<plugin>\CM<number>.NIF`.
 - The reset time of a group of answers can lose 1 on the way to its answers, by rounding.
 - The game keeps the number of a missing footstep of armor. Here it is a link to nothing.
+- A topic that the player says belongs to no quest if it has no branch. The quest itself drops it.
+- A compound sound and the radio of a scene take no sounds in the world, although nearly everything else does.
+- For the game, an action is a keyword, a key is a misc item, and what physics can move is a static. Links here have one type, so `Link<Keyword>` to an action stays in such a list, and gives nothing when it is followed.
+- An entry of a terminal for a terminal does not take a holotape, and the other way round. `MenuEntry::is_for_holotape` says which it is.
 - Idles lose a parent that is an action. Here, `Idle::parent` keeps it: who looks for an idle there finds none.
 
 ## Rows for `CHANGES.md`
@@ -74,24 +82,23 @@ PLANTED
 | What | The original | Here | Who could notice | Test |
 |---|---|---|---|---|
 | Conditions of a magic effect that does not exist, if it is the first of its record | Count for the last effect of the record that was read before | Are lost | Mods with such a mistake | `linked.rs` empties that memory of the game |
-| A topic whose branch is something else than a branch | Takes a number from foreign memory for its quest | Has the quest of its record | Mods with such a mistake. The owner has none | `topics_mean_the_same` leaves these out |
 | Armor that is made from itself, by way of others | Never ends, and crashes | Stays as it is in its record | Mods with such armor | `armor_takes_what_its_base_has_from_its_base` in `crates/f4-forms/src/finish.rs` |
-| Scenes that are their own templates, by way of others | Never ends, and crashes | End. Whether the player talks is then what the last of them says | Mods with such scenes | `scenes_need_a_quest_with_their_actors`, same file |
+| Scenes that are their own templates, by way of others | Never end, and crash | End. Whether the player talks is then what the last of them says | Mods with such scenes | `scenes_need_a_quest_with_their_actors`, same file |
 | Templates of objects that add to each other in a circle | Never ends | Have no levels | Mods with such objects | None |
 
 ## The ledger
 
-458 rows: 390 `ported`, 68 `dropped`. Of the 557 of the slice, 42 were closed before, and 57 stay open:
+458 rows: 390 `ported`, 68 `dropped`. Of the 557 of the slice, 43 were closed by others, and 56 stay open:
 
 | Open | How many | For |
 |---|---|---|
 | `CopyComponent` of parts of forms that no armor has, and `TESForm`'s | 14 | Who makes forms while the game runs. Here it is `Clone` |
 | Icons: `BGSMessageIcon`, `TESTexture` | 5 | The interface. No type keeps them yet |
 | Names of factories | 5 | `2-form-basics` or the console, which shows them |
-| Soul gems, shouts, words, eyes, menu icons, old scripts | 15 | Nobody: none of the seven plugins has such a record |
+| Soul gems, shouts, words, eyes, menu icons, old scripts | 13 | Nobody: none of the seven plugins has such a record |
 | Tints of races and `TESRace::InitItemImpl` | 9 | `looks` and races |
 | Locations, default objects | 3 | `2-places` and `2-form-basics`. They need references and all types |
-| The rest: `OLD_PART_DATA` (old bodies), textures from materials, lists of weathers, loaders of cells, callbacks of scenes and quests | 6 | The slices of their files |
+| The rest: `OLD_PART_DATA` (old bodies), textures from materials, lists of weathers, loaders of cells, callbacks of scenes and quests, a link of terminals that `main` has opened again | 7 | The slices of their files |
 
 `cargo xtask mark -` with these lines. `V` is `crates/f4-oracle/tests/record_values`.
 
