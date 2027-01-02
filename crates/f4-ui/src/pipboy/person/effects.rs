@@ -8,7 +8,7 @@ use f4_forms::{
     magic::{AppliedEffect, Archetype, MagicEffect},
 };
 
-use super::{EffectChange, Person, create, shown, value};
+use super::{EffectChange, Person, create, shown, strength::own_strength, value};
 use crate::{
     items::Judge,
     movie::{Movie, Object},
@@ -199,7 +199,7 @@ impl<'a> Label<'a> {
         let changes_experience = effect.base.value.is_some_and(|changed| changed.id == value::EXPERIENCE);
         let mut is_in_percent = effect.base.archetype == Some(Archetype::Stimpak) || changes_experience;
         if text.is_empty() && !is_in_percent {
-            let description = judge.description(effect.applied, [f32::MAX; 2]);
+            let description = judge.description(effect.applied, own_strength(effect.applied, effect.base));
             // Descriptions that begin so are the name of a number.
             is_in_percent = description.starts_with('%');
             if let Some(name) = description.strip_prefix(['$', '%']) {

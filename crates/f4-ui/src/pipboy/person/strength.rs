@@ -28,7 +28,17 @@ pub struct Changed<'a> {
     pub by_resistances: f32,
 }
 
-/// The strength of an effect, and how many seconds it lasts.
+/// The strength of an effect and its duration in seconds, as its magic says.
+pub fn own_strength(applied: &AppliedEffect, effect: &MagicEffect) -> [f32; 2] {
+    let counts = |flag| effect.flags & flag == 0;
+    [
+        if counts(MagicEffect::HAS_NO_MAGNITUDE) { applied.magnitude } else { 0.0 },
+        // Seconds that are too many for the game are fewer than none.
+        if counts(MagicEffect::HAS_NO_DURATION) { applied.duration.cast_signed() as f32 } else { 0.0 },
+    ]
+}
+
+/// The strength of an effect for the player, and how many seconds it lasts.
 ///
 /// Whatever lowers a value has a strength below 0, and so has what adds radiation. A stimpak says how much health it gives
 /// back in all.
@@ -40,11 +50,10 @@ pub fn strength(applied: &AppliedEffect, effect: &MagicEffect, changed: &Changed
 
     let has = |flag| effect.flags & flag != 0;
     let is_endless = has(MagicEffect::HAS_NO_DURATION);
-    let has_no_magnitude = has(MagicEffect::HAS_NO_MAGNITUDE);
-    let mut magnitude = if has_no_magnitude { 0.0 } else { applied.magnitude };
-    // Seconds that are too many for the game are fewer than none.
-    let seconds = if is_endless { 0.0 } else { applied.duration.cast_signed() as f32 };
-    let mut duration = seconds + if is_endless || has_no_magnitude { 0.0 } else { effect.taper_seconds };
+    let [mut magnitude, mut duration] = own_strength(applied, effect);
+    if !is_endless && !has(MagicEffect::HAS_NO_MAGNITUDE) {
+        duration += effect.taper_seconds;
+    }
 
     let lasts = duration != 0.0 && !is_endless;
     if lasts {

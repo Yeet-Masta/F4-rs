@@ -32,7 +32,8 @@ use crate::{
 pub struct Info {
     /// What the tree has, while a game runs.
     entries: Option<Entries>,
-    /// Whether the player gets health back, so that one has to look again in the next frame.
+    /// Whether the player got health back when the last effect began or ended. Until the next one does, one has to look
+    /// again in each frame.
     is_healing: bool,
 }
 
@@ -270,17 +271,6 @@ impl Amounts {
     }
 }
 
-impl Info {
-    /// Looks whether the player gets health back.
-    fn update_healing(&mut self, tree: &mut Tree, person: &impl Person) {
-        const NEXT_TO_NOTHING: f32 = 0.0001;
-        let Some(entries) = &self.entries else { return };
-        let gain = person.health_gain();
-        tree.set(entries.health_gain, gain);
-        self.is_healing = gain.abs() > NEXT_TO_NOTHING;
-    }
-}
-
 impl<E: Person> Source<E> for Info {
     fn group(&self) -> Group {
         Group::PlayerInfo
@@ -291,8 +281,9 @@ impl<E: Person> Source<E> for Info {
     }
 
     fn update(&mut self, tree: &mut Tree, person: &E) {
+        const NEXT_TO_NOTHING: f32 = 0.0001;
         let Some(entries) = &self.entries else { return };
-        let mut looks_at_healing = self.is_healing;
+        let mut has_other_effects = false;
         for news in person.news() {
             match *news {
                 News::Value(changed) => entries.update_value(tree, changed, person),
@@ -307,13 +298,17 @@ impl<E: Person> Source<E> for Info {
                     entries.update_armor(tree, person);
                     entries.update_weapons(tree, person);
                 }
-                News::Effect(..) => looks_at_healing = true,
+                News::Effect(..) => has_other_effects = true,
                 News::Rank(_) => {}
             }
         }
         entries.update_time(tree, person.time());
-        if looks_at_healing {
-            self.update_healing(tree, person);
+        if has_other_effects || self.is_healing {
+            let gain = person.health_gain();
+            tree.set(entries.health_gain, gain);
+            if has_other_effects {
+                self.is_healing = gain.abs() > NEXT_TO_NOTHING;
+            }
         }
     }
 

@@ -1,0 +1,400 @@
+//! The same news of the player for the game and for us: the same tree, and the same in the movie.
+
+use std::sync::atomic::Ordering::Relaxed;
+
+use f4_core::random::Random;
+use f4_forms::{FormId, Link, actor_value::ActorValueKind};
+use f4_oracle::game::Game;
+use f4_ui::{
+    items::{Object as Item, Worn},
+    movie::{Movie, Object, Value},
+    pipboy::{
+        data::{Group, Source, Tree},
+        person::{
+            EffectChange, News,
+            info::{Info, InfoPage},
+            special::{Special, SpecialPage},
+            stats::{Settings, Stats, StatsPage},
+        },
+    },
+};
+
+use super::{
+    Address, call,
+    loaded::Loaded,
+    locked,
+    person::{MEDICINE, Ours, World, with_person, with_world},
+    player::{ARMOR_FACTOR, dress},
+    read,
+    trees::Theirs,
+    values::{Raw, Store, THEIRS, Tree as Shown},
+    write, zeros,
+};
+
+const GROUPS: [Group; 3] = [Group::Stats, Group::Special, Group::PlayerInfo];
+
+/// Actor values that the Pip-Boy shows, or for which it shows something else.
+const VALUES: [u32; 20] = [
+    0x2c2, 0x2c3, 0x2c4, 0x2c5, 0x2c6, 0x2c7, 0x2c8, 0x2c9, 0x2d4, 0x2d5, 0x2dc, 0x2e1, 0x357, 0x36c, 0x36d, 0x36e,
+    0x36f, 0x370, 0x371, 0x2bc,
+];
+
+/// Both sides with the same player.
+struct Both<'a> {
+    game: &'a Game,
+    loaded: &'static Loaded,
+    player: Address,
+    tree: Tree,
+    sources: Vec<Box<dyn Source<Ours>>>,
+    ours: Ours,
+    theirs: Theirs<'a>,
+}
+
+/// An event about the things of the player. The player has the number 0 here.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+struct ListEvent {
+    kind: u32,
+    owner: u32,
+    object: Address,
+}
+
+impl<'a> Both<'a> {
+    fn new(game: &'a Game, loaded: &'static Loaded, player: Address, random: &mut Random) -> Self {
+        let own = dress(player, random, loaded, game);
+        let ours = Ours { loaded, own, news: Vec::new(), ranks: Default::default() };
+        let sources: Vec<Box<dyn Source<Ours>>> =
+            vec![Box::new(Stats::new(game.settings::<Settings>(0))), Box::<Special>::default(), Box::<Info>::default()];
+        Self { game, loaded, player, tree: Tree::default(), sources, ours, theirs: Theirs::new(game) }
+    }
+
+    /// Begins with another player.
+    fn fill(&mut self, random: &mut Random) {
+        with_world(|world| {
+            *world = World::some(random, self.loaded);
+            for value in VALUES.into_iter().map(FormId).chain(resistances(self.loaded)) {
+                world.change_value(value, random);
+            }
+            for _ in 0..random.below(6) {
+                world.add_effect(random, self.loaded);
+            }
+        });
+        /// Where the player has their points for perks.
+        const PERK_POINTS: usize = 0xcf1;
+        write(self.player, PERK_POINTS, with_world(|world| world.perk_points));
+        self.change_clothes(random);
+        for source in &mut self.sources {
+            source.clear();
+            self.tree.clear(self.tree.group(source.group()));
+            source.fill(&mut self.tree, &self.ours, false);
+        }
+        self.theirs.fill(&GROUPS);
+    }
+
+    fn change_clothes(&mut self, random: &mut Random) {
+        // Of two weapons in both hands, the game lists each kind twice. That is a test of its own.
+        loop {
+            self.ours.own = dress(self.player, random, self.loaded, self.game);
+            if self.weapons() < 2 {
+                break;
+            }
+        }
+        ARMOR_FACTOR.store([0.0_f32, 1.0, 1.35][random.below(3) as usize].to_bits(), Relaxed);
+    }
+
+    /// How many weapons the player holds in the first place.
+    fn weapons(&self) -> usize {
+        let things = self.ours.own.things(&self.loaded.forms);
+        let is_held = |thing: &&f4_ui::items::Thing<'_>| {
+            matches!(thing.object, Item::Weapon(_)) && thing.worn.contains(Worn::FIRST)
+        };
+        things.iter().filter(is_held).count()
+    }
+
+    fn update(&mut self, news: Option<News>) {
+        self.ours.news = news.into_iter().collect();
+        for source in &mut self.sources {
+            source.update(&mut self.tree, &self.ours);
+        }
+    }
+
+    fn compare(&self, when: &str) {
+        for group in GROUPS {
+            self.theirs.compare(&self.tree, group, when);
+        }
+    }
+
+    fn take_changes(&mut self) {
+        self.theirs.take_changes();
+        let _ = self.tree.take_changes();
+    }
+
+    /// Lets something happen, tells the game, and gives the news for us.
+    fn happen(&mut self, random: &mut Random) -> News {
+        match random.below(12) {
+            0..3 => self.change_value(random),
+            3 | 4 => self.change_things(random),
+            5 | 6 => {
+                let effect = with_world(|world| world.add_effect(random, self.loaded));
+                self.tell_of_effect(effect.address, EffectChange::Began);
+                News::Effect(effect.key(), EffectChange::Began)
+            }
+            7 | 8 => self.change_effect(random),
+            9 => self.change_load(random),
+            _ => self.change_person(random),
+        }
+    }
+
+    fn change_value(&self, random: &mut Random) -> News {
+        let all: Vec<_> = VALUES.into_iter().map(FormId).chain(resistances(self.loaded)).collect();
+        let value = all[random.below(all.len() as u32) as usize];
+        with_world(|world| world.change_value(value, random));
+        let event = [self.loaded.address(value), self.player];
+        self.theirs.tell(Group::Stats, 0x98, 0x1_40c4_0c00, &event);
+        self.theirs.tell(Group::Special, 0x98, 0x1_40c3_fc80, &event);
+        self.theirs.tell(Group::PlayerInfo, 0x98, 0x1_40c3_beb0, &event);
+        News::Value(Link::new(value))
+    }
+
+    fn change_things(&mut self, random: &mut Random) -> News {
+        const CAPS: FormId = FormId(0xf);
+        let forms = &self.loaded.forms;
+        let (weapon, armor) = (forms.weapons.iter().next().unwrap().id, forms.armor.iter().next().unwrap().id);
+        let id = [CAPS, MEDICINE[0], MEDICINE[1], weapon, armor][random.below(5) as usize];
+        let object = self.loaded.address(id);
+        // Only some events say that the thing itself is different.
+        let way = random.below(4);
+        if way != 3 {
+            with_world(|world| world.change_load(random));
+        }
+        if MEDICINE.contains(&id) && way == 0 {
+            // It is told that the player takes it while they still have it, and counts one less.
+            with_world(|world| world.medicine = world.medicine.map(|count| count + 1));
+            self.theirs.tell(Group::Stats, 0xb8, 0x1_40c4_0fa0, &[object, self.player]);
+            with_world(|world| world.medicine = world.medicine.map(|count| count - 1));
+        }
+        with_world(|world| world.change_counts(random));
+        match way {
+            0 => {
+                let event = ListEvent { kind: random.below(3), owner: 0, object };
+                self.tell_of_list(&event);
+                News::Count(id)
+            }
+            1 => {
+                self.change_clothes(random);
+                self.tell_of_list(&ListEvent { kind: 3, owner: 0, object });
+                News::Thing(id)
+            }
+            2 => {
+                self.change_clothes(random);
+                let item = zeros(0x10);
+                write(item, 0, object);
+                with_world(|world| world.asked = item);
+                self.theirs.tell(Group::Stats, 0xc0, 0x1_40c4_10b0, &[0_u32; 2]);
+                self.theirs.tell(Group::PlayerInfo, 0xe0, 0x1_40c3_c6a0, &[0_u32; 2]);
+                self.tell_of_medicine();
+                News::Thing(id)
+            }
+            _ => {
+                // Nobody puts on or wields anything else.
+                let id = if random.below(2) == 0 { weapon } else { armor };
+                self.change_clothes(random);
+                let instance = [self.loaded.address(id), 0];
+                let event = [0, (&raw const instance).addr(), self.player];
+                self.theirs.tell(Group::PlayerInfo, 0xa8, 0x1_40c3_c260, &event);
+                self.tell_of_medicine();
+                News::Thing(id)
+            }
+        }
+    }
+
+    fn tell_of_list(&self, event: &ListEvent) {
+        self.theirs.tell(Group::Stats, 0xa0, 0x1_40c4_0c50, event);
+        self.theirs.tell(Group::PlayerInfo, 0xa0, 0x1_40c3_c130, event);
+        self.tell_of_medicine();
+    }
+
+    /// Lets the game count all medicine, as we do with any news of a thing.
+    fn tell_of_medicine(&self) {
+        for medicine in MEDICINE {
+            let event = ListEvent { kind: 1, owner: 0, object: self.loaded.address(medicine) };
+            self.theirs.tell(Group::Stats, 0xa0, 0x1_40c4_0c50, &event);
+        }
+    }
+
+    fn tell_of_effect(&self, effect: Address, change: EffectChange) {
+        let status: usize = match change {
+            EffectChange::Began => 0,
+            EffectChange::Ended => 1,
+            EffectChange::Switched => 2,
+        };
+        self.theirs.tell(Group::Stats, 0xa8, 0x1_40c4_0d20, &[effect, status]);
+        self.theirs.tell(Group::PlayerInfo, 0xe8, 0x1_40c3_c740, &[effect, status]);
+    }
+
+    /// Ends an effect, or switches it on or off.
+    fn change_effect(&self, random: &mut Random) -> News {
+        let count = with_world(|world| world.effects.len() as u32);
+        if count == 0 {
+            return self.change_value(random);
+        }
+        let place = random.below(count) as usize;
+        let (effect, change) = with_world(|world| {
+            if random.below(2) == 0 {
+                (world.effects.remove(place), EffectChange::Ended)
+            } else {
+                let effect = &mut world.effects[place];
+                effect.is_active = random.below(2) == 0;
+                effect.write_flags();
+                (*effect, EffectChange::Switched)
+            }
+        });
+        self.tell_of_effect(effect.address, change);
+        News::Effect(effect.key(), change)
+    }
+
+    fn change_load(&self, random: &mut Random) -> News {
+        with_world(|world| world.change_load(random));
+        match random.below(3) {
+            0 => self.theirs.tell(Group::PlayerInfo, 0xf0, 0x1_40c3_c7f0, &0),
+            1 => self.theirs.tell(Group::PlayerInfo, 0xf8, 0x1_40c3_c830, &0),
+            _ => {
+                let event = ListEvent { kind: 5, owner: 0, object: 0 };
+                self.theirs.tell(Group::PlayerInfo, 0xa0, 0x1_40c3_c130, &event);
+            }
+        }
+        News::Load
+    }
+
+    fn change_person(&mut self, random: &mut Random) -> News {
+        match random.below(4) {
+            0 => {
+                with_world(|world| world.change_name(random));
+                self.theirs.tell(Group::PlayerInfo, 0xd0, 0x1_40c3_c580, &0);
+                News::Name
+            }
+            1 => {
+                let level = with_world(|world| {
+                    let points = world.perk_points;
+                    world.change_points(random);
+                    world.perk_points = points;
+                    world.level
+                });
+                self.theirs.tell(Group::PlayerInfo, 0xb0, 0x1_40c3_bd10, &level);
+                News::Level
+            }
+            2 => {
+                let points = with_world(|world| {
+                    let level = world.level;
+                    world.change_points(random);
+                    world.level = level;
+                    world.perk_points
+                });
+                self.theirs.tell(Group::PlayerInfo, 0xb8, 0x1_40c3_bde0, &[points, 0xff, 0xff, 0xff]);
+                News::PerkPoints
+            }
+            _ => {
+                with_world(|world| world.change_load(random));
+                self.change_clothes(random);
+                self.theirs.tell(Group::PlayerInfo, 0xc0, 0x1_40c3_c2d0, &0_u64);
+                News::PerkEffects
+            }
+        }
+    }
+
+    /// What the game does in each frame: the time goes on, and the HUD looks at the figure.
+    fn pass_frame(&self) {
+        self.theirs.tell(Group::PlayerInfo, 0xc8, 0x1_40c3_c330, &0);
+        if with_world(|world| world.hears_frames) {
+            self.theirs.tell(Group::PlayerInfo, 0xd8, 0x1_40c3_c660, &0);
+        }
+        // The flags, and whether there are any.
+        let mut flags = [0_u32, 0, 1];
+        call!(self.game, 0x1_40bc_4880, fn(&mut [u32; 3]) -> Address, &mut flags);
+        self.theirs.tell(Group::Stats, 0xb0, 0x1_40c4_0e30, &flags);
+    }
+
+    /// Hands the groups to a movie on both sides, and compares what these have then.
+    fn show(&self, movies: &mut Movies, when: &str) {
+        let Movies { ours, info, menu } = movies;
+        StatsPage::write(&self.tree, info, ours);
+        SpecialPage::write(&self.tree, info, ours);
+        InfoPage::write(&self.tree, info, ours);
+        for show in [0x1_40b9_e630, 0x1_40b9_dbc0, 0x1_40b9_c1b0] {
+            call!(self.game, show, fn(Address), *menu);
+        }
+        let (ours, theirs) = (ours.object(info.number()), read::<Raw>(read(*menu, 8), 0).tree());
+        if ours != theirs {
+            let (Shown::Object(ours), Shown::Object(theirs)) = (ours, theirs) else { panic!("no objects") };
+            for name in ours.keys().chain(theirs.keys()).filter(|name| ours.get(*name) != theirs.get(*name)) {
+                println!("{name}\nours   {:?}\ntheirs {:?}", ours.get(name), theirs.get(name));
+            }
+            panic!("the movies differ {when}");
+        }
+    }
+}
+
+/// The movies of both, which last longer than what they show.
+pub struct Movies {
+    ours: Store,
+    info: Object,
+    /// A menu of the game, which has the object of its movie behind the table of functions.
+    menu: Address,
+}
+
+/// What a movie has before the game puts anything into it.
+fn new_info(store: &mut Store) -> Object {
+    let Value::Object(info) = store.create_object(None) else { unreachable!() };
+    for name in ["ActiveEffects", "PerksList", "TotalDamages", "TotalResists", "SlotResists"] {
+        let list = store.create_array(&[]);
+        store.set_member(&info, name, list);
+    }
+    let places: Vec<_> = (0..7).map(|_| store.create_object(None)).collect();
+    let places = store.create_array(&places);
+    Movie::set_member(store, &info, "SPECIALList", places);
+    info
+}
+
+impl Movies {
+    pub fn new() -> Self {
+        let mut ours = Store::new();
+        let info = new_info(&mut ours);
+        let theirs = new_info(&mut locked(&THEIRS));
+        let menu = zeros(0x40);
+        write(menu, 8, Box::leak(Box::new(Raw::of_object(theirs.number() as usize))) as *mut Raw);
+        Self { ours, info, menu }
+    }
+}
+
+/// The actor values that protect from something.
+fn resistances(loaded: &'static Loaded) -> impl Iterator<Item = FormId> {
+    let all = loaded.forms.actor_values.iter();
+    all.filter(|form| form.data.kind == ActorValueKind::Resistance).map(|form| form.id)
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn the_tree_and_the_movie_are_the_same_after_the_same_news() {
+    with_person(|loaded, game, player| {
+        let random = &mut Random::new(3);
+        let mut both = Both::new(game, loaded, player, random);
+        for series in 0..if std::env::var_os("F4_ALL_NEWS").is_some() { 2_000 } else { 60 } {
+            both.fill(random);
+            both.compare(&format!("at the start of series {series}"));
+            let mut movies = Movies::new();
+            for step in 0..40 {
+                with_world(|world| world.go_on(random));
+                let news = (random.below(8) != 0).then(|| both.happen(random));
+                both.pass_frame();
+                both.update(news);
+                let when = format!("after {news:?} in step {step} of series {series}");
+                both.compare(&when);
+                if random.below(3) == 0 {
+                    both.show(&mut movies, &when);
+                    both.take_changes();
+                    both.compare(&format!("when shown, {when}"));
+                }
+            }
+        }
+    });
+}
