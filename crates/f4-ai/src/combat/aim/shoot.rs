@@ -282,7 +282,7 @@ impl Aim {
                 self.aim_at_last_place(target, moment);
             } else {
                 self.aim_at_target(target, moment);
-                let counts = is_in_sight || self.is_suspected(0.0, moment) && !self.is_obstructed(moment);
+                let counts = is_in_sight || self.is_suspected(moment) && !self.is_obstructed(moment);
                 self.current_rank = if counts { self.rank } else { Rank::None };
             }
         }

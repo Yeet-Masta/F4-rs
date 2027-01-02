@@ -31,12 +31,6 @@ impl GroupTraces {
     fn known_ago(&self, clock: Clock) -> f32 {
         if self.is_known { 0.0 } else { self.traces.known.at.elapsed(clock) }
     }
-
-    /// The same, or how many seconds ago they attacked if that is less.
-    fn suspected_ago(&self, clock: Clock) -> f32 {
-        let (known, attacked) = (self.known_ago(clock), self.traces.attacked.at.elapsed(clock));
-        if known >= attacked { attacked } else { known }
-    }
 }
 
 /// The place of a trace that is not as old as `limit` seconds.
@@ -97,16 +91,13 @@ impl Aim {
     pub(super) fn is_known(&self, seconds: f32, moment: &mut Moment<'_, impl Surroundings>) -> bool {
         self.is_noticed(moment, |moment, target| {
             let report = moment.aimer.sight.report;
-            report.is_known || ago(moment, target, GroupTraces::known_ago) < seconds
+            report.is_known || known_ago(moment, target) < seconds
         })
     }
 
-    /// Whether the group has an idea of where the target is, or had one less than so many seconds ago.
-    pub(super) fn is_suspected(&self, seconds: f32, moment: &mut Moment<'_, impl Surroundings>) -> bool {
-        self.is_noticed(moment, |moment, target| {
-            let report = moment.aimer.sight.report;
-            report.is_suspected || seconds > 0.0 && ago(moment, target, GroupTraces::suspected_ago) < seconds
-        })
+    /// Whether the group has an idea of where the target is.
+    pub(super) fn is_suspected(&self, moment: &mut Moment<'_, impl Surroundings>) -> bool {
+        self.is_noticed(moment, |moment, _| moment.aimer.sight.report.is_suspected)
     }
 
     fn is_noticed<W: Surroundings>(
@@ -240,11 +231,7 @@ pub(super) fn suspected_target_place<W: Surroundings>(moment: &Moment<'_, W>) ->
     moment.aimer.sight.suspected_place(place, traces.as_ref())
 }
 
-/// How many seconds ago the group noticed a target in some way.
-fn ago<W: Surroundings>(
-    moment: &Moment<'_, W>,
-    target: ActorKey,
-    since: impl FnOnce(&GroupTraces, Clock) -> f32,
-) -> f32 {
-    moment.world.traces(target).map_or(f32::MAX, |group| since(&group, moment.clock))
+/// How many seconds ago the group knew where a target was.
+fn known_ago<W: Surroundings>(moment: &Moment<'_, W>, target: ActorKey) -> f32 {
+    moment.world.traces(target).map_or(f32::MAX, |group| group.known_ago(moment.clock))
 }
