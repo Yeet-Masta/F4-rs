@@ -38,7 +38,9 @@ pub struct Throw {
     pub velocity: Vec3,
     /// The axis that it turns around, as long as the radians of each second.
     pub spin: Vec3,
-    /// The direction in which it first has to be moved by as much as its model is large, to be clear of a surface.
+    /// Where it is put first, if it does not go on from where it is.
+    pub from: Option<Vec3>,
+    /// The direction in which it then has to be moved by as much as its model is large, to be clear of a surface.
     pub clear_of: Option<Vec3>,
 }
 
@@ -60,7 +62,7 @@ impl Projectile {
         });
         let velocity = self.forward() * self.speed();
         let spin = if is_mine { Vec3::ZERO } else { spin(grenades, moment.random) };
-        moment.events.push(Event::Thrown(Throw { velocity, spin, clear_of: None }));
+        moment.events.push(Event::Thrown(Throw { velocity, spin, ..Throw::default() }));
     }
 
     /// Lets time pass for something that physics moves. Whoever runs physics keeps its [position](Self::position).
@@ -89,9 +91,9 @@ impl Projectile {
         {
             if self.age > moment.rules.mines.pocket_notice && !self.state.contains(State::NOTICED) {
                 self.state |= State::NOTICED;
-                moment.events.push(Event::Noticed(target));
+                moment.events.push(Event::Noticed(target.key));
             }
-            if let Some([feet, ..]) = moment.surroundings.heights(target) {
+            if let Some([feet, ..]) = moment.surroundings.heights(target.key) {
                 self.position = feet;
             }
         }
@@ -114,7 +116,7 @@ impl Projectile {
         if !self.impacts.is_empty() || !self.counts(contact) {
             return None;
         }
-        let place = self.add_impact(contact, was_cast, moment.events);
+        let place = self.add_impact(contact, was_cast, moment);
         if let Struck::Person(_) = contact.struck {
             // It falls down in front of them.
             moment.events.push(Event::Thrown(Throw::default()));
@@ -136,10 +138,10 @@ impl Projectile {
     /// Bounces off something that it touches as soon as it is thrown.
     fn bounce(&mut self, contact: &Contact, events: &mut Vec<Event>) {
         let normal = contact.normal.normalize_or_zero();
-        self.position = contact.point;
         events.push(Event::Thrown(Throw {
             velocity: reflect(-self.forward(), normal) * self.design.speed,
             spin: Vec3::ZERO,
+            from: Some(contact.point),
             clear_of: Some(contact.normal),
         }));
     }

@@ -6,7 +6,7 @@ use f4_physics::BodyKey;
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Event, Hit, Kind, Moment, Projectile, State};
+use super::{Event, Hit, Kind, Moment, Projectile, State, Target};
 
 /// The layers of collision that decide what a contact is.
 pub mod layer {
@@ -124,6 +124,25 @@ pub struct Person {
     pub ricochet: Option<Ricochet>,
 }
 
+impl From<Target> for Struck {
+    fn from(target: Target) -> Self {
+        let Target { key, is_person, limb } = target;
+        if !is_person {
+            return Self::Object(key);
+        }
+        Self::Person(Person {
+            key,
+            is_dead: false,
+            is_ghost: false,
+            carries_shooter: false,
+            is_weapon: false,
+            limb,
+            shield_bounce: None,
+            ricochet: None,
+        })
+    }
+}
+
 /// Why somebody may throw back what hits them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ricochet {
@@ -196,7 +215,7 @@ impl Projectile {
         }
         match contact.struck {
             Struck::Person(person) => {
-                let is_target = self.target == Some(person.key);
+                let is_target = self.target.is_some_and(|target| target.key == person.key);
                 let is_excluded = self.state.contains(State::ONLY_TARGET) && self.target.is_some() && !is_target;
                 let is_held_weapon = person.is_weapon && !person.is_dead;
                 let is_missed = is_target && self.state.contains(State::MISSES_ON_PURPOSE);
@@ -283,27 +302,31 @@ impl Projectile {
             Kind::Grenade { .. } => self.hit_by_grenade(contact, was_cast, moment),
             Kind::Beam(_) => self.hit_by_beam(contact, was_cast, moment),
             Kind::Flames(_) => self.hit_by_flames(contact, was_cast, moment),
-            Kind::Cone(_) => self.counts(contact).then(|| self.add_impact(contact, was_cast, moment.events)),
-            Kind::Barrier { .. } => Some(self.add_impact(contact, was_cast, moment.events)),
+            Kind::Cone(_) => self.counts(contact).then(|| self.add_impact(contact, was_cast, moment)),
+            Kind::Barrier { .. } => Some(self.add_impact(contact, was_cast, moment)),
         }
     }
 
     /// Adds a hit. One that always hits its target counts its first hit as one on the target.
-    pub(super) fn add_impact(&mut self, contact: &Contact, was_cast: bool, events: &mut Vec<Event>) -> usize {
+    pub(super) fn add_impact(&mut self, contact: &Contact, was_cast: bool, moment: &mut Moment<'_>) -> usize {
         let is_first = self.impacts.is_empty();
         let mut impact = Impact { contact: *contact, is_handled: false, was_cast, is_on_target: false };
         match self.target {
             Some(target) if is_first && self.state.contains(State::ALWAYS_HITS) => {
                 impact.is_on_target = true;
-                if contact.struck.key() != Some(target) {
-                    impact.contact.struck = Struck::Object(target);
-                    impact.contact.body = None;
-                    impact.contact.material = None;
+                impact.contact.struck = target.into();
+                impact.contact.body = None;
+                impact.contact.material = None;
+                if target.limb.is_some()
+                    && let Some(limb) = moment.surroundings.aim_point(self)
+                {
+                    impact.contact.point = limb;
+                    impact.contact.normal = -self.direction;
                 }
             }
             _ => {
                 if contact.layer == layer::WATER {
-                    events.push(Event::Splashed { place: contact.point, size: SPLASH_OF_HIT });
+                    moment.events.push(Event::Splashed { place: contact.point, size: SPLASH_OF_HIT });
                 }
                 if self.state.contains(State::WAS_IN_WATER) {
                     impact.contact.material = None;
@@ -323,12 +346,12 @@ impl Projectile {
             });
         let is_too_near = self.state.contains(State::IGNORES_NEAR)
             && self.target.is_some()
-            && self.target != struck
+            && self.target.map(|target| target.key) != struck
             && moment.rules.flight.near_distance > self.distance;
         if was_hit_before || is_too_near || !self.counts(contact) {
             return None;
         }
-        let place = self.add_impact(contact, was_cast, moment.events);
+        let place = self.add_impact(contact, was_cast, moment);
         let hit_person_first = matches!(self.impacts[0].contact.struck, Struck::Person(_));
         let went_through = self.impacts[0].is_handled;
         let result = self.impacts[place].contact.material.and_then(|material| material.result);
@@ -377,7 +400,7 @@ impl Projectile {
         if is_continuous {
             self.impacts.clear();
         }
-        let place = self.add_impact(contact, was_cast, moment.events);
+        let place = self.add_impact(contact, was_cast, moment);
         if !contact.is_inside {
             self.check_explosion(0.0, moment);
         }
@@ -400,7 +423,7 @@ impl Projectile {
             // Somebody is hurt once, but stays in the way of no flames.
             Some(_) if matches!(contact.struck, Struck::Person(_)) => None,
             Some(place) => Some(place),
-            None => Some(self.add_impact(contact, was_cast, moment.events)),
+            None => Some(self.add_impact(contact, was_cast, moment)),
         }
     }
 

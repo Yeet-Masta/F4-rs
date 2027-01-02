@@ -5,7 +5,7 @@ use f4_forms::projectile::Projectile as Record;
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Beam, Cone, Design, Flames, Kind, Moment, OnHit, Projectile, State};
+use super::{Beam, Cone, Design, Flames, Kind, Moment, OnHit, Projectile, State, Target};
 
 /// Everything that is known when one projectile leaves a weapon or a hand.
 ///
@@ -21,7 +21,7 @@ pub struct Shot {
     /// Who or what fires it.
     pub shooter: Option<Shooter>,
     /// Whom or what it is meant for.
-    pub target: Option<ReferenceKey>,
+    pub target: Option<Target>,
     /// How strong it is, if the spell, or whatever else fires it, says so. 1 for weapons.
     pub power: f32,
     /// How many others leave the weapon with it, and share its power. 1 if it is alone.
@@ -65,7 +65,7 @@ pub struct Shooter {
     /// Where they stand, if they stand upright on their feet or ride. Shots also hit what is between that and the weapon.
     pub stands_at: Option<Vec3>,
     /// Whom they fight or look at. Missiles that seek a target go after them.
-    pub seeks: Option<ReferenceKey>,
+    pub seeks: Option<Target>,
 }
 
 /// Whether one sees the trace of a shot.
@@ -145,6 +145,7 @@ impl Projectile {
             is_placed: shot.is_placed,
             target: shot.target,
             position: shot.origin,
+            reached: shot.origin,
             heading: shot.heading,
             pitch: shot.pitch,
             velocity: Vec3::ZERO,

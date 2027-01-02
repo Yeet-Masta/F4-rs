@@ -1,0 +1,705 @@
+//! A place for the game's own projectiles to fly in: a cell without anything but walls and people from a table.
+//!
+//! The game's objects are real ones, made by its constructors. What they ask of Havok, of the scene and of other parts
+//! of the game is answered here, and what they do to others is written down. Positions are in game units on both sides
+//! of Havok, as its scale is set to 1.
+
+use std::{cell::RefCell, ffi::c_void};
+
+use f4_formats::plugin::Tag;
+use f4_oracle::game::Game;
+use glam::Vec3;
+
+/// Places of the fields of the game's `Projectile`.
+pub mod at {
+    pub const FLAGS_OF_FORM: usize = 0x10;
+    pub const CELL: usize = 0xb8;
+    pub const ANGLE: usize = 0xc0;
+    pub const PLACE: usize = 0xd0;
+    pub const IMPACTS: usize = 0x110;
+    pub const IMPACT_COUNT: usize = 0x120;
+    pub const HOLD: usize = 0x130;
+    pub const BODY: usize = 0x170;
+    pub const DIRECTION: usize = 0x180;
+    pub const VELOCITY: usize = 0x18c;
+    pub const SHOOTER: usize = 0x1a8;
+    pub const TARGET: usize = 0x1ac;
+    pub const EXPLOSION: usize = 0x1c0;
+    pub const POWER: usize = 0x218;
+    pub const SPEED_FACTOR: usize = 0x21c;
+    pub const RANGE: usize = 0x220;
+    pub const AGE: usize = 0x224;
+    pub const DAMAGE: usize = 0x228;
+    pub const TIMER: usize = 0x230;
+    pub const BLINK: usize = 0x234;
+    pub const DISTANCE: usize = 0x254;
+    pub const STEP: usize = 0x258;
+    pub const SCALE: usize = 0x25c;
+    pub const FLAGS: usize = 0x260;
+    pub const ON_HIT: usize = 0x2b8;
+}
+
+/// Bits of the flags of the game's projectiles.
+pub mod bit {
+    pub const IS_LINE: u64 = 1;
+    pub const IS_OFF: u64 = 1 << 9;
+    pub const PLANTED: u64 = 1 << 10;
+    pub const ALWAYS_HITS: u64 = 1 << 12;
+    pub const SETTLED: u64 = 1 << 22;
+    pub const ENDED: u64 = 1 << 25;
+    pub const EXPLODES_NOW: u64 = 1 << 30;
+    pub const MISSES: u64 = 1 << 34;
+    pub const ONLY_TARGET: u64 = 1 << 35;
+    pub const PENETRATES: u64 = 1 << 38;
+    pub const WAS_IN_WATER: u64 = 1 << 40;
+    pub const IGNORES_NEAR: u64 = 1 << 41;
+    pub const IS_LOADED: u64 = 1 << 8;
+}
+
+/// What a wall belongs to.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Owner {
+    #[default]
+    World,
+    Object(usize),
+    Person(usize),
+}
+
+/// A plane with a hole for nothing: whatever goes from one side to the other meets it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wall {
+    pub point: Vec3,
+    pub normal: Vec3,
+    pub layer: u32,
+    pub owner: Owner,
+    pub piece: u32,
+    pub is_trigger: bool,
+    pub is_weapon: bool,
+    /// 0 for no material, 1 for a hard one and 2 for one that holds arrows.
+    pub material: u8,
+}
+
+/// Where a line meets a wall.
+#[derive(Clone, Copy, Debug)]
+pub struct Crossing {
+    pub wall: usize,
+    pub part: f32,
+    pub point: Vec3,
+    pub is_inside: bool,
+}
+
+/// Something that the original did, or that ours did.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Seen {
+    Ended,
+    Shown { owner: Option<usize>, point: Vec3, normal: Vec3 },
+    Pushed { point: Vec3, direction: Vec3 },
+    Hurt { owner: usize },
+    Splashed { point: Vec3, size: f32 },
+    Triggered { owner: usize },
+    Exploded { place: Vec3, scale: f32, struck: Option<usize>, cause: Option<usize> },
+    Blinked,
+    Stuck,
+    Dropped,
+    Impaled,
+    Thrown { velocity: Vec3 },
+    Spun { spin: Vec3 },
+    Damped([f32; 2]),
+    Parted,
+    Noticed,
+}
+
+impl Seen {
+    /// What it is, with everything that has to be the same.
+    pub fn kind(&self) -> (&'static str, [Option<usize>; 2]) {
+        match *self {
+            Self::Ended => ("Ended", [None; 2]),
+            Self::Shown { owner, .. } => ("Shown", [owner, None]),
+            Self::Pushed { .. } => ("Pushed", [None; 2]),
+            Self::Hurt { owner } => ("Hurt", [Some(owner), None]),
+            Self::Splashed { .. } => ("Splashed", [None; 2]),
+            Self::Triggered { owner } => ("Triggered", [Some(owner), None]),
+            Self::Exploded { struck, cause, .. } => ("Exploded", [struck, cause]),
+            Self::Blinked => ("Blinked", [None; 2]),
+            Self::Stuck => ("Stuck", [None; 2]),
+            Self::Dropped => ("Dropped", [None; 2]),
+            Self::Impaled => ("Impaled", [None; 2]),
+            Self::Thrown { .. } => ("Thrown", [None; 2]),
+            Self::Spun { .. } => ("Spun", [None; 2]),
+            Self::Damped(_) => ("Damped", [None; 2]),
+            Self::Parted => ("Parted", [None; 2]),
+            Self::Noticed => ("Noticed", [None; 2]),
+        }
+    }
+
+    /// The numbers that may differ in their last bits.
+    pub fn numbers(&self) -> Vec<f32> {
+        match *self {
+            Self::Shown { point, normal, .. } => [point.to_array(), normal.to_array()].concat(),
+            Self::Pushed { point, direction } => [point.to_array(), direction.to_array()].concat(),
+            Self::Splashed { point, size } => point.extend(size).to_array().to_vec(),
+            Self::Exploded { place, scale, .. } => place.extend(scale).to_array().to_vec(),
+            Self::Thrown { velocity: vector } | Self::Spun { spin: vector } => vector.to_array().to_vec(),
+            Self::Damped(damping) => damping.to_vec(),
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// What is special about somebody.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Traits {
+    pub is_dead: bool,
+    pub is_ghost: bool,
+    pub carries_shooter: bool,
+    pub is_child: bool,
+    pub is_of_owner: bool,
+    pub is_friend: bool,
+    pub is_commanded: bool,
+}
+
+/// The table.
+#[derive(Default)]
+pub struct Stage {
+    /// What is special about each of the references, if they are people.
+    pub traits: Vec<Traits>,
+    /// What perks make of the value that they are asked about, and after how many others that comes.
+    pub perk: Option<(usize, f32)>,
+    pub walls: Vec<Wall>,
+    /// The game's references: objects and people.
+    pub references: Vec<usize>,
+    pub seen: Vec<Seen>,
+    /// The bodies of the walls, as the game's collision objects, and the one of the projectile, which comes last.
+    pub bodies: Vec<usize>,
+    /// The number that the game has for each of them.
+    pub handles: Vec<u32>,
+    /// The number of the shooter.
+    pub shooter: u32,
+    /// Whether a limb is off that was hit.
+    pub has_lost_limb: bool,
+    /// Where the lines of the last questions went.
+    pub asked: Vec<[Vec3; 2]>,
+}
+
+thread_local! {
+    pub static STAGE: RefCell<Stage> = RefCell::default();
+}
+
+/// Everything that a line meets, the nearest first.
+pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
+    /// How many hits the game's list has room for without asking for memory.
+    const MOST: usize = 10;
+
+    let way = to - from;
+    let mut found: Vec<_> = walls
+        .iter()
+        .enumerate()
+        .filter_map(|(index, wall)| {
+            let part = (wall.point - from).dot(wall.normal) / way.dot(wall.normal);
+            let is_inside = way.dot(wall.normal) > 0.0;
+            (part > 0.0 && part <= 1.0).then(|| Crossing { wall: index, part, point: from + way * part, is_inside })
+        })
+        .collect();
+    found.sort_by(|a, b| a.part.total_cmp(&b.part));
+    found.truncate(MOST);
+    found
+}
+
+/// Writes into an object of the game.
+pub fn put<T>(object: usize, offset: usize, value: T) {
+    // SAFETY: the tests only write into objects of the game, or stand-ins for them, at places of fields.
+    unsafe { ((object + offset) as *mut T).write_unaligned(value) };
+}
+
+/// Reads from an object of the game.
+pub fn get<T: Copy>(object: usize, offset: usize) -> T {
+    // SAFETY: as for `put`.
+    unsafe { ((object + offset) as *const T).read_unaligned() }
+}
+
+/// Memory that is zero, aligned as all objects are, and never freed.
+pub fn zeros(size: usize) -> usize {
+    Box::leak(vec![0_u128; size.div_ceil(16)].into_boxed_slice()).as_mut_ptr().expose_provenance()
+}
+
+fn vector(address: usize) -> Vec3 {
+    Vec3::from_array(get(address, 0))
+}
+
+fn note(seen: Seen) {
+    STAGE.with_borrow_mut(|stage| stage.seen.push(seen));
+}
+
+/// Which reference of the table this is.
+pub fn index_of(reference: usize) -> Option<usize> {
+    STAGE.with_borrow(|stage| stage.references.iter().position(|&address| address == reference))
+}
+
+extern "win64" fn nothing() -> usize {
+    0
+}
+
+extern "win64" fn yes() -> bool {
+    true
+}
+
+/// The stand-in for the game's worlds of physics, in which only the places are right that are asked for.
+fn world() -> usize {
+    thread_local!(static WORLD: usize = {
+        /// Where `bhkWorld` has the world of Havok, and that what it knows about filters.
+        const HAVOK: usize = 0x60;
+        const MODIFIERS: usize = 0x150;
+        let (world, havok) = (zeros(0x200), zeros(0x1000));
+        put(world, HAVOK, havok);
+        put(havok, MODIFIERS, zeros(0x1000));
+        world
+    });
+    WORLD.with(|&world| world)
+}
+
+extern "win64" fn world_of_cell(_cell: usize) -> usize {
+    world()
+}
+
+/// A collision object of the game: a count of who uses it, and, for this test, its body.
+const BODY_OF_OBJECT: usize = 0x100;
+const ID_OF_OBJECT: usize = 0xf0;
+/// Where a body of Havok has its place.
+const PLACE_OF_BODY: usize = 0x30;
+
+fn collision_object(id: u32) -> usize {
+    let object = zeros(0x200);
+    put(object, 0x8, 1000_u32);
+    put(object, ID_OF_OBJECT, id);
+    object
+}
+
+extern "win64" fn body_of_object(object: usize) -> usize {
+    object + BODY_OF_OBJECT
+}
+
+extern "win64" fn id_of_object(object: usize, id: *mut u32) -> *mut u32 {
+    // SAFETY: the game wants to have the number there.
+    unsafe { *id = get(object, ID_OF_OBJECT) };
+    id
+}
+
+extern "win64" fn object_of_body(_world: usize, id: *const u32) -> usize {
+    // SAFETY: the game gives the address of a number.
+    let id = unsafe { *id };
+    STAGE.with_borrow(|stage| stage.bodies.get(id as usize).copied().unwrap_or(0))
+}
+
+extern "win64" fn is_trigger(object: usize) -> bool {
+    STAGE.with_borrow(|stage| {
+        stage.walls.get(get::<u32>(object, ID_OF_OBJECT) as usize).is_some_and(|wall| wall.is_trigger)
+    })
+}
+
+extern "win64" fn set_place(_world: usize, id: u32, place: *const [f32; 4]) {
+    STAGE.with_borrow(|stage| {
+        // SAFETY: the game gives the address of a vector.
+        put(stage.bodies[id as usize], BODY_OF_OBJECT + PLACE_OF_BODY, unsafe { *place });
+    });
+}
+
+extern "win64" fn reference_of_body(_world: usize, id: u32) -> usize {
+    STAGE.with_borrow(|stage| match stage.walls[id as usize].owner {
+        Owner::World => 0,
+        Owner::Object(index) | Owner::Person(index) => stage.references[index],
+    })
+}
+
+/// Stands in for `hknpWorld::castShape`: fills the list of hits from the table.
+extern "win64" fn cast_shape(_world: usize, query: usize, _rotation: usize, collector: usize, _more: usize) {
+    const DIRECTION: usize = 0x40;
+    const ORIGIN: usize = 0x30;
+    const HITS: usize = 0x20;
+    const COUNT: usize = 0x28;
+    const SIZE: usize = 0x60;
+    const IS_SHAPE: u32 = 2;
+
+    let from = vector(query + ORIGIN);
+    let way = vector(query + DIRECTION);
+    STAGE.with_borrow_mut(|stage| {
+        stage.asked.push([from, from + way]);
+        let found = crossings(&stage.walls, [from, from + way]);
+        for (index, crossing) in found.iter().enumerate() {
+            let hit = get::<usize>(collector, HITS) + index * SIZE;
+            let wall = &stage.walls[crossing.wall];
+            put(hit, 0, crossing.point.extend(0.0).to_array());
+            put(hit, 0x10, wall.normal.extend(0.0).to_array());
+            put(hit, 0x20, crossing.part);
+            put(hit, 0x40, crossing.wall as u32);
+            put(hit, 0x44, 0_u16);
+            put(hit, 0x48, wall.piece);
+            put(hit, 0x4c, wall.layer | 1 << 16);
+            put(hit, 0x58, IS_SHAPE);
+        }
+        put(collector, COUNT, found.len() as u32);
+    });
+}
+
+extern "win64" fn group() -> u32 {
+    7
+}
+
+/// The materials of the table, as far as the game looks at them.
+fn material(kind: u8) -> usize {
+    const FLAGS: usize = 0x7c;
+    const HOLDS_ARROWS: u32 = 1 << 1;
+    thread_local!(static KINDS: [usize; 2] = [0, HOLDS_ARROWS].map(|flags| {
+        let material = zeros(0x100);
+        put(material, FLAGS, flags);
+        material
+    }));
+    KINDS.with(|kinds| if kind == 0 { 0 } else { kinds[usize::from(kind) - 1] })
+}
+
+extern "win64" fn material_at(
+    _projectile: usize,
+    _reference: usize,
+    _place: usize,
+    _filter: u32,
+    body: u32,
+    _shape: u32,
+    _bone: usize,
+    _limb: i32,
+) -> usize {
+    material(STAGE.with_borrow(|stage| stage.walls[body as usize].material))
+}
+
+extern "win64" fn layer_of_body(system: usize, _index: u32) -> usize {
+    const FILTER: usize = 0x14;
+    put(system, FILTER, 5_u32);
+    system
+}
+
+fn traits(person: usize) -> Traits {
+    let index = index_of(person);
+    STAGE.with_borrow(|stage| index.and_then(|index| stage.traits.get(index).copied()).unwrap_or_default())
+}
+
+extern "win64" fn is_dead(person: usize) -> bool {
+    traits(person).is_dead
+}
+
+extern "win64" fn is_ghost(person: usize) -> bool {
+    traits(person).is_ghost
+}
+
+extern "win64" fn is_child(person: usize) -> bool {
+    traits(person).is_child
+}
+
+extern "win64" fn is_ridden(person: usize, _rider: usize) -> bool {
+    traits(person).carries_shooter
+}
+
+extern "win64" fn rank(person: usize) -> i32 {
+    if traits(person).is_of_owner { 0 } else { -1 }
+}
+
+/// How the one who laid a mine stands to somebody: neutral, an enemy, an ally or a friend.
+extern "win64" fn reaction(_shooter: usize, person: usize) -> u32 {
+    if traits(person).is_friend { 2 } else { 1 }
+}
+
+extern "win64" fn commander(person: usize, handle: *mut u32) -> *mut u32 {
+    let handle_of_shooter = STAGE.with_borrow(|stage| stage.shooter);
+    // SAFETY: the game wants to have the number there.
+    unsafe { *handle = if traits(person).is_commanded { handle_of_shooter } else { 0 } };
+    handle
+}
+
+extern "win64" fn perk(_entry: u32, _person: usize, first: *mut f32, second: *mut f32, third: *mut f32) -> bool {
+    if let Some((place, value)) = STAGE.with_borrow(|stage| stage.perk) {
+        // SAFETY: the test says which of the arguments is the value.
+        unsafe { *[first, second, third][place] = value };
+    }
+    true
+}
+
+extern "win64" fn end(projectile: usize) {
+    let flags: u64 = get(projectile, at::FLAGS);
+    if flags & bit::ENDED == 0 {
+        put(projectile, at::FLAGS, flags | bit::ENDED);
+        note(Seen::Ended);
+    }
+}
+
+extern "win64" fn splash(_queue: usize, size: f32, place: usize) {
+    note(Seen::Splashed { point: vector(place), size });
+}
+
+extern "win64" fn show(
+    _projectile: usize,
+    reference: usize,
+    point: usize,
+    normal: usize,
+    _material: u32,
+    _turned: bool,
+    _impact: usize,
+) {
+    note(Seen::Shown { owner: index_of(reference), point: vector(point), normal: vector(normal) });
+}
+
+extern "win64" fn push(_projectile: usize, point: usize, direction: usize, _body: u32) {
+    note(Seen::Pushed { point: vector(point), direction: vector(direction) });
+}
+
+extern "win64" fn hurt(_queue: usize, _projectile: usize, person: usize) {
+    note(Seen::Hurt { owner: index_of(person).unwrap() });
+}
+
+extern "win64" fn hurt_without_shooter(_queue: usize, person: usize, _hit: usize) {
+    note(Seen::Hurt { owner: index_of(person).unwrap() });
+}
+
+extern "win64" fn send_hit(target: *const usize) {
+    // SAFETY: the game gives the address of a pointer.
+    note(Seen::Triggered { owner: index_of(unsafe { *target }).unwrap() });
+}
+
+extern "win64" fn explode(explosion: usize) -> usize {
+    const OWNER: usize = 0x10;
+    const TARGET: usize = 0x18;
+    const PLACE: usize = 0x40;
+    const SCALE: usize = 0x80;
+    note(Seen::Exploded {
+        place: vector(explosion + PLACE),
+        scale: get(explosion, SCALE),
+        struck: index_of(get(explosion, TARGET)),
+        cause: index_of(get(explosion, OWNER)),
+    });
+    0
+}
+
+extern "win64" fn blink(_projectile: usize) {
+    note(Seen::Blinked);
+}
+
+/// Stands in for `MissileProjectile::ProcessStick`, which a test of its own compares: notes that something sticks, and
+/// lets it end with the one that it sticks in.
+pub extern "win64" fn stick(projectile: usize) {
+    const SIZE_OF_IMPACT: usize = 0x60;
+    const STRUCK: usize = 0x20;
+    const BODY: usize = 0x28;
+    const TYPE: usize = 0x1a;
+    const PERSON: u8 = 0x41;
+    const DEPTH: f32 = 2.0;
+
+    let last = get::<u32>(projectile, at::IMPACT_COUNT) as usize - 1;
+    let impact = get::<usize>(projectile, at::IMPACTS) + last * SIZE_OF_IMPACT;
+    let struck: u32 = get(impact, STRUCK);
+    let has_body = get::<usize>(impact, BODY) != 0;
+    let is_person = STAGE.with_borrow_mut(|stage| {
+        // The original does it twice if something went through two things at once.
+        if has_body && stage.seen.last() != Some(&Seen::Stuck) {
+            stage.seen.push(Seen::Stuck);
+        }
+        let person = stage.handles.iter().position(|&handle| handle == struck).map(|index| stage.references[index]);
+        person.is_some_and(|person| get::<u8>(person, TYPE) == PERSON)
+    });
+    if is_person || (!has_body && struck != 0) {
+        end(projectile);
+    } else if has_body {
+        let place = vector(impact) + vector(projectile + at::DIRECTION) * DEPTH;
+        put(projectile, at::PLACE, place.to_array());
+    }
+}
+
+pub extern "win64" fn drop_off(_projectile: usize) -> bool {
+    note(Seen::Dropped);
+    true
+}
+
+pub extern "win64" fn impale(projectile: usize) {
+    const STICKS: u32 = 4;
+    if STAGE.with_borrow(|stage| stage.has_lost_limb) {
+        note(Seen::Impaled);
+    } else {
+        put(projectile, at::ON_HIT, STICKS);
+        stick(projectile);
+    }
+}
+
+/// What is always answered here, by the address of the original's function.
+const ANSWERED: [(usize, *const c_void); 51] = [
+    (0x140d9c8e0, nothing as *const c_void), // Actor::GetClosestBone
+    (0x140d9cab0, nothing as *const c_void), // Actor::GetDamageLocation
+    (0x140d73f50, is_ghost as *const c_void),
+    (0x140db4ff0, is_ridden as *const c_void),
+    (0x140da3a30, rank as *const c_void),
+    (0x140da2fb0, reaction as *const c_void),
+    (0x140da2610, commander as *const c_void),
+    (0x14047ed80, yes as *const c_void), // the faction that owns a mine
+    (0x140560d00, perk as *const c_void),
+    (0x1403b49a0, world_of_cell as *const c_void),
+    (0x1414b2500, nothing as *const c_void), // hknpThreadSafetyCheck::acquireReadAccess
+    (0x1414b2640, nothing as *const c_void), // releaseReadAccess
+    (0x141d6d890, nothing as *const c_void), // hknpBSWorld::markForWrite
+    (0x141d6d8b0, nothing as *const c_void), // unmarkForWrite
+    (0x141d6d8f0, nothing as *const c_void), // unmarkForRead
+    (0x141d7f660, body_of_object as *const c_void),
+    (0x141d7f880, world_of_cell as *const c_void), // bhkNPCollisionObject::AccessWorld
+    (0x141d7f7c0, id_of_object as *const c_void),
+    (0x141d6cf60, set_place as *const c_void),
+    (0x14151fd40, cast_shape as *const c_void),
+    (0x141d7f2f0, object_of_body as *const c_void),
+    (0x141d7f280, object_of_body as *const c_void),
+    (0x141d80870, is_trigger as *const c_void),
+    (0x14063baf0, reference_of_body as *const c_void),
+    (0x140debcb0, yes as *const c_void),     // bhkWorld::IsBodyAdded
+    (0x141d8d5e0, nothing as *const c_void), // bhkUtilFunctions::IsShapecastResultBackfaceHit
+    (0x140fd1da0, material_at as *const c_void),
+    (0x141d83fb0, layer_of_body as *const c_void),
+    (0x140fd22b0, group as *const c_void), // Projectile::GetCollisionGroup
+    (0x140fb9ad0, group as *const c_void), // that of grenades
+    (0x140fcb600, end as *const c_void),
+    (0x140d5bbb0, splash as *const c_void),
+    (0x140fd58a0, show as *const c_void),
+    (0x140fd6170, push as *const c_void),
+    (0x140d5f9e0, hurt as *const c_void),
+    (0x140d58e50, hurt_without_shooter as *const c_void),
+    (0x140fbea70, nothing as *const c_void), // HitData::InitializeHitData
+    (0x140641050, yes as *const c_void),     // whether a trap may be set off by it
+    (0x140436070, send_hit as *const c_void),
+    (0x140fab970, explode as *const c_void),
+    (0x141ac8110, nothing as *const c_void), // BSSoundHandle::Stop
+    (0x141ac8770, nothing as *const c_void), // BSSoundHandle::ClearFollowedObject
+    (0x140fd7470, blink as *const c_void),   // Projectile::StartCountdownSound
+    (0x1403f4c10, nothing as *const c_void), // TESObjectREFR::SetTargeted
+    (0x1410a7e90, nothing as *const c_void), // CombatThreatMap::AddThreat
+    (0x140fcf5a0, nothing as *const c_void), // Projectile::FindBlastNodes
+    (0x14081cf50, nothing as *const c_void), // the animations of the model
+    (0x1403f88e0, nothing as *const c_void), // TESObjectREFR::EnsureStartingPosition
+    (0x141c93980, nothing as *const c_void), // BSUtilities::GetObjectByName
+    (0x140d5f820, nothing as *const c_void), // the lamp of a mine
+    (0x140e37ec0, nothing as *const c_void), // who hears an explosion
+];
+
+/// Prepares the game for its projectiles, once.
+pub fn prepare(game: &mut Game) {
+    /// Havok's scale and its inverse, as the files of projectiles have them, as numbers and as vectors.
+    const TO_HAVOK: usize = 0x145ad6ef8;
+    const FROM_HAVOK: usize = 0x145ad6f50;
+    /// Where the game keeps the object of V.A.T.S.
+    const VATS: usize = 0x1458e2a30;
+
+    for (address, function) in ANSWERED {
+        // SAFETY: each has as many arguments as it looks at, in the places of the original's.
+        unsafe { game.replace(address, function) };
+    }
+    // SAFETY: numbers of the game, and a pointer to an object that is big enough.
+    unsafe {
+        *game.global(TO_HAVOK) = 1.0_f32;
+        *game.global(FROM_HAVOK) = [1.0_f32; 4];
+        *game.global(VATS) = zeros(0x100);
+    }
+    number_references(game);
+    const IS_CHILD: usize = 0x3f0;
+    const IS_DEAD: usize = 0x600;
+    let functions: usize = get(game.create_form(Tag(*b"ACHR")).unwrap().address, 0);
+    // SAFETY: these two functions of all people have no other arguments that count.
+    unsafe {
+        game.replace(get(functions, IS_CHILD), is_child as *const c_void);
+        game.replace(get(functions, IS_DEAD), is_dead as *const c_void);
+    }
+}
+
+/// Makes the game's list of free numbers for references, which it does when it starts.
+fn number_references(game: &Game) {
+    const FIRST_FREE: usize = 0x1438cd020;
+    const ENTRIES: usize = 0x1438cd030;
+    const COUNT: u32 = 1 << 16;
+    if get::<u32>(FIRST_FREE, 0) != 0 {
+        return;
+    }
+    // Number 0 stands for nothing. The last one names itself.
+    for index in 1..COUNT {
+        // SAFETY: the table has room for 32 times as many entries, each with two numbers of eight bytes.
+        unsafe { *game.global::<u64>(ENTRIES + index as usize * 16) = u64::from((index + 1).min(COUNT - 1)) };
+    }
+    put(FIRST_FREE, 0, 1_u32);
+    put(FIRST_FREE, 4, COUNT - 1);
+}
+
+/// A cell that is there and has physics.
+pub fn cell() -> usize {
+    thread_local!(static CELL: usize = zeros(0x200));
+    CELL.with(|&cell| cell)
+}
+
+/// Makes a reference of the game that others can hold on to.
+pub fn reference(game: &Game, is_person: bool) -> usize {
+    const USERS: usize = 0x28;
+    let tag = Tag(if is_person { *b"ACHR" } else { *b"REFR" });
+    let reference = game.create_form(tag).unwrap().address;
+    let users: u32 = get(reference, USERS);
+    put(reference, USERS, users + 100);
+    reference
+}
+
+/// The number that the game holds on to a reference with.
+pub fn handle(game: &Game, reference: usize) -> u32 {
+    let mut handle = 0;
+    // SAFETY: the signature of `TESObjectREFR::GetHandle`.
+    unsafe {
+        game.function::<unsafe extern "win64" fn(usize, *mut u32) -> *mut u32>(0x140411410)(reference, &raw mut handle);
+    }
+    handle
+}
+
+/// Sets the table for a new test: these walls and references, and a body for the projectile.
+pub fn set(game: &Game, walls: Vec<Wall>, references: Vec<usize>, has_lost_limb: bool) -> usize {
+    const SYSTEM: usize = 0x20;
+    let bodies: Vec<_> = (0..=walls.len())
+        .map(|index| {
+            let object = collision_object(index as u32);
+            if walls.get(index).is_some_and(|wall| wall.is_weapon) {
+                put(object, SYSTEM, zeros(0x40));
+            }
+            object
+        })
+        .collect();
+    let own = bodies[walls.len()];
+    let handles = references.iter().map(|&reference| handle(game, reference)).collect();
+    STAGE.set(Stage { walls, references, handles, bodies, has_lost_limb, ..Stage::default() });
+    own
+}
+
+/// Says who is near enough to be looked at closely, and who the player is.
+pub fn meet(game: &Game, people: &[usize], player: usize) {
+    const LISTS: usize = 0x1458cee98;
+    const PLAYER: [usize; 2] = [0x145aa4388, 0x1459d6fd0];
+    const PEOPLE: usize = 0x40;
+    const COUNT: usize = 0x50;
+    thread_local!(static STAND_INS: [usize; 2] = [0x100, 0x100].map(zeros));
+    let [lists, handles] = STAND_INS.with(|&stand_ins| stand_ins);
+    for (index, &person) in people.iter().enumerate() {
+        put(handles, index * 4, handle(game, person));
+    }
+    put(lists, PEOPLE, handles);
+    put(lists, COUNT, people.len() as u32);
+    // SAFETY: pointers of the game to these objects.
+    unsafe {
+        *game.global(LISTS) = lists;
+        PLAYER.map(|place| *game.global(place) = player);
+    }
+}
+
+/// Puts the projectile's body where the projectile is.
+pub fn place_body(body: usize, place: Vec3) {
+    put(body, BODY_OF_OBJECT + PLACE_OF_BODY, place.extend(0.0).to_array());
+}
+
+/// Where the projectile's body is.
+pub fn place_of_body(body: usize) -> Vec3 {
+    vector(body + BODY_OF_OBJECT + PLACE_OF_BODY)
+}
+
+/// What was noted since the last time.
+pub fn seen() -> Vec<Seen> {
+    STAGE.with_borrow_mut(|stage| std::mem::take(&mut stage.seen))
+}

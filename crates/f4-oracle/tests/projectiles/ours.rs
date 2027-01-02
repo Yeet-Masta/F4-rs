@@ -1,0 +1,296 @@
+//! What our projectiles find around them in the tests, and what they do in the words of the [stage](crate::stage).
+
+use std::cell::Cell;
+
+use f4_core::maths::Transform;
+use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
+use f4_gameplay::projectile::{
+    Charge, Contact, Design, Event, Impact, Muzzle, Passerby, Person, Projectile, Shooter, Shot, State, Struck,
+    Surroundings, Target, contact::Material,
+};
+use f4_oracle::game::Game;
+use f4_physics::BodyKey;
+use f4_world::ReferenceKey;
+use glam::Vec3;
+use slotmap::SlotMap;
+
+use crate::stage::{self, Owner, Seen, Traits, Wall, at, get};
+
+/// The record that the game has read, as far as it says how something flies.
+pub fn record_of(form: usize) -> Record {
+    Record {
+        flags: get(form, 0xc0),
+        gravity: get(form, 0xc4),
+        speed: get(form, 0xc8),
+        range: get(form, 0xcc),
+        explosion_distance: get(form, 0xe0),
+        explosion_time: get(form, 0xe4),
+        force: get(form, 0x100),
+        spread: get(form, 0x120),
+        radius: get(form, 0x124),
+        lifetime: get(form, 0x128),
+        tracer_interval: get(form, 0x148),
+        ..Record::default()
+    }
+}
+
+/// The same table as the original has, for ours.
+pub struct Around {
+    pub walls: Vec<Wall>,
+    pub has_lost_limb: bool,
+    /// An explosion of the game.
+    pub explosion: usize,
+    pub muzzle: Cell<Option<Muzzle>>,
+    /// How many percent of mines notice the player, who is the last of the references.
+    pub player_chance: f32,
+    pub traits: Vec<Traits>,
+    pub is_outside: bool,
+    pub asked: Cell<usize>,
+    /// Whether somebody fired, and not a trap or nobody.
+    pub has_person_as_shooter: bool,
+    references: Vec<usize>,
+    is_person: Vec<bool>,
+    keys: Vec<ReferenceKey>,
+    bodies: Vec<BodyKey>,
+}
+
+impl Around {
+    pub fn new(game: &Game, is_person: &[bool], references: Vec<usize>) -> Self {
+        const MOST_BODIES: usize = 16;
+        let mut keys = SlotMap::<ReferenceKey, ()>::with_key();
+        let mut bodies = SlotMap::<BodyKey, ()>::with_key();
+        Self {
+            walls: Vec::new(),
+            has_lost_limb: false,
+            explosion: game.create_form(Explosion::TAG).unwrap().address,
+            muzzle: Cell::default(),
+            player_chance: 100.0,
+            traits: vec![Traits::default(); references.len()],
+            is_outside: false,
+            asked: Cell::default(),
+            keys: references.iter().map(|_| keys.insert(())).collect(),
+            has_person_as_shooter: false,
+            references,
+            is_person: is_person.to_vec(),
+            bodies: (0..MOST_BODIES).map(|_| bodies.insert(())).collect(),
+        }
+    }
+
+    pub fn key(&self, index: usize) -> ReferenceKey {
+        self.keys[index]
+    }
+
+    pub fn index(&self, key: ReferenceKey) -> usize {
+        self.keys.iter().position(|&known| known == key).unwrap()
+    }
+
+    pub fn target(&self, index: usize) -> Target {
+        Target { key: self.keys[index], is_person: self.is_person[index], limb: None }
+    }
+
+    fn place_of(&self, index: usize) -> Vec3 {
+        Vec3::from_array(get(self.references[index], at::PLACE))
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "each is one thing that the tests vary")]
+    pub fn shot(
+        &self,
+        origin: Vec3,
+        [heading, pitch]: [f32; 2],
+        shooter: Option<usize>,
+        target: Option<usize>,
+        damage: f32,
+        state: State,
+    ) -> Shot {
+        let shooter = shooter.map(|index| Shooter {
+            key: self.keys[index],
+            is_person: self.is_person[index],
+            stands_at: self.is_person[index].then(|| self.place_of(index)),
+            seeks: None,
+        });
+        Shot {
+            origin,
+            heading,
+            pitch,
+            shooter,
+            target: target.map(|index| self.target(index)),
+            damage,
+            state,
+            tracer: f4_gameplay::projectile::Tracer::Hidden,
+            ..Shot::default()
+        }
+    }
+
+    pub fn design(&self, record: &Record, has_explosion: bool) -> Design {
+        let mut design = Design::new(Link::new(FormId(1)), record, &f4_forms::Forms::default());
+        design.explosion = has_explosion.then(|| Charge {
+            explosion: Link::new(FormId(2)),
+            is_chain: false,
+            throws: false,
+            hurts: false,
+        });
+        design
+    }
+
+    /// The contacts for the crossings of a way.
+    fn contacts(&self, way: [Vec3; 2], contacts: &mut Vec<Contact>) {
+        contacts.extend(stage::crossings(&self.walls, way).into_iter().map(|crossing| {
+            let wall = &self.walls[crossing.wall];
+            let struck = match wall.owner {
+                Owner::World => Struck::World,
+                Owner::Object(index) => Struck::Object(self.keys[index]),
+                Owner::Person(index) => Struck::Person(Person {
+                    key: self.keys[index],
+                    is_dead: self.traits[index].is_dead,
+                    is_ghost: self.traits[index].is_ghost,
+                    carries_shooter: self.traits[index].carries_shooter,
+                    is_weapon: wall.is_weapon,
+                    limb: None,
+                    shield_bounce: None,
+                    ricochet: None,
+                }),
+            };
+            Contact {
+                point: crossing.point,
+                normal: wall.normal,
+                part_of_way: crossing.part,
+                layer: wall.layer,
+                body: Some(self.bodies[crossing.wall]),
+                piece: wall.piece,
+                is_inside: false,
+                is_trigger: wall.is_trigger,
+                is_movable: false,
+                material: (wall.material > 0).then(|| Material {
+                    kind: Link::<MaterialType>::new(FormId(3)),
+                    holds_arrows: wall.material == 2,
+                    result: None,
+                }),
+                struck,
+            }
+        }));
+    }
+}
+
+impl Surroundings for Around {
+    fn sweep(&self, _projectile: &Projectile, way: [Vec3; 2], contacts: &mut Vec<Contact>) {
+        self.contacts(way, contacts);
+    }
+
+    fn line(&self, _projectile: &Projectile, way: [Vec3; 2], contacts: &mut Vec<Contact>) {
+        self.asked.set(self.asked.get() + 1);
+        self.contacts(way, contacts);
+    }
+
+    fn aim_point(&self, projectile: &Projectile) -> Option<Vec3> {
+        projectile.target.map(|target| self.place_of(self.index(target.key)))
+    }
+
+    fn muzzle(&self, _projectile: &Projectile) -> Option<Muzzle> {
+        self.muzzle.get()
+    }
+
+    fn loaded_area(&self) -> Option<[Vec3; 2]> {
+        None
+    }
+
+    fn passersby(&self, _mine: &Projectile, meet: &mut dyn FnMut(&Passerby) -> bool) {
+        let people = (0..self.references.len()).filter(|&index| self.is_person[index]);
+        let _ = people
+            .map(|index| {
+                let traits = self.traits[index];
+                let is_player = index + 1 == self.references.len();
+                Passerby {
+                    key: self.keys[index],
+                    position: self.place_of(index),
+                    is_ignored: !is_player && (traits.is_child || traits.is_ghost),
+                    is_dead: traits.is_dead,
+                    is_of_owner: traits.is_of_owner && !self.has_person_as_shooter,
+                    is_friend: (traits.is_friend || traits.is_commanded) && self.has_person_as_shooter,
+                    player_chance: is_player.then_some(self.player_chance),
+                }
+            })
+            .any(|passerby| meet(&passerby));
+    }
+
+    fn is_clear(&self, _projectile: &Projectile, _way: [Vec3; 2], _besides: Option<ReferenceKey>) -> bool {
+        true
+    }
+
+    fn heights(&self, reference: ReferenceKey) -> Option<[Vec3; 3]> {
+        Some([self.place_of(self.index(reference)); 3])
+    }
+
+    fn water_level(&self, _place: Vec3) -> Option<f32> {
+        None
+    }
+
+    fn is_limb_off(&self, _impact: &Impact) -> bool {
+        self.has_lost_limb
+    }
+
+    /// Nothing in the test has a model, and what has none counts as gone.
+    fn holder(&self, impact: &Impact) -> Option<Transform> {
+        impact.contact.struck.key().is_none().then_some(Transform::IDENTITY)
+    }
+
+    fn is_outside(&self) -> bool {
+        self.is_outside
+    }
+
+    fn ground(&self, _projectile: &Projectile, _place: Vec3, _depth: f32) -> Option<Contact> {
+        None
+    }
+}
+
+/// What our events say, in the words and the order of the original.
+pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
+    let mut seen = Vec::new();
+    for event in events {
+        let index = |key: Option<ReferenceKey>| key.map(|key| around.index(key));
+        match event {
+            Event::Hit(hit) => {
+                let contact = &hit.impact.contact;
+                let owner = index(contact.struck.key());
+                if let (true, Some(owner)) = (hit.hurts, owner)
+                    && around.is_person[owner]
+                {
+                    seen.push(Seen::Hurt { owner });
+                }
+                if hit.shows {
+                    seen.push(Seen::Shown { owner, point: contact.point, normal: contact.normal });
+                }
+                if let Some(direction) = hit.push {
+                    seen.push(Seen::Pushed { point: contact.point, direction });
+                }
+            }
+            Event::Triggered(key) => seen.push(Seen::Triggered { owner: around.index(*key) }),
+            Event::Splashed { place, size } => seen.push(Seen::Splashed { point: *place, size: *size }),
+            Event::Exploded(blast) => seen.push(Seen::Exploded {
+                place: blast.place,
+                scale: blast.scale,
+                struck: index(blast.struck),
+                cause: index(blast.cause),
+            }),
+            Event::Blinked => seen.push(Seen::Blinked),
+            Event::Dropped(_) => seen.push(Seen::Dropped),
+            Event::Stuck { .. } => seen.push(Seen::Stuck),
+            Event::Impales(_) => seen.push(Seen::Impaled),
+            Event::Thrown(throw) => seen.push(Seen::Thrown { velocity: throw.velocity }),
+            Event::Damped { linear, angular } => {
+                seen.push(Seen::Damped([linear, angular].map(|damping| damping.unwrap_or(-1.0))));
+            }
+            Event::HitsThrower => seen.push(Seen::Parted),
+            Event::Noticed(_) => seen.push(Seen::Noticed),
+            Event::Ended => seen.push(Seen::Ended),
+            // Only ours says these in this way. Where they matter, a test looks at them itself.
+            Event::PassedBy { .. }
+            | Event::ShowedTrail
+            | Event::RaisedDust(_)
+            | Event::Sprayed { .. }
+            | Event::Stretched(_)
+            | Event::Pushed(_)
+            | Event::Cast { .. } => {}
+        }
+    }
+    seen
+}

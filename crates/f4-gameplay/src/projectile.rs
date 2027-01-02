@@ -130,6 +130,17 @@ impl Design {
     }
 }
 
+/// Whom or what something is meant for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Target {
+    /// The reference.
+    pub key: ReferenceKey,
+    /// Whether it is somebody.
+    pub is_person: bool,
+    /// The number of the limb that it should hit.
+    pub limb: Option<u32>,
+}
+
 bitflags! {
     /// What is true of a projectile at the moment.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -292,9 +303,11 @@ pub struct Projectile {
     /// Whether it was in the world from the start, and does not get too old.
     pub is_placed: bool,
     /// Whom or what it is meant for.
-    pub target: Option<ReferenceKey>,
-    /// Where it is.
+    pub target: Option<Target>,
+    /// Where it is. In the frame of a hit, that is where it hit.
     pub position: Vec3,
+    /// Where its next step begins. Unlike its position, this does not go back to a hit that it goes through.
+    pub reached: Vec3,
     /// The direction that it points in: the heading of a compass, in radians.
     pub heading: f32,
     /// How far it points down, in radians. Up is negative.

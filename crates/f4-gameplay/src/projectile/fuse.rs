@@ -5,7 +5,7 @@ use f4_forms::{Link, explosion::Explosion, projectile::Projectile as Record};
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Event, Kind, Moment, Projectile, State, Struck};
+use super::{Event, Kind, Moment, Projectile, State, Struck, Target};
 
 settings! {
     /// How mines notice somebody, and how they warn them.
@@ -153,7 +153,8 @@ impl Projectile {
                     return false;
                 }
                 // A mine asks once for each player who comes near, and never again.
-                if f64::from(moment.random.number() % ALL) >= f64::from(chance.trunc()) {
+                // (A chance below 0 always notices them, as in the original.)
+                if moment.random.below(u32::MAX) % ALL >= chance as i64 as u32 {
                     spares_player = true;
                     return false;
                 }
@@ -165,11 +166,12 @@ impl Projectile {
         let Some(passerby) = noticed else { return false };
         let warning = if passerby.player_chance.is_some() { self.design.explosion_time } else { 0.0 };
         self.timer = Some(warning + mines.shortest_delay);
-        self.target = Some(passerby.key);
+        self.target = Some(Target { key: passerby.key, is_person: true, limb: None });
         true
     }
 
     fn blast(&self, explosion: Link<Explosion>, hurts: bool) -> Blast {
+        let target = self.target.map(|target| target.key);
         let first = self.impacts.first().map(|impact| &impact.contact);
         let in_front = first.filter(|_| self.state.contains(State::EXPLODES_AT_HIT));
         let is_planted = self.state.contains(State::PLANTED);
@@ -187,8 +189,8 @@ impl Projectile {
             normal: first
                 .filter(|_| matches!(self.kind, Kind::Missile(_) | Kind::Arrow(_)))
                 .map(|contact| contact.normal),
-            set_off_by: self.target.filter(|_| is_mine && !(is_planted && hurts)),
-            kills: self.target.filter(|_| is_planted && hurts),
+            set_off_by: target.filter(|_| is_mine && !(is_planted && hurts)),
+            kills: target.filter(|_| is_planted && hurts),
         }
     }
 

@@ -11,7 +11,7 @@ use glam::{Mat3, Vec2, Vec3};
 use super::{Event, Kind, Moment, OnHit, Projectile, State, Struck, thrown::Throw};
 
 /// How much faster everything falls with each second, in units.
-pub const GRAVITY: f32 = 686.378_7;
+pub const GRAVITY: f32 = 686.378_66;
 
 settings! {
     /// How missiles and arrows fly.
@@ -114,7 +114,7 @@ impl Projectile {
         if moment.seconds > 0.0 {
             let way = self.velocity * moment.seconds;
             self.fall(way, moment);
-            self.move_between([self.position, self.position + way], moment);
+            self.move_between([self.reached, self.reached + way], moment);
         }
     }
 
@@ -140,6 +140,7 @@ impl Projectile {
         self.step = way.length();
         self.direction = maths::direction(way);
         self.distance += self.step;
+        self.reached = from;
 
         let mut contacts = Vec::new();
         moment.surroundings.sweep(self, [from, to], &mut contacts);
@@ -157,6 +158,7 @@ impl Projectile {
             self.end(moment.events);
             return;
         }
+        self.reached = to;
         self.position = to;
     }
 
@@ -169,7 +171,7 @@ impl Projectile {
 
         let Some(target) = self.target else { return };
         let Some(aim) = moment.surroundings.aim_point(self) else { return };
-        if self.impacts.iter().any(|impact| impact.contact.struck.key() == Some(target)) {
+        if self.impacts.iter().any(|impact| impact.contact.struck.key() == Some(target.key)) {
             return;
         }
         let way = aim - self.position;
@@ -181,11 +183,11 @@ impl Projectile {
             }
             return;
         }
-        let direction = self.velocity.normalize_or_zero();
-        let wanted = way.normalize_or_zero();
+        let direction = unit(self.velocity);
+        let wanted = unit(way);
         let angle = angle_of(direction.dot(wanted));
         if self.design.is(Record::SEEKS_TARGET) {
-            let axis = direction.cross(wanted).normalize_or_zero();
+            let axis = unit(direction.cross(wanted));
             if axis != Vec3::ZERO {
                 let most = moment.seconds * self.design.speed * moment.rules.flight.seek_strength;
                 let direction = Mat3::from_axis_angle(axis, angle.min(most)) * direction;
@@ -209,7 +211,7 @@ impl Projectile {
         }
         // Unlike for how it falls, the power of a shot does not matter here.
         let falls = self.design.is(Record::GRENADE) || self.design.gravity != 0.0;
-        let heading = if direction.z.abs() == 1.0 { 0.0 } else { maths::raw_heading(direction).unwrap_or(0.0) };
+        let heading = if direction.z.abs() == 1.0 { 0.0 } else { maths::heading(direction).unwrap_or(0.0) };
         if !falls || (heading - self.heading).abs() <= LARGEST_TURN {
             self.heading = heading;
         }
@@ -300,10 +302,10 @@ impl Projectile {
         let back = self.direction * -1.0;
         let speed = moment.rules.flight.bounce_speed * self.design.speed;
         let rotation = self.rotation();
-        self.position = impact.contact.point;
         moment.events.push(Event::Dropped(Throw {
             velocity: reflect(back, normal) * speed,
             spin: tumble(&rotation, normal) * moment.rules.flight.bounce_speed,
+            from: Some(impact.contact.point),
             clear_of: None,
         }));
     }
@@ -350,6 +352,13 @@ fn tumble(rotation: &Mat3, normal: Vec3) -> Vec3 {
     };
     let side = Vec2::new(x, up).normalize_or_zero();
     rotation * Vec3::new(-side.y, 0.0, -side.x)
+}
+
+/// The direction of a vector, or zero if it has none. Near the target, the angle to it hangs on the last bits, which
+/// `glam` has different.
+fn unit(vector: Vec3) -> Vec3 {
+    let length = vector.length();
+    if length == 0.0 || length == f32::INFINITY { Vec3::ZERO } else { vector / length }
 }
 
 /// The heading of a vector from half a turn to the left of north to half a turn to the right.

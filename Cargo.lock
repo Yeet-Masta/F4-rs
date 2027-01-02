@@ -627,6 +627,7 @@ dependencies = [
  "f4-forms",
  "f4-gameplay",
  "f4-navigation",
+ "f4-physics",
  "f4-platform",
  "f4-render",
  "f4-save",

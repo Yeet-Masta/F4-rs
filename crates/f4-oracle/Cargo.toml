@@ -17,6 +17,7 @@ f4-audio.workspace = true
 f4-forms.workspace = true
 f4-gameplay.workspace = true
 f4-navigation.workspace = true
+f4-physics.workspace = true
 f4-platform.workspace = true
 f4-render.workspace = true
 f4-save.workspace = true
