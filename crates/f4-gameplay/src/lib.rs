@@ -16,6 +16,7 @@ pub mod crime;
 pub mod debris;
 pub mod dialogue;
 pub mod engine;
+pub mod equipment;
 pub mod extra;
 pub mod factions;
 pub mod furnishings;
@@ -34,6 +35,7 @@ pub mod scripts;
 pub mod settlement;
 pub mod statistics;
 pub mod talking;
+pub mod vats;
 pub mod workbench;
 pub mod wounds;
 

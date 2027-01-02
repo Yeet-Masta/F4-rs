@@ -70,6 +70,12 @@ impl World {
         }
     }
 
+    /// The [group](Filter::group) for bodies that come in as several systems but belong together, by the filter of the first
+    /// one. It is a new one if nothing else says which it has to be.
+    pub fn group_for(&mut self, first: Filter) -> u16 {
+        self.groups.of(first)
+    }
+
     /// Adds bodies. `place` moves, turns and scales all of them.
     ///
     /// All of them get one [group](Filter::group), as what belongs together does not collide. It is that of the first

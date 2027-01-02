@@ -18,6 +18,7 @@ use self::{
     corners::{Corners, Leg},
     points::Plane,
 };
+pub(crate) use self::{obstacles::is_on_way, room::is_open};
 use crate::{
     meshes::{EdgeAt, Location, TriangleAt},
     search::{Route, Search},

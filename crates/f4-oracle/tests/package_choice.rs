@@ -8,7 +8,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     ffi::c_void,
     fs,
-    sync::{MutexGuard, Once, OnceLock},
+    sync::{Arc, MutexGuard, Once, OnceLock},
 };
 
 use f4_ai::packages::{
@@ -17,6 +17,7 @@ use f4_ai::packages::{
         Errands, MadePackage, Marks, Moment, Occasion, Posture, Priority, Request, Surroundings, Timing, missed,
     },
     inputs::{Inputs, Subject, made::wait_for_dialogue, older::Older},
+    made::{Archive, CrimeMark},
     places::{self, Presence, Space, Spot},
     rules::{
         self, Circumstances,
@@ -770,9 +771,9 @@ impl places::Surroundings for Numbers<'_> {
 }
 
 /// What is kept of steps here is only a number, which has no place in saves: how steps are saved has tests of its own.
-struct NoSteps;
+struct NoSteps<'a>(Option<&'a Chosen>);
 
-impl Keeper for NoSteps {
+impl Keeper for NoSteps<'_> {
     type State = u32;
 
     fn kind(&self, _: &u32) -> Remembered {
@@ -783,6 +784,23 @@ impl Keeper for NoSteps {
     }
     fn load(&self, _: Remembered, _: &mut Reader<'_>) -> f4_formats::Result<u32> {
         unreachable!()
+    }
+}
+
+/// Packages are only made here and remember nothing of their own yet, so nobody has to answer for it.
+impl Archive for NoSteps<'_> {
+    fn crime_place(&self, _: CrimeMark) -> Option<u16> {
+        unreachable!()
+    }
+    fn crime_at(&self, _: i8, _: u16) -> Option<CrimeMark> {
+        unreachable!()
+    }
+    fn shared_package(&self, id: FormId) -> Option<Arc<MadePackage>> {
+        let Some(Chosen::Made(made)) = self.0 else { return None };
+        (made.id == id).then(|| Arc::clone(made))
+    }
+    fn milliseconds(&self) -> u64 {
+        0
     }
 }
 
@@ -841,8 +859,8 @@ impl Both<'_> {
         let mut count = 0;
         for (ours, theirs) in pairs {
             let has_begun = |errand: &Errand<u32>| errand.doing.as_ref().is_some_and(|doing| doing.progress.is_some());
-            // Whom people run away from and the like is not here yet. And the game crashes if an older package has what was
-            // kept of another one.
+            // What was said already is not here yet. And the game crashes if an older package has what was kept of another
+            // one.
             let keeps_more = |errand: &Errand<u32>| {
                 let kind = Kind::from_number(errand.package.package(forms).unwrap().kind).unwrap();
                 kind.keeps_more() || kind != Kind::Custom && errand.doing.is_some()
@@ -850,12 +868,13 @@ impl Both<'_> {
             if ours.as_ref().is_some_and(|errand| has_begun(errand) || keeps_more(errand)) {
                 continue;
             }
+            let steps = NoSteps(ours.as_ref().map(|errand| &errand.package));
             let bytes = written(|buffer| call!(self.game, SAVE, fn(Object, Object), theirs, buffer));
             let their_numbers: Vec<_> = SAVED.with_borrow(|saved| saved.iter().copied().map(FormId).collect());
             let save = |errand: Option<&Errand<u32>>| {
                 let mut numbers = FormNumbers::default();
                 let mut writer = Writer::new(&mut numbers);
-                Errand::save(errand, forms, &NoSteps, &world, &mut writer);
+                Errand::save(errand, forms, &steps, &world, &mut writer);
                 (writer.finish(), numbers)
             };
             let (our_bytes, numbers) = save(ours.as_ref());
@@ -863,7 +882,7 @@ impl Both<'_> {
             assert_eq!(numbers.numbers(), their_numbers);
 
             let mut reader = Reader::new(&bytes, &numbers, 68);
-            let again = Errand::load(forms, &NoSteps, &world, &mut reader).unwrap();
+            let again = Errand::load(forms, &steps, &world, &mut reader).unwrap();
             reader.finish().unwrap();
             assert_eq!(again.is_some(), ours.is_some());
             assert_eq!(save(again.as_ref()).0, bytes, "{ours:?}");
@@ -878,6 +897,14 @@ impl Both<'_> {
                 assert_eq!(read::<u32>(buffer, POSITION) as usize, bytes.len(), "the game reads another length");
                 loaded
             };
+            let is_shared = |errand: &Errand<u32>| {
+                errand.package.package(forms).is_some_and(|package| package.kind == Kind::Trespass.number())
+            };
+            if ours.as_ref().is_some_and(is_shared) {
+                // The game finds it later, with the trespasser.
+                count += 1;
+                continue;
+            }
             let loaded = load(&bytes);
             if let Some(ours) = ours {
                 // One that the game makes again has another number.
@@ -895,7 +922,7 @@ impl Both<'_> {
                 let loaded = load(&old);
                 let their_bytes = written(|buffer| call!(self.game, SAVE, fn(Object, Object), loaded, buffer));
                 let mut reader = Reader::new(&old, &numbers, 68);
-                let again = Errand::load(forms, &NoSteps, &world, &mut reader).unwrap();
+                let again = Errand::load(forms, &steps, &world, &mut reader).unwrap();
                 // The numbers of forms can have other places now.
                 assert_eq!(save(again.as_ref()).0, their_bytes, "{ours:?}");
             }

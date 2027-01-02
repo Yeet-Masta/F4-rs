@@ -273,7 +273,10 @@ pub fn load(game: &Game, function: usize, agent: Address, tape: &Tape) {
 pub fn clear_target(target: Address) {
     const HEADING: usize = 0x10;
     match get::<u32>(target, 0) {
-        0 => put(target, 0, [0u32; 7]),
+        0 => {
+            put(target, 4, [f32::MAX; 3]);
+            put(target, HEADING, [0.0, f32::MAX, f32::MAX]);
+        }
         1 => put(target, 4, [0u32; 3]),
         _ => put(target, HEADING, 0u32),
     }

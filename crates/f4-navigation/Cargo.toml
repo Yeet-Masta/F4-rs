@@ -12,5 +12,6 @@ bitflags.workspace = true
 f4-core.workspace = true
 f4-forms.workspace = true
 glam.workspace = true
+rayon.workspace = true
 slotmap.workspace = true
 thiserror.workspace = true

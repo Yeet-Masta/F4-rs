@@ -1125,6 +1125,7 @@ dependencies = [
  "f4-core",
  "f4-forms",
  "glam",
+ "rayon",
  "slotmap",
  "thiserror 2.0.27",
 ]

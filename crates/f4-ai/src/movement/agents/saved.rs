@@ -105,6 +105,16 @@ impl<'a, 'b> Input<'a, 'b> {
         self.problem.map_or(Ok(()), Err)
     }
 
+    /// Whether all went well until now.
+    pub fn is_good(&self) -> bool {
+        self.problem.is_none()
+    }
+
+    /// Notes that what comes next is not known, so that the rest cannot be read either. Only the first problem counts.
+    pub fn refuse(&mut self, problem: impl Into<String>) {
+        self.problem.get_or_insert_with(|| Error::Invalid { position: 0, problem: problem.into() });
+    }
+
     fn take<T>(&mut self, value: &mut T, read: impl FnOnce(&mut Reader<'b>) -> Result<T, Error>) {
         if self.problem.is_none() {
             match read(self.reader) {
@@ -237,10 +247,10 @@ impl<T: Clone + PartialEq> Shared<T> {
     }
 
     /// Reads the number of something. What is not known yet comes from `find`.
-    pub fn read_number(
+    pub fn read_number<'a, 'b>(
         &mut self,
-        input: &mut Input<'_, '_>,
-        find: impl FnOnce(&mut Input<'_, '_>) -> Option<T>,
+        input: &mut Input<'a, 'b>,
+        find: impl FnOnce(&mut Input<'a, 'b>) -> Option<T>,
     ) -> Option<T> {
         let mut number = NOTHING;
         input.whole(&mut number);

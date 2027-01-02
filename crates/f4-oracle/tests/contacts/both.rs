@@ -28,7 +28,7 @@ use crate::{
 /// The only body of a mesh, for both worlds.
 pub struct Sample {
     pub ours: f4_physics::System,
-    theirs: Collision,
+    pub theirs: Collision,
     /// What the file says besides that.
     pub known: Known,
 }

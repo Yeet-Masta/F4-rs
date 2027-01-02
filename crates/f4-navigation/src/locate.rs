@@ -86,7 +86,7 @@ pub(crate) fn around(grid: &Grid, position: Vec3, distance: f32) -> Vec<u16> {
 }
 
 /// How far a position is from the room over a triangle: 0 within it, and negative below the ground.
-fn distance_from_room(mesh: &NavMesh, triangle: u16, position: Vec3, reach: &Reach) -> Option<f32> {
+pub(crate) fn distance_from_room(mesh: &NavMesh, triangle: u16, position: Vec3, reach: &Reach) -> Option<f32> {
     let height = plane::height_over(corners(mesh, triangle), position)?;
     let triangle = &mesh.triangles[usize::from(triangle)];
     let ground = position.with_z(position.z - height);

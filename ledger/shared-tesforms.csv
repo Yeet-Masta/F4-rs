@@ -6856,8 +6856,8 @@ address,status,rust_path,note
 0x1403c4ce0,todo,,
 0x1403c5080,todo,,
 0x1403c51b0,todo,,
-0x1403c5280,todo,,
-0x1403c55d0,todo,,
+0x1403c5280,ported,f4_world::physics::CellPhysics::outside,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x1403c55d0,ported,f4_world::physics::CellPhysics::follow,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
 0x1403c5670,todo,,
 0x1403c57e0,dropped,,nothing in the executable refers to it
 0x1403c5840,todo,,
@@ -7961,8 +7961,8 @@ address,status,rust_path,note
 0x1403fecb0,ported,f4_scene::head::hats::hide_covered,"untested: which places of a race count was only read, as it needs a person in the world"
 0x1403ff2b0,todo,,
 0x1403ff2d0,ported,f4_gameplay::inventory::extra::Inventory::best_armor,crates/f4-oracle/tests/item_cards/held.rs::the_same_armor_is_the_best
-0x1403ff5c0,todo,,
-0x1403ff8a0,todo,,
+0x1403ff5c0,ported,f4_gameplay::equipment::choosing::best_ammo,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
+0x1403ff8a0,ported,f4_gameplay::equipment::choosing::best_weapon,crates/f4-oracle/tests/equipment/choices.rs::people_choose_the_same
 0x1403ffbd0,todo,,
 0x1403ffea0,ported,f4_gameplay::inventory::worth::Inventory::count_with_label,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x140400050,todo,,
