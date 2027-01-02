@@ -1,11 +1,14 @@
 //! Our side of what commands ask that no condition asks. Each answer is looked up under the same key as in the
 //! [stand-ins](super::own) for the game.
 
-use f4_ai::conditions::{Question, Scope, Signature, Surroundings};
+use f4_ai::{
+    conditions::{Question, Scope, Signature, Surroundings},
+    packages::inputs::Inputs,
+};
 use f4_formats::plugin::Tag;
 use f4_forms::{
     FormId, Link, condition::Condition, faction::Faction, global::Global, image::ImageModifier, keyword::Keyword,
-    package::Input, quest::Quest,
+    quest::Quest,
 };
 use f4_gameplay::{
     commands::answers::{Crime, GameSetting, Knowledge},
@@ -88,11 +91,12 @@ impl<W: Player> Surroundings for Asking<W> {
 
     fn target_of_input(
         &self,
-        input: &Input,
+        inputs: &Inputs,
+        number: u8,
         person: Option<ReferenceKey>,
         quest: Option<Link<Quest>>,
     ) -> Option<ReferenceKey> {
-        self.world.target_of_input(input, person, quest)
+        self.world.target_of_input(inputs, number, person, quest)
     }
 
     fn global(&self, global: Link<Global>) -> f32 {

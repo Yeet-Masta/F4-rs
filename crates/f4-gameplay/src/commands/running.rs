@@ -6,7 +6,10 @@ mod world;
 
 use std::cell::Cell;
 
-use f4_ai::conditions::{Question, Scope, Signature, Surroundings};
+use f4_ai::{
+    conditions::{Question, Scope, Signature, Surroundings},
+    packages::inputs::Inputs,
+};
 use f4_core::name::Name;
 use f4_formats::plugin::Tag;
 use f4_forms::{
@@ -16,7 +19,6 @@ use f4_forms::{
     global::Global,
     keyword::Keyword,
     leveled::LeveledCharacter,
-    package::Input,
     person::Person,
     placed::{PlacedObject, PlacedPerson},
     quest::Quest,
@@ -172,7 +174,7 @@ impl Surroundings for Running<'_> {
         camera_subject() -> Option<ReferenceKey>;
         alias(Link<Quest>, u32) -> Option<ReferenceKey>;
         event_member(&Scope<'_>, u32) -> Option<ReferenceKey>;
-        target_of_input(&Input, Option<ReferenceKey>, Option<Link<Quest>>) -> Option<ReferenceKey>;
+        target_of_input(&Inputs, u8, Option<ReferenceKey>, Option<Link<Quest>>) -> Option<ReferenceKey>;
     }
 }
 

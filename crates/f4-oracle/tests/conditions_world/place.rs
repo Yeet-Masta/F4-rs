@@ -2,7 +2,7 @@
 
 use f4_ai::{
     conditions::{Question, Scope, Signature, Surroundings},
-    packages::rules::kind::Kind,
+    packages::{inputs::Inputs, rules::kind::Kind},
 };
 use f4_formats::plugin::Tag;
 use f4_forms::{
@@ -15,7 +15,6 @@ use f4_forms::{
     global::Global,
     keyword::{Keyword, LocationRefType},
     magic::Delivery,
-    package::Inputs,
     projectile::Projectile,
     quest::Quest,
     relationship::Association,

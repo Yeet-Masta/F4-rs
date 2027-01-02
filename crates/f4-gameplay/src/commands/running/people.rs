@@ -5,7 +5,7 @@
 
 use f4_ai::{
     conditions::{Question, Surroundings},
-    packages::rules::kind::Kind,
+    packages::{inputs::Inputs, rules::kind::Kind},
 };
 use f4_forms::{
     Any, Link,
@@ -18,7 +18,6 @@ use f4_forms::{
     keyword::{Keyword, LocationRefType},
     location::Location,
     magic::{Casting, MagicEffect, SpellKind},
-    package::Input,
     perk::Perk,
     person::PersonStats,
     quest::Quest,
@@ -299,8 +298,8 @@ impl Packages for Running<'_> {
         has_scene_package(ActorKey) -> bool;
         wants_blocked_idles(ActorKey) -> bool;
         noticed_action(ActorKey) -> i32;
-        has_value(&Input, ReferenceKey, Option<Link<Quest>>) -> bool;
-        is_at(Option<ReferenceKey>, &Input, ReferenceKey, Option<Link<Quest>>) -> bool;
+        has_value(&Inputs, u8, ReferenceKey, Option<Link<Quest>>) -> bool;
+        is_at(Option<ReferenceKey>, &Inputs, u8, ReferenceKey, Option<Link<Quest>>) -> bool;
     }
 }
 
