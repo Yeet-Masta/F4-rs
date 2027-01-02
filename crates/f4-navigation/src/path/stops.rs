@@ -27,7 +27,7 @@ pub struct Stop {
 
 impl Stop {
     /// A stop at a position of which the mesh is not known.
-    pub(super) fn at(position: Vec3, place: Place) -> Self {
+    pub fn at(position: Vec3, place: Place) -> Self {
         Self { position, place, mesh: None, triangle: None, is_exact: true, door: None }
     }
 }
@@ -41,7 +41,7 @@ pub(super) struct Stretch {
 
 impl PathBuilder<'_> {
     /// Finds out on which mesh and triangle a stop is, as far as it does not say so yet. Says whether the mesh is known.
-    pub(super) fn find_mesh(&self, stop: &mut Stop, reach: &Reach) -> bool {
+    pub fn find_mesh(&self, stop: &mut Stop, reach: &Reach) -> bool {
         match stop.mesh {
             None => {
                 let presence = self.surroundings.presence(stop.place);
@@ -59,11 +59,12 @@ impl PathBuilder<'_> {
     }
 
     /// The triangle that a stop is on, if its mesh is loaded.
-    pub(super) fn triangle_of(&self, stop: &Stop) -> Option<TriangleAt> {
+    pub fn triangle_of(&self, stop: &Stop) -> Option<TriangleAt> {
         self.meshes.triangle_at(self.meshes.key(stop.mesh?)?, stop.triangle?)
     }
 
-    pub(super) fn footing(&self, stop: &Stop) -> Footing {
+    /// What is below a stop.
+    pub fn footing(&self, stop: &Stop) -> Footing {
         let triangle = self.triangle_of(stop).map(Footing::Triangle);
         triangle.or(stop.mesh.map(Footing::Mesh)).unwrap_or(Footing::Unknown)
     }
@@ -94,7 +95,7 @@ impl PathBuilder<'_> {
     }
 
     /// Adds the stops of a way from the start to the goal. Says whether it gets there.
-    pub(super) fn add_stops(&self, route: &MapRoute, [start, goal]: [Stop; 2], stops: &mut Vec<Stop>) -> bool {
+    pub fn add_stops(&self, route: &MapRoute, [start, goal]: [Stop; 2], stops: &mut Vec<Stop>) -> bool {
         let last = route.meshes.len().saturating_sub(1);
         if last == 0 {
             return false;
