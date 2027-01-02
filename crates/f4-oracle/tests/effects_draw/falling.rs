@@ -1,6 +1,6 @@
 //! Rain and snow: their drops and flakes, how they move, and what the game tells its shaders.
 
-use std::{ffi::c_void, sync::Mutex};
+use std::{ffi::c_void, ptr, sync::Mutex};
 
 use f4_core::{
     maths::{Frustum, Transform},
@@ -10,7 +10,7 @@ use f4_formats::shader::Shader;
 use f4_forms::effect::Precipitation;
 use f4_oracle::{
     game::{Game, game},
-    shading::{Level, Memory, NOTHING, SIZE, constants},
+    shading::{Level, MAP, Memory, NOTHING, SIZE, constants, map, nothing},
 };
 use f4_render::{
     Features, View,
@@ -276,7 +276,7 @@ fn shader(used: &[(usize, u8)], buffer: usize) -> Shader<'static> {
 }
 
 /// The game's functions for a shape, which all say that it is nothing else.
-static FUNCTIONS: [extern "win64" fn() -> usize; 80] = [f4_oracle::shading::nothing; 80];
+static FUNCTIONS: [extern "win64" fn() -> usize; 80] = [nothing; 80];
 
 #[test]
 #[ignore = "needs the game's executable"]
@@ -437,4 +437,75 @@ fn shelters_are_seen_from_the_same_place() {
         let corner = ours.projection * Vec3::new(half, half, box_size * 4.0).extend(1.0);
         assert!(corner.truncate().abs_diff_eq(Vec3::ONE, 1e-5), "{corner}");
     }
+}
+
+/// Stands for `BSShader::BeginTechnique`, which takes the shaders for a number. They are there.
+unsafe extern "win64" fn begin() -> bool {
+    true
+}
+
+/// The size of the picture, as `BSEffectShader::SetupTechnique` tells it to the shader for corners.
+fn original_picture_size(game: &mut Game, technique: u32, size: [u32; 2]) -> Vec<f32> {
+    const SET_UP_TECHNIQUE: usize = 0x1428_855a0;
+    const BEGIN_TECHNIQUE: usize = 0x1428_91db0;
+    const SIZE_OF_PICTURE: usize = 0x1438_4fd50;
+    const VERTEX_SHADER: usize = 0x1467_32e10;
+    const PIXEL_SHADER: usize = 0x1467_32e28;
+    const CONTEXT: usize = 0xb18;
+    const STATE: usize = 0xb20;
+    let layout = shader(&[(12, 4)], 0);
+    let [mut state, this, mut vertex_shader, mut pixel_shader] = [(); 4].map(|()| Memory::new());
+    vertex_shader.set(0x18, SIZE as u32 / 4);
+    vertex_shader.set(0x68, layout.constants);
+    pixel_shader.set(0x10, SIZE as u32 / 4);
+    pixel_shader.set(0x58, [0xff_u8; 32]);
+    let mut buffers = [(); 2].map(|()| vec![NOTHING; SIZE]);
+    state.set(0x10f0 + SIZE / 4 * 8, buffers[0].as_mut_ptr());
+    state.set(0x15e0 + SIZE / 4 * 8, buffers[1].as_mut_ptr());
+    let mut functions = [nothing as *const c_void; 128];
+    functions[MAP] = map as *const c_void;
+    let device = [functions.as_ptr()];
+    // SAFETY: the signature of the function and the types of the globals, and what stands for the other one has its
+    // signature. The objects have all that it reads.
+    unsafe {
+        game.with_replaced(BEGIN_TECHNIQUE, begin as *const c_void, |game| {
+            game.thread_local::<*const *const *const c_void>(CONTEXT).write(device.as_ptr());
+            game.thread_local::<*const Memory>(STATE).write(&raw const *state);
+            game.global::<*const Memory>(VERTEX_SHADER).write(&raw const *vertex_shader);
+            game.global::<*const Memory>(PIXEL_SHADER).write(&raw const *pixel_shader);
+            let before = game.global::<[u32; 2]>(SIZE_OF_PICTURE).replace(size);
+            let set_up: unsafe extern "win64" fn(*const Memory, u32) -> bool = game.function(SET_UP_TECHNIQUE);
+            assert!(set_up(&raw const *this, technique));
+            game.global::<[u32; 2]>(SIZE_OF_PICTURE).write(before);
+            for address in [VERTEX_SHADER, PIXEL_SHADER] {
+                game.global::<*const Memory>(address).write(ptr::null());
+            }
+            game.thread_local::<*const c_void>(CONTEXT).write(ptr::null());
+            game.thread_local::<*const c_void>(STATE).write(ptr::null());
+        });
+    }
+    std::mem::take(&mut buffers[0])
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn shaders_learn_the_sizes_of_pictures() {
+    const SET_UP_MATERIAL: usize = 0x1428_85b20;
+    let mut game = game();
+    let technique = technique_of(Kind::Rain { streak: Vec3::NEG_Z }).bits();
+    for size in [[1920, 1080], [1024, 768], [333, 777]] {
+        let theirs = original_picture_size(&mut game, technique, size);
+        let ours = falling_pass::vertex_technique(&shader(&[(12, 4)], 0), size);
+        assert_eq!(ours[..2], theirs[..2]);
+        assert!(ours[2..].iter().all(|&ours| ours == 0.0) && theirs[2..].iter().all(|&theirs| theirs == NOTHING));
+    }
+    // The material has only one more than those of other effects.
+    let layout = shader(&[(26, 4)], Level::Material as usize);
+    // SAFETY: it reads no more of a material and of the state than numbers and textures that are not there.
+    let [_, theirs] = unsafe {
+        constants(&game, (SET_UP_MATERIAL, Level::Material), &layout, technique, &Memory::new(), Memory::new())
+    };
+    let ours = falling_pass::pixel_material(&layout, vec![0.0; SIZE]);
+    assert_eq!((ours[0], &ours[1..4]), (theirs[0], &[0.0; 3][..]));
+    assert!(theirs[0] > 0.0);
 }
