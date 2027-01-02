@@ -2317,21 +2317,21 @@ address,status,rust_path,note
 0x1401cc270,dropped,,nothing in the executable refers to it
 0x1401cc2e0,generated,,
 0x1401cc430,generated,,
-0x1401cc590,todo,,
-0x1401cc5b0,todo,,
+0x1401cc590,generated,,
+0x1401cc5b0,generated,,
 0x1401cc650,todo,,
 0x1401cc6c0,todo,,
 0x1401cc6f0,todo,,
-0x1401cc790,todo,,
-0x1401cc8c0,todo,,
+0x1401cc790,ported,f4_scene::particles::magic::BodyParticles::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401cc8c0,ported,f4_scene::particles::magic::BodyParticles::take_places,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
 0x1401cc960,todo,,
-0x1401cca40,todo,,
-0x1401cca70,todo,,
+0x1401cca40,ported,f4_scene::particles::magic::BodyParticles::stop,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401cca70,generated,,
 0x1401cca80,dropped,,nothing in the executable refers to it
-0x1401ccab0,todo,,
-0x1401ccbb0,todo,,
-0x1401ccd50,todo,,
-0x1401ccf30,todo,,
+0x1401ccab0,ported,f4_scene::particles::body::corners,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccbb0,ported,f4_scene::particles::body::Body::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccd50,ported,f4_scene::particles::magic::BodyParticles::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccf30,dropped,,nothing is added to shapes here that would have to be taken away when an effect ends
 0x1401cd0b0,dropped,,nothing in the executable refers to it
 0x1401cd0f0,dropped,,only functions and tables that nothing uses refer to it
 0x1401cd150,dropped,,nothing in the executable refers to it
@@ -2346,11 +2346,11 @@ address,status,rust_path,note
 0x1401cd540,todo,,
 0x1401cd600,todo,,
 0x1401cd760,merged,,0x140173200
-0x1401cd830,todo,,
+0x1401cd830,ported,f4_scene::particles::magic::BodyParticles::stop,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
 0x1401cd900,merged,,0x140173200
 0x1401cd9d0,dropped,,nothing in the executable refers to it
 0x1401cd9f0,dropped,,nothing in the executable refers to it
-0x1401cdab0,todo,,
+0x1401cdab0,generated,,
 0x1401cdb20,dropped,,nothing in the executable refers to it
 0x1401cdb60,generated,,
 0x1401cdc10,dropped,,only functions and tables that nothing uses refer to it

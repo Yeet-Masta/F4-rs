@@ -119,7 +119,6 @@ impl<'a> Somebody<'a> {
 /// The effect in the game: a `BSMagicShaderParticles`.
 struct Effect {
     object: Box<Memory>,
-    _filter: Box<Memory>,
 }
 
 impl Effect {
@@ -135,13 +134,13 @@ impl Effect {
             let attach: unsafe extern "win64" fn(*const Memory, usize) = game.function(0x1_401c_c8c0);
             attach(&raw const *object, somebody.address());
         }
-        Self { object, _filter: Memory::new() }
+        Self { object }
     }
 
     fn stop(&self, game: &Game) {
         // SAFETY: the signature of `BSMagicShaderParticles::Stop`.
         unsafe {
-            game.function::<unsafe extern "win64" fn(*const Memory)>(0x1_401c_ca40)(ptr::from_ref(&*self.object))
+            game.function::<unsafe extern "win64" fn(*const Memory)>(0x1_401c_ca40)(ptr::from_ref(&*self.object));
         };
     }
 }

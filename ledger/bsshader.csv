@@ -4339,8 +4339,8 @@ address,status,rust_path,note
 0x1428c6a60,generated,,
 0x1428c6a90,generated,,
 0x1428c6b00,generated,,
-0x1428c6b10,todo,,
-0x1428c6c10,todo,,
+0x1428c6b10,generated,,
+0x1428c6c10,generated,,
 0x1428c6cb0,ported,f4_formats::nif::particles::ColorModifier,
 0x1428c6dc0,ported,f4_formats::nif::Nif::get,
 0x1428c6dd0,todo,,
@@ -4357,14 +4357,14 @@ address,status,rust_path,note
 0x1428c7a50,dropped,,nothing in the executable refers to it
 0x1428c7a80,generated,,
 0x1428c7b00,generated,,
-0x1428c7b10,todo,,
+0x1428c7b10,generated,,
 0x1428c7c10,dropped,,nothing in the executable refers to it
 0x1428c7c50,ported,f4_formats::nif::particles::DistanceModifier,
 0x1428c7d00,ported,f4_formats::nif::Nif::get,
 0x1428c7d10,todo,,
 0x1428c7d20,todo,,
 0x1428c7dd0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x1428c7e40,todo,,
+0x1428c7e40,generated,,
 0x1428c7f00,dropped,,nothing in the executable refers to it
 0x1428c7f90,ported,f4_scene::particles::Cloud::turn,
 0x1428c8040,dropped,,nothing in the executable refers to it
