@@ -511,6 +511,24 @@ mod tests {
         assert_eq!((shift.shift.z, shift.is_grounded), (heights[1], false));
     }
 
+    /// What the original says about the body stays as it was if the slope is too small to turn for.
+    #[test]
+    fn a_body_keeps_its_last_turn_on_ground_that_is_nearly_even() {
+        let mut feet = feet();
+        feet.legs = feet.info.stand(1.0);
+        let mut turn = |normal: Vec3| {
+            feet.legs.iter_mut().for_each(|leg| leg.normal = normal.normalize());
+            let mut place = Placement::IDENTITY;
+            feet.follow_slope(&mut place, 1.0);
+            (feet.stand.turn, place.rotation)
+        };
+        let (steep, place) = turn(Vec3::new(0.0, -0.5, 1.0));
+        assert!(steep.abs_diff_eq(Quat::from_rotation_x(0.5_f32.atan()), 1e-5) && steep == place, "{steep}");
+        // By 0.003, which is more than the 0.001 that counts as even, and less than the least turn.
+        assert_eq!(turn(Vec3::new(0.0, -0.003, 1.0)), (steep, Quat::IDENTITY));
+        assert_eq!(turn(Vec3::Z), (steep, Quat::IDENTITY));
+    }
+
     #[test]
     fn four_feet_give_the_slope_of_a_plane() {
         let corners = [[1.0, 1.0], [-1.0, 1.0], [1.0, -1.0], [-1.0, -1.0]];

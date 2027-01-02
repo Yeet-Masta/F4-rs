@@ -344,6 +344,26 @@ mod tests {
     }
 
     #[test]
+    fn variables_can_change_every_setting_of_a_group() {
+        let mut jiggle = jiggle(false, loose(&[2]));
+        let numbers = ["mass", "stiffness", "damping", "maxElongation", "maxCompression"];
+        for (path, value) in numbers.into_iter().zip([2.0, 3.0, 4.0, 5.0, 6.0]) {
+            let Some(Slot::Real(number)) = jiggle.slot(0, Setting::find(path).unwrap()) else { panic!("{path}") };
+            *number = value;
+        }
+        // At first, a bone moves nothing but its parent.
+        for path in ["propagateToChildren", "affectSiblings", "rotateBonesForSkinning"] {
+            let Some(Slot::Bool(flag)) = jiggle.slot(0, Setting::find(path).unwrap()) else { panic!("{path}") };
+            *flag = !*flag;
+        }
+        let Group { mass, stiffness, damping, most_longer, most_shorter, .. } = jiggle.groups[0];
+        assert_eq!([mass, stiffness, damping, most_longer, most_shorter], [2.0, 3.0, 4.0, 5.0, 6.0]);
+        let Group { moves_children, moves_siblings, turns_parent, .. } = jiggle.groups[0];
+        assert_eq!([moves_children, moves_siblings, turns_parent], [true, true, false]);
+        assert!(jiggle.slot(1, Setting::Mass).is_none());
+    }
+
+    #[test]
     fn a_character_that_moves_as_a_whole_need_not_shake() {
         let mut jiggle = jiggle(true, loose(&[2]));
         step(&mut jiggle, Vec3::ZERO, 2);

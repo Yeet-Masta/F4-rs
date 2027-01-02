@@ -39,9 +39,8 @@ use self::edited::{Edited, NO_EVENT, first, linked, names, objects, place, text,
 
 /// How near the two have to be.
 ///
-/// The original makes directions as long as 1 by way of an estimate of the processor that is off by up to 4 parts in
-/// 10,000, and turns bones about them. So its rotations are a little too long or too short. They still turn by the right
-/// angle, but what hangs from them is a little too near or too far. This adds up from bone to bone.
+/// Without the estimates that [`exact`] takes out, only the last digits differ. That adds up from bone to bone, and for what
+/// goes on from the step before also from step to step.
 #[derive(Clone, Copy, Debug)]
 struct Tolerance {
     /// For rotations and sizes.
@@ -52,19 +51,16 @@ struct Tolerance {
     angle: f32,
 }
 
-/// For modifiers that turn bones by an angle that is given. Errors of a chain of bones add up.
-const NEAR: Tolerance = Tolerance { turn: 2e-3, place: 3e-4, angle: 0.0 };
+/// For modifiers that turn bones by an angle that is given.
+const NEAR: Tolerance = Tolerance { turn: 5e-4, place: 1e-4, angle: 0.0 };
 /// For modifiers that find the angle from directions, and go on from where they were in the step before. An angle that
 /// comes from its cosine is off by 0.0003 if the cosine is off by its last digit, where the two directions are near.
 const FOLLOWING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 2e-2 };
-/// For a spine whose upper end stays. The original goes from the model to a bone and back a dozen times there.
-const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.07, angle: 0.0 };
-
 /// For bones on springs, whose places add up from step to step and along an arm.
-const SWINGING: Tolerance = Tolerance { turn: 2e-2, place: 1.5e-2, angle: 0.0 };
+const SWINGING: Tolerance = Tolerance { turn: 1e-2, place: 7.5e-3, angle: 0.0 };
 
 /// For legs and arms that bend, by an angle that comes from its cosine.
-const HOLDING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 0.0 };
+const HOLDING: Tolerance = Tolerance { turn: 2e-3, place: 2e-3, angle: 0.0 };
 /// An ankle turns smoothly only if it turns by 0.01 or more, so that near this it is one way or the other.
 const STANDING: Tolerance = Tolerance { turn: 2.5e-2, place: 1e-2, angle: 0.0 };
 
@@ -568,9 +564,8 @@ const ROUNDED_TOLERANCE: Tolerance = Tolerance { turn: 0.03, ..FOLLOWING };
 
 /// How many runs there are for each modifier, each with a seed of its own.
 ///
-/// With several, about one modifier in fifty comes to a step in which an error of rounding decides something in the
-/// original: whether a foot is above its lowest height, or how to turn something nearly all the way round. Nudges find only
-/// those that depend on what the character sees.
+/// With 5, about one modifier in thirty still differs that looks at something with settings that no file has. All others
+/// agree.
 fn runs() -> u32 {
     env::var("F4_BONE_RUNS").map_or(1, |runs| runs.parse().expect("F4_BONE_RUNS is a number"))
 }
@@ -694,7 +689,7 @@ fn bodies_twist_as_in_the_game() {
     let classes = [
         ("zt", "hkbTwistModifier", 1, NEAR),
         ("zr", "BSRootTwistModifier", 1, NEAR),
-        ("zs", "BSReverseSpineTwistModifier", 8, SPINE),
+        ("zs", "BSReverseSpineTwistModifier", 8, NEAR),
     ];
     for (name, class, rounds, tolerance) in classes {
         let plan = Plan { name, class, rounds, steps: 60, tolerance, ..Plan::default() };
