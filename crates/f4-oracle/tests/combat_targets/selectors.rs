@@ -6,7 +6,7 @@ use f4_ai::combat::{
     events::HoldArea,
     group::Scene,
     state::Place,
-    target::{Approach, Choosing, Opponents, Selector, SelectorSettings, Selectors, Stand, Waiting},
+    target::{Approach, Choosing, Opponents, ScoreSettings, Selector, SelectorSettings, Selectors, Stand, Waiting},
 };
 use f4_core::{maths::Sphere, random::Random};
 use f4_oracle::game::{Game, game};
@@ -145,17 +145,19 @@ unsafe fn area(game: &Game, sides: &mut Fight, random: &mut Random) -> (Areas, O
 /// Gives all settings of selectors other values, or none.
 pub fn settings(game: &Game, seed: u32) -> SelectorSettings {
     let mut shared = Shared::default();
-    let mut settings = SelectorSettings::default();
-    settings.times = shared.vary(game, seed);
-    settings.zones = shared.vary(game, seed);
-    settings.score.doubt = shared.vary(game, seed);
-    settings.score.merits = shared.vary(game, seed);
-    settings.score.distance = shared.vary(game, seed);
-    settings.score.sharing = shared.vary(game, seed);
-    settings.score.threat = shared.vary(game, seed);
-    settings.score.focus = shared.vary(game, seed);
-    settings.score.ranged = shared.vary(game, seed);
-    settings
+    SelectorSettings {
+        times: shared.vary(game, seed),
+        zones: shared.vary(game, seed),
+        score: ScoreSettings {
+            doubt: shared.vary(game, seed),
+            merits: shared.vary(game, seed),
+            distance: shared.vary(game, seed),
+            sharing: shared.vary(game, seed),
+            threat: shared.vary(game, seed),
+            focus: shared.vary(game, seed),
+            ranged: shared.vary(game, seed),
+        },
+    }
 }
 
 proptest! {

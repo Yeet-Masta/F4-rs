@@ -177,11 +177,10 @@ proptest! {
         prop_assert_eq!(limit.is_some(), area != 0);
         if let Some(Member { id, shape, is_forbidden }) = limit {
             // SAFETY: a list with one shape, which is so short that it stands in the object itself.
-            let (theirs, count) = unsafe { (*at::<[u32; 4]>(area + 0x18), *at::<u32>(area + 0x10)) };
+            let theirs = unsafe { *at::<[u32; 4]>(area + 0x18) };
             let mut ours = solid(&game, &shape.solid);
             ours[0] |= u128::from(id);
-            prop_assert_eq!((ours[0] as u32, is_forbidden), (theirs[0], false), "{:x} {:x?}", count, unsafe { *at::<[u32; 20]>(area) });
-            let _ = count;
+            prop_assert_eq!((ours[0] as u32, is_forbidden), (theirs[0], false));
         }
     }
 }

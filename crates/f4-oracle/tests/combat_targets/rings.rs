@@ -1,6 +1,6 @@
 //! The circles around targets.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, f32::consts::FRAC_PI_4};
 
 use f4_ai::combat::target::{Angle, Rings, RingsSettings, Stand, StandKey};
 use f4_core::random::Random;
@@ -123,8 +123,8 @@ proptest! {
             let (who, target) = (1 + random.below(PEOPLE), 10 + random.below(TARGETS));
             let id = FORMS + target;
             let round = random.below(3) == 0;
-            let middle = if round { random.below(8) as f32 * 0.785_398_2 } else { random.angle() };
-            let width = if round { 0.785_398_2 } else { random.between(0.1, 2.0) };
+            let middle = if round { random.below(8) as f32 * FRAC_PI_4 } else { random.angle() };
+            let width = if round { FRAC_PI_4 } else { random.between(0.1, 2.0) };
             let angle = Angle::new(middle, width);
 
             let count = [24, 24, 1, 7][random.below(4) as usize];

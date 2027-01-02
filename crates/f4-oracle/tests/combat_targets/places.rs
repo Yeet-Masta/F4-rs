@@ -701,7 +701,7 @@ mod theirs {
         let tracker = Object::new(0x18);
         // SAFETY: the caller vouches for the event.
         unsafe {
-            game.function::<unsafe extern "win64" fn(usize, &[usize; 3])>(0x1_408c_1f10)(tracker.address(), event)
-        };
+            game.function::<unsafe extern "win64" fn(usize, &[usize; 3])>(0x1_408c_1f10)(tracker.address(), event);
+        }
     }
 }

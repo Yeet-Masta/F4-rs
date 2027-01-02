@@ -216,9 +216,8 @@ mod stand_ins {
     /// The place has to be that of somebody.
     pub unsafe extern "win64" fn can_exist(_: usize, place: &[f32; 3]) -> bool {
         // SAFETY: everybody has a position there.
-        let person = facts(|facts| {
-            facts.people.iter().copied().find(|person| unsafe { *at::<[f32; 3]>(person + 0xd0) } == *place)
-        });
+        let is_there = |person: &usize| unsafe { *at::<[f32; 3]>(person + 0xd0) } == *place;
+        let person = facts(|facts| facts.people.iter().copied().find(is_there));
         relation(person.unwrap(), |it| it.can_follow)
     }
     pub extern "win64" fn unreachable(_: usize, person: usize) -> f32 {
