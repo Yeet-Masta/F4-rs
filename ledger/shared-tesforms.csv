@@ -3899,7 +3899,7 @@ address,status,rust_path,note
 0x14033ecb0,todo,,
 0x14033ecf0,todo,,
 0x14033ed40,todo,,
-0x14033ef30,todo,,
+0x14033ef30,ported,f4_ui::pipboy::map::doors::around,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x14033ef50,todo,,
 0x14033efc0,dropped,,nothing in the executable refers to it
 0x14033f040,dropped,,nothing in the executable refers to it
@@ -6540,7 +6540,7 @@ address,status,rust_path,note
 0x1403af8e0,todo,,
 0x1403af940,todo,,
 0x1403afa20,todo,,
-0x1403afb80,todo,,
+0x1403afb80,ported,f4_scene::local_map::Camera::squares,crates/f4-oracle/tests/pipboy_map/local_map.rs::the_same_squares_are_on_the_map
 0x1403afeb0,ported,f4_forms::cell::CellKind,
 0x1403afed0,ported,f4_forms::cell::CellKind,
 0x1403afef0,dropped,,nothing in the executable refers to it
@@ -6725,7 +6725,7 @@ address,status,rust_path,note
 0x1403ba850,todo,,
 0x1403baab0,todo,,
 0x1403bac30,todo,,
-0x1403badd0,todo,,
+0x1403badd0,ported,f4_ui::pipboy::map::doors::around,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1403bafb0,todo,,
 0x1403bb0b0,todo,,
 0x1403bb610,todo,,
@@ -7819,7 +7819,7 @@ address,status,rust_path,note
 0x1403f6940,todo,,
 0x1403f6960,todo,,
 0x1403f6b30,todo,,
-0x1403f6b80,todo,,
+0x1403f6b80,ported,f4_ui::pipboy::map::doors::Known::place_name,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1403f6c70,todo,,
 0x1403f6ce0,todo,,
 0x1403f6d20,todo,,
@@ -7837,7 +7837,7 @@ address,status,rust_path,note
 0x1403f73a0,todo,,
 0x1403f73d0,todo,,
 0x1403f7400,dropped,,always the same answer: only other classes have a real one
-0x1403f7410,todo,,
+0x1403f7410,ported,f4_ui::pipboy::map::way::Known::location_marker,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1403f74a0,todo,,
 0x1403f74d0,todo,,
 0x1403f7520,todo,,
