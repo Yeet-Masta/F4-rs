@@ -39,16 +39,16 @@ fn handle(game: &Game, thing: Object) -> u32 {
     handle
 }
 
-fn status_of(result: Result<(), Problem>) -> u8 {
-    match result {
-        Ok(()) => IS_FINE,
-        Err(Problem::NoSecondEnd) => 2,
-        Err(Problem::GoesThroughThings) => 3,
-        Err(Problem::NeedsDirt) => 4,
-        Err(Problem::Water) => 5,
-        Err(Problem::TooLong) => 6,
-        Err(Problem::Outside) => 7,
-        Err(Problem::AlreadyWired) => 8,
+fn status_of(problem: Option<Problem>) -> u8 {
+    match problem {
+        None => IS_FINE,
+        Some(Problem::NoSecondEnd) => 2,
+        Some(Problem::GoesThroughThings) => 3,
+        Some(Problem::NeedsDirt) => 4,
+        Some(Problem::Water) => 5,
+        Some(Problem::TooLong) => 6,
+        Some(Problem::Outside) => 7,
+        Some(Problem::AlreadyWired) => 8,
     }
 }
 
@@ -345,8 +345,8 @@ proptest! {
         let [only_dirt, only_water, allows_water] = values;
         let ground = Ground::of_thing(is_wire, only_dirt, only_water, allows_water);
         let spot = Spot { height, water: water[0].or(water[1]), touching: &touching, is_dirt, is_sunk };
-        let result = if is_inside { ground.check(&spot) } else { Err(Problem::Outside) };
-        prop_assert_eq!((status_of(result), result.is_ok()), (read::<u8>(STATUS, 0), fits));
+        let problem = if is_inside { ground.problem(&spot) } else { Some(Problem::Outside) };
+        prop_assert_eq!((status_of(problem), problem.is_none()), (read::<u8>(STATUS, 0), fits));
     }
 
     #[test]
@@ -436,8 +436,8 @@ proptest! {
         with_stand_in(&mut game, 0x1_4020_09a0, has_wire as *const c_void, |game| {
             fits = call!(game, 0x1_401f_bf00, fn(Object) -> bool, wire);
         });
-        let result = limits.check(Vec3::from_array(half_size), goes_through_things, new);
-        prop_assert_eq!((status_of(result), result.is_ok()), (read::<u8>(STATUS, 0), fits));
+        let problem = limits.problem(Vec3::from_array(half_size), goes_through_things, new);
+        prop_assert_eq!((status_of(problem), problem.is_none()), (read::<u8>(STATUS, 0), fits));
     }
 
     #[test]

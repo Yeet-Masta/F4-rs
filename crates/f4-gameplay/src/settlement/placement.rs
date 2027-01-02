@@ -135,12 +135,12 @@ impl Ground {
         }
     }
 
-    /// Says what is wrong with a place inside the settlement.
-    pub fn check(self, spot: &Spot<'_>) -> Result<(), Problem> {
+    /// What is wrong with a place inside the settlement, if anything is.
+    pub fn problem(self, spot: &Spot<'_>) -> Option<Problem> {
         let is_above = spot.water.is_none_or(|water| spot.height > water);
         let fits = match self {
             Self::Any => true,
-            Self::Dirt => return if spot.is_dirt { Ok(()) } else { Err(Problem::NeedsDirt) },
+            Self::Dirt => return (!spot.is_dirt).then_some(Problem::NeedsDirt),
             Self::Water => {
                 let is_below = |water: &Option<f32>| water.is_some_and(|water| spot.height <= water);
                 !is_above || spot.touching.iter().any(is_below)
@@ -153,7 +153,7 @@ impl Ground {
                 is_dry || spot.is_sunk
             }
         };
-        if fits { Ok(()) } else { Err(Problem::Water) }
+        (!fits).then_some(Problem::Water)
     }
 }
 
@@ -201,18 +201,18 @@ impl WireLimits {
         (self.most_slack - self.least_slack) * part + self.least_slack
     }
 
-    /// Says what is wrong with a wire. `half_size` is that of a box around it, and `new` is for the one being laid.
-    pub fn check(&self, half_size: Vec3, goes_through_things: bool, new: Option<NewWire>) -> Result<(), Problem> {
+    /// What is wrong with a wire, if anything is. `half_size` is that of a box around it, and `new` is for the one being laid.
+    pub fn problem(&self, half_size: Vec3, goes_through_things: bool, new: Option<NewWire>) -> Option<Problem> {
         if goes_through_things {
-            Err(Problem::GoesThroughThings)
+            Some(Problem::GoesThroughThings)
         } else if new.is_some_and(|wire| wire.is_double) {
-            Err(Problem::AlreadyWired)
+            Some(Problem::AlreadyWired)
         } else if half_size.length_squared() * 4.0 > self.length * self.length {
-            Err(Problem::TooLong)
+            Some(Problem::TooLong)
         } else if new.is_some_and(|wire| !wire.has_ends) {
-            Err(Problem::NoSecondEnd)
+            Some(Problem::NoSecondEnd)
         } else {
-            Ok(())
+            None
         }
     }
 }

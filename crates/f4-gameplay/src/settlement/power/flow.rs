@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use f4_forms::FormId;
 
-use super::{Gate, GateLimits, Grid, Thing, Things, connected, is_at_output, side};
+use super::{Gate, GateLimits, Grid, Thing, Things, connected, is_at_output};
+use crate::settlement::snapping::Side;
 
 /// What a logic gate does at the moment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,7 +99,7 @@ impl<T: Things> Flow<'_, T> {
                 }
             }
             if thing.gate.is_some() {
-                let inputs = connected(self.things, id, side::INPUT);
+                let inputs = connected(self.things, id, Side::Input);
                 let inputs: Vec<_> = inputs.map(|from| Input { from, is_on: None, visits: 0 }).collect();
                 if !inputs.is_empty() {
                     self.inputs.push((id, inputs));
@@ -270,7 +271,7 @@ impl<T: Things> Flow<'_, T> {
         let is_on = has_source && gate.is_on(inputs, on);
         self.gates.insert(id, GateState { has_input: on > 0, is_on });
         if stopped < inputs && gates_without_power != inputs {
-            let outputs: Vec<_> = connected(self.things, id, side::OUTPUT).collect();
+            let outputs: Vec<_> = connected(self.things, id, Side::Output).collect();
             for output in outputs {
                 if is_on || self.is_gate(output) {
                     self.enqueue(output);

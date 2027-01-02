@@ -18,6 +18,7 @@ pub use self::{
     grid::{Grid, Line, SavedLine},
     network::{Change, Network},
 };
+use super::snapping::Side;
 
 settings! {
     /// How logic gates find out whether they give power.
@@ -146,12 +147,6 @@ impl Gate {
     }
 }
 
-/// On which side of a thing a wire is. Other numbers mean that it does not matter.
-mod side {
-    pub(super) const INPUT: u32 = 1;
-    pub(super) const OUTPUT: u32 = 2;
-}
-
 /// What is at the other end of a wire from `id`, if it is a wire.
 fn other_end(things: &impl Things, wire: FormId, id: FormId) -> Option<FormId> {
     things.thing(wire).filter(|wire| wire.is_wire)?;
@@ -162,8 +157,8 @@ fn other_end(things: &impl Things, wire: FormId, id: FormId) -> Option<FormId> {
 }
 
 /// What is connected to one side of a thing.
-fn connected(things: &impl Things, id: FormId, side: u32) -> impl Iterator<Item = FormId> {
-    let links = things.power_links(id).iter().filter(move |link| link.kind == side);
+fn connected(things: &impl Things, id: FormId, side: Side) -> impl Iterator<Item = FormId> {
+    let links = things.power_links(id).iter().filter(move |link| link.kind == side as u32);
     links.filter_map(move |link| other_end(things, link.object?.id, id))
 }
 
@@ -171,7 +166,7 @@ fn connected(things: &impl Things, id: FormId, side: u32) -> impl Iterator<Item 
 fn is_at_output(things: &impl Things, gate: FormId, other: FormId) -> bool {
     let mut links = things.power_links(gate).iter();
     let link = links.find(|link| link.object.and_then(|wire| other_end(things, wire.id, gate)) == Some(other));
-    link.is_some_and(|link| link.kind == side::OUTPUT)
+    link.is_some_and(|link| link.kind == Side::Output as u32)
 }
 
 #[cfg(test)]

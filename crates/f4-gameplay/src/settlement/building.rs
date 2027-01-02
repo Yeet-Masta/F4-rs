@@ -1,7 +1,12 @@
 //! What it costs to build in a settlement, how much may stand there, and what one gets back.
 
 use f4_core::{formulas::items::Scrapping, settings::settings};
-use f4_forms::{FormId, FormType, equipment};
+use f4_formats::plugin::Tag;
+use f4_forms::{
+    FormId, FormType,
+    equipment::{Armor, Weapon},
+    item::MiscItem,
+};
 
 settings! {
     /// How much may be built.
@@ -122,7 +127,7 @@ impl BuildingPause {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Scrapped {
     /// The type of its base.
-    pub base: f4_formats::plugin::Tag,
+    pub base: Tag,
     /// Whether it can be carried.
     pub is_item: bool,
     /// Whether a recipe says what it gives, and not what it is made of.
@@ -132,11 +137,7 @@ pub struct Scrapped {
 impl Scrapped {
     /// Whether one gets only a part back: of what can be built, and of weapons and armor.
     pub fn was_built(&self) -> bool {
-        if self.is_item {
-            [equipment::Weapon::TAG, equipment::Armor::TAG].contains(&self.base)
-        } else {
-            !self.has_scrap_recipe
-        }
+        if self.is_item { [Weapon::TAG, Armor::TAG].contains(&self.base) } else { !self.has_scrap_recipe }
     }
 }
 
@@ -159,7 +160,7 @@ pub fn scrap(
     scrapping: &Scrapping,
     perks: impl Fn(f32) -> f32,
 ) -> Vec<(FormId, u32)> {
-    let is_junk = base.base == f4_forms::item::MiscItem::TAG;
+    let is_junk = base.base == MiscItem::TAG;
     let mut items: Vec<(FormId, u32)> = Vec::new();
     for part in parts {
         // Junk gives all of its components.
