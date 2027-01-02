@@ -1,10 +1,14 @@
 package {
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
     import flash.display.InteractiveObject;
+    import flash.display.Loader;
     import flash.display.MovieClip;
     import flash.display.Sprite;
     import flash.events.Event;
     import flash.geom.ColorTransform;
     import flash.geom.Rectangle;
+    import flash.net.URLRequest;
     import flash.system.ApplicationDomain;
     import flash.text.TextField;
     import flash.text.TextFormat;
@@ -755,6 +759,23 @@ package {
                 }
             }
             return results;
+        }
+
+        /** Shows a picture in a box of its own, in front of another box. */
+        public function makePictured(isLoaded:Boolean):void {
+            makeLined(0, 1, true);
+            var holder:Sprite = new Sprite();
+            holder.name = "holder";
+            scene.addChild(holder);
+            if (isLoaded) {
+                var loader:Loader = new Loader();
+                loader.contentLoaderInfo.addEventListener("complete", function(event:Event):void {
+                    holder.addChild(loader.content);
+                });
+                loader.load(new URLRequest("img://Trial"));
+            } else {
+                holder.addChild(new Bitmap(new BitmapData(150, 150, false, 0x808080)));
+            }
         }
 
         /** Shows a box with a line around it, as thick as is wanted. */

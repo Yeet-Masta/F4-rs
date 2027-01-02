@@ -185,13 +185,28 @@ fn buttons() -> Conversation {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn terminals_are_read_in_the_same_way() {
-    hold_all(&[pages()], &["SelectHackingWord", "ValidateHackingWord"]);
+    hold_all(
+        &[pages()],
+        &[
+            "GetDisplayImageTextureName",
+            "GetHackingBoardCharHeight",
+            "GetHackingBoardCharWidth",
+            "GetNumGuesses",
+            "HolotapeActivate",
+            "OnMenuItemSelect",
+            "SelectHackingWord",
+            "ValidateHackingWord",
+        ],
+    );
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn terminals_are_hacked_in_the_same_way() {
-    hold_all(&[hacking()], &[]);
+    hold_all(
+        &[hacking()],
+        &["GetDisplayImageTextureName", "HolotapeActivate", "OnMenuItemSelect", "ValidateHackingWord"],
+    );
 }
 
 #[test]

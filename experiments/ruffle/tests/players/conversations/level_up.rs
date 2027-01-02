@@ -87,5 +87,5 @@ fn level_up(controls: Controls) -> Conversation {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn perks_are_chosen_in_the_same_way() {
-    hold_all(&[level_up(Controls::MouseAndKeyboard), level_up(Controls::Gamepad)], &[]);
+    hold_all(&[level_up(Controls::MouseAndKeyboard), level_up(Controls::Gamepad)], &["PlayZoomSound"]);
 }

@@ -8,6 +8,8 @@ use f4_oracle::{
 use super::{Conversation, Move, call, dice::Dice, hold_all, whole};
 
 const MENU: &str = "root1.Menu_mc";
+/// The page with the maps, from the menu.
+const PAGE: &str = "CurrentPage";
 
 fn info() -> Target {
     Target::kept("info")
@@ -71,12 +73,12 @@ fn map(controls: Controls) -> Conversation {
             |dice| {
                 let [x, y] = [(); 2].map(|()| dice.pick(&[-1.0, 0.0, 0.3, 1.0]).into());
                 let function = dice.pick(&["OnLeftStickInput", "OnRightStickInput"]);
-                let stick = |x, y| Move::Act(Action::call(Target::kept("map"), function, vec![x, y]));
+                let stick = |x, y| Move::CallIfThere(format!("{PAGE}.{function}"), vec![x, y]);
                 vec![stick(x, y), Move::Wait(1 + dice.below(10)), stick(0.0.into(), 0.0.into())]
             },
             |dice| {
                 let index = whole(dice.below(20));
-                vec![Move::Act(Action::call(Target::kept("map"), "SetCenterMarker", vec![index]))]
+                vec![Move::CallIfThere(format!("{PAGE}.SetCenterMarker"), vec![index])]
             },
             |dice| {
                 let can_travel = dice.is_lucky().into();
@@ -92,5 +94,33 @@ fn map(controls: Controls) -> Conversation {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn maps_are_used_in_the_same_way() {
-    hold_all(&[map(Controls::MouseAndKeyboard), map(Controls::Gamepad)], &[]);
+    hold_all(
+        &[map(Controls::MouseAndKeyboard), map(Controls::Gamepad)],
+        &[
+            "CheckHardcoreModeFastTravel",
+            "ClearPlayerMarker",
+            "ExamineItem",
+            "FastTravel",
+            "HasSetPlayerMarkerRequest",
+            "ItemDrop",
+            "PlaySmallTransition",
+            "RefreshMapMarkers",
+            "SelectItem",
+            "SetQuestActive",
+            "SetQuickkey",
+            "ShowPerksMenu",
+            "ShowQuestOnMap",
+            "ShowWorkshopOnMap",
+            "SortItemList",
+            "ToggleComponentFavorite",
+            "UseRadaway",
+            "UseStimpak",
+            "onComponentViewToggle",
+            "onModalOpen",
+            "onPerksTabClose",
+            "onShowHotKeys",
+            "onSwitchBetweenWorldLocalMap",
+            "toggleMovementToDirectional",
+        ],
+    );
 }

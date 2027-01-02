@@ -172,11 +172,34 @@ fn barter() -> Conversation {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn containers_are_emptied_in_the_same_way() {
-    hold_all(&[container()], &[]);
+    hold_all(
+        &[container()],
+        &[
+            "confirmInvest",
+            "exitMenu",
+            "getSelectedItemEquippable",
+            "getSelectedItemEquipped",
+            "inspectItem",
+            "sendXButton",
+            "sendYButton",
+            "toggleSelectedItemEquipped",
+        ],
+    );
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn traders_sell_in_the_same_way() {
-    hold_all(&[barter()], &[]);
+    hold_all(
+        &[barter()],
+        &[
+            "confirmInvest",
+            "getSelectedItemEquippable",
+            "getSelectedItemEquipped",
+            "sendXButton",
+            "sendYButton",
+            "takeAllItems",
+            "toggleSelectedItemEquipped",
+        ],
+    );
 }

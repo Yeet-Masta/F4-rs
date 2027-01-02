@@ -31,9 +31,13 @@ use self::dice::Dice;
 use super::{errors, surprises};
 
 /// How many steps a conversation takes, if nobody asks for more.
-const STEPS: u32 = 40;
+const STEPS: u32 = 60;
 /// How many conversations there are for each menu, if nobody asks for more.
 const SEEDS: u64 = 2;
+
+/// Most edges are at whole 20ths of a pixel, and there Ruffle and the game can take different sides. So the mouse is
+/// always a little beside them.
+const BESIDE: f32 = 0.25 / 20.0;
 
 /// A menu, and what can happen to it.
 struct Conversation {
@@ -57,6 +61,8 @@ struct Conversation {
 enum Move {
     /// The game calls a function of the movie, by its path from the object of the menu.
     Call(String, Vec<Data>),
+    /// The same for a function of something that can be gone.
+    CallIfThere(String, Vec<Data>),
     /// The game sets a variable, by its path from the object of the menu.
     Set(String, Data),
     /// The game does something with what it has kept.
@@ -102,13 +108,13 @@ impl Conversation {
         const HELD: [u32; 4] = [1, 1, 2, 20];
 
         let has_game = !self.game.is_empty();
-        match dice.below(10) {
-            0..=2 if has_game => (dice.pick(&self.game))(dice),
-            3 | 4 if !self.actions.is_empty() => vec![Move::Press(dice.pick(self.actions), dice.pick(&HELD))],
-            5 | 6 if !self.keys.is_empty() => vec![Move::Key(dice.pick(self.keys), dice.pick(&HELD))],
-            7 => vec![Move::Wheel(dice.pick(&[-1, 1, -3, 3]))],
-            8 => {
-                let [x, y] = SCREEN.map(|size| dice.below(size) as f32 + 0.5);
+        match dice.below(12) {
+            0 | 1 if has_game => (dice.pick(&self.game))(dice),
+            2..=4 if !self.actions.is_empty() => vec![Move::Press(dice.pick(self.actions), dice.pick(&HELD))],
+            5..=8 if !self.keys.is_empty() => vec![Move::Key(dice.pick(self.keys), dice.pick(&HELD))],
+            9 if dice.is_lucky() => vec![Move::Wheel(dice.pick(&[-1, 1, -3, 3]))],
+            10 => {
+                let [x, y] = SCREEN.map(|size| dice.below(size) as f32 + 0.5 + BESIDE);
                 vec![Move::Mouse { x, y, is_clicked: dice.is_lucky() }]
             }
             9 => vec![Move::Wait(1 + dice.below(30))],
@@ -145,11 +151,16 @@ impl Running<'_> {
     fn make(&mut self, next: &Move) -> Result<(), String> {
         let path = |name: &str| format!("{}.{name}", self.object);
         match next {
-            Move::Call(function, arguments) => {
+            Move::Call(function, arguments) | Move::CallIfThere(function, arguments) => {
                 let [game, ruffle] = self.both.call(&path(function), arguments);
                 self.both.run(1);
                 if !same_answers(game.as_ref(), ruffle.as_ref()) {
                     return Err(format!("{function} gives {game:?} and {ruffle:?}"));
+                }
+                self.take_errors();
+                let has_to_be_there = matches!(next, Move::Call(..));
+                if has_to_be_there && game.is_none() && self.news[0].errors == 0 {
+                    return Err(format!("{function} is not there"));
                 }
             }
             Move::Set(variable, value) => {
@@ -230,15 +241,20 @@ impl Running<'_> {
         found
     }
 
+    fn take_errors(&mut self) {
+        for (news, errors) in self.news.iter_mut().zip(errors(&mut self.both)) {
+            news.errors += errors;
+        }
+    }
+
     fn differences_now(&mut self) -> Vec<String> {
         let calls = self.both.take_calls();
         let files = self.both.take_found_files();
-        let errors = errors(&mut self.both);
-        for (news, ((calls, files), errors)) in self.news.iter_mut().zip(calls.into_iter().zip(files).zip(errors)) {
+        for (news, (calls, files)) in self.news.iter_mut().zip(calls.into_iter().zip(files)) {
             news.calls.extend(calls);
             news.files.extend(files);
-            news.errors += errors;
         }
+        self.take_errors();
 
         let mut found = Vec::new();
         let [game, ruffle] = &self.news;
@@ -280,7 +296,7 @@ fn same_answers(game: Option<&Data>, ruffle: Option<&Data>) -> bool {
 
 /// Where the texts that can be seen begin on the screen, with a few pixels into their letters.
 fn visible_texts(shown: &Shown) -> Vec<[f32; 2]> {
-    const INTO: f64 = 6.0;
+    const INTO: f64 = 6.0 + BESIDE as f64;
     super::talking::all_texts(shown).iter().map(|seen| seen.place.map(|edge| (edge + INTO) as f32)).collect()
 }
 

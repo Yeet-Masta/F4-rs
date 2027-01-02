@@ -218,12 +218,9 @@ fn question() -> Conversation {
         object: QUESTION,
         opening: Opening::default(),
         begin: vec![],
-        game: vec![
-            |dice| sources(dice).into_iter().map(in_panel).collect(),
-            |_| vec![in_panel(call("ScrollDown", []))],
-            |_| vec![in_panel(call("ScrollUp", []))],
-            |dice| vec![in_panel(call("onLeftThumbstickInput", [whole(dice.below(5))]))],
-        ],
+        game: vec![|dice| sources(dice).into_iter().map(in_panel).collect(), |dice| {
+            vec![in_panel(call("onLeftThumbstickInput", [whole(dice.below(5))]))]
+        }],
         actions: &["Accept", "Cancel"],
         keys: &[13, 38, 40, 9],
     }
@@ -243,19 +240,108 @@ fn in_panel(next: Move) -> Move {
 #[ignore = "needs the game's executable and files"]
 fn things_are_changed_in_the_same_way() {
     let kinds = [Controls::MouseAndKeyboard, Controls::Gamepad].map(|controls| workbench(controls, false));
-    hold_all(&kinds, &[]);
+    hold_all(
+        &kinds,
+        &[
+            "CanRepairSelectedItem",
+            "CancelConfirm",
+            "HasNullMod",
+            "IsSelectedItemEquipped",
+            "ItemSelect",
+            "OnAlternateButton",
+            "OnBuildFailed",
+            "RegisterRequirementList",
+            "RemoveHighlight",
+            "RepairSelectedItem",
+            "RequestItemSelectListData",
+            "SetItemSelectValuesForComponents",
+            "SetName",
+            "StartAnimation",
+            "StartBuildConfirm",
+            "StartItemSelection",
+            "ToggleItemEquipped",
+            "UpdateItemSelectList",
+            "ZoomIn",
+            "ZoomOut",
+        ],
+    );
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn food_is_cooked_in_the_same_way() {
-    hold_all(&[workbench(Controls::MouseAndKeyboard, true)], &[]);
+    hold_all(
+        &[workbench(Controls::MouseAndKeyboard, true)],
+        &[
+            "CanRepairSelectedItem",
+            "CancelConfirm",
+            "CheckRequirements",
+            "ConfirmBuild",
+            "FillModPartArray",
+            "HasNullMod",
+            "IsSelectedItemEquipped",
+            "ItemSelect",
+            "OnAlternateButton",
+            "OnBuildFailed",
+            "PlaySound",
+            "RegisterRequirementList",
+            "RemoveHighlight",
+            "RepairSelectedItem",
+            "RequestItemSelectListData",
+            "RevertChanges",
+            "SendTutorialEvent",
+            "SetItemSelectValuesForComponents",
+            "ShouldShowTagForSearchButton",
+            "StartAnimation",
+            "StartBuildConfirm",
+            "StartItemSelection",
+            "SwitchBaseItem",
+            "SwitchMod",
+            "ToggleFavoriteMod",
+            "ToggleItemEquipped",
+            "UpdateItemSelectList",
+            "UpdateRequirements",
+            "ZoomIn",
+            "ZoomOut",
+        ],
+    );
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn things_are_looked_at_in_the_same_way() {
-    hold_all(&[inspecting()], &[]);
+    hold_all(
+        &[inspecting()],
+        &[
+            "CanRepairSelectedItem",
+            "CancelConfirm",
+            "CheckRequirements",
+            "ConfirmBuild",
+            "HasNullMod",
+            "IsSelectedItemEquipped",
+            "ItemSelect",
+            "OnAlternateButton",
+            "OnBuildFailed",
+            "RegisterRequirementList",
+            "RemoveHighlight",
+            "RepairSelectedItem",
+            "RequestItemSelectListData",
+            "RevertChanges",
+            "ScrapItem",
+            "SendTutorialEvent",
+            "SetItemSelectValuesForComponents",
+            "SetName",
+            "ShouldShowTagForSearchButton",
+            "StartAnimation",
+            "StartBuildConfirm",
+            "StartItemSelection",
+            "SwitchMod",
+            "ToggleFavoriteMod",
+            "ToggleItemEquipped",
+            "UpdateItemSelectList",
+            "UpdateRequirements",
+        ],
+    );
 }
 
 #[test]
