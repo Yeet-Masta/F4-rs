@@ -5,6 +5,7 @@ pub mod handling;
 pub mod placement;
 pub mod power;
 pub mod recipes;
+pub mod removal;
 pub mod resources;
 pub mod scrapping;
 pub mod snapping;
