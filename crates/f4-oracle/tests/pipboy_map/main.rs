@@ -7,5 +7,6 @@ mod local_map;
 mod original;
 mod page;
 mod picture;
+mod place;
 mod stage;
 mod tree;

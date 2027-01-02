@@ -298,7 +298,7 @@ static KNOWN: Mutex<Option<HashMap<u32, Object>>> = Mutex::new(None);
 /// How the numbers of the plugin that is read become those of the load order, by their highest byte.
 static MASTERS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
-extern "win64" fn find_form(number: u32) -> Object {
+pub extern "win64" fn find_form(number: u32) -> Object {
     let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
     known.as_ref().and_then(|known| known.get(&number).copied()).unwrap_or(0)
 }
@@ -400,8 +400,11 @@ fn worlds_of(plugin: &Plugin, data: &[u8]) -> Vec<(FormId, u32, u16, Vec<u8>)> {
                 let fields = fields.filter(|field| ![*b"RNAM", *b"OFST", *b"CLSZ", *b"MHDT"].contains(&field.tag.0));
                 // Names are numbers in another file, which neither side has.
                 let name = format!("World {:x}", record.id);
+                // Some worlds are not on the map. Few of the owner's are.
+                let is_hidden = record.id % 7 == 3;
                 let data = fields.flat_map(|field| match &field.tag.0 {
                     b"FULL" => words(b"FULL", &name),
+                    b"ONAM" if is_hidden => numbers(b"ONAM", &[-1.0_f32, 0.0, 0.0, 0.0].map(f32::to_bits)),
                     tag => bytes_field(tag, field.data),
                 });
                 let data = data.collect();
