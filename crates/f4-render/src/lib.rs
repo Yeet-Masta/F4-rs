@@ -13,6 +13,7 @@ pub mod frame;
 pub mod geometry_pass;
 mod layer;
 pub mod light;
+pub mod mark_pass;
 pub mod mesh;
 mod resources;
 mod screen_pass;
