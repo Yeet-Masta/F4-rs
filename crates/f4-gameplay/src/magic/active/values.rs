@@ -59,6 +59,42 @@ pub enum ValueKind {
     },
 }
 
+/// Whether effects of an archetype change a value in the way of this module, even if they do something else as well.
+pub(super) fn is_about_a_value(archetype: Archetype) -> bool {
+    steers_a_feeling(archetype)
+        || matches!(
+            archetype,
+            Archetype::ValueModifier
+                | Archetype::PeakValueModifier
+                | Archetype::DualValueModifier
+                | Archetype::AccumulatingMagnitude
+                | Archetype::Absorb
+                | Archetype::Damage
+                | Archetype::Immunity
+                | Archetype::Stimpak
+                | Archetype::Darkness
+                | Archetype::EnhanceWeapon
+                | Archetype::Invisibility
+                | Archetype::Chameleon
+                | Archetype::Jetpack
+                | Archetype::NightEye
+                | Archetype::Paralyze
+        )
+}
+
+/// Whether effects of an archetype set how brave or aggressive somebody is to a certain value.
+pub(super) fn steers_a_feeling(archetype: Archetype) -> bool {
+    matches!(
+        archetype,
+        Archetype::Calm
+            | Archetype::Demoralize
+            | Archetype::Frenzy
+            | Archetype::Rally
+            | Archetype::Banish
+            | Archetype::TurnUndead
+    )
+}
+
 impl ValueWork {
     /// What an effect of this kind begins with. None, if it is of a kind that is not done here.
     pub(super) fn of(effect: &Effect<'_>, rules: &Rules<'_>) -> Option<Self> {
@@ -72,7 +108,7 @@ impl ValueWork {
                 let second = effect.second_value.map(|value| Link::new(value.id));
                 let weight = if second.is_some() { data.second_value_weight } else { 0.0 };
                 if data.archetype == Some(Archetype::Stimpak) {
-                    (value, ValueKind::Stimpak { weight, helped_up: false })
+                    (Some(Known::Health.link()), ValueKind::Stimpak { weight, helped_up: false })
                 } else {
                     (value, ValueKind::Dual { second, weight })
                 }
@@ -123,6 +159,11 @@ impl Step<'_> {
             || matches!(self.item.kind(), Some(SpellKind::Disease | SpellKind::Ability))
     }
 
+    /// Whether it changes values as time goes by, and not only once.
+    fn goes_on(&self, active: &ActiveEffect) -> bool {
+        !self.recovers() && (active.duration != 0.0 || self.needs_no_duration(active))
+    }
+
     /// Whether it may not take more of a value than there is. Effects with conditions may.
     fn stops_at_nothing(&self, active: &ActiveEffect, rules: &Rules<'_>) -> bool {
         let Some(value) = self.work.value else { return false };
@@ -169,11 +210,17 @@ impl<'a, W: World> Affected<'a, W> {
         }
     }
 
+    /// Whether an effect changes values as time goes by, and not only once.
+    pub(super) fn goes_on_with_values(&self, key: EffectKey) -> bool {
+        let active = self.effects.get(key);
+        active.zip(self.value_step(key)).is_some_and(|(active, step)| step.goes_on(active))
+    }
+
     /// Time goes by for an effect on values.
     pub(super) fn go_on_with_values(&mut self, key: EffectKey, seconds: f32) {
         let Some(step) = self.value_step(key) else { return };
         let Some(active) = self.effects.get(key) else { return };
-        if step.recovers() || active.duration == 0.0 && !step.needs_no_duration(active) {
+        if !step.goes_on(active) {
             return;
         }
         let amount = active.strength(step.effect) * seconds;

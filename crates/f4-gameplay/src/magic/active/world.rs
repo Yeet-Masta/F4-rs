@@ -84,6 +84,9 @@ pub trait World {
     /// The number by which scripts know somebody or something.
     fn id(&self, who: ReferenceKey) -> FormId;
 
+    /// The record of a person, which several can have.
+    fn base(&self, who: ActorKey) -> Option<FormId>;
+
     /// Whether a menu stops the time.
     fn is_paused(&self) -> bool;
 
@@ -118,6 +121,15 @@ pub trait World {
 
     /// Whether they cast this magic at the moment.
     fn is_casting(&self, who: ActorKey, magic: FormId) -> bool;
+
+    /// Whether they cast with both hands at the moment.
+    fn casts_with_both_hands(&self, who: ActorKey) -> bool;
+
+    /// Whether they are in a fight.
+    fn is_fighting(&self, who: ActorKey) -> bool;
+
+    /// Whether they are in water.
+    fn is_in_water(&self, who: ActorKey) -> bool;
 
     /// The square of how far two are apart, in game units.
     fn distance_squared(&self, from: ReferenceKey, to: ReferenceKey) -> f32;

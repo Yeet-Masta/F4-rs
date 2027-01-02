@@ -2,18 +2,21 @@
 
 use f4_forms::{
     Any, FormId, Link,
-    equipment::Weapon,
+    equipment::{Ammo, Weapon},
     magic::{Archetype, Casting, Delivery, SpellKind},
 };
 use f4_world::{ActorKey, ReferenceKey, events::Event};
 
 use super::{
     ActiveEffect, ActiveEffects, Between, Condition, Conduct, Death, EffectKey, Marks, PerkQuestion, Rules, ValueKind,
-    ValueWork, Work, World, dispel::Chosen, taper,
+    ValueWork, Work, World,
+    dispel::Chosen,
+    taper,
+    values::{is_about_a_value, steers_a_feeling},
 };
 use crate::{
     conditions::people::magic::Hand,
-    magic::{Effect, EffectFlags, MagicItem, Strength, Traits},
+    magic::{Effect, EffectFlags, Enchantable, MagicItem, Strength, Traits},
 };
 
 /// The effects of somebody, with everything that is needed to let something happen to them.
@@ -259,12 +262,18 @@ impl<W: World> Affected<'_, W> {
         (is_hostile && !self.world.can_attack(caster, target.into())).then_some(Refusal::NotAllowed)
     }
 
+    /// Tells others that somebody was hit, who may fight back then.
+    ///
+    /// Nobody is told if both have the same record, such as two raiders of one kind.
     fn tell_of_hit(&mut self, target: ActorKey, item: &MagicItem<'_>, effect: &Effect<'_>, hit: &Hit) {
-        let Some(caster) = hit.caster.filter(|&caster| caster != target) else { return };
+        let Some(caster) = hit.caster.filter(|&caster| self.world.base(caster) != self.world.base(target)) else {
+            return;
+        };
         if item.is_permanent() || Conduct::of(&effect.base.data).contains(Conduct::NO_HIT) {
             return;
         }
-        let weapon = hit.object.filter(|&object| self.rules.forms.get(Link::<Weapon>::new(object)).is_some());
+        let forms = self.rules.forms;
+        let weapon = hit.object.filter(|&object| forms.get(Link::<Weapon>::new(object)).is_some());
         self.world.tell(Event::Hit(f4_world::events::Hit {
             target: Some(self.world.id(target.into())),
             cause: Some(self.world.id(caster.into())),
@@ -273,6 +282,13 @@ impl<W: World> Affected<'_, W> {
             material: None,
             strike: None,
         }));
+        // The hit of the weapon itself makes them angry, and not its enchantment as well.
+        let comes_with_weapon = item.kind() == Some(SpellKind::Enchantment) && item.fits(Enchantable::Weapon);
+        let is_ammo = hit.object.is_some_and(|object| forms.get(Link::<Ammo>::new(object)).is_some());
+        let is_hostile = item.effects.iter().any(|effect| effect.flags().contains(EffectFlags::HOSTILE));
+        if is_hostile && (!comes_with_weapon || is_ammo && hit.is_from_afar) && item.kind() != Some(SpellKind::Potion) {
+            self.world.attacked(target, caster, hit);
+        }
     }
 
     /// An effect touches somebody: they may absorb it, or else it begins. The caster learns from it.
@@ -321,7 +337,7 @@ impl<W: World> Affected<'_, W> {
         let part = self.resisted(item, effect, hit);
         let between = Between { target: self.whose, caster: hit.caster, with_both_hands: hit.cast.with_both_hands };
         let holds = effect.base.data.conditions.0.is_empty() || self.world.holds(&effect.base.data.conditions, between);
-        let is_immune = self.is_immune(effect, part, holds);
+        let is_immune = self.is_immune(effect, hit.caster, part, holds);
         let outcome = match self.find_refusal(item, effect, hit, part, holds) {
             Some(refusal) => Outcome::Refused(refusal),
             None => self.begin(item, effect, hit, part),
@@ -330,8 +346,9 @@ impl<W: World> Affected<'_, W> {
     }
 
     /// Whether the target is immune to an effect. Effects that cost nothing do not count.
-    fn is_immune(&self, effect: &Effect<'_>, part: f32, holds: bool) -> Option<bool> {
-        let counts = effect.cost(&self.rules.tuning.costs, None) > 0.0;
+    fn is_immune(&self, effect: &Effect<'_>, caster: Option<ActorKey>, part: f32, holds: bool) -> Option<bool> {
+        let skills = caster.and_then(|caster| self.world.skills(caster));
+        let counts = effect.cost(&self.rules.tuning.costs, skills) > 0.0;
         let is_player = self.world.actor(self.whose).is_some_and(|target| self.world.player() == Some(target));
         counts.then(|| !holds && !is_player || part <= 0.0 && effect.resistance.is_some())
     }
@@ -517,13 +534,13 @@ impl<W: World> Affected<'_, W> {
             let Some((_, other)) = rules.parts(active) else { continue };
             let differs = active.marks.contains(Marks::DISPELLED)
                 || active.magic != hit.magic
-                || active.keeps_sources_apart() && (active.hand != hit.hand || active.object != hit.object)
+                || keeps_sources_apart(other) && (active.hand != hit.hand || active.object != hit.object)
                 || hit.caster.is_some() && active.caster != hit.caster
                 || !effect.is_same_as(other);
             if differs {
                 continue;
             }
-            self.begin_anew(key, item, hit.cast.with_both_hands);
+            self.begin_anew(key, item);
             found = true;
             if Conduct::of(&other.base.data).contains(Conduct::RENEWS_STRENGTH) {
                 self.work_out_again(key, part, Some(hit));
@@ -532,21 +549,19 @@ impl<W: World> Affected<'_, W> {
         found
     }
 
-    /// The time of an effect begins again. It gets stronger if it is cast with both hands now and was not before, and
+    /// The time of an effect begins again. It gets stronger if its caster uses both hands now and did not before, and
     /// weaker the other way round.
-    fn begin_anew(&mut self, key: EffectKey, item: &MagicItem<'_>, with_both_hands: bool) {
+    fn begin_anew(&mut self, key: EffectKey, item: &MagicItem<'_>) {
         let rules = self.rules;
         let Some(active) = self.effects.get_mut(key) else { return };
         active.elapsed = 0.0;
         let recovers = rules.parts(active).is_none_or(|(_, effect)| effect.flags().contains(EffectFlags::RECOVERS));
-        if recovers || active.caster.is_none() {
-            return;
-        }
+        let Some(caster) = active.caster.filter(|_| !recovers) else { return };
+        let with_both_hands = self.world.casts_with_both_hands(caster);
         let had_both_hands = active.marks.contains(Marks::BOTH_HANDS);
         active.marks.set(Marks::BOTH_HANDS, with_both_hands);
         if had_both_hands != with_both_hands {
-            let caster = active.caster;
-            let factor = self.both_hands_factor(item, caster);
+            let factor = self.both_hands_factor(item, Some(caster));
             self.adjust(key, if had_both_hands { 1.0 / factor } else { factor }, false);
         }
     }
@@ -676,7 +691,8 @@ impl ActiveEffect {
         let fades = !effect.flags().contains(EffectFlags::RECOVERS) && taper.duration != 0.0;
         marks.set(Marks::DOES_NOT_FADE, !fades);
         // Without a magnitude, a value changes by 1.
-        let counts_as_one = effect.flags().contains(EffectFlags::NO_MAGNITUDE) && work != Work::Other;
+        let counts_as_one = effect.flags().contains(EffectFlags::NO_MAGNITUDE)
+            && effect.base.data.archetype.is_some_and(is_about_a_value);
         Self {
             magic,
             place,
@@ -705,9 +721,9 @@ impl ActiveEffect {
             self.marks |= Marks::LOADED;
         }
     }
+}
 
-    /// Whether the same magic from two hands or two objects stays two effects.
-    fn keeps_sources_apart(&self) -> bool {
-        matches!(self.work, Work::Values(_))
-    }
+/// Whether the same magic from two hands or two objects stays two effects.
+fn keeps_sources_apart(effect: &Effect<'_>) -> bool {
+    effect.base.data.archetype.is_some_and(|archetype| is_about_a_value(archetype) && !steers_a_feeling(archetype))
 }

@@ -1,9 +1,16 @@
 //! Time goes by for effects.
 
-use f4_forms::magic::{Casting, SpellKind};
+use f4_ai::values::Known;
+use f4_forms::{
+    FormId, Link,
+    magic::{Casting, Delivery, SpellKind},
+};
 use f4_world::{ActorKey, events::Event};
 
-use super::{ActiveEffect, Affected, Between, Condition, Conduct, Death, EffectKey, Marks, Notice, Work, World};
+use super::values::is_about_a_value;
+use super::{
+    ActiveEffect, Affected, Between, Condition, Conduct, Death, EffectKey, Marks, Notice, ValueWork, Work, World,
+};
 use crate::magic::{Effect, EffectFlags, MagicItem, Traits};
 
 impl<'a, W: World> Affected<'a, W> {
@@ -310,7 +317,7 @@ impl<'a, W: World> Affected<'a, W> {
     /// player that are over then leave the list, as no time goes by to do it.
     ///
     /// The caller makes sure that the target is near and its cell is loaded.
-    pub fn start_now(&mut self, magic: f4_forms::FormId) {
+    pub fn start_now(&mut self, magic: FormId) {
         for key in self.effects.keys() {
             if self.effects.get(key).is_some_and(|active| active.magic == magic && !self.has(key, Marks::STARTED)) {
                 self.step(key, 0.0);
@@ -339,23 +346,27 @@ impl<'a, W: World> Affected<'a, W> {
         let Some(active) = self.effects.get(key) else { return };
         let rules = self.rules;
         let Some((item, effect)) = rules.parts(active) else { return };
-        if let Work::Values(work) = &active.work {
-            let value = work.value;
-            if work.is_in_row() {
-                self.join_row(key);
+        let value = match &active.work {
+            Work::Values(work) => work.value,
+            Work::Other if effect.base.data.archetype.is_some_and(is_about_a_value) => {
+                effect.value.map(|value| Link::new(value.id))
             }
-            let is_taken =
-                value.and_then(|value| rules.forms.get(value)).is_some_and(|value| effect.lowers(&value.data));
-            if let (true, Some(active)) = (is_taken, self.effects.get_mut(key)) {
-                active.magnitude = -active.strength(effect);
-            }
+            Work::Other => None,
+        };
+        if matches!(&active.work, Work::Values(work) if work.is_in_row()) {
+            self.join_row(key);
+        }
+        // What takes something from a value is below 0.
+        let takes = value.and_then(|value| rules.forms.get(value)).is_some_and(|value| effect.lowers(&value.data));
+        if let (true, Some(active)) = (takes, self.effects.get_mut(key)) {
+            active.magnitude = -active.strength(effect);
         }
         self.ask_conditions(key, 0.0, true);
         self.turn_by_conditions(key);
         let Some(active) = self.effects.get_mut(key) else { return };
         let is_held = item.is_held_by_caster();
         let is_endless = item.is_permanent()
-            || is_held && (item.delivery() != Some(f4_forms::magic::Delivery::Caster) || active.duration == 0.0)
+            || is_held && (item.delivery() != Some(Delivery::Caster) || active.duration == 0.0)
             || rules.lasts_like_a_wall(effect);
         active.marks.set(Marks::HELD, is_held);
         active.marks.set(Marks::ENDLESS, is_endless);
@@ -415,11 +426,12 @@ impl<'a, W: World> Affected<'a, W> {
         let Some(lesson) = teaches.then(|| item.skill_use(&rules.tuning.costs, Some(effect))).flatten() else {
             return;
         };
-        if !lesson.in_its_own_way {
+        if !lesson.in_its_own_way || !self.is_of_use(active, work) {
             return;
         }
         let time = if is_held { seconds } else { 1.0 };
-        let wanted = active.strength(effect) * time;
+        let goes_on = self.goes_on_with_values(key);
+        let wanted = active.strength(effect) * if goes_on { seconds } else { 1.0 };
         let part_done = if work.last_change == 0.0 {
             0.0
         } else if wanted == 0.0 {
@@ -430,6 +442,21 @@ impl<'a, W: World> Affected<'a, W> {
         let magic = active.magic;
         self.world.learn(caster, lesson.skill, lesson.amount * time * part_done, magic);
         self.mark(key, Marks::TAUGHT);
+    }
+
+    /// Whether one learns from changing this value now. What protects somebody teaches nothing outside of a fight.
+    fn is_of_use(&self, active: &ActiveEffect, work: &ValueWork) -> bool {
+        /// The value that lets somebody breathe under water.
+        const WATER_BREATHING: FormId = FormId(0x2f6);
+
+        let (Some(target), Some(value)) = (self.world.actor(active.target), work.value) else { return true };
+        if [Known::WardPower.link(), Known::DamageResistance.link()].contains(&value) {
+            self.world.is_fighting(target)
+        } else if value.id == WATER_BREATHING {
+            self.world.is_in_water(target)
+        } else {
+            true
+        }
     }
 
     /// Tells scripts that an effect began or ended.
