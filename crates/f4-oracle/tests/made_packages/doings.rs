@@ -84,6 +84,7 @@ pub const MOVER: usize = 0x1_40da_dbf0;
 pub const CAN_BREATHE: usize = 0x1_40d7_18d0;
 pub const ARMOR_STATE: usize = 0x1_4009_9c90;
 pub const FOLLOWS: usize = 0x1_40da_6f10;
+pub const CHOOSE_PACKAGE: usize = 0x1_40e2_8f80;
 pub const LOOK_AT: usize = 0x1_40e6_2ec0;
 pub const STOP_LOOKING: usize = 0x1_40e4_5650;
 pub const KEEP_TALKING: usize = 0x1_40e2_aaa0;
@@ -242,6 +243,8 @@ pub fn as_made_up(action: impl FnOnce(&Me)) {
         (0x7c0, instead::flee as *const c_void),
         (0x7f0, stub::<{ own::IS_IN_FIGHT }> as *const c_void),
         (0x600, stub::<{ own::IS_DEAD }> as *const c_void),
+        (0x308, stub::<0x1_5000_0004> as *const c_void),
+        (0x290, stub::<0x1_5000_0005> as *const c_void),
         (0x638, instead::heading as *const c_void),
         (0x648, stub::<{ own::DRAW_WEAPON }> as *const c_void),
     ];

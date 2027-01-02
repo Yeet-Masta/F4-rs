@@ -5,9 +5,11 @@
 
 pub mod aside;
 pub mod deeds;
+pub mod follow;
 pub mod followers;
 pub mod guard;
 pub mod keep_away;
+pub mod pursue;
 pub mod steps;
 pub mod warn;
 pub mod watch_fight;

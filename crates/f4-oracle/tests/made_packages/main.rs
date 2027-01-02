@@ -10,6 +10,7 @@ mod duties;
 mod escape;
 mod followers;
 mod guards;
+mod pursuits;
 mod saving;
 mod shy;
 mod spectacle;

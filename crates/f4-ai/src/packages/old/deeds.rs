@@ -49,6 +49,8 @@ pub enum Deed {
     StopIdle,
     /// Run from now on.
     Run,
+    /// Walk from now on.
+    WalkOn,
     /// Walk or run, by how far it still is. Who walks begins to run `far` away. Who runs goes on until they are `near`.
     Hurry {
         /// In game units.
@@ -101,6 +103,30 @@ pub enum Deed {
     Avoid(ReferenceKey),
     /// Be done with what they do for the package, and look for another one.
     Finish,
+    /// Give up the package, as nobody has it again, and look for another one.
+    Drop,
+    /// Do not wait any more, whatever the package says.
+    StopWaiting,
+    /// Run after whom they pursue.
+    Pursue,
+    /// Let an alarm be.
+    StopAlarm,
+    /// Somebody does not flee from them any more.
+    Reassure(ReferenceKey),
+    /// Tell everybody that somebody is where they may not be, which is a crime from then on.
+    ReportTrespass(ReferenceKey),
+    /// Quests learn that they arrest somebody, for a crime of a kind by its number.
+    ReportArrest(ReferenceKey, i8),
+    /// Their faction has the player as an enemy from now on, or not any more.
+    MakeEnemy(bool),
+    /// The player wakes up.
+    WakePlayer,
+    /// The player's conversation with somebody else ends.
+    EndConversation(ReferenceKey),
+    /// Stop to talk themselves.
+    StopTalking,
+    /// Alarms are over for somebody, and nobody fights them any more.
+    SettleAlarm(ReferenceKey),
     /// Play an animation that fits, if they are free to.
     PlayIdle,
     /// Fight somebody.
