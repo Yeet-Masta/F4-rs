@@ -235,7 +235,7 @@ fn words(file: &[u8]) -> Vec<String> {
 #[test]
 #[ignore = "needs the game and its archives"]
 fn every_text_of_the_game_is_translated_the_same() {
-    let archive = Archive::open(&data::folder().join(INTERFACE)).unwrap();
+    let archive = Archive::open(data::folder().join(INTERFACE)).unwrap();
     for language in LANGUAGES {
         let path = translate::path(language);
         let file = archive.read(archive.find(&path).expect("the archive has the language")).unwrap();
@@ -502,7 +502,7 @@ fn the_first_font_of_a_name_counts() {
 #[test]
 #[ignore = "needs the game and its archives"]
 fn the_file_of_fonts_says_the_same() {
-    let archive = Archive::open(&data::folder().join(INTERFACE)).unwrap();
+    let archive = Archive::open(data::folder().join(INTERFACE)).unwrap();
     let file = archive.read(archive.find(r"Interface\FontConfig.txt").unwrap()).unwrap();
     let config = FontConfig::read(&file);
     let theirs = read_fonts(&mut game(), &file);

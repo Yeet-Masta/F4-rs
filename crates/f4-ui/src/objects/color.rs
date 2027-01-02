@@ -17,17 +17,17 @@ pub type Color = [f32; 3];
 pub struct GameColors {
     /// The HUD while one plays.
     pub hud: Color,
-    /// What the player chose in the settings, also while something else colors the HUD.
+    /// What the player has set.
     pub chosen: Color,
     /// The HUD in power armor.
     pub power_armor: Color,
-    /// What the player should look at, such as an enemy.
+    /// For warnings.
     pub warning: Color,
     /// The other color for warnings.
     pub other_warning: Color,
     /// Behind the HUD.
     pub hud_background: Color,
-    /// Behind what has the color that the player chose.
+    /// Behind what has the color that the player has set.
     pub chosen_background: Color,
     /// Behind the HUD in power armor.
     pub power_armor_background: Color,
@@ -106,8 +106,8 @@ pub struct Colored {
     shade: Option<Shade>,
     /// See [`Self::set_shaded`].
     is_shaded: bool,
-    /// Whether the backdrop fades out to the top and the bottom.
-    pub fades_vertically: bool,
+    /// Whether the backdrop has a gradient from the top to the bottom.
+    pub has_gradient: bool,
     /// Whether the shadow behind letters is as transparent as the letters.
     pub shadow_has_alpha: bool,
 }
@@ -145,8 +145,8 @@ pub struct Area {
     pub paint: Option<Paint>,
     /// What is behind it, if that is darkened.
     pub shade: Option<Shade>,
-    /// See [`Colored::fades_vertically`].
-    pub fades_vertically: bool,
+    /// See [`Colored::has_gradient`].
+    pub has_gradient: bool,
     /// See [`Colored::shadow_has_alpha`].
     pub shadow_has_alpha: bool,
 }
@@ -161,7 +161,7 @@ impl Colored {
             tint: None,
             shade: None,
             is_shaded: false,
-            fades_vertically: false,
+            has_gradient: false,
             shadow_has_alpha: false,
         };
         if wants_shade {
@@ -192,9 +192,7 @@ impl Colored {
 
     /// Takes over new colors of the game, also for its parts.
     pub fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
-        if let Some(Paint { tint, brightness, .. }) = self.tint
-            && !matches!(tint, Tint::Own(_))
-        {
+        if let Some(Paint { tint, brightness, .. }) = self.tint {
             self.paint(movie, tint, brightness, colors);
         }
         if let Some(shade) = &mut self.shade {
@@ -260,7 +258,7 @@ impl Colored {
             alpha,
             paint: self.tint,
             shade: self.backdrop(),
-            fades_vertically: self.fades_vertically,
+            has_gradient: self.has_gradient,
             shadow_has_alpha: self.shadow_has_alpha,
         }
     }

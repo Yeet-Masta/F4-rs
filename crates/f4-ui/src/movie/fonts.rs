@@ -5,7 +5,7 @@ use crate::translate::tokens::Tokens;
 /// What the file of fonts says. Mods replace it to bring fonts of their own.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FontConfig {
-    /// The movies that have the fonts, in the order in which the player is to look for one.
+    /// The movies that have the fonts, in the order of the file.
     pub libraries: Vec<String>,
     /// What the names of fonts in menus stand for. If a name comes again in the file, the first one counts, whatever its
     /// case.

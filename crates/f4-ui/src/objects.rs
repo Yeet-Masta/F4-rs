@@ -67,8 +67,9 @@ pub struct Placement {
 }
 
 impl Placement {
-    /// Changes the transparency, and switches it off when it cannot be seen at all.
+    /// Changes the transparency, and switches it off when it cannot be seen at all. What is no number counts as 0.
     pub fn set_alpha(&mut self, alpha: f32) {
+        let alpha = if alpha.is_nan() { 0.0 } else { alpha };
         let snapped = [0.0, 100.0].into_iter().find(|end| (alpha - end).abs() <= TOO_SMALL);
         self.alpha = snapped.unwrap_or(alpha);
         self.is_visible = self.alpha != 0.0;
@@ -197,7 +198,7 @@ impl Clip {
         Rect { left, top, right, bottom }
     }
 
-    /// Shows a text. An empty one is shown as a space, so that what is arranged by the text keeps its height.
+    /// Shows a text. An empty one is shown as a space.
     pub fn show_text(&self, movie: &mut dyn Movie, text: &str) {
         movie.set_member(&self.object, "text", if text.is_empty() { " " } else { text }.into());
     }
@@ -284,9 +285,13 @@ mod tests {
     #[test]
     fn what_cannot_be_seen_is_switched_off() {
         let mut placement = SHOWN;
-        for (alpha, expected, is_visible) in
-            [(0.00005, 0.0, false), (99.99995, 100.0, true), (0.5, 0.5, true), (-0.00005, 0.0, false)]
-        {
+        for (alpha, expected, is_visible) in [
+            (0.00005, 0.0, false),
+            (99.99995, 100.0, true),
+            (0.5, 0.5, true),
+            (-0.00005, 0.0, false),
+            (f32::NAN, 0.0, false),
+        ] {
             placement.set_alpha(alpha);
             assert_eq!((placement.alpha, placement.is_visible), (expected, is_visible));
         }

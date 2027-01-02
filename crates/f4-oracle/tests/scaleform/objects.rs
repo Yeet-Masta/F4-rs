@@ -298,7 +298,8 @@ enum Change {
     Warn(bool),
     PaintBytes([u8; 3], f32),
     Recolor(GameColors),
-    Filter,
+    /// It gets a color after the movie gave it filters and brighter colors.
+    PaintOver(Tint),
 }
 
 impl Change {
@@ -356,7 +357,10 @@ impl Change {
                     original::<unsafe extern "win64" fn(*mut c_void, u32, f32)>(0x1_420f_1d90)(address, 3, 0.5);
                     set_colors(colors);
                 }
-                Self::Filter => add_filter(movie, object),
+                Self::PaintOver(tint) => {
+                    decorate(movie, object);
+                    Self::Paint(*tint, 1.0).by_game(movie, object);
+                }
             }
         }
     }
@@ -400,23 +404,31 @@ impl Change {
                 *colors = *new;
                 colored.recolor(movie, colors);
             }
-            Self::Filter => add_filter(movie, object),
+            Self::PaintOver(tint) => {
+                decorate(movie, object);
+                Self::Paint(*tint, 1.0).by_us(movie, object, colors);
+            }
         }
     }
 }
 
-/// Lets something glow, as movies do and the game takes away.
-fn add_filter(movie: &mut Running, object: &Object) {
+/// Lets something glow, and makes all of its colors brighter, as movies can do and the game takes away.
+fn decorate(movie: &mut Running, object: &Object) {
     let glow = movie.construct("flash.filters.GlowFilter", &[]);
     let filters = movie.create_array(&[glow]);
     movie.set_member(object, "filters", filters);
+    let offsets = [1.0, 1.0, 1.0, 1.0, 10.0, 20.0, 30.0, 40.0].map(Value::Number);
+    let brighter = movie.construct("flash.geom.ColorTransform", &offsets);
+    if let Value::Object(transform) = movie.member(object, "transform") {
+        movie.set_member(&transform, "colorTransform", brighter);
+    }
 }
 
 /// Numbers of ordinary size, and those at which something changes.
 fn percent() -> impl Strategy<Value = f32> {
     prop_oneof![
         -50.0..200.0_f32,
-        prop::sample::select(vec![0.0, 100.0, 0.00005, 99.99995, 0.0002, -0.00005, 100.00005, 50.0]),
+        prop::sample::select(vec![0.0, 100.0, 0.00005, 99.99995, 0.0002, -0.00005, 100.00005, 50.0, f32::NAN]),
     ]
 }
 
@@ -485,7 +497,7 @@ fn any_change() -> impl Strategy<Value = Change> {
         (any_tint(), 0.0..2.0_f32).prop_map(|(tint, brightness)| Change::Paint(tint, brightness)),
         (any::<[u8; 3]>(), 0.0..2.0_f32).prop_map(|(bytes, brightness)| Change::PaintBytes(bytes, brightness)),
         any_colors().prop_map(Change::Recolor),
-        Just(Change::Filter),
+        any_tint().prop_map(Change::PaintOver),
     ]
 }
 
@@ -562,7 +574,7 @@ struct Node {
     backdrop: Option<(Backdrop, f32)>,
     /// Whether the backdrop is switched off again.
     is_shaded: bool,
-    fades_vertically: bool,
+    has_gradient: bool,
     shadow_has_alpha: bool,
 }
 
@@ -576,13 +588,13 @@ fn any_node() -> impl Strategy<Value = Node> {
         prop::option::weighted(0.4, (backdrop, 0.0..1.5_f32)),
         any::<[bool; 3]>(),
     )
-        .prop_map(|(thing, parent, tint, backdrop, [is_shaded, fades_vertically, shadow_has_alpha])| Node {
+        .prop_map(|(thing, parent, tint, backdrop, [is_shaded, has_gradient, shadow_has_alpha])| Node {
             thing,
             parent,
             tint,
             backdrop,
             is_shaded,
-            fades_vertically,
+            has_gradient,
             shadow_has_alpha,
         })
 }
@@ -628,7 +640,7 @@ impl Node {
             if self.backdrop.is_some() {
                 original::<WithBool>(0x1_420f_1d10)(address, self.is_shaded);
             }
-            if self.fades_vertically {
+            if self.has_gradient {
                 target.call(0x1_420f_1cf0);
             }
             original::<WithBool>(0x1_420f_1e70)(address, self.shadow_has_alpha);
@@ -646,7 +658,7 @@ impl Node {
             colored.shade(backdrop, share, colors);
             colored.set_shaded(self.is_shaded);
         }
-        colored.fades_vertically = self.fades_vertically;
+        colored.has_gradient = self.has_gradient;
         colored.shadow_has_alpha = self.shadow_has_alpha;
         colored
     }
@@ -667,7 +679,7 @@ fn info_of(area: &Area) -> Info {
     let order = |Rect { left, top, right, bottom }| [left, right, top, bottom];
     let [red, green, blue] = area.paint.map_or([0.0; 3], |paint| paint.color);
     let [back_red, back_green, back_blue] = area.shade.map_or([0.0; 3], |shade| shade.color);
-    let flags = [area.shade.is_some(), area.paint.is_some(), area.fades_vertically, area.shadow_has_alpha];
+    let flags = [area.shade.is_some(), area.paint.is_some(), area.has_gradient, area.shadow_has_alpha];
     let flags = flags.iter().enumerate().map(|(bit, is_set)| u32::from(*is_set) << bit).sum();
     Info {
         place: order(area.place),
@@ -715,6 +727,7 @@ proptest! {
         colors in prop::array::uniform2(any_colors()),
         nodes in prop::collection::vec(any_node(), 1..12),
         changes in prop::collection::vec((any::<prop::sample::Index>(), percent(), percent(), prop::bool::weighted(0.8)), 0..6),
+        fading in prop::collection::vec(0.1..=1.0_f32, 0..4),
         // With bars above and below, and as large as the movie or not.
         size in prop::sample::select(vec![[1280, 720], [1920, 1080], [1280, 1024], [2560, 1080]]),
         letterbox in prop::option::of(Just(0.5_f32)),
@@ -738,6 +751,14 @@ proptest! {
                     change.by_game(&mut theirs, index.get(&their_things));
                 }
                 take_rounding(&mut ours, index.get(&our_things), &mut theirs, index.get(&their_things));
+            }
+            // What things are in is transparent as well.
+            for (node, alpha) in nodes.iter().zip(&fading) {
+                for (movie, things) in [(&mut ours, &our_things), (&mut theirs, &their_things)] {
+                    if let Value::Object(parent) = movie.member(node.thing.get(things), "parent") {
+                        movie.set_member(&parent, "alpha", (*alpha).into());
+                    }
+                }
             }
 
             let our_nodes = nodes.iter().map(|node| Some(node.by_us(&mut ours, node.thing.get(&our_things), &colors[0])));
@@ -1084,7 +1105,7 @@ fn movies_are_on_the_same_part_of_the_screen() {
         let mut game = game();
         let zone: SafeZone = game.settings(seed);
         game.with_scaleform(Files::open(&[INTERFACE]), |_| {
-            let (mut ours, mut theirs) = (Running::open(HUD), Running::open(HUD));
+            let (mut ours, theirs) = (Running::open(HUD), Running::open(HUD));
             check(300, &screen, |screen| {
                 let _screen = GameScreen::new(&screen);
                 ours.set_view(&screen.view(&zone));
@@ -1136,7 +1157,6 @@ fn movies_are_opened_the_same() {
             let path = movie::screen::files(name)[0].clone();
             *WANTED.lock().unwrap() = (Vec::new(), Some(path.clone()));
             let mut menu = Block::<0x80>::zeroed();
-            let mut movie = ptr::null_mut();
             let text = CString::new(name).unwrap();
             // SAFETY: the signatures of `IMenu::IMenu` and `LoadMovie`. The start has set the address of the manager.
             let mut theirs = unsafe {
@@ -1154,10 +1174,8 @@ fn movies_are_opened_the_same() {
                     alpha,
                 );
                 assert!(is_loaded, "{name}");
-                movie = *place;
-                Running::of_game(movie)
+                Running::of_game(*place)
             };
-            assert!(!movie.is_null());
 
             let mut ours = Running::open(&path);
             movie::screen::begin(&mut ours, fit, alpha, &mut Nobody);
