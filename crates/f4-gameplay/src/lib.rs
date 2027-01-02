@@ -33,6 +33,7 @@ pub mod scripts;
 pub mod settlement;
 pub mod statistics;
 pub mod talking;
+pub mod vats;
 pub mod workbench;
 
 pub use engine::Engine;
