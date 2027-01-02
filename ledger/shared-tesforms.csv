@@ -4994,7 +4994,7 @@ address,status,rust_path,note
 0x14036a1b0,todo,,
 0x14036a1e0,merged,,0x1402e6bc0
 0x14036a200,merged,,0x1402e6be0
-0x14036a220,todo,,
+0x14036a220,ported,f4_scene::combined::usable,crates/f4-oracle/tests/joined_shapes.rs::joined_meshes_show_the_things_that_are_in_them
 0x14036a400,todo,,
 0x14036a4b0,todo,,
 0x14036a690,todo,,
@@ -6620,7 +6620,7 @@ address,status,rust_path,note
 0x1403b33d0,todo,,
 0x1403b3400,ported,f4_forms::territory::Territories::zone_of_cell,crates/f4-oracle/tests/record_values/levels.rs::places_are_in_the_same_areas
 0x1403b3420,ported,f4_forms::territory::Territories::zone_of_cell,crates/f4-oracle/tests/record_values/levels.rs::places_are_in_the_same_areas
-0x1403b34c0,todo,,
+0x1403b34c0,ported,f4_scene::combined::history::Standing::of,crates/f4-oracle/tests/joined_shapes.rs::the_same_changes_make_joined_meshes_useless
 0x1403b3590,dropped,,nothing in the executable refers to it
 0x1403b3600,todo,,
 0x1403b3820,todo,,
@@ -6754,7 +6754,7 @@ address,status,rust_path,note
 0x1403bcf00,todo,,
 0x1403bcf20,todo,,
 0x1403bcf70,todo,,
-0x1403bcfc0,todo,,
+0x1403bcfc0,ported,f4_scene::combined::history::Standing::of,crates/f4-oracle/tests/joined_shapes.rs::the_same_changes_make_joined_meshes_useless
 0x1403bd030,todo,,
 0x1403bd140,todo,,
 0x1403bd270,todo,,
@@ -8000,7 +8000,7 @@ address,status,rust_path,note
 0x140401550,todo,,
 0x140401640,todo,,
 0x140401810,todo,,
-0x140401940,todo,,
+0x140401940,ported,f4_scene::combined::history::Standing::of,crates/f4-oracle/tests/joined_shapes.rs::the_same_changes_make_joined_meshes_useless
 0x140401970,todo,,
 0x140401b90,todo,,
 0x140401df0,todo,,
