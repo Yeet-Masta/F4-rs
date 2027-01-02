@@ -135,7 +135,7 @@ Not here, as they have sources of their own in the original: events of workshops
 2. Senders call `engine.events.send(...)`.
 3. `Game::run` calls `deliver` at the end of every stage that sends events. Closer to the original is after each system inside of a stage. It has to be empty before saving and loading.
 4. Whoever listens and calls something that sends to the queue of the engine moves that over with `Reply::send_all`. Otherwise it is told later than in the original.
-5. Scripts turn an `Event` into a `Happening` of `2-script-events`, statistics into an `Event` of `2-statistics`. The names of the fields fit.
+5. Scripts turn an `Event` into a `Happening` of `2-script-events`, statistics into an `Event` of `2-statistics`. Those have names of their own for a few fields, and need facts that events do not have, such as keywords.
 6. Scripts keep the `FollowUp` of an event with the function that they run for it, and give it back when that is over. Whoever owns the scene, quest or terminal then does what it says. For a quest that is to send `QuestStageDone`.
 
 ## How it was compared (C1)
