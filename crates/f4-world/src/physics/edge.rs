@@ -268,7 +268,7 @@ impl Edge {
         }
         let (thing, from) = (lost.map(|lost| lost.thing), state.pose.position);
         let others = body::connected(engine, body);
-        if others.is_empty() && !engine.hangs_on_world(body) {
+        if others.is_empty() {
             /// How fast it moves then, in meters a second, so that it does not rest in the air.
             const START: Vec3 = Vec3::new(0.0, 0.0, 0.01);
             let place = self.way_back(thing, from, bounds, guide) + height(&bounds);
@@ -279,7 +279,7 @@ impl Edge {
         }
         let all: Vec<_> = others.into_iter().chain([body]).collect();
         let bounds = all.iter().filter_map(|&body| engine.reach(body)).fold(Bounds::EMPTY, Bounds::with);
-        let is_held = |&body: &BodyKey| engine.motion(body).is_none() || engine.hangs_on_world(body);
+        let is_held = |&body: &BodyKey| engine.motion(body).is_none();
         if !all.iter().any(is_held) {
             let way = self.way_back(thing, from, bounds, guide) - from + height(&bounds);
             for &body in &all {

@@ -32,8 +32,10 @@ use crate::{
 
 /// What is known of a thing.
 #[derive(Clone, Copy, Debug, Default)]
-struct Known {
-    is_person: bool,
+pub struct Known {
+    pub is_person: bool,
+    /// Where somebody is who walks.
+    pub place: Vec3,
     way: Option<Vec3>,
     home: Option<Vec3>,
     height: Option<f32>,
@@ -41,24 +43,27 @@ struct Known {
 
 /// What the stand-ins of the game's functions answer.
 #[derive(Default)]
-struct Answers {
-    world: usize,
-    cell: usize,
+pub struct Answers {
+    pub world: usize,
+    pub cell: usize,
     /// All but the walls.
-    bodies: BTreeSet<Number>,
+    pub bodies: BTreeSet<Number>,
     /// The place of the thing of each body among the things.
-    owners: BTreeMap<Number, usize>,
-    things: Vec<(Known, &'static Memory)>,
+    pub owners: BTreeMap<Number, usize>,
+    pub things: Vec<(Known, &'static Memory)>,
     /// The thing that was asked for last.
-    last: usize,
-    lands: Vec<(Bounds, Option<f32>)>,
+    pub last: usize,
+    pub lands: Vec<(Bounds, Option<f32>)>,
+    /// Where people were put, and whose limbs were to be looked after.
+    pub put: Vec<Vec3>,
+    pub freed: usize,
 }
 
 thread_local! {
-    static ANSWERS: RefCell<Answers> = RefCell::default();
+    pub static ANSWERS: RefCell<Answers> = RefCell::default();
 }
 
-fn ask<R>(question: impl FnOnce(&mut Answers) -> R) -> R {
+pub fn ask<R>(question: impl FnOnce(&mut Answers) -> R) -> R {
     ANSWERS.with_borrow_mut(question)
 }
 
@@ -125,6 +130,17 @@ mod stand_ins {
         // SAFETY: as above. The place is where the thing would be otherwise.
         unsafe { place.write(arrival((*place).into()).to_array()) };
     }
+    /// The virtual `TESObjectREFR::SetPosition`
+    pub unsafe extern "win64" fn put(_: usize, place: *const [f32; 3]) {
+        // SAFETY: the game hands over a place.
+        let place = unsafe { *place };
+        ask(|answers| answers.put.push(place.into()));
+    }
+    /// `Actor::GetRagdollPenetrationUtil`, which has nothing to give here.
+    pub extern "win64" fn limbs() -> bool {
+        ask(|answers| answers.freed += 1);
+        false
+    }
     /// `GridCellArray::Get`. Cells are their own numbers, but for the first one, as 0 would be none.
     pub unsafe extern "win64" fn cell_of_grid(grid: *const Memory, x: u32, y: u32) -> usize {
         // SAFETY: the grid of the test, whose cells begin here.
@@ -157,11 +173,11 @@ const GRID_SIZE: usize = 0x10;
 const LEAVING: usize = 0x40;
 const GRID_CELLS: usize = 0x100;
 /// Where a cell has its state and its extra data.
-const STATE: usize = 0x44;
+pub const STATE: usize = 0x44;
 const EXTRA: usize = 0x48;
-const LOADED: u8 = 8;
+pub const LOADED: u8 = 8;
 
-fn replace(game: &mut Game) {
+pub fn replace(game: &mut Game) {
     prepare(game);
     let replaced: [(usize, *const c_void); 16] = [
         (0x1_403b_49a0, stand_ins::world as *const c_void),
@@ -175,13 +191,12 @@ fn replace(game: &mut Game) {
         (0x1_40d7_5490, stand_ins::cell_of_home as *const c_void),
         (0x1_4076_b890, stand_ins::height as *const c_void),
         (0x1_403b_afb0, stand_ins::arrive as *const c_void),
-        // `Actor::GetRagdollPenetrationUtil`
-        (0x1_40d7_3bd0, nothing as *const c_void),
+        (0x1_40d7_3bd0, stand_ins::limbs as *const c_void),
         (0x1_401d_2d00, stand_ins::cell_of_grid as *const c_void),
         (0x1_4009_5130, stand_ins::ground as *const c_void),
         (0x1_4005_c3f0, stand_ins::size as *const c_void),
         (0x1_403b_6c80, stand_ins::highest as *const c_void),
-        // `TESObjectCELL::IsInterior` is not called: the game looks at the flag itself.
+        // `Actor::GetCharController`
         (0x1_40d7_3a00, nothing as *const c_void),
     ];
     for (address, function) in replaced {
@@ -190,15 +205,36 @@ fn replace(game: &mut Game) {
     }
 }
 
+/// A `TESObjectREFR`, as far as the game looks at it here.
+pub fn reference(known: &Known) -> &'static Memory {
+    const KIND: usize = 0x1a;
+    const CELL: usize = 0xb8;
+    const PLACE: usize = 0xd0;
+    const HOME: usize = 0x2d8;
+    const GET_HOME: usize = 0x268;
+    const PUT: usize = 0x650;
+    const PERSON: u8 = 0x41;
+
+    let (functions, thing) = (Box::leak(Memory::new()), Box::leak(Memory::new()));
+    functions.set(GET_HOME, stand_ins::home as *const c_void);
+    functions.set(PUT, stand_ins::put as *const c_void);
+    thing.set(0, functions.address());
+    thing.set(KIND, if known.is_person { PERSON } else { 0x40 });
+    thing.set(CELL, ask(|answers| answers.cell));
+    thing.set(PLACE, known.place.to_array());
+    thing.set(HOME, known.home.unwrap_or_default().to_array());
+    thing
+}
+
 /// A `LoadedAreaBound`.
-struct Theirs<'a> {
+pub struct Theirs<'a> {
     game: &'a Game,
-    bound: &'static mut Memory,
+    pub bound: &'static mut Memory,
     grid: Option<&'static Memory>,
 }
 
 impl<'a> Theirs<'a> {
-    fn new(game: &'a Game) -> Self {
+    pub fn new(game: &'a Game) -> Self {
         let bound = Box::leak(Memory::new());
         // SAFETY: the signatures of `InitSDM` and of the constructor.
         unsafe {
@@ -256,9 +292,12 @@ impl<'a> Theirs<'a> {
 }
 
 /// Our side of the same answers.
-struct Ours {
-    things: Vec<(ReferenceKey, Known)>,
-    owners: BTreeMap<BodyKey, usize>,
+#[derive(Default)]
+pub struct Ours {
+    pub things: Vec<(ReferenceKey, Known)>,
+    pub owners: BTreeMap<BodyKey, usize>,
+    pub put: Vec<Vec3>,
+    pub freed: usize,
 }
 
 impl Ours {
@@ -270,7 +309,7 @@ impl Ours {
 impl Guide for Ours {
     fn thing_of(&self, body: BodyKey) -> Option<Lost> {
         let (thing, known) = self.things[*self.owners.get(&body)?];
-        let person = known.is_person.then_some(Person { place: Vec3::ZERO, is_leaving: false });
+        let person = known.is_person.then_some(Person { place: known.place, is_leaving: false });
         Some(Lost { thing, person })
     }
     fn nearest_way(&self, thing: ReferenceKey, _: Vec3) -> Option<Vec3> {
@@ -285,10 +324,12 @@ impl Guide for Ours {
     fn arrival(&self, _: Option<ReferenceKey>, at: Vec3) -> Option<Vec3> {
         Some(arrival(at))
     }
-    fn put(&mut self, _: ReferenceKey, _: Vec3) {
-        unreachable!("nobody walks here");
+    fn put(&mut self, _: ReferenceKey, place: Vec3) {
+        self.put.push(place);
     }
-    fn free_limbs(&mut self, _: ReferenceKey) {}
+    fn free_limbs(&mut self, _: ReferenceKey) {
+        self.freed += 1;
+    }
 }
 
 /// Both worlds with the same bodies.
@@ -322,7 +363,7 @@ impl<'a> Worlds<'a> {
             theirs: Theirs::new(game),
             ours,
             edge: Edge::default(),
-            guide: Ours { things: Vec::new(), owners: BTreeMap::new() },
+            guide: Ours::default(),
             bodies: Vec::new(),
             pace: Pace::default(),
             keys: SlotMap::with_key(),
@@ -330,13 +371,6 @@ impl<'a> Worlds<'a> {
     }
 
     fn add(&mut self, sample: &Sample, pose: Pose, known: Option<Known>) {
-        /// The fields and the virtual function of a thing that the game looks at.
-        const KIND: usize = 0x1a;
-        const CELL: usize = 0xb8;
-        const HOME: usize = 0x2d8;
-        const GET_HOME: usize = 0x268;
-        const PERSON: u8 = 0x41;
-
         let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
         let system = self.ours.engine.add(&sample.ours, &place);
         let key = self.ours.engine.bodies(system)[0];
@@ -345,12 +379,7 @@ impl<'a> Worlds<'a> {
         self.bodies.push((key, number));
         ask(|answers| answers.bodies.insert(number));
         let Some(known) = known else { return };
-        let (functions, thing) = (Box::leak(Memory::new()), Box::leak(Memory::new()));
-        functions.set(GET_HOME, stand_ins::home as *const c_void);
-        thing.set(0, functions.address());
-        thing.set(KIND, if known.is_person { PERSON } else { 0x40 });
-        thing.set(CELL, ask(|answers| answers.cell));
-        thing.set(HOME, known.home.unwrap_or_default().to_array());
+        let thing = reference(&known);
         self.guide.owners.insert(key, self.guide.things.len());
         self.guide.things.push((self.keys.insert(()), known));
         ask(|answers| {
@@ -415,10 +444,11 @@ impl<'a> Worlds<'a> {
     }
 }
 
-fn any_known(random: &mut Random) -> Option<Known> {
+pub fn any_known(random: &mut Random) -> Option<Known> {
     let place = |random: &mut Random| (random.below(2) == 0).then(|| any_vector(random) * 9.0 * METER);
     (random.below(4) != 0).then(|| Known {
         is_person: random.below(3) == 0,
+        place: any_vector(random) * 20.0 * METER,
         way: place(random),
         home: place(random),
         height: (random.below(2) == 0).then(|| random.signed_unit() * 100.0),

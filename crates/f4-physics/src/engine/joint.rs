@@ -152,12 +152,6 @@ impl Engine {
         pairs.filter_map(|held| Some([held.bodies.0, held.bodies.1?])).filter(move |pair| pair.iter().all(moves))
     }
 
-    /// Whether a joint holds a body to the world itself.
-    pub fn hangs_on_world(&self, body: BodyKey) -> bool {
-        let mut joints = self.groups.values().flat_map(|group| &group.joints).filter(|held| held.is_on);
-        joints.any(|held| held.bodies == (body, None))
-    }
-
     /// The first bodies of the joints that broke in the last step.
     pub fn broken(&self) -> &[BodyKey] {
         &self.broken
