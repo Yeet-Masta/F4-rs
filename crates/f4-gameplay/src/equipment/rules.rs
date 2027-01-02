@@ -8,6 +8,8 @@ use f4_forms::{
     race::Race,
 };
 
+use f4_world::assembly::loose_part;
+
 use super::{Body, Dressing, made_weapon};
 use crate::inventory::{Marks, Stack, worth::Carried};
 
@@ -48,7 +50,7 @@ pub fn can_use_weapon(
     let is_playable = made.stats.flags & Weapon::IS_NOT_PLAYABLE == 0;
     if made.stats.flags & ONLY_FOR_PLAYER != 0
         || (!is_had && !is_playable)
-        || (is_playable && race.numbers.flags & USES_OWN_WEAPONS != 0)
+        || (is_playable && race.numbers.more_flags & USES_OWN_WEAPONS != 0)
     {
         return false;
     }
@@ -88,7 +90,7 @@ impl<B: Body> Dressing<'_, '_, B> {
                 (true, false) => Some(Obstacle::IsInPowerArmor),
                 (false, false) | (true, true) => own,
             },
-            Carried::Misc(item) if item.flags & IS_LOOSE_PART != 0 => Some(Obstacle::IsLoosePart),
+            Carried::Misc(_) if loose_part(object, forms).is_some() => Some(Obstacle::IsLoosePart),
             Carried::Weapon(weapon) => match weapon.data.stats.kind {
                 None | Some(WeaponKind::HandToHand) if is_inside => Some(Obstacle::IsInPowerArmor),
                 _ => own,
@@ -122,9 +124,6 @@ impl<B: Body> Dressing<'_, '_, B> {
         }
     }
 }
-
-/// The flag of the record of a loose part.
-const IS_LOOSE_PART: u32 = 1 << 7;
 
 fn has_label(stack: &Stack, thing: Carried<'_>, label: Link<Keyword>, forms: &Forms) -> bool {
     let own = &stack.particulars;

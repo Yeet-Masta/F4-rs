@@ -26,6 +26,8 @@ pub struct TakeOff {
     pub is_forced: bool,
     /// Whether the player hears it.
     pub is_heard: bool,
+    /// The slot for which it makes room, if something else is put on.
+    pub makes_room_in: Option<Link<EquipSlot>>,
 }
 
 impl TakeOff {
@@ -40,6 +42,7 @@ impl TakeOff {
             may_wait: false,
             is_forced: false,
             is_heard: false,
+            makes_room_in: None,
         }
     }
 }
@@ -49,6 +52,8 @@ impl<B: Body> Dressing<'_, '_, B> {
     pub fn take_off(&mut self, wanted: &TakeOff) {
         let forms = self.forms();
         let object = wanted.object;
+        let before = self.replacing;
+        self.replacing = wanted.makes_room_in.or(before);
         let is_waiting = self.has_to_wait(object, wanted.may_wait);
         let own = slot_of(object, wanted.assembly.as_ref(), forms);
         let slot = wanted.slot.or_else(|| self.slot_in_use(wanted)).or(own);
@@ -68,7 +73,7 @@ impl<B: Body> Dressing<'_, '_, B> {
         }
         if is_waiting {
             if self.gear.in_use.is_some() {
-                self.gear.wait(Waiting::Off(wanted));
+                self.gear.wait(Waiting::Off(TakeOff { makes_room_in: self.replacing, ..wanted }));
             }
         } else {
             self.stop_wearing(&wanted);
@@ -83,6 +88,7 @@ impl<B: Body> Dressing<'_, '_, B> {
             self.tell(Deed::DamageChanged);
         }
         self.tell(Deed::Asked { object, is_on: false });
+        self.replacing = before;
     }
 
     /// The slot in which something is used. Of several, the last one counts.
@@ -140,7 +146,6 @@ impl<B: Body> Dressing<'_, '_, B> {
         let own = &stack.particulars;
         if stack.marks.contains(Marks::IS_FIXED) && !wanted.is_forced && !self.wearer.is_dead() {
             self.say(Message::CannotTakeOff);
-            self.tell(Deed::WeightChanged);
             return;
         }
         let at = self.place_of(wanted.slot);
@@ -202,11 +207,8 @@ impl<B: Body> Dressing<'_, '_, B> {
         };
         self.tell(Deed::WeaponDone(object, at));
         if let Some(ammo) = weapon.stats.ammo.map(|ammo| ammo.id) {
-            let takes_it = |item: &InUse| {
-                let other = made_weapon(item.object, item.assembly.as_ref(), forms);
-                other.and_then(|other| other.stats.ammo).is_some_and(|other| other.id == ammo)
-            };
-            if !self.gear.in_use().iter().any(takes_it) {
+            // The weapon itself is not in use any more.
+            if !self.gear.in_use().iter().any(|item| item.ammo == Some(ammo)) {
                 if self.special.is_stand_in(Some(ammo)) {
                     let all = Removal { object: ammo, count: self.inventory.count(ammo), stacks: &[] };
                     self.inventory.discard(self.wearer.holder, all, self.exchange);
@@ -277,20 +279,23 @@ impl<B: Body> Dressing<'_, '_, B> {
         self.tell_of_weapons(&gone);
     }
 
-    /// Takes off each thing that is worn, from each slot in which it is. What cannot be taken off stays on.
+    /// Takes off each thing that is worn, from each slot in which it is. What cannot be taken off loses its mark too, but
+    /// nobody is told of that.
     pub fn take_each_off(&mut self) {
         let forms = self.forms();
-        let mut worn = Vec::new();
-        for held in self.inventory.held() {
-            let object = held.object();
-            let taken = forms.slots_taken(object, None);
-            for (place, stack) in held.stacks().iter().enumerate().filter(|(_, stack)| stack.is_worn()) {
+        let objects: Vec<FormId> = self.inventory.held().iter().map(Held::object).collect();
+        for object in objects {
+            let stacks = self.inventory.get(object).map_or(&[][..], Held::stacks);
+            let worn = stacks.iter().filter(|stack| stack.is_worn()).flat_map(|stack| {
+                let own = slot_of(object, stack.particulars.assembly.as_ref(), forms);
+                let taken = own.map_or_else(Vec::new, |own| f4_forms::body::slots::base_slots(own, forms));
                 let slots = (0..3).filter(|slot| stack.marks.contains(Marks::of_slot(*slot)));
-                worn.extend(slots.map(|slot| (object, place, taken.get(slot).copied())));
+                slots.map(|slot| taken.get(slot).copied()).collect::<Vec<_>>()
+            });
+            for slot in worn.collect::<Vec<_>>() {
+                self.take_off(&TakeOff { slot, is_heard: true, ..TakeOff::new(object) });
             }
-        }
-        for (object, stack, slot) in worn {
-            self.take_off(&TakeOff { slot, stack: Some(stack), is_heard: true, ..TakeOff::new(object) });
+            self.inventory.unmark(object, forms);
         }
     }
 
@@ -334,7 +339,14 @@ impl<B: Body> Dressing<'_, '_, B> {
         use super::rules::Obstacle;
 
         let forms = self.forms();
-        let Toggle { object, stack, slot, can_take_off, is_forced } = toggle;
+        let Toggle { object, mut stack, slot, can_take_off, is_forced } = toggle;
+        let meant = self.inventory.get(object).and_then(|held| Some((held.stacks().len(), held.stacks().get(stack)?)));
+        if let Some((before, meant)) = meant.map(|(count, meant)| (count, meant.clone()))
+            && self.inventory.join(object, forms) != before
+        {
+            let stacks = self.inventory.get(object).map_or(&[][..], Held::stacks);
+            stack = stacks.iter().position(|stack| stack.can_join(&meant, forms)).unwrap_or(0);
+        }
         let stacks = self.inventory.get(object).map_or(&[][..], Held::stacks);
         let Some(Stack { count, marks, particulars }) = stacks.get(stack).cloned() else { return true };
         let amount = if forms.ammo.get(object).is_some() { count } else { 1 };

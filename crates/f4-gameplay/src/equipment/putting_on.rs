@@ -100,7 +100,7 @@ impl<B: Body> Dressing<'_, '_, B> {
         let mut wanted = PutOn { may_wait: is_waiting, ..wanted.clone() };
         let mut slot = slot_of(object, meant.assembly.as_ref(), forms);
         if slot.is_some() {
-            if self.wearer.race.numbers.flags & HOLDS_ANYWAY == 0 {
+            if self.wearer.race.numbers.more_flags & HOLDS_ANYWAY == 0 {
                 wanted.slot = wanted.slot.or(slot);
                 slot = wanted.slot;
                 if slot.is_some_and(|slot| self.is_hurt(slot)) {
@@ -120,11 +120,11 @@ impl<B: Body> Dressing<'_, '_, B> {
             self.tell(Deed::AttackStopped);
         }
 
-        let form = slot.and_then(|slot| forms.get(slot)).map(|form| &form.data);
-        let (is_whole, parents) = form.map_or((false, 0), |slot| (slot.uses_all_parents, slot.parents.len()));
+        let parents = slot.and_then(|slot| forms.get(slot)).map_or(0, |slot| slot.data.parents.len());
+        let is_for_items = slot.is_some_and(|slot| self.slots.for_items.contains(&slot));
         let mut gets_back = Vec::new();
         if let Some(slot) = slot {
-            let is_for_both = self.wearer.is_player() && is_whole && parents > 1;
+            let is_for_both = self.wearer.is_player() && is_for_items && parents > 1;
             let before: Vec<InUse> =
                 if is_for_both { self.gear.in_slot(slot, forms).cloned().collect() } else { Vec::new() };
             self.replacing = Some(slot);
@@ -133,7 +133,7 @@ impl<B: Body> Dressing<'_, '_, B> {
                 self.use_in(object, meant, slot, place);
                 if is_for_both {
                     self.gear.one_handed = before.into_iter().filter(|item| self.is_for_one_hand(item.slot)).collect();
-                } else if self.wearer.is_player() && is_whole {
+                } else if self.wearer.is_player() && is_for_items {
                     gets_back = std::mem::take(&mut self.gear.one_handed);
                     gets_back.retain(|item| item.slot != slot);
                 }
@@ -147,7 +147,7 @@ impl<B: Body> Dressing<'_, '_, B> {
         self.tell(Deed::Listed(object));
         self.replacing = None;
         if !is_waiting {
-            if is_whole {
+            if is_for_items {
                 self.tell(Deed::AnimationsChanged);
             }
             for item in gets_back {
