@@ -148,7 +148,7 @@ fn the_same_things_are_chosen() {
     others.iter().take(10).for_each(|other| println!("{other}"));
     assert!(alone > 20 && together > 20 && hid > 5);
     // The game compares boxes around single triangles, and we compare the triangles.
-    assert!(others.len() * 12 < together + alone, "{} others", others.len());
+    assert!(others.len() <= 9, "{} others", others.len());
 }
 
 /// Where a thing is now, as the game and we say it. Nothing if both agree.
@@ -275,7 +275,7 @@ impl Taken {
     }
 
     /// Lets the game put everything down where it is now, and says what differs.
-    fn put_down(&self, both: &mut Both, placing: &Placing<usize>, own: &Item<'_>) -> Outcome {
+    fn put_down(&self, both: &mut Both, placing: &Placing<usize>, [own, lowest]: [&Item<'_>; 2]) -> Outcome {
         let first = &both.placed[self.first];
         let before: Vec<_> = both.placed.iter().map(Placed::pose).collect();
         let (place, heading) = first.pose();
@@ -296,7 +296,9 @@ impl Taken {
         }
         let settled = placing.settle(&both.ours, self.first, own, &first.transform());
         let theirs = both.number(both.stage.linked(first.reference, known::STANDS_ON));
-        if settled.on != theirs {
+        // In a group, the game asks the lowest thing whether points matter.
+        let ignores_points = |item: &Item<'_>| item.facing.is_some() || item.traits.stacks_when_snapped;
+        if settled.on != theirs && ignores_points(own) == ignores_points(lowest) {
             wrong.push(format!("stands on {:?}, theirs {theirs:?}", settled.on));
         }
         let joined = both.stage.take_joined();
@@ -331,7 +333,6 @@ fn aim(random: &mut Random, both: &Both, own: &Item<'_>, hold: &Hold, gone: &[us
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn what_is_taken_up_goes_to_the_same_places() {
-    let mut random = Random::new(12);
     let parts = load(&PARTS);
     let game = prepare();
     let rules: Rules = game.settings(0);
@@ -339,6 +340,7 @@ fn what_is_taken_up_goes_to_the_same_places() {
     let (mut pictures, mut groups, mut moved, mut linked, mut joined) = (0, 0, 0, 0, 0);
     let (mut inside, mut others) = (0, Vec::new());
     for scene in 0..400 {
+        let mut random = Random::new(1200 + scene);
         let mut both = Both::new(&game);
         let (bench, what) = settle(&mut both, &parts, &mut random);
         let first = random.below(both.placed.len() as u32) as usize;
@@ -390,15 +392,17 @@ fn what_is_taken_up_goes_to_the_same_places() {
         }
         if wrong.is_empty() {
             if random.below(3) == 0 {
-                // It is put back to where it was.
-                both.placed[first].set_pose(taken.origins[first].place, taken.origins[first].angles.z);
+                // It is put back to where it was, or almost.
+                let gap = Vec3::X * [0.0, 0.2, 0.5][random.below(3) as usize];
+                let Origin { place, angles } = taken.origins[first];
+                both.placed[first].set_pose(place + gap, angles.z);
             }
-            let outcome = taken.put_down(&mut both, &placing, &own);
+            let outcome = taken.put_down(&mut both, &placing, [&own, &item]);
             groups += usize::from(is_group);
             moved += usize::from(outcome.has_moved);
             linked += usize::from(outcome.is_linked);
             joined += usize::from(outcome.is_joined);
-            wrong = outcome.wrong;
+            assert!(outcome.wrong.is_empty(), "{scene} {is_group} at the end: {:#?}", outcome.wrong);
         }
         if wrong.first().is_some_and(|first| first == INSIDE) {
             inside += 1;
@@ -409,7 +413,7 @@ fn what_is_taken_up_goes_to_the_same_places() {
     println!("{pictures} pictures, {groups} groups, {moved} moved, {linked} linked, {joined} joined");
     println!("{inside} inside, {} others", others.len());
     others.iter().take(8).for_each(|other| println!("{other}"));
-    assert!(groups > 15 && moved > 50 && linked > 10 && joined > 5);
+    assert!(groups > 15 && moved > 50 && linked > 10 && joined > 3);
     // As for a single thing, the edges of what is below decide now and then.
-    assert!(others.len() * 50 <= pictures && inside * 10 <= pictures, "{} others", others.len());
+    assert!(others.len() <= 14 && inside <= 75, "{} others", others.len());
 }

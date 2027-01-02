@@ -13,6 +13,7 @@ mod groups;
 #[path = "../bodies/original.rs"]
 mod havok;
 mod items;
+mod joins;
 #[expect(dead_code, reason = "the tests of settlements use the rest")]
 #[path = "../settlements/original.rs"]
 mod original;

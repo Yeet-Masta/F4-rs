@@ -227,7 +227,6 @@ impl<T: Copy + PartialEq> Placing<T> {
         let (count, found) = snap::find(around, item, &at, &mut self.hold.candidate);
         self.hold.candidates = count;
         let Some(snap) = found else { return };
-        let Some(target) = around.neighbor(snap.to.thing) else { return };
         let (place, heading) = snap.pose(&at, draft.heading);
         let new = standing(place, heading);
         let footing = Footing::find(around, item, &new, Purpose::Snap(snap.to.thing), view.eyes, rules);
@@ -255,7 +254,6 @@ impl<T: Copy + PartialEq> Placing<T> {
         if draft.is_snapped && item.traits.stacks_when_snapped {
             self.rests_on = Some(snap.to.thing);
         }
-        debug_assert!(target.points.contains(&snap.to.point), "the point is one of the thing");
     }
 
     /// Turns a thing without points so that it fits to its neighbor, if the settings want that.

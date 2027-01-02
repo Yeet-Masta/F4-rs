@@ -37,7 +37,7 @@ fn something_new_costs_the_same() {
             begin(&both.stage, &both.placed[0], bench);
             write(COMPONENTS, 0, handle(&both.stage, bench));
             let offer = Offer { is_stored: is(0), is_moved: is(1), is_free: is(2), has_components: is(3) };
-            let rules = Rules { keeps_components: is(4), ..rules.clone() };
+            let rules = Rules { keeps_components: is(4), ..rules };
             write(at::EDITS, 0, offer.is_moved);
             write(KEEPS_COMPONENTS, 0, rules.keeps_components);
             write(at::SHOWN_STATUS, 0, u8::from(is(5)));

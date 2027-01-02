@@ -185,5 +185,5 @@ fn things_fall_to_the_same_places() {
     );
     others.iter().take(8).for_each(|other| println!("{other}"));
     assert!(stored > 20 && fallen > 50 && linked > 5);
-    assert!(others.len() * 40 <= fallen, "{} others", others.len());
+    assert!(others.is_empty());
 }

@@ -8,7 +8,7 @@ use f4_core::{
 };
 use f4_gameplay::settlement::{
     placement::Problem,
-    placing::{Carried, Held, Hold, Item, Obstacle, Placing, Rules, View},
+    placing::{Carried, Frame, Held, Hold, Item, Obstacle, Placing, Rules, View},
     snapping::{Steps, names_fit},
 };
 use glam::{Mat3, Vec3};
@@ -18,7 +18,7 @@ use crate::{
     items::{has_same_sides, vary},
     original::{self, Object, call, read, write},
     stage::{Area, Placed, Stage, prepare},
-    world::{Description, PARTS, load},
+    world::{Description, PARTS, load, set_dirt},
 };
 
 /// Where the game keeps what it knows about the thing that is held.
@@ -112,10 +112,18 @@ pub fn fitting(random: &mut Random, both: &Both, item: &Item<'_>, heading: f32, 
 /// A view in which a held thing is beside something, and often about where it can snap to it.
 fn first_view(random: &mut Random, both: &Both, item: &Item<'_>, hold: &Hold) -> View {
     let (heading, pitch) = (random.between(0.0, TAU), random.between(-0.6, 0.3));
+    // A ceiling is only looked for above the eyes.
+    let pitch = if item.traits.hangs { pitch.abs() + 0.2 } else { pitch };
     let noise = Vec3::from_array(std::array::from_fn(|_| random.signed_unit() * 40.0));
     let things = &both.ours.things;
-    let goal = fitting(random, both, item, heading, &[]).unwrap_or_else(|| {
+    let fitting = fitting(random, both, item, heading, &[]).filter(|_| !item.traits.hangs);
+    let goal = fitting.unwrap_or_else(|| {
         let thing = &things[random.below(things.len() as u32) as usize];
+        if item.traits.hangs {
+            // Right below it.
+            let low = thing.place.point(thing.bounds.center().with_z(thing.bounds.min.z));
+            return low - Vec3::Z * (item.height() - item.foot + random.between(-20.0, 60.0));
+        }
         thing.place.point(thing.bounds.center().with_z(thing.bounds.max.z))
     });
     let turn = f4_core::maths::rotation::from_angles(AngleOrder::Zxy, Vec3::Z * heading);
@@ -179,18 +187,48 @@ fn handle_keys(
     }
 }
 
+/// What differs after a picture.
+fn differences(both: &Both, placing: &Placing<usize>, ours: &Frame, held: &Placed) -> Vec<String> {
+    let (place, heading) = held.pose();
+    let turn = to_angles(AngleOrder::Zxy, &(Mat3::from_rotation_z(ours.heading - heading))).z;
+    let mut wrong = Vec::new();
+    if !ours.place.abs_diff_eq(place, 0.5) || turn.abs() > 0.01 {
+        wrong.push(format!("place {} {}, theirs {place} {heading}", ours.place, ours.heading));
+    }
+    let theirs = read::<u8>(at::STATUS, 0);
+    if status(placing.obstacle) != theirs {
+        wrong.push(format!("status {:?}, theirs {theirs}", placing.obstacle));
+    }
+    let is_snapped = read::<bool>(at::IS_SNAPPED, 0);
+    if placing.is_snapped != is_snapped {
+        wrong.push(format!("snapped {}, theirs {is_snapped}", placing.is_snapped));
+    }
+    let candidates = [at::CANDIDATE, at::CANDIDATES].map(|place| read::<u32>(place, 0) as usize);
+    if [placing.hold.candidate, placing.hold.candidates] != candidates {
+        wrong.push(format!("candidates {:?}, theirs {candidates:?}", placing.hold));
+    }
+    if theirs == 1 && number_of(both, read(at::RESTS_ON, 0)) != placing.rests_on {
+        wrong.push(format!("rests on {:?}", placing.rests_on));
+    }
+    wrong
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn held_things_go_to_the_same_places() {
-    let seed = std::env::var("F4_SEED").map_or(5, |seed| seed.parse().unwrap());
-    let mut random = Random::new(seed);
     let parts = load(&PARTS);
     let game = prepare();
     let mut rules: Rules = game.settings(0);
     let steps: Steps = game.settings(0);
     let (mut total, mut snapped, mut fine, mut known, mut others) = (0, 0, 0, 0, Vec::new());
+    // How often there is each reason.
     let mut seen = [0; 14];
-    for scene in 0..250 {
+    // In how many scenes each reason, and each way to stand, is the same and not.
+    let mut ways = [(0, 0); 18];
+    for scene in 0..300 {
+        // Each scene has its own numbers, so that a difference in one changes no other.
+        let mut random = Random::new(500 + scene);
+        set_dirt(random.below(4) == 0);
         let mut both = Both::new(&game);
         surround(&mut both, &parts, &mut random);
         let workbench = both.stage.open_workshop();
@@ -202,6 +240,7 @@ fn held_things_go_to_the_same_places() {
         if random.below(4) == 0 {
             what.remove_points();
         }
+        what.traits.hangs |= random.below(6) == 0;
         let held = both.stage.add(0x100, &what, Vec3::Z * 1500.0, Vec3::ZERO, true);
         let points = what.points();
         let item = Item::new(&what.when_taken(&points, held.transform()), &rules);
@@ -220,6 +259,7 @@ fn held_things_go_to_the_same_places() {
         placing.hold.push_away(radius, &rules);
         placing.hold.middle = item.pivot.unwrap_or(middle);
         let mut now = first_view(&mut random, &both, &item, &placing.hold);
+        let mut same = [false; 18];
         for picture in 0..25 {
             if picture > 0 {
                 now = next_view(&mut random, &now);
@@ -235,27 +275,17 @@ fn held_things_go_to_the_same_places() {
             let carried = Carried { wires_fit: true, is_inside: true };
             let ours = placing.frame(&both.ours, &item, &now, &shown, None, &rules, &steps, is_waiting, |_, _| carried);
             total += 1;
-            let (place, heading) = (held.place(), held.angles().z);
-            let turn = to_angles(AngleOrder::Zxy, &(Mat3::from_rotation_z(ours.heading - heading))).z;
             let theirs = read::<u8>(at::STATUS, 0);
-            let is_snapped = read::<u8>(at::IS_SNAPPED, 0) != 0;
             seen[usize::from(theirs)] += 1;
-            snapped += usize::from(is_snapped);
+            snapped += usize::from(read::<bool>(at::IS_SNAPPED, 0));
             fine += usize::from(theirs == 1);
-            let mut wrong = Vec::new();
-            if !ours.place.abs_diff_eq(place, 0.5) || turn.abs() > 0.01 {
-                wrong.push(format!("place {} {}, theirs {place} {heading}", ours.place, ours.heading));
-            }
-            if status(placing.obstacle) != theirs {
-                wrong.push(format!("status {:?}, theirs {theirs}", placing.obstacle));
-            }
-            if placing.is_snapped != is_snapped {
-                wrong.push(format!("snapped {}, theirs {is_snapped}", placing.is_snapped));
-            }
-            let candidates = [at::CANDIDATE, at::CANDIDATES].map(|place| read::<u32>(place, 0) as usize);
-            if [placing.hold.candidate, placing.hold.candidates] != candidates {
-                wrong.push(format!("candidates {:?}, theirs {candidates:?}", placing.hold));
-            }
+            let wrong = differences(&both, &placing, &ours, &held);
+            let way = match &item {
+                item if item.facing.is_some() => 14,
+                item if item.traits.hangs && placing.footing.ceiling.is_some() => 15,
+                item if item.traits.hangs => 16,
+                _ => 17,
+            };
             if !wrong.is_empty() {
                 let (at, _) = placing.hold.pose(&now);
                 let at = Transform { translation: at, ..shown };
@@ -263,23 +293,37 @@ fn held_things_go_to_the_same_places() {
                 let is_known = is_inside || has_no_ground(&placing, theirs) && wrong.len() == 1;
                 known += usize::from(is_known);
                 if !is_known {
-                    others.push(format!("{scene} {picture} {}: {wrong:#?} after {now:?}", what.name));
+                    [usize::from(theirs), way].into_iter().for_each(|way| ways[way].1 += 1);
+                    others.push(format!("{scene} {picture} {} hangs {}: {wrong:#?}", what.name, item.traits.hangs));
                 }
                 // All that follows depends on this picture.
                 break;
             }
+            [usize::from(theirs), way].into_iter().for_each(|way| same[way] = true);
             held.follow();
             both.stage.sync(&held);
         }
+        ways.iter_mut().zip(same).for_each(|(way, is_same)| way.0 += usize::from(is_same));
     }
-    println!("{total} pictures, {snapped} snapped, {fine} fine, {known} known, {} others, {seen:?}", others.len());
-    others.iter().take(10).for_each(|other| println!("{other}"));
+    println!("{total} pictures, {snapped} snapped, {fine} fine, {known} known, {} others", others.len());
+    println!("{seen:?} {ways:?}");
+    others.iter().take(20).for_each(|other| println!("{other}"));
     assert!(snapped * 20 > total && fine * 20 > total, "the things have to snap and fit now and then");
     // Wires are not among these things, and no wire is laid.
     let is_seen = |status: usize| matches!(status, 0 | 6 | 8 | 9) || seen[status] > 0;
     assert!((0..seen.len()).all(is_seen), "each reason has to be there: {seen:?}");
     // Where a ball meets an edge, a tenth of a millimeter decides how high a thing stands, or whether it does.
-    assert!(others.len() * 150 <= total && known * 50 <= total, "{} others, {known} known", others.len());
+    assert!(
+        ways.iter().all(|(same, others)| others * 3 <= *same.max(&3)),
+        "what is rare has to be the same too: {ways:?}"
+    );
+    // These are 7 and 42.
+    assert!(others.len() <= 10 && known <= 45, "{} others, {known} known", others.len());
+}
+
+/// Our number of what a handle stands for.
+fn number_of(both: &Both, number: u32) -> Option<usize> {
+    both.placed.iter().position(|placed| handle(&both.stage, placed.reference) == number)
 }
 
 /// Whether the only difference is that we say that a plant needs dirt where there is no ground at all. The game leaves

@@ -14,7 +14,7 @@ use crate::{
     items::{has_same_sides, take, vary},
     original::{Object, array, call, read, room},
     stage::{Area, Placed, Stage, prepare, write_transform},
-    world::{Description, Ours, PARTS, load},
+    world::{Description, Ours, PARTS, load, set_dirt},
 };
 
 /// Where the game's `GroundInfo` has its parts.
@@ -190,12 +190,13 @@ fn differences(both: &mut Both, ours: &Footing<usize>, info: Object) -> Vec<Stri
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_ground_is_found() {
-    let mut random = Random::new(3);
     let parts = load(&PARTS);
     let game = prepare();
     let rules: Rules = game.settings(0);
     let (mut found, mut inside, mut total, mut others) = (0, 0, 0, Vec::new());
     for scene in 0..100 {
+        let mut random = Random::new(300 + scene);
+        set_dirt(random.below(4) == 0);
         let mut both = Both::new(&game);
         surround(&mut both, &parts, &mut random);
         for thing in 0..4 {
@@ -262,5 +263,5 @@ fn the_same_ground_is_found() {
     println!("{inside} inside, {total} places, {found} with ground, {} others", others.len());
     others.iter().take(5).for_each(|other| println!("{other}"));
     // Where a ball meets an edge, it can be a little too steep to stand on in one of both worlds.
-    assert!(found > 300 && others.len() * 40 <= total, "{} of {total}", others.len());
+    assert!(found > 300 && others.len() <= 6, "{} others", others.len());
 }

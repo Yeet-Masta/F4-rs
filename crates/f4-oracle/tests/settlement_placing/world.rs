@@ -1,6 +1,12 @@
 //! Our side: the same things in our engine.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering::Relaxed},
+    },
+};
 
 use f4_core::maths::{AngleOrder, Transform, rotation::from_angles};
 use f4_formats::{
@@ -200,9 +206,16 @@ fn blocks(blueprint: &Blueprint) -> Vec<Block> {
     (0..bodies.parts().len()).filter_map(block).collect()
 }
 
+/// Which surfaces are dirt now. Few things have another one than the most frequent, so it is dirt in some scenes.
+static DIRT: AtomicU32 = AtomicU32::new(0);
+
+pub fn set_dirt(is_most: bool) {
+    DIRT.store(if is_most { 5 } else { 6 }, Relaxed);
+}
+
 pub fn soil(surface: u32) -> Soil {
     // A few of the surfaces that the samples have, so that each case is there.
-    Soil { is_dirt: surface % 7 == 1, is_soft: surface % 5 == 1 }
+    Soil { is_dirt: surface % 7 == DIRT.load(Relaxed), is_soft: surface % 5 == 3 }
 }
 
 /// Something that stands in our world.
@@ -232,6 +245,10 @@ pub struct Ours {
 impl Thing {
     pub fn points(&self) -> &[Point<'static>] {
         &self.points
+    }
+
+    pub fn shares_power(&self) -> bool {
+        self.traits.shares_power
     }
 }
 

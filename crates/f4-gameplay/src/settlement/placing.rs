@@ -13,6 +13,7 @@ mod item;
 mod magnet;
 mod proxy;
 mod snap;
+pub mod steps;
 mod support;
 mod wall;
 
