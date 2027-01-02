@@ -631,6 +631,15 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The last thing on the right in the menu for building, after going back a row | Is missing, as that row has ten places and not eleven | Is shown | Everybody with more than five things to the right | None |
 | A label in the menu for building without a picture | Can keep the mark of an add-on that belongs to another thing | Keeps the one from before | Labels of mods | None |
 | What a key did in the menu for building before it closed | The next release of it does nothing, if the menu closed after a group of things was taken up | Every menu begins anew | Few | None |
+| A plugin that the game cannot read, in the list of mods | Says that files are missing, as for any other that cannot be turned on | The page says that it cannot be read, and why; also if it is for a newer version | Players with mods | `what_cannot_be_used_is_last_and_says_why` in `crates/f4-ui/src/menus/mods/shelf/tests.rs` |
+| A plugin in front of one that it needs | The list says nothing | The page says what it has to be below | Players with mods | `a_wrong_order_is_said` in `crates/f4-ui/src/menus/mods/shelf/tests.rs` |
+| A plugin that needs itself through others | The game never ends when it starts | The page says so, and the plugin cannot be turned on | Makers of mods | `what_cannot_be_used_is_last_and_says_why` in `crates/f4-ui/src/menus/mods/shelf/tests.rs` |
+| An archive of a mod that is missing or damaged | The list says nothing, and things have no model or no text | The page names the archive | Players with mods | `plugins_say_what_is_wrong_with_them` in `crates/f4-platform/src/mods/folder.rs` |
+| Too many plugins | Some get the same numbers, and the game breaks | The page shows how many there are, and turns on no more than can be | Players with many mods | `nobody_can_turn_on_more_than_the_game_loads` in `crates/f4-ui/src/menus/mods/shelf/tests.rs` |
+| A plugin that is turned off, but needed by another | Is loaded all the same, and the list says nothing | The page says who needs it, and that it is loaded | Players with mods | `who_needs_a_plugin_is_said` in `crates/f4-ui/src/menus/mods/shelf/tests.rs` |
+| Turning on a plugin that needs no other | It looks turned on until the game starts again | The list shows at once that it stays off, and the page says why | Players with mods | `a_plugin_that_needs_nothing_stays_off` in `crates/f4-oracle/tests/menu_mods/page.rs` |
+| Deleting a mod | Asks without saying which files go; a manifest can name files anywhere in the game's folder, also the game's own | Names each file, and deletes only in `Data`, never outside through a link, and nothing of the game itself | Players with mods | `only_files_of_the_mod_are_deleted` in `crates/f4-platform/src/mods/folder.rs` |
+| The page with mods | Begins with signing in at Bethesda.net | Begins with the list of plugins | Everybody who opens it | `players_change_their_mods_the_same` in `crates/f4-oracle/tests/menu_mods/page.rs` |
 
 ## Found, and not changed yet
 
