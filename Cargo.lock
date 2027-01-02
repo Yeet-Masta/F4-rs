@@ -646,6 +646,7 @@ dependencies = [
  "f4-save",
  "f4-scene",
  "f4-script",
+ "f4-ui",
  "f4-world",
  "flate2",
  "glam",

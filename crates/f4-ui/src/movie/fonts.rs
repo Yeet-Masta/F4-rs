@@ -7,7 +7,8 @@ use crate::translate::tokens::Tokens;
 pub struct FontConfig {
     /// The movies that have the fonts, in the order in which the player is to look for one.
     pub libraries: Vec<String>,
-    /// What the names of fonts in menus stand for. If a name comes again, the last one counts.
+    /// What the names of fonts in menus stand for. If a name comes again in the file, the first one counts, whatever its
+    /// case.
     pub fonts: Vec<Font>,
     /// All letters that a name may have which the player types.
     pub letters_for_names: String,
@@ -61,7 +62,10 @@ impl FontConfig {
             if word.eq_ignore_ascii_case(b"fontlib") {
                 config.libraries.extend(tokens.next(b"\"").map(text));
             } else if word.eq_ignore_ascii_case(b"map") {
-                config.fonts.extend(read_font(&mut tokens));
+                let font = read_font(&mut tokens);
+                let is_new =
+                    |font: &Font| !config.fonts.iter().any(|known| known.alias.eq_ignore_ascii_case(&font.alias));
+                config.fonts.extend(font.filter(is_new));
             } else if word.eq_ignore_ascii_case(b"validNameChars")
                 && let Some(letters) = tokens.next(b"\n\r")
             {
@@ -108,7 +112,8 @@ mod tests {
     #[test]
     fn words_are_known_whatever_their_case() {
         let config = FontConfig::read(
-            b"FONTLIB \"a.swf\"\r\nhello\r\nMap \"$A\" = \"One\" bolditalic\r\nmap \"$B\" = \"Two\" Thin\r\n",
+            b"FONTLIB \"a.swf\"\r\nhello\r\nMap \"$A\" = \"One\" bolditalic\r\nmap \"$B\" = \"Two\" Thin\r\n\
+              map \"$a\" = \"Three\" Bold\r\n",
         );
         assert_eq!(config.libraries, ["a.swf"]);
         let expected = [font("$A", "One", FontStyle::BoldItalic), font("$B", "Two", FontStyle::AsAsked)];
