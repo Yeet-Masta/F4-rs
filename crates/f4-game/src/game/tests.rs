@@ -15,11 +15,12 @@ use f4_forms::{
 };
 use f4_gameplay::{
     Engine,
+    debris::{Hit, Kind},
     furnishings::opening::{is_open, set_open},
 };
 use f4_physics::{
-    BodyKey, BodyState, Bounds, Change as PhysicsChange, Character, CharacterKey, CharacterState, Drive, Event, Hit,
-    Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
+    BodyKey, BodyState, Bounds, Change as PhysicsChange, Character, CharacterKey, CharacterState, Drive, Event,
+    Hit as RayHit, Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
 };
 use f4_platform::{
     files::Files,
@@ -50,6 +51,7 @@ use glam::Vec3;
 
 use super::{Game, Sources};
 use crate::{
+    debris,
     hits::Flight,
     picture::{Picture, Screen},
     saved::{SaveError, SavedGame},
@@ -271,6 +273,8 @@ struct Seen {
     changes: Vec<Change>,
     has_arrived: bool,
     seconds: f32,
+    /// How many pieces of debris there are.
+    debris: usize,
     log: Log,
 }
 
@@ -279,7 +283,8 @@ impl Screen for Seen {
 
     fn show(&mut self, picture: &Picture<'_>) -> Result<(), Infallible> {
         note(&self.log, "picture");
-        let &Picture { changes, has_arrived, viewpoint, seconds, .. } = picture;
+        let &Picture { changes, debris, has_arrived, viewpoint, seconds, .. } = picture;
+        self.debris = debris.iter().map(|instances| instances.places.len()).sum();
         (self.changes, self.has_arrived) = (changes.to_vec(), has_arrived);
         (self.viewpoint, self.seconds) = (viewpoint, seconds);
         Ok(())
@@ -303,15 +308,15 @@ impl Physics for Steps {
     fn change(&mut self, _: BodyKey, _: PhysicsChange) {}
     fn sever(&mut self, _: BodyKey) {}
     fn drive(&mut self, _: SystemKey, _: Option<&Drive>) {}
-    fn ray(&self, _: &Ray) -> Option<Hit> {
+    fn ray(&self, _: &Ray) -> Option<RayHit> {
         None
     }
-    fn ray_all(&self, _: &Ray, _: &mut Vec<Hit>) {}
-    fn sweep(&self, _: &Sweep<'_>) -> Option<Hit> {
+    fn ray_all(&self, _: &Ray, _: &mut Vec<RayHit>) {}
+    fn sweep(&self, _: &Sweep<'_>) -> Option<RayHit> {
         None
     }
-    fn sweep_all(&self, _: &Sweep<'_>, _: &mut Vec<Hit>) {}
-    fn closest(&self, _: &Near<'_>, _: &mut Vec<Hit>) {}
+    fn sweep_all(&self, _: &Sweep<'_>, _: &mut Vec<RayHit>) {}
+    fn closest(&self, _: &Near<'_>, _: &mut Vec<RayHit>) {}
     fn bodies_in(&self, _: Bounds, _: Sought, _: &mut Vec<BodyKey>) {}
     fn add_character(&mut self, _: &Character, _: Pose) -> CharacterKey {
         CharacterKey::default()
@@ -722,6 +727,33 @@ fn hits_leave_marks_as_long_as_their_cell_is_there() {
     }
     let gone = Place::Square(Link::new(FormId(WORLD)), [0, 0]);
     assert!(!play.game.engine.cells.nearby().is_loaded(gone));
+}
+
+#[test]
+fn debris_lives_with_the_game_and_stays_behind() {
+    let mut play = Play::at(2000.0);
+    play.game.debris = debris::tests::debris(&play.game.engine.forms);
+    let place = play.game.viewpoint.place;
+    play.game.debris.blow(Hit { kind: Kind::Stone, count: 3, mark: 0.0, place, direction: Vec3::Z });
+    assert_eq!(debris::tests::count(&play.game.debris), 0);
+    play.frame(&[]);
+    assert_eq!(play.seen.debris, 3);
+
+    // A menu stops it, and one goes on seeing it.
+    let places = |play: &Play| play.game.debris.instances()[0].places.clone();
+    let before = places(&play);
+    play.game.pace = Pace::Paused;
+    play.frame(&[]);
+    assert_eq!((play.seen.debris, places(&play)), (3, before.clone()));
+    play.game.pace = Pace::Running;
+    play.frame(&[]);
+    assert_ne!(places(&play), before);
+
+    // Who goes somewhere else leaves it there.
+    let viewpoint = play.game.viewpoint;
+    play.game.go_to(Place::Room(Link::new(FormId(ROOM))), viewpoint);
+    play.frame(&[]);
+    assert_eq!(play.seen.debris, 0);
 }
 
 #[test]

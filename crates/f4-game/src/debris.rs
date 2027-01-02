@@ -5,7 +5,7 @@
 
 mod material;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::{
     fs, io,

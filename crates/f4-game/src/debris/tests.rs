@@ -17,7 +17,7 @@ use f4_physics::{
 use f4_platform::files::Files;
 use glam::{Quat, Vec3};
 
-use super::{Bullet, Debris, Loaded, Materials, Moment, State};
+use super::{Bullet, Debris, Loaded, Materials, Moment, State, obstruction};
 
 const STONE: u32 = 0x801;
 const WOOD: u32 = 0x802;
@@ -89,7 +89,7 @@ fn plate() -> Model {
 }
 
 /// Debris that was read from a made-up list.
-fn debris(forms: &Forms) -> Debris {
+pub fn debris(forms: &Forms) -> Debris {
     let list = List::read("DT_STONE, a.nif, 1, 1, 100, 10, 1, 20");
     let mut engine = Engine::new(ON, list, |_| Some(plate()));
     // The result must not depend on the computer.
@@ -135,7 +135,7 @@ fn shoot(debris: &mut Debris, world: &World, forms: &Forms, material: Option<u32
     debris.hit(&Bullet { impacts, force: 5.0, mark: 0.0, way, thing: "", material }, &hit, (world, forms));
 }
 
-fn count(debris: &Debris) -> usize {
+pub fn count(debris: &Debris) -> usize {
     debris.instances().iter().map(|instances| instances.places.len()).sum()
 }
 
@@ -210,4 +210,12 @@ fn blows_make_debris_too() {
     debris.blow(hit);
     go_on(&mut debris, &world, 1);
     assert_eq!(count(&debris), 2);
+}
+
+#[test]
+fn what_is_in_the_way_is_at_a_part_of_it() {
+    let world = floor(NUMBER_OF_STONE);
+    let found = obstruction(&world, Vec3::Z * 10.0, Vec3::Z * -30.0).unwrap();
+    assert!((found.fraction - 0.25).abs() < 1e-5 && found.normal.distance(Vec3::Z) < 1e-5, "{found:?}");
+    assert_eq!(obstruction(&world, Vec3::Z * 30.0, Vec3::Z * 10.0), None);
 }

@@ -176,3 +176,135 @@ fn textures_of(surface: &Surface) -> [(Slot, String); 5] {
     ]
     .map(|(slot, file)| (slot, file.0.to_string()))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::{maths::Sphere, name::Name};
+    use f4_formats::nif::{
+        material::{LightingSurface, Shader, Wetness},
+        object::{Node, Object, Placed, Text},
+        shape::{Geometry, VertexLayout},
+    };
+    use glam::{Mat3, Vec2, Vec3};
+
+    use super::*;
+
+    fn link(block: usize) -> Link {
+        Link(Some(block))
+    }
+
+    fn object(name: &str) -> Object {
+        Object { name: Name::new(name), extra_data: Vec::new(), controller: Link(None) }
+    }
+
+    fn placed(translation: Vec3) -> Placed {
+        let transform = Transform { translation, rotation: Mat3::IDENTITY, scale: 2.0 };
+        Placed { object: object(""), flags: 0, transform, collision: Link(None) }
+    }
+
+    fn shape(shader: usize, alpha: Link) -> Block {
+        let geometry = Geometry {
+            placed: placed(Vec3::X),
+            bound: Sphere { center: Vec3::ZERO, radius: 1.0 },
+            skin: Link(None),
+            shader: link(shader),
+            alpha,
+            layout: VertexLayout { bits: 0 },
+        };
+        Block::BSTriShape(Box::new(TriShape { geometry, vertex_count: 0, vertices: Vec::new(), triangles: Vec::new() }))
+    }
+
+    fn shader(flags: Features, texture_clamp: u32) -> Block {
+        let shader =
+            Shader { object: object(""), flags: flags.bits(), uv_offset: Vec2::new(0.5, 0.25), uv_scale: Vec2::ONE };
+        let surface = LightingSurface {
+            shader,
+            textures: link(3),
+            emissive_color: Vec3::new(0.5, 0.25, 1.0),
+            emissive_scale: 3.0,
+            root_material: Name::new(""),
+            texture_clamp,
+            alpha: 1.0,
+            refraction: 0.0,
+            smoothness: 0.75,
+            specular_color: Vec3::ONE,
+            specular_scale: 0.5,
+            subsurface_rolloff: 0.125,
+            rim_power: f32::MAX,
+        };
+        let wetness = Wetness {
+            specular_scale: 1.0,
+            specular_power: 2.0,
+            specular_min: 3.0,
+            environment_scale: 4.0,
+            fresnel_power: 5.0,
+            metalness: 6.0,
+        };
+        Block::BSLightingShaderProperty(Box::new(LightingShader {
+            surface,
+            back_light_power: Some(0.375),
+            palette_scale: 0.5,
+            fresnel_power: 5.0,
+            wetness,
+            feature: Feature::Plain(0),
+        }))
+    }
+
+    /// A model with a root that is somewhere else, and three shapes: a plain one with holes, one that one can see through,
+    /// and one that sways.
+    fn model() -> Nif {
+        const HAS_HOLES: u16 = 1 << 9;
+        const BLENDS: u16 = 1;
+        let alpha = |flags| Block::NiAlphaProperty(Box::new(Alpha { object: object(""), flags, threshold: 100 }));
+        let files = ["d", "n", "g", "p", "", "", "", "s"].map(|name| Text(name.into())).to_vec();
+        let root = Node { placed: placed(Vec3::splat(500.0)), children: vec![link(1), link(6), link(7)] };
+        let blocks = vec![
+            Block::NiNode(Box::new(root)),
+            shape(2, link(4)),
+            shader(Features::SPECULAR, 1),
+            Block::BSShaderTextureSet(Box::new(TextureSet { textures: files })),
+            alpha(HAS_HOLES),
+            alpha(BLENDS),
+            shape(2, link(5)),
+            shape(8, Link(None)),
+            shader(Features::WIND, 2),
+        ];
+        Nif { blocks, roots: vec![link(0)] }
+    }
+
+    #[test]
+    fn a_mesh_says_itself_how_it_looks() {
+        let model = model();
+        let [part] = &parts(&model)[..] else { panic!("the others are not for many at once") };
+        // The place of the root does not count.
+        assert_eq!((part.place.translation, part.place.scale), (Vec3::X, 2.0));
+        let Paint { technique, look, textures, tiling, two_sided } = part.paint(None);
+        assert_eq!(
+            textures.each_ref().map(|(slot, file)| (*slot, &**file)),
+            [
+                (Slot::Diffuse, "d"),
+                (Slot::Normal, "n"),
+                (Slot::SmoothSpecular, "s"),
+                (Slot::Glow, "g"),
+                (Slot::Palette, "p"),
+            ]
+        );
+        assert!(technique.contains(Technique::ALPHA_TEST) && !two_sided);
+        assert_eq!(look.alpha_threshold, 100);
+        assert_eq!(look.emissive, Vec3::new(1.5, 0.75, 3.0));
+        assert_eq!((look.uv_offset, look.smoothness, look.specular_scale), (Vec2::new(0.5, 0.25), 0.75, 0.5));
+        assert_eq!((look.back_light_power, look.subsurface_rolloff), (0.375, 0.125));
+        // 1 is for textures that end at the sides, and repeat upwards.
+        assert_eq!(tiling, Tiling { u: false, v: true });
+    }
+
+    #[test]
+    fn a_material_file_replaces_the_look() {
+        let model = model();
+        let surface = Surface::read(b"{}").unwrap();
+        let paint = parts(&model)[0].paint(Some(&surface));
+        assert!(!paint.technique.contains(Technique::ALPHA_TEST));
+        assert_eq!(paint.tiling, surface.common.tiling);
+        assert!(paint.textures.iter().all(|(_, file)| file.is_empty()), "{:?}", paint.textures);
+    }
+}
