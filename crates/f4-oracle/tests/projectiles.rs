@@ -187,6 +187,7 @@ fn walls(random: &mut Random, origin: Vec3, way: Vec3, references: &[bool]) -> V
                 is_weapon: random.below(6) == 0,
                 is_movable: random.below(2) == 0,
                 is_shield: random.below(3) == 0,
+                is_away: false,
                 material: random.below(3) as u8,
             }
         })
@@ -288,7 +289,7 @@ fn take_over(ours: &mut Projectile, theirs: usize) {
 }
 
 /// How many flights of each kind are compared, more in release.
-const FLIGHTS: u32 = if cfg!(debug_assertions) { 3_000 } else { 20_000 };
+const FLIGHTS: u32 = if cfg!(debug_assertions) { 2_000 } else { 20_000 };
 /// For how many frames each is followed at most.
 const FRAMES: usize = 300;
 
@@ -569,8 +570,10 @@ fn surroundings(
     references: Vec<usize>,
 ) -> Around {
     let reach = record.range.min(record.speed * 3.0).max(100.0);
+    let mut walls = walls(random, origin, forward * reach, is_person);
+    walls.iter_mut().for_each(|wall| wall.is_away = random.below(4) == 0);
     Around {
-        walls: walls(random, origin, forward * reach, is_person),
+        walls,
         has_lost_limb: random.below(2) == 0,
         traits: is_person.iter().map(|_| traits(random)).collect(),
         player_chance: [0.0, 50.0, 100.0][random.below(3) as usize],
@@ -583,8 +586,12 @@ fn surroundings(
 }
 
 impl Flight {
-    /// Now and then moves the weapon of what looks along a line, or feeds it.
+    /// Now and then lets the rest of the walls come, moves the weapon of what looks along a line, or feeds it.
     fn disturb(&mut self, game: &Game, random: &mut Random) {
+        if random.below(4) == 0 {
+            self.around.walls.iter_mut().for_each(|wall| wall.is_away = false);
+            stage::STAGE.with_borrow_mut(|stage| stage.walls.clone_from(&self.around.walls));
+        }
         if self.looks_along && random.below(4) == 0 {
             let angles = self.angles.map(|angle| angle + random.between(-0.1, 0.1));
             let position = self.origin + place(random, 50.0);

@@ -47,7 +47,7 @@ Nothing calls it yet. What a frame has to do: fill a `Moment`, call `Projectiles
 | `shots_become_the_same_projectiles` | 4,000 launches of all kinds, with weapons, spells, bows, pellets, tracers, mines on walls |
 | `many_move_in_the_same_order` | Lists of up to a hundred at once, with the limit for arrows |
 
-There are 3,000 flights of each kind in debug and 20,000 in release. The tests pass in any order and each alone.
+There are 2,000 flights of each kind in debug and 20,000 in release. The tests pass in any order and each alone.
 
 **How exact:** bit for bit for everything that flies or falls by itself. Where the original uses a fast sine or a table of square roots, there is a tolerance: 1e-3 for lines, 1e-4 for what turns towards a target, 2 % for a bounce, 2e-3 for how a model is turned. If a line meets or misses a wall by less than 2e-5 of its way, the last bits decide, and the test ends that flight; it fails if that happens to every fifth.
 

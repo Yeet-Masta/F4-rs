@@ -80,7 +80,8 @@ pub struct Shooter {
     pub key: ReferenceKey,
     /// Whether it is somebody, and not a trap.
     pub is_person: bool,
-    /// Where they stand, if they stand upright on their feet or ride. Shots also hit what is between that and the weapon.
+    /// Where they stand, if they stand upright on their feet or ride. Shots also hit what is between that and the
+    /// weapon.
     pub stands_at: Option<Vec3>,
     /// Whom they fight or look at. Missiles that seek a target go after them.
     pub seeks: Option<Target>,

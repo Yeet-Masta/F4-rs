@@ -77,6 +77,8 @@ pub struct Wall {
     pub is_trigger: bool,
     pub is_weapon: bool,
     pub is_movable: bool,
+    /// Whether it only gets there later.
+    pub is_away: bool,
     /// Whether it is the shield of somebody.
     pub is_shield: bool,
     /// 0 for no material, 1 for a hard one and 2 for one that holds arrows.
@@ -245,6 +247,7 @@ pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
     let mut found: Vec<_> = walls
         .iter()
         .enumerate()
+        .filter(|(_, wall)| !wall.is_away)
         .filter_map(|(index, wall)| {
             let part = (wall.point - from).dot(wall.normal) / way.dot(wall.normal);
             let is_inside = way.dot(wall.normal) > 0.0;
