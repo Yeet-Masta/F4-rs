@@ -10,7 +10,7 @@ use wgpu::*;
 use super::{
     Step, samplers,
     screens::{
-        look::{Change, Focus, RadialBlur},
+        look::{Change, Focus, RadialBlur, whole},
         shapes::{Given, SQUARE, ShapePass},
     },
     view,
@@ -61,7 +61,7 @@ impl Parts {
     /// What the mode of a focus says.
     pub fn of(focus: &Focus) -> Self {
         const USUAL_RADIUS: u32 = 3;
-        let mode = focus.mode as u32;
+        let mode = whole(focus.mode);
         let radius = mode >> 3;
         Self {
             near: mode & 3 <= 1,
@@ -315,6 +315,7 @@ mod tests {
         assert_eq!(parts(1.0), Parts { far: false, ..all });
         assert_eq!(parts(2.0), Parts { near: false, ..all });
         assert_eq!(parts(3.0), Parts { near: false, far: false, ..all });
+        assert_eq!(parts(f32::NAN), all);
         assert_eq!(parts(7.0 * 8.0 + 4.0), Parts { has_sharp_sky: true, radius: 7, ..all });
     }
 }

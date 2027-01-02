@@ -100,7 +100,19 @@ An edge that stands still does not come to rest completely. It gets up to 31 of 
 
 ## Time
 
-@TIMES@
+On `llvmpipe`, which draws on 4 cores of a processor, for 1024 by 1024 pixels in release. It only says how they compare; a graphics card is many times faster.
+
+| What | Time |
+|---|---:|
+| FXAA | 12 ms |
+| TAA, with the movement of the sky | 16 to 22 ms |
+| Blur of everything | 23 ms |
+| Blur away from a point, with 5 pixels for each | 15 ms |
+| Seeing twice | 6 to 8 ms |
+| Spots of light (bokeh), with everything out of focus | 79 to 91 ms |
+| Bending, for one thing | 14 ms |
+
+Depth of field without bokeh was not measured; it blurs as much as the blur of everything, and mixes once more. What is not asked for costs nothing.
 
 ## Decisions
 
@@ -123,7 +135,7 @@ An edge that stands still does not come to rest completely. It gets up to 31 of 
 
 ## Ledger
 
-89 rows of `bsshader`, all with `cargo xtask mark - < marks.tsv`: @COUNTS@. None of them is in `reports/picked.tsv`. `0x142b4eee0` has changed its path, as `focus::shares` took over from `finish_pass::spread`.
+88 rows of `bsshader`, all with `cargo xtask mark - < marks.tsv`: 38 `ported`, 35 `dropped` and 15 `generated`. None of them is in `reports/picked.tsv`. `0x142b4eee0` has changed its path, as `focus::shares` took over from `finish_pass::spread`.
 
 These stay `todo`:
 
@@ -135,11 +147,11 @@ Others outside of this slice that `History` does the work of, for whoever owns t
 
 ## Tests
 
-`crates/f4-oracle/tests/smooth_edges/`, @TESTS@ tests. With the executable: places of the camera, what it remembers, all constants, sizes, and the order of steps, for random settings, cameras and sizes. With the shaders on `llvmpipe`: pixels of made-up places that must have a certain color.
+`crates/f4-oracle/tests/smooth_edges/`, 33 tests. With the executable: places of the camera, what it remembers, all constants, sizes, and the order of steps, for random settings, cameras and sizes. With the shaders on `llvmpipe`: pixels of made-up places that must have a certain color.
 
 ### Planted errors
 
-@PLANTS@
+47 were planted, one after the other. 39 were found at once, and eight were missed. Six of those led to better tests: which image marks water, which of three shaders blurs away from a point, where a mesh has the strength of bending (surfaces and effects), which shader has a limit for it, and that some things hide what bends behind them. The other two change nothing that one could see: blur with a shader for more pixels, whose shares are all 0, and the direction of what does not bend.
 
 ## Not tested
 

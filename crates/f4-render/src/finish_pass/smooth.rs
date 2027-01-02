@@ -153,6 +153,7 @@ impl History {
 
     /// Begins a picture of this size. It needs the frame of a camera that stands still, and gives back the one to draw
     /// with: all passes need its `view`, which shakes.
+    #[must_use = "everything has to be drawn with the camera that shakes"]
     pub fn begin(&mut self, still: &Frame, size: [u32; 2], smoothing: Smoothing) -> Frame {
         self.smoothing = smoothing;
         let view = still.view;
