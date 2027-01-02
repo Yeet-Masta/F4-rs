@@ -371,3 +371,132 @@ fn find([mut low, mut high]: [f32; 2], edge: f32, value: impl Fn(f32) -> f32) ->
     }
     (low + high) * 0.5
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SIZE: [u32; 2] = [1600, 900];
+
+    fn showcase() -> Showcase<u32> {
+        let view = View::new(None, false, &super::super::view::CameraSettings::default());
+        Showcase::new(ShowcaseSettings::default(), view, SIZE)
+    }
+
+    /// Something 100 units away whose middle is not its origin.
+    fn item() -> Item {
+        Item {
+            bounds: Sphere { center: Vec3::new(4.0, 0.0, 2.0), radius: 5.0 },
+            own_place: Transform::IDENTITY,
+            preview: Some(Preview { position: Vec3::Y * 100.0, ..Preview::default() }),
+            can_turn: true,
+        }
+    }
+
+    #[test]
+    fn a_menu_waits_for_the_model_that_it_asked_for_last() {
+        let mut showcase = showcase();
+        assert_eq!(showcase.ask(1), Need::Load);
+        assert_eq!(showcase.ask(2), Need::Load);
+        assert_eq!(showcase.show(&1, item()), None);
+        assert!(showcase.shown().is_none(), "nobody wants the first any more");
+        showcase.show(&2, item());
+        assert!(showcase.shown().is_some());
+        assert_eq!(showcase.ask(2), Need::Ready);
+        showcase.clear();
+        showcase.show(&2, item());
+        assert!(showcase.shown().is_none());
+        assert_eq!(showcase.close(), [2]);
+
+        showcase.settings.is_on = false;
+        assert_eq!(showcase.ask(3), Need::Nothing);
+    }
+
+    #[test]
+    fn the_last_seven_models_stay() {
+        let mut showcase = showcase();
+        let mut show = |id| {
+            let need = showcase.ask(id);
+            (need, showcase.show(&id, item()))
+        };
+        for id in 0..7 {
+            assert_eq!(show(id), (Need::Load, None));
+        }
+        // What is shown again counts as new.
+        assert_eq!(show(0), (Need::Ready, None));
+        assert_eq!(show(7), (Need::Load, Some(1)));
+        assert_eq!(showcase.close(), [2, 3, 4, 5, 6, 0, 7]);
+    }
+
+    #[test]
+    fn things_turn_around_their_middle_a_little_at_a_time() {
+        let mut showcase = showcase();
+        showcase.ask(1);
+        showcase.show(&1, item());
+        let before = showcase.shown().unwrap().bounds().center;
+        showcase.turn(Vec2::new(1.0, 0.0));
+        let turned = showcase.transform().unwrap();
+        assert!((turned.rotation.x_axis.y.abs() - 0.08_f32.sin()).abs() < 1e-5, "{turned:?}");
+        assert!(!turned.translation.abs_diff_eq(Vec3::Y * 100.0, 0.1));
+        assert!(showcase.shown().unwrap().bounds().center.abs_diff_eq(before, 1e-3));
+
+        showcase.ask(2);
+        showcase.show(&2, Item { can_turn: false, ..item() });
+        showcase.turn(Vec2::ONE);
+        assert_eq!(showcase.transform().unwrap().rotation, Mat3::IDENTITY);
+    }
+
+    #[test]
+    fn hands_turn_only_what_they_hold() {
+        let mut showcase = showcase();
+        showcase.ask(1);
+        showcase.show(&1, item());
+        let turn = |showcase: &Showcase<u32>| showcase.transform().unwrap().rotation;
+        assert!(!showcase.feel(Hand::Mouse([10, 0]), 0.1));
+        assert_eq!(turn(&showcase), Mat3::IDENTITY);
+        assert!(showcase.feel(Hand::Hold(true), 0.1));
+        assert!(showcase.feel(Hand::Mouse([10, 0]), 0.1));
+        // 10 pixels, 0.03 and 0.021 for each, and 5 times as fast.
+        let by_mouse = turn(&showcase);
+        assert!((by_mouse.x_axis.y.abs() - 0.0315_f32.sin()).abs() < 1e-5, "{by_mouse}");
+        // The stick goes mostly up, so the thing does not turn sideways.
+        assert!(showcase.feel(Hand::Stick(Vec2::new(0.1, 0.5)), 0.02));
+        assert!((by_mouse.x_axis - turn(&showcase).x_axis).length() < 1e-3);
+        assert!((turn(&showcase).z_axis.z - 0.015_f32.cos()).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_gamepad_has_only_its_stick() {
+        let mut showcase = showcase();
+        let all = [Control::RightStick, Control::ButtonOrMouse, Control::Other];
+        let listens = |showcase: &Showcase<u32>, has_gamepad| all.map(|one| showcase.listens_to(one, has_gamepad));
+        assert_eq!(listens(&showcase, true), [true, false, false]);
+        assert_eq!(listens(&showcase, false), [true, true, false]);
+        showcase.ignores_hands = true;
+        assert_eq!(listens(&showcase, false), [false; 3]);
+    }
+
+    #[test]
+    fn everybody_who_hides_it_has_to_reveal_it() {
+        let mut showcase = showcase();
+        let [one, other] = ["One", "Other"].map(Name::new);
+        showcase.hide(one);
+        showcase.hide(other);
+        showcase.reveal(one);
+        assert!(!showcase.is_seen());
+        showcase.reveal(other);
+        assert!(showcase.is_seen());
+    }
+
+    #[test]
+    fn the_part_that_shines_belongs_to_one_thing() {
+        let mut showcase = showcase();
+        showcase.ask(1);
+        showcase.show(&1, item());
+        showcase.choose_part(Some(3));
+        assert_eq!(showcase.shown().unwrap().chosen_part(), Some(3));
+        showcase.ask(2);
+        showcase.show(&2, item());
+        assert_eq!(showcase.shown().unwrap().chosen_part(), None);
+    }
+}

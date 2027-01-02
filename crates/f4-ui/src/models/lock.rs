@@ -69,3 +69,20 @@ impl LockSettings {
         lock / self.most
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_pick_stays_in_the_hole_of_the_lock() {
+        let settings = LockSettings::default();
+        let size = [1920, 1080];
+        assert_eq!(settings.lock(size), Vec3::new(0.0, 70.0, 1.0));
+        assert_eq!(settings.lock([800, 600]).y, -10.0);
+        // At first the hole is above the middle of the lock, and then to the right of it.
+        let move_of = |lock| settings.pick(0.0, lock, size).translation - settings.pick(0.0, 0.0, size).translation;
+        assert!(move_of(90.0).abs_diff_eq(Vec3::new(1.3, 0.0, -1.3), 1e-5), "{}", move_of(90.0));
+        assert_eq!(settings.phase(45.0), 0.5);
+    }
+}

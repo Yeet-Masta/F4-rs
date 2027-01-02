@@ -38,3 +38,28 @@ pub fn lights(lamps: Vec<Lamp>, sun: Option<(Vec3, Vec3, f32)>) -> Lights {
     };
     Lights { sun, ambient: Ambient::default(), lamps, masks: Vec::new() }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lights_end_at_their_radius() {
+        let lamp = lamp(Vec3::ONE, Vec3::X, 50.0, 2.0);
+        let [gone, factor, power] = lamp.falloff;
+        assert_eq!([0.0, 0.5, 1.0].map(|part: f32| 1.0 - gone - factor * part.powf(power)), [1.0, 0.75, 0.0]);
+        let cone = cone(lamp, Mat3::IDENTITY, 90.0, Some([3.0, 0.05]));
+        assert!(
+            matches!(cone.shape, LampShape::Cone { angle, .. } if (angle - std::f32::consts::FRAC_PI_2).abs() < 1e-6)
+        );
+        assert!(cone.shadow.is_some_and(|shadow| shadow.near == 3.0 && shadow.never_fades));
+        assert_eq!(cone.radius, 50.0);
+    }
+
+    #[test]
+    fn without_a_sun_it_is_dark() {
+        assert_eq!(lights(Vec::new(), None).sun.strength, 0.0);
+        let lit = lights(Vec::new(), Some((Vec3::X, Vec3::ONE, 1.5))).sun;
+        assert_eq!((lit.direction, lit.strength), (Vec3::X, 1.5));
+    }
+}

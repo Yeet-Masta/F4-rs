@@ -126,3 +126,72 @@ fn preview(id: FormId, forms: &Forms) -> Option<Link<Transform>> {
     )
     .flatten()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{forms, record};
+
+    fn path(id: u32, sex: Sex, forms: &Forms) -> Option<String> {
+        exhibit(FormId(id), sex, forms, |path| path == "bat_1.nif").map(|exhibit| exhibit.path.into_owned())
+    }
+
+    #[test]
+    fn weapons_are_shown_as_their_owner_sees_them() {
+        let forms = forms(&[
+            record("WEAP", 0x800, 0, &[("MODL", b"gun.nif\0"), ("MOD4", b"near.nif\0")]),
+            record("WEAP", 0x801, 0, &[("MODL", b"bat.nif\0")]),
+            record("WEAP", 0x802, 0, &[("MODL", b"knife.nif\0")]),
+            record("WEAP", 0x803, 0, &[]),
+        ]);
+        let shown = [0x800, 0x801, 0x802, 0x803].map(|id| path(id, Sex::Male, &forms));
+        let expected = [Some("near.nif"), Some("bat_1.nif"), Some("knife.nif"), None];
+        assert_eq!(shown, expected.map(|path| path.map(str::to_owned)));
+    }
+
+    #[test]
+    fn armor_depends_on_who_wears_it() {
+        let forms = forms(&[record("ARMO", 0x800, 0, &[("MOD2", b"his.nif\0"), ("MOD4", b"hers.nif\0")])]);
+        assert_eq!(path(0x800, Sex::Male, &forms).as_deref(), Some("his.nif"));
+        assert_eq!(path(0x800, Sex::Female, &forms).as_deref(), Some("hers.nif"));
+    }
+
+    #[test]
+    fn magic_and_books_without_a_text_have_a_thing_for_menus() {
+        let thing = 0x900_u32.to_le_bytes();
+        let forms = forms(&[
+            record("STAT", 0x900, 0, &[("MODL", b"thing.nif\0")]),
+            record("SPEL", 0x801, 0, &[("MDOB", &thing)]),
+            record("SPEL", 0x802, 0, &[]),
+            record("MGEF", 0x803, 0, &[("MDOB", &thing)]),
+            record("BOOK", 0x804, 0, &[("MODL", b"book.nif\0"), ("DESC", b"Words\0"), ("INAM", &thing)]),
+            record("BOOK", 0x805, 0, &[("MODL", b"book.nif\0"), ("INAM", &thing)]),
+        ]);
+        let stands = [0x801, 0x802, 0x803, 0x804, 0x805, 0x999].map(|id| stand_in(FormId(id), &forms));
+        let thing = Some(FormId(0x900));
+        assert_eq!(stands, [thing, None, thing, Some(FormId(0x804)), thing, None]);
+        assert_eq!(path(0x801, Sex::Male, &forms).as_deref(), Some("thing.nif"));
+    }
+
+    #[test]
+    fn lamps_do_not_turn_and_forms_say_how_they_are_shown() {
+        let numbers = [1.0_f32, 2.0, 3.0, 0.0, 0.0, 0.5, 1.0, -2.0, 2.0].map(f32::to_le_bytes);
+        let preview = 0x900_u32.to_le_bytes();
+        let forms = forms(&[
+            record("TRNS", 0x900, 0, &[("DATA", numbers.as_flattened())]),
+            record("LIGH", 0x801, 0, &[("MODL", b"lamp.nif\0")]),
+            record("MISC", 0x802, 0, &[("PTRN", &preview), ("MODL", b"cup.nif\0")]),
+        ]);
+        let shown = |id| exhibit(FormId(id), Sex::Male, &forms, |_| false).unwrap();
+        assert!(!shown(0x801).can_turn && shown(0x801).preview.is_none());
+        let cup = shown(0x802);
+        assert!(cup.can_turn && !cup.shows_count);
+        assert_eq!(cup.preview.map(|preview| preview.zoom), Some([-2.0, 2.0]));
+    }
+
+    #[test]
+    fn the_file_for_who_holds_it_ends_otherwise() {
+        assert_eq!(first_person_path(r"Weapons\Bat.NIF").as_deref(), Some(r"Weapons\Bat_1.nif"));
+        assert_eq!(first_person_path("bat"), None);
+    }
+}

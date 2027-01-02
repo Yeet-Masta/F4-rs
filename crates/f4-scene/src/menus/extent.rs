@@ -94,3 +94,76 @@ fn glows(block: &Block) -> bool {
     let name = block.placed().map(|placed| placed.object.name.to_ascii_lowercase()).unwrap_or_default();
     GLOWS.iter().any(|glow| name.contains(glow))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_formats::nif::{
+        object::{Node, Object, Placed},
+        shape::{Geometry, VertexLayout},
+    };
+    use glam::Vec3;
+
+    use super::*;
+
+    fn placed(name: &str, x: f32) -> Placed {
+        Placed {
+            object: Object { name: Name::new(name), extra_data: Vec::new(), controller: Link(None) },
+            flags: 0,
+            transform: Transform { translation: Vec3::X * x, scale: 2.0, ..Transform::IDENTITY },
+            collision: Link(None),
+        }
+    }
+
+    fn node(name: &str, x: f32, children: &[usize]) -> Block {
+        let children = children.iter().map(|&child| Link(Some(child))).collect();
+        Block::NiNode(Box::new(Node { placed: placed(name, x), children }))
+    }
+
+    /// A shape with a sphere of this radius around it.
+    fn shape(name: &str, x: f32, radius: f32) -> Block {
+        let geometry = Geometry {
+            placed: placed(name, x),
+            bound: Sphere { center: Vec3::ZERO, radius },
+            skin: Link(None),
+            shader: Link(None),
+            alpha: Link(None),
+            layout: VertexLayout { bits: 0 },
+        };
+        Block::BSTriShape(Box::new(TriShape { geometry, vertex_count: 0, vertices: Vec::new(), triangles: Vec::new() }))
+    }
+
+    fn mesh(blocks: Vec<Block>) -> Nif {
+        Nif { blocks, roots: vec![Link(Some(0))] }
+    }
+
+    #[test]
+    fn what_glows_is_not_part_of_a_thing() {
+        let thing = mesh(vec![
+            node("Root", 1000.0, &[1, 2, 3]),
+            shape("Left", -10.0, 1.0),
+            shape("Right", 10.0, 1.0),
+            shape("TritiumDot01", 500.0, 50.0),
+        ]);
+        // Each shape is twice as large as in its file. The place of the root does not count.
+        let sphere = extent(&thing);
+        assert!(sphere.center.abs_diff_eq(Vec3::ZERO, 1e-5), "{sphere:?}");
+        assert!((sphere.radius - 12.0).abs() < 1e-5, "{sphere:?}");
+    }
+
+    #[test]
+    fn nothing_has_no_size() {
+        assert_eq!(extent(&mesh(vec![node("Root", 0.0, &[1]), shape("Point", 3.0, 0.0)])), Sphere::default());
+        assert_eq!(extent(&Nif { blocks: Vec::new(), roots: Vec::new() }), Sphere::default());
+    }
+
+    #[test]
+    fn a_sheath_can_be_in_a_model_that_fades() {
+        let direct = mesh(vec![node("Root", 0.0, &[1, 2]), shape("Blade", 0.0, 1.0), node("scb", 0.0, &[])]);
+        assert_eq!(scabbard(&direct), Some(2));
+        let fading = [node("Root", 0.0, &[1]), node("FadeNode Anim", 0.0, &[2]), node("Scb", 0.0, &[])];
+        assert_eq!(scabbard(&mesh(fading.into())), Some(2));
+        let deep = [node("Root", 0.0, &[1]), node("Other", 0.0, &[2]), node("Scb", 0.0, &[])];
+        assert_eq!(scabbard(&mesh(deep.into())), None);
+    }
+}
