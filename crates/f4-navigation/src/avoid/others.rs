@@ -165,6 +165,11 @@ impl<K: Copy + PartialEq> Others<K> {
         Self { gives_hazards_only: true, ..Self::new(me) }
     }
 
+    /// Says whether they only give [`Self::hazards`], as in [`Self::for_hazards_only`], or look after the path as well.
+    pub fn set_hazards_only(&mut self, gives_hazards_only: bool) {
+        self.gives_hazards_only = gives_hazards_only;
+    }
+
     /// Everybody whom they watch.
     pub fn watched(&self) -> &[Watched<K>] {
         &self.watched

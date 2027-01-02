@@ -164,10 +164,7 @@ fn the_last_step_is_remembered_in_the_same_way() {
         call!(game, 0x1_4253_9980, (Address, Address), part(stage, DESTINATION), place);
         let way = ours.way.map_or(motion.speed * seconds, Vec3::length);
         let (destination, theirs) = (ours.destination(), get::<Vec3>(place, 0));
-        assert!(
-            is_close(destination, theirs, body.position.length() + way),
-            "{seed}: {destination} {theirs} {ours:?}"
-        );
+        assert!(is_close(destination, theirs, body.position.length() + way), "{seed}: {destination} {theirs} {ours:?}");
 
         let theirs = saved_by_game(&game, [0x1_4253_96a0, 0x1_4253_97e0], stage);
         let bytes = write(|output| ours.visit(output));
