@@ -298,6 +298,16 @@ impl Inventory {
         }
     }
 
+    /// Notes that what is worn of some kinds is only taken off for now, and has to be put on again later.
+    pub(crate) fn mark_to_wear_again(&mut self, is_meant: impl Fn(FormId) -> bool, forms: &Forms) {
+        for held in self.held.iter_mut().filter(|held| is_meant(held.object)) {
+            if let Some(worn) = held.stacks.iter_mut().find(|stack| stack.is_worn()) {
+                worn.marks.insert(Marks::WEAR_AGAIN);
+            }
+            stack::join(&mut held.stacks, forms);
+        }
+    }
+
     /// Notes whether what is worn of a kind cannot be taken off. If there are several in the stack, only one of them
     /// changes, and is a stack of its own then.
     pub fn set_fixed(&mut self, object: FormId, is_fixed: bool, forms: &Forms) {

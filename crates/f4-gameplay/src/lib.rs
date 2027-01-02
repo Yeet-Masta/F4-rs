@@ -25,6 +25,7 @@ pub mod impact;
 pub mod inventory;
 pub mod magic;
 pub mod player;
+pub mod power_armor;
 pub mod progress;
 pub mod projectile;
 pub mod quests;

@@ -297,9 +297,12 @@ impl Inventory {
         }
     }
 
-    /// Gives somebody what comes from a leveled list for their level. Where it comes from is noted.
-    pub fn receive_drawn(&mut self, holder: &Holder, list: FormId, exchange: &mut Exchange<'_>) {
+    /// Gives somebody what comes from a leveled list for their level, and says what that is. Where it comes from is
+    /// noted.
+    pub fn receive_drawn(&mut self, holder: &Holder, list: FormId, exchange: &mut Exchange<'_>) -> Vec<FormId> {
+        let mut came = Vec::new();
         for mut delivery in exchange.draw(list, holder.level, 1, Some(list)) {
+            came.push(delivery.object);
             // Each of them gets its own parts.
             let conditions = delivery.conditions.take();
             if let Some(part) = loose_part(delivery.object, exchange.forms) {
@@ -318,6 +321,7 @@ impl Inventory {
                 self.receive(holder, single, exchange);
             }
         }
+        came
     }
 
     /// Gives a single thing the next free number for scripts.
