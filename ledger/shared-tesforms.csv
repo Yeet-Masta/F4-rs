@@ -14330,7 +14330,7 @@ address,status,rust_path,note
 0x140506c70,todo,,
 0x140506c80,ported,f4_gameplay::commands::world::carry_out,crates/f4-oracle/tests/commands/changing/asks.rs::commands_that_do_nothing_do_nothing
 0x140506ce0,ported,f4_gameplay::commands::world::things::delete,crates/f4-oracle/tests/commands/changing/things.rs::commands_change_the_same
-0x140506dd0,todo,,
+0x140506dd0,ported,f4_gameplay::commands::world::elsewhere::set_radio,crates/f4-oracle/tests/commands/changing/asks.rs::the_radio_is_set_the_same
 0x140506f10,todo,,
 0x140506fb0,ported,f4_gameplay::commands::world::carry_out,crates/f4-oracle/tests/commands/changing/asks.rs::commands_that_do_nothing_do_nothing
 0x140507010,todo,,
@@ -14409,7 +14409,7 @@ address,status,rust_path,note
 0x140509f70,todo,,
 0x14050a180,todo,,
 0x14050a2c0,todo,,
-0x14050a500,todo,,
+0x14050a500,ported,f4_gameplay::commands::world::game::tell_story,crates/f4-oracle/tests/commands/changing/asks.rs::stories_hear_the_same
 0x14050a600,todo,,
 0x14050a780,ported,f4_script::console::world::World::answer,crates/f4-oracle/tests/console.rs::questions_reach_the_function_for_conditions
 0x14050a820,todo,,

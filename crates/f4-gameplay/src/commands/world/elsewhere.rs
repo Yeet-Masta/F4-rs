@@ -26,6 +26,10 @@ pub enum Wish {
     AllowFastTravel(bool),
     /// So many hours go by at once, more than none.
     PassTime(i32),
+    /// The radio of the Pip-Boy goes on or off.
+    SwitchRadio(bool),
+    /// The radio of the Pip-Boy is set to this frequency.
+    TuneRadio(f32),
     /// The gamepad shakes.
     Rumble {
         /// How hard the heavy motor and the light one shake, from 0 to 1.
@@ -103,6 +107,42 @@ pub fn allow_fast_travel(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32>
 pub fn pass_time(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
     let hours = Given::to(call).whole(0, 0);
     if hours > 0 { ask(game, call, Wish::PassTime(hours)) } else { DONE }
+}
+
+/// `PipboyRadio on`, `off` or a frequency
+pub fn set_radio(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    let typed = Given::to(call).text(0);
+    let is_one_of = |words: [&str; 2]| words.iter().any(|word| word.eq_ignore_ascii_case(typed));
+    let wish = if is_one_of(["enable", "on"]) {
+        Wish::SwitchRadio(true)
+    } else if is_one_of(["disable", "off"]) {
+        Wish::SwitchRadio(false)
+    } else {
+        match frequency(typed) {
+            Some(frequency) => Wish::TuneRadio(frequency),
+            None => return DONE,
+        }
+    };
+    ask(game, call, wish)
+}
+
+/// The frequency that somebody typed. Whole numbers below 0 become very large ones, as in the original, where no station
+/// is.
+fn frequency(typed: &str) -> Option<f32> {
+    let number = number_at_start(typed) as f32;
+    if number > 0.0 {
+        return Some(number);
+    }
+    let whole = typed.split(['.', 'e', 'E']).next().map_or(0.0, number_at_start) as i32;
+    (whole != 0).then_some(whole.cast_unsigned() as f32)
+}
+
+/// The number that a text begins with, or 0.
+fn number_at_start(text: &str) -> f64 {
+    let text = text.trim_ascii_start();
+    let is_part = |letter: char| letter.is_ascii_digit() || "+-.eE".contains(letter);
+    let end = text.find(|letter| !is_part(letter)).unwrap_or(text.len());
+    (1..=end).rev().find_map(|end| text[..end].parse().ok()).unwrap_or_default()
 }
 
 /// `SetWetnessLevel wetness`

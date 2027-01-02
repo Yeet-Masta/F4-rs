@@ -4,7 +4,10 @@ use f4_forms::{FormId, FormType, Link, list::FormList};
 use f4_script::console::{Call, Forms, World};
 
 use super::{DONE, Given, Running};
-use crate::statistics::Stat;
+use crate::{
+    quests::event::{Event, EventKind, Told},
+    statistics::Stat,
+};
 
 /// `Sqrt number`
 pub fn square_root(call: &Call<'_>) -> Option<f32> {
@@ -84,6 +87,19 @@ pub fn revert_list(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
             lists.clear(from);
         }
         game.lines.push("Formlist script changes removed.".to_owned());
+    }
+    DONE
+}
+
+/// `CreateEvent keyword location reference reference number number`, as the function `SendStoryEvent` of scripts
+pub fn tell_story(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
+    const BY_SCRIPT: [u8; 4] = *b"SCPT";
+    let given = Given::to(call);
+    let Some(quests) = &mut game.parts.quests else { return game.not_there_yet(call) };
+    if let Some(kind) = EventKind::named(BY_SCRIPT) {
+        let forms = [0, 1, 2, 3].map(|place| Told::Form(given.form(place)));
+        let numbers = [4, 5].map(|place| Told::Number(given.whole(place, 0)));
+        quests.tell(Event { kind, told: forms.into_iter().chain(numbers).collect() });
     }
     DONE
 }

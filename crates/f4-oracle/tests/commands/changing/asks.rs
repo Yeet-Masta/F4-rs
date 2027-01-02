@@ -10,6 +10,10 @@ use f4_gameplay::{
         Running,
         world::{Elsewhere, Parts, Wish, carry_out},
     },
+    quests::{
+        Quests,
+        event::{Event, EventKind, Told},
+    },
     scripts::form_list::AddedForms,
     statistics::Statistics,
 };
@@ -63,6 +67,8 @@ impl Elsewhere for Notes {
             }
             Wish::AllowFastTravel(is_allowed) => self.0.push(format!("feature 4 {is_allowed} 3")),
             Wish::PassTime(hours) => self.0.push(format!("rest {hours}")),
+            Wish::SwitchRadio(is_on) => self.0.push(format!("radio {is_on} true")),
+            Wish::TuneRadio(frequency) => self.0.push(format!("tune {frequency} false")),
             Wish::Wetness(wetness) => self.0.push(format!("wet {wetness}")),
             Wish::Rain(rain) => self.0.push(format!("rain {rain}")),
             Wish::Enter(Place::Room(_)) => return Some(wish),
@@ -77,6 +83,7 @@ struct Both {
     engine: Engine,
     places: Places,
     lists: AddedForms,
+    quests: Quests,
 }
 
 /// What came of a command here.
@@ -113,7 +120,7 @@ impl Both {
         let mut player = Reference::actor(FormId(PLAYER));
         player.position = SPOT;
         engine.references.add(player).unwrap();
-        Self { original, engine, places: Places::default(), lists: AddedForms::default() }
+        Self { original, engine, places: Places::default(), lists: AddedForms::default(), quests: Quests::default() }
     }
 
     /// Carries out a command on both sides, and compares the value. Gives what the game said, and what came of it here.
@@ -123,8 +130,12 @@ impl Both {
         let typed: Vec<Argument> = given.iter().map(|typed| typed.ours.clone()).collect();
         let (mut files, mut notes) = (NoFiles, Notes(Vec::new(), name == "CenterOnCell"));
         let mut running = Running::new(&mut self.engine, &mut files);
-        running.parts =
-            Parts { places: Some(&mut self.places), lists: Some(&mut self.lists), elsewhere: Some(&mut notes) };
+        running.parts = Parts {
+            places: Some(&mut self.places),
+            quests: Some(&mut self.quests),
+            lists: Some(&mut self.lists),
+            elsewhere: Some(&mut notes),
+        };
         let ours = carry_out(&mut running, &asked.call(PLAYER, &typed));
         let lines = running.lines;
         assert_eq!(bits(ours), bits(value), "{name} {typed:?}");
@@ -424,5 +435,59 @@ fn blocks_for_the_game_wait_for_menus() {
         let mut running = Running::new(&mut both.engine, &mut files);
         running.is_in_menu = count.is_some_and(|count| count > 0);
         assert_eq!(World::is_time_for(&mut running, &call), is_time, "{count:?}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn stories_hear_the_same() {
+    let mut both = Both::new();
+    let mut expected = Quests::default();
+    for (place, references, numbers) in [
+        (LOCATIONS[0], [PLAYER, 0], vec![3, -4]),
+        (0, [0, PLAYER], vec![]),
+        (LOCATIONS[1], [PLAYER, PLAYER], vec![i32::MIN]),
+    ] {
+        let forms = [KEYWORD, place, references[0], references[1]];
+        let given: Vec<_> = forms.map(form).into_iter().chain(numbers.into_iter().map(Typed::whole)).collect();
+        let (said, _) = both.carry_out("CreateEvent", &given);
+        // The game's stand-in says what is in the event, in the order of its members.
+        let said: Vec<i64> = said.concat().split(' ').map(|number| number.parse().unwrap()).collect();
+        let form = |number: i64| Told::Form((number != 0).then_some(FormId(number as u32)));
+        let (forms, numbers) = said.split_at(4);
+        let numbers = numbers.iter().map(|&number| Told::Number(number as i32));
+        let told = forms.iter().map(|&number| form(number)).chain(numbers).collect();
+        expected.tell(Event { kind: EventKind::named(*b"SCPT").unwrap(), told });
+        assert_eq!(format!("{:?}", both.quests), format!("{expected:?}"));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_radio_is_set_the_same() {
+    let mut both = Both::new();
+    for typed in [
+        "on",
+        "ENABLE",
+        "off",
+        "Disable",
+        "98.5",
+        "  101.25 mhz",
+        "7e1",
+        "-5",
+        "-5.9",
+        "-1e3",
+        "-0.5",
+        "0",
+        "",
+        "one",
+        ".5",
+        "+3",
+        "1.2.3",
+        "5e",
+        "--3",
+    ] {
+        let (said, ours) = both.carry_out("PipboyRadio", &[Typed::text(typed)]);
+        assert_eq!(said, ours.wishes, "'{typed}'");
     }
 }

@@ -17,7 +17,7 @@ use f4_script::console::{Argument, Call};
 use f4_world::{ReferenceKey, places::Places};
 
 use super::Running;
-use crate::scripts::form_list::AddedForms;
+use crate::{quests::Quests, scripts::form_list::AddedForms};
 
 pub mod elsewhere;
 mod game;
@@ -35,6 +35,8 @@ pub use elsewhere::{Elsewhere, Wish};
 pub struct Parts<'g> {
     /// What changes about locations.
     pub places: Option<&'g mut Places>,
+    /// The quests, which hear of what happens.
+    pub quests: Option<&'g mut Quests>,
     /// What scripts added to lists.
     pub lists: Option<&'g mut AddedForms>,
     /// What is above this crate.
@@ -86,6 +88,7 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "ModPCMiscStat" => game::change_statistic(game, call),
         "AddFormToFormList" => game::add_to_list(game, call),
         "RevertFormList" => game::revert_list(game, call),
+        "CreateEvent" => game::tell_story(game, call),
         "ExitGame" => game::play_credits(game),
 
         "CenterOnCell" => elsewhere::go_to_cell(game, call),
@@ -93,6 +96,7 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "CenterOnWorld" => elsewhere::go_to_world(game, call),
         "EnableFastTravel" => elsewhere::allow_fast_travel(game, call),
         "PassTime" => elsewhere::pass_time(game, call),
+        "PipboyRadio" => elsewhere::set_radio(game, call),
         "SetRumble" => elsewhere::shake_gamepad(game, call),
         "CameraShake" => elsewhere::shake_camera(game, call),
 

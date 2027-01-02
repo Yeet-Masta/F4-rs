@@ -357,6 +357,40 @@ mod stand_ins {
         says(format!("rest {hours}"));
     }
 
+    pub extern "win64" fn switch_radio(is_on: bool, clicks: bool) {
+        says(format!("radio {is_on} {clicks}"));
+    }
+
+    pub extern "win64" fn tune_radio(frequency: f32, is_passing: bool) {
+        says(format!("tune {frequency} {is_passing}"));
+    }
+
+    /// Stands in for what tells the story that something happened. The event is what the game made for it.
+    pub extern "win64" fn tell_story(_story: Object, _kind: u32, event: Object) {
+        const REFERENCES: usize = 0x10;
+        const NUMBERS: usize = 0x18;
+        let [keyword, place] = [0, 8].map(|at| id_of(read(event, at)));
+        let player: Object = read(PLAYER, 0);
+        let references = read::<[u32; 2]>(event, REFERENCES).map(|handle| {
+            if handle == no_handle() {
+                return 0;
+            }
+            // Only the player is there.
+            let mut own = 0;
+            // SAFETY: the game's own function gives the handle of something.
+            unsafe {
+                let handle_of: unsafe extern "win64" fn(Object, &mut u32) -> Object =
+                    std::mem::transmute(0x1_4041_1410_usize);
+                handle_of(player, &mut own);
+            }
+            assert_eq!(handle, own);
+            id_of(player)
+        });
+        let [first, second] = references;
+        let [one, other] = read::<[i32; 2]>(event, NUMBERS);
+        says(format!("{keyword} {place} {first} {second} {one} {other}"));
+    }
+
     pub extern "win64" fn rumble(motor: u32, strength: f32, seconds: f32) {
         says(format!("rumble {motor} {strength} {seconds}"));
     }
@@ -416,6 +450,10 @@ fn replacements() -> Vec<(usize, *const c_void)> {
         (0x1_41b2_0a70, new_layer as *const c_void),
         (0x1_41b2_1fc0, allow_feature as *const c_void),
         (0x1_40e9_9870, pass_time as *const c_void),
+        (0x1_40cc_1b90, switch_radio as *const c_void),
+        (0x1_40cc_19d0, tune_radio as *const c_void),
+        (0x1_407e_d840, tell_story as *const c_void),
+        (0x1_4038_ad70, nothing as *const c_void),
         (0x1_41b2_6070, rumble as *const c_void),
         (0x1_4082_dbe0, shake_camera as *const c_void),
         // Casts to another class: nobody here has a body that could be moved.

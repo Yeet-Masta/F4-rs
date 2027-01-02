@@ -72,8 +72,8 @@ impl Elsewhere for AfterLine {
                 self.0.push(wish);
                 None
             }
-            // The game has no camera yet that could shake.
-            WorldWish::ShakeCamera { .. } => Some(wish),
+            // The game has no camera yet that could shake, and no radio.
+            WorldWish::ShakeCamera { .. } | WorldWish::SwitchRadio(_) | WorldWish::TuneRadio(_) => Some(wish),
         }
     }
 }
@@ -110,7 +110,7 @@ impl Game {
             // Without wet surfaces in the settings, the next step of the weather dries them again.
             WorldWish::Wetness(wetness) => self.day.downpour.wetness = wetness,
             WorldWish::Rain(rain) => self.day.downpour.rain = rain,
-            WorldWish::ShakeCamera { .. } => {}
+            WorldWish::ShakeCamera { .. } | WorldWish::SwitchRadio(_) | WorldWish::TuneRadio(_) => {}
         }
     }
 }
