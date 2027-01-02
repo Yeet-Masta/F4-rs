@@ -188,12 +188,12 @@ enum Gap {
 
 impl PathBuilder<'_> {
     /// What the walker can stand on.
-    fn reach(&self) -> Reach {
+    pub fn reach(&self) -> Reach {
         Reach { down: 0.0, up: UP, moves: Some(self.walker.moves), water: None }
     }
 
     /// The same for somebody who may swim.
-    fn reach_in_water(&self, position: Vec3, place: Place) -> Reach {
+    pub fn reach_in_water(&self, position: Vec3, place: Place) -> Reach {
         Reach { water: Some(self.surroundings.water_height(position, place)), ..self.reach() }
     }
 
@@ -202,6 +202,15 @@ impl PathBuilder<'_> {
         let mut job = Job::new(*self, request);
         job.run();
         job.path
+    }
+
+    /// Gives the points of a path that somebody else has put together their tangents, as the last step of building one.
+    pub fn make_round(&self, request: &Request, path: &mut Path) {
+        let mut job = Job::new(*self, request);
+        job.starts.clone_from(&request.other_starts);
+        job.path = std::mem::take(path);
+        job.round_corners(true);
+        *path = job.path;
     }
 }
 
@@ -399,6 +408,13 @@ impl Job<'_> {
 
     /// Gives the points tangents, so that the walker goes around corners in curves.
     fn make_round(&mut self, gets_to_end: bool) {
+        if self.round_corners(gets_to_end) {
+            self.drop_loop_at_start();
+        }
+    }
+
+    /// Does this, and says whether the path begins in the direction in which the walker looks.
+    fn round_corners(&mut self, gets_to_end: bool) -> bool {
         let builder = self.builder;
         let is_start = self.path.loaded.as_ref().is_some_and(|loaded| *loaded.start() == 0);
         let is_end = self.path.loaded.as_ref().is_some_and(|loaded| loaded.end() + 1 == self.path.stops.len());
@@ -407,8 +423,6 @@ impl Job<'_> {
             end: gets_to_end && is_end && self.turn_to_goal(),
         };
         curves::smooth(builder.meshes, &mut self.path.points, fixed);
-        if fixed.start {
-            self.drop_loop_at_start();
-        }
+        fixed.start
     }
 }

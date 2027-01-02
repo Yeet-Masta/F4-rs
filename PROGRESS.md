@@ -424,6 +424,11 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **The main menu, and the menu that stops the game** (`2-menu-start`): saving, loading and deleting, all settings of the three pages, changing keys, characters, survival, help, the first picture and the credits. Whoever runs the game gives them saves, settings and videos.
 - **How fast and how large people are** (`2-body-speeds`): speeds by race, load, wounds and weapon, sprinting, turning, where eyes and feet are, jumps, and what a fall costs. Nobody in the running game calls it yet.
 - **What a hit does to a body** (`2-wounds`): falling, lying and getting up, staggering, cries, being bumped into, lost limbs, blood, and turning to ash or goo. It tells others what to do, and the hits themselves come next.
+- **Boxes, waiting, fading and loading** (`2-menu-boxes`): questions with buttons, the line with a key, the four actions around a thing, commands for companions, sleeping and waiting, black and white pictures, help, skipping videos, and the loading screen with its hint and model.
+- **The menus for a character** (`2-menu-character`): the chart of perks, S.P.E.C.I.A.L., and the menu for looks with faces, bodies, hair, colors and undo. In the original's movies a member that is set can call the game at once; `Movie::set_member` cannot do that yet.
+- **How magic is drawn** (`2-effects-draw`): glows, models and sparks on bodies, lights, rain and snow that stop at roofs, and changes of the whole picture. `f4 view` does not call it yet.
+- **Kinds of projectiles** (`2-projectile-kinds`): beams, flames, grenades, missiles, cones, arrows that stick, walls, flashes, and all of them in saves.
+- **Ways through a fight** (`2-combat-ways`): the search for a place to shoot from, to flee to, or to get behind somebody, with danger, areas and cover. Cover itself and the paths of a fighter come next.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
