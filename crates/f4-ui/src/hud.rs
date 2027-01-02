@@ -35,7 +35,7 @@ use f4_world::{Message, MessageKind, Payload};
 
 use self::{
     message::Order,
-    modes::{Mode, Part},
+    modes::{Mode, Part, shows_cockpit},
     panel::{Fading, Moment, Panel},
     power_armor::Cockpit,
     values::{Fact, Knows, Watch},
@@ -185,6 +185,11 @@ pub trait Host: Surroundings + buttons::Host + power_armor::Host {
     ///
     /// Whoever finds out what the player looks at has to look again at each news here.
     fn modes(&mut self) -> &mut Fact<Vec<Mode>>;
+
+    /// Whether the player sees the cockpit of power armor: they wear it, and no mode hides it.
+    fn sees_cockpit(&mut self) -> bool {
+        self.wears_power_armor() && self.modes().get().is_some_and(|modes| shows_cockpit(modes))
+    }
 
     /// A text with the picture of the button for an action, as the movie shows it: see
     /// [`Input::label`](f4_platform::input::Input::label).

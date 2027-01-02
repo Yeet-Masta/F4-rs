@@ -6,7 +6,7 @@ use f4_forms::magic::MagicEffect;
 use super::{
     Make, Place, Scene, Widget,
     meters::paint_only_parts,
-    modes::{Part, shows_cockpit},
+    modes::Part,
     panel::Panel,
     values::{Knows, Watch},
 };
@@ -241,8 +241,7 @@ impl<E: Host> Widget<E> for EffectWidget {
             self.show(&icons.unwrap_or_default(), scene);
         }
         let engine = &mut *scene.reach.engine;
-        let shows_cockpit =
-            engine.wears_power_armor() && engine.modes().get().is_some_and(|modes| shows_cockpit(modes));
+        let shows_cockpit = engine.sees_cockpit();
         if shows_cockpit != self.shows_cockpit {
             self.shows_cockpit = shows_cockpit;
             scene.reach.movie.set_member(self.panel.clip().object(), "bInPowerArmorMode", shows_cockpit.into());
