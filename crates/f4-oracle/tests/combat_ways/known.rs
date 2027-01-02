@@ -32,9 +32,12 @@ fn any_end(ground: &Ground, random: &mut Random) -> Start {
     let Location { at, position } = ground.any_place(random);
     let info = ground.maps.map.info(Link::new(FormId(ground.number(at.mesh())))).unwrap();
     let far = [0.0, 0.0, 0.0, 0.0, 0.0, 30.0, 300.0][random.below(7) as usize];
-    let position = position + any_offset(random, far);
+    let space = info.place.unwrap();
+    let beside = position + any_offset(random, far);
+    // The cells here are those with a mesh. In the game, there is one everywhere.
+    let position = if spot(beside, place_at(space, beside)).cell == 0 { position } else { beside };
     let heading = (random.below(2) == 0).then(|| random.signed_unit() * 3.0);
-    Start { position, place: place_at(info.place.unwrap(), position), heading }
+    Start { position, place: place_at(space, position), heading }
 }
 
 fn any_hazard([start, goal]: [Vec3; 2], random: &mut Random) -> Hazard {
@@ -125,6 +128,7 @@ pub struct Counts {
     pub steps: usize,
     pub points: usize,
     pub again: usize,
+    pub dug: usize,
 }
 
 /// The numbers of some meshes to begin with: one of this many, so that all tests together end within a minute.
@@ -193,6 +197,7 @@ impl Case<'_> {
         counts.steps += theirs.searches.iter().map(Vec::len).sum::<usize>();
         counts.points += theirs.points.len();
         counts.again += usize::from(theirs.searches.len() > 1);
+        counts.dug += usize::from(theirs.is_done && ours.digs_in.is_some());
     }
 }
 

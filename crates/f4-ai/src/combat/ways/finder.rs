@@ -132,11 +132,11 @@ impl WayFinder<'_> {
         let found = job.look(|job| {
             let (result, goal) = job.search_backward(goals);
             chosen = goal;
+            if let Some(&PossibleGoal { position, place, radius, .. }) = goal.and_then(|number| goals.get(number)) {
+                // Another try knows this one.
+                job.aim = Some(Destination { position, place, radius, ..request.path.goal });
+            }
             result
-        });
-        job.aim = chosen.and_then(|number| goals.get(number)).map(|goal| {
-            let PossibleGoal { position, place, radius, .. } = *goal;
-            Destination { position, place, radius, ..request.path.goal }
         });
         (job.finish(found), chosen)
     }
@@ -384,7 +384,7 @@ impl<'a> Job<'a> {
         }
         let radius = self.finder.settings.goal_beside_meshes;
         let edges = self.edges_near(self.goal, radius);
-        if let Some(edge) = self.closest_of(&edges, self.target, self.target_radius) {
+        if let Some(edge) = self.closest_of(self.start.position, &edges, self.target, self.target_radius) {
             self.goal = self.stop_on(edge);
             return Ok(());
         }
@@ -554,7 +554,8 @@ impl<'a> Job<'a> {
         let Some(&start) = self.starts().first() else { return ((Outcome::Failed, Found::default()), None) };
         let mut purpose = GoTo::new(start);
         let places: Vec<_> = goals.iter().map(|goal| self.place_of_goal(goal)).collect();
-        let mut search = Search::new(self.request, None, self.finder.ground, self.finder.settings, &self.narrow);
+        let goal = self.aim.map(|goal| goal.position);
+        let mut search = Search::new(self.request, goal, self.finder.ground, self.finder.settings, &self.narrow);
         search.is_backward = true;
         for (place, goal) in places.iter().zip(goals) {
             if let Some(place) = place {
@@ -584,14 +585,14 @@ impl<'a> Job<'a> {
         ground.find_mesh(&mut stop, &ground.reach());
         self.location_of(&stop).or_else(|| {
             let edges = self.edges_near(stop, goal.radius);
-            self.closest_of(&edges, goal.position, goal.radius)
+            self.closest_of(self.request.path.start.position, &edges, goal.position, goal.radius)
         })
     }
 
     /// The place closest to the start among those that are close enough to a goal.
-    fn closest_of(&self, edges: &[Location], goal: Vec3, radius: f32) -> Option<Location> {
+    fn closest_of(&self, start: Vec3, edges: &[Location], goal: Vec3, radius: f32) -> Option<Location> {
         let is_near = |edge: &&Location| self.walking_distance_squared(edge.position, goal) < radius * radius;
-        let from_start = |edge: &Location| distance_squared(self.start.position, edge.position);
+        let from_start = |edge: &Location| distance_squared(start, edge.position);
         edges.iter().filter(is_near).min_by(|one, other| from_start(one).total_cmp(&from_start(other))).copied()
     }
 
@@ -603,6 +604,7 @@ impl<'a> Job<'a> {
             self.tries_left -= 1;
             self.path.points.clear();
             self.stations.clear();
+            self.digs_in = None;
         }
         is_possible
     }
