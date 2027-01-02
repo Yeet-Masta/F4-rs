@@ -100,6 +100,36 @@ impl Sharing {
         self.partners.first().copied()
     }
 
+    /// All who could come along, and the partner first.
+    pub fn partners(&self) -> &[ActorKey] {
+        &self.partners
+    }
+
+    /// How far the fighter is with this path as a whole. [`CombatPath::state`] is what others see.
+    pub fn stage(&self) -> PathState {
+        self.stage
+    }
+
+    /// The fighter's own way, as long as nobody goes yet.
+    pub fn way(&self) -> Option<&Arc<Path>> {
+        self.way.as_ref()
+    }
+
+    /// How long the fighter's way is, and the one on which the partner comes to the fighter.
+    pub fn lengths(&self) -> [f32; 2] {
+        [self.length, self.follow_length]
+    }
+
+    /// The path to where they meet, the one of the partner that is searched for, and the one on which the partner comes.
+    pub fn parts(&self) -> [Option<PathKey>; 3] {
+        [self.meeting, self.partner_path, self.follow_path]
+    }
+
+    /// What the partner is asked to do.
+    pub fn request(&self) -> Option<RequestKey> {
+        self.request
+    }
+
     pub(super) fn has_way(&self) -> bool {
         self.way.as_ref().is_some_and(|way| !way.points.is_empty())
     }
@@ -363,11 +393,11 @@ impl CombatPath {
     /// Whether the partner is close to the fighter, to where the way begins, or to any place on it.
     fn is_close(&self, partner: ActorKey, scene: &impl Scene, settings: &PathSettings) -> bool {
         let keep = self.distance_to_keep(partner, 0.0, scene);
-        let (Some(own), Some(theirs)) = (scene.body(self.actor), scene.body(partner)) else { return false };
+        let Some(theirs) = scene.body(partner) else { return false };
         let near = settings.share.start_distance + keep;
         let is_near = |place: Vec3| (theirs.position - place).length_squared() < near * near;
         let way = self.sharing.as_ref().and_then(|sharing| sharing.way.as_ref());
-        is_near(own.position)
+        scene.distance_squared(partner, self.actor.into()) < near * near
             || way.and_then(|way| way.points.first()).is_some_and(|first| is_near(first.position))
             || way.is_some_and(|way| scene.place_near(partner, way, settings.share.start_way_distance + keep).is_some())
     }
@@ -540,7 +570,9 @@ impl CombatPath {
                 (order.request.path.start.position, order.request.path.start.place) = start;
                 order.walker.radius = order.walker.radius.max(own.walker.radius);
                 order.ignores = Some(self.actor);
+                // The partner opens the doors that the fighter can open.
                 order.keys = own.keys;
+                order.walker.closed_doors = own.walker.closed_doors;
                 order.request.longest = longest;
                 order.request.areas.add_from(&own.request.areas, area_id());
             }

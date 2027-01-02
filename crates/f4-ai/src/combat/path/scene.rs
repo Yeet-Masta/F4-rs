@@ -54,10 +54,12 @@ pub enum Moment {
     SetsOut,
     /// A frame on the way.
     Frame,
-    /// The fighter is there, or this one does not guide the path any more.
+    /// The fighter is there.
     Ends,
     /// The path failed.
     Fails,
+    /// They do not guide it any more.
+    Leaves,
 }
 
 /// All paths of fights, by key.
@@ -125,7 +127,8 @@ pub trait Mover {
     /// [`Anticipation::place`](crate::combat::questions::motion::Anticipation::place).
     fn place_later(&self, thing: ReferenceKey, seconds: f32) -> Vec3;
 
-    /// The square of the distance between somebody and a thing.
+    /// The square of the distance between somebody and a thing, or the greatest number if they are not in the same room or
+    /// world.
     fn distance_squared(&self, actor: ActorKey, thing: ReferenceKey) -> f32;
 
     /// The person that a reference is, if it is one.
@@ -159,7 +162,7 @@ pub trait Mover {
 
     /// Where an order should have begun that was [interrupted](Progress::Interrupted), if whoever had it marked its start
     /// as not used. The original has such a mark. Who sets it is not known.
-    fn unused_start(&self, order: &Order) -> Option<Vec3>;
+    fn unused_start(&self, actor: ActorKey, order: &Order) -> Option<Vec3>;
 
     /// How far somebody is with an order.
     fn progress(&self, actor: ActorKey, ticket: Ticket) -> Progress;

@@ -169,7 +169,8 @@ impl Search {
 impl AskKind {
     fn number(self) -> u32 {
         let name = match self {
-            Self::Covered => "Covered",
+            // The original does not call it like the others.
+            Self::Covered => return named("CoveredPath"),
             Self::Flight => "Flight",
             Self::FlyingAttack => "FlyingAttack",
             Self::Hover => "Hover",

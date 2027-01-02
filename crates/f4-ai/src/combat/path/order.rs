@@ -14,6 +14,9 @@ use crate::{
     movement::speed::pace::Quickness,
 };
 
+/// Stands for the position of a goal that nobody knows yet.
+pub(super) const NOWHERE: Vec3 = Vec3::MAX;
+
 /// What a path is asked for with.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Ask {
@@ -78,6 +81,20 @@ impl Ask {
     /// Nobody has to search for a way that only goes straight ahead.
     pub(super) fn is_straight(&self) -> bool {
         matches!(self, Self::Turn | Self::GoStraight)
+    }
+
+    /// Whoever moves somebody in the air keeps the first order, and only hears what is new in it.
+    pub(super) fn is_in_air(&self) -> bool {
+        match self {
+            Self::Fly | Self::AttackFromAir(_) | Self::Hover(_) | Self::Land(_) | Self::Orbit(_) => true,
+            Self::Covered
+            | Self::ToAny
+            | Self::Turn
+            | Self::Walk
+            | Self::GoStraight
+            | Self::ToCheapest(_)
+            | Self::LookFor(_) => false,
+        }
     }
 
     /// Completes an order once its destination is known.
@@ -183,7 +200,9 @@ pub struct Body {
     pub opens_doors: bool,
     /// How fast they move now.
     pub speed: f32,
-    /// Where to, as a compass direction.
+    /// Whether they sprint.
+    pub is_sprinting: bool,
+    /// Where to they move, as a compass direction.
     pub heading: f32,
     /// How quickly they get faster, slower, and around.
     pub quickness: Quickness,
@@ -199,7 +218,7 @@ impl Order {
             place: body.place,
             heading: (body.speed > settings.course.heading_speed).then_some(body.heading),
         };
-        let mut goal = Destination::new(Vec3::ZERO, navmesh::Place::Cell(None));
+        let mut goal = Destination::new(NOWHERE, navmesh::Place::Cell(None));
         goal.radius = if body.radius > 0.0 { body.radius } else { f32::MAX };
         let mut request = Request::new(f4_navigation::Request::new(start, goal));
         request.path.allowance = f4_navigation::Allowance::empty();

@@ -102,7 +102,12 @@ impl CombatPath {
     pub fn set_speed(&mut self, speed: f32, scene: &impl Scene, settings: &PathSettings) {
         if let Some(body) = scene.body(self.actor) {
             let pace = body.speeds.as_ref().map_or(0.0, |speeds| speed::pace(speeds, speed));
-            self.drive_at(pace.min(settings.paces.fast_run).max(0.0), scene, settings);
+            let pace = match pace {
+                _ if pace > settings.paces.fast_run => settings.paces.fast_run,
+                _ if pace >= 0.0 => pace,
+                _ => 0.0,
+            };
+            self.drive_at(pace, scene, settings);
         }
     }
 
@@ -113,8 +118,10 @@ impl CombatPath {
 
     /// How fast the fighter is at a pace, in game units per second. It is 0 if they are gone.
     pub fn speed_at(&self, pace: Pace, scene: &impl Scene, settings: &PathSettings) -> f32 {
-        let speeds = scene.body(self.actor).and_then(|body| body.speeds);
-        speeds.map_or(0.0, |speeds| speed::at_pace(&speeds, settings.paces.number(pace)))
+        let Some(body) = scene.body(self.actor) else { return 0.0 };
+        let Some(speeds) = &body.speeds else { return 0.0 };
+        let pace = settings.paces.number(pace);
+        if body.is_sprinting { speed::sprinting_at_pace(speeds, pace) } else { speed::at_pace(speeds, pace) }
     }
 
     /// Changes how quickly the fighter gets faster and slower, as factors for how quickly they usually do. Without a

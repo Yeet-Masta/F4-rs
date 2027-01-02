@@ -3,7 +3,7 @@
 use f4_world::{ActorKey, ReferenceKey, time::Timer};
 use glam::Vec3;
 
-use super::{CombatPath, Mover, Order, PathSettings, kind::DestinationKind, order::Searched};
+use super::{CombatPath, Mover, Order, PathSettings, kind::DestinationKind, order::{NOWHERE, Searched}};
 use crate::combat::{events::PathState, state::Place, ways::PossibleGoal};
 use crate::detection::cones::turn;
 
@@ -111,6 +111,13 @@ impl Destination {
         }
     }
 
+    /// The thing that the path leads to. One that is gone is forgotten.
+    fn thing(&mut self, mover: &impl Mover) -> Option<ReferenceKey> {
+        let target = self.target()?;
+        target.thing = target.thing.filter(|thing| mover.place(*thing).is_some());
+        target.thing
+    }
+
     /// Where the thing is that the path leads to, or will be soon. Nothing if it is no person but should be one.
     fn place_of(
         &self,
@@ -174,8 +181,8 @@ impl Destination {
         settings: &PathSettings,
         mover: &impl Mover,
     ) {
-        let thing = self.target().and_then(|target| target.thing).filter(|thing| mover.place(*thing).is_some());
-        if let Some(thing) = thing.filter(|_| state == PathState::None && mover.is_there(actor)) {
+        let is_new = state == PathState::None;
+        if let Some(thing) = self.thing(mover).filter(|_| is_new && mover.is_there(actor)) {
             let place = self.place_of(thing, actor, settings, mover);
             if let (Some(place), Some(target)) = (place, self.target()) {
                 target.near.place = place;
@@ -192,17 +199,17 @@ impl Destination {
     /// Looks at where the target is, if it is time for that.
     pub(super) fn look(&mut self, path: &Glance, settings: &PathSettings, mover: &impl Mover) -> Change {
         if let Self::Things { target, all } = self
-            && path.is_moving
+            && path.is_active
             && target.thing.is_none()
             && let Some(&(thing, radius)) = path.chosen.and_then(|number| all.get(number))
         {
-            (target.thing, target.near.radius) = (thing, radius);
-            if let Some(place) = thing.and_then(|thing| mover.place(thing)) {
-                target.near.place = place;
+            target.near.radius = radius;
+            if let Some((thing, place)) = thing.and_then(|thing| Some((thing, mover.place(thing)?))) {
+                (target.thing, target.near.place) = (Some(thing), place);
             }
         }
-        let Some(&mut Target { thing, look, .. }) = self.target().filter(|_| path.looks) else { return Change::None };
-        let Some(thing) = thing.filter(|thing| mover.place(*thing).is_some()) else { return Change::Gone };
+        let Some(&mut Target { look, .. }) = self.target().filter(|_| path.looks) else { return Change::None };
+        let Some(thing) = self.thing(mover) else { return Change::Gone };
         if !look.is_over(mover.clock()) {
             return Change::None;
         }
@@ -246,8 +253,8 @@ impl Destination {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Glance {
     pub(super) actor: ActorKey,
-    /// Whether something happens with the path at all.
-    pub(super) is_moving: bool,
+    /// Whether something happens with the path, or is about to.
+    pub(super) is_active: bool,
     /// Whether it is somebody's turn to look: they are on the way or try again, and not in the first frame of that.
     pub(super) looks: bool,
     /// Which of several goals the way leads to.
@@ -261,7 +268,7 @@ impl Glance {
         let has_just_found = matches!(before, Building | Queued) && now == Following;
         Self {
             actor: path.actor,
-            is_moving: path.is_under_way() || now == PathState::None,
+            is_active: matches!(now, PathState::None | Building | Following | Retrying),
             looks: matches!(now, Following | Retrying | Requeuing) && !has_just_found,
             chosen: path.order.as_ref().and_then(|order| order.chosen),
         }
@@ -270,7 +277,7 @@ impl Glance {
 
 /// Stands for a goal that is not there any more, so that the others keep their numbers.
 const NO_GOAL: PossibleGoal =
-    PossibleGoal { position: Vec3::ZERO, place: f4_forms::navmesh::Place::Cell(None), radius: -1.0, cost: 0.0 };
+    PossibleGoal { position: NOWHERE, place: f4_forms::navmesh::Place::Cell(None), radius: -1.0, cost: 0.0 };
 
 impl Near {
     fn goal(self, mover: &impl Mover) -> PossibleGoal {

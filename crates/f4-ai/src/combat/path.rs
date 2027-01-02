@@ -41,6 +41,7 @@ use glam::Vec3;
 
 use self::{
     destination::{Change, Glance},
+    order::NOWHERE,
     share::length,
 };
 pub use self::{
@@ -247,6 +248,16 @@ impl CombatPath {
         self.state
     }
 
+    /// What was done with it at the begin of the frame.
+    pub fn last_state(&self) -> PathState {
+        self.last_state
+    }
+
+    /// Who guides it, in the order in which they are told.
+    pub fn guides(&self) -> &[GuideKey] {
+        &self.guides
+    }
+
     /// What kind it is. One of an animation has none.
     pub fn kind(&self) -> Option<Kind> {
         let Course::Asked(ask, destination) = &self.course else { return None };
@@ -396,9 +407,8 @@ impl CombatPath {
             self.queued = Queued::Found(way);
         } else if scene.is_there(self.actor) {
             order.request.path.hazards.retain(|hazard| hazard.kind != f4_navigation::HazardKind::Blocked);
-            if let Some(search) = scene.search(self.actor, order) {
-                self.queued = Queued::Searching(search);
-            }
+            // If nobody searches, the original would go on with what the last search found, for another order.
+            self.queued = scene.search(self.actor, order).map_or(Queued::Nothing, Queued::Searching);
         }
     }
 
@@ -508,7 +518,14 @@ impl CombatPath {
 
     /// Makes another order of the old one, from where the actor is now. The path fails if they cannot go any more.
     fn renew_order(&mut self, scene: &mut impl Scene) {
-        self.ticket = None;
+        if !matches!(&self.course, Course::Asked(ask, _) if ask.is_in_air()) {
+            self.ticket = None;
+        }
+        if let Some(order) = &mut self.order {
+            order.chosen = None;
+            // The original forgets to copy it. Who goes to somebody learns it again when they restart.
+            order.request.target_height = 0.0;
+        }
         self.refresh_order(scene);
     }
 
@@ -650,7 +667,7 @@ impl CombatPath {
     /// Something came between the actor and the path. If only the place where it begins was none, it starts where the
     /// actor is now. Otherwise it fails.
     fn resume_interrupted(&mut self, scene: &mut impl Scene, settings: &PathSettings) {
-        let Some(start) = self.order.as_ref().and_then(|order| scene.unused_start(order)) else {
+        let Some(start) = self.order.as_ref().and_then(|order| scene.unused_start(self.actor, order)) else {
             return self.change_state(PathState::Failed, scene);
         };
         self.renew_order(scene);
@@ -723,7 +740,7 @@ impl CombatPath {
     /// Takes away somebody who guides the path.
     pub fn remove_guide(&mut self, guide: GuideKey, scene: &mut impl Scene) {
         self.guides.retain(|other| *other != guide);
-        scene.guide(guide, Moment::Ends, self);
+        scene.guide(guide, Moment::Leaves, self);
     }
 
     /// The first guide of a class.
@@ -761,7 +778,7 @@ impl CombatPath {
         let own = scene.current(self.actor).filter(|(ticket, _)| Some(*ticket) == self.ticket);
         let last = own.and_then(|(_, way)| way.points.last().map(|last| (last.position, None)));
         let goal = &order.request.path.goal;
-        Some(last.unwrap_or((goal.position, Some(goal.place))))
+        last.or_else(|| (goal.position != NOWHERE).then_some((goal.position, Some(goal.place))))
     }
 
     /// How long the way still is, if that is known.
