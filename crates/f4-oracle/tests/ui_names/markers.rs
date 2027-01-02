@@ -115,11 +115,17 @@ fn markers_say_the_same() {
     let mut random = Random::new(11);
     let mut heights = [0; 3];
     for round in 0..60_000u32 {
-        let settings: Settings = game.settings(round / 100);
+        // Every other group of markers has the settings as they are.
+        let group = round / 100;
+        let settings: Settings = game.settings(group * (group % 2));
         let far = [1.0, 300.0, 3_000.0, 20_000.0][random.below(4) as usize];
         let mut any = |size: f32| if random.below(12) == 0 { 0.0 } else { random.signed_unit() * size };
-        let viewer = Viewer { position: Vec3::new(any(5_000.0), any(5_000.0), any(900.0)), north: any(3.0) };
-        let position = viewer.position + Vec3::new(any(far), any(far), any(far.min(2_000.0)));
+        let mut viewer = Viewer { position: Vec3::new(any(5_000.0), any(5_000.0), any(900.0)), north: any(3.0) };
+        let mut position = viewer.position + Vec3::new(any(far), any(far), any(far.min(2_000.0)));
+        if round % 8 == 0 {
+            // Exactly as far away as it takes for the height not to matter any more.
+            (viewer.position, position) = (Vec3::ZERO, Vec3::new(6_000.0, 0.0, 8_000.0));
+        }
         let target = Target {
             reference: ReferenceKey::default(),
             position,

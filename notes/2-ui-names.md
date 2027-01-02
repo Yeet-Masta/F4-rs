@@ -43,7 +43,8 @@ All C1, in `crates/f4-oracle/tests/ui_names/`, profiles `exe` and `plugins`. 16 
 
 The player, the Pip-Boy and the list of open menus are memory with the few values that the handlers read, and what the handlers call is replaced. So this proves the decisions, and not what is done afterwards.
 
-PLANTS
+**Planted errors:** 55 in all files. 54 were caught at once. One was missed, `>` for `>=` at the distance from which the height of a quest does not matter; the test has markers at exactly that distance now and finds it.
+The comparisons themselves found one mistake of the first version: sizes and transparency that are no number.
 
 ## What is easy to get wrong
 
@@ -76,7 +77,32 @@ Found and **not** fixed, as it is about how the game feels:
 
 ## Ledger
 
-LEDGERTEXT
+349 rows, marked with one list, `cargo xtask mark -`: 332 `ported`, 10 `generated`, 7 `dropped`. One of them, `BSInputEventUser::HandleInputEvent` 0x1409f5280, lies in `BuildABot`, and one, `MenuCursor::ShouldHandleEvent` 0x142113e50, was left to this task by `2-ui-stack`. The lines have this form:
+
+```text
+ported	f4_ui::controls::Keys::open_menu crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same	0x1412ab100
+ported	f4_ui::names::Named::text crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names	0x14204a830 0x14204a890 …
+dropped	all handlers of keys are functions of f4_ui::controls::Keys	0x1412a8010 0x1412a80f0 0x1412a8630
+generated	f4_ui::controls::Keys	0x1412a7af0 0x1412a7b90 0x1412a9c00 0x1412aa100
+```
+
+One is `untested`: `StartMenuBase::UpdateRemapMode`, which only hands on the events of a frame.
+
+**40 rows stay open**, as what they need is not here:
+
+| Rows | Who should take them |
+|---|---|
+| `ObjectiveData`, `ShowHUDMessageEvent`, `ThrottleMessageData` (4) | What the HUD tells (11), with its queue. `News` has heading, sound and pause |
+| `StartMenuBase::SaveControls` | Pause and settings (5): write `Controls::custom` to its file, call `onSettingsSaved` |
+| `UIUtils`: sounds of menus and of the Pip-Boy (4) | The first slice with sound in menus |
+| `UIUtils::GetHUDTextForCommandOnTarget` | What one looks at (13): it asks about furniture, doors, locks and owners |
+| `UIUtils::SetText` | `hud-frame` (9), which uses it most |
+| `UIUtils::KillScreenEffects` | The player's effects on the picture |
+| `UIUtils::GetEffectHPGain`, `GetPlayerHPGain` (2) | Meters (10) or items (15) |
+| The mouse on a screen in space: `PickScreen`, `GetMouseScreenPos`, `GetRefractionOffset`, `SetScreenGeometry`, start-up code of their variables (7) | The frame of the Pip-Boy (17) |
+| What can be changed at a workbench: `HasNullMods`, `PlayerHasWeapons`, `ReferenceHasArmor`, `ShouldShowModSlot` and their functions (12) | Workbenches (27, 28). `Workbench::when_used` takes the answer |
+| Choosing a robot (3) | Building robots (31) |
+| The seven attributes of `UIUtils`, kept as pointers (4) | Whoever needs them: `ActorValue` is known here |
 
 ## What was not tested
 
