@@ -29,7 +29,7 @@ fn anywhere(text: &str) -> Option<String> {
     (!text.is_empty()).then(|| format!("{}{text}{}", star(first), star(last)))
 }
 
-fn fits(name: &str, pattern: Option<&String>) -> bool {
+fn fits(name: &str, pattern: Option<&str>) -> bool {
     pattern.is_none_or(|pattern| wildcard::matches(name, pattern))
 }
 
@@ -41,8 +41,8 @@ pub fn variables_on(scripts: &mut dyn ScriptHost, handle: Handle, wanted: &str, 
     let mut has_found = false;
     for object in scripts.machine().objects_on(handle).to_vec() {
         let Some(class) = scripts.machine().class_of(object) else { continue };
-        if fits(&class, wanted.scripts.as_ref()) {
-            let (found, about) = object_lines(scripts, object, class, wanted.variables.as_ref());
+        if fits(&class, wanted.scripts.as_deref()) {
+            let (found, about) = object_lines(scripts, object, class, wanted.variables.as_deref());
             lines.extend(about);
             has_found |= found;
         }
@@ -87,7 +87,7 @@ fn object_lines(
     scripts: &mut dyn ScriptHost,
     object: ObjectId,
     class: Name,
-    wanted: Option<&String>,
+    wanted: Option<&str>,
 ) -> (bool, Vec<String>) {
     let family = family(scripts, class);
     let scripts = &*scripts;
@@ -128,7 +128,7 @@ fn object_lines(
 fn property_lines(
     scripts: &dyn ScriptHost,
     family: &[Name],
-    wanted: Option<&String>,
+    wanted: Option<&str>,
     variables: &mut BTreeMap<String, (Name, Shown)>,
 ) -> Vec<String> {
     let machine = scripts.machine();

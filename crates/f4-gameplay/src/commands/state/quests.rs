@@ -1,5 +1,7 @@
 //! Commands about quests.
 
+use std::collections::HashSet;
+
 use f4_forms::{
     FormId, Forms,
     alias::{Alias, AliasKind},
@@ -177,17 +179,15 @@ pub(super) fn show_log(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
 
 fn entries_of(game: &mut Running<'_>, wants_completed: bool) -> Option<()> {
     let quests = &*game.lent.quests.as_ref()?.quests;
-    let (mut seen, mut entries) = (Vec::new(), Vec::new());
+    let (mut seen, mut entries) = (HashSet::new(), Vec::new());
     for entry in quests.journal.entries() {
         let is_completed = quests.get(entry.quest).is_some_and(|quest| quest.flags.contains(QuestFlags::COMPLETED));
         if is_completed != wants_completed {
             continue;
         }
         // This looks as if the original wanted only the newest entry of each quest. It shows all but that one.
-        if seen.contains(&entry.quest) {
+        if !seen.insert(entry.quest) {
             entries.push(entry);
-        } else {
-            seen.push(entry.quest);
         }
     }
     let lines = entry_lines(&game.engine.forms, entries.into_iter().rev());

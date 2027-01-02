@@ -69,13 +69,14 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "ForceEnablePlayerControls" => controls::force(game, call),
         "ResetForceEnabledPlayerControls" => controls::end_force(game),
         "ResetInputEnableLayer" => controls::reset_layer(game, call),
-        "SetSSRBlendingPower" => set_reflections(game, call, "fSSLRBlendingPower", "Blending"),
+        "SetSSRBlendingPower" => set_reflections(game, call, "fSSLRBlendingPower", "Blending", 4),
         "SetSSRVerticalAlignmentPower" => {
-            set_reflections(game, call, "fSSLRVerticalAlignmentPower", "Vertical Alignment")
+            set_reflections(game, call, "fSSLRVerticalAlignmentPower", "Vertical Alignment", 4)
         }
-        "SetSSRVerticalBlurPower" => set_reflections(game, call, "fSSLRVerticalBlurPower", "Vertical Blur"),
+        // The original shows more digits of this one.
+        "SetSSRVerticalBlurPower" => set_reflections(game, call, "fSSLRVerticalBlurPower", "Vertical Blur", 6),
         "SetSSRVerticalStretchingPower" => {
-            set_reflections(game, call, "fSSLRVerticalStretchingPower", "Vertical Stretching")
+            set_reflections(game, call, "fSSLRVerticalStretchingPower", "Vertical Stretching", 4)
         }
         "SetConsoleOuputFile" => {
             say_output_file(game, call);
@@ -161,15 +162,13 @@ fn show_linked_locations(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> 
     Some(())
 }
 
-/// Changes a setting for how things are reflected by what is on the screen.
-fn set_reflections(game: &mut Running<'_>, call: &Call<'_>, setting: &str, what: &str) -> Option<()> {
+/// Changes a setting for how things are reflected by what is on the screen, and shows it with so many digits.
+fn set_reflections(game: &mut Running<'_>, call: &Call<'_>, setting: &str, what: &str, digits: usize) -> Option<()> {
     let Some(&Argument::Number(power)) = call.arguments.first() else { return Some(()) };
     let answer = game.files.set_ini_setting(&format!("{setting}:SSLR"), &power.to_string());
     if answer.iter().any(|line| line.ends_with("NOT FOUND")) {
         return None;
     }
-    // The original shows more digits of this one.
-    let digits = if what == "Vertical Blur" { 6 } else { 4 };
     say(game, &format!("Setting SSR {what} Power to {power:.digits$}"))
 }
 
