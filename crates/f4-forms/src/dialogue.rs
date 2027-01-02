@@ -135,7 +135,7 @@ impl FormType for Topic {
         }
     }
 
-    fn link(&mut self, forms: &Forms) {
+    fn link(&mut self, _: &Forms) {
         // Topics for occasions that the game knows need no label.
         if self.occasion != Self::CUSTOM {
             self.occasion_label = None;

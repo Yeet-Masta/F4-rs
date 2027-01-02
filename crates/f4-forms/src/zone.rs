@@ -20,7 +20,7 @@ pub struct EncounterZone {
     /// Bits that say how it works. What they mean is not known yet.
     pub flags: u8,
     /// The highest level of the enemies. 0 if there is none.
-    pub highest_level: i8,
+    pub highest_level: u8,
 }
 
 impl FormType for EncounterZone {

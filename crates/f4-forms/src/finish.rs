@@ -17,6 +17,7 @@ use crate::{
     item::MiscItem,
     keyword::{Keyword, KeywordKind},
     magic::{Enchantment, Ingestible, Ingredient, Spell},
+    scene::{Scene, SceneActor},
     sound::Sound,
 };
 
@@ -131,6 +132,22 @@ impl Forms {
         self.copy_base_armor();
         self.price_scrap();
         self.take_from_groups();
+        self.let_player_talk();
+    }
+
+    /// Lets scenes go on in which the player chooses what to say, whatever their actors say. Templates decide that.
+    fn let_player_talk(&mut self) {
+        let scenes: HashMap<FormId, _> =
+            self.scenes.iter().map(|scene| (scene.id, (scene.data.template, scene.data.flags))).collect();
+        self.scenes.change(|scene| {
+            let of = |template: Option<Link<Scene>>| template.and_then(|template| scenes.get(&template.id));
+            let templates = std::iter::successors(scenes.get(&scene.id), |(template, _)| of(*template));
+            // Templates that lead back to each other would keep the original busy forever.
+            let first = templates.take(scenes.len()).last();
+            if first.is_some_and(|(_, flags)| flags & Scene::PLAYER_TALKS != 0) {
+                scene.data.keep_going(SceneActor::DIALOGUE);
+            }
+        });
     }
 
     /// Leaves out parts that come with parts of heads, but are none of those or are for the other sex.

@@ -12,7 +12,7 @@ use crate::{
     conditions::{conditions, same_conditions},
     field, in_map,
     labels::{make_labels, same_keywords},
-    raw, raw_all, stages,
+    linked, raw, raw_all, stages,
 };
 
 pub const SPECIAL: Special = Special::NONE;
@@ -30,7 +30,12 @@ fn same_scene(ours: &Form<Scene>, theirs: &GameForm) {
         assert_eq!((raw(ours.quest), raw(ours.template)), theirs.get(0xa8));
         assert_eq!(ours.flags, theirs.get::<u32>(0xb8));
         same_conditions(&ours.conditions, &conditions(theirs, 0xc0));
-        let actors = [0x48, 0x60, 0x78].map(|place| theirs.array::<u32>(place));
+        let mut actors = [0x48, 0x60, 0x78].map(|place| theirs.array::<u32>(place));
+        if linked::is_linked() {
+            // The game only takes the numbers of unknown actors out. It asks for the bits by their places.
+            let count = actors[0].len();
+            actors.iter_mut().for_each(|actors| actors.truncate(count));
+        }
         let ours_of = |part: fn(&SceneActor) -> u32| ours.actors.iter().map(part).collect::<Vec<_>>();
         assert_eq!(
             [ours_of(|actor| actor.alias), ours_of(|actor| actor.flags), ours_of(|actor| actor.progression)],

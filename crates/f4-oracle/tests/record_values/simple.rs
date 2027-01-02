@@ -192,7 +192,7 @@ fn small_records_mean_the_same() {
     let same_zone = |ours: &Form<EncounterZone>, theirs: &GameForm| unsafe {
         let EncounterZone { owner, location, owner_rank, least_level, flags, highest_level } = &ours.data;
         assert_eq!([raw(*owner), raw(*location)], theirs.get::<[u64; 2]>(0x20));
-        let bytes = [owner_rank.cast_unsigned(), *least_level, *flags, highest_level.cast_unsigned()];
+        let bytes = [owner_rank.cast_unsigned(), *least_level, *flags, *highest_level];
         assert_eq!(bytes, theirs.get::<[u8; 4]>(0x30));
     };
     compare::<EncounterZone>(&[], &[], true, same_zone);

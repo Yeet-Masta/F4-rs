@@ -18,8 +18,10 @@ use f4_forms::{
     answer::Answer,
     dialogue::Topic,
     keyword::{Action, Keyword, LocationRefType},
+    list::FormList,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     music::MusicTrack,
+    person::Person,
     quest::Quest,
     race::Race,
     scene::Scene,
@@ -376,7 +378,7 @@ struct Replaced(Vec<(usize, [u8; 12])>);
 
 impl Replaced {
     /// Lets the game find [`GAME_FORMS`], and notes the memory that it asks for. Other tests in the process have their own.
-    fn new(game: &mut Game) -> Self {
+    fn new(game: &mut Game, tested: Tag) -> Self {
         extern "win64" fn form_of_number(number: u32) -> usize {
             GAME_FORMS.with_borrow(|forms| forms.addresses.get(&number).copied()).unwrap_or(0)
         }
@@ -423,8 +425,14 @@ impl Replaced {
         extern "win64" fn is_in_no_list() -> i32 {
             -1
         }
+        extern "win64" fn event(_: *const c_void, event: u32) -> u32 {
+            event
+        }
+        extern "win64" fn event_member(_: *const c_void, _: u32, member: u32) -> u32 {
+            member
+        }
 
-        let functions: [(usize, *const c_void); 15] = [
+        let mut functions: Vec<(usize, *const c_void)> = vec![
             // `TESForm::GetFormByNumericID`, and `TESFile::AdjustFormIDFileIndex`, which gets no built-in numbers.
             (0x1_4015_2c90, form_of_number as *const c_void),
             (0x1_4013_1fa0, to_running_number as *const c_void),
@@ -447,9 +455,18 @@ impl Replaced {
             (0x1_405a_a220, nothing as *const c_void),
             (0x1_401e_21a0, is_in_no_list as *const c_void),
             (0x1_404a_1f20, nothing as *const c_void),
+            // `BGSSaveLoadGame::AddChange`: the saved game here only has its flags.
+            (0x1_40cd_cee0, no as *const c_void),
         ];
+        if tested == Scene::TAG {
+            // `BGSStoryEventManager::GetEventIndex` and `GetEventMemberIndex`. There are no events, so they keep their
+            // letters. Conditions of other forms would look for the events themselves.
+            functions.push((0x1_407e_d270, event as *const c_void));
+            functions.push((0x1_407e_d300, event_member as *const c_void));
+        }
         Self(
             functions
+                .into_iter()
                 .map(|(address, function)| {
                     // SAFETY: the code of the game can be read, and the signatures are those of the originals.
                     unsafe {
@@ -458,7 +475,7 @@ impl Replaced {
                         (address, start)
                     }
                 })
-                .to_vec(),
+                .collect(),
         )
     }
 }
@@ -525,7 +542,8 @@ fn load(game: &Game, id: FormId, tested: Tag) {
     unsafe {
         let flags = (form.address + FLAGS) as *mut u32;
         ((form.address + NUMBER) as *mut u32).write(id.0);
-        if *tag == tested || READ.contains(tag) {
+        let is_list_of_person = tested == Person::TAG && *tag == FormList::TAG;
+        if *tag == tested || READ.contains(tag) || is_list_of_person {
             *flags |= IS_TEMPORARY;
             let mut record = Record::new(*tag, id.0, raw.version, &raw.data);
             record.flags = raw.flags;
@@ -609,7 +627,7 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
         .map(|(id, _)| *id)
         .collect();
     let mut game = game();
-    let replaced = Replaced::new(&mut game);
+    let replaced = Replaced::new(&mut game, T::TAG);
     let actor_values = game.actor_values();
     GAME_FORMS.with_borrow_mut(|forms| {
         // Those of the last type are empty where this one needs their contents.
@@ -639,6 +657,13 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     let sounds = needed.iter().filter(|id| linked.forms.type_of(**id) == Some(PlacedSound::TAG));
     let behind_sounds: Vec<_> = sounds.filter_map(linked_by).flatten().collect();
     needed.extend(behind_sounds);
+    // People look into their lists of packages.
+    let lists: Vec<FormId> =
+        needed.iter().filter(|id| linked.forms.type_of(**id) == Some(FormList::TAG)).copied().collect();
+    if T::TAG == Person::TAG {
+        let in_lists: Vec<_> = lists.iter().filter_map(linked_by).flatten().collect();
+        needed.extend(in_lists);
+    }
     needed.insert(USUAL_IMAGE_SPACE);
     // The game looks for some while it reads others, so those of the type come last.
     needed.retain(|id| linked.forms.type_of(*id) != Some(T::TAG));
@@ -675,6 +700,9 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
             // SAFETY: the signature is that of the original.
             unsafe { game.function::<unsafe extern "win64" fn(usize)>(MAKE_TABLES)(address(&id)) };
         }
+    }
+    if T::TAG == Person::TAG {
+        lists.iter().filter(|id| !linked.odd.contains(id)).for_each(link);
     }
     ids.iter().for_each(link);
     // SAFETY: as above.

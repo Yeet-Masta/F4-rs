@@ -175,6 +175,9 @@ macro_rules! forms {
             $($(#[$doc])* pub $table: Table<$type>,)*
             /// The settings that plugins change.
             pub settings: GameSettings,
+            /// The locations of squares of land in worlds, by their places as x and y. If records say something else
+            /// about one, the last record counts, whichever location it is about.
+            pub squares: HashMap<(Link<World>, [i16; 2]), Link<WorldLocation>>,
             /// What the game ignores in the plugins.
             pub problems: Vec<Problem>,
             types: HashMap<FormId, Tag>,
@@ -187,6 +190,7 @@ macro_rules! forms {
                 let mut forms = Self {
                     $($table: Table::default(),)*
                     settings: GameSettings::default(),
+                    squares: HashMap::new(),
                     problems: Vec::new(),
                     types: HashMap::new(),
                     names: HashMap::new(),
@@ -527,6 +531,12 @@ impl Forms {
                         self.place_answer(id, old_topic, topic);
                     }
                 }
+                Item::Record(record) if record.tag == WorldLocation::TAG => {
+                    let id = origin.plugin.form_id(record.id);
+                    let known = self.locations.get(id).map_or(0, |old| old.data.cells.len());
+                    self.read_record(&record, origin)?;
+                    self.place_location(id, known);
+                }
                 Item::Record(record) => {
                     self.read_record(&record, origin)?;
                     if let Owner::World(world) = owner
@@ -563,6 +573,21 @@ impl Forms {
         }
         if let Some(topic) = self.topics.get_mut(topic) {
             topic.data.place(Link::new(id), place);
+        }
+    }
+
+    /// Gives a location that was just read the squares of land that its record says, which are behind the `known` ones.
+    fn place_location(&mut self, id: FormId, known: usize) {
+        let Some(location) = self.locations.get(id) else { return };
+        for change in location.data.cells.iter().skip(known) {
+            let Some(world) = change.world.map(|world| Link::new(world.id)) else { continue };
+            for &square in &change.cells {
+                if change.do_belong {
+                    self.squares.insert((world, square), Link::new(id));
+                } else {
+                    self.squares.remove(&(world, square));
+                }
+            }
         }
     }
 

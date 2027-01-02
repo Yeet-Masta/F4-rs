@@ -378,7 +378,7 @@ fn found<T>(link: Link<T>) -> u32 {
 unsafe fn number_at(address: usize) -> u32 {
     // In the second part of [`compare`], numbers are there instead of addresses.
     if linked::is_linked() {
-        address as u32
+        linked::number_of(address as u64) as u32
     } else {
         // SAFETY: the caller vouches for it, and all forms have their number there.
         unsafe { GameForm { address }.get(0x14) }

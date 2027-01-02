@@ -5,6 +5,7 @@ use f4_formats::plugin::Tag;
 use crate::{
     Any, FormType, Forms, Link,
     activator::Furniture,
+    activator::Terminal,
     class::{Class, Properties},
     color::ColorForm,
     combat::CombatStyle,
@@ -17,6 +18,7 @@ use crate::{
     item::Contents,
     keyword::KeywordKind,
     keyword::{Keyword, Keywords},
+    leveled::LeveledCharacter,
     leveled::LeveledItem,
     leveled::LeveledSpell,
     list::FormList,
@@ -172,7 +174,7 @@ pub struct Behavior {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SpecialPackages {
     /// What the person does if nothing else fits.
-    pub default: Option<Link<Package>>,
+    pub default: Option<Link<FormList>>,
     /// If the person watches a fight.
     pub spectator: Option<Link<FormList>>,
     /// If the person sees a dead body.
@@ -185,6 +187,33 @@ pub struct SpecialPackages {
     pub follower_order: Option<Link<FormList>>,
     /// In an elevator.
     pub elevator: Option<Link<FormList>>,
+}
+
+impl SpecialPackages {
+    /// Takes lists away in which there is nothing, or something else than packages.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        let Self { default: _, spectator, sees_body, guard_warns, enters_combat, follower_order, elevator } = self;
+        for list in [spectator, sees_body, guard_warns, enters_combat, follower_order, elevator] {
+            let is_package = |form: &Option<Link<Any>>| {
+                form.is_none_or(|form| forms.type_of(form.id).is_none_or(|tag| tag == Package::TAG))
+            };
+            *list = list.filter(|&list| {
+                forms
+                    .get(list)
+                    .is_some_and(|list| !list.data.forms.is_empty() && list.data.forms.iter().all(is_package))
+            });
+        }
+    }
+}
+
+impl Templates {
+    /// Takes links away that lead to nobody.
+    fn link(&mut self, forms: &Forms) {
+        let Self { base, parts, legendary_chance: _, legendary } = self;
+        for template in [base, legendary].into_iter().chain(parts.iter_mut().flatten()) {
+            forms.only(template, &[Person::TAG, LeveledCharacter::TAG]);
+        }
+    }
 }
 
 /// Attacks of a person or a race.
@@ -793,6 +822,11 @@ impl FormType for Person {
         self.perks.retain(|&(perk, _)| perk.is_some_and(|perk| forms.has(perk)));
         self.contents.link(forms);
         forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
+        // The original has two lists: spells come first.
         forms.keep_types(&mut self.spells, &[Spell::TAG, LeveledSpell::TAG]);
+        self.spells.sort_by_key(|spell| spell.is_some_and(|spell| forms.type_of(spell.id) == Some(LeveledSpell::TAG)));
+        self.templates.link(forms);
+        self.special_packages.link(forms);
+        forms.only(&mut self.terminal, &[Terminal::TAG]);
     }
 }

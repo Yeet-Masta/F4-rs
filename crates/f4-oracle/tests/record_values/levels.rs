@@ -22,7 +22,6 @@ use f4_oracle::{
 };
 
 use crate::{
-    compare,
     draws::{LEVELS, with_player},
     each_record, field,
     labels::make_labels,
