@@ -1,6 +1,6 @@
 # 2-one-frame: one frame, and what waits for the main thread (slices 37 and 38)
 
-No new dependency. Built on `claude/2-train12`, which was not in `main` yet. Nothing outside of `crates/f4-game/src/stage.rs`, the test, this note and the ledger changed.
+No new dependency. Built on `main` with group 12. Nothing outside of `crates/f4-game/src/stage.rs`, the test, this note and the ledger changed.
 
 ## Result
 
@@ -103,7 +103,7 @@ So a kind never overtakes another one, and nobody can tell an order of ours from
 | The arm with the Pip-Boy; a camera that is animated | 101, 102; 130 | `f4_ui::pipboy::arm::Arm`; `camera::changes::Camera::start_animation` |
 | Damage | 7 | `f4_ai::life::harm` for actors, and nobody for things |
 | A greeting, a fight that begins | 96, 97 | `dialogue::chooser` and `crime::law` have parts of it |
-| A model goes into or out of the scene, its collision, its layers and its mass | 3 to 5, 16, 17, 22, 31 to 35, 40, 41, 44, 51, 71, 88, 134 | `Cells` and the `Change`s that `Solids` and the viewer follow; for a single thing nobody |
+| A model goes into or out of the scene, its collision, its layers and its mass | 3 to 5, 16, 17, 21, 22, 31 to 35, 40, 41, 44, 51, 71, 88, 134 | `Cells` and the `Change`s that `Solids` and the viewer follow; for a single thing nobody |
 | Where things and actors stand, whether they are there | 27, 29, 30, 74, 76, 136 | `Cells::move_to`, `f4_world::enabling`, with `2-commands-world` |
 | Open and close, and what is in the way then | 23, 24, 26, 132 | `f4_world::door`, `f4_navigation`; nobody joins them |
 | Weapons, light and ammunition on a body; what is worn | 18 to 20, 46 to 48, 64, 91, 133 | Nobody: bodies |

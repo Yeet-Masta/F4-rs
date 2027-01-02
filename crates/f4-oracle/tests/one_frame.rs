@@ -1,5 +1,5 @@
-//! What the game does in a frame and in which order, compared with the stages of ours. Also what becomes of work that it
-//! puts off, and of things that it deletes.
+//! What the game does in a frame and in which order, compared with the stages of ours. Also the order of work that it
+//! puts off.
 //!
 //! The game's own functions build the lists of jobs and go through them, and through what the main thread does. What
 //! they call is replaced: it only notes down that it was called. Jobs come one after the other here, in the order of
