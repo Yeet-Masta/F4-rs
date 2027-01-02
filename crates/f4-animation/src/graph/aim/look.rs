@@ -848,3 +848,141 @@ fn turn_in_model(pose: &mut MovingPose, bone: usize, turn: Quat) {
     let place = pose.in_model(bone);
     pose.set_in_model(bone, Placement { rotation: turn * place.rotation, ..place }, Children::Follow);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{super::tests::*, *};
+
+    const QUICK: Gains = Gains { gain: 1.0, lead_in: 1.0 };
+    const OUT_OF_REACH: LocalEvent = LocalEvent(1);
+
+    /// A bone that looks ahead, and may turn by 30 degrees to each side.
+    fn looking(bone: i16) -> LookingBone {
+        LookingBone {
+            bone,
+            is_on: true,
+            forward: Vec4::Y,
+            up: Vec4::Z,
+            has_axes: false,
+            axes: [1, 2],
+            cone: 30.0,
+            sides: Sides { left: 30.0, right: 30.0, up: 30.0, down: 30.0 },
+            on: QUICK,
+            off: QUICK,
+            turns_about_own_axis: false,
+            frame: Frame::default(),
+            looks: Vec3::Y,
+            turn: Quat::IDENTITY,
+            gain: 0.0,
+            rest: Start::default(),
+            captured: Start::default(),
+            start: Start::default(),
+        }
+    }
+
+    /// The upper two bones of a spine.
+    fn look(has_sides: bool) -> Look {
+        let mut look = Look {
+            is_added: false,
+            has_absolute_limits: false,
+            wants: Wants::Seen,
+            is_on: [true; 2],
+            stays_level: false,
+            root: looking(1),
+            bones: Box::new([looking(2), looking(3)]),
+            eyes: Box::default(),
+            has_sides,
+            tolerance: 0.0,
+            goes_on: false,
+            on: QUICK,
+            off: QUICK,
+            has_gains_for_bones: false,
+            rest_gain: 1.0,
+            release: None,
+            out_of_reach: Signal { event: Some(OUT_OF_REACH), payload: None },
+            snap: None,
+            given: Vec4::ZERO,
+            fixed: Vec3::ZERO,
+            is_outside: false,
+            was_outside: false,
+            target: None,
+            is_moving: false,
+            seconds: 0.0,
+            fits: false,
+            is_captured: false,
+            rest_part: 1.0,
+            snaps: false,
+        };
+        look.activate(&spine());
+        look
+    }
+
+    /// The direction of the head after a step, and whether the target has just gone out of reach.
+    fn step(look: &mut Look, target: Option<Vec3>) -> (Vec3, bool) {
+        let skeleton = spine();
+        look.update(1.0 / 30.0, &Around { look: target, ..Around::default() });
+        let mut output = at_rest(&skeleton);
+        let event = look.modify(&mut output, &skeleton);
+        (looks(&output, &skeleton, 3), event.is_some_and(|event| event.event == Some(OUT_OF_REACH)))
+    }
+
+    /// Something so far away that the height of the head does not matter.
+    fn aside(degrees: f32) -> Vec3 {
+        Quat::from_rotation_z(degrees.to_radians()) * Vec3::Y * 1e5
+    }
+
+    #[test]
+    fn a_head_looks_at_what_is_within_reach() {
+        for has_sides in [false, true] {
+            let mut look = look(has_sides);
+            let (direction, _) = step(&mut look, Some(aside(50.0)));
+            assert!(direction.abs_diff_eq(aside(50.0) / 1e5, 1e-3), "{has_sides}: {direction}");
+            assert_eq!(step(&mut look, None).0, Vec3::Y);
+        }
+    }
+
+    #[test]
+    fn a_head_gives_up_what_is_behind_it() {
+        for has_sides in [false, true] {
+            let mut look = look(has_sides);
+            step(&mut look, Some(aside(50.0)));
+            let (direction, is_out_of_reach) = step(&mut look, Some(aside(70.0)));
+            assert!(is_out_of_reach && direction.abs_diff_eq(Vec3::Y, 1e-3), "{has_sides}: {direction}");
+            // It says so once.
+            assert!(!step(&mut look, Some(aside(70.0))).1);
+            // Otherwise it turns as far as it can: 30 degrees with each of the two bones.
+            look.goes_on = true;
+            let (direction, _) = step(&mut look, Some(aside(70.0)));
+            assert!(direction.abs_diff_eq(aside(60.0) / 1e5, 1e-3), "{has_sides}: {direction}");
+        }
+    }
+
+    #[test]
+    fn both_switches_have_to_be_on() {
+        for switches in [[true, false], [false, true]] {
+            let mut look = Look { is_on: switches, ..look(true) };
+            assert_eq!(step(&mut look, Some(aside(20.0))).0, Vec3::Y);
+        }
+    }
+
+    #[test]
+    fn a_head_turns_slowly() {
+        let mut look = Look { on: Gains { gain: 0.5, lead_in: 1.0 }, ..look(true) };
+        let angles: Vec<f32> =
+            (0..20).map(|_| step(&mut look, Some(aside(40.0))).0.dot(Vec3::Y).acos().to_degrees()).collect();
+        assert!(angles[0] > 15.0 && angles[0] < 25.0 && angles.is_sorted(), "{angles:?}");
+        assert!((angles[19] - 40.0).abs() < 0.3, "{angles:?}");
+    }
+
+    #[test]
+    fn a_turn_can_be_added_to_what_plays() {
+        let skeleton = spine();
+        let mut look = Look { is_added: true, ..look(true) };
+        look.update(1.0 / 30.0, &Around { look: Some(aside(20.0)), ..Around::default() });
+        let mut output = at_rest(&skeleton);
+        output.pose.bones[0].rotation = Quat::from_rotation_z(0.5);
+        look.modify(&mut output, &skeleton);
+        let expected = Quat::from_rotation_z(0.5 + 20.0_f32.to_radians()) * Vec3::Y;
+        assert!(looks(&output, &skeleton, 3).abs_diff_eq(expected, 1e-3));
+    }
+}

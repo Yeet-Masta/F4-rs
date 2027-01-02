@@ -69,8 +69,8 @@ const GAINS: [(&str, Gain); 12] = [
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HandControls {
     /// Which hand of the character it is.
-    hand: usize,
-    is_on: bool,
+    pub hand: usize,
+    pub is_on: bool,
     pub target: Grip,
     /// How much of the way it goes there.
     pub part: f32,
@@ -128,6 +128,14 @@ impl FootControls {
             *begins = number.is_nan() || number >= LEAST;
         }
         Ok(controls)
+    }
+
+    /// With these gains. All others are 0.
+    #[cfg(test)]
+    pub fn of(gains: &[(Gain, f32)]) -> Self {
+        let mut controls = Self { gains: [0.0; GAINS.len()], begins: [true; 8] };
+        gains.iter().for_each(|(gain, number)| controls.gains[*gain as usize] = *number);
+        controls
     }
 
     pub fn gain(&self, gain: Gain) -> f32 {
@@ -256,4 +264,65 @@ impl Controls {
 pub fn gain_in(gain: f32, seconds: f32) -> f32 {
     const STEPS_PER_SECOND: f32 = 30.0;
     limit(1.0 - (1.0 - gain).powf(seconds * STEPS_PER_SECOND), 0.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn feet(weight: f32, gain: f32) -> Controls {
+        let feet = FootControls { gains: [gain; GAINS.len()], begins: [true; 8] };
+        Controls { feet: Some((weight, feet)), ..Controls::default() }
+    }
+
+    fn hand(target: Grip, part: f32) -> Controls {
+        let hand = HandControls { hand: 1, is_on: true, target, part, fade_in: 0.0, fade_out: 0.0 };
+        let mut controls = Controls::default();
+        controls.take_hands(&[hand, HandControls { hand: 2, is_on: false, ..hand }]);
+        controls
+    }
+
+    #[test]
+    fn gains_are_a_mean_and_weights_are_a_sum() {
+        let (one, other) = (feet(1.0, 0.2), feet(1.0, 0.6));
+        let nothing = Controls::default();
+        let mixed = Controls::mix([Part(&one, 0.25), Part(&other, 0.25), Part(&nothing, 0.5)].into_iter(), false);
+        let (weight, feet) = mixed.feet.unwrap();
+        assert!((weight - 0.5).abs() < 1e-6 && (feet.gain(Gain::Align) - 0.4).abs() < 1e-6, "{weight} {feet:?}");
+        assert_eq!(Controls::mix([Part(&one, 0.0)].into_iter(), false).feet, None);
+    }
+
+    #[test]
+    fn of_layers_each_only_gets_what_is_left() {
+        let (one, other) = (feet(1.0, 1.0), feet(1.0, 0.0));
+        let mixed = Controls::mix([Part(&one, 0.75), Part(&other, 1.0)].into_iter(), true);
+        let (weight, feet) = mixed.feet.unwrap();
+        assert_eq!((weight, feet.gain(Gain::Hip)), (1.0, 0.75));
+    }
+
+    #[test]
+    fn a_hand_holds_what_comes_last() {
+        let (one, other) = (hand(Grip::Bone(4), 0.5), hand(Grip::Character, 1.0));
+        let mixed = Controls::mix([Part(&one, 0.5), Part(&other, 0.5)].into_iter(), false);
+        let (weight, held) = mixed.hands[1].unwrap();
+        assert_eq!((weight, held.target, held.part), (1.0, Grip::Character, 1.0));
+        // One that is turned off says nothing.
+        assert_eq!(mixed.hands[2], None);
+        assert_eq!([-1, 3].map(Grip::on), [Grip::Character, Grip::Bone(3)]);
+    }
+
+    #[test]
+    fn gains_do_not_depend_on_the_frame_rate() {
+        let twice = 1.0 - (1.0 - gain_in(0.3, 1.0 / 60.0)).powi(2);
+        assert!((gain_in(0.3, 1.0 / 30.0) - 0.3).abs() < 1e-6 && (twice - 0.3).abs() < 1e-6);
+        assert_eq!([gain_in(1.0, 0.1), gain_in(0.5, 0.0)], [1.0, 0.0]);
+    }
+
+    #[test]
+    fn paths_in_files_name_a_hand_and_a_number() {
+        assert_eq!(HandSetting::find("hands:2/controlData/targetHandle"), Some((2, HandSetting::Target)));
+        assert_eq!(HandSetting::find("hands:x/enable"), None);
+        assert_eq!(Gain::find("controlData/gains/footLockingGain"), Some(Gain::Holding));
+        assert_eq!(Gain::find("footLockingGain"), None);
+    }
 }

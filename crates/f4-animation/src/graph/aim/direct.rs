@@ -420,3 +420,124 @@ fn wrap(number: &mut f32, low: f32, high: f32) {
         *number = rest + high;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        super::{Around, tests::*},
+        *,
+    };
+
+    const QUICK: Gains = Gains { gain: 1.0, lead_in: 1.0 };
+    const RELEASE: LocalEvent = LocalEvent(5);
+
+    /// The two bones in the middle of a spine turn, so that the top points at something.
+    fn direct() -> Direct {
+        Direct {
+            is_on: true,
+            wants: Wants::Aim,
+            fixed: Vec3::ZERO,
+            source: 3,
+            first: 1,
+            last: 2,
+            limits: Sides { left: 60.0, right: 60.0, up: 45.0, down: 45.0 },
+            on: QUICK,
+            off: QUICK,
+            start: Angles::default(),
+            start_gain: 0.0,
+            takes_captured: true,
+            captured_gain: 1.0,
+            release: Some(RELEASE),
+            is_steady: false,
+            snap: None,
+            is_from_character: false,
+            is_active: false,
+            told: Angles::default(),
+            gain: 0.0,
+            target: None,
+            seconds: 0.0,
+            angles: Angles::default(),
+            snaps: false,
+            from: Source { place: Placement::IDENTITY, captured: None, part: 1.0 },
+            last_direction: None,
+        }
+    }
+
+    /// Lets time pass for something that plays with the lowest bone turned.
+    fn step(direct: &mut Direct, aim: Option<Vec3>, turn: Quat, captured: Option<Quat>) -> Vec3 {
+        let skeleton = spine();
+        let around = Around { aim, ..Around::default() };
+        let turned = |turn: Quat| {
+            let mut pose = skeleton.rest_pose();
+            pose.bones[0].rotation = turn;
+            pose
+        };
+        let mut output = at_rest(&skeleton);
+        output.take_all(turned(turn));
+        output.captured.direct = captured.map(|turn| turned(turn).into());
+        let surroundings = surroundings(&skeleton, &around);
+        direct.update(1.0 / 30.0, &surroundings);
+        direct.modify(&mut output, &surroundings);
+        looks(&output, &skeleton, 3)
+    }
+
+    fn aside(degrees: f32) -> Vec3 {
+        Quat::from_rotation_z(degrees.to_radians()) * Vec3::Y
+    }
+
+    #[test]
+    fn a_weapon_points_at_its_target_within_its_limits() {
+        let mut direct = direct();
+        direct.activate(true);
+        for (wanted, expected) in [(40.0, 40.0), (-50.0, -50.0), (100.0, 60.0)] {
+            let way = step(&mut direct, Some(aside(wanted) * 1e5), Quat::IDENTITY, None);
+            assert!(way.abs_diff_eq(aside(expected), 1e-3), "{wanted}: {way}");
+            assert!((direct.told.heading.to_degrees() - expected).abs() < 0.1, "{:?}", direct.told);
+        }
+        assert_eq!(step(&mut direct, None, Quat::IDENTITY, None), Vec3::Y);
+    }
+
+    #[test]
+    fn a_captured_pose_counts_until_it_is_released() {
+        let mut direct = direct();
+        direct.activate(true);
+        let (target, recoil) = (Some(aside(30.0) * 1e5), Quat::from_rotation_z(0.2));
+        step(&mut direct, target, Quat::IDENTITY, Some(Quat::IDENTITY));
+        // The weapon jumps in the animation, and the aim does not make up for it.
+        let way = step(&mut direct, target, recoil, None);
+        assert!(way.abs_diff_eq(recoil * aside(30.0), 1e-3), "{way}");
+        assert!(direct.hear(RELEASE));
+        let way = step(&mut direct, target, recoil, None);
+        assert!(way.abs_diff_eq(aside(30.0), 1e-3), "{way}");
+    }
+
+    #[test]
+    fn angles_can_be_told_as_seen_by_the_character() {
+        let mut direct = Direct { is_from_character: true, ..direct() };
+        direct.activate(true);
+        step(&mut direct, Some(aside(50.0) * 1e5), Quat::from_rotation_z(20.0_f32.to_radians()), None);
+        assert!((direct.angles.heading.to_degrees() - 30.0).abs() < 0.1, "{:?}", direct.angles);
+        assert!((direct.told.heading.to_degrees() - 50.0).abs() < 0.1, "{:?}", direct.told);
+    }
+
+    #[test]
+    fn what_can_turn_all_round_takes_the_short_way() {
+        let limits = Sides { left: 180.0, right: 180.0, up: 45.0, down: 45.0 };
+        let slow = Gains { gain: 0.5, lead_in: 1.0 };
+        let mut direct = Direct { limits, ..direct() };
+        direct.activate(true);
+        step(&mut direct, Some(aside(170.0) * 1e5), Quat::IDENTITY, None);
+        direct.on = slow;
+        step(&mut direct, Some(aside(-170.0) * 1e5), Quat::IDENTITY, None);
+        assert!((direct.angles.heading.abs().to_degrees() - 180.0).abs() < 0.1, "{:?}", direct.angles);
+    }
+
+    #[test]
+    fn numbers_are_brought_between_two_others() {
+        let wrapped = |mut number: f32| {
+            wrap(&mut number, -180.0, 180.0);
+            number
+        };
+        assert_eq!([-190.0, -10.0, 180.0, 200.0].map(wrapped), [170.0, -10.0, 180.0, -160.0]);
+    }
+}

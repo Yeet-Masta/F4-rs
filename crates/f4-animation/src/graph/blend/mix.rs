@@ -498,4 +498,21 @@ mod tests {
         assert_eq!(places(&body), [3.0, 3.0, 1.0]);
         assert_eq!((body.pose.bones[0].scale, body.pose.weights), (Vec3::ONE, vec![1.0; 3]));
     }
+
+    #[test]
+    fn a_captured_pose_comes_through_with_hardly_any_weight() {
+        let capturing = || {
+            let mut output = output(&[2.0; 3], &[1.0; 3], Layer::Replaces);
+            output.captured.direct = Some(Arc::new(rest()));
+            output
+        };
+        let plain = || output(&[4.0; 3], &[1.0; 3], Layer::Replaces);
+        let parts = || vec![part(plain(), 1.0, &[]), part(capturing(), 0.0, &[])];
+        let mixed = Output::blend(parts(), &rest(), false);
+        assert_eq!(places(&mixed), [4.0; 3]);
+        assert!(mixed.captured.direct.is_some() && mixed.captured.look.is_none());
+        // Layers without a weight are left out.
+        assert!(Output::layers(parts(), 3).captured.direct.is_none());
+        assert!(capturing().fade(&plain(), 1.0, 1.0).captured.direct.is_some());
+    }
 }

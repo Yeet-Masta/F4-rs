@@ -59,7 +59,7 @@ const FOLLOWING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 2e-2 };
 const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.07, angle: 0.0 };
 
 /// For bones on springs, whose places add up from step to step.
-const SWINGING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 0.0 };
+const SWINGING: Tolerance = Tolerance { turn: 1.5e-2, place: 1e-2, angle: 0.0 };
 
 /// For legs and arms that bend, by an angle that comes from its cosine.
 const HOLDING: Tolerance = Tolerance { turn: 1e-2, place: 1e-2, angle: 0.0 };

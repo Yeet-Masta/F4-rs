@@ -131,3 +131,66 @@ impl Hands {
         played.pose = pose.into_pose();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use glam::{Quat, Vec3};
+
+    use super::*;
+    use crate::{graph::feet::Controls, skeleton::Bone};
+
+    /// An arm that is bent a little, with a hand that reaches 2 at most, and a weapon.
+    fn hands() -> Hands {
+        let bone = |parent, place| Bone {
+            name: Name::new("bone"),
+            parent,
+            rest: Placement { translation: place, ..Placement::IDENTITY },
+            is_position_locked: false,
+        };
+        let skeleton = Skeleton::of(vec![
+            bone(None, Vec3::ZERO),
+            bone(Some(0), Vec3::new(0.6, 0.8, 0.0)),
+            bone(Some(1), Vec3::new(-0.6, 0.8, 0.0)),
+            bone(None, Vec3::new(1.0, 1.0, 0.0)),
+        ]);
+        let limb = Limb { max_angle: std::f32::consts::PI, ..Limb::new(0, 1, 2, -Vec3::Z) };
+        let arm = Arm { limb, takes_place: true, takes_rotation: true };
+        Hands { info: HandsInfo { curve: Curve::Linear, arms: Box::new([arm]) }, skeleton, states: vec![Hand::FREE] }
+    }
+
+    /// Where the hand is after a step in which the graph lets it hold something with a weight.
+    fn step(hands: &mut Hands, held: Option<(f32, Grip)>, seconds: f32) -> Placement {
+        let mut controls = Controls::default();
+        controls.hands[0] = held.map(|(weight, target)| {
+            (weight, HandControls { hand: 0, is_on: true, target, part: 1.0, fade_in: 1.0, fade_out: 0.5 })
+        });
+        let mut pose = hands.skeleton.rest_pose();
+        pose.bones[3].rotation = Quat::from_rotation_z(0.5);
+        let mut played = Played { events: Vec::new(), motion: Placement::IDENTITY, pose, controls };
+        hands.hold(&mut played, seconds);
+        played.pose.in_model(&hands.skeleton).bones[2]
+    }
+
+    #[test]
+    fn a_hand_comes_to_what_it_holds_and_lets_go() {
+        let mut hands = hands();
+        let (free, weapon) = (Vec3::Y * 1.6, Vec3::new(1.0, 1.0, 0.0));
+        let far: Vec<f32> =
+            (0..4).map(|_| step(&mut hands, Some((1.0, Grip::Bone(3))), 0.25).translation.distance(weapon)).collect();
+        assert!(far.is_sorted_by(|one, next| one > next) && far[3] < 1e-3, "{far:?}");
+        let held = step(&mut hands, Some((1.0, Grip::Bone(3))), 0.25);
+        assert!(held.rotation.abs_diff_eq(Quat::from_rotation_z(0.5), 1e-3), "{held:?}");
+        // Back is twice as fast.
+        assert!(step(&mut hands, None, 0.25).translation.distance(free) > 0.1);
+        assert!(step(&mut hands, None, 0.25).translation.abs_diff_eq(free, 1e-5));
+    }
+
+    #[test]
+    fn a_hand_that_holds_nothing_stays_free() {
+        let mut hands = hands();
+        for held in [None, Some((1.0, Grip::Nothing)), Some((1.0, Grip::Bone(99)))] {
+            assert!(step(&mut hands, held, 1.0).translation.abs_diff_eq(Vec3::Y * 1.6, 1e-6), "{held:?}");
+        }
+    }
+}

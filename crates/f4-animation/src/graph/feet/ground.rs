@@ -394,3 +394,123 @@ fn turn_ankle(pose: &mut MovingPose, leg: &LegInfo, gain: f32, rest: Quat, last:
     }
     *last = Some(rotation);
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+
+    use super::*;
+    use crate::{graph::feet::Controls, skeleton::Bone};
+
+    /// Two legs of 8 whose ankles are 2 above the ground.
+    fn feet() -> Feet {
+        let bone = |parent, place: [f32; 3]| Bone {
+            name: Name::new("bone"),
+            parent,
+            rest: Placement { translation: place.into(), ..Placement::IDENTITY },
+            is_position_locked: false,
+        };
+        let mut bones = vec![bone(None, [0.0, 0.0, 10.0])];
+        let mut legs = Vec::new();
+        for side in [-1.0, 1.0] {
+            let hip = bones.len();
+            bones.push(bone(Some(0), [side, 0.0, 0.0]));
+            bones.push(bone(Some(hip), [0.0, 3.0, -4.0]));
+            bones.push(bone(Some(hip + 1), [0.0, -3.0, -4.0]));
+            legs.push(LegInfo {
+                limb: Limb { max_angle: std::f32::consts::PI, ..Limb::new(hip, hip + 1, hip + 2, Vec3::X) },
+                toe: Vec3::Y,
+                planted_height: 2.5,
+                raised_height: 4.0,
+                min_height: -10.0,
+                max_height: 20.0,
+                max_ankle: 1.0,
+            });
+        }
+        Feet {
+            ankles: vec![None; legs.len()],
+            info: FeetInfo {
+                legs: legs.into(),
+                feels_up: 5.0,
+                feels_down: 5.0,
+                keeps_toe_up: false,
+                align_ahead: 1.0,
+                align_aside: 1.0,
+                axes: Axes { up: Vec3::Z, ahead: Vec3::Y, right: Vec3::X },
+            },
+            skeleton: Skeleton::of(bones),
+            legs: Vec::new(),
+            has_stood: false,
+            last: 0.0,
+            follows: 0.0,
+            error: 0.0,
+            stand: Stand::AS_IT_IS,
+        }
+    }
+
+    /// Lets the feet stand on ground whose height depends on x.
+    fn step(
+        feet: &mut Feet,
+        gains: &[(Gain, f32)],
+        weight: f32,
+        height: impl Fn(f32) -> f32,
+    ) -> (Vec<Placement>, Stand) {
+        let at_once = [Gain::OnOff, Gain::Rising, Gain::Falling, Gain::Planted, Gain::Raised, Gain::Ankle];
+        let gains: Vec<_> = at_once.map(|gain| (gain, 1.0)).into_iter().chain(gains.iter().copied()).collect();
+        let feet_controls = (weight > 0.0).then_some((weight, FootControls::of(&gains)));
+        let controls = Controls { feet: feet_controls, ..Controls::default() };
+        let pose = feet.skeleton.rest_pose();
+        let mut played = Played { events: Vec::new(), motion: Placement::IDENTITY, pose, controls };
+        let stand = feet.stand(&mut played, &Placement::IDENTITY, 1.0 / 30.0, |start, end| {
+            let part = (start.z - height(start.x)) / (start.z - end.z);
+            (0.0..=1.0).contains(&part).then_some(Ground { part, normal: Vec3::Z })
+        });
+        (played.pose.in_model(&feet.skeleton).bones, stand)
+    }
+
+    #[test]
+    fn each_foot_stands_on_its_own_step() {
+        let mut feet = feet();
+        let stairs = |x: f32| if x > 0.0 { 1.0 } else { 0.5 };
+        let (bones, stand) = step(&mut feet, &[], 1.0, stairs);
+        assert!(stand.is_grounded);
+        assert!(
+            (bones[3].translation.z - 2.5).abs() < 1e-3 && (bones[6].translation.z - 3.0).abs() < 1e-3,
+            "{bones:?}"
+        );
+        // The hips stay, and the feet stay below them.
+        assert_eq!(bones[1].translation, Vec3::new(-1.0, 0.0, 10.0));
+        assert!(bones[3].translation.truncate().abs_diff_eq(glam::Vec2::new(-1.0, 0.0), 1e-3));
+    }
+
+    #[test]
+    fn nobody_stands_on_what_is_far_below_or_without_controls() {
+        for (weight, height) in [(1.0, -50.0), (0.0, 1.0)] {
+            let (bones, stand) = step(&mut feet(), &[], weight, |_| height);
+            assert!(!stand.is_grounded);
+            assert!((bones[3].translation.z - 2.0).abs() < 1e-5, "{bones:?}");
+        }
+    }
+
+    #[test]
+    fn a_body_rises_with_the_ground() {
+        let mut feet = feet();
+        let gains = [(Gain::Feedback, 0.5)];
+        let mut heights: Vec<f32> = (0..3).map(|_| step(&mut feet, &gains, 1.0, |_| 1.0).1.shift.z).collect();
+        // What the feet miss counts only in the next step.
+        assert_eq!(heights[0], 0.0);
+        heights.remove(0);
+        assert!(heights.iter().all(|height| *height > 0.0 && *height < 1.0) && heights.is_sorted(), "{heights:?}");
+        // After a rest, the last shift stays, and nobody stands.
+        let shift = step(&mut feet, &gains, 0.0, |_| 1.0).1;
+        assert_eq!((shift.shift.z, shift.is_grounded), (heights[1], false));
+    }
+
+    #[test]
+    fn four_feet_give_the_slope_of_a_plane() {
+        let corners = [[1.0, 1.0], [-1.0, 1.0], [1.0, -1.0], [-1.0, -1.0]];
+        let ground = corners.map(|[x, y]| Vec3::new(x, y, 0.5 * y + 3.0));
+        assert!(normal_of(&ground).unwrap().abs_diff_eq(Vec3::new(0.0, -0.5, 1.0).normalize(), 1e-6));
+        assert_eq!(normal_of(&[Vec3::ZERO, Vec3::X, Vec3::X * 2.0]), None);
+    }
+}
