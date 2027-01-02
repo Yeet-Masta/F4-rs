@@ -93,7 +93,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A leg that is raised as high as it stands | Divides 0 by 0 | Counts as raised | Nobody: no such leg is known | `smoothing_depends_on_the_way_and_on_the_foot` in `crates/f4-animation/src/feet.rs` |
 | Mappings between skeletons, and mirrors, with bones that there are not | Reads other memory | The file is refused | Mods with broken files | None |
 | A save with an action of a scene, or a detail of an event, of a kind that does not exist | Crashes for the first, and goes on without the second | Is an error | Broken saves only | `what_has_no_meaning_is_an_error` in `crates/f4-save/src/form.rs` |
-| Debris that Nvidia's library moves (`bNVFlexEnable`) | Is there if the setting is on | Is never there, as the library only exists for Windows | Who had turned it on | None |
+| Debris that Nvidia's library moves (`bNVFlexEnable`) | Is there if the setting is on | Is not there yet: the library only exists for Windows, and a solver of our own will take its place | Who had turned it on | None |
 | Cells that are not read in time | The grid moves up to 0.2 cells later, and the order depends on the disk | The grid moves at the same place, and the frame waits | Players with slow disks: a short halt instead of things that appear late | `slow_files_change_nothing` in `crates/f4-oracle/tests/cells.rs` |
 | Squares that were asked for when one goes to another world | Arrive afterwards, and take the place of others | Are forgotten | Nobody | None: not compared |
 | Plugins that need something that is missing or broken | Loads nothing if a plugin needs one that in turn needs a missing one, or if all that are chosen are for a newer version | Leaves out what cannot be loaded, says why, and loads the rest | Who has broken mods | `what_is_missing_or_broken_does_not_stop_the_rest` in `crates/f4/src/view/load.rs`, `the_main_plugin_is_always_loaded` in `crates/f4/src/view/load.rs` |
@@ -212,7 +212,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Many quests can begin with one event | The search stops when the time for the frame is over, and goes on in the next one | The search for one event is done at once | Nobody, if it is fast | None |
 | An entry of the log with many functions | Cut off after 1,023 letters, with `<truncated stack>` | Whole | Who reads the log | None: the tests allow it |
 | Something that has to be tried again while 512 new things were put off | Is forgotten, and its script waits for ever | Is kept | Nobody, unless a mod puts off hundreds of things in each frame | None |
-| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing | Who measures scripts | None |
+| `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing yet | Who measures scripts | None |
 | Logs in letters that are not English | In the code page of Windows | In UTF-8 | Who reads such a log | None |
 | Blocks that are made at run time and are 1 to 20 mm thick, such as a very thin trigger | Two corners can become one, and now and then a part of the plate is missing | All corners stay | Who walks through such a trigger and is not noticed | None: `blocks_are_made_the_same` leaves them out |
 | How heavy stretched shapes are if their file does not say it | As heavy as a block around them, up to ten times too much | As heavy as the shape | Who pushes one of the 13 stretched things that can move | None |
@@ -238,6 +238,43 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | `iSaveGameBackupCount` of 0, and a save over one with the same name | The old one stays, and the new one is left as `.tmp` | The new one takes its place | Who sets it | `older_versions_move_on` in `crates/f4-save/src/files/tests.rs` |
 | A newest save that is broken | The next one may get the number 0 | Goes on from the newest that can be read | Nobody | None |
 | `iAutoSaveCount` of 0 | Crashes | Cannot be: the setting is `NonZero` | Whoever reads the setting has to choose 1 | None |
+| What somebody is one of, or their voice, changes while only they are asked about (`GetIsID`, `GetIsVoiceType`) | Gives the last answer again until somebody else is asked about, or the perks of somebody are looked at | Looks each time | Nobody, or whoever waits for a condition that only then becomes true | `who_changes_is_somebody_else_at_once` in `crates/f4-oracle/tests/conditions_world/asking.rs` |
+| `IsKillerObject` about somebody dead of whom the game did not note how | Crashes | Is false | Nobody, unless a mod asks | None, as the original crashes |
+| `GetCommandLocationDistance` if nobody has a command, but the place of the last one is still there | Crashes | Is 0 | Nobody, unless a mod asks | None, as the original crashes |
+| `IsCellOwner` without a cell | Crashes | The cell has no owner | Nobody, unless a mod asks | None, as the original crashes |
+| `IsActivateChild` of things that use each other in a circle | Never ends | Answers | Mods that do so | `circles_come_to_an_end` in `crates/f4-oracle/tests/script_things/main.rs` |
+| `GetNthLinkedRef` with a high number, and links in a circle | Takes that many steps, for seconds | The same answer at once | Nobody, but for the time | `circles_come_to_an_end`, as above |
+| `SetLinkedRef` on something that an alias links to something else for the same keyword | What its own link led to goes on counting it as linked. What the alias links it to may forget it | The own link is forgotten, and no other | `GetLinkedRefChildren` and its relatives, for things in such aliases | `the_game_forgets_the_wrong_link` and `the_own_link_is_forgotten_although_an_alias_has_one` in `crates/f4-oracle/tests/script_things/main.rs` |
+| The Pip-Boy on a phone (`bPipboyCompanionEnabled`) | A phone in the same network shows the Pip-Boy, if the setting is on | Is not there | Who uses the app | None |
+| `GetConcussed`, `IsInScene`, `IsCloserToAThanB`, `GetMovementSpeed`, `GetPathingTargetSpeed`, `GetPathingCurrentSpeed`, `GetStolenItemValue` and `GetStolenItemValueNoCrime` in the console | Always fail, as they ask only if their arguments are wrong, or want arguments that they do not have | Answer | Whoever types them. Conditions always worked | `questions_reach_the_function_for_conditions` in `crates/f4-oracle/tests/console.rs`, which names them |
+| `IsWeaponSkillType`, `IsCurrentSpell`, `IsWarningAbout`, `HasValidRumorTopic`, `IsSeatOccupied` and `GetWithinDistance` in the console | Lose what was typed: half of the place of the form, all of it, or what is behind the point | Ask with it | Whoever types them | `questions_reach_the_function_for_conditions`, as above |
+| What the console says about an answer | Has its own format for each command, such as `>> 1` or `>> 1.00` | Always two decimals | Whoever reads it | None |
+| Words with `%` in messages, and lines with `%` that were typed | Are taken for formats, so that something else is printed, or the game crashes | Are printed. In a few messages, `%` still is `0` | Whoever types macros | None, as the original prints what is left in memory |
+| Words of more than about 200 letters, if there is a message about them | Writes behind the end of its memory | Prints them | Nobody | None |
+| Lines that become more than 512 bytes, and expressions with more than 32 values that wait or arguments of more than about 50 bytes | Writes behind the end of its memory | Are an error, or work | Nobody | None |
+| A variable of a script at the place in memory where one with the same number was before | Can have the value of the old one | Is zero | Whoever uses variables in the console | None: the test makes the game forget |
+| The lowest whole number, divided by -1 in an expression | Crashes | Is the lowest number | Nobody | None |
+| `EssentialDeathReload` | Reads the message as if it were a text, and then does nothing | Gets the message, its numbers and its buttons | Nobody | None |
+| The value of a command that has none, such as `show`, in an expression | Is whatever the expression was working on | Is 0 | Nobody | None |
+| A letter right behind a closing quote in an expression | Is taken for the start of a number of a variable | The same, but never reads behind the end | Nobody | None |
+| Macros that grow because they have each other in their texts | End the game if there are more than 1,023 letters | Are cut off there | Nobody | None |
+| Batch files that run themselves | Never end | End after 1,000 files | Whoever writes one | None |
+| Commands with arguments that no command can read | Say `Param type '55' (referenced object) unimplemented in Script::ParseParameters.` | Say nothing | Nobody | None |
+| Bones that hang on triangles of hair and clothes | Estimates the length of their axes, so that what hangs on them is up to 0.04 % too large or small, and moves them by what is rounded in files | Has the right length and place | Nobody | `bones_follow_any_triangle_as_in_the_game` and `all_cloth_follows_bones_as_in_the_game` in `crates/f4-oracle/tests/cloth_skin.rs` |
+| A stick that is moved without pointing somewhere new | Tells the movie each time that key 229 goes up and down, which no keyboard has | Tells it nothing | Nobody, as far as known | `the_same_keys_do_the_same` in `crates/f4-oracle/tests/ui_names/keys.rs` leaves that key out |
+| A movie that asks for a sixth page | Reads beyond its list of tabs | Nothing happens | Nobody | `the_menu_does_the_same` leaves it out |
+| A holotape that is gone when the arm is up, as another game was loaded | Crashes | Nothing starts | Who loads a game at that moment | `the_arm_does_the_same` leaves it out |
+| The name of a quest's target that changes only in capital letters | The map shows the old one | Shows the new one | Nobody | `crates/f4-oracle/tests/pipboy/tree.rs` leaves it out |
+| A movie that calls a function with another kind of number than the game's movie does | Nothing happens | It works | Who writes movies | `a_function_needs_the_right_arguments` in `menu/functions.rs` |
+| A program on a holotape and the view of an item, open together | The menu shows itself behind the program when the other closes | Stays hidden | Who opens both | `the_menu_does_the_same` leaves it out |
+| The player closes the Pip-Boy while holding the key that turns the arm | The next time, the mouse and sticks still turn the arm and do nothing in the menu, until that key is pressed again | The turning ends with the menu | Who does that | `the_menu_does_the_same`, at each closing |
+| Hacking with a dictionary that has too few words that go together | Stands still for up to some 10 seconds, and the board depends on the speed of the computer | Tries a fixed number of times | Mods with few words | `made_up_words_make_the_same_games` in `crates/f4-oracle/tests/hacking/` |
+| Choosing or going on in the same frame as a movement | Works with what was pointed at before | Works with what is pointed at now | Nobody, as far as known | `corners_of_the_board_have_no_way_out` |
+| The movie of a terminal on the Pip-Boy asks for the place for holotapes | Crashes if there is a holotape | Does nothing | Movies of mods | None: the original ends |
+| The movie names a letter outside of the board | Points at memory behind it | Nothing | Movies of mods | `the_screen_has_addresses_in_front_of_lines` |
+| Somebody stops listening while an event of a fight is told | Is told all the same if others listen too, also if they are gone by then | Is not told | Nobody, unless the game crashes | `who_leaves_is_told_no_longer` in `crates/f4-ai/src/combat/events.rs` |
+| A save has a thing of a class in a fight that there is not | Crashes | Loading gives an error | Who loads a save of another program or a broken one | `things_are_written_once` in `crates/f4-oracle/tests/combat_frame/objects.rs` |
+| A line about a dead friend | Has no timer, and the game crashes if it is set for that line alone | Nothing has to wait | Nobody, as the game never does it | None: there is nothing to compare |
 
 ## Found, and not changed yet
 
@@ -306,6 +343,17 @@ Mistakes that mods may rely on:
 - Those who wait for a stage of a quest with two parts of the same number wait for ever.
 - Quick loading does not ask about plugins that are missing.
 - A character with mods or in survival gets a new identity when the player confirms the same name again.
+- In scripts of the console, a declared reference within an `if` that is not true leaves out one line too many, and a sum of `&&` and `||` binds `||` stronger.
+- Commands for sounds want the markers of older games, and so never work with the sounds that one can type.
+- `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` are used before any file with settings is read, so a mod that changes them changes nothing.
+- In menus, a gamepad's button without a meaning there counts as the key with the same number: `Back` is the space bar.
+- Pressing one of the six keys of the Pip-Boy and letting go of another opens the page of the second.
+- Whether somebody can reach a goal by turning takes the root of a circle's width for its radius, so the answer is yes too often; and how fast they can go through a curve forgets the time that it takes to stop a turn to the other side.
+- After an animation that turned somebody to the left, they keep the direction of walking that they had at its end; after one to the right or around, they go ahead.
+- Correcting an animation towards a place counts the time for the way from the beginning of the turn, and that of the turn until the end of the way. For the first animation of a path, the square of a speed is compared with the slowest speed.
+- In the Pip-Boy, the mouse turns the arm faster the longer one plays, as it is multiplied with the time since the program began; and `fPipboyRotateSpeed` is divided by itself, so the setting does nothing.
+- `fLockpickBrokenPicksMult` is never used, as the sweet spot of a lock is chosen once, before a pick can break.
+- Only the newest of the chosen words for hacking decides whether the next one goes with them, so boards have words that share no letter with most others.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
