@@ -7,7 +7,7 @@ use f4_core::{name::Name, settings::settings};
 use f4_world::{Message, MessageKind};
 
 use super::{
-    Make, Scene, Widget,
+    DEGREES_IN_RADIAN, Make, Scene, Widget,
     meter::percent_left,
     modes::{Mode, shows_cockpit},
     values::{Fact, Knows, Watch},
@@ -295,9 +295,7 @@ impl Cockpit {
 
 /// An angle in degrees from 0 to 360.
 fn full_turns(radians: f32) -> f32 {
-    /// How many degrees are in a radian, as the original rounds it.
-    const DEGREES: f32 = 57.295_776;
-    let degrees = DEGREES * radians;
+    let degrees = DEGREES_IN_RADIAN * radians;
     if degrees > 360.0 {
         degrees % 360.0
     } else if degrees < 0.0 {

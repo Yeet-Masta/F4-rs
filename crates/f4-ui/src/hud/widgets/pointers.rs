@@ -3,7 +3,7 @@
 use f4_core::settings::settings;
 
 use super::super::{
-    Host, Scene, Widget,
+    DEGREES_IN_RADIAN, Host, Scene, Widget,
     modes::Part,
     panel::Panel,
     values::{Knows, Watch},
@@ -25,8 +25,6 @@ settings! {
     }
 }
 
-/// How many degrees are in a radian, as the original rounds it.
-const DEGREES: f32 = 57.295_776;
 /// A quarter turn.
 const QUARTER: f32 = 90.0;
 
@@ -124,7 +122,7 @@ impl ExplosivePointer {
 
     fn point(&self, movie: &mut dyn Movie, explosive: Explosive, radius: f32) {
         let Explosive { kind, angle } = explosive;
-        let angle = DEGREES * angle - QUARTER;
+        let angle = DEGREES_IN_RADIAN * angle - QUARTER;
         self.clip.place(movie, |placement| {
             placement.is_visible = true;
             placement.set_alpha(100.0);
@@ -202,7 +200,7 @@ impl HitPointers {
         for ((clip, arc), hit) in self.pointers.iter().zip(hits) {
             clip.place(movie, |placement| {
                 placement.is_visible = true;
-                placement.rotation = DEGREES * hit.angle;
+                placement.rotation = DEGREES_IN_RADIAN * hit.angle;
             });
             if let Some(arc) = arc.as_ref().filter(|_| hit.is_new) {
                 arc.play_from(movie, 0_u32, game);

@@ -51,6 +51,8 @@ const FUNCTIONS: [&str; 2] = [BUTTON, SOUND];
 const BUTTON: &str = "GetButtonFromUserEvent";
 /// Plays the sound that its argument names.
 const SOUND: &str = "PlaySound";
+/// As the original rounds it.
+const DEGREES_IN_RADIAN: f32 = 57.295_776;
 
 named! {
     /// Where the parts of the HUD are in its movie, from the root.
