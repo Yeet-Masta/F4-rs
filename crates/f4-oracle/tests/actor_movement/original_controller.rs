@@ -3,10 +3,10 @@
 use std::ffi::c_void;
 
 use f4_oracle::{game::Game, shading::Memory};
-use f4_physics::Stance;
-use glam::{Vec3, Vec4};
+use f4_physics::{METER, Pose, Stance};
+use glam::{Quat, Vec3, Vec4};
 
-use crate::original::{Columns, World, vector};
+use crate::original::{Body, Columns, World, vector};
 
 /// Where a controller has its fields.
 pub mod at {
@@ -97,6 +97,39 @@ pub fn states(game: &Game) -> *const c_void {
     info.get(STATES)
 }
 
+/// What everybody with two legs shares, the `bhkBipedOrientationController`.
+pub fn two_legs(game: &Game) -> usize {
+    const MAKE: usize = 0x1_41d7_b880;
+    const PLACE: usize = 0x1_4654_34b0;
+    game.havok();
+    // SAFETY: the signature of its `InitSDM`, which makes it if it is not there yet, and the place where the game has it.
+    unsafe {
+        game.function::<unsafe extern "win64" fn()>(MAKE)();
+        *game.global::<usize>(PLACE)
+    }
+}
+
+/// What an animal has for itself, a `bhkQuadOrientationController`, with its front, its back, its left and its right seen from
+/// itself.
+pub fn four_legs(game: &Game, ends: [Vec3; 4]) -> Box<Memory> {
+    const FUNCTIONS: usize = 0x1_42e9_a8c8;
+    const ENDS: usize = 0x50;
+    let mut memory = Memory::new();
+    memory.set(0, game.global::<c_void>(FUNCTIONS));
+    memory.set(ENDS, ends.map(vector));
+    memory
+}
+
+/// The body of somebody, of which nothing is asked but its form and that only the game moves it.
+pub fn own_body(shape: *const c_void) -> Box<Memory> {
+    const FLAGS: usize = 0x40;
+    const SHAPE: usize = 0x48;
+    let mut memory = Memory::new();
+    memory.set(FLAGS, Body::DYNAMIC | Body::KEYFRAMED);
+    memory.set(SHAPE, shape);
+    memory
+}
+
 /// A controller whose functions are made up: it stands at a place, and moves as it is told.
 pub struct MadeUp {
     pub memory: Box<Memory>,
@@ -108,6 +141,8 @@ mod own {
     pub const POSITION: usize = 0xf00;
     pub const MOVED: usize = 0xf10;
     pub const WORLD: usize = 0xf20;
+    pub const PLACE: usize = 0xf40;
+    pub const BODY: usize = 0xf80;
 }
 
 /// `GetKeepDistanceImpl`
@@ -123,6 +158,12 @@ unsafe extern "win64" fn position(this: *const Memory, to: *mut Columns<1>, is_f
         let center = if is_feet { Vec4::ZERO } else { (*this).get(at::CENTER) };
         *to = Columns([(*this).get::<Vec4>(own::POSITION) + center]);
     }
+}
+
+/// `GetTransformImpl`
+unsafe extern "win64" fn place(this: *const Memory, to: *mut Columns<4>) {
+    // SAFETY: as above.
+    unsafe { *to = (*this).get(own::PLACE) };
 }
 
 /// `GetLinearVelocityImpl`
@@ -143,14 +184,22 @@ unsafe extern "win64" fn world(this: *const Memory) -> usize {
     unsafe { (*this).get(own::WORLD) }
 }
 
+/// `GetBodyImpl`
+unsafe extern "win64" fn body(this: *const Memory) -> usize {
+    // SAFETY: as above.
+    unsafe { (*this).get(own::BODY) }
+}
+
 impl MadeUp {
     pub fn new(world_of_it: &Memory) -> Self {
         let mut functions = Box::new([0; 0x60]);
         functions[0x188 / 8] = gap as *const c_void as usize;
         functions[0x198 / 8] = position as *const c_void as usize;
+        functions[0x1b8 / 8] = place as *const c_void as usize;
         functions[0x1c8 / 8] = moved as *const c_void as usize;
         functions[0x1d0 / 8] = set_moved as *const c_void as usize;
         functions[0x200 / 8] = world as *const c_void as usize;
+        functions[0x210 / 8] = body as *const c_void as usize;
         let mut memory = Memory::new();
         memory.set(0, functions.as_ptr());
         memory.set(own::WORLD, world_of_it.address());
@@ -161,6 +210,16 @@ impl MadeUp {
         self.memory.set(0, self.functions.as_ptr());
         self.memory.set(own::POSITION, vector(feet));
         self.memory.set(own::MOVED, vector(moved));
+    }
+
+    pub fn set_body(&mut self, body: &Memory) {
+        self.memory.set(own::BODY, body.address());
+    }
+
+    /// Turns somebody who is at a place already.
+    pub fn turn(&mut self, rotation: Quat) {
+        let position = self.memory.get::<Vec4>(own::POSITION).truncate() * METER;
+        self.memory.set(own::PLACE, Columns::place(Pose { position, rotation }));
     }
 
     pub fn moved(&self) -> Vec3 {

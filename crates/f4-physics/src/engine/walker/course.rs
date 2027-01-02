@@ -10,7 +10,10 @@ use super::{
     Ground,
     steering::{Approach, Wanted},
 };
-use crate::{METER, character::Stance};
+use crate::{
+    METER,
+    character::{Following, Skills, Stance},
+};
 
 /// What somebody wants and does. Lengths are in meters.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,6 +58,10 @@ pub struct Course {
     pub water: Water,
     /// What they can do.
     pub skills: Skills,
+    /// What leads them.
+    pub follows: Following,
+    /// The cosine of the steepest slope that they can stand on.
+    pub steepest: f32,
 }
 
 /// What somebody touches.
@@ -106,52 +113,6 @@ impl Default for Water {
     }
 }
 
-/// What somebody can do.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Skills {
-    /// How well they can steer in the air. 0 is not at all.
-    pub acrobatics: f32,
-    /// How strong gravity is for them.
-    pub gravity: f32,
-    /// The cosine of the steepest slope that they can stand on.
-    pub steepest: f32,
-    /// Whether an animation or a ragdoll leads them, so that they follow it also up and down.
-    pub follows: Following,
-    /// Whether gravity does nothing while they stand.
-    pub ignores_gravity_on_ground: bool,
-    /// Whether they stop to hover when they come to the ground.
-    pub lands: bool,
-    /// Whether they swim on the surface and never sink.
-    pub swims_at_surface: bool,
-}
-
-/// What leads somebody instead of their own wish.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Following {
-    /// Nothing.
-    #[default]
-    Nothing,
-    /// Their bones, which an animation moves.
-    Bones,
-    /// Their ragdoll.
-    Ragdoll,
-}
-
-impl Default for Skills {
-    /// An ordinary person. The game's steepest slope for feet has 47 degrees.
-    fn default() -> Self {
-        Self {
-            acrobatics: 0.0,
-            gravity: 1.0,
-            steepest: 47.0_f32.to_radians().cos(),
-            follows: Following::Nothing,
-            ignores_gravity_on_ground: false,
-            lands: false,
-            swims_at_surface: false,
-        }
-    }
-}
-
 /// Something below somebody that does not carry them yet.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Below {
@@ -184,7 +145,7 @@ pub struct Progress {
 
 impl Course {
     /// Somebody who stands still and looks to the north.
-    pub fn new(skills: Skills) -> Self {
+    pub fn new(skills: Skills, steepest: f32) -> Self {
         Self {
             stance: Stance::Ground,
             wanted: None,
@@ -206,6 +167,8 @@ impl Course {
             fall: Fall::default(),
             water: Water::default(),
             skills,
+            follows: Following::Nothing,
+            steepest,
         }
     }
 
@@ -280,7 +243,7 @@ impl Course {
     }
 
     fn is_led(&self) -> bool {
-        self.skills.follows != Following::Nothing
+        self.follows != Following::Nothing
     }
 
     fn add_push(&mut self) {
@@ -309,7 +272,7 @@ impl Course {
                 return;
             };
             gravity *= self.pull_to(&below, gravity.z, scene.seconds);
-            self.footing.is_above_slope |= below.normal.z < self.skills.steepest;
+            self.footing.is_above_slope |= below.normal.z < self.steepest;
             ground_velocity = Vec3::ZERO;
         }
         if let Some(start) = self.rests_in_air
@@ -318,7 +281,7 @@ impl Course {
             self.rests_in_air = None;
         }
 
-        let follows_bones = self.skills.follows == Following::Bones;
+        let follows_bones = self.follows == Following::Bones;
         let wish = if follows_bones { self.wish } else { self.wish.with_z(0.0) };
         let rise = self.velocity.z;
         self.approach(wish, self.normal, ground_velocity, 1.0, MOST_CHANGE);

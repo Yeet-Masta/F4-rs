@@ -11,8 +11,12 @@ mod files;
 #[path = "../bodies/original.rs"]
 mod original;
 mod original_controller;
+#[expect(dead_code, reason = "it can do more than these tests need")]
+#[path = "../walkers/original_walker.rs"]
+mod original_walker;
 #[path = "../contacts/sides.rs"]
 mod sides;
+mod steps;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/theirs.rs"]
 mod theirs;

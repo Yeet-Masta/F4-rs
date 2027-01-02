@@ -12,33 +12,7 @@ use crate::{
     engine::{Engine, contact::PieceKey},
 };
 
-/// How somebody treats others, and lets others treat them.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Temper {
-    /// Whether they and others who walk go through each other.
-    pub ignores_people: bool,
-    /// Whether nobody can push them.
-    pub is_immovable: bool,
-    /// Whoever stands still gives way to others with a lower number.
-    pub priority: u32,
-    /// The cosine of the steepest slope that they can go up.
-    pub steepest: f32,
-    /// The mass from which on something loose is like a wall, in kilograms: `fMoveLimitMass`.
-    pub heaviest: f32,
-}
-
-impl Default for Temper {
-    /// An ordinary person. The game has other slopes for some.
-    fn default() -> Self {
-        Self {
-            ignores_people: false,
-            is_immovable: false,
-            priority: 0,
-            steepest: std::f32::consts::FRAC_PI_3.cos(),
-            heaviest: 95.0,
-        }
-    }
-}
+pub use crate::character::Temper;
 
 /// Who knows others who walk, and steps.
 pub trait Others {
@@ -78,6 +52,8 @@ pub struct Found {
     pub is_stopped: bool,
     /// Whether they go up a step.
     pub is_on_step: bool,
+    /// Whether something carries them from which they can push themselves off. Ramps over stairs are not among that.
+    pub is_firm: bool,
     /// Whether they touch something that only animations move, such as a door.
     pub touches_moving_part: bool,
     /// Whether something touches the top of the leg that [`Footing::leg`] has.
@@ -93,6 +69,7 @@ impl Default for Found {
             normal: Vec3::Z,
             is_stopped: true,
             is_on_step: false,
+            is_firm: false,
             touches_moving_part: false,
             touches_leg: false,
         }
@@ -253,6 +230,7 @@ impl<'a, O: Others> Footing<'a, O> {
         const WALL: f32 = 0.2;
 
         if treatment.rise >= self.temper.steepest {
+            self.found.is_firm = true;
             if question == Question::Way {
                 self.encounters.push(Encounter::Ground(*touch));
             }
@@ -269,7 +247,7 @@ impl<'a, O: Others> Footing<'a, O> {
                 if !self.climbs_slopes && !self.drags_on_steps {
                     surface.friction.sliding = 0.0;
                 }
-                self.found.is_on_step = true;
+                (self.found.is_on_step, self.found.is_firm) = (true, true);
                 *surface = surface.turned_to(treatment.normal.with_z(1.0));
                 treatment.normal = surface.normal;
                 if question == Question::Way {
