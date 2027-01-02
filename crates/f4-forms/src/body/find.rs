@@ -4,6 +4,7 @@ use crate::{
     Form, FormId, Forms, Link,
     actor_value::{ActorValue, ActorValueKind},
     body::{BodyPart, BodyParts},
+    effect::ArtObject,
 };
 
 /// The body of races that name none, by its number in every game.
@@ -39,5 +40,17 @@ impl BodyPart {
     pub fn can_be_crippled(&self, forms: &Forms) -> bool {
         let value = self.numbers.actor_value.and_then(|value| forms.get(value));
         value.is_some_and(|value| value.data.kind == ActorValueKind::Condition)
+    }
+
+    /// The effects that end when the part is healed: those that show what it has while it is
+    /// [crippled](crate::body::BodyPartNumbers::crippled_art), the last one first.
+    ///
+    /// `shown` are the effects with a model on this actor, each with what it shows.
+    pub fn effects_of_wound<K>(&self, shown: impl IntoIterator<Item = (K, Option<Link<ArtObject>>)>) -> Vec<K> {
+        let Some(art) = self.numbers.crippled_art else { return Vec::new() };
+        let mut effects: Vec<_> =
+            shown.into_iter().filter(|(_, shown)| *shown == Some(art)).map(|(effect, _)| effect).collect();
+        effects.reverse();
+        effects
     }
 }

@@ -364,3 +364,81 @@ fn attacks_take_as_long() {
     println!("{counts:?}, {special} special attacks");
     assert!(special > 10 && counts.iter().all(|count| *count > 50));
 }
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn effects_of_wounds_end() {
+    const END_EFFECTS: usize = 0x1_4055_d170;
+    const ACTOR_OF_EFFECT: usize = 0x1_40c7_c130;
+    const REMOVE: usize = 0x1_40f0_d940;
+    /// Where the game has the object with all effects, and where that has its list of them.
+    const PROCESSES: usize = 0x1_458c_ee98;
+    const EFFECTS: usize = 0x118 / 8;
+    /// Where an effect has its actor for this test, and what it shows.
+    const ACTOR: usize = 1;
+    const ART: usize = 0xb8 / 8;
+    /// Where parts of bodies have what is attached to them while they are crippled.
+    const CRIPPLED_ART: usize = 0x108;
+
+    thread_local! {
+        static ENDED: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    extern "win64" fn actor_of(effect: &[usize; 24]) -> usize {
+        effect[ACTOR]
+    }
+    extern "win64" fn kind_of(effect: &[usize; 24]) -> u32 {
+        /// The number of effects with a model.
+        const MODEL: u32 = 9;
+        // Some of this test are of another kind.
+        if effect[2] == 0 { MODEL } else { MODEL - 1 }
+    }
+    extern "win64" fn remove(_: usize, effect: usize) {
+        ENDED.with_borrow_mut(|ended| ended.push(effect));
+    }
+
+    let (loaded, mut game) = (loaded(), game());
+    // SAFETY: the signatures are those of the originals, and no other test of this program needs them.
+    unsafe {
+        game.replace(ACTOR_OF_EFFECT, actor_of as *const c_void);
+        game.replace(REMOVE, remove as *const c_void);
+    }
+    let functions = [kind_of as *const () as usize; 64];
+    let mut random = Random::new(17);
+    let mut ended = 0;
+    for body in &loaded.forms.body_parts {
+        for part in &body.data.parts {
+            let theirs = loaded.theirs(body.id);
+            // SAFETY: a body has a pointer for each of the 26 kinds.
+            let address = unsafe { theirs.get::<[usize; 26]>(0x58) }[usize::from(part.numbers.kind)];
+            // SAFETY: the part has a link there.
+            let art: usize = unsafe { GameForm { address }.get(CRIPPLED_ART) };
+            let effects: Vec<[usize; 24]> = (0..random.below(9))
+                .map(|_| {
+                    let mut effect = [0; 24];
+                    effect[0] = functions.as_ptr().expose_provenance();
+                    effect[ACTOR] = random.below(2) as usize;
+                    effect[2] = usize::from(random.below(4) == 0);
+                    effect[ART] = if random.below(4) == 0 { 0 } else { art };
+                    effect
+                })
+                .collect();
+            let addresses: Vec<_> = effects.iter().map(|effect| effect.as_ptr().expose_provenance()).collect();
+            let mut processes = [0_usize; 64];
+            processes[EFFECTS] = addresses.as_ptr().expose_provenance();
+            processes[EFFECTS + 2] = addresses.len();
+            let place = game.global::<usize>(PROCESSES);
+            // SAFETY: the signature is that of the original, which reads only the list. Nothing else runs now.
+            unsafe {
+                let before = place.replace(processes.as_mut_ptr().expose_provenance());
+                game.function::<unsafe extern "win64" fn(usize, usize)>(END_EFFECTS)(address, 1);
+                *place = before;
+            }
+            let on_actor = effects.iter().zip(&addresses).filter(|(effect, _)| effect[ACTOR] == 1 && effect[2] == 0);
+            let shown = on_actor.map(|(effect, address)| (*address, loaded.id(effect[ART]).map(Link::new)));
+            let ours = part.effects_of_wound(shown);
+            assert_eq!(ours, ENDED.take(), "{} {}", body.id, part.numbers.kind);
+            ended += ours.len();
+        }
+    }
+    assert!(ended > 20, "{ended}");
+}

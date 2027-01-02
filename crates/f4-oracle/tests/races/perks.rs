@@ -365,6 +365,7 @@ fn entries_work_for_the_same_and_answer_alike() {
     const HANDLE: usize = 0x1_4056_0d00;
     const SET_PARENT: usize = 0x1_4057_0230;
     const LIST: usize = 0x68;
+    const ASK_WHEN_GAINED: usize = 0x1_4056_2780;
 
     let records = records();
     let mut game = game();
@@ -516,6 +517,11 @@ fn entries_work_for_the_same_and_answer_alike() {
             // SAFETY: a `BSStringT` begins with a pointer to its text.
             let text = (text[0] != 0).then(|| unsafe { game::text(text[0] as *const u8) });
             assert_eq!(text.unwrap_or_default(), expected_text.unwrap_or_default(), "{change:?}");
+            // What an operand does when somebody gets the perk is a function of its class.
+            // SAFETY: an operand begins with the table of these functions.
+            let when_gained = (operand.address != 0)
+                .then(|| unsafe { GameForm { address: operand.get::<usize>(0) }.get::<usize>(0x18) });
+            assert_eq!(change.works_when_gained(), when_gained == Some(ASK_WHEN_GAINED), "{change:?}");
             counts[8] += usize::from(change.works_when_gained());
         }
     }

@@ -53,6 +53,9 @@ pub fn contents(plugins: &[(Plugin, Vec<u8>)], random: &mut Random) -> Vec<u8> {
     // Conditions of limbs among them, a form of another type, and none.
     let values = [0x36c, 0x36d, 0x36e, 0x36f, 0x370, 0x371, 0x2d4, old_slots[0], MISSING, 0];
 
+    let types = [b"VTYP", b"MATT", b"ARTO", b"TXST", b"SNDR", b"WEAP", b"RACE", b"QUST"];
+    let any: Vec<_> = types.iter().map(|tag| of_first(tag)[0]).chain([MISSING]).collect();
+
     let slot = |place: u32, random: &mut Random| {
         // Only earlier ones, so that none is made of itself.
         let parents: Vec<_> = (0..random.below(4))
@@ -114,6 +117,12 @@ pub fn contents(plugins: &[(Plugin, Vec<u8>)], random: &mut Random) -> Vec<u8> {
             data.extend(numbers(b"QNAM", &[one(random, &[slots, slots + 1, old_slots[1], MISSING, old_movements[0]])]));
             data.extend(field(b"ZNAM", b"Bone\0"));
         }
+        // Forms of all types that races link to, so that most are of a wrong one.
+        for tag in [b"VTCK", b"NAM4", b"NAM7", b"CNAM", b"NAM2", b"ONAM", b"LNAM", b"UNWP", b"NAM8", b"RNAM", b"QSTI"] {
+            let count = if tag == b"VTCK" { 2 } else { 1 };
+            data.extend(numbers(tag, &[(); 2].map(|()| one(random, &any))[..count]));
+        }
+        data.extend(numbers(b"RBPC", &[(); 32].map(|()| one(random, &values))));
         data.extend(files(random));
         data.extend(face(random));
         data.extend(bones(random));

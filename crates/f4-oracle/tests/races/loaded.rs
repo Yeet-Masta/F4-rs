@@ -14,7 +14,7 @@ use std::{
 use f4_core::random::Random;
 use f4_formats::plugin::{self, GroupKind, Header, Item, Record, Tag};
 use f4_forms::{
-    FormId, FormType, Forms,
+    FormId, FormType, Forms, Link,
     actor_value::ActorValue,
     body::BodyParts,
     combat::EquipSlot,
@@ -44,6 +44,7 @@ pub struct Loaded {
     pub forms: Forms,
     addresses: HashMap<FormId, usize>,
     ids: HashMap<usize, FormId>,
+    types: HashMap<FormId, Tag>,
 }
 
 /// Where a form of the game is, and the plugin that had its last record.
@@ -70,6 +71,12 @@ impl Loaded {
     /// The address of the game's form, or 0.
     pub fn address(&self, id: FormId) -> usize {
         self.addresses.get(&id).copied().unwrap_or(0)
+    }
+
+    /// The address of the form that a link leads to, or 0 if that does not exist or has another type.
+    pub fn target<T: FormType>(&self, link: Option<Link<T>>) -> usize {
+        let id = link.map(|link| link.id).filter(|id| self.types.get(id) == Some(&T::TAG));
+        id.map_or(0, |id| self.address(id))
     }
 
     /// The number of the form at this address. Nothing for 0.
@@ -209,10 +216,12 @@ fn load() -> Loaded {
     let mut game = game();
     cut_off(&mut game);
     let mut places: HashMap<FormId, Place> = HashMap::new();
+    let mut types = HashMap::new();
     for value in game.actor_values() {
         // SAFETY: all forms have their number there.
         let id = FormId(unsafe { value.get(0x14) });
         places.insert(id, Place { address: value.address, plugin: 0 });
+        types.insert(id, ActorValue::TAG);
     }
     let objects = game.create_form(DefaultObjects::TAG).unwrap();
     let mut movements = [0_u32; 4];
@@ -250,6 +259,7 @@ fn load() -> Loaded {
             // SAFETY: as above.
             unsafe { ((address + 0x14) as *mut u32).write(id.0) };
             places.insert(id, Place { address, plugin: index });
+            types.insert(id, record.tag);
         }
     }
 
@@ -266,7 +276,7 @@ fn load() -> Loaded {
         }
     }
     let ids = addresses.iter().map(|(id, address)| (*address, *id)).collect();
-    Loaded { forms, addresses, ids }
+    Loaded { forms, addresses, ids, types }
 }
 
 /// Lets the game do what it does with forms after it has read all plugins.

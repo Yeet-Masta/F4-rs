@@ -89,6 +89,8 @@ fn the_same_slots_are_for_items() {
     const FORMS: usize = 0x1_458c_f080;
     const SLOTS: usize = 0xc08;
     const MARK: usize = 0x1_4056_3aa0;
+    /// Does the same for one slot, as the original has it twice.
+    const MARK_ONE: usize = 0x1_4056_4860;
 
     let (loaded, game) = (loaded(), game());
     let flags = flags(loaded);
@@ -113,7 +115,19 @@ fn the_same_slots_are_for_items() {
         // SAFETY: the flags are there.
         assert_eq!(ours, unsafe { theirs.get::<u32>(FLAGS) } & IS_FOR_ITEMS != 0, "{}", slot.id);
         counts[usize::from(ours)] += 1;
-        // Other tests want the flags of the record.
+        // SAFETY: as above. Other tests want the flags of the record again.
+        unsafe { ((theirs.address + FLAGS) as *mut u32).write(flags[&slot.id]) };
+    }
+    for slot in &loaded.forms.equip_slots {
+        let is_marked = |slot: Link<EquipSlot>| flags[&slot.id] & IS_FOR_ITEMS != 0;
+        let (ours, theirs) =
+            (slots::is_for_items(Link::new(slot.id), &loaded.forms, is_marked), loaded.theirs(slot.id));
+        // SAFETY: the signature is that of the original, which does not use its first argument.
+        let marked = unsafe {
+            game.function::<unsafe extern "win64" fn(usize, usize) -> u32>(MARK_ONE)(0, theirs.address);
+            theirs.get::<u32>(FLAGS) & IS_FOR_ITEMS != 0
+        };
+        assert_eq!(ours, marked, "{}", slot.id);
         // SAFETY: as above.
         unsafe { ((theirs.address + FLAGS) as *mut u32).write(flags[&slot.id]) };
     }
