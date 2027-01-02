@@ -367,9 +367,10 @@ impl Counts {
 #[ignore = "needs the game's executable and files"]
 fn paths_are_the_same() {
     let mut counts = Counts::default();
-    /// Around this mesh, a large walker finds no way over a short stretch. That is rare.
-    const SHORT_STRETCH: u32 = 0x0017_66E4;
-    for seed in some_places(1600).into_iter().chain([SHORT_STRETCH]) {
+    /// Around these meshes, something happens that is rare: a large walker finds no way over a short stretch, and a way
+    /// in water crosses a triangle that stands upright.
+    const RARE: [u32; 2] = [0x0017_66E4, 0x0023_82FD];
+    for seed in some_places(1600).into_iter().chain(RARE) {
         counts.compare_around(seed, 6, 30);
     }
     println!("{counts:?}");

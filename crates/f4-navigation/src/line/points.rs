@@ -92,15 +92,22 @@ impl Search<'_> {
         // Whether the whole way is open does not matter here.
         let _ = ray::cast(meshes, start, end.position, |crossing| {
             let mut place = crossing.from;
-            let height = plane::height_at(meshes.corners(place.at), place.position).unwrap_or(place.position.z);
-            match plane {
-                None => place.position.z = height,
-                Some(plane) => match plane::plane_height(place.position, plane.origin, plane.normal) {
-                    Some(water) if water < height => {}
-                    _ => return true,
-                },
+            // Triangles that stand upright have no height.
+            let ground = plane::height_at(meshes.corners(place.at), place.position);
+            let counts = match plane {
+                None => {
+                    place.position.z = ground.unwrap_or(place.position.z);
+                    true
+                }
+                Some(plane) => {
+                    // In water, only ground counts that sticks out of it.
+                    let water = plane::plane_height(place.position, plane.origin, plane.normal);
+                    matches!((ground, water), (Some(ground), Some(water)) if water < ground)
+                }
+            };
+            if counts {
+                places.push(place);
             }
-            places.push(place);
             true
         });
         if places.len() == 1 {
