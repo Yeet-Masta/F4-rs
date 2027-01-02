@@ -159,7 +159,7 @@ pub fn compare(
             }
             happened.worst = happened.worst.max(off);
         }
-        for name in reals(&ours.graph).keys() {
+        for name in reals(&ours.graph, theirs).keys() {
             assert_eq!(ours.graph.integer(name), theirs.integer(name), "{name}");
         }
         happened.steps += 1;
