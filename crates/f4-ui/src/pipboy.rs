@@ -47,9 +47,9 @@ pub struct Pipboy {
     pub pages: pages::Pages,
     /// How its picture is disturbed.
     pub screen: screen::Settings,
-    /// The dial of its radio.
     /// What was chosen last among the player's things.
     pub items: items::Choices,
+    /// The dial of its radio.
     pub tuner: radio::Tuner,
 }
 

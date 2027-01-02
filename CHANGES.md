@@ -391,7 +391,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Bullets and weapons in the save of a fight that do not exist any more | Keeps empty places for them until somebody looks at their things again | Leaves them out | Nobody | `both_choose_the_same_at_the_same_moment` in `crates/f4-oracle/tests/combat_weapons/whole.rs` |
 | The order of radio stations, as the Pip-Boy's movie gets them | That of a hash table | That in which they were found | Nobody, if the movie sorts them, which was not looked up | `stations_are_listed_the_same` gives the game our order |
 | The journal has more than `iMaxQuestObjectives` objectives | The Pip-Boy is told of the quest that is first afterwards, and takes that one out | It should be told of the one that is gone: `News::Dropped` | Who has 3,000 objectives | None, as it is up to who sends the news |
-| Measuring scripts while a game is loaded | Writes `POP` for stacks that are dropped | Only closes the files | Who measures scripts | `profile.rs` in `crates/f4-oracle/tests` |
+| Measuring scripts while a game is loaded | Writes `POP` for stacks that are dropped | Only closes the files | Who measures scripts | `crates/f4-oracle/tests/dev_tools/profile.rs` |
 | Names of files of measured things with unusual letters | Several such letters become one `_` | Each becomes one | The same | The same |
 | The description of a package about what interrupts it | Its text is overwritten with "Target: ..." | Says what interrupts it | Who reads packages | `places_and_targets_have_the_same_text` |
 | The description of an alias without a name | "(null)" | An empty name | Who reads quests | `aliases_stand_for_the_same` |
