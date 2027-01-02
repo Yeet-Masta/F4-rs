@@ -174,18 +174,17 @@ impl Compass {
         let half_width = (width - EDGES) * 0.5;
         let [quests, others] = [quests, others].map(Pointers::new);
         let mut compass = Self { panel, letters, quests, others, half_width, is_in_cockpit };
-        compass.panel.set_shown(compass.is_allowed(scene));
+        compass.make_room(&[], scene);
         compass
     }
 
-    /// Whether nothing else takes its place, and the player wants to see it.
-    fn is_allowed<E: Host>(&self, scene: &mut Scene<'_, '_, E>) -> bool {
-        let engine = &mut *scene.reach.engine;
-        let waits = engine.modes().get().is_some_and(|modes| modes.contains(&Mode::SitWait));
-        self.is_in_cockpit
-            || engine.compass().strip.is_shown
-                && engine.fact().get() != Some(&LongSubtitle(true))
-                && !(waits && engine.shows_waiting())
+    /// Shows it if nothing else takes its place, and the player wants to see it.
+    fn make_room<E: Host>(&mut self, modes: &[Mode], scene: &Scene<'_, '_, E>) {
+        let engine = &*scene.reach.engine;
+        let has_room = engine.compass().strip.is_shown
+            && engine.fact().get() != Some(&LongSubtitle(true))
+            && !(modes.contains(&Mode::SitWait) && engine.shows_waiting());
+        self.panel.set_shown(self.is_in_cockpit || has_room);
     }
 
     /// Shows what is there now, each marker where it was before as far as possible.
@@ -229,8 +228,14 @@ impl<E: Host> Widget<E> for Compass {
         self.panel.colored.recolor(movie, colors);
     }
 
+    fn set_modes(&mut self, modes: &[Mode], scene: &mut Scene<'_, '_, E>) {
+        self.make_room(modes, scene);
+        self.panel.set_modes(scene.reach.movie, modes, &scene.now);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        self.panel.set_shown(self.is_allowed(scene));
+        let modes = scene.reach.engine.modes().get().cloned().unwrap_or_default();
+        self.make_room(&modes, scene);
         if self.panel.can_be_seen(&scene.now) {
             self.show_markers(scene);
         }

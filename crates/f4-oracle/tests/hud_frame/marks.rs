@@ -7,6 +7,7 @@ use f4_ui::{
     hud::{
         compass,
         crosshair::{self, Aim, Lens, Spread},
+        facts::{Camera, Facts, Screen},
         markers::{self, Area, Height, Icon, Kind, Marker, Place, View},
         modes::Mode,
     },
@@ -39,6 +40,20 @@ pub struct Sights {
 }
 
 pub const SCREEN_WIDTH: u32 = 1920;
+
+impl Sights {
+    /// Lets ours know it.
+    pub fn give(&self, facts: &mut Facts) {
+        let [heading, north] = self.direction;
+        let (is_first_person, lens, view) = (self.is_first_person, self.lens, Some(self.view));
+        facts.present.camera = Camera { heading, north, is_first_person, lens, view };
+        facts.present.screen = Screen { width: SCREEN_WIDTH, area: self.area };
+        (facts.present.spread, facts.present.is_mounted) = (self.spread, self.is_mounted);
+        facts.present.shows_waiting = self.is_waiting;
+        (facts.settings.compass, facts.settings.crosshair) = (self.compass, self.crosshair);
+        facts.nearby.markers.clone_from(&self.markers);
+    }
+}
 
 impl Default for Sights {
     fn default() -> Self {
