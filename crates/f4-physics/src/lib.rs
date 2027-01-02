@@ -13,6 +13,7 @@ pub mod body;
 mod cast;
 pub mod character;
 mod distance;
+pub mod engine;
 pub mod event;
 mod form;
 mod layers;
@@ -28,6 +29,7 @@ use glam::Quat;
 pub use self::{
     body::{Body, BodyState, Change, Filter, Joint, Motion, Pose, System, Velocity},
     character::{Character, CharacterState, Stance, Steering},
+    engine::Engine,
     event::Event,
     layers::Layers,
     query::{Hit, Near, Ray, Sought, Sweep},
