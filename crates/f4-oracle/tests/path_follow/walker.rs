@@ -1,0 +1,407 @@
+//! Walks along paths, step by step.
+
+use f4_core::random::Random;
+use f4_forms::{Link, form::FormId, navmesh::Place};
+use f4_navigation::{
+    Action, Destination, Facing, Outcome, Path, PathPoint, Stop,
+    follow::{
+        Course, Look, Manner, Settings, Surroundings, Task,
+        walker::{Follower, Stage, Steps},
+    },
+    walk::{Ahead, Medium, steering::Usual},
+};
+use f4_oracle::{
+    assert_same,
+    game::{Game, game},
+};
+use glam::Vec3;
+use proptest::prelude::*;
+
+use crate::{
+    original::{Aligned, Choices, assert_vectors, call, many},
+    solution::{Address, MANY_USERS, any_points, forget_memory, get, memory, put},
+    stage::Corrected,
+    world::{Did, Parts, World, act, end_animation, is_close, mesh, vector},
+};
+
+/// The places of a `MovementAgentPathFollowerStandard`.
+mod place {
+    pub const PLANNER: usize = 0x18;
+    pub const PATH_MANAGER: usize = 0x20;
+    pub const QUERY: usize = 0x28;
+    pub const SET: usize = 0x30;
+    pub const ANIMATION_RESULT: usize = 0x38;
+    pub const DRIFT: usize = 0x150;
+    pub const LAST_DIRECTION: usize = 0x170;
+    pub const POINT: usize = 0x180;
+    pub const MARK: usize = 0x190;
+    pub const REGISTRY: usize = 0x198;
+    pub const STAGE: usize = 0x1a8;
+    pub const EDGE: usize = 0x1e0;
+    pub const HELD: usize = 0x1f4;
+}
+
+/// The game's follower.
+pub struct Original<'a> {
+    pub game: &'a Game,
+    pub parts: &'a Parts,
+    pub agent: Address,
+    pub nodes: Address,
+}
+
+impl<'a> Original<'a> {
+    pub fn new(game: &'a Game, parts: &'a Parts) -> Self {
+        let agent = memory(0x200);
+        call!(game, 0x1_4250_40b0, (Address) -> Address, agent);
+        put(agent, 8, MANY_USERS);
+        put(agent, 0x10, parts.state);
+        put(agent, place::REGISTRY, parts.registry);
+        let original = Self { game, parts, agent, nodes: std::ptr::null_mut() };
+        parts.add_path(original.part(place::QUERY));
+        original
+    }
+
+    pub fn part(&self, offset: usize) -> Address {
+        // SAFETY: a part of the agent.
+        unsafe { self.agent.byte_add(offset) }
+    }
+
+    fn set_path(&mut self, task: &Task, course: &Course, world: &World) -> World {
+        let solution = self.parts.course(self.game, course);
+        self.nodes = get(solution, 0x90);
+        let request = self.parts.task(task);
+        let (_, world) = act(world, self.game, || {
+            call!(
+                self.game,
+                0x1_4250_51d0,
+                (Address, &Address, &Address),
+                self.part(place::PATH_MANAGER),
+                &request,
+                &solution
+            )
+        });
+        world
+    }
+
+    fn next(&self, world: &World) -> (Address, World) {
+        let wish = memory(0x90);
+        let (_, world) = act(world, self.game, || {
+            call!(
+                self.game,
+                0x1_4250_4a60,
+                (Address, &[f32; 4], Address),
+                self.part(place::PLANNER),
+                &[world.seconds, 0.0, 0.0, 0.0],
+                wish
+            )
+        });
+        (wish, world)
+    }
+
+    fn stage(&self) -> u32 {
+        get(self.agent, place::STAGE)
+    }
+}
+
+/// A task for a path, and the path as a search could have made it.
+pub fn any_task(choices: &mut Choices, points: Vec<PathPoint>) -> (Task, Course) {
+    let (first, last) = (points[0].position, points[points.len() - 1].position);
+    let space = Place::Cell(Some(Link::new(FormId(1))));
+    let far = if choices.one_in(3) { choices.vector(200.0) } else { Vec3::ZERO };
+    let goal = Destination {
+        radius: [35.0, 5.0, 120.0, 400.0][choices.0.below(4) as usize],
+        height_difference: [180.0, 180.0, 30.0][choices.0.below(3) as usize],
+        facing: match choices.0.below(3) {
+            0 => Some(Facing::Heading(choices.angle())),
+            1 => Some(Facing::Toward(last + choices.vector(300.0))),
+            _ => None,
+        },
+        ..Destination::new(last + far, space)
+    };
+    let pace = |choices: &mut Choices| if choices.one_in(2) { 2.0 } else { choices.between(0.0, 3.0) };
+    let task = Task {
+        start: first,
+        goal,
+        is_open: choices.one_in(12),
+        is_soft: choices.one_in(3),
+        facing_tolerance: choices.between(0.0, 0.5),
+        end_pace: if choices.one_in(2) { 0.0 } else { pace(choices) },
+        usual: Usual { pace: pace(choices), acceleration: choices.between(0.0, 3.0) },
+        deceleration: choices.between(0.0, 3.0),
+        radius: choices.between(5.0, 60.0),
+        float_height: choices.one_in(3).then(|| choices.between(0.0, 60.0)),
+        cuts_corners: choices.one_in(2),
+        manner: Manner {
+            needs_start: choices.one_in(6),
+            corrects_start: choices.one_in(2),
+            skips_end: choices.one_in(6),
+        },
+    };
+    let stop = Stop { position: last, place: space, mesh: None, triangle: None, is_exact: true, door: None };
+    let stops = vec![stop; 3];
+    let path = Path {
+        loaded: (!choices.one_in(12)).then(|| 0..=if choices.one_in(3) { 1 } else { 2 }),
+        outcome: if choices.one_in(5) { Outcome::Incomplete } else { Outcome::Complete },
+        stops,
+        points,
+    };
+    let radius = choices.one_in(5).then(|| choices.between(0.0, 100.0));
+    (task, Course { path, radius, is_elsewhere: choices.one_in(12) })
+}
+
+/// Gives some points something to do.
+pub fn add_actions(choices: &mut Choices, points: &mut [PathPoint]) {
+    for point in points {
+        point.is_in_water = choices.one_in(6);
+        point.footing = mesh(choices.0.below(3));
+        if choices.one_in(5) {
+            let door = Link::new(FormId(choices.0.below(4)));
+            point.action = Some(if choices.one_in(2) { Action::Jump } else { Action::Door(door) });
+        }
+    }
+}
+
+/// Fails if the game and we did different things with animations.
+pub fn assert_same_deeds(ours: &[Did], theirs: &[Did]) -> Result<(), TestCaseError> {
+    prop_assert_eq!(ours.len(), theirs.len(), "{:?} here, {:?} in the game", ours, theirs);
+    for deeds in ours.iter().zip(theirs) {
+        match deeds {
+            (Did::AskedStart(ours), Did::AskedStart(theirs))
+            | (Did::AskedAlong(ours, _), Did::AskedAlong(theirs, _)) => {
+                prop_assert_eq!(ours.is_corrected, theirs.is_corrected);
+                for (ours, theirs) in [
+                    (ours.velocity, theirs.velocity),
+                    (ours.turn, theirs.turn),
+                    (ours.wanted.turned_by, theirs.wanted.turned_by),
+                    (ours.wanted.velocity, theirs.wanted.velocity),
+                ] {
+                    prop_assert!(is_close(ours, theirs, 2e-3), "{} here, {} in the game", ours, theirs);
+                }
+            }
+            (Did::Began(ours, our_change), Did::Began(theirs, their_change)) => {
+                prop_assert_eq!(ours, theirs);
+                prop_assert_eq!(our_change.is_some(), their_change.is_some());
+                let (Some(ours), Some(theirs)) = (our_change, their_change) else { continue };
+                prop_assert_eq!((ours.kind, ours.windows), (theirs.kind, theirs.windows));
+                for &vector in Corrected::used(ours) {
+                    let [ours, theirs] = [ours, theirs].map(|all| Vec3::from(all.vectors[vector]));
+                    prop_assert!(is_close(ours, theirs, 2e-3), "{}: {} here, {} in the game", vector, ours, theirs);
+                }
+            }
+            (Did::Forgot, Did::Forgot) => {}
+            (Did::Stopped(ours), Did::Stopped(theirs)) => {
+                assert_same!(*ours, *theirs);
+            }
+            (Did::AskedSteps(ours), Did::AskedSteps(theirs)) => {
+                assert_same!(ours[0], theirs[0]);
+                assert_same!(ours[1], theirs[1]);
+            }
+            (ours, theirs) => prop_assert!(false, "{:?} here, {:?} in the game", ours, theirs),
+        }
+        if let (Did::AskedAlong(_, ours), Did::AskedAlong(_, theirs)) = deeds {
+            for (ours, theirs) in ours.iter().zip(theirs) {
+                assert_same!(*ours, *theirs);
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn assert_same_wish(steps: &Steps, theirs: Address) -> Result<(), TestCaseError> {
+    let wish = &steps.wish;
+    prop_assert_eq!(wish.going.is_some(), get::<f32>(theirs, 0) > 0.0);
+    if let Some(going) = wish.going {
+        assert_vectors!(going.direction, vector(theirs, 0x10));
+        assert_same!(going.pace, get(theirs, 0x20));
+    }
+    prop_assert_eq!(wish.look.is_some(), get::<f32>(theirs, 0x30) > 0.0);
+    let angles = Vec3::from(get::<[f32; 3]>(theirs, 0x34));
+    match wish.look {
+        Some(Look::Ahead) => prop_assert_eq!(angles, Vec3::MAX),
+        Some(Look::At(ours)) => prop_assert!(is_close(ours, angles, 1e-5), "{} here, {} in the game", ours, angles),
+        None => {}
+    }
+    prop_assert_eq!(wish.goal.is_some(), get::<bool>(theirs, 0x70));
+    if let Some(Ahead { distance, speed, is_soft }) = wish.goal {
+        assert_same!(distance, get(theirs, 0x60));
+        assert_same!(speed, get(theirs, 0x64));
+        prop_assert_eq!(is_soft, get::<bool>(theirs, 0x71));
+    }
+    prop_assert_eq!(wish.action.is_some(), get::<bool>(theirs, 0x72));
+    if let Some(Ahead { distance, speed, .. }) = wish.action {
+        assert_same!(distance, get(theirs, 0x68));
+        assert_same!(speed, get(theirs, 0x6c));
+    }
+    Ok(())
+}
+
+/// Our side of a walk.
+pub struct Ours {
+    pub follower: Follower<u32>,
+    pub settings: Settings,
+}
+
+impl Ours {
+    /// Does something in a world, and gives back the world with what it did.
+    pub fn act<R>(
+        &mut self,
+        world: &World,
+        action: impl FnOnce(&mut Follower<u32>, &World, &mut Surroundings<'_, crate::world::Band>) -> R,
+    ) -> (R, World) {
+        let (mut after, mut scenery, mut band) = (world.clone(), world.scenery.clone(), world.band.clone());
+        let mut surroundings =
+            Surroundings { around: &mut scenery, animations: band.as_mut(), settings: &self.settings };
+        let result = action(&mut self.follower, world, &mut surroundings);
+        (after.scenery, after.band) = (scenery, band);
+        (result, after)
+    }
+}
+
+/// How often somebody was at each stage.
+pub static SEEN: [std::sync::atomic::AtomicU32; 18] = [const { std::sync::atomic::AtomicU32::new(0) }; 18];
+
+pub fn walk(seed: u32, settings_seed: u32) -> Result<(), TestCaseError> {
+    forget_memory();
+    let mut game = game();
+    let settings = Settings {
+        follow: game.settings(settings_seed),
+        track: game.settings(0),
+        facing: game.settings(settings_seed),
+        walk: f4_navigation::walk::steering::Settings {
+            steering: Default::default(),
+            choice: game.settings(0),
+            correction: game.settings(0),
+        },
+    };
+    let parts = Parts::new(&mut game);
+    let mut choices = Choices(Random::new(seed));
+    let mut points = any_points(&mut choices, 8);
+    add_actions(&mut choices, &mut points);
+    let near = points[0].position + choices.vector(40.0);
+    let (task, mut course) = any_task(&mut choices, points);
+    if choices.one_in(30) {
+        course.path.points.clear();
+    }
+    let mut world = World::new(&mut choices, seed, near);
+    let mut original = Original::new(&game, &parts);
+    let mut ours = Ours { follower: Follower::default(), settings };
+    let is_held = choices.one_in(6);
+    put(original.agent, place::HELD, u32::from(is_held));
+    ours.act(&world, |follower, _, _| follower.enter(is_held, None::<&mut crate::world::Band>));
+
+    let after = original.set_path(&task, &course, &world);
+    let (_, our_after) = ours.act(&world, |it, world, around| it.set_path(task, course.clone(), &world.now(), around));
+    compare(&ours.follower, &original, [&our_after, &after])?;
+
+    for step in 0..250 {
+        let cut_corner = ours.follower.stage() == Stage::CutsCorner;
+        let (steps, our_after) = ours.act(&world, |follower, world, around| follower.next(&world.now(), around));
+        let stage = ours.follower.stage();
+        if cut_corner && ours.follower.spot().mark as usize + 2 > course.path.points.len() {
+            // The original looks for the point with the number -1 here, and crashes.
+            break;
+        }
+        let (theirs, after) = original.next(&world);
+        SEEN[stage as usize].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let result = (|| {
+            compare(&ours.follower, &original, [&our_after, &after])?;
+            assert_same_wish(&steps, theirs)?;
+            prop_assert!(is_close(steps.drift, Vec3::from(get::<[f32; 3]>(original.agent, place::DRIFT)), 0.0));
+            let events = parts.events(&after.sent, &course.path.points, original.nodes);
+            prop_assert_eq!(&steps.events, &events);
+            Ok(())
+        })();
+        if let Err(error) = result {
+            return Err(TestCaseError::fail(format!(
+                "step {step}, {stage:?}: {error}\n{world:?}\n{:?}",
+                ours.follower
+            )));
+        }
+        if matches!(stage, Stage::Rests | Stage::Interrupted | Stage::Arrived) && choices.one_in(4) {
+            break;
+        }
+
+        // The deeds are notes of one frame, but the animations depend on how many there were.
+        let band = world.band.as_mut();
+        if let Some(band) = band {
+            band.seed = band.seed.wrapping_add(1);
+        }
+        if matches!(stage, Stage::PlaysStart | Stage::PlaysEnd) && choices.one_in(5) {
+            // SAFETY: this is the follower's part for that.
+            act(&world, &game, || unsafe { end_animation(original.part(place::ANIMATION_RESULT)) });
+            ours.follower.animation_ended();
+        }
+        go_on(&mut choices, &mut world, &steps);
+    }
+    Ok(())
+}
+
+/// Moves somebody about as they wish.
+fn go_on(choices: &mut Choices, world: &mut World, steps: &Steps) {
+    let (body, seconds) = (&mut world.body, world.seconds);
+    if let Some(going) = steps.wish.going {
+        let speed = (going.pace * 150.0).min(600.0);
+        let way = f4_navigation::walk::angles::direction(going.direction) * speed * seconds;
+        body.position += way + steps.drift;
+        body.motion.speed = if choices.one_in(20) { choices.speed() } else { speed };
+        body.motion.direction = Vec3::new(0.0, 0.0, if choices.one_in(20) { choices.angle() } else { 0.0 });
+        body.angles.z = match choices.0.below(12) {
+            0 => choices.angle(),
+            1..=3 => match steps.wish.look {
+                Some(Look::At(angles)) => angles.z,
+                _ => going.direction.z,
+            },
+            _ => body.angles.z + choices.between(-0.1, 0.1),
+        };
+    }
+    if choices.one_in(3) {
+        body.position += choices.vector(6.0);
+    }
+    if choices.one_in(60) {
+        body.position += choices.vector(300.0);
+    }
+    if body.medium == Medium::Ground && choices.one_in(2) {
+        body.angles = body.angles.with_x(0.0).with_y(0.0);
+    }
+    world.change(choices);
+}
+
+/// Fails if both followers are not in the same state, or did different things.
+fn compare(
+    ours: &Follower<u32>,
+    original: &Original<'_>,
+    [our_world, their_world]: [&World; 2],
+) -> Result<(), TestCaseError> {
+    prop_assert_eq!(ours.stage() as u32, original.stage(), "{:?}", ours.stage());
+    let agent = original.agent;
+    assert_same!(ours.spot().mark, get(agent, place::MARK));
+    if ours.course().is_some_and(|course| !course.path.points.is_empty()) {
+        assert_vectors!(ours.spot().position, get::<Aligned>(agent, place::POINT));
+    }
+    if let (Some(ours), Some(theirs)) = (&our_world.band, &their_world.band) {
+        assert_same_deeds(&ours.did, &theirs.did)?;
+    }
+    let (ours, theirs) = (&our_world.scenery.asked, &their_world.scenery.asked);
+    prop_assert_eq!(ours, theirs);
+    Ok(())
+}
+
+proptest! {
+    #![proptest_config(many(1_500))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn walks_along_paths_are_the_same(seed: u32, settings_seed in prop_oneof![3 => Just(0u32), 1 => any::<u32>()]) {
+        walk(seed, settings_seed)?;
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn walks_have_all_stages() {
+    for seed in 0..1_500 {
+        walk(seed, 0).unwrap();
+    }
+    let seen = SEEN.each_ref().map(|count| count.load(std::sync::atomic::Ordering::Relaxed));
+    println!("{seen:?}");
+}

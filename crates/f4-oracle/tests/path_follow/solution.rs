@@ -88,3 +88,29 @@ pub fn any_points(choices: &mut Choices, most: u32) -> Vec<PathPoint> {
         })
         .collect()
 }
+
+extern "win64" fn unknown<const PLACE: usize>(_: Address) -> usize {
+    eprintln!("the game calls function {PLACE} of an object, which has no answer");
+    std::process::abort()
+}
+
+/// Functions that say where they are in a table, and end the program.
+macro_rules! unknown {
+    ($($place:literal)*) => { [$(unknown::<$place> as *const std::ffi::c_void),*] };
+}
+
+/// An object with a table of functions, which are at these places.
+pub fn object(functions: &[(usize, *const std::ffi::c_void)]) -> Address {
+    let unknown = unknown!(
+        0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39
+    );
+    let table = memory(unknown.len() * 8);
+    put(table, 0, unknown);
+    for &(index, function) in functions {
+        put(table, index * 8, function);
+    }
+    let object = memory(0x40);
+    put(object, 0, table);
+    put(object, 8, MANY_USERS);
+    object
+}
