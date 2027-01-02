@@ -11,6 +11,8 @@ mod deed;
 mod function;
 mod machine;
 mod stack;
+#[cfg(test)]
+mod tests;
 mod texts;
 mod value;
 mod waiting;
