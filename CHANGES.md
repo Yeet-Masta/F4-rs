@@ -501,10 +501,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Ways into furniture that are equally far away | In the order of a heap | In the order of the furniture | Nobody | `people_spend_their_time_alike` |
 | Appointments with settings beyond all measure | Endless loop | They end after 1,000 days | Mods with such settings: the game does not hang | `appointments_without_an_end_do_not_take_forever` |
 | A sandbox in a save at a stage that there is not, or that does something that nobody does in a sandbox | Goes on with it, or crashes | An error | Damaged saves | None |
-| Somebody flees, and nobody is there to flee from when the way is asked for | Crashes | Asks for no way | Players: no crash | `people_flee_the_same` ends there |
+| Somebody flees, and nobody is there to flee from when the way is asked for | Crashes | Asks for no way | Players: no crash | `nobody_flees_from_nobody` |
 | Guarding a reference that is gone | Crashes, and frees the area twice if guards warn from that same one | Guards an area where nobody is, and looks again in the next frame | Players: no crash | `guards_watch_the_same` ends there |
-| Keeping an eye on a list of people | Leaves out the first one, and reads one behind the end | Looks at all of them | Who is the first in such a list | `people_keep_an_eye_on_the_same` |
-| Circling around a place that is no longer valid | Goes on for a frame, and can even count as done | Fails at once | Nobody | `circling_is_the_same` |
+| Keeping an eye on a list of people | Leaves out the first one, and reads one behind the end | Looks at all of them | Who is the first in such a list | `who_keeps_an_eye_on_others_looks_at_all_of_them` |
+| Circling around a place that is no longer valid | Goes on for a frame, and can even count as done | Fails at once | Nobody | None: the comparison ends when the place goes |
 | A list of forms that is in itself, for whom guards suspect | Overflows the stack | Stops after 16 lists | Mods with such a list | None |
 | Somebody who is deleted, for procedures that keep away or watch | Some only look at who is disabled | Both count as absent | Hardly anybody | None |
 
