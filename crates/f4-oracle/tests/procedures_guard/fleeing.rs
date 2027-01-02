@@ -20,7 +20,9 @@ use f4_world::ReferenceKey;
 use super::stage::call;
 use super::{
     original::{self, Input, Theirs, bytes_of_area, our_inputs, way_number},
-    stage::{Event, ME, Model, Object, Ours, QUEST, apply, area_bytes, chance, read, room, seeds, stage, things},
+    stage::{
+        Event, ME, Model, Object, Ours, QUEST, apply, area_bytes, chance, one_of, read, room, seeds, stage, things,
+    },
 };
 
 pub const CLOSENESS: [Closeness; 4] = [Closeness::High, Closeness::MiddleHigh, Closeness::MiddleLow, Closeness::Low];
@@ -244,9 +246,12 @@ fn people_stay_away_the_same() {
             ([stay.distance, stay.goal_radius, stay.avoided_radius], avoided, [stay.is_quiet, stay.faces_danger])
         };
         assert_eq!(our_numbers(&stay, &model), numbers(state, &model));
+        // Some people are exactly this far away.
+        let distance = random.between(0.0, 600.0);
+        let distance = one_of(&mut random, &[distance, distance, 64.0, 128.0]);
         let inputs = [
             Input::people(&mut random, 1..9),
-            Input::Float(random.between(0.0, 600.0)),
+            Input::Float(distance),
             Input::Float(random.between(0.0, 300.0)),
             Input::Float(random.between(0.0, 300.0)),
             Input::bool(&mut random),
