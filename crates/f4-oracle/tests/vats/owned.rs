@@ -57,8 +57,7 @@ fn only_needed(file: &[u8]) -> Vec<u8> {
 
 fn find_records(items: Items<'_>, plugin: &Plugin, records: &mut HashMap<FormId, Raw>) {
     /// Texts are in other files, scripts need a machine, and templates need parts.
-    const LEFT_OUT: [&[u8; 4]; 9] =
-        [b"VMAD", b"FULL", b"DESC", b"OBTE", b"OBTF", b"OBTS", b"STOP", b"ONAM", b"BPTN"];
+    const LEFT_OUT: [&[u8; 4]; 9] = [b"VMAD", b"FULL", b"DESC", b"OBTE", b"OBTF", b"OBTS", b"STOP", b"ONAM", b"BPTN"];
     for item in items {
         match item.unwrap() {
             Item::Group(group) => find_records(group.items, plugin, records),

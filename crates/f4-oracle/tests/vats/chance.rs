@@ -117,9 +117,8 @@ fn all_weapons_against_all_parts() {
                         0 => None,
                         _ => parts.get(random.below(parts.len().max(1) as u32) as usize),
                     };
-                    let game_part = part.map_or(0, |part| {
-                        game_body.get::<usize>(PARTS + usize::from(part.numbers.kind) * 8)
-                    });
+                    let game_part =
+                        part.map_or(0, |part| game_body.get::<usize>(PARTS + usize::from(part.numbers.kind) * 8));
                     let perception = random.below(16) as f32;
                     let mut values = HashMap::from([(value_at(PERCEPTION), perception)]);
                     let ignores_wounds = random.below(8) == 0;
@@ -160,8 +159,7 @@ fn all_weapons_against_all_parts() {
                         _ => random.unit(),
                     };
                     let has_weapon = random.below(12) != 0;
-                    let (arm, object) =
-                        if has_weapon { (Arm::new(&made, ours), object) } else { (Arm::HANDS, [0; 2]) };
+                    let (arm, object) = if has_weapon { (Arm::new(&made, ours), object) } else { (Arm::HANDS, [0; 2]) };
                     perks::set(perks);
                     let theirs = game.function::<Chance>(CHANCE)(target.address(), &object, game_part, visible);
                     let limb = part.map(|part| (part.numbers.hit_chance, part.numbers.kind));
@@ -181,7 +179,13 @@ fn all_weapons_against_all_parts() {
                     of_game.retain(|&place| place != places::CONE);
                     // Our side only asks about the reach if it can matter.
                     assert!(asked == of_game, "{asked:?} here, {of_game:?} in the game");
-                    chances[if ours <= 0.0 { 0 } else if ours < 1.0 { 1 } else { 2 }] += 1;
+                    chances[if ours <= 0.0 {
+                        0
+                    } else if ours < 1.0 {
+                        1
+                    } else {
+                        2
+                    }] += 1;
                 }
             }
         });
