@@ -219,6 +219,25 @@ impl World {
         self.ask(&[line], ray.sought, 1.0, way.length(), wanted, hits);
     }
 
+    /// Whether something has met the back of a triangle, as a bullet does that leaves a wall. Solids have none.
+    pub fn is_back(&self, hit: &Hit) -> bool {
+        let front = || {
+            let body = self.bodies.get(hit.body)?;
+            let (shape, place) = match (&*body.form.shape, hit.part) {
+                (Shape::Compound(parts), Some(part)) => {
+                    let part = parts.get(part as usize)?;
+                    (&*part.shape, body.place * part.place)
+                }
+                (shape, _) => (shape, body.place),
+            };
+            let Shape::Mesh(mesh) = shape else { return None };
+            let corners = mesh.triangles.get(hit.triangle? as usize)?.corners;
+            let [a, b, c] = corners.map(|corner| mesh.points.get(corner as usize).copied().unwrap_or_default());
+            Some(place.rotation * (b - a).cross(c - a))
+        };
+        front().is_some_and(|front| front.dot(hit.normal) < 0.0)
+    }
+
     /// The first thing that a moving shape meets.
     ///
     /// It stops 1 mm after it touches something, as in the original, and goes through what it only grazes.

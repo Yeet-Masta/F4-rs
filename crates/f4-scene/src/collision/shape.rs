@@ -34,10 +34,9 @@ struct Surface {
 /// The surfaces of a body that parts and triangles name by their places here.
 #[derive(Clone, Debug)]
 pub struct Surfaces<'a> {
-    /// The list that the shape itself has, and its own number for those that have none in it. Triangles and parts have
-    /// numbers in the list.
-    own: Option<(Fields<'a>, u32)>,
-    /// Those that something has.
+    /// The list that the shape itself has. Triangles and parts have numbers in it.
+    own: Option<Fields<'a>>,
+    /// Those that something has. The first is that of the whole shape.
     found: Vec<Surface>,
 }
 
@@ -58,8 +57,11 @@ impl Shapes {
 }
 
 impl<'a> Surfaces<'a> {
-    /// The place of a surface, which is added if it is new.
-    fn add(&mut self, surface: Surface) -> Result<u16, &'static str> {
+    /// The place of a surface, which is added if it is new. What has none gets that of the whole shape.
+    fn add(&mut self, mut surface: Surface) -> Result<u16, &'static str> {
+        if let (0, Some(whole)) = (surface.number, self.found.first()) {
+            surface.number = whole.number;
+        }
         let place = self.found.iter().position(|&known| known == surface).unwrap_or_else(|| {
             self.found.push(surface);
             self.found.len() - 1
@@ -71,27 +73,19 @@ impl<'a> Surfaces<'a> {
     pub fn listed(&mut self, number: u16) -> Result<Option<u16>> {
         /// Stands for no surface.
         const NONE: u16 = u16::MAX;
-        let Some((list, own)) = self.own.filter(|_| number != NONE) else { return Ok(None) };
+        let Some(list) = self.own.filter(|_| number != NONE) else { return Ok(None) };
         if list.list("MaterialA")?.is_empty() {
             return Ok(None);
         }
         let surface = list.at("MaterialA", number.into())?;
         let filter = filter(surface.number("uiFilterInfo")? as u32);
-        let number = match surface.number("uiMaterialCRC")? as u32 {
-            0 => own,
-            number => number,
-        };
-        let surface = Surface { number, filter: Some(filter) };
+        let surface = Surface { number: surface.number("uiMaterialCRC")? as u32, filter: Some(filter) };
         self.add(surface).map(Some).map_err(|problem| invalid(&list.0, problem))
     }
 
     /// Lets `read` use the list of a shape.
     fn with_list_of<T>(&mut self, shape: Fields<'a>, read: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
-        let own = match surface_list(shape)? {
-            Some(list) => Some((list, surface(shape)?.number)),
-            None => None,
-        };
-        let outer = std::mem::replace(&mut self.own, own);
+        let outer = std::mem::replace(&mut self.own, surface_list(shape)?);
         let read = read(self);
         self.own = outer;
         read
@@ -100,7 +94,12 @@ impl<'a> Surfaces<'a> {
 
 /// The surface of a shape that has only one. There is room for 64 bits, and a hash has 32.
 fn surface(shape: Fields) -> Result<Surface> {
-    Ok(Surface { number: shape.number("userData")? as u32, filter: None })
+    let number = match shape.number("userData")? as u32 {
+        // Some solids in another size leave this to what they are made from.
+        0 if shape.0.class_name() == "hknpScaledConvexShape" => shape.link("coreShape")?.number("userData")? as u32,
+        number => number,
+    };
+    Ok(Surface { number, filter: None })
 }
 
 /// The list of surfaces that is attached to a shape.

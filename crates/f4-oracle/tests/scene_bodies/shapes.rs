@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::{Block, Nif};
 use f4_oracle::game::{Game, game};
-use f4_physics::{Body, Bounds, Hit, Layers, METER, Ray, Shape, Sought, System, World};
+use f4_physics::{Body, Bounds, Hit, Layers, METER, Ray, Shape, Sought, System, World, shape::Part};
 use f4_scene::collision;
 use glam::{Mat3, Quat, Vec3};
 
@@ -76,9 +76,7 @@ fn compare(path: &str, ours: &World, theirs: &questions::World, random: &mut Ran
                     println!("{path}: {off} m apart");
                     met.differs += 1;
                 } else {
-                    if !is_same {
-                        println!("SURF {path} {surface} {their:?}");
-                    }
+                    if !is_same {}
                     met.other_surface += usize::from(!is_same);
                     met.both += 1;
                     met.farthest = met.farthest.max(off.abs());
@@ -101,6 +99,20 @@ fn every(usual: usize) -> usize {
     if std::env::var_os("F4_ALL").is_some() { 1 } else { usual }
 }
 
+/// The bodies as the game has them in a size, with two errors that ours do not have.
+fn with_errors(mut system: System, size: f32) -> System {
+    for body in &mut system.bodies {
+        match Arc::make_mut(&mut body.shape) {
+            // Balls get larger, but their middles stay where they were.
+            Shape::Sphere { center, .. } => *center /= size,
+            // Parts that had another size already get it once more for the way to them.
+            Shape::Compound(parts) => parts.iter_mut().for_each(|Part { place, .. }| place.translation *= place.scale),
+            _ => {}
+        }
+    }
+    system
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn shapes_in_another_size_are_met_at_the_same_places() {
@@ -118,13 +130,7 @@ fn shapes_in_another_size_are_met_at_the_same_places() {
         }
         let system = collision::system(data).unwrap();
         let size = [0.25, 0.8, 1.7, 3.0][random.below(4) as usize];
-        let mut expected = system.for_size(size);
-        for body in &mut expected.bodies {
-            // The game makes balls larger, but leaves their middles where they were.
-            if let Shape::Sphere { center, radius } = *body.shape {
-                body.shape = Arc::new(Shape::Sphere { center: center / size, radius });
-            }
-        }
+        let expected = with_errors(system.for_size(size), size);
         let (mut ours, mut theirs) = (world(), questions::World::new(&game));
         let rotation = Mat3::from_quat(Quat::from_scaled_axis(any_vector(&mut random) * 3.0));
         let place = Transform { rotation, translation: any_vector(&mut random) * 500.0, scale: size };

@@ -252,6 +252,68 @@ impl<'a> Thing<'a> {
     }
 }
 
+impl<'a> Thing<'a> {
+    /// Takes an object off with all that is below it, so that it stays where it is in the world.
+    pub fn split_off(&mut self, index: usize) -> Self {
+        const PARENT: usize = 0x28;
+        const CHILDREN: usize = 0x128;
+        const COUNT: usize = 0x132;
+        let (game, root) = (self.game, self.objects[index]);
+        // SAFETY: the signatures of `RemovePhysicsSubSystemFromWorld` and `CreateUniquePhysicsSystem`. An object has its
+        // parent here, and a node a list of its children, in which some can be missing.
+        unsafe {
+            for address in [0x1_41d8_bcd0, 0x1_41d8_bbd0] {
+                game.function::<unsafe extern "win64" fn(usize) -> bool>(address)(root.address());
+            }
+            let parent = root.at(PARENT);
+            let children: *mut usize = parent.get(CHILDREN);
+            for child in 0..usize::from(parent.get::<u16>(COUNT)) {
+                if *children.add(child) == root.address() {
+                    *children.add(child) = 0;
+                }
+            }
+            root.set(PARENT, 0_usize);
+        }
+        root.place(&place(root, WORLD));
+        self.objects = self.root.all();
+        Self { game, root, objects: root.all() }
+    }
+
+    /// `bhkUtilFunctions::MoveFirstCollisionObjectToRoot`
+    pub fn tie_first_to_root(&self) {
+        // SAFETY: its signature. Without an object to begin at, it takes the root.
+        unsafe {
+            let tie: unsafe extern "win64" fn(usize, usize) = self.game.function(0x1_41d8_e900);
+            tie(self.root.address(), 0);
+        }
+    }
+
+    /// `bhkUtilFunctions::MoveCollisionToNewObject`
+    pub fn hand_over(&self, to: &Self) {
+        // SAFETY: its signature.
+        unsafe {
+            let hand_over: unsafe extern "win64" fn(usize, usize) = self.game.function(0x1_41d8_d080);
+            hand_over(self.root.address(), to.root.address());
+        }
+    }
+
+    /// The first object with a body from one down, and the highest one from there up to the root.
+    pub fn outer_ties(&self, index: usize) -> [Option<usize>; 2] {
+        const OBJECT: usize = 0x10;
+        let place = |address: usize| self.objects.iter().position(|object| object.address() == address);
+        let object = self.objects[index].address();
+        // SAFETY: the signatures of `FindFirstCollisionObject` and `FindRootCollisionObject`. What the first one finds has its
+        // object here.
+        unsafe {
+            let first: unsafe extern "win64" fn(usize) -> usize = self.game.function(0x1_41d8_ce70);
+            let highest: unsafe extern "win64" fn(usize, usize) -> usize = self.game.function(0x1_41d8_d040);
+            let first = first(object);
+            let first = (first != 0).then(|| *((first + OBJECT) as *const usize));
+            [first.and_then(place), place(highest(object, self.root.address()))]
+        }
+    }
+}
+
 /// The `bhkNPCollisionObject` of an object, if it has one.
 pub fn tie<'a>(game: &'a Game, object: SceneObject<'a>) -> Option<Tie<'a>> {
     const COLLISION: usize = 0x100;

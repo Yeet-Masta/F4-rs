@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use f4_core::maths::{Plane, Transform};
+use f4_core::maths::Plane;
 use glam::Vec3;
 
 use crate::{
@@ -87,6 +87,8 @@ impl Stretch {
 
 #[cfg(test)]
 mod tests {
+    use f4_core::maths::Transform;
+
     use super::*;
 
     /// A solid in a size, as the box around it says.

@@ -18,9 +18,10 @@ use f4_oracle::{
 use f4_physics::{
     Body, BodyKey, Bounds, Filter, Hit, Layers, METER, Motion, Near, Pose, Ray, Shape, Sought, Sweep, System, World,
     body::{Damping, Mass, TopSpeed},
+    shape::Part,
 };
 use f4_scene::collision;
-use glam::{Quat, Vec3};
+use glam::{Mat3, Quat, Vec3};
 
 use super::{
     any_rotation, any_vector, collision_data,
@@ -80,6 +81,8 @@ struct Answer {
     /// The part of the way, or the distance.
     distance: f32,
     surface: u32,
+    /// Whether it is the back of a triangle, if that was asked.
+    is_back: Option<bool>,
 }
 
 /// A solid shape that asks, in both worlds.
@@ -230,11 +233,14 @@ impl<'a> Both<'a> {
     }
 
     fn their_answers(&self, hits: &[original::Hit]) -> Vec<Answer> {
+        let shapes = self.collision.shapes();
         let answer = |hit: &original::Hit| {
-            let original::Hit { body, key, point, normal, distance, surface } = *hit;
+            let original::Hit { body, key, point, normal, distance, surface, is_back } = *hit;
+            let known = self.theirs.surface(shapes[body], key);
+            assert!(surface == 0 || surface == known, "{}: surface {surface} and {known}", self.path);
             let piece = self.keys[body].pieces.get(&key);
             let piece = *piece.unwrap_or_else(|| panic!("{}: {key:#x} is no piece", self.path));
-            Answer { body, piece, point, normal, distance, surface }
+            Answer { body, piece, point, normal, distance, surface: known, is_back }
         };
         hits.iter().map(answer).collect()
     }
@@ -250,22 +256,48 @@ impl<'a> Both<'a> {
         let bodies = self.all_bodies();
         let answer = |hit: &Hit| {
             let Hit { body, point, normal, distance, surface, part, triangle, solid } = *hit;
+            let is_back = Some(self.ours.is_back(hit));
             let body = bodies.iter().position(|&own| own == body).unwrap();
             let piece = Piece { part, triangle, solid };
-            Answer { body, piece, point: point / METER, normal, distance: distance / unit, surface }
+            Answer { body, piece, point: point / METER, normal, distance: distance / unit, surface, is_back }
         };
         hits.iter().map(answer).collect()
     }
 
     /// Leaves only the first answer of each quad, and gives it to its first triangle. To moving shapes, the game treats
-    /// both triangles as one shape if they are in one plane, so it does not say which of them is met.
+    /// both triangles as one shape if they are in one plane, so it does not say which of them is met,
+    /// and not from which side if the quad is folded.
     fn join_quads(&self, mut answers: Vec<Answer>) -> Vec<Answer> {
         let mut known = BTreeSet::new();
         answers.retain_mut(|answer| {
             answer.piece = *self.keys[answer.body].seconds.get(&answer.piece).unwrap_or(&answer.piece);
+            if self.is_quad(answer) {
+                answer.is_back = None;
+            }
             known.insert((answer.body, answer.piece))
         });
         answers
+    }
+
+    /// Whether the game has to say the same about the side of a triangle. It forgets how parts of something are turned, and
+    /// shapes that only meet the edge of a triangle have any normal there. What begins within one can leave it on both.
+    fn has_clear_side(&self, answer: &Answer) -> bool {
+        let Answer { body, piece: Piece { part, triangle, .. }, normal, distance, .. } = *answer;
+        let shape = &self.system.bodies[body].shape;
+        let mesh = match (&**shape, part) {
+            (Shape::Compound(parts), Some(part)) => {
+                let Part { shape, place, .. } = &parts[part as usize];
+                if !place.rotation.abs_diff_eq(Mat3::IDENTITY, 1e-6) {
+                    return false;
+                }
+                shape
+            }
+            _ => shape,
+        };
+        let (Shape::Mesh(mesh), Some(triangle)) = (&**mesh, triangle) else { return true };
+        let [a, b, c] = mesh.triangles[triangle as usize].corners.map(|corner| mesh.points[corner as usize]);
+        let front = self.theirs.place(body).rotation * (b - a).cross(c - a).normalize_or_zero();
+        front.dot(normal).abs() > 0.9 && distance > 0.0
     }
 
     /// Whether it is the first triangle of a quad.
@@ -284,9 +316,10 @@ impl<'a> Both<'a> {
         let kind = |answer: &Answer| kind_of(&self.system.bodies[answer.body].shape, answer.piece);
         for own in ours {
             let their = theirs.iter().find(|their| key(their) == key(own));
-            // Havok does not say the surface of bodies that are one solid piece, whose shape has it.
-            let is_known = own.piece != Piece { part: None, triangle: None, solid: None };
-            let is_same = their.is_none_or(|their| !is_known || own.surface == their.surface);
+            let is_same = their.is_none_or(|their| {
+                let knows_back = their.is_back.is_some() && self.has_clear_side(own);
+                own.surface == their.surface && (!knows_back || own.is_back == their.is_back)
+            });
             assert!(is_same, "{}: {own:?} and {their:?}", self.path);
             each(kind(own), Some(own), their);
         }

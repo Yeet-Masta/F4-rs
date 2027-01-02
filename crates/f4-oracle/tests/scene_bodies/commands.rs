@@ -22,9 +22,9 @@ use super::{
 
 /// A mesh for both worlds.
 pub struct Sample {
-    name: String,
+    pub name: String,
     file: Vec<u8>,
-    blueprint: Blueprint,
+    pub blueprint: Blueprint,
     /// Those of its objects that the game loads. Shapes and lamps have a place too, and it leaves them out here.
     pub nodes: Vec<usize>,
 }
@@ -49,8 +49,19 @@ pub fn samples(every: usize) -> Vec<Sample> {
     meshes(every, is_plain).into_iter().filter_map(sample).collect()
 }
 
+impl Sample {
+    /// The thing for both worlds, in a size.
+    pub fn load<'a>(&self, game: &'a Game, size: f32) -> Pair<'a> {
+        let theirs = Thing::load(game, &self.file);
+        if size != 1.0 {
+            theirs.scale(size);
+        }
+        Pair { ours: Bodies::new(&self.blueprint, size), theirs, parts: self.nodes.clone() }
+    }
+}
+
 /// Whether all of some bodies are as dense by their files.
-fn is_alike(thing: &Bodies, physics: &Engine, bodies: &[BodyKey]) -> bool {
+pub fn is_alike(thing: &Bodies, physics: &Engine, bodies: &[BodyKey]) -> bool {
     let density = |&body: &BodyKey| {
         let described = thing.described(thing.part_of(physics, body).unwrap()).unwrap();
         let shape = described.shape_mass.or_else(|| Mass::of(&described.shape)).unwrap();
@@ -65,24 +76,26 @@ pub struct Pair<'a> {
     pub ours: Bodies,
     pub theirs: Thing<'a>,
     /// Our number of each of their objects.
-    parts: Vec<usize>,
+    pub parts: Vec<usize>,
 }
 
 pub struct Both<'a> {
     pub physics: Engine,
-    stage: Stage<'a>,
+    pub stage: Stage<'a>,
     pub things: Vec<Pair<'a>>,
     times: Times,
-    done: Vec<String>,
+    pub done: Vec<String>,
     /// Whether bodies were put together, whose centers come from masses with 8 bits then.
-    is_weighed: bool,
+    pub is_weighed: bool,
     /// How often bodies were joined.
     joined: usize,
+    /// Whether a part has come off something.
+    pub came_off: bool,
     /// Whether the last command put bodies to their objects.
     pub was_put: bool,
 }
 
-fn number(key: BodyKey) -> Number {
+pub fn number(key: BodyKey) -> Number {
     key.data().as_ffi() as u32
 }
 
@@ -107,20 +120,22 @@ impl<'a> Both<'a> {
             done: Vec::new(),
             is_weighed: false,
             joined: 0,
+            came_off: false,
             was_put: false,
         }
     }
 
     pub fn add(&mut self, sample: &Sample, place: Transform, goes_along: bool) {
         self.done.push(format!("add {} in size {}, goes along: {goes_along}", sample.name, place.scale));
-        let mut ours = Bodies::new(&sample.blueprint, place.scale);
+        let Pair { mut ours, theirs, parts } = sample.load(self.stage.physics.game, place.scale);
         ours.set_place(0, place);
-        let theirs = Thing::load(self.stage.physics.game, &sample.file);
-        if place.scale != 1.0 {
-            theirs.scale(place.scale);
-        }
         theirs.root.place(&place);
         theirs.root.update(None);
+        self.enter(Pair { ours, theirs, parts }, goes_along);
+    }
+
+    /// Puts something into both worlds, where its objects are.
+    pub fn enter(&mut self, Pair { mut ours, theirs, parts }: Pair<'a>, goes_along: bool) {
         if goes_along {
             self.stage.add_and_go_along(theirs.root);
         } else {
@@ -146,7 +161,6 @@ impl<'a> Both<'a> {
                 }
             }
         }
-        let parts = sample.nodes.clone();
         // Boxes around shapes of several pieces are larger in the game than ours, so that more bodies rest beside them.
         for (_, tie) in theirs.ties() {
             self.stage.physics.wake(tie.body().unwrap());
@@ -262,7 +276,8 @@ impl<'a> Both<'a> {
         let others = body::connected(&self.physics, key).into_iter().map(number).collect::<Vec<_>>();
         let mut connected = self.stage.connected(number(key));
         // The game counts the first place of the world, which stands for everything that never moves.
-        connected.retain(|&other| other != 0);
+        // It also goes on to what came off, with which a joint is off but still known.
+        connected.retain(|other| *other != 0 && (!self.came_off || others.contains(other)));
         self.same(&format!("what is connected to {what}"), others, connected);
     }
 
