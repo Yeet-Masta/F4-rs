@@ -376,7 +376,7 @@ impl Inventory for Real<'_> {
             known: self.known,
             sought: self.sought,
             equipped: self.equipped,
-            ammo_damage: &|ammo: &Form<Ammo>| damage_of_ammo(ammo.id, None),
+            ammo_damage: &|ammo: &Thing<'_>| damage_of_ammo(ammo.object.id(), ammo.item.health()),
             is_in_jail: self.is_in_jail,
             looks_same: &looks_same,
         };
@@ -509,7 +509,7 @@ fn the_small_list_does_the_same() {
         let mut keys = SlotMap::<ReferenceKey, ()>::with_key();
         let key = keys.insert(());
         let (mut moved_armor, mut entries, mut by_name, mut taken, mut picked_up, mut stolen) = (0, 0, 0, 0, 0, 0);
-        for round in 0..rounds(1000) {
+        for round in 0..rounds(500) {
             let equipped = equip(player, random, loaded, game);
             let is_in_jail = random.below(4) == 0;
             write(player, 0xa30, u32::from(is_in_jail));

@@ -3,12 +3,7 @@
 use std::cmp::{Ordering, Reverse};
 
 use f4_core::name::Name;
-use f4_forms::{
-    Form, FormId, Forms, Link,
-    equipment::{Ammo, WeaponKind},
-    item::MiscItem,
-    magic::Ingestible,
-};
+use f4_forms::{FormId, Forms, Link, equipment::WeaponKind, item::MiscItem, magic::Ingestible};
 
 use crate::items::{
     Judge, KnownForms, Object, Thing,
@@ -107,7 +102,7 @@ pub struct Shelf<'a, J: ?Sized> {
     /// What the player uses.
     pub equipped: &'a Equipped,
     /// How much damage ammunition does by itself.
-    pub ammo_damage: &'a dyn Fn(&Form<Ammo>) -> f32,
+    pub ammo_damage: &'a dyn Fn(&Thing<'_>) -> f32,
     /// Whether the player is in jail.
     pub is_in_jail: bool,
     /// Whether two stacks of one kind look the same.
@@ -181,8 +176,8 @@ impl<J: Judge + ?Sized> Shelf<'_, J> {
 
         let ammo = self.equipped.ammo;
         match thing.object {
-            Object::Ammo(form) => {
-                let strength = (self.ammo_damage)(form) - ammo.strength;
+            Object::Ammo(_) => {
+                let strength = (self.ammo_damage)(thing) - ammo.strength;
                 Gain { strength, price: thing.price.wrapping_sub(ammo.price) }
             }
             Object::Weapon(form) => {
