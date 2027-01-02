@@ -23,7 +23,9 @@ use f4_gameplay::{
 };
 use f4_oracle::records::GameForm;
 
-use crate::stage::{Plugins, Stage, World, chance, is_running, link_of, plugins, put, somebody, with_stage};
+use crate::stage::{
+    Plugins, Stage, World, chance, changed_plugins, is_running, link_of, plugins, put, somebody, with_stage,
+};
 
 /// Where actions have their topics and labels: what the player can say or an actor answers, and the replies to the
 /// player in the same action.
@@ -116,6 +118,16 @@ fn load_topics(stage: &mut Stage, plugins: &Plugins, world: &mut World, scenes: 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_lines_are_chosen_in_scenes() {
+    lines_are_the_same(&plugins());
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_lines_are_chosen_with_other_flags() {
+    lines_are_the_same(&changed_plugins());
+}
+
+fn lines_are_the_same(plugins: &Plugins) {
     /// One of this many scenes is looked at, unless the variable `F4_ALL_SCENES` is set.
     const SAMPLE: usize = 4;
     const ROUNDS: u32 = 4;
@@ -133,7 +145,6 @@ fn the_same_lines_are_chosen_in_scenes() {
         out
     }
 
-    let plugins = plugins();
     let forms = &plugins.forms;
     let topics = Topics::new(forms);
     let sample = if env::var_os("F4_ALL_SCENES").is_some() { 1 } else { SAMPLE };
@@ -146,7 +157,7 @@ fn the_same_lines_are_chosen_in_scenes() {
     let scenes: Vec<_> = scenes.map(|(_, scene)| scene).collect();
     with_stage(|stage| {
         let mut world = World::new();
-        let quests_for = load_topics(stage, &plugins, &mut world, &scenes);
+        let quests_for = load_topics(stage, plugins, &mut world, &scenes);
         let teller = GameForm { address: vec![0_usize; 0x40].leak().as_ptr().expose_provenance() };
         // SAFETY: the game has a pointer there.
         unsafe { *stage.game.global::<usize>(TELLER) = teller.address };
@@ -157,7 +168,7 @@ fn the_same_lines_are_chosen_in_scenes() {
         stage.with_all_replaced(&[(ACTOR, actor as *const c_void)], |stage| {
             let mut memory = Memory::default();
             for scene in &scenes {
-                let form = load_scene(stage, &plugins, scene);
+                let form = load_scene(stage, plugins, scene);
                 for (action, theirs) in scene.data.actions.iter().zip(actions(&form)) {
                     let is_choice = matches!(action.kind, ActionKind::PlayerChoice { .. });
                     for (part, (lines, _)) in lines(&action.kind).into_iter().enumerate() {
@@ -207,7 +218,7 @@ fn the_same_lines_are_chosen_in_scenes() {
                             let Some(ours) = ours else { continue };
                             given += 1;
                             by_occasion += u32::from(line.topic.is_none());
-                            if line.topic.is_none() && line.occasion.is_none() {
+                            if line.occasion.is_none() {
                                 memory.add_rumor(ours);
                                 stage.add_rumor(theirs);
                             }

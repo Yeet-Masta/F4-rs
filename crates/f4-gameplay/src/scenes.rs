@@ -58,6 +58,8 @@ pub enum Doing {
     IsOver,
     /// It goes on, and lets the scene that it belongs to begin anew. The other actions have to wait for the next frame.
     BeginsSceneAnew,
+    /// It begins again, as the actor had left it for something else. Packages can do this, also after they were over.
+    BeginsAgain,
 }
 
 /// Those who take part in a scene.
@@ -87,11 +89,15 @@ pub trait Cast: Circumstances {
     /// Lets an actor begin with an action, and tells whether it is over at once.
     fn start(&mut self, plan: &Plan, action: &Action) -> Doing;
 
-    /// Asks in each frame whether an actor is done with an action.
+    /// Asks in each frame whether an actor is done with an action. Packages are asked until their phase is over, also
+    /// after they ended.
     fn update(&mut self, plan: &Plan, action: &Action) -> Doing;
 
     /// Lets an actor end an action.
     fn end(&mut self, plan: &Plan, action: &Action);
+
+    /// Lets an actor go from the packages of an action, as its phase or the scene is over. It may not have begun.
+    fn leave(&mut self, plan: &Plan, action: &Action);
 
     /// Whether a disturbance that paused the scene is still there.
     fn is_disturbed(&self, plan: &Plan, by: Disturbance) -> bool;

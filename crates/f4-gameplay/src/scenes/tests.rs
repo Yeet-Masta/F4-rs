@@ -75,6 +75,8 @@ impl Cast for Actors {
 
     fn end(&mut self, _: &Plan, _: &Action) {}
 
+    fn leave(&mut self, _: &Plan, _: &Action) {}
+
     fn is_disturbed(&self, _: &Plan, _: Disturbance) -> bool {
         false
     }

@@ -92,10 +92,18 @@ fn change_group(group: &mut [u8]) {
             let dice = chance(id, if tag == *b"SCEN" { field as u32 } else { 1 });
             match (&tag, &name[..4]) {
                 (b"SCEN", b"HNAM" | b"ANAM") => part.copy_from_slice(&name[..4]),
-                // No scripts at its end if another scene takes over.
-                (b"SCEN", b"FNAM") if part == *b"HNAM" && dice % 2 == 0 => value[0] ^= 0x2,
-                // Also at an early end, only alone, and that the phase does not wait.
+                // What disturbances do to an actor.
+                (b"SCEN", b"DNAM") if part == *b"HNAM" => value[0] ^= dice as u8,
+                // No scripts at its end if another scene takes over, and that others inherit it for walking away.
+                (b"SCEN", b"FNAM") if part == *b"HNAM" => value[0] ^= [0, 0x2, 0x5, 0x7][dice as usize % 4],
+                // That it repeats, is with the player, and holds the player.
+                (b"SCEN", b"FNAM") if part == [0; 4] => value[0] ^= dice as u8 & 0x68,
+                // For lines that all quests are asked. For others also at an early end, only alone, and that the phase
+                // does not wait.
                 (b"SCEN", b"FNAM") if part == *b"ANAM" => {
+                    value[0] ^= (dice >> 8) as u8 & 0x80;
+                    value[1] ^= (dice >> 16) as u8 & 0xb;
+                    value[3] ^= (dice >> 24) as u8 & 0x78;
                     value[1] ^= [0, 0x10, 0x40, 0x50][dice as usize % 4];
                     value[2] ^= [0, 0, 0, 0x8][dice as usize / 4 % 4];
                 }

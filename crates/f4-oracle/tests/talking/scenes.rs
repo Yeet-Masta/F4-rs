@@ -31,6 +31,7 @@ enum Call {
     Start(usize),
     Update(usize),
     End(usize),
+    Leave(usize),
     CanBegin,
     Gather,
     Dismiss,
@@ -59,10 +60,11 @@ impl Script {
         if self.changing(place as u32, 1) % 12 == 0 { Doing::IsOver } else { Doing::GoesOn }
     }
 
-    fn update(self, place: usize) -> Doing {
+    fn update(self, place: usize, is_package: bool) -> Doing {
         match self.changing(200 + place as u32, 1) % 32 {
             0..8 => Doing::IsOver,
             8 => Doing::BeginsSceneAnew,
+            9..12 if is_package => Doing::BeginsAgain,
             _ => Doing::GoesOn,
         }
     }
@@ -177,11 +179,15 @@ impl Cast for Actors {
     fn update(&mut self, plan: &Plan, action: &Action) -> Doing {
         let place = Self::place(plan, action);
         self.calls.push(Call::Update(place));
-        self.script.update(place)
+        self.script.update(place, matches!(action.kind, ActionKind::Packages(_)))
     }
 
     fn end(&mut self, plan: &Plan, action: &Action) {
         self.calls.push(Call::End(Self::place(plan, action)));
+    }
+
+    fn leave(&mut self, plan: &Plan, action: &Action) {
+        self.calls.push(Call::Leave(Self::place(plan, action)));
     }
 
     fn is_disturbed(&self, _: &Plan, by: Disturbance) -> bool {
@@ -287,8 +293,8 @@ mod stand_ins {
     pub extern "win64" fn update(action: usize, scene: usize) {
         let place = place(action);
         call(Call::Update(place));
-        match script().update(place) {
-            Doing::GoesOn => {}
+        match script().update(place, false) {
+            Doing::GoesOn | Doing::BeginsAgain => {}
             Doing::IsOver => finish(action),
             // SAFETY: the flags of a scene.
             Doing::BeginsSceneAnew => unsafe { change::<u32>(scene, SCENE_STATE, |state| state | 0x400) },
@@ -297,6 +303,45 @@ mod stand_ins {
 
     pub extern "win64" fn end(action: usize, _: usize) {
         finish(action);
+    }
+
+    /// Packages are complete when they end, and go on until somebody leaves them.
+    pub extern "win64" fn end_package(action: usize, _: usize) {
+        call(Call::End(place(action)));
+        // SAFETY: as above.
+        unsafe { change::<u8>(action, ACTION_STATE, |state| state | 2) };
+    }
+
+    pub extern "win64" fn start_package(action: usize, scene: usize) {
+        let place = place(action);
+        call(Call::Start(place));
+        // SAFETY: as above.
+        unsafe { change::<u8>(action, ACTION_STATE, |state| state | 1) };
+        if script().start(place) == Doing::IsOver {
+            end_package(action, scene);
+        }
+    }
+
+    pub extern "win64" fn update_package(action: usize, scene: usize) {
+        let place = place(action);
+        call(Call::Update(place));
+        match script().update(place, true) {
+            Doing::GoesOn => {}
+            Doing::IsOver => end_package(action, scene),
+            // SAFETY: the flags of a scene.
+            Doing::BeginsSceneAnew => unsafe { change::<u32>(scene, SCENE_STATE, |state| state | 0x400) },
+            Doing::BeginsAgain => {
+                // SAFETY: as above.
+                unsafe { change::<u8>(action, ACTION_STATE, |state| state & !2) };
+                start_package(action, scene);
+            }
+        }
+    }
+
+    pub extern "win64" fn leave_package(action: usize, _: usize) {
+        call(Call::Leave(place(action)));
+        // SAFETY: as above.
+        unsafe { change::<u8>(action, ACTION_STATE, |state| state & !1) };
     }
 
     pub extern "win64" fn nothing() {}
@@ -417,10 +462,9 @@ const STOP_TALKING: usize = 0x308;
 
 /// Puts stand-ins in the place of what actors do, as long as `action` runs.
 fn with_stand_ins(stage: &mut Stage, action: impl FnOnce(&mut Stage)) {
-    /// What the kinds of actions do when they begin, go on and end: talking, packages, choices, replies and radio.
-    const DEEDS: [[usize; 3]; 5] = [
+    /// What the kinds of actions do when they begin, go on and end: talking, choices, replies and radio.
+    const DEEDS: [[usize; 3]; 4] = [
         [0x1_4059_8c10, 0x1_4059_97e0, 0x1_4059_94c0],
-        [0x1_4059_bd40, 0x1_4059_bf80, 0x1_4059_bf50],
         [0x1_402c_4690, 0x1_402c_4f80, 0x1_402c_4d80],
         [0x1_402c_2af0, 0x1_402c_31a0, 0x1_402c_2fd0],
         [0x1_402c_7300, 0x1_402c_77e0, 0x1_402c_76a0],
@@ -441,9 +485,12 @@ fn with_stand_ins(stage: &mut Stage, action: impl FnOnce(&mut Stage)) {
         all.push((stop, stand_ins::nothing as *const c_void));
     }
     all.extend([
-        // `BGSSceneActionPackage::CleanUpActionActor`, `Actor::SetInDialoguewithPlayer` and
-        // `MenuTopicManager::SpeakerShutMenu`.
-        (0x1_4059_c0e0, stand_ins::nothing as *const c_void),
+        // `StartAction`, `UpdateAction`, `EndAction` and `CleanUpActionActor` of `BGSSceneActionPackage`.
+        (0x1_4059_bd40, stand_ins::start_package as *const c_void),
+        (0x1_4059_bf80, stand_ins::update_package as *const c_void),
+        (0x1_4059_bf50, stand_ins::end_package as *const c_void),
+        (0x1_4059_c0e0, stand_ins::leave_package as *const c_void),
+        // `Actor::SetInDialoguewithPlayer` and `MenuTopicManager::SpeakerShutMenu`.
         (0x1_40df_35f0, stand_ins::nothing as *const c_void),
         (0x1_40ca_3f50, stand_ins::nothing as *const c_void),
         // `TESQuest::GetAliasedRef`, and the two functions that give the reference for it.

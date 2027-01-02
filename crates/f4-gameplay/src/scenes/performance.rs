@@ -519,6 +519,7 @@ impl Performance {
         let state = self.actions[place];
         if state.is_active && !is_now {
             self.end_action(director, place);
+            self.leave_action(director, place);
         } else if !state.is_active && is_now && !state.is_complete {
             if is_unavailable || is_elsewhere {
                 self.end_action(director, place);
@@ -541,7 +542,6 @@ impl Performance {
             // A scene that repeats can begin anew while it still waits for the scripts of its end.
             return doing != Doing::BeginsSceneAnew && !self.is_ending;
         } else if is_package {
-            // Somebody can come back to it.
             return self.go_on_with_action(director, place, seconds) != Doing::BeginsSceneAnew;
         }
         true
@@ -594,10 +594,17 @@ impl Performance {
             ActionKind::StartScenes { .. } => Doing::GoesOn,
             _ => director.cast.update(&self.plan, action),
         };
-        if doing == Doing::IsOver {
-            let is_looping = is_looping(action);
-            self.end_action(director, place);
-            if is_looping {
+        match doing {
+            Doing::GoesOn | Doing::BeginsSceneAnew => {}
+            Doing::IsOver => {
+                let is_looping = is_looping(action);
+                self.end_action(director, place);
+                if is_looping {
+                    self.start_action(director, place, seconds);
+                }
+            }
+            Doing::BeginsAgain => {
+                self.actions[place].is_complete = false;
                 self.start_action(director, place, seconds);
             }
         }
@@ -619,10 +626,25 @@ impl Performance {
             }
             ActionKind::Timer(_) => (state.timer.asked_scripts, state.timer.scripts_are_over) = (false, false),
             ActionKind::StartScenes { .. } => {}
+            ActionKind::Packages(_) => {
+                director.cast.end(&self.plan, action);
+                // Actors keep to it until the phase is over.
+                state.is_complete = true;
+                return;
+            }
             _ => director.cast.end(&self.plan, action),
         }
         state.is_active = false;
         state.is_complete |= !is_looping(action);
+    }
+
+    /// Lets an actor go from packages. Other actions need nothing of the kind.
+    fn leave_action<C: Cast>(&mut self, director: &mut Director<'_, C>, place: usize) {
+        let action = &self.plan.actions[place];
+        if matches!(action.kind, ActionKind::Packages(_)) {
+            self.actions[place].is_active = false;
+            director.cast.leave(&self.plan, action);
+        }
     }
 
     /// Lets the first scene begin that can, and ends this one.
@@ -710,6 +732,7 @@ impl Performance {
             let state = &mut self.actions[place];
             (state.is_active, state.is_complete) = (false, false);
             state.timer = TimerState { limit: state.timer.limit, ..TimerState::default() };
+            self.leave_action(director, place);
         }
     }
 
