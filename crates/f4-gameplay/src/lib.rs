@@ -17,6 +17,7 @@ pub mod impact;
 pub mod inventory;
 pub mod magic;
 pub mod progress;
+pub mod radio;
 pub mod scenes;
 pub mod scripts;
 pub mod settlement;
