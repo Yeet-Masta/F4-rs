@@ -475,6 +475,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The file of a thing seen from afar | Names its base without regard to the order of plugins | The order counts | Mods that bring such files | `far_things_are_read_the_same` |
 | Two equal numbers in `sRadSoundTierThresholds` | The search ends at any of them | Ends at the first | Nobody | None |
 | A movie that says that there are more than 1,000 pictures of effects | Makes them all | Makes 1,000 | Nobody | None |
+| A marker of the compass for a place of which nothing is known | Crashes in the movie | Has no picture. A target of a quest gets the marker of a quest | Nobody | None |
+| A marker right at the camera | Floats at a place that was never set | Is not shown | Nobody | `the_camera_sees_the_same` |
 
 ## Found, and not changed yet
 
@@ -601,3 +603,4 @@ Mistakes that mods may rely on:
 - **Questions of plugins about people and places** (`2-plugin-world`): taking away rare layers of land skips the one behind each that goes. Armor that cannot be taken off is looked for by its first stack only. The total damage of worn weapons has lines for each weapon. A border without an area makes a world reach to its middle. The time since somebody was looked after is given as seconds, but is hours times 6000. Somebody without a file for the limits of bones loses them if there are no sizes either.
 - **Meters of the HUD** (`2-hud-meters`): somebody dead who is shown keeps the color of before. A weapon without ammunition shows its counter in every frame, so it never goes. The number for radiation has no space for wide subtitles, so they can lie over each other. An effect with the picture 49 is shown in the Pip-Boy, but never in the HUD.
 - **Solver of bodies** (`2-solver`): if a contact has fewer points than in the last step, it forgets how fast the others came, so that less bounces. The kind of friction of a contact that is taken over is looked for in the wrong place, which makes no difference with the qualities that the game has; here each contact has one kind.
+- **Compass and crosshair** (`2-hud-compass`): the spread of shots subtracts the left edge of the movie twice, so on wider or narrower screens the lines of the crosshair are a little beside where shots go. Once quests have 16 markers, no further target gets any. If one place of a target is hostile, those after it count as hostile as well, but not those before.

@@ -386,6 +386,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **What plugins may ask of people, references and cameras** (`2-plugin-world`): 120 functions that nothing in the game calls. 64 wait for parts that are not there yet.
 - **Meters of the HUD** (`2-hud-meters`): health, action points, critical hits, experience, fatigue, the health of an enemy, radiation, ammunition and effects. Nobody calls them in the program yet.
 - **Solver** (`2-solver`, slice 10 of `notes/2-map-havok.md`): things fall, hit each other, slide, bounce and lie, as in the game. Joints hold nothing yet, and nothing comes to rest.
+- **Compass, crosshair, hits and scopes** (`2-hud-compass`): markers on the compass and in the world, also in power armor, the crosshair with its spread, and the view through a scope. Nobody calls them in the program yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
