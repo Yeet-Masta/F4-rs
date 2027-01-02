@@ -69,7 +69,7 @@ impl<'a> Pair<'a> {
         assert_eq!(garment.fabrics.len(), dressed.cloths.len(), "{}", clothing.path);
         let ours = garment.fabrics.iter().zip(&dressed.cloths).map(|(fabric, cloth)| {
             let bones = bones_of(cloth);
-            Worn::new(Arc::clone(fabric), Arc::clone(&garment.skeleton), &Body { place, bones: &bones })
+            Worn::new(Arc::clone(fabric), garment.skeleton.bones(), &Body { place, bones: &bones })
         });
         let ours = ours.collect();
         let own: Vec<_> = dressed.cloths.iter().flat_map(own_nodes).collect();

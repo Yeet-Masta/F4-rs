@@ -216,7 +216,7 @@ impl Cloth {
         let fabric = Arc::clone(&self.fabric);
         let order = match (self.mode, &fabric.following) {
             (Mode::Following, Some(following)) => following,
-            _ => &fabric.falling,
+            (Mode::Falling, _) | (Mode::Following, None) => &fabric.falling,
         };
         let operators = || order.iter().map(|&number| &fabric.operators[number]);
         for operator in operators() {
@@ -252,4 +252,109 @@ impl MovingCollider {
 /// A pose as a matrix.
 pub fn matrix(pose: &Pose) -> Affine3A {
     Affine3A::from_rotation_translation(pose.rotation, pose.position)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{f32::consts::FRAC_PI_2, sync::Arc};
+
+    use glam::{Affine3A, Quat, Vec3};
+
+    use super::{
+        Cloth, Fabric, Mode, Operator,
+        fabric::{Carrier, Collider, ColliderShape},
+    };
+    use crate::body::Pose;
+
+    /// Two particles that the second of two bones carries, and a ball on that bone.
+    fn cloth() -> Cloth {
+        let fabric = Fabric {
+            rest: vec![Vec3::ZERO, Vec3::X],
+            carrier: Some(Carrier { bone: 1, moves: None, turns: None }),
+            colliders: vec![Collider {
+                shape: ColliderShape::Capsule { ends: [Vec3::ZERO; 2], radius: 1.0 },
+                rest: Affine3A::IDENTITY,
+                bone: Some((1, Affine3A::from_translation(Vec3::Z))),
+            }],
+            operators: vec![Operator::Simulate { parts: 2, order: Vec::new() }],
+            falling: vec![0],
+            following: Some(Vec::new()),
+            ..Fabric::default()
+        };
+        Cloth::new(Arc::new(fabric), &at(Vec3::Y))
+    }
+
+    fn at(position: Vec3) -> Pose {
+        Pose { position, rotation: Quat::IDENTITY }
+    }
+
+    fn bones(second: Vec3) -> [Affine3A; 2] {
+        [Affine3A::IDENTITY, Affine3A::from_translation(second)]
+    }
+
+    #[test]
+    fn new_cloth_lies_where_somebody_stands() {
+        let cloth = cloth();
+        assert_eq!(cloth.particles.positions, [Vec3::Y, Vec3::new(1.0, 1.0, 0.0)]);
+        assert_eq!(cloth.previous, cloth.particles.positions);
+        let bounds = cloth.bounds();
+        assert_eq!([bounds.min, bounds.max], [Vec3::Y, Vec3::new(1.0, 1.0, 0.0)]);
+    }
+
+    #[test]
+    fn a_teleport_keeps_the_speed() {
+        let mut cloth = cloth();
+        cloth.previous[0] = Vec3::ZERO;
+        cloth.colliders[0].velocity.linear = Vec3::X;
+        // A quarter turn to the left moves X to Y, and Y to the other side of X.
+        cloth.teleport(&Pose { position: Vec3::Z * 9.0, rotation: Quat::from_rotation_z(FRAC_PI_2) });
+        let near = |one: Vec3, other: Vec3| assert!(one.distance(other) < 1e-5, "{one} and not {other}");
+        near(cloth.particles.positions[0], Vec3::new(-1.0, 0.0, 9.0));
+        near(cloth.previous[0], Vec3::Z * 9.0);
+        near(cloth.colliders[0].velocity.linear, Vec3::Y);
+    }
+
+    #[test]
+    fn particles_keep_their_speed_if_steps_get_shorter() {
+        let mut cloth = cloth();
+        cloth.step(&mut bones(Vec3::X), 1.0, |_, _, _| {});
+        // The first step begins with the bone where it is.
+        assert_eq!(cloth.carried_from.translation, Vec3::X.into());
+        cloth.previous[0] = cloth.particles.positions[0] - Vec3::X * 4.0;
+        cloth.step(&mut bones(Vec3::ZERO), 0.25, |_, _, _| {});
+        assert_eq!(cloth.particles.positions[0] - cloth.previous[0], Vec3::X);
+        assert_eq!(cloth.carried_from.translation, Vec3::X.into(), "only the first step does this");
+    }
+
+    #[test]
+    fn cloth_begins_to_fall_without_the_way_of_what_carries_it() {
+        let mut cloth = cloth();
+        cloth.set_mode(Mode::Following);
+        cloth.stop(&bones(Vec3::ZERO));
+        // Both the bone and the particles go two units.
+        cloth.particles.positions.iter_mut().for_each(|position| position.x += 2.0);
+        cloth.let_go(&bones(Vec3::X * 2.0));
+        assert_eq!(cloth.mode(), Mode::Falling);
+        assert_eq!(cloth.previous, cloth.particles.positions);
+
+        cloth.place_colliders(&bones(Vec3::X * 2.0));
+        assert_eq!(cloth.colliders[0].place.translation, Vec3::new(2.0, 0.0, 1.0).into());
+    }
+
+    #[test]
+    fn some_cloth_can_only_fall() {
+        let mut fabric = Fabric::clone(cloth().fabric());
+        fabric.following = None;
+        let mut cloth = Cloth::new(Arc::new(fabric), &at(Vec3::ZERO));
+        cloth.set_mode(Mode::Following);
+        assert_eq!(cloth.mode(), Mode::Falling);
+    }
+
+    #[test]
+    fn a_particle_that_is_nowhere_is_noticed() {
+        let mut cloth = cloth();
+        assert!(cloth.is_finite());
+        cloth.previous[1].y = f32::NAN;
+        assert!(!cloth.is_finite());
+    }
 }

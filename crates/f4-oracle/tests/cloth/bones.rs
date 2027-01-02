@@ -4,6 +4,7 @@ use f4_core::random::Random;
 use f4_oracle::{game::game, havok};
 use f4_physics::cloth::{Mode, Rule};
 use f4_scene::cloth::{Garment, Limits};
+use glam::Affine3A;
 
 use super::{
     CLOTHING, STEP, any_place, any_rotation, any_vector,
@@ -88,6 +89,16 @@ fn cloth_goes_where_the_body_goes() {
             let apart = pair.frame(STEP * (0.5 + random.unit() * 2.5), 1.0, &limits);
             assert!(apart.bones.0 < PRECISION, "{} is {apart:?} away", pair.name);
             differences.add(&apart, pair.name);
+        }
+        // Ours has no matrices of its own for normals, as bones only turn and move. One
+        // cloth also asks for a bone that it moves itself, after these were made.
+        let bones = pair.game.cloths[0].bones();
+        for (bone, matrix) in
+            bones.matrices.iter().enumerate().filter(|(bone, _)| bones.read[*bone] && !bones.written[*bone])
+        {
+            let [one, other] =
+                [matrix, &bones.normal_matrices[bone]].map(|matrix| Affine3A::from_mat4(*matrix).matrix3);
+            assert!(one.abs_diff_eq(other, PRECISION), "{}, bone {bone}: {one} and {other}", pair.name);
         }
     }
     differences.check();

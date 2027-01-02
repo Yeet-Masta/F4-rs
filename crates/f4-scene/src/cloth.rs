@@ -11,7 +11,7 @@ mod read;
 
 use std::sync::Arc;
 
-use f4_animation::Skeleton;
+use f4_animation::skeleton::Bone;
 use f4_core::{maths::Transform, name::Name, settings};
 use f4_physics::cloth::{Cloth, Fabric, Mode, Operator};
 use glam::{Affine3A, Vec3};
@@ -90,8 +90,8 @@ impl Body<'_> {
 }
 
 impl Worn {
-    /// Puts a part of a garment on somebody.
-    pub fn new(fabric: Arc<Fabric>, skeleton: Arc<Skeleton>, body: &Body) -> Self {
+    /// Puts a part of a garment on somebody. `skeleton` has the bones of the garment.
+    pub fn new(fabric: Arc<Fabric>, skeleton: &[Bone], body: &Body) -> Self {
         let bones = Bones::new(skeleton, &fabric, body);
         let mut cloth = Cloth::new(fabric, &pose(&body.place));
         cloth.set_mode(Mode::Following);
@@ -212,5 +212,87 @@ impl Worn {
                 fall == Fall::Stopped
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use f4_animation::{Placement, skeleton::Bone};
+    use f4_core::{maths::Transform, name::Name};
+    use f4_physics::cloth::{Buffer, Fabric, Mode, Operator};
+    use glam::Vec3;
+
+    use super::{Body, Frame, Limits, Worn};
+
+    /// A cloth with an operator for falling, and another for following.
+    fn worn() -> Worn {
+        let copy = || Operator::Copy {
+            from: Buffer::Particles,
+            to: Buffer::Particles,
+            vertices: Vec::new(),
+            with_normals: false,
+        };
+        let fabric = Fabric {
+            rest: vec![Vec3::ZERO],
+            operators: vec![Operator::Simulate { parts: 1, order: Vec::new() }, copy()],
+            falling: vec![0],
+            following: Some(vec![1]),
+            needs: vec![false],
+            ..Fabric::default()
+        };
+        let root = Bone { name: Name::new("Root"), parent: None, rest: Placement::IDENTITY, is_position_locked: false };
+        Worn::new(Arc::new(fabric), &[root], &body())
+    }
+
+    fn body() -> Body<'static> {
+        Body { place: Transform::IDENTITY, bones: &[] }
+    }
+
+    /// Lets some steps go by. Gives for each whether the cloth falls.
+    fn steps(worn: &mut Worn, steps: u32, limits: &Limits) -> Vec<bool> {
+        let frame = Frame { rest: [0.0; 2], length: steps as f32, step: 1.0, steps, slowdown: 1.0 };
+        let mut falls = Vec::new();
+        worn.frame(&body(), &frame, limits, |operator, _, _, _| {
+            falls.push(matches!(operator, Operator::Simulate { .. }));
+        });
+        falls
+    }
+
+    #[test]
+    fn cloth_falls_after_it_has_followed_for_two_steps() {
+        let (mut worn, limits) = (worn(), Limits::default());
+        assert_eq!(steps(&mut worn, 4, &limits), [false, false, true, true]);
+        worn.set_mode(Mode::Following);
+        assert_eq!(steps(&mut worn, 2, &limits), [false, false]);
+        // It has followed already, so one step is enough to see how fast the bones are.
+        worn.set_mode(Mode::Falling);
+        assert_eq!(steps(&mut worn, 2, &limits), [false, true]);
+        worn.restart();
+        assert_eq!(steps(&mut worn, 3, &limits), [false, false, true]);
+    }
+
+    #[test]
+    fn cloth_falls_at_once_if_it_may_not_follow() {
+        let limits = Limits { can_follow: false, ..Limits::default() };
+        assert_eq!(steps(&mut worn(), 2, &limits), [true, true]);
+    }
+
+    #[test]
+    fn cloth_gets_more_steps_to_hang_still_at_first() {
+        let (mut worn, limits) = (worn(), Limits { steps_to_settle: 5, ..Limits::default() });
+        worn.settles = true;
+        assert_eq!(steps(&mut worn, 1, &limits), [false, false, true, true, true]);
+        assert_eq!(steps(&mut worn, 1, &limits), [true]);
+    }
+
+    #[test]
+    fn torn_cloth_follows_the_bones() {
+        let (mut worn, limits) = (worn(), Limits { can_follow: true, ..Limits::default() });
+        steps(&mut worn, 3, &limits);
+        let frame = Frame { rest: [0.0; 2], length: 1.0, step: 1.0, steps: 1, slowdown: 1.0 };
+        worn.frame(&body(), &frame, &limits, |_, cloth, _, _| cloth.particles.positions[0] = Vec3::NAN);
+        assert_eq!(steps(&mut worn, 1, &limits), [false]);
     }
 }

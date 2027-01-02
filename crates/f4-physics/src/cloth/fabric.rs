@@ -355,7 +355,12 @@ impl Rule {
         match self {
             // These must have their way at the end of a step, and only then.
             Self::Ranges { .. } | Self::Planes(_) => f32::from(part + 1 == parts),
-            _ => (parts as f32 * slowdown).powf(EXPONENT),
+            Self::Links(_)
+            | Self::StretchLinks(_)
+            | Self::BendLinks(_)
+            | Self::CompressibleLinks(_)
+            | Self::Bends { .. }
+            | Self::Volume(_) => (parts as f32 * slowdown).powf(EXPONENT),
         }
     }
 }
@@ -365,5 +370,25 @@ impl Operator {
     pub fn moved_bones(&self) -> impl Iterator<Item = usize> {
         let bones = if let Self::MoveBones { bones, .. } = self { &bones[..] } else { &[] };
         bones.iter().map(|bone| bone.bone)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Rule;
+    use crate::cloth::Buffer;
+
+    #[test]
+    fn rules_get_softer_with_the_parts_of_a_step() {
+        let links = Rule::Links(Vec::new());
+        assert_eq!(links.softened(0, 1, 1.0), 1.0);
+        // 2 to the power of -1.725, by a calculator.
+        assert!((links.softened(0, 2, 1.0) - 0.302_499).abs() < 1e-5);
+        assert_eq!(links.softened(0, 2, 2.0), links.softened(3, 4, 1.0));
+
+        let ranges = Rule::Ranges { skin: Buffer::Particles, ranges: Vec::new(), stiffness: 1.0, has_normals: false };
+        for rule in [ranges, Rule::Planes(Vec::new())] {
+            assert_eq!([0, 1, 2].map(|part| rule.softened(part, 3, 1.0)), [0.0, 0.0, 1.0]);
+        }
     }
 }

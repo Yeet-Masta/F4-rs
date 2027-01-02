@@ -1,8 +1,6 @@
 //! The bones between somebody and their cloth.
 
-use std::sync::Arc;
-
-use f4_animation::Skeleton;
+use f4_animation::skeleton::Bone;
 use f4_core::{maths::Transform, name::Name};
 use f4_physics::{
     METER, Pose,
@@ -20,7 +18,8 @@ use super::{Body, Frame, Limits};
 /// To the operators of the cloth, bones are matrices near the [origin](Self::origin), where numbers are precise.
 #[derive(Clone, Debug)]
 pub struct Bones {
-    skeleton: Arc<Skeleton>,
+    /// The name of each bone, and which one it hangs on.
+    known: Vec<(Name, Option<usize>)>,
     /// For each bone, whether its place is taken from the body: operators ask for it, or a bone of the cloth hangs on it.
     needs: Vec<bool>,
     /// The topmost bone that the body has.
@@ -75,20 +74,22 @@ struct OwnBone {
 
 impl Bones {
     /// Hangs the bones of a cloth on a body.
-    pub fn new(skeleton: Arc<Skeleton>, fabric: &Fabric, body: &Body) -> Self {
-        let count = skeleton.bones().len();
-        let rest = skeleton.rest_pose();
-        let [rest, in_model] = [&rest, &rest.in_model(&skeleton)].map(|pose| -> Vec<_> {
-            pose.bones.iter().map(|bone| Pose { position: bone.translation, rotation: bone.rotation }).collect()
-        });
-        let depth = |bone| std::iter::successors(Some(bone), |&bone| parent(&skeleton, bone)).count();
+    pub fn new(skeleton: &[Bone], fabric: &Fabric, body: &Body) -> Self {
+        let count = skeleton.len();
+        let rest = skeleton.iter().map(|bone| Pose { position: bone.rest.translation, rotation: bone.rest.rotation });
+        let rest: Vec<_> = rest.collect();
+        let mut in_model: Vec<Pose> = Vec::with_capacity(count);
+        for (bone, rest) in skeleton.iter().zip(&rest) {
+            in_model.push(bone.parent.map_or(*rest, |parent| after(&in_model[parent], rest)));
+        }
+        let depth = |bone: usize| std::iter::successors(Some(bone), |&bone| skeleton[bone].parent).count();
         let found = (0..count).filter(|&bone| body.bone(bone).is_some());
         let root = found.min_by_key(|&bone| depth(bone));
         let from_root = match root {
             Some(root) => in_model.iter().map(|bone| between(&in_model[root], bone)).collect(),
             None => vec![REST; count],
         };
-        let chain = chain(&skeleton, fabric, body, &rest, &in_model);
+        let chain = chain(skeleton, fabric, body, &rest, &in_model);
         let mut needs = fabric.needs.clone();
         for above in chain.iter().filter(|chained| chained.own.is_none()) {
             needs[above.bone] = true;
@@ -96,7 +97,7 @@ impl Bones {
         let mut bones = Self {
             chain,
             needs,
-            skeleton,
+            known: skeleton.iter().map(|bone| (bone.name, bone.parent)).collect(),
             root,
             from_root,
             matrices: vec![Affine3A::IDENTITY; count],
@@ -132,7 +133,7 @@ impl Bones {
     /// Says how large bones of the body are, by name. Cloth is stretched with what it hangs on.
     pub fn set_sizes(&mut self, size: impl Fn(Name) -> Option<Vec3>) {
         for chained in self.chain.iter_mut().filter(|chained| chained.own.is_none()) {
-            chained.size = size(self.skeleton.bones()[chained.bone].name);
+            chained.size = size(self.known[chained.bone].0);
         }
     }
 
@@ -198,13 +199,12 @@ impl Bones {
     pub fn follow(&mut self, cloth: &mut Cloth, body: &Body, name: Name) {
         self.hang(body);
         let Some(root) = self.root else { return };
-        let bones = || self.skeleton.bones().iter().enumerate();
-        let found = bones().find(|&(bone, found)| found.name == name && self.in_world(bone, body).is_some());
-        let Some((bone, _)) = found else { return };
+        let is_it = |bone: &usize| self.known[*bone].0 == name && self.in_world(*bone, body).is_some();
+        let Some(bone) = (0..self.known.len()).find(is_it) else { return };
         // All bones from there up to the topmost one have to be there.
         let mut above = bone;
         while above != root {
-            match parent(&self.skeleton, above) {
+            match self.known[above].1 {
                 Some(next) if self.in_world(next, body).is_some() => above = next,
                 _ => return,
             }
@@ -327,27 +327,23 @@ impl Bones {
 }
 
 /// The bones that operators move, and those that they hang on, in the order of the skeleton.
-fn chain(skeleton: &Skeleton, fabric: &Fabric, body: &Body, rest: &[Pose], in_model: &[Pose]) -> Vec<ChainBone> {
+fn chain(skeleton: &[Bone], fabric: &Fabric, body: &Body, rest: &[Pose], in_model: &[Pose]) -> Vec<ChainBone> {
     let moved: Vec<_> = fabric.operators.iter().flat_map(|operator| operator.moved_bones()).collect();
     let mut bones: Vec<_> =
-        moved.iter().filter_map(|&bone| parent(skeleton, bone)).chain(moved.iter().copied()).collect();
+        moved.iter().filter_map(|&bone| skeleton[bone].parent).chain(moved.iter().copied()).collect();
     bones.sort_unstable();
     bones.dedup();
     let is_there = |bone: usize| moved.contains(&bone) || body.bone(bone).is_some();
     let place_of = |bone| bones.iter().position(|&found| found == bone);
     let chain = bones.iter().map(|&bone| {
         let own = moved.contains(&bone).then(|| {
-            let parent = parent(skeleton, bone).filter(|&parent| is_there(parent)).and_then(place_of);
+            let parent = skeleton[bone].parent.filter(|&parent| is_there(parent)).and_then(place_of);
             let local = transform(if parent.is_some() { &rest[bone] } else { &in_model[bone] });
             OwnBone { parent, local, world: Transform::IDENTITY }
         });
         ChainBone { bone, before: REST, now: REST, size: None, own }
     });
     chain.collect()
-}
-
-fn parent(skeleton: &Skeleton, bone: usize) -> Option<usize> {
-    skeleton.bones()[bone].parent
 }
 
 /// What bones without a parent hang on: the first bone of the skeleton, or if the body does not have that, the body.
@@ -393,5 +389,158 @@ fn blend(from: &Pose, to: &Pose, part: f32) -> Pose {
     Pose {
         position: from.position.lerp(to.position, part),
         rotation: (from.rotation * (1.0 - part) + end * part).normalize(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use f4_animation::{Placement, skeleton::Bone};
+    use f4_core::{maths::Transform, name::Name};
+    use f4_physics::cloth::{Buffer, Cloth, Fabric, Operator, fabric::BoneOnTriangle};
+    use glam::{Affine3A, Vec3};
+
+    use super::{Body, Bones, Frame, Limits, pose};
+
+    const STEP: f32 = 0.25;
+
+    /// A root, a chest above it, and two bones of the cloth, one below the other.
+    fn skeleton() -> Vec<Bone> {
+        let bones = [("Root", None, Vec3::ZERO), ("Chest", Some(0), Vec3::Z * 10.0)];
+        let own = [("Cloth1", Some(1), Vec3::Y * 2.0), ("Cloth2", Some(2), Vec3::NEG_Z)];
+        let bones = bones.into_iter().chain(own).map(|(name, parent, translation)| Bone {
+            name: Name::new(name),
+            parent,
+            rest: Placement { translation, ..Placement::IDENTITY },
+            is_position_locked: false,
+        });
+        bones.collect()
+    }
+
+    fn fabric() -> Fabric {
+        let moved = |bone| BoneOnTriangle { bone, triangle: 0, offset: Affine3A::IDENTITY };
+        Fabric {
+            rest: vec![Vec3::ZERO],
+            operators: vec![Operator::MoveBones { from: Buffer::Particles, bones: vec![moved(2), moved(3)] }],
+            needs: vec![false; 4],
+            ..Fabric::default()
+        }
+    }
+
+    fn at(translation: Vec3) -> Transform {
+        Transform { translation, ..Transform::IDENTITY }
+    }
+
+    /// The root and the chest at some places.
+    fn body(places: &[Option<Transform>]) -> Body<'_> {
+        Body { place: places[0].unwrap_or_default(), bones: places }
+    }
+
+    fn new(body: &Body) -> (Bones, Cloth) {
+        let fabric = fabric();
+        (Bones::new(&skeleton(), &fabric, body), Cloth::new(Arc::new(fabric), &pose(&body.place)))
+    }
+
+    fn frame(rest: [f32; 2], steps: u32) -> Frame {
+        Frame { rest, length: steps as f32 * STEP + rest[1] - rest[0], step: STEP, steps, slowdown: 1.0 }
+    }
+
+    fn worlds(bones: &Bones) -> Vec<(usize, Vec3)> {
+        bones.moved().map(|(bone, world)| (bone, world.translation)).collect()
+    }
+
+    #[test]
+    fn bones_of_cloth_go_along_with_the_body() {
+        let (mut bones, _) = new(&body(&[Some(at(Vec3::ZERO)), Some(at(Vec3::Z * 12.0))]));
+        assert_eq!(worlds(&bones), [(2, Vec3::new(0.0, 2.0, 12.0)), (3, Vec3::new(0.0, 2.0, 11.0))]);
+        bones.hang(&body(&[Some(at(Vec3::ZERO)), Some(at(Vec3::X))]));
+        assert_eq!(worlds(&bones), [(2, Vec3::new(1.0, 2.0, 0.0)), (3, Vec3::new(1.0, 2.0, -1.0))]);
+    }
+
+    #[test]
+    fn a_missing_bone_is_where_it_would_be_at_rest() {
+        let places = [Some(at(Vec3::X))];
+        let body = body(&places);
+        let (mut bones, mut cloth) = new(&body);
+        // Without the chest, its bone hangs on the whole body, at the height of the chest.
+        assert_eq!(worlds(&bones)[0], (2, Vec3::new(1.0, 2.0, 10.0)));
+        bones.begin_frame(frame([0.0; 2], 1));
+        bones.begin_step(&mut cloth, &body, &Limits::default(), false);
+        assert_eq!(bones.matrices[1].translation, Vec3::new(1.0, 0.0, 10.0).into());
+    }
+
+    #[test]
+    fn bones_go_on_for_the_time_after_the_last_step() {
+        let places = [Some(at(Vec3::ZERO)); 2];
+        let body = body(&places);
+        let (mut bones, mut cloth) = new(&body);
+        bones.begin_frame(frame([0.0, STEP / 2.0], 2));
+        for step in 1..=2 {
+            bones.begin_step(&mut cloth, &body, &Limits::default(), false);
+            bones.matrices[2].translation = Vec3::new(step as f32, 0.0, 0.0).into();
+            bones.end_step(&body);
+        }
+        // One unit in each step, and half a step more.
+        assert_eq!(worlds(&bones)[0], (2, Vec3::new(2.5, 0.0, 0.0)));
+    }
+
+    #[test]
+    fn steps_lie_between_the_frames() {
+        let places = |x: f32| [Some(at(Vec3::X * x)); 2];
+        let (mut bones, mut cloth) = new(&body(&places(0.0)));
+        let mut run = |places: &[Option<Transform>], frame: Frame| -> Vec<f32> {
+            bones.begin_frame(frame);
+            let steps = (0..frame.steps).map(|_| {
+                bones.begin_step(&mut cloth, &body(places), &Limits::default(), false);
+                bones.end_step(&body(places));
+                bones.matrices[1].translation.x
+            });
+            steps.collect()
+        };
+        assert_eq!(run(&places(0.0), frame([0.0; 2], 1)), [0.0]);
+        // Four steps of time, of which three are done.
+        assert_eq!(run(&places(8.0), frame([0.0, STEP], 3)), [2.0, 4.0, 6.0]);
+        // Two units are left for two steps, as one of them is from the frame before.
+        assert_eq!(run(&places(8.0), frame([STEP, 0.0], 2)), [7.0, 8.0]);
+    }
+
+    #[test]
+    fn jumps_take_the_cloth_along() {
+        for (way, follows) in [(90.0, false), (110.0, true), (31_000.0, true)] {
+            let places = |x: f32| [Some(at(Vec3::X * x)); 2];
+            let (mut bones, mut cloth) = new(&body(&places(0.0)));
+            let to = places(way);
+            bones.recenter(&mut cloth, &body(&to));
+            bones.begin_frame(frame([0.0; 2], 1));
+            bones.begin_step(&mut cloth, &body(&to), &Limits::default(), false);
+            let from_bone = cloth.particles.positions[0].x - bones.matrices[1].translation.x;
+            assert_eq!(from_bone, if follows { 0.0 } else { -way }, "{way}");
+        }
+    }
+
+    #[test]
+    fn large_bones_stretch_what_hangs_on_them() {
+        let places = [Some(at(Vec3::ZERO)); 2];
+        let body = body(&places);
+        let (mut bones, mut cloth) = new(&body);
+        bones.set_sizes(|name| (name == Name::new("Chest")).then_some(Vec3::new(1.0, 2.0, 1.0)));
+        bones.begin_frame(frame([0.0; 2], 1));
+        bones.begin_step(&mut cloth, &body, &Limits::default(), false);
+        bones.matrices[2].translation = (Vec3::ONE * 3.0).into();
+        bones.end_step(&body);
+        assert_eq!(worlds(&bones)[0], (2, Vec3::new(3.0, 6.0, 3.0)));
+    }
+
+    #[test]
+    fn cloth_follows_a_bone_by_name() {
+        let places = [Some(at(Vec3::ZERO)), Some(at(Vec3::new(5.0, 0.0, 10.0)))];
+        let body = body(&places);
+        let (mut bones, mut cloth) = new(&body);
+        bones.follow(&mut cloth, &body, Name::new("Head"));
+        assert_eq!(cloth.particles.positions, [Vec3::ZERO]);
+        // The chest is 5 units beside its place at rest.
+        bones.follow(&mut cloth, &body, Name::new("Chest"));
+        assert_eq!(cloth.particles.positions, [Vec3::X * 5.0]);
     }
 }
