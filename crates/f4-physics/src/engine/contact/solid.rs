@@ -196,6 +196,26 @@ impl Solid {
         (Face::Side(index), self.sides[usize::from(index)].spread)
     }
 
+    /// The corner that is farthest in a direction.
+    pub fn farthest(&self, direction: Vec3) -> Vec3 {
+        let farther = |one: Vec3, other: Vec3| if other.dot(direction) > one.dot(direction) { other } else { one };
+        self.points.iter().copied().reduce(farther).unwrap_or_default()
+    }
+
+    /// The side beyond which a point is the farthest, or under which it is the least deep.
+    pub fn side_beyond(&self, point: Vec3) -> u16 {
+        let beyond = |side: &Side| side.normal.dot(point) - side.distance;
+        let sides = (0..).zip(&self.sides).map(|(index, side)| (index, beyond(side)));
+        sides.reduce(|best, side| if side.1 > best.1 { side } else { best }).map_or(0, |(index, _)| index)
+    }
+
+    /// Whether it takes part in contacts with triangles inside of a surface as its own sides, without the edges of these.
+    pub fn slides(&self) -> bool {
+        matches!(self.kind, Kind::Edged | Kind::Capsule | Kind::Plate)
+            && !self.sides.is_empty()
+            && self.sides.iter().all(|side| side.corners.len() <= MOST_CORNERS)
+    }
+
     fn side_towards(&self, direction: Vec3, point: Vec3, known: Option<Face>) -> u16 {
         let along = |side: &Side| side.normal.dot(direction);
         // The first of several.

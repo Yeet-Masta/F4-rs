@@ -59,6 +59,8 @@ pub struct Touch {
 pub struct Surface {
     /// The sides that lie on each other. Something round has none.
     faces: Option<[Face; 2]>,
+    /// The corner of the first one that was the nearest to a triangle inside of a surface, if there are four points.
+    start: Option<u8>,
     /// From the second to the first, in the world.
     normal: Vec3,
     /// By how much both together may still turn until the sides are looked for anew, in steps of [`Drift::turned`].
@@ -140,6 +142,12 @@ struct Closest {
 }
 
 impl Contact {
+    /// A contact at some points.
+    pub(super) fn new(normal: Vec3, points: [Point; Overlap::MOST], count: usize) -> Self {
+        let nearest = (Vec3::ZERO, f32::NEG_INFINITY);
+        Self { normal, points, count, nearest, plate: None, is_new: true, is_new_side: true }
+    }
+
     /// The points.
     pub fn points(&self) -> &[Point] {
         &self.points[..self.count]
@@ -272,18 +280,11 @@ impl Touch {
 }
 
 impl Surface {
-    fn new(normal: Vec3) -> Self {
-        let contact = Contact {
-            normal,
-            points: [Point::default(); Overlap::MOST],
-            count: 0,
-            nearest: (Vec3::ZERO, f32::NEG_INFINITY),
-            plate: None,
-            is_new: true,
-            is_new_side: true,
-        };
+    pub(super) fn new(normal: Vec3) -> Self {
+        let contact = Contact::new(normal, [Point::default(); Overlap::MOST], 0);
         Self {
             faces: None,
+            start: None,
             normal,
             turn: 0,
             kept_turn: 0,
@@ -294,6 +295,46 @@ impl Surface {
             sticks: false,
             contact,
         }
+    }
+
+    /// The side of the first one that touches.
+    pub(super) fn side(&self) -> Option<u16> {
+        match self.faces?[0] {
+            Face::Side(side) => Some(side),
+            Face::Corners(_) => None,
+        }
+    }
+
+    /// By how much both may still turn after they have turned.
+    pub(super) fn turn_after(&self, turned: u16) -> u8 {
+        u16::from(self.turn).saturating_sub(turned) as u8
+    }
+
+    pub(super) fn set_turn(&mut self, turn: u8) {
+        self.turn = turn;
+    }
+
+    /// Notes whether the side had more corners over a triangle than there are points.
+    pub(super) fn note_choice(&mut self, had_more: bool) {
+        self.kept_turn = if had_more { MANY_TURN } else { FEW_TURN };
+    }
+
+    /// The corner that was the nearest to a triangle inside of a surface, if there were four points.
+    pub(super) fn start(&self) -> Option<u8> {
+        self.start
+    }
+
+    /// The corners that became points.
+    pub(super) fn marks(&self) -> &[u8] {
+        &self.corners[..self.count]
+    }
+
+    /// Takes the points on a side of the first one that touches a triangle inside of a surface.
+    pub(super) fn set_side(&mut self, side: u16, picked: &Picked, start: Option<u8>, points: [PointMemory; Overlap::MOST]) {
+        self.faces = Some([Face::Side(side), Face::Side(0)]);
+        self.start = start;
+        self.take(picked);
+        self.points = points;
     }
 
     /// Finds the sides that touch, and returns the nearest point of the second piece in the world with them.
@@ -513,7 +554,10 @@ fn turn_left(first: (u8, Vec3, Vec3), second: (u8, Vec3, Vec3)) -> u8 {
 /// By how much two sides may turn until their points are worked out anew. With more corners than points, it matters
 /// sooner which ones are taken.
 fn kept_turn(overlap: &Overlap) -> u8 {
-    const FEW: u8 = 51;
-    const MANY: u8 = 5;
-    if overlap.count() > Overlap::MOST { MANY } else { FEW }
+    if overlap.count() > Overlap::MOST { MANY_TURN } else { FEW_TURN }
 }
+
+/// By how much two sides may turn that have no more corners in common than there are points.
+const FEW_TURN: u8 = 51;
+/// The same if they have more.
+const MANY_TURN: u8 = 5;

@@ -18,7 +18,7 @@ use f4_physics::{
     BodyKey, Change, Engine, Layers, METER, Motion, Physics, Pose, Shape, SystemKey, Velocity,
     engine::{
         Space,
-        contact::{Found, solid::Corners},
+        contact::Found,
         grid::Box16,
     },
 };
@@ -27,22 +27,25 @@ use glam::{Mat3, Quat, Vec3};
 use slotmap::Key;
 
 use crate::{
+    files::{self, Known},
     original::{Collision, Number, World},
-    sides, theirs,
+    theirs,
 };
 
 /// A mesh's bodies for both worlds.
 struct Sample {
     ours: f4_physics::System,
     theirs: Collision,
-    /// The corners of sides by the places of the bodies.
-    corners: BTreeMap<usize, Vec<Corners>>,
+    /// What the file says besides that.
+    known: Known,
 }
 
 /// What kinds of shapes a test takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     Solid,
+    Mesh,
+    Compound,
 }
 
 fn samples(game: &Game, every: usize, kind: Kind) -> Vec<Sample> {
@@ -56,14 +59,17 @@ fn samples(game: &Game, every: usize, kind: Kind) -> Vec<Sample> {
             let Block::BhkPhysicsSystem(system) = block else { continue };
             let ours = collision::system(&system.data).unwrap();
             let is_solid = |body: &f4_physics::Body| !matches!(*body.shape, Shape::Mesh(_) | Shape::Compound(_));
+            let [body] = &ours.bodies[..] else { continue };
             let fits = match kind {
-                Kind::Solid => ours.bodies.len() == 1 && ours.bodies.iter().all(is_solid),
+                Kind::Solid => is_solid(body) && body.motion == Motion::Dynamic,
+                Kind::Mesh => matches!(*body.shape, Shape::Mesh(_)),
+                Kind::Compound => matches!(*body.shape, Shape::Compound(_)) && body.motion == Motion::Dynamic,
             };
-            if fits && ours.bodies.iter().any(|body| body.motion == Motion::Dynamic) {
+            if fits {
                 samples.push(Sample {
                     ours,
                     theirs: Collision::load(game, &system.data),
-                    corners: sides::of_bodies(&system.data),
+                    known: Known::read(&system.data),
                 });
             }
         }
@@ -73,6 +79,8 @@ fn samples(game: &Game, every: usize, kind: Kind) -> Vec<Sample> {
 
 /// Both worlds, with the same bodies.
 struct Both<'a> {
+    /// What was added, in the order of the bodies, as each has one.
+    samples: Vec<&'a Sample>,
     ours: Engine,
     theirs: World<'a>,
     systems: Vec<SystemKey>,
@@ -91,16 +99,26 @@ impl<'a> Both<'a> {
         let space = Space { size: 2000.0 * METER, ..Space::EXTERIOR };
         // Bodies without a group collide with everything.
         let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
-        Self { ours: Engine::new(layers, space), theirs: theirs::world(game), systems: Vec::new() }
+        Self { ours: Engine::new(layers, space), theirs: theirs::world(game), systems: Vec::new(), samples: Vec::new() }
     }
 
-    fn add(&mut self, sample: &Sample, pose: Pose) {
+    fn add(&mut self, sample: &'a Sample, pose: Pose) {
         let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
-        for (&body, corners) in &sample.corners {
-            self.ours.contacts_mut().know_corners(&sample.ours.bodies[body].shape, corners.clone());
+        for (&place, corners) in sample.known.corners() {
+            self.ours.contacts_mut().know_corners(files::shape(&sample.ours, place), corners.clone());
+        }
+        for (&place, seams) in sample.known.seams() {
+            self.ours.contacts_mut().know_seams(files::shape(&sample.ours, place), seams.clone());
         }
         self.systems.push(self.ours.add(&sample.ours, &place));
         self.theirs.add(sample.theirs, pose, false);
+        self.samples.push(sample);
+    }
+
+    /// The numbers that the game has for the pieces of a contact.
+    fn pieces(&self, found: &Found) -> [u32; 2] {
+        // The first body is the world itself.
+        array::from_fn(|at| self.samples[number(found.bodies[at]) as usize - 1].known.number(0, found.pieces[at]))
     }
 
     fn bodies(&self) -> Vec<BodyKey> {
@@ -131,7 +149,12 @@ struct Counts {
     both: usize,
     only_ours: usize,
     only_theirs: usize,
+    only_theirs_new: usize,
+    only_ours_new: usize,
     kept: usize,
+    /// Contacts that only one world took over from the step before.
+    only_ours_kept: usize,
+    only_theirs_kept: usize,
     other_points: usize,
     normals: Vec<f32>,
     positions: Vec<f32>,
@@ -145,24 +168,50 @@ fn worst(numbers: &mut [f32]) -> [f32; 4] {
     })
 }
 
-#[test]
-#[ignore = "needs the game's executable and its archives"]
-fn solid_bodies_touch_at_the_same_points() {
-    let mut game = game();
-    let samples = samples(&game, 29, Kind::Solid);
-    println!("{} samples", samples.len());
+/// Bodies that are in one world together.
+struct Scene<'a> {
+    /// What does not move, at the middle of the world.
+    floors: &'a [Sample],
+    /// What the test moves about.
+    movers: &'a [Sample],
+    /// How many there are of them.
+    count: usize,
+    worlds: usize,
+    steps: usize,
+}
+
+/// A place at the surface of a body that is at the middle of the world, in meters.
+fn on_surface(shape: &Shape, random: &mut Random) -> Vec3 {
+    match shape {
+        Shape::Mesh(mesh) => {
+            let triangle = mesh.triangles[random.below(mesh.triangles.len() as u32) as usize];
+            triangle.corners.map(|corner| mesh.points[corner as usize]).iter().sum::<Vec3>() / 3.0 / METER
+        }
+        _ => Vec3::ZERO,
+    }
+}
+
+fn compare_scenes(game: &mut Game, scene: &Scene) -> Counts {
     let mut counts = Counts::default();
-    theirs::without_solver(&mut game, |game| {
+    theirs::without_solver(game, |game| {
         let mut random = Random::new(11);
-        for _ in 0..60 {
+        for _ in 0..scene.worlds {
             let mut both = Both::new(game);
-            for _ in 0..8 {
-                let sample = &samples[random.below(samples.len() as u32) as usize];
-                let position = any_vector(&mut random) * 0.7 * METER;
+            let floor = (!scene.floors.is_empty())
+                .then(|| &scene.floors[random.below(scene.floors.len() as u32) as usize]);
+            let turn = Quat::from_scaled_axis(any_vector(&mut random) * 3.0);
+            let mut middle = Vec3::ZERO;
+            if let Some(floor) = floor {
+                both.add(floor, Pose { position: Vec3::ZERO, rotation: turn });
+                middle = turn * on_surface(&floor.ours.bodies[0].shape, &mut random) * METER;
+            }
+            for _ in 0..scene.count {
+                let sample = &scene.movers[random.below(scene.movers.len() as u32) as usize];
+                let position = middle + any_vector(&mut random) * 0.7 * METER;
                 both.add(sample, Pose { position, rotation: Quat::from_scaled_axis(any_vector(&mut random) * 3.0) });
             }
-            for _ in 0..20 {
-                for body in both.bodies() {
+            for _ in 0..scene.steps {
+                for body in both.bodies().into_iter().skip(usize::from(floor.is_some())) {
                     if random.below(4) == 0 {
                         both.set_speed(body, any_vector(&mut random) * 2.0, any_vector(&mut random) * 3.0);
                     }
@@ -176,6 +225,39 @@ fn solid_bodies_touch_at_the_same_points() {
     println!("normals {:?} positions {:?} distances {:?}", worst(normals), worst(positions), worst(distances));
     (counts.normals, counts.positions, counts.distances) = Default::default();
     println!("{counts:?}");
+    counts
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn solid_bodies_touch_at_the_same_points() {
+    let mut game = game();
+    let samples = samples(&game, 29, Kind::Solid);
+    compare_scenes(&mut game, &Scene { floors: &[], movers: &samples, count: 8, worlds: 60, steps: 20 });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn solid_bodies_touch_meshes_at_the_same_points() {
+    let mut game = game();
+    let [floors, movers] = [Kind::Mesh, Kind::Solid].map(|kind| samples(&game, 29, kind));
+    compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 5, worlds: 60, steps: 20 });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn compounds_touch_at_the_same_points() {
+    let mut game = game();
+    let movers = samples(&game, 29, Kind::Compound);
+    compare_scenes(&mut game, &Scene { floors: &[], movers: &movers, count: 6, worlds: 60, steps: 20 });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn compounds_touch_meshes_at_the_same_points() {
+    let mut game = game();
+    let [floors, movers] = [Kind::Mesh, Kind::Compound].map(|kind| samples(&game, 29, kind));
+    compare_scenes(&mut game, &Scene { floors: &floors, movers: &movers, count: 4, worlds: 60, steps: 20 });
 }
 
 /// How far two boxes are apart in cells of the grid, or how many they have in common as a negative number.
@@ -211,39 +293,53 @@ fn compare(both: &Both, ours: &[Found], theirs: &[theirs::Contact], counts: &mut
         let apart = cells_apart(&bounds(pair[0]), &bounds(pair[1]));
         assert!(
             apart.abs() <= 2,
-            "step {}: {pair:?} are {apart} cells apart, and only one world has the pair",
-            counts.steps
+            "step {}: {pair:?} are {apart} cells apart, and only one world has the pair: ours {} {:?}",
+            counts.steps, known.contains(pair), theirs::pairs(&both.theirs)
         );
         counts.close_pairs += 1;
     }
     counts.pairs += known.intersection(&wanted).count();
-    let found: BTreeMap<_, _> = ours.iter().map(|found| (found.bodies.map(number), found)).collect();
     counts.kept += ours.iter().filter(|found| found.is_kept).count();
+    let mut left: Vec<&Found> = ours.iter().collect();
     for contact in theirs {
-        let Some(own) = found.get(&contact.bodies) else {
+        let same = |found: &&Found| found.bodies.map(number) == contact.bodies && both.pieces(found) == contact.pieces;
+        let best = left.iter().position(same);
+        let Some(best) = best else {
+            if ours.iter().any(|found| found.is_kept && found.bodies.map(number) == contact.bodies) {
+                counts.only_ours_kept += 1;
+                continue;
+            }
             counts.only_theirs += 1;
-            println!("step {}: only theirs {contact:?}", counts.steps);
+            counts.only_theirs_new += usize::from(contact.is_new);
+            if contact.is_new && counts.only_theirs_new < 5 { println!("NEW step {} {contact:?}", counts.steps);
+            }
+            if counts.only_theirs < 0 {
+                println!("step {}: only theirs {contact:?}", counts.steps);
+            }
             continue;
         };
+        let own = left.remove(best);
+        if own.is_kept {
+            counts.only_ours_kept += 1;
+            continue;
+        }
         counts.both += 1;
         let normal = own.contact.normal.distance(contact.normal);
         counts.normals.push(normal);
-        let (own_places, their_places) = (
-            places(own.contact.points().iter().map(|point| point.position)),
-            places(contact.positions.iter().copied()),
-        );
+        let own_places = places(own.contact.points().iter().map(|point| point.position));
+        let their_places = places(contact.positions.iter().copied());
         let apart =
             |position: &Vec3| own_places.iter().map(|place| place.distance(*position)).fold(f32::INFINITY, f32::min);
         let worst = their_places.iter().map(apart).fold(0.0, f32::max);
         if own_places.len() != their_places.len() || worst > 0.01 {
             counts.other_points += 1;
-            if counts.other_points < 12 {
+            if counts.other_points < 8 {
                 println!(
-                    "step {} {:?} normals {normal}: kept {} new {:?}\n  ours {:?}\n  theirs {:?}\n {:?}",
+                    "step {} {:?} {:?} {:x?} normals {normal}: kept {} new {:?} plate {:?} {:?}\n  ours {:?}\n  theirs {:?}\n {:?}",
                     counts.steps,
-                    contact.bodies,
+                    contact.bodies, own.pieces, contact.pieces,
                     own.is_kept,
-                    (own.contact.is_new, own.contact.is_new_side, contact.is_new, contact.is_new_side),
+                    (own.contact.is_new, own.contact.is_new_side, contact.is_new, contact.is_new_side), own.contact.plate, contact.plate_corners,
                     own.contact.points(),
                     contact.positions,
                     contact.distances
@@ -256,13 +352,15 @@ fn compare(both: &Both, ours: &[Found], theirs: &[theirs::Contact], counts: &mut
             .distances
             .push((own.contact.distance() - contact.distances.iter().copied().fold(f32::INFINITY, f32::min)).abs());
     }
-    for (bodies, found) in found
-        .iter()
-        .filter(|(bodies, found)| !found.is_kept && !theirs.iter().any(|contact| contact.bodies == **bodies))
-    {
+    for found in left.iter().filter(|found| !found.is_kept) {
+        if theirs.iter().all(|contact| contact.bodies != found.bodies.map(number)) {
+            counts.only_theirs_kept += 1;
+            continue;
+        }
         counts.only_ours += 1;
-        if counts.only_ours < 8 {
-            println!("step {} only ours {bodies:?} {found:?}", counts.steps);
+        counts.only_ours_new += usize::from(found.contact.is_new);
+        if counts.only_ours < 6 {
+            println!("step {} only ours {found:?}", counts.steps);
         }
     }
 }

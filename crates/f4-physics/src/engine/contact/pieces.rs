@@ -33,11 +33,13 @@ impl PieceKey {
     }
 }
 
-/// What is known about the triangles of a mesh besides their corners.
-#[derive(Clone, Debug, Default, PartialEq)]
-struct Seams {
-    /// Whether each triangle is one piece with the next one.
-    joined: Vec<bool>,
+/// What is known about each triangle of a [`Mesh`] besides its corners, in the order of its triangles. Files have that.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seams {
+    /// Whether it is one piece with the next one, as both are on one plane.
+    pub joined: Vec<bool>,
+    /// Whether it lies inside of a surface, so that its edges do not count for what has a care for that.
+    pub interior: Vec<bool>,
 }
 
 /// Solid pieces that were worked out, so that bodies with the same shape share them.
@@ -57,6 +59,8 @@ pub struct Found {
     pub solid: Arc<Solid>,
     /// The place of its material in the list of the body.
     pub material: u16,
+    /// Whether it is a triangle inside of a surface.
+    pub is_interior: bool,
 }
 
 impl Pieces {
@@ -70,6 +74,19 @@ impl Pieces {
     /// Takes the corners of the sides of a shape as somebody knows them.
     pub fn know_corners(&mut self, shape: &Arc<Shape>, corners: Vec<Corners>) {
         self.corners.insert(Arc::as_ptr(shape).addr(), (Arc::downgrade(shape), corners));
+    }
+
+    /// Takes what somebody knows about the triangles of a mesh. Triangles for which something is missing have nothing
+    /// special.
+    pub fn know_seams(&mut self, shape: &Arc<Shape>, mut seams: Seams) {
+        let Shape::Mesh(mesh) = &**shape else { return };
+        seams.joined.resize(mesh.triangles.len(), false);
+        seams.interior.resize(mesh.triangles.len(), false);
+        // There is nothing after the last one.
+        if let Some(last) = seams.joined.last_mut() {
+            *last = false;
+        }
+        self.seams.insert(Arc::as_ptr(shape).addr(), (Arc::downgrade(shape), Arc::new(seams)));
     }
 
     /// The piece of which something in a shape is a part.
@@ -90,32 +107,33 @@ impl Pieces {
         // A mesh has materials of its own.
         let material = if matches!(**shape, Shape::Mesh(_)) { found.material } else { *material };
         let solid = if *place == Transform::IDENTITY {
-            found.solid
+            Arc::clone(&found.solid)
         } else {
             let position = place.translation * (scale / METER);
             Arc::new(found.solid.at(&Place { rotation: place.rotation, position }))
         };
-        Some(Found { solid, material })
+        Some(Found { solid, material, ..found })
     }
 
     fn inner_solid(&mut self, shape: &Arc<Shape>, scale: f32, piece: u32) -> Option<Found> {
         let Shape::Mesh(mesh) = &**shape else {
-            return Some(Found { solid: self.whole(shape, scale)?, material: 0 });
+            return Some(Found { solid: self.whole(shape, scale)?, material: 0, is_interior: false });
         };
         let piece = piece as usize;
         let Some(triangle) = mesh.triangles.get(piece) else {
             let part = mesh.solids.get(piece - mesh.triangles.len())?;
             let solid = self.whole(&part.shape, scale * part.place.scale)?;
-            return Some(Found { solid, material: part.material });
+            return Some(Found { solid, material: part.material, is_interior: false });
         };
         let size = scale / METER;
         let corner = |corner: u32| mesh.points.get(corner as usize).copied().unwrap_or_default() * size;
         let mut corners = triangle.corners.map(corner).to_vec();
-        if self.seams(shape, mesh).joined[piece] {
+        let seams = self.seams(shape, mesh);
+        if seams.joined[piece] {
             corners.push(corner(mesh.triangles[piece + 1].corners[2]));
         }
         let solid = Arc::new(Solid::plate(&corners, mesh.radius * size));
-        Some(Found { solid, material: triangle.material })
+        Some(Found { solid, material: triangle.material, is_interior: seams.interior[piece] })
     }
 
     /// A shape that is one solid piece.
@@ -142,6 +160,20 @@ impl Pieces {
     }
 }
 
+/// How many binary digits the original needs to count the pieces of a shape.
+///
+/// It has some of them for the parts of a compound, and below those as many as the largest part needs.
+pub fn digits(shape: &Shape) -> u32 {
+    let of = |count: usize| usize::BITS - count.leading_zeros();
+    match shape {
+        Shape::Compound(parts) => of(parts.len()) + parts.iter().map(|part| digits(&part.shape)).max().unwrap_or(0),
+        // The original divides a mesh into sections of up to 128 pieces, which may have two triangles each. That is the
+        // least that it needs, as sections are not always full.
+        Shape::Mesh(mesh) => of((mesh.triangles.len() / 2 + mesh.solids.len()).saturating_sub(1)) + 1,
+        Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } | Shape::Heights(_) => 0,
+    }
+}
+
 /// The parts of a compound.
 fn parts(shape: &Shape) -> &[Part] {
     match shape {
@@ -153,7 +185,7 @@ fn parts(shape: &Shape) -> &[Part] {
 impl Seams {
     /// Finds triangles that the file has as one piece: they follow each other, share the line from the first corner to the
     /// third, and are about on one plane without a hollow between them.
-    fn of(mesh: &Mesh) -> Self {
+    pub fn of(mesh: &Mesh) -> Self {
         let mut joined = vec![false; mesh.triangles.len()];
         for index in 1..joined.len() {
             let [one, other] = [mesh.triangles[index - 1], mesh.triangles[index]];
@@ -165,7 +197,8 @@ impl Seams {
                 && one.material == other.material
                 && is_flat([a, b, c, d].map(corner));
         }
-        Self { joined }
+        let interior = vec![false; joined.len()];
+        Self { joined, interior }
     }
 }
 

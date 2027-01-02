@@ -1,0 +1,444 @@
+//! Two bodies that are near each other, and where their pieces touch.
+
+use std::{mem, sync::Arc};
+
+use super::{
+    Found, Grip, combined_care, is_solid,
+    near::{Seekers, room_around},
+    pieces::{Found as FoundPiece, PieceKey, Pieces},
+    solid::Solid,
+    touch::{Contact, Piece, Search, Touch},
+};
+use crate::{
+    BodyKey,
+    engine::{
+        Engine,
+        body::{Body, Drift},
+        cells::Link,
+        reach::TOLERANCE,
+        touches::Touches,
+    },
+    shape::Bounds,
+};
+
+/// The most that something may turn while its contacts stay as they are, if it has several pieces.
+const KEPT_TURN: u8 = 50;
+
+/// The part of its size that a body may move while its contacts stay as they are.
+const KEPT_WAY: f32 = 0.1;
+
+/// Two bodies that are near each other.
+#[derive(Clone, Debug)]
+pub struct Pair {
+    /// Which one is first depends on their shapes, and then on their keys.
+    pub bodies: [BodyKey; 2],
+    /// Which one only notices what comes into it, if one does.
+    pub trigger: Option<usize>,
+    /// How far both together may still move until they have to be looked at again, in steps of [`Drift::moved`].
+    slack: u16,
+    /// The pieces of the first one, in their order. Of a solid body, that is one.
+    groups: Vec<Group>,
+}
+
+/// A piece of the first body, with what it touches.
+#[derive(Clone, Debug)]
+struct Group {
+    key: PieceKey,
+    solid: Arc<Solid>,
+    /// The place of its material in the list of the body.
+    material: u16,
+    /// As long as its box stays in this one, the same pieces of the second body are near. It is in the space of that one.
+    free: Bounds,
+    /// How often that may still be taken for granted.
+    trust: u8,
+    /// How far both may still move until something can be near, if nothing is.
+    slack: u16,
+    kept: Kept,
+    /// The pieces of the second body that are near it, in their order.
+    touches: Vec<PieceTouch>,
+}
+
+/// How much two bodies may still turn and move until contacts of several pieces are worked out anew.
+#[derive(Clone, Copy, Debug, Default)]
+struct Kept {
+    turn: u8,
+    way: u16,
+}
+
+/// A piece of the second body that is near one of the first.
+#[derive(Clone, Debug)]
+struct PieceTouch {
+    key: PieceKey,
+    solid: Arc<Solid>,
+    /// Whether it is a triangle inside of a surface, and the other piece slides over such.
+    slides: bool,
+    /// How much the two hold on to each other, and how much of their speed they keep.
+    grip: Grip,
+    touch: Touch,
+}
+
+/// Where contacts are written to.
+pub struct Output<'a> {
+    pub pieces: &'a mut Pieces,
+    pub found: &'a mut Vec<Found>,
+    pub touches: &'a mut Touches,
+}
+
+/// Two bodies as they are in this step.
+#[derive(Clone, Copy)]
+struct Both<'a> {
+    keys: [BodyKey; 2],
+    trigger: Option<usize>,
+    bodies: [&'a Body; 2],
+    /// How far both together moved in the last step.
+    moved: u32,
+    search: Search,
+    link: Link,
+    is_fixed: bool,
+    /// Whether contacts may stay as they are.
+    caches: bool,
+    /// Whether contacts may not stay this time.
+    drops: bool,
+}
+
+impl Engine {
+    /// Looks at a pair again, unless both are still too far apart.
+    pub(super) fn update_pair(&self, pair: &mut Pair, output: &mut Output) {
+        let [Some(one), Some(other)] = pair.bodies.map(|key| self.bodies.get(key)) else { return };
+        let bodies = [one, other];
+        let moved = u32::from(one.drift.moved) + u32::from(other.drift.moved);
+        if let Some(slack) = slack_left(pair.slack, moved) {
+            pair.slack = slack;
+            return;
+        }
+        pair.slack = 0;
+
+        let care = combined_care(one, other);
+        let search = Search {
+            seconds: self.seconds,
+            tolerance: TOLERANCE,
+            linear_only: care.linear_only,
+            looks_again: care.welds_motion,
+        };
+        let (link, is_fixed) = self.link(bodies);
+        let drops = one.drops_contacts || other.drops_contacts;
+        let (keys, trigger) = (pair.bodies, pair.trigger);
+        let both = Both { keys, trigger, bodies, moved, search, link, is_fixed, caches: care.caches, drops };
+        let shapes = pair.bodies.map(|key| self.world.form(key).map(|(form, _)| is_solid(form.shape())));
+        if shapes == [Some(true); 2] {
+            self.update_solids(pair, &both, output);
+        } else {
+            self.update_groups(pair, &both, output);
+        }
+    }
+
+    /// Looks where two solid bodies touch.
+    fn update_solids(&self, pair: &mut Pair, both: &Both, output: &mut Output) {
+        if pair.groups.is_empty() {
+            let mut piece = |at: usize| {
+                let (form, scale) = self.world.form(pair.bodies[at])?;
+                output.pieces.solid(form.shape(), scale, PieceKey::default())
+            };
+            let (Some(first), Some(second)) = (piece(0), piece(1)) else { return };
+            let mut group = Group::new(PieceKey::default(), first);
+            group.touches.extend(self.new_touch(both, &group, PieceKey::default(), second));
+            pair.groups.push(group);
+        }
+        let Some(group) = pair.groups.first_mut() else { return };
+        let Group { key, solid, touches, .. } = group;
+        // Their materials may not collide.
+        let Some(near) = touches.first_mut() else { return };
+
+        let views = self.views([solid, &near.solid], both.bodies);
+        let was_there = near.touch.surface.is_some();
+        if both.drops {
+            near.touch.drop_contact();
+        }
+        let thresholds = both.bodies.map(|body| body.radius * KEPT_WAY);
+        let kept = (both.caches && !both.drops)
+            .then(|| near.touch.keep(&views[0], &views[1], &both.search, thresholds))
+            .flatten();
+        let is_kept = kept.is_some();
+        let contact = kept.or_else(|| near.touch.update(&views[0], &views[1], &both.search));
+        pair.slack = near.touch.slack;
+        both.tell(*key, near, was_there, contact.map(|contact| (contact, is_kept)), (0, 0), output);
+    }
+
+    /// Looks where the pieces of two bodies touch, of which at least one has several.
+    fn update_groups(&self, pair: &mut Pair, both: &Both, output: &mut Output) {
+        let form = |key| self.world.form(key).map(|(form, scale)| (&**form, scale));
+        let [Some(first), Some(second)] = pair.bodies.map(form) else { return };
+        let seekers = Seekers::new(self, [first, second], both.bodies);
+        let mut old = mem::take(&mut pair.groups).into_iter().peekable();
+        for key in seekers.firsts(output.pieces) {
+            while let Some(mut gone) = old.next_if(|group| group.key < key) {
+                gone.leave(both.keys, both.trigger, output.touches);
+            }
+            let known = old.next_if(|group| group.key == key);
+            let new = || Some(Group::new(key, seekers.piece_of_first(key, output.pieces)?));
+            pair.groups.extend(known.or_else(new));
+        }
+        old.for_each(|mut gone| gone.leave(both.keys, both.trigger, output.touches));
+        for (place, group) in pair.groups.iter_mut().enumerate() {
+            self.update_group(group, place, both, &seekers, output);
+        }
+        if let ([group], true) = (&pair.groups[..], is_solid(first.0.shape())) {
+            pair.slack = if group.touches.is_empty() { group.slack } else { 0 };
+        }
+    }
+
+    /// Looks what a piece of the first body touches.
+    fn update_group(&self, group: &mut Group, place: usize, both: &Both, seekers: &Seekers, output: &mut Output) {
+        if let Some(slack) = slack_left(group.slack, both.moved) {
+            group.slack = slack;
+            if group.touches.is_empty() {
+                return;
+            }
+        }
+        let around = seekers.around(&group.solid);
+        let is_same = group.trust > 0 && room_around(&around, &group.free) >= 0.0;
+        if is_same {
+            group.trust -= 1;
+        } else {
+            let (keys, free) = seekers.search(&around, output.pieces);
+            group.trust = u8::MAX;
+            group.free = free;
+            group.slack = Drift::steps(room_around(&around, &free));
+            self.find_touches(group, keys, both, seekers, output);
+        }
+        if group.touches.is_empty() {
+            return;
+        }
+
+        // Contacts of several pieces stay together or not at all.
+        let all_stay = is_same && both.caches && group.kept.lasts(both.bodies) && !both.drops;
+        if !all_stay {
+            group.kept = Kept { turn: KEPT_TURN, way: longest_kept_way(both.bodies) };
+        }
+        for (at, near) in group.touches.iter_mut().enumerate() {
+            let views = self.views([&group.solid, &near.solid], both.bodies);
+            let was_there = near.touch.surface.is_some();
+            let contact = if all_stay {
+                near.touch.stay(&views[0], &views[1]).map(|contact| (contact, true))
+            } else {
+                both.update(&mut near.touch, near.slides, &views, &mut group.kept).map(|contact| (contact, false))
+            };
+            both.tell(group.key, near, was_there, contact, (place, at), output);
+        }
+    }
+
+    /// Takes the pieces that are near one of the first body, and forgets those that are not any more.
+    fn find_touches(
+        &self,
+        group: &mut Group,
+        keys: Vec<PieceKey>,
+        both: &Both,
+        seekers: &Seekers,
+        output: &mut Output,
+    ) {
+        let mut old = mem::take(&mut group.touches).into_iter().peekable();
+        let leave = |gone: PieceTouch, touches: &mut Touches| {
+            if let (Some(trigger), true) = (both.trigger, gone.touch.surface.is_some()) {
+                let [own, other] = [both.keys[trigger], both.keys[1 - trigger]];
+                touches.leave(own, other, numbers([group.key, gone.key], trigger));
+            }
+        };
+        let mut touches = Vec::with_capacity(keys.len());
+        for key in keys {
+            while let Some(gone) = old.next_if(|near| near.key < key) {
+                leave(gone, output.touches);
+            }
+            if let Some(known) = old.next_if(|near| near.key == key) {
+                touches.push(known);
+            } else if let Some(piece) = seekers.piece_of_second(key, output.pieces) {
+                touches.extend(self.new_touch(both, group, key, piece));
+            }
+        }
+        old.for_each(|gone| leave(gone, output.touches));
+        group.touches = touches;
+    }
+
+    /// Something that came near a piece of the first body. There is none if their materials do not collide.
+    fn new_touch(&self, both: &Both, group: &Group, key: PieceKey, piece: FoundPiece) -> Option<PieceTouch> {
+        let materials = [group.material, piece.material];
+        let [one, other] = both.bodies;
+        self.pieces_collide(both.keys, materials).then(|| PieceTouch {
+            key,
+            slides: combined_care(one, other).interior_triangles && piece.is_interior && group.solid.slides(),
+            solid: piece.solid,
+            grip: self.grip(both.keys, materials),
+            touch: Touch::default(),
+        })
+    }
+
+    /// Whether pieces of some materials collide. Only those of characters can have filters of their own.
+    fn pieces_collide(&self, bodies: [BodyKey; 2], materials: [u16; 2]) -> bool {
+        let filter = |index: usize| self.world.filter_of(bodies[index], materials[index]);
+        filter(0).zip(filter(1)).is_some_and(|(one, other)| self.world.layers().collide(one, other))
+    }
+
+    fn grip(&self, bodies: [BodyKey; 2], materials: [u16; 2]) -> Grip {
+        let [one, other] = [0, 1].map(|index| {
+            let all = self.world.materials(bodies[index]);
+            all.get(usize::from(materials[index])).or(all.first()).copied().unwrap_or_default()
+        });
+        Grip { friction: one.friction.min(other.friction), bounce: one.bounce.max(other.bounce) }
+    }
+
+    /// Pieces of two bodies, as contacts see them.
+    fn views<'a>(&'a self, solids: [&'a Solid; 2], bodies: [&Body; 2]) -> [Piece<'a>; 2] {
+        [0, 1].map(|index| {
+            let body = bodies[index];
+            let motion = body.motion.and_then(|motion| self.motions.get(motion));
+            Piece { solid: solids[index], place: body.place, motion, drift: body.drift, reach: body.radius }
+        })
+    }
+
+    /// The cells of two bodies, and whether one of them never moves. That one counts as being in the cell of the other.
+    fn link(&self, bodies: [&Body; 2]) -> (Link, bool) {
+        let [one, other] = bodies.map(|body| Some(self.motions.get(body.motion?)?.cell));
+        match (one, other) {
+            (Some(one), Some(other)) => ((one.min(other), one.max(other)), false),
+            (one, other) => {
+                let cell = one.or(other).unwrap_or_default();
+                ((cell, cell), true)
+            }
+        }
+    }
+}
+
+impl Both<'_> {
+    /// Works out the contact of one of several pieces anew, unless they are still too far apart.
+    fn update(&self, touch: &mut Touch, slides: bool, views: &[Piece; 2], kept: &mut Kept) -> Option<Contact> {
+        if let Some(slack) = slack_left(touch.slack, self.moved) {
+            touch.slack = slack;
+            kept.way = kept.way.min(slack);
+            return None;
+        }
+        if self.drops {
+            touch.drop_contact();
+        }
+        let contact = if slides {
+            touch.update_inside(&views[0], &views[1], &self.search)
+        } else {
+            touch.update(&views[0], &views[1], &self.search)
+        };
+        match touch.turn_left() {
+            Some(turn) => kept.turn = kept.turn.min(turn),
+            None => kept.way = kept.way.min(touch.slack),
+        }
+        contact
+    }
+
+    /// Gives a contact to the solver, or lets a trigger know of it.
+    fn tell(
+        &self,
+        first: PieceKey,
+        near: &PieceTouch,
+        was_there: bool,
+        contact: Option<(Contact, bool)>,
+        place: (usize, usize),
+        output: &mut Output,
+    ) {
+        let pieces = [first, near.key];
+        if let Some(trigger) = self.trigger {
+            let (own, other) = (self.keys[trigger], self.keys[1 - trigger]);
+            match (was_there, near.touch.surface.is_some()) {
+                (false, true) => output.touches.enter(own, other, numbers(pieces, trigger)),
+                (true, false) => output.touches.leave(own, other, numbers(pieces, trigger)),
+                (true, true) | (false, false) => {}
+            }
+        } else if let Some((contact, is_kept)) = contact {
+            output.found.push(Found {
+                bodies: self.keys,
+                pieces,
+                link: self.link,
+                is_fixed: self.is_fixed,
+                contact,
+                is_kept,
+                grip: near.grip,
+                place: (0, place.0, place.1),
+            });
+        }
+    }
+}
+
+impl Pair {
+    /// Two bodies of which nothing is known yet.
+    pub fn new(bodies: [BodyKey; 2], trigger: Option<usize>) -> Self {
+        Self { bodies, trigger, slack: 0, groups: Vec::new() }
+    }
+
+    /// Lets a trigger know that nothing touches it any more.
+    pub fn leave(&mut self, touches: &mut Touches) {
+        for group in &mut self.groups {
+            group.leave(self.bodies, self.trigger, touches);
+        }
+    }
+
+    /// What is remembered of two pieces by their places.
+    pub fn touch(&self, group: usize, near: usize) -> Option<&Touch> {
+        Some(&self.groups.get(group)?.touches.get(near)?.touch)
+    }
+
+    /// The same, to change it.
+    pub fn touch_mut(&mut self, group: usize, near: usize) -> Option<&mut Touch> {
+        Some(&mut self.groups.get_mut(group)?.touches.get_mut(near)?.touch)
+    }
+}
+
+impl Group {
+    fn new(key: PieceKey, piece: FoundPiece) -> Self {
+        Self {
+            key,
+            solid: piece.solid,
+            material: piece.material,
+            free: Bounds::EMPTY,
+            trust: 0,
+            slack: 0,
+            kept: Kept::default(),
+            touches: Vec::new(),
+        }
+    }
+
+    fn leave(&mut self, bodies: [BodyKey; 2], trigger: Option<usize>, touches: &mut Touches) {
+        let Some(trigger) = trigger else { return };
+        for near in &mut self.touches {
+            if near.touch.surface.take().is_some() {
+                touches.leave(bodies[trigger], bodies[1 - trigger], numbers([self.key, near.key], trigger));
+            }
+        }
+    }
+}
+
+impl Kept {
+    /// Whether the contacts can stay as they are after both bodies have moved.
+    fn lasts(&mut self, bodies: [&Body; 2]) -> bool {
+        let turned = bodies.iter().map(|body| u16::from(body.drift.turned)).sum();
+        let moved = bodies.iter().map(|body| u32::from(body.drift.moved)).sum();
+        let turn = u16::from(self.turn).saturating_sub(turned) as u8;
+        if turn == 0 {
+            return false;
+        }
+        *self = Self { turn, way: u32::from(self.way).saturating_sub(moved) as u16 };
+        self.way > 0
+    }
+}
+
+/// The numbers of the piece of a trigger and of the one that touches it.
+fn numbers(pieces: [PieceKey; 2], trigger: usize) -> [u32; 2] {
+    [pieces[trigger], pieces[1 - trigger]].map(PieceKey::number)
+}
+
+/// How much of a slack is left after both together moved some steps. There is none if the next step could use it up.
+fn slack_left(slack: u16, moved: u32) -> Option<u16> {
+    let left = u32::from(slack).checked_sub(moved)?;
+    (left > moved).then_some(left as u16)
+}
+
+/// How far two bodies may move while the contacts of their pieces stay as they are, in steps of [`Drift::moved`].
+fn longest_kept_way(bodies: [&Body; 2]) -> u16 {
+    let reach = Drift::meters(bodies.iter().map(|body| f32::from(body.drift.reach)).sum());
+    let moving = bodies.into_iter().filter(|body| body.motion.is_some());
+    Drift::steps(moving.map(|body| body.radius * KEPT_WAY).fold(reach, f32::min))
+}

@@ -15,22 +15,12 @@ use f4_physics::{
 use glam::Vec3;
 
 /// A solid shape of a file: our shape, and the corners and spread of each side.
-struct Known {
-    shape: Shape,
-    sides: Vec<Corners>,
+pub struct Known {
+    pub shape: Shape,
+    pub sides: Vec<Corners>,
 }
 
-/// The corners of the sides of the solid bodies of a file, by the place of the body.
-pub fn of_bodies(data: &[u8]) -> BTreeMap<usize, Vec<Corners>> {
-    let file = Packfile::read(data).unwrap();
-    let system = file.objects().find(|object| object.is_a("hknpPhysicsSystemData")).unwrap();
-    let bodies = system.get("bodyCinfos").unwrap().as_list().unwrap();
-    let shapes = bodies.iter().map(|body| body.as_object().unwrap().get("shape").unwrap().as_object().unwrap());
-    let solid = shapes.enumerate().filter(|(_, shape)| shape.class_name() == "hknpConvexPolytopeShape");
-    solid.map(|(at, shape)| (at, known(shape).sides)).collect()
-}
-
-fn known(shape: Object) -> Known {
+pub fn known(shape: Object) -> Known {
     let list = |object: Object<'_>, name: &str| -> Vec<i64> {
         object.get(name).unwrap().as_list().unwrap().iter().map(|number| number.as_integer().unwrap()).collect()
     };
