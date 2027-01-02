@@ -364,9 +364,9 @@ mod stand_ins {
         }
     }
 
-    /// Stand in for what makes lists of scripts. They are large answers, so their place comes first.
+    /// Stands in for what gives the type of such a list. It is a pointer, and its place comes first.
     pub extern "win64" fn list_type(place: Object) -> Object {
-        write(place, 0, [0_usize; 2]);
+        write(place, 0, 0_usize);
         place
     }
 

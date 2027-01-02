@@ -56,7 +56,7 @@ All 52 functions of `ObjectReference` that ask or change the state of a thing, i
 
 | Test | What |
 |---|---|
-| `things_answer_and_change_the_same` | 300 games with 14 things and 3 carried items, 80 random calls in each. After each call, the same: the answer, what was done outside and in which order, the log, and for all things changes to save, flags, locks, keywords, attractions, texts, labels in names, blocked use, and whether cells are public. 3,000 games were run once, 300 run each time |
+| `things_answer_and_change_the_same` | 300 games with 14 things and 3 carried items, 80 random calls in each. After each call, the same: the answer, what was done outside and in which order, the log, and for all things changes to save, flags, locks, keywords, attractions, texts, labels in names, blocked use, and whether cells are public. 6,000 games were run in release |
 | `things_get_and_lose_the_same_roles` | 300 games with only `SetLocRefType` on what the game made: the same lists in the locations |
 | `the_same_is_near_outside` | 300 searches by type and by keyword in a grid of 5 by 5 squares, with what is always there outside of it: the same things in the same order |
 | `the_same_kinds_can_be_looked_for` | One form of each kind: the same ones are allowed |
