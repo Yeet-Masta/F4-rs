@@ -4,6 +4,8 @@ mod direct;
 mod jiggle;
 mod look;
 mod swap;
+#[cfg(test)]
+mod tests;
 mod travel;
 mod twist;
 
@@ -278,13 +280,9 @@ impl BoneModifier {
             Self::Jiggle(jiggle) => jiggle.activate(),
             Self::LimbCycle(cycle) => cycle.activate(surroundings.skeleton),
             Self::Carry(carry) => carry.activate(),
+            Self::Pass(pass) => pass.activate(),
             Self::Grip { bone, grip } => *grip = Grip::on(*bone),
-            Self::RootTwist(_)
-            | Self::SpineTwist(_)
-            | Self::Swap(_)
-            | Self::Pass(_)
-            | Self::Feet(_)
-            | Self::Hands(_) => {}
+            Self::RootTwist(_) | Self::SpineTwist(_) | Self::Swap(_) | Self::Feet(_) | Self::Hands(_) => {}
         }
     }
 

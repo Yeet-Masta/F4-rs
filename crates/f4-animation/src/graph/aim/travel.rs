@@ -103,6 +103,11 @@ impl Pass {
         Ok(Self { radius: members.real("radius")?, sent, has_passed: false })
     }
 
+    /// What it is past already at the start does not count.
+    pub(super) fn activate(&mut self) {
+        self.has_passed = true;
+    }
+
     /// Finds out whether the character is past it, and gives the event if it was not before.
     pub(super) fn modify(&mut self, around: &Around) -> Option<Signal> {
         let has_passed = around.passing.is_some_and(|passing| {
@@ -111,5 +116,54 @@ impl Pass {
         });
         let had_passed = std::mem::replace(&mut self.has_passed, has_passed);
         (has_passed && !had_passed).then(|| self.sent.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{super::tests::*, *};
+    use crate::{graph::names::LocalEvent, pose::Placement};
+
+    fn at(place: Vec3) -> Placement {
+        Placement { translation: place, ..Placement::IDENTITY }
+    }
+
+    #[test]
+    fn something_lands_where_it_should() {
+        let skeleton = spine();
+        let tween = Tween { translation: Some(Vec3::ZERO), rotation: None, duration: Some(2.0) };
+        let mut carry = Carry { tween, place: Vec4::ZERO, rotation: Vec4::W, going: None };
+        // The file does not know where that is, but a variable does.
+        let Slot::Vector(goal) = carry.slot(Setting::Place) else { panic!("a place is a vector") };
+        *goal = Vec4::new(10.0, 0.0, 4.0, 0.0);
+        carry.activate();
+        let mut around = Around { place: at(Vec3::new(2.0, 0.0, 8.0)), ..Around::default() };
+        let mut heights = Vec::new();
+        for _ in 0..30 {
+            carry.update(0.1, &around);
+            let mut output = at_rest(&skeleton);
+            carry.modify(&mut output, &surroundings(&skeleton, &around));
+            around.place = around.place * output.motion;
+            heights.push(around.place.translation.z);
+        }
+        assert!(heights.is_sorted_by(|one, next| one >= next), "{heights:?}");
+        assert!(around.place.translation.abs_diff_eq(Vec3::new(10.0, 0.0, 4.0), 1e-4), "{around:?}");
+    }
+
+    #[test]
+    fn somebody_is_passed_once() {
+        let sent = Signal { event: Some(LocalEvent(3)), payload: None };
+        let mut pass = Pass { radius: 5.0, sent, has_passed: false };
+        pass.activate();
+        let mut heard = |x: f32| {
+            let passing = Some(Passing { target: Vec3::ZERO, direction: Vec3::X });
+            pass.modify(&Around { place: at(Vec3::X * x), passing, ..Around::default() }).is_some()
+        };
+        // It begins behind the target already. Then it comes again, and goes too far away.
+        assert_eq!(
+            [1.0, 2.0, -3.0, -1.0, 1.0, 2.0, 6.0].map(&mut heard),
+            [false, false, false, false, true, false, false]
+        );
+        assert_eq!([-9.0, 9.0].map(heard), [false; 2]);
     }
 }

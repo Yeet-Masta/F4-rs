@@ -93,3 +93,36 @@ impl Graph {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::{Quat, Vec3};
+
+    use super::*;
+    use crate::{graph::blend::PartialPose, pose::Pose};
+
+    #[test]
+    fn only_bones_that_are_there_are_shifted() {
+        let turned = Placement { rotation: Quat::from_rotation_z(std::f32::consts::FRAC_PI_2), ..Placement::IDENTITY };
+        let pose = PartialPose {
+            weights: vec![1.0, 0.0],
+            ..PartialPose::whole(Pose { bones: vec![turned; 2] }, Layer::Replaces)
+        };
+        let mut output = Output::still(pose);
+        let shift = Placement { translation: Vec3::X, scale: Vec3::splat(2.0), ..Placement::IDENTITY };
+        let state = OffsetState { shifts: vec![(0, shift), (1, shift), (9, shift)], ..OffsetState::new(0.0) };
+        state.apply(&mut output);
+        // It is a shift in the space of the bone.
+        assert!(output.pose.bones[0].translation.abs_diff_eq(Vec3::Y, 1e-6), "{output:?}");
+        assert_eq!(output.pose.bones[0].scale, Vec3::splat(2.0));
+        assert_eq!(output.pose.bones[1], turned);
+    }
+
+    #[test]
+    fn a_little_does_not_count() {
+        let shift = |x: f32| Placement { translation: Vec3::X * x, ..Placement::IDENTITY };
+        assert!(is_nothing(&shift(5e-4)));
+        assert!(!is_nothing(&shift(2e-3)));
+        assert!(!is_nothing(&Placement { scale: Vec3::splat(1.1), ..Placement::IDENTITY }));
+    }
+}

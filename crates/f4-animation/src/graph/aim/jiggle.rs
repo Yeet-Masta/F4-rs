@@ -236,3 +236,88 @@ fn move_bone(body: &mut Body, group: &Group, bone: usize, goal: Vec3, mut place:
     }
     place
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_4;
+
+    use super::{
+        super::{Around, tests::*},
+        *,
+    };
+
+    fn loose(bones: &[i16]) -> Group {
+        Group {
+            bones: bones.into(),
+            mass: 1.0,
+            stiffness: 100.0,
+            damping: 10.0,
+            most_longer: 0.0,
+            most_shorter: 0.0,
+            moves_children: false,
+            moves_siblings: false,
+            turns_parent: true,
+        }
+    }
+
+    fn jiggle(is_in_model: bool, group: Group) -> Jiggle {
+        let mut jiggle =
+            Jiggle { groups: Box::new([group]), is_in_model, swinging: Vec::new(), seconds: 0.0, is_new: true };
+        jiggle.activate();
+        jiggle
+    }
+
+    /// The place of a bone after one more step, for a character that is somewhere.
+    fn step(jiggle: &mut Jiggle, place: Vec3, bone: usize) -> Vec3 {
+        let skeleton = spine();
+        let around = Around { place: Placement { translation: place, ..Placement::IDENTITY }, ..Around::default() };
+        let mut output = at_rest(&skeleton);
+        jiggle.update(1.0 / 30.0);
+        jiggle.modify(&mut output, &surroundings(&skeleton, &around));
+        output.moving(&skeleton).in_model(bone).translation
+    }
+
+    #[test]
+    fn a_weight_on_a_spring_comes_to_rest_at_its_goal() {
+        let (mut swinging, group) = (Swinging::default(), loose(&[]));
+        // By hand for one step: 100 / 10 to pull for 0.1 s, slowed down by 1 + 1 + 1.
+        swinging.swing(Vec3::X, &group, 0.1);
+        assert!(swinging.speed.abs_diff_eq(Vec3::X * 10.0 / 3.0, 1e-5), "{swinging:?}");
+        assert!(swinging.place.abs_diff_eq(Vec3::X / 3.0, 1e-5));
+        (0..200).for_each(|_| swinging.swing(Vec3::X, &group, 0.1));
+        assert!(swinging.place.abs_diff_eq(Vec3::X, 1e-4) && swinging.speed.abs_diff_eq(Vec3::ZERO, 1e-3));
+    }
+
+    #[test]
+    fn a_bone_stays_behind_and_keeps_its_distance() {
+        let mut jiggle = jiggle(false, loose(&[2]));
+        assert_eq!(step(&mut jiggle, Vec3::ZERO, 2), Vec3::Z * 2.0);
+        let behind = step(&mut jiggle, Vec3::Y, 2);
+        assert!(behind.y < -0.1, "{behind}");
+        assert!((behind.distance(Vec3::Z) - 1.0).abs() < 1e-5, "{behind}");
+        for _ in 0..200 {
+            step(&mut jiggle, Vec3::Y, 2);
+        }
+        assert!(step(&mut jiggle, Vec3::Y, 2).abs_diff_eq(Vec3::Z * 2.0, 1e-3));
+    }
+
+    #[test]
+    fn a_character_that_moves_as_a_whole_need_not_shake() {
+        let mut jiggle = jiggle(true, loose(&[2]));
+        step(&mut jiggle, Vec3::ZERO, 2);
+        assert!(step(&mut jiggle, Vec3::new(5.0, 3.0, 1.0), 2).abs_diff_eq(Vec3::Z * 2.0, 1e-5));
+    }
+
+    #[test]
+    fn lengths_stay_within_their_limits() {
+        let group = Group { most_longer: 0.5, most_shorter: 0.25, ..loose(&[]) };
+        let kept = |far: f32| group.keep_length(2.0, Vec3::X, Vec3::X + Vec3::Y * far);
+        assert_eq!([1.0, 2.5, 9.0].map(kept), [1.5, 2.5, 3.0].map(|far| Vec3::new(1.0, far, 0.0)));
+    }
+
+    #[test]
+    fn a_turn_brings_one_direction_to_another() {
+        let turn = turn_toward(Vec3::Z, Vec3::Z + Vec3::Y * 3.0, Vec3::new(1.0, 1.0, 1.0));
+        assert!(turn.abs_diff_eq(Quat::from_rotation_z(-FRAC_PI_4), 1e-5), "{turn}");
+    }
+}

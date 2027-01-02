@@ -205,8 +205,7 @@ impl Twist {
         }
         (0..self.chain.len()).map(move |place| {
             if self.is_ramped {
-                // The original divides what is left by the one before. So the angles of more than two bones do not add up to
-                // that of the file.
+                // The original divides what is left by the one before, so the angles do not add up to that of the file.
                 angle /= place as f32 + 0.5;
             }
             angle
@@ -355,5 +354,108 @@ impl Spring {
         let left = (push * seconds + offset) * decay;
         self.now = goal + left;
         self.speed = push * decay - left * frequency;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, FRAC_PI_6};
+
+    use super::{super::tests::*, *};
+
+    fn twist(space: Space) -> Twist {
+        Twist {
+            axis: Vec3::X * 2.0,
+            angle: 90.0,
+            ends: [3, 2],
+            is_ramped: false,
+            space,
+            is_added: true,
+            chain: Vec::new(),
+        }
+    }
+
+    /// What the twist makes of a spine whose lowest bone is turned to the left.
+    fn twisted(mut twist: Twist) -> Output {
+        let skeleton = spine();
+        let mut output = at_rest(&skeleton);
+        output.pose.bones[0].rotation = Quat::from_rotation_z(FRAC_PI_2);
+        twist.activate(&skeleton);
+        twist.modify(&mut output, &skeleton);
+        output
+    }
+
+    #[test]
+    fn a_chain_shares_the_angle() {
+        let output = twisted(twist(Space::Parent));
+        let half = Quat::from_rotation_x(FRAC_PI_4);
+        assert_eq!(output.pose.bones[1].rotation, Quat::IDENTITY);
+        assert!(output.pose.bones[2..].iter().all(|bone| bone.rotation.abs_diff_eq(half, 1e-6)), "{output:?}");
+    }
+
+    #[test]
+    fn an_axis_can_be_that_of_the_model() {
+        let skeleton = spine();
+        // All is turned to the left, so that x of the model is where the bones have -y.
+        let output = twisted(twist(Space::Model));
+        let turn = Quat::from_rotation_y(-FRAC_PI_4);
+        assert!(output.pose.bones[2].rotation.abs_diff_eq(turn, 1e-6), "{output:?}");
+        // The top looked to the left, along x, and still does.
+        assert!(looks(&output, &skeleton, 3).abs_diff_eq(-Vec3::X, 1e-6));
+    }
+
+    #[test]
+    fn a_ramp_turns_later_bones_less() {
+        // 90 degrees in two parts, twice a half of that, and then divided by 0.5 and by 1.5.
+        let angles: Vec<f32> = Twist { chain: vec![2, 3], is_ramped: true, ..twist(Space::Bone) }.angles().collect();
+        assert!((angles[0] - FRAC_PI_2).abs() < 1e-6 && (angles[1] - 2.0 * FRAC_PI_6).abs() < 1e-6, "{angles:?}");
+    }
+
+    #[test]
+    fn a_body_turns_with_the_way_it_goes() {
+        let skeleton = spine();
+        for (angle, is_in_turns) in [(90.0, false), (-0.25, true)] {
+            let mut output = at_rest(&skeleton);
+            output.motion.translation = Vec3::Y;
+            RootTwist { angle, is_in_turns }.modify(&mut output);
+            assert!(output.motion.translation.abs_diff_eq(-Vec3::X, 1e-6));
+            assert!(looks(&output, &skeleton, 3).abs_diff_eq(-Vec3::X, 1e-6));
+        }
+    }
+
+    #[test]
+    fn a_spine_bends_below_bones_that_stay() {
+        let skeleton = spine();
+        let straight = Joint { place: Vec4::ZERO, rotation: Quat::IDENTITY.into() };
+        let limits = Limits { speed: 0.0, degrees: 45.0, turn: 1.0 };
+        let mut twist = SpineTwist {
+            root: 0,
+            spine: [1, 2, 3],
+            joints: [straight; 2],
+            walk: limits,
+            run: Limits { speed: 100.0, ..limits },
+            speed: 50.0,
+            spring: Spring { stiffness: 100.0, input: -5.0, now: 0.0, speed: 0.0 },
+        };
+        (0..300).for_each(|_| twist.update(1.0 / 30.0));
+        // So sharp a curve is more than counts.
+        assert!((twist.spring.now - 45.0).abs() < 1e-3, "{:?}", twist.spring);
+        let mut output = at_rest(&skeleton);
+        twist.modify(&mut output, &skeleton);
+        assert!(looks(&output, &skeleton, 3).abs_diff_eq(Vec3::Y, 1e-5));
+        let below = Quat::from_rotation_z(FRAC_PI_4) * Vec3::Y;
+        assert!(looks(&output, &skeleton, 0).abs_diff_eq(below, 1e-4), "{}", looks(&output, &skeleton, 0));
+    }
+
+    #[test]
+    fn a_spring_never_goes_too_far() {
+        let mut spring = Spring { stiffness: 50.0, input: 1.0, now: 0.0, speed: 0.0 };
+        let mut last = 0.0;
+        for _ in 0..100 {
+            spring.update(0.02, 10.0, 2.0);
+            assert!(spring.now <= last && spring.now >= -5.0, "{spring:?} after {last}");
+            last = spring.now;
+        }
+        assert!((last + 5.0).abs() < 1e-3);
     }
 }
