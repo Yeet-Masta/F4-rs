@@ -215,7 +215,8 @@ fn compare_way_after(
                 get::<Address>(original.agent, place::COURSE), mark, distance, true, &mut number, &mut place, 1.0
             )
     });
-    let ours = path.direction_after(distance);
+    // Who steers asks for the closest place first as well.
+    let ours = path.closest(world.body.position).and_then(|_| path.direction_after(distance));
     prop_assert_eq!(ours.is_some(), is_there);
     if let Some(ours) = ours {
         let data = memory(0x60);
