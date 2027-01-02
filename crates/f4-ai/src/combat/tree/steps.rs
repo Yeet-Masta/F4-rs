@@ -79,8 +79,8 @@ impl<M: Mind> Machine<M> {
         self.threads[key].frames[depth].state = state;
     }
 
-    /// Ends a context that no longer holds: at once if the thread is at it, and otherwise by breaking off what is below.
-    /// That is also the way if the thread is only about to enter the node below.
+    /// Ends a context that no longer holds: at once if the thread is at it, and otherwise by breaking off what is
+    /// below. That is also the way if the thread is only about to enter the node below.
     fn end_context(&mut self, context: ContextPlace, moment: &Moment<'_, M>) {
         let thread = &mut self.threads[context.thread];
         let is_last = thread.frames.len() == context.depth + 1;

@@ -221,8 +221,8 @@ impl Original {
         unsafe {
             self.game.function::<unsafe extern "win64" fn(*mut [u64; FIGHTER_SIZE], &u8)>(notify)(self.fighter, &0);
         };
-        // Who was woken stands in the list of threads for this frame now, and the next frame adds everybody to it. So it
-        // would run twice, the second time perhaps after it has ended, which the game does not survive.
+        // Who was woken stands in the list of threads for this frame now, and the next frame adds everybody to it. So
+        // it would run twice, the second time perhaps after it has ended, which the game does not survive.
         // SAFETY: the machine has the length of that list there.
         unsafe { (*self.machine)[WAITING_COUNT] &= !0xffff_ffff };
     }
@@ -516,7 +516,8 @@ extern "win64" fn is_positive(number: f32) -> bool {
 
 /// Calls a function of the game that takes a thread and a number.
 fn move_thread(address: usize, thread: *mut Thread, number: u32) {
-    // SAFETY: the signatures of `Ascend`, `Restart`, `Descend` and `SetFailed`. The first two do not look at the number.
+    // SAFETY: the signatures of `Ascend`, `Restart`, `Descend` and `SetFailed`. The first two do not look at the
+    // number.
     unsafe {
         let function: unsafe extern "win64" fn(*mut Thread, u32) = std::mem::transmute(address);
         function(thread, number);
@@ -577,7 +578,8 @@ fn with_resource<R>(thread: *mut Thread, address: usize) -> R {
     /// `CombatBehaviorController::GetResource`.
     const GET: usize = 0x1_410c_00d0;
 
-    // SAFETY: the signatures of all three functions. The resource counts who holds it, and its second function frees it.
+    // SAFETY: the signatures of all three functions. The resource counts who holds it, and its second function frees
+    // it.
     unsafe {
         let machine = (*thread).machine;
         let name = resource_name();
@@ -676,8 +678,8 @@ extern "win64" fn nothing() {}
 
 /// Does what the destructor of a thread does, but for its memory, which is lost.
 ///
-/// If the thread has not ended, the game leaves it in the list of those that run, and goes on with what is no thread any
-/// more. So it is taken out of that, and the case ends after the frame.
+/// If the thread has not ended, the game leaves it in the list of those that run, and goes on with what is no thread
+/// any more. So it is taken out of that, and the case ends after the frame.
 extern "win64" fn destroy_thread(thread: *mut Thread) {
     // SAFETY: the game gives a thread of its own, and the one that started it and the machine live for longer.
     unsafe {
@@ -685,15 +687,15 @@ extern "win64" fn destroy_thread(thread: *mut Thread) {
         if !has_ended {
             forget(thread);
         }
-        // A thread that ends while it has a resource that others want, or while it was interrupted for it, is remembered
-        // by that. What the game does then depends on what comes to stand in its place.
+        // A thread that ends while it has a resource that others want, or while it was interrupted for it, is
+        // remembered by that. What the game does then depends on what comes to stand in its place.
         if resource_remembers(thread) || !has_ended {
             shared(|shared| shared.is_lost = true);
             // Nobody else runs in this frame.
             (*(*thread).machine.add(WAITING_COUNT)) &= !0xffff_ffff;
         }
-        // After `CombatBehaviorResource::FinishReset`, the first child of a thread gets the resource, whether there is one
-        // or not. So that there is none then, nothing may be left in the lists.
+        // After `CombatBehaviorResource::FinishReset`, the first child of a thread gets the resource, whether there is
+        // one or not. So that there is none then, nothing may be left in the lists.
         (*thread).children.here = [ptr::null(); 4];
         let Some(parent) = (*thread).parent.as_mut() else { return };
         let children = parent.children();
@@ -714,8 +716,8 @@ const WAITING_COUNT: usize = 0x58 / 8;
 ///
 /// They must be threads of a machine that is still there.
 unsafe fn forget(thread: *mut Thread) {
-    /// Where the machine has the threads that run, and those that are yet to run in this frame: their places, and how many
-    /// they are.
+    /// Where the machine has the threads that run, and those that are yet to run in this frame: their places, and how
+    /// many they are.
     const LISTS: [(usize, usize); 2] = [(0x30 / 8, 0x40 / 8), (0x48 / 8, WAITING_COUNT)];
 
     // SAFETY: the caller vouches for it.
@@ -768,9 +770,9 @@ extern "win64" fn update_context(context: &mut Context) {
         const ABORT: usize = 0x1_410c_7e40;
 
         let thread = current();
-        // If the thread is about to enter the node below the context, as after a restart of that, the game leaves that one in
-        // the place of the context. From then on what it takes for the memory of a node is that of another one. So it is
-        // told to break off what is below, as it does when the thread has entered that node.
+        // If the thread is about to enter the node below the context, as after a restart of that, the game leaves that
+        // one in the place of the context. From then on what it takes for the memory of a node is that of another one.
+        // So it is told to break off what is below, as it does when the thread has entered that node.
         // SAFETY: a thread runs, and both are functions with one pointer as their argument.
         unsafe {
             let is_last = ptr::eq((*thread).memory.add((*thread).last as usize).cast(), &raw const *context);

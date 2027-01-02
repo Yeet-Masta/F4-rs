@@ -86,8 +86,8 @@ fn walk(seed: u32) -> Vec<Seen> {
     all
 }
 
-/// Changes the name of a node in a save, as if the trees had changed since. Only of one that a thread is in, and not of the
-/// first of a thread: the game does not survive it if a thread is on its way to nowhere.
+/// Changes the name of a node in a save, as if the trees had changed since. Only of one that a thread is in, and not of
+/// the first of a thread: the game does not survive it if a thread is on its way to nowhere.
 fn forget_a_node(data: &mut [u8], place: &[Vec<Name>], random: &mut Random) -> bool {
     let nodes: Vec<_> = place.iter().flatten().copied().collect();
     let places = |name: Name| -> Vec<_> {

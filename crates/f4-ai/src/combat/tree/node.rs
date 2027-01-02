@@ -119,7 +119,8 @@ pub enum By {
     Place,
     /// The second of two if a roll of the dice is within the value of the node itself, which is the chance from 0 to 1.
     Coin,
-    /// Each child has a chance from 0 to 1, its value. One of those that are lucky, whichever. Never the same one twice.
+    /// Each child has a chance from 0 to 1, its value. One of those that are lucky, whichever. Never the same one
+    /// twice.
     Chance,
     /// One whichever, but those with a higher value more often. Never the same one twice.
     Weight,

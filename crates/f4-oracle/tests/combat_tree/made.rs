@@ -47,8 +47,8 @@ pub enum Seen {
     ExitContext(Mark, u32),
 }
 
-/// The answers of a case, which depend on who is asked and how often that happened before. So both machines get the same
-/// ones for as long as they ask the same.
+/// The answers of a case, which depend on who is asked and how often that happened before. So both machines get the
+/// same ones for as long as they ask the same.
 #[derive(Clone, Debug)]
 pub struct Answers {
     seed: u32,
@@ -202,7 +202,8 @@ impl Maker {
 
     fn valued(&mut self, value: impl Fn(Mark) -> Value<Mark>, mut node: MadeNode) -> MadeNode {
         if node.value.is_some() || matches!(node.kind, Kind::Context(_)) {
-            // One value is for the node itself, and not for the one above. The game has no context with a value, and would ask that for its value instead of bringing it up to date.
+            // One value is for the node itself, and not for the one above. The game has no context with a value, and
+            // would ask that for its value instead of bringing it up to date.
             node = self.named(Kind::Sequence, vec![node]);
         }
         node.value = Some(value(self.mark()));

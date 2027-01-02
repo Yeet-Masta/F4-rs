@@ -74,8 +74,8 @@ impl<M: Mind> Machine<M> {
         self.resources.iter().find(|resource| resource.name == name)
     }
 
-    /// Forgets owners that are not there any more. One can end while it is interrupted, or give back what somebody else has
-    /// by then.
+    /// Forgets owners that are not there any more. One can end while it is interrupted, or give back what somebody else
+    /// has by then.
     fn forget_gone_owners(&mut self, name: Name) {
         let Some(resource) = self.resources.iter_mut().find(|resource| resource.name == name) else { return };
         resource.owner = resource.owner.filter(|&owner| self.threads.contains_key(owner));
@@ -208,8 +208,8 @@ impl<M: Mind> Machine<M> {
         NonZero::new(previous)
     }
 
-    /// Takes a resource away from all others until [`give_back`](Self::give_back). Says whether it worked. If no node is
-    /// about it at the moment, this has no effect on later ones.
+    /// Takes a resource away from all others until [`give_back`](Self::give_back). Says whether it worked. If no node
+    /// is about it at the moment, this has no effect on later ones.
     pub(super) fn seize(&mut self, name: Name, thread: ThreadKey) -> bool {
         self.use_resource(name);
         let resource = self.resource_mut(name);

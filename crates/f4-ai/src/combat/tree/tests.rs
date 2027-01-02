@@ -270,8 +270,8 @@ fn a_context_that_ends_is_a_failure_for_the_node_above() {
     assert_eq!(case.places(), ["outside"]);
 }
 
-/// The original leaves the task in this moment as if it had entered it, and then takes what the context remembers for what
-/// the node above does.
+/// The original leaves the task in this moment as if it had entered it, and then takes what the context remembers for
+/// what the node above does.
 #[test]
 fn a_context_can_end_while_a_task_below_it_starts_again() {
     let restarting = node("inside", Kind::Do(Task::Restart), Vec::new());
@@ -431,7 +431,8 @@ fn saves_have_the_layout_of_the_game() {
     let mut case = Case::one(claim("claim", Priority::High, Claiming::ONCE, inner));
     assert_eq!(case.frame(), ["enter act"]);
 
-    // Number 1, normal, at a node, no marks, and two nodes. The repeat is without a timer, and the task has had one update.
+    // Number 1, normal, at a node, no marks, and two nodes. The repeat is without a timer, and the task has had one
+    // update.
     let child = [
         &[1u8, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2 << 2][..],
         b"\x06\0repeat\x03\0\0\0\0\0\0\x3f\xff\xff\x7f\xff\xff\xff\x7f\xff",

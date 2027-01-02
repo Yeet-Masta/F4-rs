@@ -378,8 +378,8 @@ impl<M: Mind> Here<'_, M> {
         self.machine.priority_of(resource)
     }
 
-    /// Takes a resource away from everybody else, whoever it is, until [`give_back`](Self::give_back). Says whether that
-    /// worked: two cannot do that at the same time.
+    /// Takes a resource away from everybody else, whoever it is, until [`give_back`](Self::give_back). Says whether
+    /// that worked: two cannot do that at the same time.
     pub fn seize(&mut self, resource: Name) -> bool {
         self.machine.seize(resource, self.thread)
     }

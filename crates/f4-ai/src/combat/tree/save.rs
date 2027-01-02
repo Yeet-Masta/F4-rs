@@ -239,7 +239,8 @@ impl<M: Mind> Machine<M> {
         Ok(())
     }
 
-    /// Reads a thread with its length in front. The rest is skipped if the thread has nodes that are not there any more.
+    /// Reads a thread with its length in front. The rest is skipped if the thread has nodes that are not there any
+    /// more.
     fn load_sized(&mut self, key: ThreadKey, reader: &mut Reader<'_>, moment: &mut Moment<'_, M>) -> Result<()> {
         let length = reader.count()? as usize;
         let mut inner = reader.clone();
