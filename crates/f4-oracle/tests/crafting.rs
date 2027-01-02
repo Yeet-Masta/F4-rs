@@ -16,12 +16,13 @@ use f4_forms::{
     camera::Zoom,
     component::Component,
     condition::Condition,
-    draw::{Conditions, Taken},
+    draw::{Conditions, Draw, Levels, Taken},
     equipment::{AimModel, Ammo, Armor, Weapon},
     global::Global,
-    instance::{Assembly, Attached, Buildable},
+    instance::{Assembler, Assembly, Attached, Buildable, PartSettings},
     item::MiscItem,
     keyword::{Keyword, KeywordKind},
+    leveled::LeveledItem,
     list::{DefaultObject, DefaultObjects, FormList},
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     magic::Ingestible,
@@ -42,7 +43,7 @@ use f4_gameplay::{
     },
     inventory::{
         Inventory, Particulars, Stack,
-        moving::{Event, Exchange, Holder, HolderKind, Supply as Chance},
+        moving::{Dice, Event, Exchange, Holder, HolderKind, Supply as Chance},
         stack::QuestAlias,
         worth::Carried,
     },
@@ -67,7 +68,7 @@ macro_rules! call {
 }
 
 /// The types of records that the game reads for these tests.
-const READ: [Tag; 14] = [
+const READ: [Tag; 15] = [
     Keyword::TAG,
     Global::TAG,
     Component::TAG,
@@ -82,6 +83,7 @@ const READ: [Tag; 14] = [
     Recipe::TAG,
     AimModel::TAG,
     Zoom::TAG,
+    LeveledItem::TAG,
 ];
 
 /// Something that a quest needs, as the made-up quest here says.
@@ -311,13 +313,19 @@ fn with_forms(action: impl FnOnce(&Loaded, &mut Game)) {
     unsafe { *has_no_number = true };
     /// Where the game has the object with all forms.
     const ALL_FORMS: usize = 0x1_458c_f080;
-    /// Where it has the player, of whom only the flags matter, and its size.
+    /// Where it has the player, of whom only the flags and the level matter, and the size.
     const PLAYER: usize = 0x1_45aa_4388;
     const PLAYER_SIZE: usize = 0x1000;
+    /// Where that has the person, and where the person has the level.
+    const PERSON: usize = 0xe0;
+    const LEVEL: usize = 0x76;
+    let (player, person) = (zeros(PLAYER_SIZE), zeros(PLAYER_SIZE));
+    write(player, PERSON, person);
+    write(person, LEVEL, PLAYER_LEVEL);
     // SAFETY: the game has pointers there, and the objects have what the functions here read of them.
     unsafe {
         *game.global::<Object>(ALL_FORMS) = loaded.all;
-        *game.global::<Object>(PLAYER) = zeros(PLAYER_SIZE);
+        *game.global::<Object>(PLAYER) = player;
     }
     action(loaded, &mut game);
     // SAFETY: as above. Nobody else has such an object.
@@ -406,7 +414,14 @@ impl Loaded {
     }
 
     fn catalog(&self) -> Catalog<'_> {
-        Catalog::new(&self.forms, BenchForms::find(&self.forms))
+        Catalog::new(&self.forms, self.bench_forms())
+    }
+
+    /// The forms of the owner, but with the made-up labels for better parts.
+    fn bench_forms(&self) -> BenchForms {
+        let found = BenchForms::find(&self.forms);
+        assert!(found.skill_labels.is_some() && found.skill_ranks.is_some());
+        BenchForms { skill_labels: Some(Link::new(SKILL_LABELS)), skill_ranks: Some(Link::new(SKILL_RANKS)), ..found }
     }
 
     /// The forms at the places of a `BSTArray` of pointers and numbers.
@@ -516,25 +531,61 @@ fn records() -> (Vec<Plugin>, Vec<Vec<Raw>>) {
     (plugins, records)
 }
 
-/// A quest, and recipes for parts that stand for none, as the owner has no such recipe. `own` is the plugin's number.
+/// Lists with labels for which the player makes better parts, and with the ranks that they add. With those of the owner,
+/// no part in these tests is better than others.
+const SKILL_LABELS: FormId = FormId(0xfd00_0801);
+const SKILL_RANKS: FormId = FormId(0xfd00_0802);
+
+/// What the owner's plugins do not have: something that a quest needs, recipes for parts that stand for none, recipes
+/// that take something from leveled lists, and labels for better parts. `own` is the number of the plugin for itself.
 fn made_up(plugins: &[Plugin], records: &[Vec<Raw>], own: u32) -> Vec<Raw> {
     /// The flag of a name in a quest for something that the quest needs.
     const IS_NEEDED: u32 = 1 << 2;
-    let name = [(b"ALST", &ALIAS.to_le_bytes()[..]), (b"FNAM", &IS_NEEDED.to_le_bytes()), (b"ALED", &[])];
-    let data = name.iter().flat_map(|(tag, data)| field(Tag(**tag), data)).collect();
-    let quest = Raw { tag: Quest::TAG, id: own | QUEST.0 & 0xff_ffff, flags: 0, version: 131, data };
 
+    let raw = |tag: Tag, id: u32, fields: &[(&[u8; 4], Vec<u8>)]| {
+        let data = fields.iter().flat_map(|(tag, data)| field(Tag(**tag), data)).collect();
+        Raw { tag, id: own | id & 0xff_ffff, flags: 0, version: 131, data }
+    };
+    let number = |number: u32| number.to_le_bytes().to_vec();
     let mut forms = Forms::default();
     for (plugin, records) in plugins.iter().zip(records) {
         forms.load(plugin, &contents(records), None).unwrap();
     }
+
+    let quest = raw(Quest::TAG, QUEST.0, &[(b"ALST", number(ALIAS)), (b"FNAM", number(IS_NEEDED)), (b"ALED", vec![])]);
     let none = BenchForms::find(&forms).no_part;
+    let mut made = vec![quest];
     let parts = forms.parts.iter().filter(|part| part.data.fits.contains(&none));
-    let recipes = (0x900..).zip(parts).map(|(id, part)| {
-        let data = field(Tag(*b"CNAM"), &part.id.0.to_le_bytes());
-        Raw { tag: Recipe::TAG, id: own | id, flags: 0, version: 131, data }
-    });
-    [quest].into_iter().chain(recipes).collect()
+    made.extend((0x900..).zip(parts).map(|(id, part)| raw(Recipe::TAG, id, &[(b"CNAM", number(part.id.0))])));
+
+    let parts = forms.parts.iter().filter(|part| part.data.attach_point.is_some()).step_by(7);
+    let lists = forms.leveled_items.iter().cycle().zip(1..);
+    made.extend((0xa00..).zip(parts).zip(lists).map(|((id, part), (list, count))| {
+        let steel = forms.components.iter().next().unwrap().id;
+        let ingredients = [steel.0, 2, list.id.0, count % 4].map(u32::to_le_bytes).concat();
+        raw(Recipe::TAG, id, &[(b"CNAM", number(part.id.0)), (b"FVPA", ingredients)])
+    }));
+
+    // The labels that most weapons and armor have.
+    let mut counts: BTreeMap<FormId, usize> = BTreeMap::new();
+    let weapons = forms.weapons.iter().map(|form| &form.data.equipment);
+    for equipment in weapons.chain(forms.armor.iter().map(|form| &form.data.equipment)) {
+        for label in &equipment.keywords.0 {
+            *counts.entry(label.id).or_default() += 1;
+        }
+    }
+    let mut labels: Vec<_> = counts.into_iter().filter(|(id, _)| forms.keywords.get(*id).is_some()).collect();
+    labels.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
+    let fits = forms.parts.iter().find_map(|part| (*part.data.fits.first()?)?.id.into()).unwrap();
+    let ranks = [(labels[0].0, 1.9_f32), (labels[1].0, 2.0), (labels[2].0, 3.0), (fits, 1.0)];
+    made.extend((0x810..).zip(ranks).map(|(id, (_, rank))| raw(Global::TAG, id, &[(b"FLTV", number(rank.to_bits()))])));
+    let list = |id: FormId, forms: Vec<u32>| {
+        let fields: Vec<_> = forms.into_iter().map(|form| (b"LNAM", number(form))).collect();
+        raw(FormList::TAG, id.0, &fields)
+    };
+    made.push(list(SKILL_LABELS, ranks.iter().map(|(label, _)| label.0).collect()));
+    made.push(list(SKILL_RANKS, (0x810..).take(ranks.len()).map(|id| own | id).collect()));
+    made
 }
 
 /// An empty list of things of the game.
@@ -832,7 +883,10 @@ fn plain_perks(perks: &[NeededPerk]) -> Vec<(FormId, u32)> {
     perks.iter().map(|perk| (perk.lowest.id, perk.rank)).collect()
 }
 
-/// No recipe of the owner takes anything from a leveled list.
+/// The level of the player, on which special loot in leveled lists depends.
+const PLAYER_LEVEL: u16 = 10;
+
+/// No recipe for food or drugs takes anything from a leveled list.
 struct NoChance;
 
 impl Chance for NoChance {
@@ -976,7 +1030,7 @@ fn set_default_object(game: &Game, place: usize, form: Option<FormId>, loaded: &
 
 /// Lets the game have the forms that the rules are about.
 fn set_bench_forms(game: &Game, loaded: &Loaded) {
-    let forms = BenchForms::find(&loaded.forms);
+    let forms = loaded.bench_forms();
     set_default_object(game, 0x1_458e_3018, forms.skill_labels.map(|list| list.id), loaded);
     set_default_object(game, 0x1_458e_3050, forms.skill_ranks.map(|list| list.id), loaded);
     let objects = call!(game, 0x1_4006_b2a0, fn() -> Object);
@@ -1043,9 +1097,20 @@ fn the_same_parts_can_be_put_on() {
         let forms = &loaded.forms;
         let catalog = loaded.catalog();
         let random = &mut Random::new(2);
+        let globals = |global: Link<Global>| forms.get(global).map(|global| global.data.value);
+        let draw = Draw {
+            forms,
+            globals: &globals,
+            settings: game.settings(0),
+            special_keyword: None,
+            player_level: PLAYER_LEVEL,
+            is_limited_to_player: false,
+            levels: Levels::default(),
+        };
         let places: Vec<_> =
             forms.keywords.iter().filter(|label| label.data.kind == KeywordKind::AttachPoint).collect();
         let (mut offered, mut makeable, mut loose, mut came_off, mut without) = (0, 0, 0, 0, 0);
+        let (mut from_lists, mut better) = (0, 0);
         for round in 0..600 {
             *locked(&SEED) = round;
             let rules: PlayerParts = game.settings(round);
@@ -1072,9 +1137,20 @@ fn the_same_parts_can_be_put_on() {
             let menu = make_menu(game, &thing, loaded);
             write(menu, SHARED, things.reference(1));
             write_array(menu + PLACES, vec![[0, loaded.address(place.id)]]);
+            let assembler = Assembler { draw: &draw, settings: PartSettings::default() };
+            let chance = &mut Dice { assembler, random: &mut game.random(round) };
             call!(game, 0x1_40b1_b950, fn(Object, Object), menu, loaded.address(thing.object));
 
-            let offers = subject.offers(place, &stock, &rules, &judge, &mut NoChance, &catalog);
+            let offers = subject.offers(place, &stock, &rules, &judge, chance, &catalog);
+            from_lists += offers
+                .parts
+                .iter()
+                .filter(|offer| {
+                    let recipe = offer.recipe.map_or(&[][..], |recipe| &recipe.data.ingredients);
+                    recipe.len() == 2 && recipe[1].0.id != offer.ingredients.get(1).map_or(FormId(0), |it| it.0.id)
+                })
+                .count();
+            better += offers.parts.iter().filter(|offer| offer.recipe.is_some() && offer.rank > 1).count();
             let theirs = rows_there(menu + ROWS, loaded);
             let ours = offers.parts.iter().map(|offer| Row {
                 makes: offer.part.id,
@@ -1122,6 +1198,8 @@ fn the_same_parts_can_be_put_on() {
             assert_eq!(off, *locked(&DEEDS), "round {round}");
             came_off += off.len();
         }
+        println!("{better} are better, {from_lists} take something from leveled lists");
+        assert!(better > 300 && from_lists > 100);
         println!("{offered} offers, {makeable} can be made, {loose} loose, {without} times none, {came_off} came off");
         assert!(offered > 1000 && makeable > 50 && loose > 100 && without > 20 && came_off > 50);
     });
@@ -1228,6 +1306,8 @@ fn things_are_marked_the_same() {
             call!(game, 0x1_4127_04b0, fn(Object, Object), theirs, loaded.address(component));
             let is_tagged = call!(game, 0x1_4127_0710, fn(Object, Object) -> bool, theirs, loaded.address(component));
             assert_eq!(ours.toggle(component), is_tagged);
+            let is_marked = call!(game, 0x1_4127_07b0, fn(Object, Object) -> bool, theirs, loaded.address(component));
+            assert_eq!(ours.marks(component, &catalog), is_marked);
             for item in loaded.forms.misc_items.iter().step_by(7) {
                 let is_marked = call!(game, 0x1_4127_07b0, fn(Object, Object) -> bool, theirs, loaded.address(item.id));
                 assert_eq!(ours.marks(item.id, &catalog), is_marked);

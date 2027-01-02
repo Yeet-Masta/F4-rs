@@ -207,8 +207,7 @@ impl Offer<'_> {
         }
         let price = |part: &Part| Some(catalog.junk(part.loose_item?.id)?.item.worth.price);
         match (price(&self.part.data), price(&other.part.data)) {
-            // As in the original, the cheaper one is not before the dearer one, but equal.
-            (Some(price), Some(other)) if price != other => price.cmp(&other).max(Ordering::Equal),
+            (Some(price), Some(other)) if price != other => price.cmp(&other),
             _ => {
                 let title = |offer: &Self| offer.part.data.title.clone().unwrap_or_default();
                 title(self).cmp(&title(other)).then(self.rank.cmp(&other.rank))
