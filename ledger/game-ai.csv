@@ -9312,7 +9312,7 @@ address,status,rust_path,note
 0x140deb6b0,todo,,
 0x140deb710,todo,,
 0x140deb720,dropped,,nothing in the executable refers to it
-0x140deb730,todo,,
+0x140deb730,ported,f4_forms::equipment::WeaponStats,crates/f4-oracle/tests/plugin_forms/forms.rs::weapons_answer_the_same
 0x140deb750,dropped,,nothing in the executable refers to it
 0x140deb760,dropped,,nothing in the executable refers to it
 0x140deb770,dropped,,nothing in the executable refers to it
@@ -10096,9 +10096,9 @@ address,status,rust_path,note
 0x140e0d6a0,generated,,
 0x140e0d6b0,generated,,
 0x140e0d6c0,dropped,,nothing in the executable refers to it
-0x140e0d6f0,todo,,
+0x140e0d6f0,ported,f4_forms::equipment::Weapon,crates/f4-oracle/tests/plugin_forms/forms.rs::weapons_answer_the_same
 0x140e0d710,dropped,,nothing in the executable refers to it
-0x140e0d730,todo,,
+0x140e0d730,ported,f4_forms::equipment::extra::WeaponStats::is_minor_crime,crates/f4-oracle/tests/plugin_forms/forms.rs::weapons_answer_the_same
 0x140e0d750,dropped,,nothing in the executable refers to it
 0x140e0d770,dropped,,nothing in the executable refers to it
 0x140e0d790,dropped,,nothing in the executable refers to it
@@ -18214,8 +18214,8 @@ address,status,rust_path,note
 0x140f8bd70,merged,,0x140011910
 0x140f8bd90,merged,,0x140011910
 0x140f8bdb0,dropped,,nothing in the executable refers to it
-0x140f8bdd0,todo,,
-0x140f8bdf0,todo,,
+0x140f8bdd0,ported,f4_forms::equipment::WeaponSounds,crates/f4-oracle/tests/plugin_forms/forms.rs::weapons_answer_the_same
+0x140f8bdf0,ported,f4_ui::pipboy::arm::Arm,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140f8be00,merged,,0x140011ca0
 0x140f8bee0,dropped,,nothing in the executable refers to it
 0x140f8bf70,todo,,

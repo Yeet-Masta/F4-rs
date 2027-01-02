@@ -10,6 +10,7 @@
 //!
 //! Nothing here knows what conditions ask: whoever calls says whether those of an idle are true.
 
+pub mod extra;
 pub mod interactions;
 pub mod waiting;
 

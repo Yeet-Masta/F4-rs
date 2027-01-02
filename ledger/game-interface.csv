@@ -2915,7 +2915,7 @@ address,status,rust_path,note
 0x140a4ee40,ported,f4_ui::hud::modes::Mode::top,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
 0x140a4eeb0,dropped,,nothing in the executable refers to it
 0x140a4eef0,generated,f4_ui::hud::modes::Shown,
-0x140a4eff0,todo,,
+0x140a4eff0,ported,f4_ui::hud::modes::Shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
 0x140a4f110,ported,f4_ui::hud::modes::shows_cockpit,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
 0x140a4f260,ported,f4_ui::hud::modes::Shown::is_hidden_by_dialogue_camera,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
 0x140a4f390,ported,f4_ui::hud::modes::Shown::is_shown,crates/f4-oracle/tests/ui_names/main.rs::parts_are_shown_in_the_same_modes
@@ -5702,7 +5702,7 @@ address,status,rust_path,note
 0x140ab1d20,dropped,,nothing in the executable refers to it
 0x140ab1da0,dropped,,nothing in the executable refers to it
 0x140ab1df0,dropped,,nothing in the executable refers to it
-0x140ab1e80,todo,,
+0x140ab1e80,todo,,"belongs to the HUD, the task 2-ui-hud"
 0x140ab1ef0,dropped,,nothing in the executable refers to it
 0x140ab1f30,todo,,
 0x140ab2050,dropped,,nothing in the executable refers to it
@@ -6980,7 +6980,7 @@ address,status,rust_path,note
 0x140ae5c10,todo,,
 0x140ae5ca0,todo,,
 0x140ae5d80,dropped,,nothing in the executable refers to it
-0x140ae5e20,todo,,
+0x140ae5e20,todo,,needs the parts of space that menus draw things in
 0x140ae5eb0,todo,,
 0x140ae5ec0,todo,,
 0x140ae5f30,todo,,
@@ -7960,7 +7960,7 @@ address,status,rust_path,note
 0x140b1b7e0,todo,,
 0x140b1b950,ported,f4_gameplay::crafting::parts::Subject::offers,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x140b1bd00,ported,f4_gameplay::crafting::parts::Subject::add_loose,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
-0x140b1bda0,todo,,
+0x140b1bda0,todo,,"needs the menu of workbenches, and the names of all properties of made objects"
 0x140b1c060,todo,,
 0x140b1c160,todo,,
 0x140b1c300,todo,,
@@ -8573,7 +8573,7 @@ address,status,rust_path,note
 0x140b41160,todo,,
 0x140b41210,todo,,
 0x140b41360,todo,,
-0x140b41440,todo,,
+0x140b41440,todo,,needs the menu for faces
 0x140b41580,todo,,
 0x140b420b0,todo,,
 0x140b42200,todo,,
@@ -9925,7 +9925,7 @@ address,status,rust_path,note
 0x140b97cf0,dropped,,nothing in the executable refers to it
 0x140b97d00,dropped,,nothing in the executable refers to it
 0x140b97d10,dropped,,nothing in the executable refers to it
-0x140b97d20,todo,,
+0x140b97d20,ported,f4_ui::pipboy::arm::Arm::is_turning,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140b97d30,dropped,,nothing in the executable refers to it
 0x140b97d40,ported,f4_ui::pipboy::pages::Pages::choose,crates/f4-oracle/tests/pipboy/menu.rs::keys_choose_the_same_page
 0x140b97da0,ported,f4_ui::pipboy::pages::Pages::choose,crates/f4-oracle/tests/pipboy/menu.rs::keys_choose_the_same_page
@@ -10693,7 +10693,7 @@ address,status,rust_path,note
 0x140bbf320,merged,,0x1409e6910
 0x140bbf720,ported,f4_ui::controls::remap::show_all,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bbf730,ported,f4_ui::controls::remap::Remapping::start,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
-0x140bbf7d0,todo,,
+0x140bbf7d0,ported,f4_ui::controls::extra::Remapping::stop,crates/f4-ui/src/controls/extra.rs::nobody_waits_after_the_end
 0x140bbf890,ported,f4_ui::controls::remap::Remapping::follow,untested: it only hands on the events of the frame while an action waits
 0x140bbf8e0,todo,,
 0x140bbf990,ported,f4_ui::controls::remap::reset,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
@@ -11316,7 +11316,7 @@ address,status,rust_path,note
 0x140be58b0,dropped,,nothing in the executable refers to it
 0x140be5940,dropped,,nothing in the executable refers to it
 0x140be59c0,todo,,
-0x140be5a60,todo,,
+0x140be5a60,todo,,"belongs to the HUD, the task 2-ui-hud"
 0x140be5ae0,dropped,,nothing in the executable refers to it
 0x140be5b20,dropped,,nothing in the executable refers to it
 0x140be5b60,dropped,,nothing in the executable refers to it
@@ -11468,7 +11468,7 @@ address,status,rust_path,note
 0x140bebb30,dropped,,nothing in the executable refers to it
 0x140bebbc0,todo,,
 0x140bebc50,todo,,
-0x140bebca0,todo,,
+0x140bebca0,generated,,
 0x140bebd00,ported,f4_gameplay::crafting::recipes::NeededPerk::new,crates/f4-oracle/tests/crafting.rs::the_same_can_be_cooked
 0x140bebe50,todo,,
 0x140bebe90,todo,,
@@ -11552,7 +11552,7 @@ address,status,rust_path,note
 0x140bf3be0,todo,,
 0x140bf3d80,todo,,
 0x140bf4fc0,todo,,
-0x140bf5480,todo,,
+0x140bf5480,todo,,needs the menu of settlements
 0x140bf54e0,todo,,
 0x140bf5a60,todo,,
 0x140bf5ae0,todo,,
@@ -12935,7 +12935,7 @@ address,status,rust_path,note
 0x140c39810,dropped,,nothing in the executable refers to it
 0x140c39850,merged,,0x1409f2740
 0x140c39970,dropped,,nothing in the executable refers to it
-0x140c39a60,todo,,
+0x140c39a60,todo,,"needs the reference that stands for a target on the map, the task 2-pipboy-map"
 0x140c39be4,generated,,
 0x140c39bf0,generated,,
 0x140c39c00,dropped,,nothing in the executable refers to it
@@ -12954,7 +12954,7 @@ address,status,rust_path,note
 0x140c3a340,generated,,
 0x140c3a390,dropped,,nothing in the executable refers to it
 0x140c3a3b0,todo,,
-0x140c3a3c0,todo,,
+0x140c3a3c0,todo,,"needs the reference that stands for a target on the map, the task 2-pipboy-map"
 0x140c3a3d0,dropped,,nothing in the executable refers to it
 0x140c3a460,dropped,,nothing in the executable refers to it
 0x140c3a4e0,dropped,,nothing in the executable refers to it
@@ -13674,7 +13674,7 @@ address,status,rust_path,note
 0x141268ff0,dropped,,nothing in the executable refers to it
 0x141269030,dropped,,nothing in the executable refers to it
 0x141269090,dropped,,nothing in the executable refers to it
-0x141269190,todo,,
+0x141269190,ported,f4_ui::items::extra::KnownForms::batteries,crates/f4-oracle/tests/plugin_forms/menus.rs::fusion_cores_are_found_the_same
 0x141269200,dropped,,nothing in the executable refers to it
 0x141269250,ported,f4_ui::menus::container::access::Access::can_be_stolen,crates/f4-oracle/tests/item_cards/lists.rs::lists_have_the_same_entries
 0x141269270,ported,f4_ui::menus::container::menu::ContainerMenu::receive,crates/f4-oracle/tests/item_cards/menus.rs::the_menu_tells_its_movie_the_same
@@ -14941,7 +14941,7 @@ address,status,rust_path,note
 0x1412a7c50,ported,f4_ui::controls::Keys::window_changed,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1412a7e40,ported,f4_ui::controls::Keys::window_changed,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1412a7e90,ported,f4_ui::controls::Keys::hand_out,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
-0x1412a7fa0,todo,,
+0x1412a7fa0,todo,,"needs a list of others who get keys, which f4_ui::controls::Keys does not have"
 0x1412a8010,dropped,,all handlers of keys are functions of f4_ui::controls::Keys
 0x1412a80f0,dropped,,all handlers of keys are functions of f4_ui::controls::Keys
 0x1412a8630,dropped,,all handlers of keys are functions of f4_ui::controls::Keys
@@ -15072,7 +15072,7 @@ address,status,rust_path,note
 0x1412ada10,todo,,
 0x1412ada60,todo,,
 0x1412adad0,dropped,,nothing in the executable refers to it
-0x1412adbb0,todo,,
+0x1412adbb0,todo,,needs the warnings that menus show
 0x1412adbd0,todo,,
 0x1412adc30,todo,,
 0x1412adcb0,todo,,
@@ -15258,7 +15258,7 @@ address,status,rust_path,note
 0x1412b4e20,todo,,
 0x1412b4e90,todo,,
 0x1412b4f00,todo,,
-0x1412b4f60,todo,,
+0x1412b4f60,ported,f4_world::message::Message,crates/f4-oracle/tests/menu_stack.rs::messages_and_menus_have_what_they_were_given
 0x1412b4fd0,dropped,,nothing in the executable refers to it
 0x1412b5040,dropped,,nothing in the executable refers to it
 0x1412b50a0,dropped,,nothing in the executable refers to it
@@ -15268,7 +15268,7 @@ address,status,rust_path,note
 0x1412b5300,todo,,
 0x1412b5640,todo,,
 0x1412b5650,dropped,,nothing in the executable refers to it
-0x1412b56f0,todo,,
+0x1412b56f0,todo,,"needs the menu of tutorials, and which were shown"
 0x1412b5860,dropped,,nothing in the executable refers to it
 0x1412b58a0,dropped,,nothing in the executable refers to it
 0x1412b5920,dropped,,nothing in the executable refers to it
@@ -15302,15 +15302,15 @@ address,status,rust_path,note
 0x1412b6d70,dropped,,nothing in the executable refers to it
 0x1412b6de0,dropped,,nothing in the executable refers to it
 0x1412b6e90,todo,,
-0x1412b7070,todo,,
-0x1412b7170,todo,,
+0x1412b7070,ported,f4_ui::pipboy::extra::Camera::sight,crates/f4-oracle/tests/plugin_forms/menus.rs::the_camera_sees_the_same
+0x1412b7170,todo,,needs the camera of the effect of V.A.T.S.
 0x1412b7220,dropped,,nothing in the executable refers to it
 0x1412b7280,dropped,,nothing in the executable refers to it
 0x1412b72c0,dropped,,nothing in the executable refers to it
 0x1412b73c0,dropped,,nothing in the executable refers to it
 0x1412b7400,todo,,
 0x1412b7560,todo,,
-0x1412b7610,todo,,
+0x1412b7610,todo,,"needs the lamps of menus, and the scene that they shine in"
 0x1412b76a0,todo,,
 0x1412b7720,dropped,,nothing in the executable refers to it
 0x1412b77d0,dropped,,nothing in the executable refers to it
@@ -15412,7 +15412,7 @@ address,status,rust_path,note
 0x1412baec0,dropped,,nothing in the executable refers to it
 0x1412baf60,generated,,
 0x1412bb000,generated,,
-0x1412bb090,todo,,
+0x1412bb090,generated,f4_world::message::Payload,
 0x1412bb120,dropped,,nothing in the executable refers to it
 0x1412bb1b0,dropped,,nothing in the executable refers to it
 0x1412bb230,dropped,,nothing in the executable refers to it

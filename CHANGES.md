@@ -348,6 +348,17 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A door that leads to a random place and has no name of its own | The game crashes when the local map opens | Has no name | Mods with such a door | `crates/f4-oracle/tests/pipboy_map/tree.rs` leaves it out |
 | Worlds that are parents of each other | The game hangs | The search ends | Nobody: no plugin has them | None |
 | A goal in a room that nothing else leads to, in the first frame after loading | The marker is missing for one frame | It is there | Nobody | `crates/f4-oracle/tests/pipboy_map/tree.rs` makes the original's stand-in first |
+| A group begins to search, and none of its clues has any points | Divides by 0, and searches nowhere | Searches at one of the clues | Nobody, as far as known: it takes a place outside of all rooms and worlds, or other settings | None: there is nothing to compare |
+| Nobody in a cluster of fighters counts for its direction, as `fCombatClusterHeadingLookAtTargetWeight` is 0 | The box around it is no box | It looks north | Who sets that to 0 | None: as above |
+| A save names somebody in a cluster, or somebody who was killed, who is not in the game any more | Keeps an entry for nobody | Leaves them out | Nobody | `groups_in_saves` in `crates/f4-oracle/tests/combat_groups/parts.rs` keeps away from it |
+| Two members are equally far from a friend who dies | The later one speaks | The earlier one does | Nobody | None |
+| If a thing removes any script of its base | All scripts of the base count as removed when one is looked for | Only that one | Plugins of the script extender that look for scripts | See `notes/2-plugin-forms.md` |
+| `SetSceneActorFlagValue` for somebody who does not take part in the scene | Writes to a wrong place in memory | Does nothing | Such plugins | The same |
+| Parts within themselves, models below themselves, and circles in trees of forms | The game never ends the search | It ends | Broken plugins | The same |
+| A child that is added at the end of a tree of idles or camera paths | Leaves a gap in the list | No gap | Such plugins | The same |
+| A timer of a script that is late | Runs for 49 more days | Nothing is left of it | The same | The same |
+| A book that stops teaching a thing | Remembers it, and teaches it again when the flag is set again | Forgets it | The same | The same |
+| Texts of scripts with more than 65,535 bytes in the field `VMAD` | Are written with a wrong length | Are cut off | The same | The same |
 
 ## Found, and not changed yet
 
@@ -453,3 +464,4 @@ Mistakes that mods may rely on:
 - When a save is loaded, two scripts of the same class whose things are both gone become one object, a saved function with a type that does not exist loses its stack, and if one stack is lost, those go too that are only in functions of the game.
 - The name of the material for a size of a rock, such as `rock.nif.1.00Dm`, has no second point in front of the letters, and the size of a box larger than 32,767 is wrong.
 - `GetWithinDistance` in the console leaves out what is behind the point.
+- In filters for made objects, such as `( Damage > 20 & Rank >< 1, 3 )`, comparisons work the wrong way round, what stands in front of a `(` counts for what follows its `)` too, and a text is equal to nothing. The box around a model with turned or scaled shapes is wrong when a plugin asks for it.

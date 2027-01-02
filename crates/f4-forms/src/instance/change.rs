@@ -62,7 +62,8 @@ impl Assembly {
 }
 
 impl Change {
-    fn new(change: &PropertyChange, rank: u8) -> Self {
+    /// A change that a part of this rank makes.
+    pub fn new(change: &PropertyChange, rank: u8) -> Self {
         const HUNDREDTH: f32 = 0.01;
         let PropertyChange { property, operation, value, step } = *change;
         let growth = f32::from(step) * HUNDREDTH * f32::from(rank.saturating_sub(1));

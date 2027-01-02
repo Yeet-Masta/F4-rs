@@ -15,6 +15,7 @@
 
 pub mod arm;
 pub mod data;
+pub mod extra;
 pub mod map;
 pub mod menu;
 pub mod pages;

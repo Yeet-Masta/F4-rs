@@ -1,5 +1,7 @@
 //! What breaks when it is hit.
 
+pub mod extra;
+
 use crate::{Link, combat::DamageType, effect::Debris, explosion::Explosion, model::SwappedModel, record::Field};
 
 /// How something breaks.

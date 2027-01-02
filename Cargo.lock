@@ -705,6 +705,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "glam",
+ "half",
  "thiserror 2.0.27",
 ]
 
