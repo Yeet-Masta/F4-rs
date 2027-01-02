@@ -3,7 +3,8 @@
 use std::{collections::BTreeMap, sync::Mutex};
 
 use f4_formats::nif::{Block, Link, Nif, particles::MeshEmitter};
-use f4_oracle::data::check_archived;
+
+use super::scene::{Sample, takes_all};
 
 /// What particles in meshes have that we do not do, by what a block says.
 fn is_left_out(mesh: &Nif, block: &Block) -> Option<&'static str> {
@@ -33,19 +34,15 @@ fn is_left_out(mesh: &Nif, block: &Block) -> Option<&'static str> {
 #[ignore = "needs the game's files"]
 fn particles_of_meshes_need_nothing_else() {
     let found: Mutex<BTreeMap<String, usize>> = Mutex::default();
-    check_archived(".nif", |_, contents| {
-        const CLASS: &[u8] = b"NiParticleSystem";
-        if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
-            return Ok(());
-        }
-        let mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+    let sample = Sample { within: "", one_of: 10, always: &[] };
+    sample.check("NiParticleSystem", |mesh, _| {
         let mut found = found.lock().unwrap();
         for block in &mesh.blocks {
             let kind = block.kind();
             if block.modifier().is_some() || kind.contains("PSys") || kind.contains("ParticleSystem") {
                 *found.entry(kind.to_owned()).or_default() += 1;
             }
-            if let Some(reason) = is_left_out(&mesh, block) {
+            if let Some(reason) = is_left_out(mesh, block) {
                 return Err(reason.to_owned());
             }
         }
@@ -53,5 +50,6 @@ fn particles_of_meshes_need_nothing_else() {
     });
     let found = found.into_inner().unwrap();
     println!("{found:#?}");
-    assert!(found["NiParticleSystem"] > 1000 && found["BSMasterParticleSystem"] > 100);
+    let least = if takes_all() { 100 } else { 5 };
+    assert!(found["NiParticleSystem"] > 10 * least && found["BSMasterParticleSystem"] >= least);
 }

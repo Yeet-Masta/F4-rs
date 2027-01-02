@@ -48,6 +48,8 @@ All against the game's own functions (C1), with the same random numbers, in ever
 | `particles_come_from_skins_as_in_the_game` | All 10 meshes without a shape of their own, on a man, a brahmin, a radroach and a thing without bones, which run and bend all bones. The game attaches them itself, and the effect ends | 96 systems, 3,460 particles, 1 goes another way |
 | `a_place_far_away_does_not_hide_others` | The fix below | 4 and 0 particles in the game, 4 and 4 here |
 
+By default, they look at a part of the meshes, which takes 11 seconds in debug. The numbers are those with `F4_ALL_MESHES` set, which takes 41 seconds in release.
+
 "Another way" is where the last bit of a number decides: at the edge of a rectangle, or in a plane that pulls from both sides. The tests allow one in a thousand, and a few in each system.
 
 Left out of the comparison: where particles of systems with balls are (a mistake that `2-particles-rest` fixed; `tests/particles.rs` compares them), and `SwanWaterSplash.nif` after the two do not have as many any more. What turns to the camera is where the game has it in the test, as the game turns it when it draws; `Places::seen_from` has a test of its own, and `facing.rs` is proven elsewhere.

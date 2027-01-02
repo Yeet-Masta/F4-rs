@@ -13,8 +13,8 @@ use f4_scene::particles::{Master, Surroundings};
 use glam::{Mat3, Vec3};
 
 use super::scene::{
-    Distance, Hits, STEP, Tracks, count_of, forget_last_share, is_loadable, is_needed, is_plain, is_system, pairs,
-    plain_mesh, prepare, seed, set_camera, set_wind, surroundings,
+    Distance, Hits, STEP, Sample, Tracks, count_of, forget_last_share, is_loadable, is_needed, is_plain, is_system,
+    pairs, plain_mesh, prepare, seed, set_camera, set_wind, surroundings, takes_all,
 };
 
 /// Somewhere near the camera, and now and then farther away.
@@ -40,22 +40,18 @@ fn many_places_share_particles_as_in_the_game() {
     /// How many places there are, and after how many steps they begin to go.
     const COURSES: [(usize, u16); 3] = [(1, 120), (12, 100), (33, STEPS)];
     let [systems, particles, strays] = [(); 3].map(|()| AtomicUsize::new(0));
-    check_archived(".nif", |_, contents| {
-        const CLASS: &[u8] = b"BSMasterParticleSystem";
-        if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
-            return Ok(());
-        }
-        let mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
-        if !is_loadable(&mesh) || !matches!(mesh.get(mesh.roots[0]), Some(Block::BSMasterParticleSystem(_))) {
+    let sample = Sample { within: r"\mps", one_of: 5, always: &["mpsfiresmall02"] };
+    sample.check("BSMasterParticleSystem", |mesh, contents| {
+        if !is_loadable(mesh) || !matches!(mesh.get(mesh.roots[0]), Some(Block::BSMasterParticleSystem(_))) {
             return Err("it cannot be loaded".into());
         }
         for (count, last) in COURSES {
             let game = game();
             prepare(&game);
             let root = game.load_scene(contents.clone(), is_needed);
-            let pairs = pairs(&mesh, root).ok_or("other objects")?;
-            let theirs: Vec<_> = pairs.into_iter().filter(|&(block, _)| is_system(&mesh, block).is_some()).collect();
-            let mut ours = Master::new(&mesh).ok_or("no shared particles")?;
+            let pairs = pairs(mesh, root).ok_or("other objects")?;
+            let theirs: Vec<_> = pairs.into_iter().filter(|&(block, _)| is_system(mesh, block).is_some()).collect();
+            let mut ours = Master::new(mesh).ok_or("no shared particles")?;
             if ours.systems().count() != theirs.len() {
                 return Err(format!("{} systems instead of {}", ours.systems().count(), theirs.len()));
             }
@@ -111,7 +107,7 @@ fn many_places_share_particles_as_in_the_game() {
                 ours.look_from(&view);
                 ours.update(STEP, &places, camera, &surroundings, &mut random);
                 for ((ours, (block, theirs)), tracks) in ours.systems().zip(&theirs).zip(&mut tracks) {
-                    let found = tracks.compare(ours, *theirs, Hits::of(&mesh, *block));
+                    let found = tracks.compare(ours, *theirs, Hits::of(mesh, *block));
                     found.map_err(|error| format!("{count} places, system {block}, step {step}: {error}"))?;
                 }
             }
@@ -125,8 +121,9 @@ fn many_places_share_particles_as_in_the_game() {
     });
     let [systems, particles, strays] = [systems, particles, strays].map(AtomicUsize::into_inner);
     println!("{systems} systems, {particles} particles, {strays} strays");
-    assert!(systems > 500 && particles > 10_000, "only {systems} systems with {particles} particles");
-    assert!(strays * 1000 < particles, "{strays} of {particles} particles go another way");
+    let least = if takes_all() { 500 } else { 50 };
+    assert!(systems >= least && particles > 100 * least, "only {systems} systems with {particles} particles");
+    assert!(strays <= 1 + particles / 1000, "{strays} of {particles} particles go another way");
 }
 
 /// How many particles there are after some steps, ours and those of the game, if there are these places.

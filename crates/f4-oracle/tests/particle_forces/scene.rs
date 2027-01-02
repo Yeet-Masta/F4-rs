@@ -2,6 +2,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
+    env,
     ffi::CStr,
     ptr,
     sync::{Mutex, Once, OnceLock},
@@ -9,7 +10,12 @@ use std::{
 
 use f4_core::maths::Transform;
 use f4_formats::nif::{Block, Link, Nif};
-use f4_oracle::{data::check_archived, game::Game, scenes::SceneObject, shading::Memory};
+use f4_oracle::{
+    data::{archives, check_archived, each, path_of},
+    game::Game,
+    scenes::SceneObject,
+    shading::Memory,
+};
 use f4_render::View;
 use f4_scene::particles::{Particle, Surroundings, System};
 use glam::{Mat3, Mat4, Vec3, Vec4};
@@ -80,6 +86,50 @@ pub fn is_loadable(mesh: &Nif) -> bool {
     let root = mesh.roots.first().and_then(|&root| mesh.get(root));
     root.is_some_and(|root| is_needed(root.kind()))
         && mesh.blocks.iter().all(|block| is_known(block) && !breaks_chain(block))
+}
+
+/// Which meshes a test looks at. It is all of them if `F4_ALL_MESHES` is set.
+pub struct Sample {
+    /// A part of the path that nearly all have that matter.
+    pub within: &'static str,
+    /// It takes one of so many.
+    pub one_of: u32,
+    /// Parts of paths of rare ones, which it always takes.
+    pub always: &'static [&'static str],
+}
+
+impl Sample {
+    fn has(&self, path: &str) -> bool {
+        let path = path.to_ascii_lowercase();
+        let sum = path.bytes().fold(0_u32, |sum, byte| sum.wrapping_mul(31).wrapping_add(byte.into()));
+        let is_taken = sum.is_multiple_of(self.one_of) && path.contains(self.within)
+            || self.always.iter().any(|name| path.contains(name));
+        path.ends_with(".nif") && (is_taken || takes_all())
+    }
+
+    /// Calls `check` with each mesh that has blocks of a class.
+    pub fn check(&self, class: &str, check: impl Fn(&Nif, Vec<u8>) -> Result<(), String> + Sync) {
+        let archives = archives();
+        let entries =
+            archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
+        let sample: Vec<_> = entries.filter(|(_, entry)| self.has(path_of(entry))).collect();
+        let look_at = |contents: Vec<u8>| {
+            if !contents.windows(class.len()).any(|bytes| bytes == class.as_bytes()) {
+                return Ok(());
+            }
+            let mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+            check(&mesh, contents)
+        };
+        each(&sample, |(archive, entry)| {
+            let contents = archive.read(entry).map_err(|error| error.to_string());
+            contents.and_then(look_at).map_err(|error| format!("{}: {error}", path_of(entry)))
+        });
+    }
+}
+
+/// Whether tests look at all meshes, which takes some minutes in debug.
+pub fn takes_all() -> bool {
+    env::var_os("F4_ALL_MESHES").is_some()
 }
 
 /// A mesh of which [`is_plain`] leaves only a node.

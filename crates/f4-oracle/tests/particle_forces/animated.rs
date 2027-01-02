@@ -12,7 +12,6 @@ use std::{
 use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::{Block, Link, Nif};
 use f4_oracle::{
-    data::check_archived,
     game::{Game, game},
     scenes::SceneObject,
     shading::nothing,
@@ -24,8 +23,8 @@ use f4_scene::{
 use glam::{Mat3, Vec3};
 
 use super::scene::{
-    Both, Distance, Hits, STEP, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs,
-    prepare, seed, set_camera, set_wind, surroundings,
+    Both, Distance, Hits, STEP, Sample, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system,
+    pairs, prepare, seed, set_camera, set_wind, surroundings, takes_all,
 };
 
 /// The sequences of a scene in the game.
@@ -259,12 +258,8 @@ fn kinds(mesh: &Nif, system: usize) -> Vec<&'static str> {
 #[ignore = "needs the game's executable and files"]
 fn particles_follow_animations_and_things_that_move() {
     let tally = Tally::default();
-    check_archived(".nif", |_, contents| {
-        const CLASS: &[u8] = b"NiParticleSystem";
-        if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
-            return Ok(());
-        }
-        let mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+    let sample = Sample { within: "", one_of: 10, always: &["fxradeffects", "attachfxmist", "explosionnuke"] };
+    sample.check("NiParticleSystem", |mesh, contents| {
         if matches!(mesh.get(mesh.roots[0]), Some(Block::BSMasterParticleSystem(_))) {
             return Ok(());
         }
@@ -277,7 +272,7 @@ fn particles_follow_animations_and_things_that_move() {
         }
         prepare(&game);
         let seed = contents.len() as u32;
-        let Some(mut stage) = is_loadable(&mesh).then(|| Stage::new(&game, &mesh, contents)).flatten() else {
+        let Some(mut stage) = is_loadable(mesh).then(|| Stage::new(&game, mesh, contents)).flatten() else {
             tally.skipped.fetch_add(1, Ordering::Relaxed);
             return Ok(());
         };
@@ -289,7 +284,7 @@ fn particles_follow_animations_and_things_that_move() {
         }
         let mut all = tally.kinds.lock().unwrap();
         for (system, most) in stage.systems.iter().zip(most) {
-            for kind in kinds(&mesh, system.block) {
+            for kind in kinds(mesh, system.block) {
                 let [systems, particles] = all.entry(kind).or_default();
                 *systems += 1;
                 *particles += most;
@@ -301,7 +296,8 @@ fn particles_follow_animations_and_things_that_move() {
     let [particles, strays, meshes, skipped] = [particles, strays, meshes, skipped].map(AtomicUsize::into_inner);
     let kinds = kinds.into_inner().unwrap();
     println!("{meshes} meshes, {skipped} skipped, {particles} particles, {strays} strays: {kinds:?}");
-    assert!(strays * 1000 < particles, "{strays} of {particles} particles go another way");
+    assert!(strays <= 1 + particles / 1000, "{strays} of {particles} particles go another way");
+    let part = if takes_all() { 1 } else { 20 };
     let enough = [
         ("all", 1000),
         ("works in sequences", 700),
@@ -311,6 +307,6 @@ fn particles_follow_animations_and_things_that_move() {
         ("stays in a box", 15),
     ];
     for (kind, least) in enough {
-        assert!(kinds[kind][0] >= least && kinds[kind][1] > 100, "only {:?} of {kind}", kinds[kind]);
+        assert!(kinds[kind][0] * part >= least && kinds[kind][1] * part > 100, "only {:?} of {kind}", kinds[kind]);
     }
 }

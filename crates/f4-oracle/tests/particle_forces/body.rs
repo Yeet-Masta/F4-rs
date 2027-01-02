@@ -24,8 +24,8 @@ use f4_scene::{
 use glam::{Mat3, Vec3};
 
 use super::scene::{
-    Distance, Hits, STEP, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs,
-    prepare, seed, set_camera, set_wind, surroundings,
+    Distance, Hits, STEP, Sample, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system,
+    pairs, prepare, seed, set_camera, set_wind, surroundings, takes_all,
 };
 
 /// Meshes that have a skin and the bones for it, and one without bones.
@@ -160,16 +160,12 @@ fn particles_come_from_skins_as_in_the_game() {
     let bodies = bodies.into_inner().unwrap();
     assert_eq!(bodies.len(), BODIES.len());
     let [systems, particles, strays] = [(); 3].map(|()| AtomicUsize::new(0));
-    check_archived(".nif", |_, contents| {
-        const CLASS: &[u8] = b"NiPSysMeshEmitter";
-        if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
-            return Ok(());
-        }
-        let mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+    let sample = Sample { within: r"effects\", one_of: 4, always: &["windswirl"] };
+    sample.check("NiPSysMeshEmitter", |mesh, contents| {
         // These wait for somebody.
         let is_for_body =
             |block: &Block| matches!(block, Block::NiPSysMeshEmitter(emitter) if emitter.shapes.is_empty());
-        if !mesh.blocks.iter().any(is_for_body) || !is_loadable(&mesh) {
+        if !mesh.blocks.iter().any(is_for_body) || !is_loadable(mesh) {
             return Ok(());
         }
         for (number, body) in bodies.iter().enumerate() {
@@ -194,10 +190,10 @@ fn particles_come_from_skins_as_in_the_game() {
             let effect = Effect::new(&game, root, somebody.root, by_size);
             let ours_body = Arc::new(Body::new(&skin_parts(&somebody.mesh), pose.root.scale));
             let mut ours = BodyParticles::new(mesh.clone(), &ours_body, &pose, by_size);
-            let theirs: Vec<_> = pairs(&mesh, root)
+            let theirs: Vec<_> = pairs(mesh, root)
                 .ok_or("other objects")?
                 .into_iter()
-                .filter(|&(block, _)| is_system(&mesh, block).is_some())
+                .filter(|&(block, _)| is_system(mesh, block).is_some())
                 .collect();
             if ours.systems().len() != theirs.len() {
                 return Err(format!("{} systems instead of {}", ours.systems().len(), theirs.len()));
@@ -227,7 +223,7 @@ fn particles_come_from_skins_as_in_the_game() {
                 ours.look_from(&view);
                 ours.update(time, &surroundings, &mut random);
                 for ((ours, (block, theirs)), tracks) in ours.systems().iter().zip(&theirs).zip(&mut tracks) {
-                    let found = tracks.compare(ours, *theirs, Hits::of(&mesh, *block));
+                    let found = tracks.compare(ours, *theirs, Hits::of(mesh, *block));
                     found.map_err(|error| format!("on body {number}, system {block}, step {step}: {error}"))?;
                 }
             }
@@ -241,6 +237,7 @@ fn particles_come_from_skins_as_in_the_game() {
     });
     let [systems, particles, strays] = [systems, particles, strays].map(AtomicUsize::into_inner);
     println!("{systems} systems, {particles} particles, {strays} strays");
-    assert!(systems > 30 && particles > 1000, "only {systems} systems with {particles} particles");
-    assert!(strays * 100 < particles, "{strays} of {particles} particles go another way");
+    let least = if takes_all() { 90 } else { 12 };
+    assert!(systems >= least && particles > 20 * least, "only {systems} systems with {particles} particles");
+    assert!(strays <= 1 + particles / 1000, "{strays} of {particles} particles go another way");
 }
