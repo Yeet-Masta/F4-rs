@@ -6,6 +6,7 @@
 
 mod crowd;
 mod enmity;
+mod entries;
 #[path = "../factions/player.rs"]
 mod player;
 #[path = "../factions/town.rs"]

@@ -257,7 +257,7 @@ impl Crowd {
     }
 
     /// The faction that hears of crimes against somebody, in the game.
-    fn crime_faction(&self, who: usize) -> Option<Object> {
+    pub fn crime_faction(&self, who: usize) -> Option<Object> {
         Some(self.town.game_faction(self.member(who).crime_faction()?))
     }
 
@@ -282,7 +282,7 @@ impl Crowd {
     }
 
     /// Makes the people of the game like ours.
-    fn fill_game(&mut self) {
+    pub fn fill_game(&mut self) {
         replace_all(&mut self.town.game, &self.town.people);
         let game = &self.town.game;
         let handles: Vec<_> = (0..self.people.len()).map(|who| prepare(game, self.address(who), who)).collect();
@@ -306,7 +306,6 @@ impl Crowd {
     }
 
     /// The handle by which the game knows somebody.
-    #[expect(dead_code, reason = "later tests need it")]
     pub fn handle(&self, who: usize) -> u32 {
         ask(|answers| answers.handles[who])
     }

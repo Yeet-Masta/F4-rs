@@ -119,6 +119,13 @@ pub enum Cause {
     Other,
 }
 
+impl Person {
+    /// Whether they are aggressive enough to begin a fight with an enemy.
+    pub(super) fn begins_fights(&self) -> bool {
+        truncated(self.aggression) > 0
+    }
+}
+
 impl Aggression {
     /// What a value means.
     pub fn from_value(value: f32) -> Self {
@@ -178,7 +185,7 @@ fn leader(who: ActorKey, person: &Person, society: &impl Society) -> Option<Acto
 /// Whether somebody attacks somebody else for whom they follow. They only join fights that have begun already.
 fn attacks_for(leader: ActorKey, who: ActorKey, person: &Person, whom: ActorKey, society: &impl Society) -> bool {
     let turns_on_player = person.was_angered && (person.is_companion || society.commander(who).is_some())
-        || person.is_companion && person.is_angry && truncated(person.aggression) > 0;
+        || person.is_companion && person.is_angry && person.begins_fights();
     if whom == society.player() && !society.is_alarm_over() && turns_on_player {
         return true;
     }

@@ -2,7 +2,9 @@
 //! attack makes them do.
 //!
 //! - [`enmity`]: who is an enemy of whom now, and who helps whom.
+//! - [`entry`]: how somebody begins to fight, and how it ends.
 //!
 //! The fight itself belongs to a [`Fighter`](super::controller::Fighter), which is only there while somebody fights.
 
 pub mod enmity;
+pub mod entry;
