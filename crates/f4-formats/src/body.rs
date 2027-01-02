@@ -13,8 +13,8 @@ use crate::{Error, Result, reader::text};
 pub struct SegmentBones {
     /// The bone of all segments that [`Self::others`] does not have.
     pub base: Name,
-    /// Bones of single segments. The number has the index of the segment in its lower 16 bits, or
-    /// of one of its parts.
+    /// Bones of single segments or of their parts. The number has the index of the segment in bits 16 to 23, and that of
+    /// the part in bits 8 to 15.
     pub others: BTreeMap<u32, Name>,
 }
 

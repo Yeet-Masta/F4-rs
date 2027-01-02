@@ -14,6 +14,7 @@ object.workspace = true
 proptest.workspace = true
 
 [dev-dependencies]
+anyhow.workspace = true
 f4-ai.workspace = true
 f4-audio.workspace = true
 f4-forms.workspace = true
@@ -30,6 +31,7 @@ f4-world.workspace = true
 ba2.workspace = true
 encoding_rs.workspace = true
 flate2.workspace = true
+half.workspace = true
 naga.workspace = true
 slotmap.workspace = true
 walkdir.workspace = true
