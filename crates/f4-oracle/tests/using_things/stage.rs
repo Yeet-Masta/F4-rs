@@ -91,6 +91,14 @@ const BASE: usize = 0xe0;
 const LIST: usize = 0x100;
 const MIND: usize = 0x300;
 
+// Where the game has the labels that it finds by their name.
+pub const IS_ASH_PILE: usize = 0x1_459d_7468;
+pub const BLOCKS_USE: usize = 0x1_459d_74b8;
+pub const NO_WORKBENCH: usize = 0x1_458e_3678;
+pub const FEATURED: usize = 0x1_459d_7430;
+pub const ALLOWED_IN_COMBAT: usize = 0x1_458e_3608;
+pub const POWER_ARMOR: usize = 0x1_458d_e920;
+
 /// The labels that the rules look for, as places in [`Kinds::labels`].
 mod label {
     pub const ASH_PILE: usize = 0;
@@ -498,18 +506,24 @@ fn make_actor(game: &Game, id: u32, base: Object) -> Object {
 
 static PARTS: OnceLock<Kinds> = OnceLock::new();
 
+/// The item that the tests give away.
+pub fn item() -> Object {
+    let kinds = PARTS.get().unwrap();
+    kinds.get(kinds.item).form
+}
+
 /// The game, prepared for these tests.
 pub fn alone() -> (MutexGuard<'static, Game>, &'static Kinds) {
     /// Where the game has the player, twice.
     const PLAYERS: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
     /// Where it has labels and the lockpick.
     const LABELS: [(usize, usize); 6] = [
-        (0x1_459d_7468, label::ASH_PILE),
-        (0x1_459d_74b8, label::BLOCKS_USE),
-        (0x1_458e_3678, label::NO_WORKBENCH),
-        (0x1_459d_7430, label::FEATURED),
-        (0x1_458e_3608, label::ALLOWED_IN_COMBAT),
-        (0x1_458d_e920, label::POWER_ARMOR),
+        (IS_ASH_PILE, label::ASH_PILE),
+        (BLOCKS_USE, label::BLOCKS_USE),
+        (NO_WORKBENCH, label::NO_WORKBENCH),
+        (FEATURED, label::FEATURED),
+        (ALLOWED_IN_COMBAT, label::ALLOWED_IN_COMBAT),
+        (POWER_ARMOR, label::POWER_ARMOR),
     ];
     const LOCKPICK: usize = 0x1_459d_6f60;
     /// What it only passes on, such as the camera and the lists of who is near.
@@ -644,6 +658,7 @@ impl<'g> Stage<'g> {
         this.prepare_people(random);
         this.describe(random);
         this.forget_changes();
+        shared().changes.clear();
         this
     }
 
@@ -821,6 +836,9 @@ impl<'g> Stage<'g> {
             item.set_count(count);
             self.references.extra.items.insert(key, item);
         }
+        if random.below(6) == 0 {
+            self.set_opener(THING, NEIGHBOR);
+        }
         let body = [None, Some(COMPANION), Some(SEAT)][random.below(3) as usize];
         shared().body = body;
         if let Some(body) = body {
@@ -828,6 +846,12 @@ impl<'g> Stage<'g> {
                 self.answers.bodies.insert(id, self.keys[&body]);
             }
         }
+    }
+
+    /// Lets somebody open or close something just now.
+    pub fn set_opener(&mut self, id: u32, opener: u32) {
+        self.uses.openers.insert(self.keys[&id], self.keys[&opener]);
+        call!(self.game, 0x1_4008_f490, fn(Object, &u32), self.list(id), &self.handle_of(opener));
     }
 
     /// Gives the thing in the game the same actions as ours.
@@ -861,9 +885,9 @@ impl<'g> Stage<'g> {
     }
 
     fn lock(&mut self, random: &mut Random) {
-        let level = [0, 25, 50, 75, 100, 251, 252, 253, 254, 255, 255, 255][random.below(12) as usize];
+        let level = [0, 25, 50, 75, 100, 251, 252, 253, 254, 255, 255, 255, 255, 255][random.below(14) as usize];
         let flags = u8::from(random.below(5) > 0) | if random.below(3) == 0 { Lock::IS_LEVELED } else { 0 };
-        let has_key = random.below(2) == 0;
+        let has_key = random.below(3) > 0;
         let theirs = call!(self.game, 0x1_4047_fd20, fn(Object) -> Object, self.theirs[&THING]);
         write(theirs, 0, level);
         write(theirs, 8, if has_key { self.kinds.get(self.kinds.key).form } else { 0 });
@@ -910,9 +934,10 @@ impl<'g> Stage<'g> {
     }
 
     /// The state of the thing in both worlds, as far as using it can change it: its flags, what it does when it is used,
-    /// whether it is locked, and who opens it.
-    pub fn states(&self) -> [(u32, u8, Option<bool>, u32); 2] {
+    /// whether it is locked, who opens it, and whether a save has to say that it is harvested.
+    pub fn states(&self) -> [(u32, u8, Option<bool>, u32, bool); 2] {
         const KEPT: u32 = 1 << 23 | 1 << 13 | 1 << 8;
+        const EMPTY: u32 = f4_save::ObjectChanges::EMPTY.bits();
         let (key, theirs, list) = (self.keys[&THING], self.theirs[&THING], self.list(THING));
         let ours = self.references.get(key).unwrap();
         let lock = call!(self.game, 0x1_4047_fee0, fn(Object) -> Object, theirs);
@@ -921,12 +946,19 @@ impl<'g> Stage<'g> {
         let our_opener = self.uses.openers.get(key).map_or(0, |&opener| self.answers.id(opener));
         let actions = call!(self.game, 0x1_4009_63c0, fn(Object) -> u8, list);
         [
-            (ours.flags & KEPT, ours.actions, self.references.lock(key).map(Lock::is_locked), our_opener),
+            (
+                ours.flags & KEPT,
+                ours.actions,
+                self.references.lock(key).map(Lock::is_locked),
+                our_opener,
+                ours.changes.bits() & EMPTY != 0,
+            ),
             (
                 read::<u32>(theirs, FLAGS) & KEPT,
                 actions,
                 (lock != 0).then(|| read::<u8>(lock, 0x10) & 1 != 0),
                 thing_of(opener),
+                changes_of(THING) & EMPTY != 0,
             ),
         ]
     }

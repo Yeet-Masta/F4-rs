@@ -25,6 +25,8 @@ mod refusal;
 mod request;
 mod seats;
 mod surroundings;
+#[cfg(test)]
+mod tests;
 mod things;
 mod words;
 
@@ -112,6 +114,8 @@ pub struct Labels {
 impl Labels {
     /// Those that the plugins name.
     pub fn new(forms: &Forms) -> Self {
+        /// The item that opens locks. The list of default objects has one as well, which the original does not ask for.
+        const LOCKPICK: FormId = FormId(0xA);
         let object = |name: &str| {
             let id = forms.named(Name::new(name))?;
             forms.default_objects.get(id)?.data.form
@@ -129,7 +133,7 @@ impl Labels {
             is_featured: keyword("FeaturedItem_DO"),
             not_for_player: listed(b"AFNP").flatten().map(|form| Link::new(form.id)),
             is_no_seat: listed(b"SPFK").flatten().map(|form| Link::new(form.id)),
-            lockpick: listed(b"LKPK").flatten().map(|form| Link::new(form.id)),
+            lockpick: forms.misc_items.get(LOCKPICK).map(|item| Link::new(item.id)),
         }
     }
 }

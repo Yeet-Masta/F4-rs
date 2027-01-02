@@ -261,6 +261,17 @@ extern "win64" fn harvest_count(_: u32, who: Object, item: &Object, count: &mut 
     *count = answers::harvest_count(id_of(who), id_of(*item));
     true
 }
+/// Draws from a list of items: always the same one, as often as was asked for.
+extern "win64" fn draw(_: Object, _: u32, count: u16, drawn: Object) {
+    // The list has room for as many already.
+    let first: Object = read(drawn, 0x8);
+    for place in (0..0x58).step_by(8) {
+        write(first, place, 0_usize);
+    }
+    write(first, 0, stage::item());
+    write(first, 0x10, i32::from(count));
+    write(drawn, 0x18, 1_u32);
+}
 extern "win64" fn give_list(who: Object) {
     note!("give list {:x}", id_of(who));
 }
@@ -304,8 +315,11 @@ extern "win64" fn is_on_the_way(_: Object, door: Object) -> bool {
 }
 extern "win64" fn place_player(_: Object, target: Object) {
     const POSITION: usize = 0x18;
+    const WALKS_OUT_OF: usize = 0x30;
+    const CAN_SAVE: usize = 0x55;
     stage::add_arrival(read(target, POSITION));
-    note!("place");
+    let can_save: bool = read(target, CAN_SAVE);
+    note!("place {:x} {can_save}", id_of(read(target, WALKS_OUT_OF)));
 }
 extern "win64" fn looking(who: Object) -> f32 {
     read(who, stage::ANGLE)
@@ -454,6 +468,15 @@ extern "win64" fn explode(_: Object, _: Object, explosion: Object, marks: u32) -
     note!("explode {:x} {marks}", id_of(explosion));
     1
 }
+/// What something has in its own table for playing an animation of its behavior graph.
+pub extern "win64" fn animates(_: Object, name: &Object) -> bool {
+    /// Where the letters begin in text that the game shares.
+    const LETTERS: usize = 0x18;
+    // SAFETY: the text of the game ends with a zero.
+    let name = unsafe { text((name + LETTERS) as *const u8) };
+    note!("animate {name}");
+    true
+}
 extern "win64" fn moves() {
     note!("moves");
 }
@@ -480,9 +503,6 @@ extern "win64" fn will_explode(_: Object, explosion: Object, time: f32) {
 
 /// What stands in when something opens or closes, or breaks. The functions of the game for both are then its own again.
 const BY_THEMSELVES: &[(usize, *const c_void)] = &[
-    (0x1_4015_2950, add_change as *const c_void),
-    (0x1_4015_29b0, remove_change as *const c_void),
-    (0x1_40cd_cf40, has_change as *const c_void),
     (0x1_4014_3f60, play as *const c_void),
     (0x1_4081_cdb0, has_graph as *const c_void),
     (0x1_4014_4150, graph_moves as *const c_void),
@@ -608,9 +628,12 @@ pub const REPLACED: &[(usize, *const c_void)] = &[
     (0x1_4014_6f40, nothing as *const c_void),
     (0x1_4016_4020, harvested as *const c_void),
     (0x1_4056_0d00, harvest_count as *const c_void),
-    (0x1_4015_bdb0, nothing as *const c_void),
+    (0x1_4015_bdb0, draw as *const c_void),
     (0x1_403f_cbb0, give_list as *const c_void),
     (0x1_403f_9750, give as *const c_void),
+    (0x1_4015_2950, add_change as *const c_void),
+    (0x1_4015_29b0, remove_change as *const c_void),
+    (0x1_40cd_cf40, has_change as *const c_void),
     (0x1_4016_26d0, redraw as *const c_void),
     (0x1_4125_8680, read_book as *const c_void),
     (0x1_4014_faf0, nothing as *const c_void),

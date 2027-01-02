@@ -112,9 +112,7 @@ fn compare_opening(seed: u32) {
     };
     if random.below(2) == 0 {
         let opener = [PLAYER, NEIGHBOR, THING, SEAT][random.below(4) as usize];
-        stage.uses.openers.insert(key, stage.keys[&opener]);
-        let handle = stage::handle(opener);
-        call!(game, 0x1_4008_f490, fn(Object, &u32), read(theirs, 0x100), &handle);
+        stage.set_opener(THING, opener);
     }
     let deed = match random.below(4) {
         0 => Deed::Set { is_open: random.below(2) == 0, at_once: random.below(2) == 0 },
@@ -286,30 +284,12 @@ fn field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
     [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat()
 }
 
-/// Makes something random that breaks.
-fn breakable(game: &Game, random: &mut Random) -> Breakable {
-    /// Parts of the original's classes: what a form has about breaking, its stages, and those of one.
-    const ABOUT: usize = 0x8;
-    const STAGES: usize = 0x8;
-    const EXPLOSION: usize = 0x8;
-    const MODEL: usize = 0x20;
-    const VERSION: u16 = 131;
-    let mut records: Vec<(Tag, u32, Vec<u8>)> = Vec::new();
-    let mut explosions = Vec::new();
-    for _ in 0..2 {
-        // What matters are the damage, and how far it reaches.
-        let mut data = vec![0; 76];
-        data[28..32].copy_from_slice(&random.between(0.0, 100.0).to_le_bytes());
-        data[36..40].copy_from_slice(&random.between(50.0, 250.0).to_le_bytes());
-        let data = field(b"DATA", &data);
-        let form = game.load_form(Tag(*b"EXPL"), VERSION, &data).address;
-        records.push((Tag(*b"EXPL"), id_of(form), data));
-        explosions.push(form);
-    }
-    let count = random.below(6) as u8;
-    let health = [1, 50, 100, 333, 2000][random.below(5) as usize];
-    let dangerous = if random.below(4) > 0 { 0x80 } else { 0 };
-    let mut data = field(b"DEST", &[&u32::to_le_bytes(health)[..], &[count, dangerous, 0, 0]].concat());
+/// Made-up values that protect against damage.
+const VALUES: [u32; 2] = [0x2e1, 0x2e2];
+
+/// The fields of some stages, each of which begins when less health is left.
+fn stages(count: u8, explosions: &[Object], random: &mut Random) -> Vec<u8> {
+    let mut data = Vec::new();
     let mut percents: Vec<u8> = (0..count).map(|_| random.below(101) as u8).collect();
     percents.sort_unstable_by(|a, b| b.cmp(a));
     for (index, percent) in percents.into_iter().enumerate() {
@@ -324,14 +304,74 @@ fn breakable(game: &Game, random: &mut Random) -> Breakable {
         if random.below(5) == 0 {
             data.extend(field(b"DMDL", b"Broken.nif\0"));
         }
+        if random.below(3) == 0 {
+            data.extend(field(b"DSTA", if index % 2 == 0 { b"Burst\0" } else { b"Crack\0" }));
+        }
         data.extend(field(b"DSTF", &[]));
     }
+    data
+}
+
+/// Makes something random that breaks.
+fn breakable(game: &Game, random: &mut Random) -> Breakable {
+    /// Parts of the original's classes: what a form has about breaking, its stages, and those of one.
+    const ABOUT: usize = 0x8;
+    const STAGES: usize = 0x8;
+    const EXPLOSION: usize = 0x8;
+    const MODEL: usize = 0x20;
+    const WITHSTANDS: usize = 0x10;
+    /// Where a kind of damage has the value that protects against it.
+    const PROTECTED_BY: usize = 0x20;
+    const VERSION: u16 = 131;
+    let mut records: Vec<(Tag, u32, Vec<u8>)> = Vec::new();
+    let mut explosions = Vec::new();
+    for _ in 0..2 {
+        // What matters are the damage, and how far it reaches.
+        let mut data = vec![0; 76];
+        data[28..32].copy_from_slice(&random.between(0.0, 100.0).to_le_bytes());
+        data[36..40].copy_from_slice(&random.between(50.0, 250.0).to_le_bytes());
+        let data = field(b"DATA", &data);
+        let form = game.load_form(Tag(*b"EXPL"), VERSION, &data).address;
+        records.push((Tag(*b"EXPL"), id_of(form), data));
+        explosions.push(form);
+    }
+    let mut kinds_of_damage = Vec::new();
+    for value in VALUES {
+        // It is in the record by its number, and a pointer later. Only the same one counts, whatever it is.
+        let data = field(b"DNAM", &[value, 0].map(u32::to_le_bytes).concat());
+        let form = game.load_form(Tag(*b"DMGT"), VERSION, &data).address;
+        write(form, PROTECTED_BY, u64::from(value));
+        records.push((Tag(*b"DMGT"), id_of(form), data));
+        kinds_of_damage.push(form);
+    }
+    let count = random.below(6) as u8;
+    let health = [1, 50, 100, 333, 2000][random.below(5) as usize];
+    let dangerous = if random.below(4) > 0 { 0x80 } else { 0 };
+    let mut data = field(b"DEST", &[&u32::to_le_bytes(health)[..], &[count, dangerous, 0, 0]].concat());
+    let withstands: Vec<u32> = (0..random.below(4))
+        .flat_map(|_| {
+            let kind = id_of(kinds_of_damage[random.below(2) as usize]);
+            [kind, [0, 1, 30, 99, 100, 250][random.below(6) as usize]]
+        })
+        .collect();
+    if !withstands.is_empty() {
+        data.extend(field(b"DAMC", &withstands.iter().flat_map(|number| number.to_le_bytes()).collect::<Vec<u8>>()));
+    }
+    data.extend(stages(count, &explosions, random));
     let form = game.load_form(Tag(*b"MSTT"), VERSION, &data).address;
     let id = id_of(form);
     records.push((Tag(*b"MSTT"), id, data));
 
     let how = call!(game, 0x1_4013_a360, fn(Object) -> Object, form);
     let about: Object = read(how, ABOUT);
+    let withstood: Object = read(about, WITHSTANDS);
+    // If a kind is there twice, the game keeps one.
+    let count_of_kinds = if withstood == 0 { 0 } else { read::<u32>(withstood, 0x10) as usize };
+    for place in 0..count_of_kinds {
+        let list: Object = read(withstood, 0);
+        let kind = kinds_of_damage.iter().copied().find(|&it| id_of(it) == read::<u32>(list, place * 16)).unwrap();
+        write(list, place * 16, kind);
+    }
     let mut models = Vec::new();
     for index in 0..usize::from(count) {
         let stage: Object = read(read::<Object>(about, STAGES), index * 8);
@@ -346,6 +386,15 @@ fn breakable(game: &Game, random: &mut Random) -> Breakable {
     // SAFETY: the game made an object of at least this size.
     unsafe { std::ptr::copy_nonoverlapping(original as *const u8, thing as *mut u8, 0x110) };
     write(thing, 0xe0, form);
+    // It has a table of its own for its behavior graph, in which one function is replaced.
+    const GRAPH: usize = 0x48;
+    const ANIMATE: usize = 0x8;
+    const TABLE_SIZE: usize = 0x200;
+    let table = zeroed(TABLE_SIZE);
+    // SAFETY: the tables of the executable are followed by others.
+    unsafe { std::ptr::copy_nonoverlapping(read::<Object>(thing, GRAPH) as *const u8, table as *mut u8, TABLE_SIZE) };
+    write(table, ANIMATE, stand_ins::animates as *const () as usize);
+    write(thing, GRAPH, table);
 
     let header = |tag: &[u8; 4], size: usize, numbers: [u32; 4]| {
         let numbers = numbers.into_iter().flat_map(u32::to_le_bytes);
@@ -442,7 +491,13 @@ proptest! {
         // What a hit does.
         let damage = [0.0, 1.0, full as f32 * random.unit(), full as f32 * 2.0][random.below(4) as usize];
         log().clear();
-        call!(game, 0x1_4013_a5e0, fn(Object, Object, f32, bool), how, thing, damage, by_itself);
+        let value = [0, VALUES[0], VALUES[1]][random.below(3) as usize];
+        call!(
+            game, 0x1_4013_b870, fn(Object, Object, u64, f32, bool),
+            how, thing, value.into(), damage, by_itself,
+        );
+        let value = (value != 0).then(|| Link::new(FormId(value)));
+        let damage = destruction::resisted(ours, damage, value, forms);
         let theirs = log().clone();
         let now = call!(game, 0x1_4009_6af0, fn(Object) -> f32, list);
         let Some(broken) = danger.hit(ours, health, damage, by_itself, forms) else {
@@ -460,7 +515,7 @@ proptest! {
                 format!("debris {:x} {debris_count} {marks}", debris.unwrap().id.0)
             }
             Effect::Explode { stage, marks } => format!("explode {:x} {marks}", ours.stages[stage].explosion.unwrap().id.0),
-            Effect::Animate { .. } => unreachable!("no stage has an animation here"),
+            Effect::Animate { stage } => format!("animate {}", ours.stages[stage].sequence.as_deref().unwrap()),
             Effect::Move => "moves".to_owned(),
         }).collect();
         lines.push(broken.threat.map_or_else(|| "no threat".to_owned(), |threat| {

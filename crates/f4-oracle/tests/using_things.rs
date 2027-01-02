@@ -15,9 +15,14 @@ mod themselves;
 
 use std::collections::{BTreeMap, HashMap};
 
-use f4_core::random::Random;
-use f4_forms::{FormId, FormType, Link, activator::Terminal};
-use f4_gameplay::activate::{Arrival, Outcome, Refusal, Remark, Request, Use, Word};
+use f4_core::{name::Name, random::Random};
+use f4_formats::plugin::Tag;
+use f4_forms::{
+    FormId, FormType, Forms, Link,
+    activator::Terminal,
+    load_order::{Plugin, Slot},
+};
+use f4_gameplay::activate::{Arrival, Labels, Outcome, Refusal, Remark, Request, Use, Word};
 use f4_oracle::game::{Game, game, text};
 use f4_world::{ReferenceKey, events::Event};
 use proptest::prelude::*;
@@ -88,11 +93,7 @@ impl Translation<'_> {
             }
             Request::Sound { sound, at } => format!("sound {:x} {:x}", sound.id.0, id(at)),
             Request::MenuSound(sound) => format!("menu sound {:x}", sound.id.0),
-            Request::HarvestSound { own, product } => {
-                if self.kinds.forms.leveled_items.get(product.id).is_some() {
-                    // It is heard once for each item, and the stand-in draws none.
-                    return Vec::new();
-                }
+            Request::HarvestSound { own, .. } => {
                 let sound = own.map_or(stage::HARVEST_SOUND, |sound| sound.id.0 as usize);
                 format!("menu sound {sound:x}")
             }
@@ -110,7 +111,10 @@ impl Translation<'_> {
             Request::Give { who, item, count, stolen_from } => {
                 let (who, item) = (self.id(who), item.id.0);
                 if self.kinds.forms.leveled_items.get(FormId(item)).is_some() {
-                    return vec![format!("give list {who:x}")];
+                    // The stand-in draws a single thing.
+                    let drawn = self.kinds.item;
+                    let theft = stolen_from.map(|from| format!("steal {PLAYER:x} {:x} {drawn:x} {count}", id(from)));
+                    return [format!("give list {who:x}")].into_iter().chain(theft).collect();
                 }
                 let give = format!("give {who:x} {item:x} {count} {}", stolen_from.is_some());
                 let theft = stolen_from.map(|from| format!("steal {PLAYER:x} {:x} {item:x} {count}", id(from)));
@@ -142,13 +146,23 @@ impl Translation<'_> {
             Request::GoThrough { who, .. } => format!("through {:x}", self.id(who)),
             Request::FadeOut { who, door } => format!("fade {:x} {:x}", self.id(who), id(door)),
             Request::ShowWay { door } | Request::LeaveWay { door } => format!("way {:x}", id(door)),
-            Request::PlacePlayer(_) => "place".to_owned(),
+            Request::PlacePlayer(Arrival { door, can_save, walks_out, .. }) => {
+                format!("place {:x} {can_save}", if walks_out { id(door) } else { 0 })
+            }
             Request::Escape { is_over } => format!("escape {is_over}"),
         }]
     }
 
     fn all(&self, requests: &[Request]) -> Vec<String> {
-        requests.iter().flat_map(|request| self.of(request)).collect()
+        let mut lines: Vec<_> = requests.iter().flat_map(|request| self.of(request)).collect();
+        // For what it draws from a list, the game plays the sound before it asks who saw the theft.
+        if let Some(place) = lines.iter().position(|line| line.starts_with("give list"))
+            && let [_, theft, sound, ..] = &mut lines[place..]
+            && theft.starts_with("steal")
+        {
+            std::mem::swap(theft, sound);
+        }
+        lines
     }
 }
 
@@ -297,6 +311,68 @@ proptest! {
             );
             prop_assert_eq!(ours, theirs);
         }
+    }
+}
+
+/// The forms that the rules look for are those to which the game gives these names, in the game's own plugin.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn labels_are_the_default_objects_of_the_game() {
+    /// Where a default object of the executable has its name, and its form, which the rules read.
+    const NAME: usize = 0x30;
+    const FORM: usize = 0x20;
+    /// Where the list of other default objects begins that plugins fill, and the places that the rules read.
+    const LIST: usize = 0x20;
+    const NO_SEAT: usize = 221;
+    const NOT_FOR_PLAYER: usize = 224;
+    /// The number with which the game asks for its lockpick as it starts.
+    const LOCKPICK: FormId = FormId(0xA);
+
+    let data = std::fs::read(f4_oracle::data::folder().join("Fallout4.esm")).unwrap();
+    let plugin = Plugin {
+        name: "Fallout4.esm".to_owned(),
+        header: f4_formats::plugin::read(&data).unwrap().0,
+        slot: Slot::Normal(0),
+        masters: vec![],
+    };
+    let mut forms = Forms::default();
+    forms.load(&plugin, &data, None).unwrap();
+    let (game, _) = alone();
+    let labels = Labels::new(&forms);
+
+    for (address, name, ours) in [
+        (stage::IS_ASH_PILE, "IsAshPile_DO", labels.ash_pile),
+        (stage::BLOCKS_USE, "ActivationBlockedKeywordObject", labels.blocks_use),
+        (stage::NO_WORKBENCH, "IgnoreWorkbenchDataKeyword_DO", labels.is_no_workbench),
+        (stage::FEATURED, "FeaturedItem_DO", labels.is_featured),
+        (stage::ALLOWED_IN_COMBAT, "CanUseThisFurnitureForCombat_DO", labels.allowed_in_combat),
+        (stage::POWER_ARMOR, "PowerArmorKeyword_DO", labels.power_armor),
+    ] {
+        // SAFETY: a default object has its name there.
+        assert_eq!(unsafe { game.text(address - FORM + NAME) }, name);
+        let form = forms.default_objects.get(forms.named(Name::new(name)).unwrap()).unwrap().data.form;
+        assert_eq!(ours.map(|label| label.id), form.map(|form| form.id), "{name}");
+        assert!(ours.is_some(), "{name}");
+    }
+
+    assert_eq!(labels.lockpick.map(|item| item.id), Some(LOCKPICK));
+
+    // Not every plugin names all of the others, so the letters are compared with a list of our own.
+    let listed: [(&[u8; 4], usize, u32); 2] = [(b"SPFK", NO_SEAT, 0x101), (b"AFNP", NOT_FOR_PLAYER, 0x102)];
+    let record: Vec<u8> = listed.iter().flat_map(|(letters, _, id)| [**letters, id.to_le_bytes()]).flatten().collect();
+    let record = [&b"DNAM"[..], &(record.len() as u16).to_le_bytes(), &record].concat();
+    let header = |tag: &[u8; 4], size: usize, id: u32| {
+        let numbers = [size as u32, 0, id, 0, 131].into_iter().flat_map(u32::to_le_bytes);
+        tag.iter().copied().chain(numbers).collect::<Vec<u8>>()
+    };
+    let made_up = [header(b"TES4", 0, 0), header(b"DOBJ", record.len(), 0x800), record.clone()].concat();
+    forms.load(&plugin, &made_up, None).unwrap();
+    let labels = Labels::new(&forms);
+    let ours = [labels.is_no_seat, labels.not_for_player].map(|label| label.map(|label| label.id));
+    let loaded = game.load_form(Tag(*b"DOBJ"), 131, &record).address;
+    for ((_, place, id), ours) in listed.into_iter().zip(ours) {
+        assert_eq!(read::<u32>(loaded, LIST + 8 * place), id, "{place}");
+        assert_eq!(ours, Some(FormId(id)), "{place}");
     }
 }
 
