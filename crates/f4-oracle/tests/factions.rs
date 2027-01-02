@@ -18,6 +18,7 @@ use f4_gameplay::{
     crime::{
         Bounties,
         alarm::{Loot, Theft},
+        offenses::Offense,
     },
     factions::{
         Attitude,
@@ -29,9 +30,11 @@ use proptest::prelude::*;
 use stage::Stage;
 use town::{call, owners, town};
 
-/// Settings of a test whose cases make people, whom the game never frees.
+/// Settings of a test whose cases make people, whom the game never frees: 2,000 of them, or as many as
+/// `PROPTEST_CASES` says.
 fn few_cases() -> ProptestConfig {
-    ProptestConfig { cases: 2_000, ..ProptestConfig::default() }
+    let config = ProptestConfig::default();
+    if std::env::var_os("PROPTEST_CASES").is_some() { config } else { ProptestConfig { cases: 2_000, ..config } }
 }
 
 fn number_of(attitude: Attitude) -> i32 {
@@ -380,13 +383,16 @@ fn react(stage: &mut Stage, random: &mut Random) {
 }
 
 /// Lets some time pass, in which somebody may die, and crimes be forgotten.
+///
+/// It is never more than a day. After that, the original can forget a crime while it still works on it, and goes on with
+/// memory that is free.
 fn wait(stage: &mut Stage, random: &mut Random) {
     if random.below(3) == 0 {
         stage.kill(1 + random.below(stage.keys.len() as u32 - 1) as usize);
     }
     let mut now = stage.now;
     now.seconds += [0.5, 2.0, 10.0, 40.0][random.below(4) as usize];
-    if random.below(4) == 0 {
+    if now.day == stage.first_day && random.below(4) == 0 {
         (now.day, now.date.day) = (now.day + 1, now.date.day % 30 + 1);
     }
     stage.set_time(now.seconds, now.day, now.date);
@@ -419,6 +425,20 @@ fn leave(stage: &mut Stage, random: &mut Random) {
     }
 }
 
+/// Lets factions make peace with the player if they were angry for long enough, on both sides.
+fn wait_days(stage: &mut Stage, random: &mut Random) {
+    let mut now = stage.now;
+    now.day += 1 + random.below(2);
+    stage.set_time(now.seconds, now.day, now.date);
+    stage.act(|law, scene| law.calm_down(scene));
+    stage.act_there(|game, _| {
+        for faction in stage.factions() {
+            // Asks whether the player is an enemy.
+            call!(game, 0x1_405a_5510, fn(usize) -> bool, stage.town.game_faction(faction));
+        }
+    });
+}
+
 /// A test of many scenes, in which some of these things happen one after the other.
 macro_rules! scenes {
     ($name:ident: $($act:ident),*) => {
@@ -448,7 +468,26 @@ scenes!(trespassers_are_treated_alike: trespass);
 scenes!(witnesses_react_alike: attack, murder, steal, pick_pocket, react, react, react, react);
 scenes!(crimes_are_forgotten_alike: attack, murder, steal, pick_pocket, wait, wait, react);
 
+scenes!(factions_make_peace_alike: attack, murder, steal, wait_days);
 scenes!(people_who_leave_are_forgotten_alike: attack, murder, steal, pick_pocket, leave);
+
+/// The original leaves some crimes in a list after their memory is free, which ours does not.
+#[test]
+#[ignore = "needs the game's files"]
+fn the_game_forgets_to_take_some_crimes_out() {
+    let lost = (0..300).map(|seed| {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        for _ in 0..3 {
+            steal(&mut stage, random);
+        }
+        wait(&mut stage, random);
+        let is_remembered = |offense: &Offense| offense.suffered.iter().all(|&key| stage.law.crimes.get(key).is_some());
+        assert!(stage.keys.iter().filter_map(|&who| stage.law.offenses.get(who)).all(is_remembered));
+        stage.lost_crimes()
+    });
+    assert!(lost.sum::<usize>() > 0);
+}
 
 #[test]
 #[ignore = "needs the game's executable"]

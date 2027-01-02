@@ -24,7 +24,7 @@ use f4_world::{ActorKey, Reference, ReferenceKey, References, ownership::Who};
 
 use super::{
     player::player,
-    town::{Object, PROCESS_LISTS, Town, call, owners, read, town, write, zeroed},
+    town::{Object, PLAYER_BASE, PROCESS_LISTS, Town, call, owners, read, town, write, zeroed},
 };
 
 /// What somebody did or was told, in numbers that both sides have. People are numbered by their places on the stage.
@@ -383,6 +383,8 @@ pub struct Stage {
     pub law: Law,
     pub rules: Rules,
     pub now: Now,
+    /// The day on which everything begins.
+    pub first_day: u32,
     references: References,
     /// Everybody, by their places. The player is the first.
     pub keys: Vec<ActorKey>,
@@ -397,8 +399,7 @@ impl Stage {
         replace_all(&mut town.game);
         with(|answers| *answers = Answers::default());
         reset_player(&town.game, address);
-        // The player's record is not among those that are read here.
-        let person: &'static Form<Person> = Box::leak(Box::new(Form { id: FormId(7), ..Form::default() }));
+        let person = owners().people.get(PLAYER_BASE).unwrap();
         town.people.push(super::town::Somebody { person, actor: Default::default(), address });
         // Most of them are of the same factions, so that they care about each other.
         let like = town.anybody(random);
@@ -428,11 +429,22 @@ impl Stage {
         });
         let keys: Vec<_> = keys.collect();
         let count = town.people.len();
+        // Factions took the fines when the game read them.
+        let rules = Rules {
+            fines: town.game.settings(0),
+            patience: town.game.settings(0),
+            tolerance: town.game.settings(0),
+            values: town.game.settings(0),
+            favors: town.game.settings(0),
+            bribes: town.game.settings(0),
+            threats: town.game.settings(0),
+        };
         let mut stage = Self {
             town,
             law: Law::default(),
-            rules: Rules::default(),
+            rules,
             now: Now::default(),
+            first_day: 0,
             references,
             keys,
             conditions: vec![Condition::default(); count],
@@ -498,6 +510,7 @@ impl Stage {
         write(lists, 0x28, 0_u32);
         let seconds = random.below(10_000) as f32;
         self.set_time(seconds, 1 + random.below(50), Date { year: 287, month: 9, day: 1 + random.below(30) });
+        self.first_day = self.now.day;
     }
 
     fn lists(&self) -> Object {
@@ -654,23 +667,6 @@ impl Stage {
         write(who, STATE, read::<u32>(who, STATE) & !ALIVE | DEAD << 17);
     }
 
-    pub fn debug(&self) {
-        for place in 0..self.keys.len() {
-            let member = self.town.member(place);
-            eprintln!(
-                "{place}: {:x} {:x} {:?} unique {} factions {:?} crime {:?} sees {:?} {:?}",
-                read::<u32>(self.address(place), 0x10),
-                read::<Object>(self.address(place), BASE),
-                member.person,
-                is_unique(self.town.people[place].person),
-                member.factions(),
-                member.crime_faction(),
-                with(|answers| answers.detection[place].clone()),
-                self.conditions[place]
-            );
-        }
-    }
-
     /// Lets the game's lists do something.
     pub fn lists_there(&self) -> Object {
         self.lists()
@@ -763,15 +759,21 @@ impl Stage {
         [ours.collect(), theirs.collect()]
     }
 
-    /// What both have for a faction: what is owed and stolen, how many crimes there were, and since when the player is
-    /// its enemy.
-    pub fn accounts(&self) -> [Vec<[u32; 9]>; 2] {
+    /// The factions that all of this can be about, in the order of their numbers.
+    pub fn factions(&self) -> Vec<Link<Faction>> {
         let members = (1..self.keys.len()).map(|place| self.town.member(place));
         let factions = members.flat_map(|member| member.factions().into_iter().chain(member.crime_faction()));
         let mut factions: Vec<Link<Faction>> = factions.collect();
         factions.extend(self.faction_of_place());
         factions.sort();
         factions.dedup();
+        factions
+    }
+
+    /// What both have for a faction: what is owed and stolen, how many crimes there were, and since when the player is
+    /// its enemy.
+    pub fn accounts(&self) -> [Vec<[u32; 9]>; 2] {
+        let factions = self.factions();
         let player = self.address(0);
         let ours = factions.iter().map(|&faction| {
             let (bounty, stolen) = (self.law.bounties.bounty(faction), self.law.bounties.stolen(faction));

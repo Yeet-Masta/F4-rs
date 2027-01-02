@@ -2,9 +2,7 @@
 
 use std::{ffi::c_void, sync::OnceLock};
 
-use f4_forms::{FormId, FormType, person::Person};
-
-use super::town::{Object, PLAYER, Town, call, write, zeroed};
+use super::town::{Object, PLAYER, PLAYER_BASE, Town, call, owners, write, zeroed};
 
 /// Stands in for what the constructor wants from parts of the game that were not started.
 extern "win64" fn ignore() {}
@@ -17,7 +15,6 @@ extern "win64" fn no_model() -> i32 {
 /// Makes the player, once, and lets the game know them. Their base has the usual number.
 pub fn player(town: &mut Town) -> Object {
     const SIZE: usize = 0xe10;
-    const BASE: FormId = FormId(7);
     static MADE: OnceLock<Object> = OnceLock::new();
     let player = *MADE.get_or_init(|| {
         let player = zeroed(SIZE);
@@ -59,8 +56,7 @@ pub fn player(town: &mut Town) -> Object {
         town.game.with_actor_values(|| call!(town.game, 0x1_40e9_7440, fn(Object) -> Object, player));
         // SAFETY: the same.
         unsafe { has_no_number.write(0) };
-        let base = town.game.create_form(Person::TAG).unwrap().address;
-        write(base, 0x14, BASE.0);
+        let base = town.make_base(owners().people.get(PLAYER_BASE).unwrap());
         write(player, 0xe0, base);
         player
     });

@@ -537,14 +537,20 @@ impl Law {
         }
     }
 
-    /// Forgets what is over: crimes without witnesses or after some time, and the anger of factions. To be called once
-    /// a second.
-    pub fn update(&mut self, scene: Scene<'_, impl People>) {
+    /// Lets factions make peace with the player that were angry for long enough, and forget their crimes.
+    pub fn calm_down(&mut self, scene: Scene<'_, impl People>) {
         let Scene { people, rules, now, .. } = scene;
         for faction in self.grudges.calmed(now, &rules.patience) {
             self.make_peace(faction);
             self.forget_all(people, |crime| crime.faction == Some(faction));
         }
+    }
+
+    /// Forgets what is over: crimes without witnesses or after some time, and the anger of factions. To be called once
+    /// a second.
+    pub fn update(&mut self, scene: Scene<'_, impl People>) {
+        let Scene { people, rules, now, .. } = scene;
+        self.calm_down(scene);
         let (mut forgiven, mut last_faction) = (0_u32, None);
         for kind in CrimeKind::ALL {
             let mut place = 0;

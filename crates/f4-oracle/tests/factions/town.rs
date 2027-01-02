@@ -144,6 +144,9 @@ pub fn zeroed(size: usize) -> Object {
     Box::leak(vec![0_u128; size.div_ceil(16)].into_boxed_slice()).as_mut_ptr().expose_provenance()
 }
 
+/// The number of the player's base.
+pub const PLAYER_BASE: FormId = FormId(7);
+
 /// Where the game keeps the player, twice.
 pub const PLAYER: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
 
@@ -252,7 +255,7 @@ impl Town {
     }
 
     /// Makes the base of somebody in the game.
-    fn make_base(&self, person: &Form<Person>) -> Object {
+    pub fn make_base(&self, person: &Form<Person>) -> Object {
         let base = self.game.create_form(Person::TAG).unwrap().address;
         write(base, 0x14, person.id.0);
         write(base, 0x70, person.data.stats.flags);
@@ -294,10 +297,12 @@ impl Town {
         if owners().type_of(source.id) == Some(LeveledCharacter::TAG) { *list } else { *person }
     }
 
-    /// Lets anybody of the owner's people appear who is in a faction.
+    /// Lets anybody of the owner's people appear who is in a faction, but for the player.
     pub fn anybody(&mut self, random: &mut Random) -> usize {
-        static PEOPLE: LazyLock<Vec<&'static Form<Person>>> =
-            LazyLock::new(|| owners().people.iter().filter(|person| !person.data.factions.is_empty()).collect());
+        static PEOPLE: LazyLock<Vec<&'static Form<Person>>> = LazyLock::new(|| {
+            let people = owners().people.iter();
+            people.filter(|person| !person.data.factions.is_empty() && person.id != PLAYER_BASE).collect()
+        });
         self.add(PEOPLE[random.below(PEOPLE.len() as u32) as usize])
     }
 
