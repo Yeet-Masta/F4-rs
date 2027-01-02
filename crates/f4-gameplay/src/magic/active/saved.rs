@@ -1,14 +1,15 @@
 //! What a save has of the effects of somebody.
 
 use f4_formats::Result;
-use f4_forms::{FormId, magic::Archetype};
+use f4_forms::FormId;
 use f4_save::{Reader, Writer};
 use f4_world::{ActorKey, ReferenceKey};
 
-use super::{
-    ActiveEffect, ActiveEffects, Affected, Condition, Conduct, Marks, Notice, Rules, ValueKind, ValueWork, Work, World,
+use super::{ActiveEffect, ActiveEffects, Affected, Condition, Conduct, Marks, Notice, Rules, Work, World};
+use crate::{
+    conditions::people::magic::Hand,
+    magic::effects::saved::{Rest, SavedWork, size_of_count},
 };
-use crate::conditions::people::magic::Hand;
 
 /// How many bytes the number of a form takes.
 const FORM_SIZE: usize = 3;
@@ -31,8 +32,8 @@ pub struct SavedEffect {
 pub enum SavedState {
     /// All of it is known.
     Known(Box<KnownState>),
-    /// It is of an archetype that saves more, and something was seen of it, so that nothing says where that begins. Or
-    /// there is less of it than there has to be.
+    /// It summoned somebody and something was seen of it, so that nothing says where one ends and the other begins. Or it
+    /// has variables of a script, which no plugin of this game can have, or is shorter than it has to be.
     Unread(Vec<u8>),
 }
 
@@ -68,28 +69,35 @@ pub struct KnownState {
     /// From where it was cast. 4 is from nowhere.
     pub hand: u32,
     /// What only effects of some archetypes have.
-    pub work: Vec<u8>,
+    pub work: SavedWork,
 }
 
 impl KnownState {
-    /// How many bytes there are of it, apart from the looks and from what only some archetypes have.
-    const SIZE: usize = 4 * 4 + 4 * FORM_SIZE + 4 + 2 + FORM_SIZE + 4;
+    /// How many bytes there are of it in front of the looks, apart from what only some archetypes have.
+    const SIZE_BEFORE_LOOKS: usize = 4 * 4 + 4 * FORM_SIZE;
+    /// How many bytes there are of it behind the looks, apart from what only some archetypes have.
+    const SIZE_BEHIND_LOOKS: usize = 4 + 2 + FORM_SIZE + 4;
 
-    fn read(reader: &mut Reader<'_>, size: usize, work_size: Option<usize>) -> Result<Option<Self>> {
+    /// Reads `size` bytes of a [`Reader`] that ends behind them.
+    fn read(reader: &mut Reader<'_>, size: usize, archetype: u32) -> Result<Option<Self>> {
+        let begin = reader.left();
+        let work = SavedWork::read_first(archetype, reader)?;
         let (elapsed, magnitude, duration) = (reader.read()?, reader.read()?, reader.read()?);
         let marks = Marks::from_bits_retain(reader.read()?);
         let (caster, target, displaced_by, object) = (reader.form()?, reader.form()?, reader.form()?, reader.form()?);
-        let counted = reader.left();
         let looks = reader.count()?;
-        let size_of_count = counted - reader.left();
-        let Some(rest) = size.checked_sub(Self::SIZE + size_of_count) else { return Ok(None) };
-        let work_size = match work_size {
-            Some(work_size) => work_size,
-            None if looks == 0 => rest,
-            None => return Ok(None),
+        let used = begin - reader.left();
+        let Some(rest) = size.checked_sub(used + Self::SIZE_BEHIND_LOOKS) else { return Ok(None) };
+        let work_size = match SavedWork::rest(archetype, reader.version()) {
+            Rest::Size(work_size) => work_size,
+            Rest::AtLeast(least) if looks == 0 && rest >= least => rest,
+            // Nothing says where the looks end.
+            Rest::AtLeast(_) => return Ok(None),
         };
         let Some(looks_size) = rest.checked_sub(work_size) else { return Ok(None) };
         let looks_data = reader.bytes(looks_size)?.to_vec();
+        let (condition, number, shown_on, hand) = (reader.read()?, reader.read()?, reader.form()?, reader.read()?);
+        let Some(work) = work.read_rest(archetype, reader)? else { return Ok(None) };
         Ok(Some(Self {
             elapsed,
             magnitude,
@@ -101,24 +109,24 @@ impl KnownState {
             object,
             looks,
             looks_data,
-            condition: reader.read()?,
-            number: reader.read()?,
-            shown_on: reader.form()?,
-            hand: reader.read()?,
-            work: reader.bytes(work_size)?.to_vec(),
+            condition,
+            number,
+            shown_on,
+            hand,
+            work,
         }))
     }
 
     fn size(&self) -> usize {
-        let count = match self.looks {
-            0..0x40 => 1,
-            0x40..0x4000 => 2,
-            _ => 4,
-        };
-        Self::SIZE + count + self.looks_data.len() + self.work.len()
+        Self::SIZE_BEFORE_LOOKS
+            + size_of_count(self.looks as usize)
+            + self.looks_data.len()
+            + Self::SIZE_BEHIND_LOOKS
+            + self.work.size()
     }
 
     fn write(&self, writer: &mut Writer<'_>) {
+        self.work.write_first(writer);
         for number in [self.elapsed, self.magnitude, self.duration] {
             writer.bytes(number.to_le_bytes());
         }
@@ -133,37 +141,7 @@ impl KnownState {
         writer.bytes(self.number.to_le_bytes());
         writer.form(self.shown_on);
         writer.bytes(self.hand.to_le_bytes());
-        writer.bytes(&self.work);
-    }
-}
-
-/// How many bytes effects of an archetype save beside what all have. Nothing if that is not known here.
-fn work_size(archetype: u32, version: u8) -> Option<usize> {
-    /// The first version that knows whether a stimpak helped somebody up.
-    const HAS_HELPED_UP: u8 = 29;
-    const DUAL: u32 = Archetype::DualValueModifier as u32;
-    const ENHANCES: u32 = Archetype::EnhanceWeapon as u32;
-    const STIMPAK: u32 = Archetype::Stimpak as u32;
-    const ACCUMULATING: u32 = Archetype::AccumulatingMagnitude as u32;
-    const LAST: u32 = Archetype::Chameleon as u32;
-    const SAVE_MORE: [Archetype; 10] = [
-        Archetype::Script,
-        Archetype::SpawnScriptedReference,
-        Archetype::Reanimate,
-        Archetype::PermanentReanimate,
-        Archetype::SummonCreature,
-        Archetype::BoundWeapon,
-        Archetype::SlowTime,
-        Archetype::Guide,
-        Archetype::Disguise,
-        Archetype::CommandSummoned,
-    ];
-    match archetype {
-        DUAL | ENHANCES => Some(4),
-        STIMPAK => Some(if version < HAS_HELPED_UP { 4 } else { 5 }),
-        ACCUMULATING => Some(12),
-        other if other > LAST || SAVE_MORE.iter().any(|&archetype| archetype as u32 == other) => None,
-        _ => Some(0),
+        self.work.write_rest(writer);
     }
 }
 
@@ -194,7 +172,7 @@ impl SavedEffect {
         let size = reader.count()? as usize;
         let mut ahead = reader.clone();
         let whole = reader.bytes(size)?;
-        let known = KnownState::read(&mut ahead, size, work_size(archetype, reader.version()))?;
+        let known = KnownState::read(&mut ahead, size, archetype)?;
         let state =
             known.map_or_else(|| SavedState::Unread(whole.to_vec()), |known| SavedState::Known(Box::new(known)));
         Ok(Self { magic, place, archetype, state })
@@ -220,7 +198,7 @@ impl ActiveEffects {
     /// What a save has of them. `id` gives the number of anybody.
     pub fn saved(&self, rules: &Rules<'_>, id: impl Fn(ReferenceKey) -> FormId) -> Vec<SavedEffect> {
         let save = |active: &ActiveEffect| {
-            let archetype = rules.parts(active)?.1.base.data.archetype? as u32;
+            let archetype = rules.parts(active)?.1.base.data.archetype?;
             let state = KnownState {
                 elapsed: active.elapsed,
                 magnitude: active.magnitude,
@@ -240,11 +218,16 @@ impl ActiveEffects {
                 number: active.number,
                 shown_on: FormId(0),
                 hand: active.hand.map_or(NOWHERE, |hand| hand as u32),
-                work: active.work.saved(),
+                work: SavedWork::of(&active.work, archetype, &id),
             };
             // The game has no magic with more effects.
             let place = u8::try_from(active.place).ok()?;
-            Some(SavedEffect { magic: active.magic, place, archetype, state: SavedState::Known(Box::new(state)) })
+            Some(SavedEffect {
+                magic: active.magic,
+                place,
+                archetype: archetype as u32,
+                state: SavedState::Known(Box::new(state)),
+            })
         };
         self.iter().filter_map(|(_, active)| save(active)).collect()
     }
@@ -286,7 +269,7 @@ impl ActiveEffects {
             };
             active.number = state.number;
             active.hand = hand_of(state.hand);
-            active.work.load(&state.work);
+            state.work.load(&mut active.work, &find, &find_actor);
             let key = effects.effects.insert(active);
             effects.order.push(key);
         }
@@ -301,31 +284,6 @@ fn hand_of(number: u32) -> Option<Hand> {
 
 /// The number for an effect that was not cast from any [`Hand`].
 const NOWHERE: u32 = 4;
-
-impl Work {
-    fn saved(&self) -> Vec<u8> {
-        match self {
-            Self::Values(ValueWork { kind: ValueKind::Dual { weight, .. }, .. }) => weight.to_le_bytes().to_vec(),
-            Self::Values(ValueWork { kind: ValueKind::Stimpak { weight, helped_up }, .. }) => {
-                [&weight.to_le_bytes()[..], &[u8::from(*helped_up)]].concat()
-            }
-            Self::Values(_) | Self::Other => Vec::new(),
-        }
-    }
-
-    fn load(&mut self, data: &[u8]) {
-        let Self::Values(work) = self else { return };
-        let saved = data.first_chunk().map(|&weight| f32::from_le_bytes(weight));
-        match &mut work.kind {
-            ValueKind::Dual { weight, .. } => *weight = saved.unwrap_or(*weight),
-            ValueKind::Stimpak { weight, helped_up } => {
-                *weight = saved.unwrap_or(*weight);
-                *helped_up = data.get(4).is_some_and(|&flag| flag != 0);
-            }
-            ValueKind::Plain | ValueKind::Strongest { .. } | ValueKind::Absorbs | ValueKind::Damage(_) => {}
-        }
-    }
-}
 
 impl<W: World> Affected<'_, W> {
     /// Lets effects from a save go on, when everybody is loaded. Those of which only one works find out which, and
@@ -342,6 +300,7 @@ impl<W: World> Affected<'_, W> {
             if is_heard_on {
                 self.notice(key, Notice::Sounds);
             }
+            self.finish_loading_deed(key);
         }
     }
 }

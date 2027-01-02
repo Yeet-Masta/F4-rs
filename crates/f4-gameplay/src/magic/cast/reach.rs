@@ -344,6 +344,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
             with_both_hands,
             both_hands_strength: self.both_hands_strength(strike),
             is_loaded: strike.release.is_loaded,
+            cloak: None,
         };
         let hit = Hit {
             magic: strike.magic,
@@ -353,6 +354,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
             object: strike.release.object,
             cast,
             is_from_afar,
+            room: Some(strike.place),
         };
         self.scene.hit(target, &hit)
     }
