@@ -7,6 +7,7 @@
 mod crowd;
 mod enmity;
 mod entries;
+mod facing;
 mod hands;
 #[path = "../factions/player.rs"]
 mod player;
