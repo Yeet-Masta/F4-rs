@@ -131,8 +131,8 @@ impl TargetSight {
         *self = Self::CHANGED;
     }
 
-    /// Takes in what the group and the fighter noticed of the target. Says whether the fighter sees them.
-    pub fn notice(&mut self, report: Report, awareness: &Awareness, clock: Clock) -> bool {
+    /// Takes in what the group and the fighter noticed of the target.
+    pub fn notice(&mut self, report: Report, awareness: &Awareness, clock: Clock) {
         self.report = report;
         self.is_obstructed = !awareness.unobstructed;
         self.is_in_sight = report.is_known && awareness.in_sight;
@@ -146,7 +146,6 @@ impl TargetSight {
         if self.is_obstructed {
             self.obstructed_at = TimeStamp::now(clock);
         }
-        self.is_unobstructed
     }
 
     /// Lets time pass for how well the fighter sees the target. That stays the same for somebody in cover who does not
@@ -239,10 +238,10 @@ mod tests {
             ..Awareness::default()
         };
         let mut target = TargetSight::UNKNOWN;
-        assert!(!target.notice(Report::NOTHING, &seen, clock));
+        target.notice(Report::NOTHING, &seen, clock);
         assert_eq!((target.is_obstructed, target.visible_part, target.seen_at), (false, None, TimeStamp::NEVER));
 
-        assert!(target.notice(Report { is_known: true, ..Report::NOTHING }, &seen, clock));
+        target.notice(Report { is_known: true, ..Report::NOTHING }, &seen, clock);
         assert_eq!((target.seen_place, target.visible_place), (Vec3::X, Vec3::Y));
         assert_eq!((target.visible_part, target.seen_at), (Some(BodyPart::Head), TimeStamp::now(clock)));
     }

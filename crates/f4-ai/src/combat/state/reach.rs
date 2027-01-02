@@ -122,9 +122,17 @@ impl Reach {
         const RADIUS: f32 = 128.0;
 
         let radius = radius.unwrap_or(RADIUS);
-        self.places.retain(|unreachable| unreachable.at.elapsed(clock) <= MEMORY);
-        let is_near = |distance: f32| distance < radius * radius;
-        self.places.iter().any(|unreachable| unreachable.place.distance_squared(place).is_some_and(is_near))
+        let mut index = 0;
+        while let Some(unreachable) = self.places.get(index) {
+            if unreachable.at.elapsed(clock) > MEMORY {
+                self.places.swap_remove(index);
+            } else if unreachable.place.distance_squared(place).is_some_and(|distance| distance < radius * radius) {
+                return true;
+            } else {
+                index += 1;
+            }
+        }
+        false
     }
 
     /// Forgets the people, as when the fighter is far from the player.

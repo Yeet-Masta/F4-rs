@@ -135,7 +135,7 @@ impl Dangers {
         Self { near: Vec::new(), score: 0.0, checked_at: TimeStamp::now(clock), interval: FIRST }
     }
 
-    /// Whether it is time to look for dangers again. `changed_at` is when there was a new one anywhere last.
+    /// Whether it is time to look for dangers again. `changed_at` is when something about them changed last, anywhere.
     pub fn are_due(&self, changed_at: TimeStamp, settings: &DangerSettings, clock: Clock) -> bool {
         let elapsed = self.checked_at.elapsed(clock);
         elapsed >= self.interval || elapsed >= settings.min_interval && is_later(changed_at, self.checked_at)

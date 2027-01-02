@@ -186,15 +186,14 @@ pub trait Parts {
     /// Lets the fighter be quiet for some seconds before they try again to say something.
     fn postpone(&mut self, fighter: &mut Fighter, line: Line, range: [f32; 2]);
 
-    /// What the group knows of the fighter's target, and what they noticed of it themselves. Nothing if they never
-    /// looked.
-    fn look_at_target(&mut self, fighter: &Fighter, target: ActorKey) -> Option<(Report, Awareness)>;
+    /// What the group knows of a target.
+    fn report(&self, fighter: &Fighter, target: ActorKey) -> Report;
+    /// What the fighter noticed of a target themselves. Nothing if they never looked.
+    fn look(&mut self, fighter: &Fighter, target: ActorKey) -> Option<Awareness>;
     /// Whether the group ever noticed a target, or was attacked by it.
     fn was_observed(&self, fighter: &Fighter, target: ActorKey) -> bool;
     /// Whether the group searches for its targets.
     fn is_searching(&self, fighter: &Fighter) -> bool;
-    /// How many targets the group has left.
-    fn targets_left(&self, fighter: &Fighter) -> usize;
     /// How strong both sides are, and how aggressive the fighter is.
     fn weigh(&mut self, fighter: &Fighter) -> Weighing;
     /// Tells the group that the fighter attacks somebody now, or no longer.
@@ -202,8 +201,10 @@ pub trait Parts {
     /// Tells the group that somebody attacked the fighter.
     fn tell_group_of_attack(&mut self, fighter: &Fighter, attacker: ActorKey);
 
-    /// When there was a new danger anywhere last, or nothing if there is none at all.
-    fn last_danger(&self) -> Option<TimeStamp>;
+    /// Whether there are any dangers in the world.
+    fn has_dangers(&self) -> bool;
+    /// When something about the dangers of the world changed last.
+    fn dangers_changed_at(&self) -> TimeStamp;
     /// Looks for dangers near the fighter.
     fn find_dangers(&mut self, fighter: &Fighter) -> DangerReport;
 
@@ -339,7 +340,7 @@ impl Fighter {
         self.state.is_initializing = false;
         parts.stop_moving(self);
         let Some(target) = self.target else { return };
-        let report = parts.look_at_target(self, target).map_or(Report::NOTHING, |(report, _)| report);
+        let report = parts.report(self, target);
         if parts.is_in_active_combat(self) {
             let line = if report.is_detected {
                 Line::NormalToCombat
@@ -384,11 +385,10 @@ impl Fighter {
     }
 
     fn look_for_dangers(&mut self, parts: &mut impl Parts, settings: &FightSettings, clock: Clock) {
-        let last = parts.last_danger();
-        if !self.state.dangers.are_due(last.unwrap_or(TimeStamp::NEVER), &settings.dangers, clock) {
+        if !self.state.dangers.are_due(parts.dangers_changed_at(), &settings.dangers, clock) {
             return;
         }
-        if last.is_some() {
+        if parts.has_dangers() {
             let report = parts.find_dangers(self);
             if self.state.dangers.take_in(&report.dangers, report.score) {
                 self.tell(&Event::NewThreat, parts, clock);
@@ -491,7 +491,7 @@ impl Fighter {
         self.target = target;
         match (previous, target) {
             (Some(previous), None) if !parts.is_dead(self.actor) => {
-                if parts.is_dead(previous) && parts.targets_left(self) == 0 {
+                if parts.is_dead(previous) && !parts.is_searching(self) {
                     if parts.is_in_active_combat(self) {
                         parts.say(self, Line::CombatToNormal, false, None);
                     }
@@ -507,8 +507,10 @@ impl Fighter {
     /// Forgets what they knew of the target, as it is another one.
     fn start_over(&mut self, parts: &mut impl Parts, settings: &FightSettings, clock: Clock) {
         self.state.target.forget();
-        if let Some((report, awareness)) = self.target.and_then(|target| parts.look_at_target(self, target)) {
-            self.notice(report, &awareness, parts, clock);
+        if let Some(target) = self.target
+            && let Some(awareness) = parts.look(self, target)
+        {
+            self.notice(parts.report(self, target), &awareness, parts, clock);
         }
         parts.renew_weapons(self, false);
         for &aim in self.aims.all() {
@@ -517,9 +519,11 @@ impl Fighter {
         self.update_body_aim(parts, &settings.turning, clock);
     }
 
-    /// Takes in what the group and the fighter noticed of the target. Who sees it knows that there is a fight.
+    /// Takes in what the group and the fighter noticed of the target. If the group knows where it is, the fighter
+    /// knows that there is a fight.
     pub fn notice(&mut self, report: Report, awareness: &Awareness, parts: &mut impl Parts, clock: Clock) {
-        if self.state.target.notice(report, awareness, clock) {
+        self.state.target.notice(report, awareness, clock);
+        if report.is_known {
             self.set_inactive(false, parts);
         }
     }
@@ -550,11 +554,17 @@ impl Fighter {
         if self.must_stop {
             return true;
         }
-        self.is_stopping = self.target.is_none() && parts.is_striking(self);
-        self.target.is_none() && !self.is_stopping
+        if self.target.is_some() {
+            self.is_stopping = false;
+            return false;
+        }
+        let is_striking = parts.is_striking(self);
+        self.is_stopping |= is_striking;
+        !is_striking
     }
 
-    /// Notes that somebody came near to the player, or went away: `is_near` is how it is now.
+    /// Notes that somebody came near to the player, or went away: `is_near` is how it is now. Their group has to know
+    /// it too.
     ///
     /// Who comes near turns to a target at once that is not far away. Then this gives where the target is, as seen
     /// from the fighter.
