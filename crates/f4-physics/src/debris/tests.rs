@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_core::{maths::Plane, random::Random};
 use glam::{Quat, Vec3};
 
-use super::{Form, Grains, Obstacle, PieceKey, Push, Rules, Solver, Surface};
+use super::{Form, Grains, Obstacle, ObstacleId, PieceKey, Push, Rules, Solver, Surface};
 use crate::{
     METER,
     body::{Pose, Velocity},
@@ -46,24 +46,36 @@ fn block(x: u8, y: u8, z: u8) -> Arc<Grains> {
 }
 
 /// A square of two triangles around a place, which faces a direction.
-fn sheet(id: u64, pose: Pose, half: f32) -> Obstacle {
+fn sheet(thing: u64, pose: Pose, half: f32) -> Obstacle {
     let points = vec![[-half, -half], [half, -half], [half, half], [-half, half]];
     let points: Vec<_> = points.into_iter().map(|[x, y]| Vec3::new(x, y, 0.0)).collect();
     let bounds = Bounds::around(points.iter().map(|&point| pose.position + pose.rotation * point));
     let surface = Arc::new(Surface::new(points, [[0, 1, 2], [0, 2, 3]]));
-    Obstacle { id, form: Form::Surface { surface, scale: 1.0 }, pose, last_pose: pose, bounds }
+    Obstacle {
+        id: ObstacleId { thing, part: 0 },
+        form: Form::Surface { surface, scale: 1.0 },
+        pose,
+        last_pose: pose,
+        bounds,
+    }
 }
 
 fn floor() -> Obstacle {
     sheet(1, at(0.0, 0.0, 0.0), 1000.0)
 }
 
-fn solid(id: u64, pose: Pose, half: Vec3) -> Obstacle {
+fn solid(thing: u64, pose: Pose, half: Vec3) -> Obstacle {
     let axes = [Vec3::X, Vec3::Y, Vec3::Z];
     let sides =
         axes.iter().flat_map(|&axis| [axis, -axis]).map(|normal| Plane { normal, distance: half.dot(normal.abs()) });
     let corners = Bounds { min: -half, max: half }.corners().map(|corner| pose.position + pose.rotation * corner);
-    Obstacle { id, form: Form::Solid(sides.collect()), pose, last_pose: pose, bounds: Bounds::around(corners) }
+    Obstacle {
+        id: ObstacleId { thing, part: 0 },
+        form: Form::Solid(sides.collect()),
+        pose,
+        last_pose: pose,
+        bounds: Bounds::around(corners),
+    }
 }
 
 /// The places of the balls of a piece in the world.
@@ -102,7 +114,7 @@ fn what_falls_freely_is_as_fast_as_it_should_be() {
 #[test]
 fn pieces_come_to_rest_on_all_kinds_of_ground() {
     let ball = |radius: f32| Obstacle {
-        id: 3,
+        id: ObstacleId::default(),
         form: Form::Ball { radius },
         pose: at(0.0, 0.0, -radius),
         last_pose: at(0.0, 0.0, -radius),
@@ -159,9 +171,9 @@ fn nothing_gets_through_thin_walls() {
 
 /// A floor with walls around a square.
 fn bin(half: f32) -> [Obstacle; 5] {
-    let wall = |id: u64, x: f32, y: f32| {
+    let wall = |thing: u64, x: f32, y: f32| {
         let thick = |way: f32| if way == 0.0 { half + 10.0 } else { 5.0 };
-        solid(id, at(x * (half + 5.0), y * (half + 5.0), 0.0), Vec3::new(thick(x), thick(y), 2000.0))
+        solid(thing, at(x * (half + 5.0), y * (half + 5.0), 0.0), Vec3::new(thick(x), thick(y), 2000.0))
     };
     [floor(), wall(2, 1.0, 0.0), wall(3, -1.0, 0.0), wall(4, 0.0, 1.0), wall(5, 0.0, -1.0)]
 }
@@ -340,7 +352,13 @@ fn pieces_in_a_millisecond() {
     let bounds = Bounds::around(points.iter().copied());
     let surface = Arc::new(Surface::new(points, triangles));
     let pose = at(0.0, 0.0, 0.0);
-    let ground = [Obstacle { id: 1, form: Form::Surface { surface, scale: 1.0 }, pose, last_pose: pose, bounds }];
+    let ground = [Obstacle {
+        id: ObstacleId::default(),
+        form: Form::Surface { surface, scale: 1.0 },
+        pose,
+        last_pose: pose,
+        bounds,
+    }];
     for (count, half) in [(1000, 400.0), (1000, 60.0), (3000, 500.0)] {
         for threads in [1, 4] {
             let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();

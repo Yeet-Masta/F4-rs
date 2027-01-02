@@ -8,7 +8,7 @@ use super::{
     Balls, PieceKey, Push, Rules, State,
     contact::{self, Contact, Probe},
     grains::Grains,
-    obstacle::{Form, Obstacle, Placed},
+    obstacle::{Form, Obstacle, ObstacleId, Placed},
 };
 use crate::{
     body::{Pose, Velocity},
@@ -28,7 +28,7 @@ pub(super) struct Piece {
     spin: Vec3,
     rest: Rest,
     /// The obstacles that it touches.
-    pub lies_on: Vec<u64>,
+    pub lies_on: Vec<ObstacleId>,
     /// The pieces that it touches.
     pub leans_on: Vec<PieceKey>,
 }
@@ -146,6 +146,11 @@ impl Piece {
         self.rest = Rest::Asleep;
     }
 
+    /// Whether it lies on something or leans on another piece.
+    pub fn touches_something(&self) -> bool {
+        !self.lies_on.is_empty() || !self.leans_on.is_empty()
+    }
+
     /// Its weight, where each ball weighs 1.
     pub fn mass(&self) -> f32 {
         self.grains.count() as f32
@@ -218,7 +223,7 @@ impl Piece {
         }
     }
 
-    pub fn touch(&mut self, obstacles: impl Iterator<Item = u64>) {
+    pub fn touch(&mut self, obstacles: impl Iterator<Item = ObstacleId>) {
         self.lies_on.clear();
         for obstacle in obstacles {
             if !self.lies_on.contains(&obstacle) {
@@ -238,7 +243,7 @@ impl Piece {
             return;
         }
         *still += seconds;
-        if *still >= A_WHILE && !(self.lies_on.is_empty() && self.leans_on.is_empty()) {
+        if *still >= A_WHILE && self.touches_something() {
             self.fall_asleep();
         }
     }
@@ -280,6 +285,11 @@ impl Mover {
             obstacles: Vec::new(),
             pairs: Vec::new(),
         }
+    }
+
+    /// Whether no other piece is near.
+    pub fn is_alone(&self) -> bool {
+        self.pairs.is_empty()
     }
 
     pub fn range(&self) -> Range<usize> {

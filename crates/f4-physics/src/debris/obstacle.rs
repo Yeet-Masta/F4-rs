@@ -7,11 +7,21 @@ use glam::{Mat3, Vec3};
 
 use crate::{body::Pose, shape::Bounds, tree::Tree};
 
+/// Says which obstacle it is. It stays the same for the same thing from step to step, so that debris notices if what it
+/// lies on is gone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ObstacleId {
+    /// The thing, by a number of the caller's choice.
+    pub thing: u64,
+    /// Which of its solid parts it is.
+    pub part: u32,
+}
+
 /// Something solid in the world.
 #[derive(Clone, Debug)]
 pub struct Obstacle {
-    /// Stays the same for the same thing from step to step, so that debris notices if what it lies on is gone.
-    pub id: u64,
+    /// Which one it is.
+    pub id: ObstacleId,
     /// Its form.
     pub form: Form,
     /// Where it is.

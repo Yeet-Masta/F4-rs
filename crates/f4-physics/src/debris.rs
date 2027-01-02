@@ -15,20 +15,21 @@ mod piece;
 #[cfg(test)]
 mod tests;
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use glam::Vec3;
 use rayon::prelude::*;
 
 pub use self::{
     grains::Grains,
-    obstacle::{Form, Obstacle, Surface},
+    obstacle::{Form, Obstacle, ObstacleId, Surface},
 };
 use self::{
     obstacle::Placed,
     piece::{Mover, Nearby, Other, Piece},
 };
 use crate::{
+    METER,
     body::{Pose, Velocity},
     shape::Bounds,
     tree::Tree,
@@ -91,7 +92,7 @@ pub struct Solver {
     pieces: Vec<Piece>,
     next_key: u64,
     /// The obstacles of the last step, sorted.
-    known: Vec<u64>,
+    known: Vec<ObstacleId>,
     /// Memory for the balls of a step, which is kept for the next one.
     balls: Balls,
 }
@@ -139,11 +140,14 @@ impl Solver {
         self.find(key).map(|piece| self.pieces[piece].state())
     }
 
-    /// Lets a piece rest where it is, until something wakes it.
-    pub fn lay_to_rest(&mut self, key: PieceKey) {
-        if let Some(piece) = self.find(key) {
-            self.pieces[piece].fall_asleep();
+    /// Lets a piece rest where it is, until something wakes it. Nothing happens to one that touches nothing, as it would
+    /// hang in the air. Returns whether it rests now.
+    pub fn lay_to_rest(&mut self, key: PieceKey) -> bool {
+        let Some(piece) = self.find(key).map(|piece| &mut self.pieces[piece]) else { return false };
+        if piece.is_awake() && piece.touches_something() {
+            piece.fall_asleep();
         }
+        !piece.is_awake()
     }
 
     /// How many balls the pieces have that move now. This is what a step costs.
@@ -151,18 +155,27 @@ impl Solver {
         self.pieces.iter().filter(|piece| piece.is_awake()).map(|piece| piece.grains.count()).sum()
     }
 
-    /// The box that pieces which move can come into in some seconds, or an [empty](Bounds::is_empty) one.
-    ///
-    /// Obstacles outside of it make no difference.
-    pub fn reach(&self, seconds: f32) -> Bounds {
-        let awake = self.pieces.iter().filter(|piece| piece.is_awake());
-        awake.fold(Bounds::EMPTY, |all, piece| all.with(piece.reach(&self.rules, seconds)))
+    /// Boxes around everything that pieces can come near to in some seconds, for finding the obstacles of a step. They are
+    /// in an order that is the same in each run.
+    pub fn surroundings(&self, seconds: f32) -> Vec<Bounds> {
+        /// Pieces that are not farther apart than this share a box.
+        const SIZE: f32 = 8.0 * METER;
+
+        let mut boxes = BTreeMap::new();
+        for piece in &self.pieces {
+            let bounds = piece.reach(&self.rules, seconds);
+            let square = (bounds.center() / SIZE).floor().to_array().map(|part| part as i32);
+            let all = boxes.entry(square).or_insert(Bounds::EMPTY);
+            *all = all.with(bounds);
+        }
+        boxes.into_values().collect()
     }
 
     /// Lets time pass.
     ///
     /// Each [`Obstacle::id`] may be there once. What rests on an obstacle that moves, or is not in the list any more,
-    /// wakes up. So obstacles under what rests have to be in it, too.
+    /// wakes up. So everything in the [`surroundings`](Self::surroundings) has to be there, also what is under pieces that
+    /// rest.
     pub fn step(&mut self, seconds: f32, obstacles: &[Obstacle], pushes: &[Push]) {
         for piece in &mut self.pieces {
             pushes.iter().for_each(|push| piece.push(push));
@@ -197,7 +210,7 @@ impl Solver {
         known.sort_unstable();
         let moved: Vec<_> = obstacles.iter().filter(|it| it.has_moved()).map(Obstacle::swept_bounds).collect();
         if known != self.known || !moved.is_empty() {
-            let is_there = |id: &u64| known.binary_search(id).is_ok();
+            let is_there = |id: &ObstacleId| known.binary_search(id).is_ok();
             for piece in self.pieces.iter_mut().filter(|piece| !piece.is_awake()) {
                 let bounds = piece.reach(&self.rules, 0.0);
                 if !piece.lies_on.iter().all(is_there) || moved.iter().any(|moved| moved.touches(&bounds)) {
@@ -230,10 +243,10 @@ impl Solver {
         }
         let around = awake.iter().fold(Bounds::EMPTY, |all, &piece| all.with(reaches[piece]));
         let in_reach = |bounds: &Bounds| bounds.touches(&around);
-        let neighbors = Tree::of(reaches.iter().copied().zip(0..).filter(|(bounds, _)| in_reach(bounds)).collect());
+        let mut others = neighbors(pieces, &reaches, &around);
         let boxes = obstacles.iter().map(Obstacle::swept_bounds).zip(0..).filter(|(bounds, _)| in_reach(bounds));
         let tree = Tree::of(boxes.collect());
-        let find = |tree: &Tree<u32>, bounds: &Bounds| {
+        let find = |bounds: &Bounds| {
             let mut found = Vec::new();
             let distance = |own: &Bounds| if own.touches(bounds) { 0.0 } else { f32::INFINITY };
             tree.visit(0.0, distance, |index| {
@@ -243,16 +256,16 @@ impl Solver {
             found.sort_unstable();
             found
         };
-        let mover = |&piece: &usize| {
+        let mover = |(&piece, others): (&usize, Vec<u32>)| {
             let bounds = &reaches[piece];
             let mut near = Nearby::default();
-            for index in find(&tree, bounds) {
+            for index in find(bounds) {
                 near.add(index, &obstacles[index as usize], bounds);
             }
-            let others = find(&neighbors, bounds).into_iter().filter(|&other| other as usize != piece).collect();
             Mover::new(piece, near, others)
         };
-        awake.par_iter().with_min_len(AT_ONCE).map(mover).collect()
+        let others: Vec<_> = awake.iter().map(|&piece| std::mem::take(&mut others[piece])).collect();
+        awake.par_iter().zip(others).with_min_len(AT_ONCE).map(mover).collect()
     }
 
     /// Lets a part of a step pass.
@@ -276,11 +289,17 @@ impl Solver {
                 mover.meet_pieces(own, &others, balls, rules);
             });
         }
+        // Pieces that touch no other one do not have to wait for them.
+        let (alone, together): (Vec<_>, Vec<_>) = movers.iter_mut().partition(|mover| mover.is_alone());
+        alone.into_par_iter().with_min_len(AT_ONCE).for_each(|mover| {
+            (0..ROUNDS).for_each(|_| mover.round(&pieces[mover.piece], balls, rules));
+        });
+        let mut together = together;
         for _ in 0..ROUNDS {
-            movers.par_iter_mut().with_min_len(AT_ONCE).for_each(|mover| {
+            together.par_iter_mut().with_min_len(AT_ONCE).for_each(|mover| {
                 mover.round(&pieces[mover.piece], balls, rules);
             });
-            for mover in &*movers {
+            for mover in &together {
                 balls.now[mover.range()].copy_from_slice(mover.balls());
             }
         }
@@ -336,6 +355,32 @@ impl Balls {
         }
         firsts
     }
+}
+
+/// Which pieces can touch each piece that moves, if all of them stay in their boxes.
+fn neighbors(pieces: &[Piece], reaches: &[Bounds], around: &Bounds) -> Vec<Vec<u32>> {
+    // Along the longest way, the fewest of them are side by side.
+    let size = around.max - around.min;
+    let axis = if size.x >= size.y && size.x >= size.z { 0 } else { 1 + usize::from(size.z > size.y) };
+    let mut order: Vec<_> = (0..pieces.len()).filter(|&piece| reaches[piece].touches(around)).collect();
+    order.sort_unstable_by(|&one, &other| {
+        reaches[one].min[axis].total_cmp(&reaches[other].min[axis]).then(one.cmp(&other))
+    });
+    let mut found = vec![Vec::new(); pieces.len()];
+    for (index, &one) in order.iter().enumerate() {
+        let (bounds, is_awake) = (&reaches[one], pieces[one].is_awake());
+        let behind = order[index + 1..].iter().take_while(|&&other| reaches[other].min[axis] <= bounds.max[axis]);
+        for &other in behind.filter(|&&other| is_awake || pieces[other].is_awake()) {
+            if bounds.touches(&reaches[other]) {
+                found[one].push(other as u32);
+                found[other].push(one as u32);
+            }
+        }
+    }
+    for others in &mut found {
+        others.sort_unstable();
+    }
+    found
 }
 
 /// Slows down pieces that came out of a part of a step with more energy than they had.
