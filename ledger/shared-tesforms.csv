@@ -3147,7 +3147,7 @@ address,status,rust_path,note
 0x1403215c0,todo,,
 0x140321690,dropped,,it does nothing: it only returns
 0x1403216a0,todo,,
-0x1403216b0,todo,,
+0x1403216b0,ported,f4_scene::light::flicker::Flicker::update,crates/f4-oracle/tests/lamps.rs::lamps_flicker_alike
 0x140321b70,ported,f4_gameplay::activate::items::Activation::use_light,crates/f4-oracle/tests/using_things.rs::using_things_does_the_same
 0x140321bf0,todo,,
 0x140321d50,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
