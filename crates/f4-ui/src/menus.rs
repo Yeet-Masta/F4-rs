@@ -14,3 +14,4 @@ pub mod saves;
 pub mod scope;
 pub mod settings;
 pub mod terminal;
+pub mod workbench;
