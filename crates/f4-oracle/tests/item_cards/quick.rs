@@ -10,7 +10,12 @@ use std::{
 };
 
 use f4_core::{name::Name, random::Random};
-use f4_forms::{Form, FormId, Forms, Link, actor_value::ActorValue, combat::DamageType, equipment::Ammo};
+use f4_forms::{
+    Form, FormId, Forms, Link,
+    actor_value::ActorValue,
+    combat::DamageType,
+    equipment::{Ammo, Armor, WeaponKind},
+};
 use f4_forms::{
     component::Component,
     instance::{MadeArmor, MadeWeapon},
@@ -130,7 +135,8 @@ pub fn damage_of_ammo(ammo: FormId) -> f32 {
 
 /// The player as the game sees them when it sorts the list.
 ///
-/// For armor that nobody wears, it takes the numbers of the form without parts, and the health of the first stack.
+/// It rates all armor of a kind alike: with the parts of the one that is worn, if one is, and otherwise without any, and
+/// with the health of the first one.
 struct Sorting<'a> {
     player: Player<'a>,
     things: &'a [Thing<'a>],
@@ -174,13 +180,16 @@ impl Judge for Sorting<'_> {
     }
 
     fn armor_rating(&self, armor: &MadeArmor<'_>, _: f32) -> f32 {
-        let first = self.things.iter().find(|thing| thing.object.id() == armor.form.id).unwrap();
+        let mut alike = self.things.iter().filter(|thing| thing.object.id() == armor.form.id).peekable();
+        let first = alike.peek().unwrap();
         let health = first.item.health().filter(|health| *health > 1.0).unwrap_or(1.0);
         let factor = match self.armor_factor() {
             0.0 => 1.0,
             factor => factor,
         };
-        let rating = (f32::from(armor.form.data.rating) + self.armor_bonus(armor, health)) * factor;
+        let worn = alike.find(|thing| thing.is_worn()).and_then(|thing| thing.armor(self.player.forms));
+        let rating = worn.map_or(armor.form.data.rating, |worn| worn.rating);
+        let rating = (f32::from(rating) + self.armor_bonus(armor, health)) * factor;
         self.player.armor_rating(armor, rating.ceil() + 0.0)
     }
 
@@ -257,6 +266,26 @@ fn sought(loaded: &Loaded, game: &Game) -> Sought {
     sought
 }
 
+/// Things whose strength and price decide about their place: weapons and clothes. No plugin of
+/// the game has a bow.
+fn fill_with_arms(both: &mut Both, count: u32, can_wear: bool, random: &mut Random, loaded: &Loaded, game: &Game) {
+    let forms = &loaded.forms;
+    let weapons: Vec<_> = forms.weapons.iter().map(|form| form.id).collect();
+    let clothes: Vec<_> = forms
+        .armor
+        .iter()
+        .filter(|form| form.data.body_parts != 0 && form.data.rating == 0)
+        .map(|form| form.id)
+        .collect();
+    for _ in 0..count {
+        let of = [&weapons, &clothes][random.below(2) as usize];
+        let object = of[random.below(of.len() as u32) as usize];
+        let particulars = some_particulars(object, random, forms);
+        let marks = Marks::from_bits_retain(u16::from(can_wear && random.below(3) == 0));
+        both.add(object, Stack { count: 1, marks, particulars }, loaded, game);
+    }
+}
+
 /// Dresses the player, and gives what they use to both.
 fn equip(player: Address, random: &mut Random, loaded: &Loaded, game: &Game) -> Equipped {
     /// The damage and the price of the ammunition that the player uses.
@@ -264,7 +293,10 @@ fn equip(player: Address, random: &mut Random, loaded: &Loaded, game: &Game) -> 
     /// Where the player has the function for their body.
     const GET_BODY: usize = 0x508;
     let forms = &loaded.forms;
-    let armor: Vec<_> = forms.armor.iter().filter(|form| form.data.body_parts != 0).collect();
+    // Half of the time it is only clothes, whose prices decide, as they all stop nothing.
+    let only_clothes = random.below(2) == 0;
+    let can_wear = |form: &&Form<Armor>| form.data.body_parts != 0 && !(only_clothes && form.data.rating > 0);
+    let armor: Vec<_> = forms.armor.iter().filter(can_wear).collect();
     let mut own = Both::new(game);
     let mut covered = 0;
     let biped = zeros(0x10 + 44 * 0x58);
@@ -286,12 +318,8 @@ fn equip(player: Address, random: &mut Random, loaded: &Loaded, game: &Game) -> 
     write(own.theirs, 0x74, PLAYER);
     write(player, 0xf8, own.theirs);
 
-    let bows: Vec<_> = forms
-        .weapons
-        .iter()
-        .filter(|form| form.data.stats.kind == Some(f4_forms::equipment::WeaponKind::Bow))
-        .map(|form| form.id)
-        .collect();
+    let bows: Vec<_> =
+        forms.weapons.iter().filter(|form| form.data.stats.kind == Some(WeaponKind::Bow)).map(|form| form.id).collect();
     let others: Vec<_> = forms.weapons.iter().map(|form| form.id).take(50).collect();
     let weapon = match random.below(3) {
         0 => None,
@@ -322,6 +350,7 @@ struct Real<'a> {
     equipped: &'a Equipped,
     is_in_jail: bool,
     is_actor: bool,
+    has_dropped: bool,
     core: Option<(FormId, u16)>,
     /// Whether parts of armor count for its place, as they do outside of this test.
     counts_parts: bool,
@@ -329,7 +358,7 @@ struct Real<'a> {
 
 impl Inventory for Real<'_> {
     fn add_dropped(&mut self, _: ReferenceKey) -> bool {
-        LYING.load(Relaxed) != 0
+        self.has_dropped
     }
 
     fn remove_dropped(&mut self, _: ReferenceKey) {}
@@ -415,7 +444,7 @@ fn the_small_list_does_the_same() {
         let mut keys = SlotMap::<ReferenceKey, ()>::with_key();
         let key = keys.insert(());
         let (mut moved_armor, mut entries, mut by_name, mut taken, mut picked_up, mut stolen) = (0, 0, 0, 0, 0, 0);
-        for round in 0..rounds(400) {
+        for round in 0..rounds(1000) {
             let equipped = equip(player, random, loaded, game);
             let is_in_jail = random.below(4) == 0;
             write(player, 0xa30, u32::from(is_in_jail));
@@ -424,7 +453,13 @@ fn the_small_list_does_the_same() {
             IS_DEAD.store(true, Relaxed);
             let mut both = Both::new(game);
             let count = random.below(20);
-            fill(&mut both, count, false, random, loaded, game);
+            // Half of the dead wear things, and now and then there are only arms and clothes.
+            let wears = is_actor && random.below(2) == 0;
+            if random.below(3) == 0 {
+                fill_with_arms(&mut both, count, wears, random, loaded, game);
+            } else {
+                fill(&mut both, count, wears, random, loaded, game);
+            }
             write(both.theirs, 0x74, CONTAINER);
             write(container, 0xf8, both.theirs);
 
@@ -433,7 +468,9 @@ fn the_small_list_does_the_same() {
             call!(game, 0x1_40a9_1e20, fn(Address, &u32, bool), model, &CONTAINER, false);
             let things = both.things(forms);
             let is_picked_up = random.below(4) == 0;
-            LYING.store(if is_picked_up { lying() } else { 0 }, Relaxed);
+            // A reference only counts if somebody dropped it here.
+            let is_known = is_picked_up || random.below(4) == 0;
+            LYING.store(if is_known { lying() } else { 0 }, Relaxed);
             let mut real = Real {
                 both: &both,
                 things: &things,
@@ -443,6 +480,7 @@ fn the_small_list_does_the_same() {
                 equipped: &equipped,
                 is_in_jail,
                 is_actor,
+                has_dropped: is_picked_up,
                 core: None,
                 counts_parts: false,
             };
@@ -485,9 +523,15 @@ fn the_small_list_does_the_same() {
                 keeper.press(Name::new(action), &press, &now, 0.05, real).deeds
             };
             show(model, game);
-            for _ in 0..random.below(12) {
-                press(&mut keeper, &mut real, "QuickContainerDown", 0.0, 0.1);
-                call!(game, 0x1_40a9_30b0, fn(Address), model);
+            let downs = random.below(13);
+            for step in 0..downs + random.below(9) {
+                if step < downs {
+                    press(&mut keeper, &mut real, "QuickContainerDown", 0.0, 0.1);
+                    call!(game, 0x1_40a9_30b0, fn(Address), model);
+                } else {
+                    press(&mut keeper, &mut real, "QuickContainerUp", 0.0, 0.1);
+                    call!(game, 0x1_40a9_3040, fn(Address), model);
+                }
                 keeper.look(Some(&picked), &now, &mut real);
                 show(model, game);
             }

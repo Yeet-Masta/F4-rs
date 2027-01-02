@@ -821,7 +821,7 @@ impl Scene {
                 set(self.model, 0x1a1, is_in_pipboy || once_in(2, random));
             }
             12 => {
-                let menu = one_of(&[GameMenu::Examine, GameMenu::Favorites, GameMenu::Cooking, GameMenu::Map], random);
+                let menu = one_of(GameMenu::ALL, random);
                 let event = memory(0x10);
                 set(event, 0, name(menu.text()));
                 // Menus close after they open.
