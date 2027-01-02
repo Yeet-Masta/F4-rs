@@ -44,8 +44,6 @@ pub enum Deed {
     /// The list is there or has gone: the HUD gets the mode [`ActivateType`](super::super::modes::Mode::ActivateType) or
     /// loses it, and the game counts one more or one less menu with things.
     SetListShown(bool),
-    /// Takes out of a container what [`Inventory::add_dropped`] has put into it.
-    RemoveDropped(ReferenceKey),
     /// Closes the lid of a container, or gives the player back the keys that power armor has taken.
     Close(ReferenceKey),
     /// Keeps the Pip-Boy from opening until buttons are read the next time, as the same one could open it.
@@ -119,6 +117,8 @@ pub struct Now<'a> {
     pub may_press: bool,
     /// Whether using things is allowed: [`Features::ACTIVATION`](f4_platform::input::layers::Features::ACTIVATION).
     pub may_use: bool,
+    /// Whether the player holds something in front of them, by hand or from afar. The button lets go of it then.
+    pub holds_something: bool,
     /// Whether a menu is open that stops the player.
     pub is_in_menu: bool,
     /// Whether the player sits, where the third button lets them wait.
@@ -131,6 +131,9 @@ pub struct Now<'a> {
 pub trait Inventory {
     /// Puts what somebody dead has dropped into their things, until the list goes, and says whether there is any.
     fn add_dropped(&mut self, container: ReferenceKey) -> bool;
+
+    /// Takes out again what [`Self::add_dropped`] has put into a container.
+    fn remove_dropped(&mut self, container: ReferenceKey);
 
     /// Makes the list of things anew: see [`Shelf::fill`](super::order::Shelf::fill).
     fn list(&mut self, inventory: ReferenceKey, list: &mut List);
@@ -162,6 +165,7 @@ pub trait Inventory {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Window {
     first: usize,
+    /// The first one if there is none at all.
     chosen: usize,
     /// How many there are in all.
     count: usize,
@@ -188,22 +192,16 @@ impl Window {
         lines.min(self.count)
     }
 
-    fn up(&mut self) -> bool {
-        let can = self.chosen > 0;
-        if can {
-            self.chosen -= 1;
-            self.first = self.first.min(self.chosen);
-        }
-        can
+    fn up(&mut self) {
+        self.chosen = self.chosen.saturating_sub(1);
+        self.first = self.first.min(self.chosen);
     }
 
-    fn down(&mut self) -> bool {
-        let can = self.chosen + 1 < self.count;
-        if can {
+    fn down(&mut self) {
+        if self.chosen + 1 < self.count {
             self.chosen += 1;
             self.first = self.first.max((self.chosen + 1).saturating_sub(self.visible()));
         }
-        can
     }
 }
 
@@ -233,7 +231,7 @@ impl Button {
 /// What came of a button.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Pressed {
-    /// Whether the button was for the list, so that nobody else gets it.
+    /// Whether the button was for the list. Others still hear of it, and that somebody has used it.
     pub is_taken: bool,
     /// What has to be done.
     pub deeds: Vec<Deed>,
@@ -261,6 +259,7 @@ pub struct Keeper {
     /// Whether the size has to fit anew.
     fits_anew: bool,
     is_actor: bool,
+    candidate: Candidate,
     /// Whether the player has used the container since this last looked.
     was_used: bool,
     /// Whether the button to take something went down while there was a list.
@@ -302,18 +301,18 @@ impl Keeper {
     }
 
     /// Takes the list away, as when the game loads.
-    pub fn clear(&mut self) -> Vec<Deed> {
+    pub fn clear(&mut self, things: &mut dyn Inventory) -> Vec<Deed> {
         let mut deeds = Vec::new();
-        self.forget(&mut deeds);
+        self.forget(things, &mut deeds);
         self.contents.clear();
         deeds
     }
 
     /// What is in the list is gone, and so is what the keys do for it. What it shows stays until somebody changes that.
-    fn forget(&mut self, deeds: &mut Vec<Deed>) {
+    fn forget(&mut self, things: &mut dyn Inventory, deeds: &mut Vec<Deed>) {
         if let Some(contents) = self.contents.get() {
             if contents.has_dropped {
-                deeds.push(Deed::RemoveDropped(contents.container));
+                things.remove_dropped(contents.container);
             }
             deeds.extend([Deed::SetListShown(false), Deed::RemoveKeys(Context::QuickContainer)]);
             if !contents.perk_button.is_empty() {
@@ -347,7 +346,7 @@ impl Keeper {
 
         let mut deeds = Vec::new();
         if is_new {
-            self.forget(&mut deeds);
+            self.forget(things, &mut deeds);
             deeds.extend(before.as_ref().map(|before| Deed::Close(before.container)));
             if picked.is_some() {
                 deeds.extend([Deed::SetListShown(true), Deed::AddKeys(Context::QuickContainer)]);
@@ -364,14 +363,15 @@ impl Keeper {
             self.contents.forget();
             return deeds;
         };
+        let lines_before = before.as_ref().map(|before| before.lines.len());
         let before = before.filter(|_| !is_new);
         let has_dropped =
             before.as_ref().map_or_else(|| things.add_dropped(picked.container), |before| before.has_dropped);
         let lines = self.lines(picked, things);
-        let is_taller = before.as_ref().is_some_and(|before| before.lines.len() < lines.len());
+        let is_taller = lines_before.is_some_and(|before| before < lines.len());
         let fits_anew = std::mem::take(&mut self.fits_anew) || is_taller;
         let was_used = std::mem::take(&mut self.was_used);
-        self.is_actor = picked.is_actor;
+        (self.is_actor, self.candidate) = (picked.is_actor, picked.candidate);
         self.contents.update(Contents {
             container: picked.container,
             inventory: picked.inventory,
@@ -438,7 +438,7 @@ impl Keeper {
         let is_let_go = press.is_released() && press.held >= 0.0;
         pressed.is_taken = true;
         match button {
-            Button::Take if now.situation.is_carrying => self.is_take_pressed = false,
+            Button::Take if now.holds_something => self.is_take_pressed = false,
             Button::Take if press.is_new() => self.is_take_pressed = true,
             Button::Take if self.is_take_pressed && is_let_go => {
                 self.is_take_pressed = false;
@@ -449,7 +449,7 @@ impl Keeper {
             Button::Take => pressed.is_taken = false,
             Button::Up => self.scroll(press, later_repeat, Window::up),
             Button::Down => self.scroll(press, later_repeat, Window::down),
-            Button::Menu if is_let_go => self.open_menu(&mut pressed.deeds),
+            Button::Menu if is_let_go => self.open_menu(things, &mut pressed.deeds),
             Button::Perk if is_let_go => pressed.is_perk_used = true,
             Button::Menu | Button::Perk => {}
         }
@@ -463,7 +463,7 @@ impl Keeper {
     }
 
     /// Goes on by a line when a button is let go, or again and again while it is held.
-    fn scroll(&mut self, press: &Press, later_repeat: f32, step: impl FnOnce(&mut Window) -> bool) {
+    fn scroll(&mut self, press: &Press, later_repeat: f32, step: impl FnOnce(&mut Window)) {
         const FIRST_REPEAT: f32 = 0.3;
 
         if press.is_new() {
@@ -486,19 +486,23 @@ impl Keeper {
             Kind::Loot | Kind::Theft if things.has_any(container) => self.take_chosen(&contents, things, deeds),
             Kind::Loot | Kind::Theft => deeds.push(Deed::PlayRefusal),
             Kind::Workshop => {
-                self.make_way(deeds);
+                self.make_way(things, deeds);
                 deeds.push(Deed::OpenWorkshop(container));
             }
             Kind::Companion | Kind::Furniture | Kind::Workbench => {
-                self.make_way(deeds);
+                self.make_way(things, deeds);
+                if contents.is_enabled && self.candidate.is_armor_bench {
+                    deeds.push(Deed::LockControls);
+                }
                 deeds.push(Deed::UseTarget);
             }
+            Kind::PowerArmor | Kind::ArmorTheft if self.candidate.is_blocked => {}
             Kind::PowerArmor | Kind::ArmorTheft => match things.best_core() {
                 Some((core, stack)) if !things.has_core(container) => {
                     deeds.extend([Deed::GiveCore { frame: container, core, stack }, Deed::LockControls]);
                 }
                 _ => {
-                    self.make_way(deeds);
+                    self.make_way(things, deeds);
                     deeds.push(Deed::UseTarget);
                 }
             },
@@ -506,18 +510,18 @@ impl Keeper {
     }
 
     /// Opens the menu of the container.
-    fn open_menu(&mut self, deeds: &mut Vec<Deed>) {
+    fn open_menu(&mut self, things: &mut dyn Inventory, deeds: &mut Vec<Deed>) {
         let Some((inventory, kind)) = self.contents.get().map(|contents| (contents.inventory, contents.kind)) else {
             return;
         };
-        self.make_way(deeds);
+        self.make_way(things, deeds);
         deeds.push(kind.menu().map_or(Deed::UseTarget, |mode| Deed::OpenMenu(inventory, mode)));
     }
 
     /// Takes the list away, as something else comes in its place.
-    fn make_way(&mut self, deeds: &mut Vec<Deed>) {
+    fn make_way(&mut self, things: &mut dyn Inventory, deeds: &mut Vec<Deed>) {
         deeds.push(Deed::BlockPipboy);
-        self.forget(deeds);
+        self.forget(things, deeds);
         self.contents.clear();
     }
 

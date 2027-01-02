@@ -223,18 +223,21 @@ extern "win64" fn text_of_command(_: u32, _: Address) -> *const c_char {
 
 /// `MultiActivateManager::CopyOutButtonDataArray`
 extern "win64" fn copy_choices(_: Address, into: Address) {
+    answer(|answers| put_choices(into, &answers.choices));
+}
+
+/// Fills a list of the game with what buttons do.
+pub fn put_choices(into: Address, choices: &[(CString, bool)]) {
     const ITEMS: usize = 8;
     const SIZE: usize = 0x20;
     const COUNT: usize = 0x88;
-    answer(|answers| {
-        for (place, (text, is_enabled)) in answers.choices.iter().enumerate() {
-            let item = into.wrapping_byte_add(ITEMS + place * SIZE);
-            set(item, 0, [0_u64; SIZE / 8]);
-            put_text(item, text);
-            set(item, 0x1c, *is_enabled);
-        }
-        set(into, COUNT, answers.choices.len() as u32);
-    });
+    for (place, (text, is_enabled)) in choices.iter().enumerate() {
+        let item = into.wrapping_byte_add(ITEMS + place * SIZE);
+        set(item, 0, [0_u64; SIZE / 8]);
+        put_text(item, text);
+        set(item, 0x1c, *is_enabled);
+    }
+    set(into, COUNT, choices.len() as u32);
 }
 
 /// `MultiActivateManager::OnButtonRelease`
@@ -359,7 +362,7 @@ impl Case {
 }
 
 /// Lets the game find a reference by a number.
-fn give_handle(reference: Address, number: u32) {
+pub fn give_handle(reference: Address, number: u32) {
     /// The game's list of all references with numbers, whose items are 16 bytes long.
     const HANDLES: usize = 0x1_438c_d030;
     const IS_USED: u32 = 1 << 26;
@@ -411,7 +414,8 @@ impl Scene {
         let mut answers = Answers::default();
 
         // What is in front of the player. Number 7 is something that is gone.
-        let pick = |random: &mut Random| [0, 0, NUMBERS[0], NUMBERS[0], NUMBERS[1], NUMBERS[2]][random.below(6) as usize];
+        let pick =
+            |random: &mut Random| [0, 0, NUMBERS[0], NUMBERS[0], NUMBERS[1], NUMBERS[2]][random.below(6) as usize];
         let [hand, telekinesis, speech] = [(); 3].map(|()| pick(random));
         let is_known = !once_in(12, random);
         let is_for_player = once_in(2, random);
@@ -449,10 +453,8 @@ impl Scene {
             });
         }
         let errand = target.as_ref().map(|target| &target.errand);
-        answers.command_text = player
-            .command
-            .and_then(|command| command.text(errand, &words))
-            .map(|text| CString::new(&*text).unwrap());
+        answers.command_text =
+            player.command.and_then(|command| command.text(errand, &words)).map(|text| CString::new(&*text).unwrap());
 
         let buttons = once_in(3, random).then(|| one_of(&[Buttons::One, Buttons::Two, Buttons::Other], random));
         let number = match buttons {
@@ -481,17 +483,7 @@ impl Scene {
         set(self.model, 0x380, shows_contents);
 
         *lock(&ANSWERS) = Some(answers);
-        Case {
-            found,
-            target,
-            player,
-            buttons,
-            choices,
-            door,
-            is_companion_menu_open,
-            is_suppressed,
-            shows_contents,
-        }
+        Case { found, target, player, buttons, choices, door, is_companion_menu_open, is_suppressed, shows_contents }
     }
 
     /// Writes what a `BSTValueEventSink` in the model knows, for a type of this size.
@@ -677,13 +669,7 @@ impl Scene {
         }
     }
 
-    fn some_person(
-        &self,
-        thing: Address,
-        player: &Player<'_>,
-        answers: &mut Answers,
-        random: &mut Random,
-    ) -> Person {
+    fn some_person(&self, thing: Address, player: &Player<'_>, answers: &mut Answers, random: &mut Random) -> Person {
         let is_mount = once_in(8, random);
         let talks_when_down = once_in(2, random);
         set(thing, 0x43c, u32::from(is_mount) << 1 | u32::from(talks_when_down) << 9);
@@ -752,10 +738,8 @@ impl Scene {
     pub fn said(&self) -> Option<Said> {
         const PROMPT: usize = 0x518;
         let prompt = self.model.wrapping_byte_add(PROMPT);
-        get::<bool>(prompt, 0x28).then(|| Said {
-            texts: [0, 8, 0x10].map(|offset| text(get(prompt, offset))),
-            flags: get(prompt, 0x18),
-        })
+        get::<bool>(prompt, 0x28)
+            .then(|| Said { texts: [0, 8, 0x10].map(|offset| text(get(prompt, offset))), flags: get(prompt, 0x18) })
     }
 
     /// What one could use, by its number, whether that is a crime, and the number of the crosshair.

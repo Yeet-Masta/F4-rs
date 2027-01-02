@@ -42,13 +42,7 @@ fn said_here(finder: &Finder) -> Option<Said> {
     let prompt = finder.prompt.get()?;
     Some(Said {
         texts: [&prompt.name, &prompt.button, &prompt.second_button].map(ToString::to_string),
-        flags: [
-            prompt.is_enabled,
-            prompt.is_second_enabled,
-            prompt.is_holotape,
-            prompt.is_legendary,
-            prompt.is_tagged,
-        ],
+        flags: [prompt.is_enabled, prompt.is_second_enabled, prompt.is_holotape, prompt.is_legendary, prompt.is_tagged],
     })
 }
 
@@ -199,6 +193,7 @@ fn words_are_those_of_the_game() {
 /// The numbers of the contexts that are used here are those that the game knows them by.
 #[test]
 fn contexts_have_their_numbers() {
-    let numbers = [Context::QuickContainer, Context::SpecialActivate, Context::SecondActivate, Context::QuickContainerPerk];
+    let numbers =
+        [Context::QuickContainer, Context::SpecialActivate, Context::SecondActivate, Context::QuickContainerPerk];
     assert_eq!(numbers.map(|context| context as u32), [0x19, 0x1a, 0x1b, 0x1c]);
 }
