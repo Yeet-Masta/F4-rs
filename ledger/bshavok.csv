@@ -841,7 +841,7 @@ address,status,rust_path,note
 0x141d8bbd0,todo,,
 0x141d8bcd0,todo,,
 0x141d8bf10,todo,,
-0x141d8c200,todo,,
+0x141d8c200,ported,f4_scene::collision::ground::place_of,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
 0x141d8c310,todo,,
 0x141d8c540,todo,,
 0x141d8c5f0,todo,,

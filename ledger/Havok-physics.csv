@@ -226,7 +226,7 @@ address,status,rust_path,note
 0x1414c5a30,todo,,
 0x1414c5a80,todo,,
 0x1414c5ad0,todo,,
-0x1414c5b20,todo,,
+0x1414c5b20,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/ground.rs::moving_shapes_meet_the_same_ground
 0x1414c5b70,todo,,
 0x1414c5d00,todo,,
 0x1414c5de0,todo,,
@@ -838,18 +838,18 @@ address,status,rust_path,note
 0x1414e3970,dropped,,nothing in the executable refers to it
 0x1414e3ae0,todo,,
 0x1414e3b20,todo,,
-0x1414e3d50,todo,,
-0x1414e40d0,todo,,
-0x1414e41d0,todo,,
+0x1414e3d50,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
+0x1414e40d0,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
+0x1414e41d0,ported,f4_physics::form::Form::bounds_at,crates/f4-oracle/tests/havok/ground.rs::the_same_ground_is_near
 0x1414e4210,todo,,
 0x1414e4390,todo,,
 0x1414e46a0,todo,,
-0x1414e4cf0,todo,,
+0x1414e4cf0,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
 0x1414e5ed0,todo,,
 0x1414e6090,todo,,
 0x1414e6250,todo,,
-0x1414e6ac0,todo,,
-0x1414e7050,todo,,
+0x1414e6ac0,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/ground.rs::moving_shapes_meet_the_same_ground
+0x1414e7050,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/ground.rs::the_same_ground_is_near
 0x1414e7230,todo,,
 0x1414e7410,todo,,
 0x1414e7600,todo,,
@@ -859,7 +859,7 @@ address,status,rust_path,note
 0x1414e8050,dropped,,nothing in the executable refers to it
 0x1414e8170,todo,,
 0x1414e83e0,todo,,
-0x1414e8520,todo,,
+0x1414e8520,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
 0x1414e8c50,todo,,
 0x1414e9330,todo,,
 0x1414e9aa0,merged,,0x1414c25d0
@@ -867,7 +867,7 @@ address,status,rust_path,note
 0x1414ea740,todo,,
 0x1414eaa80,dropped,,nothing in the executable refers to it
 0x1414eaaf0,dropped,,nothing in the executable refers to it
-0x1414eb6c0,todo,,
+0x1414eb6c0,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/ground.rs::the_same_ground_is_near
 0x1414ee1f0,todo,,
 0x1414f0d50,todo,,
 0x1414f1c60,todo,,
@@ -883,10 +883,10 @@ address,status,rust_path,note
 0x1414f64b0,dropped,,nothing in the executable refers to it
 0x1414f69a0,dropped,,nothing in the executable refers to it
 0x1414f6b50,todo,,
-0x1414f7840,todo,,
+0x1414f7840,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/ground.rs::moving_shapes_meet_the_same_ground
 0x1414f8660,todo,,
 0x1414f88c0,todo,,
-0x1414f8b20,todo,,
+0x1414f8b20,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
 0x1414f8ea0,todo,,
 0x1414f8f20,dropped,,nothing in the executable refers to it
 0x1414f8f70,dropped,,nothing in the executable refers to it
@@ -927,7 +927,7 @@ address,status,rust_path,note
 0x1414fdda0,dropped,,nothing in the executable refers to it
 0x1414fddf0,dropped,,nothing in the executable refers to it
 0x1414fdf90,dropped,,nothing in the executable refers to it
-0x1414fe290,todo,,
+0x1414fe290,dropped,,ground keeps its heights as they are (f4_scene::collision::ground::seen)
 0x1414fe5c0,dropped,,nothing in the executable refers to it
 0x1414fe7a0,dropped,,nothing in the executable refers to it
 0x1414fea90,todo,,
@@ -943,7 +943,7 @@ address,status,rust_path,note
 0x1414feec0,todo,,
 0x1414fef20,dropped,,nothing in the executable refers to it
 0x1414fefd0,dropped,,nothing in the executable refers to it
-0x1414ff0a0,todo,,
+0x1414ff0a0,ported,f4_physics::shape::Heights::square,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
 0x1414ff2d0,todo,,
 0x1414ff2e0,dropped,,nothing in the executable refers to it
 0x1414ff2f0,todo,,
@@ -4167,8 +4167,8 @@ address,status,rust_path,note
 0x1417c2630,todo,,
 0x1417c2670,todo,,
 0x1417c2680,todo,,
-0x1417c2e10,todo,,
-0x1417c3040,todo,,
+0x1417c2e10,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
+0x1417c3040,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
 0x1417c3750,dropped,,nothing in the executable refers to it
 0x1417c37c0,dropped,,nothing in the executable refers to it
 0x1417c3810,dropped,,nothing in the executable refers to it
