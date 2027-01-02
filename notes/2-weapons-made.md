@@ -22,9 +22,16 @@ The made-up records are 1,500 parts, 650 objects and their rules for names. They
 | `parts_fit_and_change_the_same` | 1,397 objects with places for parts, 15 times each: seven random parts attached, taken off or switched off, whether each fits, and what is left on them | 2 s |
 | `rules_for_names_merge_the_same` | 1,500 merged lists of rules | 1 s |
 
+These are the numbers with `F4_ALL_INSTANCES=1`. Without it, a fifth of them is tried, which takes half a minute in debug.
+
 13 tests in `f4-forms` show the same without the game, with values worked out by hand.
 
-PLANTED
+59 errors were planted, one at a time, in every part: the choice of templates and parts, ranks, places, the order of changes, what each operation does, numbers of properties, and names. The tests with the game found 58:
+
+- One of them was found only after the made-up rules for names looked at how weapons shoot more often: a weapon without shooting has 0 there, and not what is usual.
+- The one that is left changes nothing: where a part is optional, there are never parts of which nothing is known, so it does not matter whether they are looked at.
+
+The game's own files have no templates that add to each other in a circle, so only a test without the game covers that. It failed before the repair, when the circle was not among all templates of the weapon.
 
 ## Decisions
 
