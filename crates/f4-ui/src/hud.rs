@@ -146,7 +146,7 @@ pub struct Settings {
 /// What the HUD asks about the player when it opens.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Player {
-    /// Whether they can walk.
+    /// Whether they can walk. Later changes come as [orders](Order::for_change).
     pub can_move: bool,
     /// Whether they are in power armor.
     pub wears_power_armor: bool,
@@ -277,7 +277,6 @@ pub struct Hud<E> {
     late: Vec<String>,
     cockpit: Cockpit,
     modes: Vec<Mode>,
-    can_move: bool,
     colors: GameColors,
     state: State,
 }
@@ -309,7 +308,6 @@ impl<E: Host> Hud<E> {
             late: Vec::new(),
             cockpit: Cockpit::default(),
             modes: Vec::new(),
-            can_move: true,
             colors: GameColors::default(),
             state: State::New,
         }
@@ -327,7 +325,6 @@ impl<E: Host> Hud<E> {
 
         self.recolor(reach);
         let player = reach.engine.player();
-        self.can_move = player.can_move;
         self.modes.clear();
         self.modes.extend((!player.can_move).then_some(Mode::MovementDisabled));
         self.modes.extend(player.wears_power_armor.then_some(Mode::PowerArmor));
@@ -456,11 +453,6 @@ impl<E: Host> Menu<E> for Hud<E> {
     }
 
     fn update(&mut self, _: f32, reach: &mut Reach<'_, E>) {
-        let can_move = reach.engine.player().can_move;
-        if can_move != self.can_move {
-            self.can_move = can_move;
-            self.set_mode(Mode::MovementDisabled, !can_move, reach);
-        }
         if *buttons::Host::colors(reach.engine) != self.colors {
             self.recolor(reach);
         }

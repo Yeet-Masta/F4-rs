@@ -8,14 +8,16 @@ use std::{
 use f4_core::name::Name;
 use f4_forms::FormId;
 use f4_oracle::game::{Game, game};
+use f4_platform::input::layers::{Actions, Change, Sender};
 use f4_ui::{
-    Features, Reaction,
+    Calls, Features, Reaction, Value,
     hud::{
         self, Place,
         message::{MeterKind, Order},
         modes::Mode,
+        power_armor,
     },
-    menu::{Depth, Surface},
+    menu::{Behavior, Depth, Surface},
     names::Named,
 };
 use f4_world::{Message, MessageKind, Payload};
@@ -125,6 +127,31 @@ fn others_send_the_same_orders() {
     compare(|| call!(0x1_40ae_2a40, (),), &[Order::ShowHit]);
     let place = c"Diamond City";
     compare(|| call!(0x1_40ae_2ac0, (*const c_char), place.as_ptr()), &[Order::ShowLocation("Diamond City".into())]);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn whoever_cannot_walk_sees_less() {
+    /// The bit for walking, and one for something else.
+    const ACTIONS: [(i32, Actions); 2] = [(1, Actions::MOVEMENT), (2, Actions::LOOKING)];
+
+    let mut game = game();
+    let _stand_ins = stand_ins(&mut game);
+    let _world = World::new(Given::default());
+    // SAFETY: the signature of the function.
+    let _replaced = unsafe { Replaced::new(&mut game, [(0x1_40ae_2ed0, send_name as *const c_void)]) };
+    lock(&SENT).clear();
+    let allowed =
+        |bits: i32| ACTIONS.iter().filter(|(bit, _)| bits & bit != 0).map(|(_, action)| *action).collect::<Actions>();
+    for (number, sender) in [Sender::Nobody, Sender::Gameplay, Sender::Menu, Sender::Script].into_iter().enumerate() {
+        for (now, before) in (0..4).flat_map(|now| (0..4).map(move |before| (now, before))) {
+            let event = [now, before, number as i32];
+            let ours = Order::for_change(&Change::Actions { before: allowed(before), now: allowed(now), sender });
+            let menu = empty_menu().wrapping_byte_add(0xe0);
+            let tell = || _ = call!(0x1_4127_9980, (Address, *const [i32; 3]) -> u32, menu, &event);
+            compare(tell, ours.as_slice());
+        }
+    }
 }
 
 /// How often the modes of the game's HUD changed, as what it does then is another test.
@@ -299,9 +326,39 @@ const ADDERS: [usize; 30] = [
     0x1_4128_09b0,
 ];
 
+/// Gives a menu something to hold the root of its movie, `make_unique_ptr`.
+///
+/// # Safety
+///
+/// Only for the game.
+unsafe extern "win64" fn hold(place: *mut Address, _: Address) {
+    // SAFETY: the game gives the place.
+    unsafe { place.write(memory(0xb0)) };
+}
+
+/// `PowerArmorHUDCompass::PowerArmorHUDCompass`
+///
+/// # Safety
+///
+/// Only for the game.
+unsafe extern "win64" fn make_compass(compass: Address, _: Address, place: *const c_char) -> Address {
+    lock(&PLACES).push(text_at(place));
+    compass
+}
+
+/// Compares how a menu behaves. The game has bits for saving, for leaving the mouse to others, and for being drawn on a
+/// model. What the last one is for was not looked at.
+fn compare_behavior(ours: &Behavior, menu: Address) {
+    const FLAGS: u32 = 0x800 | 0x4000 | 0x8000 | 0x80_0000;
+    assert_eq!(get::<u32>(menu, 0x58) & FLAGS, FLAGS);
+    assert_eq!(ours.features, Features::ALLOWS_SAVING | Features::LEAVES_CURSOR);
+    assert_eq!((get::<u8>(menu, 0x64), ours.depth), (5, Depth::Hud));
+    assert_eq!(ours.surface, Surface::Model(Name::new(&text(get(menu, 0x48)))));
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
-fn the_hud_has_the_same_parts() {
+fn the_menus_have_the_same_parts() {
     let mut game: std::sync::MutexGuard<'_, Game> = game();
     let _stand_ins = stand_ins(&mut game);
     let mut world = World::new(Given::default());
@@ -312,8 +369,8 @@ fn the_hud_has_the_same_parts() {
     world.set_global(0x1_45a6_01b0, memory(0x180) as u64);
     // All menus take their first model from the `FlatScreenModel`.
     world.set_global(0x1_45a6_00f0, memory(0x1000) as u64);
-    // SAFETY: the signatures, as far as arguments are looked at. `make_unique_ptr`, `IOManager::Pause` and `Resume`,
-    // `RegisterForUserEventEnabled` and `InitializeHUD` do nothing.
+    // SAFETY: the signatures, as far as arguments are looked at. `IOManager::Pause` and `Resume`,
+    // `RegisterForUserEventEnabled` and `InitializeHUD` do nothing, and nobody listens to events for these two menus.
     let _replaced = unsafe {
         (
             Replaced::new(&mut game, ADDERS.map(|address| (address, add_part as *const c_void))),
@@ -321,11 +378,14 @@ fn the_hud_has_the_same_parts() {
                 &mut game,
                 [
                     (0x1_4211_0ad0, load_movie as *const c_void),
-                    (0x1_40b0_6da0, nothing as *const _),
+                    (0x1_40b0_6da0, hold as *const _),
+                    (0x1_40a1_cc50, make_compass as *const _),
                     (0x1_41ca_40a0, nothing as *const _),
                     (0x1_41ca_4100, nothing as *const _),
                     (0x1_41b2_0890, nothing as *const _),
                     (0x1_4127_9470, nothing as *const _),
+                    (0x1_40a2_ac40, nothing as *const _),
+                    (0x1_4128_7f90, nothing as *const _),
                 ],
             ),
         )
@@ -333,15 +393,26 @@ fn the_hud_has_the_same_parts() {
     lock(&PLACES).clear();
     let menu = memory(0x220);
     call!(0x1_4127_8970, (Address, Address) -> Address, menu, memory(0x20));
-
     let ours = hud::kind::<Engine>([]);
     let expected = [&*ours.movie, &*ours.root].into_iter().chain(Place::ALL.iter().map(|place| place.text()));
-    assert_eq!(*lock(&PLACES), expected.collect::<Vec<_>>());
-    /// Bits for saving, for leaving the mouse to others, and for being drawn on a model. What the last one is for was not
-    /// looked at.
-    const FLAGS: u32 = 0x800 | 0x4000 | 0x8000 | 0x80_0000;
-    assert_eq!(get::<u32>(menu, 0x58) & FLAGS, FLAGS);
-    assert_eq!(ours.behavior.features, Features::ALLOWS_SAVING | Features::LEAVES_CURSOR);
-    assert_eq!((get::<u8>(menu, 0x64), ours.behavior.depth), (5, Depth::Hud));
-    assert_eq!(ours.behavior.surface, Surface::Model(Name::new(&text(get(menu, 0x48)))));
+    assert_eq!(std::mem::take(&mut *lock(&PLACES)), expected.collect::<Vec<_>>());
+    compare_behavior(&ours.behavior, menu);
+
+    let menu = memory(0xf0);
+    call!(0x1_4127_99d0, (Address, Address) -> Address, menu, memory(0x20));
+    let ours = power_armor::kind::<Engine>(|_, _| panic!("nobody opens it"));
+    assert_eq!(std::mem::take(&mut *lock(&PLACES)), [&*ours.movie, &*ours.root, "CompassWidget_mc"]);
+    compare_behavior(&ours.behavior, menu);
+}
+
+#[test]
+fn the_movie_asks_for_buttons_and_sounds() {
+    let (mut ours, mut movie) = (Ours::new(Vec::new(), Engine::default()), Empty);
+    let mut call = |function: &str, arguments: &[Value]| ours.call(&mut movie, function, arguments);
+    assert_eq!(call("GetButtonFromUserEvent", &["Activate".into()]), Value::from("[Activate]"));
+    assert_eq!(call("GetButtonFromUserEvent", &[]), Value::Undefined);
+    assert_eq!(call("PlaySound", &["UIMenuOK".into()]), Value::Undefined);
+    // Only a text names a sound.
+    assert_eq!(call("PlaySound", &[7.into()]), Value::Undefined);
+    assert_eq!(ours.engine.take_sounds(), ["UIMenuOK"]);
 }

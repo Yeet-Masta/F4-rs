@@ -1,7 +1,10 @@
 //! The HUD in its movie: two movies of the same file run side by side in the game's player. The game's own `HUDMenu`
 //! works on one, with its parts, and ours on the other.
 
-use std::ffi::{CString, c_char, c_void};
+use std::{
+    ffi::{CString, c_char, c_void},
+    sync::Arc,
+};
 
 use f4_core::name::Name;
 use f4_forms::FormId;
@@ -20,7 +23,7 @@ use f4_ui::{
         meter::{Bar, FlashSounds, Meter, Staying, ValueMeter, percent_left},
         modes::{Mode, Part},
         panel::{Fading, Moment, Panel},
-        power_armor::{Ammunition, Change, Dial, Gauges, Scales},
+        power_armor::{self, Ammunition, Change, Dial, Gauges, Scales},
         values::{Fact, Knows},
         widgets::{
             self, BatteryWarning, Condition, Explosive, ExplosiveKind, Explosives, Face, Flashlight, Hit, HitMark,
@@ -155,6 +158,11 @@ impl Engine {
         self.modes.get().map_or(&[], Vec::as_slice)
     }
 
+    /// Takes the sounds that were played since this was last asked.
+    pub fn take_sounds(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.sounds)
+    }
+
     /// How many times modes were told until now, if this is asked after each change.
     pub fn modes_told(&mut self) -> u64 {
         self.times_told += u64::from(self.watch.news(&self.modes).is_some());
@@ -208,7 +216,7 @@ impl buttons::Host for Engine {
     }
 }
 
-impl hud::power_armor::Host for Engine {
+impl power_armor::Host for Engine {
     fn gauges(&self) -> Gauges {
         Gauges::default()
     }
@@ -883,7 +891,7 @@ fn the_hud_does_the_same() {
     // The cockpit has a test of its own.
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
-    game.with_scaleform(Files::open(&["Fallout4 - Interface.ba2"]), |_| {
+    game.with_scaleform(files(), |_| {
         let result = TestRunner::new(cases(count())).run(&values, |(given, colors, steps)| {
             let mut both = Both::new(&given, &colors);
             let different = both.differences();
@@ -894,11 +902,64 @@ fn the_hud_does_the_same() {
                 both.step(step);
                 let different = both.differences();
                 prop_assert!(different.is_empty(), "after {step:?}: {different:#?}");
-                prop_assert_eq!(std::mem::take(&mut both.ours.engine.sounds), take_sounds(), "{:?}", step);
+                prop_assert_eq!(both.ours.engine.take_sounds(), take_sounds(), "{:?}", step);
             }
             Ok(())
         });
         result.unwrap_or_else(|failure| panic!("{failure}"));
+    });
+}
+
+/// The movies of the game. `F4_MOD` can name the folder of a mod whose movies count before them.
+fn files() -> Arc<Files> {
+    const ARCHIVES: [&str; 1] = ["Fallout4 - Interface.ba2"];
+    match std::env::var_os("F4_MOD") {
+        Some(folder) => Files::with_loose(folder.as_ref(), &ARCHIVES),
+        None => Files::open(&ARCHIVES),
+    }
+}
+
+/// A part that is only there.
+struct Plain(Panel);
+
+impl Widget<Engine> for Plain {
+    fn panel(&mut self) -> &mut Panel {
+        &mut self.0
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_compass_of_the_cockpit_learns_the_modes() {
+    let mut game = game();
+    game.with_scaleform(files(), |_| {
+        let mut movie = Running::open(r"Interface\PowerArmorHUDMenu.swf");
+        let mut menu = (power_armor::kind::<Engine>(|scene, clip| {
+            let mut panel = scene.panel(clip, Part::PowerArmorCockpit);
+            panel.show();
+            Box::new(Plain(panel))
+        })
+        .open)(&mut Engine::default());
+        let mut engine = Engine::default();
+        let mut show = |modes: &[Mode], kind: Option<MessageKind>| {
+            engine.modes.update(modes.to_vec());
+            let message =
+                kind.map(|kind| Message { menu: GameMenu::PowerArmorHud.name(), kind, payload: Payload::None });
+            let mut behavior = hud::kind::<Engine>([]).behavior;
+            let cursor = &mut Cursor::default();
+            let (movie, engine) = (&mut movie, &mut engine);
+            let reach =
+                &mut Reach { movie, engine, behavior: &mut behavior, cursor, open: &[], functions: &[], added: &[] };
+            if let Some(message) = message {
+                assert_eq!(menu.receive(&message, reach), Reaction::Handled);
+            }
+            menu.update(0.0, reach);
+            reach.movie.variable("root1.CompassWidget_mc.visible")
+        };
+        // The modes that were there before it opened count as well.
+        assert_eq!(show(&[Mode::PowerArmor], Some(MessageKind::Show)), Value::Bool(true));
+        assert_eq!(show(&[Mode::PowerArmor, Mode::Pause], None), Value::Bool(false));
+        assert_eq!(show(&[Mode::PowerArmor, Mode::IronSights], None), Value::Bool(true));
     });
 }
 

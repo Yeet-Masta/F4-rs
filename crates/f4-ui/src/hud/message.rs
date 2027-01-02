@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use f4_core::name::Name;
 use f4_forms::FormId;
+use f4_platform::input::layers::{Actions, Change, Sender};
 use f4_world::{Message, MessageKind, Payload};
 
 use super::modes::Mode;
@@ -80,6 +81,19 @@ impl Order {
     /// begins, and the others end.
     pub fn for_beginning(number: u32) -> [Self; 3] {
         [1, 2, 3].map(|other| Self::SetMode { mode: Mode::of_beginning(other), is_on: other == number })
+    }
+
+    /// The order for a change of what the player may do, as less is shown while they cannot walk.
+    ///
+    /// What a menu changes does not count, as menus have modes of their own. So walking can be allowed without the HUD
+    /// knowing it, and hears of it again with any other change.
+    pub fn for_change(change: &Change) -> Option<Self> {
+        let Change::Actions { before, now, sender: Sender::Nobody | Sender::Gameplay | Sender::Script } = change else {
+            return None;
+        };
+        let can_move = now.contains(Actions::MOVEMENT);
+        let is_news = can_move || before.contains(Actions::MOVEMENT);
+        is_news.then_some(Self::SetMode { mode: Mode::MovementDisabled, is_on: !can_move })
     }
 
     /// The message that brings it to the HUD.
