@@ -226,7 +226,7 @@ impl Player for Empty {
     }
 
     fn manner(&self) -> PlayerManner {
-        PlayerManner::default()
+        PlayerManner { smoothing: Some([300.0, 300.0]), ..PlayerManner::default() }
     }
 
     fn restrict(&mut self, _: &PlayerDrive, _: &mut PlayerDrive, _: f32) {}
@@ -735,9 +735,9 @@ fn hands_decide_less_while_an_animation_moves_the_player() {
     let mut player = Somebody::new();
     player.come_near();
     player.with(0.0, |controller, person, scene| controller.set_played(true, false, person, scene));
-    // Their fastest turn while they stand is that of walking.
+    // They want to run at 300, but do not begin with that.
     let Step { motion, turn } = player.stay().step;
-    assert!(motion.speed > 0.0 && turn.z > 0.0, "{motion:?} {turn}");
+    assert!(motion.speed > 0.0 && motion.speed < 100.0 && turn.z > 0.0, "{motion:?} {turn}");
     player.drive(Drive::AnimationButTurning);
     let Step { motion, turn } = player.stay().step;
     assert!(motion.speed == 0.0 && turn.z > 0.0, "{motion:?} {turn}");
@@ -814,14 +814,16 @@ fn who_travels_stops_only_if_they_must() {
 fn somebody_jumps_and_goes_through_doors() {
     let mut course = corner().course;
     let door = Link::new(FormId(0x900));
-    let tell = |course: &Course| {
+    let happens = |course: &Course, event: Event| {
         let mut somebody = Somebody::new();
         somebody.controller.parts.follower.course = Some(course.clone());
         somebody.with(0.0, |controller, person, scene| {
-            controller.company(person, scene).1.tell_all(Part::Follower, [Event::Acts(1)]);
+            controller.company(person, scene).1.tell_all(Part::Follower, [event]);
         });
         somebody.controller.mail.messages.pop().flatten()
     };
+    let tell = |course: &Course| happens(course, Event::Acts(1));
+    assert_eq!(happens(&course, Event::Approaches(door)), Some(Message::ApproachesDoor(Some(door))));
     assert_eq!(tell(&course), None);
     course.path.stops[1].door = Some(door);
     // Where points are, they say what there is to do.
