@@ -3,8 +3,10 @@
 use std::{
     cell::Cell,
     collections::{BTreeMap, HashMap},
+    env,
     ffi::{CStr, c_char, c_void},
     fs,
+    mem::offset_of,
     path::PathBuf,
     sync::OnceLock,
     thread,
@@ -428,6 +430,12 @@ struct Filter {
     count: u32,
 }
 
+const _: () = {
+    assert!(offset_of!(Filter, is_special) == 6);
+    assert!(offset_of!(Filter, keywords) == 0x10);
+    assert!(offset_of!(Filter, count) == 0x20);
+};
+
 /// Lets the game have the same conditions.
 fn with_filter<R>(conditions: &Conditions, loaded: &Loaded, action: impl FnOnce(usize) -> R) -> R {
     let keywords: Vec<_> =
@@ -800,6 +808,11 @@ impl<F: Fn() -> String> Drop for Told<F> {
     }
 }
 
+/// How often each object is tried: as often as this, or five times that if `F4_ALL_INSTANCES` is set.
+fn rounds(usual: u32) -> u32 {
+    if env::var_os("F4_ALL_INSTANCES").is_some() { usual * 5 } else { usual }
+}
+
 /// What a test needs to compare one object.
 struct Comparison<'a> {
     loaded: &'a Loaded,
@@ -865,6 +878,8 @@ struct BSString {
     _sizes: [u16; 4],
 }
 
+const _: () = assert!(size_of::<BSString>() == 0x10);
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn objects_get_the_same_parts() {
@@ -877,8 +892,6 @@ fn objects_get_the_same_parts() {
     const PARTS: u8 = 0x35;
     /// Where objects have the addresses of their templates.
     const TEMPLATES: usize = 0x38;
-    /// How many settings are tried.
-    const GROUPS: u32 = 40;
 
     type Create = unsafe extern "win64" fn(usize, usize, usize, bool) -> bool;
 
@@ -890,7 +903,8 @@ fn objects_get_the_same_parts() {
         let objects = objects(loaded);
         let mut seed = 0;
         let mut counts = [0; 4];
-        for group in 0..GROUPS {
+        // Each has other settings.
+        for group in 0..rounds(8) {
             let draw_settings: DrawSettings = game.settings(group);
             let settings: PartSettings = game.settings(group);
             for &(id, object, address) in objects.iter().filter(|(_, object, _)| !object.templates.is_empty()) {
@@ -1065,8 +1079,6 @@ fn parts_fit_and_change_the_same() {
     const COMPONENT: usize = 0x1_4015_4b60;
     const ATTACH_POINTS: u32 = u32::from_be_bytes(*b"APPA");
     const STEPS: u32 = 7;
-    /// How often each object is tried.
-    const ROUNDS: usize = 10;
 
     with_forms(|loaded, game, set_level| {
         let forms = &loaded.forms;
@@ -1079,7 +1091,7 @@ fn parts_fit_and_change_the_same() {
         let mut counts = [0; 4];
         let mut seed = 0;
         let with_places: Vec<_> = objects.iter().filter(|(_, object, _)| !object.attach_points.is_empty()).collect();
-        for &&(id, object, address) in with_places.iter().cycle().take(with_places.len() * ROUNDS) {
+        for &&(id, object, address) in with_places.iter().cycle().take(with_places.len() * rounds(3) as usize) {
             seed += 1;
             let mut random = Random::new(seed);
             let player_level = (seed % 70) as u16;
