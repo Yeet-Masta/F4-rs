@@ -142,6 +142,8 @@ pub fn candidate(choices: &mut Choices, request: &Request, number: u32) -> Candi
     let turn = wanted.turned_by.z + choices.between(-slack, slack);
     let rotation = Vec3::new(0.0, 0.0, if choices.one_in(6) { 0.0 } else { turn });
     let mut near = |velocity: Vec3, heading: f32| {
+        // The game and we can have another sign of 0 here, which must not make other animations.
+        let velocity = velocity + Vec3::ZERO;
         let speed = velocity.length() * choices.between(1.0 - slack, 1.0 + slack);
         let speed = if choices.one_in(6) { choices.speed() } else { speed };
         let heading = velocity.x.atan2(velocity.y) + heading + choices.between(-slack, slack);
