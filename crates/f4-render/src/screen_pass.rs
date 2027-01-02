@@ -5,9 +5,10 @@ use glam::Mat4;
 use wgpu::*;
 
 use crate::{
-    geometry_pass::DEPTH_FORMAT,
-    resources::{Resources, buffer, bytes},
-    shader::{Program, Result, Stage, Translation, translate},
+    FrameBuffer,
+    depths::{BEHIND, DEPTH_FORMAT},
+    resources::{Given, Resources, bytes},
+    shader::{Program, Result, Stage, Translation, translate_for_picture},
 };
 
 /// One triangle that covers the whole screen, as far away as pixels where there is nothing. It tells where in the picture a
@@ -16,7 +17,7 @@ const TRIANGLE: &str = "\
 struct Corner { @builtin(position) position: vec4<f32>, @location(1) place: vec4<f32> }
 @vertex fn main(@builtin(vertex_index) corner: u32) -> Corner {
     let place = vec2<f32>(f32(corner << 1u & 2u), f32(corner & 2u));
-    return Corner(vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 1.0, 1.0), vec4<f32>(place, 0.0, 1.0));
+    return Corner(vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.0, 1.0), vec4<f32>(place, 0.0, 1.0));
 }";
 
 /// A cube from -1 to 1 as a strip of triangles, which the matrix puts somewhere. What would be too far away is as far away
@@ -26,7 +27,7 @@ const CUBE: &str = "\
 @vertex fn main(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4<f32> {
     let sides = vec3<u32>(0x287a, 0x02af, 0x31e3) >> vec3<u32>(corner) & vec3<u32>(1);
     let position = place * vec4<f32>(vec3<f32>(sides) * 2.0 - 1.0, 1.0);
-    return vec4<f32>(position.xy, min(position.z, position.w), position.w);
+    return vec4<f32>(position.xy, max(position.w - position.z, 0.0), position.w);
 }";
 
 /// The pixels that a pass computes.
@@ -59,7 +60,7 @@ impl Area {
 const IN_FRONT: DepthStencilState = DepthStencilState {
     format: DEPTH_FORMAT,
     depth_write_enabled: Some(false),
-    depth_compare: Some(CompareFunction::Greater),
+    depth_compare: Some(BEHIND),
     stencil: StencilState {
         front: StencilFaceState::IGNORE,
         back: StencilFaceState::IGNORE,
@@ -84,10 +85,14 @@ fn place_layout(device: &Device) -> BindGroupLayout {
 }
 
 /// Draws a cube that the matrix puts somewhere in the picture.
-fn draw_cube(device: &Device, pass: &mut RenderPass<'_>, layout: &BindGroupLayout, place: Mat4) {
-    let place = buffer(device, &bytes(&place.to_cols_array()), BufferUsages::UNIFORM);
-    let entries = &[BindGroupEntry { binding: 0, resource: place.as_entire_binding() }];
-    pass.set_bind_group(0, &device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries }), &[]);
+fn draw_cube(
+    (device, frame): (&Device, &FrameBuffer),
+    pass: &mut RenderPass<'_>,
+    layout: &BindGroupLayout,
+    place: Mat4,
+) {
+    let group = frame.group(device, layout, &[(0, Given::Bytes(bytes(&place.to_cols_array())))]);
+    pass.set_bind_group(0, group.ready(), &[]);
     pass.draw(0..14, 0..1);
 }
 
@@ -152,9 +157,9 @@ impl Marker {
     }
 
     /// Marks what is inside a cube.
-    pub fn draw(&self, device: &Device, pass: &mut RenderPass<'_>, cube: Mat4) {
+    pub fn draw(&self, on: (&Device, &FrameBuffer), pass: &mut RenderPass<'_>, cube: Mat4) {
         pass.set_pipeline(&self.pipeline);
-        draw_cube(device, pass, &self.layout, cube);
+        draw_cube(on, pass, &self.layout, cube);
     }
 }
 
@@ -176,7 +181,7 @@ impl ScreenPass {
         depth_slot: Option<u32>,
         area: Area,
     ) -> Result<Self> {
-        let translation = translate(&Program::read(shader.code)?, 0)?;
+        let translation = translate_for_picture(&Program::read(shader.code)?, 0, depth_slot)?;
         let entries = translation.bindings.iter().map(|binding| binding.layout_with_depth(Stage::Pixel, depth_slot));
         let entries: Vec<_> = entries.collect();
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
@@ -232,9 +237,9 @@ impl ScreenPass {
     ) -> Result<()> {
         let group = resources.bind(device, &self.layout, &self.translation)?;
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(1, &group, &[]);
+        pass.set_bind_group(1, group.ready(), &[]);
         if let Some(place) = cube {
-            draw_cube(device, pass, &self.place_layout, place);
+            draw_cube((device, resources.frame), pass, &self.place_layout, place);
         } else {
             pass.draw(0..3, 0..1);
         }

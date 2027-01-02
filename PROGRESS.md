@@ -365,6 +365,41 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Where fighters aim and look** (`2-combat-aim`): places to aim at with their ranks, leading a moving target, missing on purpose, where the eyes go, the cone and the kick of a weapon, and which animation fits a movement.
 - **Events of animations** (`2-anim-events`): which clip comes after which event, where it leads somebody and when their feet touch the ground, and which animations belong together for two people.
 - **Things with bodies** (`2-objects`): which objects of a mesh have which bodies, one following the other, joining, taking apart and holding them, limbs that come off, sizes, and bodies in saves.
+- **Following a path** (`2-path-follow`): corners, shortcuts, arcs, arriving, flying, and travelling unseen.
+- **Scenes** (`2-scenes`): people who talk, lines and choices, and scenes with their phases and actions. The menu for it, and who chats with whom, come next.
+- **Choosing a weapon** (`2-combat-weapons`): what fighters have, how good each is at a distance, and when they change it.
+- **Quests, settlements, radio and statistics in the Pip-Boy** (`2-pipboy-quests`). All its pages have their numbers now; the real movie with all of them comes with Ruffle.
+- **Tools for who makes mods or looks for errors** (`2-dev-tools`): measuring scripts, descriptions of packages, quests and the story, pictures of shapes, bones and openings, and messages of Havok. 59 functions wait, mostly Havok's writer of files.
+- **Debris that flies off walls** (`2-debris`), without Nvidia's library, on every system. Nobody draws it yet.
+- **Bones that turn and move** (`2-graph-bones`): people look at things, aim, twist, stand on uneven ground and hold their weapon with both hands. Connecting it waits for actors.
+- **Clouds that stand in the world, and light from outside** (`2-sky-models`): banks of clouds on the horizon, and windows that follow the hour. The view does not call it yet.
+- **Commands about what one sees and hears** (`2-commands-show`). About 25 of them only do something once the view and the game read `Engine::display`.
+- **Commands that are empty in the released game** (`2-empty-commands`): 55 do what their help says, 79 say what they wait for, and 69 why they do nothing. Pictures over the game, which 33 of them need, wait for the view.
+- **Smooth edges, focus, blur, and what bends the picture** (`2-smooth-edges`): TAA and FXAA, depth of field, double vision, heat, glass and the Stealth Boy. The view does not call it yet.
+- **Commands that show scripts, quests, forms and settings** (`2-commands-state`). The console of the running game still has to lend them its quests, scripts and settings.
+- **What fighters keep away from** (`2-combat-threats`): threats such as grenades, and the questions that fighters ask about each other.
+- **Commands that change people, things, places, weather and time** (`2-commands-people`, `2-commands-world`): 146 and 53 do what they do in the game. Much of the rest waits for values, spells and an inventory of each actor in `Engine`.
+- **Flash** (`2-flash-crate`): `f4-flash` opens all 46 menus with our Ruffle and runs their frames, without a picture yet. Building needs Java.
+- **Fine depths** (`2-fine-depth`): signs no longer fight with their walls.
+- **What plugins ask of the scene** (`2-plugin-scene`): sequences, meshes, materials and textures. 75 functions wait for types that are not there.
+- **Lightning, ropes, fading and wind** (`2-lightning`): bolts, cables, groups of triangles that fade far away, and trees in the wind. The view does not call it yet.
+- **What plugins may ask of people, references and cameras** (`2-plugin-world`): 120 functions that nothing in the game calls. 64 wait for parts that are not there yet.
+- **Meters of the HUD** (`2-hud-meters`): health, action points, critical hits, experience, fatigue, the health of an enemy, radiation, ammunition and effects. Nobody calls them in the program yet.
+- **Solver** (`2-solver`, slice 10 of `notes/2-map-havok.md`): things fall, hit each other, slide, bounce and lie, as in the game. Joints hold nothing yet, and nothing comes to rest.
+- **Compass, crosshair, hits and scopes** (`2-hud-compass`): markers on the compass and in the world, also in power armor, the crosshair with its spread, and the view through a scope. Nobody calls them in the program yet.
+- **Keeping out of each other's way** (`2-avoid`): people slow down, go around others and edges, open doors, and give up if they cannot get through. The controller that puts all of it together comes next.
+- **Constants that stay** (`2-constants`): no picture makes or drops a buffer any more, if the things in it are those of the one before. That was why walking was choppy. Without a graphics card, the processor needs less than half of the time for a picture; it is not measured with one yet.
+- **What the HUD tells** (`2-hud-messages`): messages in the corner, news of quests, places, experience and perks, help, and subtitles. With `2-hud-meters` and `2-hud-compass`, all parts of the HUD are there but for what one looks at. A HUD with all of them comes next.
+- **How closely somebody is looked at** (`2-ai-levels`): who thinks in which frame, by where they are; the lists of those close and far away, who is near the player, and effects that end by themselves. Nobody has it think about real people yet.
+- **Particles that follow** (`2-particle-forces`): animations that change particles, skins that let them go, things that move and take them along, and flames that many places share. `f4 view` does not draw these yet.
+- **JSON as the game reads it** (`2-json`): with comments, loose numbers and names that come twice, for materials, segments of meshes and bones of bodies. Their readers still use `serde_json` alone.
+- **One frame** (`2-one-frame`): the stages of a frame are in the order of the game, by a whole frame of its own with 114 calls. What the original puts off for the main thread is done at once here, in the same order.
+- **Rows of Havok that the reader of its files answers** (`2-havok-closed`): 852 rows are closed. 45 rows that only save files are closed as `dropped`; M12 opens them again for `SaveWorld` and the cloth of meshes ("only saves files of Havok" in the ledger).
+- **Whom to fight, and from where** (`2-combat-targets`): choosing a target, the rings of places around one, and areas that somebody holds or stays in, with their parts of saves.
+- **Parts of things, and what workbenches do** (`2-workbench`): weapons and armor in the world have their parts and names, and building, cooking, repairing and taking apart change what the player and the containers have. Scripts can change parts too. Nothing calls it yet, and the menus come later.
+- **How people spend their time** (`2-procedures-live`): sitting, sleeping, eating, idle markers, and sandboxes, in which people choose among all of it, with their parts of saves. Nobody in the running game does it yet.
+- **Keeping away and keeping watch** (`2-procedures-guard`): fleeing, staying away, guarding, keeping an eye on somebody, hovering, circling and grabbing from the air, with their parts of saves.
+- **What the files know of solid things** (`2-solid-data`): the corners of the sides of solids, and which triangles of a mesh are one piece or lie inside of a surface, come with each shape from the files, so contacts do not have to find them.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

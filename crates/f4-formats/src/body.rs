@@ -1,5 +1,7 @@
 //! Which part of a body belongs to which bone (`.ssf`), and how clothes change its size (`.sclp`).
 
+mod extra;
+
 use std::collections::BTreeMap;
 
 use f4_core::name::Name;
@@ -130,6 +132,29 @@ pub fn read_bone_scales(data: &[u8]) -> Result<Vec<(Name, Vec3)>> {
     Ok(scales.filter(|(_, scale)| scale.abs().max_element() > SAME).collect())
 }
 
+/// Reads a file with the limits for how far the build of a body may change each bone: the least size to the side and up,
+/// and then the greatest.
+///
+/// # Errors
+///
+/// If the data is no such file.
+pub fn read_bone_limits(data: &[u8]) -> Result<Vec<(String, [f32; 4])>> {
+    #[derive(Deserialize)]
+    struct Entry {
+        bone: String,
+        #[serde(default)]
+        miny: f32,
+        #[serde(default)]
+        minz: f32,
+        #[serde(default)]
+        maxy: f32,
+        #[serde(default)]
+        maxz: f32,
+    }
+    let entries: Vec<Entry> = json(data)?;
+    Ok(entries.into_iter().map(|Entry { bone, miny, minz, maxy, maxz }| (bone, [miny, minz, maxy, maxz])).collect())
+}
+
 /// Reads JSON whose text may be of the encoding that the game's other files have.
 fn json<T: for<'a> Deserialize<'a>>(data: &[u8]) -> Result<T> {
     serde_json::from_str(&text(data)).map_err(|error| Error::Invalid { position: 0, problem: error.to_string() })
@@ -138,6 +163,14 @@ fn json<T: for<'a> Deserialize<'a>>(data: &[u8]) -> Result<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn limits_for_bones_come_from_json() {
+        let text = br#"[{"bone": "Chest", "miny": -1, "minz": 0.5, "maxy": 2, "maxz": 3}, {"bone": "Neck"}]"#;
+        let expected = [("Chest".to_owned(), [-1.0, 0.5, 2.0, 3.0]), ("Neck".to_owned(), [0.0; 4])];
+        assert_eq!(read_bone_limits(text).unwrap(), expected);
+        assert!(read_bone_limits(b"[").is_err());
+    }
 
     fn bones(text: &str) -> SegmentBones {
         SegmentBones::read(format!("{{ \"Body:0\": {{ {text} }} }}").as_bytes()).unwrap().remove("Body:0").unwrap()

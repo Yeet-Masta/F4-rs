@@ -12,12 +12,13 @@ use f4_formats::{
 use glam::Vec4;
 use wgpu::*;
 
-use super::{Technique, draw::DEPTH_FORMAT};
+use super::Technique;
 use crate::{
+    depths::{DEPTH_FORMAT, NEARER_OR_SAME},
     frame::rows,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines},
     resources::{Resources, group},
-    shader::{Error, Program, Result, translate},
+    shader::{Error, Program, Result, translate_for_picture},
     surface::{Look, matrix},
 };
 
@@ -108,14 +109,15 @@ impl DepthPass {
             return Ok(pipeline);
         }
         let Programs { vertex, pixel } = &self.programs[usize::from(has_holes)];
-        let mut translations = vec![translate(vertex, pixel.as_ref().map_or(0, Program::flat_inputs))?];
+        let flat = pixel.as_ref().map_or(0, Program::flat_inputs);
+        let mut translations = vec![translate_for_picture(vertex, flat, None)?];
         if let Some(pixel) = pixel {
-            translations.push(translate(pixel, 0)?);
+            translations.push(translate_for_picture(pixel, 0, None)?);
         }
         let depth = DepthStencilState {
             format: DEPTH_FORMAT,
             depth_write_enabled: Some(true),
-            depth_compare: Some(CompareFunction::LessEqual),
+            depth_compare: Some(NEARER_OR_SAME),
             stencil: StencilState::default(),
             bias,
         };

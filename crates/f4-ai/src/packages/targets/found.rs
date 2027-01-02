@@ -88,6 +88,11 @@ impl FoundObjects {
         &self.objects
     }
 
+    /// How near somebody has to come to them. If this is 0, it depends on what they are.
+    pub fn radius(&self) -> f32 {
+        self.radius
+    }
+
     /// Adds an object behind those that are easier to get or nearer. Its radius becomes that of the list.
     ///
     /// Among those that are just as good, its place depends on how many there are, as in the original.

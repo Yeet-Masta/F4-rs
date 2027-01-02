@@ -68,8 +68,8 @@ const VERTIBIRD: &[Added] = &[(
     &[r"Actors\Vertibird\Animations", r"Actors\Vertibird\Animations\PrydwenPerch"],
 )];
 
-/// Modifiers that move bones. Ours do nothing yet, and the game's reach outside of the skeleton if a variable gives them
-/// the number of a bone that is not there.
+/// Modifiers that move bones. Ours do so only for somebody who wants the pose, which is nobody here, and the game's reach
+/// outside of the skeleton if a variable gives them the number of a bone that is not there.
 const MOVE_BONES: [&str; 23] = [
     "BSDirectAtCapturePoseModifier",
     "BSDirectAtModifier",

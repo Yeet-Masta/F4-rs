@@ -30,17 +30,29 @@ pub struct Plan {
     pub is_with_player: bool,
     /// Whether it goes on if the player walks away.
     pub holds_player: bool,
+    /// Whether it is a talk between two people that begins on its own, when both have time.
+    pub is_small_talk: bool,
+    /// Whether its actors can leave it for another scene, and its lines are left out if nobody hears them.
+    pub is_interruptible: bool,
+    /// Whether the camera can follow those who talk.
+    pub has_camera: bool,
     /// How far the player can go away before it ends, or 0 for what is usual.
     pub max_distance: f32,
     /// The stages that the quest gets when it begins and when it ends.
     pub quest_stages: [Option<u16>; 2],
 }
 
+/// The event that begins quests with small talks.
+const SMALL_TALK: [u8; 4] = *b"ADIA";
+
 /// Flags of scenes.
 const STOPS_QUEST: u32 = 0x2;
 const REPEATS: u32 = 0x8;
 const IS_WITH_PLAYER: u32 = 0x20;
 const HOLDS_PLAYER: u32 = 0x40;
+const IS_INTERRUPTIBLE: u32 = 0x10;
+/// The camera does not follow in a scene with the player, or follows in another one.
+const SWAPS_CAMERA: u32 = 0x800;
 
 /// The phase is for when the player has walked away.
 pub(super) const IS_FOR_WALK_AWAY: u16 = 0x1;
@@ -89,6 +101,8 @@ impl Plan {
     fn own(forms: &Forms, scene: Link<Scene>) -> Option<Self> {
         let Scene { quest, flags, actors, phases, actions, conditions, max_distance, quest_stages, .. } =
             forms.get(scene)?.data.clone();
+        let event = quest.and_then(|quest| forms.get(quest)?.data.event);
+        let is_small_talk = event == Some(SMALL_TALK);
         Some(Self {
             scene,
             quest,
@@ -100,6 +114,9 @@ impl Plan {
             stops_quest: flags & STOPS_QUEST != 0,
             is_with_player: flags & IS_WITH_PLAYER != 0,
             holds_player: flags & HOLDS_PLAYER != 0,
+            is_small_talk,
+            is_interruptible: is_small_talk || flags & IS_INTERRUPTIBLE != 0,
+            has_camera: (flags & IS_WITH_PLAYER != 0) != (flags & SWAPS_CAMERA != 0),
             max_distance,
             quest_stages: quest_stages.map(stage),
         })
@@ -110,6 +127,7 @@ impl Plan {
         const BOTH: u16 = IS_FOR_WALK_AWAY | IS_INHERITED;
 
         self.actors.clone_from(&template.actors);
+        self.has_camera ^= self.is_with_player != template.is_with_player;
         self.is_with_player = template.is_with_player;
         for (number, phase) in (0_u16..).zip(&template.phases).filter(|(_, phase)| phase.flags & BOTH == BOTH) {
             // Actions cannot name a phase behind this.

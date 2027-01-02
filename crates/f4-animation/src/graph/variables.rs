@@ -1,5 +1,11 @@
 //! Variables, and how their values get into nodes and back.
 
+use std::sync::Arc;
+
+use glam::Vec4;
+
+use super::feet::Grip;
+
 /// What a file says that a variable holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Kind {
@@ -8,7 +14,9 @@ pub(super) enum Kind {
     Short,
     Integer,
     Real,
-    /// A place, a rotation or an object. Only what moves bones uses these.
+    /// A place, a direction or a rotation. The bits are its number in a list beside the other values.
+    Vector,
+    /// An object, which only hands use that hold something. The bits are the number of a [`Grip`] in another list.
     Other,
 }
 
@@ -16,7 +24,11 @@ pub(super) enum Kind {
 ///
 /// Every file has its own opinion about what a variable holds, and reads the bits like that.
 #[derive(Clone, Debug, Default)]
-pub(super) struct Values(pub Vec<i32>);
+pub(super) struct Values {
+    bits: Vec<i32>,
+    vectors: Vec<Vec4>,
+    grips: Vec<Grip>,
+}
 
 /// A number in a node that a variable can be bound to.
 #[derive(Debug)]
@@ -26,6 +38,12 @@ pub(super) enum Slot<'a> {
     Short(&'a mut i16),
     Integer(&'a mut i32),
     Real(&'a mut f32),
+    /// Four numbers, which [`Values::vector`] gives.
+    Vector(&'a mut Vec4),
+    /// The numbers of bones, which a property of the character stands for.
+    Bones(&'a mut Arc<[i16]>),
+    /// What a hand can hold, which [`Values::grip`] gives.
+    Grip(&'a mut Grip),
 }
 
 /// The whole number that an x86 processor makes of a number with a fraction. All that do not fit become the lowest one.
@@ -54,7 +72,7 @@ impl Kind {
             Self::Short => f32::from(bits as i16),
             Self::Integer => bits as f32,
             Self::Real => f32::from_bits(bits.cast_unsigned()),
-            Self::Other => 0.0,
+            Self::Vector | Self::Other => 0.0,
         }
     }
 
@@ -66,7 +84,7 @@ impl Kind {
             Self::Short => Some(i32::from(whole(number) as i16)),
             Self::Integer => Some(whole(number)),
             Self::Real => Some(number.to_bits().cast_signed()),
-            Self::Other => None,
+            Self::Vector | Self::Other => None,
         }
     }
 
@@ -75,7 +93,7 @@ impl Kind {
             Self::Bool => i32::from(bits != 0),
             Self::Byte => i32::from(bits as i8),
             Self::Short => i32::from(bits as i16),
-            Self::Integer | Self::Other => bits,
+            Self::Integer | Self::Vector | Self::Other => bits,
             Self::Real => whole(self.real(bits)),
         }
     }
@@ -93,6 +111,7 @@ impl Slot<'_> {
             Self::Short(slot) => *slot = kind.whole(bits) as i16,
             Self::Integer(slot) => *slot = kind.whole(bits),
             Self::Real(slot) => *slot = kind.real(bits),
+            Self::Vector(_) | Self::Bones(_) | Self::Grip(_) => {}
         }
         false
     }
@@ -105,6 +124,7 @@ impl Slot<'_> {
             Self::Byte(slot) => return give_whole(i32::from(*slot), kind),
             Self::Short(slot) => return give_whole(i32::from(*slot), kind),
             Self::Integer(slot) => return give_whole(*slot, kind),
+            Self::Vector(_) | Self::Bones(_) | Self::Grip(_) => return None,
         };
         if kind == Kind::Real && !number.is_finite() { None } else { kind.bits(number) }
     }
@@ -117,17 +137,41 @@ fn give_whole(number: i32, kind: Kind) -> Option<i32> {
         Kind::Short => Some(i32::from(number as i16)),
         Kind::Integer => Some(number),
         Kind::Real => Some((number as f32).to_bits().cast_signed()),
-        Kind::Other => None,
+        Kind::Vector | Kind::Other => None,
     }
 }
 
 impl Values {
+    /// The values by the bits of each variable, the vectors that some of them stand for, and how many stand for what hands
+    /// hold.
+    pub fn new(bits: impl Iterator<Item = i32>, vectors: &[Vec4], grips: usize) -> Self {
+        Self { bits: bits.collect(), vectors: vectors.to_vec(), grips: vec![Grip::default(); grips] }
+    }
+
+    /// What a hand can hold by a variable.
+    pub fn grip(&self, index: usize) -> Option<Grip> {
+        self.grips.get(usize::try_from(*self.bits.get(index)?).ok()?).copied()
+    }
+
+    pub fn grip_mut(&mut self, index: usize) -> Option<&mut Grip> {
+        self.grips.get_mut(usize::try_from(*self.bits.get(index)?).ok()?)
+    }
+
+    /// The vector that a variable stands for.
+    pub fn vector(&self, index: usize) -> Option<Vec4> {
+        self.vectors.get(usize::try_from(*self.bits.get(index)?).ok()?).copied()
+    }
+
+    pub fn vector_mut(&mut self, index: usize) -> Option<&mut Vec4> {
+        self.vectors.get_mut(usize::try_from(*self.bits.get(index)?).ok()?)
+    }
+
     pub fn get(&self, index: usize) -> i32 {
-        self.0.get(index).copied().unwrap_or_default()
+        self.bits.get(index).copied().unwrap_or_default()
     }
 
     pub fn set(&mut self, index: usize, bits: i32) {
-        if let Some(value) = self.0.get_mut(index) {
+        if let Some(value) = self.bits.get_mut(index) {
             *value = bits;
         }
     }

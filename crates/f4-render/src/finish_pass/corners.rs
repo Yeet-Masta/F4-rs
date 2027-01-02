@@ -9,9 +9,10 @@ use wgpu::*;
 
 use crate::{
     View,
-    geometry_pass::{Targets, depth_view},
+    depths::depth_view,
+    geometry_pass::Targets,
     resources::{buffer, bytes},
-    shader::{Binding, BindingKind, Error, Program, Result, STORAGE_FORMAT, Stage, translate},
+    shader::{Binding, BindingKind, Error, Program, Result, STORAGE_FORMAT, Stage, translate_for_picture},
 };
 
 settings! {
@@ -100,11 +101,17 @@ struct Images<'a> {
 }
 
 impl Computation {
-    /// Takes the shader of a group, which writes images with this format.
-    fn new(device: &Device, groups: &[ShaderGroup<'_>], group: usize, format: TextureFormat) -> Result<Self> {
+    /// Takes the shader of a group, which writes images with this format. `depth_slot` is the texture with the depth, if it
+    /// reads that.
+    fn new(
+        device: &Device,
+        groups: &[ShaderGroup<'_>],
+        (group, depth_slot): (usize, Option<u32>),
+        format: TextureFormat,
+    ) -> Result<Self> {
         let shader = groups.get(group).and_then(|group| group.compute.first());
         let missing = || Error::Unsupported(format!("a package without shaders in group {group}"));
-        let translation = translate(&Program::read(shader.ok_or_else(missing)?.code)?, 0)?;
+        let translation = translate_for_picture(&Program::read(shader.ok_or_else(missing)?.code)?, 0, depth_slot)?;
         let source = with_format(&translation.source, format)?;
         let entries: Vec<_> = translation
             .bindings
@@ -285,7 +292,7 @@ impl CornerPass {
         const CORNERS: usize = 132;
         const TO_THE_SIDES: usize = 133;
         const UP_AND_DOWN: usize = 134;
-        let computation = |group, format| Computation::new(device, groups, group, format);
+        let computation = |group, format| Computation::new(device, groups, (group, None), format);
         let sampler = |filter| {
             device.create_sampler(&SamplerDescriptor {
                 mag_filter: filter,
@@ -294,7 +301,7 @@ impl CornerPass {
             })
         };
         Ok(Self {
-            distances: computation(DISTANCES, DISTANCE_FORMAT)?,
+            distances: Computation::new(device, groups, (DISTANCES, Some(0)), DISTANCE_FORMAT)?,
             smaller: computation(SMALLER, DISTANCE_FORMAT)?,
             corners: computation(CORNERS, CORNER_FORMAT)?,
             to_the_sides: computation(TO_THE_SIDES, CORNER_FORMAT)?,

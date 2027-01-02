@@ -315,7 +315,7 @@ fn fake(named: &[(usize, *const c_void)]) -> usize {
 pub struct Original<'a> {
     pub machine: usize,
     pub keeper: usize,
-    game: &'a mut Game,
+    pub game: &'a mut Game,
 }
 
 /// An object in the machine.

@@ -218,7 +218,7 @@ address,status,rust_path,note
 0x141d72860,todo,,
 0x141d728a0,todo,,
 0x141d729e0,todo,,
-0x141d72a30,todo,,
+0x141d72a30,ported,f4_physics::engine::solver::Pace::new,"untested: it needs a world of the game's own, and the numbers were checked by hand"
 0x141d72b30,todo,,
 0x141d72be0,todo,,
 0x141d72c70,todo,,
@@ -1260,7 +1260,7 @@ address,status,rust_path,note
 0x141da6e20,dropped,,nothing in the executable refers to it
 0x141da6eb0,ported,f4_scene::cloth::Worn::follow,crates/f4-oracle/tests/cloth/bones.rs::cloth_follows_a_bone_that_was_elsewhere
 0x141da7920,ported,f4_scene::cloth::Worn::set_sizes,crates/f4-oracle/tests/cloth/bones.rs::cloth_goes_where_the_body_goes
-0x141da7980,todo,,
+0x141da7980,ported,f4_physics::profile::cloth_time,crates/f4-oracle/tests/dev_tools/havok.rs::cloth_takes_the_same_time
 0x141da79f0,ported,f4_scene::cloth::Worn::set_mode,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
 0x141da7a40,ported,f4_scene::cloth::Worn,crates/f4-oracle/tests/cloth/bones.rs::cloth_hangs_still_at_first_if_it_is_to
 0x141da7a90,dropped,,nothing in the executable refers to it
@@ -1370,7 +1370,7 @@ address,status,rust_path,note
 0x141dada50,ported,f4_scene::cloth::bones::Bones::forget,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
 0x141dada60,ported,f4_scene::cloth::bones::Bones::begin_step,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
 0x141dae330,ported,f4_scene::cloth::bones::Bones::end_step,crates/f4-oracle/tests/cloth/bones.rs::cloth_goes_where_the_body_goes
-0x141daf340,todo,,
+0x141daf340,ported,f4_physics::debug::cloth_in_meters,crates/f4-oracle/tests/dev_tools/shapes.rs::cloth_is_drawn_at_the_same_place
 0x141daf380,ported,f4_scene::cloth::bones::Bones::recenter,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
 0x141daf3b0,ported,f4_scene::cloth::Worn::step,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
 0x141daf3e0,dropped,,only functions that nothing reaches refer to it
@@ -1908,10 +1908,10 @@ address,status,rust_path,note
 0x141dc9240,dropped,,nothing in the executable refers to it
 0x141dc9270,dropped,,does nothing
 0x141dc9280,dropped,,nothing in the executable refers to it
-0x141dc92b0,todo,,
-0x141dc92c0,todo,,
-0x141dc92d0,todo,,
-0x141dc92e0,todo,,
+0x141dc92b0,generated,f4_core::profile::Meter,
+0x141dc92c0,generated,f4_core::profile::Meter,
+0x141dc92d0,generated,f4_core::profile::Meter,
+0x141dc92e0,generated,f4_core::profile::Meter,
 0x141dc92f0,dropped,,nothing in the executable refers to it
 0x141dc9320,dropped,,nothing in the executable refers to it
 0x141dc9330,dropped,,nothing in the executable refers to it
@@ -1919,15 +1919,15 @@ address,status,rust_path,note
 0x141dc9350,dropped,,nothing in the executable refers to it
 0x141dc9360,dropped,,nothing in the executable refers to it
 0x141dc9370,dropped,,nothing in the executable refers to it
-0x141dc9380,todo,,
+0x141dc9380,generated,f4_core::profile::Meter,
 0x141dc9390,dropped,,nothing in the executable refers to it
 0x141dc93a0,dropped,,nothing in the executable refers to it
 0x141dc93b0,dropped,,nothing in the executable refers to it
 0x141dc93c0,dropped,,nothing in the executable refers to it
 0x141dc93d0,dropped,,nothing in the executable refers to it
 0x141dc93e0,dropped,,only functions that nothing reaches refer to it
-0x141dc93f0,todo,,
-0x141dc9400,todo,,
+0x141dc93f0,generated,f4_core::profile::Meter,
+0x141dc9400,generated,f4_core::profile::Meter,
 0x141dc9410,dropped,,nothing in the executable refers to it
 0x141dc9420,dropped,,only functions that nothing reaches refer to it
 0x141dc9770,dropped,,nothing in the executable refers to it

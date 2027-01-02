@@ -1,6 +1,7 @@
 //! Packages: what somebody has to do, where and when.
 
 pub mod choose;
+pub mod describe;
 pub mod inputs;
 pub mod places;
 pub mod range;

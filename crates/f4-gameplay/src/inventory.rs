@@ -11,6 +11,7 @@
 //!
 //! Wearing something is only a mark here. Whoever puts clothes on people sets it.
 
+pub mod extra;
 pub mod filling;
 #[cfg(test)]
 mod made_up;
@@ -186,6 +187,17 @@ impl Inventory {
         if !stacks.is_empty() {
             self.held.push(Held { object, stacks });
         }
+    }
+
+    /// Changes one thing of a stack, which gets a stack of its own. Gives nothing if there is no such stack.
+    pub(crate) fn change_one<R>(
+        &mut self,
+        object: FormId,
+        stack: usize,
+        forms: &Forms,
+        change: impl FnOnce(&mut Stack) -> R,
+    ) -> Option<R> {
+        self.get_mut(object)?.change_one(stack, forms, change)
     }
 
     /// Takes so many things out of one stack of a kind, and gives how many there were to take.

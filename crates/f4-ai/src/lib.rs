@@ -11,8 +11,11 @@
 pub mod combat;
 pub mod conditions;
 pub mod detection;
+pub mod extra;
 pub mod faces;
+pub mod levels;
 pub mod life;
+pub mod lists;
 pub mod looking;
 pub mod movement;
 pub mod packages;

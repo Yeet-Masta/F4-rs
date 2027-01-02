@@ -2865,38 +2865,38 @@ address,status,rust_path,note
 0x141341ea0,crate,,std: Vec and HashMap
 0x141342030,merged,,0x1412d3f20
 0x141342150,merged,,0x14133f050
-0x1413422f0,todo,,
-0x1413423b0,todo,,
-0x141342630,todo,,
-0x141342760,todo,,
-0x1413427d0,todo,,
-0x141342ad0,todo,,
-0x141342cf0,todo,,
-0x141342e30,todo,,
-0x141342f60,todo,,
-0x1413431d0,todo,,
-0x141343300,todo,,
-0x141343680,todo,,
-0x141343830,todo,,
-0x141343a10,todo,,
-0x141343c50,todo,,
-0x141343db0,todo,,
-0x141343ef0,todo,,
-0x141344010,todo,,
-0x141344270,todo,,
-0x141344490,todo,,
-0x1413447f0,todo,,
+0x1413422f0,generated,f4_script::profile::Profiler,
+0x1413423b0,ported,f4_script::profile::Profiler::end_all,crates/f4-oracle/tests/dev_tools/profile.rs::a_thing_is_followed
+0x141342630,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141342760,ported,f4_script::profile::Profiler::watches,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413427d0,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141342ad0,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141342cf0,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141342e30,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141342f60,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413431d0,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141343300,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141343680,ported,f4_script::profile::Profiler::obey,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141343830,ported,f4_script::profile::Profiler::follow,crates/f4-oracle/tests/dev_tools/profile.rs::a_thing_is_followed
+0x141343a10,ported,f4_script::profile::Profiler::note_pause,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141343c50,ported,f4_script::machine::profile::Machine::profile_queued,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141343db0,ported,f4_script::machine::profile::Execution::profile_frame,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141343ef0,ported,f4_script::machine::profile::Execution::profile_frame,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141344010,ported,f4_script::profile::Profiler::note,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141344270,ported,f4_script::profile::Profiler::note,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x141344490,ported,f4_script::profile::Profiler::note,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413447f0,ported,f4_script::profile::Event::text,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
 0x141344ab0,ported,f4_script::report::extra::file_name,crates/f4-oracle/tests/plugin_forms/logs.rs::names_of_files_are_the_same
-0x141344b90,todo,,
+0x141344b90,ported,f4_script::profile::Event::text,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
 0x141344ca0,dropped,,nothing in the executable refers to it
 0x141344ce0,dropped,,nothing in the executable refers to it
 0x141344d20,dropped,,nothing in the executable refers to it
 0x141344d50,dropped,,nothing in the executable refers to it
-0x141344e20,todo,,
+0x141344e20,ported,f4_script::profile::Event::text,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
 0x141344f30,dropped,,nothing in the executable refers to it
 0x141345000,dropped,,nothing in the executable refers to it
 0x141345190,dropped,,nothing that the game calls leads to it
-0x141345260,todo,,
+0x141345260,generated,f4_script::profile::Profiler,
 0x141345360,merged,,0x1412e57a0
 0x141345430,generated,,
 0x141345490,dropped,,nothing in the executable refers to it
@@ -2913,9 +2913,9 @@ address,status,rust_path,note
 0x141345b60,generated,,
 0x141345c60,generated,,
 0x141345d60,generated,,
-0x141345e60,todo,,
-0x141345fd0,todo,,
-0x141346140,todo,,
+0x141345e60,generated,f4_script::profile::Profiler,
+0x141345fd0,generated,f4_script::profile::Profiler,
+0x141346140,generated,f4_script::profile::Profiler,
 0x1413462b0,dropped,,nothing in the executable refers to it
 0x141346340,dropped,,nothing in the executable refers to it
 0x1413463d0,dropped,,nothing in the executable refers to it
@@ -2945,7 +2945,7 @@ address,status,rust_path,note
 0x141347360,dropped,,nothing in the executable refers to it
 0x1413473b0,dropped,,nothing in the executable refers to it
 0x1413474e0,dropped,,nothing in the executable refers to it
-0x141347520,todo,,
+0x141347520,ported,f4_script::machine::profile::Machine::profile_queued,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
 0x141347630,generated,,
 0x1413476c0,generated,,
 0x1413477b0,dropped,,nothing in the executable refers to it
@@ -2958,18 +2958,18 @@ address,status,rust_path,note
 0x141347af0,generated,,
 0x141347b80,generated,,
 0x141347c20,generated,,
-0x141347cc0,todo,,
-0x141347ce0,todo,,
+0x141347cc0,generated,f4_script::profile::Subject,
+0x141347ce0,generated,f4_script::profile::Subject,
 0x141347cf0,dropped,,nothing in the executable refers to it
 0x141347d30,generated,,
 0x141347d90,generated,,
 0x141347df0,generated,,
-0x141347eb0,todo,,
-0x141347ed0,todo,,
-0x141347ee0,todo,,
-0x141347f10,todo,,
-0x141347f20,todo,,
-0x141347f40,todo,,
+0x141347eb0,generated,f4_script::profile::Subject,
+0x141347ed0,generated,f4_script::profile::Subject,
+0x141347ee0,generated,f4_script::profile::Subject,
+0x141347f10,generated,f4_script::profile::Subject,
+0x141347f20,generated,f4_script::profile::Subject,
+0x141347f40,generated,f4_script::profile::Subject,
 0x141347f50,dropped,,nothing in the executable refers to it
 0x141347f70,dropped,,nothing in the executable refers to it
 0x141347f90,dropped,,nothing in the executable refers to it
@@ -3024,7 +3024,7 @@ address,status,rust_path,note
 0x141348970,dropped,,nothing in the executable refers to it
 0x1413489c0,dropped,,nothing in the executable refers to it
 0x141348a10,dropped,,nothing in the executable refers to it
-0x141348a60,todo,,
+0x141348a60,crate,,std: format!
 0x141348a90,merged,,0x141348a60
 0x141348ac0,dropped,,nothing in the executable refers to it
 0x141348bc0,dropped,,nothing in the executable refers to it
@@ -3034,8 +3034,8 @@ address,status,rust_path,note
 0x1413490e0,merged,,0x1412d3f20
 0x141349170,merged,,0x1412d3fb0
 0x141349200,merged,,0x1412d3fb0
-0x1413493a0,todo,,
-0x1413494c0,todo,,
+0x1413493a0,crate,,std: format!
+0x1413494c0,crate,,std: format!
 0x1413496c0,dropped,,nothing in the executable refers to it
 0x1413496f0,merged,,0x1412e1d90
 0x141349720,generated,f4_script::registrations::Registrations,
@@ -4018,7 +4018,7 @@ address,status,rust_path,note
 0x141374170,todo,,
 0x141374210,todo,,
 0x1413745c0,ported,f4_gameplay::scripts::debug::dump_registrations,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
-0x141374820,todo,,
+0x141374820,ported,f4_script::machine::profile::Machine::profiler,crates/f4-oracle/tests/dev_tools/profile.rs::nothing_is_measured_while_it_is_off
 0x141374840,todo,,
 0x141374da0,dropped,,nothing in the executable refers to it
 0x141374e60,ported,f4_gameplay::scripts::frame::Scripts::clocks,crates/f4-oracle/tests/script_frame/frames.rs::any_frames_do_the_same
@@ -4193,7 +4193,7 @@ address,status,rust_path,note
 0x14137db60,todo,,
 0x14137dbf0,dropped,,nothing in the executable refers to it
 0x14137dc70,todo,,
-0x14137dd60,todo,,
+0x14137dd60,ported,f4_script::profile::Profiler::new,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
 0x14137de90,dropped,,nothing in the executable refers to it
 0x14137def0,dropped,,nothing in the executable refers to it
 0x14137df50,generated,,
@@ -4332,7 +4332,7 @@ address,status,rust_path,note
 0x141381ff0,generated,,
 0x141382070,ported,f4_script::report::Report::text,crates/f4-oracle/tests/script_machine/stacks.rs::too_many_stacks
 0x141382140,generated,,
-0x1413821c0,todo,,
+0x1413821c0,generated,f4_script::machine::Machine,
 0x1413821d0,generated,,
 0x141382250,dropped,,nothing in the executable refers to it
 0x1413822b0,todo,,
@@ -4416,7 +4416,7 @@ address,status,rust_path,note
 0x141383e10,dropped,,nothing in the executable refers to it
 0x141383ef0,crate,,std: VecDeque
 0x141383f50,crate,,std: VecDeque
-0x141383fc0,todo,,
+0x141383fc0,generated,f4_script::machine::Machine,
 0x141383fd0,generated,,
 0x141384050,generated,,
 0x1413840e0,dropped,,nothing in the executable refers to it
@@ -5824,14 +5824,14 @@ address,status,rust_path,note
 0x1413b9960,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
 0x1413b9980,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
 0x1413b99a0,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
-0x1413b99b0,ported,f4_gameplay::scripts::debug::refuse_to_measure,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
-0x1413b9b80,ported,f4_gameplay::scripts::debug::refuse_to_measure,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
-0x1413b9c20,ported,f4_gameplay::scripts::debug::refuse_to_measure,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
+0x1413b99b0,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413b9b80,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413b9c20,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
 0x1413b9df0,dropped,,nothing in the executable refers to it
 0x1413b9e70,dropped,,nothing in the executable refers to it
-0x1413b9ee0,ported,f4_gameplay::scripts::debug::refuse_to_measure,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
-0x1413b9fa0,ported,f4_gameplay::scripts::debug::refuse_to_measure,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
-0x1413ba040,ported,f4_gameplay::scripts::debug::refuse_to_measure,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
+0x1413b9ee0,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413b9fa0,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413ba040,ported,f4_gameplay::scripts::debug::add_to,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
 0x1413ba130,ported,f4_gameplay::scripts::debug::trace,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
 0x1413ba220,ported,f4_gameplay::scripts::debug::trace_function,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
 0x1413ba320,ported,f4_gameplay::scripts::debug::trace_stack,crates/f4-oracle/tests/script_frame/debugging.rs::scripts_debug_the_same
@@ -5899,8 +5899,8 @@ address,status,rust_path,note
 0x1413bda40,ported,f4_script::native::Native::call,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
 0x1413bdaf0,dropped,,nothing in the executable refers to it
 0x1413bdb10,ported,f4_script::value::thing::Object::find,crates/f4-oracle/tests/script_natives/calls.rs::the_same_arrives_and_comes_back
-0x1413bdbd0,todo,,
-0x1413bdca0,todo,,
+0x1413bdbd0,ported,f4_script::machine::profile::ProfileError,crates/f4-oracle/tests/dev_tools/profile.rs::scripts_are_measured_the_same
+0x1413bdca0,dropped,,"its text says that a class to be measured is not valid, but one that is not linked counts as missing before"
 0x1413bdd70,dropped,,nothing in the executable refers to it
 0x1413bddb0,dropped,,nothing in the executable refers to it
 0x1413bddf0,generated,,
@@ -7491,11 +7491,11 @@ address,status,rust_path,note
 0x1414036c0,todo,,
 0x1414036d0,todo,,
 0x1414036f0,todo,,
-0x141403730,todo,,
-0x1414038b0,todo,,
-0x141403a70,todo,,
-0x141403b10,todo,,
-0x141403bf0,todo,,
+0x141403730,ported,f4_gameplay::workbench::scripts::finish,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x1414038b0,ported,f4_gameplay::workbench::scripts::change_only_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x141403a70,ported,f4_gameplay::workbench::scripts::change_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x141403b10,ported,f4_gameplay::workbench::scripts::attach_mod,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x141403bf0,ported,f4_gameplay::workbench::scripts::attach_mod_to_inventory_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x141403c20,todo,,
 0x141403d70,todo,,
 0x141403e00,ported,f4_gameplay::scripts::reference::usage::block_activation,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
@@ -7655,10 +7655,10 @@ address,status,rust_path,note
 0x14140d630,ported,f4_gameplay::scripts::reference::keywords::remove_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140d7f0,dropped,,nothing in the executable refers to it
 0x14140d830,todo,,
-0x14140d900,todo,,
-0x14140d990,todo,,
-0x14140d9c0,todo,,
-0x14140db60,todo,,
+0x14140d900,ported,f4_gameplay::workbench::scripts::remove_all_mods,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x14140d990,ported,f4_gameplay::workbench::scripts::remove_all_mods_from_inventory_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x14140d9c0,ported,f4_gameplay::workbench::scripts::remove_mod,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x14140db60,ported,f4_gameplay::workbench::scripts::remove_mod_from_inventory_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x14140db90,todo,,
 0x14140dbb0,todo,,
 0x14140dce0,ported,f4_gameplay::scripts::reference::keywords::reset_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same

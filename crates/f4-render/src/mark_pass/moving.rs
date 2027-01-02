@@ -9,11 +9,12 @@ use wgpu::*;
 
 use super::Mark;
 use crate::{
-    View,
-    geometry_pass::{DEPTH_FORMAT, Targets, depth_view, use_world_depths},
+    FrameBuffer, View,
+    depths::{self, DEPTH_FORMAT, use_world_depths},
+    geometry_pass::Targets,
     layer::seen_bound,
     mesh::{Drawing, Mesh, Pose},
-    resources::{buffer, bytes},
+    resources::{Given, bytes},
     surface::matrix,
 };
 
@@ -29,13 +30,19 @@ pub struct Moving<'a> {
 /// Draws the corners where the geometry pass has drawn them, and keeps the pixels that are as far away as what is seen
 /// there. Others are behind something, or holes.
 const SHADER: &str = "\
-struct About { to_picture: mat4x4<f32>, near: f32, far: f32, rest: vec2<f32> }
+struct About { to_picture: mat4x4<f32>, from_place: vec4<f32>, near: f32, far: f32, rest: vec2<f32> }
 @group(0) @binding(0) var<uniform> about: About;
 @group(0) @binding(1) var<storage, read> bones: array<mat4x4<f32>>;
 @group(0) @binding(2) var depth: texture_2d<f32>;
 
+fn in_picture(corner: vec4<f32>) -> vec4<f32> {
+    let place = about.to_picture * corner;
+    let depth = place.z * about.from_place.x + place.w * about.from_place.y + about.from_place.z;
+    return vec4<f32>(place.xy, depth, place.w);
+}
+
 @vertex fn still(@location(0) corner: vec4<f32>) -> @builtin(position) vec4<f32> {
-    return about.to_picture * bones[0] * vec4<f32>(corner.xyz, 1.0);
+    return in_picture(bones[0] * vec4<f32>(corner.xyz, 1.0));
 }
 
 @vertex fn bent(@location(0) corner: vec4<f32>, @location(1) parts: vec4<f32>, @location(2) numbers: vec4<u32>)
@@ -44,19 +51,18 @@ struct About { to_picture: mat4x4<f32>, near: f32, far: f32, rest: vec2<f32> }
     for (var bone = 0; bone < 4; bone++) {
         place += parts[bone] * (bones[numbers[bone]] * vec4<f32>(corner.xyz, 1.0));
     }
-    return about.to_picture * vec4<f32>(place.xyz, 1.0);
+    return in_picture(vec4<f32>(place.xyz, 1.0));
 }
 
 fn distance_of(depth: f32) -> f32 {
-    let part = (depth - 0.01) / 0.99;
-    return about.near * about.far / (about.far - part * (about.far - about.near));
+    let part = depth / 0.99;
+    return about.near * about.far / (about.near + part * (about.far - about.near));
 }
 
 @fragment fn main(@builtin(position) position: vec4<f32>) {
-    let ours = distance_of(position.z);
+    let ours = 1.0 / position.w;
     let seen = distance_of(textureLoad(depth, vec2<i32>(position.xy), 0).x);
-    // What is far away has fewer steps of depth.
-    if abs(ours - seen) > 0.1 + ours * 0.001 + ours * ours / about.near * 1e-6 { discard; }
+    if abs(ours - seen) > 0.1 + ours * 0.001 { discard; }
 }";
 
 /// How the corners of a mesh are stored.
@@ -107,21 +113,21 @@ impl Outliner {
     /// Outlines the things, and gives the number of each. Those that no mark comes close to are left out.
     pub fn draw(
         &mut self,
-        commands: &mut CommandEncoder,
+        (frame, commands): (&FrameBuffer, &mut CommandEncoder),
         targets: &Targets,
         view: &View,
         moving: &[Moving<'_>],
         marks: &[(&Mark<'_>, Sphere)],
     ) -> Vec<u8> {
         let numbers = number(moving.len(), marks.iter().filter_map(|(mark, _)| mark.on));
-        let depth = depth_view(&targets.depth);
+        let depth = frame.depth_view(&targets.depth);
         let mut drawings = Vec::new();
         for (thing, &number) in moving.iter().zip(&numbers) {
             for &(mesh, pose) in thing.parts {
                 let around = seen_bound(mesh, pose);
                 let touches = |mark: &Sphere| mark.center.distance(around.center) <= mark.radius + around.radius;
                 if marks.iter().any(|(_, mark)| touches(mark)) {
-                    drawings.push((self.prepare(mesh, pose, view, &depth), mesh, number));
+                    drawings.push((self.prepare((mesh, pose), frame, view, &depth), mesh, number));
                 }
             }
         }
@@ -142,7 +148,13 @@ impl Outliner {
         numbers
     }
 
-    fn prepare(&mut self, mesh: &Mesh, pose: Pose<'_>, view: &View, depth: &TextureView) -> Drawing {
+    fn prepare(
+        &mut self,
+        (mesh, pose): (&Mesh, Pose<'_>),
+        frame: &FrameBuffer,
+        view: &View,
+        depth: &TextureView,
+    ) -> Drawing {
         let bones = if pose.bones.is_empty() { None } else { mesh.layout.offset(VertexPart::Bones) };
         let corners = Corners {
             size: mesh.layout.size() as u64,
@@ -157,19 +169,15 @@ impl Outliner {
             None => vec![from_camera(pose.place)],
         };
         let places = places.iter().flat_map(Mat4::to_cols_array).collect::<Vec<_>>();
-        let places = buffer(&self.device, &bytes(&places), BufferUsages::STORAGE);
         let [near, far] = view.depths;
-        let about = [&view.combined().to_cols_array()[..], &Vec4::new(near, far, 0.0, 0.0).to_array()].concat();
-        let about = buffer(&self.device, &bytes(&about), BufferUsages::UNIFORM);
-        let group = self.device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &self.layout,
-            entries: &[
-                BindGroupEntry { binding: 0, resource: about.as_entire_binding() },
-                BindGroupEntry { binding: 1, resource: places.as_entire_binding() },
-                BindGroupEntry { binding: 2, resource: BindingResource::TextureView(depth) },
-            ],
-        });
+        let about = [
+            &view.combined().to_cols_array()[..],
+            &depths::from_place(view).to_array(),
+            &Vec4::new(near, far, 0.0, 0.0).to_array(),
+        ]
+        .concat();
+        let given = [(0, Given::Bytes(bytes(&about))), (1, Given::Bytes(bytes(&places))), (2, Given::Texture(depth))];
+        let group = frame.group(&self.device, &self.layout, &given);
         Drawing { pipeline, groups: vec![group] }
     }
 

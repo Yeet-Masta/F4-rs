@@ -11,7 +11,7 @@
 
 pub mod bench;
 #[cfg(test)]
-mod made_up;
+pub(crate) mod made_up;
 pub mod parts;
 pub mod recipes;
 pub mod scrap;
@@ -156,7 +156,7 @@ impl<'a> Catalog<'a> {
     }
 
     /// Whether junk is a loose part, as its record or a part says.
-    fn is_loose_part(&self, item: FormId) -> bool {
+    pub(crate) fn is_loose_part(&self, item: FormId) -> bool {
         const IS_LOOSE_PART: u32 = 1 << 7;
         self.loose_parts.contains_key(&item)
             || self.forms.misc_items.get(item).is_some_and(|item| item.flags & IS_LOOSE_PART != 0)
@@ -234,7 +234,12 @@ pub fn worth(recipe: &Form<Recipe>, magic_cost: &dyn Fn(FormId) -> f32, forms: &
 }
 
 /// What a recipe takes. Leveled lists give something for the rank of the part that is made, as if it were a level.
-fn ingredients(recipe: &Recipe, rank: u8, chance: &mut dyn Chance, catalog: &Catalog<'_>) -> Vec<(Link<Any>, u32)> {
+pub(crate) fn ingredients(
+    recipe: &Recipe,
+    rank: u8,
+    chance: &mut dyn Chance,
+    catalog: &Catalog<'_>,
+) -> Vec<(Link<Any>, u32)> {
     let mut all: Vec<(Link<Any>, u32)> = Vec::new();
     let mut add = |ingredient: Link<Any>, count| match all.iter_mut().find(|(other, _)| *other == ingredient) {
         Some((_, sum)) => *sum = sum.wrapping_add(count),

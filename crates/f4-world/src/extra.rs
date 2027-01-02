@@ -5,7 +5,12 @@
 //! actor is doing, is in that part, in a table with the same keys.
 
 use f4_forms::{
-    Any, FormId, Link, keyword::LocationRefType, placed::PowerLink, world_location::WorldLocation, zone::EncounterZone,
+    Any, FormId, Link,
+    instance::Assembly,
+    keyword::LocationRefType,
+    placed::{PowerLink, Radio},
+    world_location::WorldLocation,
+    zone::EncounterZone,
 };
 use slotmap::{Key, SecondaryMap};
 
@@ -25,6 +30,10 @@ pub struct Extra {
     pub doors: SecondaryMap<ReferenceKey, Door>,
     /// Items that differ from others of their base.
     pub items: SecondaryMap<ReferenceKey, Item>,
+    /// What things with parts are made of.
+    pub assemblies: SecondaryMap<ReferenceKey, Assembly>,
+    /// How good loose parts are.
+    pub part_ranks: SecondaryMap<ReferenceKey, u32>,
     /// What things are for in the location that they are in.
     pub roles: SecondaryMap<ReferenceKey, Role>,
     /// What the map shows.
@@ -35,6 +44,12 @@ pub struct Extra {
     pub radii: SecondaryMap<ReferenceKey, f32>,
     /// What things in a settlement share power with.
     pub power_links: SecondaryMap<ReferenceKey, Vec<PowerLink>>,
+    /// What things send as radio stations.
+    pub stations: SecondaryMap<ReferenceKey, Radio>,
+    /// From which container items come that the game put into the world.
+    pub spawn_containers: SecondaryMap<ReferenceKey, Link<Any>>,
+    /// What says how it sounds where markers for sounds are.
+    pub acoustic_parents: SecondaryMap<ReferenceKey, Link<Any>>,
     /// Actors that differ from others with their base.
     pub actors: SecondaryMap<ActorKey, Actor>,
     /// Which references are linked to which.
@@ -84,11 +99,16 @@ impl Extra {
             locks,
             doors,
             items,
+            assemblies,
+            part_ranks,
             roles,
             map_markers,
             attached_to,
             radii,
             power_links,
+            stations,
+            spawn_containers,
+            acoustic_parents,
             actors,
             links,
             enabling,
@@ -97,11 +117,16 @@ impl Extra {
         locks.remove(key);
         doors.remove(key);
         items.remove(key);
+        assemblies.remove(key);
+        part_ranks.remove(key);
         roles.remove(key);
         map_markers.remove(key);
         attached_to.remove(key);
         radii.remove(key);
         power_links.remove(key);
+        stations.remove(key);
+        spawn_containers.remove(key);
+        acoustic_parents.remove(key);
         actors.remove(key.data().into());
         links.remove(key, id);
         enabling.remove(key, id);

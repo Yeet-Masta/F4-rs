@@ -6,6 +6,7 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 mod cards;
+mod held;
 mod lists;
 mod loaded;
 mod menus;
@@ -13,6 +14,7 @@ mod moves;
 mod player;
 mod quick;
 mod values;
+mod worn;
 
 /// An object of the game.
 type Address = usize;

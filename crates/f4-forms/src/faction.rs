@@ -1,6 +1,7 @@
 //! Groups of actors: whom they like, what they do about crimes and what they sell.
 
 pub mod extra;
+mod extra_ranks;
 
 use f4_formats::plugin::Tag;
 

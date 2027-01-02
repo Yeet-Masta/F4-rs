@@ -12,11 +12,12 @@
 #![forbid(unsafe_code)]
 
 mod angle;
-mod avoid;
+pub mod avoid;
 mod border;
 mod circle;
 mod curves;
 mod doors;
+pub mod follow;
 mod line;
 mod locate;
 mod map;
@@ -42,7 +43,8 @@ pub use self::{
     locate::{Closest, Reach},
     map::{Map, MapRoute, MapSearch, Stand},
     meshes::{BrokenMesh, EdgeAt, Location, MeshKey, Meshes, TriangleAt},
-    path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Request, Start, Stop},
+    path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Remark, Request, Severity, Start, Stop},
+    ray::Crossing,
     search::{Route, Search},
     spline::Spline,
     surroundings::{Gateway, Passage, Presence, Surroundings},

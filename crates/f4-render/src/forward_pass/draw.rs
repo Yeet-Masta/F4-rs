@@ -13,12 +13,13 @@ use super::{Kind, Technique, look};
 use crate::{
     Features, FrameBuffer, View,
     blend::BlendMode,
-    geometry_pass::{DEPTH_FORMAT, Slot},
+    depths::{DEPTH_FORMAT, NEARER_OR_SAME},
+    geometry_pass::Slot,
     layer::{Layer, bound, distance, near_lamps},
     light::{LIGHT_FORMAT, Lights},
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose},
     resources::{Resources, group},
-    shader::{BONES, Error, Program, Result, translate},
+    shader::{BONES, Error, Program, Result, translate_for_picture},
     surface::{Look, bone_matrices, vertex_material},
 };
 
@@ -126,7 +127,7 @@ impl<'a> ForwardPass<'a> {
         };
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
 
-        let tiled = sampler(&self.device, material.tiling);
+        let tiled = self.frame.sampler(&self.device, material.tiling);
         let is_own = |slot| material.textures.iter().any(|&(own, _)| place(own) == Some(slot));
         let sampler = |slot| if is_own(slot) { &tiled } else { &self.clamped };
         let textures = material.textures.iter().filter_map(|&(slot, texture)| Some((place(slot)?, texture)));
@@ -169,8 +170,9 @@ impl<'a> ForwardPass<'a> {
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
-        let compare = if mode.tests_depth { CompareFunction::LessEqual } else { CompareFunction::Always };
+        let translations =
+            vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
+        let compare = if mode.tests_depth { NEARER_OR_SAME } else { CompareFunction::Always };
         let state = PipelineState {
             layout,
             two_sided: mode.two_sided,

@@ -137,6 +137,26 @@ impl Source {
         })
     }
 
+    /// Something that stays where it is.
+    pub fn still(pose: Pose) -> Self {
+        Self::Pose { known: Known::new(pose), translation: None, rotation: None, scale: None }
+    }
+
+    /// A number that stays the same.
+    pub fn constant(number: f32) -> Self {
+        Self::Number { known: Known::new(Some(number)), track: None }
+    }
+
+    /// A color that stays the same.
+    pub fn tinted(color: Vec3) -> Self {
+        Self::Color { known: Known::new(Some(color)), track: None }
+    }
+
+    /// Something that stays on or off.
+    pub fn always(is_on: bool) -> Self {
+        Self::Switch { known: Known::new(Some(is_on)), switches: None }
+    }
+
     /// Where something is. Without a time, this is what the first keys say.
     pub fn pose(&mut self, time: Option<f32>) -> Option<Pose> {
         match self {

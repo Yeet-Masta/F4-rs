@@ -15,12 +15,14 @@ use super::{Blade, Pieces, Section};
 use crate::{
     Features, FrameBuffer, View,
     blend::BlendMode,
-    geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Material, Object, Stage as When, TARGET_FORMATS, Technique},
+    depths::{DECAL_BIAS, DEPTH_FORMAT, FROM_PLACE, NEARER_OR_SAME},
+    geometry_pass::{Material, Object, Stage as When, TARGET_FORMATS, Technique},
     layer::seen_bound,
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
-    resources::{Resources, buffer, group},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose},
+    resources::{Given, Group, Resources, buffer, group},
     shader::{
-        BONES, Binding, BindingKind, Component, Dimension, Error, Program, Result, Stage, Translation, translate,
+        BONES, Binding, BindingKind, Component, DEPTH_FROM_PLACE, Dimension, Error, Program, Result, Stage,
+        Translation, translate_for_picture,
     },
     surface::{Look, bone_matrices, pixel_geometry, vertex_geometry, vertex_material},
 };
@@ -290,11 +292,7 @@ impl<'a> Ends<'a> {
         let of_pixels = flesh_pixels(shader, technique, &look, (axes, mesh.end), view);
         let bind = self.binder(material, flesh, &layouts, &translations);
         let mut groups = vec![bind(0, of_corners)?, bind(1, vec![(group::GEOMETRY, of_pixels)])?];
-        groups.push(self.device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &self.corner_layout,
-            entries: &[BindGroupEntry { binding: 0, resource: mesh.corners.as_entire_binding() }],
-        }));
+        groups.push(self.frame.group(&self.device, &self.corner_layout, &[(0, Given::Buffer(&mesh.corners))]));
         let bound = seen_bound(&mesh.flesh, now);
         let drawing = Drawing { pipeline, groups };
         Ok(Object { depth: None, drawing, mesh: &mesh.flesh, patches: Vec::new(), stage: When::Solid, bound })
@@ -376,7 +374,7 @@ impl<'a> Ends<'a> {
 
     fn flesh_pipeline(&self, pixel: &Shader<'_>, two_sided: bool) -> Result<Pipeline> {
         let program = Program::read(pixel.code)?;
-        let translations = vec![flesh_shader(&program)?, translate(&program, 0)?];
+        let translations = vec![flesh_shader(&program)?, translate_for_picture(&program, 0, None)?];
         let device = &self.device;
         let module = |translation: &Translation| {
             let source = ShaderSource::Wgsl(translation.source.as_str().into());
@@ -435,7 +433,8 @@ impl<'a> Ends<'a> {
         two_sided: bool,
     ) -> Result<Pipeline> {
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let translations =
+            vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
         let targets = targets(&pixel, BlendMode::Standard.state(), ColorWrites::COLOR);
         let depth = depth(false, DECAL_BIAS);
         let state = PipelineState { layout, two_sided, targets: &targets, depth, depth_slot: None };
@@ -449,9 +448,9 @@ impl<'a> Ends<'a> {
         flesh: Flesh<'b>,
         layouts: &'b [BindGroupLayout],
         translations: &'b [Translation],
-    ) -> impl Fn(usize, Vec<(u32, Vec<f32>)>) -> Result<BindGroup> + 'b {
-        let own = sampler(&self.device, material.tiling);
-        let repeated = sampler(&self.device, Tiling { u: true, v: true });
+    ) -> impl Fn(usize, Vec<(u32, Vec<f32>)>) -> Result<Group> + 'b {
+        let own = self.frame.sampler(&self.device, material.tiling);
+        let repeated = self.frame.sampler(&self.device, Tiling { u: true, v: true });
         let of_surface = material.textures.iter().map(|&(slot, texture)| (slot.number(), texture));
         let of_flesh = FLESH_SLOTS.into_iter().zip([flesh.color, flesh.normal, flesh.shine]);
         let textures: Vec<_> = of_flesh.chain([(HEIGHT_SLOT, flesh.height)]).chain(of_surface).collect();
@@ -488,7 +487,7 @@ fn depth(is_written: bool, bias: DepthBiasState) -> DepthStencilState {
     DepthStencilState {
         format: DEPTH_FORMAT,
         depth_write_enabled: Some(is_written),
-        depth_compare: Some(CompareFunction::LessEqual),
+        depth_compare: Some(NEARER_OR_SAME),
         stencil: StencilState::default(),
         bias,
     }
@@ -538,12 +537,13 @@ fn flesh_shader(pixel: &Program) -> Result<Translation> {
     let bind = |slot, kind: BindingKind| Binding { number: kind.first() + slot, slot, kind };
     let (dimension, component) = (Dimension::D2, Component::Float);
     Ok(Translation {
-        source: format!("{fields}}}\n{SOURCE}{values}    return output;\n}}\n"),
+        source: format!("{fields}}}\n{SOURCE}{DEPTH_FROM_PLACE}{values}    return output;\n}}\n"),
         bindings: vec![
             bind(group::GEOMETRY, BindingKind::Constants(END)),
             bind(BONES[0], BindingKind::Constants(OF_BONES)),
             bind(BONES[1], BindingKind::Constants(OF_BONES)),
             bind(12, BindingKind::Constants(FRAME)),
+            bind(FROM_PLACE, BindingKind::Constants(1)),
             bind(HEIGHT_SLOT, BindingKind::Texture { dimension, component, is_depth: false }),
             bind(HEIGHT_SLOT, BindingKind::Sampler { compares: false }),
         ],

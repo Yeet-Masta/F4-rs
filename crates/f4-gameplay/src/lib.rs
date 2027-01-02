@@ -13,8 +13,10 @@ pub mod conditions;
 pub mod controls;
 pub mod crafting;
 pub mod crime;
+pub mod debris;
 pub mod dialogue;
 pub mod engine;
+pub mod extra;
 pub mod factions;
 pub mod furnishings;
 pub mod hacking;
@@ -30,5 +32,7 @@ pub mod scenes;
 pub mod scripts;
 pub mod settlement;
 pub mod statistics;
+pub mod talking;
+pub mod workbench;
 
 pub use engine::Engine;

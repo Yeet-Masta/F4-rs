@@ -5,21 +5,21 @@ address,status,rust_path,note
 0x14003b7f0,todo,,
 0x14003b8c0,todo,,
 0x14003b950,ported,f4_forms::instance::Buildable::lineage,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
-0x14003b9a0,todo,,
+0x14003b9a0,ported,f4_gameplay::workbench::changing::Particulars::change_parts,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x14003b9e0,todo,,
 0x14003ba30,todo,,
 0x14003ba90,todo,,
 0x14003bae0,dropped,,nothing in the executable refers to it
 0x14003bc90,todo,,
 0x14003bf70,ported,f4_forms::instance::Assembly::attach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
-0x14003c3b0,todo,,
+0x14003c3b0,ported,f4_forms::instance::Assembly::attach,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x14003c3f0,ported,f4_forms::instance::Assembly::detach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x14003c640,ported,f4_forms::instance::Assembly::remove_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x14003c840,todo,,
 0x14003c8f0,dropped,,nothing in the executable refers to it
 0x14003c970,todo,,
 0x14003ca20,todo,,
-0x14003ca50,todo,,
+0x14003ca50,ported,f4_world::assembly::References::attach_part,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x14003cd00,todo,,
 0x14003cdc0,ported,f4_forms::naming::name_of,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14003ce90,todo,,
@@ -27,8 +27,8 @@ address,status,rust_path,note
 0x14003d600,todo,,
 0x14003d770,todo,,
 0x14003d9b0,todo,,
-0x14003da00,ported,f4_gameplay::saved::inventory::saved_mods,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
-0x14003dba0,todo,,
+0x14003da00,ported,f4_world::saved::extra::saved_mods,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
+0x14003dba0,ported,f4_forms::naming::Assembly::name_for,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x14003dbe0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x14003dc10,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x14003dc40,dropped,,nothing in the executable refers to it
@@ -546,7 +546,7 @@ address,status,rust_path,note
 0x140089440,ported,f4_world::item::Item::rename,crates/f4-oracle/tests/extra_data.rs::items_have_the_same_names
 0x1400894f0,todo,,
 0x140089600,todo,,
-0x140089630,todo,,
+0x140089630,ported,f4_world::assembly::References::rank_loose_part,crates/f4-oracle/tests/workbench.rs::things_come_into_the_world_with_the_same_parts
 0x1400896f0,todo,,
 0x1400897f0,ported,f4_world::world::large::LargeReferences::hold,crates/f4-oracle/tests/worlds.rs::large_things_reach_as_far
 0x140089910,ported,f4_world::world::large::LargeReferences::let_go,crates/f4-oracle/tests/worlds.rs::large_things_reach_as_far
@@ -555,13 +555,13 @@ address,status,rust_path,note
 0x140089bc0,todo,,
 0x140089c70,todo,,
 0x140089d30,todo,,
-0x140089dc0,todo,,
+0x140089dc0,ported,f4_world::assembly::Item::name_after_parts,crates/f4-oracle/tests/workbench.rs::things_come_into_the_world_with_the_same_parts
 0x140089f10,todo,,
 0x140089f80,todo,,
 0x14008a080,todo,,
 0x14008a130,todo,,
 0x14008a180,ported,f4_forms::cell::Cell,
-0x14008a260,todo,,
+0x14008a260,ported,f4_world::assembly::Item::name_after_parts,crates/f4-oracle/tests/workbench.rs::things_come_into_the_world_with_the_same_parts
 0x14008a430,todo,,
 0x14008a4c0,todo,,
 0x14008a5e0,todo,,
@@ -740,7 +740,7 @@ address,status,rust_path,note
 0x140090390,ported,f4_forms::cell::Cell,
 0x140090470,todo,,
 0x1400904a0,todo,,
-0x1400905d0,todo,,
+0x1400905d0,dropped,,gives out a field
 0x140090600,ported,f4_forms::placed::Placed,
 0x1400906e0,todo,,
 0x140090710,ported,f4_forms::placed::Placed,
@@ -2265,7 +2265,7 @@ address,status,rust_path,note
 0x1400c1170,ported,f4_world::saved::extra::ChangedName::from,crates/f4-oracle/tests/save_load.rs::extra_data_changes_as_in_the_game
 0x1400c1310,todo,,
 0x1400c14f0,todo,,
-0x1400c1590,todo,,
+0x1400c1590,ported,f4_gameplay::inventory::stack::has_same_name,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1400c15b0,todo,,
 0x1400c1670,todo,,
 0x1400c16d0,todo,,

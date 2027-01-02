@@ -376,7 +376,7 @@ impl Inventory for Real<'_> {
             known: self.known,
             sought: self.sought,
             equipped: self.equipped,
-            ammo_damage: &|ammo: &Form<Ammo>| damage_of_ammo(ammo.id),
+            ammo_damage: &|ammo: &Form<Ammo>| damage_of_ammo(ammo.id, None),
             is_in_jail: self.is_in_jail,
             looks_same: &looks_same,
         };

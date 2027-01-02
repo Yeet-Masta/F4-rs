@@ -10,6 +10,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
+use f4_render::new_buffer;
 use wgpu::*;
 
 /// What runs the game's shaders.
@@ -60,16 +61,31 @@ impl Copied {
     pub fn new(device: &Device, commands: &mut CommandEncoder, image: &Texture) -> Self {
         let size = [image.width(), image.height()];
         let row = (size[0] * Picture::PIXEL).next_multiple_of(COPY_BYTES_PER_ROW_ALIGNMENT);
-        let buffer = device.create_buffer(&BufferDescriptor {
+        let descriptor = BufferDescriptor {
             label: None,
             size: u64::from(row * size[1]),
             usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
             mapped_at_creation: false,
-        });
-        let layout = TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: None };
-        let to = TexelCopyBufferInfo { buffer: &buffer, layout };
+        };
+        let new = Self { buffer: new_buffer(device, &descriptor), size, row, has_arrived: None };
+        new.copy(commands, image);
+        new
+    }
+
+    /// Does the same with the room of an image that was taken already.
+    pub fn again(self, device: &Device, commands: &mut CommandEncoder, image: &Texture) -> Self {
+        if self.size != [image.width(), image.height()] {
+            return Self::new(device, commands, image);
+        }
+        self.buffer.unmap();
+        self.copy(commands, image);
+        Self { has_arrived: None, ..self }
+    }
+
+    fn copy(&self, commands: &mut CommandEncoder, image: &Texture) {
+        let layout = TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(self.row), rows_per_image: None };
+        let to = TexelCopyBufferInfo { buffer: &self.buffer, layout };
         commands.copy_texture_to_buffer(image.as_image_copy(), to, image.size());
-        Self { buffer, size, row, has_arrived: None }
     }
 
     /// The picture, if it is there already. The commands have to be on the graphics card by now.

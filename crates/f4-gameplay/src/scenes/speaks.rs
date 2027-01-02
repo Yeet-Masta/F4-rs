@@ -3,7 +3,8 @@
 use f4_forms::{
     Link,
     answer::Answer,
-    scene::{Action, ActionKind, Conversation, Line},
+    dialogue::Topic,
+    scene::{Action, ActionKind, Conversation, Line, Scene},
 };
 
 use crate::dialogue::{Chooser, Circumstances, Labels, Occasion, Quests, Talk};
@@ -24,6 +25,22 @@ pub enum Choice {
 impl Choice {
     /// All choices, in the order of the records.
     pub const ALL: [Self; 4] = [Self::Yes, Self::No, Self::Neither, Self::Question];
+}
+
+/// Whether a scene has an action about a topic.
+pub fn speaks_about(scene: &Scene, topic: Link<Topic>) -> bool {
+    scene.actions.iter().flat_map(|action| lines(&action.kind)).any(|line| line.topic == Some(topic))
+}
+
+/// All that can be said in an action.
+fn lines(kind: &ActionKind) -> Vec<Line> {
+    match kind {
+        ActionKind::Speech(speech) => vec![speech.line],
+        ActionKind::Radio(radio) => vec![radio.line],
+        ActionKind::PlayerChoice { player, replies, .. } => [player.lines, *replies].concat(),
+        ActionKind::Replies(conversation) => conversation.lines.to_vec(),
+        ActionKind::Packages(_) | ActionKind::Timer(_) | ActionKind::StartScenes { .. } => Vec::new(),
+    }
 }
 
 /// What somebody says in an action.
@@ -84,6 +101,16 @@ impl Speaks {
 
         let asks_quests = action.flags & ASKS_QUESTS[choice as usize] != 0;
         Self { line: conversation.lines[choice as usize], asks_quests, repeats_rumors }
+    }
+
+    /// Whether all quests are asked for something on an occasion.
+    pub(super) fn asks_quests(&self) -> bool {
+        self.asks_quests
+    }
+
+    /// The topic, unless the occasion decides over that.
+    pub(super) fn topic(&self) -> Option<Link<Topic>> {
+        self.line.topic.filter(|_| !self.asks_quests)
     }
 
     /// Chooses the answer.

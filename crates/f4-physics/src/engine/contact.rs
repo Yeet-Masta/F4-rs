@@ -22,18 +22,17 @@ mod plate;
 pub mod solid;
 mod touch;
 
-use std::{mem, sync::Arc};
+use std::mem;
 
 pub use self::{
-    pieces::{PieceKey, Seams},
-    touch::{Contact, Plate, Point, PointMemory},
+    pieces::PieceKey,
+    touch::{Contact, Mark, Plate, Point, PointMemory},
 };
 
 use self::{
     pair::{Output, Pair},
     pieces::{Pieces, digits},
-    solid::Corners,
-    touch::Touch,
+    touch::{Surface, Touch},
 };
 use super::{
     Engine,
@@ -52,7 +51,7 @@ pub struct Contacts {
     /// Pairs of which both rest, in the same order.
     resting: Vec<Pair>,
     /// What touches in this step.
-    found: Vec<Found>,
+    pub(super) found: Vec<Found>,
     pieces: Pieces,
 }
 
@@ -87,18 +86,6 @@ pub struct Found {
 }
 
 impl Contacts {
-    /// Takes the corners of the sides of a [`Shape::Convex`] as its file has them, in the order of its sides. Without them,
-    /// they are found from the points, which mostly has the same result. It has to come before the shape touches something.
-    pub fn know_corners(&mut self, shape: &Arc<Shape>, corners: Vec<Corners>) {
-        self.pieces.know_corners(shape, corners);
-    }
-
-    /// Takes what the file of a [`Shape::Mesh`] says about its triangles. Without it, no triangle lies inside of a surface,
-    /// and those that belong together are found from their corners. It has to come before the shape touches something.
-    pub fn know_seams(&mut self, shape: &Arc<Shape>, seams: Seams) {
-        self.pieces.know_seams(shape, seams);
-    }
-
     /// Lets go of what was worked out for shapes that no body has any more.
     pub(super) fn clean(&mut self) {
         self.pieces.clean();
@@ -118,14 +105,18 @@ impl Contacts {
     /// Lets the next step know what the solver did at the points of a contact that was found in this step. `sticks` says
     /// that nothing slid there.
     pub fn remember(&mut self, found: &Found, points: &[PointMemory], sticks: bool) {
-        let (pair, first, second) = found.place;
-        let touch = self.pairs.get_mut(pair).and_then(|pair| pair.touch_mut(first, second));
-        if let Some(surface) = touch.and_then(|touch| touch.surface.as_mut()) {
+        if let Some(surface) = self.surface_mut(found) {
             for (known, new) in surface.points.iter_mut().zip(points) {
                 *known = *new;
             }
             surface.sticks = sticks;
         }
+    }
+
+    /// All that is remembered of a contact that was found in this step.
+    pub(super) fn surface_mut(&mut self, found: &Found) -> Option<&mut Surface> {
+        let (pair, first, second) = found.place;
+        self.pairs.get_mut(pair)?.touch_mut(first, second)?.surface.as_mut()
     }
 
     fn touch(&self, found: &Found) -> Option<&Touch> {

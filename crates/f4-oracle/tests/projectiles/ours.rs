@@ -4,7 +4,8 @@ use f4_core::{maths::Transform, random::Random};
 use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
 use f4_gameplay::projectile::{
     Charge, Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Person, Projectile, Rules, Shooter, Shot, State,
-    Struck, Surroundings, Target, contact::Material,
+    Struck, Surroundings, Target,
+    contact::{Material, Ricochet},
 };
 use f4_oracle::game::Game;
 use f4_physics::BodyKey;
@@ -43,6 +44,8 @@ pub struct Around {
     pub muzzle: Option<Muzzle>,
     /// Whether it is known where people stand.
     pub has_heights: bool,
+    /// What makes everybody throw shots back.
+    pub ricochet: Option<Ricochet>,
     /// How many percent of arrows a shield lets fall down.
     pub shield_chance: f32,
     pub water: Option<f32>,
@@ -75,6 +78,7 @@ impl Around {
             muzzle: None,
             player_chance: 100.0,
             has_heights: false,
+            ricochet: None,
             shield_chance: 0.0,
             water: None,
             ground: None,
@@ -181,7 +185,7 @@ impl Around {
                 is_weapon: wall.is_weapon,
                 limb: None,
                 shield_bounce: wall.is_shield.then_some(self.shield_chance),
-                ricochet: None,
+                ricochet: self.ricochet,
             }),
         };
         Contact {

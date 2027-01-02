@@ -27,6 +27,7 @@ use f4_forms::{
 use f4_gameplay::{
     inventory::{
         Inventory, Marks, Particulars, Stack,
+        stack::UniqueNumber,
         worth::{self, Carried, PriceRules, WeightRules},
     },
     magic::{Effect, Strength},
@@ -112,16 +113,15 @@ fn accuracy_of(id: FormId, bonus: u8) -> f32 {
     f32::from(bonus) * 0.3 + (id.0 % 13) as f32
 }
 
-/// Ammunition does damage by itself, if nobody says with which weapon.
-pub fn damage_of_ammo(ammo: FormId) -> f32 {
-    (ammo.0 % 23) as f32 * 0.5
+extern "win64" fn damage(weapon: &Instance, ammo: Address, health: f32) -> f32 {
+    // Ammunition can be without a weapon.
+    let own = if weapon.form == 0 { 0 } else { read(weapon.weapon(), 0x132) };
+    damage_of(id_of(weapon.form), own, id_of(ammo), health)
 }
 
-extern "win64" fn damage(weapon: &Instance, ammo: Address, health: f32) -> f32 {
-    if weapon.form == 0 {
-        return damage_of_ammo(id_of(ammo));
-    }
-    damage_of(id_of(weapon.form), read(weapon.weapon(), 0x132), id_of(ammo), health)
+/// How much damage ammunition does without a weapon.
+pub fn damage_of_ammo(ammo: FormId, health: Option<f32>) -> f32 {
+    damage_of(FormId(0), 0, ammo, health.unwrap_or(-1.0))
 }
 
 extern "win64" fn rate(form: Address, data: Address) -> f32 {
@@ -231,7 +231,7 @@ extern "win64" fn load(_: Address, object: Address, stack: Address, weight: f32,
 }
 
 /// What magic costs in these tests, as how strong it is is not part of them.
-fn magic_cost(id: FormId) -> f32 {
+pub fn magic_cost(id: FormId) -> f32 {
     (id.0 % 97) as f32 * 0.75
 }
 
@@ -661,6 +661,13 @@ fn make_particulars(game: &Game, particulars: &Particulars, form: Address) -> Ad
     if let Some(Owner { who: Who::Base(owner), is_no_crime }) = particulars.ownership.owner {
         let owner = form_of_number(owner.id.0);
         call!(game, 0x1_4008_6740, fn(Address, Address, bool), list, owner, is_no_crime);
+    }
+    if let Some(UniqueNumber { number, container }) = particulars.unique {
+        call!(game, 0x1_4009_7c70, fn(Address, u16, u32), list, number, container.0);
+    }
+    if let Some(origin) = particulars.origin {
+        // The numbers of references are those by which the game finds them here.
+        call!(game, 0x1_4008_7cd0, fn(Address, &u32), list, &origin.0);
     }
     if let Some(assembly) = &particulars.assembly {
         let extra = call!(game, 0x1_4004_2480, fn(Address) -> Address, zeros(0x28));

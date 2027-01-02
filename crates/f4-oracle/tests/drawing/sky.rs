@@ -152,15 +152,19 @@ fn suns_are_counted_where_nothing_hides_them() {
     let frame = FrameBuffer::new(&device);
     let view = view_from(&Transform { translation: CAMERA, ..Transform::IDENTITY });
     frame.set(&queue, &frame_of(view));
-    let sun = sky_pass::square(&device, HALF);
+    // The second one is closer than the wall, which hides it all the same.
+    let suns = [1.0, 0.125].map(|closer| (closer, sky_pass::square(&device, HALF * closer)));
     let mut pass = SkyPass::new(&device, &queue, &groups, &frame).unwrap();
-    for (up, expected) in [(80.0, 14 * 14), (0.0, 14 * 7), (-80.0, 0)] {
+    let places = [(80.0, 14 * 14), (0.0, 14 * 7), (-80.0, 0)];
+    for ((up, expected), (closer, sun)) in places.into_iter().flat_map(|place| suns.iter().map(move |sun| (place, sun)))
+    {
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         let (targets, _) = draw_wall((&device, &queue), &groups, &frame, &view, &mut commands);
         let place = facing(&view, 0.0, up);
-        let image = pass.draw_visible_sun(&mut commands, &sun, &place, &view, &targets.depth).unwrap();
+        let place = Transform { translation: place.translation * *closer, ..place };
+        let image = pass.draw_visible_sun(&mut commands, sun, &place, &view, &targets.depth).unwrap();
         let [image] = pixels(&device, &queue, commands, [&image]);
         let count = |color: u8| image.iter().filter(|[red, green, blue, _]| [red, green, blue] == [&color; 3]).count();
-        assert_eq!([count(0), count(255)], [expected, SIZE * SIZE - expected], "at {up}");
+        assert_eq!([count(0), count(255)], [expected, SIZE * SIZE - expected], "at {up}, {closer}");
     }
 }

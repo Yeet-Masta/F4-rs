@@ -2,16 +2,16 @@
 
 use std::collections::HashMap;
 
-use f4_forms::{
-    FormId, Link,
-    instance::{Assembly, Attached},
-};
+use f4_forms::{FormId, Link};
 use f4_save::{
     Extra, LongList, SavedPlugins,
     extra::{self, Interactions},
     inventory,
 };
-use f4_world::{Scale, saved::Order};
+use f4_world::{
+    Scale,
+    saved::{Order, assembly, saved_mods},
+};
 
 use crate::inventory::{Inventory, Marks, Particulars, Stack, stack::QuestAlias, stack::UniqueNumber};
 
@@ -31,9 +31,6 @@ struct SavedStack {
     /// What the stack was like, if the save had something about it that is not known here.
     was: Option<Particulars>,
 }
-
-/// What a template of parts has that is none.
-const NO_TEMPLATE: u16 = u16::MAX;
 
 impl SavedInventory {
     /// Makes an inventory out of a save.
@@ -142,29 +139,6 @@ impl Particulars {
         all.extend(others.into_iter().flatten());
         all
     }
-}
-
-fn assembly(saved: &extra::Mods) -> Assembly {
-    // A part whose plugin is gone is gone too.
-    let part = |saved: &extra::Mod| {
-        let &extra::Mod { ref form, place, rank, is_disabled } = saved;
-        Some(Attached { part: form.link()?, index: place, rank, is_disabled })
-    };
-    Assembly {
-        template: Some(saved.combination).filter(|&template| template != NO_TEMPLATE),
-        parts: saved.mods.0.iter().filter_map(part).collect(),
-    }
-}
-
-fn saved_mods(assembly: &Assembly) -> Extra {
-    let part = |attached: &Attached| {
-        let Attached { part, index, rank, is_disabled } = *attached;
-        extra::Mod { form: part.id, place: index, rank, is_disabled }
-    };
-    Extra::Mods(extra::Mods {
-        combination: assembly.template.unwrap_or(NO_TEMPLATE),
-        mods: LongList(assembly.parts.iter().map(part).collect()),
-    })
 }
 
 fn alias(saved: &extra::Alias) -> Option<QuestAlias> {

@@ -15,16 +15,18 @@ use half::f16;
 use wgpu::*;
 
 use crate::{
+    FrameBuffer,
+    depths::{DECAL_BIAS, DECAL_LEAD},
     grass::{self, Patch},
-    resources::buffer,
+    resources::{Group, Stretch, buffer},
     shader::{Error, Program, Result, Signature, Stage, SystemValue, Translation},
 };
 
 /// Triangles on the graphics card. A clone is the same ones.
 #[derive(Clone)]
 pub struct Mesh {
-    vertices: Buffer,
-    indices: Buffer,
+    vertices: Stretch,
+    indices: Stretch,
     index_count: u32,
     pub(crate) layout: VertexLayout,
     /// The sphere around it.
@@ -50,13 +52,26 @@ impl Mesh {
     ) -> Self {
         let (indices, index_count) = indices(device, triangles);
         Self {
-            vertices: buffer(device, corners, BufferUsages::VERTEX),
+            vertices: buffer(device, corners, BufferUsages::VERTEX).into(),
             indices,
             index_count,
             layout,
             bound,
             bone_bounds: Box::default(),
         }
+    }
+
+    /// The same as [`from_corners`](Self::from_corners) for triangles that are others in each picture.
+    pub(crate) fn for_picture(
+        (device, frame): (&Device, &FrameBuffer),
+        corners: &[u8],
+        triangles: &[[u16; 3]],
+        layout: VertexLayout,
+        bound: Sphere,
+    ) -> Self {
+        let (indices, index_count) = index_bytes(triangles);
+        let [vertices, indices] = [corners, &indices].map(|bytes| frame.stretch(device, bytes));
+        Self { vertices, indices, index_count, layout, bound, bone_bounds: Box::default() }
     }
 
     /// Lets it know what each of its bones moves. Without that, a mesh with bones can be anywhere.
@@ -82,10 +97,14 @@ impl Mesh {
 }
 
 /// The corners of triangles on the graphics card, and how many there are.
-fn indices(device: &Device, triangles: &[[u16; 3]]) -> (Buffer, u32) {
+fn indices(device: &Device, triangles: &[[u16; 3]]) -> (Stretch, u32) {
+    let (bytes, count) = index_bytes(triangles);
+    (buffer(device, &bytes, BufferUsages::INDEX).into(), count)
+}
+
+fn index_bytes(triangles: &[[u16; 3]]) -> (Vec<u8>, u32) {
     let indices = triangles.as_flattened();
-    let bytes: Vec<u8> = indices.iter().flat_map(|index| index.to_ne_bytes()).collect();
-    (buffer(device, &bytes, BufferUsages::INDEX), indices.len() as u32)
+    (indices.iter().flat_map(|index| index.to_ne_bytes()).collect(), indices.len() as u32)
 }
 
 /// Where an object is.
@@ -107,7 +126,7 @@ impl<'a> From<&'a Transform> for Pose<'a> {
 #[derive(Clone)]
 pub(crate) struct Drawing {
     pub pipeline: RenderPipeline,
-    pub groups: Vec<BindGroup>,
+    pub groups: Vec<Group>,
 }
 
 impl Drawing {
@@ -128,10 +147,10 @@ impl Drawing {
     fn begin(&self, pass: &mut RenderPass<'_>, mesh: &Mesh) {
         pass.set_pipeline(&self.pipeline);
         for (number, group) in self.groups.iter().enumerate() {
-            pass.set_bind_group(number as u32, group, &[]);
+            pass.set_bind_group(number as u32, group.ready(), &[]);
         }
-        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-        pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint16);
+        pass.set_vertex_buffer(0, mesh.vertices.slice());
+        pass.set_index_buffer(mesh.indices.slice(), IndexFormat::Uint16);
     }
 }
 
@@ -230,13 +249,18 @@ impl Pipeline {
         });
         let buffers: Vec<_> = [Some(of_corners), of_plants].into_iter().flatten().map(Some).collect();
         let targets: Vec<_> = state.targets.iter().cloned().map(Some).collect();
+        let is_on_surface = state.depth.bias == DECAL_BIAS;
+        let lead = [("lead", f64::from(DECAL_LEAD))];
         let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
             label: None,
             layout: Some(&pipeline_layout),
             vertex: VertexState {
                 module: &modules[0],
                 entry_point: None,
-                compilation_options: PipelineCompilationOptions::default(),
+                compilation_options: PipelineCompilationOptions {
+                    constants: if is_on_surface { &lead } else { &[] },
+                    ..PipelineCompilationOptions::default()
+                },
                 buffers: &buffers,
             },
             fragment: modules.get(1).map(|module| FragmentState {
@@ -260,7 +284,7 @@ impl Pipeline {
 }
 
 /// Reads textures as a material wants it.
-pub(crate) fn sampler(device: &Device, tiling: Tiling) -> Sampler {
+pub(crate) fn new_sampler(device: &Device, tiling: Tiling) -> Sampler {
     let mode = |repeats| if repeats { AddressMode::Repeat } else { AddressMode::ClampToEdge };
     device.create_sampler(&SamplerDescriptor {
         address_mode_u: mode(tiling.u),

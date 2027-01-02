@@ -1,8 +1,10 @@
 //! The light outside, and the sky it comes from.
 
 mod clouds;
+mod emittance;
 mod exposure;
 mod look;
+mod models;
 mod moon;
 mod objects;
 mod rays;
@@ -21,8 +23,10 @@ use f4_render::{
 use glam::{Mat3, Vec2, Vec3};
 
 pub use clouds::{Drift, textures as cloud_textures};
+pub use emittance::{LightSource, LitFromOutside, RegionWeathers};
 pub use exposure::Exposure;
 pub use look::ColorTable;
+pub use models::SkyModels;
 pub use moon::{Moon, MoonKind, MoonSettings, Phase};
 pub use objects::{Aurora, AuroraSettings, ObjectSettings};
 pub use rays::Rays;

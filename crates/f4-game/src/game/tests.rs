@@ -467,8 +467,12 @@ fn the_ground_of_cells_carries_the_player_until_they_fly() {
     assert_eq!(STANDING + 300.0 - play.seen.viewpoint.place.z, way);
     (0..20).for_each(|_| play.frame(&[]));
     assert!((play.seen.viewpoint.place.z - STANDING).abs() < 0.1, "{}", play.seen.viewpoint.place);
-    // Running as far as the cells of the beginning do not reach any more.
-    (0..60).for_each(|_| play.frame(&[W, LEFT_SHIFT]));
+    // Running as far as the cells of the beginning do not reach any more. Another thread reads their ground, and frames
+    // take nearly no time here.
+    (0..60).for_each(|_| {
+        play.game.solids.wait();
+        play.frame(&[W, LEFT_SHIFT]);
+    });
     let place = play.seen.viewpoint.place;
     assert!(place.x > 20_000.0 && (place.z - STANDING).abs() < 0.1, "{place}");
     play.frame(&[G]);
@@ -483,7 +487,11 @@ fn the_ground_of_cells_carries_the_player_until_they_fly() {
         play.game.solids.world.bodies_in(all, Sought { layers: Some(u64::MAX), ..Sought::default() }, &mut bodies);
         bodies.len()
     };
-    (0..60).for_each(|_| play.frame(&[]));
+    // Each frame can ask for more.
+    (0..60).for_each(|_| {
+        play.game.solids.wait();
+        play.frame(&[]);
+    });
     assert_eq!(bodies(&play), 25 * 4);
     play.game.go_to(Place::Room(Link::new(FormId(ROOM))), Viewpoint::default());
     assert_eq!(bodies(&play), 0);

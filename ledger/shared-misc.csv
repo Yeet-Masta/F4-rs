@@ -1473,7 +1473,7 @@ address,status,rust_path,note
 0x1401a6ca0,todo,,
 0x1401a6cd0,todo,,
 0x1401a6d20,todo,,
-0x1401a6dc0,todo,,
+0x1401a6dc0,ported,f4_gameplay::inventory::stack::Particulars,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x1401a6e50,todo,,
 0x1401a6e90,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a6fd0,ported,f4_gameplay::inventory::Inventory::put_on,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
@@ -1501,10 +1501,10 @@ address,status,rust_path,note
 0x1401a80b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8110,ported,f4_gameplay::inventory::Inventory::take_all_off,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1401a8130,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401a8160,todo,,
+0x1401a8160,ported,f4_gameplay::workbench::Workbench::repair,crates/f4-oracle/tests/workbench.rs::damaged_things_are_repaired_the_same
 0x1401a8180,ported,f4_gameplay::inventory::Inventory::remove,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401a81b0,todo,,
-0x1401a8280,todo,,
+0x1401a81b0,ported,f4_gameplay::workbench::Inventory::rename,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
+0x1401a8280,ported,f4_gameplay::workbench::changing::Particulars::change_parts,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1401a84b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8580,ported,f4_gameplay::inventory::stack::take_out,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8630,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
@@ -1537,8 +1537,8 @@ address,status,rust_path,note
 0x1401a9670,dropped,,nothing in the executable refers to it
 0x1401a96e0,todo,,
 0x1401a97b0,dropped,,nothing in the executable refers to it
-0x1401a9830,todo,,
-0x1401a9890,todo,,
+0x1401a9830,ported,f4_gameplay::inventory::extra::Held::plain_price,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
+0x1401a9890,ported,f4_gameplay::inventory::extra::Held::plain_weight,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x1401a9940,dropped,,nothing in the executable refers to it
 0x1401a99a0,dropped,,nothing in the executable refers to it
 0x1401a9a00,dropped,,nothing in the executable refers to it
@@ -1549,7 +1549,7 @@ address,status,rust_path,note
 0x1401a9f30,dropped,,nothing in the executable refers to it
 0x1401a9f70,dropped,,nothing in the executable refers to it
 0x1401aa030,dropped,,nothing in the executable refers to it
-0x1401aa0b0,todo,,
+0x1401aa0b0,ported,f4_gameplay::inventory::extra::Held::worn_stack,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x1401aa170,dropped,,nothing in the executable refers to it
 0x1401aa1a0,dropped,,nothing in the executable refers to it
 0x1401aa210,dropped,,nothing in the executable refers to it
@@ -1612,8 +1612,8 @@ address,status,rust_path,note
 0x1401ac610,todo,,
 0x1401ac6c0,ported,f4_gameplay::inventory::Inventory::poison,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401ac760,ported,f4_gameplay::inventory::Inventory::enchant,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401ac7f0,todo,,
-0x1401ac880,todo,,
+0x1401ac7f0,ported,f4_gameplay::inventory::Inventory::change_one,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x1401ac880,ported,f4_gameplay::workbench::changing::Inventory::find_unique,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1401ac960,ported,f4_gameplay::inventory::worth::Inventory::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x1401ac9e0,todo,,
 0x1401aca10,todo,,
@@ -2317,21 +2317,21 @@ address,status,rust_path,note
 0x1401cc270,dropped,,nothing in the executable refers to it
 0x1401cc2e0,generated,,
 0x1401cc430,generated,,
-0x1401cc590,todo,,
-0x1401cc5b0,todo,,
+0x1401cc590,generated,,
+0x1401cc5b0,generated,,
 0x1401cc650,todo,,
 0x1401cc6c0,todo,,
 0x1401cc6f0,todo,,
-0x1401cc790,todo,,
-0x1401cc8c0,todo,,
+0x1401cc790,ported,f4_scene::particles::magic::BodyParticles::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401cc8c0,ported,f4_scene::particles::magic::BodyParticles::take_places,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
 0x1401cc960,todo,,
-0x1401cca40,todo,,
-0x1401cca70,todo,,
+0x1401cca40,ported,f4_scene::particles::magic::BodyParticles::stop,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401cca70,generated,,
 0x1401cca80,dropped,,nothing in the executable refers to it
-0x1401ccab0,todo,,
-0x1401ccbb0,todo,,
-0x1401ccd50,todo,,
-0x1401ccf30,todo,,
+0x1401ccab0,ported,f4_scene::particles::body::corners,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccbb0,ported,f4_scene::particles::body::Body::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccd50,ported,f4_scene::particles::magic::BodyParticles::new,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
+0x1401ccf30,dropped,,nothing is added to shapes here that would have to be taken away when an effect ends
 0x1401cd0b0,dropped,,nothing in the executable refers to it
 0x1401cd0f0,dropped,,only functions and tables that nothing uses refer to it
 0x1401cd150,dropped,,nothing in the executable refers to it
@@ -2346,11 +2346,11 @@ address,status,rust_path,note
 0x1401cd540,todo,,
 0x1401cd600,todo,,
 0x1401cd760,merged,,0x140173200
-0x1401cd830,todo,,
+0x1401cd830,ported,f4_scene::particles::magic::BodyParticles::stop,crates/f4-oracle/tests/particle_forces/body.rs::particles_come_from_skins_as_in_the_game
 0x1401cd900,merged,,0x140173200
 0x1401cd9d0,dropped,,nothing in the executable refers to it
 0x1401cd9f0,dropped,,nothing in the executable refers to it
-0x1401cdab0,todo,,
+0x1401cdab0,generated,,
 0x1401cdb20,dropped,,nothing in the executable refers to it
 0x1401cdb60,generated,,
 0x1401cdc10,dropped,,only functions and tables that nothing uses refer to it
@@ -2797,7 +2797,7 @@ address,status,rust_path,note
 0x1401def90,dropped,,"only the app on a phone, which is left out"
 0x1401df080,dropped,,nothing that the game calls leads to it
 0x1401df130,merged,,0x1401df080
-0x1401df1e0,ported,f4_scene::local_map::Camera::squares,"untested: goes through what is loaded of them, which the caller does"
+0x1401df1e0,ported,f4_world::cells::extra::Nearby::attached,crates/f4-oracle/tests/plugin_world/cells.rs::cells_are_walked_through_the_same
 0x1401df270,merged,,0x1401df1e0
 0x1401df300,merged,,0x14001df00
 0x1401df380,dropped,,nothing in the executable refers to it
@@ -3158,7 +3158,7 @@ address,status,rust_path,note
 0x1401ed3e0,generated,,
 0x1401ed3f0,dropped,,nothing in the executable refers to it
 0x1401ed400,dropped,,nothing in the executable refers to it
-0x1401ed410,todo,,
+0x1401ed410,generated,,
 0x1401ed420,dropped,,nothing in the executable refers to it
 0x1401ed430,dropped,,nothing in the executable refers to it
 0x1401ed450,dropped,,nothing in the executable refers to it
@@ -3282,8 +3282,8 @@ address,status,rust_path,note
 0x1401f54f0,todo,,
 0x1401f5540,ported,f4_gameplay::settlement::building::scrap,crates/f4-oracle/tests/settlements/building.rs::scrap_is_the_same
 0x1401f5610,todo,,
-0x1401f56c0,todo,,
-0x1401f5770,todo,,
+0x1401f56c0,ported,f4_world::cells::extra::Cells::in_attached,crates/f4-oracle/tests/plugin_world/cells.rs::cells_are_walked_through_the_same
+0x1401f5770,ported,f4_world::places::extra::Settlement::take_in,crates/f4-oracle/tests/plugin_world/cells.rs::settlements_get_the_same_things
 0x1401f5800,todo,,
 0x1401f5820,todo,,
 0x1401f5860,todo,,

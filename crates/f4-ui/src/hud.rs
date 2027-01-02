@@ -8,18 +8,27 @@
 //! [modes]: modes
 //! [values]: values
 
+pub mod ammo;
 pub mod colors;
 pub mod compass;
 pub mod crosshair;
+pub mod effects;
+pub mod facts;
+pub mod healing;
 pub mod indicators;
 pub mod markers;
 pub mod message;
+pub mod messages;
 pub mod meter;
+pub mod meters;
 pub mod modes;
+pub mod notifications;
 pub mod panel;
 pub mod power_armor;
 pub mod quick_container;
+pub mod radiation;
 pub mod rollover;
+pub mod subtitles;
 pub mod values;
 pub mod widgets;
 
@@ -29,15 +38,16 @@ use f4_core::name::Name;
 use f4_world::{Message, MessageKind, Payload};
 
 use self::{
+    compass::Compass,
     message::Order,
-    modes::{Mode, Part},
+    modes::{Mode, Part, shows_cockpit},
     panel::{Fading, Moment, Panel},
     power_armor::Cockpit,
     values::{Fact, Knows, Watch},
 };
 use crate::{
     buttons,
-    menu::{Depth, Features, Menu, MenuKind, Reach, Reaction, Surface},
+    menu::{Depth, Features, Menu, MenuKind, Menus, Reach, Reaction, Surface},
     movie::{Calls, Movie, Value},
     names::{GameMenu, Named, Word, named},
     objects::{
@@ -153,7 +163,7 @@ pub struct Settings {
 /// What the HUD asks about the player when it opens.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Player {
-    /// Whether they can walk. Later changes come as [orders](Order::for_change).
+    /// Whether they can walk. Later changes come as [orders](message::for_change).
     pub can_move: bool,
     /// Whether they are in power armor.
     pub wears_power_armor: bool,
@@ -181,6 +191,11 @@ pub trait Host: Surroundings + buttons::Host + power_armor::Host {
     /// Whoever finds out what the player looks at has to look again at each news here.
     fn modes(&mut self) -> &mut Fact<Vec<Mode>>;
 
+    /// Whether the player sees the cockpit of power armor: they wear it, and no mode hides it.
+    fn sees_cockpit(&mut self) -> bool {
+        self.wears_power_armor() && self.modes().get().is_some_and(|modes| shows_cockpit(modes))
+    }
+
     /// A text with the picture of the button for an action, as the movie shows it: see
     /// [`Input::label`](f4_platform::input::Input::label).
     fn button_text(&self, action: Name) -> String;
@@ -204,6 +219,11 @@ pub trait Widget<E> {
         panel.paint(movie, colors);
     }
 
+    /// The player does something else, of which the last mode counts.
+    fn set_modes(&mut self, modes: &[Mode], scene: &mut Scene<'_, '_, E>) {
+        self.panel().set_modes(scene.reach.movie, modes, &scene.now);
+    }
+
     /// Shows what is new, and [fades](Panel::update).
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
         self.panel().update(scene.reach.movie, &scene.now);
@@ -215,7 +235,7 @@ pub trait Widget<E> {
     }
 
     /// Takes the call of a function that it gave to the movie by the name of [`Place::function`].
-    fn call(&mut self, _function: &str, _scene: &mut Scene<'_, '_, E>) {}
+    fn call(&mut self, _function: &str, _arguments: &[Value], _scene: &mut Scene<'_, '_, E>) {}
 }
 
 /// Makes a part from what it is in the movie.
@@ -287,8 +307,8 @@ pub struct Hud<E> {
     makers: Vec<(Place, Make<E>)>,
     /// The parts that the movie has. While they work, this is empty.
     widgets: Vec<(Place, Box<dyn Widget<E>>)>,
-    /// Functions of parts that the movie called while the parts were working.
-    late: Vec<String>,
+    /// Functions of parts that the movie called while the parts were working, with their arguments.
+    late: Vec<(String, Vec<Value>)>,
     cockpit: Cockpit,
     modes: Vec<Mode>,
     colors: GameColors,
@@ -299,6 +319,29 @@ impl<E> fmt::Debug for Hud<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Hud").field("state", &self.state).field("modes", &self.modes).finish_non_exhaustive()
     }
+}
+
+/// All parts of the HUD that are here, in no order.
+///
+/// Those for [`Place::Rollover`] and [`Place::QuickContainer`] are not made yet.
+pub fn parts<E: facts::Host>() -> Vec<(Place, Make<E>)> {
+    let mut parts: Vec<(Place, Make<E>)> = Vec::new();
+    parts.extend(widgets::parts());
+    parts.extend(meters::parts());
+    parts.extend(radiation::parts());
+    parts.extend(ammo::parts());
+    parts.extend(effects::parts());
+    parts.extend(notifications::parts());
+    parts.extend(compass::parts());
+    parts.extend(crosshair::parts());
+    parts
+}
+
+/// Adds the HUD with all its parts, and the compass in the cockpit of power armor.
+pub fn add_to<E: facts::Host + 'static>(menus: &mut Menus<E>) {
+    menus.add(GameMenu::Hud.name(), kind(parts()));
+    let compass: Make<E> = |scene, clip| Box::new(Compass::in_cockpit(scene, clip));
+    menus.add(GameMenu::PowerArmorHud.name(), power_armor::kind(compass));
 }
 
 /// The menu `HUDMenu`, with these parts.
@@ -363,17 +406,17 @@ impl<E: Host> Hud<E> {
             }
         }
         self.widgets = widgets;
-        for function in mem::take(&mut self.late) {
-            self.call_widget(&function, reach);
+        for (function, arguments) in mem::take(&mut self.late) {
+            self.call_widget(&function, &arguments, reach);
         }
     }
 
-    fn call_widget(&mut self, function: &str, reach: &mut Reach<'_, E>) {
+    fn call_widget(&mut self, function: &str, arguments: &[Value], reach: &mut Reach<'_, E>) {
         let Some((place, name)) = function.split_once(':') else { return };
         self.each(reach, |other, widget, scene| {
             let is_meant = other.text() == place;
             if is_meant {
-                widget.call(name, scene);
+                widget.call(name, arguments, scene);
             }
             is_meant
         });
@@ -402,7 +445,7 @@ impl<E: Host> Hud<E> {
     fn tell_modes(&mut self, reach: &mut Reach<'_, E>) {
         let modes = self.modes.clone();
         self.each(reach, |_, widget, scene| {
-            widget.panel().set_modes(scene.reach.movie, &modes, &scene.now);
+            widget.set_modes(&modes, scene);
             false
         });
         reach.engine.modes().tell(modes);
@@ -410,7 +453,9 @@ impl<E: Host> Hud<E> {
 
     fn take(&mut self, order: &Order, reach: &mut Reach<'_, E>) {
         if let Order::SetMode { mode, is_on } = *order {
-            self.set_mode(mode, is_on, reach);
+            if let Some(mode) = Mode::find(mode) {
+                self.set_mode(mode, is_on, reach);
+            }
         } else {
             self.each(reach, |_, widget, scene| widget.take(order, scene));
         }
@@ -423,8 +468,8 @@ impl<E: Host> Menu<E> for Hud<E> {
             (BUTTON, [action]) => return Value::Text(reach.engine.button_text(Name::new(&action.text())).into()),
             (SOUND, [Value::Text(sound)]) => buttons::Host::play_sound(reach.engine, Name::new(sound)),
             (BUTTON | SOUND, _) => {}
-            _ if self.widgets.is_empty() => self.late.push(function.to_owned()),
-            _ => self.call_widget(function, reach),
+            _ if self.widgets.is_empty() => self.late.push((function.to_owned(), arguments.to_vec())),
+            _ => self.call_widget(function, arguments, reach),
         }
         Value::Undefined
     }
@@ -449,8 +494,8 @@ impl<E: Host> Menu<E> for Hud<E> {
                 Reaction::Handled
             }
             (MessageKind::Update, _) => {
-                if let Some(order) = Order::of(message) {
-                    self.take(&order, reach);
+                if let Payload::Hud(order) = &message.payload {
+                    self.take(order, reach);
                 }
                 Reaction::PassOn
             }

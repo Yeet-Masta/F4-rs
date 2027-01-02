@@ -83,80 +83,80 @@ address,status,rust_path,note
 0x1414d8240,dropped,,nothing in the executable refers to it
 0x1414d82d0,dropped,,nothing in the executable refers to it
 0x1414d8390,dropped,,nothing in the executable refers to it
-0x1414ff350,todo,,
-0x1414ff3b0,todo,,
-0x1414ff3c0,todo,,
-0x1414ff420,todo,,
+0x1414ff350,dropped,,fills in the description of a class when the game starts; f4_formats::hkx::Class is a constant
+0x1414ff3b0,ported,f4_formats::hkx::object::Object::class_name,crates/f4-oracle/tests/hkx.rs::members_are_found_as_in_the_game
+0x1414ff3c0,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
+0x1414ff420,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
 0x1414ff430,todo,,
 0x1414ff440,dropped,,only functions that nothing reaches refer to it
-0x1414ff470,todo,,
-0x1414ff500,todo,,
+0x1414ff470,ported,f4_formats::hkx::class::Class::is_a,crates/f4-oracle/tests/hkx.rs::classes_are_found_as_in_the_game
+0x1414ff500,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
 0x1414ff530,dropped,,nothing in the executable refers to it
-0x1414ff540,todo,,
+0x1414ff540,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
 0x1414ff550,dropped,,nothing in the executable refers to it
 0x1414ff5c0,dropped,,nothing in the executable refers to it
 0x1414ff640,dropped,,nothing in the executable refers to it
 0x1414ff670,dropped,,nothing in the executable refers to it
 0x1414ff690,dropped,,nothing in the executable refers to it
 0x1414ff710,dropped,,nothing in the executable refers to it
-0x1414ff720,todo,,
-0x1414ff790,todo,,
-0x1414ff7a0,todo,,
-0x1414ff820,todo,,
+0x1414ff720,ported,f4_formats::hkx::object::Object::members,crates/f4-oracle/tests/hkx.rs::members_are_found_as_in_the_game
+0x1414ff790,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1414ff7a0,ported,f4_formats::hkx::object::Object::get,crates/f4-oracle/tests/hkx.rs::members_are_found_as_in_the_game
+0x1414ff820,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1414ff8a0,dropped,,nothing in the executable refers to it
-0x1414ff920,todo,,
-0x1414ff950,todo,,
+0x1414ff920,ported,f4_formats::hkx::object::Object::members,crates/f4-oracle/tests/hkx.rs::members_are_found_as_in_the_game
+0x1414ff950,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
 0x1414ff970,dropped,,nothing in the executable refers to it
-0x1414ff9f0,todo,,
-0x1414ffa70,todo,,
-0x1414ffa80,todo,,
-0x1414ffa90,todo,,
-0x1414ffaa0,todo,,
+0x1414ff9f0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1414ffa70,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
+0x1414ffa80,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
+0x1414ffa90,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1414ffaa0,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
 0x1414ffaf0,dropped,,nothing in the executable refers to it
 0x1414ffb30,todo,,
-0x1414ffb60,todo,,
-0x1414ffbd0,todo,,
+0x1414ffb60,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1414ffbd0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1414ffc20,dropped,,nothing in the executable refers to it
 0x1414ffcd0,dropped,,only functions that nothing reaches refer to it
-0x1414ffdb0,todo,,
+0x1414ffdb0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1414ffdf0,dropped,,only functions that nothing reaches refer to it
-0x1414fff60,todo,,
-0x1414fffe0,todo,,
-0x1414ffff0,todo,,
-0x141500280,todo,,
-0x1415002a0,todo,,
+0x1414fff60,dropped,,works out the checksum of a description; f4_formats::hkx::Class::signature has it
+0x1414fffe0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1414ffff0,dropped,,works out the checksum of a description; f4_formats::hkx::Class::signature has it
+0x141500280,dropped,,"finds an attribute of a class or member: what runs after loading, which only sets tables of functions, and which bindings of graphs go out, which f4_animation::graph knows"
+0x1415002a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1415002b0,dropped,,nothing in the executable refers to it
-0x1415002c0,todo,,
+0x1415002c0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1415003e0,dropped,,nothing in the executable refers to it
 0x141500450,generated,,
 0x1415004b0,generated,,
-0x1415005a0,todo,,
-0x141500670,todo,,
+0x1415005a0,dropped,,"finds an attribute of a class or member: what runs after loading, which only sets tables of functions, and which bindings of graphs go out, which f4_animation::graph knows"
+0x141500670,dropped,,works out the checksum of a description; f4_formats::hkx::Class::signature has it
 0x141500680,dropped,,nothing in the executable refers to it
 0x141500690,dropped,,nothing in the executable refers to it
 0x1415006a0,dropped,,nothing in the executable refers to it
-0x141500710,todo,,
-0x1415007d0,todo,,
-0x1415007f0,todo,,
-0x141500810,todo,,
+0x141500710,dropped,,works out the checksum of a description; f4_formats::hkx::Class::signature has it
+0x1415007d0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1415007f0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141500810,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
 0x141500bd0,dropped,,nothing in the executable refers to it
 0x141500c30,dropped,,nothing in the executable refers to it
-0x141500d60,todo,,
+0x141500d60,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
 0x1415010d0,dropped,,nothing in the executable refers to it
-0x141501130,todo,,
-0x141501190,todo,,
+0x141501130,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x141501190,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1415013f0,todo,,
-0x1415016b0,todo,,
+0x1415016b0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x141501740,dropped,,only functions that nothing reaches refer to it
 0x141501800,dropped,,nothing in the executable refers to it
-0x141501850,todo,,
+0x141501850,ported,f4_formats::hkx::Header::read,crates/f4-formats/src/hkx.rs::other_files_are_errors
 0x141501d40,dropped,,only functions that nothing reaches refer to it
 0x141501ea0,todo,,
 0x141501fb0,todo,,
 0x1415021b0,todo,,
 0x141502390,todo,,
-0x141502580,todo,,
-0x141502a60,todo,,
+0x141502580,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x141502a60,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
 0x141502d70,dropped,,only functions that nothing reaches refer to it
 0x141502dc0,dropped,,nothing in the executable refers to it
 0x141502f00,dropped,,nothing in the executable refers to it
@@ -199,21 +199,21 @@ address,status,rust_path,note
 0x141503f10,generated,,
 0x141503f80,todo,,
 0x141503fe0,todo,,
-0x141504050,todo,,
+0x141504050,generated,,
 0x1415040f0,dropped,,nothing in the executable refers to it
 0x141504150,dropped,,nothing in the executable refers to it
 0x1415041c0,dropped,,nothing in the executable refers to it
 0x141504210,dropped,,nothing in the executable refers to it
 0x141504260,todo,,
 0x1415043f0,dropped,,nothing in the executable refers to it
-0x141504420,todo,,
+0x141504420,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141504470,dropped,,nothing in the executable refers to it
 0x1415044d0,dropped,,nothing in the executable refers to it
-0x141504540,todo,,
-0x141504620,todo,,
+0x141504540,dropped,,reads a Havok file through a stream; f4_formats::hkx does it
+0x141504620,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1415046b0,dropped,,nothing in the executable refers to it
 0x1415046e0,dropped,,nothing in the executable refers to it
-0x141504810,todo,,
+0x141504810,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141504820,dropped,,nothing in the executable refers to it
 0x141504830,dropped,,nothing in the executable refers to it
 0x141504840,dropped,,nothing in the executable refers to it
@@ -221,14 +221,14 @@ address,status,rust_path,note
 0x141504860,dropped,,nothing in the executable refers to it
 0x1415048a0,dropped,,nothing in the executable refers to it
 0x1415048b0,dropped,,nothing in the executable refers to it
-0x1415048c0,todo,,
-0x141504900,todo,,
+0x1415048c0,dropped,,reads a Havok file through a stream; f4_formats::hkx does it
+0x141504900,dropped,,reads a Havok file through a stream; f4_formats::hkx does it
 0x141504910,dropped,,nothing in the executable refers to it
-0x141504930,todo,,
-0x1415049e0,todo,,
+0x141504930,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1415049e0,dropped,,reads a Havok file through a stream; f4_formats::hkx does it
 0x141504a50,dropped,,nothing in the executable refers to it
-0x141504ad0,todo,,
-0x141504af0,todo,,
+0x141504ad0,dropped,,reads a Havok file through a stream; f4_formats::hkx does it
+0x141504af0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141504b00,dropped,,nothing in the executable refers to it
 0x141504b20,dropped,,only functions that nothing reaches refer to it
 0x141504b40,dropped,,only functions that nothing reaches refer to it
@@ -265,8 +265,8 @@ address,status,rust_path,note
 0x141505470,dropped,,the global allocator of Rust takes its place
 0x141505480,dropped,,the global allocator of Rust takes its place
 0x141505490,dropped,,nothing in the executable refers to it
-0x1415054a0,todo,,
-0x141505530,todo,,
+0x1415054a0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x141505530,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1415056d0,dropped,,nothing in the executable refers to it
 0x141505730,dropped,,nothing in the executable refers to it
 0x141505760,dropped,,nothing in the executable refers to it
@@ -296,38 +296,38 @@ address,status,rust_path,note
 0x141505f80,dropped,,nothing in the executable refers to it
 0x141505fe0,dropped,,nothing in the executable refers to it
 0x141506040,dropped,,nothing in the executable refers to it
-0x1415060a0,todo,,
-0x1415060b0,todo,,
-0x1415060c0,todo,,
-0x1415060d0,todo,,
-0x1415060e0,todo,,
-0x1415061a0,todo,,
-0x141506330,todo,,
+0x1415060a0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1415060b0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1415060c0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1415060d0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1415060e0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1415061a0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x141506330,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141506340,dropped,,nothing in the executable refers to it
 0x141506380,dropped,,nothing in the executable refers to it
 0x1415063c0,dropped,,nothing in the executable refers to it
 0x1415063d0,dropped,,nothing in the executable refers to it
-0x1415063e0,todo,,
+0x1415063e0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1415063f0,dropped,,nothing in the executable refers to it
 0x141506400,dropped,,only functions that nothing reaches refer to it
 0x141506410,dropped,,nothing in the executable refers to it
 0x141506420,dropped,,nothing in the executable refers to it
-0x141506430,todo,,
+0x141506430,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141506440,dropped,,nothing in the executable refers to it
 0x141506450,dropped,,nothing in the executable refers to it
-0x141506460,todo,,
+0x141506460,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141506580,dropped,,only functions that nothing reaches refer to it
-0x1415065a0,todo,,
-0x141506630,todo,,
+0x1415065a0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x141506630,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1415066f0,dropped,,nothing in the executable refers to it
-0x141506750,todo,,
-0x141506790,todo,,
+0x141506750,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x141506790,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1415067e0,dropped,,nothing in the executable refers to it
-0x141506830,todo,,
+0x141506830,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141506a40,dropped,,nothing in the executable refers to it
 0x141506aa0,dropped,,only functions that nothing reaches refer to it
 0x141506b00,dropped,,nothing in the executable refers to it
-0x141506b60,todo,,
+0x141506b60,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x141506b70,dropped,,the global allocator of Rust takes its place
 0x141506b90,dropped,,the global allocator of Rust takes its place
 0x141506c30,dropped,,the global allocator of Rust takes its place
@@ -429,9 +429,9 @@ address,status,rust_path,note
 0x141655110,todo,,
 0x141699120,dropped,,nothing in the executable refers to it
 0x1416991a0,dropped,,nothing in the executable refers to it
-0x141699200,todo,,
-0x141699270,todo,,
-0x1416992d0,todo,,
+0x141699200,generated,f4_core::profile::Meter,
+0x141699270,generated,f4_core::profile::Meter,
+0x1416992d0,generated,f4_core::profile::Meter,
 0x141699350,dropped,,nothing in the executable refers to it
 0x141699390,dropped,,nothing in the executable refers to it
 0x1416993c0,dropped,,nothing in the executable refers to it
@@ -514,14 +514,14 @@ address,status,rust_path,note
 0x14169e100,dropped,,nothing in the executable refers to it
 0x14169e280,dropped,,nothing in the executable refers to it
 0x14169e4a0,dropped,,only functions that nothing reaches refer to it
-0x14169e520,todo,,
+0x14169e520,ported,f4_physics::hull::Polyhedron::around,crates/f4-oracle/tests/debris.rs::debris_gets_the_same_solids
 0x14169e5d0,dropped,,nothing in the executable refers to it
 0x14169e5f0,dropped,,nothing in the executable refers to it
 0x14169e6a0,dropped,,only functions that nothing reaches refer to it
 0x14169e780,dropped,,only functions that nothing reaches refer to it
 0x14169ecd0,dropped,,only functions that nothing reaches refer to it
 0x14169ef10,dropped,,only functions that nothing reaches refer to it
-0x14169ef30,todo,,
+0x14169ef30,ported,f4_gameplay::debris::shapes::add_convex,crates/f4-oracle/tests/debris.rs::debris_gets_the_same_solids
 0x14169ef90,dropped,,only functions that nothing reaches refer to it
 0x14169f710,dropped,,only functions that nothing reaches refer to it
 0x14169fd10,dropped,,only functions that nothing reaches refer to it
@@ -624,16 +624,16 @@ address,status,rust_path,note
 0x1416ddb90,dropped,,nothing in the executable refers to it
 0x1416ddbf0,todo,,
 0x1416ddef0,dropped,,nothing in the executable refers to it
-0x1416ddf70,todo,,
-0x1416ddfb0,todo,,
+0x1416ddf70,ported,f4_physics::debug::messages::Message::new,"untested: it only fills the fields, and the texts are compared"
+0x1416ddfb0,ported,f4_physics::debug::messages::Message::new,"untested: it only fills the fields, and the texts are compared"
 0x1416ddff0,dropped,,nothing in the executable refers to it
-0x1416de030,todo,,
-0x1416de070,todo,,
-0x1416de130,todo,,
+0x1416de030,ported,f4_physics::debug::messages::Message::new,"untested: it only fills the fields, and the texts are compared"
+0x1416de070,crate,,std: write! and std::fmt put numbers and texts into a String
+0x1416de130,crate,,std: write! and std::fmt put numbers and texts into a String
 0x1416de150,dropped,,nothing in the executable refers to it
 0x1416de270,todo,,
 0x1416de2f0,dropped,,nothing in the executable refers to it
-0x1416de340,todo,,
+0x1416de340,crate,,std: write! and std::fmt put numbers and texts into a String
 0x1416de3c0,dropped,,nothing in the executable refers to it
 0x1416de480,dropped,,nothing in the executable refers to it
 0x1416de4f0,todo,,
@@ -662,26 +662,26 @@ address,status,rust_path,note
 0x1416df150,dropped,,only functions that nothing reaches refer to it
 0x1416df1b0,dropped,,nothing in the executable refers to it
 0x1416df240,dropped,,nothing in the executable refers to it
-0x1417486a0,todo,,
-0x1417487e0,todo,,
-0x141748820,todo,,
-0x141748860,todo,,
-0x141748880,todo,,
-0x1417488a0,todo,,
-0x1417488f0,todo,,
-0x141748940,todo,,
-0x1417489c0,todo,,
+0x1417486a0,generated,,
+0x1417487e0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x141748820,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x141748860,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x141748880,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x1417488a0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x1417488f0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x141748940,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x1417489c0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
 0x141748ad0,dropped,,nothing in the executable refers to it
 0x141748b20,dropped,,nothing in the executable refers to it
 0x141748b70,dropped,,nothing in the executable refers to it
 0x141748be0,dropped,,nothing in the executable refers to it
 0x141748c50,generated,,
-0x141748c60,todo,,
+0x141748c60,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x141748d10,dropped,,nothing in the executable refers to it
 0x141748e80,generated,,
-0x141748eb0,todo,,
+0x141748eb0,ported,f4_formats::hkx::object::Object::class_name,crates/f4-oracle/tests/hkx.rs::objects_are_found_by_class_as_in_the_game
 0x141748fd0,dropped,,nothing in the executable refers to it
-0x141749080,todo,,
+0x141749080,dropped,,"numbers of optional parts that a file needs, which the loader of the game skips, as f4_formats::hkx does"
 0x1417490b0,dropped,,only functions that nothing reaches refer to it
 0x1417491b0,dropped,,only functions that nothing reaches refer to it
 0x1417492a0,dropped,,nothing in the executable refers to it
@@ -768,7 +768,7 @@ address,status,rust_path,note
 0x14174c3a0,todo,,
 0x14174c3c0,todo,,
 0x14174c3d0,dropped,,nothing in the executable refers to it
-0x14174c3e0,todo,,
+0x14174c3e0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x14174c3f0,dropped,,nothing in the executable refers to it
 0x14174c400,dropped,,only functions that nothing reaches refer to it
 0x14174c410,dropped,,nothing in the executable refers to it
@@ -777,15 +777,15 @@ address,status,rust_path,note
 0x14174c530,dropped,,nothing in the executable refers to it
 0x14174c590,dropped,,the reader borrows the bytes of the file and needs no buffer of its own
 0x14174c5c0,dropped,,nothing in the executable refers to it
-0x14174c640,todo,,
+0x14174c640,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
 0x14174c650,dropped,,nothing in the executable refers to it
 0x14174c660,generated,,
-0x14174c680,todo,,
+0x14174c680,generated,,
 0x14174c6f0,generated,,
 0x14174c710,generated,,
 0x14174c720,dropped,,only functions that nothing reaches refer to it
 0x14174c820,dropped,,nothing in the executable refers to it
-0x14174c860,todo,,
+0x14174c860,generated,,
 0x14174c980,dropped,,the global allocator of Rust takes its place
 0x14174c9a0,dropped,,the global allocator of Rust takes its place
 0x14174c9b0,dropped,,the global allocator of Rust takes its place
@@ -793,27 +793,27 @@ address,status,rust_path,note
 0x14174ca40,dropped,,the global allocator of Rust takes its place
 0x14174cab0,dropped,,the global allocator of Rust takes its place
 0x14174cb30,todo,,
-0x14174cb40,todo,,
+0x14174cb40,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174cba0,todo,,
 0x14174cc40,dropped,,only functions that nothing reaches refer to it
 0x14174cd20,todo,,
 0x14174cde0,dropped,,nothing in the executable refers to it
 0x14174ceb0,todo,,
 0x14174cf30,dropped,,nothing in the executable refers to it
-0x14174cf70,todo,,
-0x14174cfc0,todo,,
-0x14174d000,todo,,
-0x14174d030,todo,,
+0x14174cf70,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174cfc0,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d000,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d030,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d060,dropped,,nothing in the executable refers to it
-0x14174d0b0,todo,,
-0x14174d100,todo,,
-0x14174d150,todo,,
-0x14174d1a0,todo,,
+0x14174d0b0,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d100,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d150,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d1a0,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d200,dropped,,only functions that nothing reaches refer to it
-0x14174d260,todo,,
-0x14174d2c0,todo,,
-0x14174d320,todo,,
-0x14174d3a0,todo,,
+0x14174d260,ported,f4_physics::describe::Parts::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
+0x14174d2c0,ported,f4_physics::describe::Command::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
+0x14174d320,ported,f4_physics::describe::Rows::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
+0x14174d3a0,ported,f4_physics::describe::Rows::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::commands_have_the_same_text
 0x14174d3d0,dropped,,nothing in the executable refers to it
 0x14174d420,dropped,,nothing in the executable refers to it
 0x14174d470,dropped,,nothing in the executable refers to it
@@ -821,17 +821,17 @@ address,status,rust_path,note
 0x14174d550,dropped,,nothing in the executable refers to it
 0x14174d580,dropped,,nothing in the executable refers to it
 0x14174d5d0,dropped,,only functions that nothing reaches refer to it
-0x14174d620,todo,,
+0x14174d620,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d6a0,todo,,
 0x14174d6f0,todo,,
-0x14174d710,todo,,
+0x14174d710,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d790,dropped,,nothing in the executable refers to it
-0x14174d820,todo,,
-0x14174d830,todo,,
+0x14174d820,crate,,std: write! and std::fmt put numbers and texts into a String
+0x14174d830,crate,,std: write! and std::fmt put numbers and texts into a String
 0x14174d900,todo,,
 0x14174d9a0,dropped,,nothing in the executable refers to it
 0x14174da00,todo,,
-0x14174da80,todo,,
+0x14174da80,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174db10,dropped,,nothing in the executable refers to it
 0x14174db40,dropped,,nothing in the executable refers to it
 0x14174db70,dropped,,nothing in the executable refers to it
@@ -844,8 +844,8 @@ address,status,rust_path,note
 0x14174de40,dropped,,nothing in the executable refers to it
 0x14174de80,generated,,
 0x14174dee0,dropped,,nothing in the executable refers to it
-0x14174df30,todo,,
-0x14174df90,todo,,
+0x14174df30,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x14174df90,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174dff0,todo,,
 0x14174e000,dropped,,nothing in the executable refers to it
 0x14174e010,dropped,,only functions that nothing reaches refer to it
@@ -855,14 +855,14 @@ address,status,rust_path,note
 0x14174e050,dropped,,nothing in the executable refers to it
 0x14174e060,dropped,,nothing in the executable refers to it
 0x14174e070,todo,,
-0x14174e080,todo,,
+0x14174e080,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e090,dropped,,nothing in the executable refers to it
-0x14174e0f0,todo,,
+0x14174e0f0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e100,todo,,
-0x14174e110,todo,,
+0x14174e110,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e120,dropped,,nothing in the executable refers to it
 0x14174e130,todo,,
-0x14174e140,todo,,
+0x14174e140,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x14174e160,dropped,,nothing in the executable refers to it
 0x14174e170,todo,,
 0x14174e1a0,dropped,,only functions that nothing reaches refer to it
@@ -870,7 +870,7 @@ address,status,rust_path,note
 0x14174e1d0,dropped,,only functions that nothing reaches refer to it
 0x14174e240,dropped,,only functions that nothing reaches refer to it
 0x14174e280,dropped,,nothing in the executable refers to it
-0x14174e2e0,todo,,
+0x14174e2e0,crate,,std::thread::current
 0x14174e330,ported,f4_physics::mass::Matter::mass,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x14174e400,ported,f4_scene::collision::shape::mass,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x14174e4a0,dropped,,nothing in the executable refers to it
@@ -895,7 +895,7 @@ address,status,rust_path,note
 0x14175afb0,dropped,,nothing in the executable refers to it
 0x14175afc0,dropped,,nothing in the executable refers to it
 0x14175afd0,dropped,,nothing in the executable refers to it
-0x14175afe0,todo,,
+0x14175afe0,generated,f4_physics::engine::Engine,
 0x14175b010,dropped,,nothing in the executable refers to it
 0x14175b020,dropped,,nothing in the executable refers to it
 0x14175b030,dropped,,nothing in the executable refers to it
@@ -1169,8 +1169,8 @@ address,status,rust_path,note
 0x141769bb0,dropped,,does nothing
 0x141769bc0,dropped,,does nothing
 0x141769bd0,dropped,,nothing in the executable refers to it
-0x141769bf0,todo,,
-0x141769c40,todo,,
+0x141769bf0,generated,f4_core::debug::Drawing,
+0x141769c40,ported,f4_physics::describe::DrawnLine::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::lines_have_the_same_text
 0x141769d30,dropped,,nothing in the executable refers to it
 0x1417b9d20,generated,,
 0x1417b9d30,dropped,,only functions that nothing reaches refer to it
@@ -1181,7 +1181,7 @@ address,status,rust_path,note
 0x1417b9d90,dropped,,nothing in the executable refers to it
 0x1417b9da0,dropped,,nothing in the executable refers to it
 0x1417b9db0,generated,,
-0x1417b9dc0,todo,,
+0x1417b9dc0,generated,,
 0x1417b9e30,generated,,
 0x1417b9e50,generated,,
 0x1417b9e60,dropped,,nothing in the executable refers to it
@@ -1200,33 +1200,33 @@ address,status,rust_path,note
 0x1417c3ec0,dropped,,only functions that nothing reaches refer to it
 0x1417c43a0,dropped,,only functions that nothing reaches refer to it
 0x1417c4480,dropped,,nothing in the executable refers to it
-0x1417c4720,todo,,
-0x1417c4730,todo,,
-0x1417c4860,todo,,
+0x1417c4720,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
+0x1417c4730,ported,f4_formats::hkx::class::Kind::size,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x1417c4860,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
 0x1417c4980,dropped,,only functions that nothing reaches refer to it
-0x1417c4c40,todo,,
-0x1417c4cb0,todo,,
-0x1417c4cc0,todo,,
-0x1417c4cd0,todo,,
-0x1417c4ce0,todo,,
+0x1417c4c40,ported,f4_formats::hkx::class::Kind::size,crates/f4-oracle/tests/hkx.rs::classes_are_found_as_in_the_game
+0x1417c4cb0,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
+0x1417c4cc0,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
+0x1417c4cd0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1417c4ce0,dropped,,"asks for a part of the description of a class, which the public fields of f4_formats::hkx::Class have"
 0x1417c4cf0,dropped,,nothing in the executable refers to it
-0x1417c4d00,todo,,
+0x1417c4d00,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1417c4d20,todo,,
-0x1417c4d40,todo,,
+0x1417c4d40,dropped,,"finds an attribute of a class or member: what runs after loading, which only sets tables of functions, and which bindings of graphs go out, which f4_animation::graph knows"
 0x1417c4d60,dropped,,only functions that nothing reaches refer to it
 0x1417c4f60,dropped,,only functions that nothing reaches refer to it
-0x1417c5180,todo,,
+0x1417c5180,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417c51a0,dropped,,nothing in the executable refers to it
 0x1417c51d0,dropped,,only functions that nothing reaches refer to it
 0x1417c5220,dropped,,only functions that nothing reaches refer to it
 0x1417c5230,dropped,,nothing in the executable refers to it
 0x1417c5240,dropped,,nothing in the executable refers to it
 0x1417c5250,dropped,,nothing in the executable refers to it
-0x1417c5260,todo,,
-0x1417c52d0,todo,,
-0x1417c5370,todo,,
+0x1417c5260,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1417c52d0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1417c5370,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1417c5450,dropped,,nothing in the executable refers to it
-0x1417c5490,todo,,
+0x1417c5490,dropped,,works out the checksum of a description; f4_formats::hkx::Class::signature has it
 0x1417c55a0,dropped,,nothing in the executable refers to it
 0x1417c5600,todo,,
 0x1417c5660,dropped,,nothing in the executable refers to it
@@ -1267,26 +1267,26 @@ address,status,rust_path,note
 0x1417c6250,dropped,,nothing in the executable refers to it
 0x1417c6290,dropped,,nothing in the executable refers to it
 0x1417c62d0,dropped,,nothing in the executable refers to it
-0x1417c6300,todo,,
-0x1417c6320,todo,,
-0x1417c6340,todo,,
-0x1417c6360,todo,,
-0x1417c6550,todo,,
-0x1417c6800,todo,,
-0x1417c68d0,todo,,
-0x1417c6940,todo,,
-0x1417c69d0,todo,,
-0x1417c69f0,todo,,
-0x1417c6a00,todo,,
-0x1417c6a50,todo,,
-0x1417c6aa0,todo,,
-0x1417c6ac0,todo,,
-0x1417c6b80,todo,,
-0x1417c6fb0,todo,,
-0x1417c70a0,todo,,
-0x1417c7230,todo,,
-0x1417c72f0,todo,,
-0x1417c7370,todo,,
+0x1417c6300,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417c6320,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417c6340,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417c6360,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6550,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6800,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c68d0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6940,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c69d0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c69f0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6a00,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6a50,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6aa0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6ac0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6b80,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c6fb0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c70a0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c7230,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c72f0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417c7370,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417c7810,dropped,,nothing in the executable refers to it
 0x1417c7880,dropped,,nothing in the executable refers to it
 0x1417c78e0,dropped,,nothing in the executable refers to it
@@ -1320,10 +1320,10 @@ address,status,rust_path,note
 0x1417c83e0,dropped,,nothing in the executable refers to it
 0x1417c8440,dropped,,nothing in the executable refers to it
 0x1417c84a0,dropped,,nothing in the executable refers to it
-0x1417c8560,todo,,
+0x1417c8560,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417c8630,dropped,,nothing in the executable refers to it
 0x1417c8660,dropped,,nothing in the executable refers to it
-0x1417c8710,todo,,
+0x1417c8710,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417c87b0,dropped,,nothing in the executable refers to it
 0x1417c8810,dropped,,nothing in the executable refers to it
 0x1417c88c0,todo,,
@@ -1577,7 +1577,7 @@ address,status,rust_path,note
 0x1417d1dd0,todo,,
 0x1417d1e10,todo,,
 0x1417d1e60,todo,,
-0x1417d1e80,todo,,
+0x1417d1e80,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417d1e90,todo,,
 0x1417d1ea0,todo,,
 0x1417d1ed0,todo,,
@@ -1991,33 +1991,33 @@ address,status,rust_path,note
 0x1417d8440,todo,,
 0x1417d8500,todo,,
 0x1417d87d0,dropped,,nothing in the executable refers to it
-0x1417d8860,todo,,
-0x1417d8a60,todo,,
-0x1417d8c20,todo,,
-0x1417d8cc0,todo,,
-0x1417d8db0,todo,,
-0x1417d8dc0,todo,,
-0x1417d8dd0,todo,,
-0x1417d8de0,todo,,
-0x1417d8f10,todo,,
-0x1417d8fd0,todo,,
-0x1417d9040,todo,,
+0x1417d8860,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8a60,generated,,
+0x1417d8c20,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8cc0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8db0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8dc0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8dd0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8de0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8f10,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d8fd0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d9040,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417d9070,todo,,
-0x1417d9100,todo,,
+0x1417d9100,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417d9190,dropped,,nothing in the executable refers to it
-0x1417d9220,todo,,
-0x1417d9230,todo,,
-0x1417d9390,todo,,
+0x1417d9220,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d9230,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d9390,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417d93c0,dropped,,nothing in the executable refers to it
 0x1417d93d0,dropped,,nothing in the executable refers to it
 0x1417d93e0,dropped,,nothing in the executable refers to it
 0x1417d93f0,dropped,,nothing in the executable refers to it
 0x1417d9410,dropped,,nothing in the executable refers to it
-0x1417d94d0,todo,,
+0x1417d94d0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417d9540,dropped,,nothing in the executable refers to it
 0x1417d9590,dropped,,nothing in the executable refers to it
 0x1417d95f0,dropped,,nothing in the executable refers to it
-0x1417d9680,todo,,
+0x1417d9680,generated,,
 0x1417d9700,dropped,,nothing in the executable refers to it
 0x1417d9750,dropped,,nothing in the executable refers to it
 0x1417d97e0,dropped,,nothing in the executable refers to it
@@ -2026,99 +2026,99 @@ address,status,rust_path,note
 0x1417d99b0,generated,,
 0x1417d9a10,generated,,
 0x1417d9a70,generated,,
-0x1417d9ad0,todo,,
-0x1417d9c00,todo,,
+0x1417d9ad0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d9c00,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417d9cb0,dropped,,nothing in the executable refers to it
 0x1417d9d00,dropped,,nothing in the executable refers to it
-0x1417d9d80,todo,,
-0x1417d9e00,todo,,
-0x1417d9fa0,todo,,
-0x1417da270,todo,,
-0x1417da290,todo,,
-0x1417da2b0,todo,,
-0x1417da300,todo,,
-0x1417da380,todo,,
-0x1417da440,todo,,
-0x1417da460,todo,,
-0x1417da4a0,todo,,
-0x1417da580,todo,,
-0x1417da5a0,todo,,
-0x1417da5e0,todo,,
-0x1417da610,todo,,
-0x1417da680,todo,,
-0x1417da690,todo,,
-0x1417da700,todo,,
+0x1417d9d80,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d9e00,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417d9fa0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da270,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da290,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da2b0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da300,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da380,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da440,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da460,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da4a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da580,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da5a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da5e0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da610,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da680,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da690,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da700,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417da750,dropped,,does nothing
-0x1417da760,todo,,
-0x1417da810,todo,,
-0x1417da860,todo,,
-0x1417da8e0,todo,,
-0x1417da930,todo,,
-0x1417da9a0,todo,,
-0x1417da9c0,todo,,
+0x1417da760,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da810,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da860,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da8e0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da930,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da9a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417da9c0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417da9d0,dropped,,does nothing
 0x1417da9e0,dropped,,does nothing
 0x1417da9f0,dropped,,nothing in the executable refers to it
 0x1417daa00,dropped,,nothing in the executable refers to it
-0x1417daa10,todo,,
-0x1417daa30,todo,,
-0x1417dab00,todo,,
-0x1417dab50,todo,,
-0x1417daba0,todo,,
-0x1417dabb0,todo,,
-0x1417dac10,todo,,
-0x1417dac60,todo,,
-0x1417dac70,todo,,
-0x1417dacd0,todo,,
-0x1417dacf0,todo,,
-0x1417dad00,todo,,
-0x1417dad20,todo,,
-0x1417dad60,todo,,
+0x1417daa10,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417daa30,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dab00,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dab50,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417daba0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dabb0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dac10,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dac60,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dac70,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dacd0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dacf0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dad00,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dad20,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dad60,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417dad70,dropped,,nothing in the executable refers to it
-0x1417dad80,todo,,
-0x1417dad90,todo,,
-0x1417dada0,todo,,
+0x1417dad80,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dad90,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dada0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417dadb0,dropped,,nothing in the executable refers to it
-0x1417dadc0,todo,,
-0x1417dae20,todo,,
-0x1417dae40,todo,,
-0x1417dae50,todo,,
-0x1417dae60,todo,,
+0x1417dadc0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dae20,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dae40,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dae50,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417dae60,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417dae80,dropped,,nothing in the executable refers to it
-0x1417dae90,todo,,
+0x1417dae90,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417daea0,dropped,,nothing in the executable refers to it
-0x1417daeb0,todo,,
-0x1417daec0,todo,,
-0x1417daed0,todo,,
-0x1417daf20,todo,,
-0x1417daf60,todo,,
+0x1417daeb0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417daec0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417daed0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417daf20,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417daf60,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417dafe0,dropped,,nothing in the executable refers to it
-0x1417db000,todo,,
+0x1417db000,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417db020,dropped,,only functions that nothing reaches refer to it
 0x1417db040,dropped,,nothing in the executable refers to it
 0x1417db060,dropped,,nothing in the executable refers to it
-0x1417db0c0,todo,,
-0x1417db0f0,todo,,
-0x1417db150,todo,,
-0x1417db1b0,todo,,
-0x1417db230,todo,,
-0x1417db290,todo,,
-0x1417db2f0,todo,,
-0x1417db350,todo,,
-0x1417db3b0,todo,,
-0x1417db410,todo,,
-0x1417db470,todo,,
-0x1417db4d0,todo,,
-0x1417db530,todo,,
+0x1417db0c0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db0f0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db150,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db1b0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db230,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db290,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db2f0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db350,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db3b0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db410,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db470,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db4d0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db530,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417db590,dropped,,does nothing
-0x1417db5a0,todo,,
-0x1417db5c0,todo,,
-0x1417db5e0,todo,,
-0x1417db600,todo,,
-0x1417db620,todo,,
-0x1417db670,todo,,
-0x1417db690,todo,,
-0x1417db6c0,todo,,
+0x1417db5a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db5c0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db5e0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db600,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db620,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db670,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db690,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1417db6c0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1417db800,dropped,,nothing in the executable refers to it
 0x1417db840,todo,,
 0x1417dbac0,dropped,,nothing in the executable refers to it
@@ -2222,18 +2222,18 @@ address,status,rust_path,note
 0x1417dfae0,dropped,,only functions that nothing reaches refer to it
 0x1417dfcc0,dropped,,nothing in the executable refers to it
 0x1417dfd00,dropped,,only functions that nothing reaches refer to it
-0x1417dfdc0,todo,,
+0x1417dfdc0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417dfe50,generated,,
-0x1417dfe70,todo,,
-0x1417e0040,todo,,
-0x1417e0110,todo,,
-0x1417e0210,todo,,
-0x1417e0b10,todo,,
-0x1417e1020,todo,,
-0x1417e1130,todo,,
+0x1417dfe70,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e0040,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e0110,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e0210,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e0b10,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e1020,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e1130,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417e1310,dropped,,only functions that nothing reaches refer to it
 0x1417e13f0,dropped,,only functions that nothing reaches refer to it
-0x1417e1430,todo,,
+0x1417e1430,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417e1440,dropped,,nothing in the executable refers to it
 0x1417e1470,dropped,,nothing in the executable refers to it
 0x1417e1490,dropped,,nothing in the executable refers to it
@@ -2249,7 +2249,7 @@ address,status,rust_path,note
 0x1417e1650,dropped,,nothing in the executable refers to it
 0x1417e16b0,dropped,,only functions that nothing reaches refer to it
 0x1417e1750,dropped,,nothing in the executable refers to it
-0x1417e17b0,todo,,
+0x1417e17b0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417e18d0,dropped,,nothing in the executable refers to it
 0x1417e1920,dropped,,nothing in the executable refers to it
 0x1417e1960,dropped,,nothing in the executable refers to it
@@ -2269,18 +2269,18 @@ address,status,rust_path,note
 0x1417e1ef0,dropped,,nothing in the executable refers to it
 0x1417e1f50,dropped,,only functions that nothing reaches refer to it
 0x1417e1ff0,dropped,,only functions that nothing reaches refer to it
-0x1417e20f0,todo,,
+0x1417e20f0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1417e2170,dropped,,only functions that nothing reaches refer to it
 0x1417e21c0,dropped,,nothing in the executable refers to it
 0x1417e2220,dropped,,only functions that nothing reaches refer to it
 0x1417e22a0,dropped,,nothing in the executable refers to it
-0x1417e22f0,todo,,
+0x1417e22f0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417e2300,dropped,,nothing in the executable refers to it
 0x1417e2470,dropped,,nothing in the executable refers to it
-0x1417e24b0,todo,,
+0x1417e24b0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417e24e0,dropped,,nothing in the executable refers to it
-0x1417e2590,todo,,
-0x1417e25c0,todo,,
+0x1417e2590,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e25c0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417e25e0,dropped,,nothing in the executable refers to it
 0x1417e2670,dropped,,only functions that nothing reaches refer to it
 0x1417e26d0,dropped,,only functions that nothing reaches refer to it
@@ -2289,8 +2289,8 @@ address,status,rust_path,note
 0x1417e28e0,generated,,
 0x1417e2910,generated,,
 0x1417e2940,generated,,
-0x1417e2970,todo,,
-0x1417e2990,todo,,
+0x1417e2970,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x1417e2990,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x1417e29a0,dropped,,only functions that nothing reaches refer to it
 0x1417e2b20,todo,,
 0x1417e2b40,todo,,
@@ -2517,7 +2517,7 @@ address,status,rust_path,note
 0x1417f0430,dropped,,nothing in the executable refers to it
 0x1417f04a0,dropped,,only functions that nothing reaches refer to it
 0x1417f0590,dropped,,only functions that nothing reaches refer to it
-0x1417f0620,todo,,
+0x1417f0620,generated,,
 0x1417f06c0,dropped,,nothing in the executable refers to it
 0x1417f0720,dropped,,nothing in the executable refers to it
 0x1417f0780,dropped,,only functions that nothing reaches refer to it
@@ -2596,7 +2596,7 @@ address,status,rust_path,note
 0x1417f4a30,todo,,
 0x1417f4bf0,ported,f4_formats::hkx::Section::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
 0x1417f4c50,ported,f4_formats::hkx::Section::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
-0x1417f4c60,todo,,
+0x1417f4c60,dropped,,"numbers of optional parts that a file needs, which the loader of the game skips, as f4_formats::hkx does"
 0x1417f4d90,ported,f4_formats::hkx::Header::read,crates/f4-formats/src/hkx.rs::other_files_are_errors
 0x1417f4ea0,todo,,
 0x1417f4f70,todo,,
@@ -2700,23 +2700,23 @@ address,status,rust_path,note
 0x1417f9ef0,dropped,,only functions that nothing reaches refer to it
 0x1417f9fc0,todo,,
 0x1417fa070,dropped,,nothing in the executable refers to it
-0x1417fa0a0,todo,,
-0x1417fa0c0,todo,,
-0x1417fa0d0,todo,,
-0x1417fa130,todo,,
-0x1417fa330,todo,,
-0x1417fa4a0,todo,,
-0x1417fa4b0,todo,,
+0x1417fa0a0,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1417fa0c0,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1417fa0d0,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1417fa130,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1417fa330,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1417fa4a0,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
+0x1417fa4b0,dropped,,works out places of members for other computers and compilers; f4_formats::hkx::Class has those of the files
 0x1417fa8b0,dropped,,only functions that nothing reaches refer to it
 0x1417fa930,dropped,,nothing in the executable refers to it
-0x1417fa990,todo,,
-0x1417fa9b0,todo,,
+0x1417fa990,generated,,
+0x1417fa9b0,generated,,
 0x1417fa9d0,dropped,,nothing in the executable refers to it
-0x1417faa20,todo,,
+0x1417faa20,generated,,
 0x1417fab00,dropped,,nothing in the executable refers to it
 0x1417faba0,dropped,,nothing in the executable refers to it
 0x1417fac10,dropped,,nothing in the executable refers to it
-0x1417fac80,todo,,
+0x1417fac80,dropped,,"numbers of optional parts that a file needs, which the loader of the game skips, as f4_formats::hkx does"
 0x1417facb0,todo,,
 0x1417face0,dropped,,only functions that nothing reaches refer to it
 0x1417fad50,todo,,
@@ -2725,7 +2725,7 @@ address,status,rust_path,note
 0x1417fadd0,todo,,
 0x1417fae10,todo,,
 0x1417fae50,todo,,
-0x1417faf80,todo,,
+0x1417faf80,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1417fb040,dropped,,nothing in the executable refers to it
 0x1417fb090,todo,,
 0x1417fb100,dropped,,the global allocator of Rust takes its place
@@ -2736,22 +2736,22 @@ address,status,rust_path,note
 0x1417fb190,dropped,,nothing in the executable refers to it
 0x1417fb1b0,dropped,,nothing in the executable refers to it
 0x1417fb1c0,dropped,,the global allocator of Rust takes its place
-0x1417fb1e0,todo,,
-0x1417fb200,todo,,
+0x1417fb1e0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417fb200,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1417fb260,dropped,,only functions that nothing reaches refer to it
-0x1417fb330,todo,,
-0x1417fb400,todo,,
-0x1417fb430,todo,,
-0x1417fb440,todo,,
-0x1417fb4d0,todo,,
-0x1417fb5a0,todo,,
+0x1417fb330,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417fb400,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417fb430,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417fb440,ported,f4_formats::hkx::class::Class::find,crates/f4-oracle/tests/hkx.rs::classes_are_found_as_in_the_game
+0x1417fb4d0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417fb5a0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1417fb5d0,dropped,,nothing in the executable refers to it
 0x1417fb620,generated,,
 0x1417fb680,dropped,,nothing in the executable refers to it
 0x1417fb6f0,dropped,,nothing in the executable refers to it
 0x1417fb740,dropped,,nothing in the executable refers to it
-0x1417fb7b0,todo,,
-0x1417fb820,todo,,
+0x1417fb7b0,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
+0x1417fb820,dropped,,"a registry of classes, tables of functions and loaders; f4_formats::hkx::Class::find needs only names"
 0x1418023f0,dropped,,nothing in the executable refers to it
 0x1418024d0,dropped,,nothing in the executable refers to it
 0x141802530,dropped,,nothing in the executable refers to it
@@ -2950,7 +2950,7 @@ address,status,rust_path,note
 0x141812e60,dropped,,nothing in the executable refers to it
 0x141812ea0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141814820,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
-0x141815ec0,todo,,
+0x141815ec0,ported,f4_physics::debug::thickened,crates/f4-oracle/tests/dev_tools/shapes.rs::solids_have_the_same_form
 0x141816980,ported,f4_physics::hull::Polyhedron::grown,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141818be0,ported,f4_physics::hull::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141818c40,ported,f4_physics::mass::Matter::within,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
@@ -3011,7 +3011,7 @@ address,status,rust_path,note
 0x14181b1e0,ported,f4_physics::hull::Polyhedron::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x14181b2b0,dropped,,only functions that nothing reaches refer to it
 0x14181b2f0,dropped,,"lists the corners of each side, which f4_physics::Shape does not keep"
-0x14181b350,todo,,
+0x14181b350,ported,f4_physics::debug::Surface::of_solid,crates/f4-oracle/tests/dev_tools/shapes.rs::solids_have_the_same_form
 0x14181b820,dropped,,nothing in the executable refers to it
 0x14181b900,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x14181bbd0,dropped,,only functions that nothing reaches refer to it
@@ -3239,16 +3239,16 @@ address,status,rust_path,note
 0x14182f6a0,dropped,,nothing in the executable refers to it
 0x14182f830,dropped,,nothing in the executable refers to it
 0x14182f9b0,dropped,,nothing in the executable refers to it
-0x14182fb50,todo,,
+0x14182fb50,ported,f4_physics::debug::Surface::of_ball,crates/f4-oracle/tests/dev_tools/shapes.rs::balls_have_the_same_corners
 0x14182fdb0,dropped,,nothing in the executable refers to it
 0x14182fe70,todo,,
-0x141830140,todo,,
+0x141830140,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
 0x141830430,dropped,,nothing in the executable refers to it
-0x1418306b0,todo,,
+0x1418306b0,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
 0x141830ba0,dropped,,only functions that nothing reaches refer to it
 0x1418313c0,dropped,,only functions that nothing reaches refer to it
 0x141831810,dropped,,nothing in the executable refers to it
-0x1418319c0,todo,,
+0x1418319c0,ported,f4_physics::debug::Surface::of_capsule,crates/f4-oracle/tests/dev_tools/shapes.rs::capsules_have_the_same_triangles
 0x141832690,dropped,,only functions that nothing reaches refer to it
 0x1418335c0,dropped,,only functions that nothing reaches refer to it
 0x141833c70,dropped,,only functions that nothing reaches refer to it
@@ -3269,8 +3269,8 @@ address,status,rust_path,note
 0x141835140,dropped,,only functions that nothing reaches refer to it
 0x141835180,dropped,,nothing in the executable refers to it
 0x1418351b0,dropped,,only functions that nothing reaches refer to it
-0x1418352c0,todo,,
-0x141835570,todo,,
+0x1418352c0,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
+0x141835570,ported,f4_physics::debug::Surface::weld,crates/f4-oracle/tests/dev_tools/shapes.rs::near_points_become_the_same_one
 0x1418355a0,dropped,,nothing in the executable refers to it
 0x1418355f0,dropped,,only functions that nothing reaches refer to it
 0x141835620,dropped,,nothing in the executable refers to it
@@ -3461,7 +3461,7 @@ address,status,rust_path,note
 0x141897100,generated,,
 0x141897160,todo,,
 0x141897170,todo,,
-0x141897210,todo,,
+0x141897210,crate,,std: write! and std::fmt put numbers and texts into a String
 0x141897270,todo,,
 0x141897310,todo,,
 0x1418973c0,todo,,
@@ -3505,8 +3505,8 @@ address,status,rust_path,note
 0x1418cae10,dropped,,nothing in the executable refers to it
 0x1418cae80,dropped,,nothing in the executable refers to it
 0x1418cafa0,dropped,,nothing in the executable refers to it
-0x1418e10b0,todo,,
-0x1418e1750,todo,,
+0x1418e10b0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1418e1750,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1418e18f0,dropped,,only functions that nothing reaches refer to it
 0x1418e1960,dropped,,nothing in the executable refers to it
 0x1418e19a0,dropped,,nothing in the executable refers to it
@@ -3527,14 +3527,14 @@ address,status,rust_path,note
 0x1418e2270,dropped,,nothing in the executable refers to it
 0x1418e22c0,dropped,,nothing in the executable refers to it
 0x1418e2310,dropped,,nothing in the executable refers to it
-0x1418e2ac0,todo,,
-0x1418e2b20,todo,,
-0x1418e2bf0,todo,,
+0x1418e2ac0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x1418e2b20,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x1418e2bf0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x1418e2d00,dropped,,only functions that nothing reaches refer to it
 0x1418e2dc0,dropped,,only functions that nothing reaches refer to it
 0x1418e2ef0,dropped,,only functions that nothing reaches refer to it
-0x1418e2fb0,todo,,
-0x1418e2fc0,todo,,
+0x1418e2fb0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
+0x1418e2fc0,crate,,"std: a Vec<u8> grows by itself, and std::io::Write writes into it"
 0x1418e2fe0,dropped,,only functions that nothing reaches refer to it
 0x1418e3010,dropped,,only functions that nothing reaches refer to it
 0x1418e30a0,dropped,,only functions that nothing reaches refer to it
@@ -3581,10 +3581,10 @@ address,status,rust_path,note
 0x1418e4980,dropped,,only functions that nothing reaches refer to it
 0x1418e49a0,dropped,,only functions that nothing reaches refer to it
 0x1418e4a80,dropped,,only functions that nothing reaches refer to it
-0x1418e4b20,todo,,
-0x1418e4b40,todo,,
-0x1418e4b60,todo,,
-0x1418e4d50,todo,,
+0x1418e4b20,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
+0x1418e4b40,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
+0x1418e4b60,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
+0x1418e4d50,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
 0x1418e4dc0,dropped,,nothing in the executable refers to it
 0x1418e4e10,dropped,,only functions that nothing reaches refer to it
 0x1418e4ed0,dropped,,only functions that nothing reaches refer to it
@@ -3595,13 +3595,13 @@ address,status,rust_path,note
 0x1418e4f60,dropped,,nothing in the executable refers to it
 0x1418e4f70,dropped,,nothing in the executable refers to it
 0x1418e4fb0,dropped,,nothing in the executable refers to it
-0x1418e5010,todo,,
+0x1418e5010,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
 0x1418e5060,dropped,,nothing in the executable refers to it
 0x1418e50b0,dropped,,nothing in the executable refers to it
 0x1418e5100,dropped,,only functions that nothing reaches refer to it
 0x1418e5120,dropped,,nothing in the executable refers to it
 0x1418e5180,dropped,,only functions that nothing reaches refer to it
-0x1418e52a0,todo,,
+0x1418e52a0,crate,,"std::backtrace, which every panic has if RUST_BACKTRACE is set"
 0x1418e5480,todo,,
 0x1418e5900,todo,,
 0x1418e5950,dropped,,nothing in the executable refers to it
@@ -3647,8 +3647,8 @@ address,status,rust_path,note
 0x1418e7320,todo,,
 0x1418e7330,dropped,,nothing in the executable refers to it
 0x1418e7360,dropped,,nothing in the executable refers to it
-0x1418e7380,todo,,
-0x1418e7410,todo,,
+0x1418e7380,generated,f4_core::debug::Drawing,
+0x1418e7410,generated,f4_core::debug::Drawing,
 0x1418e74b0,dropped,,only functions that nothing reaches refer to it
 0x1418e7530,dropped,,only functions that nothing reaches refer to it
 0x1418e75c0,dropped,,nothing in the executable refers to it
@@ -3665,15 +3665,15 @@ address,status,rust_path,note
 0x1418e7cc0,dropped,,only functions that nothing reaches refer to it
 0x1418e7d60,dropped,,only functions that nothing reaches refer to it
 0x1418e7e70,dropped,,only functions that nothing reaches refer to it
-0x1418e7f10,todo,,
+0x1418e7f10,ported,f4_core::debug::Drawing::line,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
 0x1418e7fd0,dropped,,only functions that nothing reaches refer to it
 0x1418e80b0,dropped,,nothing in the executable refers to it
 0x1418e8130,dropped,,nothing in the executable refers to it
 0x1418e81a0,dropped,,only functions that nothing reaches refer to it
 0x1418e8250,dropped,,nothing in the executable refers to it
 0x1418e82d0,dropped,,nothing in the executable refers to it
-0x1418e8340,todo,,
-0x1418e8660,todo,,
+0x1418e8340,ported,f4_core::debug::Drawing::arrow,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
+0x1418e8660,ported,f4_core::debug::Drawing::star,crates/f4-oracle/tests/dev_tools/shapes.rs::bones_and_limits_have_the_same_lines
 0x1418e8730,dropped,,nothing in the executable refers to it
 0x1418e8790,dropped,,nothing in the executable refers to it
 0x1418e87f0,dropped,,nothing in the executable refers to it
@@ -3692,7 +3692,7 @@ address,status,rust_path,note
 0x1418e9ab0,dropped,,nothing in the executable refers to it
 0x1418e9b20,dropped,,nothing in the executable refers to it
 0x1418e9b50,dropped,,nothing in the executable refers to it
-0x1418e9bb0,todo,,
+0x1418e9bb0,generated,f4_core::debug::Drawing,
 0x1418e9c10,dropped,,nothing in the executable refers to it
 0x1418e9c70,dropped,,nothing in the executable refers to it
 0x1418e9cd0,dropped,,nothing in the executable refers to it
@@ -3853,39 +3853,39 @@ address,status,rust_path,note
 0x14192a680,dropped,,only functions that nothing reaches refer to it
 0x141932670,todo,,
 0x141932680,dropped,,nothing in the executable refers to it
-0x141932690,todo,,
-0x1419326c0,todo,,
-0x1419326f0,todo,,
-0x141932710,todo,,
-0x1419327a0,todo,,
-0x1419327c0,todo,,
-0x141932840,todo,,
-0x141932870,todo,,
-0x141932890,todo,,
+0x141932690,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419326c0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419326f0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932710,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419327a0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419327c0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932840,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932870,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932890,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1419328c0,dropped,,only functions that nothing reaches refer to it
 0x141932980,dropped,,nothing in the executable refers to it
 0x1419329f0,dropped,,nothing in the executable refers to it
 0x141932a50,dropped,,nothing in the executable refers to it
 0x141932ab0,dropped,,nothing in the executable refers to it
-0x141932b10,todo,,
-0x141932bc0,todo,,
+0x141932b10,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932bc0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x141932ca0,dropped,,only functions that nothing reaches refer to it
-0x141932d30,todo,,
-0x141932dc0,todo,,
-0x141932e40,todo,,
-0x141932eb0,todo,,
-0x141932fa0,todo,,
-0x141932fb0,todo,,
-0x141933000,todo,,
-0x141933030,todo,,
-0x1419330b0,todo,,
-0x141933250,todo,,
-0x1419333a0,todo,,
-0x141933440,todo,,
-0x141933490,todo,,
-0x1419335d0,todo,,
-0x141933680,todo,,
-0x1419336b0,todo,,
+0x141932d30,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932dc0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932e40,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932eb0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932fa0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141932fb0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141933000,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141933030,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419330b0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141933250,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419333a0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141933440,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141933490,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419335d0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141933680,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419336b0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x141933700,todo,,
 0x141933850,todo,,
 0x1419339f0,todo,,
@@ -3903,21 +3903,21 @@ address,status,rust_path,note
 0x141934890,todo,,
 0x1419348a0,dropped,,nothing in the executable refers to it
 0x1419348f0,generated,,
-0x141934950,todo,,
+0x141934950,generated,,
 0x141934a90,dropped,,nothing in the executable refers to it
 0x141934c70,dropped,,nothing in the executable refers to it
 0x141934ca0,dropped,,nothing in the executable refers to it
 0x141934ce0,dropped,,nothing in the executable refers to it
 0x141934d40,dropped,,nothing in the executable refers to it
 0x141934da0,dropped,,nothing in the executable refers to it
-0x141934e00,todo,,
-0x141934e50,todo,,
-0x141934f30,todo,,
-0x141935000,todo,,
+0x141934e00,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x141934e50,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x141934f30,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x141935000,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x141935140,generated,,
-0x1419351f0,todo,,
-0x141935400,todo,,
-0x141935440,todo,,
+0x1419351f0,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x141935400,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
+0x141935440,dropped,,"only saves files of Havok: for meshes, and for a copy in memory of the place where a body begins. Open it again for M12, if that writes the cloth of meshes"
 0x141935450,dropped,,nothing in the executable refers to it
 0x141935470,dropped,,nothing in the executable refers to it
 0x141935480,dropped,,nothing in the executable refers to it
@@ -4005,8 +4005,8 @@ address,status,rust_path,note
 0x1419380c0,dropped,,nothing in the executable refers to it
 0x141938150,dropped,,nothing in the executable refers to it
 0x1419381b0,todo,,
-0x141938370,todo,,
-0x1419384f0,todo,,
+0x141938370,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419384f0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x141938530,todo,,
 0x141938550,todo,,
 0x1419385d0,dropped,,only functions that nothing reaches refer to it
@@ -4021,17 +4021,17 @@ address,status,rust_path,note
 0x141938780,dropped,,does nothing
 0x141938790,dropped,,does nothing
 0x1419387a0,dropped,,does nothing
-0x1419387b0,todo,,
+0x1419387b0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x1419387c0,dropped,,nothing in the executable refers to it
-0x141938920,todo,,
-0x141938940,todo,,
+0x141938920,dropped,,"reads a value of an object by the description of its class, for the named resources of files, which are all empty"
+0x141938940,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x141938970,dropped,,nothing in the executable refers to it
-0x141938990,todo,,
-0x1419389b0,todo,,
-0x1419389c0,todo,,
-0x1419389d0,todo,,
-0x1419389e0,todo,,
-0x141938a00,todo,,
+0x141938990,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419389b0,dropped,,"reads a value of an object by the description of its class, for the named resources of files, which are all empty"
+0x1419389c0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419389d0,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x1419389e0,dropped,,"reads a value of an object by the description of its class, for the named resources of files, which are all empty"
+0x141938a00,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x141938a20,dropped,,nothing in the executable refers to it
 0x141938a40,dropped,,nothing in the executable refers to it
 0x141938a50,dropped,,nothing in the executable refers to it
@@ -4054,10 +4054,10 @@ address,status,rust_path,note
 0x141938c50,dropped,,nothing in the executable refers to it
 0x141938c70,dropped,,nothing in the executable refers to it
 0x141938cc0,dropped,,nothing in the executable refers to it
-0x141938d00,todo,,
-0x141938d20,todo,,
-0x141938d70,todo,,
-0x141938d90,todo,,
+0x141938d00,dropped,,"reads a value of an object by the description of its class, for the named resources of files, which are all empty"
+0x141938d20,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141938d70,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
+0x141938d90,dropped,,"only for the original's own reader of files, in whose place f4_formats::hkx::Packfile is"
 0x141938db0,todo,,
 0x141938f10,todo,,
 0x141939870,todo,,
@@ -5061,19 +5061,19 @@ address,status,rust_path,note
 0x141994e10,todo,,
 0x141994e20,todo,,
 0x141994e30,todo,,
-0x1419971f0,todo,,
-0x141997240,todo,,
-0x141997280,todo,,
-0x1419972b0,todo,,
-0x1419972d0,todo,,
-0x1419972e0,todo,,
-0x1419972f0,todo,,
-0x1419973e0,todo,,
-0x141997430,todo,,
-0x141997440,todo,,
-0x1419975a0,todo,,
+0x1419971f0,generated,f4_physics::debug::messages::MessageFilter,
+0x141997240,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x141997280,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972b0,ported,f4_physics::debug::messages::MessageFilter::show_all,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972d0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972e0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419972f0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419973e0,ported,f4_physics::debug::messages::MessageFilter::begin_topic,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x141997430,ported,f4_physics::debug::messages::MessageFilter::end_topic,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x141997440,ported,f4_physics::debug::messages::Message::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::messages_have_the_same_text
+0x1419975a0,generated,f4_physics::debug::messages::MessageFilter,
 0x141997620,dropped,,nothing in the executable refers to it
-0x141997670,todo,,
+0x141997670,generated,f4_physics::debug::messages::MessageFilter,
 0x1419976d0,dropped,,only functions that nothing reaches refer to it
 0x141997700,dropped,,only functions that nothing reaches refer to it
 0x141997780,dropped,,only functions that nothing reaches refer to it
@@ -5118,15 +5118,15 @@ address,status,rust_path,note
 0x1419b98c0,dropped,,only functions that nothing reaches refer to it
 0x1419b9980,dropped,,only functions that nothing reaches refer to it
 0x1419b9a00,dropped,,only functions that nothing reaches refer to it
-0x1419beca0,todo,,
+0x1419beca0,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
 0x1419becb0,dropped,,nothing in the executable refers to it
 0x1419becc0,dropped,,nothing in the executable refers to it
 0x1419becd0,todo,,
 0x1419bed00,todo,,
 0x1419bed10,todo,,
-0x1419bed40,todo,,
+0x1419bed40,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x1419bed70,generated,,
-0x1419bed80,todo,,
+0x1419bed80,generated,,
 0x1419bede0,dropped,,only functions that nothing reaches refer to it
 0x1419bee10,dropped,,nothing in the executable refers to it
 0x1419bee40,dropped,,nothing in the executable refers to it
@@ -5219,21 +5219,21 @@ address,status,rust_path,note
 0x1419c8070,dropped,,nothing in the executable refers to it
 0x1419c8110,dropped,,nothing in the executable refers to it
 0x1419c8130,dropped,,nothing in the executable refers to it
-0x1419c8da0,todo,,
+0x1419c8da0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1419c8de0,generated,,
-0x1419c8e00,todo,,
-0x1419c91d0,todo,,
-0x1419c9200,todo,,
-0x1419c93d0,todo,,
-0x1419c9fa0,todo,,
-0x1419caed0,todo,,
-0x1419cb090,todo,,
-0x1419cb0c0,todo,,
-0x1419cb160,todo,,
-0x1419cb270,todo,,
-0x1419cb360,todo,,
-0x1419cb460,todo,,
-0x1419cb600,todo,,
+0x1419c8e00,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419c91d0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419c9200,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419c93d0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419c9fa0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419caed0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419cb090,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419cb0c0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419cb160,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419cb270,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419cb360,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419cb460,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
+0x1419cb600,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1419cb610,dropped,,only functions that nothing reaches refer to it
 0x1419cb630,dropped,,only functions that nothing reaches refer to it
 0x1419cb650,dropped,,only functions that nothing reaches refer to it
@@ -5246,9 +5246,9 @@ address,status,rust_path,note
 0x1419cb990,dropped,,nothing in the executable refers to it
 0x1419cba00,dropped,,nothing in the executable refers to it
 0x1419cba80,dropped,,nothing in the executable refers to it
-0x1419cbae0,todo,,
+0x1419cbae0,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1419cbb90,dropped,,nothing in the executable refers to it
-0x1419cbc20,todo,,
+0x1419cbc20,dropped,,"copies objects by their descriptions, for graphs and the writer of files; f4_animation::graph shares what never changes and makes its own state"
 0x1419cbc30,dropped,,nothing in the executable refers to it
 0x1419cbc90,dropped,,nothing in the executable refers to it
 0x1419cbd00,dropped,,nothing in the executable refers to it
@@ -7109,13 +7109,13 @@ address,status,rust_path,note
 0x141de64f0,dropped,,nothing in the executable refers to it
 0x141de6500,dropped,,nothing in the executable refers to it
 0x141de6510,generated,,
-0x141de6520,todo,,
+0x141de6520,generated,,
 0x141de6590,generated,,
-0x141de65a0,todo,,
+0x141de65a0,generated,,
 0x141de6610,todo,,
 0x141de6620,todo,,
 0x141de6690,generated,,
-0x141de66a0,todo,,
+0x141de66a0,generated,,
 0x141de6710,todo,,
 0x141de6720,todo,,
 0x141de6790,todo,,
@@ -7355,35 +7355,35 @@ address,status,rust_path,note
 0x141ef75f0,dropped,,nothing in the executable refers to it
 0x141ef7620,dropped,,nothing in the executable refers to it
 0x141ef7670,todo,,
-0x141ef7700,todo,,
-0x141ef7940,todo,,
+0x141ef7700,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7940,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
 0x141ef7a10,dropped,,nothing in the executable refers to it
 0x141ef7ab0,dropped,,nothing in the executable refers to it
-0x141ef7b70,todo,,
-0x141ef7c30,todo,,
+0x141ef7b70,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7c30,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
 0x141ef7c80,todo,,
-0x141ef7cb0,todo,,
-0x141ef7da0,todo,,
-0x141ef7dc0,todo,,
-0x141ef7dd0,todo,,
-0x141ef7de0,todo,,
-0x141ef7df0,todo,,
-0x141ef7e00,todo,,
-0x141ef7eb0,todo,,
-0x141ef7f90,todo,,
-0x141ef8250,todo,,
-0x141ef82b0,todo,,
-0x141ef8310,todo,,
-0x141ef8370,todo,,
-0x141ef84f0,todo,,
-0x141ef8500,todo,,
-0x141ef8690,todo,,
-0x141ef88c0,todo,,
-0x141ef8a20,todo,,
-0x141ef8b90,todo,,
-0x141ef8cc0,todo,,
-0x141ef8cd0,todo,,
-0x141ef9010,todo,,
+0x141ef7cb0,generated,,
+0x141ef7da0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7dc0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7dd0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7de0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7df0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7e00,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7eb0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef7f90,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8250,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef82b0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8310,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8370,generated,,
+0x141ef84f0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8500,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8690,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef88c0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8a20,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8b90,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8cc0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef8cd0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141ef9010,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
 0x141ef90c0,dropped,,only functions that nothing reaches refer to it
 0x141ef9230,dropped,,only functions that nothing reaches refer to it
 0x141ef9290,dropped,,only functions that nothing reaches refer to it
@@ -7438,15 +7438,15 @@ address,status,rust_path,note
 0x141efacf0,dropped,,only functions that nothing reaches refer to it
 0x141efadc0,dropped,,only functions that nothing reaches refer to it
 0x141efaeb0,dropped,,nothing in the executable refers to it
-0x141efaf80,todo,,
-0x141efaf90,todo,,
+0x141efaf80,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141efaf90,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
 0x141efafa0,dropped,,nothing in the executable refers to it
 0x141efafb0,dropped,,nothing in the executable refers to it
 0x141efafc0,dropped,,nothing in the executable refers to it
 0x141efafd0,dropped,,nothing in the executable refers to it
 0x141efafe0,dropped,,nothing in the executable refers to it
-0x141efaff0,todo,,
-0x141efb000,todo,,
+0x141efaff0,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
+0x141efb000,dropped,,"named resources that a file can have beside its objects: 13,174 files have a container for them, and all are empty"
 0x141efb010,dropped,,nothing in the executable refers to it
 0x141efb020,dropped,,nothing in the executable refers to it
 0x141efb060,dropped,,nothing in the executable refers to it
@@ -7912,32 +7912,32 @@ address,status,rust_path,note
 0x142adfe60,todo,,
 0x142adfe70,todo,,
 0x142adfe80,todo,,
-0x142adfe90,todo,,
-0x142adfed0,todo,,
+0x142adfe90,generated,,
+0x142adfed0,generated,,
 0x142ae0940,todo,,
 0x142ae0960,todo,,
 0x142ae0980,dropped,,only functions that are dropped read it
 0x142ae0c40,todo,,
 0x142ae0c60,todo,,
-0x142ae17f0,todo,,
-0x142ae18f0,todo,,
-0x142ae1950,todo,,
-0x142ae19c0,todo,,
+0x142ae17f0,dropped,,"numbers of optional parts that a file needs, which the loader of the game skips, as f4_formats::hkx does"
+0x142ae18f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae1950,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae19c0,crate,,std: write! and std::fmt put numbers and texts into a String
 0x142ae1a20,todo,,
 0x142ae1a40,todo,,
-0x142ae1a80,todo,,
-0x142ae1ae0,todo,,
+0x142ae1a80,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae1ae0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae1b50,generated,,
-0x142ae1bb0,todo,,
-0x142ae1c20,todo,,
-0x142ae1e10,todo,,
-0x142ae1e50,todo,,
-0x142ae1e70,todo,,
-0x142ae1e80,todo,,
+0x142ae1bb0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae1c20,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142ae1e10,generated,,
+0x142ae1e50,generated,,
+0x142ae1e70,generated,,
+0x142ae1e80,generated,,
 0x142ae1ea0,todo,,
-0x142ae1eb0,todo,,
-0x142ae1ed0,todo,,
-0x142ae1ef0,todo,,
+0x142ae1eb0,generated,,
+0x142ae1ed0,generated,,
+0x142ae1ef0,generated,,
 0x142ae2190,todo,,
 0x142ae21b0,todo,,
 0x142ae21d0,todo,,
@@ -7945,7 +7945,7 @@ address,status,rust_path,note
 0x142ae3070,todo,,
 0x142ae30a0,todo,,
 0x142ae30c0,todo,,
-0x142ae30e0,todo,,
+0x142ae30e0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae31a0,todo,,
 0x142ae31d0,todo,,
 0x142ae3240,todo,,
@@ -7956,7 +7956,7 @@ address,status,rust_path,note
 0x142ae33a0,todo,,
 0x142ae3410,todo,,
 0x142ae3480,dropped,,"only hkgpMesh asks it how far solids are apart, and nothing reaches that"
-0x142ae3bd0,todo,,
+0x142ae3bd0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae3c30,todo,,
 0x142ae3e80,todo,,
 0x142ae3ef0,todo,,
@@ -7977,10 +7977,10 @@ address,status,rust_path,note
 0x142ae4390,todo,,
 0x142ae43a0,todo,,
 0x142ae4410,todo,,
-0x142ae5ba0,todo,,
+0x142ae5ba0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae5c00,todo,,
 0x142ae5c70,todo,,
-0x142ae5cd0,todo,,
+0x142ae5cd0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae5d40,generated,,
 0x142ae68b0,todo,,
 0x142ae68d0,todo,,
@@ -7999,7 +7999,7 @@ address,status,rust_path,note
 0x142ae7f70,dropped,,only functions that nothing reaches refer to it
 0x142ae7fd0,todo,,
 0x142ae8040,dropped,,only functions that nothing reaches refer to it
-0x142ae8710,todo,,
+0x142ae8710,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae8f90,todo,,
 0x142ae9000,dropped,,only functions that nothing reaches refer to it
 0x142ae9060,todo,,
@@ -8079,10 +8079,10 @@ address,status,rust_path,note
 0x142afe650,todo,,
 0x142afe780,todo,,
 0x142afe7f0,todo,,
-0x142afed90,todo,,
+0x142afed90,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142afedf0,todo,,
-0x142afee50,todo,,
-0x142afeeb0,todo,,
+0x142afee50,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142afeeb0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142afef10,todo,,
 0x142afef70,todo,,
 0x142aff2d0,todo,,
@@ -8110,13 +8110,13 @@ address,status,rust_path,note
 0x142b00c40,todo,,
 0x142b00ca0,todo,,
 0x142b00e50,todo,,
-0x142b00f30,todo,,
+0x142b00f30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b00fa0,generated,,
 0x142b01000,todo,,
 0x142b01070,todo,,
 0x142b010e0,todo,,
-0x142b01140,todo,,
-0x142b011a0,todo,,
+0x142b01140,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b011a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b01200,todo,,
 0x142b057d0,todo,,
 0x142b05830,todo,,

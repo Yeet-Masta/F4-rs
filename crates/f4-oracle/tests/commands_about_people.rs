@@ -12,6 +12,7 @@ mod conditions_people {
 
 #[path = "commands"]
 mod commands {
+    #[expect(dead_code, reason = "commands that do something are in other programs")]
     mod asking;
     mod keys;
     mod knowledge;

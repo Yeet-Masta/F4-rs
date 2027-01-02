@@ -2,13 +2,13 @@ address,status,rust_path,note
 0x141482280,dropped,,nothing in the executable refers to it
 0x1414822c0,dropped,,nothing in the executable refers to it
 0x1414823c0,dropped,,nothing in the executable refers to it
-0x141482430,todo,,
+0x141482430,crate,,std
 0x1414825f0,dropped,,nothing in the executable refers to it
 0x141482630,dropped,,nothing that the game calls leads to it
 0x1414827e0,dropped,,nothing in the executable refers to it
 0x141482850,dropped,,nothing in the executable refers to it
-0x141482890,todo,,
-0x1414828e0,todo,,
+0x141482890,crate,,std
+0x1414828e0,crate,,std
 0x141482930,dropped,,nothing that the game calls leads to it
 0x141482a10,dropped,,nothing in the executable refers to it
 0x141482a70,dropped,,nothing in the executable refers to it
@@ -26,12 +26,12 @@ address,status,rust_path,note
 0x141482e30,dropped,,nothing in the executable refers to it
 0x141482e70,dropped,,nothing in the executable refers to it
 0x141482eb0,dropped,,nothing in the executable refers to it
-0x141482ef0,todo,,
+0x141482ef0,generated,,
 0x141482f60,merged,,0x141482ef0
 0x141482fd0,dropped,,nothing that the game calls leads to it
 0x141483090,dropped,,nothing in the executable refers to it
-0x1414830b0,todo,,
-0x141483160,todo,,
+0x1414830b0,generated,,
+0x141483160,generated,,
 0x141483200,dropped,,nothing in the executable refers to it
 0x1414832a0,dropped,,nothing in the executable refers to it
 0x141483300,dropped,,nothing in the executable refers to it
@@ -44,20 +44,20 @@ address,status,rust_path,note
 0x1414835a0,dropped,,nothing in the executable refers to it
 0x141483620,dropped,,nothing in the executable refers to it
 0x141483640,dropped,,nothing in the executable refers to it
-0x141483840,todo,,
+0x141483840,generated,,
 0x141483b10,dropped,,nothing that the game calls leads to it
-0x141483de0,todo,,
-0x1414840a0,todo,,
+0x141483de0,generated,,
+0x1414840a0,generated,,
 0x141484250,dropped,,nothing that the game calls leads to it
 0x1414844d0,dropped,,nothing that the game calls leads to it
-0x1414846f0,todo,,
-0x141484820,todo,,
+0x1414846f0,generated,,
+0x141484820,generated,,
 0x141484930,merged,,0x1414846f0
 0x141484a60,merged,,0x141484820
-0x141484b70,todo,,
-0x141484ca0,todo,,
+0x141484b70,generated,,
+0x141484ca0,generated,,
 0x141484db0,merged,,0x141484b70
-0x141484ee0,todo,,
+0x141484ee0,generated,,
 0x1414850b0,dropped,,nothing in the executable refers to it
 0x1414850e0,dropped,,nothing in the executable refers to it
 0x141485120,dropped,,nothing in the executable refers to it
@@ -67,13 +67,13 @@ address,status,rust_path,note
 0x141485220,dropped,,nothing in the executable refers to it
 0x141485250,dropped,,nothing in the executable refers to it
 0x141485280,dropped,,nothing in the executable refers to it
-0x1414852b0,todo,,
+0x1414852b0,generated,,
 0x141485310,dropped,,nothing in the executable refers to it
-0x141485340,todo,,
+0x141485340,generated,,
 0x1414853a0,dropped,,nothing in the executable refers to it
 0x1414853d0,dropped,,nothing that the game calls leads to it
 0x141485460,merged,,0x1414853d0
-0x1414854f0,todo,,
+0x1414854f0,generated,,
 0x1414855b0,dropped,,nothing that the game calls leads to it
 0x141485640,dropped,,nothing in the executable refers to it
 0x141485670,dropped,,nothing in the executable refers to it
@@ -176,7 +176,7 @@ address,status,rust_path,note
 0x141487c50,dropped,,nothing in the executable refers to it
 0x141487cb0,dropped,,nothing in the executable refers to it
 0x141487d90,dropped,,nothing in the executable refers to it
-0x141487dc0,todo,,
+0x141487dc0,generated,,
 0x141487e10,dropped,,nothing in the executable refers to it
 0x141487e40,dropped,,nothing in the executable refers to it
 0x141487e70,dropped,,nothing in the executable refers to it
@@ -185,7 +185,7 @@ address,status,rust_path,note
 0x141487f00,dropped,,nothing in the executable refers to it
 0x141487f30,dropped,,nothing in the executable refers to it
 0x1414882d0,dropped,,nothing in the executable refers to it
-0x141488390,todo,,
+0x141488390,crate,,std
 0x141488410,dropped,,nothing in the executable refers to it
 0x141488450,dropped,,nothing in the executable refers to it
 0x141488480,dropped,,nothing in the executable refers to it
@@ -197,13 +197,13 @@ address,status,rust_path,note
 0x141488630,dropped,,nothing in the executable refers to it
 0x141488660,dropped,,nothing in the executable refers to it
 0x141488820,dropped,,nothing in the executable refers to it
-0x141488940,todo,,
+0x141488940,crate,,serde_json
 0x141488a00,dropped,,nothing in the executable refers to it
-0x141488a50,todo,,
+0x141488a50,dropped,,the game never asks its reader of JSON to keep comments
 0x141488a60,dropped,,nothing that the game calls leads to it
-0x141488af0,todo,,
+0x141488af0,generated,,
 0x141488b80,dropped,,nothing in the executable refers to it
-0x141488c10,todo,,
+0x141488c10,generated,,
 0x141488c40,dropped,,nothing in the executable refers to it
 0x141488c50,dropped,,nothing in the executable refers to it
 0x141488cc0,dropped,,nothing in the executable refers to it
@@ -213,23 +213,23 @@ address,status,rust_path,note
 0x141489410,dropped,,nothing in the executable refers to it
 0x1414894a0,dropped,,nothing in the executable refers to it
 0x141489520,dropped,,nothing in the executable refers to it
-0x141489630,todo,,
+0x141489630,generated,,
 0x141489730,dropped,,nothing in the executable refers to it
 0x1414897c0,dropped,,nothing in the executable refers to it
 0x141489810,dropped,,nothing in the executable refers to it
 0x141489880,dropped,,nothing in the executable refers to it
 0x1414898f0,dropped,,nothing in the executable refers to it
-0x1414899c0,todo,,
-0x141489a10,todo,,
+0x1414899c0,generated,,
+0x141489a10,crate,,serde_json
 0x141489be0,dropped,,nothing in the executable refers to it
-0x141489c30,todo,,
-0x141489c60,todo,,
-0x141489c90,todo,,
-0x141489cc0,todo,,
+0x141489c30,crate,,serde_json
+0x141489c60,crate,,serde_json
+0x141489c90,crate,,serde_json
+0x141489cc0,crate,,serde_json
 0x141489cf0,dropped,,nothing in the executable refers to it
-0x141489d30,todo,,
-0x141489d80,todo,,
-0x141489ea0,todo,,
+0x141489d30,crate,,serde_json
+0x141489d80,crate,,serde_json
+0x141489ea0,crate,,serde_json
 0x141489ec0,dropped,,nothing in the executable refers to it
 0x141489ed0,dropped,,nothing in the executable refers to it
 0x141489ee0,dropped,,nothing in the executable refers to it
@@ -269,7 +269,7 @@ address,status,rust_path,note
 0x14148a470,dropped,,nothing in the executable refers to it
 0x14148a490,dropped,,nothing in the executable refers to it
 0x14148a4a0,generated,,
-0x14148a4e0,todo,,
+0x14148a4e0,dropped,,the game never asks its reader of JSON to keep comments
 0x14148a500,dropped,,nothing in the executable refers to it
 0x14148a540,dropped,,nothing in the executable refers to it
 0x14148a590,dropped,,nothing in the executable refers to it
@@ -283,15 +283,15 @@ address,status,rust_path,note
 0x14148a770,generated,,
 0x14148a7b0,dropped,,nothing in the executable refers to it
 0x14148a7f0,dropped,,nothing in the executable refers to it
-0x14148a830,todo,,
-0x14148a8b0,todo,,
+0x14148a830,generated,,
+0x14148a8b0,crate,,serde_json
 0x14148a9a0,generated,,
 0x14148a9b0,dropped,,nothing in the executable refers to it
 0x14148a9c0,dropped,,nothing in the executable refers to it
 0x14148a9d0,dropped,,nothing in the executable refers to it
 0x14148aa20,dropped,,nothing in the executable refers to it
 0x14148aa80,dropped,,nothing in the executable refers to it
-0x14148aae0,todo,,
+0x14148aae0,crate,,serde_json
 0x14148abc0,dropped,,nothing in the executable refers to it
 0x14148ac20,dropped,,nothing in the executable refers to it
 0x14148ad60,dropped,,nothing in the executable refers to it
@@ -301,14 +301,14 @@ address,status,rust_path,note
 0x14148b110,dropped,,nothing that the game calls leads to it
 0x14148b220,dropped,,nothing in the executable refers to it
 0x14148b2c0,dropped,,nothing in the executable refers to it
-0x14148b3a0,todo,,
-0x14148b470,todo,,
-0x14148b6d0,todo,,
+0x14148b3a0,crate,,serde_json
+0x14148b470,crate,,serde_json
+0x14148b6d0,crate,,serde_json
 0x14148b6f0,dropped,,nothing in the executable refers to it
-0x14148b740,todo,,
-0x14148b810,todo,,
-0x14148b960,todo,,
-0x14148bad0,todo,,
+0x14148b740,crate,,serde_json
+0x14148b810,crate,,serde_json
+0x14148b960,crate,,serde_json
+0x14148bad0,generated,,
 0x14148bb10,merged,,0x14148bad0
 0x14148bb50,dropped,,nothing in the executable refers to it
 0x14148bb60,dropped,,nothing in the executable refers to it
@@ -343,15 +343,15 @@ address,status,rust_path,note
 0x14148c000,dropped,,nothing in the executable refers to it
 0x14148c080,dropped,,nothing in the executable refers to it
 0x14148c090,dropped,,nothing in the executable refers to it
-0x14148c0a0,todo,,
-0x14148c170,todo,,
+0x14148c0a0,generated,,
+0x14148c170,generated,,
 0x14148c220,merged,,0x14148c170
-0x14148c2e0,todo,,
+0x14148c2e0,crate,,serde_json
 0x14148c380,dropped,,nothing that the game calls leads to it
 0x14148c550,dropped,,nothing in the executable refers to it
 0x14148c580,dropped,,nothing in the executable refers to it
 0x14148c5a0,dropped,,nothing in the executable refers to it
-0x14148c660,todo,,
+0x14148c660,crate,,std
 0x14148c6d4,generated,,
 0x14148c6e0,dropped,,nothing in the executable refers to it
 0x14148c760,generated,,
@@ -380,43 +380,43 @@ address,status,rust_path,note
 0x14148cdf0,dropped,,nothing in the executable refers to it
 0x14148ce30,dropped,,nothing in the executable refers to it
 0x14148ce70,dropped,,nothing in the executable refers to it
-0x14148cf40,todo,,
+0x14148cf40,generated,,
 0x14148cf90,dropped,,nothing that the game calls leads to it
-0x14148cfe0,todo,,
+0x14148cfe0,generated,,
 0x14148d040,dropped,,nothing that the game calls leads to it
 0x14148d120,dropped,,nothing in the executable refers to it
 0x14148d180,dropped,,nothing in the executable refers to it
 0x14148d1e0,dropped,,nothing in the executable refers to it
 0x14148d240,dropped,,nothing in the executable refers to it
-0x14148d2a0,todo,,
+0x14148d2a0,generated,,
 0x14148d310,dropped,,nothing that the game calls leads to it
-0x14148d480,todo,,
+0x14148d480,generated,,
 0x14148d510,dropped,,nothing that the game calls leads to it
 0x14148d5a0,dropped,,nothing in the executable refers to it
 0x14148d710,dropped,,nothing that the game calls leads to it
 0x14148d770,merged,,0x14148d710
 0x14148d7d0,dropped,,nothing in the executable refers to it
 0x14148d810,dropped,,nothing that the game calls leads to it
-0x14148d870,todo,,
-0x14148da20,todo,,
+0x14148d870,generated,,
+0x14148da20,generated,,
 0x14148dbd0,merged,,0x14148da20
-0x14148de90,todo,,
+0x14148de90,generated,,
 0x14148df40,dropped,,nothing that the game calls leads to it
-0x14148e030,todo,,
+0x14148e030,generated,,
 0x14148e090,merged,,0x14148e030
-0x14148e0f0,todo,,
+0x14148e0f0,generated,,
 0x14148e160,merged,,0x14148e0f0
 0x14148e330,dropped,,nothing that the game calls leads to it
 0x14148e400,dropped,,nothing that the game calls leads to it
 0x14148e550,merged,,0x14148e400
-0x14148e6a0,todo,,
+0x14148e6a0,generated,,
 0x14148e7c0,dropped,,nothing that the game calls leads to it
 0x14148e8f0,dropped,,nothing in the executable refers to it
 0x14148e980,dropped,,nothing that the game calls leads to it
 0x14148ea20,merged,,0x14148e980
-0x14148eac0,todo,,
+0x14148eac0,generated,,
 0x14148eb50,dropped,,nothing that the game calls leads to it
-0x14148ec50,todo,,
+0x14148ec50,generated,,
 0x14148ecb0,merged,,0x14148ec50
 0x14148ed10,dropped,,nothing in the executable refers to it
 0x14148ed50,dropped,,nothing in the executable refers to it
@@ -427,7 +427,7 @@ address,status,rust_path,note
 0x14148eed0,dropped,,nothing in the executable refers to it
 0x14148ef00,dropped,,nothing that the game calls leads to it
 0x14148ef90,dropped,,nothing that the game calls leads to it
-0x14148f020,todo,,
+0x14148f020,generated,,
 0x14148f0a0,dropped,,nothing that the game calls leads to it
 0x14148f1e0,dropped,,nothing in the executable refers to it
 0x14148f200,dropped,,nothing in the executable refers to it
@@ -437,10 +437,10 @@ address,status,rust_path,note
 0x14148f280,dropped,,nothing in the executable refers to it
 0x14148f2a0,dropped,,nothing in the executable refers to it
 0x14148f2c0,dropped,,nothing in the executable refers to it
-0x14148f2e0,todo,,
-0x14148f3e0,todo,,
+0x14148f2e0,dropped,,nothing that the game calls leads to it
+0x14148f3e0,dropped,,the game never asks its reader of JSON to keep comments
 0x14148f4e0,dropped,,nothing that the game calls leads to it
-0x14148f590,todo,,
+0x14148f590,ported,f4_formats::json::Parser::wrong,crates/f4-oracle/tests/json.rs::special_cases_are_the_same
 0x14148f640,dropped,,nothing in the executable refers to it
 0x14148f6b0,dropped,,nothing in the executable refers to it
 0x14148f760,dropped,,nothing in the executable refers to it
@@ -471,20 +471,20 @@ address,status,rust_path,note
 0x14148fda0,dropped,,nothing in the executable refers to it
 0x14148fde0,dropped,,nothing in the executable refers to it
 0x14148fe20,dropped,,nothing in the executable refers to it
-0x14148fe70,todo,,
-0x14148ffb0,todo,,
+0x14148fe70,crate,,std
+0x14148ffb0,crate,,std
 0x141490100,dropped,,nothing that the game calls leads to it
-0x141490160,todo,,
-0x141490280,todo,,
-0x141490370,todo,,
-0x1414904a0,todo,,
-0x1414905d0,todo,,
-0x141490880,todo,,
-0x141490be0,todo,,
-0x141490db0,todo,,
-0x141491070,todo,,
+0x141490160,ported,f4_formats::json::to_bool,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
+0x141490280,crate,,serde_json
+0x141490370,crate,,serde_json
+0x1414904a0,ported,f4_formats::json::to_f32,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
+0x1414905d0,crate,,serde_json
+0x141490880,ported,f4_formats::json::to_whole,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
+0x141490be0,dropped,,"turns numbers into names of JSON, which the game does not allow"
+0x141490db0,crate,,serde_json
+0x141491070,ported,f4_formats::json::to_whole,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
 0x1414913b0,dropped,,nothing in the executable refers to it
-0x141491460,todo,,
+0x141491460,generated,,
 0x141491480,dropped,,nothing that the game calls leads to it
 0x1414914a0,merged,,0x141491460
 0x1414914c0,merged,,0x141491480
@@ -501,9 +501,9 @@ address,status,rust_path,note
 0x141491620,dropped,,nothing in the executable refers to it
 0x141491650,dropped,,nothing in the executable refers to it
 0x141491690,dropped,,nothing in the executable refers to it
-0x1414916f0,todo,,
+0x1414916f0,generated,,
 0x141491770,dropped,,nothing that the game calls leads to it
-0x1414918a0,todo,,
+0x1414918a0,crate,,std
 0x141491ae0,dropped,,nothing that the game calls leads to it
 0x141491b60,dropped,,nothing in the executable refers to it
 0x141491c70,merged,,0x141485fc0
@@ -513,27 +513,27 @@ address,status,rust_path,note
 0x141491df0,merged,,0x141491da0
 0x141491e20,merged,,0x141486920
 0x141491f20,dropped,,nothing that the game calls leads to it
-0x141491f80,todo,,
+0x141491f80,generated,,
 0x141492120,dropped,,nothing in the executable refers to it
 0x141492300,dropped,,nothing that the game calls leads to it
 0x1414925a0,dropped,,nothing in the executable refers to it
-0x141492780,todo,,
+0x141492780,ported,f4_formats::json::Parser::number,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
 0x141492a20,dropped,,nothing that the game calls leads to it
 0x141492c00,dropped,,nothing that the game calls leads to it
-0x141492d30,todo,,
-0x141492f10,todo,,
+0x141492d30,ported,f4_formats::json::Parser::number,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
+0x141492f10,ported,f4_formats::json::Parser::number,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
 0x141493070,dropped,,nothing that the game calls leads to it
 0x1414932a0,dropped,,nothing that the game calls leads to it
-0x141493a30,todo,,
-0x141493c60,todo,,
+0x141493a30,ported,f4_formats::json::Parser::string,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x141493c60,ported,f4_formats::json::Parser::string,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414943f0,dropped,,nothing that the game calls leads to it
-0x141494580,todo,,
+0x141494580,ported,f4_formats::json::Parser::numbered,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x141494710,dropped,,nothing that the game calls leads to it
-0x1414948e0,todo,,
-0x141494ae0,todo,,
-0x141494c60,todo,,
+0x1414948e0,ported,f4_formats::json::Parser::half,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x141494ae0,crate,,serde_json
+0x141494c60,crate,,serde_json
 0x141494d70,dropped,,nothing in the executable refers to it
-0x141494e10,todo,,
+0x141494e10,generated,,
 0x141494e30,merged,,0x141494e10
 0x141494e50,merged,,0x141494e10
 0x141494e70,merged,,0x141494e10
@@ -544,52 +544,52 @@ address,status,rust_path,note
 0x141494ee0,dropped,,nothing in the executable refers to it
 0x141494f20,dropped,,nothing in the executable refers to it
 0x141494f60,dropped,,nothing in the executable refers to it
-0x141494f90,todo,,
-0x141495090,todo,,
+0x141494f90,generated,,
+0x141495090,generated,,
 0x141495400,dropped,,nothing in the executable refers to it
 0x1414954a0,dropped,,nothing that the game calls leads to it
 0x1414955a0,dropped,,nothing that the game calls leads to it
-0x141495910,todo,,
+0x141495910,generated,,
 0x141495c60,merged,,0x141495910
 0x141495fb0,dropped,,nothing in the executable refers to it
 0x141496020,dropped,,nothing in the executable refers to it
-0x141496090,todo,,
+0x141496090,crate,,serde_json
 0x1414962c0,dropped,,nothing in the executable refers to it
 0x141496320,dropped,,nothing in the executable refers to it
-0x141496370,todo,,
-0x1414963b0,todo,,
-0x1414963f0,todo,,
+0x141496370,crate,,serde_json
+0x1414963b0,crate,,serde_json
+0x1414963f0,dropped,,the game never asks its reader of JSON to keep comments
 0x141496480,dropped,,nothing in the executable refers to it
 0x1414964a0,dropped,,nothing that the game calls leads to it
 0x141496740,dropped,,nothing that the game calls leads to it
 0x1414969e0,dropped,,nothing that the game calls leads to it
 0x141496b10,dropped,,nothing that the game calls leads to it
-0x141496c40,todo,,
+0x141496c40,crate,,serde_json
 0x141496f50,dropped,,nothing in the executable refers to it
 0x1414970b0,dropped,,nothing in the executable refers to it
 0x141497210,dropped,,nothing that the game calls leads to it
 0x141497590,dropped,,nothing that the game calls leads to it
-0x141497830,todo,,
-0x1414978f0,todo,,
+0x141497830,crate,,std
+0x1414978f0,ported,f4_formats::json::write::start_line,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x141497990,dropped,,nothing in the executable refers to it
 0x141497a40,dropped,,nothing in the executable refers to it
-0x141497a80,todo,,
-0x141497c40,todo,,
+0x141497a80,crate,,std
+0x141497c40,crate,,std
 0x141497e10,dropped,,nothing in the executable refers to it
 0x141497e90,dropped,,nothing in the executable refers to it
 0x1414980b0,dropped,,nothing in the executable refers to it
-0x141498110,todo,,
-0x1414981b0,todo,,
+0x141498110,crate,,serde_json
+0x1414981b0,ported,f4_formats::json::to_whole,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
 0x141498240,dropped,,nothing in the executable refers to it
 0x141498270,dropped,,nothing in the executable refers to it
 0x1414982b0,dropped,,nothing in the executable refers to it
-0x1414982d0,todo,,
+0x1414982d0,crate,,serde_json
 0x141498300,dropped,,nothing that the game calls leads to it
 0x141498470,dropped,,nothing that the game calls leads to it
-0x1414985e0,todo,,
+0x1414985e0,ported,f4_formats::json::write::in_one_line,crates/f4-oracle/tests/json.rs::lists_of_all_lengths_are_written_the_same
 0x141498760,dropped,,nothing that the game calls leads to it
-0x1414987e0,todo,,
-0x141498860,todo,,
+0x1414987e0,crate,,serde_json
+0x141498860,ported,f4_formats::json::to_whole,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
 0x141498900,dropped,,nothing in the executable refers to it
 0x141498920,dropped,,nothing in the executable refers to it
 0x141498a40,dropped,,nothing in the executable refers to it
@@ -599,12 +599,12 @@ address,status,rust_path,note
 0x1414990d0,dropped,,nothing in the executable refers to it
 0x141499140,dropped,,nothing that the game calls leads to it
 0x141499340,dropped,,nothing that the game calls leads to it
-0x141499790,todo,,
+0x141499790,dropped,,the game never asks its reader of JSON to keep comments
 0x141499990,dropped,,nothing that the game calls leads to it
 0x141499a40,dropped,,nothing that the game calls leads to it
 0x141499cf0,dropped,,nothing in the executable refers to it
 0x141499dd0,dropped,,nothing in the executable refers to it
-0x141499e40,todo,,
+0x141499e40,ported,f4_formats::json::parse,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x14149a040,dropped,,nothing that the game calls leads to it
 0x14149a250,dropped,,nothing in the executable refers to it
 0x14149a2c0,dropped,,nothing in the executable refers to it
@@ -613,97 +613,97 @@ address,status,rust_path,note
 0x14149a4c0,dropped,,nothing in the executable refers to it
 0x14149a5c0,dropped,,nothing in the executable refers to it
 0x14149a6d0,dropped,,nothing in the executable refers to it
-0x14149a830,todo,,
+0x14149a830,generated,,
 0x14149a900,dropped,,nothing that the game calls leads to it
-0x14149a9c0,todo,,
+0x14149a9c0,generated,,
 0x14149aa80,dropped,,nothing in the executable refers to it
 0x14149ab10,dropped,,nothing that the game calls leads to it
 0x14149ac40,merged,,0x14149ab10
-0x14149ad70,todo,,
-0x14149ae50,todo,,
+0x14149ad70,generated,,
+0x14149ae50,generated,,
 0x14149af30,dropped,,nothing that the game calls leads to it
 0x14149b060,merged,,0x14149af30
 0x14149b190,dropped,,nothing that the game calls leads to it
-0x14149b620,todo,,
-0x14149bb70,todo,,
-0x14149bcb0,todo,,
-0x14149be90,todo,,
-0x14149bf60,todo,,
+0x14149b620,ported,f4_formats::json::Parser::list,crates/f4-oracle/tests/json.rs::broken_documents_are_the_same
+0x14149bb70,dropped,,nothing that the game calls leads to it
+0x14149bcb0,ported,f4_formats::json::Parser::skip_comments,crates/f4-oracle/tests/json.rs::broken_documents_are_the_same
+0x14149be90,dropped,,nothing that the game calls leads to it
+0x14149bf60,ported,f4_formats::json::Parser::skip_number,crates/f4-oracle/tests/json.rs::values_count_as_the_same_numbers
 0x14149c030,dropped,,nothing that the game calls leads to it
-0x14149c920,todo,,
-0x14149d0f0,todo,,
-0x14149d140,todo,,
-0x14149d190,todo,,
-0x14149d1e0,todo,,
-0x14149d4e0,todo,,
+0x14149c920,ported,f4_formats::json::Parser::object,crates/f4-oracle/tests/json.rs::broken_documents_are_the_same
+0x14149d0f0,dropped,,nothing that the game calls leads to it
+0x14149d140,ported,f4_formats::json::Parser::string,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x14149d190,dropped,,nothing that the game calls leads to it
+0x14149d1e0,dropped,,nothing that the game calls leads to it
+0x14149d4e0,ported,f4_formats::json::Parser::value,crates/f4-oracle/tests/json.rs::broken_documents_are_the_same
 0x14149d7d0,dropped,,nothing that the game calls leads to it
-0x14149dd20,todo,,
-0x14149e270,todo,,
-0x14149e2e0,todo,,
+0x14149dd20,ported,f4_formats::json::Parser::value,crates/f4-oracle/tests/json.rs::broken_documents_are_the_same
+0x14149e270,dropped,,nothing that the game calls leads to it
+0x14149e2e0,dropped,,"looks for more errors in JSON after the first, which the game never shows"
 0x14149e360,dropped,,nothing in the executable refers to it
 0x14149e520,dropped,,nothing in the executable refers to it
 0x14149e550,dropped,,nothing that the game calls leads to it
 0x14149e6f0,dropped,,nothing that the game calls leads to it
 0x14149e880,dropped,,nothing in the executable refers to it
 0x14149e8d0,dropped,,nothing in the executable refers to it
-0x14149e970,todo,,
+0x14149e970,generated,,
 0x14149eb50,merged,,0x14149e970
 0x14149ed30,dropped,,nothing that the game calls leads to it
 0x14149efb0,dropped,,nothing in the executable refers to it
 0x14149f0b0,dropped,,nothing in the executable refers to it
-0x14149f160,todo,,
+0x14149f160,crate,,serde_json
 0x14149f430,dropped,,nothing that the game calls leads to it
-0x14149f740,todo,,
-0x14149f8c0,todo,,
+0x14149f740,dropped,,the game never asks its reader of JSON to keep comments
+0x14149f8c0,dropped,,the game never asks its reader of JSON to keep comments
 0x14149f970,dropped,,nothing that the game calls leads to it
 0x14149fc10,dropped,,nothing that the game calls leads to it
-0x14149fe80,todo,,
+0x14149fe80,crate,,serde_json
 0x14149ff60,dropped,,nothing that the game calls leads to it
-0x1414a02a0,todo,,
-0x1414a0660,todo,,
-0x1414a0690,todo,,
+0x1414a02a0,ported,f4_formats::json::Parser::skip_comments,crates/f4-oracle/tests/json.rs::broken_documents_are_the_same
+0x1414a0660,crate,,std
+0x1414a0690,crate,,std
 0x1414a0820,dropped,,nothing in the executable refers to it
-0x1414a0a40,todo,,
+0x1414a0a40,ported,f4_formats::json::write::write_quoted,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a0be0,dropped,,nothing in the executable refers to it
-0x1414a0ca0,todo,,
+0x1414a0ca0,dropped,,"ends the program if JSON is too deep, and ours gives an error"
 0x1414a0d60,dropped,,nothing in the executable refers to it
 0x1414a0e60,dropped,,nothing in the executable refers to it
 0x1414a0f20,dropped,,nothing that the game calls leads to it
 0x1414a0f90,dropped,,nothing that the game calls leads to it
-0x1414a1000,todo,,
-0x1414a1070,todo,,
+0x1414a1000,ported,f4_formats::json::write::start_line,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x1414a1070,crate,,std
 0x1414a1080,dropped,,nothing in the executable refers to it
 0x1414a1430,dropped,,nothing in the executable refers to it
-0x1414a17e0,todo,,
-0x1414a1df0,todo,,
+0x1414a17e0,ported,f4_formats::json::write::write_quoted,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x1414a1df0,ported,f4_formats::json::write::write_quoted,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a2410,dropped,,nothing in the executable refers to it
 0x1414a2440,dropped,,nothing in the executable refers to it
-0x1414a2470,todo,,
-0x1414a2560,todo,,
-0x1414a2660,todo,,
-0x1414a2740,todo,,
+0x1414a2470,ported,f4_formats::json::write::write_number,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x1414a2560,ported,f4_formats::json::write::write_number,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x1414a2660,ported,f4_formats::json::write::write_number,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
+0x1414a2740,ported,f4_formats::json::write::write_simple,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a27a0,dropped,,nothing that the game calls leads to it
 0x1414a27b0,dropped,,nothing that the game calls leads to it
-0x1414a2870,todo,,
+0x1414a2870,ported,f4_formats::json::write::to_line,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a2910,dropped,,nothing in the executable refers to it
-0x1414a29b0,todo,,
+0x1414a29b0,ported,f4_formats::json::write::to_pages,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a2a80,dropped,,nothing that the game calls leads to it
 0x1414a2e10,dropped,,nothing that the game calls leads to it
-0x1414a3130,todo,,
+0x1414a3130,ported,f4_formats::json::write::write_list,crates/f4-oracle/tests/json.rs::lists_of_all_lengths_are_written_the_same
 0x1414a34b0,dropped,,nothing that the game calls leads to it
 0x1414a35f0,dropped,,nothing that the game calls leads to it
-0x1414a36f0,todo,,
+0x1414a36f0,dropped,,the game never asks its reader of JSON to keep comments
 0x1414a3840,dropped,,nothing that the game calls leads to it
 0x1414a3960,dropped,,nothing that the game calls leads to it
-0x1414a3a80,todo,,
+0x1414a3a80,dropped,,the game never asks its reader of JSON to keep comments
 0x1414a3c60,dropped,,nothing that the game calls leads to it
 0x1414a3ca0,dropped,,nothing in the executable refers to it
-0x1414a3cd0,todo,,
+0x1414a3cd0,ported,f4_formats::json::write::start_line,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a3dd0,dropped,,nothing in the executable refers to it
 0x1414a3f40,dropped,,nothing that the game calls leads to it
-0x1414a4520,todo,,
+0x1414a4520,ported,f4_formats::json::write::write_short,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a4ca0,dropped,,nothing that the game calls leads to it
-0x1414a5220,todo,,
+0x1414a5220,ported,f4_formats::json::write::write_indented,crates/f4-oracle/tests/json.rs::documents_are_read_and_written_the_same
 0x1414a58e0,dropped,,nothing that the game calls leads to it
 0x1414a5940,dropped,,nothing in the executable refers to it
 0x1414a59a0,dropped,,nothing in the executable refers to it
@@ -712,8 +712,8 @@ address,status,rust_path,note
 0x142adf6a0,dropped,,nothing in the executable refers to it
 0x142adf6b0,dropped,,nothing in the executable refers to it
 0x142adf6c0,dropped,,nothing in the executable refers to it
-0x142adf6d0,todo,,
-0x142adf6e0,todo,,
+0x142adf6d0,crate,,serde_json
+0x142adf6e0,crate,,serde_json
 0x142bfbeb0,dropped,,nothing in the executable refers to it
 0x142bfbec0,dropped,,nothing in the executable refers to it
 0x142bfbed0,dropped,,nothing in the executable refers to it

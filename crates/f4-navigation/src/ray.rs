@@ -19,13 +19,13 @@ const MOST_STEPS: usize = 1000;
 
 /// An edge that a ray wants to cross.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Crossing {
+pub struct Crossing {
     /// The place on the edge, with the triangle before it.
-    pub(crate) from: Location,
+    pub from: Location,
     /// The same edge from the other side.
-    pub(crate) to: EdgeAt,
+    pub to: EdgeAt,
     /// How one gets to the other side, if that is not simply the next triangle.
-    pub(crate) kind: Option<EdgeKind>,
+    pub kind: Option<EdgeKind>,
 }
 
 /// Goes straight from a place on a mesh to a position. Gives the place there, or nothing if the way is not open.

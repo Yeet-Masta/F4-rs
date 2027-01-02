@@ -2,6 +2,8 @@
 //!
 //! The file does not say what its groups are for. The original reads them in a fixed order.
 
+pub mod extra;
+
 use crate::{Result, reader::Reader};
 
 /// What one part of the renderer draws or computes with.

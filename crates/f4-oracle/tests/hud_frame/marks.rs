@@ -7,8 +7,8 @@ use f4_ui::{
     hud::{
         compass,
         crosshair::{self, Aim, Lens, Spread},
+        facts::{Camera, Facts, Screen},
         markers::{self, Area, Height, Icon, Kind, Marker, Place, View},
-        modes::Mode,
     },
     names::Named,
 };
@@ -18,7 +18,7 @@ use proptest::prelude::*;
 
 use super::{
     player::Replaced,
-    world::{Address, World, call, get, lock, memory, set},
+    world::{Address, World, call, lock, memory, set},
 };
 
 /// What our game knows about all this.
@@ -40,6 +40,20 @@ pub struct Sights {
 
 pub const SCREEN_WIDTH: u32 = 1920;
 
+impl Sights {
+    /// Lets ours know it.
+    pub fn give(&self, facts: &mut Facts) {
+        let [heading, north] = self.direction;
+        let (is_first_person, lens, view) = (self.is_first_person, self.lens, Some(self.view));
+        facts.present.camera = Camera { heading, north, is_first_person, lens, view };
+        facts.present.screen = Screen { width: SCREEN_WIDTH, area: self.area };
+        (facts.present.spread, facts.present.is_mounted) = (self.spread, self.is_mounted);
+        facts.present.shows_waiting = self.is_waiting;
+        (facts.settings.compass, facts.settings.crosshair) = (self.compass, self.crosshair);
+        facts.nearby.markers.clone_from(&self.markers);
+    }
+}
+
 impl Default for Sights {
     fn default() -> Self {
         Self {
@@ -58,11 +72,11 @@ impl Default for Sights {
     }
 }
 
-/// What the functions below answer, and whether the cockpit is there.
-static ANSWERS: Mutex<Option<(Sights, bool)>> = Mutex::new(None);
+/// What the functions below answer.
+static ANSWERS: Mutex<Option<Sights>> = Mutex::new(None);
 
 fn answer<R>(read: impl FnOnce(&Sights) -> R) -> R {
-    read(&lock(&ANSWERS).as_ref().expect("somebody set the answers").0)
+    read(lock(&ANSWERS).as_ref().expect("somebody set the answers"))
 }
 
 /// `TESObjectCELL::GetNorthRotation`
@@ -116,12 +130,6 @@ extern "win64" fn spread_now(_: usize) -> f32 {
     answer(|sights| sights.spread).expect("there is an aim model").now
 }
 
-/// `PowerArmorGeometry::GetPowerArmorShouldBeVisible`, with who wears power armor by the modes.
-extern "win64" fn shows_cockpit(cockpit: Address) -> bool {
-    let wears = lock(&ANSWERS).as_ref().is_some_and(|(_, wears)| *wears);
-    wears && get::<bool>(cockpit, 0x15c)
-}
-
 /// Lets the game ask this, until it is dropped.
 pub fn stand_ins(game: &mut Game) -> Replaced {
     // SAFETY: the signatures of the functions, but for arguments that nobody looks at.
@@ -136,7 +144,6 @@ pub fn stand_ins(game: &mut Game) -> Replaced {
                 (0x1_40e0_1600, aim_model as *const c_void),
                 (0x1_4084_2c40, spread_limits as *const c_void),
                 (0x1_4084_2f40, spread_now as *const c_void),
-                (0x1_4127_aa80, shows_cockpit as *const c_void),
             ],
         )
     }
@@ -184,14 +191,9 @@ impl Objects {
         self.model.wrapping_byte_add(Self::MARKERS)
     }
 
-    /// Lets the modes say who wears power armor, and the game know all of this.
-    pub fn prepare(&self, sights: &Sights, modes: &[Mode]) {
-        *lock(&ANSWERS) = Some((sights.clone(), modes.contains(&Mode::PowerArmor)));
-    }
-
     /// Changes what the game sees in its memory.
     pub fn tell(&self, sights: &Sights) {
-        *lock(&ANSWERS) = Some((sights.clone(), false));
+        *lock(&ANSWERS) = Some(sights.clone());
         set(self.camera, 0x194, sights.direction[0]);
         set(self.root, 0x15c, sights.lens.field_of_view);
         let [compass, crosshair, floating, alpha] = Self::WISHES;

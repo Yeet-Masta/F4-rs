@@ -17,6 +17,7 @@ use crate::{
     class::{Body, Callee, ClassId, Function, Operand, Property, Step, Type},
     heap::{ObjectId, Variable},
     native::{CallError, Native, Outcome, Severity},
+    profile::Step as ProfileStep,
     report::{CallProblem, Problem},
 };
 
@@ -347,6 +348,10 @@ impl<E: Surroundings> Execution<'_, E> {
 
     /// Lets the next update do something.
     pub fn queue(&mut self, errand: Errand) {
+        match errand {
+            Errand::Call => self.profile_call(),
+            Errand::Return | Errand::GiveUp => self.profile_frame(ProfileStep::Ending),
+        }
         self.machine.queue.push((self.id, errand));
     }
 
@@ -427,11 +432,13 @@ impl<E: Surroundings> Execution<'_, E> {
         self.stack.variables.extend(arguments);
         self.stack.variables.extend(locals.iter().map(|&(_, kind)| Variable::empty(kind)));
         self.stack.frames.push(Frame { function, receiver, class, first, step: 0, mark });
+        self.profile_frame(ProfileStep::Begun);
         true
     }
 
     /// Takes the innermost function off the stack.
     fn pop(&mut self) {
+        self.profile_frame(ProfileStep::Ended);
         if let Some(frame) = self.stack.frames.pop() {
             self.stack.variables.truncate(frame.first);
             self.machine.memory.release(&mut self.stack.pages, frame.mark);
@@ -549,7 +556,7 @@ impl<E: Surroundings> Execution<'_, E> {
         let (is_latent, mut complaints) = (native.is_latent(), Vec::new());
         let mut call = Call::new(self.id, &mut complaints);
         let outcome = native.call(&mut call, self.engine, script, arguments);
-        let answer = call.into_answer();
+        let (answer, orders) = call.into_answer();
         if is_latent {
             self.stack.state = State::Latent;
             self.leave(object);
@@ -557,6 +564,7 @@ impl<E: Surroundings> Execution<'_, E> {
         for complaint in complaints {
             self.write_down(complaint);
         }
+        self.follow_orders(orders);
         let text = match outcome {
             Ok(Outcome::Done(value)) => {
                 let result = self.machine.variable_from(self.engine, value, function.returns);

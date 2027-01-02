@@ -13,6 +13,7 @@ exceptions = [
     { allow = ["ISC"], crate = "inotify" },
     { allow = ["ISC"], crate = "inotify-sys" },
     { allow = ["ISC"], crate = "libloading" },
+    { allow = ["ISC"], crate = "simple_asn1" },
 ]
 
 [bans]
@@ -23,3 +24,10 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+# Our Ruffle, and what it needs from others at GitHub.
+allow-git = [
+    "https://github.com/Yeet-Masta/ruffle",
+    "https://github.com//ruffle-rs/rust-flash-lso",
+    "https://github.com/ruffle-rs/h263-rs",
+    "https://github.com/ruffle-rs/regras3",
+]

@@ -17,5 +17,6 @@ mod debugging;
 mod files;
 mod frames;
 mod game;
+#[expect(dead_code, reason = "the tests of profiles use more of it")]
 mod kitchen;
 mod pair;

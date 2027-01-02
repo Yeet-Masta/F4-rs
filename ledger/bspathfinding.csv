@@ -941,7 +941,7 @@ address,status,rust_path,note
 0x1424c28f0,todo,,
 0x1424c2930,todo,,
 0x1424c29d0,todo,,
-0x1424c2a60,todo,,
+0x1424c2a60,ported,f4_navigation::path::describe::PathBuilder::build_with_remarks,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
 0x1424c2a70,todo,,
 0x1424c2ad0,ported,f4_navigation::walker::Walker::is_large,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c2b00,todo,,
@@ -982,7 +982,7 @@ address,status,rust_path,note
 0x1424c3b60,dropped,,nothing in the executable refers to it
 0x1424c3c10,dropped,,nothing in the executable refers to it
 0x1424c3cf0,dropped,,nothing in the executable refers to it
-0x1424c3d40,todo,,
+0x1424c3d40,generated,f4_navigation::path::describe::Remark,
 0x1424c3e00,todo,,
 0x1424c3f20,dropped,,nothing in the executable refers to it
 0x1424c3f80,dropped,,nothing in the executable refers to it
@@ -1927,8 +1927,8 @@ address,status,rust_path,note
 0x1424f3d30,ported,f4_navigation::walk::choice::play_transition_on_path,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
 0x1424f3eb0,ported,f4_navigation::walk::choice::play_transition_on_path,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
 0x1424f4290,ported,f4_navigation::walk::choice::play_transition,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
-0x1424f4530,todo,,
-0x1424f4570,todo,,
+0x1424f4530,ported,f4_navigation::follow::saved::Follower::visit_choice,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1424f4570,ported,f4_navigation::follow::saved::Follower::visit_choice,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x1424f4610,dropped,,nothing in the executable refers to it
 0x1424f4650,dropped,,nothing in the executable refers to it
 0x1424f47c0,ported,f4_navigation::walk::choice::Judge::score,crates/f4-oracle/tests/walk_speeds/steering.rs::walks_are_the_same
@@ -2361,126 +2361,126 @@ address,status,rust_path,note
 0x142503a00,todo,,
 0x142503a80,generated,,
 0x142503aa0,generated,,
-0x142503ac0,todo,,
+0x142503ac0,dropped,,does nothing
 0x142503ad0,generated,,
-0x142503af0,todo,,
-0x142503b00,todo,,
-0x142503b10,todo,,
-0x142503b20,todo,,
-0x142503b30,todo,,
-0x142503b40,todo,,
-0x142503b50,todo,,
-0x142503b60,todo,,
-0x142503b70,todo,,
-0x142503b80,todo,,
-0x142503b90,todo,,
-0x142503ba0,todo,,
-0x142503bb0,todo,,
-0x142503bc0,todo,,
-0x142503bd0,todo,,
+0x142503af0,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b00,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b10,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b20,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b30,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b40,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b50,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b60,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b70,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b80,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503b90,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503ba0,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503bb0,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503bc0,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503bd0,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
 0x142503be0,generated,,
-0x142503c00,todo,,
-0x142503c10,todo,,
-0x142503c20,todo,,
+0x142503c00,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503c10,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142503c20,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
 0x142503c30,dropped,,nothing in the executable refers to it
-0x142503c90,todo,,
-0x142503da0,todo,,
-0x142503dc0,todo,,
+0x142503c90,ported,f4_navigation::follow::walker::Follower::is_at,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142503da0,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142503dc0,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x142503de0,dropped,,nothing in the executable refers to it
-0x142503e40,todo,,
-0x142503ff0,todo,,
-0x142504010,todo,,
+0x142503e40,ported,f4_navigation::follow::walker::Follower::is_at_goal,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142503ff0,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142504010,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x142504030,dropped,,nothing in the executable refers to it
-0x142504080,todo,,
-0x1425040b0,todo,,
-0x142504300,todo,,
-0x142504590,todo,,
-0x1425045f0,todo,,
-0x142504810,todo,,
-0x1425048a0,todo,,
-0x1425048f0,todo,,
-0x142504940,todo,,
-0x1425049a0,todo,,
-0x142504a00,todo,,
+0x142504080,ported,f4_navigation::follow::walker::Follower::glide,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425040b0,ported,f4_navigation::follow::walker::Follower::default,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142504300,generated,,
+0x142504590,dropped,,only names the kind of walker; each is a type of its own here
+0x1425045f0,ported,f4_navigation::follow::walker::Follower::resume,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142504810,ported,f4_navigation::follow::walker::Follower::enter,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425048a0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x1425048f0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142504940,dropped,,only names the kind of walker; each is a type of its own here
+0x1425049a0,dropped,,only names the kind of walker; each is a type of its own here
+0x142504a00,dropped,,only names the kind of walker; each is a type of its own here
 0x142504a10,dropped,,nothing in the executable refers to it
-0x142504a20,todo,,
-0x142504a40,todo,,
-0x142504a60,todo,,
-0x1425051c0,todo,,
-0x1425051d0,todo,,
-0x1425056d0,todo,,
-0x142505820,todo,,
-0x142505860,todo,,
-0x1425059c0,todo,,
-0x1425059e0,todo,,
-0x142505a30,todo,,
-0x142505ab0,todo,,
-0x142505b00,todo,,
-0x142505b10,todo,,
-0x142505b70,todo,,
-0x142505bd0,todo,,
-0x142505c60,todo,,
-0x142505cd0,todo,,
-0x142505e40,todo,,
-0x142505f20,todo,,
-0x142505ff0,todo,,
-0x1425060d0,todo,,
-0x142506460,todo,,
-0x142506540,todo,,
-0x142506640,todo,,
-0x142506780,todo,,
-0x142506830,todo,,
-0x1425068d0,todo,,
-0x1425069b0,todo,,
-0x142506a20,todo,,
-0x142506b10,todo,,
-0x142506c60,todo,,
-0x142506d10,todo,,
-0x142506d40,todo,,
-0x142506de0,todo,,
-0x142506e80,todo,,
-0x142506f30,todo,,
-0x142507150,todo,,
-0x142507460,todo,,
-0x142507940,todo,,
-0x142507a20,todo,,
-0x142507a40,todo,,
-0x142507b20,todo,,
-0x142507b30,todo,,
-0x142507bc0,todo,,
-0x142507c50,todo,,
-0x142507da0,todo,,
-0x142507e30,todo,,
-0x142508040,todo,,
-0x1425080a0,todo,,
-0x1425080f0,todo,,
-0x142508190,todo,,
-0x142508470,todo,,
-0x142508810,todo,,
-0x142508960,todo,,
-0x142508a90,todo,,
-0x142508ae0,todo,,
-0x142508b70,todo,,
-0x142508bc0,todo,,
-0x1425098c0,todo,,
-0x142509c80,todo,,
-0x14250a100,todo,,
-0x14250a1c0,todo,,
-0x14250a360,todo,,
-0x14250a4e0,todo,,
-0x14250a6e0,todo,,
-0x14250a7b0,todo,,
-0x14250a940,todo,,
-0x14250aad0,todo,,
-0x14250aae0,todo,,
-0x14250aaf0,todo,,
+0x142504a20,dropped,,only names the kind of walker; each is a type of its own here
+0x142504a40,dropped,,only names the kind of walker; each is a type of its own here
+0x142504a60,ported,f4_navigation::follow::walker::Follower::next,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425051c0,dropped,,does nothing
+0x1425051d0,ported,f4_navigation::follow::walker::Follower::set_path,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425056d0,ported,f4_navigation::follow::walker::queries::Follower::needs_path,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505820,ported,f4_navigation::follow::walker::queries::may_start_anywhere,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505860,ported,f4_navigation::follow::walker::Follower::clear_path,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425059c0,dropped,,only names the kind of walker; each is a type of its own here
+0x1425059e0,ported,f4_navigation::follow::walker::Follower::next,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505a30,ported,f4_navigation::follow::walker::queries::Follower::has_arrived,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505ab0,ported,f4_navigation::follow::walker::queries::Follower::was_interrupted,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505b00,ported,f4_navigation::follow::walker::queries::Follower::spot,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505b10,ported,f4_navigation::follow::walker::queries::Follower::is_busy,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505b70,ported,f4_navigation::follow::walker::queries::Follower::is_walking,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505bd0,dropped,,gives a counted pointer to what the follower has; who asks gets a reference
+0x142505c60,dropped,,gives a counted pointer to what the follower has; who asks gets a reference
+0x142505cd0,ported,f4_navigation::follow::walker::ends::Follower::goal,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505e40,ported,f4_navigation::follow::walker::ends::Follower::looks_at_goal,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505f20,ported,f4_navigation::follow::walker::queries::Follower::after_seconds,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142505ff0,ported,f4_navigation::follow::walker::queries::Follower::after_seconds,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425060d0,ported,f4_navigation::follow::walker::queries::Follower::fastest_through_curves,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506460,ported,f4_navigation::follow::walker::queries::Walked::after,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506540,ported,f4_navigation::follow::walker::queries::Walked::after,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506640,ported,f4_navigation::follow::walker::queries::Walked::closest,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506780,ported,f4_navigation::follow::walker::queries::Follower::goal_distance,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506830,ported,f4_navigation::follow::walker::ends::Follower::stop_distance,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425068d0,ported,f4_navigation::follow::walker::queries::Follower::stop_place,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425069b0,ported,f4_navigation::follow::walker::queries::Follower::distance_to,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506a20,ported,f4_navigation::follow::walker::queries::Follower::next_action,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506b10,ported,f4_navigation::follow::walker::queries::Follower::ahead,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506c60,ported,f4_navigation::follow::walker::queries::Walked::direction,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506d10,ported,f4_navigation::follow::walker::queries::Follower::points_left,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506d40,ported,f4_navigation::follow::walker::queries::Follower::points_around,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506de0,ported,f4_navigation::follow::walker::queries::Follower::points_around,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506e80,ported,f4_navigation::follow::walker::queries::Walked::turn_in_place,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142506f30,ported,f4_navigation::follow::walker::queries::Follower::stop_walking,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507150,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507460,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507940,ported,f4_navigation::follow::saved::Follower::restore,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507a20,dropped,,only names the kind of walker; each is a type of its own here
+0x142507a40,ported,f4_navigation::follow::walker::queries::Follower::slow_for_curves,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507b20,dropped,,does nothing
+0x142507b30,ported,f4_navigation::follow::walker::queries::Follower::go_on_from,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507bc0,ported,f4_navigation::follow::walker::ends::Follower::turn_at_goal,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507c50,ported,f4_navigation::follow::walker::ends::Follower::walk_on,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507da0,ported,f4_navigation::follow::walker::ends::Follower::walk_to_next,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142507e30,ported,f4_navigation::follow::walker::ends::Follower::walk_to_goal,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508040,ported,f4_navigation::follow::walker::Follower::arrive,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425080a0,ported,f4_navigation::follow::walker::Follower::halt,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425080f0,ported,f4_navigation::follow::walker::Follower::play_start,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508190,ported,f4_navigation::follow::walker::ends::Follower::can_end_with_animation,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508470,ported,f4_navigation::follow::walker::ends::Follower::play_end,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508810,ported,f4_navigation::follow::walker::Follower::turn_to_path,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508960,ported,f4_navigation::follow::walker::Follower::turn_back,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508a90,ported,f4_navigation::follow::walker::Follower::halt,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508ae0,ported,f4_navigation::follow::walker::Follower::halt,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508b70,ported,f4_navigation::follow::walker::Follower::walk_after_turn,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142508bc0,ported,f4_navigation::follow::walker::ends::Follower::choose_end,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425098c0,ported,f4_navigation::follow::walker::ends::Follower::choose_start,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142509c80,ported,f4_navigation::follow::walker::Follower::has_to_turn,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250a100,ported,f4_navigation::follow::walker::ends::Follower::turns_at_goal,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250a1c0,ported,f4_navigation::follow::walker::queries::may_start_anywhere,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250a360,ported,f4_navigation::follow::walker::queries::Follower::goal_distance,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250a4e0,ported,f4_navigation::follow::walker::ends::Follower::edge_of_goal,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250a6e0,ported,f4_navigation::follow::walker::ends::Follower::end_pace,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250a7b0,ported,f4_navigation::follow::walker::ends::Follower::prepare_action,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250a940,ported,f4_navigation::follow::walker::Follower::act,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250aad0,ported,f4_navigation::follow::walker::Follower::animation_ended,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250aae0,dropped,,counts the references to what is a value here
+0x14250aaf0,dropped,,counts the references to what is a value here
 0x14250ab10,dropped,,nothing in the executable refers to it
-0x14250ab50,todo,,
-0x14250acf0,todo,,
+0x14250ab50,ported,f4_navigation::follow::walker::ends::Follower::goal_target,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250acf0,ported,f4_navigation::follow::walker::Follower::find_next_action,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x14250ad80,dropped,,nothing in the executable refers to it
-0x14250add0,todo,,
-0x14250ae30,todo,,
-0x14250aeb0,todo,,
+0x14250add0,ported,f4_navigation::follow::walker::Follower::forget_animation,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250ae30,ported,f4_navigation::follow::gait::length_to,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250aeb0,ported,f4_navigation::follow::walker::Follower::remember_direction,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x14250afe0,dropped,,nothing in the executable refers to it
 0x14250b030,dropped,,nothing in the executable refers to it
 0x14250b0a0,dropped,,nothing in the executable refers to it
@@ -2493,13 +2493,13 @@ address,status,rust_path,note
 0x14250b2a0,dropped,,nothing in the executable refers to it
 0x14250b310,dropped,,nothing in the executable refers to it
 0x14250b390,dropped,,nothing in the executable refers to it
-0x14250b3d0,todo,,
-0x14250b590,todo,,
+0x14250b3d0,dropped,,an enum takes its place
+0x14250b590,generated,,
 0x14250b620,dropped,,nothing in the executable refers to it
 0x14250b650,dropped,,nothing in the executable refers to it
 0x14250b690,dropped,,nothing in the executable refers to it
 0x14250b700,dropped,,nothing in the executable refers to it
-0x14250b770,todo,,
+0x14250b770,generated,,
 0x14250b7f0,dropped,,nothing in the executable refers to it
 0x14250b820,dropped,,nothing in the executable refers to it
 0x14250b950,dropped,,nothing that the game calls leads to it
@@ -2524,14 +2524,14 @@ address,status,rust_path,note
 0x14250c060,generated,,
 0x14250c0b0,merged,,0x1402822b0
 0x14250c0d0,dropped,,nothing in the executable refers to it
-0x14250c0e0,todo,,
-0x14250c100,todo,,
+0x14250c0e0,ported,f4_navigation::follow::saved::Until::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14250c100,ported,f4_navigation::follow::saved::Until::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x14250c140,dropped,,nothing in the executable refers to it
 0x14250c150,dropped,,nothing in the executable refers to it
 0x14250c160,dropped,,nothing in the executable refers to it
 0x14250c220,dropped,,nothing in the executable refers to it
-0x14250c260,todo,,
-0x14250c270,todo,,
+0x14250c260,dropped,,does nothing
+0x14250c270,generated,,
 0x14250c2e0,dropped,,nothing in the executable refers to it
 0x14250c330,todo,,
 0x14250c350,todo,,
@@ -2923,15 +2923,15 @@ address,status,rust_path,note
 0x142520350,todo,,
 0x1425203f0,ported,f4_navigation::line::straight::Search::can_cross_dry,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
 0x142520440,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
-0x142520460,todo,,
-0x142520480,todo,,
-0x1425204b0,todo,,
-0x1425204f0,todo,,
-0x142520530,todo,,
-0x142520570,todo,,
-0x142520590,todo,,
-0x1425205a0,todo,,
-0x1425205b0,todo,,
+0x142520460,generated,f4_navigation::path::describe::Remark,
+0x142520480,ported,f4_navigation::path::describe::Job::remark,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
+0x1425204b0,ported,f4_navigation::path::describe::Job::remark,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
+0x1425204f0,ported,f4_navigation::path::describe::Job::remark,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
+0x142520530,ported,f4_navigation::path::describe::Job::remark,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
+0x142520570,generated,f4_navigation::path::describe::Remark,
+0x142520590,ported,f4_navigation::path::describe::Job::remark,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
+0x1425205a0,ported,f4_navigation::path::describe::Job::remark,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
+0x1425205b0,ported,f4_navigation::path::describe::Job::remark,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
 0x1425205c0,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
 0x1425206a0,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
 0x142520750,ported,f4_navigation::path::Job::run,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
@@ -3108,27 +3108,27 @@ address,status,rust_path,note
 0x14252de00,merged,,0x14012b4e0
 0x14252df50,merged,,0x14012c440
 0x14252e0a0,dropped,,nothing in the executable refers to it
-0x14252e1a0,todo,,
-0x14252e230,todo,,
-0x14252e350,todo,,
-0x14252e3b0,todo,,
-0x14252e410,todo,,
+0x14252e1a0,ported,f4_navigation::avoid::progress::Progress,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252e230,dropped,,gives up what it holds and leaves the list of parts; whoever owns the helper does both
+0x14252e350,dropped,,only names the kind of helper; each is a type of its own here
+0x14252e3b0,dropped,,only names the kind of helper; each is a type of its own here
+0x14252e410,dropped,,only names the kind of helper; each is a type of its own here
 0x14252e420,dropped,,nothing in the executable refers to it
-0x14252e430,todo,,
-0x14252e460,todo,,
-0x14252e480,todo,,
-0x14252e4d0,todo,,
-0x14252e520,todo,,
-0x14252e6e0,todo,,
-0x14252ea00,todo,,
-0x14252ebb0,todo,,
-0x14252ebf0,todo,,
-0x14252ec00,todo,,
-0x14252ec30,todo,,
-0x14252ec40,todo,,
-0x14252ec90,todo,,
-0x14252ece0,todo,,
-0x14252ed60,todo,,
+0x14252e430,dropped,,"keeps the number of who walks, which is an argument where it matters"
+0x14252e460,ported,f4_navigation::avoid::progress::Progress::restart,untested: only calls the function that the test calls itself
+0x14252e480,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x14252e4d0,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x14252e520,ported,f4_navigation::avoid::progress::Progress::set_path,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252e6e0,ported,f4_navigation::avoid::progress::Progress::next,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ea00,ported,f4_navigation::avoid::progress::Progress::take_hazards,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ebb0,ported,f4_navigation::avoid::progress::Progress::clear_path,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ebf0,dropped,,"gives back the history, which is a part of Progress here"
+0x14252ec00,ported,f4_navigation::avoid::progress::Progress::is_blocked,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ec30,ported,f4_navigation::avoid::progress::Progress::had_time,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ec40,ported,f4_navigation::avoid::progress::Progress::restart,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ec90,ported,f4_navigation::avoid::progress::Progress::set_ignored,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ece0,ported,f4_navigation::avoid::saved::Progress::visit,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
+0x14252ed60,ported,f4_navigation::avoid::saved::Progress::visit,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
 0x14252ee10,dropped,,nothing in the executable refers to it
 0x14252ee50,dropped,,nothing in the executable refers to it
 0x14252eea0,dropped,,nothing in the executable refers to it
@@ -3153,10 +3153,10 @@ address,status,rust_path,note
 0x14252f530,dropped,,nothing in the executable refers to it
 0x14252f540,dropped,,nothing in the executable refers to it
 0x14252f550,dropped,,nothing in the executable refers to it
-0x14252f560,todo,,
+0x14252f560,ported,f4_navigation::avoid::saved::visit_list,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
 0x14252f600,dropped,,nothing in the executable refers to it
-0x14252f620,todo,,
-0x14252f6d0,todo,,
+0x14252f620,crate,,std
+0x14252f6d0,ported,f4_navigation::avoid::saved::visit_list,crates/f4-oracle/tests/avoid/progress.rs::people_give_up_in_the_same_way
 0x14252f760,dropped,,nothing in the executable refers to it
 0x14252f780,todo,,
 0x14252fb10,dropped,,nothing in the executable refers to it
@@ -3209,13 +3209,13 @@ address,status,rust_path,note
 0x1425308d0,dropped,,nothing in the executable refers to it
 0x142530930,dropped,,nothing in the executable refers to it
 0x142530990,dropped,,nothing in the executable refers to it
-0x1425309f0,todo,,
-0x142530a40,todo,,
-0x142530a70,todo,,
-0x142530b90,todo,,
-0x142530c50,todo,,
-0x142530d80,todo,,
-0x142530f70,todo,,
+0x1425309f0,generated,,
+0x142530a40,dropped,,gives up what it holds and leaves the list of parts; whoever owns the helper does both
+0x142530a70,ported,f4_navigation::avoid::queue::Queue::ask,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x142530b90,ported,f4_navigation::avoid::queue::Queue::forget,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x142530c50,ported,f4_navigation::avoid::queue::Queue::take_all,"untested: empties the list as the one for edges does, which was compared, and tells all who wait that the way is free or not"
+0x142530d80,ported,f4_navigation::avoid::queue::Queue::take,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x142530f70,ported,f4_navigation::avoid::clearance::Probe::cube,crates/f4-oracle/tests/avoid/cubes.rs::the_same_things_are_in_the_way
 0x1425315d0,dropped,,nothing in the executable refers to it
 0x142531670,dropped,,nothing in the executable refers to it
 0x1425316c0,dropped,,nothing in the executable refers to it
@@ -3230,13 +3230,13 @@ address,status,rust_path,note
 0x142531b20,dropped,,nothing in the executable refers to it
 0x142531b90,dropped,,nothing in the executable refers to it
 0x142531bd0,dropped,,nothing in the executable refers to it
-0x142531c30,todo,,
+0x142531c30,crate,,std
 0x142531d00,dropped,,nothing in the executable refers to it
-0x142531d60,todo,,
-0x142531db0,todo,,
-0x142531df0,todo,,
-0x142531eb0,todo,,
-0x142531fc0,todo,,
+0x142531d60,generated,,
+0x142531db0,generated,,
+0x142531df0,ported,f4_navigation::avoid::queue::Queue::ask,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142531eb0,ported,f4_navigation::avoid::queue::Queue::take_all,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142531fc0,ported,f4_navigation::avoid::queue::Queue::take,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
 0x1425321d0,dropped,,nothing in the executable refers to it
 0x142532240,dropped,,nothing in the executable refers to it
 0x142532270,generated,,
@@ -3248,15 +3248,15 @@ address,status,rust_path,note
 0x1425325a0,dropped,,nothing in the executable refers to it
 0x1425325e0,generated,,
 0x1425326a0,dropped,,nothing in the executable refers to it
-0x142532740,todo,,
+0x142532740,crate,,std
 0x1425327d0,generated,,
 0x142532820,dropped,,nothing in the executable refers to it
-0x142532870,todo,,
-0x1425328d0,todo,,
-0x1425329c0,todo,,
-0x142532a80,todo,,
-0x142532b80,todo,,
-0x142532d60,todo,,
+0x142532870,crate,,std
+0x1425328d0,crate,,std
+0x1425329c0,ported,f4_navigation::follow::listeners::Listeners::default,crates/f4-oracle/tests/path_follow/listeners.rs::answers_about_paths_are_the_same
+0x142532a80,generated,,
+0x142532b80,ported,f4_navigation::follow::listeners::Listeners::add,crates/f4-oracle/tests/path_follow/listeners.rs::answers_about_paths_are_the_same
+0x142532d60,ported,f4_navigation::follow::listeners::Listeners::answer,crates/f4-oracle/tests/path_follow/listeners.rs::answers_about_paths_are_the_same
 0x142532f60,dropped,,nothing in the executable refers to it
 0x142532f80,dropped,,nothing in the executable refers to it
 0x142532fe0,dropped,,nothing that the game calls leads to it
@@ -3288,12 +3288,12 @@ address,status,rust_path,note
 0x1425342f0,dropped,,nothing in the executable refers to it
 0x142534350,merged,,0x14012c440
 0x1425344a0,dropped,,nothing in the executable refers to it
-0x1425345b0,todo,,
-0x142534630,todo,,
-0x1425346c0,todo,,
-0x1425346d0,todo,,
-0x142534790,todo,,
-0x142534a00,todo,,
+0x1425345b0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142534630,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425346c0,dropped,,nothing to look at is a None
+0x1425346d0,ported,f4_navigation::follow::facing::FaceTarget::angles,crates/f4-oracle/tests/path_follow/facing.rs::things_are_looked_at_in_the_same_way
+0x142534790,ported,f4_navigation::follow::facing::FaceTarget::angles_from,crates/f4-oracle/tests/path_follow/facing.rs::things_are_looked_at_in_the_same_way
+0x142534a00,ported,f4_navigation::follow::facing::FaceTarget::is_met,crates/f4-oracle/tests/path_follow/facing.rs::things_are_looked_at_in_the_same_way
 0x142534ac0,dropped,,nothing in the executable refers to it
 0x142534b00,todo,,
 0x142534b90,todo,,
@@ -3501,8 +3501,8 @@ address,status,rust_path,note
 0x14253a0f0,generated,,
 0x14253a1b0,generated,,
 0x14253a200,merged,,0x1402822b0
-0x14253a220,todo,,
-0x14253a260,todo,,
+0x14253a220,ported,f4_navigation::avoid::saved::Standing::visit,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x14253a260,ported,f4_navigation::avoid::saved::Standing::visit,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
 0x14253a2b0,todo,,
 0x14253a2f0,generated,,
 0x14253a310,todo,,
@@ -3639,17 +3639,17 @@ address,status,rust_path,note
 0x14253ef70,dropped,,nothing in the executable refers to it
 0x14253efe0,dropped,,nothing in the executable refers to it
 0x14253f100,dropped,,nothing in the executable refers to it
-0x14253f140,todo,,
-0x14253f1f0,todo,,
-0x14253f220,todo,,
-0x14253f280,todo,,
-0x14253f2e0,todo,,
+0x14253f140,generated,,
+0x14253f1f0,dropped,,"keeps the number of who walks, which is an argument where it matters"
+0x14253f220,dropped,,only names the kind of helper; each is a type of its own here
+0x14253f280,dropped,,only names the kind of helper; each is a type of its own here
+0x14253f2e0,dropped,,only names the kind of helper; each is a type of its own here
 0x14253f2f0,dropped,,nothing in the executable refers to it
-0x14253f300,todo,,
-0x14253f360,todo,,
-0x14253f6b0,todo,,
-0x14253f750,todo,,
-0x14253f790,todo,,
+0x14253f300,dropped,,"keeps or forgets the path, which is an argument here"
+0x14253f360,ported,f4_navigation::avoid::ahead::look,crates/f4-oracle/tests/avoid/ahead.rs::people_ask_again_at_the_same_places
+0x14253f6b0,dropped,,"keeps or forgets the path, which is an argument here"
+0x14253f750,dropped,,"saves only the request and the path, which belong to whoever has them"
+0x14253f790,dropped,,"saves only the request and the path, which belong to whoever has them"
 0x14253f7e0,dropped,,nothing in the executable refers to it
 0x14253f830,dropped,,nothing in the executable refers to it
 0x14253f880,dropped,,nothing in the executable refers to it
@@ -3660,51 +3660,51 @@ address,status,rust_path,note
 0x14253fa90,generated,,
 0x14253faf0,generated,,
 0x14253fb70,merged,,0x1402822b0
-0x14253fb90,todo,,
-0x14253fca0,todo,,
-0x14253fe10,todo,,
-0x14253fe60,todo,,
-0x14253fee0,todo,,
-0x14253ff60,todo,,
-0x14253ff90,todo,,
-0x14253fff0,todo,,
-0x142540050,todo,,
+0x14253fb90,ported,f4_navigation::follow::flyer::Flyer,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x14253fca0,generated,,
+0x14253fe10,dropped,,only names the kind of walker; each is a type of its own here
+0x14253fe60,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14253fee0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14253ff60,dropped,,"keeps the number of who is moved, which nothing reads"
+0x14253ff90,dropped,,only names the kind of walker; each is a type of its own here
+0x14253fff0,dropped,,only names the kind of walker; each is a type of its own here
+0x142540050,dropped,,only names the kind of walker; each is a type of its own here
 0x142540060,dropped,,nothing in the executable refers to it
-0x142540070,todo,,
-0x142540090,todo,,
-0x1425400b0,todo,,
-0x1425400d0,todo,,
-0x142540160,todo,,
-0x1425401b0,todo,,
-0x1425401c0,todo,,
-0x142540230,todo,,
-0x142540250,todo,,
-0x142540440,todo,,
-0x142540450,todo,,
-0x142540530,todo,,
-0x142540550,todo,,
-0x1425407e0,todo,,
-0x1425407f0,todo,,
-0x142540840,todo,,
-0x142540850,todo,,
-0x142540860,todo,,
-0x1425408b0,todo,,
-0x142540900,todo,,
-0x142540990,todo,,
-0x1425409f0,todo,,
-0x142540a00,todo,,
-0x142540b00,todo,,
-0x142540c30,todo,,
-0x142540c70,todo,,
-0x142540e80,todo,,
-0x142540f30,todo,,
-0x142541070,todo,,
-0x142541180,todo,,
-0x142541490,todo,,
-0x1425419e0,todo,,
-0x142541e70,todo,,
-0x142541f40,todo,,
-0x142541ff0,todo,,
+0x142540070,dropped,,only names the kind of walker; each is a type of its own here
+0x142540090,dropped,,only names the kind of walker; each is a type of its own here
+0x1425400b0,ported,f4_navigation::follow::flyer::Flyer::look_at,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x1425400d0,ported,f4_navigation::follow::flyer::Flyer::look_at,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540160,dropped,,gives what look_at got; nothing here asks for it by an interface
+0x1425401b0,dropped,,always false
+0x1425401c0,ported,f4_navigation::follow::flyer::Flyer::next,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540230,ported,f4_navigation::follow::flyer::Flyer::jump_ahead,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540250,ported,f4_navigation::follow::flyer::Flyer::set_path,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540440,dropped,,never needs another path
+0x142540450,ported,f4_navigation::follow::flyer::Flyer::clear_path,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540530,dropped,,only names the kind of walker; each is a type of its own here
+0x142540550,ported,f4_navigation::follow::flyer::Flyer::speed,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x1425407e0,dropped,,does nothing
+0x1425407f0,ported,f4_navigation::follow::flyer::Flyer::has_arrived,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540840,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142540850,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142540860,ported,f4_navigation::follow::flyer::Flyer::is_busy,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x1425408b0,ported,f4_navigation::follow::flyer::Flyer::is_flying,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540900,dropped,,gives a counted pointer to what the follower has; who asks gets a reference
+0x142540990,dropped,,gives a counted pointer to what the follower has; who asks gets a reference
+0x1425409f0,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142540a00,ported,f4_navigation::follow::flyer::Flyer::after_seconds,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540b00,ported,f4_navigation::follow::flyer::Flyer::after_seconds,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540c30,ported,f4_navigation::follow::flyer::Flyer::goal_distance,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540c70,ported,f4_navigation::follow::flyer::Flyer::last_point,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540e80,ported,f4_navigation::follow::saved::Flyer::visit,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142540f30,ported,f4_navigation::follow::saved::Flyer::visit,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142541070,ported,f4_navigation::follow::flyer::Flyer::looks_early,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142541180,ported,f4_navigation::follow::flyer::Flyer::next_arc,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142541490,ported,f4_navigation::follow::flyer::Flyer::next,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x1425419e0,ported,f4_navigation::follow::flyer::Flyer::jump_ahead,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142541e70,ported,f4_navigation::follow::flyer::is_same_heading,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142541f40,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
+0x142541ff0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/flyer.rs::flights_are_the_same
 0x142542140,dropped,,nothing in the executable refers to it
 0x142542170,dropped,,nothing in the executable refers to it
 0x1425421c0,dropped,,nothing in the executable refers to it
@@ -3728,38 +3728,38 @@ address,status,rust_path,note
 0x142542670,dropped,,nothing in the executable refers to it
 0x142542680,dropped,,nothing in the executable refers to it
 0x142542690,dropped,,nothing in the executable refers to it
-0x1425426b0,todo,,
-0x142542720,todo,,
-0x142542860,todo,,
-0x1425428a0,todo,,
-0x1425428b0,todo,,
-0x1425428c0,todo,,
-0x142542910,todo,,
-0x142542960,todo,,
-0x1425429c0,todo,,
-0x142542a20,todo,,
+0x1425426b0,ported,f4_navigation::follow::traveler::Traveler,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542720,generated,,
+0x142542860,dropped,,only names the kind of walker; each is a type of its own here
+0x1425428a0,dropped,,does nothing
+0x1425428b0,dropped,,does nothing
+0x1425428c0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142542910,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x142542960,dropped,,only names the kind of walker; each is a type of its own here
+0x1425429c0,dropped,,only names the kind of walker; each is a type of its own here
+0x142542a20,dropped,,only names the kind of walker; each is a type of its own here
 0x142542a30,dropped,,nothing in the executable refers to it
-0x142542a40,todo,,
-0x142542a60,todo,,
-0x142542a80,todo,,
-0x142542a90,todo,,
-0x142542ae0,todo,,
-0x142542c00,todo,,
-0x142542c60,todo,,
-0x142542c70,todo,,
-0x142542d50,todo,,
-0x142542da0,todo,,
-0x142542df0,todo,,
-0x142542e00,todo,,
-0x142542e50,todo,,
-0x142542e60,todo,,
-0x142542ef0,todo,,
-0x142542f50,todo,,
-0x142542f60,todo,,
-0x142542f70,todo,,
-0x142543040,todo,,
-0x142543090,todo,,
-0x142543110,todo,,
+0x142542a40,dropped,,only names the kind of walker; each is a type of its own here
+0x142542a60,dropped,,only names the kind of walker; each is a type of its own here
+0x142542a80,dropped,,does nothing
+0x142542a90,ported,f4_navigation::follow::traveler::Traveler::next,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542ae0,ported,f4_navigation::follow::traveler::Traveler::set_path,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542c00,ported,f4_navigation::follow::traveler::Traveler::needs_path,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542c60,dropped,,does nothing
+0x142542c70,ported,f4_navigation::follow::traveler::Traveler::clear_path,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542d50,ported,f4_navigation::follow::traveler::Traveler::has_arrived,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542da0,ported,f4_navigation::follow::traveler::Traveler::was_interrupted,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542df0,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142542e00,ported,f4_navigation::follow::traveler::Traveler::is_busy,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542e50,ported,f4_navigation::follow::traveler::Traveler::is_busy,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142542e60,dropped,,gives a counted pointer to what the follower has; who asks gets a reference
+0x142542ef0,dropped,,gives a counted pointer to what the follower has; who asks gets a reference
+0x142542f50,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142542f60,dropped,,"the answer of who follows no path; each kind of follower is a type here, which has only the questions that it can answer"
+0x142542f70,ported,f4_navigation::follow::traveler::Traveler::stop,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142543040,ported,f4_navigation::follow::saved::Traveler::visit,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142543090,ported,f4_navigation::follow::saved::Traveler::visit,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
+0x142543110,ported,f4_navigation::follow::traveler::Traveler::next,crates/f4-oracle/tests/path_follow/traveler.rs::travels_are_the_same
 0x142543760,dropped,,nothing in the executable refers to it
 0x142543790,dropped,,nothing in the executable refers to it
 0x1425437e0,dropped,,nothing in the executable refers to it
@@ -3774,36 +3774,36 @@ address,status,rust_path,note
 0x142543b30,dropped,,nothing in the executable refers to it
 0x142543b40,dropped,,nothing in the executable refers to it
 0x142543b50,dropped,,nothing in the executable refers to it
-0x142543b70,todo,,
-0x142543c00,todo,,
-0x142543d00,todo,,
-0x142543d40,todo,,
-0x142543d70,todo,,
-0x142543db0,todo,,
-0x142543de0,todo,,
-0x142543e10,todo,,
-0x142543e70,todo,,
-0x142543ed0,todo,,
+0x142543b70,ported,f4_navigation::avoid::others::Others::new,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142543c00,dropped,,gives up what it holds and leaves the list of parts; whoever owns the helper does both
+0x142543d00,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x142543d40,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x142543d70,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x142543db0,ported,f4_navigation::avoid::others::Others::new,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142543de0,ported,f4_navigation::avoid::others::Others::for_hazards_only,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142543e10,dropped,,only names the kind of helper; each is a type of its own here
+0x142543e70,dropped,,only names the kind of helper; each is a type of its own here
+0x142543ed0,dropped,,only names the kind of helper; each is a type of its own here
 0x142543ee0,dropped,,nothing in the executable refers to it
-0x142543ef0,todo,,
-0x142543f50,todo,,
-0x142543fb0,todo,,
-0x142544000,todo,,
-0x142544010,todo,,
-0x142544060,todo,,
-0x142544200,todo,,
-0x142544610,todo,,
-0x142544630,todo,,
-0x142544680,todo,,
-0x142544920,todo,,
-0x142544b90,todo,,
-0x142544c20,todo,,
-0x142544cd0,todo,,
-0x1425451f0,todo,,
-0x1425453b0,todo,,
+0x142543ef0,dropped,,only names the kind of helper; each is a type of its own here
+0x142543f50,dropped,,only names the kind of helper; each is a type of its own here
+0x142543fb0,dropped,,"copies Others::balls into the frame of who dodges, which whoever runs the helpers passes on"
+0x142544000,dropped,,does nothing
+0x142544010,ported,f4_navigation::avoid::others::Others::set_path,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544060,ported,f4_navigation::avoid::others::Others::next,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544200,ported,f4_navigation::avoid::others::Others::hazards,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544610,ported,f4_navigation::avoid::others::Others::finish_path,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544630,ported,f4_navigation::avoid::others::Others::clear_path,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544680,ported,f4_navigation::avoid::others::Others::is_anybody_close,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544920,ported,f4_navigation::avoid::others::Others::balls,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544b90,ported,f4_navigation::avoid::saved::Others::visit,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544c20,ported,f4_navigation::avoid::saved::Others::visit,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142544cd0,ported,f4_navigation::avoid::others::Others::look_around,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x1425451f0,ported,f4_navigation::avoid::others::is_on_path,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x1425453b0,ported,f4_navigation::avoid::others::Others::look_around,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
 0x1425453c0,generated,,
 0x1425456b0,generated,,
-0x1425459a0,todo,,
+0x1425459a0,crate,,std
 0x142545c10,dropped,,nothing in the executable refers to it
 0x142545c90,dropped,,nothing in the executable refers to it
 0x142545cf0,dropped,,nothing in the executable refers to it
@@ -3834,8 +3834,8 @@ address,status,rust_path,note
 0x142546720,dropped,,nothing in the executable refers to it
 0x142546760,dropped,,nothing in the executable refers to it
 0x142546790,dropped,,nothing in the executable refers to it
-0x1425467c0,todo,,
-0x142546860,todo,,
+0x1425467c0,crate,,std
+0x142546860,crate,,std
 0x142546900,generated,,
 0x142546950,merged,,0x1402822b0
 0x142546970,dropped,,nothing in the executable refers to it
@@ -3844,15 +3844,15 @@ address,status,rust_path,note
 0x142546a00,dropped,,nothing in the executable refers to it
 0x142546a20,dropped,,nothing in the executable refers to it
 0x142546a80,dropped,,nothing in the executable refers to it
-0x142546aa0,todo,,
-0x142546b90,todo,,
+0x142546aa0,ported,f4_navigation::avoid::saved::Watched::visit,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x142546b90,crate,,std
 0x142546c20,dropped,,nothing in the executable refers to it
-0x142546c60,todo,,
-0x142546d00,todo,,
+0x142546c60,crate,,std
+0x142546d00,crate,,std
 0x142546da0,dropped,,nothing in the executable refers to it
 0x142546dc0,dropped,,nothing in the executable refers to it
 0x142546e20,dropped,,nothing in the executable refers to it
-0x142546e40,todo,,
+0x142546e40,ported,f4_navigation::avoid::saved::Watched::visit,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
 0x142546f70,dropped,,nothing in the executable refers to it
 0x142546fb0,dropped,,only names the kind of walker; each is a type or an enum of its own here
 0x142547010,dropped,,only names the kind of walker; each is a type or an enum of its own here
@@ -3940,33 +3940,33 @@ address,status,rust_path,note
 0x142548ed0,generated,,
 0x142548f30,generated,,
 0x142548fa0,merged,,0x1402822b0
-0x142548fc0,todo,,
-0x1425490c0,todo,,
-0x1425491f0,todo,,
-0x142549230,todo,,
-0x142549240,todo,,
-0x142549260,todo,,
-0x142549290,todo,,
-0x1425492f0,todo,,
-0x142549350,todo,,
+0x142548fc0,ported,f4_navigation::avoid::bounds::Bounds::default,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x1425490c0,generated,,
+0x1425491f0,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x142549230,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x142549240,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x142549260,dropped,,"keeps the number of who walks, which is an argument where it matters"
+0x142549290,dropped,,only names the kind of helper; each is a type of its own here
+0x1425492f0,dropped,,only names the kind of helper; each is a type of its own here
+0x142549350,dropped,,only names the kind of helper; each is a type of its own here
 0x142549360,dropped,,nothing in the executable refers to it
-0x142549370,todo,,
-0x142549390,todo,,
-0x1425493b0,todo,,
-0x1425493f0,todo,,
-0x142549400,todo,,
-0x142549480,todo,,
-0x142549700,todo,,
-0x142549710,todo,,
-0x142549780,todo,,
-0x142549800,todo,,
-0x142549890,todo,,
-0x1425499b0,todo,,
-0x142549d00,todo,,
-0x142549e10,todo,,
+0x142549370,dropped,,only names the kind of helper; each is a type of its own here
+0x142549390,dropped,,only names the kind of helper; each is a type of its own here
+0x1425493b0,dropped,,"copies Bounds::outlines into the frame of who dodges, which whoever runs the helpers passes on"
+0x1425493f0,dropped,,does nothing
+0x142549400,ported,f4_navigation::avoid::bounds::Bounds::set_path,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142549480,ported,f4_navigation::avoid::bounds::Bounds::next,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142549700,dropped,,does nothing
+0x142549710,dropped,,"keeps or forgets the path, which is an argument here"
+0x142549780,ported,f4_navigation::avoid::saved::Bounds::visit,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142549800,ported,f4_navigation::avoid::saved::Bounds::visit,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142549890,ported,f4_navigation::avoid::bounds::Bounds::next,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x1425499b0,ported,f4_navigation::avoid::bounds::Course::leaves,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142549d00,ported,f4_navigation::avoid::bounds::Course::path_crosses,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142549e10,crate,,std
 0x142549ec0,dropped,,nothing in the executable refers to it
-0x142549ee0,todo,,
-0x142549f90,todo,,
+0x142549ee0,crate,,std
+0x142549f90,ported,f4_navigation::avoid::outline::Outline::edges,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
 0x14254a1e0,dropped,,nothing in the executable refers to it
 0x14254a220,dropped,,nothing in the executable refers to it
 0x14254a270,dropped,,nothing in the executable refers to it
@@ -3975,8 +3975,8 @@ address,status,rust_path,note
 0x14254a3a0,dropped,,nothing in the executable refers to it
 0x14254a410,dropped,,nothing in the executable refers to it
 0x14254a460,dropped,,nothing in the executable refers to it
-0x14254a4b0,todo,,
-0x14254a660,todo,,
+0x14254a4b0,ported,f4_navigation::avoid::bounds::Course::path_crosses,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x14254a660,generated,,
 0x14254a710,dropped,,nothing in the executable refers to it
 0x14254a740,dropped,,nothing in the executable refers to it
 0x14254a790,dropped,,nothing in the executable refers to it
@@ -3985,7 +3985,7 @@ address,status,rust_path,note
 0x14254a860,dropped,,nothing in the executable refers to it
 0x14254a890,dropped,,nothing in the executable refers to it
 0x14254a8a0,dropped,,nothing in the executable refers to it
-0x14254a8b0,todo,,
+0x14254a8b0,ported,f4_navigation::avoid::bounds::Course::path_crosses,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
 0x14254a9d0,dropped,,nothing that the game calls leads to it
 0x14254aa20,generated,,
 0x14254aa70,generated,,
@@ -4000,32 +4000,32 @@ address,status,rust_path,note
 0x14254ad40,merged,,0x1402822b0
 0x14254ad60,dropped,,nothing in the executable refers to it
 0x14254ad70,dropped,,nothing in the executable refers to it
-0x14254ae40,todo,,
+0x14254ae40,ported,f4_navigation::avoid::saved::visit_list,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
 0x14254aee0,dropped,,nothing in the executable refers to it
 0x14254af00,dropped,,nothing in the executable refers to it
-0x14254af30,todo,,
-0x14254afc0,todo,,
-0x14254b0e0,todo,,
+0x14254af30,crate,,std
+0x14254afc0,crate,,std
+0x14254b0e0,ported,f4_navigation::avoid::saved::visit_list,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
 0x14254b170,dropped,,nothing in the executable refers to it
-0x14254b210,todo,,
-0x14254b2c0,todo,,
-0x14254b3c0,todo,,
-0x14254b3d0,todo,,
-0x14254b3f0,todo,,
-0x14254b440,todo,,
-0x14254b460,todo,,
-0x14254b4c0,todo,,
-0x14254b520,todo,,
+0x14254b210,ported,f4_navigation::avoid::clearance::Clearance::default,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254b2c0,dropped,,gives up what it holds and leaves the list of parts; whoever owns the helper does both
+0x14254b3c0,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x14254b3d0,dropped,,a helper gets what it needs as arguments; there is no list in which parts are found by name
+0x14254b3f0,dropped,,"keeps the number of who walks, and forgets the last door, as a new Clearance has none"
+0x14254b440,ported,f4_navigation::avoid::clearance::Clearance::clear_path,untested: only calls the function that the test calls itself
+0x14254b460,dropped,,only names the kind of helper; each is a type of its own here
+0x14254b4c0,dropped,,only names the kind of helper; each is a type of its own here
+0x14254b520,dropped,,only names the kind of helper; each is a type of its own here
 0x14254b530,dropped,,nothing in the executable refers to it
-0x14254b540,todo,,
-0x14254b630,todo,,
-0x14254b6c0,todo,,
-0x14254b6d0,todo,,
-0x14254b820,todo,,
-0x14254b900,todo,,
-0x14254b9a0,todo,,
-0x14254c130,todo,,
-0x14254c400,todo,,
+0x14254b540,ported,f4_navigation::avoid::clearance::Clearance::set_path,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254b630,ported,f4_navigation::avoid::clearance::Clearance::next,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254b6c0,dropped,,does nothing
+0x14254b6d0,ported,f4_navigation::avoid::clearance::Clearance::clear_path,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254b820,ported,f4_navigation::avoid::saved::Clearance::visit,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254b900,ported,f4_navigation::avoid::saved::Clearance::visit,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254b9a0,ported,f4_navigation::avoid::clearance::Clearance::next,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254c130,ported,f4_navigation::avoid::clearance::door_beside,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254c400,ported,f4_navigation::avoid::clearance::Clearance::open,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
 0x14254c660,dropped,,nothing in the executable refers to it
 0x14254c6e0,dropped,,nothing in the executable refers to it
 0x14254c700,dropped,,nothing in the executable refers to it
@@ -4034,9 +4034,9 @@ address,status,rust_path,note
 0x14254c810,dropped,,nothing in the executable refers to it
 0x14254c940,dropped,,nothing in the executable refers to it
 0x14254ca60,dropped,,nothing in the executable refers to it
-0x14254caa0,todo,,
-0x14254cc90,todo,,
-0x14254cce0,todo,,
+0x14254caa0,ported,f4_navigation::avoid::doors::first_closed,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254cc90,ported,f4_navigation::avoid::doors::goes_through,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14254cce0,ported,f4_navigation::avoid::doors::landing,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
 0x14254cdc0,dropped,,nothing that the game calls leads to it
 0x14254ce10,generated,,
 0x14254ce60,generated,,
@@ -4052,27 +4052,27 @@ address,status,rust_path,note
 0x14254d140,dropped,,nothing in the executable refers to it
 0x14254d1a0,dropped,,nothing in the executable refers to it
 0x14254d240,dropped,,nothing in the executable refers to it
-0x14254d320,todo,,
+0x14254d320,dropped,,makes what opens doors by its kind in a save; AvoidArchive::locks asks for it
 0x14254d460,dropped,,nothing in the executable refers to it
-0x14254d4d0,todo,,
+0x14254d4d0,ported,f4_navigation::avoid::doors::leads_through,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
 0x14254d630,dropped,,nothing in the executable refers to it
 0x14254d690,dropped,,nothing in the executable refers to it
-0x14254d6d0,todo,,
-0x14254d770,todo,,
-0x14254d7d0,todo,,
-0x14254d830,todo,,
+0x14254d6d0,generated,,
+0x14254d770,dropped,,only names the kind of walker; each is a type of its own here
+0x14254d7d0,dropped,,only names the kind of walker; each is a type of its own here
+0x14254d830,dropped,,only names the kind of walker; each is a type of its own here
 0x14254d840,dropped,,nothing in the executable refers to it
-0x14254d850,todo,,
-0x14254d860,todo,,
-0x14254d8d0,todo,,
-0x14254d940,todo,,
-0x14254d950,todo,,
-0x14254dc00,todo,,
-0x14254ddb0,todo,,
-0x14254df90,todo,,
-0x14254dfb0,todo,,
-0x14254dfd0,todo,,
-0x14254e0c0,todo,,
+0x14254d850,dropped,,only names the kind of walker; each is a type of its own here
+0x14254d860,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14254d8d0,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14254d940,dropped,,gives back the body; who asks has it
+0x14254d950,ported,f4_navigation::follow::seen::uncorrected,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254dc00,ported,f4_navigation::follow::seen::uncorrected,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254ddb0,ported,f4_navigation::follow::seen::uncorrected,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254df90,dropped,,gives back the body; who asks has it
+0x14254dfb0,dropped,,gives back the body; who asks has it
+0x14254dfd0,ported,f4_navigation::follow::seen::uncorrected,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254e0c0,ported,f4_navigation::follow::seen::uncorrected,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
 0x14254e250,dropped,,nothing in the executable refers to it
 0x14254e290,dropped,,nothing in the executable refers to it
 0x14254e2e0,dropped,,nothing in the executable refers to it
@@ -4086,22 +4086,22 @@ address,status,rust_path,note
 0x14254e620,generated,,
 0x14254e6a0,merged,,0x1402822b0
 0x14254e6c0,dropped,,nothing in the executable refers to it
-0x14254e700,todo,,
-0x14254e7a0,todo,,
-0x14254e800,todo,,
-0x14254e860,todo,,
+0x14254e700,generated,,
+0x14254e7a0,dropped,,only names the kind of walker; each is a type of its own here
+0x14254e800,dropped,,only names the kind of walker; each is a type of its own here
+0x14254e860,dropped,,only names the kind of walker; each is a type of its own here
 0x14254e870,dropped,,nothing in the executable refers to it
-0x14254e880,todo,,
-0x14254e890,todo,,
-0x14254e900,todo,,
-0x14254e970,todo,,
-0x14254e980,todo,,
-0x14254ea40,todo,,
-0x14254ec30,todo,,
-0x14254ee10,todo,,
-0x14254ee30,todo,,
-0x14254ee50,todo,,
-0x14254ef50,todo,,
+0x14254e880,dropped,,only names the kind of walker; each is a type of its own here
+0x14254e890,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14254e900,dropped,,a walker gets its surroundings as arguments; there is no list in which parts are found by name
+0x14254e970,dropped,,gives back the body; who asks has it
+0x14254e980,ported,f4_navigation::follow::seen::on_path,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254ea40,ported,f4_navigation::follow::seen::on_path,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254ec30,ported,f4_navigation::follow::seen::on_path,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254ee10,dropped,,gives back the body; who asks has it
+0x14254ee30,dropped,,gives back the body; who asks has it
+0x14254ee50,ported,f4_navigation::follow::seen::on_path,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
+0x14254ef50,ported,f4_navigation::follow::seen::on_path,crates/f4-oracle/tests/path_follow/seen.rs::corrections_are_left_out_in_the_same_way
 0x14254f0d0,dropped,,nothing in the executable refers to it
 0x14254f120,dropped,,nothing in the executable refers to it
 0x14254f170,dropped,,nothing in the executable refers to it
@@ -4440,21 +4440,21 @@ address,status,rust_path,note
 0x142562420,todo,,
 0x142562460,todo,,
 0x1425624c0,todo,,
-0x142562510,todo,,
+0x142562510,ported,f4_navigation::avoid::others::Courtesy,crates/f4-oracle/tests/avoid/others.rs::courtesy_is_saved_in_the_same_way
 0x142562540,generated,,
 0x142562580,dropped,,nothing in the executable refers to it
-0x1425626d0,todo,,
-0x1425627e0,todo,,
-0x142562830,todo,,
+0x1425626d0,ported,f4_navigation::avoid::others::Courtesy::is_for,crates/f4-oracle/tests/avoid/others.rs::people_look_out_for_others_in_the_same_way
+0x1425627e0,ported,f4_navigation::avoid::others::Courtesy,crates/f4-oracle/tests/avoid/others.rs::courtesy_is_saved_in_the_same_way
+0x142562830,ported,f4_navigation::avoid::others::Courtesy,crates/f4-oracle/tests/avoid/others.rs::courtesy_is_saved_in_the_same_way
 0x1425628e0,dropped,,nothing in the executable refers to it
-0x142562980,todo,,
-0x1425629c0,todo,,
-0x142562a00,todo,,
-0x142562a70,todo,,
+0x142562980,ported,f4_navigation::avoid::saved::Courtesy::visit,crates/f4-oracle/tests/avoid/others.rs::courtesy_is_saved_in_the_same_way
+0x1425629c0,ported,f4_navigation::avoid::saved::Courtesy::visit,crates/f4-oracle/tests/avoid/others.rs::courtesy_is_saved_in_the_same_way
+0x142562a00,generated,,
+0x142562a70,crate,,std
 0x142562be0,dropped,,nothing in the executable refers to it
 0x142562c40,dropped,,nothing in the executable refers to it
-0x142562ca0,todo,,
-0x142562d20,todo,,
+0x142562ca0,ported,f4_navigation::avoid::saved::Courtesy::visit,crates/f4-oracle/tests/avoid/others.rs::courtesy_is_saved_in_the_same_way
+0x142562d20,ported,f4_navigation::avoid::saved::Courtesy::visit,crates/f4-oracle/tests/avoid/others.rs::courtesy_is_saved_in_the_same_way
 0x142562db0,dropped,,nothing in the executable refers to it
 0x142562de0,dropped,,nothing in the executable refers to it
 0x142562e10,dropped,,nothing in the executable refers to it
@@ -4470,39 +4470,39 @@ address,status,rust_path,note
 0x1425632b0,dropped,,nothing in the executable refers to it
 0x142563330,dropped,,nothing in the executable refers to it
 0x142563390,dropped,,nothing in the executable refers to it
-0x1425633e0,todo,,
+0x1425633e0,generated,,
 0x142563430,dropped,,nothing in the executable refers to it
 0x142563480,dropped,,nothing that the game calls leads to it
-0x142563520,todo,,
+0x142563520,ported,f4_navigation::avoid::outline::Outline::is_left,crates/f4-oracle/tests/avoid/shapes.rs::somebody_gets_to_edges_at_the_same_time
 0x142563640,dropped,,nothing in the executable refers to it
-0x142563670,todo,,
-0x1425638f0,todo,,
-0x1425639f0,todo,,
+0x142563670,ported,f4_navigation::avoid::outline::Outline::crossings,crates/f4-oracle/tests/avoid/shapes.rs::somebody_gets_to_edges_at_the_same_time
+0x1425638f0,ported,f4_navigation::avoid::saved::Outline::visit,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x1425639f0,ported,f4_navigation::avoid::saved::Outline::visit,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
 0x142563af0,dropped,,nothing in the executable refers to it
-0x142563ba0,todo,,
+0x142563ba0,generated,,
 0x142563bb0,generated,,
-0x142563bc0,todo,,
+0x142563bc0,ported,f4_navigation::avoid::outline::MovingBall::impact,crates/f4-oracle/tests/avoid/shapes.rs::somebody_hits_others_at_the_same_time
 0x142563d30,dropped,,nothing in the executable refers to it
-0x142563e20,todo,,
+0x142563e20,generated,,
 0x142563e80,generated,,
-0x142563ed0,todo,,
+0x142563ed0,ported,f4_navigation::avoid::outline::Outline::impact,crates/f4-oracle/tests/avoid/shapes.rs::somebody_gets_to_edges_at_the_same_time
 0x142564060,dropped,,nothing in the executable refers to it
-0x1425640c0,todo,,
-0x142564140,todo,,
-0x142564180,todo,,
-0x1425641c0,todo,,
-0x1425641d0,todo,,
+0x1425640c0,ported,f4_navigation::avoid::outline::Outline::contains,crates/f4-oracle/tests/avoid/shapes.rs::somebody_gets_to_edges_at_the_same_time
+0x142564140,ported,f4_navigation::avoid::saved::Outline::visit,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x142564180,ported,f4_navigation::avoid::saved::Outline::visit,crates/f4-oracle/tests/avoid/bounds.rs::people_stay_on_their_meshes_in_the_same_way
+0x1425641c0,dropped,,does nothing
+0x1425641d0,ported,f4_navigation::walk::smoothing::steer_and_turn,"untested: turns two points into a way and calls a formula; only that one uses it, and its own test covers it"
 0x142564230,dropped,,nothing in the executable refers to it
 0x1425642a0,dropped,,nothing in the executable refers to it
-0x142564310,todo,,
-0x1425643a0,todo,,
-0x1425643b0,todo,,
-0x1425648e0,todo,,
+0x142564310,ported,f4_navigation::avoid::outline::MovingBall,crates/f4-oracle/tests/avoid/shapes.rs::somebody_hits_others_at_the_same_time
+0x1425643a0,ported,f4_navigation::avoid::edges::around_place,crates/f4-oracle/tests/avoid/edges.rs::the_same_edges_are_around_somebody
+0x1425643b0,ported,f4_navigation::avoid::edges::around_corner,crates/f4-oracle/tests/avoid/edges.rs::the_same_edges_are_around_somebody
+0x1425648e0,ported,f4_navigation::avoid::edges::moved_inward,crates/f4-oracle/tests/avoid/edges.rs::the_same_edges_are_around_somebody
 0x142564d10,dropped,,nothing in the executable refers to it
-0x142564d50,todo,,
+0x142564d50,ported,f4_navigation::avoid::edges::join,crates/f4-oracle/tests/avoid/edges.rs::the_same_edges_are_around_somebody
 0x142564ec0,dropped,,nothing in the executable refers to it
 0x142564fc0,dropped,,nothing that the game calls leads to it
-0x142565180,todo,,
+0x142565180,ported,f4_navigation::avoid::edges::around_place,crates/f4-oracle/tests/avoid/edges.rs::the_same_edges_are_around_somebody
 0x1425655f0,dropped,,nothing in the executable refers to it
 0x142565aa0,dropped,,nothing in the executable refers to it
 0x142565f50,dropped,,nothing in the executable refers to it
@@ -4510,7 +4510,7 @@ address,status,rust_path,note
 0x142565ff0,dropped,,nothing in the executable refers to it
 0x142566060,dropped,,nothing in the executable refers to it
 0x1425660d0,dropped,,nothing in the executable refers to it
-0x142566140,todo,,
+0x142566140,crate,,std
 0x142566280,dropped,,nothing in the executable refers to it
 0x1425662e0,dropped,,nothing in the executable refers to it
 0x142566300,dropped,,nothing in the executable refers to it
@@ -4521,7 +4521,7 @@ address,status,rust_path,note
 0x1425664a0,dropped,,nothing in the executable refers to it
 0x142566500,dropped,,nothing in the executable refers to it
 0x142566550,dropped,,nothing in the executable refers to it
-0x1425666f0,todo,,
+0x1425666f0,ported,f4_navigation::avoid::edges::join,crates/f4-oracle/tests/avoid/edges.rs::the_same_edges_are_around_somebody
 0x142566b10,dropped,,nothing in the executable refers to it
 0x142566b60,generated,,
 0x142566bb0,generated,,
@@ -4537,7 +4537,7 @@ address,status,rust_path,note
 0x142566f60,dropped,,nothing in the executable refers to it
 0x142566fa0,dropped,,nothing in the executable refers to it
 0x142566fe0,dropped,,nothing in the executable refers to it
-0x142567020,todo,,
+0x142567020,crate,,std
 0x142567030,dropped,,nothing in the executable refers to it
 0x142567060,dropped,,nothing in the executable refers to it
 0x142567090,dropped,,nothing in the executable refers to it
@@ -4555,77 +4555,77 @@ address,status,rust_path,note
 0x142567380,dropped,,nothing in the executable refers to it
 0x142567400,dropped,,nothing in the executable refers to it
 0x142567440,dropped,,nothing in the executable refers to it
-0x1425674b0,todo,,
+0x1425674b0,crate,,std
 0x1425674e0,dropped,,nothing in the executable refers to it
 0x142567540,dropped,,nothing in the executable refers to it
 0x142567580,dropped,,nothing in the executable refers to it
 0x1425675c0,dropped,,nothing in the executable refers to it
 0x142567600,dropped,,nothing in the executable refers to it
 0x142567640,dropped,,nothing in the executable refers to it
-0x142567680,todo,,
-0x142567810,todo,,
+0x142567680,crate,,std
+0x142567810,generated,,
 0x142567830,generated,,
-0x142567850,todo,,
-0x1425678e0,todo,,
+0x142567850,dropped,,its fields are arguments here
+0x1425678e0,generated,,
 0x142567900,generated,,
-0x142567920,todo,,
-0x142567930,todo,,
+0x142567920,dropped,,does nothing
+0x142567930,dropped,,does nothing
 0x142567940,generated,,
-0x142567960,todo,,
+0x142567960,ported,f4_navigation::follow::gait::length_to,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x1425679a0,generated,,
 0x1425679f0,generated,,
-0x142567a40,todo,,
-0x142567ab0,todo,,
-0x142567b20,todo,,
-0x142567b50,todo,,
-0x142567bd0,todo,,
-0x142567c00,todo,,
-0x142567df0,todo,,
-0x142567e30,todo,,
-0x142567eb0,todo,,
-0x142567f20,todo,,
+0x142567a40,ported,f4_navigation::follow::saved::Follower::visit_choice,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142567ab0,ported,f4_navigation::follow::saved::Follower::visit_choice,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142567b20,generated,,
+0x142567b50,generated,,
+0x142567bd0,ported,f4_navigation::follow::walker::Follower::begin_animation,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142567c00,ported,f4_navigation::follow::walker::Follower::begin_animation,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142567df0,ported,f4_navigation::follow::walker::Follower::animation_ended,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142567e30,ported,f4_navigation::follow::walker::Follower::play,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142567eb0,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142567f20,ported,f4_navigation::follow::saved::Follower::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x142567fe0,dropped,,nothing in the executable refers to it
 0x142568010,dropped,,nothing in the executable refers to it
 0x142568040,generated,,
-0x1425680a0,todo,,
-0x142568110,todo,,
-0x142568190,todo,,
-0x142568230,todo,,
-0x1425682d0,todo,,
-0x1425682e0,todo,,
-0x142568850,todo,,
-0x142568910,todo,,
-0x142568a00,todo,,
+0x1425680a0,generated,,
+0x142568110,generated,,
+0x142568190,ported,f4_navigation::follow::walker::ends::Follower::walk_on,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142568230,ported,f4_navigation::follow::walker::ends::Follower::walk_to_mark,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425682d0,ported,f4_navigation::follow::walker::ends::Follower::walk_to_mark,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425682e0,ported,f4_navigation::follow::walker::Follower::walk,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142568850,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142568910,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142568a00,ported,f4_navigation::follow::saved::Follower::restore,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x142568a30,dropped,,nothing in the executable refers to it
-0x142568aa0,todo,,
-0x142568cd0,todo,,
+0x142568aa0,ported,f4_navigation::follow::gait::direction,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142568cd0,ported,f4_navigation::follow::walker::queries::Walked::direction_after,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x142568d00,dropped,,nothing in the executable refers to it
-0x142568d30,todo,,
+0x142568d30,ported,f4_navigation::follow::gait::heading,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x142568f80,generated,,
-0x142568fe0,todo,,
+0x142568fe0,generated,,
 0x142569040,generated,,
-0x142569060,todo,,
-0x142569080,todo,,
-0x142569090,todo,,
-0x142569210,todo,,
-0x142569290,todo,,
+0x142569060,ported,f4_navigation::follow::walker::Follower::halt,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569080,ported,f4_navigation::follow::walker::Follower::halt,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569090,ported,f4_navigation::follow::walker::Follower::glide,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569210,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569290,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x142569320,generated,,
-0x1425693a0,todo,,
-0x1425693f0,todo,,
-0x1425694f0,todo,,
-0x142569550,todo,,
-0x142569840,todo,,
-0x142569890,todo,,
-0x1425698e0,todo,,
-0x142569b40,todo,,
-0x142569df0,todo,,
+0x1425693a0,ported,f4_navigation::follow::shortcut::Shortcut::default,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425693f0,generated,,
+0x1425694f0,ported,f4_navigation::follow::shortcut::Shortcut::new,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569550,ported,f4_navigation::follow::walker::Follower::cut_corner,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569840,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569890,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x1425698e0,ported,f4_navigation::follow::shortcut::Shortcut::look,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x142569b40,dropped,,"asks the physics whether a ball can fly somewhere; `follow::Around` asks for that, and who has the world answers"
+0x142569df0,dropped,,"asks the physics whether a ball can fly somewhere; `follow::Around` asks for that, and who has the world answers"
 0x142569ed0,generated,,
-0x142569f40,todo,,
+0x142569f40,generated,,
 0x142569fb0,generated,,
-0x142569fd0,todo,,
-0x14256a000,todo,,
-0x14256a1e0,todo,,
-0x14256a1f0,todo,,
+0x142569fd0,ported,f4_navigation::follow::walker::Follower::turn_to_path,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14256a000,ported,f4_navigation::follow::walker::Follower::turn,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14256a1e0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
+0x14256a1f0,ported,f4_navigation::walk::saved::Saved::visit,crates/f4-oracle/tests/path_follow/walker.rs::walks_along_paths_are_the_same
 0x14256a200,dropped,,nothing in the executable refers to it
 0x14256a220,dropped,,nothing in the executable refers to it
 0x14256a240,generated,,
@@ -4669,8 +4669,8 @@ address,status,rust_path,note
 0x14256baa0,todo,,
 0x14256bb40,dropped,,nothing in the executable refers to it
 0x14256bb60,dropped,,nothing in the executable refers to it
-0x14256bbc0,todo,,
-0x14256bc10,todo,,
+0x14256bbc0,ported,f4_navigation::avoid::saved::Clearance::visit,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
+0x14256bc10,ported,f4_navigation::avoid::saved::Clearance::visit,crates/f4-oracle/tests/avoid/clearance.rs::people_open_doors_and_stop_in_the_same_way
 0x14256bc60,todo,,
 0x14256bcc0,todo,,
 0x142b388b0,generated,,
@@ -4856,9 +4856,9 @@ address,status,rust_path,note
 0x142b3ada0,generated,,
 0x142b3adc0,generated,,
 0x142b3ade0,generated,,
-0x142b3ae00,todo,,
-0x142b3ae20,todo,,
-0x142b3ae40,todo,,
+0x142b3ae00,generated,,
+0x142b3ae20,generated,,
+0x142b3ae40,generated,,
 0x142b3af60,generated,f4_core::settings::Settings,
 0x142b3afc0,generated,f4_core::settings::Settings,
 0x142b3b020,generated,f4_core::settings::Settings,
@@ -4910,7 +4910,7 @@ address,status,rust_path,note
 0x142b3bc50,generated,,
 0x142b3bc70,generated,,
 0x142b3bc90,generated,,
-0x142b3bcb0,todo,,
+0x142b3bcb0,dropped,,"signs the kind of helper up with its number in saves, which notes/2-avoid.md has for the controller"
 0x142b3bdd0,generated,f4_core::settings::Settings,
 0x142b3be30,generated,f4_core::settings::Settings,
 0x142b3bea0,generated,f4_core::settings::Settings,
@@ -4986,16 +4986,16 @@ address,status,rust_path,note
 0x142b3cf20,generated,,
 0x142b3cf40,generated,,
 0x142b3cf60,generated,,
-0x142b3cf80,todo,,
+0x142b3cf80,dropped,,"signs the kind of helper up with its number in saves, which notes/2-avoid.md has for the controller"
 0x142b3d0a0,generated,,
 0x142b3d0c0,generated,,
 0x142b3d0e0,generated,,
 0x142b3d100,generated,,
-0x142b3d130,todo,,
+0x142b3d130,generated,,
 0x142b3d150,generated,,
 0x142b3d170,generated,,
 0x142b3d190,generated,,
-0x142b3d1b0,todo,,
+0x142b3d1b0,generated,,
 0x142b3d2d0,generated,f4_core::settings::Settings,
 0x142b3d340,generated,f4_core::settings::Settings,
 0x142b3d3b0,generated,f4_core::settings::Settings,
@@ -5008,7 +5008,7 @@ address,status,rust_path,note
 0x142b3d620,generated,,
 0x142b3d640,generated,,
 0x142b3d660,generated,,
-0x142b3d680,todo,,
+0x142b3d680,generated,,
 0x142b3d7a0,generated,,
 0x142b3d7c0,generated,,
 0x142b3d7e0,generated,,
@@ -5016,7 +5016,7 @@ address,status,rust_path,note
 0x142b3d830,generated,,
 0x142b3d850,generated,,
 0x142b3d870,generated,,
-0x142b3d890,todo,,
+0x142b3d890,dropped,,"signs the kind of helper up with its number in saves, which notes/2-avoid.md has for the controller"
 0x142b3d9b0,generated,f4_core::settings::Settings,
 0x142b3da10,generated,f4_core::settings::Settings,
 0x142b3da80,generated,f4_core::settings::Settings,
@@ -5064,7 +5064,7 @@ address,status,rust_path,note
 0x142b3e820,generated,,
 0x142b3e840,generated,,
 0x142b3e860,generated,,
-0x142b3e880,todo,,
+0x142b3e880,dropped,,"signs the kind of helper up with its number in saves, which notes/2-avoid.md has for the controller"
 0x142b3e9a0,generated,,
 0x142b3e9c0,generated,f4_core::settings::Settings,
 0x142b3ea30,generated,f4_core::settings::Settings,
@@ -5075,7 +5075,7 @@ address,status,rust_path,note
 0x142b3eb20,generated,,
 0x142b3eb40,generated,,
 0x142b3eb60,generated,,
-0x142b3eb80,todo,,
+0x142b3eb80,dropped,,"signs the kind of helper up with its number in saves, which notes/2-avoid.md has for the controller"
 0x142b3eca0,generated,f4_core::settings::Settings,
 0x142b3ed00,generated,f4_core::settings::Settings,
 0x142b3ed60,generated,f4_core::settings::Settings,
@@ -5083,16 +5083,16 @@ address,status,rust_path,note
 0x142b3edf0,generated,f4_core::settings::Settings,
 0x142b3ee60,generated,,
 0x142b3ee80,generated,,
-0x142b3eea0,todo,,
+0x142b3eea0,generated,,
 0x142b3eec0,generated,,
 0x142b3eee0,generated,,
-0x142b3ef00,todo,,
+0x142b3ef00,generated,,
 0x142b3f020,generated,,
 0x142b3f040,generated,,
 0x142b3f060,generated,,
 0x142b3f080,generated,,
 0x142b3f0a0,generated,,
-0x142b3f0c0,todo,,
+0x142b3f0c0,generated,,
 0x142b3f1e0,generated,,
 0x142b3f200,generated,,
 0x142b3f220,generated,,
@@ -5184,7 +5184,7 @@ address,status,rust_path,note
 0x142b40730,generated,,
 0x142b40750,generated,,
 0x142b40770,generated,,
-0x142b40790,todo,,
+0x142b40790,generated,,
 0x142b407b0,generated,f4_core::settings::Settings,
 0x142b40810,generated,f4_core::settings::Settings,
 0x142b40880,generated,,

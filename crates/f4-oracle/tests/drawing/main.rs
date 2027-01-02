@@ -1,6 +1,8 @@
 //! Draws with the game's own shaders on the processor, with `llvmpipe`.
 
+mod constants;
 mod far;
+mod fine_depth;
 mod finish;
 mod lamps;
 mod land;

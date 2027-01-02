@@ -7,6 +7,7 @@
 mod build;
 pub mod changes;
 pub mod clock;
+pub mod extra;
 pub mod keys;
 mod mixing;
 mod path;
@@ -154,9 +155,7 @@ impl Moving {
     fn update_sequences(&mut self, now: f32) {
         let mut index = 0;
         while let Some(&number) = self.playing.get(index) {
-            if self.sequences[number].update(now, &mut self.mixers) {
-                self.stop_at_once(number);
-            }
+            self.advance(number, now);
             if self.sequences[number].state() == State::Stopped {
                 // The last one takes its place, and is next.
                 self.playing.swap_remove(index);
@@ -240,24 +239,7 @@ impl Moving {
     /// Goes over from one sequence into another. Both stand still meanwhile: the first one at its start, and the second
     /// one where it goes on. Says whether it did, as the second one must not run yet.
     pub fn blend(&mut self, from: usize, to: usize, blend: &Blend) -> bool {
-        /// Without any time, nothing would stand still.
-        const SHORTEST: f32 = 0.0001;
-        self.stop_at_once(from);
-        let duration = if blend.duration <= 0.0 { SHORTEST } else { blend.duration };
-        let is_free =
-            |number: usize| self.sequences.get(number).is_some_and(|sequence| sequence.state() == State::Stopped);
-        if from == to || !is_free(from) || !is_free(to) {
-            return false;
-        }
-        self.can_play = true;
-        let start = |weight, ease_in| Start { from_beginning: false, weight, ease_in, priority: blend.priority };
-        self.begin(from, &start(blend.weights[0], 0.0), false);
-        self.begin(to, &start(blend.weights[1], duration), true);
-        self.sequences[from].fade_out(duration, true);
-        let now = self.sequences[from].now();
-        self.sequences[from].hold(now);
-        self.sequences[to].hold(blend.time);
-        true
+        self.blend_beside(from, to, blend, None)
     }
 
     /// How much a sequence counts among others that change the same, from the next update on.

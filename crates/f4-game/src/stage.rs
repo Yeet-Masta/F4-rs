@@ -19,15 +19,23 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Stage {
     /// Time goes on. Files that were read arrive, and the cells around the player become those of where they are.
+    /// Settlements go on, and scenes and formations look for their people.
+    ///
+    /// The original measures the time right before [`Effects`](Self::Effects), so these get the time of the next frame
+    /// there. Settlements come after [`Controls`](Self::Controls).
     Begin,
-    /// Input is read, and the player moves, turns and looks.
+    /// Input is read, and the player moves, turns and looks. Magic that works on the player goes on, also while a menu
+    /// stops the game, but without time then.
     Controls,
-    /// Actors near the player move and play their animations, and so do things in cells. Each actor is a job.
+    /// Actors near the player move and play their animations, and so do things in cells. What was shot or thrown flies
+    /// on. Each of them is a job. When all actors are done, those who fight decide what they do next, each in a job of
+    /// their own.
     Actors,
     /// Menus take input and messages, and their movies go on. In the original, this runs beside [`Actors`](Self::Actors).
     Menus,
-    /// Everybody decides what to do, groups that fight first. Then scripts get what happened, and the results of
-    /// functions that are not [immediate](f4_script::Native::is_immediate).
+    /// Everybody decides what to do, groups that fight first. Single fighters have done so in [`Actors`](Self::Actors).
+    /// Then scripts get what happened, and the results of functions that are not
+    /// [immediate](f4_script::Native::is_immediate).
     ///
     /// Actors that are farther away are looked at less often, and can be jobs of their own.
     Minds,
@@ -35,22 +43,24 @@ pub enum Stage {
     /// These are side by side.
     Senses,
     /// Quests start for what happened. Then paths are searched, with the obstacles of now, and those who walk them
-    /// avoid each other.
+    /// avoid each other. Paths that need to ask physics are searched in [`Scripts`](Self::Scripts) in the original.
     Plans,
     /// Physics: changes that were collected, then the steps. The engine uses all threads for itself.
     Physics,
-    /// Scripts run for as long as the settings allow, one after another.
+    /// Scripts run for as long as the settings allow, one after another. Scenes of quests begin, go on and end.
     Scripts,
     /// Feet are put on the ground, sounds follow what makes them, and the HUD learns what is new. These are side by
     /// side.
     Placement,
     /// Actors come nearer or go away, and change how closely they are looked at. Cells are put into the world or taken
-    /// out of it, files are asked for, and what nobody needs is dropped. Stories hear what happened.
+    /// out of it, files are asked for, and what nobody needs is dropped. Work that was put off is done, explosions go
+    /// on, and stories hear what happened.
     Streaming,
     /// Sky, particles and cloth go on, and rays are answered that can wait. These are side by side, and nobody reads
     /// them before the picture.
     Surroundings,
-    /// Things that fly, limbs that come off, trees, effects of magic, and others that end by themselves.
+    /// Limbs come off, trees sway, and the looks of magic and others that end by themselves go on. What was shot begins
+    /// to exist, and what has hit is gone. It flies in [`Actors`](Self::Actors).
     Effects,
     /// The picture is drawn from what everything is now, with the menus above it.
     ///

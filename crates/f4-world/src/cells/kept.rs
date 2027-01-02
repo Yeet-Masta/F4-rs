@@ -5,7 +5,8 @@ use std::sync::Arc;
 use f4_formats::plugin::Record;
 use f4_forms::{
     Any, Link,
-    placed::{LinkedObject, PowerLink},
+    instance::Assembly,
+    placed::{LinkedObject, PowerLink, Radio},
     zone::EncounterZone,
 };
 use f4_save::ReferenceChanges;
@@ -56,11 +57,16 @@ struct KeptExtra {
     lock: Option<Lock>,
     door: Option<Door>,
     item: Option<Item>,
+    assembly: Option<Assembly>,
+    part_rank: Option<u32>,
     role: Option<Role>,
     map_marker: Option<MapMarker>,
     attached_to: Option<Link<Any>>,
     radius: Option<f32>,
     power_links: Option<Vec<PowerLink>>,
+    station: Option<Radio>,
+    spawn_container: Option<Link<Any>>,
+    acoustic_parent: Option<Link<Any>>,
     actor: Option<Actor>,
     linked: Vec<LinkedObject>,
     enable_parent: Option<EnableParent>,
@@ -74,11 +80,16 @@ impl KeptExtra {
             locks,
             doors,
             items,
+            assemblies,
+            part_ranks,
             roles,
             map_markers,
             attached_to,
             radii,
             power_links,
+            stations,
+            spawn_containers,
+            acoustic_parents,
             actors,
             links,
             enabling,
@@ -88,11 +99,16 @@ impl KeptExtra {
             lock: locks.remove(key),
             door: doors.remove(key),
             item: items.remove(key),
+            assembly: assemblies.remove(key),
+            part_rank: part_ranks.remove(key),
             role: roles.remove(key),
             map_marker: map_markers.remove(key),
             attached_to: attached_to.remove(key),
             radius: radii.remove(key),
             power_links: power_links.remove(key),
+            station: stations.remove(key),
+            spawn_container: spawn_containers.remove(key),
+            acoustic_parent: acoustic_parents.remove(key),
             actor: actors.remove(key.data().into()),
             linked: links.of(key).to_vec(),
             enable_parent: enabling.parent(key),
@@ -105,11 +121,16 @@ impl KeptExtra {
             lock,
             door,
             item,
+            assembly,
+            part_rank,
             role,
             map_marker,
             attached_to,
             radius,
             power_links,
+            station,
+            spawn_container,
+            acoustic_parent,
             actor,
             linked,
             enable_parent,
@@ -121,11 +142,16 @@ impl KeptExtra {
         put(&mut extra.locks, key, lock);
         put(&mut extra.doors, key, door);
         put(&mut extra.items, key, item);
+        put(&mut extra.assemblies, key, assembly);
+        put(&mut extra.part_ranks, key, part_rank);
         put(&mut extra.roles, key, role);
         put(&mut extra.map_markers, key, map_marker);
         put(&mut extra.attached_to, key, attached_to);
         put(&mut extra.radii, key, radius);
         put(&mut extra.power_links, key, power_links);
+        put(&mut extra.stations, key, station);
+        put(&mut extra.spawn_containers, key, spawn_container);
+        put(&mut extra.acoustic_parents, key, acoustic_parent);
         if let Some(key) = actor_key {
             put(&mut extra.actors, key, actor);
         }

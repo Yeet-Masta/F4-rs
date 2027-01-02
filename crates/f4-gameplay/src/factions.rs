@@ -1,5 +1,6 @@
 //! Who belongs to which factions, and what people think of each other because of it.
 
+pub mod extra;
 pub mod friends;
 pub mod relationships;
 pub mod vendors;

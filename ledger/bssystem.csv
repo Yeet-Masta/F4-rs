@@ -1,7 +1,7 @@
 address,status,rust_path,note
 0x141b41a60,generated,,
-0x141b41a70,todo,,
-0x141b41a90,todo,,
+0x141b41a70,generated,f4_core::name::Name,
+0x141b41a90,ported,f4_core::name::Name::all,crates/f4-oracle/tests/names.rs::all_names_are_listed
 0x141b41be0,generated,,
 0x141b41ca0,ported,f4_core::name::Name::new,
 0x141b41d40,ported,f4_core::name::Name::new,
@@ -95,7 +95,7 @@ address,status,rust_path,note
 0x141b45160,generated,,
 0x141b45170,ported,f4_core::name::Name,
 0x141b451a0,dropped,,names whose case matters are plain text
-0x141b451d0,todo,,
+0x141b451d0,generated,f4_core::name::Name,
 0x141b45220,ported,f4_core::name::Name::new,
 0x141b452b0,ported,f4_core::name::Name::new,
 0x141b452d0,ported,f4_core::name::Name::new,
@@ -324,40 +324,40 @@ address,status,rust_path,note
 0x141b50090,dropped,,nothing in the executable refers to it
 0x141b500f0,dropped,,nothing in the executable refers to it
 0x141b50170,dropped,,nothing in the executable refers to it
-0x141b50290,todo,,
-0x141b50370,todo,,
-0x141b503d0,todo,,
-0x141b50480,todo,,
+0x141b50290,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50370,generated,,
+0x141b503d0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50480,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b50490,dropped,,nothing in the executable refers to it
 0x141b504c0,dropped,,nothing in the executable refers to it
 0x141b504e0,dropped,,nothing that the game calls leads to it
 0x141b504f0,dropped,,nothing in the executable refers to it
-0x141b50500,todo,,
-0x141b50520,todo,,
-0x141b50540,todo,,
-0x141b50560,todo,,
-0x141b50580,todo,,
+0x141b50500,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50520,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50540,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50560,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50580,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b505a0,dropped,,nothing in the executable refers to it
 0x141b50630,dropped,,nothing in the executable refers to it
-0x141b50690,todo,,
-0x141b50710,todo,,
-0x141b50720,todo,,
-0x141b50730,todo,,
-0x141b50740,todo,,
+0x141b50690,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50710,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50720,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50730,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50740,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b50750,dropped,,nothing in the executable refers to it
 0x141b50780,dropped,,nothing in the executable refers to it
-0x141b50790,todo,,
-0x141b50830,todo,,
+0x141b50790,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50830,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b50a40,dropped,,nothing in the executable refers to it
 0x141b50a90,dropped,,nothing in the executable refers to it
-0x141b50b40,todo,,
-0x141b50cc0,todo,,
-0x141b50dc0,todo,,
-0x141b50e60,todo,,
-0x141b51030,todo,,
+0x141b50b40,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50cc0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50dc0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b50e60,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b51030,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b51170,dropped,,nothing in the executable refers to it
 0x141b51190,dropped,,nothing in the executable refers to it
-0x141b51230,todo,,
+0x141b51230,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b51540,dropped,,nothing in the executable refers to it
 0x141b515f0,dropped,,nothing in the executable refers to it
 0x141b51620,dropped,,nothing in the executable refers to it
@@ -365,7 +365,7 @@ address,status,rust_path,note
 0x141b516c0,generated,,
 0x141b51720,dropped,,nothing in the executable refers to it
 0x141b51950,merged,,0x140743be0
-0x141b51ae0,todo,,
+0x141b51ae0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b51bc0,dropped,,nothing in the executable refers to it
 0x141b51c20,dropped,,nothing in the executable refers to it
 0x141b51c50,dropped,,nothing in the executable refers to it
@@ -375,17 +375,17 @@ address,status,rust_path,note
 0x141b51e60,dropped,,nothing in the executable refers to it
 0x141b51ec0,dropped,,nothing in the executable refers to it
 0x141b51f20,dropped,,nothing in the executable refers to it
-0x141b52050,todo,,
+0x141b52050,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b52230,dropped,,nothing in the executable refers to it
 0x141b523e0,dropped,,nothing in the executable refers to it
 0x141b52420,dropped,,nothing in the executable refers to it
 0x141b52460,dropped,,nothing in the executable refers to it
 0x141b524a0,dropped,,nothing in the executable refers to it
-0x141b52540,todo,,
-0x141b52830,todo,,
+0x141b52540,generated,,
+0x141b52830,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b52850,dropped,,nothing in the executable refers to it
 0x141b528b0,generated,,
-0x141b52910,todo,,
+0x141b52910,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b52980,dropped,,nothing in the executable refers to it
 0x141b529e0,dropped,,nothing in the executable refers to it
 0x141b52a20,dropped,,nothing in the executable refers to it
@@ -394,7 +394,7 @@ address,status,rust_path,note
 0x141b52b30,dropped,,nothing in the executable refers to it
 0x141b52b70,dropped,,nothing in the executable refers to it
 0x141b52bb0,dropped,,nothing in the executable refers to it
-0x141b52bf0,todo,,
+0x141b52bf0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b52c70,dropped,,nothing in the executable refers to it
 0x141b52c80,dropped,,nothing in the executable refers to it
 0x141b52c90,dropped,,nothing in the executable refers to it
@@ -411,30 +411,30 @@ address,status,rust_path,note
 0x141b52ec0,dropped,,nothing in the executable refers to it
 0x141b52ed0,dropped,,nothing in the executable refers to it
 0x141b52ee0,dropped,,nothing in the executable refers to it
-0x141b52ef0,todo,,
-0x141b53120,todo,,
+0x141b52ef0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b53120,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b531c0,dropped,,nothing in the executable refers to it
 0x141b53200,dropped,,nothing in the executable refers to it
 0x141b53240,dropped,,nothing in the executable refers to it
 0x141b53280,dropped,,nothing in the executable refers to it
 0x141b532e0,dropped,,nothing in the executable refers to it
 0x141b53310,dropped,,nothing in the executable refers to it
-0x141b53380,todo,,
-0x141b53390,todo,,
-0x141b53470,todo,,
-0x141b53750,todo,,
+0x141b53380,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b53390,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b53470,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b53750,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b53880,dropped,,nothing in the executable refers to it
 0x141b538e0,dropped,,nothing in the executable refers to it
 0x141b53980,dropped,,nothing in the executable refers to it
 0x141b53a10,dropped,,nothing in the executable refers to it
-0x141b53ab0,todo,,
+0x141b53ab0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b53b90,dropped,,nothing in the executable refers to it
 0x141b53c60,merged,,0x1400dd5d0
-0x141b53db0,todo,,
-0x141b53e20,todo,,
-0x141b53f00,todo,,
-0x141b53fe0,todo,,
-0x141b54110,todo,,
+0x141b53db0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b53e20,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b53f00,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b53fe0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b54110,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b542f0,todo,,
 0x141b544c0,todo,,
 0x141b54590,todo,,
@@ -665,24 +665,24 @@ address,status,rust_path,note
 0x141b60a00,dropped,,nothing that the game calls leads to it
 0x141b60ac0,dropped,,nothing in the executable refers to it
 0x141b60ae0,dropped,,nothing in the executable refers to it
-0x141b60b10,todo,,
+0x141b60b10,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b60b30,generated,,
 0x141b60b50,dropped,,nothing in the executable refers to it
-0x141b60b70,todo,,
+0x141b60b70,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b60c30,generated,,
-0x141b60c80,todo,,
-0x141b60de0,todo,,
-0x141b60e90,todo,,
+0x141b60c80,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b60de0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b60e90,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b60ee0,dropped,,nothing in the executable refers to it
 0x141b60fb0,dropped,,nothing in the executable refers to it
-0x141b61050,todo,,
-0x141b611e0,todo,,
-0x141b612f0,todo,,
+0x141b61050,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b611e0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b612f0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b61340,dropped,,nothing in the executable refers to it
 0x141b613e0,generated,,
 0x141b61480,generated,,
-0x141b614d0,todo,,
-0x141b615c0,todo,,
+0x141b614d0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b615c0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b61690,dropped,,nothing in the executable refers to it
 0x141b616d0,dropped,,nothing in the executable refers to it
 0x141b61710,dropped,,nothing in the executable refers to it
@@ -716,17 +716,17 @@ address,status,rust_path,note
 0x141b62c80,todo,,
 0x141b62d50,todo,,
 0x141b62df0,generated,,
-0x141b62e60,todo,,
-0x141b62ec0,todo,,
-0x141b62f40,todo,,
-0x141b62fc0,todo,,
+0x141b62e60,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b62ec0,generated,,
+0x141b62f40,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b62fc0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b63040,dropped,,nothing in the executable refers to it
 0x141b63090,dropped,,nothing in the executable refers to it
-0x141b63100,todo,,
-0x141b63170,todo,,
+0x141b63100,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b63170,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b631c0,dropped,,nothing in the executable refers to it
-0x141b63210,todo,,
-0x141b63250,todo,,
+0x141b63210,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b63250,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b63280,dropped,,nothing in the executable refers to it
 0x141b632b0,dropped,,nothing in the executable refers to it
 0x141b632c0,dropped,,nothing in the executable refers to it
@@ -738,16 +738,16 @@ address,status,rust_path,note
 0x141b63520,dropped,,nothing in the executable refers to it
 0x141b63570,dropped,,nothing in the executable refers to it
 0x141b636a0,dropped,,nothing in the executable refers to it
-0x141b636e0,todo,,
+0x141b636e0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b63810,dropped,,nothing in the executable refers to it
 0x141b63880,dropped,,nothing in the executable refers to it
 0x141b638b0,dropped,,nothing in the executable refers to it
-0x141b63910,todo,,
+0x141b63910,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b63980,dropped,,nothing in the executable refers to it
 0x141b639e0,dropped,,nothing in the executable refers to it
 0x141b63a70,dropped,,nothing that the game calls leads to it
 0x141b63b30,dropped,,nothing in the executable refers to it
-0x141b63b90,todo,,
+0x141b63b90,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b63c00,merged,,0x141b63b90
 0x141b63c90,dropped,,nothing in the executable refers to it
 0x141b63cf0,dropped,,nothing in the executable refers to it
@@ -778,8 +778,8 @@ address,status,rust_path,note
 0x141b66ac0,crate,,flate2
 0x141b66c70,dropped,,nothing in the executable refers to it
 0x141b66ca0,crate,,flate2
-0x141b66d40,todo,,
-0x141b66da0,todo,,
+0x141b66d40,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
+0x141b66da0,dropped,,a list of things that are deleted later: `Drop` deletes them when nobody has them any more
 0x141b66dc0,dropped,,nothing in the executable refers to it
 0x141b66e10,dropped,,nothing in the executable refers to it
 0x141b66eb0,merged,,0x1400a7730
@@ -878,41 +878,41 @@ address,status,rust_path,note
 0x141b6b330,crate,,flate2
 0x141b6b5a0,crate,,flate2
 0x141b6bb00,dropped,,nothing in the executable refers to it
-0x141b6bb10,todo,,
-0x141b6bc90,todo,,
-0x141b6bcd0,todo,,
-0x141b6bd70,todo,,
-0x141b6bd80,todo,,
-0x141b6bec0,todo,,
-0x141b6bef0,todo,,
-0x141b6bf60,todo,,
-0x141b6bfd0,todo,,
-0x141b6c090,todo,,
-0x141b6c0e0,todo,,
-0x141b6c100,todo,,
-0x141b6c1d0,todo,,
+0x141b6bb10,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6bc90,generated,,
+0x141b6bcd0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6bd70,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6bd80,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6bec0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6bef0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6bf60,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6bfd0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6c090,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6c0e0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6c100,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6c1d0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b6c350,dropped,,nothing in the executable refers to it
-0x141b6c390,todo,,
-0x141b6c3f0,todo,,
+0x141b6c390,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6c3f0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b6c420,dropped,,nothing in the executable refers to it
 0x141b6c460,dropped,,nothing in the executable refers to it
 0x141b6c4c0,generated,,
-0x141b6c520,todo,,
-0x141b6c5d0,todo,,
+0x141b6c520,generated,,
+0x141b6c5d0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b6c640,dropped,,nothing in the executable refers to it
 0x141b6c670,dropped,,nothing in the executable refers to it
-0x141b6c730,todo,,
+0x141b6c730,generated,,
 0x141b6c750,dropped,,nothing in the executable refers to it
 0x141b6c800,dropped,,nothing in the executable refers to it
 0x141b6c870,dropped,,nothing in the executable refers to it
 0x141b6c8c0,dropped,,nothing in the executable refers to it
 0x141b6c910,dropped,,nothing in the executable refers to it
-0x141b6c950,todo,,
-0x141b6c960,todo,,
-0x141b6c9b0,todo,,
-0x141b6ca00,todo,,
+0x141b6c950,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6c960,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6c9b0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6ca00,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b6ca10,generated,,
-0x141b6ca30,todo,,
+0x141b6ca30,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b6ca40,dropped,,nothing in the executable refers to it
 0x141b6ca60,dropped,,nothing in the executable refers to it
 0x141b6ca80,dropped,,nothing that the game calls leads to it
@@ -923,12 +923,12 @@ address,status,rust_path,note
 0x141b6cb50,generated,,
 0x141b6cba0,dropped,,nothing that the game calls leads to it
 0x141b6cc70,dropped,,nothing in the executable refers to it
-0x141b6ccc0,todo,,
+0x141b6ccc0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x141b6cd20,dropped,,nothing in the executable refers to it
-0x141b6cd70,todo,,
-0x141b6cde0,todo,,
-0x141b6ceb0,todo,,
-0x141b6cf40,todo,,
+0x141b6cd70,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6cde0,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
+0x141b6ceb0,generated,,
+0x141b6cf40,dropped,,"threads and waiting for them: stages run one after another, and jobs of a stage are scoped tasks"
 0x142971890,generated,,
 0x1429718a0,dropped,,nothing in the executable refers to it
 0x1429718d0,dropped,,nothing that the game calls leads to it
@@ -939,14 +939,14 @@ address,status,rust_path,note
 0x142971b30,dropped,,nothing in the executable refers to it
 0x142aee050,todo,,
 0x142aee080,generated,,
-0x142aee0b0,todo,,
-0x142aee110,todo,,
-0x142aee140,todo,,
+0x142aee0b0,generated,,
+0x142aee110,generated,,
+0x142aee140,generated,,
 0x142aee1a0,generated,,
-0x142aee1b0,todo,,
-0x142aee1e0,todo,,
-0x142aee240,todo,,
-0x142aee330,todo,,
+0x142aee1b0,generated,,
+0x142aee1e0,generated,,
+0x142aee240,generated,,
+0x142aee330,generated,,
 0x142aee360,generated,,
 0x142aee370,generated,,
 0x142bfdd20,generated,,
@@ -956,10 +956,10 @@ address,status,rust_path,note
 0x142bfdd60,generated,,
 0x142bfdd70,generated,,
 0x142bfdd80,generated,,
-0x142bfdde0,todo,,
+0x142bfdde0,generated,,
 0x142bfddf0,generated,,
 0x142bfde00,generated,,
-0x142bfde10,todo,,
+0x142bfde10,generated,,
 0x142bfde20,generated,,
 0x142bfde30,generated,,
 0x142bfde70,todo,,
