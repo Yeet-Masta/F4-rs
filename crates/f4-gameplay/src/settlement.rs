@@ -10,3 +10,4 @@ pub mod removal;
 pub mod resources;
 pub mod scrapping;
 pub mod snapping;
+pub mod wires;

@@ -16,3 +16,5 @@ mod original;
 mod removal;
 #[path = "settlement_rules/stage.rs"]
 mod stage;
+#[path = "settlement_rules/wires.rs"]
+mod wires;
