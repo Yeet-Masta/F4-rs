@@ -124,6 +124,21 @@ fn what_is_not_bought_stays_on_the_floor() {
     assert_eq!(everybody.counts(LOOT), [1, 0, 0]);
 }
 
+/// In the original, they count as paid and do not come.
+#[test]
+fn caps_on_the_floor_pay_as_well() {
+    let forms = forms();
+    let mut everybody = Everybody::new(&forms);
+    let taken = everybody.trade(&forms, |shop, _, exchange| {
+        shop.lying = vec![on_the_floor(CAPS, 9)];
+        // Behind those of the merchant and of the chest.
+        let offer = shop.offer(&forms);
+        shop.receive(&offer, 2, 9, exchange)
+    });
+    assert_eq!(taken, Some(Taken { reference: ON_THE_FLOOR, left: 0 }));
+    assert_eq!(everybody.counts(CAPS), [109, 10, 50]);
+}
+
 #[test]
 fn sold_things_and_caps_go_into_the_chest() {
     let forms = forms();

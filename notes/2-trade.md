@@ -78,7 +78,7 @@ Made up for both: whom a merchant is linked to, what lies near them, day and hou
 | A chest is linked to the merchant as well | Its things are offered twice, and the second time one pays for nothing | They are offered once | Mods | `the_game_offers_a_container_twice` |
 | The player buys some of several things that lie there | All of them go | The others stay | Mods | `what_is_not_bought_stays_on_the_floor` |
 | The player sells some of several stacks that differ | As many go from the first ones | As many of each as one wants | Who sells parts of several entries of one kind | `as_many_of_each_stack_are_sold_as_one_wants` |
-| Caps that lie in the shop pay the player | They count as paid, but do not come | The player gets them | Mods | none |
+| Caps that lie in the shop pay the player | They count as paid, but do not come | The player gets them | Mods | `caps_on_the_floor_pay_as_well` |
 
 Found and not changed:
 
