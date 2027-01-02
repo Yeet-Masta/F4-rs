@@ -16468,18 +16468,18 @@ address,status,rust_path,note
 0x14055b970,ported,f4_forms::body::BodyPartNumbers,
 0x14055ba40,ported,f4_forms::body::BodyPartNumbers,
 0x14055c0d0,ported,f4_forms::body::BodyPart,
-0x14055c1b0,todo,,
+0x14055c1b0,generated,,
 0x14055c250,dropped,,nothing in the executable refers to it
 0x14055c2a0,dropped,,nothing in the executable refers to it
 0x14055c2d0,ported,f4_forms::body::BodyPart,
 0x14055cae0,todo,,
-0x14055d030,todo,,
+0x14055d030,ported,f4_forms::body::find::BodyPart::can_be_crippled,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
 0x14055d060,ported,f4_scene::limbs::segments::ShownSegments::hide,crates/f4-oracle/tests/limbs/swapped.rs::limbs_come_off_the_same
 0x14055d0a0,ported,f4_scene::limbs::swap::heal,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
 0x14055d0e0,ported,f4_scene::limbs::swap::sever,crates/f4-oracle/tests/limbs/swapped.rs::limbs_come_off_the_same
 0x14055d120,ported,f4_scene::limbs::swap::show_gore,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
-0x14055d170,todo,,
-0x14055d2f0,todo,,
+0x14055d170,ported,f4_forms::body::find::BodyPart::effects_of_wound,crates/f4-oracle/tests/races/bodies.rs::effects_of_wounds_end
+0x14055d2f0,dropped,,only says which models to read early; f4_scene reads them when they are shown
 0x14055d460,dropped,,nothing in the executable refers to it
 0x14055d510,ported,f4_scene::limbs::segments::ShownSegments::hide,crates/f4-oracle/tests/limbs/swapped.rs::limbs_come_off_the_same
 0x14055d5a0,ported,f4_scene::limbs::swap::heal,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
@@ -16495,7 +16495,7 @@ address,status,rust_path,note
 0x14055db90,dropped,,only functions and tables that nothing uses refer to it
 0x14055dc10,dropped,,nothing in the executable refers to it
 0x14055dc60,dropped,,only functions and tables that nothing uses refer to it
-0x14055dcc0,todo,,
+0x14055dcc0,ported,f4_forms::body::find::BodyPart::effects_of_wound,crates/f4-oracle/tests/races/bodies.rs::effects_of_wounds_end
 0x14055de00,dropped,,nothing in the executable refers to it
 0x14055de80,merged,,0x14032a270
 0x14055df00,ported,f4_forms::body::BodyPartNumbers,
@@ -16509,8 +16509,8 @@ address,status,rust_path,note
 0x14055e4a0,dropped,,nothing in the executable refers to it
 0x14055e540,dropped,,nothing in the executable refers to it
 0x14055e5f0,dropped,,nothing in the executable refers to it
-0x14055e660,todo,,
-0x14055e6f0,todo,,
+0x14055e660,generated,,
+0x14055e6f0,dropped,,"only for records older than version 78 of the format, which no plugin of the game has"
 0x14055e800,merged,,0x1403d9ca0
 0x14055e870,dropped,,nothing in the executable refers to it
 0x14055e8d0,dropped,,nothing in the executable refers to it
@@ -16519,19 +16519,19 @@ address,status,rust_path,note
 0x14055ef40,dropped,,nothing in the executable refers to it
 0x14055ef90,dropped,,nothing in the executable refers to it
 0x14055efe0,ported,f4_forms::body::BodyParts,
-0x14055f080,todo,,
+0x14055f080,generated,,
 0x14055f130,ported,f4_forms::body::BodyParts,
 0x14055f140,ported,f4_forms::body::BodyParts,
 0x14055f160,ported,f4_forms::body::BodyParts,
 0x14055f510,todo,,
 0x14055f570,ported,f4_forms::body::BodyParts,
-0x14055f600,todo,,
-0x14055f620,todo,,
-0x14055f660,todo,,
-0x14055f6d0,todo,,
+0x14055f600,ported,f4_forms::body::find::BodyParts::part,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
+0x14055f620,ported,f4_forms::body::find::BodyParts::part_with_condition,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
+0x14055f660,ported,f4_forms::body::slots::BodyParts::part_for_slot,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
+0x14055f6d0,dropped,,nothing in the executable refers to it
 0x14055f760,dropped,,nothing in the executable refers to it
-0x14055f7a0,todo,,
-0x14055f980,todo,,
+0x14055f7a0,ported,f4_forms::body::find::BodyParts::usual,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
+0x14055f980,dropped,,only says which models to read early; f4_scene reads them when they are shown
 0x14055fa30,dropped,,nothing in the executable refers to it
 0x14055fab0,dropped,,nothing in the executable refers to it
 0x14055fb40,dropped,,only functions and tables that nothing uses refer to it
@@ -16589,18 +16589,18 @@ address,status,rust_path,note
 0x140560c50,dropped,,nothing in the executable refers to it
 0x140560c60,dropped,,nothing in the executable refers to it
 0x140560cb0,dropped,,nothing in the executable refers to it
-0x140560d00,todo,,
-0x140560f00,todo,,
+0x140560d00,ported,f4_forms::perk::answer::PerkChange::holds,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x140560f00,ported,f4_forms::perk::place::PerkPlace::things,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140560fa0,dropped,,nothing in the executable refers to it
 0x140561020,dropped,,nothing in the executable refers to it
 0x1405610b0,dropped,,nothing in the executable refers to it
 0x1405610d0,dropped,,only functions and tables that nothing uses refer to it
 0x140561120,dropped,,only functions and tables that nothing uses refer to it
 0x140561170,dropped,,only functions and tables that nothing uses refer to it
-0x140561220,todo,,
+0x140561220,ported,f4_forms::perk::answer::PerkChange::holds,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140561350,dropped,,nothing in the executable refers to it
 0x1405613a0,dropped,,nothing in the executable refers to it
-0x1405613f0,todo,,
+0x1405613f0,ported,f4_forms::perk::answer::PerkChange::answer,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140561450,dropped,,nothing in the executable refers to it
 0x1405614c0,todo,,
 0x140561550,todo,,
@@ -16612,19 +16612,19 @@ address,status,rust_path,note
 0x140561a00,todo,,
 0x140561b00,todo,,
 0x140561b70,todo,,
-0x140561be0,todo,,
-0x140561db0,todo,,
-0x140561eb0,todo,,
-0x140561f20,todo,,
-0x140561ff0,todo,,
+0x140561be0,ported,f4_forms::perk::answer::PerkChange::answer,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x140561db0,ported,f4_forms::perk::answer::PerkChange::answer,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x140561eb0,ported,f4_forms::perk::answer::PerkChange::answer,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x140561f20,ported,f4_forms::perk::answer::PerkChange::answer,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x140561ff0,ported,f4_forms::perk::answer::PerkChange::answer,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140562070,ported,f4_forms::perk::PerkChange,
-0x1405620d0,todo,,
-0x1405620e0,todo,,
-0x1405620f0,todo,,
-0x140562100,todo,,
+0x1405620d0,ported,f4_forms::perk::answer::PerkChange::works_when_gained,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x1405620e0,ported,f4_forms::perk::answer::PerkChange::id_for_scripts,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x1405620f0,dropped,,"entries are found by way of their perk, and need not know it"
+0x140562100,dropped,,"entries are found by way of their perk, and need not know it"
 0x140562110,ported,f4_forms::perk::Operand,
 0x140562380,ported,f4_forms::perk::Operand,
-0x1405623c0,todo,,
+0x1405623c0,ported,f4_forms::perk::answer::PerkChange::works_with,crates/f4-oracle/tests/races/perks.rs::old_records_name_values_alike
 0x140562490,ported,f4_forms::perk::Operand,
 0x1405624f0,todo,,
 0x140562560,ported,f4_forms::perk::Operand,
@@ -16632,14 +16632,14 @@ address,status,rust_path,note
 0x140562650,ported,f4_forms::perk::Operand,
 0x1405626b0,todo,,
 0x140562720,ported,f4_forms::perk::Operand,
-0x140562780,todo,,
+0x140562780,ported,f4_forms::perk::answer::PerkChange::works_when_gained,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140562800,ported,f4_forms::perk::Operand,
 0x1405628a0,ported,f4_forms::perk::Operand,
 0x1405628f0,todo,,
 0x140562990,ported,f4_forms::perk::Operand,
 0x140562b00,dropped,,nothing in the executable refers to it
 0x140562b30,dropped,,only functions and tables that nothing uses refer to it
-0x140562b90,todo,,
+0x140562b90,ported,f4_forms::perk::answer::PerkChange::id_for_scripts,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140562c60,dropped,,nothing in the executable refers to it
 0x140562ce0,dropped,,nothing in the executable refers to it
 0x140562d60,dropped,,nothing in the executable refers to it
@@ -16654,7 +16654,7 @@ address,status,rust_path,note
 0x1405631a0,ported,f4_forms::perk::Operand,
 0x140563270,ported,f4_forms::perk::Operand,
 0x1405632e0,dropped,,nothing in the executable refers to it
-0x140563310,todo,,
+0x140563310,generated,,
 0x1405633c0,dropped,,nothing in the executable refers to it
 0x140563400,dropped,,nothing in the executable refers to it
 0x140563430,generated,,
@@ -16668,19 +16668,19 @@ address,status,rust_path,note
 0x140563700,generated,,
 0x140563750,generated,,
 0x1405637d0,dropped,,nothing in the executable refers to it
-0x140563810,todo,,
+0x140563810,ported,f4_forms::perk::answer::PerkChange::works_with,crates/f4-oracle/tests/races/perks.rs::old_records_name_values_alike
 0x140563820,dropped,,nothing in the executable refers to it
 0x140563830,dropped,,nothing in the executable refers to it
 0x140563840,dropped,,nothing in the executable refers to it
 0x140563850,dropped,,nothing in the executable refers to it
-0x140563860,todo,,
-0x140563870,todo,,
-0x140563880,todo,,
-0x140563890,todo,,
-0x1405638a0,todo,,
-0x1405638b0,todo,,
-0x1405638c0,todo,,
-0x1405638d0,todo,,
+0x140563860,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x140563870,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x140563880,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x140563890,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x1405638a0,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x1405638b0,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x1405638c0,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x1405638d0,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x1405638e0,dropped,,nothing in the executable refers to it
 0x1405638f0,dropped,,nothing in the executable refers to it
 0x140563900,dropped,,nothing in the executable refers to it
@@ -16694,21 +16694,21 @@ address,status,rust_path,note
 0x140563980,dropped,,nothing in the executable refers to it
 0x140563990,dropped,,nothing in the executable refers to it
 0x1405639a0,dropped,,nothing in the executable refers to it
-0x1405639f0,todo,,
-0x140563aa0,todo,,
+0x1405639f0,generated,,
+0x140563aa0,ported,f4_forms::body::slots::is_for_items,crates/f4-oracle/tests/races/slots.rs::the_same_slots_are_for_items
 0x140563ba0,ported,f4_forms::combat::EquipSlot,
 0x140563bb0,ported,f4_forms::combat::EquipSlot,
 0x140563c20,ported,f4_forms::combat::EquipSlot::read,
 0x140563f60,ported,f4_forms::combat::EquipSlot::read,
-0x1405640f0,todo,,
-0x1405641b0,todo,,
-0x140564240,todo,,
-0x1405642f0,todo,,
-0x1405643b0,todo,,
-0x140564470,todo,,
-0x140564530,todo,,
-0x1405645f0,todo,,
-0x140564860,todo,,
+0x1405640f0,ported,f4_forms::body::slots::conflict,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x1405641b0,ported,f4_forms::body::slots::uses,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x140564240,ported,f4_forms::body::slots::base_slots,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x1405642f0,ported,f4_forms::body::slots::base_slots,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x1405643b0,ported,f4_forms::body::slots::base_slots,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x140564470,ported,f4_forms::body::slots::choices,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x140564530,ported,f4_forms::body::slots::choices,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x1405645f0,ported,f4_forms::body::slots::choices,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x140564860,ported,f4_forms::body::slots::is_for_items,crates/f4-oracle/tests/races/slots.rs::the_same_slots_are_for_items
 0x140564990,dropped,,nothing in the executable refers to it
 0x140564a20,dropped,,nothing in the executable refers to it
 0x140564a40,dropped,,only functions and tables that nothing uses refer to it
@@ -16721,19 +16721,19 @@ address,status,rust_path,note
 0x140565110,dropped,,nothing in the executable refers to it
 0x140565190,dropped,,nothing in the executable refers to it
 0x140565210,merged,,0x1406a5190
-0x1405652e0,todo,,
+0x1405652e0,ported,f4_forms::body::slots::base_slots,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
 0x140565380,dropped,,nothing in the executable refers to it
-0x1405653a0,todo,,
-0x140565460,todo,,
-0x140565510,todo,,
-0x1405655a0,todo,,
-0x140565630,todo,,
-0x1405656e0,todo,,
+0x1405653a0,ported,f4_forms::body::slots::base_slots,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x140565460,dropped,,nothing in the executable refers to it
+0x140565510,dropped,,nothing in the executable refers to it
+0x1405655a0,dropped,,nothing in the executable refers to it
+0x140565630,ported,f4_forms::body::slots::base_slots,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x1405656e0,ported,f4_forms::body::slots::is_for_items,crates/f4-oracle/tests/races/slots.rs::the_same_slots_are_for_items
 0x140565780,dropped,,nothing in the executable refers to it
-0x1405657f0,todo,,
-0x140565890,todo,,
-0x140565930,todo,,
-0x1405659f0,todo,,
+0x1405657f0,dropped,,nothing in the executable refers to it
+0x140565890,ported,f4_forms::body::slots::choices,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x140565930,ported,f4_forms::body::slots::choices,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
+0x1405659f0,ported,f4_forms::body::slots::choices,crates/f4-oracle/tests/races/slots.rs::slots_cover_the_same
 0x140565aa0,dropped,,nothing in the executable refers to it
 0x140565ac0,dropped,,nothing in the executable refers to it
 0x140565ae0,dropped,,nothing in the executable refers to it
@@ -16746,7 +16746,7 @@ address,status,rust_path,note
 0x140565ca0,generated,,
 0x140565d10,generated,,
 0x140565d70,dropped,,nothing in the executable refers to it
-0x140565db0,todo,,
+0x140565db0,generated,,
 0x140565e50,todo,,
 0x140565e60,merged,,0x1402a2bb0
 0x140565e70,merged,,0x14055b7a0
@@ -16972,15 +16972,15 @@ address,status,rust_path,note
 0x14056c540,dropped,,nothing in the executable refers to it
 0x14056c5a0,generated,,
 0x14056c6f0,dropped,,only functions and tables that nothing uses refer to it
-0x14056c7c0,todo,,
-0x14056c830,todo,,
+0x14056c7c0,ported,f4_forms::movement::MovementType::default,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
+0x14056c830,dropped,,MovementNames only has forms that are there
 0x14056c8b0,ported,f4_forms::movement::MovementType,
 0x14056c9a0,ported,f4_forms::movement::MovementType::read,
 0x14056cc20,todo,,
 0x14056cd20,ported,f4_forms::movement::read_speeds,
-0x14056cf30,todo,,
-0x14056cfe0,todo,,
-0x14056d040,todo,,
+0x14056cf30,ported,f4_forms::movement::names::MovementNames::get,crates/f4-oracle/tests/races/movements.rs::names_mean_the_same_movement_types
+0x14056cfe0,ported,f4_forms::race::movement::Way::usual,crates/f4-oracle/tests/races/movements.rs::races_move_at_the_same_speeds
+0x14056d040,dropped,,MovementNames only has forms that are there
 0x14056d140,dropped,,only functions and tables that nothing uses refer to it
 0x14056d1b0,generated,,
 0x14056d270,generated,,
@@ -17068,12 +17068,12 @@ address,status,rust_path,note
 0x14056f220,dropped,,nothing in the executable refers to it
 0x14056f230,dropped,,nothing in the executable refers to it
 0x14056f280,dropped,,nothing in the executable refers to it
-0x14056f2d0,todo,,
-0x14056f300,todo,,
+0x14056f2d0,dropped,,whoever gives a perk tells the others itself; nobody registers for it
+0x14056f300,dropped,,whoever gives a perk tells the others itself; nobody registers for it
 0x14056f330,dropped,,nothing in the executable refers to it
 0x14056f3c0,ported,f4_forms::perk::PerkEntry,
-0x14056f530,todo,,
-0x14056f540,todo,,
+0x14056f530,dropped,,"entries are found by way of their perk, and need not know it"
+0x14056f540,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x14056f550,dropped,,nothing in the executable refers to it
 0x14056f5d0,dropped,,nothing in the executable refers to it
 0x14056f600,todo,,
@@ -17085,21 +17085,21 @@ address,status,rust_path,note
 0x14056f9f0,ported,f4_gameplay::progress::rank::gained,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x14056fa50,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x14056fae0,dropped,,nothing in the executable refers to it
-0x14056fb10,todo,,
+0x14056fb10,ported,f4_forms::perk::answer::PerkChange::holds,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x14056fe60,ported,f4_forms::perk::PerkChange,
 0x14056ff20,todo,,
 0x14056ffc0,ported,f4_forms::perk::PerkChange,
-0x140570230,todo,,
-0x140570250,todo,,
-0x140570270,todo,,
+0x140570230,dropped,,"entries are found by way of their perk, and need not know it"
+0x140570250,ported,f4_forms::perk::answer::PerkChange::id_for_scripts,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
+0x140570270,ported,f4_forms::perk::place::PerkPlace::things,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140570280,todo,,
 0x140570300,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x140570360,todo,,
 0x1405703d0,dropped,,nothing in the executable refers to it
-0x1405703f0,todo,,
-0x1405704c0,todo,,
-0x140570580,todo,,
-0x1405705a0,todo,,
+0x1405703f0,ported,f4_forms::perk::Perk::default,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
+0x1405704c0,generated,,
+0x140570580,dropped,,whoever loads the plugins checks the chains of perks; nothing registers for it
+0x1405705a0,dropped,,lets go of the reference that conditions about objects borrow; here the caller says what they are about
 0x140570610,ported,f4_gameplay::progress::chain::circle,crates/f4-oracle/tests/progress.rs::chains_have_the_same_ranks
 0x1405706b0,ported,f4_forms::perk::Perk,
 0x1405706e0,ported,f4_forms::perk::Perk,
@@ -17121,7 +17121,7 @@ address,status,rust_path,note
 0x1405717f0,todo,,
 0x140571830,dropped,,nothing in the executable refers to it
 0x140571860,dropped,,only functions and tables that nothing uses refer to it
-0x140571890,todo,,
+0x140571890,dropped,,whoever gives a perk tells the others itself; nobody registers for it
 0x1405719c0,dropped,,nothing in the executable refers to it
 0x140571a40,dropped,,nothing in the executable refers to it
 0x140571ac0,dropped,,nothing in the executable refers to it
@@ -17139,9 +17139,9 @@ address,status,rust_path,note
 0x140571fa0,dropped,,nothing in the executable refers to it
 0x140571ff0,dropped,,nothing in the executable refers to it
 0x140572040,ported,f4_forms::perk::Perk,
-0x1405720e0,todo,,
+0x1405720e0,dropped,,nothing in the executable refers to it
 0x140572180,dropped,,nothing in the executable refers to it
-0x1405721e0,todo,,
+0x1405721e0,dropped,,nothing in the executable refers to it
 0x140572270,dropped,,nothing in the executable refers to it
 0x1405722f0,dropped,,nothing in the executable refers to it
 0x140572350,dropped,,nothing in the executable refers to it
@@ -17161,10 +17161,10 @@ address,status,rust_path,note
 0x140572940,dropped,,nothing in the executable refers to it
 0x1405729b0,dropped,,only functions and tables that nothing uses refer to it
 0x1405729e0,dropped,,only functions and tables that nothing uses refer to it
-0x140572a90,todo,,
+0x140572a90,dropped,,nothing in the executable refers to it
 0x140572af0,dropped,,nothing in the executable refers to it
 0x140572b30,dropped,,nothing in the executable refers to it
-0x140572b70,todo,,
+0x140572b70,dropped,,nothing in the executable refers to it
 0x140572c30,dropped,,nothing in the executable refers to it
 0x140572cd0,dropped,,nothing in the executable refers to it
 0x140572d00,dropped,,nothing in the executable refers to it
@@ -17177,7 +17177,7 @@ address,status,rust_path,note
 0x140573090,generated,,
 0x140573100,generated,,
 0x140573170,generated,,
-0x1405731c0,todo,,
+0x1405731c0,generated,,
 0x140573230,generated,,
 0x140573290,generated,,
 0x1405732e0,generated,,
@@ -17186,13 +17186,13 @@ address,status,rust_path,note
 0x1405733e0,dropped,,nothing in the executable refers to it
 0x140573440,dropped,,nothing in the executable refers to it
 0x140573480,dropped,,nothing in the executable refers to it
-0x1405734c0,todo,,
+0x1405734c0,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x1405734d0,dropped,,nothing in the executable refers to it
 0x140573500,dropped,,nothing in the executable refers to it
 0x140573530,dropped,,nothing in the executable refers to it
 0x140573560,generated,,
 0x1405735d0,todo,,
-0x1405735e0,todo,,
+0x1405735e0,generated,,
 0x140573630,generated,,
 0x140573680,generated,,
 0x140573690,dropped,,nothing in the executable refers to it
@@ -17200,10 +17200,10 @@ address,status,rust_path,note
 0x1405736b0,generated,,
 0x140573730,todo,,
 0x140573740,merged,,0x1402a2bb0
-0x140573750,todo,,
-0x140573760,todo,,
-0x140573770,todo,,
-0x140573780,todo,,
+0x140573750,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x140573760,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x140573770,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
+0x140573780,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x140573790,dropped,,nothing in the executable refers to it
 0x1405737a0,dropped,,nothing in the executable refers to it
 0x1405737b0,merged,,0x140306bb0
@@ -17211,9 +17211,9 @@ address,status,rust_path,note
 0x1405737d0,todo,,
 0x1405737e0,dropped,,nothing in the executable refers to it
 0x1405737f0,dropped,,nothing in the executable refers to it
-0x140573800,todo,,
+0x140573800,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x140573810,ported,f4_forms::perk::PerkEntry,
-0x140573820,todo,,
+0x140573820,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x140573830,todo,,
 0x140573840,dropped,,nothing in the executable refers to it
 0x1405738b0,dropped,,nothing in the executable refers to it
@@ -17223,12 +17223,12 @@ address,status,rust_path,note
 0x140573960,dropped,,nothing in the executable refers to it
 0x140573990,merged,,0x1409e4380
 0x140573c90,merged,,0x1409e4380
-0x140573f90,todo,,
+0x140573f90,dropped,,whoever loads the plugins checks the chains of perks; nothing registers for it
 0x140573fe0,merged,,0x140025040
 0x140574190,generated,,
 0x1405741f0,generated,,
 0x140574250,generated,,
-0x1405742b0,todo,,
+0x1405742b0,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x1405742c0,dropped,,nothing in the executable refers to it
 0x1405742d0,generated,,
 0x1405743c0,merged,,0x140026ac0
@@ -20268,36 +20268,36 @@ address,status,rust_path,note
 0x1405fd110,dropped,,nothing in the executable refers to it
 0x1405fd170,dropped,,nothing in the executable refers to it
 0x1405fd1b0,ported,f4_forms::race::RaceNumbers,
-0x1405fde60,todo,,
-0x1405fe110,todo,,
+0x1405fde60,ported,f4_forms::race::Race::default,crates/f4-oracle/tests/record_values/races.rs::races_mean_the_same
+0x1405fe110,generated,,
 0x1405fe3f0,dropped,,nothing in the executable refers to it
-0x1405fe450,todo,,
+0x1405fe450,ported,f4_forms::race::figure::Race::skeleton,crates/f4-oracle/tests/races/bodies.rs::races_have_the_same_files
 0x1405fe4c0,ported,f4_forms::race::Race,
 0x1405fe910,ported,f4_forms::race::Race,
 0x1405febe0,ported,f4_forms::race::Race,
 0x1406009e0,todo,,
-0x140602910,todo,,
+0x140602910,ported,f4_forms::race::figure::Race::bone_scales,crates/f4-oracle/tests/races/bodies.rs::bones_differ_the_same
 0x140602950,dropped,,only functions and tables that nothing uses refer to it
-0x140602970,todo,,
+0x140602970,ported,f4_forms::race::figure::Race::parts,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
 0x140602990,dropped,,nothing in the executable refers to it
-0x1406029a0,todo,,
-0x1406029b0,todo,,
-0x1406029d0,todo,,
-0x140602a40,todo,,
-0x140602ac0,todo,,
+0x1406029a0,dropped,,one field of the form: its tags for sounds
+0x1406029b0,dropped,,one field of the form: its tags for sounds
+0x1406029d0,ported,f4_forms::race::movement::Race::movement_type,crates/f4-oracle/tests/races/movements.rs::races_move_at_the_same_speeds
+0x140602a40,ported,f4_forms::race::movement::Race::top_speeds,crates/f4-oracle/tests/races/movements.rs::races_move_at_the_same_speeds
+0x140602ac0,ported,f4_forms::race::movement::Race::movement,crates/f4-oracle/tests/races/movements.rs::races_move_at_the_same_speeds
 0x140602ae0,ported,f4_forms::race::Race,
-0x140602bf0,todo,,
-0x140602c50,todo,,
+0x140602bf0,ported,f4_forms::race::face::part_of_kind,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
+0x140602c50,dropped,,nothing in the executable refers to it
 0x140602d10,ported,f4_forms::race::Head,
-0x140602eb0,todo,,
-0x1406030a0,todo,,
-0x140603140,todo,,
+0x140602eb0,dropped,,nothing in the executable refers to it
+0x1406030a0,dropped,,only functions that nothing reaches refer to it
+0x140603140,dropped,,"one look into a list: whether it has a part, or what is at a place"
 0x1406031c0,ported,f4_forms::race::Head,
 0x1406032f0,ported,f4_forms::race::Head,
 0x140603420,ported,f4_forms::race::Head,
 0x1406034d0,ported,f4_forms::race::Head,
-0x140603780,todo,,
-0x1406038c0,todo,,
+0x140603780,ported,f4_forms::race::figure::Race::project,crates/f4-oracle/tests/races/bodies.rs::races_have_the_same_files
+0x1406038c0,dropped,,only functions that nothing reaches refer to it
 0x1406039a0,ported,f4_scene::limbs::wound::blood_material,crates/f4-oracle/tests/limbs/effects.rs::the_same_effects_appear
 0x140603a00,dropped,,nothing in the executable refers to it
 0x140603a60,ported,f4_scene::limbs::wound::flesh_textures,crates/f4-oracle/tests/limbs/effects.rs::the_same_effects_appear
@@ -20320,11 +20320,11 @@ address,status,rust_path,note
 0x140603e10,ported,f4_scene::limbs::wound::effects,crates/f4-oracle/tests/limbs/effects.rs::the_same_effects_appear
 0x140603e40,ported,f4_scene::limbs::wound::effects,crates/f4-oracle/tests/limbs/effects.rs::the_same_effects_appear
 0x140603e70,ported,f4_scene::limbs::wound::effects,crates/f4-oracle/tests/limbs/effects.rs::the_same_effects_appear
-0x140603ea0,todo,,
+0x140603ea0,dropped,,one field: RaceNumbers::part_explosion
 0x140603eb0,dropped,,nothing in the executable refers to it
-0x140603f90,todo,,
-0x140603fb0,todo,,
-0x140603fd0,todo,,
+0x140603f90,ported,f4_forms::race::figure::Race::can_use,crates/f4-oracle/tests/races/bodies.rs::races_can_hold_the_same
+0x140603fb0,ported,f4_forms::race::figure::Race::can_use_weapons,crates/f4-oracle/tests/races/bodies.rs::races_can_hold_the_same
+0x140603fd0,ported,f4_forms::race::figure::Race::can_use_melee_weapons,crates/f4-oracle/tests/races/bodies.rs::races_can_hold_the_same
 0x140603ff0,dropped,,nothing in the executable refers to it
 0x140604020,dropped,,nothing in the executable refers to it
 0x140604040,ported,f4_forms::race::TintGroup,
@@ -20332,48 +20332,48 @@ address,status,rust_path,note
 0x1406041e0,dropped,,nothing in the executable refers to it
 0x140604280,ported,f4_forms::race::Race,
 0x1406043a0,dropped,,nothing in the executable refers to it
-0x140604490,todo,,
+0x140604490,ported,f4_forms::race::face::slider,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140604520,ported,f4_forms::race::ShapeGroup,
 0x1406047a0,ported,f4_forms::race::Head,
 0x140604930,ported,f4_forms::race::Head,
 0x1406049c0,dropped,,nothing in the executable refers to it
-0x140604a50,todo,,
-0x140604a90,todo,,
+0x140604a50,dropped,,"one look into a list: whether it has a part, or what is at a place"
+0x140604a90,ported,f4_forms::race::face::Head::region,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140604b60,dropped,,nothing in the executable refers to it
 0x140604cd0,todo,,
-0x140604da0,todo,,
-0x140604e20,todo,,
-0x140604e80,todo,,
-0x140604f90,todo,,
+0x140604da0,ported,f4_forms::race::face::Race::face_shape,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
+0x140604e20,ported,f4_forms::race::face::Head::shape,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
+0x140604e80,ported,f4_forms::race::face::group_of_slider,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
+0x140604f90,dropped,,nothing in the executable refers to it
 0x140605480,dropped,,nothing in the executable refers to it
 0x1406054f0,dropped,,nothing in the executable refers to it
 0x140605a40,dropped,,nothing in the executable refers to it
 0x140605ad0,todo,,
 0x140606480,dropped,,nothing in the executable refers to it
-0x1406064f0,todo,,
-0x140606590,todo,,
+0x1406064f0,ported,f4_forms::race::figure::Race::bone_limits,crates/f4-oracle/tests/races/bodies.rs::bones_differ_the_same
+0x140606590,ported,f4_forms::race::face::Race::face_shape,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140606660,ported,f4_forms::race::Head,
 0x1406066f0,dropped,,nothing in the executable refers to it
-0x140606780,todo,,
+0x140606780,dropped,,nothing in the executable refers to it
 0x140606970,ported,f4_forms::race::Head,
 0x140606a70,dropped,,nothing in the executable refers to it
-0x140606ac0,todo,,
-0x140606ba0,todo,,
-0x140606de0,todo,,
+0x140606ac0,dropped,,f4_forms::Forms has the editor ids
+0x140606ba0,ported,f4_forms::race::attack::Attacks::average_seconds,crates/f4-oracle/tests/races/bodies.rs::attacks_take_as_long
+0x140606de0,ported,f4_forms::race::movement::Race::top_speeds,crates/f4-oracle/tests/races/movements.rs::races_move_at_the_same_speeds
 0x140606e80,dropped,,nothing in the executable refers to it
-0x140607030,todo,,
+0x140607030,generated,,
 0x1406072b0,todo,,
 0x140607920,todo,,
-0x140607b20,todo,,
-0x140607c60,todo,,
+0x140607b20,generated,,
+0x140607c60,dropped,,only says which models to read early; f4_scene reads them when they are shown
 0x140607ec0,dropped,,nothing in the executable refers to it
 0x140607ef0,dropped,,only functions and tables that nothing uses refer to it
 0x140607fb0,dropped,,nothing in the executable refers to it
 0x140607ff0,ported,f4_forms::race::Race,
 0x140608160,dropped,,nothing in the executable refers to it
 0x1406081b0,dropped,,nothing in the executable refers to it
-0x1406083e0,todo,,
-0x140608540,todo,,
+0x1406083e0,dropped,,only functions that nothing reaches refer to it
+0x140608540,dropped,,only functions that nothing reaches refer to it
 0x140608780,dropped,,nothing in the executable refers to it
 0x140608800,merged,,0x140008400
 0x140608880,dropped,,nothing in the executable refers to it
@@ -20389,7 +20389,7 @@ address,status,rust_path,note
 0x140608ce0,dropped,,nothing in the executable refers to it
 0x140608d50,dropped,,nothing in the executable refers to it
 0x140608df0,dropped,,nothing in the executable refers to it
-0x140608fd0,todo,,
+0x140608fd0,generated,,
 0x1406090a0,generated,,
 0x140609120,dropped,,nothing in the executable refers to it
 0x140609160,dropped,,nothing in the executable refers to it
@@ -20401,7 +20401,7 @@ address,status,rust_path,note
 0x1406094b0,dropped,,nothing in the executable refers to it
 0x140609630,merged,,0x140047c70
 0x140609870,generated,,
-0x1406098e0,todo,,
+0x1406098e0,dropped,,nothing in the executable refers to it
 0x140609970,generated,,
 0x140609a30,dropped,,nothing in the executable refers to it
 0x140609a80,dropped,,nothing in the executable refers to it
@@ -20414,7 +20414,7 @@ address,status,rust_path,note
 0x140609cf0,dropped,,nothing in the executable refers to it
 0x140609db0,dropped,,only functions and tables that nothing uses refer to it
 0x140609e30,dropped,,only functions and tables that nothing uses refer to it
-0x140609ed0,todo,,
+0x140609ed0,ported,f4_forms::race::face::Race::face_shape,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140609ff0,merged,,0x140609ed0
 0x14060a0a0,todo,,
 0x14060a170,dropped,,nothing in the executable refers to it
@@ -20479,7 +20479,7 @@ address,status,rust_path,note
 0x14060c4c0,ported,f4_forms::race::Head,
 0x14060c5b0,dropped,,nothing in the executable refers to it
 0x14060c600,dropped,,only functions and tables that nothing uses refer to it
-0x14060c630,todo,,
+0x14060c630,generated,,
 0x14060c790,dropped,,nothing in the executable refers to it
 0x14060c820,dropped,,nothing in the executable refers to it
 0x14060c870,dropped,,nothing in the executable refers to it
@@ -20570,7 +20570,7 @@ address,status,rust_path,note
 0x14060eb20,generated,,
 0x14060eb90,dropped,,nothing in the executable refers to it
 0x14060ebc0,generated,,
-0x14060ec60,todo,,
+0x14060ec60,generated,,
 0x14060edf0,generated,,
 0x14060ee40,generated,,
 0x14060ee90,generated,,
@@ -20588,8 +20588,8 @@ address,status,rust_path,note
 0x14060f370,dropped,,only functions and tables that nothing uses refer to it
 0x14060f400,dropped,,only functions and tables that nothing uses refer to it
 0x14060f4a0,dropped,,only functions and tables that nothing uses refer to it
-0x14060f5a0,todo,,
-0x14060f5e0,todo,,
+0x14060f5a0,dropped,,f4_forms::Forms has the editor ids
+0x14060f5e0,dropped,,f4_forms::Forms has the editor ids
 0x14060f5f0,todo,,
 0x14060f600,merged,,0x1402a2bb0
 0x14060f610,dropped,,nothing in the executable refers to it
@@ -20604,7 +20604,7 @@ address,status,rust_path,note
 0x14060f7e0,dropped,,nothing in the executable refers to it
 0x14060f7f0,dropped,,nothing in the executable refers to it
 0x14060f800,dropped,,nothing in the executable refers to it
-0x14060f810,todo,,
+0x14060f810,ported,f4_forms::race::figure::Race::is_playable,crates/f4-oracle/tests/races/bodies.rs::races_can_hold_the_same
 0x14060f820,dropped,,nothing in the executable refers to it
 0x14060f870,dropped,,nothing in the executable refers to it
 0x14060f9a0,dropped,,nothing in the executable refers to it
@@ -20654,7 +20654,7 @@ address,status,rust_path,note
 0x1406105a0,dropped,,only functions and tables that nothing uses refer to it
 0x140610670,dropped,,nothing in the executable refers to it
 0x1406106c0,dropped,,nothing in the executable refers to it
-0x1406106e0,todo,,
+0x1406106e0,generated,,
 0x140610760,dropped,,nothing in the executable refers to it
 0x140610800,generated,,
 0x140610890,dropped,,nothing in the executable refers to it
@@ -22753,7 +22753,7 @@ address,status,rust_path,note
 0x1429d2cb0,generated,,
 0x1429d2cc0,generated,,
 0x1429d2d00,generated,,
-0x1429d2d30,todo,,
+0x1429d2d30,ported,f4_forms::perk::place::PerkPlace::new,crates/f4-oracle/tests/races/perks.rs::places_ask_for_the_same
 0x1429d37d0,generated,,
 0x1429d37f0,generated,,
 0x1429d3810,generated,,
