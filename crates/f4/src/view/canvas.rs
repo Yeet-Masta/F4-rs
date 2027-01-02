@@ -54,7 +54,7 @@ pub struct Canvas<'a> {
 #[derive(Default)]
 pub struct Ready<'a> {
     objects: Vec<Object<'a>>,
-    casters: Vec<Caster<'a>>,
+    casters: Vec<Caster>,
 }
 
 /// Adds an effect to those that are drawn over the picture or to what is drawn before the light.

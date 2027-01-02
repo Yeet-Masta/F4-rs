@@ -1,6 +1,6 @@
 //! Somebody or something whose bones move.
 
-use std::{collections::HashMap, f32::consts::PI, io::Write, rc::Rc};
+use std::{collections::HashMap, f32::consts::PI, io::Write, sync::Arc};
 
 use anyhow::{Context, Result, bail};
 use f4_animation::{Animation, Contents, Skeleton};
@@ -83,16 +83,16 @@ impl<'a> Mover<'a> {
             let worn = if looks.is_one_mesh { actor.own(&model.file) } else { actor.wear(&model.file) };
             for Worn { block, hold } in worn {
                 let part = model.parts.iter().find(|part| part.block == block);
-                holds.extend(part.map(|part| (Rc::as_ptr(&part.mesh), hold)));
+                holds.extend(part.map(|part| (Arc::as_ptr(&part.mesh), hold)));
             }
             painter.add(look, &Transform::IDENTITY);
         }
         actor.move_to(before(viewpoint, &actor));
         let (library, mut things, _) = painter.finish();
         // What hangs on nothing is not seen in the original either.
-        things.solid.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
-        things.clear.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
-        things.effects.retain(|thing| holds.contains_key(&Rc::as_ptr(&thing.mesh)));
+        things.solid.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
+        things.clear.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
+        things.effects.retain(|thing| holds.contains_key(&Arc::as_ptr(&thing.mesh)));
         let parts = things.solid.len() + things.clear.len() + things.effects.len();
         writeln!(out, "{} has {parts} parts, and {} takes {} s", guest.who, guest.animation, animation.duration())?;
         library.report(out)?;
@@ -121,7 +121,7 @@ impl<'a> Mover<'a> {
 
 /// Moves something to where the bones have it.
 fn hang<M, L>(thing: &mut Thing<M, L>, actor: &Actor, holds: &Holds) {
-    let Some(hold) = holds.get(&Rc::as_ptr(&thing.mesh)) else { return };
+    let Some(hold) = holds.get(&Arc::as_ptr(&thing.mesh)) else { return };
     let mut places = actor.places(hold);
     let mesh = match hold {
         Hold::Fixed(_) => places.next().unwrap_or_default(),

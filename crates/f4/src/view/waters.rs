@@ -1,6 +1,6 @@
 //! The water of a cell.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use f4_core::maths::Transform;
 use f4_forms::water::Water;
@@ -26,7 +26,7 @@ use super::{
 
 /// Water with its place and textures.
 pub struct WaterThing<'a> {
-    mesh: Rc<Mesh>,
+    mesh: Arc<Mesh>,
     place: Placed,
     flags: WaterFlags,
     water: &'a Water,
@@ -59,7 +59,7 @@ impl<'a> WaterThing<'a> {
     }
 
     /// Water beyond the loaded cells.
-    pub fn far(mesh: Rc<Mesh>, place: Transform, water: &'a Water, waves: &[TextureView; 3]) -> Self {
+    pub fn far(mesh: Arc<Mesh>, place: Transform, water: &'a Water, waves: &[TextureView; 3]) -> Self {
         let place = Placed { mesh: place, part: mesh::Place::default() };
         let flags = WaterFlags::DISTANT | WaterFlags::REFLECTIONS;
         Self { mesh, place, flags, water, waves: waves.clone() }

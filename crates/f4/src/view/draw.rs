@@ -1,6 +1,6 @@
 //! Collects the meshes of a cell, with what they look like.
 
-use std::{array, rc::Rc};
+use std::{array, sync::Arc};
 
 use f4_core::maths::Transform;
 use f4_formats::{
@@ -82,10 +82,10 @@ pub struct Land {
 
 /// Triangles with their place and look.
 pub struct Thing<M, L> {
-    pub mesh: Rc<Mesh>,
+    pub mesh: Arc<Mesh>,
     pub place: Placed,
     pub bones: Vec<Transform>,
-    pub material: Rc<M>,
+    pub material: Arc<M>,
     pub look: L,
 }
 
@@ -237,7 +237,7 @@ pub struct Changes<'a> {
 }
 
 impl<M, L> Thing<M, L> {
-    fn new(part: &Part, place: &Transform, material: Rc<M>, look: L) -> Self {
+    fn new(part: &Part, place: &Transform, material: Arc<M>, look: L) -> Self {
         Self {
             mesh: part.mesh.clone(),
             place: Placed { mesh: *place, part: part.place.clone() },
@@ -266,7 +266,7 @@ impl<'a> Painter<'a> {
     }
 
     /// A mesh file, if it can be read.
-    pub fn mesh(&mut self, path: &str) -> Option<Rc<Nif>> {
+    pub fn mesh(&mut self, path: &str) -> Option<Arc<Nif>> {
         self.library.model(path).map(|model| model.file)
     }
 
@@ -322,7 +322,7 @@ impl<'a> Painter<'a> {
     }
 
     /// Adds a part with the look of a material file, but for what `changes` says.
-    pub fn add_surface(&mut self, part: &Part, surface: Rc<Surface>, changes: &Changes<'_>, place: &Transform) {
+    pub fn add_surface(&mut self, part: &Part, surface: Arc<Surface>, changes: &Changes<'_>, place: &Transform) {
         use geometry_pass::Slot;
         let (library, layout) = (&mut self.library, part.look.layout);
         let parts = &surface.parts;
@@ -389,7 +389,12 @@ impl<'a> Painter<'a> {
             };
             material.common =
                 Common { tiling, two_sided: look.features.contains(Features::TWO_SIDED), ..material.common };
-            return self.things.effects.push(Thing::new(part, place, Rc::new(material), EffectLook { look, textures }));
+            return self.things.effects.push(Thing::new(
+                part,
+                place,
+                Arc::new(material),
+                EffectLook { look, textures },
+            ));
         }
         let place = Placed { mesh: *place, part: part.place.clone() };
         let shape = clouds::Shape::Triangles { mesh: part.mesh.clone(), place };

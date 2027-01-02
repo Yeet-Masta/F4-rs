@@ -127,15 +127,18 @@ fn technique(look: &Look, has_holes: bool) -> Option<u32> {
     Some(bits.iter().filter(|(_, is_on)| *is_on).fold(SHADOW | TEXTURE, |all, (bit, _)| all | bit))
 }
 
-/// Something that throws shadows, ready to be drawn.
-pub struct Caster<'a> {
+/// Something that throws shadows, ready to be drawn. It can be kept while others come and go.
+pub struct Caster {
     /// One for each [`Projection`].
     drawings: [Drawing; 3],
-    mesh: &'a Mesh,
+    mesh: Mesh,
     bound: Sphere,
 }
 
 /// Draws the images for shadows.
+///
+/// A clone draws into the same images. It is for preparing things on another thread.
+#[derive(Clone)]
 pub struct ShadowPass<'a> {
     device: Device,
     group: &'a ShaderGroup<'a>,
@@ -188,17 +191,17 @@ impl<'a> ShadowPass<'a> {
     /// # Errors
     ///
     /// If the game has no shader for it.
-    pub fn prepare<'mesh>(
+    pub fn prepare(
         &mut self,
-        mesh: &'mesh Mesh,
+        mesh: &Mesh,
         material: &Material<'_>,
         has_holes: bool,
         pose: Pose<'_>,
-    ) -> Result<Option<Caster<'mesh>>> {
+    ) -> Result<Option<Caster>> {
         let Some(technique) = technique(material.look, has_holes) else { return Ok(None) };
         let mut draw = |projection| self.drawing((technique, projection), mesh, material, pose);
         let drawings = [draw(Projection::Flat)?, draw(Projection::Half)?, draw(Projection::Sun)?];
-        Ok(Some(Caster { drawings, mesh, bound: bound(mesh, pose) }))
+        Ok(Some(Caster { drawings, mesh: mesh.clone(), bound: bound(mesh, pose) }))
     }
 
     fn drawing(
@@ -304,10 +307,10 @@ impl<'a> ShadowPass<'a> {
         commands: &mut CommandEncoder,
         lamp: &Lamp,
         from: Vec3,
-        casters: &[&Caster<'_>],
+        casters: &[&Caster],
     ) {
         let Sphere { center, radius } = lamp.sphere(1.0);
-        let near = |caster: &&Caster<'_>| caster.bound.center.distance(center) < caster.bound.radius + radius;
+        let near = |caster: &&Caster| caster.bound.center.distance(center) < caster.bound.radius + radius;
         let near: Vec<_> = casters.iter().copied().filter(near).collect();
         let size = [lamp.shadow_size(from); 2];
         let is_cone = matches!(lamp.shape, LampShape::Cone { .. });
@@ -323,7 +326,7 @@ impl<'a> ShadowPass<'a> {
         device: &Device,
         commands: &mut CommandEncoder,
         parts: &[SunPart; 2],
-        casters: &[&Caster<'_>],
+        casters: &[&Caster],
     ) {
         for (part, layer) in parts.iter().zip(&self.layers) {
             let inside = casters.iter().copied().filter(|caster| part.sees(&caster.bound)).collect::<Vec<_>>();
@@ -338,7 +341,7 @@ impl<'a> ShadowPass<'a> {
         commands: &mut CommandEncoder,
         (layer, [width, height]): (&TextureView, [u32; 2]),
         (view, projection): (&View, Projection),
-        casters: &[&Caster<'_>],
+        casters: &[&Caster],
     ) {
         self.frame.set_later(device, commands, &Frame::still(view, Fog::default()));
         let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
@@ -351,7 +354,7 @@ impl<'a> ShadowPass<'a> {
         });
         pass.set_viewport(0.0, SIZE as f32 - height as f32, width as f32, height as f32, 0.0, 1.0);
         for caster in casters {
-            caster.drawings[projection as usize].run(&mut pass, caster.mesh);
+            caster.drawings[projection as usize].run(&mut pass, &caster.mesh);
         }
     }
 }

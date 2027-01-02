@@ -1,6 +1,6 @@
 //! What there is in the sky to draw.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use anyhow::Result;
 use f4_core::maths::Transform;
@@ -16,7 +16,7 @@ use super::library::Library;
 
 /// Something in the sky with its texture. Its place is relative to the camera.
 struct SkyPart {
-    mesh: Rc<Mesh>,
+    mesh: Arc<Mesh>,
     place: Transform,
     texture: Option<TextureView>,
 }
@@ -55,7 +55,7 @@ impl SkyParts {
         }
         let mut square = |half, texture: &Option<String>| {
             let texture = library.sky_texture(texture.as_deref()?)?;
-            Some(SkyPart { mesh: Rc::new(square(device, half)), place: Transform::IDENTITY, texture: Some(texture) })
+            Some(SkyPart { mesh: Arc::new(square(device, half)), place: Transform::IDENTITY, texture: Some(texture) })
         };
         let sun = square(SUN, &sky.climate.sun);
         let glare = square(GLARE, &sky.climate.sun_glare);

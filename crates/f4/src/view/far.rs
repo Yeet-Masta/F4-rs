@@ -7,7 +7,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashSet, btree_map::Entry},
     mem::replace,
     ops::Range,
-    rc::Rc,
+    sync::Arc,
     thread::Scope,
 };
 
@@ -216,7 +216,7 @@ impl<'a> Far<'a> {
                             ready.solid.extend(whole.map(|whole| Solid { mesh, place, dress, whole }));
                         }
                         Part::Water { mesh, place, groups } => {
-                            let mesh = Rc::new(left(mesh, groups.as_deref()));
+                            let mesh = Arc::new(left(mesh, groups.as_deref()));
                             let of_water = self.water.as_ref();
                             ready
                                 .waters

@@ -231,14 +231,14 @@ impl<'a> LightPass<'a> {
     /// # Errors
     ///
     /// If a shader for it is missing or cannot be translated.
-    pub fn draw<'mesh>(
+    pub fn draw<'casters>(
         &mut self,
         commands: &mut CommandEncoder,
         drawn: &Targets,
         lit: &LightTargets,
         view: &View,
         lights: &Lights,
-        casters: impl IntoIterator<Item = &'mesh Caster<'mesh>>,
+        casters: impl IntoIterator<Item = &'casters Caster>,
     ) -> Result<()> {
         let casters: Vec<_> = casters.into_iter().collect();
         let Lights { sun, ambient, lamps, masks } = lights;

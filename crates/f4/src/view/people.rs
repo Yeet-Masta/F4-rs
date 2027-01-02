@@ -1,6 +1,6 @@
 //! The heads of people where they stand, in the pose of their skeletons.
 
-use std::{collections::HashMap, rc::Rc};
+use std::{collections::HashMap, sync::Arc};
 
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
@@ -58,7 +58,7 @@ pub fn add_heads(game: &Game, scene: &Scene<'_>, painter: &mut Painter<'_>) -> R
 }
 
 /// The skeleton of somebody whose race has faces.
-fn skeleton(game: &Game, person: &Person, painter: &mut Painter<'_>) -> Option<Rc<Nif>> {
+fn skeleton(game: &Game, person: &Person, painter: &mut Painter<'_>) -> Option<Arc<Nif>> {
     let race = &game.forms.get(person.race?)?.data;
     let sex = usize::from(person.stats.flags & PersonStats::IS_FEMALE != 0);
     let path = race.skeletons[sex].as_deref().filter(|_| race.numbers.flags & RaceNumbers::HAS_FACE_SKELETON != 0);
@@ -78,7 +78,7 @@ fn finished_head(game: &Game, person: &Form<Person>) -> Result<Option<FinishedHe
 /// What a head is put on.
 struct Body<'p, 'a> {
     place: Transform,
-    skeleton: Rc<Nif>,
+    skeleton: Arc<Nif>,
     painter: &'p mut Painter<'a>,
 }
 

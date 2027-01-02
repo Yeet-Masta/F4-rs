@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeMap, HashMap},
     io::{self, Write},
-    rc::Rc,
+    sync::Arc,
 };
 
 use anyhow::{Result, anyhow};
@@ -34,8 +34,8 @@ pub struct Library<'a> {
     device: Device,
     queue: Queue,
     models: HashMap<String, Option<Model>>,
-    surfaces: HashMap<String, Option<Rc<Surface>>>,
-    effects: HashMap<String, Option<Rc<Effect>>>,
+    surfaces: HashMap<String, Option<Arc<Surface>>>,
+    effects: HashMap<String, Option<Arc<Effect>>>,
     textures: HashMap<(String, bool), Option<TextureView>>,
     substitutes: HashMap<Substitute, TextureView>,
     color_tables: HashMap<String, TextureView>,
@@ -53,18 +53,18 @@ enum Substitute {
 #[derive(Clone)]
 pub struct Model {
     /// The file itself.
-    pub file: Rc<Nif>,
+    pub file: Arc<Nif>,
     /// What it shows, without its water.
-    pub parts: Rc<[Part]>,
+    pub parts: Arc<[Part]>,
     /// The water in it.
-    pub waters: Rc<[WaterPart]>,
+    pub waters: Arc<[WaterPart]>,
     /// The particle systems in it.
-    pub systems: Rc<[Link]>,
+    pub systems: Arc<[Link]>,
 }
 
 /// Water in a mesh file, which a record says more about.
 pub struct WaterPart {
-    pub mesh: Rc<Mesh>,
+    pub mesh: Arc<Mesh>,
     pub place: mesh::Place,
     pub flags: WaterFlags,
 }
@@ -73,7 +73,7 @@ pub struct WaterPart {
 pub struct Part {
     /// Which block of the file it is.
     pub block: usize,
-    pub mesh: Rc<Mesh>,
+    pub mesh: Arc<Mesh>,
     pub place: mesh::Place,
     pub bones: Vec<Transform>,
     pub look: PartLook,
@@ -148,21 +148,21 @@ impl<'a> Library<'a> {
                 }
             }
             let systems = clouds::systems(&file).into();
-            Model { file: Rc::new(file), parts: parts.into(), waters: waters.into(), systems }
+            Model { file: Arc::new(file), parts: parts.into(), waters: waters.into(), systems }
         });
         self.models.insert(path, model.clone());
         model
     }
 
-    fn mesh(&self, shape: &TriShape) -> Rc<Mesh> {
-        Rc::new(Mesh::new(&self.device, shape))
+    fn mesh(&self, shape: &TriShape) -> Arc<Mesh> {
+        Arc::new(Mesh::new(&self.device, shape))
     }
 
     /// Makes a part of a mesh file ready, if it has a look that is drawn.
     pub fn part(&mut self, file: &Nif, mesh::Part { block, shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
         let look = part_look(file, shape).map_err(|error| self.note(error.to_string())).ok()?;
         let mesh = Mesh::new(&self.device, shape);
-        let mesh = Rc::new(match mesh::fitted_bones(file, shape) {
+        let mesh = Arc::new(match mesh::fitted_bones(file, shape) {
             Some(fitted) => mesh.with_bones(fitted),
             None => mesh,
         });
@@ -170,25 +170,25 @@ impl<'a> Library<'a> {
     }
 
     /// How a surface looks, if its file can be read.
-    pub fn surface(&mut self, name: &str) -> Option<Rc<Surface>> {
+    pub fn surface(&mut self, name: &str) -> Option<Arc<Surface>> {
         let path = in_folder(name, MATERIALS).to_ascii_lowercase();
         if let Some(known) = self.surfaces.get(&path) {
             return known.clone();
         }
         let surface = self.files.read(&path).and_then(|data| Surface::read(&data));
-        let surface = self.noted(&path, surface.map_err(Into::into)).map(Rc::new);
+        let surface = self.noted(&path, surface.map_err(Into::into)).map(Arc::new);
         self.surfaces.insert(path, surface.clone());
         surface
     }
 
     /// How an effect looks, if its file can be read.
-    pub fn effect(&mut self, name: &str) -> Option<Rc<Effect>> {
+    pub fn effect(&mut self, name: &str) -> Option<Arc<Effect>> {
         let path = in_folder(name, MATERIALS).to_ascii_lowercase();
         if let Some(known) = self.effects.get(&path) {
             return known.clone();
         }
         let effect = self.files.read(&path).and_then(|data| Effect::read(&data));
-        let effect = self.noted(&path, effect.map_err(Into::into)).map(Rc::new);
+        let effect = self.noted(&path, effect.map_err(Into::into)).map(Arc::new);
         self.effects.insert(path, effect.clone());
         effect
     }
@@ -209,13 +209,13 @@ impl<'a> Library<'a> {
     }
 
     /// What a mesh file for the sky shows: triangles with their places and the files of their textures.
-    pub fn sky(&mut self, path: &str) -> Vec<(Rc<Mesh>, Transform, String)> {
+    pub fn sky(&mut self, path: &str) -> Vec<(Arc<Mesh>, Transform, String)> {
         let path = in_folder(path, r"Meshes\");
         let file = self.files.read(&path).and_then(|data| Nif::read(&data));
         let Some(file) = self.noted(&path, file.map_err(Into::into)) else { return Vec::new() };
         let parts = mesh::parts(&file).into_iter().filter_map(|mesh::Part { shape, place, .. }| {
             let Some(Block::BSSkyShaderProperty(look)) = file.get(shape.geometry.shader) else { return None };
-            Some((Rc::new(Mesh::new(&self.device, shape)), place.in_mesh(), look.texture.0.to_string()))
+            Some((Arc::new(Mesh::new(&self.device, shape)), place.in_mesh(), look.texture.0.to_string()))
         });
         parts.collect()
     }

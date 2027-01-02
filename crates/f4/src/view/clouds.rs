@@ -1,6 +1,6 @@
 //! What changes with time in a cell: smoke, steam, dust, screens that flicker and so on.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use f4_core::random::Random;
 use f4_formats::{
@@ -47,7 +47,7 @@ pub enum Shape {
         have_colors: bool,
     },
     /// Triangles that stay the same.
-    Triangles { mesh: Rc<Mesh>, place: Placed },
+    Triangles { mesh: Arc<Mesh>, place: Placed },
 }
 
 impl Clouds {
