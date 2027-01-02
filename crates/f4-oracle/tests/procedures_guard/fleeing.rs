@@ -162,7 +162,6 @@ fn flees_the_same(game: &Game, seed: u32, seen: &mut Seen) {
         model.level = if chance(&mut random, 6) { random.below(4) } else { 0 };
         // A package that the game made ends soon.
         model.flees_for_game = seed % 3 == 0;
-        // In the original, who has a goal and has lost it crashes.
         apply(&model);
         if chance(&mut random, 8) {
             inputs = flee_inputs(&model, &nearness, &mut random);

@@ -36,15 +36,32 @@ What a procedure is told comes as `Given` (its inputs and where things are), `Ru
 
 ## Proof
 
-`crates/f4-oracle/tests/procedures_guard` (C1), with `exe pdb plugins`: nine tests, 12 s in debug. The game's functions and ours go through the same made-up worlds for up to 15 frames. Compared in each frame: every request and deed in its order, how it went, and what is remembered, as the bytes of a save for areas. What the game's functions call in the rest of the game (ways, flight, animations, packages, detection) is replaced by functions of the test, which write down how they were called.
+`crates/f4-oracle/tests/procedures_guard` (C1), with `exe pdb plugins`: nine tests, 12 s in debug on four threads. The game's functions and ours go through the same made-up worlds for up to 15 frames. Compared in each frame: every request and deed in its order, how it went, and what is remembered, as the bytes of a save for areas. What the game's functions call in the rest of the game (ways, flight, animations, packages, detection) is replaced by functions of the test, which write down how they were called.
 
-With `F4_ALL_PROCEDURES=1` each test does 50 times as many worlds. @ALL@
+With `F4_ALL_PROCEDURES=1` each test does 50 times as many worlds. That was run once in release for all nine, and passes. It takes about two minutes for each of the longest, and found two mistakes of the test itself: cases in which it let the game crash or took an area away from it.
 
 `guard/tests.rs` has six tests with numbers checked by hand, which need no game.
 
 ### Planted errors
 
-@PLANTS@
+50 errors were planted in our code, one at a time. 49 were found:
+
+| Errors in | Number | Found by |
+|---|---|---|
+| Whom to avoid | 3 | `fleeing::people_stay_away_the_same`, one of them also by `people_flee_the_same` |
+| `Flee`: limits and distances, doors, hazards, shouting, when they have escaped | 17 of 18 | `fleeing::people_flee_the_same` |
+| `StayAway`: how far, limits | 3 | `fleeing::people_stay_away_the_same` |
+| `Hover` | 3 | `flying::hovering_is_the_same` |
+| `Orbit` | 4 | `flying::circling_is_the_same` |
+| `FlightGrab` | 5 | `flying::grabbing_is_the_same` |
+| Whom to warn | 6 | `watching::the_same_people_are_warned_next`, four of them also by `guards_watch_the_same` |
+| `Guard` | 3 | `watching::guards_watch_the_same` |
+| `KeepAnEyeOn` | 2 | `watching::people_keep_an_eye_on_the_same` |
+| Saves | 3 | `saving::saves_are_the_same` |
+
+Two of them were only found after people could be at the same place, and exactly as far away as the limit.
+
+Not found: that a door from before stays while it is no time to look for doors. It only matters if somebody has a door and a refuge at once, and loses the refuge and everybody to flee from in the same frame. The made-up world does not get there.
 
 ## Not tested
 
