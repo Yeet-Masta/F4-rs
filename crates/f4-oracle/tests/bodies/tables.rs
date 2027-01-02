@@ -188,7 +188,8 @@ fn contacts_get_the_same_care() {
         assert_eq!(ours.care(), theirs, "{ours:?}");
         assert_eq!(bits & !0x3_0d88, 0, "{ours:?} asks for something else");
     }
-    for (index, ours) in [(0, Quality::Fixed), (3, Quality::Moving), (10, Quality::Thrown), (16, Quality::Character)] {
+    // That of characters is made from the ninth one as a whole, so that it has its priority too.
+    for (index, ours) in [(0, Quality::Fixed), (3, Quality::Moving), (10, Quality::Thrown), (9, Quality::Character)] {
         assert_eq!(ours.priority(), quality(index)[0]);
     }
 }

@@ -133,9 +133,7 @@ impl<'a> People<'a> {
     const LEAN: f32 = 0.1;
 
     pub fn new(both: &mut Both<'a>) -> Self {
-        if std::env::var_os("F4_PLAIN").is_none() {
-            theirs::with_quality_of_people(&mut both.theirs);
-        }
+        theirs::with_quality_of_people(&mut both.theirs);
         let world = world_of(&mut both.theirs);
         Self { pairs: Vec::new(), world, orders: Orders::new(), pushes: PushOrders::new() }
     }
@@ -239,11 +237,6 @@ pub fn with_controllers(action: impl FnOnce(&Game)) {
         // program needs them.
         unsafe { game.replace(address, function) };
     }
-    for (flag, address) in [("F4_NO_N", 0x1_4178_0250), ("F4_NO_M", 0x1_4178_0710)] {
-        if std::env::var_os(flag).is_some() {
-            unsafe { game.replace(address, nothing as *const c_void) };
-        }
-    }
     crate::original_controller::states(&game);
     crate::original_controller::two_legs(&game);
     set_time(&game);
@@ -259,4 +252,10 @@ pub fn extents() -> Vec<Extent> {
         extent([23.0, 17.5, 64.0], 1.2),
         extent([45.0, 40.0, 90.0], 1.0),
     ]
+}
+
+/// The same for who walks on four legs: one that is near the ground, one that is high above it, and one that is large.
+pub fn animals() -> Vec<Extent> {
+    let extent = |half_size: [f32; 3]| Extent { center: Vec3::ZERO, half_size: half_size.into(), scale: 1.0 };
+    vec![extent([20.0, 55.0, 20.0]), extent([16.0, 60.0, 45.0]), extent([45.0, 95.0, 60.0])]
 }

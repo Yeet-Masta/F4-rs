@@ -34,8 +34,11 @@ impl<'a> Pair<'a> {
         const MASS: f32 = 80.0;
         let settings =
             BodySettings { position, filter: bits(FILTER), friction: FRICTION, mass: MASS, steepest: FRAC_PI_3 };
+        theirs::with_quality_of_people(&mut both.theirs);
         let game = both.theirs.game;
         let theirs = original_walker::BodyWalker::new(&mut both.theirs, original_walker::shape(game, shape), &settings);
+        // `bhkCharacterRigidBody::Init` asks for this when it makes the body.
+        both.theirs.set_quality(theirs.body(), theirs::OF_PEOPLE);
         let material = Material { friction: FRICTION, ..Material::default() };
         let pose = Pose { position: position * METER, rotation: Quat::IDENTITY };
         let system = both.ours.add_walker(Arc::new(shape.clone()), material, FILTER, MASS, pose);
@@ -180,8 +183,8 @@ fn bodies_walk_over_meshes_in_the_same_way() {
         println!("    of the same footfalls: {same} and {others}, by {judged:?}, holds {judged_by:?}");
         // With the same footfalls, both say the same but where two surfaces are in the same place.
         assert!(others * 500 < same && judged[1] < 1e-3 && judged_by.iter().all(|&count| count > 100), "{kind}");
-        // Edges between triangles are not smoothed yet, so the footfalls themselves often differ on meshes.
-        assert!(footfalls[0] > footfalls[1] * 2 && holds[1] * 50 < holds[0], "{kind}");
-        assert!(velocities[0] < 1e-4 && normals[0] < 0.1 && gaps[0] < 0.05, "{kind}");
+        assert!(footfalls[0] > footfalls[1] * 50 && holds[1] * 1000 < holds[0], "{kind}");
+        assert!(velocities[0] < 1e-4 && velocities[1] < 0.002, "{kind}");
+        assert!(normals[0] < 1e-4 && normals[1] < 0.02 && gaps[1] < 0.002, "{kind}");
     }
 }

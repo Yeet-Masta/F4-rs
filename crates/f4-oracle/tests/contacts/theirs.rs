@@ -179,6 +179,9 @@ pub fn world(game: &Game) -> World<'_> {
     World { game, memory }
 }
 
+/// The number of the quality of people with real bodies.
+pub const OF_PEOPLE: u8 = 16;
+
 /// Lets contacts of people with real bodies be smoothed, as `bhkWorld::Init` does: their quality is that of fast things that
 /// look for their neighbors, and smoothing by their motion on top of it.
 pub fn with_quality_of_people(world: &mut World) {
@@ -188,13 +191,12 @@ pub fn with_quality_of_people(world: &mut World) {
     const SIZE: usize = 0x10;
     const REQUESTED: usize = 0x08;
     const OF_FAST_THINGS: usize = 9;
-    const OF_PEOPLE: usize = 16;
     const SMOOTH: u32 = 0x180;
     let library: *mut u8 = world.memory.get(LIBRARY);
     // SAFETY: the library is a list of 32 qualities. Nothing else uses it while the world is borrowed.
     unsafe {
         let qualities = library.add(QUALITIES);
-        let people = qualities.add(OF_PEOPLE * SIZE);
+        let people = qualities.add(usize::from(OF_PEOPLE) * SIZE);
         ptr::copy_nonoverlapping(qualities.add(OF_FAST_THINGS * SIZE), people, SIZE);
         *people.add(REQUESTED).cast::<u32>() |= SMOOTH;
     }

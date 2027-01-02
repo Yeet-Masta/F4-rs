@@ -1,4 +1,4 @@
-//! Slopes, people who meet, and moving ground.
+//! Slopes, people who meet, things that they push, and ground that moves.
 
 use f4_core::{maths::Transform, random::Random};
 use f4_oracle::game::Game;
@@ -11,9 +11,11 @@ use glam::{Quat, Vec3};
 use crate::{
     both::{Both, Kind as Body, Sample, number, samples},
     measure::part,
-    pairs::{People, Traits, Wish, extents, with_controllers},
+    pairs::{People, State, Traits, Wish, animals, extents, with_controllers},
     worlds,
 };
+
+const KINDS: [Kind; 2] = [Kind::Shape, Kind::Body];
 
 /// Half of the size of a body, in meters.
 fn half_size(sample: &Sample) -> Vec3 {
@@ -25,10 +27,13 @@ fn half_size(sample: &Sample) -> Vec3 {
 /// Solid things that one can walk on for a while.
 fn floors(game: &Game) -> Vec<Sample> {
     let mut all = samples(game, 7, Body::Solid);
+    all.extend(samples(game, 41, Body::FixedSolid));
     all.retain(|sample| {
         let size = half_size(sample);
         size.x.min(size.y) > 1.2 && size.z < 1.0
     });
+    println!("{} floors", all.len());
+    assert!(all.len() > 5);
     all
 }
 
@@ -48,58 +53,70 @@ fn top(both: &Both) -> Vec3 {
     bounds.center().with_z(bounds.max.z) / METER
 }
 
+/// How far people were apart in a scene.
+#[derive(Debug, Default)]
+struct Apart {
+    /// Steps in which both did the same, and others.
+    alike: [usize; 2],
+    /// In meters.
+    places: Vec<f32>,
+    /// In radians.
+    leans: Vec<f32>,
+}
+
+impl Apart {
+    fn add(&mut self, [ours, theirs]: &[State; 2]) {
+        self.alike[usize::from(!ours.is_like(theirs))] += 1;
+        self.places.push(ours.feet.distance(theirs.feet));
+        let leans = ours.lean.iter().zip(theirs.lean);
+        self.leans.push(leans.map(|(ours, theirs)| (ours - theirs).abs()).fold(0.0, f32::max));
+    }
+
+    /// Fails if more than one of so many steps is another, or if 90 of 100 are not within `places` meters and `leans`
+    /// radians.
+    fn check(mut self, name: &str, steps: usize, places: f32, leans: f32) {
+        let parts = |all: &mut [f32]| [0.5, 0.9, 0.98].map(|at| part(all, at));
+        let [all_places, all_leans] = [parts(&mut self.places), parts(&mut self.leans)];
+        let [same, others] = self.alike;
+        println!("{name}: {same} and {others}, places {all_places:?}, leans {all_leans:?}");
+        assert!(others * steps <= same && same > 100, "{name}");
+        assert!(all_places[1] < places && all_leans[1] < leans, "{name}");
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn slopes_are_climbed_in_the_same_way() {
     const STEPS: usize = 60;
     with_controllers(|game| {
         let floors = floors(game);
-        println!("{} floors", floors.len());
-        for kind in [Kind::Shape, Kind::Body] {
-            for degrees in (0..80).step_by(8) {
-                let (mut places, mut rises, mut leans) = (Vec::new(), [0.0; 2], Vec::new());
-                let mut alike = [0; 2];
-                for floor in floors.iter().take(12) {
+        for (kind, is_animal) in [(KINDS[0], false), (KINDS[1], false), (KINDS[0], true), (KINDS[1], true)] {
+            let extents = if is_animal { animals() } else { extents() };
+            let (mut apart, mut climbs) = (Apart::default(), [0; 2]);
+            for (at, degrees) in (0..80).step_by(8).enumerate() {
+                for (index, floor) in floors.iter().enumerate().skip(at % 2).step_by(2) {
+                    let extent = extents[(at + index) % extents.len()];
                     let mut both = world(game, floor, Quat::from_rotation_x((degrees as f32).to_radians()));
                     let mut people = People::new(&mut both);
                     let leaning = Leaning { pitches: true, rolls: true };
                     let start = top(&both);
-                    people.add(&mut both, &Traits { leaning, ..Traits::new(kind, Extent::PERSON) }, start);
-                    for _ in 0..STEPS {
-                        people.step(&mut both, &[Wish { way: Vec3::Y * 1.0, ..Wish::default() }]);
-                        let [ours, theirs] = people.pairs[0].states(&both);
-                        if std::env::var_os("F4_SLOPE").is_some() && kind == Kind::Body && degrees == 8 {
-                            println!("DBS {ours:?}\n   {theirs:?}");
-                            for f in both.ours.contacts().found() {
-                                println!(
-                                    "    O {:?} {:?} ahead {}",
-                                    f.contact.normal,
-                                    f.contact.points(),
-                                    f.contact.is_ahead
-                                );
-                            }
-                            for f in unsafe {
-                                crate::original::list::<crate::original_walker::Footfall>(
-                                    people.pairs[0].theirs.get(0x470),
-                                    0x68,
-                                )
-                            } {
-                                println!("    T {:?} {:?}", f.normal, f.point);
-                            }
+                    people.add(&mut both, &Traits { leaning, ..Traits::new(kind, extent) }, start);
+                    for step in 0..STEPS {
+                        // Uphill, and then along the slope.
+                        let heading = if step < STEPS / 2 { 0.0 } else { 1.5 };
+                        let way = Quat::from_rotation_z(-heading) * Vec3::Y;
+                        people.step(&mut both, &[Wish { way, heading, jump: None }]);
+                        if people.pairs[0].room < -0.02 {
+                            break;
                         }
-
-                        alike[usize::from(!ours.is_like(&theirs))] += 1;
-                        places.push(ours.feet.distance(theirs.feet));
-                        leans.push((ours.lean[0] - theirs.lean[0]).abs().max((ours.lean[1] - theirs.lean[1]).abs()));
-                    }
-                    let states = people.pairs[0].states(&both);
-                    for (rise, state) in rises.iter_mut().zip(states) {
-                        *rise += state.velocity.z;
+                        let states = people.pairs[0].states(&both);
+                        climbs[usize::from(states[1].velocity.z > 0.1)] += 1;
+                        apart.add(&states);
                     }
                 }
-                let [places, leans] = [places, leans].map(|mut all| [0.5, 0.9, 0.98].map(|at| part(&mut all, at)));
-                println!("{kind:?} {degrees}: {alike:?} {places:?} rises {rises:?} leans {leans:?}");
             }
+            assert!(climbs.iter().all(|&steps| steps > 50), "{climbs:?}");
+            apart.check(&format!("{kind:?}, animals {is_animal}"), 1, 1.0, 1.0);
         }
     });
 }
@@ -107,60 +124,116 @@ fn slopes_are_climbed_in_the_same_way() {
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn people_push_each_other_in_the_same_way() {
-    const STEPS: usize = 100;
+    const STEPS: usize = 80;
     with_controllers(|game| {
         let floors = floors(game);
         let mut random = Random::new(5);
-        for kinds in [[Kind::Shape; 2], [Kind::Body; 2], [Kind::Shape, Kind::Body], [Kind::Body, Kind::Shape]] {
-            let (mut places, mut alike) = (Vec::new(), [0; 2]);
-            for (walk, floor) in floors.iter().enumerate().take(20) {
-                let mut both = world(game, floor, Quat::IDENTITY);
+        for kinds in [[KINDS[0]; 2], [KINDS[1]; 2], KINDS, [KINDS[1], KINDS[0]]] {
+            let (mut apart, mut met) = (Apart::default(), 0);
+            for walk in 0..16 {
+                let mut both = world(game, &floors[walk % floors.len()], Quat::IDENTITY);
                 let start = top(&both) + Vec3::Z * 0.02;
                 let mut people = People::new(&mut both);
-                let mut traits_of = Vec::new();
-                let extents = extents();
+                // An animal turns others.
+                let extents: Vec<_> = extents().into_iter().take(3).chain(animals().into_iter().take(1)).collect();
                 for (at, kind) in kinds.into_iter().enumerate() {
-                    let extent = extents[(walk + at) % extents.len()];
                     let traits = Traits {
                         priority: random.below(2),
                         is_immovable: random.below(5) == 0,
-                        ..Traits::new(kind, extent)
+                        ..Traits::new(kind, extents[(walk + at) % extents.len()])
                     };
-                    traits_of.push((kind, traits.priority, traits.is_immovable));
-                    people.add(
-                        &mut both,
-                        &traits,
-                        start + Vec3::new(random.signed_unit() * 0.2, at as f32 * 1.6 - 0.8, 0.0),
-                    );
+                    let aside = Vec3::new(random.signed_unit() * 0.2, at as f32 * 2.0 - 1.0, 0.0);
+                    people.add(&mut both, &traits, start + aside);
                 }
-                let (mut shown, mut trace) = (0, Vec::new());
                 for step in 0..STEPS {
                     let speed = if step % 50 < 35 { 1.5 } else { -1.5 };
-                    let stands = if walk % 3 == 0 { 0.0 } else { -1.0 };
-                    let wishes = [speed, speed * stands].map(|speed| Wish { way: Vec3::Y * speed, ..Wish::default() });
-                    people.step(&mut both, &wishes);
-                    for (who, pair) in people.pairs.iter_mut().enumerate() {
-                        let [ours, theirs] = pair.states(&both);
-                        trace.push(format!(
-                            "{walk} {step} {who} {:?}\n {ours:?} {:?}\n {theirs:?} {:?} {}",
-                            traits_of[who],
-                            both.ours.actor(pair.ours).unwrap().course().push,
-                            pair.theirs.get::<glam::Vec4>(0x180),
-                            pair.theirs.get::<f32>(0x308)
-                        ));
-                        if shown == 0 && ours.feet.distance(theirs.feet) > 0.0005 {
-                            shown = 1;
-                            for line in &trace[trace.len().saturating_sub(5)..] {
-                                println!("DBG {line}");
-                            }
-                        }
-                        alike[usize::from(!ours.is_like(&theirs))] += 1;
-                        places.push(ours.feet.distance(theirs.feet));
-                    }
+                    let other = if walk % 3 == 0 { 0.0 } else { -speed };
+                    let wishes = [speed, other].map(|speed| Wish { way: Vec3::Y * speed, ..Wish::default() });
+                    let events = people.step(&mut both, &wishes);
+                    met += usize::from(events.iter().any(|event| matches!(event, f4_physics::Event::Met { .. })));
+                    people.pairs.iter_mut().for_each(|pair| apart.add(&pair.states(&both)));
                 }
             }
-            let places = [0.5, 0.9, 0.98].map(|at| part(&mut places, at));
-            println!("{kinds:?}: {alike:?} {places:?}");
+            assert!(met > 50, "{kinds:?} met only {met} times");
+            apart.check(&format!("{kinds:?}"), 1, 1.0, 1.0);
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn people_push_things_in_the_same_way() {
+    const STEPS: usize = 50;
+    const THINGS: usize = 3;
+    with_controllers(|game| {
+        let floors = floors(game);
+        let mut things = samples(game, 29, Body::Solid);
+        things.retain(|sample| half_size(sample).max_element() < 0.4);
+        let mut random = Random::new(6);
+        for kind in KINDS {
+            let (mut apart, mut pushed, mut speeds) = (Apart::default(), 0, Vec::new());
+            for walk in 0..24 {
+                let mut both = world(game, &floors[walk % floors.len()], Quat::IDENTITY);
+                let start = top(&both) + Vec3::Z * 0.02;
+                for thing in 0..THINGS {
+                    let sample = &things[random.below(things.len() as u32) as usize];
+                    let height = 0.5 + random.unit() * 1.3;
+                    let position = start + Vec3::new(random.signed_unit() * 0.3, 0.9 + thing as f32 * 0.5, height);
+                    both.add(sample, Pose { position: position * METER, rotation: Quat::IDENTITY });
+                }
+                let mut people = People::new(&mut both);
+                people.add(&mut both, &Traits::new(kind, Extent::PERSON), start - Vec3::Y * 0.5);
+                for _ in 0..STEPS {
+                    let velocity =
+                        |both: &Both, thing| worlds::states(both, both.body(thing)).map(|state| state.velocity);
+                    people.step(&mut both, &[Wish { way: Vec3::Y * 3.0, ..Wish::default() }]);
+                    apart.add(&people.pairs[0].states(&both));
+                    for thing in 1..=THINGS {
+                        let [ours, theirs] = velocity(&both, thing);
+                        if theirs.y > 0.5 {
+                            pushed += 1;
+                            speeds.push(ours.distance(theirs));
+                        }
+                    }
+                    people.follow(&mut both);
+                }
+            }
+            let speeds = [0.5, 0.9, 0.98].map(|at| part(&mut speeds, at));
+            println!("{kind:?}: {pushed} times something was pushed, speeds {speeds:?}");
+            apart.check(&format!("{kind:?} among things"), 1, 1.0, 1.0);
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn moving_ground_takes_people_along() {
+    const STEPS: usize = 90;
+    with_controllers(|game| {
+        let floors = floors(game);
+        let mut random = Random::new(8);
+        for kind in KINDS {
+            let mut apart = Apart::default();
+            for walk in 0..16 {
+                let mut both = worlds::both(game);
+                both.add(&floors[walk % floors.len()], Pose::default());
+                let body = both.body(0);
+                both.ours.change(body, Change::Motion(Motion::Keyframed));
+                both.theirs.let_move(number(body), 0.0);
+                let way = Vec3::new(random.signed_unit(), random.signed_unit(), random.signed_unit() * 0.3);
+                both.set_speed(0, way, Vec3::Z * random.signed_unit() * 0.5);
+                let start = top(&both) + Vec3::Z * 0.02;
+                let mut people = People::new(&mut both);
+                people.add(&mut both, &Traits::new(kind, Extent::PERSON), start);
+                for step in 0..STEPS {
+                    let speed = if step / 15 % 2 == 0 { 0.0 } else { 1.0 };
+                    // Who jumps goes on with the ground.
+                    let wish = Wish { way: Vec3::Y * speed, heading: 0.0, jump: (step == 40).then_some(40.0) };
+                    people.step(&mut both, &[wish]);
+                    apart.add(&people.pairs[0].states(&both));
+                }
+            }
+            apart.check(&format!("{kind:?} on moving ground"), 1, 1.0, 1.0);
         }
     });
 }
