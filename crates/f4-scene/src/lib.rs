@@ -9,6 +9,7 @@ pub mod cloth;
 pub mod collision;
 pub mod decals;
 pub mod distant;
+pub mod effects;
 pub mod facing;
 pub mod grass;
 pub mod head;

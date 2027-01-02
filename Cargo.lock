@@ -852,6 +852,7 @@ dependencies = [
  "f4-forms",
  "f4-physics",
  "f4-render",
+ "f4-save",
  "f4-world",
  "glam",
  "half",
