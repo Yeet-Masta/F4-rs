@@ -38,12 +38,12 @@ address,status,rust_path,note
 0x140646db0,todo,,
 0x140646df0,dropped,,nothing in the executable refers to it
 0x140646e00,dropped,,nothing in the executable refers to it
-0x140646eb0,todo,,
-0x140646f20,todo,,
+0x140646eb0,ported,f4_scene::sky::moon::Sky::phase,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
+0x140646f20,ported,f4_scene::sky::moon::MoonKind::texture,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x140647230,todo,,
 0x1406473e0,todo,,
 0x140647620,todo,,
-0x140647ce0,todo,,
+0x140647ce0,ported,f4_scene::sky::moon::Sky::moons,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x1406483a0,todo,,
 0x140648550,dropped,,nothing in the executable refers to it
 0x1406485d0,dropped,,nothing in the executable refers to it
@@ -88,9 +88,9 @@ address,status,rust_path,note
 0x140649190,todo,,
 0x140649290,todo,,
 0x140649400,todo,,
-0x140649480,todo,,
+0x140649480,ported,f4_world::weather::downpour::Downpour::go_on,crates/f4-oracle/tests/sky/sounds.rs::rain_makes_the_world_as_wet
 0x140649a70,todo,,
-0x140649b20,todo,,
+0x140649b20,ported,f4_world::weather::downpour::falling,crates/f4-oracle/tests/sky/sounds.rs::rain_makes_the_world_as_wet
 0x140649be0,todo,,
 0x14064a050,todo,,
 0x14064a610,todo,,
@@ -142,40 +142,40 @@ address,status,rust_path,note
 0x14064c710,todo,,
 0x14064c980,todo,,
 0x14064c9a0,todo,,
-0x14064c9c0,todo,,
-0x14064ca90,todo,,
-0x14064cb40,todo,,
+0x14064c9c0,ported,f4_world::weather::wind::Wind::gusts,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x14064ca90,ported,f4_world::weather::Course::visibility,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x14064cb40,ported,f4_scene::sky::rays::Sky::rays,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x14064d240,todo,,
 0x14064d320,todo,,
-0x14064d540,todo,,
+0x14064d540,ported,f4_world::weather::Course::change_at_once,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14064d560,todo,,
 0x14064da60,todo,,
 0x14064e3e0,todo,,
-0x14064e530,todo,,
+0x14064e530,ported,f4_world::weather::Course::go_on,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14064ea90,todo,,
 0x14064f950,todo,,
-0x140650190,todo,,
-0x140650510,todo,,
-0x140650bf0,todo,,
+0x140650190,ported,f4_world::weather::wind::Wind::go_on,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x140650510,ported,f4_world::weather::sound::heard,crates/f4-oracle/tests/sky/sounds.rs::weathers_sound_the_same
+0x140650bf0,ported,f4_scene::sky::objects::Sky::aurora,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x140650f20,todo,,
-0x1406510f0,todo,,
-0x1406514a0,todo,,
+0x1406510f0,ported,f4_scene::sky::Sky::color,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
+0x1406514a0,ported,f4_world::weather::Course::set_climate,untested: it only compares and replaces the climate
 0x140651570,todo,,
 0x140651870,todo,,
-0x140651a60,todo,,
-0x140651ae0,todo,,
-0x140651be0,todo,,
-0x140651c80,todo,,
+0x140651a60,ported,f4_world::weather::Course::change_to,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x140651ae0,ported,f4_world::weather::Course::reset,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x140651be0,ported,f4_world::weather::Course::set,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x140651c80,ported,f4_world::weather::Course::release,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x140651cb0,dropped,,nothing in the executable refers to it
-0x140651d00,todo,,
+0x140651d00,ported,f4_scene::sky::look::Sky::image_space,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x1406523f0,todo,,
 0x140652b00,todo,,
-0x140652f40,todo,,
-0x140653280,todo,,
-0x140653420,todo,,
+0x140652f40,ported,f4_scene::sky::Sky::ambient,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
+0x140653280,ported,f4_scene::sky::Sky::parts,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
+0x140653420,ported,f4_scene::sky::Sky::parts,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x1406535b0,todo,,
 0x140653620,todo,,
-0x140653760,todo,,
+0x140653760,ported,f4_world::weather::Course::find,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x1406537e0,todo,,
 0x140653a20,todo,,
 0x140653d40,todo,,
@@ -183,7 +183,7 @@ address,status,rust_path,note
 0x1406541a0,dropped,,nothing in the executable refers to it
 0x140654220,todo,,
 0x140654680,todo,,
-0x140654800,todo,,
+0x140654800,ported,f4_world::weather::sound::heard,crates/f4-oracle/tests/sky/sounds.rs::weathers_sound_the_same
 0x140654a10,todo,,
 0x140654a90,todo,,
 0x140654d70,todo,,
@@ -202,9 +202,9 @@ address,status,rust_path,note
 0x140655d40,todo,,
 0x140655e10,todo,,
 0x140655ec0,todo,,
-0x140655f60,todo,,
-0x140656270,todo,,
-0x140656300,todo,,
+0x140655f60,ported,f4_scene::sky::objects::Sky::object_alpha,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
+0x140656270,ported,f4_world::weather::Course::stay,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x140656300,ported,f4_world::weather::Course::time,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x140656340,ported,f4_scene::sky::Sky::times,
 0x140656550,dropped,,nothing in the executable refers to it
 0x1406565d0,dropped,,nothing in the executable refers to it
@@ -266,11 +266,11 @@ address,status,rust_path,note
 0x140658160,dropped,,nothing in the executable refers to it
 0x140658180,todo,,
 0x140658210,ported,f4_scene::sky::Sky::twilights,
-0x1406582b0,dropped,,nothing in the executable refers to it
+0x1406582b0,ported,f4_scene::sky::Sky::fog,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x140658300,dropped,,nothing in the executable refers to it
 0x140658310,dropped,,nothing in the executable refers to it
 0x140658330,dropped,,nothing in the executable refers to it
-0x140658340,todo,,
+0x140658340,ported,f4_scene::sky::look::Sky::image_space,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x140658400,todo,,
 0x140658540,todo,,
 0x140658550,dropped,,nothing in the executable refers to it
@@ -297,7 +297,7 @@ address,status,rust_path,note
 0x140658ec0,todo,,
 0x140658ef0,todo,,
 0x140658fc0,todo,,
-0x140658fd0,todo,,
+0x140658fd0,ported,f4_scene::sky::seen::Sky::stars,crates/f4-oracle/tests/sky/seen.rs::what_is_seen_is_the_same
 0x1406593e0,todo,,
 0x140659480,dropped,,nothing in the executable refers to it
 0x1406594e0,dropped,,nothing in the executable refers to it

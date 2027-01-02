@@ -8,7 +8,7 @@ use f4_oracle::{
     game::{Game, game},
     shading::{Memory, nothing},
 };
-use f4_world::weather::{Course, Pace, Surroundings, Wind, WindSettings};
+use f4_world::weather::{Course, Kind, Pace, Surroundings, Wind, WindSettings};
 use glam::Vec2;
 
 use super::records::Records;
@@ -212,6 +212,17 @@ fn follow(game: &mut Game, records: &Records, seed: u32, weeks: f32) -> usize {
         assert_eq!(course.hurried_from.is_some(), flags & HURRIES != 0, "{}", context());
         let of_region: usize = original.regions.get(OUTSIDE_REGION);
         assert_eq!(course.outside_region.map_or(0, |region| records.address(region.id)), of_region, "{}", context());
+        // SAFETY: the signatures of `GetVisibilityMult` and `FindWeatherOfType`.
+        let (visibility, found) = unsafe {
+            let visibility: unsafe extern "win64" fn(*const Memory) -> f32 = game.function(0x14064ca90);
+            let find: unsafe extern "win64" fn(*const Memory, u32) -> usize = game.function(0x140653760);
+            (visibility(&raw const *original.sky), [0, 1, 2, 3].map(|kind| find(&raw const *original.sky, kind)))
+        };
+        let ours = if is_outside { course.visibility(forms) } else { 1.0 };
+        assert!((ours - visibility).abs() < 1e-6, "{ours} {visibility} {}", context());
+        let kinds = [Kind::Pleasant, Kind::Cloudy, Kind::Rainy, Kind::Snow];
+        let ours = kinds.map(|kind| course.find(kind, &around).map_or(0, |weather| records.address(weather.id)));
+        assert_eq!(ours, found, "{}", context());
         compare_wind(game, &wind, &original, &wind_settings);
         // SAFETY: the signature of `BSRandom::Float0To1`.
         let next = unsafe { game.function::<unsafe extern "win64" fn() -> f32>(0x141b12ec0)() };

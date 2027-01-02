@@ -2,9 +2,10 @@
 
 use f4_core::settings::settings;
 use f4_forms::weather::SkyColor;
+use f4_render::sky_pass::{Kind, Look};
 use glam::{Vec3, Vec4};
 
-use super::Sky;
+use super::{Sky, seen::look};
 
 settings! {
     /// When each of the two moons is there, and how large it is.
@@ -79,14 +80,17 @@ impl Phase {
     ];
 }
 
-impl Moon {
-    /// The file of its texture. Fallout 4 has none of them, so that no moon is drawn unless a mod brings some.
-    pub fn texture(&self) -> String {
-        let moon = match self.kind {
-            MoonKind::Masser => "Masser",
-            MoonKind::Secunda => "Secunda",
+impl MoonKind {
+    /// Both of them.
+    pub const ALL: [Self; 2] = [Self::Masser, Self::Secunda];
+
+    /// The file of its texture in a phase. Two of them are missing in Fallout 4, and then there is no moon.
+    pub fn texture(self, phase: Phase) -> String {
+        let moon = match self {
+            Self::Masser => "Masser",
+            Self::Secunda => "Secunda",
         };
-        let phase = match self.phase {
+        let phase = match phase {
             Phase::Full => "full",
             Phase::ThreeWaning => "three_wan",
             Phase::HalfWaning => "half_wan",
@@ -96,7 +100,15 @@ impl Moon {
             Phase::HalfWaxing => "half_wax",
             Phase::ThreeWaxing => "three_wax",
         };
-        format!("Data/Textures/Sky/{moon}_{phase}.dds")
+        format!(r"Sky\{moon}_{phase}.dds")
+    }
+}
+
+impl Moon {
+    /// Its look. The original also has a shadow behind it, whose texture is missing in Fallout 4.
+    pub fn look(&self, strength: f32) -> Option<Look> {
+        // It has the shader of the sun.
+        look(Kind::Sun, self.color, strength)
     }
 }
 
@@ -186,6 +198,6 @@ mod tests {
         let [moon] = seen(23.0)[..] else { panic!("one moon") };
         assert_eq!((moon.kind, moon.size), (MoonKind::Secunda, 40.0));
         assert!((moon.color.w - 0.2).abs() < 1e-5, "{moon:?}");
-        assert_eq!(moon.texture(), "Data/Textures/Sky/Secunda_full.dds");
+        assert_eq!(moon.kind.texture(moon.phase), r"Sky\Secunda_full.dds");
     }
 }

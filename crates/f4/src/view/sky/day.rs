@@ -12,7 +12,7 @@ use f4_forms::{
     sky::Climate,
     weather::Weather,
 };
-use f4_scene::sky::{Change, Drift, Exposure, Flash, FlashSettings, Sky};
+use f4_scene::sky::{Change, Drift, Exposure, Flash, FlashSettings, Moon, MoonSettings, Sky};
 use f4_world::{
     calendar::Calendar,
     weather::{Course, Downpour, Lightning, LightningSettings, Pace, Surroundings, WetnessSettings, Wind},
@@ -42,6 +42,7 @@ struct DaySettings {
     wetness: WetnessSettings,
     lightning: LightningSettings,
     flash: FlashSettings,
+    moons: MoonSettings,
 }
 
 impl<'a> Day<'a> {
@@ -57,6 +58,7 @@ impl<'a> Day<'a> {
             pace: forms.settings.group(),
             lightning: forms.settings.group(),
             flash: forms.settings.group(),
+            moons: forms.settings.group(),
             ..DaySettings::default()
         };
         let mut course = Course::default();
@@ -175,6 +177,11 @@ impl<'a> Day<'a> {
     /// How far clouds have moved.
     pub fn drift(&self) -> Drift {
         self.drift
+    }
+
+    /// The moons that one sees in the sky.
+    pub fn moons(&self, sky: &Sky<'_>) -> Vec<Moon> {
+        sky.moons(self.days_passed(), &self.settings.moons)
     }
 
     /// How many whole days are over.

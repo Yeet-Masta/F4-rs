@@ -24,7 +24,7 @@ use f4_scene::{
     cell, image,
     land::{self, Ground},
     light,
-    sky::{Drift, Exposure, Sky},
+    sky::{Drift, Exposure, Moon, Sky},
     water::{self, Outside},
 };
 use f4_world::weather::Downpour;
@@ -70,6 +70,8 @@ pub struct Moment<'a> {
     pub downpour: Downpour,
     /// The sky, if one sees it.
     pub sky: Option<Sky<'a>>,
+    /// The moons that one sees.
+    pub moons: Vec<Moon>,
     /// How far clouds have moved, and how many days are over.
     pub drift: Drift,
     pub days: u32,
@@ -109,6 +111,7 @@ impl<'a> Scene<'a> {
             wind: Vec3::ZERO,
             downpour: Downpour::default(),
             sky: None,
+            moons: Vec::new(),
             drift: Drift::default(),
             days: 0,
             outside: None,
@@ -187,8 +190,13 @@ impl<'a> Scene<'a> {
         let (forms, world, water, sky) = match (&self.light, sky) {
             (Light::Room(_, moment), None) => return Ok(Moment::clone(moment)),
             (Light::Room(forms, moment), Some(sky)) => {
-                let seen =
-                    Moment { sky: Some(sky), drift: day.drift(), days: day.days_passed(), ..Moment::clone(moment) };
+                let seen = Moment {
+                    sky: Some(sky),
+                    moons: day.moons(&sky),
+                    drift: day.drift(),
+                    days: day.days_passed(),
+                    ..Moment::clone(moment)
+                };
                 if self.exposure != Exposure::Open {
                     return Ok(seen);
                 }
@@ -209,6 +217,7 @@ impl<'a> Scene<'a> {
             wind: day.wind(),
             downpour: day.downpour(),
             sky: has_sky.then_some(sky),
+            moons: day.moons(&sky),
             drift: day.drift(),
             days: day.days_passed(),
             outside: Some(Outside { sky, strength: light.sky_scale, usual: water }),

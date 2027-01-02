@@ -325,7 +325,11 @@ impl Moons {
             if let Some(moon) = ours.filter(|_| has_phases) {
                 let name: usize = self.moons[place].get(TEXTURES + phase * 0x10);
                 // SAFETY: the address of a text.
-                assert_eq!(moon.texture(), unsafe { game::text(name as *const u8) });
+                let name = unsafe { game::text(name as *const u8) };
+                assert_eq!(
+                    format!("Data/Textures/{}", moon.kind.texture(moon.phase).replace('\\', "/")),
+                    name
+                );
             }
         }
     }
@@ -361,7 +365,7 @@ fn changes_of_the_weather_look_the_same() {
     for _ in 0..MOMENTS {
         let mut one_of = |ids: &[FormId]| ids[random.below(ids.len() as u32) as usize];
         let (weather, from, climate) = (one_of(&weathers), one_of(&weathers), one_of(&climates));
-        let from = Some(from).filter(|_| random.below(4) != 0);
+        let from = (random.below(4) != 0).then_some(from);
         let flash = if random.below(3) == 0 { random.between(0.0, 1.0) } else { 0.0 };
         let get = |id| &forms.weathers.get(id).unwrap().data;
         let progress = random.between(0.0, 1.0);

@@ -296,6 +296,16 @@ impl Course {
         }
     }
 
+    /// The factor of the weather for how far people see outside. Clear weather comes slowly at first, and bad weather goes
+    /// slowly at the end.
+    pub fn visibility(&self, forms: &Forms) -> f32 {
+        let [Some(weather), before] = self.records(forms) else { return 1.0 };
+        let (new, old) = (weather.visibility, before.map_or(weather.visibility, |before| before.visibility));
+        let square = self.progress * self.progress;
+        let part = if new > old { self.progress * 2.0 - square } else { square };
+        (new - old) * part + old
+    }
+
     /// The records of the weather that there is, and of the one that turns into it.
     fn records<'a>(&self, forms: &'a Forms) -> [Option<&'a Weather>; 2] {
         [self.weather, self.before].map(|weather| forms.get(weather?).map(|form| &form.data))

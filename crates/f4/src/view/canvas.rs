@@ -245,7 +245,7 @@ impl<'a> Canvas<'a> {
         let Some((parts, sky)) = things.sky.as_ref().zip(moment.sky) else { return Ok(commands) };
         let (view, depth) = (shot.view, &self.targets.depth);
         let strength = moment.image_space.light.sky_scale;
-        let (mut layers, glare) = parts.prepare(&mut self.sky, view, &sky, (&moment.drift, moment.days, strength))?;
+        let (mut layers, glare) = parts.prepare(&mut self.sky, view, &sky, (moment, strength))?;
         if let Some(glare) = &glare {
             let (sun, place) = glare.sun();
             let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;

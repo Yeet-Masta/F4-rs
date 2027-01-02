@@ -487,7 +487,7 @@ address,status,rust_path,note
 0x1400f8c40,todo,,
 0x1400f8cd0,todo,,
 0x1400f8e70,todo,,
-0x1400f8ef0,todo,,
+0x1400f8ef0,ported,f4_scene::sky::exposure::Exposure::of,untested: read in the machine code. The plain tests have all of its cases
 0x1400f8fd0,todo,,
 0x1400f90e0,todo,,
 0x1400f9190,todo,,

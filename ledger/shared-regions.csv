@@ -4,10 +4,10 @@ address,status,rust_path,note
 0x14028af80,ported,f4_forms::region::Region,
 0x14028b520,ported,f4_forms::region::Region,
 0x14028b620,todo,,
-0x14028b730,todo,,
+0x14028b730,ported,f4_world::weather::choice::WeatherChances::rarest,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14028b790,todo,,
-0x14028b810,todo,,
-0x14028b850,todo,,
+0x14028b810,ported,f4_world::weather::choice::WeatherChances::pick,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x14028b850,ported,f4_world::weather::choice::WeatherChances::have,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14028b890,todo,,
 0x14028b8f0,todo,,
 0x14028b950,todo,,
@@ -331,7 +331,7 @@ address,status,rust_path,note
 0x140296b30,todo,,
 0x140296b70,todo,,
 0x140296bb0,dropped,,nothing in the executable refers to it
-0x140296c10,todo,,
+0x140296c10,ported,f4_world::weather::region::crossing,crates/f4-oracle/tests/sky/regions.rs::places_have_the_weather_of_the_same_region
 0x140296c50,ported,f4_forms::region::Region,
 0x140296e20,todo,,
 0x140296fa0,dropped,,nothing in the executable refers to it
@@ -356,7 +356,7 @@ address,status,rust_path,note
 0x140298090,ported,f4_forms::region::Region,
 0x140298160,dropped,,nothing in the executable refers to it
 0x140298200,todo,,
-0x1402982e0,todo,,
+0x1402982e0,ported,f4_world::weather::region::contains,crates/f4-oracle/tests/sky/regions.rs::places_have_the_weather_of_the_same_region
 0x1402984f0,todo,,
 0x140298780,dropped,,nothing in the executable refers to it
 0x140298800,todo,,
