@@ -567,6 +567,9 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Taking a key away from a favorite | Also looks anew at the keys of the first thing that has none, which can change what is remembered for another place | Changes only that thing | Nobody | `menu_favorites_keys` leaves such cases out |
 | Favorites without a place | Only one thing can have the key -1 | Any number can | Nobody: nothing gives -1 | None |
 | A save with fewer than twelve numbers of shots for favorites | Reads behind the end of its list | Nothing is known about the others | Nobody | `saves_have_a_number_for_each_place` |
+| A thing in a menu whose mesh has no triangles | Turns around the camera | Turns around itself | Nobody, as one sees nothing | `things_move_as_in_the_game` |
+| A thing in a menu whose mesh is turned in its file, if its form does not say how it is shown | Is beside the middle, as its middle is looked up before it is turned back | Is in the middle | Things of mods without a `TRNS` | `things_move_as_in_the_game` |
+| A thing in a menu that takes over the turn of one that is neither in the middle nor has a `TRNS` | Compares with an older thing | Compares with that one | Menus of mods | `things_move_as_in_the_game` |
 
 ## Found, and not changed yet
 
