@@ -130,6 +130,29 @@ pub fn read_bone_scales(data: &[u8]) -> Result<Vec<(Name, Vec3)>> {
     Ok(scales.filter(|(_, scale)| scale.abs().max_element() > SAME).collect())
 }
 
+/// Reads a file with the limits for how far the build of a body may change each bone: the least size to the side and up,
+/// and then the greatest.
+///
+/// # Errors
+///
+/// If the data is no such file.
+pub fn read_bone_limits(data: &[u8]) -> Result<Vec<(String, [f32; 4])>> {
+    #[derive(Deserialize)]
+    struct Entry {
+        bone: String,
+        #[serde(default)]
+        miny: f32,
+        #[serde(default)]
+        minz: f32,
+        #[serde(default)]
+        maxy: f32,
+        #[serde(default)]
+        maxz: f32,
+    }
+    let entries: Vec<Entry> = json(data)?;
+    Ok(entries.into_iter().map(|Entry { bone, miny, minz, maxy, maxz }| (bone, [miny, minz, maxy, maxz])).collect())
+}
+
 /// Reads JSON whose text may be of the encoding that the game's other files have.
 fn json<T: for<'a> Deserialize<'a>>(data: &[u8]) -> Result<T> {
     serde_json::from_str(&text(data)).map_err(|error| Error::Invalid { position: 0, problem: error.to_string() })

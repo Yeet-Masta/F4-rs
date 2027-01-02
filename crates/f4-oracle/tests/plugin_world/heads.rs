@@ -2,11 +2,14 @@
 
 use std::{
     ffi::{CStr, c_void},
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        Mutex, PoisonError,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 use f4_core::random::Random;
-use f4_formats::plugin::Header;
+use f4_formats::{body::read_bone_limits, plugin::Header};
 use f4_forms::{
     Form, FormId, FormType, Forms, Link,
     color::ColorForm,
@@ -14,7 +17,7 @@ use f4_forms::{
     load_order::{Plugin, Slot},
     material::TextureSet,
     person::Person,
-    race::{Head, Race},
+    race::{BodyShapes, Head, Race, extra::bone_limits_file},
 };
 use f4_oracle::{
     game::{Game, game},
@@ -22,7 +25,7 @@ use f4_oracle::{
 };
 use f4_scene::head::{HeadSettings, Source, finished};
 
-use crate::{addresses, field, get, load, numbers, put, record, set};
+use crate::{addresses, field, get, load, numbers, put, read, record, set};
 
 /// Where a part of a head has its kind and what comes with it.
 const KIND: usize = 0x74;
@@ -288,6 +291,99 @@ fn finished_faces_have_the_same_files() {
                 assert!(found);
                 assert_eq!(format!(r"data\{face}"), text);
             }
+        }
+    }
+}
+
+/// The file that the game reads next, if there is one, the function with which it reads the text, and the name.
+static FILE: Mutex<(Option<String>, usize, String)> = Mutex::new((None, 0, String::new()));
+
+/// Stands in for what opens a file and reads JSON from it.
+extern "win64" fn read_json(name: *const i8, value: usize) -> bool {
+    type Parse = extern "win64" fn(*const [usize; 2], *mut u8, usize);
+    let mut file = FILE.lock().unwrap_or_else(PoisonError::into_inner);
+    // SAFETY: the game gives a text with an end.
+    file.2 = unsafe { CStr::from_ptr(name) }.to_str().unwrap().to_owned();
+    let Some(text) = &file.0 else { return false };
+    let mut text = [text.as_bytes(), &[0; 8]].concat();
+    let length = text.len() - 8;
+    let mut is_read = false;
+    // SAFETY: the test put a function with this signature there, which gets a text and where to write.
+    unsafe {
+        let parse = std::mem::transmute::<usize, Parse>(file.1);
+        parse(&[&raw mut is_read as usize, value], text.as_mut_ptr(), length);
+        (&raw const is_read).read_volatile()
+    }
+}
+
+/// The limits of bones that a race of the game has, sorted.
+fn limits_there(game: &Game, race: usize, sex: usize) -> Vec<(String, [f32; 4])> {
+    /// Where a race has the shapes of bodies, and where those have a table with limits.
+    const SHAPES: usize = 0x6a8;
+    const LIMITS: usize = 0x30;
+    const ENTRY: usize = 0x18;
+    let shapes: usize = get(race, SHAPES + sex * 8);
+    if shapes == 0 {
+        return Vec::new();
+    }
+    let table = shapes + LIMITS;
+    let (entries, count) = (get::<usize>(table, 0x28), get::<u32>(table, 0xc) as usize);
+    let count = if entries == 0 { 0 } else { count };
+    let taken = (0..count).map(|place| entries + place * ENTRY).filter(|&entry| get::<usize>(entry, 0x10) != 0);
+    // SAFETY: an entry begins with a text of the game.
+    let mut all: Vec<_> = taken.map(|entry| (unsafe { game.text(entry) }, get(get(entry, 8), 0))).collect();
+    all.sort_by(|(one, _), (other, _)| one.cmp(other));
+    all
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn races_get_limits_for_bones_the_same() {
+    extern "win64" fn race_name(_: usize) -> *const i8 {
+        c"HumanRace".as_ptr()
+    }
+    let mut game = game();
+    // SAFETY: the signature is that of `BSUtilities::ReadJSONFile`, and only this test wants it.
+    unsafe { game.replace(0x1_401c_f850, read_json as *const c_void) };
+    // SAFETY: the signature is that of the part of the same function that gets the text.
+    let parse = unsafe { game.function::<unsafe extern "win64" fn(*const [usize; 2], *mut u8, usize)>(0x1_401d_0700) };
+    FILE.lock().unwrap_or_else(PoisonError::into_inner).1 = parse as usize;
+    let mut random = Random::new(1);
+    let bones = ["Chest", "Belly", "UpperArm", "Thigh", "Neck"];
+    for _ in 0..200 {
+        // Some have sizes for a bone: with the sex, the name of the bone, and three for each of three bodies.
+        let has_sizes = random.below(2) == 0;
+        let sex = random.below(2);
+        let sizes = [field(b"BSMP", &numbers(&[sex])), field(b"BSMB", b"Chest\0"), field(b"BSMS", &[0; 36])];
+        let fields = if has_sizes { sizes.concat() } else { Vec::new() };
+        let mut ours = read::<Race>(&fields).data.body_shapes[sex as usize].clone();
+        assert_eq!(ours.scales.len(), usize::from(has_sizes));
+        let sex = sex as usize;
+        let race = game.load_form(Race::TAG, 131, &fields).address;
+        // This race has a name.
+        let functions: Vec<usize> = addresses(get(race, 0), 0x80);
+        let functions = functions.leak();
+        functions[0x1d0 / 8] = race_name as *const () as usize;
+        put(race, 0, functions.as_ptr());
+        for _ in 0..4 {
+            let entries: Vec<String> = (0..random.below(5))
+                .map(|_| {
+                    let bone = bones[random.below(5) as usize];
+                    let [a, b, c, d] = [(); 4].map(|()| random.below(200) as f32 * 0.25 - 20.0);
+                    format!(r#"{{"bone": "{bone}", "maxy": {c:.2}, "miny": {a:.2}, "maxz": {d:.2}, "minz": {b:.2}}}"#)
+                })
+                .collect();
+            let text = (random.below(4) != 0).then(|| format!("[{}]", entries.join(", ")));
+            FILE.lock().unwrap_or_else(PoisonError::into_inner).0.clone_from(&text);
+            let needs_file = random.below(2) == 0;
+            let is_read = call!(game, 0x1_4060_4f90, fn(usize, i32, bool) -> bool, race, sex as i32, needs_file);
+            assert_eq!(is_read, text.is_some());
+            let name = FILE.lock().unwrap_or_else(PoisonError::into_inner).2.clone();
+            assert_eq!(bone_limits_file("HumanRace", sex == 1), name);
+            ours.take_limits(text.map(|text| read_bone_limits(text.as_bytes()).unwrap()), needs_file);
+            let mut limits = ours.limits.clone();
+            limits.sort_by(|(one, _), (other, _)| one.cmp(other));
+            assert_eq!(limits, limits_there(&game, race, sex));
         }
     }
 }
