@@ -1,5 +1,7 @@
 //! Whole walks, step by step.
 
+use std::f32::consts::FRAC_PI_2;
+
 use f4_core::random::Random;
 use f4_navigation::walk::{
     Ahead, Body, Medium, Motion, Plan, Step,
@@ -171,14 +173,26 @@ fn numbers(steering: &Steering) -> (u32, [u32; 4], bool) {
     (state, transition, steering.turned_in_place)
 }
 
+fn straight_up_or_down(choices: &mut Choices) -> f32 {
+    if choices.one_in(2) { FRAC_PI_2 } else { -FRAC_PI_2 }
+}
+
 pub fn body(choices: &mut Choices) -> Body {
-    let speeds = choices.speeds();
+    let mut speeds = choices.speeds();
+    if choices.one_in(4) {
+        // They cannot go sideways.
+        speeds[..2].fill([0.0; 4]);
+    }
     let medium = if choices.one_in(4) { Medium::Open } else { Medium::Ground };
     let heading = choices.angle();
+    let mut motion = if choices.one_in(3) { Motion::default() } else { choices.motion() };
+    if medium == Medium::Open && choices.one_in(3) {
+        motion.direction.x = straight_up_or_down(choices);
+    }
     Body {
         position: choices.vector(200.0),
         angles: if medium == Medium::Open { choices.angles() } else { Vec3::new(0.0, 0.0, heading) },
-        motion: if choices.one_in(3) { Motion::default() } else { choices.motion() },
+        motion,
         turn: Vec3::new(0.0, 0.0, choices.between(-3.0, 3.0)),
         speeds,
         is_sprinting: choices.one_in(8),
@@ -203,7 +217,7 @@ fn bring_close(choices: &mut Choices, plan: &mut Plan, body: &Body) {
     next.distance = margin
         + match body.stops_within {
             Some(way) => way + motion.speed * seconds * 0.5,
-            None => motion.speed * seconds + motion.speed * motion.speed / (2.0 * limits.deceleration),
+            None => motion.speed * seconds + motion.speed * motion.speed / (2.0 * limits.deceleration).max(1.0),
         };
     next.speed = if choices.one_in(2) { 0.0 } else { choices.between(0.0, 5.0) };
 }
@@ -217,6 +231,7 @@ fn plan(choices: &mut Choices, body: &Body) -> Plan {
         _ => choices.angle(),
     };
     let pitch = if body.medium == Medium::Open && !choices.one_in(3) { choices.between(-1.57, 1.57) } else { 0.0 };
+    let pitch = if pitch != 0.0 && choices.one_in(4) { straight_up_or_down(choices) } else { pitch };
     let motion = Motion { direction: Vec3::new(pitch, 0.0, heading), speed: choices.speed() };
     let facing = if choices.one_in(3) { choices.angle() } else { heading };
     Plan {

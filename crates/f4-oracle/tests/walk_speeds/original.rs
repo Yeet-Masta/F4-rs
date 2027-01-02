@@ -132,12 +132,8 @@ impl Choices {
 
     pub fn limits(&mut self) -> Limits {
         let turn = [0; 3].map(|_| self.between(0.0, 8.0));
-        Limits {
-            acceleration: self.between(0.0, 1500.0),
-            deceleration: self.between(0.0, 1500.0),
-            turn: turn.into(),
-            turn_acceleration: self.between(0.0, 40.0),
-        }
+        let [acceleration, deceleration] = [0; 2].map(|_| if self.one_in(8) { 0.0 } else { self.between(0.0, 1500.0) });
+        Limits { acceleration, deceleration, turn: turn.into(), turn_acceleration: self.between(0.0, 40.0) }
     }
 }
 

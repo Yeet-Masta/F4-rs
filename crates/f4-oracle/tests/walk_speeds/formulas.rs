@@ -1,5 +1,7 @@
 //! Formulas about angles and speeds.
 
+use std::f32::consts::PI;
+
 use f4_core::random::Random;
 use f4_forms::movement::Speeds;
 use f4_navigation::walk::{
@@ -218,13 +220,15 @@ proptest! {
             (choices.motion(), choices.motion(), choices.limits(), choices.seconds());
         let (from, to) = (Movement::from(current), Movement::from(wanted));
         let mut theirs = Movement::default();
+        // Who goes exactly south can have both headings, as a 0 can have a sign.
+        let direction = |direction: Vec3| Vec3 { z: if direction.z == -PI { PI } else { direction.z }, ..direction };
         call!(
             game, 0x1_424e_b490, (&Movement, &Movement, f32, f32, f32, *mut Movement),
             &from, &to, limits.acceleration, limits.deceleration, seconds, &mut theirs
         );
         let ours = smoothing::steer(current, wanted, limits.acceleration, limits.deceleration, seconds);
         assert_same!(ours.speed, theirs.speed);
-        assert_vectors!(ours.direction, theirs.direction);
+        assert_vectors!(direction(ours.direction), direction(theirs.direction.into()));
 
         call!(
             game, 0x1_424e_b720, (&Movement, &Movement, f32, f32, &Vec3, f32, *mut Movement),
@@ -232,7 +236,7 @@ proptest! {
         );
         let ours = smoothing::steer_and_turn(current, wanted, &limits, seconds);
         assert_same!(ours.speed, theirs.speed);
-        assert_vectors!(ours.direction, theirs.direction);
+        assert_vectors!(direction(ours.direction), direction(theirs.direction.into()));
 
         let turn = choices.between(-8.0, 8.0);
         let angle = choices.angle();

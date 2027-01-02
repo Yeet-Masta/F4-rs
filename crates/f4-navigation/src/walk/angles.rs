@@ -137,7 +137,7 @@ mod tests {
 
     use glam::Vec3;
 
-    use super::{all_wrapped, angles_to, direction, direction_from_body, elevation, heading, turn_speed};
+    use super::{all_wrapped, angles_to, direction, direction_from_body, elevation, heading, length, turn_speed};
 
     #[test]
     fn angles_go_the_short_way() {
@@ -154,6 +154,12 @@ mod tests {
         let down = direction(Vec3::new(1.0, 0.0, 0.0));
         assert!(down.abs_diff_eq(Vec3::new(0.0, 1.0_f32.cos(), -1.0_f32.sin()), 1e-6), "{down}");
         assert!((elevation(down) + 1.0).abs() < 1e-6 && heading(down) == 0.0);
+    }
+
+    #[test]
+    fn what_is_infinitely_long_has_no_length() {
+        assert_eq!(length(Vec3::new(2.0, 3.0, 6.0)), 7.0);
+        assert_eq!(length(Vec3::new(f32::INFINITY, 0.0, 0.0)), 0.0);
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! How somebody walks: from where they want to go to a speed and a direction in each step.
 //!
 //! Who plans says in which direction and how fast somebody is to go, and where they are to look. Nobody can change their
-//! speed or turn at once, so [`Steering`] makes a [`Step`] out of it.
+//! speed or turn at once, so [`Steering`](steering::Steering) makes a [`Step`] out of it.
 
 pub mod angles;
 pub mod animated;

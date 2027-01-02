@@ -550,9 +550,6 @@ fn free(
     }
     // Who has begun to turn at a place goes on until they look there.
     if turn > if wants_to_move && !was_turning { AHEAD } else { tolerance } {
-        if whole.speed >= SLOWEST && is_steep(whole, body.medium, tolerance) {
-            from.direction = Vec3::new(0.0, 0.0, body.angles.z);
-        }
         return Course { from, to, look: Look::BeforeWalking };
     }
     if turn > tolerance {
