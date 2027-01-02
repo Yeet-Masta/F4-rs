@@ -68,6 +68,13 @@ pub struct Found {
 }
 
 impl Found {
+    /// Lets another way follow on this one.
+    pub(super) fn append(&mut self, mut next: Self) {
+        self.spots.append(&mut next.spots);
+        self.links.append(&mut next.links);
+        self.stations.append(&mut next.stations);
+    }
+
     /// Makes the way lead from its end to its start.
     pub(super) fn turn_around(&mut self, meshes: &Meshes) {
         self.spots.reverse();
@@ -231,39 +238,69 @@ impl<'a> Search<'a> {
         self.start_over();
         let Some(mut last) = self.add_start_spot(self.spot(start), 0.0, purpose) else { return };
         for &next in others {
-            let before = self.steps[last].spot.place;
-            if before.at == next.at {
-                continue;
-            }
-            let meshes = self.meshes();
-            let mut is_there = false;
-            // Where the ray ends does not matter, only what it crosses.
-            let _ = meshes.go_straight(before, next.position, |crossing| {
-                let at = crossing.to.triangle();
-                is_there = at == next.at;
-                let middle = meshes.center(at);
-                let position = if is_there {
-                    next.position
-                } else {
-                    meshes
-                        .crossing(crossing.from_edge, [before.position, next.position])
-                        .map_or(middle, |position| position + (middle - position) * self.settings.inside)
-                };
-                last = self.step_on_old(last, crossing.from_edge, Location { at, position }, purpose, manner);
-                !is_there
-            });
-            if !is_there {
-                break;
+            match self.go_straight(last, next, self.settings.on_old_way, purpose, manner) {
+                Ok(end) => last = end,
+                Err(_) => break,
             }
         }
     }
 
-    /// Adds a step along the old way, or finds the one to the same triangle that is as cheap.
-    fn step_on_old(
+    /// Begins at one place, with steps straight to another one. Gives the triangles on the way, without the last one but with
+    /// the edge that leads there, or nothing if the way is not open.
+    pub(super) fn go_along(
+        &mut self,
+        start: Location,
+        end: Location,
+        purpose: &dyn Purpose,
+        manner: &dyn Manner,
+    ) -> Option<Found> {
+        let first = self.add_start_spot(self.spot(start), 0.0, purpose)?;
+        let last = self.go_straight(first, end, 1.0, purpose, manner).ok()?;
+        let mut found = self.way_to(last);
+        found.spots.pop();
+        Some(found)
+    }
+
+    /// Adds steps straight from the one before to a place, for a part of their price. Gives the last one, as an error if it
+    /// does not get there.
+    fn go_straight(
         &mut self,
         before: usize,
-        edge: EdgeAt,
-        place: Location,
+        goal: Location,
+        part: f32,
+        purpose: &dyn Purpose,
+        manner: &dyn Manner,
+    ) -> Result<usize, usize> {
+        let start = self.steps[before].spot.place;
+        if start.at == goal.at {
+            return Ok(before);
+        }
+        let meshes = self.meshes();
+        let (mut last, mut is_there) = (before, false);
+        // Where the ray ends does not matter, only what it crosses.
+        let _ = meshes.go_straight(start, goal.position, |crossing| {
+            let at = crossing.to.triangle();
+            is_there = at == goal.at;
+            let middle = meshes.center(at);
+            let position = if is_there {
+                goal.position
+            } else {
+                meshes
+                    .crossing(crossing.from_edge, [start.position, goal.position])
+                    .map_or(middle, |position| position + (middle - position) * self.settings.inside)
+            };
+            last = self.step_along(last, (crossing.from_edge, Location { at, position }), part, purpose, manner);
+            !is_there
+        });
+        if is_there { Ok(last) } else { Err(last) }
+    }
+
+    /// Adds a step over an edge for a part of its price, or finds the one to the same triangle that is as cheap.
+    fn step_along(
+        &mut self,
+        before: usize,
+        (edge, place): (EdgeAt, Location),
+        part: f32,
         purpose: &dyn Purpose,
         manner: &dyn Manner,
     ) -> usize {
@@ -271,7 +308,7 @@ impl<'a> Search<'a> {
         let spot = self.spot(place);
         let length = costs::distance(place.position, from.spot.place.position);
         let price = self.price(&from.spot, &spot, length, manner).min(self.settings.most).max(0.0);
-        let cost = price * self.settings.on_old_way + from.cost;
+        let cost = price * part + from.cost;
         let known = self.steps.len();
         let rest = purpose.rest(&spot);
         match self.add(Step { spot, cost, rest, edge: Some(edge), before: Some(before) }) {

@@ -18,7 +18,7 @@ use super::{
 use crate::combat::{
     questions::ground::{Floor, Line, has_room, standing},
     shapes::{Group, Solid},
-    ways::{Areas, Covered, Covers, Danger, Spot},
+    ways::{Areas, Covered, Covers, CoversAlongPath, Danger, Range, Spot},
 };
 
 /// What the search for cover asks the world beside the meshes.
@@ -89,8 +89,6 @@ pub struct CoverGround<'a> {
     pub space: Place,
     /// Where they may be.
     pub areas: &'a Areas,
-    /// Where else the cover has to be. Then `areas` do not count for it.
-    pub only_in: Option<&'a Group>,
     /// What is dangerous.
     pub danger: &'a dyn Danger,
     /// Everything else.
@@ -116,13 +114,6 @@ impl Floor for CoverGround<'_> {
 }
 
 impl CoverGround<'_> {
-    fn is_allowed(&self, place: Vec3) -> bool {
-        match self.only_in {
-            Some(group) => group.fits_all(&Solid::Point(place).into()),
-            None => self.areas.allow(place, self.ground.walker.radius),
-        }
-    }
-
     /// The triangle that somebody stands on behind an edge. It is in the cell of the edge, also if the place is a little
     /// outside of that.
     fn triangle_behind(&self, edge: &Edge, place: Vec3) -> Option<TriangleAt> {
@@ -176,6 +167,10 @@ pub struct CoverSearch<'a> {
     places: HashSet<(u32, Kind, Side, u16)>,
     candidates: Vec<Candidate>,
     found: Option<PlaceKey>,
+    /// An edge at which it does not look.
+    skipped: Option<u32>,
+    /// Where else the cover has to be. Then the areas of the fighter do not count for it.
+    only_in: Option<Group>,
 }
 
 impl<'a> CoverSearch<'a> {
@@ -189,6 +184,8 @@ impl<'a> CoverSearch<'a> {
             places: HashSet::new(),
             candidates: Vec::new(),
             found: None,
+            skipped: None,
+            only_in: None,
         }
     }
 
@@ -200,7 +197,14 @@ impl<'a> CoverSearch<'a> {
 
     /// Does not look at an edge, such as the one where the fighter is.
     pub fn skip(&mut self, edge: u32) {
-        self.edges.insert(edge);
+        self.skipped = Some(edge);
+    }
+
+    fn is_allowed(&self, place: Vec3) -> bool {
+        match &self.only_in {
+            Some(group) => group.fits_all(&Solid::Point(place).into()),
+            None => self.around.areas.allow(place, self.around.ground.walker.radius),
+        }
     }
 
     /// All places that it has come to, in this order.
@@ -220,7 +224,7 @@ impl<'a> CoverSearch<'a> {
 
     /// Adds the places behind an edge for somebody who comes from `from`.
     fn look_at_edge(&mut self, edge: &MeshEdge, pieces: Pieces<'_>, from: Vec3) {
-        if !self.edges.insert(edge.key()) || !self.is_near(edge) {
+        if self.skipped == Some(edge.key()) || !self.edges.insert(edge.key()) || !self.is_near(edge) {
             return;
         }
         let moved = self.around.world.seconds_since_move(edge);
@@ -277,7 +281,7 @@ impl<'a> CoverSearch<'a> {
         };
         let threatens = |center: Vec3| around.danger.threatens(Sphere { center, radius: seeker.radius }, seconds);
         let at = around.triangle_behind(edge, main);
-        let is_good = around.is_allowed(main)
+        let is_good = self.is_allowed(main)
             && stretch.protects(edge, body, side, seeker.threat, settings)
             && can_aim(edge, spots.attacks_from, seeker.threat, past, settings.angle_margin, settings)
             && seeker.is_in_range(main, 0.0)
@@ -507,5 +511,30 @@ impl Covers for CoverSearch<'_> {
 
     fn stands_at(&self) -> Option<Vec3> {
         Some(self.reservations.place(self.found?)?.stands_at())
+    }
+}
+
+impl CoversAlongPath for CoverSearch<'_> {
+    fn range(&self) -> Range {
+        let Seeker { threat, liked, .. } = self.seeker;
+        Range { target: threat, least: liked.min, most: liked.max }
+    }
+
+    fn is_enemy_lost(&self) -> bool {
+        self.seeker.wishes.contains(Wishes::ENEMY_IS_LOST)
+    }
+
+    fn expect_enemy(&mut self, place: Vec3) {
+        let seeker = &mut self.seeker;
+        seeker.aims_at += place - seeker.threat;
+        seeker.threat = place;
+        seeker.wishes |= Wishes::KEEP_SIDE;
+    }
+
+    fn look_in(&mut self, area: Group) {
+        self.edges.clear();
+        self.places.clear();
+        self.candidates.clear();
+        self.only_in = Some(area);
     }
 }

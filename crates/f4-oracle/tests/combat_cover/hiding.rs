@@ -81,7 +81,6 @@ pub fn around<'a>(
         ground: PathBuilder { map: &maps.map, meshes, surroundings: world, settings: paths, walker },
         space: place_at(info.place.unwrap(), place.position),
         areas,
-        only_in: None,
         danger: dangers,
         world: &MadeUp,
         settings,

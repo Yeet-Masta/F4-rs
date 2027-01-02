@@ -3,6 +3,8 @@
 
 #[path = "combat_cover/actor.rs"]
 mod actor;
+#[path = "combat_cover/along.rs"]
+mod along;
 #[path = "combat_ways/beside.rs"]
 mod beside;
 #[path = "combat_ways/case.rs"]

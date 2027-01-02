@@ -53,10 +53,10 @@ fn game_way(
 }
 
 /// A `CombatCoverSearchResult`, which has the place once there is one.
-struct GameResult(usize);
+pub struct GameResult(pub usize);
 
 impl GameResult {
-    fn new(case: &Case<'_>, search: &GameSearch) -> Self {
+    pub fn new(case: &Case<'_>, search: &GameSearch) -> Self {
         const CREATE: usize = 0x1_4100_b510;
         let result = Box::leak(room(0x40)).as_mut_ptr();
         // SAFETY: the signature is that of the constructor.
@@ -69,7 +69,7 @@ impl GameResult {
     }
 
     /// Takes the place, so that the next search does not give it up.
-    fn take(&self) -> usize {
+    pub fn take(&self) -> usize {
         const PLACE: usize = 0x18;
         // SAFETY: the result is ours.
         unsafe {
