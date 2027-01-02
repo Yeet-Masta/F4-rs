@@ -757,7 +757,7 @@ address,status,rust_path,note
 0x14063b8a0,todo,,
 0x14063bac0,dropped,,nothing in the executable refers to it
 0x14063baf0,todo,,
-0x14063bb20,todo,,
+0x14063bb20,ported,f4_gameplay::explosion::push::Impulses::of,crates/f4-oracle/tests/explosions/bursts.rs::explosions_do_the_same
 0x14063bbe0,todo,,
 0x14063bcd0,dropped,,nothing in the executable refers to it
 0x14063bd30,dropped,,nothing in the executable refers to it

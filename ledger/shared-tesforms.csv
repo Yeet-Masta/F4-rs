@@ -4259,8 +4259,8 @@ address,status,rust_path,note
 0x14034cee0,todo,,
 0x14034cf30,dropped,,nothing in the executable refers to it
 0x14034cf40,todo,,
-0x14034d040,todo,,
-0x14034d070,todo,,
+0x14034d040,ported,f4_gameplay::hit::strength::Bout::damage_of,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
+0x14034d070,ported,f4_gameplay::hit::strength::Bout::damage_of,crates/f4-oracle/tests/explosions/hits.rs::blows_do_the_same
 0x14034d0b0,ported,f4_ai::combat::weapons::rating::AttackRates::shots,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_weapons_are_as_fast_and_reach_as_far
 0x14034d280,ported,f4_forms::equipment::Weapon,
 0x14034d310,ported,f4_forms::equipment::Weapon,
