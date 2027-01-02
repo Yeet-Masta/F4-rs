@@ -12,6 +12,7 @@ use super::{
     mounted::Mounted,
     seated::Seated,
     smooth,
+    staged::Stage,
     third_person::ThirdPerson,
     vanity::Vanity,
 };
@@ -65,8 +66,8 @@ pub(super) struct Views {
     pub vanity: Vanity,
     pub menu: Menu,
     pub free: Free,
-    /// The place for the shots of V.A.T.S. and dialogues, which others choose.
-    pub shot: Eye,
+    pub vats: Stage,
+    pub dialogue: Stage,
     pub transition: Option<Transition>,
 }
 
@@ -82,7 +83,8 @@ impl Views {
             vanity: Vanity::default(),
             menu: Menu::default(),
             free: Free::default(),
-            shot: Eye::default(),
+            vats: Stage::default(),
+            dialogue: Stage::default(),
             transition: None,
         }
     }
@@ -148,7 +150,8 @@ impl Views {
             View::Vanity => self.vanity.update(moment),
             View::Free => self.free.update(&moment.settings.free, frame),
             View::Sights => plain_eye(frame.arms),
-            View::Vats | View::Dialogue => self.shot,
+            View::Vats => self.vats.update_vats(moment),
+            View::Dialogue => return (self.dialogue.update_dialogue(moment), None),
             View::Menu => {
                 let (turn, is_over) = self.menu.update(&moment.settings.menu, frame, moment.fov);
                 return (Some(Eye { turn, ..moment.last_eye }), is_over.then_some(Next::Return));
@@ -193,7 +196,8 @@ impl Views {
             },
             View::Sights => plain_eye(moment.frame.arms),
             View::Vanity => self.vanity.eye(moment),
-            View::Vats | View::Dialogue => self.shot,
+            View::Vats => self.vats.eye(moment),
+            View::Dialogue => self.dialogue.eye(moment),
             View::Free => self.free.eye(),
             View::Transition => moment.last_eye,
             View::Menu => Eye { position: Vec3::ZERO, turn: self.menu.turn() },

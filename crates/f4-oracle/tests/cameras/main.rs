@@ -9,6 +9,7 @@
 
 mod path_choice;
 mod shots;
+mod staged;
 
 use std::{
     ffi::c_void,
@@ -33,6 +34,7 @@ use f4_gameplay::camera::{
     menu::Direction,
     mounted::Mount,
     shake::{Blow, Movement},
+    staged::Staged,
     third_person::{Drawn, ThirdPersonSettings},
     walls::{Sweep, Visibility, Walls},
 };
@@ -77,6 +79,13 @@ impl World {
         Some(from + way * part)
     }
 
+    /// What is left if the balls do not see what has the number of somebody: here, the stranger has a wall.
+    fn without_wall_of(&self, group: u32) -> Self {
+        let planes =
+            if group == STRANGER { self.planes.iter().skip(1).copied().collect() } else { self.planes.clone() };
+        Self { planes, ..self.clone() }
+    }
+
     fn person(&self, place: Vec3) -> Option<u32> {
         ((place - self.stranger).length() < 60.0).then_some(STRANGER)
     }
@@ -106,6 +115,10 @@ impl Walls for Same {
 
     fn ray(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
         self.0.stop(from, to, 0.0)
+    }
+
+    fn is_way_free(&self, from: Vec3, to: Vec3, radius: f32, ignored: Option<ReferenceKey>) -> bool {
+        self.0.without_wall_of(ignored.map_or(PLAYER, handle)).stop(from, to, radius).is_none()
     }
 
     fn touches_followed(&self, center: Vec3, radius: f32) -> bool {
@@ -550,6 +563,8 @@ struct Now {
     free: FreeInput,
     doing: Doing,
     uses_gamepad: bool,
+    shot: Option<Staged>,
+    watched: Vec3,
     /// Whether the one followed sits, by the number of the game.
     sit_state: u32,
     world: World,
@@ -604,6 +619,8 @@ impl Now {
             free: FreeInput::default(),
             doing: Doing { walks_freely: true, may_look: true, ..Doing::default() },
             uses_gamepad: false,
+            shot: None,
+            watched: Vec3::MAX,
             sit_state: 0,
             world: World::default(),
         }
@@ -721,6 +738,8 @@ fn made_up_settings(game: &Game, seed: u32) -> CameraSettings {
         menu: made_up(game, seed, |_| true),
         free: made_up(game, seed, |_| true),
         changes: made_up(game, seed, |_| true),
+        shots: made_up(game, seed, |_| true),
+        staged: made_up(game, seed, |_| true),
     }
 }
 
@@ -1044,6 +1063,8 @@ impl<'a> Both<'a> {
             player: key(PLAYER),
             mount: now.riding.map(|_| key(MOUNT)),
             talking: [None; 2],
+            shot: now.shot.as_ref(),
+            watched: now.watched,
             shaking: Some(pair(now.shake_time)),
         };
         let mut followed = now.people[index];
@@ -1231,69 +1252,28 @@ impl Walk {
 }
 
 /// Runs made-up players for some frames, each with other settings, and says where the two sides differ.
-fn compare(seeds: u32, frames: u32, tolerance: f32, mut act: impl FnMut(&mut Both<'_>, &mut Walk, u32)) {
-    let game = prepared();
+fn compare(seeds: u32, frames: u32, tolerance: f32, act: impl FnMut(&mut Both<'_>, &mut Walk, u32)) {
+    compare_in(&prepared(), seeds, frames, tolerance, act);
+}
+
+/// The same in a game that is already prepared.
+fn compare_in(
+    game: &Game,
+    seeds: u32,
+    frames: u32,
+    tolerance: f32,
+    mut act: impl FnMut(&mut Both<'_>, &mut Walk, u32),
+) {
     for seed in 0..seeds {
-        let mut both = Both::new(&game, seed);
+        let mut both = Both::new(game, seed);
         let mut walk = Walk::new(seed);
         for frame in 0..frames {
             walk.step(&mut both.now);
             act(&mut both, &mut walk, frame);
             if let Err(wrong) = both.frame(tolerance) {
-                let state = both.state(8);
-                let f = |o: usize| state.get::<f32>(o);
-                let v = |o: usize| state.get::<Vec3>(o);
-                eprintln!(
-                    "theirs: turn {:?} pos {} before {} goal {} shoulder {} way {} side {} hit {} {} free {} {} zoomgoal {} zoom {} yawgoal {} yaw {} height {} saved {} pitchdist {} freeway {} blend {} searchdist {} searchyaw {} flags {:x?} cam percent {} visible {}",
-                    state.get::<[f32; 4]>(0x28),
-                    v(0x48),
-                    v(0x54),
-                    v(0x60),
-                    v(0x6c),
-                    v(0x84),
-                    v(0x9c),
-                    v(0xa8),
-                    v(0xb4),
-                    f(0xc0),
-                    f(0xc4),
-                    f(0xe8),
-                    f(0xec),
-                    f(0xf0),
-                    f(0xf4),
-                    f(0xf8),
-                    f(0xfc),
-                    f(0x100),
-                    f(0x114),
-                    f(0x118),
-                    f(0x120),
-                    f(0x124),
-                    state.get::<[u8; 9]>(0x128),
-                    both.theirs.get::<f32>(0x180),
-                    both.theirs.get::<f32>(0x184)
-                );
-                eprintln!("ours: {:?}", both.ours.third_person());
-                eprintln!("walls: {:?}", both.now.world.planes);
-                let now = &both.now;
-                let whom = both.followed();
-                let does = format!(
-                    "toggle {} aims {} vats {} change {} vanity {} drawn {:?} riding {:?} sits {} look {} sec {} arms {:?} {whom:?}",
-                    now.is_toggle_held,
-                    now.is_aiming,
-                    now.is_vats_on,
-                    now.can_change_view,
-                    now.is_vanity_allowed,
-                    now.drawn,
-                    now.riding,
-                    now.sit_state,
-                    now.look,
-                    now.seconds,
-                    now.arms
-                );
-                panic!(
-                    "seed {seed}, frame {frame}, {:?}:\n{wrong}\nlast changes {:x?}\n{does}",
-                    both.ours.view(),
-                    &both.changes[both.changes.len().saturating_sub(4)..]
-                );
+                let changes = &both.changes[both.changes.len().saturating_sub(4)..];
+                let (view, now) = (both.ours.view(), &both.now);
+                panic!("seed {seed}, frame {frame}, {view:?} after {changes:x?}:\n{wrong}\n{now:?}");
             }
         }
     }

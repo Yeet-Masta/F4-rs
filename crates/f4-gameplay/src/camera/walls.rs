@@ -36,6 +36,9 @@ pub trait Walls {
     /// The first point of something solid on a line.
     fn ray(&self, from: Vec3, to: Vec3) -> Option<Vec3>;
 
+    /// Whether a ball can be moved without running into something other than `ignored`, or the player without that.
+    fn is_way_free(&self, from: Vec3, to: Vec3, radius: f32, ignored: Option<ReferenceKey>) -> bool;
+
     /// Whether a ball touches the one whom the camera follows.
     fn touches_followed(&self, center: Vec3, radius: f32) -> bool;
 

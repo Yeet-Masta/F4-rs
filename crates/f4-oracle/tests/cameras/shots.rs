@@ -3,7 +3,7 @@
 use f4_forms::camera::CameraShot;
 use f4_gameplay::camera::{
     field_of_view::Widths,
-    shot::{Anchor, Cast, ForDialogue, Person, Recorded, Scenery, ShotSettings, Shots, Shown},
+    shot::{Anchor, Cast, ForDialogue, Person, Recorded, Scenery, ShotSettings, Shots},
 };
 
 use super::*;
@@ -144,7 +144,7 @@ const FOR_SHOTS: [(usize, *const c_void); 13] = [
     (0x1_404a_59c0, nothing as *const c_void),
 ];
 
-const CONTEXT: usize = 0x1_436e_b8d0;
+pub const CONTEXT: usize = 0x1_436e_b8d0;
 const PLAYER_CAMERA: usize = 0x1_458c_eb28;
 
 /// A new node of the game.
@@ -321,7 +321,7 @@ impl<'a> BothShots<'a> {
         seconds: f32,
     ) -> Result<(), String> {
         self.show();
-        let Shown { camera, target, angles } =
+        let (Staged { position, target, angles, .. }, width) =
             self.ours.update(&self.settings, shot, recorded, &self.crowd, impact, seconds);
         let turn = recorded.turn.unwrap_or(Mat3::IDENTITY);
         let pose = Transform { rotation: turn, translation: recorded.position, scale: 1.0 };
@@ -359,7 +359,7 @@ impl<'a> BothShots<'a> {
         let theirs: Vec3 = vats.get(0x30);
         // The game goes from a matrix to angles by approximations.
         compare("how it is turned", angles, theirs, 1e-6);
-        if let Some((position, width)) = camera {
+        if let Some(position) = position {
             compare("where it is", position, vats.get(0x3c), 1e-5);
             compare("the width", Vec3::splat(width.unwrap_or(self.width)), Vec3::splat(self.eye.get(0x168)), 1e-6);
         }

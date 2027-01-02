@@ -7,7 +7,7 @@
 //! player from [`Camera::show_first_person`], [`Camera::stop_vanity`] and [`Camera::dismount`] on. These functions need
 //! the new one as [`Surroundings::followed`].
 
-use glam::{Quat, Vec2, Vec3};
+use glam::Vec2;
 
 use super::{
     Camera, CameraSettings, Effect, Eye, Surroundings, View,
@@ -64,7 +64,10 @@ impl Camera {
                 moment.effects.push(Effect::Bleedout(true));
                 false
             }
-            View::Vats => false,
+            View::Vats => {
+                views.vats.begin();
+                false
+            }
             View::Menu => return views.menu.begin(&settings.menu, moment.default_width()),
             View::Transition => {
                 if let Some(transition) = &mut views.transition {
@@ -491,21 +494,20 @@ impl Camera {
         }
     }
 
-    /// Shows the shots of V.A.T.S. or of a dialogue: [`set_shot`](Self::set_shot) says where they are.
+    /// Shows the shots of V.A.T.S. or of a dialogue, which are in [`Frame::shot`](super::Frame::shot).
     pub fn start_shots(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>, view: View) {
         if !self.view_is_or_returns_to(view) {
-            self.views.shot = self.eye;
+            let from = self.view;
+            let (views, mut moment) = self.parts(settings, around);
+            let position = views.eye(&mut moment, from).position;
+            let stage = if view == View::Dialogue { &mut views.dialogue } else { &mut views.vats };
+            stage.position = position;
             self.push(settings, around, view);
         }
     }
 
     fn view_is_or_returns_to(&self, view: View) -> bool {
         self.view == view || self.returns.contains(&view)
-    }
-
-    /// Takes the place of a shot.
-    pub fn set_shot(&mut self, position: Vec3, turn: Quat) {
-        self.views.shot = Eye { position, turn };
     }
 
     /// Goes back to how the camera is before a save is loaded, or for a new game: in the first person.

@@ -11,7 +11,7 @@ use f4_forms::camera::CameraShot;
 use f4_world::ReferenceKey;
 use glam::{Mat3, Vec2, Vec3};
 
-use super::spring::Spring;
+use super::{spring::Spring, staged::Staged};
 
 settings! {
     /// How the camera follows people in shots.
@@ -52,6 +52,10 @@ pub struct Person {
     pub position: Vec3,
     /// The point with which they look around.
     pub eyes: Vec3,
+    /// How high above their feet their eyes are. Things have none.
+    pub eye_height: Option<f32>,
+    /// Which way is up for somebody who cannot walk, such as a turret at a wall.
+    pub up: Option<Vec3>,
     /// Their heading.
     pub heading: f32,
     /// Whether they are dead.
@@ -106,18 +110,6 @@ pub struct ForDialogue {
     pub spring: f32,
 }
 
-/// What a shot does with the camera in a frame.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Shown {
-    /// Where the camera is, and how wide one sees in degrees, if the model has a width. Without an
-    /// [anchor](Anchor), there is none.
-    pub camera: Option<(Vec3, Option<f32>)>,
-    /// What it looks at.
-    pub target: Vec3,
-    /// How it is turned from there, as pitch, roll and heading.
-    pub angles: Vec3,
-}
-
 /// The camera of the shots that follow one another.
 #[derive(Clone, Debug)]
 pub struct Shots {
@@ -146,6 +138,16 @@ pub struct Shots {
     is_paired: bool,
     /// Whether shots change how wide one sees.
     pub changes_width: bool,
+}
+
+impl Anchor {
+    /// The reference that it belongs to.
+    pub fn owner(self) -> Option<ReferenceKey> {
+        match self {
+            Self::Part { owner, .. } => Some(owner),
+            Self::Place(_) => None,
+        }
+    }
 }
 
 impl Default for Shots {
@@ -271,6 +273,8 @@ impl Shots {
 
     /// Lets a frame pass. `seconds` does not become slower with the world. `impact` is where the shot aims at, if that
     /// is not the one who is attacked.
+    ///
+    /// Also gives how wide one sees in degrees, if the model of the shot says it.
     pub fn update(
         &mut self,
         settings: &ShotSettings,
@@ -279,7 +283,7 @@ impl Shots {
         scenery: &dyn Scenery,
         impact: Option<Vec3>,
         seconds: f32,
-    ) -> Shown {
+    ) -> (Staged, Option<f32>) {
         self.update_direction(settings, shot, recorded, scenery, impact, seconds);
         let (stands_at, sees) = (owner(self.at, scenery), owner(self.looks_at, scenery));
         // Whether two animate together counts from the next frame on.
@@ -305,13 +309,13 @@ impl Shots {
         }
         // Only in dialogues, the springs work relative to people who walk.
         let (stands_at, sees) = if self.dialogue.is_some() { (stands_at, sees) } else { (None, None) };
-        let camera = self.at.map(|anchor| {
+        let position = self.at.map(|anchor| {
             self.follow_location(shot, place(anchor, scenery), stands_at, &mut position, seconds);
-            let width = recorded.sides.filter(|_| self.changes_width).map(|sides| {
-                let wide = 16.0 / 9.0 / (sides.x / sides.y);
-                (wide * sides.x).atan().to_degrees() * 2.0
-            });
-            (position, width)
+            position
+        });
+        let width = recorded.sides.filter(|_| self.at.is_some() && self.changes_width).map(|sides| {
+            let wide = 16.0 / 9.0 / (sides.x / sides.y);
+            (wide * sides.x).atan().to_degrees() * 2.0
         });
         if let Some(anchor) = self.looks_at {
             self.follow_target(settings, shot, place(anchor, scenery), sees, scenery, seconds);
@@ -322,7 +326,15 @@ impl Shots {
 
         let recorded_angles = recorded.turn.map_or(Vec3::ZERO, |turn| rotation::to_angles(AngleOrder::Zxy, &turn));
         let own = self.turn.position * 1.0f32.to_radians();
-        Shown { camera, target: self.target(shot, scenery), angles: own + recorded_angles }
+        let staged = Staged {
+            position,
+            target: self.target(shot, scenery),
+            angles: own + recorded_angles,
+            stands_at: self.at.map(|anchor| (anchor, place(anchor, scenery), owner(self.at, scenery))),
+            looks_at: self.looks_at.map(|anchor| place(anchor, scenery)),
+            is_event: false,
+        };
+        (staged, width)
     }
 
     /// Turns the shot so that the one who attacks and the one who is attacked are on its axis.
@@ -454,10 +466,7 @@ fn place(anchor: Anchor, scenery: &dyn Scenery) -> Vec3 {
 }
 
 fn owner_key(anchor: Option<Anchor>) -> Option<ReferenceKey> {
-    match anchor? {
-        Anchor::Part { owner, .. } => Some(owner),
-        Anchor::Place(_) => None,
-    }
+    anchor?.owner()
 }
 
 fn owner(anchor: Option<Anchor>, scenery: &dyn Scenery) -> Option<Person> {

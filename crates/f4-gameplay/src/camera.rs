@@ -20,6 +20,7 @@ pub mod seated;
 pub mod shake;
 pub mod shot;
 pub mod spring;
+pub mod staged;
 pub mod third_person;
 pub mod vanity;
 mod views;
@@ -43,6 +44,8 @@ use self::{
     mounted::{Mount, Mounted, MountedSettings},
     seated::SeatedSettings,
     shake::{Blow, Movement, Shake, ShakeSettings},
+    shot::ShotSettings,
+    staged::{Staged, StagedSettings},
     third_person::{Drawn, ThirdPerson, ThirdPersonSettings},
     vanity::VanitySettings,
     views::{Next, Views},
@@ -142,6 +145,10 @@ pub struct CameraSettings {
     pub free: FreeSettings,
     /// See there.
     pub changes: ChangeSettings,
+    /// See there.
+    pub shots: ShotSettings,
+    /// See there.
+    pub staged: StagedSettings,
 }
 
 impl Settings for CameraSettings {
@@ -159,9 +166,25 @@ impl Settings for CameraSettings {
             menu,
             free,
             changes,
+            shots,
+            staged,
         } = self;
-        let groups: [&mut dyn Visited; 12] =
-            [widths, first_person, third_person, walls, shake, seated, mounted, bleedout, vanity, menu, free, changes];
+        let groups: [&mut dyn Visited; 14] = [
+            widths,
+            first_person,
+            third_person,
+            walls,
+            shake,
+            seated,
+            mounted,
+            bleedout,
+            vanity,
+            menu,
+            free,
+            changes,
+            shots,
+            staged,
+        ];
         for group in groups {
             group.visit_all(visit);
         }
@@ -295,6 +318,10 @@ pub struct Frame<'a> {
     pub mount: Option<ReferenceKey>,
     /// Who speaks in the scene of the player, and to whom.
     pub talking: [Option<ReferenceKey>; 2],
+    /// The shot that V.A.T.S. or a dialogue shows now.
+    pub shot: Option<&'a Staged>,
+    /// What V.A.T.S. is about in a moment without a shot.
+    pub watched: Vec3,
     /// How the animation that shakes the camera has it turned now.
     pub shaking: Option<Movement>,
 }
