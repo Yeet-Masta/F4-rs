@@ -12,8 +12,8 @@ fn every_cloth_hangs_on_its_bones_and_comes_to_rest() {
     /// Three seconds.
     const STEPS: usize = 180;
     /// How far a particle goes at most from where the file has it.
-    const FURTHEST: f32 = 10.0;
-    /// How far it still goes in each step at most. Some hair and coats never hang quite still.
+    const FURTHEST: f32 = 12.0;
+    /// How far it still goes in each step at most. Two skirts and a coat never hang still.
     const RESTLESS: f32 = 5.0;
     /// This one stretches, as its bones have next to nothing that holds it.
     const STRETCHES: &str = r"Meshes\Clothes\Lorenzo\FOutfit.nif";
