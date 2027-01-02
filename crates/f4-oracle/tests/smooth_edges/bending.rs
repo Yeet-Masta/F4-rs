@@ -7,13 +7,16 @@ use std::{
 };
 
 use f4_core::maths::Transform;
-use f4_formats::shader::Shader;
+use f4_formats::{
+    material::{Effect, Surface},
+    shader::Shader,
+};
 use f4_oracle::{
     game::{Game, game},
     shading::{Level, Memory, constants, is_close, nothing},
 };
 use f4_render::{
-    Features, View,
+    Features, View, effect_pass,
     finish_pass::bend::{self, Look},
     mesh::Pose,
 };
@@ -177,7 +180,21 @@ proptest! {
             game.global::<usize>(ACCUMULATOR).write(0);
             [material, geometry]
         };
-        for (ours, original) in bend::of_material([&shader; 2], &look).iter().zip(&material) {
+        // The same numbers from where a mesh has them. The others say something else.
+        let ours = if is_effect {
+            let effect = effect_pass::Look::new(Features::empty(), &Effect::read(b"{}").unwrap());
+            let environment_scale = look.strength;
+            Look::of_effect(&effect_pass::Look {
+                environment_scale, alpha: 7.0, uv_offset: look.uv_offset, uv_scale: look.uv_scale, ..effect
+            })
+        } else {
+            let mut surface = Surface::read(b"{}").unwrap();
+            let common = &mut surface.common;
+            (common.refraction_power, common.environment_scale) = (look.strength, 7.0);
+            (common.uv_offset, common.uv_scale) = (look.uv_offset, look.uv_scale);
+            Look::of_surface(Features::empty(), &surface)
+        };
+        for (ours, original) in bend::of_material([&shader; 2], &ours).iter().zip(&material) {
             prop_assert!(ours.iter().zip(original).all(|(&ours, &original)| is_close(ours, original)));
         }
         // Effects bend as much far away.

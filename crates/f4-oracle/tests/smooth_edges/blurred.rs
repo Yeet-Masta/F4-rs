@@ -339,12 +339,17 @@ fn heat_bends_what_is_behind_it() {
         };
         let draw = |look: &Look, distance: &str| {
             let mut commands = card.commands();
-            let light = card.paint(&mut commands, [SIZE; 2], LIGHT_FORMAT, "vec4<f32>(place.x, 0.25, 0.0, 1.0)");
+            let light = card.paint(&mut commands, [SIZE; 2], LIGHT_FORMAT, "vec4<f32>(place, 0.0, 1.0)");
             let depth =
                 card.paint_depth(&mut commands, [SIZE; 2], &format!("0.01 + 0.99 * ({})", depth_formula(distance)));
             let thing = pass.prepare(&mesh, look, directions, (Pose::from(&at), &view)).unwrap();
             let bent = pass.draw(&mut commands, light, &depth, &view, &[thing]).unwrap();
-            colors(card, commands, &bent)
+            let shown = colors(card, commands, &bent);
+            // Nothing moves up or down. Close to the border, the shader takes what is a little further inside.
+            let inside = shown.iter().enumerate().filter(|&(index, _)| (0.15..0.85).contains(&place(index).y));
+            let most = inside.map(|(index, color)| (color.y - place(index).y).abs()).fold(0.0, f32::max);
+            assert!(most < 0.01, "{most}");
+            shown.into_iter().map(|color| Vec3::new(color.x, 0.25, color.z)).collect::<Vec<_>>()
         };
         // From the game's shaders: how far a surface turns the view, and how much of that is used.
         let shift = (1.8 * 0.5) * 0.5 * STRENGTH * 0.125 * 2.0;
@@ -356,6 +361,11 @@ fn heat_bends_what_is_behind_it() {
         // Half as much is left of it far away.
         let shown = draw(&Look { fade: 0.5, ..look }, "1000.0");
         check(&shown, 0.01, |place, _| place.x - if is_behind(place) { shift / 2.0 } else { 0.0 });
+        // Some things have a limit. Here, it leaves a tenth.
+        let features = Features::REFRACTION | Features::REFRACTION_CLAMP;
+        let shown = draw(&Look { features, strength: 1.5, ..look }, "1000.0");
+        let shift = shift * 1.5 / STRENGTH / 10.0;
+        check(&shown, 0.01, |place, _| place.x - if is_behind(place) { shift } else { 0.0 });
 
         const SIDE: u32 = 1024;
         let mut commands = card.commands();
@@ -366,6 +376,44 @@ fn heat_bends_what_is_behind_it() {
         let thing = pass.prepare(&mesh, &look, directions, (Pose::from(&at), &view)).unwrap();
         pass.draw(&mut commands, light, &depth, &view, &[thing]).unwrap();
         println!("bending: {:.1} ms for {SIDE} by {SIDE} pixels", card.time(commands) * 1000.0);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn some_things_hide_those_that_bend_behind_them() {
+    with_shaders(|card, groups, frame| {
+        let pass = BendPass::new(&card.device, groups, frame).unwrap();
+        let view = view_from(Transform::IDENTITY);
+        frame.set(&card.queue, &Frame::still(&view, Fog::default()));
+        // Two that fill the picture. The one in front is drawn first, and bends to the other side.
+        let square = |ahead: f32| {
+            Square { middle: Vec3::X * ahead, half: [ahead; 2], color: [0; 3], has_holes: false }.mesh(card)
+        };
+        let place = |ahead| Transform { translation: ORIGIN + Vec3::X * ahead, ..Transform::IDENTITY };
+        let (meshes, places) = ([50.0, 100.0].map(square), [50.0, 100.0].map(place));
+        let directions = [0, 255].map(|red| picture(card, 1, vec![0, 128, red, 255], false));
+        let middle = |front: Features| {
+            let mut commands = card.commands();
+            let light = card.paint(&mut commands, [SIZE; 2], LIGHT_FORMAT, "vec4<f32>(place, 0.0, 1.0)");
+            let depth = card.paint_depth(&mut commands, [SIZE; 2], "1.0");
+            let things: Vec<_> = [front, Features::REFRACTION]
+                .into_iter()
+                .enumerate()
+                .map(|(index, features)| {
+                    let (uv_offset, uv_scale) = (Vec2::ZERO, Vec2::ONE);
+                    let look = Look { features, strength: 0.5, fade: 1.0, uv_offset, uv_scale };
+                    let tiling = Tiling { u: false, v: false };
+                    let directions = Directions { texture: &directions[index], tiling };
+                    pass.prepare(&meshes[index], &look, directions, (Pose::from(&places[index]), &view)).unwrap()
+                })
+                .collect();
+            let bent = pass.draw(&mut commands, light, &depth, &view, &things).unwrap();
+            colors(card, commands, &bent)[(SIZE / 2 * SIZE + SIZE / 2) as usize].x
+        };
+        let (hidden, seen) =
+            (middle(Features::REFRACTION | Features::REFRACTION_WRITES_DEPTH), middle(Features::REFRACTION));
+        assert!(hidden > 0.53 && seen < 0.47, "{hidden} and {seen}");
     });
 }
 
