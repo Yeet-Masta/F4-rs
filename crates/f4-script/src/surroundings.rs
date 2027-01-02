@@ -4,14 +4,29 @@ use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_forms::FormId;
 
-use crate::{Handle, value::Carried};
+use crate::{Handle, class::FileProblem, value::Carried};
+
+/// Why there is no script for a class.
+#[derive(Debug, thiserror::Error)]
+pub enum NoScript {
+    /// There is no file.
+    #[error("missing file")]
+    Missing,
+    /// The file is no compiled script.
+    #[error(transparent)]
+    Broken(#[from] FileProblem),
+}
 
 /// The world around scripts: where they come from, and what the things are that they are on.
 ///
 /// The part of the game that functions work on has this too, so that the machine gets all with one borrow.
 pub trait Surroundings {
-    /// The compiled script of a class, or nothing if there is none. It is asked for once for each class.
-    fn script(&mut self, class: Name) -> Option<Script>;
+    /// The compiled script of a class. It is asked for once for each class.
+    ///
+    /// # Errors
+    ///
+    /// If there is none, or if its [file](crate::class::read_script) is no script. The log then says which.
+    fn script(&mut self, class: Name) -> Result<Script, NoScript>;
 
     /// What scripts see between the angle brackets when something that they are on becomes text.
     fn describe(&self, handle: Option<Handle>) -> String;

@@ -1,5 +1,16 @@
 //! What all forms share.
 
+mod bounds;
+pub mod file_names;
+mod find;
+pub mod flags;
+pub mod made;
+mod marker;
+pub mod parts;
+mod sounds;
+pub mod sources;
+mod title;
+
 use std::{
     cmp::Ordering,
     fmt,

@@ -1,0 +1,20 @@
+diff --git a/core/src/avm2/regexp.rs b/core/src/avm2/regexp.rs
+index e4bd87a5..88fc26d5 100644
+--- a/core/src/avm2/regexp.rs
++++ b/core/src/avm2/regexp.rs
+@@ -348,14 +348,7 @@ impl<'gc> RegExp<'gc> {
+             if substrings.len() >= limit {
+                 break;
+             }
+-            for c in m.captures.iter().filter_map(Option::as_ref) {
+-                substrings.push(context.strings.substring(text, c.clone()).into());
+-                if substrings.len() >= limit {
+-                    // Intentional bug to match Flash.
+-                    // Causes adding parts past limit.
+-                    break;
+-                }
+-            }
++            // Flash adds what the groups of the pattern have found. Scaleform does not.
+ 
+             start = m.range.end;
+         }

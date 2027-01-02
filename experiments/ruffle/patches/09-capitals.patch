@@ -1,0 +1,43 @@
+diff --git a/core/src/avm2/domain.rs b/core/src/avm2/domain.rs
+index d15d0f78..70e11a77 100644
+--- a/core/src/avm2/domain.rs
++++ b/core/src/avm2/domain.rs
+@@ -327,6 +327,19 @@ impl<'gc> Domain<'gc> {
+             .collect()
+     }
+ 
++    /// The name of a definition of this domain that differs from `name` in capitals only.
++    pub fn name_but_for_capitals(
++        self,
++        name: AvmString<'gc>,
++        mc: &Mutation<'gc>,
++    ) -> Option<AvmString<'gc>> {
++        self.get_defined_names()
++            .into_iter()
++            .map(|defined| defined.to_qualified_name(mc))
++            .filter(|defined| defined.eq_ignore_case(&name))
++            .min()
++    }
++
+     /// Export a definition from a script into the current application domain.
+     ///
+     /// This does nothing if the definition already exists in this domain or a parent.
+diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
+index 00586067..9966c9a9 100644
+--- a/core/src/display_object/movie_clip.rs
++++ b/core/src/display_object/movie_clip.rs
+@@ -4358,7 +4358,13 @@ impl<'gc, 'a> MovieClip<'gc> {
+             let domain = library.avm2_domain();
+ 
+             for (class_name, id) in eager_tags.symbolclass_names {
+-                let name = AvmString::new(activation.gc(), class_name);
++                let mut name = AvmString::new(activation.gc(), class_name);
++                // Scaleform finds the symbol `bg` for the class `BG`.
++                if !domain.has_defined_value_handling_vector(&mut activation, name)
++                    && let Some(other) = domain.name_but_for_capitals(name, activation.gc())
++                {
++                    name = other;
++                }
+                 match Avm2::lookup_class_for_character(&mut activation, self, domain, name, id) {
+                     Ok(class_object) => {
+                         activation

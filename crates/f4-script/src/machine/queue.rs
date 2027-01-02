@@ -35,6 +35,20 @@ impl<T> Queue<T> {
         self.line.pop_front().or_else(|| (!self.overflow.is_empty()).then(|| self.overflow.remove(0)))
     }
 
+    /// Lets who is first in the line come when it was full.
+    pub fn send_to_end(&mut self) {
+        self.overflow.extend(self.line.pop_front());
+    }
+
+    /// Takes those out who came when it was full, if they are wanted. The last one takes the place of each.
+    pub fn take_late(&mut self, is_wanted: impl Fn(&T) -> bool) -> Vec<T> {
+        let mut taken = Vec::new();
+        while let Some(place) = self.overflow.iter().position(&is_wanted) {
+            taken.push(self.overflow.swap_remove(place));
+        }
+        taken
+    }
+
     pub fn len(&self) -> usize {
         self.line.len() + self.overflow.len()
     }
@@ -46,6 +60,10 @@ impl<T> Queue<T> {
 
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.line.iter().chain(&self.overflow)
+    }
+
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        self.line.iter_mut().chain(&mut self.overflow)
     }
 }
 

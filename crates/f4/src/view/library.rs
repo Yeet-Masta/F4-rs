@@ -14,7 +14,10 @@ use f4_formats::{
         Block, Link, Nif,
         shape::{TriShape, VertexLayout, VertexPart},
     },
+    texture::Texture,
+    visibility::Bounds,
 };
+use f4_game::things::standing;
 use f4_platform::files::{Files, in_folder};
 use f4_render::{
     Features, effect_pass, geometry_pass,
@@ -23,7 +26,7 @@ use f4_render::{
     texture::{color_table, upload},
     water_pass::WaterFlags,
 };
-use f4_scene::{mesh, moving};
+use f4_scene::{mesh, moving::at_rest, visibility};
 use wgpu::{Device, Queue, TextureView};
 
 use super::{card::Card, clouds, shelf::Shelf};
@@ -45,7 +48,8 @@ pub struct Library<'a> {
 #[derive(Default)]
 struct Shelves {
     /// What could not be made is `None`, and is not tried again. So it is for the next three.
-    models: Shelf<String, Option<Model>>,
+    /// By their paths, and whether they are open if they stand in the world.
+    models: Shelf<(String, Option<bool>), Option<Model>>,
     surfaces: Shelf<String, Option<Arc<Surface>>>,
     effects: Shelf<String, Option<Arc<Effect>>>,
     /// Each with whether it has colors.
@@ -78,6 +82,8 @@ pub struct Model {
 /// Water in a mesh file, which a record says more about.
 pub struct WaterPart {
     pub mesh: Arc<Mesh>,
+    /// The box around it, if it has corners.
+    pub bounds: Option<Bounds>,
     pub place: mesh::Place,
     pub flags: WaterFlags,
 }
@@ -87,6 +93,8 @@ pub struct Part {
     /// Which block of the file it is.
     pub block: usize,
     pub mesh: Arc<Mesh>,
+    /// The box around it, if it has corners and no bones move them.
+    pub bounds: Option<Bounds>,
     pub place: mesh::Place,
     pub bones: Vec<Transform>,
     pub look: PartLook,
@@ -158,17 +166,30 @@ impl<'a> Library<'a> {
         result.map_err(|error| self.note(format!("{path}: {error}"))).ok()
     }
 
-    /// A mesh file, if it can be read.
+    /// The mesh file of something on a body or of the body, if it can be read.
     pub fn model(&self, path: &str) -> Option<Model> {
+        self.model_of(path, None)
+    }
+
+    /// The mesh file of something that stands in the world and is closed or open, if it can be read.
+    pub fn standing(&self, path: &str, is_open: bool) -> Option<Model> {
+        self.model_of(path, Some(is_open))
+    }
+
+    fn model_of(&self, path: &str, is_open: Option<bool>) -> Option<Model> {
         let path = in_folder(path, r"Meshes\").to_ascii_lowercase();
-        self.shelves.models.get(path.clone(), self.visit, || {
-            let file = self.files.read(&path).and_then(|data| Nif::read(&data)).map(moving::at_rest);
+        self.shelves.models.get((path.clone(), is_open), self.visit, || {
+            let file = self.files.read(&path).and_then(|data| Nif::read(&data));
             let file = self.noted(&path, file.map_err(Into::into))?;
+            let file = match is_open {
+                Some(is_open) => standing(file, is_open),
+                None => at_rest(file),
+            };
             let (mut parts, mut waters) = (Vec::new(), Vec::new());
             for part in mesh::parts(&file) {
                 if let Some(Block::BSWaterShaderProperty(look)) = file.get(part.shape.geometry.shader) {
                     let (mesh, flags) = (self.mesh(part.shape), WaterFlags::from_bits_retain(look.water_flags));
-                    waters.push(WaterPart { mesh, place: part.place, flags });
+                    waters.push(WaterPart { mesh, bounds: visibility::bounds(part.shape), place: part.place, flags });
                 } else {
                     parts.extend(self.part(&file, part));
                 }
@@ -185,12 +206,13 @@ impl<'a> Library<'a> {
     /// Makes a part of a mesh file ready, if it has a look that is drawn.
     pub fn part(&self, file: &Nif, mesh::Part { block, shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
         let look = part_look(file, shape).map_err(|error| self.note(error.to_string())).ok()?;
+        let bounds = visibility::bounds(shape).filter(|_| bones.is_empty());
         let mesh = Mesh::new(&self.device, shape);
         let mesh = Arc::new(match mesh::fitted_bones(file, shape) {
             Some(fitted) => mesh.with_bones(fitted),
             None => mesh,
         });
-        Some(Part { block, mesh, place, bones, look })
+        Some(Part { block, mesh, bounds, place, bones, look })
     }
 
     /// How a surface looks, if its file can be read.
@@ -241,6 +263,11 @@ impl<'a> Library<'a> {
     /// The texture of something in the sky, if it can be read.
     pub fn sky_texture(&self, name: &str) -> Option<TextureView> {
         if name.is_empty() { None } else { self.texture_file(name, true) }
+    }
+
+    /// A texture that is in no file.
+    pub fn uploaded(&self, texture: &Texture, has_colors: bool) -> TextureView {
+        upload(&self.device, &self.queue, texture, has_colors)
     }
 
     /// A table that has another color for each color, or one that changes nothing.

@@ -143,7 +143,9 @@ impl<'a> Both<'a> {
     fn add(&mut self, sample: &Sample, pose: Pose, start: Start) {
         let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
         let ours = self.ours.add_as(&sample.ours, &place, start);
-        let theirs = self.theirs.add(sample.theirs, pose, start == Start::Resting);
+        let first = self.ours.bodies(ours).first().and_then(|&body| self.ours.world().filter(body));
+        let group = first.map_or(0, |filter| filter.group);
+        let theirs = self.theirs.add(sample.theirs, pose, group, start == Start::Resting);
         self.done.push(format!("add {start:?}: {:?}", theirs.bodies()));
         let is_solid = |body: &f4_physics::Body| !matches!(*body.shape, Shape::Mesh(_) | Shape::Compound(_));
         let bodies = self.ours.bodies(ours).iter().zip(&sample.ours.bodies);
@@ -534,7 +536,7 @@ impl<'a> Both<'a> {
             9 => {
                 let filter = Filter { layer: random.below(40) as u8, group: 0, ..Filter::default() };
                 ours.change(key, Change::Filter(filter));
-                theirs.set_filter(body, filter);
+                theirs.set_filter(body, original::bits(filter));
             }
             // The original reads an island that is not there for bodies out of the world.
             10 if is_added => {

@@ -4,6 +4,7 @@
 
 mod blinking;
 mod emotions;
+pub mod lips;
 mod variables;
 
 use f4_core::{name::Name, random::Random, settings::settings};

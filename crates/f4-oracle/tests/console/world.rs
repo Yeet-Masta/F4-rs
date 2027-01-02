@@ -8,7 +8,7 @@ use std::{
 
 use f4_formats::plugin::Tag;
 use f4_forms::FormId;
-use f4_script::console::{self, Call, Forms, Found};
+use f4_script::console::{self, Answer, Call, Forms, Found};
 
 pub const PLAYER: u32 = 0x14;
 pub const MAP_MARKER: u32 = 0x10;
@@ -207,8 +207,8 @@ impl console::World for Ours<'_> {
         self.0.log.globals.insert(global.0, value);
     }
 
-    fn answer(&mut self, call: &Call<'_>) -> Option<f32> {
-        self.note(call)
+    fn answer(&mut self, call: &Call<'_>) -> Option<Answer> {
+        self.note(call).map(Answer::from)
     }
 
     fn change_people(&mut self, call: &Call<'_>) -> Option<f32> {

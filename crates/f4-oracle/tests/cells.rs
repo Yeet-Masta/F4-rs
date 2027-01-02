@@ -954,6 +954,27 @@ fn nothing_is_lost_on_a_way_through_the_commonwealth() {
     assert!(things.len() > 600_000 && changed.len() > 1000);
 }
 
+#[test]
+#[ignore = "needs the game's files"]
+fn land_is_found_as_by_looking_through_all_plugins() {
+    const ONE_IN: usize = 101;
+    let Plugins { forms, records, order, contents } = plugins();
+    let mut cells: Vec<_> =
+        forms.worlds.iter().flat_map(|world| world.data.cells.iter().map(move |at| (world, at))).collect();
+    cells.sort_unstable_by_key(|(world, (at, _))| (world.id, **at));
+    let mut found = 0;
+    for (world, (&at, cell)) in cells.into_iter().step_by(ONE_IN) {
+        let all = order.plugins().iter().map(|plugin| (plugin, &*contents[&plugin.name]));
+        let expected = f4_scene::cell::land(all, cell.id).unwrap();
+        let land = records.land(Place::Square(Link::new(world.id), at)).unwrap();
+        let [ours, theirs] = [&land, &expected].map(|land| land.as_ref().map(|land| (land.id, &land.data)));
+        assert!(ours == theirs, "{at:?} in {:?}", world.name);
+        found += usize::from(land.is_some());
+    }
+    println!("{found} pieces of land");
+    assert!(found > 100, "{found}");
+}
+
 /// A plugin that takes its time.
 struct Slow {
     data: &'static [u8],

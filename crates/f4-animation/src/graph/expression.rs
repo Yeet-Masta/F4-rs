@@ -1,9 +1,11 @@
 //! Expressions in graphs, such as `bIsMoving = Speed > 5.0` and `stumbleStop if ( Speed < 20 )`.
 
+mod angle;
+
 use super::{
     names::LocalVariable,
     random::Dice,
-    variables::{Kind, limit, whole},
+    variables::{Kind, is_yes, limit, whole},
 };
 
 /// An expression, ready to be worked out.
@@ -136,10 +138,11 @@ impl Binary {
             Self::Remainder => whole(left).checked_rem(whole(right)).unwrap_or_default() as f32,
             Self::Plus => left + right,
             Self::Minus => left - right,
-            Self::Or => f32::from(left != 0.0 || right != 0.0),
-            Self::And => f32::from(left != 0.0 && right != 0.0),
-            Self::Equal => f32::from(left == right),
-            Self::Different => f32::from(left != right),
+            Self::Or => f32::from(is_yes(left) || is_yes(right)),
+            Self::And => f32::from(is_yes(left) && is_yes(right)),
+            // What is no number is equal to everything here.
+            Self::Equal => f32::from(!is_different(left, right)),
+            Self::Different => f32::from(is_different(left, right)),
             Self::Less => f32::from(left < right),
             Self::More => f32::from(left > right),
             Self::AtMost => f32::from(left <= right),
@@ -148,10 +151,15 @@ impl Binary {
     }
 }
 
+/// Whether two numbers are less or more than each other. What is no number is neither.
+fn is_different(left: f32, right: f32) -> bool {
+    left != right && !left.is_nan() && !right.is_nan()
+}
+
 impl Unary {
     fn apply(self, value: f32) -> f32 {
         match self {
-            Self::Not => f32::from(value == 0.0),
+            Self::Not => f32::from(!is_yes(value)),
             Self::Minus => -value,
             Self::Plus => value,
         }
@@ -167,23 +175,25 @@ impl Function {
     fn call(self, arguments: &[f32], dice: &mut Dice) -> f32 {
         match (self, arguments) {
             (Self::Random, _) => dice.part(),
-            (Self::Sine, &[angle]) => angle.sin(),
-            (Self::SineOfDegrees, &[angle]) => angle.to_radians().sin(),
-            (Self::Cosine, &[angle]) => angle.cos(),
-            (Self::CosineOfDegrees, &[angle]) => angle.to_radians().cos(),
-            (Self::ArcSine, &[sine]) => sine.asin(),
-            (Self::ArcSineInDegrees, &[sine]) => sine.asin().to_degrees(),
-            (Self::ArcCosine, &[cosine]) => cosine.acos(),
-            (Self::ArcCosineInDegrees, &[cosine]) => cosine.acos().to_degrees(),
+            (Self::Sine, &[angle]) => angle::sine(angle),
+            (Self::SineOfDegrees, &[angle]) => angle::sine(angle.to_radians()),
+            (Self::Cosine, &[angle]) => angle::cosine(angle),
+            (Self::CosineOfDegrees, &[angle]) => angle::cosine(angle.to_radians()),
+            (Self::ArcSine, &[sine]) => angle::arc_sine(sine),
+            (Self::ArcSineInDegrees, &[sine]) => angle::arc_sine(sine).to_degrees(),
+            (Self::ArcCosine, &[cosine]) => angle::arc_cosine(cosine),
+            (Self::ArcCosineInDegrees, &[cosine]) => angle::arc_cosine(cosine).to_degrees(),
             (Self::Root, &[square]) => square.sqrt(),
             (Self::Absolute, &[number]) => number.abs(),
-            (Self::Ceiling, &[number]) => number.ceil(),
-            (Self::Floor, &[number]) => number.floor(),
+            // A whole number becomes the next one.
+            (Self::Ceiling, &[number]) => number.floor() + 1.0,
+            // The sum makes 0 of -0.
+            (Self::Floor, &[number]) => number.floor() + 0.0,
             (Self::InverseRoot, &[square]) => square.sqrt().recip(),
             (Self::ToRadians, &[angle]) => angle.to_radians(),
             (Self::ToDegrees, &[angle]) => angle.to_degrees(),
             (Self::Sign, &[number]) => match number {
-                0.0 => 0.0,
+                number if !is_yes(number) => 0.0,
                 number if number < 0.0 => -1.0,
                 _ => 1.0,
             },
@@ -209,10 +219,10 @@ impl Function {
             (Self::Blend, &[from, to, part]) => (to - from) * part + from,
             (Self::BlendAround, &[from, to, part, low, high]) => blend_around(from, to, part, low, high),
             (Self::Choose, &[condition, yes, no]) => {
-                if condition == 0.0 {
-                    no
-                } else {
+                if is_yes(condition) {
                     yes
+                } else {
+                    no
                 }
             }
             // Reading an expression checks the number of arguments.
@@ -224,12 +234,13 @@ impl Function {
 /// Goes from one number to another on a circle from `low` to `high`, the shorter way.
 fn blend_around(from: f32, to: f32, part: f32, low: f32, high: f32) -> f32 {
     let distance = (from - to).abs();
-    if distance <= (high - low) - distance {
-        return (to - from) * part + from;
+    if distance > (high - low) - distance {
+        let (lower, upper, part) = if to < from { (to, from, 1.0 - part) } else { (from, to, part) };
+        let place = lower - ((lower - low) + (high - upper)) * part;
+        if place < low { high - (low - place) } else { place }
+    } else {
+        (to - from) * part + from
     }
-    let (lower, upper, part) = if to < from { (to, from, 1.0 - part) } else { (from, to, part) };
-    let place = lower - ((lower - low) + (high - upper)) * part;
-    if place < low { high - (low - place) } else { place }
 }
 
 /// Reads the text of an expression.
@@ -241,6 +252,12 @@ struct Parser<'a, F> {
     find: F,
     /// How many parentheses and operators are open. Texts with too many are refused, as each needs space on the stack.
     depth: usize,
+    /// For each open parenthesis, whether an operator waits for what is in it.
+    ///
+    /// The original keeps such a list, and puts something on it for a `rand01()` without an operator before it, but takes
+    /// nothing off. So parentheses that close later find the entry of another one, and if an operator still waits at the
+    /// end, the expression is refused, such as `1 + (rand01() * 2)`.
+    waits: Vec<bool>,
 }
 
 impl Expression {
@@ -248,9 +265,10 @@ impl Expression {
     ///
     /// There is none if the text makes no sense. Such expressions exist in the game's files, and have no value.
     pub fn parse(text: &str, find: impl Fn(&str) -> Option<Source>) -> Option<Self> {
-        let mut parser = Parser { text: text.as_bytes(), position: 0, steps: Vec::new(), find, depth: 0 };
-        parser.expression(0)?;
-        (parser.peek().is_none()).then(|| Self(parser.steps.into()))
+        let mut parser =
+            Parser { text: text.as_bytes(), position: 0, steps: Vec::new(), find, depth: 0, waits: Vec::new() };
+        parser.expression(0, false)?;
+        (parser.peek().is_none() && !parser.waits.contains(&true)).then(|| Self(parser.steps.into()))
     }
 
     /// Its value now.
@@ -290,18 +308,18 @@ impl<F: Fn(&str) -> Option<Source>> Parser<'_, F> {
     }
 
     /// Reads operands and the operators between them that bind closer than `least`.
-    fn expression(&mut self, least: u8) -> Option<()> {
+    fn expression(&mut self, least: u8, follows_operator: bool) -> Option<()> {
         const MOST: usize = 64;
         self.depth += 1;
         if self.depth > MOST {
             return None;
         }
-        self.operand()?;
+        self.operand(follows_operator)?;
         while let Some((operator, length)) = self.operator()?
             && operator.precedence() > least
         {
             self.position += length;
-            self.expression(operator.precedence())?;
+            self.expression(operator.precedence(), true)?;
             self.steps.push(Step::Binary(operator));
         }
         self.depth -= 1;
@@ -332,7 +350,18 @@ impl<F: Fn(&str) -> Option<Source>> Parser<'_, F> {
         }))
     }
 
-    fn operand(&mut self) -> Option<()> {
+    /// Reads what is in parentheses, or the arguments of a function.
+    fn parentheses(&mut self, count: usize, follows_operator: bool) -> Option<()> {
+        self.waits.push(follows_operator);
+        for argument in 0..count {
+            self.expect(if argument == 0 { b'(' } else { b',' })?;
+            self.expression(0, false)?;
+        }
+        self.waits.pop();
+        self.expect(b')')
+    }
+
+    fn operand(&mut self, follows_operator: bool) -> Option<()> {
         let mut signs = Vec::new();
         loop {
             signs.push(match self.peek()? {
@@ -343,23 +372,24 @@ impl<F: Fn(&str) -> Option<Source>> Parser<'_, F> {
             });
             self.position += 1;
         }
+        let follows_operator = follows_operator || !signs.is_empty();
         match self.peek()? {
-            b'(' => {
-                self.position += 1;
-                self.expression(0)?;
-                self.expect(b')')?;
-            }
+            b'(' => self.parentheses(1, follows_operator)?,
             b'0'..=b'9' | b'.' => self.number()?,
-            _ => self.name()?,
+            _ => self.name(follows_operator)?,
         }
         self.steps.extend(signs.into_iter().rev().map(Step::Unary));
         Some(())
     }
 
+    /// Reads a number, which ends before a second point. A point alone is 0.
     fn number(&mut self) -> Option<()> {
         let rest = &self.text[self.position..];
         let length = rest.iter().take_while(|byte| matches!(byte, b'0'..=b'9' | b'.')).count();
-        let number = str::from_utf8(&rest[..length]).ok()?.parse().ok()?;
+        let digits = str::from_utf8(&rest[..length]).ok()?;
+        let end = digits.match_indices('.').nth(1).map_or(length, |(second, _)| second);
+        // The original rounds twice.
+        let number = digits[..end].parse::<f64>().unwrap_or_default() as f32;
         self.position += length;
         // Something like `5m` is neither a number nor a name.
         let goes_on =
@@ -369,7 +399,7 @@ impl<F: Fn(&str) -> Option<Source>> Parser<'_, F> {
     }
 
     /// Reads a function with its arguments, or a name, which can have spaces inside.
-    fn name(&mut self) -> Option<()> {
+    fn name(&mut self, follows_operator: bool) -> Option<()> {
         let rest = &self.text[self.position..];
         let length = rest.iter().take_while(|&&byte| is_in_name(byte)).count();
         let name = str::from_utf8(&rest[..length]).ok()?.trim_end_matches(' ');
@@ -379,14 +409,15 @@ impl<F: Fn(&str) -> Option<Source>> Parser<'_, F> {
             return Some(());
         };
         if count > 0 {
-            for argument in 0..count {
-                self.expect(if argument == 0 { b'(' } else { b',' })?;
-                self.expression(0)?;
+            self.parentheses(count, follows_operator)?;
+        } else {
+            if !follows_operator {
+                self.waits.push(false);
             }
-            self.expect(b')')?;
-        } else if self.peek() == Some(b'(') {
-            self.position += 1;
-            self.expect(b')')?;
+            if self.peek() == Some(b'(') {
+                self.position += 1;
+                self.expect(b')')?;
+            }
         }
         self.steps.push(Step::Call(function));
         Some(())
@@ -431,6 +462,8 @@ mod tests {
             ("(2 == 2) && 3", 1.0),
             ("a name + 1", 4.0),
             (" (1) ", 1.0),
+            // Numbers end before their second point.
+            ("2.5.5 + .", 2.5),
         ] {
             assert_eq!(value(text), Some(expected), "{text}");
         }
@@ -450,11 +483,41 @@ mod tests {
             ("clerp(100, 140, 0.25, 0, 360)", 110.0),
             ("pow(2, 3)", 8.0),
             ("sqrtInverse(4)", 0.5),
+            ("ceil(2) + ceil(2.5) + floor(-2.5)", 3.0),
+            ("rand01() * 0 + 1", 1.0),
         ] {
             assert_eq!(value(text), Some(expected), "{text}");
         }
         assert!((0.0..1.0).contains(&value("rand01()").unwrap()));
         assert!((2.0..3.0).contains(&value("randRange(2, 3)").unwrap()));
+    }
+
+    /// 0 / 0 stands for what is no number.
+    #[test]
+    fn what_is_no_number_is_equal_to_everything_and_not_true() {
+        for (text, expected) in [
+            ("0 / 0 == 7", 1.0),
+            ("0 / 0 != 7", 0.0),
+            ("0 / 0 < 7", 0.0),
+            ("0 / 0 >= 7", 0.0),
+            ("!(0 / 0)", 1.0),
+            ("0 / 0 || 0", 0.0),
+            ("cond(0 / 0, 1, 2)", 2.0),
+            ("sign(0 / 0)", 0.0),
+            ("clerp(350, 10, 0.25, 0, 0 / 0)", 265.0),
+        ] {
+            assert_eq!(value(text), Some(expected), "{text}");
+        }
+    }
+
+    #[test]
+    fn dice_at_the_start_of_parentheses_confuse_the_original() {
+        for text in ["1 + (rand01() * 2)", "!(rand01())", "-sin(rand01())"] {
+            assert_eq!(value(text), None, "{text}");
+        }
+        for text in ["(rand01() * 2) + 1", "1 + (2 * rand01())", "sin(rand01())", "1 + (-rand01())"] {
+            assert!(value(text).is_some(), "{text}");
+        }
     }
 
     #[test]
