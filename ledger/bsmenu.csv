@@ -173,99 +173,99 @@ address,status,rust_path,note
 0x14204a3c0,generated,,
 0x14204a470,dropped,,nothing in the executable refers to it
 0x14204a4c0,dropped,,nothing in the executable refers to it
-0x14204a830,todo,,
-0x14204a890,todo,,
+0x14204a830,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204a890,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204a8f0,dropped,,nothing in the executable refers to it
-0x14204a950,todo,,
+0x14204a950,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204a9b0,dropped,,nothing in the executable refers to it
 0x14204aa10,dropped,,nothing in the executable refers to it
-0x14204aa70,todo,,
-0x14204aad0,todo,,
-0x14204ab30,todo,,
-0x14204ab90,todo,,
-0x14204abf0,todo,,
-0x14204ac50,todo,,
-0x14204acb0,todo,,
-0x14204ad10,todo,,
-0x14204ad70,todo,,
-0x14204add0,todo,,
-0x14204ae30,todo,,
-0x14204ae90,todo,,
-0x14204aef0,todo,,
-0x14204af50,todo,,
-0x14204afb0,todo,,
-0x14204b010,todo,,
+0x14204aa70,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204aad0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ab30,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ab90,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204abf0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ac50,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204acb0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ad10,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ad70,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204add0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ae30,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ae90,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204aef0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204af50,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204afb0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b010,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204b070,dropped,,nothing in the executable refers to it
-0x14204b0d0,todo,,
-0x14204b130,todo,,
-0x14204b190,todo,,
-0x14204b1f0,todo,,
-0x14204b250,todo,,
-0x14204b2b0,todo,,
+0x14204b0d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b130,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b190,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b1f0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b250,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b2b0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204b310,dropped,,nothing in the executable refers to it
-0x14204b370,todo,,
+0x14204b370,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204b3d0,dropped,,nothing in the executable refers to it
 0x14204b430,dropped,,nothing in the executable refers to it
-0x14204b490,todo,,
-0x14204b4f0,todo,,
-0x14204b550,todo,,
-0x14204b5b0,todo,,
+0x14204b490,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b4f0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b550,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b5b0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204b610,dropped,,nothing in the executable refers to it
-0x14204b670,todo,,
-0x14204b6d0,todo,,
+0x14204b670,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b6d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204b730,dropped,,nothing in the executable refers to it
-0x14204b790,todo,,
-0x14204b7f0,todo,,
-0x14204b850,todo,,
-0x14204b8b0,todo,,
+0x14204b790,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b7f0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b850,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b8b0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204b910,dropped,,nothing in the executable refers to it
-0x14204b970,todo,,
-0x14204b9d0,todo,,
+0x14204b970,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204b9d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204ba30,dropped,,nothing in the executable refers to it
-0x14204ba90,todo,,
-0x14204baf0,todo,,
-0x14204bb50,todo,,
-0x14204bbb0,todo,,
-0x14204bc10,todo,,
-0x14204bc70,todo,,
-0x14204bcd0,todo,,
-0x14204bd30,todo,,
-0x14204bd90,todo,,
-0x14204bdf0,todo,,
-0x14204be50,todo,,
-0x14204beb0,todo,,
+0x14204ba90,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204baf0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bb50,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bbb0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bc10,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bc70,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bcd0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bd30,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bd90,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204bdf0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204be50,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204beb0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204bf10,dropped,,nothing in the executable refers to it
 0x14204bf70,dropped,,nothing in the executable refers to it
-0x14204bfd0,todo,,
+0x14204bfd0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204c030,dropped,,nothing in the executable refers to it
 0x14204c090,dropped,,nothing in the executable refers to it
-0x14204c0f0,todo,,
-0x14204c150,todo,,
-0x14204c1b0,todo,,
-0x14204c210,todo,,
-0x14204c270,todo,,
-0x14204c2d0,todo,,
-0x14204c330,todo,,
+0x14204c0f0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c150,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c1b0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c210,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c270,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c2d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c330,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204c390,dropped,,nothing in the executable refers to it
-0x14204c3f0,todo,,
-0x14204c450,todo,,
-0x14204c4b0,todo,,
-0x14204c510,todo,,
-0x14204c570,todo,,
-0x14204c5d0,todo,,
+0x14204c3f0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c450,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c4b0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c510,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c570,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c5d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204c630,dropped,,nothing in the executable refers to it
 0x14204c690,dropped,,nothing in the executable refers to it
-0x14204c6f0,todo,,
-0x14204c750,todo,,
-0x14204c7b0,todo,,
-0x14204c810,todo,,
-0x14204c870,todo,,
-0x14204c8d0,todo,,
-0x14204c930,todo,,
-0x14204c990,todo,,
-0x14204c9f0,todo,,
-0x14204ca50,todo,,
-0x14204cab0,todo,,
+0x14204c6f0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c750,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c7b0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c810,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c870,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c8d0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c930,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c990,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204c9f0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204ca50,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
+0x14204cab0,ported,f4_ui::names::Named::text,crates/f4-oracle/tests/ui_names/main.rs::menus_have_the_same_names
 0x14204cb10,generated,,
 0x14204cb60,generated,,
 0x14204cb90,generated,,
@@ -666,7 +666,7 @@ address,status,rust_path,note
 0x142113d40,ported,f4_ui::cursor::Cursor::set_margins,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
 0x142113d70,ported,f4_ui::cursor::Cursor::keep_within,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
 0x142113e30,ported,f4_ui::cursor::Cursor::clear_margins,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
-0x142113e50,todo,,
+0x142113e50,ported,f4_ui::controls::moves_cursor,crates/f4-oracle/tests/ui_names/keys.rs::the_same_events_move_the_mouse
 0x142113ec0,ported,f4_ui::cursor::Cursor::follow_mouse,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
 0x142113f30,ported,f4_ui::cursor::Cursor::follow_stick,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
 0x142113fc0,ported,f4_ui::cursor::Cursor::show,crates/f4-oracle/tests/menu_stack.rs::the_mouse_goes_where_it_goes_in_the_game
