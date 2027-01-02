@@ -792,8 +792,8 @@ address,status,rust_path,note
 0x1407376d0,ported,f4_scene::effects::saved::SavedEffects::write,"untested: read in the C++; the game reads what we write, see the_game_reads_all_kinds_of_effects"
 0x140737790,ported,f4_scene::effects::saved::SavedEffects::read,crates/f4-oracle/tests/magic_looks/saves.rs::the_game_reads_all_kinds_of_effects
 0x140737840,ported,f4_scene::effects::falling::Showers::new,untested: takes back what a save has
-0x140737940,todo,,
-0x1407379b0,todo,,
+0x140737940,ported,f4_scene::effects::draw::fall::Fall::new,untested: it only hands on the wind to the function that is compared
+0x1407379b0,dropped,,what falls is drawn around the camera and is in no cell
 0x140737a80,dropped,,nothing in the executable refers to it
 0x140737b00,dropped,,nothing in the executable refers to it
 0x140737bd0,dropped,,nothing in the executable refers to it

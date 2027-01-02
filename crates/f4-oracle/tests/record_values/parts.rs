@@ -15,6 +15,7 @@ use crate::{
     conditions::{conditions, same_conditions},
     each_record, field,
     labels::{ATTACH_POINT, LABELS, make_labels, same_keywords, same_place, same_places},
+    linked::number_of,
     models::{same_destructible, same_model, same_swapped_model},
     raw, read, shown, text,
 };
@@ -87,6 +88,8 @@ fn same_modifications(ours: &Modifications, theirs: &GameForm) {
     });
     assert_eq!(ours_attached.collect::<Vec<_>>(), attachments);
     assert_eq!(ours.changes.len(), changes.len());
+    // In pairs, the original keeps the number of a form that does not exist.
+    let raw_form = |form: Option<f4_forms::Link<f4_forms::Any>>| form.map_or(0, |form| form.id.0);
     for (ours, (bits, what, step)) in ours.changes.iter().zip(changes) {
         let (kind, same_value) = match ours.value {
             template::Value::Int(range) => (0, range.map(|number| number as u32) == bits),
@@ -94,7 +97,7 @@ fn same_modifications(ours: &Modifications, theirs: &GameForm) {
             template::Value::Bool(flags) => (2, flags == bits.map(|flag| flag != 0)),
             template::Value::Form(form) => (4, raw(form) == u64::from(bits[0])),
             template::Value::Enum(choice) => (5, choice == bits[0]),
-            template::Value::Pair(form, number) => (6, [raw(form) as u32, number.to_bits()] == bits),
+            template::Value::Pair(form, number) => (6, [raw_form(form), number.to_bits()] == bits),
             template::Value::Other => (what >> 13, true),
         };
         assert!(same_value, "{ours:?} {bits:x?}");
@@ -121,7 +124,7 @@ pub fn same_sound_tags<T>(ours: &Form<T>, theirs: &GameForm, offset: usize) {
     // SAFETY: the signature is that of the original.
     let tags =
         unsafe { game().function::<unsafe extern "win64" fn(usize) -> u64>(SOUND_TAGS)(theirs.address + offset) };
-    assert_eq!(raw(ours.sound_tags), tags);
+    assert_eq!(raw(ours.sound_tags), number_of(tags));
 }
 
 /// Compares a part.
@@ -149,7 +152,7 @@ fn same_part(ours: &Form<Part>, theirs: &GameForm) {
         assert_eq!(flags, theirs.get::<u8>(0xc6));
 
         let find = |address| game().function::<unsafe extern "win64" fn(usize) -> usize>(address)(theirs.address);
-        assert_eq!(raw(data.loose_item), find(LOOSE_ITEM) as u64);
+        assert_eq!(raw(data.loose_item), number_of(find(LOOSE_ITEM) as u64));
         let associations = find(ASSOCIATIONS);
         if associations == 0 {
             assert!(data.needed_labels.is_empty());
@@ -211,7 +214,7 @@ fn same_recipe(ours: &Form<Recipe>, theirs: &GameForm) {
         assert_eq!([data.count, data.priority], theirs.get::<[u16; 2]>(0x70));
         same_places(&data.categories, 9, theirs, 0x78);
         let art = game().function::<unsafe extern "win64" fn(usize) -> u64>(ART)(theirs.address);
-        assert_eq!(raw(data.art), art);
+        assert_eq!(raw(data.art), number_of(art));
     }
 }
 

@@ -4,7 +4,7 @@ use f4_forms::projectile::Projectile as Record;
 use glam::Vec3;
 
 use super::{
-    Contact, Event, Kind, Moment, Projectile, State, Struck,
+    Contact, Drawn, Event, Kind, Moment, Projectile, State, Struck,
     contact::{MOST_PENETRATED, layer, trigger},
 };
 
@@ -48,9 +48,13 @@ impl Projectile {
                     }
                     self.distance = distance;
                     self.direction = way.normalize_or_zero();
+                    self.reach = distance;
                     if contact.is_inside {
                         contact.normal = -contact.normal;
                     }
+                } else {
+                    // Flames do not tell the sides of a surface apart.
+                    contact.is_inside = false;
                 }
                 let was_cast = contact.struck.key().is_some() && self.cast_at(&contact, moment.events);
                 if self.hit(&contact, was_cast, moment).is_some() {
@@ -71,6 +75,7 @@ impl Projectile {
         if hits == 0 && is_line && self.state.contains(State::WAS_IN_WATER) {
             end = way.length();
             self.direction = way.normalize_or_zero();
+            self.reach = 1.0;
             self.step = end;
         }
         if end != 0.0 {
@@ -110,33 +115,30 @@ impl Projectile {
 
     /// Puts a beam between the weapon and what it hit. One that stays on then looks anew for what is in its way.
     fn place_beam(&mut self, is_continuous: bool, moment: &Moment<'_>) {
-        let has_own_origin = self.state.contains(State::HAS_OWN_ORIGIN);
-        let hit = self.impacts.first().map(|impact| impact.contact.point);
         let Some(muzzle) = moment.surroundings.muzzle(self) else { return };
-        if !has_own_origin {
+        if !self.state.contains(State::HAS_OWN_ORIGIN) {
             self.position = muzzle.position;
-            if let Some(hit) = hit {
-                self.range = (hit - self.position).length();
+            if let Some(impact) = self.impacts.first() {
+                self.range = (impact.contact.point - self.position).length();
             }
         }
+        let rotation = self.rotation_of_beam([muzzle.heading, muzzle.pitch], moment);
+        let drawn = Drawn { rotation, position: self.position, length: self.range };
         if is_continuous {
             self.position = muzzle.position;
             self.heading = muzzle.heading;
             self.pitch = muzzle.pitch;
             self.range = self.design.range;
             self.distance = 0.0;
-            let way = self.line_ahead();
-            if let Kind::Beam(beam) = &mut self.kind {
+            self.note_stance(moment);
+        }
+        let way = self.line_ahead();
+        if let Kind::Beam(beam) = &mut self.kind {
+            beam.drawn = Some(drawn);
+            if is_continuous {
                 self.power = beam.first_power;
                 beam.asked = Some(way);
             }
-        } else if has_own_origin || !self.is_from_person {
-            self.heading = muzzle.heading;
-            self.set_pitch(muzzle.pitch);
-        } else if let Some(hit) = hit {
-            let way = hit - self.position;
-            self.heading = way.x.atan2(way.y);
-            self.set_pitch(-way.z.atan2(way.truncate().length()));
         }
     }
 
@@ -188,6 +190,11 @@ impl Projectile {
             moment.events.push(Event::Stretched(reach / self.range));
         }
     }
+}
+
+/// How far down a way points, in radians.
+pub(super) fn pitch_of(way: Vec3) -> f32 {
+    -way.z.atan2(way.truncate().length())
 }
 
 /// Places around the middle of a cone's end, the first one `turn` radians from the right.

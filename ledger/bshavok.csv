@@ -121,134 +121,134 @@ address,status,rust_path,note
 0x141d6c3c0,dropped,,nothing in the executable refers to it
 0x141d6c420,dropped,,nothing in the executable refers to it
 0x141d6c480,dropped,,nothing in the executable refers to it
-0x141d6c590,todo,,
-0x141d6c650,todo,,
+0x141d6c590,crate,,std
+0x141d6c650,crate,,std
 0x141d6c710,dropped,,nothing in the executable refers to it
-0x141d6c760,todo,,
-0x141d6c790,todo,,
-0x141d6c840,todo,,
-0x141d6ced0,todo,,
-0x141d6cf60,todo,,
-0x141d6cfd0,todo,,
-0x141d6d0c0,todo,,
-0x141d6d120,todo,,
-0x141d6d180,todo,,
-0x141d6d1b0,todo,,
-0x141d6d1e0,todo,,
-0x141d6d210,todo,,
-0x141d6d330,todo,,
-0x141d6d400,todo,,
-0x141d6d460,todo,,
-0x141d6d480,todo,,
-0x141d6d4f0,todo,,
-0x141d6d510,todo,,
-0x141d6d530,todo,,
-0x141d6d590,todo,,
-0x141d6d630,todo,,
-0x141d6d650,todo,,
-0x141d6d830,todo,,
-0x141d6d850,todo,,
-0x141d6d860,todo,,
-0x141d6d880,todo,,
-0x141d6d890,todo,,
-0x141d6d8b0,todo,,
-0x141d6d8d0,todo,,
-0x141d6d8f0,todo,,
-0x141d6d910,todo,,
-0x141d6d9a0,todo,,
-0x141d6db40,todo,,
-0x141d6dc20,todo,,
-0x141d6dfb0,todo,,
-0x141d6e000,todo,,
-0x141d6e130,todo,,
-0x141d6e1c0,todo,,
-0x141d6e3b0,todo,,
-0x141d6e6a0,todo,,
-0x141d6e6f0,todo,,
-0x141d6e780,todo,,
-0x141d6e840,todo,,
+0x141d6c760,dropped,,whoever works beside others has a list of commands of their own (physics/commands.rs)
+0x141d6c790,dropped,,whoever works beside others has a list of commands of their own (physics/commands.rs)
+0x141d6c840,ported,f4_world::physics::commands::Commands::run,crates/f4-oracle/tests/cell_physics/bodies.rs::commands_are_done_later_in_the_same_order
+0x141d6ced0,ported,f4_world::physics::commands::Commands::give,crates/f4-oracle/tests/cell_physics/bodies.rs::commands_are_done_later_in_the_same_order
+0x141d6cf60,ported,f4_world::physics::commands::Commands::give,crates/f4-oracle/tests/cell_physics/bodies.rs::commands_are_done_later_in_the_same_order
+0x141d6cfd0,ported,f4_world::physics::commands::Commands::give,crates/f4-oracle/tests/cell_physics/bodies.rs::commands_are_done_later_in_the_same_order
+0x141d6d0c0,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d120,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d180,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d1b0,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d1e0,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d210,ported,f4_world::physics::commands::Commands::lead,crates/f4-oracle/tests/cell_physics/bodies.rs::commands_are_done_later_in_the_same_order
+0x141d6d330,dropped,,"bodies are in the world as soon as they are added, so none has to wait for it"
+0x141d6d400,dropped,,notes on bodies are plain fields (physics/flight.rs)
+0x141d6d460,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d480,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d4f0,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d510,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d530,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
+0x141d6d590,ported,f4_world::physics::commands::Commands::give,crates/f4-oracle/tests/cell_physics/bodies.rs::commands_are_done_later_in_the_same_order
+0x141d6d630,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d650,ported,f4_world::physics::commands::Commands::run,"untested: no test gives a body another size later, only at once (notes/2-objects.md)"
+0x141d6d830,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d850,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d860,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d880,dropped,,"only passes on to the world of Havok, and bodies are there as soon as they are added"
+0x141d6d890,dropped,,the borrow checker does it: nobody can change a world that somebody reads
+0x141d6d8b0,dropped,,the borrow checker does it: nobody can change a world that somebody reads
+0x141d6d8d0,dropped,,the borrow checker does it: nobody can change a world that somebody reads
+0x141d6d8f0,dropped,,the borrow checker does it: nobody can change a world that somebody reads
+0x141d6d910,dropped,,"who woke and rests are lists, and nobody has to ask for them"
+0x141d6d9a0,dropped,,"bodies are in the world as soon as they are added, so none has to wait for it"
+0x141d6db40,dropped,,"bodies are in the world as soon as they are added, so none has to wait for it"
+0x141d6dc20,ported,f4_physics::engine::sleep::Engine::tie,crates/f4-physics/tests/joints.rs::a_joint_wakes_what_rests_if_the_other_body_is_awake
+0x141d6dfb0,ported,f4_physics::engine::joint::Engine::joined,crates/f4-physics/tests/joints.rs::bodies_know_with_whom_they_are_joined
+0x141d6e000,dropped,,"joints that go with their bodies are removed with the group of their system, and no list of who holds whom is kept (engine/joint.rs)"
+0x141d6e130,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x141d6e1c0,ported,f4_world::physics::CellPhysics::outside,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x141d6e3b0,generated,,
+0x141d6e6a0,ported,f4_physics::engine::Engine::recenter,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x141d6e6f0,ported,f4_physics::engine::Engine::center,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x141d6e780,ported,f4_physics::engine::Engine::recenter,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x141d6e840,ported,f4_physics::engine::Engine::gravity,crates/f4-oracle/tests/cell_physics/bodies.rs::the_same_is_told_of_what_wakes_and_rests
 0x141d6e910,todo,,
-0x141d6ea00,todo,,
-0x141d6ec00,todo,,
-0x141d6f7b0,todo,,
-0x141d6fcc0,todo,,
-0x141d6fe20,todo,,
-0x141d6fe50,todo,,
-0x141d70240,todo,,
+0x141d6ea00,ported,f4_world::physics::pace::Pace::begin_frame,crates/f4-oracle/tests/cell_physics/frames.rs::frames_have_the_same_steps_and_the_same_hear_of_them
+0x141d6ec00,ported,f4_world::physics::CellPhysics::update,crates/f4-oracle/tests/cell_physics/frames.rs::frames_have_the_same_steps_and_the_same_hear_of_them
+0x141d6f7b0,ported,f4_world::physics::pace::Pace::cloth,crates/f4-oracle/tests/cell_physics/frames.rs::cloth_has_the_same_steps_and_winds
+0x141d6fcc0,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x141d6fe20,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x141d6fe50,ported,f4_world::physics::winds::Winds::new,crates/f4-oracle/tests/cell_physics/frames.rs::cloth_has_the_same_steps_and_winds
+0x141d70240,generated,,
 0x141d705c0,dropped,,the global allocator of Rust takes its place
 0x141d70600,dropped,,the global allocator of Rust takes its place
-0x141d70640,todo,,
-0x141d70a50,todo,,
+0x141d70640,ported,f4_physics::world::World::ray,crates/f4-oracle/tests/cell_physics/picks.rs::rays_hit_the_same_body_as_in_the_game
+0x141d70a50,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d70b30,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
-0x141d70d60,todo,,
-0x141d70df0,todo,,
-0x141d70e90,todo,,
-0x141d70f30,todo,,
+0x141d70d60,ported,f4_world::physics::things::CellPhysics::leave,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d70df0,ported,f4_world::physics::things::CellPhysics::set_group,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d70e90,ported,f4_world::body::hold::Bodies::set_motion_below,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d70f30,ported,f4_world::body::change::Bodies::put,"untested: a whole thing at once, of which the game's function for one object is compared"
 0x141d70fb0,todo,,
 0x141d71050,todo,,
-0x141d710a0,todo,,
-0x141d710f0,todo,,
-0x141d71190,todo,,
-0x141d71220,todo,,
-0x141d712c0,todo,,
-0x141d71b20,todo,,
-0x141d71b90,todo,,
-0x141d71c50,todo,,
-0x141d71de0,todo,,
-0x141d71e00,todo,,
+0x141d710a0,ported,f4_world::physics::things::CellPhysics::leave,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d710f0,ported,f4_world::physics::things::CellPhysics::stir,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71190,ported,f4_world::physics::things::CellPhysics::is_awake,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71220,ported,f4_world::physics::things::CellPhysics::set_solid,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d712c0,ported,f4_world::physics::CellPhysics::outside,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x141d71b20,ported,f4_world::body::Bodies::bodies_below,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71b90,ported,f4_world::body::Bodies::bodies_below,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71c50,ported,f4_world::physics::things::CellPhysics::enter,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71de0,ported,f4_world::physics::things::CellPhysics::leave,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71e00,ported,f4_world::body::change::Bodies::put,"untested: a whole thing at once, of which the game's function for one object is compared"
 0x141d71e10,dropped,,does nothing
 0x141d71e20,todo,,
-0x141d71e40,todo,,
-0x141d71eb0,todo,,
-0x141d71ec0,todo,,
-0x141d71f10,todo,,
-0x141d71f40,todo,,
-0x141d71f90,todo,,
+0x141d71e40,ported,f4_world::physics::things::CellPhysics::leave,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71eb0,ported,f4_world::body::hold::Bodies::set_motion_below,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d71ec0,ported,f4_world::physics::things::CellPhysics::set_group,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71f10,ported,f4_world::physics::things::CellPhysics::is_awake,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71f40,ported,f4_world::physics::things::CellPhysics::stir,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d71f90,ported,f4_world::physics::things::CellPhysics::set_solid,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
 0x141d71ff0,todo,,
-0x141d72080,todo,,
-0x141d72090,todo,,
+0x141d72080,dropped,,a ray is never refused because others took long
+0x141d72090,ported,f4_world::physics::CellPhysics::update,crates/f4-oracle/tests/cell_physics/frames.rs::frames_have_the_same_steps_and_the_same_hear_of_them
 0x141d72190,dropped,,nothing in the executable refers to it
-0x141d722a0,todo,,
-0x141d72370,todo,,
-0x141d72440,todo,,
-0x141d72510,todo,,
-0x141d725e0,todo,,
-0x141d72680,todo,,
+0x141d722a0,dropped,,whoever wants to hear of steps is handed to CellPhysics::update in each frame
+0x141d72370,dropped,,whoever wants to hear of steps is handed to CellPhysics::update in each frame
+0x141d72440,dropped,,whoever wants to hear of steps is handed to CellPhysics::update in each frame
+0x141d72510,ported,f4_physics::engine::member::Engine::add_as,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
+0x141d725e0,ported,f4_physics::engine::member::Engine::remove_system,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d72680,ported,f4_physics::engine::member::Engine::add_as,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d72770,todo,,
-0x141d72860,todo,,
-0x141d728a0,todo,,
-0x141d729e0,todo,,
+0x141d72860,ported,f4_world::physics::winds::Winds::choose,crates/f4-world/src/physics/tests.rs::winds_blow_one_after_the_other_and_not_in_rooms
+0x141d728a0,ported,f4_world::physics::winds::Winds::follow,crates/f4-oracle/tests/cell_physics/frames.rs::cloth_has_the_same_steps_and_winds
+0x141d729e0,ported,f4_world::physics::winds::Winds::follow,crates/f4-oracle/tests/cell_physics/frames.rs::cloth_has_the_same_steps_and_winds
 0x141d72a30,ported,f4_physics::engine::solver::Pace::new,"untested: it needs a world of the game's own, and the numbers were checked by hand"
-0x141d72b30,todo,,
-0x141d72be0,todo,,
-0x141d72c70,todo,,
-0x141d72d10,todo,,
-0x141d72d40,todo,,
-0x141d72e40,todo,,
-0x141d72e60,todo,,
-0x141d72f60,todo,,
-0x141d72f80,todo,,
-0x141d72fb0,todo,,
-0x141d72fd0,todo,,
-0x141d72ff0,todo,,
-0x141d73040,todo,,
-0x141d73090,todo,,
+0x141d72b30,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x141d72be0,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72c70,ported,f4_physics::world::World::ray,crates/f4-oracle/tests/cell_physics/picks.rs::rays_hit_the_same_body_as_in_the_game
+0x141d72d10,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72d40,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72e40,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72e60,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72f60,dropped,,World::ray_all gives the nearest first
+0x141d72f80,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72fb0,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72fd0,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d72ff0,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d73040,dropped,,"a hit is plain data (query.rs), and there is none without a body"
+0x141d73090,dropped,,Engine::triggers and the description of a body say it
 0x141d73120,dropped,,only functions that nothing reaches refer to it
-0x141d73190,todo,,
-0x141d731c0,todo,,
-0x141d731f0,todo,,
-0x141d73220,todo,,
-0x141d73240,todo,,
+0x141d73190,dropped,,lists grow by themselves
+0x141d731c0,dropped,,lists grow by themselves
+0x141d731f0,dropped,,lists grow by themselves
+0x141d73220,ported,f4_physics::engine::joint::Engine::remember_joints,crates/f4-oracle/tests/joints/long.rs::joints_break_as_in_the_game
+0x141d73240,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
 0x141d73250,dropped,,nothing in the executable refers to it
-0x141d732b0,todo,,
+0x141d732b0,ported,f4_scene::cloth::Worn::frame,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
 0x141d73940,dropped,,nothing in the executable refers to it
 0x141d739d0,dropped,,nothing in the executable refers to it
 0x141d73bc0,ported,f4_world::body::Bodies::enter,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d73f30,dropped,,nothing in the executable refers to it
 0x141d73f90,dropped,,only functions that nothing reaches refer to it
 0x141d74010,dropped,,only functions that nothing reaches refer to it
-0x141d740b0,todo,,
-0x141d741b0,todo,,
+0x141d740b0,ported,f4_world::physics::commands::Commands::run,"untested: no test gives a body another size later, only at once (notes/2-objects.md)"
+0x141d741b0,ported,f4_world::physics::commands::Commands::give,crates/f4-oracle/tests/cell_physics/bodies.rs::commands_are_done_later_in_the_same_order
 0x141d746e0,dropped,,nothing in the executable refers to it
 0x141d74700,dropped,,only functions that nothing reaches refer to it
 0x141d74730,dropped,,nothing in the executable refers to it
@@ -260,23 +260,23 @@ address,status,rust_path,note
 0x141d74ae0,dropped,,nothing in the executable refers to it
 0x141d74b00,dropped,,nothing in the executable refers to it
 0x141d74b20,dropped,,nothing in the executable refers to it
-0x141d74bc0,todo,,
+0x141d74bc0,crate,,std
 0x141d74cd0,dropped,,only functions that nothing reaches refer to it
 0x141d74da0,dropped,,nothing in the executable refers to it
 0x141d74e40,dropped,,only functions that nothing reaches refer to it
 0x141d74f00,dropped,,only functions that nothing reaches refer to it
 0x141d74fc0,dropped,,only functions that nothing reaches refer to it
-0x141d75080,todo,,
+0x141d75080,crate,,std
 0x141d751d0,dropped,,nothing in the executable refers to it
-0x141d75270,todo,,
+0x141d75270,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
 0x141d75410,merged,,0x141d75270
 0x141d755b0,merged,,0x141d75270
 0x141d75750,merged,,0x141d75270
-0x141d758f0,todo,,
-0x141d75ac0,todo,,
+0x141d758f0,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x141d75ac0,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
 0x141d75c90,merged,,0x141d75270
-0x141d75e30,todo,,
-0x141d75f20,todo,,
+0x141d75e30,ported,f4_world::physics::things::CellPhysics::leave,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
+0x141d75f20,ported,f4_world::physics::things::CellPhysics::leave,crates/f4-world/src/physics/tests.rs::a_thing_comes_wakes_and_goes_as_a_whole
 0x141d76020,dropped,,nothing in the executable refers to it
 0x141d76060,dropped,,nothing in the executable refers to it
 0x141d76110,merged,,0x140632e80
@@ -319,12 +319,12 @@ address,status,rust_path,note
 0x141d76f80,dropped,,nothing in the executable refers to it
 0x141d76fc0,dropped,,nothing in the executable refers to it
 0x141d77000,dropped,,nothing in the executable refers to it
-0x141d77070,todo,,
-0x141d771a0,todo,,
+0x141d77070,dropped,,the global allocator of Rust takes its place
+0x141d771a0,crate,,std
 0x141d77310,dropped,,nothing in the executable refers to it
-0x141d773b0,todo,,
-0x141d77420,todo,,
-0x141d77490,todo,,
+0x141d773b0,generated,,
+0x141d77420,generated,,
+0x141d77490,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
 0x141d77630,dropped,,nothing in the executable refers to it
 0x141d77780,dropped,,nothing in the executable refers to it
 0x141d77900,dropped,,nothing in the executable refers to it
@@ -358,9 +358,9 @@ address,status,rust_path,note
 0x141d78640,dropped,,nothing in the executable refers to it
 0x141d786a0,dropped,,nothing in the executable refers to it
 0x141d78710,dropped,,nothing in the executable refers to it
-0x141d787c0,todo,,
+0x141d787c0,generated,,
 0x141d78870,generated,,
-0x141d78900,todo,,
+0x141d78900,generated,,
 0x141d78a00,dropped,,nothing in the executable refers to it
 0x141d78a90,dropped,,nothing in the executable refers to it
 0x141d78b60,dropped,,nothing in the executable refers to it
@@ -429,16 +429,16 @@ address,status,rust_path,note
 0x141d79ff0,dropped,,only functions that nothing reaches refer to it
 0x141d7a050,generated,,
 0x141d7a0b0,generated,,
-0x141d7a110,todo,,
+0x141d7a110,generated,,
 0x141d7a180,generated,,
-0x141d7a230,todo,,
+0x141d7a230,generated,,
 0x141d7a280,dropped,,only functions that nothing reaches refer to it
 0x141d7a2e0,dropped,,nothing in the executable refers to it
 0x141d7a360,dropped,,nothing in the executable refers to it
 0x141d7a3c0,dropped,,nothing in the executable refers to it
-0x141d7a440,todo,,
+0x141d7a440,crate,,std
 0x141d7a4e0,dropped,,nothing in the executable refers to it
-0x141d7a570,todo,,
+0x141d7a570,crate,,std
 0x141d7a650,dropped,,nothing in the executable refers to it
 0x141d7a690,dropped,,nothing in the executable refers to it
 0x141d7a6d0,dropped,,nothing in the executable refers to it
@@ -467,7 +467,7 @@ address,status,rust_path,note
 0x141d7ae90,dropped,,nothing in the executable refers to it
 0x141d7aed0,dropped,,only functions that nothing reaches refer to it
 0x141d7afa0,dropped,,only functions that nothing reaches refer to it
-0x141d7aff0,todo,,
+0x141d7aff0,crate,,std
 0x141d7b0d0,dropped,,only functions that nothing reaches refer to it
 0x141d7b1f0,dropped,,only functions that nothing reaches refer to it
 0x141d7b230,dropped,,nothing in the executable refers to it
@@ -482,7 +482,7 @@ address,status,rust_path,note
 0x141d7b760,generated,,
 0x141d7b7b0,dropped,,nothing in the executable refers to it
 0x141d7b7e0,dropped,,nothing in the executable refers to it
-0x141d7b800,todo,,
+0x141d7b800,generated,,
 0x141d7b810,dropped,,nothing in the executable refers to it
 0x141d7b820,dropped,,nothing in the executable refers to it
 0x141d7b830,dropped,,nothing in the executable refers to it
@@ -507,13 +507,13 @@ address,status,rust_path,note
 0x141d7bd70,dropped,,does nothing
 0x141d7bd80,dropped,,does nothing
 0x141d7bd90,dropped,,does nothing
-0x141d7bda0,todo,,
-0x141d7be20,todo,,
-0x141d7c210,todo,,
+0x141d7bda0,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x141d7be20,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x141d7c210,crate,,std
 0x141d7c320,dropped,,nothing in the executable refers to it
 0x141d7c380,merged,,0x140067340
 0x141d7c520,dropped,,nothing that the game calls leads to it
-0x141d7c620,todo,,
+0x141d7c620,crate,,std
 0x141d7c710,dropped,,nothing in the executable refers to it
 0x141d7c7d0,generated,,
 0x141d7c960,dropped,,nothing in the executable refers to it
@@ -523,29 +523,29 @@ address,status,rust_path,note
 0x141d7cae0,dropped,,nothing in the executable refers to it
 0x141d7cb40,dropped,,only functions that nothing reaches refer to it
 0x141d7cc00,dropped,,nothing in the executable refers to it
-0x141d7cda0,todo,,
-0x141d7cfa0,todo,,
-0x141d7d160,todo,,
+0x141d7cda0,dropped,,the global allocator of Rust takes its place
+0x141d7cfa0,dropped,,the global allocator of Rust takes its place
+0x141d7d160,dropped,,"calls of listeners, which are lists or arguments here"
 0x141d7d170,merged,,0x141d7d160
 0x141d7d180,merged,,0x141d7d160
 0x141d7d190,merged,,0x1414d29a0
 0x141d7d1b0,merged,,0x1414d2990
 0x141d7d1c0,merged,,0x1414d29a0
 0x141d7d1e0,merged,,0x1414d29a0
-0x141d7d200,todo,,
+0x141d7d200,dropped,,"calls of listeners, which are lists or arguments here"
 0x141d7d270,dropped,,only functions that nothing reaches refer to it
 0x141d7d310,dropped,,nothing in the executable refers to it
 0x141d7d370,dropped,,nothing in the executable refers to it
-0x141d7d600,todo,,
-0x141d7d7f0,todo,,
-0x141d7d800,todo,,
+0x141d7d600,dropped,,the global allocator of Rust takes its place
+0x141d7d7f0,dropped,,the global allocator of Rust takes its place
+0x141d7d800,dropped,,the global allocator of Rust takes its place
 0x141d7d850,dropped,,nothing in the executable refers to it
 0x141d7d860,dropped,,nothing in the executable refers to it
 0x141d7d870,dropped,,nothing in the executable refers to it
-0x141d7d880,todo,,
-0x141d7d890,todo,,
+0x141d7d880,dropped,,the global allocator of Rust takes its place
+0x141d7d890,dropped,,the global allocator of Rust takes its place
 0x141d7d900,dropped,,nothing in the executable refers to it
-0x141d7da20,todo,,
+0x141d7da20,crate,,std
 0x141d7daf0,merged,,0x140633140
 0x141d7db10,merged,,0x140633140
 0x141d7db30,merged,,0x140633140
@@ -557,9 +557,9 @@ address,status,rust_path,note
 0x141d7dbf0,todo,,
 0x141d7dc00,todo,,
 0x141d7dc10,dropped,,only functions that nothing reaches refer to it
-0x141d7dcb0,todo,,
+0x141d7dcb0,crate,,std
 0x141d7dda0,dropped,,nothing in the executable refers to it
-0x141d7de00,todo,,
+0x141d7de00,crate,,std
 0x141d7df20,dropped,,nothing in the executable refers to it
 0x141d7df90,dropped,,nothing in the executable refers to it
 0x141d7e000,dropped,,nothing in the executable refers to it
@@ -629,13 +629,13 @@ address,status,rust_path,note
 0x141d80e10,ported,f4_world::body::hold::Bodies::motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d80eb0,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x141d80f50,ported,f4_world::body::engine::Engine::is_there,crates/f4-world/src/body/tests.rs::a_part_that_comes_off_keeps_its_own_joints
-0x141d80ff0,todo,,
+0x141d80ff0,dropped,,"bodies are in the world as soon as they are added, so none has to wait for it"
 0x141d810a0,ported,f4_world::body::Bodies::body,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d810c0,ported,f4_physics::engine::change::Engine::state,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x141d81150,ported,f4_world::body::change::Bodies::jump,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d81170,ported,f4_world::body::follow::Bodies::update_part,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d815a0,dropped,,only functions that nothing reaches refer to it
-0x141d817b0,todo,,
+0x141d817b0,ported,f4_world::physics::flight::CellPhysics::calm,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
 0x141d81840,ported,f4_world::body::Bodies::leave,crates/f4-world/src/body/tests.rs::nothing_collides_any_more_without_bodies
 0x141d81880,ported,f4_world::body::hold::Bodies::set_motion,crates/f4-oracle/tests/scene_bodies/commands.rs::objects_and_bodies_follow_each_other_as_in_the_game
 0x141d81890,todo,,
@@ -1025,8 +1025,8 @@ address,status,rust_path,note
 0x141d95f20,todo,,
 0x141d95fb0,dropped,,nothing in the executable refers to it
 0x141d95ff0,todo,,
-0x141d96060,todo,,
-0x141d96070,todo,,
+0x141d96060,dropped,,rules are called by name (engine/rules.rs)
+0x141d96070,ported,f4_physics::engine::rules::gentle::Engine::gentleness,crates/f4-oracle/tests/cell_physics/rules.rs::what_is_carried_leaves_heavy_things_alone_as_in_the_game
 0x141d96170,todo,,
 0x141d966a0,todo,,
 0x141d96830,todo,,
@@ -1053,7 +1053,7 @@ address,status,rust_path,note
 0x141d99010,todo,,
 0x141d99080,todo,,
 0x141d990f0,todo,,
-0x141d99310,todo,,
+0x141d99310,ported,f4_ai::movement::body::fall::distance,crates/f4-oracle/tests/body_speeds/falls.rs::falls_cost_the_same
 0x141d99390,todo,,
 0x141d993a0,todo,,
 0x141d993f0,todo,,
@@ -1182,7 +1182,7 @@ address,status,rust_path,note
 0x141da2c30,generated,,
 0x141da2c90,generated,,
 0x141da2cf0,generated,,
-0x141da2d40,todo,,
+0x141da2d40,generated,,
 0x141da2d90,dropped,,only functions that nothing reaches refer to it
 0x141da2df0,todo,,
 0x141da2e80,dropped,,nothing in the executable refers to it
@@ -1504,11 +1504,11 @@ address,status,rust_path,note
 0x141db4fe0,merged,,0x1414d4520
 0x141db5000,dropped,,nothing in the executable refers to it
 0x141db5050,dropped,,nothing in the executable refers to it
-0x141db5070,todo,,
-0x141db5110,todo,,
-0x141db51e0,todo,,
+0x141db5070,ported,f4_world::physics::CellPhysics::outside,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x141db5110,ported,f4_world::physics::center::Roaming::follow,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
+0x141db51e0,ported,f4_world::physics::center::Roaming::follow,crates/f4-oracle/tests/cell_physics/bodies.rs::the_middle_follows_as_in_the_game
 0x141db52c0,generated,,
-0x141db5320,todo,,
+0x141db5320,generated,,
 0x141db5330,dropped,,nothing in the executable refers to it
 0x141db5350,dropped,,nothing in the executable refers to it
 0x141db5380,todo,,
@@ -1754,16 +1754,16 @@ address,status,rust_path,note
 0x141dc1cc0,dropped,,nothing in the executable refers to it
 0x141dc1d50,dropped,,nothing in the executable refers to it
 0x141dc1e00,dropped,,nothing in the executable refers to it
-0x141dc1f50,todo,,
-0x141dc2020,todo,,
-0x141dc2040,todo,,
-0x141dc2060,todo,,
-0x141dc2080,todo,,
-0x141dc20e0,todo,,
-0x141dc20f0,todo,,
-0x141dc2100,todo,,
+0x141dc1f50,ported,f4_physics::engine::carry::Spring::new,crates/f4-oracle/tests/cell_physics/carried.rs::springs_pull_as_in_the_game
+0x141dc2020,ported,f4_physics::engine::carry::Spring::pull,crates/f4-oracle/tests/cell_physics/carried.rs::springs_pull_as_in_the_game
+0x141dc2040,ported,f4_physics::engine::carry::Spring::pull_between,crates/f4-oracle/tests/cell_physics/carried.rs::carried_things_end_where_they_do_in_the_game
+0x141dc2060,dropped,,plain fields of Spring
+0x141dc2080,ported,f4_physics::engine::carry::Spring::face,crates/f4-oracle/tests/cell_physics/carried.rs::springs_pull_as_in_the_game
+0x141dc20e0,dropped,,plain fields of Spring
+0x141dc20f0,dropped,,plain fields of Spring
+0x141dc2100,ported,f4_physics::engine::carry::Spring::pull,crates/f4-oracle/tests/cell_physics/carried.rs::springs_pull_as_in_the_game
 0x141dc2640,dropped,,nothing in the executable refers to it
-0x141dc2690,todo,,
+0x141dc2690,generated,,
 0x141dc27e0,ported,f4_physics::engine::walker::shape::Gait::default,untested: all but the highest speed are those of the constructor of hknpCharacterProxyCinfo
 0x141dc2860,generated,,
 0x141dc2890,dropped,,"it only reads or writes a field, which is public in Rust (engine/walker/shape.rs, engine/walker/body.rs)"
@@ -2235,9 +2235,9 @@ address,status,rust_path,note
 0x141dd7130,dropped,,nothing in the executable refers to it
 0x141dd7160,dropped,,nothing in the executable refers to it
 0x141dd7180,todo,,
-0x141dd71f0,todo,,
-0x141dd75f0,todo,,
-0x141dd7600,todo,,
+0x141dd71f0,ported,f4_physics::engine::contact::pair::is_behind,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
+0x141dd75f0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x141dd7600,ported,f4_physics::engine::contact::pair::Engine::update_group,crates/f4-oracle/tests/contacts/steps.rs::solid_bodies_touch_meshes_at_the_same_points
 0x141dd76e0,ported,f4_scene::collision::shape::Surfaces::listed,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141e14a70,todo,,
 0x141e14a80,todo,,
@@ -2441,12 +2441,12 @@ address,status,rust_path,note
 0x142af7390,generated,,
 0x142af73b0,generated,,
 0x142af73d0,generated,,
-0x142af73f0,todo,,
-0x142af7420,todo,,
+0x142af73f0,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x142af7420,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
 0x142af7450,generated,,
 0x142af7480,generated,f4_core::settings::Settings,
 0x142af74e0,generated,,
-0x142af7500,todo,,
+0x142af7500,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
 0x142af7510,generated,,
 0x142af7540,generated,,
 0x142af7570,generated,,
@@ -2458,7 +2458,7 @@ address,status,rust_path,note
 0x142af7720,generated,f4_core::settings::Settings,
 0x142af7790,generated,f4_core::settings::Settings,
 0x142af7800,generated,f4_core::settings::Settings,
-0x142af7870,todo,,
+0x142af7870,generated,,
 0x142af7880,generated,f4_core::settings::Settings,
 0x142af78e0,generated,,
 0x142af7910,generated,,
@@ -2542,7 +2542,7 @@ address,status,rust_path,note
 0x142af8c40,generated,,
 0x142af8c60,generated,,
 0x142af8c90,generated,,
-0x142af8ca0,todo,,
+0x142af8ca0,generated,,
 0x142af8cb0,generated,,
 0x142af8cc0,generated,f4_core::settings::Settings,
 0x142af8d20,generated,f4_core::settings::Settings,
@@ -2599,12 +2599,12 @@ address,status,rust_path,note
 0x142bff9c0,generated,,
 0x142bff9d0,generated,,
 0x142bff9e0,generated,,
-0x142bff9f0,todo,,
-0x142bffa00,todo,,
+0x142bff9f0,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
+0x142bffa00,generated,,
 0x142bffac0,generated,f4_core::settings::Settings,
 0x142bffb00,generated,,
 0x142bffb60,generated,,
-0x142bffbd0,todo,,
+0x142bffbd0,dropped,,the steps of physics run on one thread; lists of jobs become scoped tasks (HANDOFF.md)
 0x142bffcb0,generated,f4_core::settings::Settings,
 0x142bffcf0,generated,f4_core::settings::Settings,
 0x142bffd30,generated,f4_core::settings::Settings,

@@ -93,10 +93,10 @@ impl<T> Default for Table<T> {
 impl<T> Table<T> {
     /// The form with this number.
     pub fn get(&self, id: FormId) -> Option<&Form<T>> {
-        self.places.get(&id).map(|&place| &self.forms[place])
+        self.places.get(&id).and_then(|&place| self.forms.get(place))
     }
 
-    fn get_mut(&mut self, id: FormId) -> Option<&mut Form<T>> {
+    pub(crate) fn get_mut(&mut self, id: FormId) -> Option<&mut Form<T>> {
         self.places.get(&id).map(|&place| &mut self.forms[place])
     }
 
@@ -113,6 +113,11 @@ impl<T> Table<T> {
     /// Whether there are no forms.
     pub fn is_empty(&self) -> bool {
         self.forms.is_empty()
+    }
+
+    /// Changes each form.
+    pub(crate) fn change(&mut self, change: impl FnMut(&mut Form<T>)) {
+        self.forms.iter_mut().for_each(change);
     }
 
     /// Adds a form. If there is one with its number, it takes the other's place.
@@ -172,6 +177,9 @@ macro_rules! forms {
             $($(#[$doc])* pub $table: Table<$type>,)*
             /// The settings that plugins change.
             pub settings: GameSettings,
+            /// The locations of squares of land in worlds, by their places as x and y. If records say something else
+            /// about one, the last record counts, whichever location it is about.
+            pub squares: HashMap<(Link<World>, [i16; 2]), Link<WorldLocation>>,
             /// What the game ignores in the plugins.
             pub problems: Vec<Problem>,
             types: HashMap<FormId, Tag>,
@@ -184,6 +192,7 @@ macro_rules! forms {
                 let mut forms = Self {
                     $($table: Table::default(),)*
                     settings: GameSettings::default(),
+                    squares: HashMap::new(),
                     problems: Vec::new(),
                     types: HashMap::new(),
                     names: HashMap::new(),
@@ -201,6 +210,19 @@ macro_rules! forms {
             /// Whether there is a table for this type of record.
             pub fn has_type(tag: Tag) -> bool {
                 tag == setting::TAG $(|| tag == <$type>::TAG)*
+            }
+
+            /// Lets all forms look for those that they link to. The game does that once, when it has read all plugins.
+            pub fn finish(&mut self) {
+                $(
+                    // Forms of other types are asked meanwhile.
+                    let mut changed = std::mem::take(&mut self.$table.forms);
+                    for form in &mut changed {
+                        form.link(self);
+                    }
+                    self.$table.forms = changed;
+                )*
+                self.link_own_types();
             }
 
             fn read_record(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<()> {
@@ -511,6 +533,12 @@ impl Forms {
                         self.place_answer(id, old_topic, topic);
                     }
                 }
+                Item::Record(record) if record.tag == WorldLocation::TAG => {
+                    let id = origin.plugin.form_id(record.id);
+                    let known = self.locations.get(id).map_or(0, |old| old.data.cells.len());
+                    self.read_record(&record, origin)?;
+                    self.place_location(id, known);
+                }
                 Item::Record(record) => {
                     self.read_record(&record, origin)?;
                     if let Owner::World(world) = owner
@@ -547,6 +575,21 @@ impl Forms {
         }
         if let Some(topic) = self.topics.get_mut(topic) {
             topic.data.place(Link::new(id), place);
+        }
+    }
+
+    /// Gives a location that was just read the squares of land that its record says, which are behind the `known` ones.
+    fn place_location(&mut self, id: FormId, known: usize) {
+        let Some(location) = self.locations.get(id) else { return };
+        for change in location.data.cells.iter().skip(known) {
+            let Some(world) = change.world.map(|world| Link::new(world.id)) else { continue };
+            for &square in &change.cells {
+                if change.do_belong {
+                    self.squares.insert((world, square), Link::new(id));
+                } else {
+                    self.squares.remove(&(world, square));
+                }
+            }
         }
     }
 
@@ -717,6 +760,31 @@ mod tests {
             items.iter().map(|form| form.map(|form| form.id.0)).collect::<Vec<_>>(),
             [Some(0x801), Some(0x14), None]
         );
+    }
+
+    #[test]
+    fn squares_of_land_belong_to_the_last_location_that_says_so() {
+        const WORLD: u32 = 0x900;
+        /// Two squares in the east, as north and east.
+        const SQUARES: [u32; 2] = [1 << 16, 1 << 16 | 1];
+        let change = |tag, id, flags, squares: &[u32]| {
+            let numbers: Vec<_> = [WORLD].iter().chain(squares).flat_map(|number| number.to_le_bytes()).collect();
+            record("LCTN", id, flags, &[(tag, &numbers)])
+        };
+        let squares = |second: &[Vec<u8>]| {
+            let first = [change("LCEC", 0x801, 0, &SQUARES), change("LCEC", 0x802, 0, &[])];
+            let forms = load(&first, second);
+            SQUARES.map(|square| {
+                let square = [(square >> 16) as i16, square as i16];
+                forms.squares.get(&(Link::new(FormId(WORLD)), square)).map(|location| location.id.0)
+            })
+        };
+        assert_eq!(squares(&[]), [Some(0x801); 2]);
+        // A new location takes both, and then the older one says that one of them is its own no more.
+        let taken = change("ACEC", 0x0100_0803, 0, &SQUARES);
+        let given_back = change("RCEC", 0x801, PARTIAL, &SQUARES[..1]);
+        assert_eq!(squares(&[taken.clone(), given_back.clone()]), [None, Some(0x0100_0803)]);
+        assert_eq!(squares(&[given_back, taken]), [Some(0x0100_0803); 2]);
     }
 
     #[test]

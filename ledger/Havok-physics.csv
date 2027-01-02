@@ -132,8 +132,8 @@ address,status,rust_path,note
 0x1414b98c0,dropped,,nothing in the executable refers to it
 0x1414b9980,dropped,,nothing in the executable refers to it
 0x1414b9a60,dropped,,nothing in the executable refers to it
-0x1414b9c20,todo,,
-0x1414b9c70,todo,,
+0x1414b9c20,dropped,,a belt is plain data (engine/rules.rs)
+0x1414b9c70,ported,f4_physics::engine::rules::Belt::drag,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x1414b9e50,dropped,,nothing in the executable refers to it
 0x1414b9ea0,dropped,,nothing in the executable refers to it
 0x1414b9f20,generated,,
@@ -160,10 +160,10 @@ address,status,rust_path,note
 0x1414bfd30,ported,f4_physics::engine::member::Engine::add_motion,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414bfea0,ported,f4_physics::engine::member::Engine::let_go,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414bff50,ported,f4_physics::engine::member::Engine::weigh_motion,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
-0x1414c0390,todo,,
-0x1414c0520,todo,,
-0x1414c0640,todo,,
-0x1414c06f0,todo,,
+0x1414c0390,ported,f4_physics::engine::member::Engine::add_as,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
+0x1414c0520,dropped,,"joints that go with their bodies are removed with the group of their system, and no list of who holds whom is kept (engine/joint.rs)"
+0x1414c0640,ported,f4_physics::engine::joint::Engine::hold_joints,crates/f4-physics/tests/joints.rs::a_joint_that_is_off_holds_nothing
+0x1414c06f0,ported,f4_physics::engine::joint::Engine::hold_joints,crates/f4-physics/tests/joints.rs::a_joint_that_is_off_holds_nothing
 0x1414c07b0,dropped,,nothing in the executable refers to it
 0x1414c08d0,ported,f4_physics::engine::member::Engine::mark,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c0960,todo,,
@@ -208,7 +208,7 @@ address,status,rust_path,note
 0x1414c3270,todo,,
 0x1414c35b0,todo,,
 0x1414c3620,ported,f4_physics::distance::meeting,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
-0x1414c41f0,todo,,
+0x1414c41f0,ported,f4_physics::engine::sleep::Engine::tie,crates/f4-physics/tests/joints.rs::a_joint_wakes_what_rests_if_the_other_body_is_awake
 0x1414c4430,ported,f4_physics::engine::member::Engine::still_if_alone,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414c44a0,todo,,
 0x1414c4a80,todo,,
@@ -533,14 +533,14 @@ address,status,rust_path,note
 0x1414d40f0,todo,,
 0x1414d4100,todo,,
 0x1414d4110,todo,,
-0x1414d4120,todo,,
-0x1414d4130,todo,,
+0x1414d4120,dropped,,it tells which functions the game has to call
+0x1414d4130,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1414d4140,todo,,
-0x1414d4150,todo,,
-0x1414d4160,todo,,
-0x1414d4170,todo,,
-0x1414d4180,todo,,
-0x1414d4190,todo,,
+0x1414d4150,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4160,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4170,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4180,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1414d4190,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1414d41a0,dropped,,nothing in the executable refers to it
 0x1414d4200,dropped,,nothing in the executable refers to it
 0x1414d42b0,dropped,,"messages, timers and checks for developers"
@@ -738,7 +738,7 @@ address,status,rust_path,note
 0x1414deb80,ported,f4_physics::engine::member::Engine::show,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414dee10,ported,f4_physics::engine::member::Engine::hide,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x1414def60,dropped,,only functions that nothing reaches refer to it
-0x1414df0e0,todo,,
+0x1414df0e0,ported,f4_physics::engine::member::Engine::add_as,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
 0x1414df400,dropped,,only functions that nothing reaches refer to it
 0x1414df520,dropped,,only functions that nothing reaches refer to it
 0x1414df610,dropped,,only functions that nothing reaches refer to it
@@ -2369,7 +2369,7 @@ address,status,rust_path,note
 0x141658580,todo,,
 0x1416586a0,todo,,
 0x1416586b0,todo,,
-0x1416588c0,todo,,
+0x1416588c0,ported,f4_physics::engine::contact::capsules::near,crates/f4-oracle/tests/solver/steps.rs::capsules_push_each_other_as_in_the_game
 0x141658a90,ported,f4_physics::mass::Mass::of,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
 0x141658b00,todo,,
 0x141658f90,todo,,
@@ -2703,14 +2703,14 @@ address,status,rust_path,note
 0x1416a49a0,dropped,,nothing in the executable refers to it
 0x1416a4a40,dropped,,nothing in the executable refers to it
 0x1416a4ad0,dropped,,nothing in the executable refers to it
-0x1416a4b90,todo,,
-0x1416a4bc0,todo,,
-0x1416a4cc0,todo,,
-0x1416a4d30,todo,,
+0x1416a4b90,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4bc0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4cc0,dropped,,crate std
+0x1416a4d30,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1416a4df0,dropped,,nothing in the executable refers to it
-0x1416a4ea0,todo,,
-0x1416a4ec0,todo,,
-0x1416a4ee0,todo,,
+0x1416a4ea0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4ec0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x1416a4ee0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x1416a5010,dropped,,only functions that nothing reaches refer to it
 0x1416a5fe0,todo,,
 0x1416a6060,generated,,
@@ -2730,14 +2730,14 @@ address,status,rust_path,note
 0x1416b2ba0,ported,f4_physics::engine::solver::friction::Friction::let_go,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x1416b2c10,todo,,
 0x1416b2c20,dropped,,nothing in the executable refers to it
-0x1416b2c40,todo,,
-0x1416b2ce0,todo,,
+0x1416b2c40,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x1416b2ce0,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
 0x1416b2d90,dropped,,nothing in the executable refers to it
-0x1416b2e70,todo,,
+0x1416b2e70,ported,f4_physics::engine::solver::friction::Friction::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x1416b3140,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x1416b3160,ported,f4_physics::engine::solver::contact::Prepared::points_now,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
-0x1416b34a0,todo,,
-0x1416b3510,todo,,
+0x1416b34a0,ported,f4_physics::engine::solver::contact::Prepared::go_on,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x1416b3510,ported,f4_physics::engine::solver::contact::Prepared::go_on,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
 0x1416b35e0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b3610,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b3640,dropped,,only functions that nothing reaches refer to it
@@ -3069,15 +3069,15 @@ address,status,rust_path,note
 0x141723910,dropped,,nothing in the executable refers to it
 0x141723960,dropped,,nothing in the executable refers to it
 0x141723a50,dropped,,nothing in the executable refers to it
-0x141739a00,todo,,
-0x141739a20,todo,,
-0x141739a40,todo,,
-0x141739a60,todo,,
-0x141739a80,todo,,
-0x141739aa0,todo,,
+0x141739a00,dropped,,it writes text for developers
+0x141739a20,dropped,,it writes text for developers
+0x141739a40,dropped,,it writes text for developers
+0x141739a60,dropped,,it writes text for developers
+0x141739a80,dropped,,it writes text for developers
+0x141739aa0,dropped,,it writes text for developers
 0x141739b30,todo,,
-0x141739d60,todo,,
-0x141739e80,todo,,
+0x141739d60,dropped,,it writes text for developers
+0x141739e80,dropped,,it writes text for developers
 0x14174e8b0,dropped,,nothing in the executable refers to it
 0x14174e8d0,dropped,,only functions that nothing reaches refer to it
 0x14174e900,ported,f4_physics::engine::motion::Motion::set_weight,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
@@ -3162,50 +3162,50 @@ address,status,rust_path,note
 0x141754bc0,dropped,,nothing in the executable refers to it
 0x141754c20,dropped,,nothing in the executable refers to it
 0x141754d50,dropped,,nothing in the executable refers to it
-0x141754e40,todo,,
+0x141754e40,ported,f4_physics::engine::islands::Islands::add,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x141754e90,dropped,,nothing in the executable refers to it
 0x141754eb0,dropped,,nothing in the executable refers to it
-0x141754f00,todo,,
-0x141754ff0,todo,,
+0x141754f00,dropped,,pairs that rest stay in a list with all that is remembered of them
+0x141754ff0,dropped,,crate std
 0x141755340,dropped,,nothing in the executable refers to it
 0x1417553a0,dropped,,nothing in the executable refers to it
-0x141755420,todo,,
-0x141755730,todo,,
+0x141755420,ported,f4_physics::engine::sleep::Engine::rest_together,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141755730,dropped,,pairs that rest stay in a list with all that is remembered of them
 0x141755810,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
-0x141755af0,todo,,
-0x141755c00,todo,,
+0x141755af0,ported,f4_physics::engine::member::Engine::mark,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141755c00,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x141755cb0,dropped,,only functions that nothing reaches refer to it
-0x141755d80,todo,,
-0x141755e60,todo,,
-0x141756030,todo,,
-0x1417560a0,todo,,
+0x141755d80,ported,f4_physics::engine::member::Engine::remove_system,crates/f4-physics/tests/resting.rs::nobody_hears_that_something_woke_which_is_gone
+0x141755e60,ported,f4_physics::engine::broad::Engine::wake_touched,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141756030,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1417560a0,ported,f4_physics::engine::member::Engine::wake_marked,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x1417565f0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x141756870,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x141756d60,dropped,,nothing in the executable refers to it
-0x141756de0,todo,,
-0x1417574e0,todo,,
-0x141757690,todo,,
-0x1417576c0,todo,,
-0x1417577c0,todo,,
-0x1417578c0,todo,,
-0x1417578e0,todo,,
-0x1417579e0,todo,,
-0x141757ac0,todo,,
-0x141757c20,todo,,
-0x141757d70,todo,,
-0x141757d90,todo,,
-0x141757e00,todo,,
-0x141757e90,todo,,
-0x141757ea0,todo,,
-0x141758020,todo,,
+0x141756de0,ported,f4_physics::engine::member::Engine::lay_down,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
+0x1417574e0,ported,f4_physics::engine::islands::Islands::connect,crates/f4-physics/tests/resting.rs::two_that_are_tied_while_they_rest_wake_together
+0x141757690,dropped,,"it only sorts islands so that joints find theirs, and these know it from their bodies"
+0x1417576c0,dropped,,crate std
+0x1417577c0,dropped,,crate std
+0x1417578c0,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x1417578e0,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x1417579e0,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141757ac0,dropped,,nobody ever links two bodies in this way
+0x141757c20,dropped,,nobody ever links two bodies in this way
+0x141757d70,dropped,,crate std
+0x141757d90,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141757e00,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
+0x141757e90,dropped,,crate std
+0x141757ea0,dropped,,"one thread finds contacts, in the order that the threads of the original would leave"
+0x141758020,ported,f4_physics::engine::sleep::Engine::lay_to_rest,crates/f4-oracle/tests/rest/piles.rs::piles_rest_and_wake_as_in_the_game
 0x1417587d0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x141758d20,dropped,,only functions that nothing reaches refer to it
 0x141758f70,dropped,,nothing in the executable refers to it
 0x141758fa0,dropped,,nothing in the executable refers to it
 0x141759010,dropped,,nothing in the executable refers to it
 0x141759050,dropped,,nothing in the executable refers to it
-0x141759070,todo,,
-0x141759150,todo,,
+0x141759070,dropped,,pairs that rest stay in a list with all that is remembered of them
+0x141759150,dropped,,"it only sorts islands so that joints find theirs, and these know it from their bodies"
 0x141759500,dropped,,nothing in the executable refers to it
 0x141759560,dropped,,nothing in the executable refers to it
 0x1417595c0,dropped,,nothing in the executable refers to it
@@ -3214,7 +3214,7 @@ address,status,rust_path,note
 0x141759730,dropped,,nothing in the executable refers to it
 0x141759790,dropped,,nothing in the executable refers to it
 0x1417597f0,dropped,,nothing in the executable refers to it
-0x141759890,todo,,
+0x141759890,dropped,,crate std
 0x141759950,dropped,,nothing in the executable refers to it
 0x1417599b0,dropped,,nothing in the executable refers to it
 0x1417599e0,dropped,,nothing in the executable refers to it
@@ -3224,7 +3224,7 @@ address,status,rust_path,note
 0x141759ac0,dropped,,nothing in the executable refers to it
 0x141759c40,dropped,,nothing in the executable refers to it
 0x141759c80,dropped,,nothing in the executable refers to it
-0x141759cd0,todo,,
+0x141759cd0,dropped,,crate std
 0x141759d70,dropped,,nothing in the executable refers to it
 0x141759dd0,dropped,,nothing in the executable refers to it
 0x141759e30,dropped,,nothing in the executable refers to it
@@ -3295,20 +3295,20 @@ address,status,rust_path,note
 0x141760cc0,dropped,,only functions that nothing reaches refer to it
 0x141760dc0,dropped,,only functions that nothing reaches refer to it
 0x141760df0,dropped,,nothing in the executable refers to it
-0x141760e00,todo,,
+0x141760e00,ported,f4_physics::engine::joint::Held::new,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
 0x141760fd0,todo,,
 0x141761120,todo,,
 0x141761270,dropped,,nothing in the executable refers to it
 0x1417612e0,dropped,,nothing in the executable refers to it
 0x141761400,dropped,,nothing in the executable refers to it
 0x141761540,dropped,,nothing in the executable refers to it
-0x141761710,todo,,
-0x141761790,todo,,
-0x1417617e0,todo,,
-0x1417618b0,todo,,
-0x141761b30,todo,,
-0x141761c10,todo,,
-0x141761c80,todo,,
+0x141761710,dropped,,joints are in the list of the system that they came with
+0x141761790,dropped,,joints are in the list of the system that they came with
+0x1417617e0,dropped,,joints are in the list of the system that they came with
+0x1417618b0,dropped,,joints are in the list of the system that they came with
+0x141761b30,dropped,,joints are in the list of the system that they came with
+0x141761c10,dropped,,joints are in the list of the system that they came with
+0x141761c80,dropped,,joints are in the list of the system that they came with
 0x141761d00,dropped,,nothing in the executable refers to it
 0x141761d10,dropped,,nothing in the executable refers to it
 0x141761d20,dropped,,nothing in the executable refers to it
@@ -3320,7 +3320,7 @@ address,status,rust_path,note
 0x141764970,ported,f4_physics::engine::solver::Pace::new,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x141764b90,ported,f4_physics::engine::body::Drift::steps,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x141764bd0,ported,f4_physics::engine::solver::Pace::new,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
-0x141764c50,todo,,
+0x141764c50,dropped,,"parts of a joint know how hard they pushed, and there is one solver for them, so nothing finds room or hands on arguments"
 0x141764c70,dropped,,nothing that the game calls leads to it
 0x141764c90,dropped,,nothing in the executable refers to it
 0x141764cf0,dropped,,nothing in the executable refers to it
@@ -3490,8 +3490,8 @@ address,status,rust_path,note
 0x141771a40,dropped,,nothing in the executable refers to it
 0x141771a70,dropped,,nothing in the executable refers to it
 0x141771aa0,dropped,,nothing in the executable refers to it
-0x141771ba0,todo,,
-0x141771c80,todo,,
+0x141771ba0,ported,f4_physics::engine::motion::Motion::new,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
+0x141771c80,ported,f4_physics::engine::sleep::stillness::Motion::watch,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
 0x141772910,ported,f4_physics::describe::EarlyContact::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::early_contacts_have_the_same_text
 0x141772a20,ported,f4_physics::describe::Note::fmt,crates/f4-oracle/tests/dev_tools/havok.rs::early_contacts_have_the_same_text
 0x141772a50,todo,,
@@ -3680,31 +3680,31 @@ address,status,rust_path,note
 0x14177e2d0,dropped,,nothing in the executable refers to it
 0x14177e340,dropped,,nothing in the executable refers to it
 0x14177e3b0,dropped,,nothing in the executable refers to it
-0x14177e490,todo,,
-0x14177e510,todo,,
+0x14177e490,ported,f4_physics::engine::rules::Pact::new,crates/f4-oracle/tests/rest/surfaces.rs::no_push_is_harder_than_in_the_game
+0x14177e510,ported,f4_physics::engine::solver::Engine::remember_contacts,crates/f4-oracle/tests/rest/surfaces.rs::no_push_is_harder_than_in_the_game
 0x14177e5f0,todo,,
 0x14177e690,ported,f4_physics::engine::solver::Engine::remember_contacts,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
-0x14177e840,todo,,
+0x14177e840,ported,f4_physics::engine::rules::lightness,crates/f4-oracle/tests/rest/surfaces.rs::debris_gives_way_as_in_the_game
 0x14177e8e0,dropped,,nothing in the executable refers to it
-0x14177e900,todo,,
-0x14177ea10,todo,,
+0x14177e900,ported,f4_physics::engine::contact::pair::Both::tell,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
+0x14177ea10,ported,f4_physics::engine::contact::pair::Both::trust_trigger,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
 0x14177ec00,ported,f4_physics::engine::contact::pair::Both::tell,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
-0x14177eca0,todo,,
-0x14177ed10,todo,,
+0x14177eca0,dropped,,no file of the game has a trigger of this kind
+0x14177ed10,dropped,,no file of the game has a trigger of this kind
 0x14177eec0,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x14177ef00,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x14177f3b0,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
-0x14177f4b0,todo,,
-0x14177f5d0,todo,,
-0x14177f6b0,todo,,
-0x14177f810,todo,,
-0x14177f8d0,todo,,
-0x14177f8f0,todo,,
-0x14177f970,todo,,
-0x14177fa30,todo,,
+0x14177f4b0,ported,f4_physics::engine::rules::Pact::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f5d0,ported,f4_physics::engine::solver::contact::Memory::prepare,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f6b0,ported,f4_physics::engine::solver::contact::Prepared::go_on,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f810,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x14177f8d0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
+0x14177f8f0,ported,f4_physics::engine::solver::contact::Prepared::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
+0x14177f970,ported,f4_physics::engine::solver::contact::Prepared::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
+0x14177fa30,ported,f4_physics::engine::rules::Pact::drag,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x14177fb60,dropped,,nothing in the executable refers to it
 0x14177fba0,generated,,
-0x14177fbe0,todo,,
+0x14177fbe0,dropped,,"rules are called by name, in the order in which the original adds them (engine/rules.rs)"
 0x14177fbf0,todo,,
 0x14177fc70,todo,,
 0x14177fd80,todo,,
@@ -3738,8 +3738,8 @@ address,status,rust_path,note
 0x1417871e0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x1417872c0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x141787380,dropped,,only functions that nothing reaches refer to it
-0x141787460,todo,,
-0x141787750,todo,,
+0x141787460,ported,f4_physics::engine::contact::pair::Engine::update_capsules,crates/f4-oracle/tests/solver/steps.rs::capsules_push_each_other_as_in_the_game
+0x141787750,ported,f4_physics::engine::contact::capsules::together,crates/f4-oracle/tests/solver/steps.rs::capsules_push_each_other_as_in_the_game
 0x141788830,dropped,,only functions that nothing reaches refer to it
 0x141788aa0,dropped,,nothing in the executable refers to it
 0x141788d70,dropped,,only functions that nothing reaches refer to it
@@ -3750,7 +3750,7 @@ address,status,rust_path,note
 0x141789060,dropped,,nothing in the executable refers to it
 0x141789070,dropped,,nothing in the executable refers to it
 0x141789080,todo,,
-0x1417890e0,todo,,
+0x1417890e0,ported,f4_physics::engine::joint::Engine::remember_joints,crates/f4-oracle/tests/joints/long.rs::joints_break_as_in_the_game
 0x141789330,dropped,,only functions that nothing reaches refer to it
 0x1417896a0,ported,f4_physics::engine::Engine::recenter,crates/f4-oracle/tests/bodies/commands.rs::all_bodies_are_the_same_after_each_command
 0x141789ce0,dropped,,only functions that nothing reaches refer to it
@@ -3953,16 +3953,16 @@ address,status,rust_path,note
 0x14179fe60,dropped,,only functions that nothing reaches refer to it
 0x1417a0130,dropped,,nothing in the executable refers to it
 0x1417a06e0,dropped,,only functions that nothing reaches refer to it
-0x1417a0db0,todo,,
-0x1417a0e00,todo,,
-0x1417a0f40,todo,,
-0x1417a2080,todo,,
+0x1417a0db0,dropped,,"parts of a joint know how hard they pushed, and there is one solver for them, so nothing finds room or hands on arguments"
+0x1417a0e00,dropped,,"parts of a joint know how hard they pushed, and there is one solver for them, so nothing finds room or hands on arguments"
+0x1417a0f40,ported,f4_physics::engine::joint::Jobs::hold,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
+0x1417a2080,ported,f4_physics::engine::joint::Engine::remember_joints,crates/f4-oracle/tests/joints/long.rs::joints_break_as_in_the_game
 0x1417a2920,dropped,,nothing in the executable refers to it
-0x1417a2aa0,todo,,
-0x1417a2e30,todo,,
+0x1417a2aa0,ported,f4_physics::engine::joint::three::give,crates/f4-oracle/tests/joints/steps.rs::balls_hold_as_in_the_game
+0x1417a2e30,dropped,,"parts of a joint know how hard they pushed, and there is one solver for them, so nothing finds room or hands on arguments"
 0x1417a2eb0,dropped,,nothing in the executable refers to it
-0x1417a3370,todo,,
-0x1417a3d50,todo,,
+0x1417a3370,ported,f4_physics::engine::joint::three::give,crates/f4-oracle/tests/joints/steps.rs::balls_hold_as_in_the_game
+0x1417a3d50,ported,f4_physics::engine::joint::three::Ends::after,crates/f4-oracle/tests/joints/steps.rs::balls_hold_as_in_the_game
 0x1417a3f90,dropped,,nothing in the executable refers to it
 0x1417a4070,dropped,,nothing in the executable refers to it
 0x1417a4220,dropped,,only functions that nothing reaches refer to it
@@ -3970,21 +3970,21 @@ address,status,rust_path,note
 0x1417a4650,dropped,,only functions that nothing reaches refer to it
 0x1417a46f0,dropped,,nothing in the executable refers to it
 0x1417a4870,dropped,,nothing in the executable refers to it
-0x1417a4960,todo,,
-0x1417a4ae0,todo,,
+0x1417a4960,ported,f4_physics::engine::joint::row::Row::solve,crates/f4-oracle/tests/joints/made.rs::narrow_limbs_stop_as_in_the_game
+0x1417a4ae0,ported,f4_physics::engine::joint::row::Row::solve,crates/f4-oracle/tests/joints/made.rs::narrow_limbs_stop_as_in_the_game
 0x1417a4bf0,dropped,,nothing in the executable refers to it
-0x1417a4d30,todo,,
-0x1417a4ee0,todo,,
+0x1417a4d30,ported,f4_physics::engine::joint::row::Row::solve,crates/f4-oracle/tests/joints/made.rs::narrow_sliders_stop_and_rub_as_in_the_game
+0x1417a4ee0,ported,f4_physics::engine::joint::row::Row::solve,crates/f4-oracle/tests/joints/made.rs::sliders_move_by_themselves_as_in_the_game
 0x1417a50e0,todo,,
 0x1417a5ca0,todo,,
 0x1417a5d40,todo,,
 0x1417a6440,todo,,
-0x1417a64e0,todo,,
+0x1417a64e0,ported,f4_physics::engine::joint::three::Ball::solve,crates/f4-oracle/tests/joints/steps.rs::balls_hold_as_in_the_game
 0x1417a6960,todo,,
-0x1417a6a60,todo,,
-0x1417a73b0,todo,,
-0x1417a74c0,todo,,
-0x1417a7770,todo,,
+0x1417a6a60,ported,f4_physics::engine::joint::three::Weld::solve,crates/f4-oracle/tests/joints/made.rs::welds_hold_as_in_the_game
+0x1417a73b0,ported,f4_physics::engine::joint::three::Weld::solve,crates/f4-oracle/tests/joints/made.rs::welds_hold_as_in_the_game
+0x1417a74c0,ported,f4_physics::engine::joint::three::Ball::solve,crates/f4-oracle/tests/joints/steps.rs::balls_hold_as_in_the_game
+0x1417a7770,ported,f4_physics::engine::joint::rod::Rod::solve,crates/f4-oracle/tests/joints/steps.rs::rods_hold_as_in_the_game
 0x1417a7e40,dropped,,nothing in the executable refers to it
 0x1417a7eb0,dropped,,nothing in the executable refers to it
 0x1417a7ff0,dropped,,nothing in the executable refers to it
@@ -3995,7 +3995,7 @@ address,status,rust_path,note
 0x1417a8680,dropped,,nothing in the executable refers to it
 0x1417a8be0,dropped,,nothing in the executable refers to it
 0x1417a8da0,dropped,,nothing in the executable refers to it
-0x1417a8f50,todo,,
+0x1417a8f50,ported,f4_physics::engine::solver::movers::Movers::speed_of_step,crates/f4-oracle/tests/joints/made.rs::limbs_move_by_themselves_as_in_the_game
 0x1417a90f0,dropped,,nothing in the executable refers to it
 0x1417a9100,dropped,,nothing in the executable refers to it
 0x1417a9110,dropped,,nothing in the executable refers to it
@@ -4102,8 +4102,8 @@ address,status,rust_path,note
 0x1417bf060,generated,,
 0x1417bf070,ported,f4_physics::engine::properties::Properties::MOVING,crates/f4-oracle/tests/bodies/tables.rs::motions_have_the_same_properties
 0x1417bf1a0,todo,,
-0x1417bf270,todo,,
-0x1417bf360,todo,,
+0x1417bf270,ported,f4_physics::engine::sleep::stillness::Motion::watch,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
+0x1417bf360,ported,f4_physics::engine::sleep::stillness::Motion::watch,crates/f4-oracle/tests/rest/stillness.rs::a_motion_may_rest_after_as_many_steps_as_in_the_game
 0x1417bf3e0,dropped,,nothing in the executable refers to it
 0x1417bf560,dropped,,nothing in the executable refers to it
 0x1417bf570,dropped,,nothing in the executable refers to it
@@ -4124,7 +4124,7 @@ address,status,rust_path,note
 0x1417c0ba0,dropped,,only functions that nothing reaches refer to it
 0x1417c0ca0,dropped,,only functions that nothing reaches refer to it
 0x1417c0dc0,dropped,,only functions that nothing reaches refer to it
-0x1417c0f50,todo,,
+0x1417c0f50,dropped,,"each system has joints of its own, so motors need no copies"
 0x1417c10f0,todo,,
 0x1417c1320,todo,,
 0x1417c1390,todo,,
@@ -4224,14 +4224,14 @@ address,status,rust_path,note
 0x141894690,todo,,
 0x1418946b0,dropped,,nothing in the executable refers to it
 0x1418946e0,ported,f4_physics::engine::solver::friction::Friction::let_go,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
-0x141894770,todo,,
-0x1418947c0,todo,,
+0x141894770,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
+0x1418947c0,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/rest/surfaces.rs::soft_surfaces_give_way_as_in_the_game
 0x141894810,dropped,,nothing in the executable refers to it
 0x141894870,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1418948a0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1418948d0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1418948f0,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
-0x141894920,todo,,
+0x141894920,ported,f4_physics::engine::solver::friction::Friction::pull,crates/f4-oracle/tests/rest/surfaces.rs::belts_move_things_as_in_the_game
 0x141894970,ported,f4_physics::engine::solver::contact::Prepared::points_now,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
 0x1418949b0,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x141894b90,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
@@ -4269,18 +4269,18 @@ address,status,rust_path,note
 0x141897a00,todo,,
 0x141897a20,dropped,,nothing in the executable refers to it
 0x141897a70,generated,,
-0x1418de6d0,todo,,
+0x1418de6d0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x1418de700,generated,,
-0x1418de730,todo,,
-0x1418de740,todo,,
-0x1418de750,todo,,
-0x1418de760,todo,,
+0x1418de730,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1418de740,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1418de750,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1418de760,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x1418de820,dropped,,nothing in the executable refers to it
 0x1418de890,dropped,,nothing in the executable refers to it
 0x1418de8f0,dropped,,nothing in the executable refers to it
 0x1418de920,dropped,,nothing in the executable refers to it
 0x1418de970,generated,,
-0x1418dea20,todo,,
+0x1418dea20,dropped,,it tells which functions the game has to call
 0x1418ea9b0,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x1418eaac0,dropped,,nothing in the executable refers to it
 0x1418eab00,dropped,,nothing in the executable refers to it
@@ -4303,7 +4303,7 @@ address,status,rust_path,note
 0x1418eb950,dropped,,only functions that nothing reaches refer to it
 0x1418eb980,dropped,,nothing in the executable refers to it
 0x1418eb9c0,dropped,,nothing in the executable refers to it
-0x1418eb9f0,todo,,
+0x1418eb9f0,dropped,,"two capsules keep nothing from step to step, as in the original, so there is no memory to prepare"
 0x1418eba90,dropped,,no file of the game has a trigger of this kind
 0x1418ebb00,dropped,,does nothing
 0x1418ebb10,dropped,,nothing in the executable refers to it
@@ -4432,20 +4432,20 @@ address,status,rust_path,note
 0x1418f6c70,dropped,,nothing in the executable refers to it
 0x1418f6d10,dropped,,nothing in the executable refers to it
 0x1418f6dd0,dropped,,nothing in the executable refers to it
-0x1418f6eb0,todo,,
-0x1418f6ed0,todo,,
-0x1418f6f30,todo,,
-0x1418f72c0,todo,,
-0x1418f74b0,todo,,
-0x1418f76b0,todo,,
-0x1418f7730,todo,,
-0x1418f7c40,todo,,
-0x1418f83f0,todo,,
+0x1418f6eb0,dropped,,crate std
+0x1418f6ed0,dropped,,crate std
+0x1418f6f30,ported,f4_physics::engine::joint::Engine::prepare_joints,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
+0x1418f72c0,dropped,,"all joints of what is awake are sorted in each step, so those of what wakes are among them"
+0x1418f74b0,ported,f4_physics::engine::joint::Engine::prepare_joints,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
+0x1418f76b0,ported,f4_physics::engine::solver::Pace::new,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
+0x1418f7730,ported,f4_physics::engine::joint::Engine::prepare_joints,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
+0x1418f7c40,dropped,,one thread works out joints
+0x1418f83f0,dropped,,one thread works out joints
 0x1418f8530,dropped,,nothing in the executable refers to it
 0x1418f85f0,dropped,,only functions that nothing reaches refer to it
 0x1418f87b0,dropped,,only functions that nothing reaches refer to it
-0x1418f89a0,todo,,
-0x1418f8b60,todo,,
+0x1418f89a0,dropped,,crate std
+0x1418f8b60,dropped,,crate std
 0x1418f8e90,dropped,,nothing in the executable refers to it
 0x1418f8ff0,dropped,,nothing in the executable refers to it
 0x1418f9040,dropped,,nothing in the executable refers to it
@@ -4721,53 +4721,53 @@ address,status,rust_path,note
 0x1419262a0,dropped,,only functions that nothing reaches refer to it
 0x141926a70,dropped,,only functions that nothing reaches refer to it
 0x14192a690,dropped,,nothing in the executable refers to it
-0x14192a6c0,todo,,
-0x14192a700,todo,,
-0x14192a800,todo,,
+0x14192a6c0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192a700,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192a800,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192a880,dropped,,nothing in the executable refers to it
 0x14192aa60,dropped,,nothing in the executable refers to it
 0x14192aca0,dropped,,nothing in the executable refers to it
-0x14192ad30,todo,,
-0x14192ad70,todo,,
-0x14192ad80,todo,,
-0x14192ae20,todo,,
-0x14192ae40,todo,,
-0x14192ae50,todo,,
-0x14192ae60,todo,,
-0x14192ae80,todo,,
-0x14192ae90,todo,,
-0x14192aec0,todo,,
-0x14192aee0,todo,,
-0x14192af30,todo,,
+0x14192ad30,ported,f4_physics::engine::joint::Held::switch_motors,crates/f4-oracle/tests/joints/made.rs::hinges_turn_by_themselves_as_in_the_game
+0x14192ad70,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ad80,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ae20,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ae40,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ae50,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ae60,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ae80,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ae90,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192aec0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192aee0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192af30,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192af40,dropped,,nothing in the executable refers to it
 0x14192af50,dropped,,only functions that nothing reaches refer to it
 0x14192af60,dropped,,nothing in the executable refers to it
 0x14192af70,dropped,,nothing in the executable refers to it
-0x14192af80,todo,,
+0x14192af80,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192b060,dropped,,nothing in the executable refers to it
 0x14192b150,dropped,,nothing in the executable refers to it
 0x14192b230,dropped,,nothing in the executable refers to it
 0x14192b280,dropped,,only functions that nothing reaches refer to it
 0x14192b2f0,generated,,
-0x14192b350,todo,,
-0x14192b430,todo,,
+0x14192b350,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b430,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192b530,dropped,,nothing in the executable refers to it
-0x14192b6f0,todo,,
-0x14192b700,todo,,
-0x14192b730,todo,,
-0x14192b750,todo,,
-0x14192b770,todo,,
-0x14192b780,todo,,
-0x14192b790,todo,,
-0x14192b7a0,todo,,
-0x14192b7c0,todo,,
-0x14192b7d0,todo,,
-0x14192b800,todo,,
-0x14192b820,todo,,
-0x14192b870,todo,,
-0x14192b8a0,todo,,
+0x14192b6f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b700,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b730,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b750,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b770,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b780,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b790,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b7a0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b7c0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b7d0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b800,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b820,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b870,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192b8a0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192b960,dropped,,only functions that nothing reaches refer to it
-0x14192b9b0,todo,,
+0x14192b9b0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192baa0,todo,,
 0x14192bbb0,dropped,,nothing in the executable refers to it
 0x14192bc10,dropped,,nothing in the executable refers to it
@@ -4808,36 +4808,36 @@ address,status,rust_path,note
 0x14192d090,dropped,,nothing in the executable refers to it
 0x14192d0a0,dropped,,nothing in the executable refers to it
 0x14192d0f0,generated,,
-0x14192d150,todo,,
-0x14192d1c0,todo,,
-0x14192d1f0,todo,,
-0x14192d200,todo,,
-0x14192d220,todo,,
+0x14192d150,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d1c0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d1f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d200,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d220,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192d240,dropped,,nothing in the executable refers to it
 0x14192d280,dropped,,nothing in the executable refers to it
 0x14192d290,dropped,,nothing in the executable refers to it
 0x14192d2a0,dropped,,nothing in the executable refers to it
 0x14192d2b0,dropped,,nothing in the executable refers to it
 0x14192d300,generated,,
-0x14192d360,todo,,
+0x14192d360,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192d3b0,todo,,
 0x14192d3d0,dropped,,nothing in the executable refers to it
-0x14192d490,todo,,
-0x14192d4a0,todo,,
-0x14192d4c0,todo,,
-0x14192d4e0,todo,,
-0x14192d4f0,todo,,
-0x14192d500,todo,,
-0x14192d520,todo,,
-0x14192d530,todo,,
-0x14192d550,todo,,
-0x14192d560,todo,,
-0x14192d580,todo,,
-0x14192d5a0,todo,,
-0x14192d5f0,todo,,
-0x14192d620,todo,,
+0x14192d490,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d4a0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d4c0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d4e0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d4f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d500,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d520,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d530,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d550,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d560,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d580,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d5a0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d5f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192d620,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192d6a0,dropped,,nothing in the executable refers to it
-0x14192d6f0,todo,,
+0x14192d6f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192d7a0,dropped,,nothing in the executable refers to it
 0x14192d8f0,dropped,,nothing in the executable refers to it
 0x14192da40,todo,,
@@ -4855,33 +4855,33 @@ address,status,rust_path,note
 0x14192e660,dropped,,nothing in the executable refers to it
 0x14192e670,dropped,,nothing in the executable refers to it
 0x14192e6c0,todo,,
-0x14192e760,todo,,
+0x14192e760,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192e800,dropped,,nothing in the executable refers to it
 0x14192eac0,dropped,,nothing in the executable refers to it
-0x14192ec90,todo,,
-0x14192eca0,todo,,
-0x14192ed30,todo,,
-0x14192ed50,todo,,
-0x14192ed60,todo,,
-0x14192ed70,todo,,
-0x14192ed90,todo,,
-0x14192eda0,todo,,
-0x14192edd0,todo,,
-0x14192edf0,todo,,
-0x14192ee40,todo,,
-0x14192ee60,todo,,
+0x14192ec90,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192eca0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ed30,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ed50,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ed60,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ed70,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ed90,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192eda0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192edd0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192edf0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ee40,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192ee60,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192ef10,dropped,,nothing in the executable refers to it
-0x14192ef60,todo,,
-0x14192eff0,todo,,
-0x14192f020,todo,,
-0x14192f170,todo,,
+0x14192ef60,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192eff0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192f020,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192f170,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192f1f0,dropped,,nothing in the executable refers to it
 0x14192f490,dropped,,nothing in the executable refers to it
 0x14192f670,dropped,,nothing in the executable refers to it
-0x14192f740,todo,,
-0x14192f750,todo,,
-0x14192f7d0,todo,,
-0x14192f7f0,todo,,
+0x14192f740,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192f750,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192f7d0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192f7f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192f800,dropped,,nothing in the executable refers to it
 0x14192f870,dropped,,nothing in the executable refers to it
 0x14192f880,dropped,,nothing in the executable refers to it
@@ -4892,9 +4892,9 @@ address,status,rust_path,note
 0x14192f8d0,dropped,,nothing in the executable refers to it
 0x14192f8e0,dropped,,nothing in the executable refers to it
 0x14192f900,dropped,,nothing in the executable refers to it
-0x14192f950,todo,,
-0x14192f9f0,todo,,
-0x14192fa20,todo,,
+0x14192f950,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192f9f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x14192fa20,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x14192fbb0,generated,,
 0x14192fc40,dropped,,nothing in the executable refers to it
 0x14192fea0,todo,,
@@ -4907,24 +4907,24 @@ address,status,rust_path,note
 0x1419302d0,todo,,
 0x1419302e0,dropped,,nothing in the executable refers to it
 0x141930300,todo,,
-0x141930310,todo,,
+0x141930310,ported,f4_physics::engine::joint::Held::switch_motors,crates/f4-oracle/tests/joints/made.rs::limbs_move_by_themselves_as_in_the_game
 0x141930370,dropped,,nothing in the executable refers to it
 0x141930390,todo,,
 0x1419303b0,dropped,,nothing in the executable refers to it
-0x1419303d0,todo,,
-0x1419303e0,todo,,
-0x1419304c0,todo,,
-0x1419304e0,todo,,
-0x1419304f0,todo,,
-0x141930500,todo,,
-0x141930520,todo,,
-0x141930530,todo,,
-0x141930560,todo,,
-0x141930580,todo,,
-0x1419305d0,todo,,
-0x1419305e0,todo,,
+0x1419303d0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419303e0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419304c0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419304e0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419304f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x141930500,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x141930520,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x141930530,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x141930560,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x141930580,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419305d0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419305e0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x141930720,dropped,,nothing in the executable refers to it
-0x141930770,todo,,
+0x141930770,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x141930810,todo,,
 0x1419308b0,dropped,,nothing in the executable refers to it
 0x141930a80,dropped,,only functions that nothing reaches refer to it
@@ -4960,7 +4960,7 @@ address,status,rust_path,note
 0x141931b30,todo,,
 0x141931c40,dropped,,nothing in the executable refers to it
 0x141931d10,dropped,,nothing in the executable refers to it
-0x141931e90,todo,,
+0x141931e90,ported,f4_physics::engine::joint::angle::around,crates/f4-oracle/tests/joints/made.rs::narrow_hinges_stop_as_in_the_game
 0x141932150,dropped,,nothing in the executable refers to it
 0x1419322e0,dropped,,nothing in the executable refers to it
 0x1419325b0,generated,,
@@ -5078,19 +5078,19 @@ address,status,rust_path,note
 0x1419c82b0,dropped,,does nothing
 0x1419c82c0,dropped,,does nothing
 0x1419c82d0,dropped,,does nothing
-0x1419c82e0,todo,,
-0x1419c82f0,todo,,
-0x1419c8300,todo,,
+0x1419c82e0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c82f0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8300,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x1419c8310,dropped,,does nothing
-0x1419c8320,todo,,
+0x1419c8320,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x1419c8330,dropped,,does nothing
-0x1419c8340,todo,,
-0x1419c8350,todo,,
-0x1419c8360,todo,,
-0x1419c8370,todo,,
+0x1419c8340,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8350,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8360,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8370,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x1419c8390,dropped,,does nothing
 0x1419c83a0,dropped,,does nothing
-0x1419c83b0,todo,,
+0x1419c83b0,dropped,,"it counts how much room the solver needs for a joint, and here each joint has a list of its parts"
 0x1419c8610,dropped,,nothing in the executable refers to it
 0x1419c8620,dropped,,nothing in the executable refers to it
 0x1419c8630,dropped,,nothing in the executable refers to it
@@ -5155,14 +5155,14 @@ address,status,rust_path,note
 0x1419c8a20,dropped,,nothing in the executable refers to it
 0x1419c8a30,dropped,,only functions that nothing reaches refer to it
 0x1419c8a40,dropped,,nothing in the executable refers to it
-0x1419c8a50,todo,,
+0x1419c8a50,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x1419c8ab0,generated,,
-0x1419c8ae0,todo,,
-0x1419c8af0,todo,,
-0x1419c8b00,todo,,
-0x1419c8b20,todo,,
-0x1419c8b50,todo,,
-0x1419c8b70,todo,,
+0x1419c8ae0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8af0,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8b00,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8b20,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8b50,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
+0x1419c8b70,dropped,,"a joint is plain data (f4_physics::Joint), which the reader of files makes; nobody asks whether it is valid"
 0x1419c8b90,dropped,,nothing in the executable refers to it
 0x1419c8ca0,dropped,,nothing in the executable refers to it
 0x1419c8cf0,generated,,
@@ -5176,14 +5176,14 @@ address,status,rust_path,note
 0x1419d2820,todo,,
 0x1419d2900,dropped,,nothing in the executable refers to it
 0x1419d29d0,dropped,,only functions that nothing reaches refer to it
-0x1419d2be0,todo,,
+0x1419d2be0,ported,f4_physics::engine::joint::parts::all,crates/f4-oracle/tests/joints/steps.rs::limbs_hold_as_in_the_game
 0x1419d7a30,todo,,
 0x1419d7ba0,dropped,,nothing in the executable refers to it
 0x1419d7e70,dropped,,nothing in the executable refers to it
 0x1419d80a0,dropped,,nothing in the executable refers to it
 0x1419d80f0,dropped,,nothing in the executable refers to it
 0x1419d8150,dropped,,nothing in the executable refers to it
-0x1419d83b0,todo,,
+0x1419d83b0,ported,f4_physics::engine::joint::three::Ball::new,crates/f4-oracle/tests/joints/steps.rs::balls_hold_as_in_the_game
 0x1419d8780,dropped,,nothing in the executable refers to it
 0x1419d87e0,dropped,,nothing in the executable refers to it
 0x1419d8890,dropped,,only functions that nothing reaches refer to it
@@ -5243,13 +5243,13 @@ address,status,rust_path,note
 0x1419e7d40,todo,,
 0x1419e7d60,todo,,
 0x1419e7d70,dropped,,nothing in the executable refers to it
-0x1419e7d90,todo,,
+0x1419e7d90,ported,f4_physics::engine::joint::row::Row::along,crates/f4-oracle/tests/joints/steps.rs::sliders_hold_as_in_the_game
 0x1419e7f80,dropped,,nothing in the executable refers to it
 0x1419e8100,dropped,,nothing in the executable refers to it
-0x1419e8260,todo,,
-0x1419e8440,todo,,
-0x1419e85a0,todo,,
-0x1419e8790,todo,,
+0x1419e8260,ported,f4_physics::engine::joint::row::Row::along,crates/f4-oracle/tests/joints/steps.rs::sliders_hold_as_in_the_game
+0x1419e8440,ported,f4_physics::engine::joint::row::Row::around,crates/f4-oracle/tests/joints/steps.rs::hinges_hold_as_in_the_game
+0x1419e85a0,ported,f4_physics::engine::joint::row::Row::along,crates/f4-oracle/tests/joints/made.rs::narrow_sliders_stop_and_rub_as_in_the_game
+0x1419e8790,ported,f4_physics::engine::joint::row::Row::along,crates/f4-oracle/tests/joints/made.rs::narrow_sliders_stop_and_rub_as_in_the_game
 0x1419e89f0,dropped,,nothing in the executable refers to it
 0x141a5e480,generated,,
 0x141a5e4a0,generated,,
@@ -5433,17 +5433,17 @@ address,status,rust_path,note
 0x141a744d0,merged,,0x1414d4520
 0x141a744f0,dropped,,nothing in the executable refers to it
 0x141a74560,dropped,,nothing in the executable refers to it
-0x141a7ac90,todo,,
-0x141a7aeb0,todo,,
-0x141a7b000,todo,,
+0x141a7ac90,ported,f4_physics::engine::joint::motor::Memory::follow,crates/f4-oracle/tests/joints/made.rs::hinges_turn_by_themselves_as_in_the_game
+0x141a7aeb0,ported,f4_physics::engine::joint::parts::motors,crates/f4-oracle/tests/joints/made.rs::sliders_move_by_themselves_as_in_the_game
+0x141a7b000,ported,f4_physics::engine::joint::parts::motors,crates/f4-oracle/tests/joints/made.rs::sliders_move_by_themselves_as_in_the_game
 0x141a7b070,dropped,,nothing in the executable refers to it
 0x141a7b080,dropped,,nothing in the executable refers to it
 0x141a7b0a0,dropped,,nothing in the executable refers to it
 0x141a7b0d0,ported,f4_physics::engine::solver::Engine::solve,untested: the original runs it only with several threads
 0x141a7b480,ported,f4_physics::engine::solver::Engine::solve,untested: the original runs it only with several threads
 0x141a7b7f0,dropped,,only functions that nothing reaches refer to it
-0x141a7c2b0,todo,,
-0x141a7c3c0,todo,,
+0x141a7c2b0,ported,f4_physics::engine::sleep::Engine::lay_to_rest,untested: the original runs it only with several threads
+0x141a7c3c0,dropped,,pairs that rest stay in a list with all that is remembered of them
 0x141a7c4e0,dropped,,nothing in the executable refers to it
 0x141a82ae0,dropped,,nothing in the executable refers to it
 0x141a89530,dropped,,nothing in the executable refers to it
@@ -6396,7 +6396,7 @@ address,status,rust_path,note
 0x141e25ad0,todo,,
 0x141e25ae0,todo,,
 0x141e25ce0,dropped,,nothing in the executable refers to it
-0x141eca7b0,todo,,
+0x141eca7b0,dropped,,"each system has joints of its own, so motors need no copies"
 0x141eca960,dropped,,nothing in the executable refers to it
 0x141ed3c80,todo,,
 0x141ed3d50,dropped,,nothing in the executable refers to it
@@ -6545,7 +6545,7 @@ address,status,rust_path,note
 0x141f8d6f0,dropped,,does nothing
 0x141f8d700,dropped,,nothing in the executable refers to it
 0x141f8d710,dropped,,nothing in the executable refers to it
-0x141f90cc0,todo,,
+0x141f90cc0,ported,f4_physics::engine::rules::Belt::drag,crates/f4-physics/src/engine/rules.rs::belts_move_along_slopes_as_fast_as_on_level_ground
 0x141f927b0,todo,,
 0x141f927d0,todo,,
 0x141f927e0,dropped,,nothing in the executable refers to it

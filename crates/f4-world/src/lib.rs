@@ -19,6 +19,7 @@ pub mod links;
 pub mod lock;
 pub mod message;
 pub mod ownership;
+pub mod physics;
 pub mod places;
 pub mod placing;
 pub mod references;

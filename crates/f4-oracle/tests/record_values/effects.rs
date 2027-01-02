@@ -1,22 +1,29 @@
 //! What effects look like: textures, art, impacts, hazards, explosions, debris and precipitation.
 
-use std::ffi::{CStr, c_void};
+use std::{
+    collections::BTreeMap,
+    ffi::{CStr, c_void},
+};
 
+use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
     Form, FormType,
     effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
-    impact::Impact,
+    impact::{Impact, ImpactSet},
     material::{Decal, TextureSet},
     model::ModelFiles,
+    physics::MaterialType,
 };
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, list,
+    Special, compare,
+    labels::{OTHERS, make_labels},
+    linked, list, map_entries,
     models::{same_model, same_path, same_swapped_model},
-    raw, read, shown,
+    number_field, raw, read, shown,
     sounds::sound_level,
     text,
 };
@@ -184,4 +191,48 @@ fn effects_mean_the_same() {
         assert_eq!((data.pictures, data.is_snow), ([theirs[7], theirs[8]], theirs[9] == 1));
         assert_eq!([data.box_size, data.density.to_bits()], theirs[10..]);
     });
+}
+
+/// Compares what happens on surfaces.
+fn same_impacts(ours: &Form<ImpactSet>, theirs: &GameForm, number: impl Fn(usize) -> u32) {
+    /// The map of a set from materials to impacts.
+    const IMPACTS: usize = 0x28;
+
+    let ours: BTreeMap<_, _> =
+        ours.data.impacts.iter().map(|(material, impact)| (material.id.0, impact.id.0)).collect();
+    // SAFETY: the place and the types are those of `BGSImpactDataSet`, whose entries have two pointers.
+    let theirs =
+        unsafe { map_entries(theirs.address + IMPACTS, 0x10).into_iter().map(|entry| entry.get::<[usize; 2]>(0)) };
+    assert_eq!(ours, theirs.map(|[material, impact]| (number(material), number(impact))).collect());
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn sets_of_impacts_mean_the_same() {
+    linked::compare::<ImpactSet>(|ours, theirs| same_impacts(ours, theirs, |number| number as u32));
+
+    // Made-up ones, which the game also reads again.
+    const COUNT: u32 = 6;
+    make_labels();
+    for number in 1..=COUNT {
+        let tag = if number % 2 == 0 { Impact::TAG } else { MaterialType::TAG };
+        let form = game().create_form(tag).unwrap();
+        OTHERS.with_borrow_mut(|others| others.insert(number, form));
+    }
+    // SAFETY: all forms have their number there.
+    let number = |address| unsafe { GameForm { address }.get(0x14) };
+    let mut random = Random::new(1);
+    let old = game().load_form(ImpactSet::TAG, 131, &[]);
+    let mut ours = read::<ImpactSet>(131, &[], None);
+    for _ in 0..300 {
+        let pairs = (0..random.below(6)).map(|_| {
+            let [material, impact] = [random.below(COUNT / 2) * 2 + 1, random.below(COUNT / 2) * 2 + 2];
+            number_field(b"PNAM", &[material, impact])
+        });
+        let data = pairs.collect::<Vec<_>>().concat();
+        same_impacts(&read(131, &data, None), &game().load_form(ImpactSet::TAG, 131, &data), number);
+        ours = read(131, &data, Some(&ours));
+        game().load_form_again(&old, ImpactSet::TAG, 131, &data);
+        same_impacts(&ours, &old, number);
+    }
 }

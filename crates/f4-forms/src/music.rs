@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, condition::CountedConditions, record::Field};
+use crate::{FormType, Forms, Link, condition::CountedConditions, record::Field};
 
 /// Music for places or situations.
 #[derive(Clone, Debug, PartialEq)]
@@ -40,6 +40,10 @@ impl FormType for MusicType {
             b"TNAM" => self.tracks = field.links(),
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.keep(&mut self.tracks);
     }
 }
 
@@ -156,6 +160,15 @@ impl FormType for MusicTrack {
                 field.set(duration);
             }
             _ => {}
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        if let MusicTrackKind::Palette { layers, duration, fade_out } = &mut self.kind {
+            layers.iter_mut().for_each(|layer| layer.retain(|&track| forms.has(track)));
+            if *duration < *fade_out {
+                *fade_out = *duration;
+            }
         }
     }
 }

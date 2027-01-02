@@ -105,6 +105,7 @@ impl BodyWorld for Engine {
         Self::weigh(self, body);
     }
 
-    /// Does nothing yet, as no joint holds anything before time passes.
-    fn hold_joints(&mut self, _: &[BodyKey], _: bool) {}
+    fn hold_joints(&mut self, bodies: &[BodyKey], are_on: bool) {
+        Self::hold_joints(self, bodies, are_on);
+    }
 }

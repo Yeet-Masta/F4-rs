@@ -54,33 +54,33 @@ address,status,rust_path,note
 0x140ca23d0,merged,,0x1409ede60
 0x140ca24c0,dropped,,nothing in the executable refers to it
 0x140ca2510,dropped,,nothing in the executable refers to it
-0x140ca2560,todo,,
-0x140ca2670,todo,,
-0x140ca2720,todo,,
-0x140ca2830,todo,,
-0x140ca2880,todo,,
-0x140ca29a0,todo,,
-0x140ca2c40,todo,,
-0x140ca2d00,todo,,
-0x140ca2e30,todo,,
-0x140ca3080,todo,,
-0x140ca3090,todo,,
-0x140ca30c0,todo,,
-0x140ca30d0,todo,,
-0x140ca30f0,todo,,
-0x140ca3100,todo,,
-0x140ca3110,todo,,
-0x140ca3160,todo,,
-0x140ca32e0,todo,,
-0x140ca3c30,todo,,
-0x140ca3e90,todo,,
-0x140ca3ed0,todo,,
-0x140ca3f50,todo,,
-0x140ca41c0,todo,,
+0x140ca2560,ported,f4_ui::menus::dialogue::conversation::Conversation::default,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca2670,generated,,
+0x140ca2720,ported,f4_ui::menus::dialogue::conversation::Conversation::menu_changed,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca2830,ported,f4_ui::menus::dialogue::conversation::Conversation::player_was_moved,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca2880,ported,f4_ui::menus::dialogue::conversation::Conversation::forget,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca29a0,ported,f4_ui::menus::dialogue::conversation::Conversation::begin,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca2c40,ported,f4_ui::menus::dialogue::conversation::WORKBENCHES,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca2d00,ported,f4_ui::menus::dialogue::conversation::Conversation::allow_skipping,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca2e30,ported,f4_ui::menus::dialogue::conversation::Conversation::interrupt,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca3080,ported,f4_ui::menus::dialogue::conversation::Conversation::look_now,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca3090,ported,f4_ui::menus::dialogue::conversation::Conversation::take_look_timer,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca30c0,ported,f4_ui::menus::dialogue::conversation::Conversation,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca30d0,ported,f4_ui::menus::dialogue::conversation::Conversation,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca30f0,dropped,,does nothing
+0x140ca3100,dropped,,does nothing
+0x140ca3110,ported,f4_ui::menus::dialogue::conversation::Conversation::speaker,untested: gives the field whose handle the test of talks compares in every step
+0x140ca3160,ported,f4_ui::menus::dialogue::conversation::Conversation::choose,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca32e0,ported,f4_ui::menus::dialogue::conversation::Conversation::update,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca3c30,ported,f4_ui::menus::dialogue::conversation::Conversation::turn_to,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca3e90,ported,f4_ui::menus::dialogue::conversation::Conversation,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca3ed0,ported,f4_ui::menus::dialogue::conversation::Conversation::known_speaker,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca3f50,ported,f4_ui::menus::dialogue::conversation::Conversation::end,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
+0x140ca41c0,ported,f4_ui::menus::dialogue::conversation::Conversation::find_center,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
 0x140ca4270,ported,f4_save::player::Conversation,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140ca4510,ported,f4_save::player::Conversation,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
-0x140ca4630,todo,,
-0x140ca46e0,todo,,
+0x140ca4630,ported,f4_ui::menus::dialogue::conversation::Conversation::default,"untested: a save begins with a new conversation, where the original clears the old one"
+0x140ca46e0,ported,f4_ui::menus::dialogue::conversation::Conversation::finish_loading,crates/f4-oracle/tests/menu_people/conversation.rs::talks_go_the_same
 0x140ca47a0,todo,,
 0x140ca4810,dropped,,nothing in the executable refers to it
 0x140ca4840,merged,,0x1409fb6c0
@@ -106,7 +106,7 @@ address,status,rust_path,note
 0x140ca4ee0,dropped,,nothing in the executable refers to it
 0x140ca4f20,dropped,,nothing in the executable refers to it
 0x140ca4f50,dropped,,nothing in the executable refers to it
-0x140ca5050,todo,,
+0x140ca5050,dropped,,names a layer of forbidden actions for whoever looks for errors
 0x140ca50c0,generated,,
 0x140ca5110,generated,,
 0x142a9a820,dropped,,nothing in the executable refers to it

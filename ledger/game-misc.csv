@@ -22,7 +22,7 @@ address,status,rust_path,note
 0x140ca5cc0,todo,,
 0x140ca5d20,todo,,
 0x140ca5ed0,todo,,
-0x140ca6040,todo,,
+0x140ca6040,ported,f4_gameplay::equipment::figures::resistances,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140ca6250,dropped,,nothing in the executable refers to it
 0x140ca6300,todo,,
 0x140ca63f0,todo,,
@@ -38,7 +38,7 @@ address,status,rust_path,note
 0x140ca6ce0,todo,,
 0x140ca6d90,todo,,
 0x140ca6e10,todo,,
-0x140ca6f90,todo,,
+0x140ca6f90,ported,f4_ai::combat::actor::enmity::should_attack,crates/f4-oracle/tests/fighters/enmity.rs::the_same_people_are_enemies_and_friends
 0x140ca7020,todo,,
 0x140ca70c0,todo,,
 0x140ca7130,todo,,
@@ -2228,7 +2228,7 @@ address,status,rust_path,note
 0x140d3a040,dropped,,nothing in the executable refers to it
 0x140d3a090,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d3a0a0,todo,,
-0x140d3a330,todo,,
+0x140d3a330,ported,f4_scene::effects::draw::picture::Pictures::update,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x140d3a560,dropped,,"only calls others, whose order is that of the stages: crates/f4-oracle/tests/one_frame.rs::a_frame_goes_through_the_stages"
 0x140d3a5a0,todo,,
 0x140d3a9c0,todo,,

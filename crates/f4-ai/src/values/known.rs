@@ -53,6 +53,10 @@ known! {
     DamageResistance = 39,
     /// The health that radiation leaves.
     RadHealthMax = 50,
+    /// How whole the helmet of power armor is, in percent.
+    PowerArmorHeadCondition = 51,
+    PowerArmorTorsoCondition = 52,
+    PowerArmorLeftArmCondition = 53,
     Paralysis = 54,
     Invisibility = 55,
     IgnoreCrippledLimbs = 60,
@@ -75,13 +79,17 @@ known! {
     ActionPointsRateFactor = 157,
     ConditionRateFactor = 158,
     PowerArmorBattery = 160,
+    PowerArmorRightArmCondition = 161,
+    PowerArmorLeftLegCondition = 162,
     ReflectDamage = 163,
     PerceptionCondition = 176,
+    EnduranceCondition = 177,
     LeftAttackCondition = 178,
     RightAttackCondition = 179,
     LeftMobilityCondition = 180,
     RightMobilityCondition = 181,
     BrainCondition = 182,
+    PowerArmorRightLegCondition = 204,
 }
 
 impl Known {

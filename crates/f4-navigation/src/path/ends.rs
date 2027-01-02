@@ -171,7 +171,21 @@ impl PathBuilder<'_> {
 
     /// The closest place at an edge that the walker cannot cross.
     fn closest_edge(&self, stop: &Stop) -> Option<Location> {
-        /// Only so many edges count, and first those that are about as high as the stop.
+        let farthest = self.settings.closest_edges;
+        let meshes = self.map.meshes_near(self.meshes, stop.position, stop.place, farthest);
+        let distance = |place: &Location| (stop.position - place.position).xy().length_squared();
+        let places = self.closest_edges(stop.position, &meshes, farthest).into_iter();
+        places.reduce(|best, next| if distance(&next) < distance(&best) { next } else { best })
+    }
+
+    /// The closest places at edges that the walker cannot cross, up to some distance as on a map. Those that are about
+    /// as high as the position come first.
+    ///
+    /// # Panics
+    ///
+    /// If one of the meshes is no longer loaded.
+    pub fn closest_edges(&self, position: Vec3, meshes: &[MeshKey], farthest: f32) -> Vec<Location> {
+        /// Only so many edges count.
         const MOST: usize = 10;
         /// How far inside its triangle the place is, as part of the way from the edge to the middle.
         const INSIDE: f32 = 0.1;
@@ -180,9 +194,8 @@ impl PathBuilder<'_> {
             is_steep: bool,
             distance: f32,
         }
-        let farthest = self.settings.closest_edges;
         let mut edges = Vec::new();
-        for key in self.map.meshes_near(self.meshes, stop.position, stop.place, farthest) {
+        for &key in meshes {
             let mesh = self.meshes.mesh(key);
             for (number, triangle) in (0..=u16::MAX).zip(&mesh.triangles) {
                 let at = TriangleAt { mesh: key, triangle: number };
@@ -193,8 +206,8 @@ impl PathBuilder<'_> {
                     if self.meshes.other_side(edge).is_some_and(|other| self.can_be_at(other.at)) {
                         continue;
                     }
-                    let closest = plane::closest_on_segment(stop.position, self.meshes.ends(edge));
-                    let offset = stop.position - closest;
+                    let closest = plane::closest_on_segment(position, self.meshes.ends(edge));
+                    let offset = position - closest;
                     let distance = offset.xy().length_squared();
                     if distance < farthest * farthest {
                         let position = closest + (center(mesh, number) - closest) * INSIDE;
@@ -205,8 +218,6 @@ impl PathBuilder<'_> {
             }
         }
         edges.sort_by(|a, b| a.is_steep.cmp(&b.is_steep).then(a.distance.total_cmp(&b.distance)));
-        let distance = |place: &Location| (stop.position - place.position).xy().length_squared();
-        let places = edges.into_iter().take(MOST).map(|edge| edge.place);
-        places.reduce(|best, next| if distance(&next) < distance(&best) { next } else { best })
+        edges.into_iter().take(MOST).map(|edge| edge.place).collect()
     }
 }

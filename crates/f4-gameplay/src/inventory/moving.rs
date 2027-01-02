@@ -21,7 +21,7 @@ use super::{
 /// The player.
 pub const PLAYER: FormId = FormId(0x14);
 /// The person that the player is.
-const PERSON_OF_PLAYER: FormId = FormId(7);
+pub(crate) const PERSON_OF_PLAYER: FormId = FormId(7);
 /// Caps.
 pub const CAPS: FormId = FormId(0xf);
 
@@ -297,9 +297,12 @@ impl Inventory {
         }
     }
 
-    /// Gives somebody what comes from a leveled list for their level. Where it comes from is noted.
-    pub fn receive_drawn(&mut self, holder: &Holder, list: FormId, exchange: &mut Exchange<'_>) {
+    /// Gives somebody what comes from a leveled list for their level, and says what that is. Where it comes from is
+    /// noted.
+    pub fn receive_drawn(&mut self, holder: &Holder, list: FormId, exchange: &mut Exchange<'_>) -> Vec<FormId> {
+        let mut came = Vec::new();
         for mut delivery in exchange.draw(list, holder.level, 1, Some(list)) {
+            came.push(delivery.object);
             // Each of them gets its own parts.
             let conditions = delivery.conditions.take();
             if let Some(part) = loose_part(delivery.object, exchange.forms) {
@@ -318,6 +321,7 @@ impl Inventory {
                 self.receive(holder, single, exchange);
             }
         }
+        came
     }
 
     /// Gives a single thing the next free number for scripts.
@@ -455,7 +459,7 @@ impl Inventory {
     }
 
     /// Whether no other stack looks the same as one.
-    fn is_last_of_its_look(&self, object: FormId, place: usize, forms: &Forms) -> bool {
+    pub(crate) fn is_last_of_its_look(&self, object: FormId, place: usize, forms: &Forms) -> bool {
         let stacks = self.get(object).map_or(&[][..], super::Held::stacks);
         let Some(stack) = stacks.get(place) else { return false };
         let others = stacks.iter().enumerate().filter(|&(other, _)| other != place).map(|(_, other)| other);
