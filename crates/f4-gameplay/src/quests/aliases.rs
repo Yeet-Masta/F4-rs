@@ -7,9 +7,9 @@ use f4_forms::{
 
 use super::{
     Quests, Request, Surroundings,
-    flags::{AliasFlags, QuestFlags},
+    flags::AliasFlags,
     request::RoleChange,
-    state::{State, alias_flags, alias_place},
+    state::{alias_flags, alias_place},
     world::{PLAYER, Status},
 };
 
@@ -437,12 +437,5 @@ fn external(alias: &Alias) -> Option<AliasId> {
     match alias.fill {
         Fill::External { quest, alias } => Some(AliasId { quest: quest?.id, number: alias }),
         _ => None,
-    }
-}
-
-impl State {
-    /// Whether it is ending or beginning.
-    pub fn waits_for_stage(&self) -> bool {
-        self.flags.contains(QuestFlags::WAITS_FOR_STAGE)
     }
 }

@@ -277,9 +277,9 @@ address,status,rust_path,note
 0x1402ac290,dropped,,nothing in the executable refers to it
 0x1402ac310,dropped,,nothing in the executable refers to it
 0x1402ac3a0,dropped,,nothing in the executable refers to it
-0x1402ac3f0,generated,,
+0x1402ac3f0,todo,,
 0x1402ac470,dropped,,nothing in the executable refers to it
-0x1402ac490,generated,,
+0x1402ac490,todo,,
 0x1402ac4c0,dropped,,nothing in the executable refers to it
 0x1402ac510,dropped,,nothing in the executable refers to it
 0x1402ac560,generated,,
@@ -16913,14 +16913,14 @@ address,status,rust_path,note
 0x14056a6c0,dropped,,nothing in the executable refers to it
 0x14056a790,ported,f4_forms::alias::Alias,
 0x14056a870,dropped,,nothing in the executable refers to it
-0x14056a950,generated,,
+0x14056a950,dropped,,"forms stay as long as the game runs, and have no tables beside them"
 0x14056aa90,ported,f4_forms::alias::Alias,
 0x14056aec0,dropped,,"finds forms by their numbers, which links do"
 0x14056aff0,ported,f4_gameplay::quests::aliases::Quests::follow,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14056b090,ported,f4_gameplay::quests::aliases::external,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14056b0d0,dropped,,nothing in the executable refers to it
 0x14056b160,dropped,,nothing in the executable refers to it
-0x14056b180,generated,,
+0x14056b180,todo,,
 0x14056b1b0,dropped,,nothing in the executable refers to it
 0x14056b1d0,generated,,
 0x14056b1f0,generated,,
@@ -17240,7 +17240,7 @@ address,status,rust_path,note
 0x140574880,todo,,
 0x140574a50,todo,,
 0x140574be0,ported,f4_gameplay::quests::text::State::collect_texts,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
-0x140574ee0,ported,f4_gameplay::quests::text::TextData::set_name,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x140574ee0,ported,f4_gameplay::quests::text::TextValues::set_name,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140574fc0,ported,f4_gameplay::quests::text::Quests::update_value,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140575090,ported,f4_gameplay::quests::text::State::form_with_name,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x140575170,todo,,
@@ -17254,9 +17254,9 @@ address,status,rust_path,note
 0x140575560,dropped,,nothing in the executable refers to it
 0x1405755e0,dropped,,nothing in the executable refers to it
 0x140575670,dropped,,nothing in the executable refers to it
-0x140575690,generated,,
+0x140575690,todo,,
 0x140575700,dropped,,nothing in the executable refers to it
-0x140575750,generated,,
+0x140575750,todo,,
 0x140575810,generated,,
 0x140575880,generated,,
 0x1405758f0,dropped,,nothing in the executable refers to it
@@ -17289,7 +17289,7 @@ address,status,rust_path,note
 0x1405771a0,dropped,,nothing in the executable refers to it
 0x140577210,dropped,,nothing in the executable refers to it
 0x140577270,dropped,,nothing in the executable refers to it
-0x1405772b0,generated,,
+0x1405772b0,todo,,
 0x1405772f0,todo,,
 0x140577330,ported,f4_forms::quest::Objective,
 0x140577380,generated,,
@@ -17312,9 +17312,9 @@ address,status,rust_path,note
 0x140577d80,dropped,,nothing in the executable refers to it
 0x140577e00,dropped,,nothing in the executable refers to it
 0x140577e90,dropped,,nothing in the executable refers to it
-0x140577ee0,generated,,
+0x140577ee0,todo,,
 0x140577f60,dropped,,nothing in the executable refers to it
-0x140577f80,generated,,
+0x140577f80,todo,,
 0x140577fb0,generated,,
 0x140578130,dropped,,nothing in the executable refers to it
 0x140578180,dropped,,nothing in the executable refers to it
@@ -17370,8 +17370,8 @@ address,status,rust_path,note
 0x140579ee0,dropped,,nothing in the executable refers to it
 0x140579f40,ported,f4_forms::alias::Alias,
 0x140579fb0,dropped,,nothing in the executable refers to it
-0x14057a030,generated,,
-0x14057aaf0,generated,,
+0x14057a030,dropped,,"forms stay as long as the game runs, and have no tables beside them"
+0x14057aaf0,dropped,,"forms stay as long as the game runs, and have no tables beside them"
 0x14057b100,ported,f4_gameplay::quests::aliases::Quests::begin_role,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14057b600,ported,f4_gameplay::quests::aliases::Quests::end_role,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x14057b8d0,todo,,
@@ -17389,11 +17389,11 @@ address,status,rust_path,note
 0x14057e800,todo,,
 0x14057e880,dropped,,nothing in the executable refers to it
 0x14057e910,dropped,,nothing in the executable refers to it
-0x14057e930,generated,,
+0x14057e930,todo,,
 0x14057e980,dropped,,nothing in the executable refers to it
-0x14057e9d0,generated,,
+0x14057e9d0,todo,,
 0x14057ea90,todo,,
-0x14057eae0,generated,,
+0x14057eae0,todo,,
 0x14057eb60,dropped,,nothing in the executable refers to it
 0x14057eba0,dropped,,nothing in the executable refers to it
 0x14057ebe0,dropped,,nothing in the executable refers to it
@@ -19543,9 +19543,9 @@ address,status,rust_path,note
 0x1405e3070,todo,,
 0x1405e30a0,dropped,,nothing in the executable refers to it
 0x1405e30e0,dropped,,nothing in the executable refers to it
-0x1405e3130,generated,,
+0x1405e3130,todo,,
 0x1405e3190,ported,f4_gameplay::quests::fill::Quests::fill_aliases,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
-0x1405e3230,generated,,
+0x1405e3230,todo,,
 0x1405e32d0,ported,f4_gameplay::quests::aliases::Quests::reserve,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405e35c0,dropped,,nothing in the executable refers to it
 0x1405e3650,dropped,,nothing in the executable refers to it
@@ -19560,36 +19560,36 @@ address,status,rust_path,note
 0x1405e3f70,todo,,
 0x1405e40d0,dropped,,nothing in the executable refers to it
 0x1405e4150,dropped,,nothing in the executable refers to it
-0x1405e41a0,generated,,
+0x1405e41a0,todo,,
 0x1405e41f0,dropped,,nothing in the executable refers to it
-0x1405e4240,generated,,
+0x1405e4240,todo,,
 0x1405e42c0,dropped,,nothing in the executable refers to it
 0x1405e4390,todo,,
 0x1405e4410,todo,,
-0x1405e4440,generated,,
+0x1405e4440,todo,,
 0x1405e4480,dropped,,nothing in the executable refers to it
-0x1405e44b0,generated,,
+0x1405e44b0,todo,,
 0x1405e44f0,dropped,,nothing in the executable refers to it
-0x1405e4520,generated,,
+0x1405e4520,todo,,
 0x1405e4560,dropped,,nothing in the executable refers to it
-0x1405e4590,generated,,
+0x1405e4590,todo,,
 0x1405e45d0,dropped,,nothing in the executable refers to it
-0x1405e4600,generated,,
+0x1405e4600,todo,,
 0x1405e4640,dropped,,nothing in the executable refers to it
-0x1405e4670,generated,,
+0x1405e4670,todo,,
 0x1405e46c0,dropped,,nothing in the executable refers to it
 0x1405e4780,dropped,,nothing in the executable refers to it
-0x1405e47d0,generated,,
+0x1405e47d0,todo,,
 0x1405e4830,todo,,
-0x1405e4880,generated,,
+0x1405e4880,todo,,
 0x1405e48e0,dropped,,nothing in the executable refers to it
-0x1405e4930,generated,,
+0x1405e4930,todo,,
 0x1405e49a0,dropped,,nothing in the executable refers to it
 0x1405e4a20,todo,,
 0x1405e4ab0,dropped,,nothing in the executable refers to it
-0x1405e4ad0,generated,,
+0x1405e4ad0,todo,,
 0x1405e4b20,dropped,,nothing in the executable refers to it
-0x1405e4b70,generated,,
+0x1405e4b70,todo,,
 0x1405e4c50,dropped,,nothing in the executable refers to it
 0x1405e4c90,dropped,,nothing in the executable refers to it
 0x1405e4d50,dropped,,nothing in the executable refers to it
@@ -20178,9 +20178,9 @@ address,status,rust_path,note
 0x1405f9a30,dropped,,nothing in the executable refers to it
 0x1405f9ab0,dropped,,nothing in the executable refers to it
 0x1405f9b40,dropped,,nothing in the executable refers to it
-0x1405f9b90,generated,,
+0x1405f9b90,todo,,
 0x1405f9c10,dropped,,nothing in the executable refers to it
-0x1405f9c30,generated,,
+0x1405f9c30,todo,,
 0x1405f9c80,generated,,
 0x1405f9d80,dropped,,nothing in the executable refers to it
 0x1405f9dd0,dropped,,nothing in the executable refers to it
@@ -20235,9 +20235,9 @@ address,status,rust_path,note
 0x1405fc010,dropped,,nothing in the executable refers to it
 0x1405fc090,dropped,,nothing in the executable refers to it
 0x1405fc120,dropped,,nothing in the executable refers to it
-0x1405fc170,generated,,
+0x1405fc170,todo,,
 0x1405fc1f0,dropped,,nothing in the executable refers to it
-0x1405fc210,generated,,
+0x1405fc210,todo,,
 0x1405fc2e0,dropped,,nothing in the executable refers to it
 0x1405fc320,dropped,,nothing in the executable refers to it
 0x1405fc4c0,dropped,,nothing in the executable refers to it

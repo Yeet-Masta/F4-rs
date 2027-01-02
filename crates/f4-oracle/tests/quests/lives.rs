@@ -22,6 +22,7 @@ use f4_gameplay::quests::{
 use crate::{
     aliases::{make_event, make_world, same_filling, shown},
     facts::{Ours, Thing, facts, once_in, pick},
+    made_up::is_made_up,
     original::{self, Log, NEXT_CREATED, Object, Originals, call, object, originals, place, read, take_log},
 };
 
@@ -99,7 +100,12 @@ impl Groups {
         Self {
             events_of_these,
             rich: all(&|quest| !quest.stages.is_empty() && !quest.objectives.is_empty()),
-            rare: all(&is_rare),
+            rare: forms
+                .quests
+                .iter()
+                .filter(|quest| is_rare(&quest.data) || is_made_up(quest.id, forms))
+                .map(|quest| quest.id)
+                .collect(),
             share_what_is_made,
         }
     }

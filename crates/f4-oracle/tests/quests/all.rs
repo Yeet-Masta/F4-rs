@@ -15,6 +15,7 @@ use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
     facts::{Facts, Ours, Place, Thing, facts},
+    made_up::is_made_up,
     original::originals,
 };
 
@@ -144,7 +145,7 @@ fn every_quest_can_begin_and_end() {
     let forms = originals.forms;
     let mut ours = Quests::new(forms);
     let (mut stages, mut stuck) = (0, Vec::new());
-    let quests: Vec<_> = forms.quests.iter().collect();
+    let quests: Vec<_> = forms.quests.iter().filter(|quest| !is_made_up(quest.id, forms)).collect();
     for quest in &quests {
         let record = &quest.data;
         *facts() = generous_world(record, forms);

@@ -108,6 +108,11 @@ impl State {
         self.flags.contains(QuestFlags::ENABLED)
     }
 
+    /// Whether it begins or ends, and waits for the scripts of its stages.
+    pub(super) fn waits_for_stage(&self) -> bool {
+        self.flags.contains(QuestFlags::WAITS_FOR_STAGE)
+    }
+
     /// The highest stage that it has come to.
     pub fn stage(&self) -> u16 {
         self.stage

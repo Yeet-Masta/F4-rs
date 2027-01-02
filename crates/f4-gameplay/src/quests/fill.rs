@@ -324,9 +324,9 @@ impl Filling<'_> {
     }
 
     fn created(&mut self, object: FormId, at: u32, level: u32, with: &mut Surroundings<'_>) -> Option<FormId> {
-        let at_alias = if at & !IS_INSIDE == PLAYER_ALIAS & !IS_INSIDE { PLAYER_ALIAS } else { at & !IS_INSIDE };
         let holds = self.holds_for(Some(PLAYER), with.world);
-        let other = self.state.reference(self.record, at_alias).filter(|_| holds)?;
+        // Nothing can be made at the player: this bit is also one of the number that stands for them.
+        let other = self.state.reference(self.record, at & !IS_INSIDE).filter(|_| holds)?;
         let creation = Creation {
             object,
             at: other,

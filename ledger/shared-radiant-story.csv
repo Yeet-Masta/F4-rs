@@ -15,9 +15,9 @@ address,status,rust_path,note
 0x1407ef3f0,dropped,,nothing in the executable refers to it
 0x1407ef470,dropped,,nothing in the executable refers to it
 0x1407ef500,dropped,,nothing in the executable refers to it
-0x1407ef520,generated,,
+0x1407ef520,todo,,
 0x1407ef570,dropped,,nothing in the executable refers to it
-0x1407ef5c0,generated,,
+0x1407ef5c0,todo,,
 0x1407ef620,dropped,,nothing in the executable refers to it
 0x1407ef640,dropped,,nothing in the executable refers to it
 0x1407ef660,generated,,
@@ -125,7 +125,7 @@ address,status,rust_path,note
 0x1407f20b0,ported,f4_gameplay::quests::story::Story::place,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407f2240,dropped,,nothing in the executable refers to it
 0x1407f22d0,dropped,,nothing in the executable refers to it
-0x1407f22f0,generated,,
+0x1407f22f0,todo,,
 0x1407f23a0,dropped,,nothing in the executable refers to it
 0x1407f23f0,dropped,,nothing in the executable refers to it
 0x1407f2440,ported,f4_gameplay::quests::story::Quests::visit_branch,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
@@ -137,9 +137,9 @@ address,status,rust_path,note
 0x1407f3660,dropped,,nothing in the executable refers to it
 0x1407f36e0,dropped,,nothing in the executable refers to it
 0x1407f3770,dropped,,nothing in the executable refers to it
-0x1407f3790,generated,,
+0x1407f3790,todo,,
 0x1407f37e0,dropped,,nothing in the executable refers to it
-0x1407f3830,generated,,
+0x1407f3830,todo,,
 0x1407f3890,dropped,,nothing in the executable refers to it
 0x1407f38f0,generated,,
 0x1407f3950,dropped,,nothing in the executable refers to it
@@ -296,9 +296,9 @@ address,status,rust_path,note
 0x1407fb7f0,dropped,,nothing in the executable refers to it
 0x1407fb870,dropped,,nothing in the executable refers to it
 0x1407fb900,dropped,,nothing in the executable refers to it
-0x1407fb950,generated,,
+0x1407fb950,todo,,
 0x1407fb9d0,dropped,,nothing in the executable refers to it
-0x1407fb9f0,generated,,
+0x1407fb9f0,todo,,
 0x1407fba40,generated,,
 0x1407fbaf0,dropped,,nothing in the executable refers to it
 0x1407fbb30,ported,f4_gameplay::quests::running::sort,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives

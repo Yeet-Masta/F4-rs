@@ -16,7 +16,7 @@ use super::{
     event::{Event, EventKind, Told},
     request::{Notice, RoleChange},
     without_fraction,
-    world::{Asked, Creation, PLAYER, Search, Status},
+    world::{Asked, Creation, Search, Status},
 };
 
 const QUEST: FormId = FormId(0x800);
@@ -392,21 +392,26 @@ fn aliases_choose_by_conditions_and_reserve() {
 
 #[test]
 fn what_was_made_vanishes_if_another_alias_stays_empty() {
-    const PLAYER_ALIAS: u32 = u32::MAX - 1;
+    const ONLY_ACTORS: u32 = 1 << 18;
     let fields = [
         number(b"ALST", 0),
-        number(b"ALCO", ENEMY.0),
-        number(b"ALCA", PLAYER_ALIAS),
+        number(b"FNAM", ONLY_ACTORS),
+        is_good(),
         field(b"ALED", []),
         number(b"ALST", 1),
+        number(b"ALCO", ENEMY.0),
+        number(b"ALCA", 0),
+        field(b"ALED", []),
+        number(b"ALST", 2),
         field(b"ALED", []),
     ];
     let mut game = Game::new(&[quest(QUEST, 0, 0, &fields)]);
-    game.facts.references.insert(PLAYER, Status::ACTOR);
+    game.facts.good.insert(FRIEND);
     game.quests.start(QUEST);
     assert!(game.go_on().contains(&Request::CouldNotStart(QUEST)));
     assert_eq!(game.facts.discarded, [FormId(0xff00_0001)]);
     assert_eq!(game.references(0), []);
+    assert_eq!(game.references(1), []);
 }
 
 #[test]

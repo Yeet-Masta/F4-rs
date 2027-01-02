@@ -186,21 +186,23 @@ impl Quests {
         self.show_objective(quest, record, place, with);
     }
 
+    fn objective_state(&self, quest: FormId, objective: u16, with: &Surroundings<'_>) -> ObjectiveState {
+        let state = self.get(quest).zip(with.forms.quests.get(quest));
+        state.and_then(|(state, record)| state.objective(&record.data, objective)).unwrap_or_default()
+    }
+
     /// Marks all objectives of a quest as done.
     pub fn complete_objectives(&mut self, quest: FormId, with: &Surroundings<'_>) {
         for objective in with.forms.quests.get(quest).iter().flat_map(|quest| &quest.data.objectives) {
-            let state = self.get(quest).zip(with.forms.quests.get(quest));
-            let state = state.and_then(|(state, record)| state.objective(&record.data, objective.number));
-            self.set_objective(quest, objective.number, state.unwrap_or_default().completed(), with);
+            let state = self.objective_state(quest, objective.number, with);
+            self.set_objective(quest, objective.number, state.completed(), with);
         }
     }
 
     /// Marks all objectives of a quest as failed that are not done.
     pub fn fail_objectives(&mut self, quest: FormId, with: &Surroundings<'_>) {
         for objective in with.forms.quests.get(quest).iter().flat_map(|quest| &quest.data.objectives) {
-            let state = self.get(quest).zip(with.forms.quests.get(quest));
-            let state = state.and_then(|(state, record)| state.objective(&record.data, objective.number));
-            let state = state.unwrap_or_default();
+            let state = self.objective_state(quest, objective.number, with);
             if !matches!(state, ObjectiveState::Completed | ObjectiveState::CompletedDisplayed) {
                 self.set_objective(quest, objective.number, state.failed(), with);
             }

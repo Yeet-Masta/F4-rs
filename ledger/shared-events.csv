@@ -151,9 +151,9 @@ address,status,rust_path,note
 0x1407ecc10,todo,,
 0x1407ecc90,dropped,,nothing in the executable refers to it
 0x1407ecd20,dropped,,nothing in the executable refers to it
-0x1407ecd70,generated,,
+0x1407ecd70,todo,,
 0x1407ecdf0,dropped,,nothing in the executable refers to it
-0x1407ece10,generated,,
+0x1407ece10,todo,,
 0x1407ecf10,dropped,,nothing in the executable refers to it
 0x1407ecf50,dropped,,gives out a field
 0x1407ecf70,dropped,,nothing in the executable refers to it
@@ -174,9 +174,9 @@ address,status,rust_path,note
 0x1407ed900,dropped,,nothing in the executable refers to it
 0x1407ed980,dropped,,nothing in the executable refers to it
 0x1407eda10,dropped,,nothing in the executable refers to it
-0x1407eda60,generated,,
+0x1407eda60,todo,,
 0x1407edae0,dropped,,nothing in the executable refers to it
-0x1407edb00,generated,,
+0x1407edb00,todo,,
 0x1407edb30,generated,,
 0x1407edbc0,generated,,
 0x1407edc40,generated,,

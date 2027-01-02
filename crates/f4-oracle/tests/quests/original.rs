@@ -34,7 +34,10 @@ use f4_oracle::{
     records::GameForm,
 };
 
-use crate::facts::{Facts, Fingerprint, Question, facts, names};
+use crate::{
+    facts::{Facts, Fingerprint, Question, facts, names},
+    made_up,
+};
 
 pub type Object = usize;
 
@@ -923,10 +926,10 @@ pub const FIRST_THING: u32 = 0x0f00_1000;
 pub const THINGS: u32 = 16;
 
 fn load_plugins(game: &Game) -> Plugins {
-    let contents: Vec<(String, Vec<u8>)> = data::files("esm")
+    let owners = data::files("esm")
         .into_iter()
-        .map(|path| (path.file_name().unwrap().to_string_lossy().into_owned(), fs::read(path).unwrap()))
-        .collect();
+        .map(|path| (path.file_name().unwrap().to_string_lossy().into_owned(), fs::read(path).unwrap()));
+    let contents: Vec<(String, Vec<u8>)> = owners.chain([(made_up::NAME.to_owned(), made_up::plugin())]).collect();
     let found = contents.iter().map(|(name, data)| {
         let header: Header = plugin::read(data).unwrap().0;
         Found { name: name.clone(), written: SystemTime::UNIX_EPOCH, header }

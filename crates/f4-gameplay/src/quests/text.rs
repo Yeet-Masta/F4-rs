@@ -15,7 +15,7 @@ use f4_forms::{
 use f4_world::tags::{self, Tag};
 
 use super::{
-    Quests, State, Surroundings,
+    Quests, Request, State, Surroundings,
     flags::AliasFlags,
     state::{objective_place, stage_place},
     without_fraction,
@@ -26,12 +26,12 @@ use super::{
 #[derive(Clone, Debug, Default)]
 pub struct Texts {
     instance: u32,
-    all: Vec<TextData>,
+    all: Vec<TextValues>,
 }
 
 /// What the texts of a quest say that began once.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct TextData {
+pub struct TextValues {
     /// Which time it is.
     instance: u32,
     /// The forms whose names stand for aliases, by the number of the alias.
@@ -49,11 +49,11 @@ impl Texts {
     }
 
     /// What the texts of a certain time say.
-    pub fn get(&self, instance: u32) -> Option<&TextData> {
+    pub fn get(&self, instance: u32) -> Option<&TextValues> {
         self.all.iter().find(|text| text.instance == instance)
     }
 
-    pub(super) fn current_mut(&mut self) -> Option<&mut TextData> {
+    pub(super) fn current_mut(&mut self) -> Option<&mut TextValues> {
         self.all.iter_mut().find(|text| text.instance == self.instance)
     }
 
@@ -65,7 +65,7 @@ impl Texts {
     }
 }
 
-impl TextData {
+impl TextValues {
     /// The form whose name stands for an alias.
     pub fn name(&self, alias: u32) -> Option<FormId> {
         self.names.iter().find(|name| name.0 == alias).map(|name| name.1)
@@ -130,7 +130,7 @@ impl State {
         let names = aliases.iter().filter_map(name).collect();
         let values = record.text_globals.iter().map(|variable| (variable.id, world.global(variable.id))).collect();
         self.texts.instance += 1;
-        self.texts.all.push(TextData { instance: self.texts.instance, names, values, entry: (0, 0) });
+        self.texts.all.push(TextValues { instance: self.texts.instance, names, values, entry: (0, 0) });
     }
 }
 
@@ -147,7 +147,7 @@ impl Quests {
         } else if record.data.text_globals.iter().any(|global| global.id == variable) {
             text.values.push((variable, value));
         }
-        self.requests.push(super::Request::NamesChanged(quest));
+        self.requests.push(Request::NamesChanged(quest));
         is_known
     }
 
@@ -191,7 +191,7 @@ impl Quests {
 struct Words<'a> {
     state: &'a State,
     record: &'a Quest,
-    data: Option<&'a TextData>,
+    data: Option<&'a TextValues>,
     forms: &'a Forms,
     world: &'a dyn World,
 }
