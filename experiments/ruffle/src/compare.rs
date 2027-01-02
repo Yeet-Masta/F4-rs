@@ -224,8 +224,8 @@ mod tests {
     fn small_distances_have_a_reason_and_large_ones_do_not() {
         let at = |x| thing("root1", x, vec![]);
         assert!(shown(&at(0.0), &at(0.5)).is_empty());
-        assert_eq!(shown(&at(0.0), &at(2.0))[0].reason(), Some(Reason::Letters));
-        assert_eq!(shown(&at(0.0), &at(9.0))[0].reason(), None);
+        assert_eq!(shown(&at(0.0), &at(0.9))[0].reason(), Some(Reason::Letters));
+        assert_eq!(shown(&at(0.0), &at(1.1))[0].reason(), None);
     }
 
     #[test]
