@@ -380,12 +380,15 @@ impl Law {
     pub fn attitude(&self, who: ActorKey, whom: ActorKey, is_lenient: bool, scene: Scene<'_, impl People>) -> Attitude {
         let Scene { people, forms, rules, relationships, now } = scene;
         let player = people.player();
-        let whom = if whom == player { self.identity.unwrap_or(whom) } else { whom };
+        let whom = match self.identity.filter(|_| whom == player) {
+            Some(identity) if identity == who => return Attitude::Ally,
+            Some(identity) => identity,
+            None => whom,
+        };
         let (member, other) = (people.member(who), people.member(whom));
         if whom != player {
             let liking = rules.values.value(relationships.level([member.person, other.person]));
-            let is_pretended = self.identity == Some(who) && whom == who;
-            return if is_pretended { Attitude::Ally } else { member.attitude(&other, liking, &rules.values, forms) };
+            return member.attitude(&other, liking, &rules.values, forms);
         }
         let crime_faction = member.crime_faction();
         let is_enemy = |faction| self.grudges.is_enemy(faction, now, &rules.patience);

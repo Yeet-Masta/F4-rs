@@ -97,6 +97,20 @@ impl Crimes {
         crimes.find(|(_, crime)| crime.criminal == criminal && crime.target == target).map(|(key, _)| key)
     }
 
+    /// Whether a witness knows that somebody committed a crime of this kind, against `target` if there is one.
+    pub fn is_known_to(
+        &self,
+        kind: CrimeKind,
+        criminal: ActorKey,
+        target: Option<ReferenceKey>,
+        witness: ActorKey,
+    ) -> bool {
+        self.details(kind).any(|(_, crime)| {
+            let is_meant = crime.criminal == Some(criminal) && (target.is_none() || crime.target == target);
+            is_meant && crime.witnesses.contains(&witness)
+        })
+    }
+
     /// Whether another attack or murder than this one made the player an enemy of a faction.
     pub fn has_other_violence(&self, faction: Link<Faction>, except: CrimeKey) -> bool {
         let violent = [CrimeKind::Attack, CrimeKind::Murder].into_iter().flat_map(|kind| self.details(kind));

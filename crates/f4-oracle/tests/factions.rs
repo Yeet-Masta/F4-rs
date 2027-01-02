@@ -10,21 +10,31 @@ mod stage;
 #[path = "factions/town.rs"]
 mod town;
 
-use std::{ffi::c_void, sync::Mutex};
+use std::{
+    ffi::c_void,
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use f4_core::random::Random;
 use f4_forms::{FormId, FormType, Link, item::MiscItem};
 use f4_gameplay::{
     crime::{
-        Bounties,
+        Bounties, CrimeKey, CrimeKind, Fines, People,
         alarm::{Loot, Theft},
+        fines::{fine, ignores},
         offenses::Offense,
+        persuasion::{Bribes, Reason, Threats},
     },
     factions::{
         Attitude,
         relationships::{Favors, Level, Values},
     },
 };
+use f4_oracle::{numbers::number, stand_ins::Perk};
+use f4_world::ReferenceKey;
 use proptest::prelude::*;
 
 use stage::Stage;
@@ -487,6 +497,282 @@ fn the_game_forgets_to_take_some_crimes_out() {
         stage.lost_crimes()
     });
     assert!(lost.sum::<usize>() > 0);
+}
+
+/// What the game is told about the player and somebody else whom they want to persuade.
+#[derive(Default)]
+struct Persuasion {
+    player_base: usize,
+    levels: [u16; 2],
+    morality: f32,
+    confidence: u8,
+}
+
+static PERSUASION: Mutex<Persuasion> =
+    Mutex::new(Persuasion { player_base: 0, levels: [0; 2], morality: 0.0, confidence: 0 });
+
+/// The functions for actor values, of which only the one that gives the value as it is now is called.
+static FUNCTIONS: [extern "win64" fn(usize, usize) -> f32; 2] = [morality; 2];
+
+extern "win64" fn morality(_: usize, _: usize) -> f32 {
+    PERSUASION.lock().unwrap().morality
+}
+
+extern "win64" fn level(base_data: usize) -> u16 {
+    /// Where a base has what its level is in.
+    const BASE_DATA: usize = 0x68;
+    let told = PERSUASION.lock().unwrap();
+    told.levels[usize::from(base_data != told.player_base + BASE_DATA)]
+}
+
+extern "win64" fn confidence(_: usize) -> u32 {
+    PERSUASION.lock().unwrap().confidence.into()
+}
+
+/// Whether guards fight or are alarmed, and whether the player refuses to come with them, for [`arrests`].
+static IS_BUSY: AtomicBool = AtomicBool::new(false);
+static RESISTS: AtomicBool = AtomicBool::new(false);
+
+extern "win64" fn is_busy(_: usize) -> bool {
+    IS_BUSY.load(Ordering::Relaxed)
+}
+
+extern "win64" fn resists(_: usize) -> bool {
+    RESISTS.load(Ordering::Relaxed)
+}
+
+/// Whether a guard arrests the player, here and in the game.
+fn arrests(stage: &mut Stage, guard: usize, random: &mut Random) -> [bool; 2] {
+    let (resists, days_in_jail) = (random.below(4) == 0, u32::from(random.below(4) == 0));
+    RESISTS.store(resists, Ordering::Relaxed);
+    let condition = stage.scene().people.condition(stage.keys[guard]);
+    IS_BUSY.store(condition.is_in_combat || condition.is_alarmed, Ordering::Relaxed);
+    let who = stage.keys[guard];
+    let ours = stage.act(|law, scene| law.arrests(who, resists, days_in_jail != 0, scene));
+    let theirs = stage.act_there(|game, people| {
+        town::write(people[0], 0xa30, days_in_jail);
+        call!(game, 0x1_40e6_49b0, fn(usize, usize) -> bool, people[guard], people[0])
+    });
+    [ours, theirs]
+}
+
+proptest! {
+    #![proptest_config(few_cases())]
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn people_have_the_same_opinion_of_the_player(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        // SAFETY: the signatures are those of the originals.
+        unsafe {
+            stage.town.game.replace(0x1_40d7_2590, is_busy as *const c_void);
+            stage.town.game.replace(0x1_40d8_4fe0, resists as *const c_void);
+        }
+        if random.below(2) == 0 {
+            stage.rules.tolerance = stage.town.game.settings(seed);
+            stage.rules.values = stage.town.game.settings(seed);
+        }
+        let acts = [attack, steal, pick_pocket, murder];
+        for _ in 0..random.below(3) {
+            acts[random.below(4) as usize](&mut stage, random);
+        }
+        // What the settings above make of these is for the other tests.
+        (stage.events_here(), stage.events_there());
+        let count = stage.keys.len();
+        for who in 1..count {
+            let level = if random.below(2) == 0 { random.below(9) } else { Level::Acquaintance as u32 };
+            stage.town.relate([0, who], Level::ALL[level as usize]);
+            let reason = [None, Some(Reason::Bribed), Some(Reason::Intimidated)][random.below(3) as usize];
+            let (key, now, rules) = (stage.keys[who], stage.now, stage.rules);
+            stage.law.set_favor(key, reason, now, &rules);
+            stage.act_there(|game, people| match reason {
+                Some(Reason::Intimidated) => call!(game, 0x1_40d7_3660, fn(usize, bool), people[who], true),
+                reason => call!(game, 0x1_40d7_3710, fn(usize, bool), people[who], reason.is_some()),
+            });
+        }
+        let identity = (random.below(3) == 0).then(|| 1 + random.below(count as u32 - 1) as usize);
+        stage.pretend(identity);
+        if random.below(3) == 0 {
+            let mut now = stage.now;
+            now.date.day += 1 + random.below(2);
+            stage.set_time(now.seconds, now.day, now.date);
+        }
+        for who in 1..count {
+            let key = stage.keys[who];
+            for is_major in [false, true] {
+                let ours = stage.law.crimes_against(key, is_major, &stage);
+                let theirs = stage.act_there(|game, people| if is_major {
+                    call!(game, 0x1_40da_2c40, fn(usize) -> i32, people[who])
+                } else {
+                    call!(game, 0x1_40da_2b30, fn(usize) -> i32, people[who])
+                });
+                prop_assert_eq!(ours, theirs);
+            }
+            let other = random.below(count as u32) as usize;
+            for (whom, is_lenient) in [(0, false), (0, true), (other, false)] {
+                let ours = stage.law.attitude(key, stage.keys[whom], is_lenient, stage.scene());
+                let theirs = stage.act_there(|game, people| {
+                    call!(
+                        game, 0x1_40da_3190, fn(usize, usize, bool) -> i32,
+                        people[who], people[whom], is_lenient
+                    )
+                });
+                prop_assert_eq!(number_of(ours), theirs, "{} of {} {}", who, whom, is_lenient);
+            }
+            let anger = stage.law.anger(key, stage.scene());
+            let is_angry = stage.act_there(|game, people| {
+                call!(game, 0x1_40d9_6510, fn(usize) -> bool, people[who])
+            });
+            prop_assert_eq!(anger.is_some(), is_angry, "{:?}", anger);
+            let [ours, theirs] = arrests(&mut stage, who, random);
+            prop_assert_eq!(ours, theirs, "arrests");
+            for (reason, address) in [(Reason::Bribed, 0x1_40d7_36b0), (Reason::Intimidated, 0x1_40d7_3610)] {
+                let ours = stage.law.does_favor(key, reason, stage.now);
+                let theirs = stage.act_there(|game, people| {
+                    // SAFETY: both take somebody and say yes or no.
+                    unsafe { game.function::<unsafe extern "win64" fn(usize) -> bool>(address)(people[who]) }
+                });
+                prop_assert_eq!(ours, theirs, "{:?}", reason);
+            }
+            let faction = stage.town.any_faction_of(who, random);
+            let theirs = stage.town.game_faction(faction);
+            let is_in = stage.act_there(|game, people| {
+                call!(game, 0x1_40eb_7c50, fn(usize, usize) -> bool, people[0], theirs)
+            });
+            prop_assert_eq!(stage.law.player_is_in(faction, &stage), is_in);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn crimes_are_found_alike(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        let acts = [attack, steal, pick_pocket, murder];
+        for _ in 0..1 + random.below(5) {
+            acts[random.below(4) as usize](&mut stage, random);
+        }
+        let lists = stage.lists_there();
+        let number = |key: Option<CrimeKey>| key.and_then(|key| stage.law.crimes.get(key)).map(|crime| crime.number);
+        let number_there = |crime: usize| (crime != 0).then(|| town::read::<u32>(crime, 0x48));
+        for (place, kind) in CrimeKind::ALL.into_iter().enumerate() {
+            let kind_there = place as i32;
+            let count = stage.law.crimes.of_kind(kind).len();
+            let crimes = &stage.law.crimes;
+            stage.act_there(|game, people| {
+                let theirs = call!(game, 0x1_40f0_afb0, fn(usize, i32, usize) -> i32, lists, kind_there, people[0]);
+                prop_assert_eq!(count as i32, theirs);
+                for place in 0..=count {
+                    let ours = number(crimes.of_kind(kind).get(place).copied());
+                    let crime =
+                        call!(game, 0x1_40f0_b260, fn(usize, i32, u16) -> usize, lists, kind_there, place as u16);
+                    prop_assert_eq!(ours, number_there(crime));
+                    if crime != 0 {
+                        let index =
+                            call!(game, 0x1_40f0_b210, fn(usize, i32, usize) -> u16, lists, kind_there, crime);
+                        prop_assert_eq!(usize::from(index), place);
+                    }
+                }
+                for number_of_crime in 0..8 {
+                    let ours = number(crimes.numbered(kind, number_of_crime));
+                    let theirs =
+                        call!(game, 0x1_40f0_b080, fn(usize, i32, u32) -> usize, lists, kind_there, number_of_crime);
+                    prop_assert_eq!(ours, number_there(theirs));
+                }
+                for (target, &address) in people.iter().enumerate() {
+                    let ours = crimes.against(kind, Some(stage.keys[0]), Some(stage.keys[target].into()));
+                    let theirs = call!(
+                        game, 0x1_40f0_b0d0, fn(usize, usize, usize, i32) -> usize,
+                        lists, people[0], address, kind_there
+                    );
+                    prop_assert_eq!(number(ours), number_there(theirs));
+                    for (witness, &address_of_witness) in people.iter().enumerate() {
+                        let target = Some(ReferenceKey::from(stage.keys[target]));
+                        let ours = crimes.is_known_to(kind, stage.keys[0], target, stage.keys[witness]);
+                        let theirs = call!(
+                            game, 0x1_40f0_a9b0, fn(usize, usize, usize, usize, i32, usize, u32) -> bool,
+                            lists, address, people[0], address_of_witness, kind_there, 0, u32::MAX
+                        );
+                        prop_assert_eq!(ours, theirs);
+                    }
+                }
+                Ok(())
+            })?;
+        }
+        for (key, crime) in stage.law.crimes.listed() {
+            let Some(faction) = crime.faction else { continue };
+            let (theirs, in_game) = (stage.crime_there(crime.number), stage.town.game_faction(faction));
+            let theirs = stage.act_there(|game, _| {
+                call!(game, 0x1_40f0_af10, fn(usize, usize, usize) -> bool, lists, in_game, theirs)
+            });
+            prop_assert_eq!(stage.law.crimes.has_other_violence(faction, key), theirs);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn crimes_cost_the_same(seed: u32, value in prop_oneof![0_u32..2000, any::<u32>()]) {
+        let random = &mut Random::new(seed);
+        let town = town();
+        let link = town::any_faction(random);
+        let values = Fines::default().of(&owners().get(link).unwrap().data);
+        for (number, kind) in CrimeKind::ALL.into_iter().enumerate() {
+            let theirs = call!(
+                town.game, 0x1_40da_4150, fn(usize, i32, usize, u32) -> u16,
+                0, number as i32, town.game_faction(link), value
+            );
+            prop_assert_eq!(fine(kind, value, &values), theirs, "{:?}", kind);
+            let theirs = call!(
+                town.game, 0x1_405a_5690, fn(usize, i32) -> bool,
+                town.game_faction(link), number as i32
+            );
+            prop_assert_eq!(ignores(&owners().get(link).unwrap().data, kind), theirs, "{:?}", kind);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn bribes_and_threats_work_alike(
+        seed: u32,
+        levels in any::<[u16; 2]>(),
+        morality in number(),
+        confidence in 0_u8..8,
+        factor in number(),
+        bonus in number(),
+    ) {
+        static SOMEBODY: OnceLock<usize> = OnceLock::new();
+        let mut town = town();
+        let player = player::player(&mut town);
+        let somebody = *SOMEBODY.get_or_init(|| {
+            /// Where an actor has the functions that give their actor values.
+            const VALUES: usize = 0x58;
+            let first = town.add(owners().people.iter().next().unwrap());
+            let somebody = town.people[first].address;
+            town::write(somebody, VALUES, FUNCTIONS.as_ptr().expose_provenance());
+            somebody
+        });
+        // SAFETY: the signatures are those of the originals.
+        unsafe {
+            town.game.replace(0x1_4014_97f0, level as *const c_void);
+            town.game.replace(0x1_4014_cbf0, self::confidence as *const c_void);
+        }
+        *PERSUASION.lock().unwrap() = Persuasion {
+            player_base: town::read(player, 0xe0),
+            levels,
+            morality,
+            confidence,
+        };
+        let (bribes, threats): (Bribes, Threats) = (town.game.settings(seed), town.game.settings(seed));
+        let perk = Perk { entry_point: 0x2e, before_value: 1, factor, bonus };
+        town.game.set_perk(perk);
+        let theirs = call!(town.game, 0x1_40d8_bdc0, fn(usize) -> u32, somebody);
+        prop_assert_eq!(bribes.price(levels[0], levels[1], morality, |price| perk.change(price)), theirs);
+        let perk = Perk { entry_point: 0x2b, ..perk };
+        town.game.set_perk(perk);
+        let theirs = call!(town.game, 0x1_40d8_bee0, fn(usize) -> bool, somebody);
+        prop_assert_eq!(threats.work(levels[0], levels[1], confidence, |level| perk.change(level)), theirs);
+    }
 }
 
 #[test]

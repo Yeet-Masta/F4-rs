@@ -397,6 +397,11 @@ impl Stage {
         let mut town = town();
         let address = player(&mut town);
         replace_all(&mut town.game);
+        /// Where the player has their own function that says whether they fight.
+        const IS_IN_COMBAT: usize = 0x7f0;
+        let function = read::<usize>(read(address, 0), IS_IN_COMBAT);
+        // SAFETY: the signature is that of the original.
+        unsafe { town.game.replace(function, is_in_combat as *const c_void) };
         with(|answers| *answers = Answers::default());
         reset_player(&town.game, address);
         let person = owners().people.get(PLAYER_BASE).unwrap();
@@ -667,6 +672,19 @@ impl Stage {
         write(who, STATE, read::<u32>(who, STATE) & !ALIVE | DEAD << 17);
     }
 
+    /// Lets the player pretend to be somebody, or nobody.
+    pub fn pretend(&mut self, place: Option<usize>) {
+        self.law.pretend(place.map(|place| self.keys[place]));
+        let handle = place.map_or(0, |place| read::<u32>(self.address(place), HANDLE_COPY));
+        write(self.address(0), 0xcec, handle);
+    }
+
+    /// The crime of the game with this number, if it is in one of its lists.
+    pub fn crime_there(&self, number: u32) -> Object {
+        let crimes = (0..7).flat_map(|kind| items(read(self.lists(), 0xc0 + kind * 8)));
+        crimes.into_iter().find(|&crime| read::<u32>(crime, 0x48) == number).unwrap_or(0)
+    }
+
     /// Lets the game's lists do something.
     pub fn lists_there(&self) -> Object {
         self.lists()
@@ -911,6 +929,7 @@ fn make_up_condition(place: usize, random: &mut Random) -> Condition {
         is_in_kill_move: is(4),
         is_combatant: is(10),
         can_talk: is(80),
+        is_commanded: !is_player && is(6),
         is_in_combat: is(20),
         is_searching: is(50),
         sneaks_perfectly: is(30),
@@ -958,7 +977,11 @@ fn set_condition(game: &Game, who: Object, place: usize, condition: &Condition) 
         | bit(condition.is_teammate, 26)
         | bit(condition.is_paralyzed, 31);
     write(who, FLAGS, flags);
-    write(who, OTHER_FLAGS, bit(condition.is_in_kill_move, 14) | bit(condition.can_talk, 13));
+    let other_flags =
+        bit(condition.is_in_kill_move, 14) | bit(condition.can_talk, 13) | bit(condition.is_commanded, 16);
+    write(who, OTHER_FLAGS, other_flags);
+    // Anybody can be the one who commands them.
+    write(read::<Object>(process, 8), 0x3b8, if condition.is_commanded { handle } else { 0_u32 });
     write(who, 0x398, 0_u32);
 }
 
@@ -970,6 +993,7 @@ fn reset_player(game: &Game, player: Object) {
     write(player, 0xbe0, [0_u32; 7]);
     write(player, 0xa08, (0_u32, -1.0_f32, 0_u32, -1.0_f32));
     write(player, 0xcf8, 0_usize);
+    write(player, 0xcec, 0_u32);
     /// The bit that says whether the player can commit crimes.
     const IS_ENFORCED: u8 = 1 << 5;
     write(player, 0xdff, IS_ENFORCED);
@@ -1005,7 +1029,10 @@ impl People for Stage {
     }
 
     fn member(&self, who: ActorKey) -> Member<'_> {
-        self.town.member(self.place(who))
+        let place = self.place(who);
+        let mut member = self.town.member(place);
+        member.is_commanded = self.conditions[place].is_commanded;
+        member
     }
 
     fn condition(&self, who: ActorKey) -> Condition {

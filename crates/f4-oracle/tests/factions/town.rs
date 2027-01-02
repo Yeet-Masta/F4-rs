@@ -214,6 +214,9 @@ pub struct Town {
     pub owner: Option<Who>,
 }
 
+/// The bases of people whom a test made something to each other. The game would remember it in the next test.
+static RELATED: Mutex<Vec<[Object; 2]>> = Mutex::new(Vec::new());
+
 /// A town without anybody.
 pub fn town() -> Town {
     let mut game = game();
@@ -222,6 +225,9 @@ pub fn town() -> Town {
     for place in PLAYER {
         // SAFETY: a pointer of the game, which may be empty.
         unsafe { *game.global::<Object>(place) = 0 };
+    }
+    for bases in RELATED.lock().unwrap_or_else(PoisonError::into_inner).drain(..) {
+        set_level(&game, bases, Level::default());
     }
     Town {
         game,
@@ -377,6 +383,7 @@ impl Town {
         let bases = people.map(|who| read::<Object>(self.people[who].address, 0xe0));
         self.relationships.set_level(people.map(|who| self.people[who].person.id), level);
         set_level(&self.game, bases, level);
+        RELATED.lock().unwrap_or_else(PoisonError::into_inner).push(bases);
     }
 }
 
