@@ -1,7 +1,7 @@
 //! Pictures that the game lends to movies, such as the map in the Pip-Boy. Scripts load them by their names, with
 //! `img://` in front.
 
-use std::{collections::HashMap, rc::Rc};
+use std::{collections::HashMap, fmt, rc::Rc};
 
 use png::{BitDepth, ColorType, Encoder, EncodingError};
 
@@ -12,8 +12,8 @@ pub struct Picture {
     pixels: Vec<u8>,
 }
 
-impl std::fmt::Debug for Picture {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for Picture {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("Picture").field("size", &self.size).finish_non_exhaustive()
     }
 }
