@@ -121,6 +121,33 @@ fn milliseconds(seconds: f32) -> u32 {
     (seconds * 1000.0) as u32
 }
 
+/// What the game has for the sounds of a region.
+fn entries(region: &[RegionSound], sounds: &[Address]) -> Vec<Address> {
+    let entry = |entry: &RegionSound| {
+        let theirs = memory(0x10);
+        put(theirs, 0, entry.sound.map_or(std::ptr::null_mut(), |sound| sounds[sound.id.0 as usize]));
+        put(theirs, 8, entry.flags);
+        put(theirs, 0xc, entry.chance);
+        theirs
+    };
+    region.iter().map(entry).collect()
+}
+
+fn orders(ours: Vec<SoundOrder>) -> Vec<Order> {
+    let order = |order| match order {
+        SoundOrder::Begin { sound, seconds } => Order::Begin(sound.id.0, milliseconds(seconds)),
+        SoundOrder::End { sound, seconds } => Order::End(sound.id.0, milliseconds(seconds)),
+        SoundOrder::Play { sound, from } => Order::Play(sound.id.0, bits(from)),
+    };
+    ours.into_iter().map(order).collect()
+}
+
+/// The orders in their order, and the sounds that end, which can do so in any.
+fn sorted(orders: &[Order]) -> (Vec<Order>, BTreeSet<Order>) {
+    let (ends, others): (Vec<_>, Vec<_>) = orders.iter().partition(|order| matches!(order, Order::End(..)));
+    (others, ends.into_iter().collect())
+}
+
 /// 20,000 looks at regions that change, in weather that changes.
 #[test]
 #[ignore = "needs the game in private/"]
@@ -189,16 +216,7 @@ fn regions_sound_the_same() {
             };
             region = (0..sound(0).flags % 5).map(&mut sound).collect();
         }
-        let entries: Vec<_> = region
-            .iter()
-            .map(|entry| {
-                let theirs = memory(0x10);
-                put(theirs, 0, entry.sound.map_or(std::ptr::null_mut(), |sound| sounds[sound.id.0 as usize]));
-                put(theirs, 8, entry.flags);
-                put(theirs, 0xc, entry.chance);
-                theirs
-            })
-            .collect();
+        let entries = entries(&region, &sounds);
         put(state, 0x18, entries.as_ptr());
         put(state, 0x28, entries.len() as u32);
         let flags = choices.one_of(&[None, Some(0), Some(1), Some(2), Some(4), Some(8), Some(0x31)]);
@@ -221,22 +239,9 @@ fn regions_sound_the_same() {
         let theirs = speaker(|speaker| std::mem::take(&mut speaker.orders));
         let now = speaker(|speaker| speaker.clone());
         let did = ours.go_on(now.now, &region, flags, &settings, &now, &mut dice);
-        let did: Vec<_> = did
-            .into_iter()
-            .map(|order| match order {
-                SoundOrder::Begin { sound, seconds } => Order::Begin(sound.id.0, milliseconds(seconds)),
-                SoundOrder::End { sound, seconds } => Order::End(sound.id.0, milliseconds(seconds)),
-                SoundOrder::Play { sound, from } => Order::Play(sound.id.0, bits(from)),
-            })
-            .collect();
+        let did = orders(did);
         // What goes on is in a table, so several sounds that end at once do so in another order.
-        let ends = |orders: &[Order]| -> BTreeSet<_> {
-            orders.iter().copied().filter(|order| matches!(order, Order::End(..))).collect()
-        };
-        let others = |orders: &[Order]| -> Vec<_> {
-            orders.iter().copied().filter(|order| !matches!(order, Order::End(..))).collect()
-        };
-        assert_eq!((others(&did), ends(&did)), (others(&theirs), ends(&theirs)), "step {step}: {region:?}, {now:?}");
+        assert_eq!(sorted(&did), sorted(&theirs), "step {step}: {region:?}, {now:?}");
         for order in did {
             counts[match order {
                 Order::Begin(..) => 0,

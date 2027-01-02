@@ -169,7 +169,7 @@ fn borders_keep_the_player_in() {
             let place = space.cell_at(position);
             let is_far = choices.one_in(8);
             let flight = choices.0.below(7);
-            let is_held_up = Some(choices.one_in(2)).filter(|_| !choices.one_in(8));
+            let is_held_up = if choices.one_in(8) { None } else { Some(choices.one_in(2)) };
             let (eyes, ahead) = (choices.vector(9000.0), choices.vector(1.0));
             give_body(who, is_held_up);
             put(who, 0x130, flight << 14);

@@ -206,7 +206,7 @@ fn music_follows_the_player() {
     let mut ours = PlayerMusic::default();
     let mut choices = Choices::new(4);
     for step in 0..5_000 {
-        let chosen = choices.one_in(4).then_some(None).unwrap_or_else(|| Some(choices.0.below(4)));
+        let chosen = if choices.one_in(4) { None } else { Some(choices.0.below(4)) };
         let kind = chosen.map_or(std::ptr::null_mut(), |number| kinds[number as usize]);
         let link = chosen.map(|number| Link::<MusicType>::new(FormId(number + 1)));
         let (who, is_coming) = (usize::from(choices.one_in(4)), !choices.one_in(4));
