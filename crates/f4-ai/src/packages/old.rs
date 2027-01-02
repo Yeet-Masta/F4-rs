@@ -9,7 +9,9 @@ pub mod deeds;
 pub mod flee;
 pub mod follow;
 pub mod followers;
+pub mod going;
 pub mod guard;
+pub mod in_sight;
 pub mod keep_away;
 pub mod lists;
 pub mod pursue;
@@ -17,5 +19,6 @@ pub mod steps;
 pub mod teammates;
 #[cfg(test)]
 mod tests;
+pub mod trail;
 pub mod warn;
 pub mod watch_fight;
