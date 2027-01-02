@@ -25,7 +25,7 @@ use proptest::prelude::*;
 use crate::{
     original::{
         Object, Value, actor_value, alone, call, extra, id_of, known, known_form, make_thing, read, value,
-        with_broken_things, world, write,
+        with_broken_things, with_stand_in, world, write,
     },
     power::{Settlement, WORKSHOP, settlements},
 };
@@ -355,9 +355,7 @@ proptest! {
         let mut ours = Waiting::default();
         // What other tests left.
         write(known::WAITING, 0x10, 0_u32);
-        // SAFETY: the signature is that of the original.
-        unsafe {
-            game.with_replaced(0x1_401f_5d40, recalculate as *const c_void, |game| {
+        with_stand_in(&mut game, 0x1_401f_5d40, recalculate as *const c_void, |game| {
                 for (workbench, seconds) in steps {
                     if let Some(place) = workbench {
                         ours.add(FormId(0x0100_0100 + place), &delay);
@@ -373,7 +371,6 @@ proptest! {
                     assert_eq!(ours.pass(seconds), theirs.into_iter().map(|(thing, _)| id_of(thing)).collect::<Vec<_>>());
                 }
             });
-        }
     }
 }
 

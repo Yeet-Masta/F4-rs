@@ -340,10 +340,15 @@ pub fn alone() -> MutexGuard<'static, Game> {
     game
 }
 
+/// Runs `action` while the game calls a stand-in, which must have the signature of the function at this address.
+pub fn with_stand_in(game: &mut Game, address: usize, stand_in: *const c_void, action: impl FnOnce(&Game)) {
+    // SAFETY: the stand-ins of these tests have the signatures of the originals.
+    unsafe { game.with_replaced(address, stand_in, action) }
+}
+
 /// Lets a test choose what is broken, instead of the game.
 pub fn with_broken_things(game: &mut Game, action: impl FnOnce(&Game)) {
-    // SAFETY: the signature is that of the original.
-    unsafe { game.with_replaced(0x1_401f_b730, needs_repair as *const c_void, action) }
+    with_stand_in(game, 0x1_401f_b730, needs_repair as *const c_void, action);
 }
 
 /// The actor value at a place of the game's table.
