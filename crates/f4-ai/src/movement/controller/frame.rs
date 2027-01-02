@@ -25,7 +25,7 @@ use f4_navigation::{
 use glam::Vec3;
 
 use super::{
-    Controller, Deed, Outcome, Parts, Person, Scene, Settings,
+    Controller, Deed, Errand, Keeper, Outcome, Parts, Person, Scene, Settings,
     company::mover,
     messages::Message,
     parts::{Part, Stage},
@@ -124,11 +124,14 @@ impl<A: Copy> Controller<A> {
         for part in company.running(Stage::Plans) {
             let proposal = match part {
                 Part::Follower => {
-                    let course = company.parts.follower.course.clone();
+                    let Keeper { errand, course, .. } = &company.parts.follower;
+                    let (vigor, course) = (errand.as_ref().map(Errand::vigor), course.clone());
                     let steps = company.with_follower(|follower, now, surroundings| follower.next(now, surroundings));
                     steps.events.into_iter().for_each(|event| company.tell(event, course.as_ref()));
                     drift = steps.drift;
-                    Proposal::from(steps.wish)
+                    // Whoever follows a path and wants anything also says how quickly they change.
+                    let vigor = vigor.filter(|_| steps.wish.look.is_some()).map(Weighted::fully);
+                    Proposal { vigor, ..Proposal::from(steps.wish) }
                 }
                 Part::Flyer => {
                     let view = company.view(Part::Flyer);
@@ -180,7 +183,7 @@ impl<A: Copy> Controller<A> {
         deeds: &mut Vec<Deed>,
     ) -> (Step, Option<Blend>) {
         let last = self.last.step;
-        let (_, mut company) = self.company(person, scene);
+        let (_, company) = self.company(person, scene);
         let settings = company.scene.settings;
         let mode = company.modes.mode();
         let follows = company.runs(Part::Follower);

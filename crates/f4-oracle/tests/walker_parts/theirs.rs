@@ -68,8 +68,8 @@ pub struct Original<'g> {
 /// The name of who moves, among the parts of a controller.
 const STATE: usize = 0x1_4659_4918;
 /// Where a controller has its stages and its parts.
-const STAGES: usize = 0x10;
-const PARTS: usize = 0x30;
+pub const STAGES: usize = 0x10;
+pub const PARTS: usize = 0x30;
 
 /// The items of a small list with room for so many pointers in itself.
 fn items(list: Address, room: usize) -> Vec<usize> {

@@ -63,7 +63,7 @@ mod answers {
 }
 
 /// `BSPathingFaceTarget`.
-fn target_of_game(target: Option<FaceTarget>) -> Address {
+pub fn target_of_game(target: Option<FaceTarget>) -> Address {
     let place = memory(0x20);
     let Some(target) = target else { return place };
     let (kind, point, heading) = match target.at {

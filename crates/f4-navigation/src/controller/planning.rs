@@ -87,10 +87,12 @@ pub struct Proposal {
 }
 
 impl From<Wish> for Proposal {
-    /// What somebody on a path wants counts fully.
+    /// What somebody on a path wants. Where they look only counts half, so that they can look at something else.
     fn from(wish: Wish) -> Self {
+        const LOOK: f32 = 0.5;
         let Wish { going, look, goal, action } = wish;
-        Self { going: going.map(Weighted::fully), look: look.map(Weighted::fully), vigor: None, goal, action }
+        let look = look.map(|value| Weighted { weight: LOOK, value });
+        Self { going: going.map(Weighted::fully), look, vigor: None, goal, action }
     }
 }
 

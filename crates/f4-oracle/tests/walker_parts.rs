@@ -21,5 +21,9 @@ mod saves;
 mod streams;
 #[path = "walker_parts/theirs.rs"]
 mod theirs;
+#[path = "walker_parts/town.rs"]
+mod town;
 #[path = "walker_parts/trips.rs"]
 mod trips;
+#[path = "walker_parts/walks.rs"]
+mod walks;

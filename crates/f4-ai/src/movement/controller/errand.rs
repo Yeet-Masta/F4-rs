@@ -6,9 +6,10 @@ use f4_forms::FormId;
 use f4_navigation::{
     Allowance,
     avoid::{others, progress::Drive},
-    controller::trip::Asked,
+    controller::{planning::Vigor, trip::Asked},
     follow::{Course, Task},
 };
+use glam::Vec3;
 
 use crate::movement::agents::warp::Search;
 
@@ -38,11 +39,27 @@ pub struct Errand {
     pub task: Task,
     /// For whom they make way.
     pub others: others::Errand<FormId>,
-    /// How fast they want to go, and how quickly they change that. Without it, nobody knows how long it takes until they
-    /// should be as fast.
-    pub drive: Option<Drive>,
+    /// How fast they turn around each axis on the way, in parts of their fastest turn.
+    pub turn: Vec3,
+    /// How much faster they turn in each second, in parts of their fastest turn.
+    pub turn_acceleration: f32,
     /// What is to become of the path when something happens.
     pub terms: Terms,
+}
+
+impl Errand {
+    /// How quickly they change how they move on the way.
+    pub fn vigor(&self) -> Vigor {
+        let Self { ref task, turn, turn_acceleration, .. } = *self;
+        let (acceleration, deceleration) = (task.usual.acceleration, task.deceleration);
+        Vigor { acceleration, deceleration, turn, turn_acceleration }
+    }
+
+    /// How fast they want to go, and how quickly they get there.
+    pub fn drive(&self) -> Drive {
+        let Task { usual, deceleration, .. } = self.task;
+        Drive { pace: usual.pace, acceleration: usual.acceleration, deceleration }
+    }
 }
 
 impl Asked for Errand {

@@ -187,7 +187,7 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
     /// Tells a part about a path.
     pub(super) fn begin_part(&mut self, part: Part, errand: &Errand, course: &Course) {
         let settings = self.scene.settings;
-        let Errand { task, search, drive, .. } = errand;
+        let (task, search, drive) = (&errand.task, &errand.search, errand.drive());
         match part {
             Part::Follower => {
                 self.parts.follower.begin(errand, course);
@@ -209,18 +209,20 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
             }
             Part::Bounds => {
                 self.parts.bounds.begin(errand, course);
-                let pace = drive.map_or(1.0, |drive| drive.pace);
-                self.parts.bounds.part.set_path(pace, drive.map_or(0.0, |drive| drive.deceleration));
+                self.parts.bounds.part.set_path(drive.pace, drive.deceleration);
             }
             Part::Progress => {
                 self.parts.progress.begin(errand, course);
                 let mover = self.mover(self.person.body);
-                self.parts.progress.part.set_path(search.walker.radius, *drive, &mover, &settings.progress);
+                self.parts.progress.part.set_path(search.walker.radius, Some(drive), &mover, &settings.progress);
             }
             Part::Clearance => {
                 self.parts.clearance.begin(errand, course);
-                let deceleration = drive.map(|drive| drive.deceleration);
-                self.parts.clearance.part.set_path(deceleration, search.walker.closed_doors, &settings.clearance);
+                self.parts.clearance.part.set_path(
+                    Some(drive.deceleration),
+                    search.walker.closed_doors,
+                    &settings.clearance,
+                );
             }
             Part::Ahead => self.parts.ahead.begin(errand, course),
             _ => {}
