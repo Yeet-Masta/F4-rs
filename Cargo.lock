@@ -724,6 +724,8 @@ dependencies = [
  "f4-world",
  "glam",
  "half",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

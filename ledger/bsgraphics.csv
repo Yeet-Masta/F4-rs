@@ -468,8 +468,8 @@ address,status,rust_path,note
 0x141d2b4b0,todo,,
 0x141d2b4e0,dropped,,nothing in the executable refers to it
 0x141d2b550,todo,,
-0x141d2b8b0,todo,,
-0x141d2bd80,todo,,
+0x141d2b8b0,ported,f4_scene::head::bones::bake,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
+0x141d2bd80,ported,f4_scene::head::bones::Skinning::simplified,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x141d2c2a0,todo,,
 0x141d2c2d0,todo,,
 0x141d2c430,todo,,

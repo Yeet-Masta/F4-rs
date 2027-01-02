@@ -16,3 +16,5 @@ f4-render.workspace = true
 f4-world.workspace = true
 glam.workspace = true
 half.workspace = true
+serde.workspace = true
+serde_json.workspace = true

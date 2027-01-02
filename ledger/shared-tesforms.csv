@@ -25,7 +25,7 @@ address,status,rust_path,note
 0x1402a2d70,dropped,,nothing in the executable refers to it
 0x1402a2df0,dropped,,only functions and tables that nothing uses refer to it
 0x1402a3060,ported,f4_forms::person::BoneShape,
-0x1402a3300,todo,,
+0x1402a3300,ported,f4_scene::head::regions::RegionBone::change,crates/f4-oracle/tests/heads.rs::sliders_move_bones_as_far
 0x1402a3480,todo,,
 0x1402a35e0,todo,,
 0x1402a3690,dropped,,nothing in the executable refers to it
@@ -108,7 +108,7 @@ address,status,rust_path,note
 0x1402a63e0,todo,,
 0x1402a6420,todo,,
 0x1402a6450,dropped,,nothing in the executable refers to it
-0x1402a64c0,todo,,
+0x1402a64c0,ported,f4_scene::head::tints::mixing_of_color,crates/f4-oracle/tests/heads.rs::colors_of_tints_are_mixed_the_same_way
 0x1402a6530,todo,,
 0x1402a6570,todo,,
 0x1402a66b0,todo,,
@@ -7958,7 +7958,7 @@ address,status,rust_path,note
 0x1403fe6d0,todo,,
 0x1403fe8d0,todo,,
 0x1403feb40,dropped,,nothing in the executable refers to it
-0x1403fecb0,todo,,
+0x1403fecb0,ported,f4_scene::head::hats::hide_covered,"untested: which places of a race count was only read, as it needs a person in the world"
 0x1403ff2b0,todo,,
 0x1403ff2d0,todo,,
 0x1403ff5c0,todo,,
@@ -18707,8 +18707,8 @@ address,status,rust_path,note
 0x1405ae580,dropped,,nothing in the executable refers to it
 0x1405ae5e0,dropped,,nothing in the executable refers to it
 0x1405ae620,todo,,
-0x1405ae640,todo,,
-0x1405ae730,todo,,
+0x1405ae640,ported,f4_scene::head::hats::hide_groups,crates/f4-oracle/tests/heads.rs::hats_hide_the_same_hair
+0x1405ae730,ported,f4_scene::head::hats::hide_groups,crates/f4-oracle/tests/heads.rs::hats_hide_the_same_hair
 0x1405ae800,todo,,
 0x1405aea20,todo,,
 0x1405aece0,ported,f4_forms::person::Person,
@@ -18745,7 +18745,7 @@ address,status,rust_path,note
 0x1405b3240,todo,,
 0x1405b3270,todo,,
 0x1405b36e0,todo,,
-0x1405b3770,todo,,
+0x1405b3770,ported,f4_scene::head::finished::face_owner,crates/f4-scene/src/head/finished.rs::circles_of_faces_end
 0x1405b37a0,dropped,,nothing in the executable refers to it
 0x1405b37d0,todo,,
 0x1405b3830,todo,,
@@ -18773,7 +18773,7 @@ address,status,rust_path,note
 0x1405b46f0,todo,,
 0x1405b4790,todo,,
 0x1405b4890,todo,,
-0x1405b4ad0,todo,,
+0x1405b4ad0,ported,f4_scene::head::regions::BoneChange::of,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x1405b4c30,ported,f4_forms::person::Looks,
 0x1405b4da0,todo,,
 0x1405b4e40,todo,,
@@ -18784,7 +18784,7 @@ address,status,rust_path,note
 0x1405b4f50,todo,,
 0x1405b4f80,dropped,,nothing in the executable refers to it
 0x1405b4fb0,todo,,
-0x1405b5040,todo,,
+0x1405b5040,ported,f4_scene::head::looks::hair_color,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x1405b50b0,ported,f4_forms::person::Looks,
 0x1405b5140,todo,,
 0x1405b51c0,dropped,,nothing in the executable refers to it
@@ -18794,12 +18794,12 @@ address,status,rust_path,note
 0x1405b5730,todo,,
 0x1405b5780,dropped,,nothing in the executable refers to it
 0x1405b57f0,todo,,
-0x1405b58e0,todo,,
-0x1405b5bb0,todo,,
+0x1405b58e0,ported,f4_scene::head::tints::body_tint,crates/f4-oracle/tests/heads.rs::the_editor_computed_the_same_skin
+0x1405b5bb0,ported,f4_scene::head::looks::body_textures,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x1405b5cb0,dropped,,it does nothing: it only returns
 0x1405b5cc0,dropped,,it does nothing: it only returns
-0x1405b5cd0,todo,,
-0x1405b5dc0,todo,,
+0x1405b5cd0,ported,f4_scene::head::morphs::changes,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
+0x1405b5dc0,ported,f4_scene::head::morphs::changes,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x1405b6050,todo,,
 0x1405b6f40,todo,,
 0x1405b6fe0,todo,,
@@ -18812,8 +18812,8 @@ address,status,rust_path,note
 0x1405b8d20,todo,,
 0x1405b8d30,todo,,
 0x1405b8d90,todo,,
-0x1405b8f90,todo,,
-0x1405b9050,todo,,
+0x1405b8f90,ported,f4_scene::head::finished::finished,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
+0x1405b9050,ported,f4_scene::head::parts::parts,crates/f4-oracle/tests/heads.rs::the_same_parts_are_chosen
 0x1405b91a0,todo,,
 0x1405b93f0,todo,,
 0x1405b97c0,todo,,
@@ -18869,7 +18869,7 @@ address,status,rust_path,note
 0x1405c07a0,todo,,
 0x1405c07b0,ported,f4_forms::inheritance::People::new,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1405c0950,dropped,,nothing in the executable refers to it
-0x1405c09b0,todo,,
+0x1405c09b0,ported,f4_scene::head::regions::BoneChange::applied_to,crates/f4-oracle/tests/heads.rs::bones_are_turned_and_made_larger_as_in_the_game
 0x1405c0ef0,ported,f4_forms::person::PersonSounds,
 0x1405c0fc0,ported,f4_forms::person::PersonSounds,
 0x1405c10b0,dropped,,only functions and tables that nothing uses refer to it
@@ -19140,7 +19140,7 @@ address,status,rust_path,note
 0x1405cd320,dropped,,only functions and tables that nothing uses refer to it
 0x1405cd370,dropped,,nothing in the executable refers to it
 0x1405cd3c0,dropped,,nothing in the executable refers to it
-0x1405cd410,todo,,
+0x1405cd410,ported,f4_scene::head::parts::usual_parts,crates/f4-oracle/tests/heads.rs::the_same_parts_are_chosen
 0x1405cd510,dropped,,nothing in the executable refers to it
 0x1405cd750,dropped,,nothing in the executable refers to it
 0x1405cd7b0,generated,,
@@ -20348,7 +20348,7 @@ address,status,rust_path,note
 0x140605480,dropped,,nothing in the executable refers to it
 0x1406054f0,dropped,,nothing in the executable refers to it
 0x140605a40,dropped,,nothing in the executable refers to it
-0x140605ad0,todo,,
+0x140605ad0,ported,f4_scene::head::regions::read_regions,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x140606480,dropped,,nothing in the executable refers to it
 0x1406064f0,todo,,
 0x140606590,todo,,

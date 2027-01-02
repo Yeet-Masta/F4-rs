@@ -10,7 +10,7 @@ use f4_forms::{
     form::{Form, Link},
     image::ImageSpace,
     landscape::GroundTexture,
-    placed::PlacedObject,
+    placed::{PlacedObject, PlacedPerson},
     sky::Climate,
     water::Water,
     weather::{Weather, WeatherNumbers},
@@ -34,6 +34,7 @@ use super::load::Game;
 /// What there is to draw.
 pub struct Scene<'a> {
     pub things: Vec<Form<PlacedObject>>,
+    pub people: Vec<Form<PlacedPerson>>,
     pub lands: Vec<LandAround>,
     /// The water on the land of cells.
     pub waters: Vec<(Transform, &'a Water)>,
@@ -87,6 +88,7 @@ impl<'a> Scene<'a> {
         let image_space = image::space(&cell.data, &game.forms).context("the game has no usual look for pictures")?;
         let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
         let things = cell::things(game.plugins(), cell.id)?;
+        let people = cell::things(game.plugins(), cell.id)?;
         let start = cell::start(&things);
         let light = Light::Room(Box::new(Moment {
             sun,
@@ -97,7 +99,7 @@ impl<'a> Scene<'a> {
             sky: None,
             outside: None,
         }));
-        Ok(Self { things, lands: Vec::new(), waters: Vec::new(), start, light })
+        Ok(Self { things, people, lands: Vec::new(), waters: Vec::new(), start, light })
     }
 
     /// A cell outside with the ones around it, in the likeliest weather.
@@ -116,7 +118,7 @@ impl<'a> Scene<'a> {
         let usual = usual.context("the game has no usual water")?;
         let of_land = from(game, &world.data, FromParent::Land);
 
-        let (mut things, mut lands, mut waters) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut things, mut people, mut lands, mut waters) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut start = None;
         for place in (x - AROUND..=x + AROUND).flat_map(|x| (y - AROUND..=y + AROUND).map(move |y| [x, y])) {
             let near = place.map(i16::try_from);
@@ -127,6 +129,7 @@ impl<'a> Scene<'a> {
                 start = cell::start(&found);
             }
             things.extend(found);
+            people.extend(cell::things(game.plugins(), near.id)?);
             let Some(land) = land_of(game, &world.data, near)? else { continue };
             if let Some(place) = water::place(&near.data, land.lowest, of_land.water_height) {
                 let own = near.data.water.and_then(|water| game.forms.get(water));
@@ -135,11 +138,14 @@ impl<'a> Scene<'a> {
             lands.push(land);
         }
         if let Some(persistent) = world.data.persistent_cell {
-            let is_near = |thing: &Form<PlacedObject>| {
-                let place = thing.data.position / Cell::SIZE;
+            let is_near = |position: Vec3| {
+                let place = position / Cell::SIZE;
                 [(place.x, x), (place.y, y)].iter().all(|(place, own)| (place.floor() as i32 - own).abs() <= AROUND)
             };
-            things.extend(cell::things(game.plugins(), persistent.id)?.into_iter().filter(is_near));
+            let all: Vec<Form<PlacedObject>> = cell::things(game.plugins(), persistent.id)?;
+            things.extend(all.into_iter().filter(|thing| is_near(thing.data.position)));
+            let all: Vec<Form<PlacedPerson>> = cell::things(game.plugins(), persistent.id)?;
+            people.extend(all.into_iter().filter(|person| is_near(person.data.position)));
         }
         let light = Light::World {
             forms: &game.forms,
@@ -148,7 +154,7 @@ impl<'a> Scene<'a> {
             weather: &weather.data,
             water: usual,
         };
-        Ok(Self { things, lands, waters, start, light })
+        Ok(Self { things, people, lands, waters, start, light })
     }
 
     /// The light at an hour of the day.
