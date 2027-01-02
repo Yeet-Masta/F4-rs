@@ -1,7 +1,7 @@
 //! Falling out of the sky: who cannot fly any more glides straight down to the ground near the player.
 
 use f4_navigation::{
-    Destination, Footing, Outcome, Path, PathPoint, Request, Start, Stop, Walker,
+    Destination, Footing, Outcome, Path, PathPoint, Start, Stop, Walker,
     avoid::others::{self, Courtesy},
     follow::{Course, Task},
     walk::steering::Usual,
@@ -84,7 +84,7 @@ fn errand(goer: &Goer, radius: f32, ground: Vec3) -> Errand {
         ..Goer::any_task(goer.position, goal)
     };
     Errand {
-        search: Search { request: Request::new(start, goal), walker },
+        search: Search { request: goer.request(start, goal), walker },
         task,
         others: others::Errand { courtesy: Courtesy::Usual, pace: Some(PACE) },
         turn: Vec3::ONE,

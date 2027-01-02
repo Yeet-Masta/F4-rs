@@ -1,6 +1,7 @@
 //! What somebody asks for who wants to go somewhere: everything about them that the search for a path and the walk along
 //! it depend on.
 
+use f4_core::settings::settings;
 use f4_forms::{FormId, navmesh::Place};
 use f4_navigation::{
     Allowance, ClosedDoors, Destination, Facing, Hazard, Moves, Preference, Request, Start, Walker,
@@ -11,7 +12,7 @@ use f4_navigation::{
 use glam::Vec3;
 
 use crate::{
-    life::Flight,
+    life::{Flight, Interacting},
     movement::{
         agents::warp::Search,
         body::{Nature, is_airborne},
@@ -81,6 +82,14 @@ pub enum Keys {
     OfPlayer,
 }
 
+settings! {
+    /// How paths are searched for, if nobody says anything else.
+    pub struct SearchSettings {
+        /// How often to try at most. The original also takes 0, which [`Request::tries`] does not.
+        tries: u32 = Ini("iDefaultRetryCount:Pathfinding", 3),
+    }
+}
+
 /// Somebody who wants to go somewhere.
 ///
 /// For who rides, this is the mount, as that is who walks.
@@ -120,6 +129,8 @@ pub struct Goer {
     pub follows_player: bool,
     /// Other places from which they can start, as they get up from furniture that has more than one exit.
     pub exits: Vec<Start>,
+    /// How often the search for a path [tries](SearchSettings::tries) at most.
+    pub tries: u16,
 }
 
 impl Goer {
@@ -134,7 +145,7 @@ impl Goer {
         let start = Start { position: self.position, place: self.place, heading: None };
         let preference = if self.nature.avoids_roads { Preference::Avoid } else { Preference::Seek };
         let request =
-            Request { other_starts: self.exits.clone(), preference, hazards, ..Request::new(start, destination) };
+            Request { other_starts: self.exits.clone(), preference, hazards, ..self.request(start, destination) };
         let radius = if is_airborne(self.flight) { self.flight_radius } else { self.path_radius };
         let closed_doors = if self.opens_doors { ClosedDoors::IfAllowed } else { ClosedDoors::Avoid };
         let walker = Walker { radius, height: self.height, moves: self.moves, closed_doors };
@@ -164,6 +175,8 @@ impl Goer {
         let mut errand = self.errand(goal, Vec::new());
         errand.task.usual.pace = pace;
         errand.others.pace = Some(pace);
+        // They also turn as slowly.
+        errand.turn = Vec3::splat(pace);
         Some(errand)
     }
 
@@ -181,13 +194,18 @@ impl Goer {
             ..Self::any_task(self.position, goal)
         };
         Errand {
-            search: Search { request: Request::new(start, goal), walker },
+            search: Search { request: self.request(start, goal), walker },
             task,
             others: others::Errand { courtesy: Courtesy::None, pace: Some(PACE) },
             turn: Vec3::ONE,
             turn_acceleration: self.quickness.turning,
             terms: Terms::MAY_WARP | Terms::STAYS_AS_IT_IS | Terms::IS_HALT,
         }
+    }
+
+    /// A request that says nothing else about the way.
+    pub(super) fn request(&self, start: Start, goal: Destination) -> Request {
+        Request { tries: self.tries, ..Request::new(start, goal) }
     }
 
     /// The task of anybody, before anything is known about them.
@@ -225,6 +243,41 @@ impl Goer {
     pub fn keys(&self) -> Keys {
         if self.follows_player { Keys::OfPlayer } else { Keys::Own }
     }
+}
+
+/// How somebody comes to a halt. In each case they also do not want to sprint any more.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stopping {
+    /// They [brake](Goer::halt), if they [have to](has_to_brake).
+    Brakes,
+    /// They are nowhere, and only forget their path.
+    ForgetsPath,
+    /// They fly, or whom they ride does, and go on.
+    FliesOn,
+}
+
+impl Stopping {
+    /// How somebody does who is in a cell or not, and may ride on somebody.
+    pub fn of(is_somewhere: bool, flight: Flight, mount: Option<Flight>) -> Self {
+        if !is_somewhere {
+            Self::ForgetsPath
+        } else if is_airborne(flight) || mount.is_some_and(is_airborne) {
+            Self::FliesOn
+        } else {
+            Self::Brakes
+        }
+    }
+}
+
+/// Whether somebody has to ask for a halt: they are on a way or want to move, and are not already stopping.
+pub fn has_to_brake(now: Option<&Errand>, is_on_way: bool, wants_to_move: bool) -> bool {
+    let stops = now.is_some_and(|errand| errand.terms.contains(Terms::IS_HALT));
+    ((now.is_some() && is_on_way) || wants_to_move) && !stops
+}
+
+/// Whether somebody chooses among the [exits](Goer::exits) of what they use, as they begin a way from it.
+pub fn leaves_by_exit(has_furniture: bool, interacting: Interacting, flight: Flight, is_near: bool) -> bool {
+    has_furniture && interacting != Interacting::No && flight != Flight::Perching && is_near
 }
 
 /// Brings a request up to date before the same way is searched for again: it begins where somebody is now, in the
