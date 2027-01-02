@@ -1,6 +1,6 @@
 //! Poses that are mixed. Each can lack bones, so that one can move the arms while another one moves the legs.
 
-use glam::{Quat, Vec3};
+use glam::{Quat, Vec3, Vec4};
 
 use crate::{
     animation::Layer,
@@ -62,14 +62,20 @@ impl Sum {
     /// The mean of everything that was added. There is none without a weight.
     pub fn mean(&self) -> Option<Placement> {
         let is_something = self.weight > 0.0;
-        is_something.then(|| {
-            let is_turned = self.rotation.length_squared() >= f32::EPSILON;
-            Placement {
-                translation: self.translation / self.weight,
-                rotation: if is_turned { self.rotation.normalize() } else { Quat::IDENTITY },
-                scale: self.scale / self.weight,
-            }
+        is_something.then(|| Placement {
+            translation: self.translation / self.weight,
+            // Only opposite rotations can cancel out. However small the weights are, all others count.
+            rotation: Vec4::from(self.rotation).try_normalize().map_or(Quat::IDENTITY, Quat::from_vec4),
+            scale: self.scale / self.weight,
         })
+    }
+
+    /// The mean for the movement of the whole character, which stands still if there is hardly any weight.
+    fn motion(&self) -> Placement {
+        let Some(mean) = self.mean().filter(|_| self.weight >= LEAST_WEIGHT) else { return Placement::IDENTITY };
+        // The rotation is lost a little earlier, as in the original.
+        let is_turned = self.rotation.length_squared() >= f32::EPSILON;
+        Placement { rotation: if is_turned { mean.rotation } else { Quat::IDENTITY }, ..mean }
     }
 }
 
@@ -92,7 +98,7 @@ impl Output {
         let mut motion = Sum::NOTHING;
         motion.add(&self.motion, 1.0 - motion_part);
         motion.add(&other.motion, motion_part);
-        Self { motion: motion.mean().unwrap_or_default(), pose: PartialPose::mean_of(&sums, layer) }
+        Self { motion: motion.motion(), pose: PartialPose::mean_of(&sums, layer) }
     }
 
     /// The mean of several, by their weights. What is to be added to others goes over the result.
@@ -130,7 +136,7 @@ impl Output {
             let weights: Vec<_> = over.masked(mask).map(|there_is| weight * there_is).collect();
             pose.put(over, over.layer, &weights);
         }
-        Self { motion: motion.mean().unwrap_or_default(), pose: PartialPose { layer, ..pose } }
+        Self { motion: motion.motion(), pose: PartialPose { layer, ..pose } }
     }
 
     /// Puts several over each other, the last one on top. Each bone is filled up from the top until there is all of it.
@@ -206,7 +212,7 @@ fn motion_of_layers(parts: &[Part]) -> Placement {
         *room -= taken;
         motion.add(&output.motion, taken);
     }
-    if motion.weight < LEAST_WEIGHT { Placement::IDENTITY } else { motion.mean().unwrap_or_default() }
+    motion.motion()
 }
 
 /// How something goes over others that was made of several which are added. Two ways of adding do not mix.

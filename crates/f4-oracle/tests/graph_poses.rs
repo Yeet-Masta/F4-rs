@@ -26,7 +26,7 @@ use f4_oracle::{
     game::{Game, game},
     havok::{Behaviors, Bone, Character},
 };
-use glam::Vec4;
+use glam::{Quat, Vec4};
 
 /// The usual time between two steps.
 const STEP: f32 = 1.0 / 30.0;
@@ -37,6 +37,13 @@ const ODD_STEPS: [f32; 5] = [1.0 / 144.0, 0.016, 0.1, 0.7, 0.0];
 /// 1. Each of several animations that are mixed, and the sum of their weights, adds an error of a few parts in 2^23, and
 /// where an animation moves fast the time of it does too. The largest that was seen is half of this.
 const TOLERANCE: f32 = 4e-5;
+/// How much the way of the whole character in a step may be off in game units, beside its own [`TOLERANCE`]. It is the difference of two places in an
+/// animation, which can be hundreds of units from its start.
+const MOTION_TOLERANCE: f32 = 4e-4;
+/// The original divides times by way of an estimate too. Where a bone jumps from one place to another within an
+/// animation, it can be on the other side of the jump than ours, so that ours has to be there this many seconds sooner
+/// or later.
+const TIME_TOLERANCE: f32 = 1e-5;
 
 /// A graph that is added to a character: its file, and the folders of its animations.
 type Added = (&'static str, &'static [&'static str]);
@@ -337,6 +344,8 @@ struct Happened {
     classes: BTreeSet<&'static str>,
     /// The farthest that something was off.
     worst: f32,
+    /// Bones on the other side of a jump.
+    jumped: usize,
 }
 
 fn runs() -> u32 {
@@ -373,12 +382,15 @@ fn load<'a>(dice: u32, behaviors: Behaviors<'a>, actor: &Actor) -> Option<(Graph
     Some((ours, project.skeleton().rest_pose(), theirs))
 }
 
+/// How far two rotations are from each other. One and its opposite are the same.
+fn angle(ours: Quat, theirs: Quat) -> f32 {
+    (ours - if ours.dot(theirs) < 0.0 { -theirs } else { theirs }).length()
+}
+
 /// How far two placements are from each other, by the largest of the three parts.
 fn distance(ours: &Placement, theirs: &Bone) -> f32 {
-    // A rotation and its opposite are the same.
-    let turned = if ours.rotation.dot(theirs.rotation) < 0.0 { -theirs.rotation } else { theirs.rotation };
     let moved = ours.translation.distance(theirs.translation) / ours.translation.length().max(1.0);
-    let parts = [moved, (ours.rotation - turned).length(), ours.scale.distance(theirs.scale)];
+    let parts = [moved, angle(ours.rotation, theirs.rotation), ours.scale.distance(theirs.scale)];
     assert!(parts.iter().all(|part| part.is_finite()), "{ours:?}, not {theirs:?}");
     parts.into_iter().fold(0.0, f32::max)
 }
@@ -421,19 +433,31 @@ fn compare(ours: &mut Graph, rest: &Pose, theirs: &mut Character, actor: &Actor,
         log.extend(events.into_iter().map(|event| format!("{step}: {event}")));
         let seconds =
             if random.below(20) == 0 { ODD_STEPS[random.below(ODD_STEPS.len() as u32) as usize] } else { STEP };
+        let before = ours.clone();
         let (played, (_, motion)) = (ours.play(seconds), theirs.play(seconds));
         let pose = theirs.pose();
+        let when = || {
+            let last = &log[log.len().saturating_sub(4)..];
+            format!("{}, seed {seed}, step {step}, after {last:?}\n{:#?}", actor.project, ours.clips())
+        };
+        let way = played.motion.translation;
+        let is_same_way = way.distance(motion.translation) <= MOTION_TOLERANCE + TOLERANCE * way.length();
+        let turn = angle(played.motion.rotation, motion.rotation);
+        assert!(is_same_way && turn <= TOLERANCE, "{:?}, not {motion:?}\n{}", played.motion, when());
         assert_eq!((played.pose.bones.len(), rest.bones.len()), (pose.len(), pose.len()), "{}", actor.project);
-        for (our, their) in played.pose.bones.iter().chain([&played.motion]).zip(pose.iter().chain([&motion])) {
+        let mut nearby: Option<[Pose; 2]> = None;
+        for (index, (our, their)) in played.pose.bones.iter().zip(&pose).enumerate() {
             let off = distance(our, their);
-            happened.worst = happened.worst.max(off);
-            assert!(
-                off <= TOLERANCE,
-                "{}, seed {seed}, step {step}: off by {off}\n{our:?}\n{their:?}\nafter {:?}\n{:#?}",
-                actor.project,
-                &log[log.len().saturating_sub(4)..],
-                ours.clips(),
-            );
+            if off <= TOLERANCE {
+                happened.worst = happened.worst.max(off);
+                continue;
+            }
+            let nearby = nearby.get_or_insert_with(|| {
+                [-TIME_TOLERANCE, TIME_TOLERANCE].map(|later| before.clone().play((seconds + later).max(0.0)).pose)
+            });
+            let is_jump = nearby.iter().any(|pose| distance(&pose.bones[index], their) <= 4.0 * TOLERANCE);
+            assert!(is_jump, "off by {off}: {our:?}, not {their:?}\n{}", when());
+            happened.jumped += 1;
         }
         happened.steps += 1;
         happened.moved += usize::from(motion.translation.length() > 0.01);
