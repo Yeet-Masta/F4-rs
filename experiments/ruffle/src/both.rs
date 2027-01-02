@@ -1,7 +1,8 @@
 //! Runs a movie in both players at once, and tells where they differ.
 
 use std::{
-    ffi::c_void,
+    cell::Cell,
+    ffi::{CStr, CString, c_char, c_void},
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -15,7 +16,7 @@ use f4_oracle::{
 };
 
 use crate::{
-    Movie,
+    Movie, TODAY,
     compare::{self, Difference},
 };
 
@@ -29,9 +30,59 @@ pub struct Both<'a> {
 
 /// Starts the game's own player, and gives it what it needs to be compared with another.
 pub fn with_scaleform<R>(files: &Arc<Files>, action: impl FnOnce(&mut Scaleform) -> R) -> R {
+    /// Where the table of `BSScaleformFileOpener` has `OpenFileEx`.
+    const OPENER: usize = 0x1_42eb_9728;
+
     let mut game = game::game();
     let_time_pass(&mut game);
-    game.with_scaleform(Arc::clone(files), action)
+    let opener = game.global::<OpenFile>(OPENER);
+    game.with_scaleform(Arc::clone(files), |scaleform| {
+        // SAFETY: the place has a function of this signature, which reads the files of tests until this closure ends. It
+        // is put back by whoever has put it there. Only one thread at a time has the game.
+        unsafe { THEIRS.set(Some(opener.replace(open_short_path))) };
+        action(scaleform)
+    })
+}
+
+/// `BSScaleformFileOpener::OpenFileEx`
+type OpenFile = unsafe extern "win64" fn(*const c_void, *const c_char, *const c_void, i32, i32) -> *mut c_void;
+
+thread_local! {
+    /// What opens files for the game's player in tests.
+    static THEIRS: Cell<Option<OpenFile>> = const { Cell::new(None) };
+}
+
+/// Opens a file after `.` and `..` are taken out of its path. Windows follows them in folders, and tests do not.
+///
+/// # Safety
+///
+/// Only for the game, which gives a path that ends with a zero byte.
+unsafe extern "win64" fn open_short_path(
+    opener: *const c_void,
+    path: *const c_char,
+    log: *const c_void,
+    flags: i32,
+    mode: i32,
+) -> *mut c_void {
+    let theirs = THEIRS.get().expect("it is set before the first file is opened");
+    // SAFETY: the caller vouches for the path.
+    let path = unsafe { CStr::from_ptr(path) }.to_string_lossy();
+    let path = CString::new(short_path(&path)).expect("no zero byte was added");
+    // SAFETY: the same as the game gives, but for the path, which ends with a zero byte too and is copied.
+    unsafe { theirs(opener, path.as_ptr(), log, flags, mode) }
+}
+
+/// A path without `.` and `..`.
+fn short_path(path: &str) -> String {
+    let mut names = Vec::new();
+    for name in path.split(['\\', '/']) {
+        match name {
+            "." => {}
+            ".." => drop(names.pop()),
+            _ => names.push(name),
+        }
+    }
+    names.join("\\")
 }
 
 /// Microseconds since the first movie was opened. It goes on with the movies, so that `getTimer` gives the same in both
@@ -41,13 +92,27 @@ static CLOCK: AtomicU64 = AtomicU64::new(0);
 fn let_time_pass(game: &mut Game) {
     /// `Scaleform::Timer::GetTicks`
     const TICKS: usize = 0x1_4212_2970;
+    /// What `Date` of scripts asks: the milliseconds since 1970, and by how many of them the time zone differs. In tests,
+    /// the game has neither.
+    const NOW: usize = 0x1_4219_2360;
 
     extern "win64" fn ticks() -> u64 {
         CLOCK.load(Ordering::Relaxed)
     }
 
-    // SAFETY: the signature of the function.
-    unsafe { game.replace(TICKS, ticks as *const c_void) };
+    unsafe extern "win64" fn now(milliseconds: *mut f64, zone: *mut i32) {
+        // SAFETY: the game gives places for both.
+        unsafe {
+            milliseconds.write(f64::from(TODAY) * 1e3);
+            zone.write(0);
+        }
+    }
+
+    // SAFETY: the signatures of both functions.
+    unsafe {
+        game.replace(TICKS, ticks as *const c_void);
+        game.replace(NOW, now as *const c_void);
+    }
 }
 
 impl<'a> Both<'a> {
@@ -168,5 +233,21 @@ impl<'a> Both<'a> {
             let paths = requests.into_iter().map(|request| request.path.replace('/', "\\"));
             paths.filter(|path| !path.contains("fonts_")).collect()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ways_back_are_taken_out_of_paths() {
+        for (path, short) in [
+            (r"Interface\HUDMenu.swf", r"Interface\HUDMenu.swf"),
+            (r"Interface\../MCM/Settings/a.ini", r"MCM\Settings\a.ini"),
+            (r"Interface\.\DEF_CONF\a.xml", r"Interface\DEF_CONF\a.xml"),
+        ] {
+            assert_eq!(short_path(path), short);
+        }
     }
 }

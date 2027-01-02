@@ -1,4 +1,4 @@
-//! HUDFramework, which mods load into the HUD, and Immersive HUD, which is loaded into that.
+//! HUDFramework, which mods load into the HUD.
 
 use f4_oracle::{
     player::{Data, Message},
@@ -60,7 +60,7 @@ fn number(both: &mut Both, path: &str) -> f64 {
 fn mods_in_the_hud_do_the_same() {
     const COMPASS: &str = "root1.BottomCenterGroup_mc.CompassWidget_mc.y";
 
-    let mods = Mods::open();
+    let mods = Mods::framework();
     with_scaleform(&mods.files, |scaleform| {
         let mut both = Both::open_menu(scaleform, &mods.files, hud()).unwrap();
         both.run(FRAMES);
@@ -113,7 +113,7 @@ fn mods_in_the_hud_do_the_same() {
 #[test]
 #[ignore = "needs the game's executable and files, and the mods"]
 fn the_hud_without_changes_refuses_the_mod() {
-    let mods = Mods::without_injector();
+    let mods = Mods::framework_without_injector();
     with_scaleform(&mods.files, |scaleform| {
         let mut both = Both::open_menu(scaleform, &mods.files, hud()).unwrap();
         both.run(FRAMES);

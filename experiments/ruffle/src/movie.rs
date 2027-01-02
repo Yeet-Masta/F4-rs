@@ -264,10 +264,12 @@ impl Movie {
     }
 }
 
-/// A day that is always the same, as random numbers begin with it. They never change if that is the year 1970.
+/// The time for all movies, in seconds since 1970. It is always the same, as random numbers begin with it. They never
+/// change if that is the year 1970.
+pub const TODAY: u32 = 1_000_000_000;
+
 fn date() -> DateTime<FixedOffset> {
-    const SECONDS: i64 = 1_000_000_000;
-    DateTime::from_timestamp(SECONDS, 0).expect("the year 2001 is no problem").fixed_offset()
+    DateTime::from_timestamp(TODAY.into(), 0).expect("the year 2001 is no problem").fixed_offset()
 }
 
 fn lock(player: &Mutex<Player>) -> MutexGuard<'_, Player> {

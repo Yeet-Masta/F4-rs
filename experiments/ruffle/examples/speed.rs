@@ -49,7 +49,7 @@ fn measure(both: &mut Both, name: &str) {
 
 fn main() {
     let files = Files::open(&GAME);
-    let mods = std::env::args().nth(1).is_some().then(Mods::open);
+    let mods = std::env::args().nth(1).is_some().then(Mods::framework);
     let files = mods.as_ref().map_or(&files, |mods| &mods.files);
     with_scaleform(files, |scaleform| {
         for name in ["HUDMenu", "PipboyMenu", "MainMenu"] {

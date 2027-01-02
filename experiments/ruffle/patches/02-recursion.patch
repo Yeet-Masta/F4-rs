@@ -1,0 +1,103 @@
+diff --git a/core/src/avm2/call_stack.rs b/core/src/avm2/call_stack.rs
+index 53a05f44..8ae2ddfc 100644
+--- a/core/src/avm2/call_stack.rs
++++ b/core/src/avm2/call_stack.rs
+@@ -1,5 +1,5 @@
+ use crate::avm2::function::display_function;
+-use crate::avm2::method::Method;
++use crate::avm2::method::{Method, MethodKind};
+ use crate::string::WString;
+ use gc_arena::Collect;
+ 
+@@ -8,23 +8,45 @@ use gc_arena::Collect;
+ /// Flash Player keeps only the innermost frames.
+ const MAX_CAPTURED_FRAMES: usize = 64;
+ 
++/// How many functions of scripts can be within each other. The next one is an
++/// error, as in Scaleform.
++const MAX_SCRIPT_CALLS: usize = 128;
++
+ #[derive(Collect, Clone)]
+ #[collect(no_drop)]
+ pub struct CallStack<'gc> {
+     stack: Vec<Method<'gc>>,
++
++    /// How many of them are functions of scripts.
++    script_calls: usize,
++}
++
++fn is_of_script(method: Method) -> bool {
++    matches!(method.method_kind(), MethodKind::Bytecode { .. })
+ }
+ 
+ impl<'gc> CallStack<'gc> {
+     pub fn new() -> Self {
+-        Self { stack: Vec::new() }
++        Self {
++            stack: Vec::new(),
++            script_calls: 0,
++        }
+     }
+ 
+     pub fn push(&mut self, method: Method<'gc>) {
++        self.script_calls += usize::from(is_of_script(method));
+         self.stack.push(method)
+     }
+ 
+     pub fn pop(&mut self) {
+-        self.stack.pop();
++        if self.stack.pop().is_some_and(is_of_script) {
++            self.script_calls -= 1;
++        }
++    }
++
++    /// Whether no other function of a script can be called.
++    pub fn is_full(&self) -> bool {
++        self.script_calls >= MAX_SCRIPT_CALLS
+     }
+ 
+     /// Returns a copy of this call stack, limited to its innermost frames.
+@@ -32,6 +54,7 @@ impl<'gc> CallStack<'gc> {
+         let start = self.stack.len().saturating_sub(MAX_CAPTURED_FRAMES);
+         Self {
+             stack: self.stack[start..].to_vec(),
++            script_calls: 0,
+         }
+     }
+ 
+diff --git a/core/src/avm2/error.rs b/core/src/avm2/error.rs
+index e37895b7..8b217259 100644
+--- a/core/src/avm2/error.rs
++++ b/core/src/avm2/error.rs
+@@ -403,6 +403,8 @@ pub fn make_error_1019<'gc>(
+ make_error_fn!(make_error_1020, 1020, verify_error);
+ make_error_fn!(make_error_1021, 1021, verify_error);
+ make_error_fn!(make_error_1023, 1023, verify_error);
++// Not for the verifier, but for functions that call themselves without end.
++make_error_fn!(make_error_1023_calls, 1023, error);
+ make_error_fn!(make_error_1024, 1024, verify_error);
+ 
+ #[inline(never)]
+diff --git a/core/src/avm2/function.rs b/core/src/avm2/function.rs
+index 7a8c8fab..87422682 100644
+--- a/core/src/avm2/function.rs
++++ b/core/src/avm2/function.rs
+@@ -1,6 +1,6 @@
+ use crate::avm2::Multiname;
+ use crate::avm2::activation::Activation;
+-use crate::avm2::error::{Error, make_error_1001};
++use crate::avm2::error::{Error, make_error_1001, make_error_1023_calls};
+ use crate::avm2::method::{Method, MethodKind, ParamConfig};
+ use crate::avm2::object::{ClassObject, FunctionObject};
+ use crate::avm2::scope::ScopeChain;
+@@ -312,6 +312,10 @@ pub fn exec<'gc>(
+                 return Err(make_error_1001(activation, method));
+             }
+ 
++            if activation.avm2().call_stack().borrow().is_full() {
++                return Err(make_error_1023_calls(activation));
++            }
++
+             // We must initialize the stack frame here so the lifetime works out
+             let stack = activation.context.avm2.stack;
+             let stack_frame = stack.get_frame_for_method(method);
