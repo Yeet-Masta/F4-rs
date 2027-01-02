@@ -242,7 +242,7 @@ address,status,rust_path,note
 0x1400436a0,crate,,slotmap
 0x140043770,todo,,
 0x140043780,crate,,std
-0x140043820,todo,,
+0x140043820,ported,f4_scene::limbs::segments::ShownSegments::len,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
 0x140043830,dropped,,nothing in the executable refers to it
 0x140043840,dropped,,nothing in the executable refers to it
 0x140043850,dropped,,nothing in the executable refers to it
@@ -1250,7 +1250,7 @@ address,status,rust_path,note
 0x1400a8870,dropped,,nothing in the executable refers to it
 0x1400a88a0,dropped,,nothing in the executable refers to it
 0x1400a88d0,dropped,,nothing in the executable refers to it
-0x1400a8bb0,todo,,
+0x1400a8bb0,generated,,
 0x1400a8c70,todo,,
 0x1400a8db0,todo,,
 0x1400a8e10,todo,,
@@ -1921,12 +1921,12 @@ address,status,rust_path,note
 0x1400b71e0,todo,,
 0x1400b7250,todo,,
 0x1400b72a0,todo,,
-0x1400b72e0,todo,,
-0x1400b7350,todo,,
-0x1400b7490,todo,,
-0x1400b76a0,todo,,
-0x1400b76f0,todo,,
-0x1400b7760,todo,,
+0x1400b72e0,generated,,
+0x1400b7350,generated,,
+0x1400b7490,ported,f4_scene::limbs::lost::LostLimbs::add,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
+0x1400b76a0,ported,f4_scene::limbs::lost::LostLimbs::set_removed,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
+0x1400b76f0,ported,f4_scene::limbs::lost::LostLimbs::get,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
+0x1400b7760,ported,f4_scene::limbs::lost::LostLimbs::has_burst,crates/f4-oracle/tests/limbs/lost.rs::the_same_is_written_down
 0x1400b77a0,dropped,,nothing in the executable refers to it
 0x1400b7860,todo,,
 0x1400b78e0,generated,,
@@ -2494,7 +2494,7 @@ address,status,rust_path,note
 0x1400cbfa0,dropped,,nothing in the executable refers to it
 0x1400cc000,dropped,,nothing in the executable refers to it
 0x1400cc060,dropped,,nothing in the executable refers to it
-0x1400cc0d0,todo,,
+0x1400cc0d0,generated,,
 0x1400cc140,dropped,,nothing in the executable refers to it
 0x1400cc1b0,dropped,,nothing in the executable refers to it
 0x1400cc220,todo,,

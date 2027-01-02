@@ -11,6 +11,7 @@ pub mod grass;
 pub mod image;
 pub mod land;
 pub mod light;
+pub mod limbs;
 pub mod mesh;
 pub mod model;
 pub mod particles;

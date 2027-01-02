@@ -250,12 +250,12 @@ address,status,rust_path,note
 0x1402b1c20,todo,,
 0x1402b1da0,todo,,
 0x1402b1ef0,dropped,,nothing in the executable refers to it
-0x1402b20e0,todo,,
+0x1402b20e0,ported,f4_scene::limbs::bones::limb_bones,crates/f4-oracle/tests/limbs/skeletons.rs::the_same_bones_go_with_a_limb
 0x1402b2270,dropped,,nothing in the executable refers to it
 0x1402b22d0,todo,,
 0x1402b2380,todo,,
 0x1402b24a0,dropped,,nothing in the executable refers to it
-0x1402b2510,dropped,,nothing in the executable refers to it
+0x1402b2510,ported,f4_scene::limbs::bones::limb_bones,crates/f4-oracle/tests/limbs/skeletons.rs::the_same_bones_go_with_a_limb
 0x1402b25d0,todo,,
 0x1402b26d0,dropped,,nothing in the executable refers to it
 0x1402b2710,todo,,
@@ -516,8 +516,8 @@ address,status,rust_path,note
 0x1402beb30,dropped,,nothing in the executable refers to it
 0x1402beba0,dropped,,nothing in the executable refers to it
 0x1402bebf0,dropped,,nothing in the executable refers to it
-0x1402bec40,todo,,
-0x1402bee90,todo,,
+0x1402bec40,ported,f4_scene::limbs::bones::limb_bones,crates/f4-oracle/tests/limbs/skeletons.rs::the_same_bones_go_with_a_limb
+0x1402bee90,ported,f4_scene::limbs::bones::limb_bones,crates/f4-oracle/tests/limbs/skeletons.rs::the_same_bones_go_with_a_limb
 0x1402bf000,dropped,,nothing in the executable refers to it
 0x1402bf060,dropped,,nothing in the executable refers to it
 0x1402bf0c0,dropped,,nothing in the executable refers to it
