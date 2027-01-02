@@ -45,6 +45,18 @@ impl SlowTime {
     }
 }
 
+impl From<f4_save::player::SlowTime> for SlowTime {
+    fn from(saved: f4_save::player::SlowTime) -> Self {
+        Self { world: saved.world, player: saved.player }
+    }
+}
+
+impl From<SlowTime> for f4_save::player::SlowTime {
+    fn from(SlowTime { world, player }: SlowTime) -> Self {
+        Self { world, player }
+    }
+}
+
 /// What is on the screen, as far as time goes by it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Shown<'a> {

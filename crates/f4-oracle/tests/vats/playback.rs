@@ -17,7 +17,7 @@ use super::{
     original::{Line, REPLACED, Theirs, state_of},
     owned::owned,
     prepared, with_all,
-    world::{LIMBS, Ours, PLAYER, SHOTS, Said, THING, World, action_number, key, person, shot, shot_key},
+    world::{LIMBS, Ours, PEOPLE, PLAYER, SHOTS, Said, THING, World, action_number, key, person, shot, shot_key},
 };
 
 /// Functions of the game.
@@ -25,6 +25,9 @@ const UPDATE: usize = 0x1_40fe_23e0;
 const SET_MODE: usize = 0x1_40fe_0780;
 const SHOW_DEATH: usize = 0x1_40fe_1e30;
 const QUIT: usize = 0x1_40fe_20e0;
+const FORCE_PATH: usize = 0x1_40fe_39e0;
+const FORCE_FIRST_PERSON: usize = 0x1_40fe_10c0;
+const TAKE_BACK: usize = 0x1_40fe_3f00;
 const CAN_BE_CRITICAL: usize = 0x1_40fe_3fb0;
 const USE_CRITICAL: usize = 0x1_40fe_4080;
 const HEAR_SHOT: usize = 0x1_40fe_5290;
@@ -151,6 +154,10 @@ impl Both<'_> {
             }
             self.theirs.push(&command);
             self.ours.queue.push(command);
+            if self.ours.queue.len() > 1 && self.one_in(10) {
+                self.ours.queue.pop();
+                self.theirs.call(TAKE_BACK, [0; 3]);
+            }
         }
         self.ours.stranger = Some(key(super::world::STRANGER));
         self.both(
@@ -283,6 +290,21 @@ impl Both<'_> {
                 },
             );
         }
+        if self.one_in(100) {
+            let forced = (!self.one_in(3)).then(|| paths[self.walk.below(paths.len() as u32) as usize]);
+            let first_person = self.one_in(2);
+            self.both(
+                "choosing a view",
+                |ours, _, _| {
+                    ours.director.forced_path = forced;
+                    ours.director.first_person = first_person;
+                },
+                |theirs| {
+                    theirs.call(FORCE_PATH, [theirs.path(forced), 0, 0]);
+                    theirs.call(FORCE_FIRST_PERSON, [usize::from(first_person), 0, 0]);
+                },
+            );
+        }
         if self.one_in(300) {
             self.both(
                 "dying",
@@ -319,6 +341,54 @@ fn line(command: &Command) -> Line {
         state_of(command.state),
         command.effect.map_or(0, |spell| spell.id.0),
     )
+}
+
+/// The Mysterious Stranger is known by their record, and forgotten with all others.
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn the_same_stranger_is_known() {
+    const MEET: usize = 0x1_40fe_0690;
+    const FORGET: usize = 0x1_40fe_06c0;
+    /// Where the game has the record of the Mysterious Stranger, and somebody theirs.
+    const RECORD: usize = 0x1_459d_c520;
+    const RECORD_OF_PERSON: usize = 0xe0;
+    const STRANGER_RECORD: usize = 0x55;
+
+    let mut game = prepared();
+    let paths: Vec<_> = owned().forms.camera_paths.iter().map(|path| Link::new(path.id)).collect();
+    // SAFETY: as below, and the place of a pointer in the image.
+    unsafe {
+        with_all(&mut game, REPLACED, |game| {
+            let mut walk = Random::new(1);
+            let world = World::new(&mut walk, &paths);
+            let mut theirs = Theirs::new(game, &world);
+            *game.global::<usize>(RECORD) = STRANGER_RECORD;
+            let mut ours = Vats::default();
+            theirs.call(FORGET, [0; 3]);
+            let mut changes = 0;
+            for _ in 0..1000 {
+                let who = walk.below(PEOPLE as u32) as usize;
+                let is_stranger = walk.below(3) == 0;
+                let before = ours.stranger;
+                if walk.below(4) == 0 {
+                    ours.forget_people();
+                    theirs.call(FORGET, [0; 3]);
+                } else {
+                    super::original::change(who, |person| {
+                        person.set(RECORD_OF_PERSON, if is_stranger { STRANGER_RECORD } else { 1 });
+                    });
+                    if is_stranger {
+                        ours.meet_stranger(key(who));
+                    }
+                    theirs.call(MEET, [theirs.person(Some(who)), 0, 0]);
+                }
+                let stranger: usize = theirs.vats.get(layout::STRANGER);
+                assert_eq!(theirs.person(ours.stranger.map(person)), stranger);
+                changes += u32::from(before != ours.stranger);
+            }
+            assert!(changes > 100, "{changes}");
+        });
+    }
 }
 
 /// Compares some walks of so many frames.

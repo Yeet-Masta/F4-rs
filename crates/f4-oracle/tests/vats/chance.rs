@@ -2,9 +2,12 @@
 
 use std::{collections::HashMap, ffi::c_void, sync::Mutex};
 
-use f4_ai::combat::weapons::rating::AttackRates;
-use f4_forms::instance::{Assembly, MadeWeapon};
-use f4_gameplay::vats::chance::{Arm, ChanceSettings, Mark, Marksman, WeaponAccuracy, places};
+use f4_ai::{combat::weapons::rating::AttackRates, values::Known};
+use f4_forms::{
+    body::{BodyPart, BodyPartNumbers, BodyParts},
+    instance::{Assembly, MadeWeapon},
+};
+use f4_gameplay::vats::chance::{Arm, ChanceSettings, Mark, Marksman, WeaponAccuracy, crippled_arms, places};
 use f4_oracle::numbers::same;
 use glam::{Vec3, Vec3Swizzles};
 
@@ -23,6 +26,9 @@ static BODY: Mutex<usize> = Mutex::new(0);
 /// Where the list of actor values has some that matter here.
 const PERCEPTION: usize = 0x170;
 const ARMS: [usize; 4] = [0x1f8, 0x118, 0x328, 0x330];
+/// The same of ours.
+const OUR_ARMS: [Known; 4] =
+    [Known::RightAttackCondition, Known::LeftAttackCondition, Known::AttackConditionAlt1, Known::AttackConditionAlt2];
 const IGNORES_WOUNDS: usize = 0xf8;
 
 /// What stands for the address of an actor value, which only is a name here.
@@ -128,15 +134,26 @@ fn all_weapons_against_all_parts() {
                         values.insert(value_at(place), if is_crippled { -1.0 } else { 20.0 });
                     }
                     *VALUES.lock().unwrap() = Some(values);
-                    let mut crippled_arms = 0;
+                    let mut body = BodyParts::default();
                     for kind in 0..26 {
                         let limb = random.below(6) as usize;
                         let part = kept_part(kind);
                         *((part + VALUE) as *mut usize) = ARMS.get(limb).map_or(value_at(0x10), |&arm| value_at(arm));
                         own_body.set(PARTS + kind * 8, if limb == 5 { 0 } else { part });
-                        let is_crippled = wounds.get(limb).is_some_and(|&is_crippled| is_crippled);
-                        crippled_arms += u32::from(is_crippled && !ignores_wounds);
+                        if limb < 5 {
+                            let value = OUR_ARMS.get(limb).copied().unwrap_or(Known::Health);
+                            let numbers = BodyPartNumbers {
+                                kind: kind as u8,
+                                actor_value: Some(value.link()),
+                                ..BodyPartNumbers::default()
+                            };
+                            body.parts.push(BodyPart { numbers, ..BodyPart::default() });
+                        }
                     }
+                    let crippled_arms = crippled_arms(&body, |value| {
+                        let limb = OUR_ARMS.iter().position(|arm| arm.link() == value).unwrap();
+                        wounds[limb] && !ignores_wounds
+                    });
 
                     let way = Vec3::new(random.unit(), random.unit(), random.unit() * 0.2);
                     let way = way * if random.below(4) == 0 { 300.0 } else { 5000.0 };

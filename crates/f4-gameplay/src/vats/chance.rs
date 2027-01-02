@@ -1,8 +1,8 @@
 //! How likely the player hits a part of somebody.
 
-use f4_ai::{combat::weapons::rating::AttackRates, perks::Place};
+use f4_ai::{combat::weapons::rating::AttackRates, perks::Place, values::Known};
 use f4_core::settings::settings;
-use f4_forms::{equipment::WeaponKind, instance::MadeWeapon};
+use f4_forms::{Link, actor_value::ActorValue, body::BodyParts, equipment::WeaponKind, instance::MadeWeapon};
 
 settings! {
     /// How well one aims with a weapon.
@@ -129,8 +129,21 @@ impl WeaponAccuracy {
 pub struct Marksman {
     /// Their perception.
     pub perception: f32,
-    /// How many of their limbs are crippled whose conditions count as those of arms.
+    /// How many of their arms are crippled: see [`crippled_arms`].
     pub crippled_arms: u32,
+}
+
+/// How many limbs of somebody are crippled whose conditions count as those of arms, for [`Marksman::crippled_arms`].
+pub fn crippled_arms(body: &BodyParts, is_crippled: impl Fn(Link<ActorValue>) -> bool) -> u32 {
+    const CONDITIONS: [Known; 4] = [
+        Known::RightAttackCondition,
+        Known::LeftAttackCondition,
+        Known::AttackConditionAlt1,
+        Known::AttackConditionAlt2,
+    ];
+    let conditions = body.parts.iter().filter_map(|part| part.numbers.actor_value);
+    let arms = conditions.filter(|&condition| CONDITIONS.iter().any(|known| known.link() == condition));
+    arms.filter(|&condition| is_crippled(condition)).count() as u32
 }
 
 /// What they want to hit.

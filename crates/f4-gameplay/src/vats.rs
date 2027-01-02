@@ -132,6 +132,16 @@ pub struct Vats {
 }
 
 impl Vats {
+    /// Somebody is there whose record is that of the Mysterious Stranger. The first one counts.
+    pub fn meet_stranger(&mut self, who: ReferenceKey) {
+        self.stranger.get_or_insert(who);
+    }
+
+    /// Forgets all who take part, as everybody is about to be gone.
+    pub fn forget_people(&mut self) {
+        (self.stranger, self.attacker, self.target) = (None, None, None);
+    }
+
     /// Whether it shows something now.
     pub fn is_on(&self) -> bool {
         self.is_on

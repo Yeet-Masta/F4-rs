@@ -1099,11 +1099,7 @@ impl<'g> Theirs<'g> {
         memory.set(command::SHOTS, ours.shots);
         memory.set(command::STATE, state_of(ours.state));
         let pointer = memory.address();
-        // SAFETY: the signature of `BSTArray::Insert` for commands.
-        unsafe {
-            let insert = self.game.function::<unsafe extern "win64" fn(usize, u32, &usize)>(0x1_40fe_c8a0);
-            insert(self.vats.address() + layout::COMMANDS, self.vats.get(layout::COMMAND_COUNT), &pointer);
-        }
+        self.call(0x1_40fe_2070, [pointer, 0, 0]);
     }
 
     /// The commands that wait.
@@ -1225,6 +1221,11 @@ impl<'g> Theirs<'g> {
     /// The address of somebody.
     pub fn person(&self, who: Option<usize>) -> usize {
         who.map_or(0, |who| scene(|scene| scene.people[who].address()))
+    }
+
+    /// The address of a path, or 0.
+    pub fn path(&self, path: Option<Link<CameraPath>>) -> usize {
+        path.map_or(0, address_of_path)
     }
 
     /// The address of a projectile.
