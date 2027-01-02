@@ -6,6 +6,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+bitflags.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
 f4-forms.workspace = true
