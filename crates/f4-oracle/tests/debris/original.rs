@@ -291,9 +291,12 @@ unsafe extern "win64" fn set_rigids(
     library().count = count as usize;
 }
 unsafe extern "win64" fn set_fields(_: usize, fields: *const Field, count: i32) {
-    // SAFETY: the game gives a list of this length, or none.
-    library().fields =
-        if count == 0 { Vec::new() } else { unsafe { slice::from_raw_parts(fields, count as usize) }.to_vec() };
+    if count == 0 {
+        library().fields.clear();
+        return;
+    }
+    // SAFETY: the game gives a list of this length.
+    library().fields = unsafe { slice::from_raw_parts(fields, count as usize) }.to_vec();
 }
 unsafe extern "win64" fn update(_: usize, seconds: f32) {
     library().steps.push(seconds);
@@ -348,7 +351,6 @@ unsafe extern "win64" fn read_line(to: *mut u8, room: i32) -> usize {
     1
 }
 /// Stands for `sscanf`, for up to eight values. The game gives fewer for some lines, and the others are not used.
-#[expect(clippy::too_many_arguments, reason = "the original takes any number of them")]
 unsafe extern "win64" fn scan(
     line: *const c_char,
     format: *const c_char,
