@@ -2,7 +2,7 @@
 
 use f4_ai::{
     conversation::{
-        Talks, can_speak,
+        Talks, can_be_spoken_to, can_speak,
         greeting::{can_approach_player, is_player_free},
         meeting::Step,
         occasions,
@@ -91,6 +91,14 @@ pub fn hold(both: &mut Both<'_, '_>, random: &mut Random, seed: u32) {
             original::take_step()
         },
     );
+
+    let own = pick(random, &[None, None, Some(false), Some(true)]);
+    original::set_own_speech(own);
+    let race_speaks = both.ours.crowd[who].person.race_speaks;
+    // SAFETY: the signature is that of `Actor::CanTalk`.
+    let theirs =
+        unsafe { both.stage.game.function::<unsafe extern "win64" fn(usize) -> bool>(0x1_40d8_89d0)(it.actor) };
+    assert_eq!(can_be_spoken_to(own, race_speaks), theirs, "{own:?}, {race_speaks}");
 
     let depth = pick(random, &[0.0, 0.5, 0.874, 0.875, 1.0]);
     original::set_depth(depth);

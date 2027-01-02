@@ -127,6 +127,8 @@ struct Street {
     asked: Vec<[ReferenceKey; 2]>,
     opened: Vec<ReferenceKey>,
     ended: Vec<ReferenceKey>,
+    /// How many times the menu was closed.
+    closed: u32,
     lost: Vec<Link<Scene>>,
     menu: AtMenu,
     listening: Listening,
@@ -145,6 +147,7 @@ impl Street {
             asked: Vec::new(),
             opened: Vec::new(),
             ended: Vec::new(),
+            closed: 0,
             lost: Vec::new(),
             menu: AtMenu::default(),
             listening: Listening::default(),
@@ -226,7 +229,9 @@ impl Menu for Street {
         true
     }
 
-    fn close(&mut self) {}
+    fn close(&mut self) {
+        self.closed += 1;
+    }
 
     fn speaker(&self) -> Option<ReferenceKey> {
         None
@@ -410,7 +415,7 @@ fn who_has_to_get_up_speaks_later() {
     assert_eq!(intent(&talks), Some(Intent { is_forced: false, greeting: None }));
 
     // They sit for another frame, and then they stand.
-    on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, REACH));
+    assert!(!on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, REACH)));
     assert!(street.said.is_empty() && intent(&talks).is_some());
     street.people[1] = Some(idle());
     on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, REACH));
@@ -423,11 +428,40 @@ fn who_wanted_to_speak_forgets_it_when_the_player_goes() {
     let mut street = Street::new();
     let mut talks = street.talks(&TalkSettings::default());
     let [_, who, _] = street.keys;
-    talks.near_mut(who).unwrap().intent = Some(Intent { is_forced: true, greeting: None });
-    street.distance = 181.0;
-    on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, 180.0));
+    let wants = Some(Intent { is_forced: true, greeting: None });
+    talks.near_mut(who).unwrap().intent = wants;
+    // Who is just as far away as it may be is too far away.
+    street.distance = 180.0;
+    assert!(!on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, 180.0)));
     assert!(street.said.is_empty());
-    assert_eq!(talks.near(who).unwrap().intent, None);
+    assert_eq!((talks.near(who).unwrap().intent, street.closed), (None, 1));
+
+    // In a scene they have something else to say.
+    street.distance = 100.0;
+    street.people[1].as_mut().unwrap().scene =
+        Some(InScene { scene: Link::new(TALK), is_paused: false, is_chat: false });
+    talks.near_mut(who).unwrap().intent = wants;
+    assert!(!on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, 180.0)));
+    assert!(street.said.is_empty());
+    assert_eq!((talks.near(who).unwrap().intent, street.closed), (None, 1));
+}
+
+#[test]
+fn the_last_speaker_opens_the_menu_when_their_time_is_up() {
+    let mut street = Street::new();
+    let mut talks = street.talks(&TalkSettings::default());
+    let [_, who, _] = street.keys;
+    let near = talks.near_mut(who).unwrap();
+    (near.intent, near.minds_player) = (Some(Intent { is_forced: false, greeting: None }), 2.0);
+    let mut follow = |street: &mut Street| on(street, 2.0, |stage| talks.follow_intent(stage, who, true, 180.0));
+    street.people[1].as_mut().unwrap().is_talking = true;
+    assert!(!follow(&mut street), "what they say goes on, and no menu is there");
+    street.people[1].as_mut().unwrap().is_talking = false;
+    assert!(follow(&mut street));
+    assert!(street.opened.is_empty(), "no second is left, but none is missing either");
+    assert!(follow(&mut street));
+    assert_eq!(street.opened, [who]);
+    assert!(!follow(&mut street), "there is nothing left to do");
 }
 
 #[test]

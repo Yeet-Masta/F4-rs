@@ -99,3 +99,86 @@ PLANTED
 4. Files for lips: asking for them, and waiting for them (`LoadLipFile`, `GetWaitingforLipFile`, `GetLipQueued`).
 5. What the package `WaitForDialogue` is (`InitiateWaitForDialoguePackage`), for `2-made-packages`.
 
+## Ledger
+
+This branch marks 134 rows: 75 ported, 54 dropped, 5 generated. In the list, `P` is `crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same`, `N`, `S` and `I` are the tests of `package_tree` and `package_inputs` that compare the same function for all steps, and the two names in backticks are tests in `crates/f4-ai/src/conversation/tests.rs`. Paths are in `f4_ai`.
+
+Left `todo` on purpose, as they belong to others or are only partly here:
+
+- Sounds and lips: `VoiceSoundFunctionEx`, `PlayASound`, `ApplyVoiceEffects`, pausing a voice, `LoadLipFile`, `SetFacesLipSynchResourceAndSoundHandle`, `ClearLipAnim` and the small functions around them, and the callbacks that say that a sound is there.
+- Fields that `Speaker`, the sound system, gestures or fleeing need: the states of a voice, the delay of a sound, the talk timer, subtitles.
+- `SetLastDialogueInput` (the menu), `InitiateWaitForDialoguePackage` (`2-made-packages`), and the names and types of the inputs of the four steps, which only the editor seems to ask for.
+
+```text
+ported | conversation::steps::TalkStep::go_on untested: calls the two that are compared, by how closely the game looks | 0x1406c82d0
+ported | conversation::steps::TalkStep::go_on P | 0x1406c84b0 0x1406c86c0 0x1406c8960
+ported | conversation::steps::saves::TalkStep::save P | 0x1406c8510
+ported | conversation::steps::saves::TalkStep::load P | 0x1406c8640
+ported | conversation::steps::orders::SeekTalk::with_somebody untested: the inputs that it reads are compared in package_inputs.rs | 0x1406c9580
+ported | conversation::steps::orders::SeekTalk::with_player untested: the inputs that it reads are compared in package_inputs.rs | 0x1406e0e00
+ported | conversation::steps::SeekTalk::go_on untested: begins the step again if need be, and calls what is compared | 0x1406c9800 0x1406e0f40
+ported | conversation::steps::SeekTalk::go_on P | 0x1406c9e20 0x1406ca460 0x1406cadd0
+ported | conversation::steps::SeekTalk::end P | 0x1406c9cb0
+ported | conversation::steps::saves::SeekTalk::save P | 0x1406c9e80
+ported | conversation::steps::saves::SeekTalk::load P | 0x1406ca0c0
+ported | conversation::steps::SeekTalk P | 0x1406c9b00
+ported | conversation::steps::SayStep::go_on P | 0x1406fdd00
+ported | conversation::steps::saves::SayStep::save P | 0x1406fe260
+ported | conversation::steps::saves::SayStep::load P | 0x1406fe2b0
+ported | packages::tree::needs::needed N | 0x1406c9320 0x1406cb930 0x1406e19b0 0x1406feb40
+ported | packages::tree::Progress::new N | 0x1406e0d30
+ported | packages::tree::saves::Progress::fits S | 0x1406e0dd0
+dropped | registers the class or its names for a factory; enums take their place | 0x1406c8330 0x1406c99d0 0x1406e1020 0x1406fe100
+dropped | empty | 0x1406c84a0 0x1406c86b0 0x1406c9e10 0x1406fe250 0x1406fe2d0 0x140f52d10 0x140ee2860 0x140ee3bd0
+dropped | places know where they are without being told after loading | 0x1406ca410
+dropped | a field of steps::SeekTalk | 0x1406cb910
+ported | conversation::greeting::Talks::talk_with_player P | 0x140d70ba0
+ported | conversation::greeting::Talks::speak_as_sent P | 0x140d71160 0x140d711e0
+ported | conversation::parts::Talks::join_scene P | 0x140d72f20
+ported | conversation::greeting::Talks::speak_to_player P | 0x140d7e0e0
+ported | conversation::greeting::Talks::rest_from_greeting P | 0x140d7e5d0
+ported | conversation::partners::Talks::can_chat P | 0x140d888c0 0x140e399a0 0x140e39b30
+ported | conversation::can_be_spoken_to P | 0x140d889d0
+ported | conversation::with_player::Talks::go_on_with_player P | 0x140d91410
+ported | conversation::meeting::Talks::arrange_meeting P | 0x140d94180
+ported | conversation::meeting::Talks::end_meeting P | 0x140d946a0
+ported | conversation::can_speak P | 0x140dbb370
+ported | conversation::chatter::Tickets::renew P | 0x140e34ad0
+ported | conversation::chatter::Tickets::take P | 0x140e634a0
+ported | conversation::partners::Talks::begin_chat P | 0x140e39e10 0x140e61b60
+ported | conversation::partners::Talks::let_one_search P | 0x140e39f20 0x140f067b0
+ported | conversation::partners::Talks::want_partner P | 0x140f068b0
+ported | conversation::partners::Talks::seekers P | 0x140f069c0
+ported | conversation::partners::Talks::finish_request P | 0x140e67e10 0x140e6d270
+ported | conversation::Talks::end `who_is_gone` | 0x140e39bb0
+ported | conversation::Talks::come_near P | 0x140e690c0
+ported | conversation::chatter::Talks::cry_out P | 0x140e3a750
+ported | conversation::chatter::Talks::look_for_words P | 0x140e4ac30 0x140e626f0
+ported | conversation::chatter::Talks::let_one_chatter P | 0x140f064f0
+ported | conversation::chatter::Talks::chatterers P | 0x140f066d0 0x140f06780
+ported | conversation::Talks::move_away `who_is_gone` | 0x140f06760 0x140f069a0
+ported | conversation::chatter::Talks::mourn P | 0x140e5c830
+ported | conversation::greeting::can_approach_player P | 0x140e3c770
+ported | conversation::greeting::is_player_free P | 0x140ea6a00
+ported | conversation::greeting::Talks::forget_greeting P | 0x140ea6970
+ported | conversation::greeting::Talks::pass_greeting_time `five_seconds` | 0x140ea6990
+ported | conversation::meeting::Talks::go_to_meeting P | 0x140e5a200
+ported | conversation::meeting::Talks::go_to_meeting_unseen P | 0x140e833e0
+ported | conversation::meeting::Talks::keep_meeting P | 0x140e83100
+ported | conversation::meeting::Meeting P | 0x140f52930
+ported | conversation::meeting::Meeting::save P | 0x140f52b00
+ported | conversation::meeting::Meeting::load P | 0x140f52c80
+ported | conversation::remarks::Talks::react P | 0x140f11a30
+ported | conversation::remarks::can_remark P | 0x140f13f20
+dropped | a field of conversation::Talk, Near or Talks | 0x140df35f0 0x140e39910 0x140e39c40 0x140e39cd0 0x140e39d10 0x140e3a7b0 0x140e3b290 0x140e3ce70 0x140e3ce90 0x140e3ceb0 0x140e3ced0 0x140e3d180 0x140e3d1a0 0x140e398c0 0x140e398e0 0x140e48680 0x140e486c0 0x140e49fc0 0x140e49fe0 0x140eb2e80 0x140e37830 0x140e3b250 0x140e3b270
+dropped | a field of meeting::Meeting | 0x140f52ef0 0x140f52fe0 0x140f53000
+dropped | a field of f4_ai::conversation::Person | 0x140d72f00 0x140e6c740 0x140e6c7d0
+dropped | a meeting is a plain value, so nothing has to be freed or copied | 0x140f52aa0 0x140f52af0
+dropped | std's VecDeque and Vec have it | 0x140f1a1a0 0x140f1b4c0 0x140f1b910
+dropped | finds the talk that is the nearest to the player, which nothing ever asks for | 0x140e9a510
+dropped | a field of with_player::Voice or conversation::Person, which Speaker of f4_gameplay::talking has | 0x140e3ab10 0x140e3b300
+ported | packages::inputs::saves::Value::type_name I | 0x1406c9350 0x1406cb950
+dropped | the kind of a procedure is an enum, so nothing has to say it | 0x1406e19d0 0x1406feb30
+dropped | empty | 0x140f0e650
+generated |  | 0x1406cb7b0 0x142a589c0 0x142a58f10 0x142a5bef0 0x142a5f7c0
+```

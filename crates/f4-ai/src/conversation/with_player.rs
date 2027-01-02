@@ -37,7 +37,6 @@ pub struct Voice {
 
 /// The part of the menu for talking that those who talk in it change.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-#[expect(clippy::struct_excessive_bools, reason = "each is a fact of its own")]
 pub struct AtMenu {
     /// Whether it slows the game down.
     pub is_slow: bool,

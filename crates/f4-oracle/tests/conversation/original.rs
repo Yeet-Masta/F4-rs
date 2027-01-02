@@ -100,6 +100,8 @@ thread_local! {
     static SENT: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
     /// The numbers of forms in the save that is written or read.
     pub static NUMBERS: RefCell<FormNumbers> = RefCell::new(FormNumbers::default());
+    /// What a script has said of whether somebody talks with the player, if it has.
+    static OWN_SPEECH: Cell<usize> = const { Cell::new(0) };
     /// How deep the player is in water, as a part of their height.
     static DEPTH: Cell<f32> = const { Cell::new(0.0) };
     static AUDIO: usize = zeros(0x300);
@@ -547,6 +549,7 @@ stand_ins! { functions:
     0x1_4000_9f10 load_reference(buffer: usize, to: &mut u32) -> bool { *to = handle_of_id(load_id(buffer)); true }
     // The package that sends somebody to the player.
     0x1_40e7_2d30 running_step(_: usize) -> usize { 0 }
+    0x1_4009_5f60 own_speech(_: usize) -> usize { OWN_SPEECH.get() }
     0x1_40d8_6f30 depth(who: usize, _: usize, _: usize, _: usize) -> f32 {
         if actor(who) != 0 { stop("the depth of another one"); }
         DEPTH.get()
@@ -1390,6 +1393,12 @@ pub fn set_moment(moment: &Moment, wanted: Option<[u32; 2]>) {
     });
     let topic = moment.topic_of_package().map_or(0, |topic| TOPICS.with_borrow(|topics| topics[&topic.id.0]));
     SENT.set((step, topic));
+}
+
+pub fn set_own_speech(speaks: Option<bool>) {
+    let data = zeros(0x20);
+    write(data + 0x18, speaks == Some(true));
+    OWN_SPEECH.set(if speaks.is_some() { data } else { 0 });
 }
 
 pub fn set_depth(depth: f32) {

@@ -253,7 +253,7 @@ pub struct Person {
     pub is_after_player: bool,
     /// What they do not do at the moment, as a package or a command says so.
     pub leaves_out: Behavior,
-    /// Whether their race talks with the player. Something in them can say otherwise. See [`Person::speaks`].
+    /// Whether their race talks with the player. See [`can_be_spoken_to`].
     pub race_speaks: bool,
     /// Whether their race talks in the middle of a fight.
     pub speaks_in_combat: bool,
@@ -326,6 +326,12 @@ pub struct InScene {
 pub fn can_speak(is_paralyzed: bool, knocked: KnockedDown, life: LifeState) -> bool {
     let is_up = matches!(knocked, KnockedDown::No | KnockedDown::Down);
     !is_paralyzed && !life.is_dead() && is_up && life != LifeState::Unconscious
+}
+
+/// Whether the player can speak to somebody, by what their race does. A script can have said otherwise about themselves,
+/// which [`Extra::CanTalkToPlayer`](f4_save::extra::Extra::CanTalkToPlayer) keeps.
+pub fn can_be_spoken_to(own: Option<bool>, race_speaks: bool) -> bool {
+    own.unwrap_or(race_speaks)
 }
 
 /// Something that somebody does because of a talk.
