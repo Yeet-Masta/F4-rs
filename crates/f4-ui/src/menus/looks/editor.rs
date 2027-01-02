@@ -12,7 +12,7 @@ use f4_forms::{
 
 use super::{
     axes::Axis,
-    choices::{Choices, Shape, Tints},
+    choices::{Choices, Shape, Tints, slot},
     tints::{self, Color},
 };
 
@@ -31,6 +31,13 @@ pub enum Redraw {
     Shapes(Vec<(String, f32)>),
     /// The textures of the face are mixed anew.
     Textures,
+    /// Only one part of the head is another one, such as the eyes.
+    Part {
+        /// The one that goes.
+        before: Option<Link<HeadPart>>,
+        /// The one in its place.
+        now: Option<Link<HeadPart>>,
+    },
 }
 
 bitflags! {
@@ -59,6 +66,8 @@ pub struct Editor {
     pub(super) old: Old,
     /// How much more there is of changes of the face than what is shown.
     deltas: Vec<(String, f32)>,
+    /// Other eyes that are not shown yet.
+    eyes: Vec<Redraw>,
     /// A detail that is only tried out, by its place in its group.
     tried: Option<usize>,
     /// The place of the finished person whose looks were taken over last.
@@ -68,8 +77,8 @@ pub struct Editor {
 impl Editor {
     /// Begins with these looks.
     pub fn new(choices: Choices, looks: Looks, is_player: bool) -> Self {
-        let (old, deltas) = (Old::empty(), Vec::new());
-        Self { choices, looks, is_player, old, deltas, tried: None, preset: 0 }
+        let (old, deltas, eyes) = (Old::empty(), Vec::new(), Vec::new());
+        Self { choices, looks, is_player, old, deltas, eyes, tried: None, preset: 0 }
     }
 
     /// Takes what has to be made anew. While the head is `loading`, textures have to wait.
@@ -80,7 +89,7 @@ impl Editor {
         if old.contains(Old::BONES | Old::BODY) {
             old |= Old::EVERYTHING;
         }
-        let mut redraws = Vec::new();
+        let mut redraws = std::mem::take(&mut self.eyes);
         if old.contains(Old::EVERYTHING) || old.contains(Old::BONES) && !can_move_bones {
             redraws.push(Redraw::Everything);
             self.deltas.clear();
@@ -170,7 +179,9 @@ impl Editor {
         if let Some(part) = now {
             self.add_part(part);
         }
-        if before != now {
+        if before != now && kind == Choices::EYES {
+            self.eyes.push(Redraw::Part { before, now });
+        } else if before != now {
             self.old |= Old::EVERYTHING;
         }
     }
@@ -419,7 +430,7 @@ impl Editor {
         let color = has_colors
             .then(|| self.tint(tint.id).and_then(tints::color).unwrap_or_else(|| self.choices.first_color(tint)));
         self.set_tint(tint.id, strength, color);
-        self.old |= Old::BONES;
+        self.old |= Old::TEXTURES;
     }
 
     /// The groups of details, such as scars.
@@ -492,7 +503,7 @@ impl Editor {
 
     /// The place of the color of a detail.
     pub fn detail_color(&self, group: usize, place: usize) -> Option<usize> {
-        let detail = self.detail(group, place)?;
+        let detail = self.detail(group, place).filter(|detail| has_own_color(detail))?;
         let mut colors = self.choices.colors_of(detail)?;
         let usual =
             || (self.is_player && tints::usual_strength(detail) > 0.0).then(|| self.choices.first_color(detail));
@@ -505,9 +516,9 @@ impl Editor {
         })
     }
 
-    /// Changes the color of a detail, which gets the strength of the color.
+    /// Changes the color of a detail such as make-up, which gets the strength of the color.
     pub fn set_detail_color(&mut self, group: usize, place: usize, color: usize) {
-        let Some(detail) = self.detail(group, place) else { return };
+        let Some(detail) = self.detail(group, place).filter(|detail| has_own_color(detail)) else { return };
         let Some((color, strength, _)) = self.choices.colors_of(detail).and_then(|mut colors| colors.nth(color)) else {
             return;
         };
@@ -547,4 +558,10 @@ impl Choices {
         let all = self.head.tints.iter().flat_map(|group| &group.choices);
         all.into_iter().find(|tint| tint.id == id).map_or(0.0, tints::usual_strength)
     }
+}
+
+/// Whether the player can choose the color of a detail. As in the original, dirt keeps its own, although the movie offers
+/// others.
+fn has_own_color(detail: &TintChoice) -> bool {
+    matches!(detail.slot, slot::FIRST_SEEN..=slot::PAINT | slot::LOWER_CHEEKS)
 }

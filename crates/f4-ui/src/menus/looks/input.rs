@@ -91,8 +91,8 @@ impl LooksMenu {
 
     /// Lets the game find out what is under the cursor.
     pub(super) fn pick<E: Host>(&self, reach: &mut Reach<'_, E>) {
-        let with_face = self.mode != Mode::Hair;
-        reach.engine.change(Change::PickAt { place: self.hands.cursor, with_face });
+        let with_hair = self.mode != Mode::Face;
+        reach.engine.change(Change::PickAt { place: self.hands.cursor, with_hair });
     }
 
     pub(super) fn take_mouse<E: Host>(&mut self, input: Input, reach: &mut Reach<'_, E>) {

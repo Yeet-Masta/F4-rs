@@ -304,6 +304,84 @@ impl Dice {
     }
 }
 
+/// What the movie called while our menu changed one of its values, as [`Movie::set_member`] has nobody who answers.
+static OVERHEARD: Mutex<Vec<(String, Vec<Value>)>> = Mutex::new(Vec::new());
+/// What is answered to questions that come like that, by the name of the function.
+pub static KNOWN_ANSWERS: Mutex<Vec<(&str, Value)>> = Mutex::new(Vec::new());
+
+/// A movie whose setters reach somebody, although only functions have a game to call.
+struct Talkative<'a> {
+    movie: &'a mut Running,
+    /// The menu in the movie, whose setters call the game.
+    root: &'a Object,
+    /// An array with one item, and a function for it that comes back to us.
+    way: &'a [Value; 2],
+}
+
+/// Changes a value in the middle of a call, and listens to what the movie calls meanwhile. It has nothing of its own, as
+/// it is called again before it is done.
+struct Setting;
+static SET: Mutex<Option<(Object, String, Value)>> = Mutex::new(None);
+const SET_NOW: &str = "set now";
+
+impl Calls for Setting {
+    fn call(&mut self, movie: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
+        if function == SET_NOW {
+            let (object, name, value) = lock(&SET).take().unwrap();
+            movie.set_member(&object, &name, value);
+            return Value::Undefined;
+        }
+        lock(&OVERHEARD).push((function.to_owned(), arguments.to_vec()));
+        let answers = lock(&KNOWN_ANSWERS);
+        answers.iter().find(|(name, _)| *name == function).map_or(Value::Undefined, |(_, value)| value.clone())
+    }
+}
+
+impl Movie for Talkative<'_> {
+    fn variable(&mut self, path: &str) -> Value {
+        self.movie.variable(path)
+    }
+    fn member(&mut self, object: &Object, name: &str) -> Value {
+        self.movie.member(object, name)
+    }
+    fn set_member(&mut self, object: &Object, name: &str, value: Value) {
+        if object.number() != self.root.number() {
+            self.movie.set_member(object, name, value);
+            return;
+        }
+        *lock(&SET) = Some((object.clone(), name.to_owned(), value));
+        let [Value::Object(array), function] = self.way else { panic!("there is an array") };
+        self.movie.invoke(array, "forEach", std::slice::from_ref(function), &mut Setting);
+    }
+    fn create_object(&mut self, class: Option<&str>) -> Value {
+        self.movie.create_object(class)
+    }
+    fn construct(&mut self, class: &str, arguments: &[Value]) -> Value {
+        self.movie.construct(class, arguments)
+    }
+    fn create_array(&mut self, values: &[Value]) -> Value {
+        self.movie.create_array(values)
+    }
+    fn create_function(&mut self, name: &str) -> Value {
+        self.movie.create_function(name)
+    }
+    fn elements(&mut self, array: &Object) -> Vec<Value> {
+        self.movie.elements(array)
+    }
+    fn invoke(&mut self, object: &Object, function: &str, arguments: &[Value], game: &mut dyn Calls) -> Value {
+        self.movie.invoke(object, function, arguments, game)
+    }
+    fn input(&mut self, input: f4_ui::movie::Input, game: &mut dyn Calls) {
+        self.movie.input(input, game);
+    }
+    fn advance(&mut self, seconds: f32, game: &mut dyn Calls) {
+        self.movie.advance(seconds, game);
+    }
+    fn resize(&mut self, size: [u32; 2]) {
+        self.movie.resize(size);
+    }
+}
+
 /// Our menu with its movie.
 pub struct Ours<E: 'static> {
     pub menu: Box<dyn Menu<E>>,
@@ -313,6 +391,7 @@ pub struct Ours<E: 'static> {
     pub cursor: Cursor,
     pub root: Object,
     functions: Vec<std::borrow::Cow<'static, str>>,
+    way: [Value; 2],
 }
 
 impl<E: 'static> Ours<E> {
@@ -327,14 +406,25 @@ impl<E: 'static> Ours<E> {
             let made = movie.create_function(function);
             movie.set_member(&code, function, made);
         }
+        let way = [movie.create_array(&[Value::Null]), movie.create_function(SET_NOW)];
         let MenuKind { behavior, functions, .. } = kind;
-        let mut ours = Self { menu, movie, engine, behavior, cursor: Cursor::default(), root, functions };
+        let mut ours = Self { menu, movie, engine, behavior, cursor: Cursor::default(), root, functions, way };
         ours.invoke("onCodeObjCreate", &[]);
         ours
     }
 
     pub fn with<R>(&mut self, action: impl FnOnce(&mut dyn Menu<E>, &mut Reach<'_, E>) -> R) -> R {
-        let Self { menu, movie, engine, behavior, cursor, functions, .. } = self;
+        let result = self.with_movie(action);
+        // What a setter called reaches the menu as soon as it is done with its own work.
+        for (function, arguments) in std::mem::take(&mut *lock(&OVERHEARD)) {
+            self.with_movie(|menu, reach| menu.call(&function, &arguments, reach));
+        }
+        result
+    }
+
+    fn with_movie<R>(&mut self, action: impl FnOnce(&mut dyn Menu<E>, &mut Reach<'_, E>) -> R) -> R {
+        let Self { menu, movie, engine, behavior, cursor, functions, root, way } = self;
+        let movie = &mut Talkative { movie, root, way };
         let reach = &mut Reach { movie, engine, behavior, cursor, open: &[], functions, added: &[] };
         action(&mut **menu, reach)
     }

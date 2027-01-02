@@ -106,7 +106,8 @@ impl Mapping {
     /// moving and turning along X, Y and Z, each maybe with a minus, then the shade, and then the number of a remark.
     pub fn read(text: &str, has_region: impl Fn(u32) -> bool) -> Self {
         let mut mapping = Self::default();
-        for line in text.lines() {
+        // The original ends at a line without anything.
+        for line in text.split('\n').take_while(|line| !line.is_empty()) {
             let mut words = line.split('\t').filter(|word| !word.is_empty());
             let Some(kind) = words.next().filter(|word| !word.starts_with(';')) else { continue };
             let Some(id) = words.next().map(whole) else { continue };

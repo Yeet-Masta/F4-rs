@@ -11,6 +11,7 @@ mod gaze;
 mod host;
 mod input;
 mod lists;
+mod regions;
 mod repeat;
 mod tints;
 mod undo;
@@ -29,6 +30,7 @@ pub use self::{
     editor::{Editor, Redraw},
     gaze::{Gaze, HeadPlace, Turning},
     host::{Change, Host, Opening, Pick, Pose, Question, Remark, Stick},
+    regions::read_regions,
     repeat::Repeating,
     undo::{Before, Work},
 };
@@ -115,7 +117,8 @@ pub fn opening(mode: Mode, is_interacting: bool) -> Option<Message> {
 pub fn answered(question: Question, button: u32) -> Option<Message> {
     match (question, button) {
         (Question::Done, 0) => Some(to_menu(MessageKind::Hide, Payload::None)),
-        (Question::Done, _) => Some(to_menu(MessageKind::ShowAgain, Payload::None)),
+        // As the menu is open, it gets this as `ShowAgain`.
+        (Question::Done, _) => Some(to_menu(MessageKind::Show, Payload::None)),
         (Question::Preset(preset), 0) => {
             let preset = Payload::Unsigned(number_of(Some(preset)));
             Some(to_menu(MessageKind::Custom, Payload::Named(Name::new(PRESET_TAKEN), Box::new(preset))))
@@ -379,7 +382,8 @@ impl LooksMenu {
     /// Goes to the finished person before or after the last one.
     fn choose_preset<E: Host>(&mut self, is_back: bool, reach: &mut Reach<'_, E>) {
         let Some(editor) = self.editor().filter(|_| !reach.engine.is_loading(self.person)) else { return };
-        let Some(last) = editor.choices.presets.len().checked_sub(1) else { return };
+        // Without finished people, the numbers go on, and only the movie is told anew what there is.
+        let last = editor.choices.presets.len().wrapping_sub(1);
         let old = editor.preset;
         let new = match is_back {
             true => old.checked_sub(1).unwrap_or(last),
@@ -399,8 +403,8 @@ impl LooksMenu {
     /// The person looks like a finished one from now on.
     fn take_preset<E: Host>(&mut self, preset: usize, reach: &mut Reach<'_, E>) {
         let Some(editor) = self.editor_mut() else { return };
-        let Some(link) = editor.choices.presets.get(preset).copied() else { return };
-        if let Some(looks) = reach.engine.looks_of(link) {
+        let person = editor.choices.presets.get(preset).copied();
+        if let Some(looks) = person.and_then(|person| reach.engine.looks_of(person)) {
             editor.copy(&looks);
         }
         editor.preset = preset;
@@ -510,7 +514,7 @@ impl LooksMenu {
             "GetDetailColorCount" => f64::from(number_of(Some(editor.detail_colors(group, detail)))).into(),
             "GetDetailColor" => number_of(editor.detail_color(group, detail)).into(),
             "GetHasDetailsApplied" => editor.has_details().into(),
-            "GetExtraGroupName" => editor.group_name(number(0))?.into(),
+            "GetExtraGroupName" => editor.group_name(number(0)).unwrap_or_default().into(),
             "GetFeatureData" => {
                 let list = arguments.first()?.object()?;
                 let feature = Feature::from_number(number(1).cast_signed())?;

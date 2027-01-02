@@ -101,12 +101,14 @@ impl Waiting {
 
     /// Does what waits, as the head is ready. Gives what was to be remembered, once nothing comes before it any more.
     pub fn carry_out(&mut self, editor: &mut Editor) -> Option<Before> {
-        let Changes { amount, parts, hair_color, eyes, skin } = std::mem::take(&mut self.first);
+        let Changes { amount, mut parts, hair_color, eyes, skin } = std::mem::take(&mut self.first);
         let has_changed =
             amount.is_some() || !parts.is_empty() || hair_color.is_some() || eyes.is_some() || skin.is_some();
         if let Some((region, amount)) = amount {
             self.set_amount(region, amount, editor, false);
         }
+        // The order matters for the list of parts that somebody has.
+        parts.sort_by_key(|(kind, _)| *kind);
         for (kind, place) in parts {
             self.set_part(kind, place, editor, false);
         }

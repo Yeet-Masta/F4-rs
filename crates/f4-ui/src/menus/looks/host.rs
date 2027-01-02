@@ -127,8 +127,8 @@ pub enum Change {
     PickAt {
         /// The point in pixels.
         place: [f32; 2],
-        /// Whether regions of the face count, too, and not only the hair.
-        with_face: bool,
+        /// Whether the hair counts, too. At a surgeon's, one points through it.
+        with_hair: bool,
     },
     /// A tutorial is shown.
     Teach(&'static str),

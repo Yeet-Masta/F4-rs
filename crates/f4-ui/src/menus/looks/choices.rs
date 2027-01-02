@@ -9,7 +9,7 @@ use f4_forms::{
     head::HeadPart,
     list::FormList,
     person::{BoneShape, Person},
-    race::{Head, Race, ShapeGroup, TintChoice, TintFiles},
+    race::{FaceRegion, Head, Race, ShapeGroup, TintChoice, TintFiles},
 };
 
 use super::axes::Mapping;
@@ -45,7 +45,7 @@ impl Mode {
 pub struct Region {
     /// The number that [people](f4_forms::person::Looks::face_bones) have for it.
     pub id: u32,
-    /// What it is called.
+    /// What it is called, if the race does not [say it](f4_forms::race::FaceRegion::title).
     pub name: Arc<str>,
     /// How it is if somebody does not say anything else.
     pub usual: BoneShape,
@@ -102,6 +102,10 @@ pub(super) struct Tints {
 pub(super) mod slot {
     /// The color of the skin.
     pub const SKIN_TONE: u16 = 12;
+    /// Paint on the face.
+    pub const PAINT: u16 = 13;
+    /// Color on the lower part of the cheeks.
+    pub const LOWER_CHEEKS: u16 = 15;
     /// Brows, which belong to a region.
     pub const BROWS: u16 = 23;
     /// What does not only say where something is: that is for the first ones.
@@ -160,6 +164,8 @@ pub struct Choices {
     pub(super) regions: Vec<Region>,
     /// How many of them are for the person's sex.
     pub(super) own_regions: usize,
+    /// Whether the player can change the face, and not only the hair.
+    pub(super) has_face: bool,
     pub(super) mapping: Mapping,
     pub(super) shapes: Vec<Shapes>,
     /// Pairs of opposite changes.
@@ -195,10 +201,13 @@ impl Choices {
         };
         choices.find_colors(forms);
         choices.find_usual_parts(source);
-        let [men, women] = source.regions;
-        let [own, others] = if sex == 0 { [men, women] } else { [women, men] };
-        choices.regions = [own, others].concat();
+        let regions = |sex: usize| {
+            let known = race.data.heads.get(sex).map(|head| head.regions.as_slice()).unwrap_or_default();
+            all_regions(known, source.regions.get(sex).copied().unwrap_or_default())
+        };
+        let (own, others) = (regions(sex), regions(1 - sex.min(1)));
         choices.own_regions = own.len();
+        choices.regions = [own, others].concat();
 
         if mode.is_whole() {
             choices.presets.clone_from(&head.presets);
@@ -207,7 +216,8 @@ impl Choices {
             choices.find_hair_colors(source, head);
         }
         choices.find_parts(source);
-        if mode != Mode::Hair {
+        choices.has_face = mode != Mode::Hair;
+        if choices.has_face {
             let regions = &choices.regions;
             let has_region = |id| regions.iter().any(|region| region.id == id);
             choices.mapping = source.mapping.map(|text| Mapping::read(text, has_region)).unwrap_or_default();
@@ -336,10 +346,10 @@ impl Choices {
         self.face_parts.iter().position(|part| part.group == group)
     }
 
-    /// The region that a part of the head belongs to, by its kind.
+    /// The region that a part of the head belongs to, by its kind. At a barber's, there is none.
     pub(super) fn region_of_part(&self, kind: u32) -> Option<u32> {
-        let regions = &self.regions[..self.own_regions];
-        regions.iter().rfind(|region| region.part == Some(kind)).map(|region| region.id)
+        let mut regions = self.regions[..self.own_regions].iter().filter(|_| self.has_face);
+        regions.rfind(|region| region.part == Some(kind)).map(|region| region.id)
     }
 
     /// The color that a form is.
@@ -361,6 +371,20 @@ impl Shapes {
         let has_something = !choices.is_empty() || !group.sliders.is_empty();
         has_something.then(|| Self { name: group.name.as_str().into(), choices })
     }
+}
+
+/// The regions that the race has, with what the file says about them, and then those that only the file knows. The names
+/// of the race win, as they are translated.
+fn all_regions(of_race: &[FaceRegion], of_file: &[Region]) -> Vec<Region> {
+    let named = |region: &FaceRegion| Region { id: region.id, name: region.title.as_str().into(), ..Region::default() };
+    let mut regions: Vec<_> = of_race.iter().map(named).collect();
+    for region in of_file {
+        match regions.iter_mut().find(|known| known.id == region.id) {
+            Some(known) => *known = Region { name: Arc::clone(&known.name), ..region.clone() },
+            None => regions.push(region.clone()),
+        }
+    }
+    regions
 }
 
 /// The tint without the colors that have no strength. One that has no other colors cannot be chosen.
