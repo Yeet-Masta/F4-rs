@@ -108,8 +108,8 @@ unsafe extern "win64" fn play(sound: *const c_char) {
     note(format!("plays {}", text_at(sound)));
 }
 
-/// `BSInputDeviceManager::QUsingGamepad`
-extern "win64" fn uses_gamepad(_: Address) -> bool {
+/// `BSInputDeviceManager::QUsingGamepad`, and `IsGamepadConnected`, which is the same here.
+pub extern "win64" fn uses_gamepad(_: Address) -> bool {
     *lock(&USES_GAMEPAD)
 }
 static USES_GAMEPAD: Mutex<bool> = Mutex::new(false);

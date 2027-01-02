@@ -522,6 +522,7 @@ fn with_world(action: impl FnOnce(&mut World)) {
             (0x1_41b2_1fc0, limit_other_actions as *const c_void),
             (0x1_41b2_1ea0, limit_actions as *const c_void),
             (0x1_41b2_bfd0, idle_object as *const c_void),
+            (0x1_41b2_bf70, super::stage::uses_gamepad as *const c_void),
             // `BSDFPrePassShader::InitChargenBoneTintTextures`, `CompanionListener::EndCompanionCommandState`,
             // `BSTextureDB::Request` and `BSFaceGenManager::ClearModelCache`
             (0x1_4286_1dc0, nothing as *const c_void),
@@ -1017,7 +1018,14 @@ fn step(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, case: &
                 ours,
                 theirs,
                 |ours| ours.with(|menu, reach| menu.point(Input::MouseMoved(place), reach)),
-                |theirs| call!(0x1_40b3_e7f0, (Address, Address), input_of(theirs), memory(0x40)),
+                |theirs| {
+                    let event = memory(0x40);
+                    set(event, 0x10, 1_u32);
+                    // `LooksMenu::ShouldHandleEvent` and `LooksMenu::HandleEvent`
+                    if call!(0x1_40b3_e2c0, (Address, Address) -> bool, input_of(theirs), event) {
+                        call!(0x1_40b3_e7f0, (Address, Address), input_of(theirs), event);
+                    }
+                },
             );
             format!("the mouse at {place:?}")
         }
@@ -1094,7 +1102,10 @@ fn step(ours: &mut Ours<Engine>, theirs: &mut Theirs, clock: &mut Clock, case: &
             let (is_loading, is_moving) = (random.below(3) == 0, random.below(3) == 0);
             (ours.engine.scene.is_loading, ours.engine.scene.is_moving) = (is_loading, is_moving);
             scene(|scene| (scene.is_loading, scene.is_moving) = (is_loading, is_moving));
-            format!("loading {is_loading}, moving {is_moving}")
+            let uses_gamepad = random.below(4) == 0;
+            ours.engine.basics.uses_gamepad = uses_gamepad;
+            set_gamepad(uses_gamepad);
+            format!("loading {is_loading}, moving {is_moving}, a gamepad {uses_gamepad}")
         }
         15 if ours.engine.asked.is_some() => {
             let (question, button) = (ours.engine.asked.take().unwrap(), random.below(2));
