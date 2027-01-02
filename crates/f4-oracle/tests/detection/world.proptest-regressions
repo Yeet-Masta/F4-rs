@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc a91e5150c22d518dcbe16da6786f64750358a24328648918cdd43913e783c6d2 # shrinks to position = Vec3(0.0, 0.0, 0.0), nodes = [None, None, None], [eye_level, height] = [0.0, 0.0], own = [None, Some(107.485535)], is_shown = false

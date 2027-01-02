@@ -4,4 +4,5 @@ mod detection {
     mod knowledge;
     mod people;
     mod stage;
+    mod world;
 }

@@ -17,6 +17,11 @@ settings! {
 }
 
 impl FieldOfView {
+    /// The whole cone.
+    pub fn degrees(&self) -> f32 {
+        self.angle
+    }
+
     /// Whether one sees something that one has to turn this far to.
     pub fn has(&self, turn: f32) -> bool {
         cones::is_within(turn, self.angle.to_radians())

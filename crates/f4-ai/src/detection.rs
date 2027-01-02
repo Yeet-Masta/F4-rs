@@ -4,7 +4,7 @@
 //!
 //! 1. Somebody [asks](Detection::request) for it, or [listens](Detection::listen) to all that changes. How soon they
 //!    need it is their [`Priority`], and that decides when the pair is looked at next.
-//! 2. [`Detection::run`] looks at the pairs whose time has come. A [`survey`] finds out what matters for one of them:
+//! 2. [`Detection::run`] looks at the pairs whose time has come, if they are within [`reach`]. A [`survey`] finds out what matters for one of them:
 //!    how far away the target is, whether something is between the two, how much light there is. The formulas of
 //!    [`f4_core::formulas::perception`] make two [`Levels`] out of that, one for sight and one for sound.
 //! 3. If these say that the observer notices nothing, a shot of the target that flies by, or a [`Noise`] that they
@@ -26,6 +26,7 @@ pub mod light;
 pub mod look;
 pub mod noise;
 mod queue;
+pub mod reach;
 pub mod reactions;
 pub mod sight;
 pub mod stealth;
