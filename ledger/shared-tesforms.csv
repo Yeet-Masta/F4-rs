@@ -3522,7 +3522,7 @@ address,status,rust_path,note
 0x14032e080,ported,f4_forms::equipment::ArmorModel,
 0x14032e160,ported,f4_forms::equipment::ArmorModel,
 0x14032e1d0,ported,f4_forms::equipment::ArmorModel,
-0x14032eb00,todo,,
+0x14032eb00,ported,f4_scene::actor::body::fits,crates/f4-oracle/tests/skinning/clothes.rs::clothes_cover_each_other_as_in_the_game
 0x14032eb60,todo,,
 0x14032ee10,todo,,
 0x14032efa0,dropped,,nothing in the executable refers to it
@@ -3614,7 +3614,7 @@ address,status,rust_path,note
 0x140332660,todo,,
 0x140332740,todo,,
 0x140332900,todo,,
-0x140332ac0,todo,,
+0x140332ac0,ported,f4_scene::actor::body::models_for,crates/f4-oracle/tests/skinning/clothes.rs::clothes_cover_each_other_as_in_the_game
 0x140332c00,todo,,
 0x140332db0,todo,,
 0x140332e20,dropped,,nothing in the executable refers to it

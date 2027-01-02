@@ -90,9 +90,6 @@ pub struct Anchor {
 }
 
 impl Actor {
-    /// The name of a text in a mesh that says on which bone the mesh hangs.
-    const PARENT: &str = "Prn";
-
     /// An actor of the nodes in the mesh of a skeleton, or nothing if it has none.
     ///
     /// Names say which bone is which. `root` is the bone for what belongs to no other. Without it, that is the first one.
@@ -203,7 +200,7 @@ impl Actor {
             worn.push(Worn { block: part.block, hold: Hold::Skin(anchors.collect()) });
         }
         if worn.is_empty() {
-            let parent = text(mesh, Self::PARENT).and_then(|name| self.find(name)).unwrap_or(self.root);
+            let parent = named_parent(mesh).and_then(|name| self.find(name)).unwrap_or(self.root);
             for &link in &mesh.roots {
                 self.add_mesh(mesh, link, Some(parent), &mut added);
             }
@@ -296,10 +293,11 @@ fn parents(mesh: &Nif) -> Vec<Option<usize>> {
     parents
 }
 
-/// A text in a mesh, by its name.
-fn text(mesh: &Nif, name: &str) -> Option<Name> {
+/// The bone that a mesh without a skin wants to hang on, if it says so.
+fn named_parent(mesh: &Nif) -> Option<Name> {
+    const PARENT: &str = "Prn";
     mesh.blocks.iter().find_map(|block| match block {
-        Block::NiStringExtraData(text) if text.name.eq_ignore_ascii_case(name) => Some(text.text),
+        Block::NiStringExtraData(text) if text.name.eq_ignore_ascii_case(PARENT) => Some(text.text),
         _ => None,
     })
 }
@@ -391,7 +389,8 @@ mod tests {
     fn poses_leave_alone_what_is_fixed() {
         let mut mesh = skeleton_mesh();
         let Block::NiNode(spine) = &mut mesh.blocks[2] else { panic!() };
-        spine.placed.flags = (Fixed::X | Fixed::SIZE).bits();
+        // That along x, and the size.
+        spine.placed.flags = 0x9_0000;
         let mut actor = actor(&mesh);
         let bones = ["Arm", "Spine"].map(|name| actor.find(Name::new(name)));
         let place = Placement { translation: Vec3::splat(5.0), rotation: Quat::IDENTITY, scale: Vec3::splat(3.0) };

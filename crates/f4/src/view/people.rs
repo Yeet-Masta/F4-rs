@@ -1,10 +1,13 @@
 //! Somebody or something whose bones move.
 
-use std::{collections::HashMap, io::Write, rc::Rc};
+use std::{collections::HashMap, f32::consts::PI, io::Write, rc::Rc};
 
 use anyhow::{Context, Result, bail};
 use f4_animation::{Animation, Contents, Skeleton};
-use f4_core::maths::{AngleOrder, Transform, rotation};
+use f4_core::{
+    maths::{AngleOrder, Transform, rotation},
+    name::Name,
+};
 use f4_formats::hkx::Packfile;
 use f4_forms::{Forms, Link, form::FormId, inheritance, placed::PlacedObject};
 use f4_platform::files::{Files, in_folder};
@@ -26,8 +29,8 @@ use super::{
     viewpoint::Viewpoint,
 };
 
-/// Somebody with everything that one sees of them, while an animation plays.
-pub struct People<'a> {
+/// Somebody or something with all that one sees of it, while an animation plays.
+pub struct Mover<'a> {
     /// What there is to draw, where the bones have it now.
     pub things: Things<'a>,
     actor: Actor,
@@ -44,7 +47,7 @@ struct Looks<'a> {
     /// The mesh with the bones.
     bones: Model,
     /// The bone for what belongs to no other.
-    root: Option<f4_core::name::Name>,
+    root: Option<Name>,
     /// What one sees of it, and whether that is the mesh with the bones itself.
     shown: Vec<(Appearance<'a>, bool)>,
     /// The file that says how it behaves.
@@ -53,7 +56,7 @@ struct Looks<'a> {
     animations: Vec<&'a str>,
 }
 
-impl<'a> People<'a> {
+impl<'a> Mover<'a> {
     /// A guest who stands before the camera and looks at it. Writes what of them could not be drawn.
     pub fn new(
         out: &mut impl Write,
@@ -91,9 +94,9 @@ impl<'a> People<'a> {
         let parts = things.solid.len() + things.clear.len() + things.effects.len();
         writeln!(out, "{} has {parts} parts, and {} takes {} s", guest.who, guest.animation, animation.duration())?;
         library.report(out)?;
-        let mut people = Self { things, actor, skeleton, animation, holds };
-        people.go_to(guest.seconds);
-        Ok(people)
+        let mut mover = Self { things, actor, skeleton, animation, holds };
+        mover.go_to(guest.seconds);
+        Ok(mover)
     }
 
     /// Moves everything to where it is after the animation has played for some seconds, again and again.
@@ -102,6 +105,7 @@ impl<'a> People<'a> {
     pub fn go_to(&mut self, seconds: f32) {
         let Self { things, actor, skeleton, animation, holds } = self;
         let duration = animation.duration();
+        // Whoever asks for the end gets it, and not the start again.
         let time = if seconds > duration && duration > 0.0 { seconds % duration } else { seconds };
         let moved = animation.pose(time, skeleton);
         let mut pose = skeleton.rest_pose();
@@ -116,9 +120,9 @@ impl<'a> People<'a> {
 /// Moves something to where the bones have it.
 fn hang<M, L>(thing: &mut Thing<M, L>, actor: &Actor, holds: &Holds) {
     let Some(hold) = holds.get(&Rc::as_ptr(&thing.mesh)) else { return };
-    let places = actor.places(hold);
+    let mut places = actor.places(hold);
     let mesh = match hold {
-        Hold::Fixed(_) => places.last().unwrap_or_default(),
+        Hold::Fixed(_) => places.next().unwrap_or_default(),
         Hold::Skin(_) => {
             thing.bones.clear();
             thing.bones.extend(places);
@@ -172,17 +176,41 @@ fn animation(files: &Files, project: &Project, folders: &[&str], name: &str) -> 
     contents(files, &path)?.animations.into_iter().next().with_context(|| format!("there is no animation in {path}"))
 }
 
-/// A place from which one looks into a camera that sees all of an actor, who is at the origin.
+/// The place before a camera from which an actor looks into it. Large ones are farther away, so that one sees all of them.
 fn before(viewpoint: &Viewpoint, actor: &Actor) -> Transform {
-    /// How far the camera is from the ground, about, and how far away small things are.
-    const HEIGHT: f32 = 120.0;
-    const NEAREST: f32 = 100.0;
     let size = actor.bones().map(|(_, place)| place.translation.length()).fold(0.0, f32::max);
+    place_before(viewpoint, size)
+}
+
+/// The same for somebody of this size.
+fn place_before(viewpoint: &Viewpoint, size: f32) -> Transform {
+    /// How far the camera is above the ground, about.
+    const HEIGHT: f32 = 120.0;
+    /// How far away the smallest ones are, and how much farther others are for their size.
+    const NEAREST: f32 = 100.0;
+    const FARTHER: f32 = 1.5;
     let (east, north) = viewpoint.heading.sin_cos();
-    let ahead = Vec3::new(east, north, 0.0) * (size * 1.5 + NEAREST);
+    let ahead = Vec3::new(east, north, 0.0) * (NEAREST + size * FARTHER);
     Transform {
-        rotation: rotation::from_angles(AngleOrder::Xyz, Vec3::Z * (viewpoint.heading + std::f32::consts::PI)),
+        rotation: rotation::from_angles(AngleOrder::Xyz, Vec3::Z * (viewpoint.heading + PI)),
         translation: viewpoint.place + ahead - Vec3::Z * HEIGHT,
         scale: 1.0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use super::*;
+
+    #[test]
+    fn guests_look_into_the_camera() {
+        let viewpoint = Viewpoint { place: Vec3::new(10.0, 20.0, 130.0), heading: FRAC_PI_2, pitch: 0.5 };
+        let Transform { rotation, translation, scale } = place_before(&viewpoint, 200.0);
+        // The camera looks to the east. People look along their y axis.
+        assert!(translation.abs_diff_eq(Vec3::new(10.0 + 400.0, 20.0, 10.0), 1e-3), "{translation}");
+        assert!((rotation * Vec3::Y).abs_diff_eq(-Vec3::X, 1e-6), "{rotation}");
+        assert_eq!(scale, 1.0);
     }
 }

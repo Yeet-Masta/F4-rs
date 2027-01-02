@@ -37,7 +37,7 @@ use self::{
     draw::{Painter, Things},
     library::Library,
     load::Game,
-    people::People,
+    people::Mover,
     scene::{Moment, Scene},
     viewpoint::Viewpoint,
     window::{Clock, Start, Walk},
@@ -110,7 +110,7 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     clouds.settle(view.position, moment.wind);
     (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
     let guest = wish.guest.as_ref();
-    let people = guest.map(|guest| People::new(out, &game, &card, guest, &viewpoint)).transpose()?;
+    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
 
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
@@ -125,7 +125,7 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
         seconds,
         passed,
         clouds: &clouds,
-        people: people.as_ref().map(|people| &people.things),
+        mover: mover.as_ref().map(|mover| &mover.things),
         colors: &colors,
     };
     let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
@@ -143,7 +143,7 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
     let (mut library, things, mut clouds, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
     let guest = wish.guest.as_ref();
-    let people = guest.map(|guest| People::new(out, &game, &card, guest, &viewpoint)).transpose()?;
+    let mover = guest.map(|guest| Mover::new(out, &game, &card, guest, &viewpoint)).transpose()?;
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
@@ -152,7 +152,7 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     out.flush()?;
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
-    let start = Start { scene: &scene, clouds, people, lights, viewpoint, clock };
+    let start = Start { scene: &scene, clouds, mover, lights, viewpoint, clock };
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)

@@ -2567,9 +2567,9 @@ address,status,rust_path,note
 0x1417040d0,todo,,
 0x1417043a0,todo,,
 0x1417043f0,todo,,
-0x141704610,todo,,
+0x141704610,ported,f4_scene::actor::Actor::new,crates/f4-oracle/tests/skinning/main.rs::races_move_as_in_the_game
 0x141704710,todo,,
-0x141704940,todo,,
+0x141704940,ported,f4_scene::actor::Actor::take,crates/f4-oracle/tests/skinning/main.rs::flags_of_nodes_keep_places
 0x141704c20,todo,,
 0x141704c80,todo,,
 0x141704fc0,todo,,

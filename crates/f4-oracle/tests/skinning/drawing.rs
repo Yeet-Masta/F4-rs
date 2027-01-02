@@ -23,6 +23,7 @@ use f4_render::{
     Features, Frame, FrameBuffer, View,
     frame::Fog,
     geometry_pass::{GeometryPass, Material, Slot, Targets, Technique},
+    is_seen,
     mesh::{self as drawn, Mesh},
     skin,
     surface::Look,
@@ -80,6 +81,28 @@ fn plain(device: &Device, queue: &Queue, color: [u8; 4]) -> TextureView {
     let data = [color; 16].concat();
     let texture = Texture { width: 4, height: 4, levels: 1, sides: 1, format: Format::Bgra8, data };
     upload(device, queue, &texture, false)
+}
+
+/// A camera in the south of a place, twice as far away as the radius of what is there. With a width of 1, one sees all of
+/// that.
+fn looking_at(place: Vec3, radius: f32, width: f32) -> View {
+    let half = width / 2.0;
+    View::new(
+        &Transform {
+            rotation: Mat3::from_cols(Vec3::Y, Vec3::Z, Vec3::X),
+            translation: place - Vec3::Y * radius * 2.0,
+            scale: 1.0,
+        },
+        &Frustum {
+            left: -half,
+            right: half,
+            top: half,
+            bottom: -half,
+            near: radius * 0.1,
+            far: radius * 10.0,
+            orthographic: false,
+        },
+    )
 }
 
 /// The same shape without bones, with its corners at these places and a sphere around them.
@@ -187,6 +210,7 @@ fn skins_are_drawn_where_their_corners_are() {
             for part in worn {
                 let shape = file.blocks[part.block].shape().unwrap();
                 let Some(fitted) = mesh::fitted_bones(&file, shape) else { continue };
+                let name = &shape.geometry.placed.object.name;
                 let bones: Vec<_> = actor.places(&part.hold).collect();
                 let corners = skin::corners(shape.geometry.layout, &shape.vertices, &bones).unwrap();
                 let spheres = bones.iter().zip(&fitted.bones);
@@ -194,33 +218,23 @@ fn skins_are_drawn_where_their_corners_are() {
                     spheres.map(|(bone, fitted)| (*bone, fitted.bound.transformed(&fitted.transform.inverse())));
                 let bound = skin::bound(spheres).unwrap();
                 // From the side, so that it fills most of the picture.
-                let view = View::new(
-                    &Transform {
-                        rotation: Mat3::from_cols(Vec3::Y, Vec3::Z, Vec3::X),
-                        translation: bound.center - Vec3::Y * bound.radius * 2.0,
-                        scale: 1.0,
-                    },
-                    &Frustum {
-                        left: -0.5,
-                        right: 0.5,
-                        top: 0.5,
-                        bottom: -0.5,
-                        near: bound.radius * 0.1,
-                        far: bound.radius * 10.0,
-                        orthographic: false,
-                    },
-                );
+                let view = looking_at(bound.center, bound.radius, 1.0);
                 let nowhere = Transform::IDENTITY;
                 let moved = Mesh::new(&painter.device, &without_bones(shape, &corners, bound));
                 let expected = painter.picture(&view, &moved, Technique::empty(), (&nowhere).into());
                 let skinned = Mesh::new(&painter.device, shape).with_bones(fitted);
                 let pose = drawn::Pose { place: &nowhere, bones: &bones };
+                for corner in corners.iter().step_by(10) {
+                    let narrow = looking_at(*corner, bound.radius, 0.01);
+                    assert!(is_seen(&narrow, &skinned, pose), "one does not see {corner} of {name}");
+                }
+                let beside = bound.center + Vec3::X * bound.radius * 4.0;
+                assert!(!is_seen(&looking_at(beside, bound.radius, 1.0), &skinned, pose), "{name} is everywhere");
                 let ours = painter.picture(&view, &skinned, Technique::SKINNED, pose);
                 let is_drawn = |pixel: &&[u8; 4]| **pixel != [0; 4];
                 let count = expected.iter().filter(is_drawn).count();
                 let is_near = |(a, b): &(&[u8; 4], &[u8; 4])| a.iter().zip(*b).all(|(a, b)| a.abs_diff(*b) < 24);
                 let different = ours.iter().zip(&expected).filter(|pair| !is_near(pair)).count();
-                let name = &shape.geometry.placed.object.name;
                 assert!(
                     different as f32 <= (count as f32 * MOST_DIFFERENT).max(EDGES),
                     "{name}: {different} of {count} pixels"

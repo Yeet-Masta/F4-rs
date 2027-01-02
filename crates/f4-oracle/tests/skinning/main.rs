@@ -22,7 +22,7 @@ use f4_core::{
 };
 use f4_formats::{
     hkx::Packfile,
-    nif::{Nif, shape::TriShape},
+    nif::{Block, Nif, shape::TriShape},
     plugin,
 };
 use f4_forms::{
@@ -377,6 +377,46 @@ fn races_move_as_in_the_game() {
 fn clothes_move_as_in_the_game() {
     let (added, skins) = compare_all(&wearers(), 2);
     assert!(added > 1000 && skins > 1000);
+}
+
+/// Nodes can say that animations do not change where they are along an axis, or their size.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn flags_of_nodes_keep_places() {
+    /// Where a node has its flags in the game. The ones for this are four of them.
+    const FLAGS: usize = 0x108;
+    const KEPT: u32 = 0xf_0000;
+    let mut random = Random::new(2);
+    let game = game();
+    for Dressed { rig, .. } in races().iter().step_by(20) {
+        let mut file = Nif::read(&rig.mesh).unwrap();
+        let theirs = Theirs::new(&game, rig);
+        for block in &mut file.blocks {
+            let Block::NiNode(node) = block else { continue };
+            node.placed.flags = node.placed.flags & !KEPT | random.number() & KEPT;
+            let name = node.placed.object.name;
+            for object in theirs.scene.all().into_iter().filter(|object| Name::new(&object.name()) == name) {
+                // SAFETY: everything that has a place has its flags here.
+                unsafe { object.set(FLAGS, object.get::<u32>(FLAGS) & !KEPT | node.placed.flags & KEPT) };
+            }
+        }
+        let mut ours = Actor::new(&file, &rig.skeleton, rig.root).unwrap();
+        let mut kept = 0;
+        for animation in animations(&rig.project, &mut random, 3) {
+            let pose = animation.pose(random.between(0.0, animation.duration()), &rig.skeleton);
+            ours.take(&pose);
+            theirs.take(&pose);
+            for object in theirs.scene.all().into_iter().filter(|object| object.is("NiNode")) {
+                let Some(bone) = ours.find(Name::new(&object.name())) else { continue };
+                let ours = ours.bone(bone);
+                // SAFETY: and its place in the world here, of which the last four numbers are where it is and its size.
+                let theirs = Vec4::from(unsafe { object.get::<[f32; 4]>(0xa0) });
+                assert!(ours.translation.extend(ours.scale).abs_diff_eq(theirs, NEAR), "{}: {ours:?}", object.name());
+                kept += 1;
+            }
+        }
+        assert!(kept > 30, "only {kept} nodes");
+    }
 }
 
 /// Compares all these people in several poses each. Gives how many bones came with what they wear, and how many skins

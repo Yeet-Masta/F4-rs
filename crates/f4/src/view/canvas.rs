@@ -75,7 +75,7 @@ pub struct Shot<'a> {
     /// The particles at this moment.
     pub clouds: &'a Clouds,
     /// What moves with bones.
-    pub people: Option<&'a Things<'a>>,
+    pub mover: Option<&'a Things<'a>>,
     /// The colors that the picture gets in place of its own.
     pub colors: &'a TextureView,
 }
@@ -202,17 +202,17 @@ impl<'a> Canvas<'a> {
         ready: &Ready<'_>,
         shot: &Shot<'_>,
     ) -> Result<(CommandEncoder, Texture)> {
-        let &Shot { view, lights, moment, seconds, passed, clouds, people, colors } = shot;
+        let &Shot { view, lights, moment, seconds, passed, clouds, mover, colors } = shot;
         self.frame.set(&self.queue, &Frame::still(view, moment.fog));
         let mut turning = Ready::default();
-        let people_parts = people.iter().flat_map(|people| &people.solid);
-        for thing in things.solid.iter().filter(|thing| thing.place.turns()).chain(people_parts) {
+        let moving = mover.iter().flat_map(|mover| &mover.solid);
+        for thing in things.solid.iter().filter(|thing| thing.place.turns()).chain(moving) {
             self.add_solid(library, thing, &thing.place.seen_from(view), &mut turning);
         }
         let squares = clouds.seen_from(view, &self.device);
         let mut layers = self.prepare_layers(library, things, (view, lights), &mut turning);
-        if let Some(people) = people {
-            layers.extend(self.prepare_layers(library, people, (view, lights), &mut turning));
+        if let Some(mover) = mover {
+            layers.extend(self.prepare_layers(library, mover, (view, lights), &mut turning));
         }
         self.prepare_particles(library, &squares, (view, lights), (&mut layers, &mut turning));
         let outside = (moment.outside.as_ref(), seconds);
