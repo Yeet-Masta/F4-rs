@@ -36,7 +36,7 @@ use proptest::prelude::*;
 
 use super::{
     Extras, FORMS, Listed, Made, Object, SLOT, any_part, any_particulars, extras_here, extras_there, few_cases, field,
-    find_form, known, list_here, list_there, load, make_particulars, nothing, read, write,
+    find_form, has_calculated, known, list_here, list_there, load, make_particulars, nothing, read, write,
 };
 
 const WHOLE: FormId = FormId(0x910);
@@ -173,15 +173,24 @@ macro_rules! from_inside {
     };
 }
 
+/// The kind of extra data for parts.
+const PARTS: u8 = 0x35;
+
 /// Stands in for `BGSMod::Template::Items::CreateInstanceDataForObjectAndExtra`.
 extern "win64" fn assemble(object: Object, list: Object, _filter: Object, _is_default: bool) -> bool {
-    const PARTS: u8 = 0x35;
     let has_parts = from_inside!(0x1_4008_0710, fn(Object, u8) -> bool, list + 8, PARTS);
     if has_parts || read::<u32>(object, 0x14) != BUILT.0 {
         return false;
     }
-    let (_, extra) = lock(&CHANCE).assemblies.pop_front().unwrap();
+    let (assembly, extra) = lock(&CHANCE).assemblies.pop_front().unwrap();
     from_inside!(0x1_4004_2fa0, fn(Object, Object) -> Object, list, extra);
+    if has_calculated(&assembly) {
+        // The game frees it with the list.
+        // SAFETY: any size is allowed, and blocks of the game come from the C library here.
+        let calculated = unsafe { libc::calloc(1, 0x28) }.expose_provenance();
+        let calculated = from_inside!(0x1_400c_5bf0, fn(Object) -> Object, calculated);
+        from_inside!(0x1_4004_2fa0, fn(Object, Object) -> Object, list, calculated);
+    }
     true
 }
 
@@ -493,7 +502,12 @@ fn prepare(game: &Game, random: &mut Random) -> Ours {
     let extras = assemblies.iter().map(|assembly| {
         let list = make_particulars(game, &Particulars { assembly: Some(assembly.clone()), ..Particulars::default() });
         // The list is never used again.
-        (assembly.clone(), read::<Object>(list, 8))
+        let mut extra: Object = read(list, 8);
+        while read::<u8>(extra, 0x12) != PARTS {
+            extra = read(extra, 8);
+        }
+        write(extra, 8, 0_usize);
+        (assembly.clone(), extra)
     });
     *lock(&CHANCE) = Chance { assemblies: extras.collect(), drawn: drawn.clone().into(), asked: Vec::new() };
     Ours { assemblies: assemblies.into(), drawn: drawn.into(), asked: Vec::new() }
