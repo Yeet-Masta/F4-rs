@@ -1,7 +1,12 @@
 //! Positions in cells, and navigation meshes, as the game has them.
 
-use std::{cell::Cell, ffi::c_void};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    ffi::c_void,
+};
 
+use f4_ai::packages::{places::Space, tree::walk::order::Where};
 use f4_forms::{Link, form::FormId, navmesh::Place};
 use f4_navigation::{Footing, PathPoint};
 use glam::Vec3;
@@ -45,6 +50,64 @@ pub fn number(place: Place) -> f32 {
         Place::Cell(Some(cell)) => cell.id.0 as f32,
         _ => 0.0,
     }
+}
+
+/// The space with a number: a room above 0, and a world below.
+pub fn space(number: i32) -> Option<Space> {
+    match number {
+        0 => None,
+        1.. => Some(Space::Room(Link::new(FormId(number as u32)))),
+        _ => Some(Space::World(Link::new(FormId(number.unsigned_abs())))),
+    }
+}
+
+pub fn number_of_space(space: Option<Space>) -> i32 {
+    match space {
+        None => 0,
+        Some(Space::Room(cell)) => cell.id.0 as i32,
+        Some(Space::World(world)) => -(world.id.0 as i32),
+    }
+}
+
+/// The number of the space that the game means by a cell and a world. A world is no object here, but twice its number, and
+/// one more if companions are not put there.
+pub fn space_of_game(cell: Address, world: Address) -> i32 {
+    if world != 0 {
+        -((world / 2) as i32)
+    } else if cell != 0 {
+        get(cell, NUMBER)
+    } else {
+        0
+    }
+}
+
+pub fn numbers(place: &Where) -> [f32; 4] {
+    let Vec3 { x, y, z } = place.position;
+    [x, y, z, number_of_space(place.space) as f32]
+}
+
+/// Fills a `BSPathingLocation` with a position in a space. The cells of worlds have objects of their own.
+pub fn write_where(location: Address, position: Vec3, space: i32) {
+    thread_local!(static CELLS: RefCell<HashMap<(i32, [i32; 2]), Address>> = RefCell::default());
+    let square = position.truncate() / 4096.0;
+    let square = if space < 0 { [square.x.floor() as i32, square.y.floor() as i32] } else { [0, 0] };
+    let cell = CELLS.with_borrow_mut(|cells| {
+        *cells.entry((space, square)).or_insert_with(|| {
+            let cell = Box::leak(Box::new([0_u64; 4])).as_mut_ptr().expose_provenance();
+            put(cell, NUMBER, space);
+            cell
+        })
+    });
+    put(cell, 8, 0x1000_u32);
+    put(location, 0, [0_u64; 6]);
+    put(location, 0, position.to_array());
+    put(location, CELL, if space == 0 { 0 } else { cell });
+}
+
+/// The place that a `BSPathingLocation` stands for.
+pub fn where_of_game(location: Address) -> Where {
+    let cell: Address = get(location, CELL);
+    Where { position: vector(location), space: space(if cell == 0 { 0 } else { get(cell, NUMBER) }) }
 }
 
 pub fn vector(address: Address) -> Vec3 {
@@ -115,8 +178,12 @@ pub fn way(points: &[PathPoint], mesh: Address) -> Address {
 }
 
 /// What replaces functions of the game.
-pub const STAND_INS: [(usize, *const c_void); 3] =
-    [(0x1_4248_9110, with_hint as _), (0x1_4248_9ab0, find_triangle as _), (0x1_4248_9830, mesh_of as _)];
+pub const STAND_INS: &[(usize, *const c_void)] = &[
+    (0x1_4248_9110, with_hint as _),
+    (0x1_4248_9ab0, find_triangle as _),
+    (0x1_4248_9830, mesh_of as _),
+    (0x1_4248_af80, is_close as _),
+];
 
 /// Stands for the constructor of a location from a position, near another one.
 unsafe extern "win64" fn with_hint(location: Address, position: Address, hint: Address) -> Address {
@@ -140,6 +207,14 @@ unsafe extern "win64" fn mesh_of(location: Address, found: *mut Address) -> bool
     // SAFETY: the game passes room for a pointer.
     unsafe { found.write(mesh) };
     mesh != 0
+}
+
+/// Stands for `BSPathingLocation::IsCloseTo`, as `Pathing::IsCloseTo` does it.
+unsafe extern "win64" fn is_close(one: Address, other: Address, distance: f32) -> bool {
+    let (one, other) = (where_of_game(one), where_of_game(other));
+    one.space.is_some()
+        && one.space == other.space
+        && one.position.distance_squared(other.position) <= distance * distance
 }
 
 /// How high the water is at a position. Both sides ask for it.

@@ -19,7 +19,7 @@ use crate::{
 };
 
 /// What replaces functions of the game here.
-pub const STAND_INS: [(usize, *const c_void); 5] = [
+pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_4048_1000, linked as *const c_void),
     (0x1_4009_41b0, set_user as *const c_void),
     (0x1_4009_4320, can_use as *const c_void),

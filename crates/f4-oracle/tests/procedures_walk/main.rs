@@ -2,10 +2,13 @@
 
 mod events;
 mod memory;
+mod package;
 mod people;
 mod places;
 mod route;
+mod wander;
 mod warp;
+mod ways;
 
 use std::{
     cell::RefCell,
@@ -93,7 +96,15 @@ fn made_up_world() -> MutexGuard<'static, Game> {
         // SAFETY: all have the signatures of those that they replace.
         unsafe {
             memory::replace_all(&mut game, &handles);
-            for stand_ins in [&route::STAND_INS[..], &people::STAND_INS, &places::STAND_INS, &warp::STAND_INS] {
+            for stand_ins in [
+                route::STAND_INS,
+                people::STAND_INS,
+                places::STAND_INS,
+                warp::STAND_INS,
+                ways::STAND_INS,
+                package::STAND_INS,
+                wander::STAND_INS,
+            ] {
                 memory::replace_all(&mut game, stand_ins);
             }
         }

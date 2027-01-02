@@ -21,7 +21,7 @@ use crate::{
 };
 
 /// What replaces functions of the game here.
-pub const STAND_INS: [(usize, *const c_void); 9] = [
+pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_40d3_c6b0, camera as _),
     (0x1_41ba_d300, on_screen as _),
     (0x1_40da_f770, ground_of_leader as _),
@@ -267,6 +267,7 @@ fn companions_are_put_to_the_same_places() {
             let position = any_point(random, distance);
             Person {
                 position,
+                space: -1,
                 surface: position + Vec3::Z * if one_in(random, 2) { 0.0 } else { random.between(0.0, 90.0) },
                 angles: if one_in(random, 2) {
                     Vec3::new(0.0, 0.0, random.signed_angle())
@@ -286,6 +287,7 @@ fn companions_are_put_to_the_same_places() {
                 way_left: if one_in(random, 9) { 0.0 } else { random.between(0.0, 2.0 * distance) },
                 way_place: random.between(0.0, points.len() as f32 + 0.5),
                 way,
+                ..Person::default()
             }
         };
         let companion = someone(random, if has_way { places::way(&points, mesh) } else { 0 });

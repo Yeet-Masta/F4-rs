@@ -29,6 +29,13 @@ const CLOSED: usize = 0x1f0;
 #[derive(Clone, Debug, Default)]
 pub struct Person {
     pub position: Vec3,
+    /// The number of the [space](crate::places::space) that they are in.
+    pub space: i32,
+    /// Whether they are on furniture, or on the way to it.
+    pub is_sitting: bool,
+    pub swims_only: bool,
+    pub avoids_roads: bool,
+    pub energy: u8,
     /// The position at the surface of the water.
     pub surface: Vec3,
     pub angles: Vec3,
@@ -72,17 +79,19 @@ fn of<R>(address: Address, offset: usize, answer: impl FnOnce(&Person) -> R) -> 
 pub fn build(people: &[Person]) {
     let movement = class(&[(0x20, angles as _), (0x28, speed as _), (0x58, width as _)]);
     let controller = class(&[(0x18, interface as _)]);
+    let functions = class(&[(0x7c8, crate::ways::get_up as _)]);
     let things: Vec<_> = people
         .iter()
         .map(|person| {
             let actor = object(SIZE);
-            put(actor, 0, class(&[]));
+            put(actor, 0, functions);
             put(actor, TYPE, 0x41_u8);
             put(actor, HOLDERS, 0x100_u32);
             put(actor, POSITION, person.position.to_array());
             put(actor, SURFACE, person.surface.to_array());
             let cell = object(0x200);
             put(cell, CLOSED, person.cell_is_closed);
+            put(cell, 0x10, person.space);
             put(actor, CELL, cell);
             put(actor, MOVEMENT, movement);
             put(actor, STATE, u32::from(person.is_flying) * 2 << 14);
@@ -108,7 +117,7 @@ pub fn set_player(game: &f4_oracle::game::Game, actor: Address) {
 }
 
 /// What replaces functions of the game.
-pub const STAND_INS: [(usize, *const c_void); 14] = [
+pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_40d7_04e0, surface as _),
     (0x1_4041_0b80, water as _),
     (0x1_4040_f230, is_indoors as _),
@@ -123,15 +132,27 @@ pub const STAND_INS: [(usize, *const c_void); 14] = [
     (0x1_4040_f290, world as _),
     (0x1_4049_31d0, is_world_closed as _),
     (0x1_403b_5780, is_cell_closed as _),
+    (0x1_40d7_9b00, is_sitting as _),
+    (0x1_40d7_19a0, swims_only as _),
+    (0x1_40d7_1b30, avoids_roads as _),
+    (0x1_40d7_a580, energy as _),
 ];
 
-/// A world has no object here, but a number: 1, or 2 if companions are not put there.
+/// A world has no object here, see [`crate::places::space_of_game`].
 unsafe extern "win64" fn world(actor: Address) -> Address {
-    of(actor, 0, |person| 1 + usize::from(person.world_is_closed))
+    of(actor, 0, |person| match person.space {
+        ..0 => person.space.unsigned_abs() as usize * 2 + usize::from(person.world_is_closed),
+        _ => 0,
+    })
+}
+
+/// The number of the space that somebody is in.
+pub fn space(actor: Address) -> i32 {
+    of(actor, 0, |person| person.space)
 }
 
 unsafe extern "win64" fn is_world_closed(world: Address) -> bool {
-    world == 2
+    world % 2 == 1
 }
 
 unsafe extern "win64" fn is_cell_closed(cell: Address) -> bool {
@@ -184,6 +205,22 @@ unsafe extern "win64" fn is_indoors(actor: Address) -> bool {
 
 unsafe extern "win64" fn is_in_air(actor: Address) -> bool {
     of(actor, 0, |person| person.is_in_air)
+}
+
+unsafe extern "win64" fn is_sitting(actor: Address, _: bool) -> bool {
+    of(actor, 0, |person| person.is_sitting)
+}
+
+unsafe extern "win64" fn swims_only(actor: Address) -> bool {
+    of(actor, 0, |person| person.swims_only)
+}
+
+unsafe extern "win64" fn avoids_roads(actor: Address) -> bool {
+    of(actor, 0, |person| person.avoids_roads)
+}
+
+unsafe extern "win64" fn energy(actor: Address) -> u32 {
+    of(actor, 0, |person| person.energy.into())
 }
 
 unsafe extern "win64" fn radius(actor: Address) -> f32 {
