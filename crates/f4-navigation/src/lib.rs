@@ -17,6 +17,7 @@ mod ray;
 mod search;
 #[cfg(test)]
 mod test_floor;
+pub mod walk;
 mod walker;
 
 pub use self::{

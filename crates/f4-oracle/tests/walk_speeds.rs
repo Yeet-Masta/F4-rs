@@ -1,0 +1,6 @@
+//! `f4_navigation::walk` against the game: from where somebody wants to go to a speed and a direction in each step.
+
+mod walk_speeds {
+    mod formulas;
+    mod original;
+}
