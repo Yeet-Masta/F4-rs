@@ -187,9 +187,9 @@ fn flees_the_same(game: &Game, seed: u32, seen: &mut Seen) {
         let before = (ours(&flee, &model), way, original::door_timer());
         let mut doer = Ours::new(&model, way, ways, original::door_timer());
         let our_outcome = flee.go_on(&given, &runner, &panic, &mut doer, &mut Turn::default());
-        // Without anybody to flee from, the game crashes here, and ours asks for no way.
-        let stopped = doer.events.contains(&Event::Did(Deed::StopIdle));
-        if stopped && !doer.events.iter().any(|event| matches!(event, Event::SetOut(_))) {
+        // Without anybody to flee from, the game crashes, and ours asks for no way. A frame can ask twice.
+        let count = |is_it: fn(&Event) -> bool| doer.events.iter().filter(|event| is_it(event)).count();
+        if count(|event| *event == Event::Did(Deed::StopIdle)) > count(|event| matches!(event, Event::SetOut(_))) {
             return;
         }
         let (outcome, events) = their.run(game, &model, PROCESS);

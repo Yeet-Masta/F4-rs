@@ -117,17 +117,17 @@ struct Seen {
     listed: usize,
 }
 
-/// Whether the game can look up the areas without a crash, after ours did.
+/// Whether the game can look up the areas without a crash, after ours did, unless they stay as they are.
 ///
 /// To guard around somebody who is gone crashes it, as it makes copies of the area. Ours has an area where nobody is,
 /// and looks for another one in the next frame. If both places are the same area, the game gives it back twice when
 /// that is gone, so this takes one of them away.
-fn can_game_look_up(guard: &Guard, guards_areas: bool, was_valid: bool, state: Object, model: &Model) -> bool {
+fn can_game_look_up(guard: &Guard, guards_areas: bool, stays: bool, state: Object, model: &Model) -> bool {
     let guarded = guard.guarded_area.and_then(|area| area.reference());
     if !guards_areas && guarded.is_some_and(|guarded| model.thing(guarded).is_none()) {
         return false;
     }
-    if !was_valid && read::<Object>(state, 0x20) == read::<Object>(state, 0x10) {
+    if !stays && read::<Object>(state, 0x20) == read::<Object>(state, 0x10) {
         write(state, 0x20, 0_usize);
     }
     true
@@ -216,14 +216,15 @@ fn guards_the_same(game: &Game, seed: u32, seen: &mut Seen) {
         if asks_first && !asks(&mut guard, seen) {
             return;
         }
-        let is_valid = guard.guarded_area.is_some_and(|area| area.is_valid(&model));
+        // In a busy scene, the game does not look the areas up, so they have to stay as they are.
+        let stays = model.is_scene_busy || guard.guarded_area.is_some_and(|area| area.is_valid(&model));
         let mut watcher = Ours::new(&model, None, 0, 0.0);
         let our_outcome = if guards_areas {
             guard.go_on_in_areas(&given, &sentry, &vigilance, forms(), &mut watcher)
         } else {
             guard.go_on(&given, &sentry, &vigilance, forms(), &mut watcher)
         };
-        if !can_game_look_up(&guard, guards_areas, is_valid, state, &model) {
+        if !can_game_look_up(&guard, guards_areas, stays, state, &model) {
             return;
         }
         let (outcome, events) = their.run(game, &model, process);
