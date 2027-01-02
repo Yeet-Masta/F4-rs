@@ -16,7 +16,6 @@ use f4_ui::hud::{
     radiation::{self, Appearing, Radiation, RadiationShare},
     values::{Fact, Knows},
 };
-use f4_ui::names::Named;
 use proptest::prelude::*;
 
 use super::{

@@ -686,7 +686,7 @@ impl Drop for Borrowed {
 
 /// Something new about the compass, the crosshair, or what floats.
 #[derive(Clone, Debug)]
-enum Sight {
+pub enum Sight {
     /// What there is to find, and where the camera looks and north is.
     Mark(Vec<marks::Seen>, [f32; 2]),
     LongSubtitle(Option<LongSubtitle>),
