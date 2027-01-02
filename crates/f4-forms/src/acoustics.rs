@@ -3,8 +3,9 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     record::Field,
+    region::Region,
     sound::{Sound, SoundCategory},
 };
 
@@ -43,6 +44,10 @@ impl FormType for SoundSnapshot {
             b"PNAM" => self.priority = field.number::<u16>().unwrap_or(0) as u8,
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.volumes.retain(|&(category, _)| category.is_some_and(|category| forms.has(category)));
     }
 }
 
@@ -117,6 +122,14 @@ impl FormType for Reverb {
             _ => {}
         }
     }
+
+    fn link(&mut self, _: &Forms) {
+        /// How many kinds there are, as the setting `uiReverbClassCount` says.
+        const KINDS: u32 = 6;
+        if self.kind >= KINDS {
+            self.kind = 0;
+        }
+    }
 }
 
 /// How a place sounds.
@@ -146,6 +159,11 @@ impl FormType for AcousticSpace {
             b"XTRI" => self.is_interior = field.number::<u8>().unwrap_or(0) != 0,
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_sound(&mut self.sound);
+        forms.only(&mut self.region, &[Region::TAG]);
     }
 }
 

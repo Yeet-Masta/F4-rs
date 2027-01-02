@@ -3,11 +3,13 @@
 use std::{mem, sync::Arc};
 
 use super::{
-    Found, Grip, combined_care, is_solid,
+    Found, Grip,
+    capsules::{self, Capsule, Together},
+    combined_care, is_solid,
     near::{Seekers, room_around},
     pieces::{Found as FoundPiece, PieceKey, Pieces},
     solid::Solid,
-    touch::{Contact, Piece, Search, Touch},
+    touch::{Contact, Piece, PointMemory, Search, Surface, Touch},
 };
 use crate::{
     BodyKey,
@@ -70,11 +72,15 @@ struct Kept {
 struct PieceTouch {
     key: PieceKey,
     solid: Arc<Solid>,
+    /// The places of both materials in the lists of their bodies.
+    materials: [u16; 2],
     /// Whether it is a triangle inside of a surface, and the other piece slides over such.
     slides: bool,
     /// How much the two hold on to each other, and how much of their speed they keep.
     grip: Grip,
     touch: Touch,
+    /// Whether one of them is a triangle and the other one is behind it. Then neither stops the other.
+    is_behind: bool,
 }
 
 /// Where contacts are written to.
@@ -125,21 +131,74 @@ impl Engine {
         let (keys, trigger) = (pair.bodies, pair.trigger);
         let both = Both { keys, trigger, bodies, moved, search, link, is_fixed, caches: care.caches, drops };
         let shapes = pair.bodies.map(|key| self.world.form(key).map(|(form, _)| is_solid(form.shape())));
-        if shapes == [Some(true); 2] {
+        if let (None, [Some(first), Some(second)]) = (trigger, pair.bodies.map(|key| self.capsule(key))) {
+            self.update_capsules(pair, &both, [first, second], output);
+        } else if shapes == [Some(true); 2] {
             self.update_solids(pair, &both, output);
         } else {
             self.update_groups(pair, &both, output);
         }
     }
 
+    /// A body that is a capsule, in its own space.
+    pub(super) fn capsule(&self, key: BodyKey) -> Option<Capsule> {
+        let (form, scale) = self.world.form(key)?;
+        Capsule::new(form.shape(), scale)
+    }
+
+    /// Both bodies of a pair, if each is one solid piece.
+    fn solids(&self, pair: &Pair, pieces: &mut Pieces) -> Option<[FoundPiece; 2]> {
+        let mut piece = |at: usize| {
+            let (form, scale) = self.world.form(pair.bodies[at])?;
+            pieces.solid(form.shape(), scale, PieceKey::default())
+        };
+        Some([piece(0)?, piece(1)?])
+    }
+
+    /// Looks where two capsules touch. That is done in each step, and there can be several contacts.
+    fn update_capsules(&self, pair: &mut Pair, both: &Both, capsules: [Capsule; 2], output: &mut Output) {
+        /// How far apart they may be besides how far they can come in a step, in meters.
+        const MARGIN: f32 = 1.0 / 255.0;
+
+        let Some([first, second]) = self.solids(pair, output.pieces) else { return };
+        if pair.groups.is_empty() {
+            pair.groups.push(Group::new(PieceKey::default(), first));
+        }
+        let Some(group) = pair.groups.first_mut() else { return };
+        let mut old = Old::new(mem::take(&mut group.touches));
+        let Some(near) = self.new_touch(both, group, PieceKey::default(), second) else { return };
+
+        let [one, other] = both.bodies;
+        let relative = one.place.seen_from(&other.place);
+        let reach = f32::from(one.drift.reach) + f32::from(other.drift.reach);
+        let within = Drift::meters(reach) + MARGIN;
+        let points = capsules::near(capsules[0].map(|end| relative.point(end)), capsules[1], within);
+        for Together { normal, mut points } in capsules::together(points) {
+            let normal = other.place.rotation * normal;
+            let mut memories = Vec::with_capacity(points.len());
+            let mut known = None;
+            for (place, near) in points.iter_mut().enumerate() {
+                near.point.position = other.place.point(near.point.position);
+                memories.push((near.mark, old.memory(near.mark)));
+                // The old contact goes on that the first point belonged to, or the next one behind it.
+                if place == 0 {
+                    known = old.take();
+                }
+            }
+            let is_new = known.is_none();
+            let mut surface = known.unwrap_or_else(|| Surface::new(normal));
+            let contact = Contact::of_capsules(normal, points.iter().map(|near| near.point), is_new);
+            surface.set_ends(contact, &memories);
+            let at = group.touches.len();
+            group.touches.push(PieceTouch { touch: Touch::of(surface), ..near.clone() });
+            both.tell(group.key, &group.touches[at], !is_new, Some((contact, false)), (0, at), output);
+        }
+    }
+
     /// Looks where two solid bodies touch.
     fn update_solids(&self, pair: &mut Pair, both: &Both, output: &mut Output) {
         if pair.groups.is_empty() {
-            let mut piece = |at: usize| {
-                let (form, scale) = self.world.form(pair.bodies[at])?;
-                output.pieces.solid(form.shape(), scale, PieceKey::default())
-            };
-            let (Some(first), Some(second)) = (piece(0), piece(1)) else { return };
+            let Some([first, second]) = self.solids(pair, output.pieces) else { return };
             let mut group = Group::new(PieceKey::default(), first);
             group.touches.extend(self.new_touch(both, &group, PieceKey::default(), second));
             pair.groups.push(group);
@@ -222,7 +281,14 @@ impl Engine {
             let contact = if all_stay {
                 near.touch.stay(&views[0], &views[1]).map(|contact| (contact, true))
             } else {
-                both.update(&mut near.touch, near.slides, &views, &mut group.kept).map(|contact| (contact, false))
+                let contact = both.update(&mut near.touch, near.slides, &views, &mut group.kept);
+                if let Some(contact) = &contact {
+                    near.is_behind = both.trigger.is_none() && is_behind(&views, contact);
+                    if near.is_behind && contact.distance() > 0.0 {
+                        near.touch.slack = Drift::steps(contact.distance());
+                    }
+                }
+                contact.map(|contact| (contact, false))
             };
             both.tell(group.key, near, was_there, contact, (place, at), output);
         }
@@ -267,8 +333,10 @@ impl Engine {
             key,
             slides: combined_care(one, other).interior_triangles && piece.is_interior && group.solid.slides(),
             solid: piece.solid,
+            materials,
             grip: self.grip(both.keys, materials),
             touch: Touch::default(),
+            is_behind: false,
         })
     }
 
@@ -306,6 +374,59 @@ impl Engine {
             }
         }
     }
+}
+
+/// What two capsules knew of their contacts, which is gone through once.
+struct Old {
+    /// The contact that is looked at, and those behind it.
+    surfaces: std::vec::IntoIter<Surface>,
+    current: Option<Surface>,
+    /// Which of its points comes next.
+    point: usize,
+    /// Whether the contact that is looked at goes on as another one already.
+    is_taken: bool,
+}
+
+impl Old {
+    fn new(touches: Vec<PieceTouch>) -> Self {
+        let surfaces: Vec<_> = touches.into_iter().filter_map(|near| near.touch.surface).collect();
+        let mut surfaces = surfaces.into_iter();
+        let current = surfaces.next();
+        Self { surfaces, current, point: 0, is_taken: false }
+    }
+
+    /// What was remembered of a point, or nothing. Marks have to come in their order.
+    fn memory(&mut self, mark: u8) -> PointMemory {
+        while let Some(surface) = &self.current {
+            let Some(&known) = surface.marks().get(self.point) else {
+                self.current = self.surfaces.next();
+                (self.point, self.is_taken) = (0, false);
+                continue;
+            };
+            if mark < known {
+                break;
+            }
+            self.point += 1;
+            if mark == known {
+                return surface.points[self.point - 1];
+            }
+        }
+        PointMemory::default()
+    }
+
+    /// The contact that goes on as a new one, if it does not yet.
+    fn take(&mut self) -> Option<Surface> {
+        let surface = self.current.clone().filter(|_| !self.is_taken);
+        self.is_taken = true;
+        surface
+    }
+}
+
+/// Whether one of two that touch is behind the other one, if that is a triangle.
+fn is_behind([first, second]: &[Piece; 2], contact: &Contact) -> bool {
+    // The normal points to the first one.
+    let along = |piece: &Piece| piece.front().map_or(0.0, |front| front.dot(contact.normal));
+    along(second) < 0.0 || along(first) > 0.0
 }
 
 impl Both<'_> {
@@ -358,7 +479,7 @@ impl Both<'_> {
                 (true, false) => output.touches.leave(own, other, numbers(pieces, trigger)),
                 (true, true) | (false, false) => {}
             }
-        } else if let Some((contact, is_kept)) = contact {
+        } else if let Some((contact, is_kept)) = contact.filter(|_| !near.is_behind) {
             output.found.push(Found {
                 bodies: self.keys,
                 pieces,
@@ -367,6 +488,7 @@ impl Both<'_> {
                 contact,
                 is_kept,
                 grip: near.grip,
+                materials: near.materials,
                 place: (0, place.0, place.1),
             });
         }

@@ -6,19 +6,21 @@ mod slots;
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     actor_value::ActorValue,
     camera::Zoom,
     class::Properties,
     combat::{DamageType, EquipSlot},
     destructible::Destructible,
     effect::ArtObject,
+    finish::keep_by_swapping,
     footstep::FootstepSet,
     impact::ImpactSet,
     item::{Item, ItemSounds},
-    keyword::{Keyword, Keywords},
+    keyword::{Keyword, KeywordKind, Keywords},
+    leveled::LeveledItem,
     list::FormList,
-    magic::{Enchantment, Spell},
+    magic::{Casting, Delivery, Enchantment, Spell, SpellKind},
     material::TextureSet,
     model::{Model, ModelFiles, SwappedModel},
     part::{NamingRules, Part},
@@ -63,6 +65,22 @@ pub struct Equipment {
 }
 
 impl Equipment {
+    /// Takes magic away that is not for such an object.
+    fn keep_enchantment(&mut self, forms: &Forms, fits: impl FnOnce(&Enchantment) -> bool) {
+        let magic = self.enchantment.and_then(|magic| forms.get(magic));
+        self.enchantment = self.enchantment.filter(|_| magic.is_some_and(|magic| fits(&magic.data)));
+    }
+
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        self.sounds.link(forms);
+        forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
+        self.damage_types.retain(|&(kind, _)| forms.exists(kind));
+    }
+
     /// Takes what a field says if it is about what weapons and armor have in common.
     fn read(&mut self, field: &mut Field<'_>) {
         if Destructible::read(&mut self.destructible, field) {
@@ -141,6 +159,10 @@ impl FormType for Ammo {
             b"NAM1" | b"NAM2" => field.skip(),
             _ => self.item.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.item.link(forms);
     }
 }
 
@@ -326,6 +348,30 @@ impl Default for Weapon {
     }
 }
 
+impl WeaponStats {
+    /// Replaces values that cannot be.
+    fn repair(&mut self) {
+        for value in [&mut self.speed, &mut self.reload_speed, &mut self.reach] {
+            if *value <= 0.0 {
+                *value = 1.0;
+            }
+        }
+        if self.attack_delay < 0.0 {
+            self.attack_delay = 0.0;
+        }
+    }
+}
+
+impl WeaponSounds {
+    /// Lets all lead to what is heard.
+    fn link(&mut self, forms: &Forms) {
+        let Self { attack, attack_of_player, attack_loop, attack_fails, idle, equip, unequip, fast_equip } = self;
+        for sound in [attack, attack_of_player, attack_loop, attack_fails, idle, equip, unequip, fast_equip] {
+            forms.link_sound(sound);
+        }
+    }
+}
+
 impl Default for WeaponStats {
     fn default() -> Self {
         Self {
@@ -376,6 +422,8 @@ impl Weapon {
     pub const IS_AUTOMATIC: u32 = 1 << 15;
     /// The flag of a weapon that nobody can drop.
     pub const CANNOT_BE_DROPPED: u32 = 1 << 17;
+    /// The flag of a weapon without a model of its own, such as one that is a part of a vehicle.
+    pub const HAS_NO_MODEL: u32 = 1 << 19;
     /// The flag of a weapon that is not for the player.
     pub const IS_NOT_PLAYABLE: u32 = 1 << 20;
     /// The flag of a weapon with a scope.
@@ -559,6 +607,25 @@ impl FormType for Weapon {
             }
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.equipment.link(forms);
+        let is_staff = self.stats.kind == Some(WeaponKind::Staff);
+        self.equipment.keep_enchantment(forms, |magic| {
+            if is_staff {
+                magic.kind == Some(SpellKind::StaffEnchantment)
+            } else {
+                magic.casting == Some(Casting::OnceStarted) && magic.delivery == Some(Delivery::Touched)
+            }
+        });
+        self.stats.repair();
+        self.noises.link(forms);
+        forms.only(&mut self.ammo_for_others, &[LeveledItem::TAG]);
+        forms.only(&mut self.aim, &[AimModel::TAG]);
+        if self.stats.flags & Self::HAS_NO_MODEL != 0 {
+            self.model = SwappedModel::default();
+        }
+    }
 }
 
 /// Something to wear.
@@ -604,6 +671,38 @@ pub struct WornModel {
 }
 
 impl Armor {
+    /// Takes what armor has that is made from `base`. Its name, magic and places for parts stay its own.
+    pub(crate) fn copy(&mut self, base: &Self) {
+        let Self {
+            equipment,
+            models,
+            constraint_model,
+            race,
+            body_parts,
+            worn,
+            price,
+            weight,
+            health,
+            rating,
+            index,
+            stagger,
+            ..
+        } = base.clone();
+        let own = std::mem::take(&mut self.equipment);
+        self.equipment = Equipment {
+            title: own.title,
+            enchantment: own.enchantment,
+            enchantment_amount: own.enchantment_amount,
+            attach_points: own.attach_points,
+            ..equipment
+        };
+        self.models.iter_mut().zip(&models).for_each(|(model, base)| model.copy(base));
+        self.constraint_model.copy(&constraint_model);
+        (self.race, self.body_parts) = (race, body_parts);
+        (self.price, self.weight, self.health, self.rating) = (price, weight, health, rating);
+        (self.index, self.stagger, self.worn) = (index, stagger, worn);
+    }
+
     /// Before this version of the editor's format, ratings were hundredths.
     const WHOLE_RATINGS: u16 = 68;
     /// The first version of the editor's format with `stagger`.
@@ -643,6 +742,14 @@ impl FormType for Armor {
             b"MODL" => self.worn.push(WornModel { index: self.next_index, model: field.link() }),
             _ => self.equipment.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.equipment.link(forms);
+        self.equipment.keep_enchantment(forms, |magic| {
+            magic.casting == Some(Casting::AsLongAsWorn) && magic.delivery == Some(Delivery::Caster)
+        });
+        keep_by_swapping(&mut self.worn, |worn| worn.model.is_some_and(|model| forms.has(model)));
     }
 }
 
@@ -733,6 +840,10 @@ impl FormType for ArmorModel {
             }
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        keep_by_swapping(&mut self.other_races, |race| race.is_some_and(|race| forms.has(race)));
     }
 }
 

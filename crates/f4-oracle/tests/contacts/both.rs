@@ -28,7 +28,7 @@ use crate::{
 /// The only body of a mesh, for both worlds.
 pub struct Sample {
     pub ours: f4_physics::System,
-    theirs: Collision,
+    pub theirs: Collision,
     /// What the file says besides that.
     pub known: Known,
 }
@@ -79,7 +79,9 @@ pub fn samples_of(
         let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
         for block in &mesh.blocks {
             let Block::BhkPhysicsSystem(system) = block else { continue };
-            let ours = collision::system(&system.data).unwrap();
+            let mut ours = collision::system(&system.data).unwrap();
+            // The world of the game here has none either. `joints` compares them.
+            ours.joints.clear();
             if let [body] = &ours.bodies[..]
                 && fits(body)
             {

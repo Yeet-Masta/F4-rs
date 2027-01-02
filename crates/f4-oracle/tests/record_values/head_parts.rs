@@ -11,7 +11,7 @@ use crate::{
     field,
     furnishings::same_idles,
     labels::{make_labels, same_keywords},
-    list,
+    linked, list,
     models::{same_model, same_path, same_swapped_model},
     raw, raw_all, read, shown, text,
 };
@@ -71,7 +71,11 @@ fn head_parts_messages_and_markers_mean_the_same() {
     compare::<Message>(&texts, &[], false, same_message);
     // SAFETY, for all of these: the places and types are those of the original's classes.
     let same_marker = |ours: &Form<IdleMarker>, theirs: &GameForm| unsafe {
-        let ours = &ours.data;
+        let mut ours = ours.data.clone();
+        if linked::is_linked() {
+            // Only the setting `bLoadMarkers` shows it, so the port does without.
+            ours.model.path.get_or_insert_with(|| "marker_idle.nif".to_owned());
+        }
         same_keywords(&ours.keywords, theirs, 0x68);
         same_model(&ours.model, theirs, 0x88);
         same_idles(&ours.animations, theirs.address + 0xb8);

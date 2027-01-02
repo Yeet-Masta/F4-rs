@@ -5,7 +5,7 @@ address,status,rust_path,note
 0x140c4c7f0,dropped,,nothing in the executable refers to it
 0x140c4c840,dropped,,nothing in the executable refers to it
 0x140c4c890,dropped,,nothing in the executable refers to it
-0x140c4c8c0,todo,,
+0x140c4c8c0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
 0x140c4c980,ported,f4_gameplay::magic::active::values::Affected::change_at_once,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4ca20,ported,f4_gameplay::magic::active::values::Affected::go_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4cad0,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -19,12 +19,12 @@ address,status,rust_path,note
 0x140c4cdf0,dropped,,nothing in the executable refers to it
 0x140c4ce40,dropped,,nothing in the executable refers to it
 0x140c4cf00,generated,,
-0x140c4cf60,todo,,
-0x140c4cf70,todo,,
-0x140c4cf80,todo,,
+0x140c4cf60,dropped,,does nothing in the original
+0x140c4cf70,dropped,,does nothing in the original
+0x140c4cf80,dropped,,does nothing in the original
 0x140c4cf90,dropped,,nothing in the executable refers to it
-0x140c4cfa0,todo,,
-0x140c4cfb0,todo,,
+0x140c4cfa0,dropped,,does nothing in the original
+0x140c4cfb0,dropped,,does nothing in the original
 0x140c4cfc0,dropped,,nothing in the executable refers to it
 0x140c4cfe0,dropped,,nothing in the executable refers to it
 0x140c4d020,dropped,,nothing in the executable refers to it
@@ -34,7 +34,7 @@ address,status,rust_path,note
 0x140c4d180,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4d240,ported,f4_gameplay::magic::active::saved::ActiveEffects::saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4d300,ported,f4_gameplay::magic::active::saved::ActiveEffects::from_saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c4d370,todo,,
+0x140c4d370,ported,f4_gameplay::magic::effects::growing::Affected::hold_wards,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c4d390,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4d4b0,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4d6d0,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -52,7 +52,7 @@ address,status,rust_path,note
 0x140c4dbd0,dropped,,nothing in the executable refers to it
 0x140c4dc60,dropped,,nothing that the game calls leads to it
 0x140c4dd00,dropped,,nothing in the executable refers to it
-0x140c4dd20,todo,,
+0x140c4dd20,dropped,,goes through a list; what it does with each item is in the function that asks for it
 0x140c4de00,dropped,,nothing in the executable refers to it
 0x140c4de20,dropped,,nothing in the executable refers to it
 0x140c4de60,dropped,,nothing in the executable refers to it
@@ -61,11 +61,11 @@ address,status,rust_path,note
 0x140c4e040,generated,,
 0x140c4e190,dropped,,nothing in the executable refers to it
 0x140c4e1e0,dropped,,nothing in the executable refers to it
-0x140c4e230,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4e230,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4e360,ported,f4_gameplay::magic::active::target::ActiveEffect::new,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4e550,dropped,,"frees memory, which Rust does by itself"
 0x140c4e610,todo,,
-0x140c4e750,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c4e750,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4e780,ported,f4_gameplay::magic::active::target::Affected::adjust,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4e860,ported,f4_gameplay::magic::active::target::Affected::ask_perks_about,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4ea50,ported,f4_gameplay::magic::active::updating::Affected::join,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -95,10 +95,10 @@ address,status,rust_path,note
 0x140c4fd20,ported,f4_gameplay::magic::active::order::ActiveEffects::compare,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c4fe80,todo,,
 0x140c4fee0,ported,f4_gameplay::magic::active::updating::Affected::is_in_range,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c4ffd0,todo,,
+0x140c4ffd0,ported,f4_gameplay::magic::effects::obeying::Affected::outlives_death,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c4fff0,ported,f4_gameplay::magic::active::target::keeps_sources_apart,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c50000,todo,,
-0x140c50020,todo,,
+0x140c50020,ported,f4_gameplay::magic::effects::Affected::leave_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c50070,dropped,,does nothing in the original
 0x140c50080,dropped,,nothing in the executable refers to it
 0x140c50150,ported,f4_gameplay::magic::active::updating::Affected::step,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -273,9 +273,9 @@ address,status,rust_path,note
 0x140c56a30,dropped,,nothing in the executable refers to it
 0x140c56ac0,dropped,,nothing in the executable refers to it
 0x140c56b10,dropped,,nothing in the executable refers to it
-0x140c56b60,todo,,
-0x140c56c30,todo,,
-0x140c56d10,todo,,
+0x140c56b60,dropped,,"tells whether a collision of something that is moved by telekinesis counts, and then does nothing with the answer"
+0x140c56c30,dropped,,"tells whether a collision of something that is moved by telekinesis counts, and then does nothing with the answer"
+0x140c56d10,dropped,,"tells whether a collision of something that is moved by telekinesis counts, and then does nothing with the answer"
 0x140c56de0,dropped,,nothing in the executable refers to it
 0x140c56e60,dropped,,nothing in the executable refers to it
 0x140c56ef0,dropped,,nothing in the executable refers to it
@@ -285,10 +285,10 @@ address,status,rust_path,note
 0x140c57080,dropped,,nothing in the executable refers to it
 0x140c570d0,dropped,,nothing in the executable refers to it
 0x140c57120,dropped,,nothing in the executable refers to it
-0x140c57160,todo,,
-0x140c57230,todo,,
-0x140c57240,todo,,
-0x140c57280,todo,,
+0x140c57160,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c57230,dropped,,does nothing in the original
+0x140c57240,ported,f4_gameplay::magic::effects::cloak::Affected::go_on_cloaking,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c57280,ported,f4_gameplay::magic::effects::cloak::Affected::go_on_cloaking,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c57690,dropped,,nothing in the executable refers to it
 0x140c57710,dropped,,nothing in the executable refers to it
 0x140c57790,dropped,,nothing in the executable refers to it
@@ -307,33 +307,33 @@ address,status,rust_path,note
 0x140c57d50,dropped,,nothing in the executable refers to it
 0x140c57de0,dropped,,nothing in the executable refers to it
 0x140c57e40,dropped,,nothing in the executable refers to it
-0x140c57e80,todo,,
+0x140c57e80,ported,f4_gameplay::magic::active::target::ActiveEffect::take_cast,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c57f40,dropped,,nothing in the executable refers to it
 0x140c57f90,dropped,,nothing in the executable refers to it
-0x140c57fe0,todo,,
-0x140c58020,todo,,
-0x140c58050,todo,,
+0x140c57fe0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c58020,dropped,,"frees memory, which Rust does by itself"
+0x140c58050,ported,f4_gameplay::magic::effects::obeying::Affected::leave_obedience,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c58140,todo,,
 0x140c581a0,todo,,
-0x140c58200,todo,,
-0x140c58310,todo,,
-0x140c583a0,todo,,
-0x140c583e0,todo,,
-0x140c584b0,todo,,
-0x140c58590,todo,,
+0x140c58200,ported,f4_gameplay::magic::effects::obeying::Affected::go_on_obeying,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c58310,ported,f4_gameplay::magic::effects::saved::SavedWork::of,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c583a0,ported,f4_gameplay::magic::effects::saved::SavedWork::load,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c583e0,ported,f4_gameplay::magic::effects::obeying::Affected::finish_loading_obedience,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c584b0,ported,f4_gameplay::magic::effects::obeying::Affected::start_reanimating,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c58590,ported,f4_gameplay::magic::effects::obeying::Affected::finish_reanimating,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c58650,dropped,,nothing in the executable refers to it
 0x140c586d0,dropped,,nothing in the executable refers to it
 0x140c58760,dropped,,nothing in the executable refers to it
 0x140c58780,dropped,,nothing in the executable refers to it
 0x140c587d0,dropped,,nothing in the executable refers to it
 0x140c58820,dropped,,nothing in the executable refers to it
-0x140c58890,todo,,
+0x140c58890,dropped,,"frees memory, which Rust does by itself"
 0x140c58970,dropped,,nothing in the executable refers to it
 0x140c589c0,dropped,,nothing in the executable refers to it
 0x140c58a10,dropped,,nothing in the executable refers to it
-0x140c58a40,todo,,
-0x140c58b00,todo,,
-0x140c58b80,todo,,
+0x140c58a40,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c58b00,ported,f4_gameplay::magic::effects::Affected::start_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c58b80,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c58c50,dropped,,nothing in the executable refers to it
 0x140c58cd0,dropped,,nothing in the executable refers to it
 0x140c58d60,dropped,,nothing in the executable refers to it
@@ -345,11 +345,11 @@ address,status,rust_path,note
 0x140c58fb0,dropped,,nothing in the executable refers to it
 0x140c59000,dropped,,nothing in the executable refers to it
 0x140c59040,dropped,,nothing in the executable refers to it
-0x140c59080,todo,,
-0x140c59160,todo,,
-0x140c59240,todo,,
-0x140c59320,todo,,
-0x140c59400,todo,,
+0x140c59080,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c59160,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c59240,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c59320,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c59400,ported,f4_gameplay::magic::effects::simple::Affected::start_cure,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c59430,dropped,,nothing in the executable refers to it
 0x140c59440,dropped,,nothing in the executable refers to it
 0x140c594c0,dropped,,nothing in the executable refers to it
@@ -376,9 +376,9 @@ address,status,rust_path,note
 0x140c59fc0,dropped,,nothing in the executable refers to it
 0x140c5a010,dropped,,nothing in the executable refers to it
 0x140c5a060,dropped,,nothing in the executable refers to it
-0x140c5a090,todo,,
-0x140c5a150,todo,,
-0x140c5a200,todo,,
+0x140c5a090,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5a150,ported,f4_gameplay::magic::effects::valued::Affected::darken_body,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5a200,ported,f4_gameplay::magic::effects::valued::Affected::darken_body,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c5a2c0,dropped,,nothing in the executable refers to it
 0x140c5a340,dropped,,nothing in the executable refers to it
 0x140c5a3d0,dropped,,nothing in the executable refers to it
@@ -396,10 +396,10 @@ address,status,rust_path,note
 0x140c5a850,dropped,,nothing in the executable refers to it
 0x140c5a8b0,dropped,,nothing in the executable refers to it
 0x140c5a8f0,generated,,
-0x140c5a950,todo,,
-0x140c5a970,todo,,
-0x140c5a9b0,todo,,
-0x140c5aa70,todo,,
+0x140c5a950,ported,f4_gameplay::magic::active::updating::Affected::is_of_use,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5a970,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5a9b0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5aa70,dropped,,does nothing in the original
 0x140c5aa80,dropped,,nothing in the executable refers to it
 0x140c5aaa0,dropped,,nothing in the executable refers to it
 0x140c5aae0,dropped,,nothing in the executable refers to it
@@ -416,24 +416,24 @@ address,status,rust_path,note
 0x140c5aea0,dropped,,nothing in the executable refers to it
 0x140c5af00,dropped,,nothing in the executable refers to it
 0x140c5af50,generated,,
-0x140c5afb0,todo,,
-0x140c5b010,todo,,
-0x140c5b0d0,todo,,
-0x140c5b120,todo,,
+0x140c5afb0,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b010,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5b0d0,ported,f4_gameplay::magic::effects::simple::Affected::start_disarm,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b120,ported,f4_gameplay::magic::effects::simple::Affected::go_on_disarming,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c5b200,dropped,,nothing in the executable refers to it
 0x140c5b250,dropped,,nothing in the executable refers to it
-0x140c5b2a0,todo,,
-0x140c5b330,todo,,
-0x140c5b380,todo,,
-0x140c5b3c0,todo,,
-0x140c5b3f0,todo,,
-0x140c5b4f0,todo,,
-0x140c5b5d0,todo,,
-0x140c5b6b0,todo,,
-0x140c5b740,todo,,
+0x140c5b2a0,ported,f4_gameplay::magic::effects::disguise::Affected::hide_disguise,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b330,ported,f4_gameplay::magic::effects::saved::SavedWork::of,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b380,ported,f4_gameplay::magic::effects::saved::SavedWork::load,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b3c0,ported,f4_gameplay::magic::effects::disguise::Affected::finish_loading_disguise,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b3f0,ported,f4_gameplay::magic::effects::disguise::Affected::look_for_witnesses,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b4f0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5b5d0,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b6b0,dropped,,"frees memory, which Rust does by itself"
+0x140c5b740,ported,f4_gameplay::magic::effects::disguise::Affected::hear_of_sight,crates/f4-oracle/tests/magic_kinds.rs::late_answers_reach_disguises
 0x140c5b820,dropped,,nothing in the executable refers to it
-0x140c5b8b0,todo,,
-0x140c5b920,todo,,
+0x140c5b8b0,ported,f4_gameplay::magic::effects::disguise::Affected::start_disguise,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5b920,ported,f4_gameplay::magic::effects::disguise::Affected::finish_disguise,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c5b980,dropped,,nothing in the executable refers to it
 0x140c5ba00,dropped,,nothing in the executable refers to it
 0x140c5ba80,dropped,,nothing in the executable refers to it
@@ -443,11 +443,11 @@ address,status,rust_path,note
 0x140c5bc00,dropped,,nothing in the executable refers to it
 0x140c5bc30,dropped,,nothing in the executable refers to it
 0x140c5bc80,dropped,,nothing in the executable refers to it
-0x140c5bce0,todo,,
+0x140c5bce0,dropped,,goes through a list; what it does with each item is in the function that asks for it
 0x140c5bdc0,dropped,,nothing in the executable refers to it
 0x140c5be60,generated,,
 0x140c5bec0,generated,,
-0x140c5bf30,todo,,
+0x140c5bf30,dropped,,does nothing in the original
 0x140c5bf40,dropped,,nothing in the executable refers to it
 0x140c5bf50,dropped,,nothing in the executable refers to it
 0x140c5bf60,dropped,,nothing in the executable refers to it
@@ -457,9 +457,9 @@ address,status,rust_path,note
 0x140c5bff0,dropped,,nothing in the executable refers to it
 0x140c5c040,dropped,,nothing in the executable refers to it
 0x140c5c090,dropped,,nothing in the executable refers to it
-0x140c5c0c0,todo,,
-0x140c5c180,todo,,
-0x140c5c320,todo,,
+0x140c5c0c0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5c180,ported,f4_gameplay::magic::effects::simple::Affected::start_dispel,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5c320,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c5c370,dropped,,nothing in the executable refers to it
 0x140c5c3f0,dropped,,nothing in the executable refers to it
 0x140c5c470,dropped,,nothing in the executable refers to it
@@ -483,7 +483,7 @@ address,status,rust_path,note
 0x140c5cc80,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c5cd40,ported,f4_gameplay::magic::active::values::Affected::change_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c5cd50,dropped,,nothing in the executable refers to it
-0x140c5cdb0,todo,,
+0x140c5cdb0,dropped,,only reads or writes a field
 0x140c5cdc0,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c5ce90,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c5cf60,ported,f4_gameplay::magic::active::values::Affected::change_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -500,10 +500,10 @@ address,status,rust_path,note
 0x140c5d430,dropped,,nothing in the executable refers to it
 0x140c5d480,dropped,,nothing in the executable refers to it
 0x140c5d4d0,dropped,,nothing in the executable refers to it
-0x140c5d500,todo,,
-0x140c5d5c0,todo,,
-0x140c5d5d0,todo,,
-0x140c5d600,todo,,
+0x140c5d500,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5d5c0,dropped,,does nothing in the original
+0x140c5d5d0,ported,f4_gameplay::magic::effects::Affected::start_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5d600,ported,f4_gameplay::magic::effects::Affected::finish_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c5d640,dropped,,nothing in the executable refers to it
 0x140c5d6c0,dropped,,nothing in the executable refers to it
 0x140c5d750,dropped,,nothing in the executable refers to it
@@ -516,7 +516,7 @@ address,status,rust_path,note
 0x140c5d9f0,dropped,,nothing in the executable refers to it
 0x140c5da20,dropped,,nothing in the executable refers to it
 0x140c5da70,dropped,,nothing in the executable refers to it
-0x140c5daf0,todo,,
+0x140c5daf0,ported,f4_gameplay::magic::effects::guide::nearest,"untested: the test gives the nearest goal in its place, as the original asks each goal for its way"
 0x140c5dc50,dropped,,nothing in the executable refers to it
 0x140c5dcd0,dropped,,nothing in the executable refers to it
 0x140c5dd50,dropped,,nothing in the executable refers to it
@@ -530,7 +530,7 @@ address,status,rust_path,note
 0x140c5e080,dropped,,nothing that the game calls leads to it
 0x140c5e120,dropped,,nothing in the executable refers to it
 0x140c5e1b0,dropped,,nothing in the executable refers to it
-0x140c5e210,todo,,
+0x140c5e210,dropped,,handles of the original; keys do that
 0x140c5e2b0,dropped,,nothing in the executable refers to it
 0x140c5e360,dropped,,nothing in the executable refers to it
 0x140c5e390,dropped,,nothing in the executable refers to it
@@ -538,23 +538,23 @@ address,status,rust_path,note
 0x140c5e480,dropped,,nothing in the executable refers to it
 0x140c5e4f0,dropped,,nothing in the executable refers to it
 0x140c5e560,dropped,,nothing in the executable refers to it
-0x140c5e600,todo,,
+0x140c5e600,ported,f4_gameplay::magic::effects::guide::nearest,"untested: the test gives the nearest goal in its place, as the original asks each goal for its way"
 0x140c5e730,generated,,
 0x140c5e7e0,generated,,
 0x140c5e840,dropped,,nothing in the executable refers to it
-0x140c5e880,todo,,
+0x140c5e880,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c5e8b0,dropped,,nothing in the executable refers to it
-0x140c5e910,todo,,
-0x140c5ee30,todo,,
-0x140c5efc0,todo,,
+0x140c5e910,ported,f4_gameplay::magic::effects::guide::Affected::show_way,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5ee30,dropped,,handles of the original; keys do that
+0x140c5efc0,ported,f4_gameplay::magic::effects::guide::Affected::finish_guide,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c5f0a0,dropped,,nothing in the executable refers to it
-0x140c5f0e0,todo,,
-0x140c5f210,todo,,
-0x140c5f300,todo,,
-0x140c5f3f0,todo,,
-0x140c5f4c0,todo,,
-0x140c5f5b0,todo,,
-0x140c5f780,todo,,
+0x140c5f0e0,dropped,,handles of the original; keys do that
+0x140c5f210,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5f300,ported,f4_gameplay::magic::effects::saved::SavedWork::load,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5f3f0,ported,f4_gameplay::magic::effects::saved::SavedWork::of,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5f4c0,dropped,,a container of the original
+0x140c5f5b0,ported,f4_gameplay::magic::effects::guide::Affected::start_guide,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c5f780,dropped,,does nothing in the original
 0x140c5f790,dropped,,nothing in the executable refers to it
 0x140c5f7b0,dropped,,nothing in the executable refers to it
 0x140c5f7f0,dropped,,nothing in the executable refers to it
@@ -571,16 +571,16 @@ address,status,rust_path,note
 0x140c5fbb0,dropped,,nothing in the executable refers to it
 0x140c5fc10,dropped,,nothing in the executable refers to it
 0x140c5fc70,generated,,
-0x140c5fcd0,todo,,
+0x140c5fcd0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
 0x140c5fe30,dropped,,nothing in the executable refers to it
 0x140c5fe80,dropped,,nothing in the executable refers to it
 0x140c5fed0,dropped,,nothing in the executable refers to it
-0x140c5ff00,todo,,
-0x140c5ffc0,todo,,
-0x140c600b0,todo,,
-0x140c60110,todo,,
-0x140c60120,todo,,
-0x140c60210,todo,,
+0x140c5ff00,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c5ffc0,ported,f4_gameplay::magic::effects::valued::Affected::finish_loading_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c600b0,dropped,,"a loaded game gets new people and new effects, so nothing has to be undone before"
+0x140c60110,dropped,,does nothing in the original
+0x140c60120,ported,f4_gameplay::magic::effects::valued::Affected::start_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c60210,ported,f4_gameplay::magic::effects::valued::Affected::finish_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c60330,dropped,,nothing in the executable refers to it
 0x140c603b0,dropped,,nothing in the executable refers to it
 0x140c60440,dropped,,nothing in the executable refers to it
@@ -590,21 +590,21 @@ address,status,rust_path,note
 0x140c60570,generated,,
 0x140c60640,dropped,,nothing in the executable refers to it
 0x140c60690,dropped,,nothing in the executable refers to it
-0x140c606e0,todo,,
-0x140c60760,todo,,
-0x140c60820,todo,,
-0x140c60880,todo,,
-0x140c608b0,todo,,
-0x140c608e0,todo,,
-0x140c60970,todo,,
-0x140c60aa0,todo,,
-0x140c60d10,todo,,
-0x140c60eb0,todo,,
-0x140c60f80,todo,,
-0x140c60fe0,todo,,
+0x140c606e0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c60760,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c60820,dropped,,"listens to events of the original; whoever joins menus, buttons and weapons with this calls the methods for them"
+0x140c60880,dropped,,"a loaded game gets new people and new effects, so nothing has to be undone before"
+0x140c608b0,ported,f4_gameplay::magic::effects::jetpack::Affected::turn_off_jetpack,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c608e0,dropped,,"listens to events of the original; whoever joins menus, buttons and weapons with this calls the methods for them"
+0x140c60970,ported,f4_gameplay::magic::effects::jetpack::Affected::turn_on_jetpack,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c60aa0,ported,f4_gameplay::magic::effects::jetpack::Affected::start_thrust,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c60d10,ported,f4_gameplay::magic::effects::jetpack::Affected::stop_thrust,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c60eb0,ported,f4_gameplay::magic::effects::jetpack::Affected::go_on_with_jetpack,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c60f80,dropped,,"listens to events of the original; whoever joins menus, buttons and weapons with this calls the methods for them"
+0x140c60fe0,ported,f4_gameplay::magic::effects::valued::Affected::finish_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c61050,dropped,,nothing in the executable refers to it
 0x140c610a0,dropped,,nothing in the executable refers to it
-0x140c61110,todo,,
+0x140c61110,ported,f4_gameplay::magic::effects::jetpack::Affected::fly,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c61480,dropped,,nothing in the executable refers to it
 0x140c61500,dropped,,nothing in the executable refers to it
 0x140c61590,dropped,,nothing in the executable refers to it
@@ -615,18 +615,18 @@ address,status,rust_path,note
 0x140c61830,dropped,,nothing in the executable refers to it
 0x140c61880,dropped,,nothing in the executable refers to it
 0x140c618d0,dropped,,nothing in the executable refers to it
-0x140c61910,todo,,
+0x140c61910,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
 0x140c619e0,todo,,
 0x140c61aa0,dropped,,nothing that the game calls leads to it
-0x140c61b70,todo,,
-0x140c61bf0,todo,,
-0x140c61c00,todo,,
-0x140c61c60,todo,,
-0x140c61d70,todo,,
+0x140c61b70,ported,f4_gameplay::magic::effects::light::Affected::go_on_shining,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c61bf0,dropped,,does nothing in the original
+0x140c61c00,ported,f4_gameplay::magic::effects::light::Affected::finish_shining,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c61c60,ported,f4_gameplay::magic::effects::light::Affected::lighten,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c61d70,ported,f4_gameplay::magic::effects::light::Affected::darken,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c61e30,todo,,
-0x140c61f70,todo,,
-0x140c61fa0,todo,,
-0x140c61fd0,todo,,
+0x140c61f70,ported,f4_gameplay::magic::effects::Affected::finish_loading_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c61fa0,dropped,,"a loaded game gets new people and new effects, so nothing has to be undone before"
+0x140c61fd0,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c620b0,todo,,
 0x140c62110,dropped,,nothing in the executable refers to it
 0x140c62190,dropped,,nothing in the executable refers to it
@@ -643,11 +643,11 @@ address,status,rust_path,note
 0x140c62580,dropped,,nothing in the executable refers to it
 0x140c625b0,todo,,
 0x140c62630,generated,,
-0x140c62680,todo,,
+0x140c62680,dropped,,"frees memory, which Rust does by itself"
 0x140c62790,dropped,,nothing in the executable refers to it
-0x140c627c0,todo,,
-0x140c62880,todo,,
-0x140c62930,todo,,
+0x140c627c0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c62880,ported,f4_gameplay::magic::effects::simple::Affected::start_lock,crates/f4-oracle/tests/magic_kinds.rs::magic_locks_and_opens_the_same
+0x140c62930,dropped,,"always says no, as it asks about the wrong kind of record. Here such magic works, see notes/2-magic-kinds.md"
 0x140c629a0,dropped,,nothing in the executable refers to it
 0x140c62a20,dropped,,nothing in the executable refers to it
 0x140c62ab0,dropped,,nothing in the executable refers to it
@@ -777,7 +777,7 @@ address,status,rust_path,note
 0x140c6aa80,dropped,,nothing in the executable refers to it
 0x140c6ab60,dropped,,nothing in the executable refers to it
 0x140c6abb0,dropped,,nothing in the executable refers to it
-0x140c6ac00,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c6ac00,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6ac60,ported,f4_gameplay::magic::active::order::ActiveEffects::sort_in,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6ad80,ported,f4_gameplay::magic::active::updating::Affected::remove,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c6add0,ported,f4_gameplay::magic::active::saved::SavedEffect::write_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -1136,10 +1136,10 @@ address,status,rust_path,note
 0x140c76d90,dropped,,nothing in the executable refers to it
 0x140c76db0,dropped,,nothing in the executable refers to it
 0x140c76df0,dropped,,nothing in the executable refers to it
-0x140c76e20,todo,,
-0x140c76ef0,todo,,
-0x140c76f00,todo,,
-0x140c76f50,todo,,
+0x140c76e20,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c76ef0,dropped,,does nothing in the original
+0x140c76f00,ported,f4_gameplay::magic::effects::valued::Affected::start_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c76f50,dropped,,"ends as all effects on values do, and asks for something after that which it does not use"
 0x140c76fa0,dropped,,nothing in the executable refers to it
 0x140c77020,dropped,,nothing in the executable refers to it
 0x140c770b0,dropped,,nothing in the executable refers to it
@@ -1197,9 +1197,9 @@ address,status,rust_path,note
 0x140c78850,dropped,,nothing in the executable refers to it
 0x140c788a0,dropped,,nothing in the executable refers to it
 0x140c788f0,dropped,,nothing in the executable refers to it
-0x140c78920,todo,,
-0x140c789e0,todo,,
-0x140c78a70,todo,,
+0x140c78920,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c789e0,ported,f4_gameplay::magic::effects::simple::Affected::start_open,crates/f4-oracle/tests/magic_kinds.rs::magic_locks_and_opens_the_same
+0x140c78a70,dropped,,"always says no, as it asks about the wrong kind of record. Here such magic works, see notes/2-magic-kinds.md"
 0x140c78ae0,dropped,,nothing in the executable refers to it
 0x140c78b60,dropped,,nothing in the executable refers to it
 0x140c78be0,dropped,,nothing in the executable refers to it
@@ -1213,13 +1213,13 @@ address,status,rust_path,note
 0x140c78f40,dropped,,nothing in the executable refers to it
 0x140c78f90,dropped,,nothing in the executable refers to it
 0x140c78fe0,dropped,,nothing in the executable refers to it
-0x140c79010,todo,,
-0x140c790d0,todo,,
-0x140c79140,todo,,
-0x140c79190,todo,,
+0x140c79010,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c790d0,ported,f4_gameplay::magic::effects::valued::Affected::start_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c79140,ported,f4_gameplay::magic::effects::valued::Affected::go_on_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c79190,ported,f4_gameplay::magic::effects::valued::Affected::finish_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c791f0,dropped,,nothing in the executable refers to it
 0x140c79220,dropped,,nothing in the executable refers to it
-0x140c79240,todo,,
+0x140c79240,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c792e0,dropped,,nothing in the executable refers to it
 0x140c79360,dropped,,nothing in the executable refers to it
 0x140c793e0,dropped,,nothing in the executable refers to it
@@ -1258,7 +1258,7 @@ address,status,rust_path,note
 0x140c7a600,dropped,,nothing in the executable refers to it
 0x140c7a630,dropped,,nothing in the executable refers to it
 0x140c7a680,dropped,,nothing in the executable refers to it
-0x140c7a6f0,todo,,
+0x140c7a6f0,dropped,,goes through a list; what it does with each item is in the function that asks for it
 0x140c7a7e0,dropped,,nothing in the executable refers to it
 0x140c7a800,dropped,,nothing in the executable refers to it
 0x140c7a870,dropped,,nothing in the executable refers to it
@@ -1286,15 +1286,15 @@ address,status,rust_path,note
 0x140c7b030,dropped,,nothing in the executable refers to it
 0x140c7b080,dropped,,nothing in the executable refers to it
 0x140c7b0d0,generated,,
-0x140c7b130,todo,,
-0x140c7b190,todo,,
-0x140c7b310,todo,,
-0x140c7b3e0,todo,,
-0x140c7b4b0,todo,,
-0x140c7b510,todo,,
-0x140c7b5b0,todo,,
-0x140c7b5e0,todo,,
-0x140c7b840,todo,,
+0x140c7b130,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7b190,ported,f4_gameplay::magic::effects::obeying::Affected::finish_reanimating,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7b310,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c7b3e0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c7b4b0,ported,f4_gameplay::magic::effects::saved::SavedWork::load,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7b510,ported,f4_gameplay::magic::effects::saved::SavedWork::of,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7b5b0,ported,f4_gameplay::magic::effects::obeying::Affected::outlives_death,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7b5e0,ported,f4_gameplay::magic::effects::obeying::Affected::start_reanimating,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7b840,ported,f4_gameplay::magic::effects::obeying::Affected::go_on_reanimating,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c7b960,dropped,,nothing in the executable refers to it
 0x140c7b9b0,dropped,,nothing in the executable refers to it
 0x140c7ba00,generated,,
@@ -1462,15 +1462,15 @@ address,status,rust_path,note
 0x140c7ea20,dropped,,nothing in the executable refers to it
 0x140c7eaf0,dropped,,nothing in the executable refers to it
 0x140c7eb40,dropped,,nothing in the executable refers to it
-0x140c7eb90,todo,,
-0x140c7ebe0,todo,,
-0x140c7ec10,todo,,
-0x140c7ec80,todo,,
-0x140c7ed60,todo,,
-0x140c7edc0,todo,,
-0x140c7ee60,todo,,
-0x140c7eec0,todo,,
-0x140c7ef50,todo,,
+0x140c7eb90,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c7ebe0,dropped,,"frees memory, which Rust does by itself"
+0x140c7ec10,dropped,,"frees memory, which Rust does by itself"
+0x140c7ec80,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c7ed60,ported,f4_gameplay::magic::effects::Affected::start_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7edc0,ported,f4_gameplay::magic::effects::Affected::finish_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7ee60,ported,f4_gameplay::magic::effects::Affected::go_on_with_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7eec0,ported,f4_gameplay::magic::effects::saved::SavedWork::of,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c7ef50,ported,f4_gameplay::magic::effects::saved::SavedWork::load,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c7f010,dropped,,nothing in the executable refers to it
 0x140c7f090,dropped,,nothing in the executable refers to it
 0x140c7f110,dropped,,nothing in the executable refers to it
@@ -1489,11 +1489,11 @@ address,status,rust_path,note
 0x140c7f660,dropped,,nothing in the executable refers to it
 0x140c7f6b0,dropped,,nothing in the executable refers to it
 0x140c7f760,todo,,
-0x140c7f890,todo,,
-0x140c7f900,todo,,
-0x140c7f980,todo,,
+0x140c7f890,dropped,,"frees memory, which Rust does by itself"
+0x140c7f900,dropped,,"frees memory, which Rust does by itself"
+0x140c7f980,ported,f4_gameplay::magic::effects::suits::Affected::came_from_explosion,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c7fbc0,merged,,0x140c5f0e0
-0x140c7fcf0,todo,,
+0x140c7fcf0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
 0x140c7ff10,dropped,,nothing in the executable refers to it
 0x140c7ff60,dropped,,nothing in the executable refers to it
 0x140c7ffb0,generated,,
@@ -1570,17 +1570,17 @@ address,status,rust_path,note
 0x140c82fe0,dropped,,nothing in the executable refers to it
 0x140c83030,dropped,,nothing in the executable refers to it
 0x140c83080,dropped,,nothing in the executable refers to it
-0x140c830f0,todo,,
-0x140c83170,todo,,
-0x140c83190,todo,,
-0x140c83230,todo,,
-0x140c83340,todo,,
-0x140c83390,todo,,
-0x140c833f0,todo,,
-0x140c83450,todo,,
-0x140c83460,todo,,
-0x140c83540,todo,,
-0x140c835e0,todo,,
+0x140c830f0,dropped,,"frees memory, which Rust does by itself"
+0x140c83170,ported,f4_gameplay::magic::effects::slow_time::Affected::is_kept_from_working,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c83190,ported,f4_gameplay::magic::effects::slow_time::Affected::go_on_with_slow_time,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c83230,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c83340,ported,f4_gameplay::magic::effects::slow_time::Affected::aim_in_vats,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c83390,ported,f4_gameplay::magic::effects::saved::SavedWork::of,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c833f0,ported,f4_gameplay::magic::effects::saved::SavedWork::load,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c83450,dropped,,"the name of a setting with a text, which `Obstacle` names"
+0x140c83460,ported,f4_gameplay::magic::effects::slow_time::Affected::start_slow_time,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c83540,ported,f4_gameplay::magic::effects::slow_time::Affected::finish_slow_time,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c835e0,ported,f4_gameplay::magic::effects::suits::keeps_from_casting,crates/f4-oracle/tests/magic_kinds.rs::the_same_keeps_from_casting
 0x140c83650,dropped,,nothing in the executable refers to it
 0x140c836d0,dropped,,nothing in the executable refers to it
 0x140c83760,dropped,,nothing in the executable refers to it
@@ -1588,13 +1588,13 @@ address,status,rust_path,note
 0x140c837d0,dropped,,nothing in the executable refers to it
 0x140c83820,dropped,,nothing in the executable refers to it
 0x140c83890,generated,,
-0x140c83920,todo,,
+0x140c83920,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c839d0,dropped,,nothing in the executable refers to it
 0x140c83a20,dropped,,nothing in the executable refers to it
-0x140c83a70,todo,,
-0x140c83b30,todo,,
-0x140c83c40,todo,,
-0x140c83d00,todo,,
+0x140c83a70,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c83b30,ported,f4_gameplay::magic::effects::suits::Affected::has_free_soul,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c83c40,ported,f4_gameplay::magic::effects::simple::Affected::go_on_trapping,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c83d00,dropped,,does nothing in the original
 0x140c83da0,dropped,,nothing in the executable refers to it
 0x140c83e20,dropped,,nothing in the executable refers to it
 0x140c83eb0,dropped,,nothing in the executable refers to it
@@ -1605,10 +1605,10 @@ address,status,rust_path,note
 0x140c84010,generated,,
 0x140c840e0,dropped,,nothing in the executable refers to it
 0x140c84130,dropped,,nothing in the executable refers to it
-0x140c84180,todo,,
-0x140c841b0,todo,,
-0x140c84270,todo,,
-0x140c842d0,todo,,
+0x140c84180,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c841b0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c84270,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c842d0,ported,f4_gameplay::magic::effects::simple::Affected::start_stagger,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c843c0,dropped,,nothing in the executable refers to it
 0x140c84440,dropped,,nothing in the executable refers to it
 0x140c844d0,dropped,,nothing in the executable refers to it
@@ -1631,7 +1631,7 @@ address,status,rust_path,note
 0x140c84c10,dropped,,nothing in the executable refers to it
 0x140c84c60,generated,,
 0x140c84cc0,ported,f4_gameplay::magic::active::values::Affected::finish_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c84cd0,todo,,
+0x140c84cd0,dropped,,only reads or writes a field
 0x140c84cf0,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c84dd0,ported,f4_gameplay::magic::active::saved::ActiveEffects::from_saved,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c84e20,ported,f4_gameplay::magic::active::values::Affected::change_all,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -1639,20 +1639,20 @@ address,status,rust_path,note
 0x140c84f70,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c85120,dropped,,nothing in the executable refers to it
 0x140c85170,dropped,,nothing in the executable refers to it
-0x140c851c0,todo,,
+0x140c851c0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
 0x140c85270,dropped,,nothing in the executable refers to it
-0x140c852c0,todo,,
-0x140c85310,todo,,
-0x140c853d0,todo,,
-0x140c85720,todo,,
-0x140c85880,todo,,
-0x140c85af0,todo,,
-0x140c85dd0,todo,,
+0x140c852c0,ported,f4_gameplay::magic::effects::Affected::leave_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c85310,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c853d0,ported,f4_gameplay::magic::effects::summoning::Affected::start_summoning,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c85720,ported,f4_gameplay::magic::effects::summoning::Affected::finish_summoning,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c85880,ported,f4_gameplay::magic::effects::summoning::Affected::go_on_summoning,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c85af0,ported,f4_gameplay::magic::effects::summoning::Affected::place_summoned,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c85dd0,ported,f4_gameplay::magic::effects::summoning::Affected::find_place,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c86110,dropped,,nothing in the executable refers to it
-0x140c86370,todo,,
-0x140c865a0,todo,,
-0x140c86750,todo,,
-0x140c86870,todo,,
+0x140c86370,ported,f4_gameplay::magic::effects::saved::SavedWork::of,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c865a0,ported,f4_gameplay::magic::effects::saved::SavedWork::load,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c86750,ported,f4_gameplay::magic::effects::Affected::finish_loading_deed,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c86870,ported,f4_gameplay::magic::effects::summoning::Affected::arrive,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c86890,dropped,,nothing in the executable refers to it
 0x140c868a0,dropped,,nothing in the executable refers to it
 0x140c868d0,dropped,,nothing in the executable refers to it
@@ -1686,7 +1686,7 @@ address,status,rust_path,note
 0x140c87a20,todo,,
 0x140c87a90,generated,,
 0x140c87ae0,generated,,
-0x140c87b30,todo,,
+0x140c87b30,dropped,,"frees memory, which Rust does by itself"
 0x140c87bb0,generated,,
 0x140c87c20,dropped,,nothing in the executable refers to it
 0x140c87cb0,generated,,
@@ -1697,25 +1697,25 @@ address,status,rust_path,note
 0x140c87d40,dropped,,nothing in the executable refers to it
 0x140c87d50,dropped,,nothing in the executable refers to it
 0x140c87d60,dropped,,nothing in the executable refers to it
-0x140c87d80,todo,,
+0x140c87d80,ported,f4_gameplay::magic::effects::summoning::Affected::set_place,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c87da0,dropped,,nothing in the executable refers to it
 0x140c87dc0,dropped,,nothing in the executable refers to it
 0x140c87e00,dropped,,nothing in the executable refers to it
 0x140c87e10,dropped,,nothing in the executable refers to it
 0x140c87e60,dropped,,nothing in the executable refers to it
 0x140c87eb0,todo,,
-0x140c880d0,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c880d0,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c88150,ported,f4_gameplay::magic::active::target::keeps_sources_apart,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c88160,todo,,
-0x140c88220,todo,,
-0x140c88230,todo,,
-0x140c88240,todo,,
-0x140c88290,todo,,
-0x140c882e0,todo,,
-0x140c882f0,todo,,
-0x140c883a0,todo,,
-0x140c883b0,todo,,
-0x140c88400,todo,,
+0x140c88160,ported,f4_gameplay::magic::effects::feelings::Affected::start_feeling,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c88220,ported,f4_gameplay::magic::effects::feelings::goal,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c88230,ported,f4_gameplay::magic::effects::feelings::goal,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c88240,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c88290,ported,f4_gameplay::magic::effects::valued::Affected::start_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c882e0,ported,f4_gameplay::magic::effects::feelings::goal,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c882f0,ported,f4_gameplay::magic::effects::feelings::Affected::calm_down,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c883a0,ported,f4_gameplay::magic::effects::feelings::goal,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c883b0,ported,f4_gameplay::magic::effects::valued::Affected::start_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c88400,ported,f4_gameplay::magic::effects::feelings::Affected::finish_frenzy,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c88540,dropped,,nothing in the executable refers to it
 0x140c88570,dropped,,nothing in the executable refers to it
 0x140c885a0,dropped,,nothing in the executable refers to it
@@ -1763,33 +1763,33 @@ address,status,rust_path,note
 0x140c896f0,dropped,,nothing in the executable refers to it
 0x140c897b0,todo,,
 0x140c89a20,generated,,
-0x140c89a80,todo,,
-0x140c89b30,todo,,
-0x140c89ba0,todo,,
-0x140c8a220,todo,,
+0x140c89a80,ported,f4_gameplay::magic::effects::telekinesis::Telekinesis::go_on,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c89b30,ported,f4_gameplay::magic::effects::suits::keeps_from_casting,crates/f4-oracle/tests/magic_kinds.rs::the_same_keeps_from_casting
+0x140c89ba0,ported,f4_gameplay::magic::effects::telekinesis::Affected::grab_all,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c8a220,ported,f4_gameplay::magic::effects::telekinesis::Affected::finish_telekinesis,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c8a230,dropped,,nothing in the executable refers to it
 0x140c8a240,dropped,,nothing in the executable refers to it
-0x140c8a250,todo,,
+0x140c8a250,dropped,,"the name of a setting with a text, which `Obstacle` names"
 0x140c8a260,dropped,,nothing in the executable refers to it
-0x140c8a270,todo,,
-0x140c8a370,todo,,
-0x140c8a400,todo,,
-0x140c8a470,todo,,
+0x140c8a270,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140c8a370,ported,f4_gameplay::magic::effects::telekinesis::Affected::finish_telekinesis,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c8a400,ported,f4_gameplay::magic::effects::telekinesis::Affected::start_telekinesis,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140c8a470,ported,f4_gameplay::magic::effects::telekinesis::Affected::go_on_with_telekinesis,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c8a780,dropped,,nothing in the executable refers to it
 0x140c8a7d0,dropped,,nothing in the executable refers to it
 0x140c8a820,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8a890,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c8a900,todo,,
+0x140c8a900,ported,f4_gameplay::magic::active::updating::Affected::take_out,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c8a960,ported,f4_gameplay::magic::active::values::ValueWork::of,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c8aa70,ported,f4_gameplay::magic::active::target::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140c8aa70,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8aab0,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8ab10,ported,f4_gameplay::magic::active::values::Affected::harms,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8ab70,ported,f4_gameplay::magic::active::updating::Affected::join,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8abe0,ported,f4_gameplay::magic::active::values::needs_no_duration,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8ac40,ported,f4_gameplay::magic::active::target::keeps_sources_apart,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c8ac50,todo,,
+0x140c8ac50,dropped,,only reads or writes a field
 0x140c8ac70,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
-0x140c8acd0,todo,,
+0x140c8acd0,ported,f4_gameplay::magic::active::values::Affected::change_at_once,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140c8ade0,ported,f4_gameplay::magic::active::values::Affected::start_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8ae20,ported,f4_gameplay::magic::active::values::Affected::goes_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
 0x140c8ae70,ported,f4_gameplay::magic::active::values::Affected::go_on_with_values,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
@@ -1823,9 +1823,9 @@ address,status,rust_path,note
 0x140d225c0,dropped,,nothing in the executable refers to it
 0x140d225f0,dropped,,nothing in the executable refers to it
 0x140d22630,dropped,,nothing in the executable refers to it
-0x140d22690,todo,,
+0x140d22690,ported,f4_gameplay::magic::effects::weapons::Affected::enchant_weapons,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140d22740,dropped,,nothing in the executable refers to it
-0x140d227b0,todo,,
+0x140d227b0,ported,f4_gameplay::magic::effects::suits::Affected::does_not_suit_person,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140d22860,dropped,,nothing in the executable refers to it
 0x140d228b0,dropped,,nothing in the executable refers to it
 0x140d22930,dropped,,nothing in the executable refers to it
@@ -1844,36 +1844,36 @@ address,status,rust_path,note
 0x140d22e10,dropped,,nothing in the executable refers to it
 0x140d22e70,dropped,,nothing in the executable refers to it
 0x140d22fa0,dropped,,nothing in the executable refers to it
-0x140d23000,todo,,
-0x140d230d0,todo,,
+0x140d23000,dropped,,goes through a list; what it does with each item is in the function that asks for it
+0x140d230d0,dropped,,goes through a list; what it does with each item is in the function that asks for it
 0x140d231a0,dropped,,nothing in the executable refers to it
-0x140d23240,todo,,
-0x140d23300,todo,,
+0x140d23240,dropped,,goes through a list; what it does with each item is in the function that asks for it
+0x140d23300,dropped,,goes through a list; what it does with each item is in the function that asks for it
 0x140d233f0,dropped,,nothing in the executable refers to it
 0x140d234a0,dropped,,nothing in the executable refers to it
 0x140d23550,dropped,,nothing in the executable refers to it
 0x140d23600,dropped,,nothing in the executable refers to it
-0x140d23620,todo,,
-0x140d236c0,todo,,
-0x140d23760,todo,,
+0x140d23620,dropped,,goes through a list; what it does with each item is in the function that asks for it
+0x140d236c0,dropped,,goes through a list; what it does with each item is in the function that asks for it
+0x140d23760,dropped,,goes through a list; what it does with each item is in the function that asks for it
 0x140d23810,dropped,,nothing in the executable refers to it
 0x140d23880,generated,,
 0x140d238d0,generated,,
 0x140d23940,todo,,
-0x140d23a30,todo,,
+0x140d23a30,dropped,,"frees memory, which Rust does by itself"
 0x140d23a80,dropped,,nothing in the executable refers to it
-0x140d23b10,todo,,
-0x140d23be0,todo,,
-0x140d23c40,todo,,
+0x140d23b10,ported,f4_gameplay::magic::effects::weapons::Affected::finish_enchanting,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140d23be0,ported,f4_gameplay::magic::effects::weapons::Affected::finish_loading_weapons,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140d23c40,dropped,,only reads or writes a field
 0x140d23c50,dropped,,nothing in the executable refers to it
-0x140d23ca0,todo,,
-0x140d23cb0,todo,,
-0x140d23cc0,todo,,
-0x140d23cd0,todo,,
-0x140d23db0,todo,,
-0x140d23ee0,todo,,
-0x140d23f40,todo,,
-0x140d24080,todo,,
+0x140d23ca0,dropped,,"the name of a setting with a text, which `Obstacle` names"
+0x140d23cb0,dropped,,only reads or writes a field
+0x140d23cc0,dropped,,"the name of a setting with a text, which `Obstacle` names"
+0x140d23cd0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140d23db0,ported,f4_gameplay::magic::effects::weapons::Affected::weapon_was_put_away,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140d23ee0,dropped,,"a loaded game gets new people and new effects, so nothing has to be undone before"
+0x140d23f40,ported,f4_gameplay::magic::effects::weapons::Affected::enchant_weapons,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140d24080,ported,f4_gameplay::magic::effects::valued::Affected::start_valued,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x140d57540,dropped,,nothing in the executable refers to it
 0x140d57590,dropped,,nothing in the executable refers to it
 0x140d575f0,dropped,,nothing in the executable refers to it
@@ -1885,18 +1885,18 @@ address,status,rust_path,note
 0x140d57840,dropped,,nothing in the executable refers to it
 0x140d578a0,dropped,,nothing in the executable refers to it
 0x140d578f0,dropped,,nothing in the executable refers to it
-0x140d57950,todo,,
+0x140d57950,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
 0x140d57a50,dropped,,nothing in the executable refers to it
-0x140d57aa0,todo,,
-0x140d57b30,todo,,
-0x140d57bb0,todo,,
-0x140d57bd0,todo,,
-0x140d57c80,todo,,
-0x140d57e30,todo,,
+0x140d57aa0,dropped,,"frees memory, which Rust does by itself"
+0x140d57b30,ported,f4_gameplay::magic::effects::hazard::Affected::finish_hazard,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140d57bb0,dropped,,takes the first step of a class as the original starts on its main thread; here an effect starts at once
+0x140d57bd0,dropped,,"makes an object of its class and fills it, which `ActiveEffect::new` does for all"
+0x140d57c80,ported,f4_gameplay::magic::effects::hazard::Affected::start_hazard,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
+0x140d57e30,ported,f4_gameplay::magic::effects::hazard::Affected::start_hazard,crates/f4-oracle/tests/magic_kinds.rs::each_kind_lives_the_same
 0x142a93f80,generated,,
 0x142a93fa0,generated,,
 0x142a93fc0,generated,,
-0x142a93fd0,todo,,
+0x142a93fd0,dropped,,"fills a table of functions, for which there is a match"
 0x142a94000,generated,,
 0x142a94020,generated,,
 0x142a94040,generated,,
@@ -1911,7 +1911,7 @@ address,status,rust_path,note
 0x142a94150,generated,,
 0x142a94170,generated,,
 0x142a94190,generated,,
-0x142a941a0,todo,,
+0x142a941a0,dropped,,"fills a table of functions, for which there is a match"
 0x142a941d0,generated,,
 0x142a941f0,generated,,
 0x142a94210,generated,,
@@ -1978,7 +1978,7 @@ address,status,rust_path,note
 0x142a94950,generated,,
 0x142a94970,generated,,
 0x142a94990,generated,,
-0x142a949a0,todo,,
+0x142a949a0,dropped,,"fills a table of functions, for which there is a match"
 0x142a949d0,generated,,
 0x142a949f0,generated,f4_core::settings::Settings,
 0x142a94a60,generated,,
@@ -2008,7 +2008,7 @@ address,status,rust_path,note
 0x142a94d30,generated,,
 0x142a94d50,generated,,
 0x142a94d70,generated,,
-0x142a94d80,todo,,
+0x142a94d80,dropped,,"fills a table of functions, for which there is a match"
 0x142a94db0,generated,,
 0x142a94dd0,generated,,
 0x142a94df0,generated,,
@@ -2023,10 +2023,10 @@ address,status,rust_path,note
 0x142a94f00,generated,,
 0x142a94f20,generated,,
 0x142a94f40,generated,,
-0x142a94f50,todo,,
-0x142a94f80,todo,,
-0x142a94fb0,todo,,
-0x142a94fe0,todo,,
+0x142a94f50,dropped,,"fills a table of functions, for which there is a match"
+0x142a94f80,dropped,,"fills a table of functions, for which there is a match"
+0x142a94fb0,dropped,,"fills a table of functions, for which there is a match"
+0x142a94fe0,dropped,,"fills a table of functions, for which there is a match"
 0x142a95010,generated,,
 0x142a95030,generated,,
 0x142a95050,generated,,
@@ -2041,7 +2041,7 @@ address,status,rust_path,note
 0x142a95160,generated,,
 0x142a95180,generated,,
 0x142a951a0,generated,,
-0x142a951b0,todo,,
+0x142a951b0,dropped,,"fills a table of functions, for which there is a match"
 0x142a951e0,generated,,
 0x142a95200,generated,,
 0x142a95220,generated,,
@@ -2056,7 +2056,7 @@ address,status,rust_path,note
 0x142a95330,generated,,
 0x142a95350,generated,,
 0x142a95370,generated,,
-0x142a95380,todo,,
+0x142a95380,dropped,,"fills a table of functions, for which there is a match"
 0x142a953b0,generated,,
 0x142a953d0,generated,,
 0x142a953f0,generated,,
@@ -2068,7 +2068,7 @@ address,status,rust_path,note
 0x142a954d0,dropped,,nothing in the executable refers to it
 0x142a954e0,dropped,,nothing in the executable refers to it
 0x142a954f0,dropped,,nothing in the executable refers to it
-0x142a95500,todo,,
+0x142a95500,dropped,,"fills a table of functions, for which there is a match"
 0x142a95530,generated,,
 0x142a95550,generated,,
 0x142a95570,generated,,
@@ -2086,7 +2086,7 @@ address,status,rust_path,note
 0x142a956d0,generated,,
 0x142a956f0,generated,,
 0x142a95710,generated,,
-0x142a95720,todo,,
+0x142a95720,dropped,,"fills a table of functions, for which there is a match"
 0x142a95750,generated,,
 0x142a95770,generated,,
 0x142a95790,generated,,
@@ -2101,7 +2101,7 @@ address,status,rust_path,note
 0x142a958a0,generated,,
 0x142a958c0,generated,,
 0x142a958e0,generated,,
-0x142a958f0,todo,,
+0x142a958f0,dropped,,"fills a table of functions, for which there is a match"
 0x142a95920,generated,,
 0x142a95940,generated,,
 0x142a95960,generated,,
@@ -2116,7 +2116,7 @@ address,status,rust_path,note
 0x142a95a70,generated,,
 0x142a95a90,generated,,
 0x142a95ab0,generated,,
-0x142a95ac0,todo,,
+0x142a95ac0,dropped,,"fills a table of functions, for which there is a match"
 0x142a95af0,generated,,
 0x142a95b10,generated,,
 0x142a95b30,generated,,
@@ -2131,7 +2131,7 @@ address,status,rust_path,note
 0x142a95c40,generated,,
 0x142a95c60,generated,,
 0x142a95c80,generated,,
-0x142a95c90,todo,,
+0x142a95c90,dropped,,"fills a table of functions, for which there is a match"
 0x142a95cc0,generated,,
 0x142a95ce0,generated,,
 0x142a95d00,generated,,
@@ -2146,7 +2146,7 @@ address,status,rust_path,note
 0x142a95e10,generated,,
 0x142a95e30,generated,,
 0x142a95e50,generated,,
-0x142a95e60,todo,,
+0x142a95e60,dropped,,"fills a table of functions, for which there is a match"
 0x142a95e90,generated,,
 0x142a95eb0,generated,,
 0x142a95ed0,generated,,
@@ -2165,7 +2165,7 @@ address,status,rust_path,note
 0x142a96050,generated,,
 0x142a96070,generated,,
 0x142a96090,generated,,
-0x142a960b0,todo,,
+0x142a960b0,dropped,,"fills a table of functions, for which there is a match"
 0x142a960e0,generated,,
 0x142a96110,generated,,
 0x142a96140,dropped,,nothing in the executable refers to it
@@ -2180,7 +2180,7 @@ address,status,rust_path,note
 0x142a96220,generated,,
 0x142a96240,generated,,
 0x142a96260,generated,,
-0x142a96280,todo,,
+0x142a96280,dropped,,"fills a table of functions, for which there is a match"
 0x142a962b0,generated,,
 0x142a962e0,generated,,
 0x142a96310,dropped,,nothing in the executable refers to it
@@ -2191,12 +2191,12 @@ address,status,rust_path,note
 0x142a96380,generated,,
 0x142a963a0,generated,,
 0x142a963c0,generated,,
-0x142a963d0,todo,,
+0x142a963d0,dropped,,"fills a table of functions, for which there is a match"
 0x142a96400,generated,,
 0x142a96420,generated,,
 0x142a96440,generated,,
 0x142a96460,generated,,
-0x142a96480,todo,,
+0x142a96480,dropped,,"fills a table of functions, for which there is a match"
 0x142a964b0,generated,,
 0x142a964e0,generated,,
 0x142a96510,dropped,,nothing in the executable refers to it
@@ -2208,7 +2208,7 @@ address,status,rust_path,note
 0x142a965d0,generated,,
 0x142a965f0,generated,,
 0x142a96610,generated,,
-0x142a96620,todo,,
+0x142a96620,dropped,,"fills a table of functions, for which there is a match"
 0x142a96650,generated,,
 0x142a96670,generated,,
 0x142a96690,generated,,
@@ -2227,7 +2227,7 @@ address,status,rust_path,note
 0x142a96810,generated,,
 0x142a96830,generated,,
 0x142a96850,generated,,
-0x142a96870,todo,,
+0x142a96870,dropped,,"fills a table of functions, for which there is a match"
 0x142a968a0,generated,,
 0x142a968d0,generated,,
 0x142a96900,dropped,,nothing in the executable refers to it
@@ -2236,7 +2236,7 @@ address,status,rust_path,note
 0x142a96950,dropped,,nothing in the executable refers to it
 0x142a96960,dropped,,nothing in the executable refers to it
 0x142a96970,generated,,
-0x142a96980,todo,,
+0x142a96980,dropped,,"fills a table of functions, for which there is a match"
 0x142a96a50,generated,,
 0x142a96a70,generated,,
 0x142a96a90,generated,,
@@ -2311,7 +2311,7 @@ address,status,rust_path,note
 0x142a97370,dropped,,nothing in the executable refers to it
 0x142a97380,dropped,,nothing in the executable refers to it
 0x142a97390,generated,,
-0x142a973a0,todo,,
+0x142a973a0,dropped,,"fills a table of functions, for which there is a match"
 0x142a97450,generated,,
 0x142a97470,generated,,
 0x142a97490,generated,,
@@ -2340,7 +2340,7 @@ address,status,rust_path,note
 0x142a976f0,generated,,
 0x142a97710,generated,,
 0x142a97730,generated,,
-0x142a97750,todo,,
+0x142a97750,dropped,,"fills a table of functions, for which there is a match"
 0x142a97780,generated,,
 0x142a977b0,generated,,
 0x142a977e0,dropped,,nothing in the executable refers to it
@@ -2357,7 +2357,7 @@ address,status,rust_path,note
 0x142a978f0,generated,,
 0x142a97910,generated,,
 0x142a97930,generated,,
-0x142a97950,todo,,
+0x142a97950,dropped,,"fills a table of functions, for which there is a match"
 0x142a97980,generated,,
 0x142a979b0,generated,,
 0x142a979e0,dropped,,nothing in the executable refers to it
@@ -2366,7 +2366,7 @@ address,status,rust_path,note
 0x142a97a30,dropped,,nothing in the executable refers to it
 0x142a97a40,generated,,
 0x142a97a50,generated,,
-0x142a97a60,todo,,
+0x142a97a60,dropped,,"fills a table of functions, for which there is a match"
 0x142a97b10,generated,,
 0x142a97b30,generated,,
 0x142a97b50,generated,,
@@ -2375,8 +2375,8 @@ address,status,rust_path,note
 0x142a97ba0,generated,,
 0x142a97bc0,generated,,
 0x142a97be0,generated,,
-0x142a97c00,todo,,
-0x142a97c30,todo,,
+0x142a97c00,dropped,,"fills a table of functions, for which there is a match"
+0x142a97c30,dropped,,"fills a table of functions, for which there is a match"
 0x142a97c60,generated,,
 0x142a97c90,generated,,
 0x142a97cc0,dropped,,nothing in the executable refers to it
@@ -2427,8 +2427,8 @@ address,status,rust_path,note
 0x142a981a0,generated,,
 0x142a981c0,generated,,
 0x142a981e0,generated,,
-0x142a98200,todo,,
-0x142a98230,todo,,
+0x142a98200,dropped,,"fills a table of functions, for which there is a match"
+0x142a98230,dropped,,"fills a table of functions, for which there is a match"
 0x142a98260,generated,,
 0x142a98290,generated,,
 0x142a982c0,dropped,,nothing in the executable refers to it
@@ -2462,7 +2462,7 @@ address,status,rust_path,note
 0x142a98600,generated,,
 0x142a98620,generated,,
 0x142a98640,generated,,
-0x142a98660,todo,,
+0x142a98660,dropped,,"fills a table of functions, for which there is a match"
 0x142a986a0,generated,,
 0x142a986d0,generated,,
 0x142a98700,dropped,,nothing in the executable refers to it
@@ -2477,7 +2477,7 @@ address,status,rust_path,note
 0x142a987e0,generated,,
 0x142a98800,generated,,
 0x142a98820,generated,,
-0x142a98840,todo,,
+0x142a98840,dropped,,"fills a table of functions, for which there is a match"
 0x142a98870,generated,,
 0x142a988a0,generated,,
 0x142a988d0,dropped,,nothing in the executable refers to it
@@ -2492,7 +2492,7 @@ address,status,rust_path,note
 0x142a989b0,generated,,
 0x142a989d0,generated,,
 0x142a989f0,generated,,
-0x142a98a10,todo,,
+0x142a98a10,dropped,,"fills a table of functions, for which there is a match"
 0x142a98a40,generated,,
 0x142a98a70,generated,,
 0x142a98aa0,dropped,,nothing in the executable refers to it
@@ -2500,7 +2500,7 @@ address,status,rust_path,note
 0x142a98ae0,generated,,
 0x142a98af0,dropped,,nothing in the executable refers to it
 0x142a98b00,dropped,,nothing in the executable refers to it
-0x142a98b10,todo,,
+0x142a98b10,dropped,,"fills a table of functions, for which there is a match"
 0x142a98b40,generated,,
 0x142a98b60,generated,,
 0x142a98b80,generated,,
@@ -2528,8 +2528,8 @@ address,status,rust_path,note
 0x142a98df0,generated,,
 0x142a98e10,generated,,
 0x142a98e30,generated,,
-0x142a98e50,todo,,
-0x142a98e80,todo,,
+0x142a98e50,dropped,,"fills a table of functions, for which there is a match"
+0x142a98e80,dropped,,"fills a table of functions, for which there is a match"
 0x142a98eb0,generated,,
 0x142a98ee0,generated,,
 0x142a98f10,dropped,,nothing in the executable refers to it
@@ -2541,17 +2541,17 @@ address,status,rust_path,note
 0x142a98f90,generated,,
 0x142a98fb0,generated,,
 0x142a98fd0,generated,,
-0x142a98fe0,todo,,
-0x142a99010,todo,,
-0x142a99040,todo,,
+0x142a98fe0,dropped,,"fills a table of functions, for which there is a match"
+0x142a99010,dropped,,"fills a table of functions, for which there is a match"
+0x142a99040,dropped,,"fills a table of functions, for which there is a match"
 0x142a99070,generated,,
 0x142a99090,generated,,
 0x142a990b0,generated,,
 0x142a990d0,generated,,
 0x142a990f0,generated,,
-0x142a99110,todo,,
-0x142a99140,todo,,
-0x142a99170,todo,,
+0x142a99110,dropped,,"fills a table of functions, for which there is a match"
+0x142a99140,dropped,,"fills a table of functions, for which there is a match"
+0x142a99170,dropped,,"fills a table of functions, for which there is a match"
 0x142a991a0,generated,,
 0x142a991d0,generated,,
 0x142a99200,dropped,,nothing in the executable refers to it
@@ -2568,7 +2568,7 @@ address,status,rust_path,note
 0x142a99300,generated,,
 0x142a99320,generated,,
 0x142a99340,generated,,
-0x142a99360,todo,,
+0x142a99360,dropped,,"fills a table of functions, for which there is a match"
 0x142a993a0,generated,,
 0x142a993d0,generated,,
 0x142a99400,dropped,,nothing in the executable refers to it
@@ -2587,7 +2587,7 @@ address,status,rust_path,note
 0x142a99550,generated,,
 0x142a99570,generated,,
 0x142a995a0,generated,,
-0x142a995d0,todo,,
+0x142a995d0,dropped,,"fills a table of functions, for which there is a match"
 0x142a9edd0,dropped,,nothing in the executable refers to it
 0x142a9ee00,dropped,,nothing in the executable refers to it
 0x142a9ee10,dropped,,nothing in the executable refers to it
@@ -2597,7 +2597,7 @@ address,status,rust_path,note
 0x142a9ee50,generated,,
 0x142a9ee70,generated,,
 0x142a9ee90,generated,,
-0x142a9eea0,todo,,
+0x142a9eea0,dropped,,"fills a table of functions, for which there is a match"
 0x142a9eee0,generated,,
 0x142a9ef00,generated,,
 0x142a9ef20,generated,,
@@ -2612,7 +2612,7 @@ address,status,rust_path,note
 0x142aa3c80,generated,,
 0x142aa3ca0,generated,,
 0x142aa3cc0,generated,,
-0x142aa3ce0,todo,,
+0x142aa3ce0,dropped,,"fills a table of functions, for which there is a match"
 0x142aa3d10,generated,,
 0x142aa3d40,generated,,
 0x142bd4660,dropped,,nothing in the executable refers to it
@@ -2811,7 +2811,7 @@ address,status,rust_path,note
 0x142bd62d0,dropped,,nothing in the executable refers to it
 0x142bd62e0,dropped,,nothing in the executable refers to it
 0x142bd62f0,generated,,
-0x142bd6300,todo,,
+0x142bd6300,dropped,,"fills a table of functions, for which there is a match"
 0x142bd6330,dropped,,nothing in the executable refers to it
 0x142bd6390,dropped,,nothing in the executable refers to it
 0x142bd63a0,dropped,,nothing in the executable refers to it

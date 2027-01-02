@@ -13,6 +13,7 @@ use crate::{
     actor_values::same_properties,
     compare, field,
     labels::{ATTACH_POINT, make_labels, same_keywords, same_places},
+    linked,
     models::{same_destructible, same_model, same_swapped_model},
     parts::same_object,
     raw, raw_all, read, shown, text,
@@ -209,7 +210,11 @@ fn same_armor_model(ours: &Form<ArmorModel>, theirs: &GameForm) {
         assert_eq!(data.skins.map(raw), theirs.get::<[u64; 2]>(0x1d0));
         assert_eq!(data.skin_swaps.map(raw), theirs.get::<[u64; 2]>(0x1e0));
         assert_eq!(raw_all(&data.other_races), theirs.array::<u64>(0x1f0));
-        assert_eq!([raw(data.footsteps), raw(data.art)], theirs.get::<[u64; 2]>(0x208));
+        let footsteps = theirs.get::<u64>(0x208);
+        // The original keeps a number that leads to no footsteps, and takes it for an address later.
+        let is_lost = linked::is_linked() && raw(data.footsteps) == 0 && footsteps <= u32::MAX.into();
+        assert_eq!(raw(data.footsteps), if is_lost { 0 } else { footsteps });
+        assert_eq!(raw(data.art), theirs.get::<u64>(0x210));
         for (place, scales) in data.bone_scales.iter().enumerate() {
             let map = GameForm { address: theirs.get(0x218 + place * 8) };
             let count = if map.address == 0 { 0 } else { map.get::<u32>(0xc) as usize };

@@ -9,7 +9,7 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one, field, list,
+    Special, compare_one, compare_records, field, list,
     models::same_path,
     raw, text,
     weather::{WEATHERS, make_weathers, same_weathers},
@@ -80,7 +80,7 @@ fn same_region(ours: &Form<Region>, theirs: &GameForm) {
 #[ignore = "needs the game's executable and files"]
 fn regions_mean_the_same() {
     make_weathers();
-    compare::<Region>(&[b"RDMP", b"RDAT", b"RPLD"], &[], false, same_region);
+    compare_records::<Region>(&[b"RDMP", b"RDAT", b"RPLD"], &[], false, same_region);
     let mut random = Random::new(1);
     for _ in 0..4000 {
         let mut data = Vec::new();

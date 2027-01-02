@@ -5,16 +5,16 @@ use std::{collections::BTreeMap, ffi::c_void};
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    Form,
+    Form, Link,
     idle::Idle,
     story::{StoryBranch, StoryEvent, StoryNode, StoryQuests},
 };
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one,
+    Special, compare, compare_one, compare_records,
     conditions::{conditions, same_conditions},
-    field, map_entries,
+    field, linked, map_entries,
     models::same_path,
     raw,
 };
@@ -62,7 +62,7 @@ fn same_story_quests(ours: &Form<StoryQuests>, theirs: &GameForm) {
 #[ignore = "needs the game's executable and files"]
 fn story_nodes_and_idles_mean_the_same() {
     let texts = [b"CTDA", b"CIS1", b"CIS2", b"CITC", b"QNAM"];
-    compare::<StoryBranch>(&texts, &[], false, |ours, theirs| same_story_node(&ours.data.node, theirs));
+    compare_records::<StoryBranch>(&texts, &[], false, |ours, theirs| same_story_node(&ours.data.node, theirs));
     // The number of conditions twice, with one too many behind it.
     let [count, condition] = [(*b"CITC", 4), (*b"CTDA", 32)].map(|(tag, size)| {
         let mut value = vec![0; size];
@@ -73,11 +73,11 @@ fn story_nodes_and_idles_mean_the_same() {
     let twice = [&count, &condition, &count, &condition, &condition, &text].map(Vec::as_slice).concat();
     compare_one::<StoryBranch>(131, &twice, |ours, theirs| same_story_node(&ours.data.node, theirs));
     // SAFETY: the event is there.
-    compare::<StoryEvent>(&texts, &[], false, |ours, theirs| unsafe {
+    compare_records::<StoryEvent>(&texts, &[], false, |ours, theirs| unsafe {
         same_story_node(&ours.data.node, theirs);
         assert_eq!(u64::from(u32::from_le_bytes(ours.data.event)), theirs.get::<u64>(0x60));
     });
-    compare::<StoryQuests>(&texts, &[], false, same_story_quests);
+    compare_records::<StoryQuests>(&texts, &[], false, same_story_quests);
     let mut random = Random::new(1);
     for _ in 0..3000 {
         let number = |tag, number: u32| field(Tag(tag), &number.to_le_bytes());
@@ -114,7 +114,10 @@ fn story_nodes_and_idles_mean_the_same() {
         unsafe {
             assert_eq!((ours.loops, ours.flags), (theirs.get(0x28), theirs.get(0x2a)));
             assert_eq!(ours.replay_delay, theirs.get::<u16>(0x2c));
-            assert_eq!([raw(ours.parent), raw(ours.previous)], theirs.get::<[u64; 2]>(0x38));
+            // The game only keeps actions above animations in its list of all animations.
+            let parent =
+                ours.parent.filter(|parent| !linked::is_linked() || linked::target(Link::<Idle>::new(parent.id)) != 0);
+            assert_eq!([raw(parent), raw(ours.previous)], theirs.get::<[u64; 2]>(0x38));
         }
         same_path(&ours.behavior, theirs, 0x48);
         same_path(&ours.event, theirs, 0x50);

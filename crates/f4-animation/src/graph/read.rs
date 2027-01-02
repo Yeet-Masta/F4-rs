@@ -860,8 +860,8 @@ impl Reader<'_> {
         };
         if class == "hkbJigglerModifier" {
             for (index, group) in members.objects("jigglerGroups")?.into_iter().enumerate() {
-                let bones = Member::OfBones(aim::Setting::Jiggled(index));
-                parts.extend(self.bindings(Members(group), |path| (path == "boneIndices").then_some(bones))?);
+                let setting = |path: &str| aim::Setting::find_jiggled(index, path).map(Member::OfBones);
+                parts.extend(self.bindings(Members(group), setting)?);
             }
         }
         let event = |name: &str| match members.0.get(name) {

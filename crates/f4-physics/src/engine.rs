@@ -1,8 +1,9 @@
 //! Bodies that move: a port of the original's engine, Havok.
 //!
 //! [`Engine`] takes bodies, knows how each of them moves, changes it when it is told to, finds where they touch, and
-//! pushes them apart there. **Joints hold nothing yet, and nothing comes to rest.** A step has three pieces:
-//! [`Engine::begin_step`], then [`Engine::solve`], which takes what else holds bodies, and then [`Engine::finish`].
+//! pushes them apart there, while [joints](joint) hold them together, until they come to [rest](sleep). A step has three
+//! pieces: [`Engine::begin_step`], then [`Engine::solve`], which takes what else holds bodies, and then
+//! [`Engine::finish`].
 //!
 //! # What a step needs, and where it is
 //!
@@ -37,20 +38,21 @@
 
 pub mod body;
 mod broad;
+pub mod carry;
 pub mod cells;
 mod change;
 pub mod contact;
 pub mod grid;
 pub mod islands;
-mod joint;
+pub mod joint;
 mod member;
 pub mod motion;
 mod packed;
 pub mod properties;
 pub mod quality;
 mod reach;
-mod rules;
-mod sleep;
+pub mod rules;
+pub mod sleep;
 pub mod solver;
 mod step;
 pub mod touches;
@@ -70,13 +72,15 @@ use self::{
     contact::Contacts,
     grid::{Box16, Grid},
     islands::Islands,
+    joint::Held,
     motion::Motion,
+    rules::{Exceeded, Rulebook},
     solver::Push,
     touches::Touches,
 };
 use crate::{
-    BodyKey, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
-    body::{self as description, BodyState, Change, Joint, Pose, System},
+    BodyKey, CharacterKey, Drive, Filter, Layers, METER, Physics, SystemKey, World,
+    body::{self as description, BodyState, Change, Pose, System},
     character::{Character, CharacterState, Steering},
     event::Event,
     query::{Hit, Near, Ray, Sought, Sweep},
@@ -91,7 +95,7 @@ slotmap::new_key_type! {
 /// A world of bodies that move.
 ///
 /// Bodies can be added, changed and asked for. In a [step](Physics::step) they fall, and are pushed apart where they touch.
-/// Joints are known, but hold nothing yet, and characters stay where they are put.
+/// Joints hold them together until they break. Characters stay where they are put.
 #[derive(Debug)]
 pub struct Engine {
     world: World,
@@ -109,6 +113,9 @@ pub struct Engine {
     woken: Vec<BodyKey>,
     /// The bodies that somebody wants to rest. The next step sees to it.
     tired: Vec<BodyKey>,
+    /// The bodies that woke for the last step, and those that came to rest in it.
+    roused: Vec<BodyKey>,
+    rested: Vec<BodyKey>,
     grid: Grid,
     /// The bodies that are in the world, by their cells on the grid.
     surroundings: Surroundings,
@@ -118,6 +125,13 @@ pub struct Engine {
     new_pairs: Vec<[BodyKey; 2]>,
     /// What pushed in the last step.
     pushes: Vec<Push>,
+    /// The first bodies of the joints that broke in the last step.
+    broken: Vec<BodyKey>,
+    /// How many joints there ever were.
+    joints_made: u64,
+    /// What surfaces do besides the usual.
+    rulebook: Rulebook,
+    exceeded: Vec<Exceeded>,
     characters: SlotMap<CharacterKey, (Character, CharacterState)>,
     /// How much faster everything falls after a second, in meters a second.
     gravity: Vec3,
@@ -134,8 +148,8 @@ const _: () = {
 /// What holds the bodies of a [`System`] together.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Group {
-    /// The joints with their bodies, in units of the game. Without the second body, the first is held to the world.
-    pub joints: Vec<(BodyKey, Option<BodyKey>, Joint)>,
+    /// The joints with their bodies.
+    pub joints: Vec<Held>,
     /// The pose that they pull towards.
     pub drive: Option<Drive>,
 }
@@ -214,21 +228,38 @@ impl Engine {
             islands: Islands::default(),
             woken: Vec::new(),
             tired: Vec::new(),
+            roused: Vec::new(),
+            rested: Vec::new(),
             grid: Grid::new(space.center / METER, space.size / METER),
             surroundings: Surroundings::default(),
             todo: Vec::new(),
             todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
             pushes: Vec::new(),
+            broken: Vec::new(),
+            joints_made: 0,
+            rulebook: Rulebook::default(),
+            exceeded: Vec::new(),
             characters: SlotMap::with_key(),
             gravity: space.gravity / METER,
             seconds: SECONDS,
         }
     }
 
+    /// An empty world whose solver has a single cell, as the original has with one thread. Large groups of bodies come out
+    /// a little different then, as the cells decide in which order they are solved.
+    pub fn with_one_cell(layers: Layers, space: Space) -> Self {
+        Self { cells: Cells::one(), moving: vec![Vec::new()], ..Self::new(layers, space) }
+    }
+
     /// Shapes, materials and places, for questions.
     pub fn world(&self) -> &World {
         &self.world
+    }
+
+    /// See [`World::group_for`].
+    pub fn group_for(&mut self, first: Filter) -> u16 {
+        self.world.group_for(first)
     }
 
     /// What is known of a body, if it is not gone.
@@ -278,7 +309,7 @@ impl Engine {
         &self.woken
     }
 
-    /// The bodies that somebody wants to [rest](Change::Sleep).
+    /// The bodies that somebody wants to [rest](Change::Sleep), which the next step sees to.
     pub fn tired(&self) -> &[BodyKey] {
         &self.tired
     }
@@ -343,6 +374,7 @@ impl Engine {
         self.seconds = seconds;
         let mut touches = Touches::default();
         self.find_contacts(&mut touches);
+        self.roused.clone_from(&self.woken);
         touches.tell(events);
     }
 
@@ -358,6 +390,14 @@ impl Engine {
         for key in self.awake.clone() {
             self.follow_step(key);
         }
+    }
+
+    /// The second half of a step, after [`begin_step`](Self::begin_step) and whatever else is to be done once all contacts are
+    /// known: pushes bodies apart, lets them go on and rest, and tells which joints broke.
+    pub fn end_step(&mut self, events: &mut Vec<Event>) {
+        self.solve(&mut ());
+        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
+        self.finish();
     }
 
     /// Forgets which contacts of moving bodies had to be found anew, as that has happened.
@@ -385,6 +425,11 @@ impl Engine {
         self.new_pairs.clear();
         self.woken.clear();
         self.tired.clear();
+    }
+
+    /// The middle of the space, in units of the game.
+    pub fn center(&self) -> Vec3 {
+        self.grid.center() * METER
     }
 
     /// Moves the space by whole cells until a point is about in its middle, and returns the bodies that are outside
@@ -454,13 +499,16 @@ impl Physics for Engine {
 
     fn sever(&mut self, body: BodyKey) {
         for group in self.groups.values_mut() {
-            group.joints.retain(|(first, second, _)| *first != body && *second != Some(body));
+            group.joints.retain(|held| !held.holds(body));
         }
     }
 
     fn drive(&mut self, system: SystemKey, drive: Option<&Drive>) {
         if let Some(group) = self.groups.get_mut(system) {
-            group.drive = drive.cloned();
+            let last = std::mem::replace(&mut group.drive, drive.cloned());
+            if last.is_some() || drive.is_some() {
+                group.joints.iter_mut().for_each(Held::switch_motors);
+            }
         }
     }
 
@@ -511,12 +559,12 @@ impl Physics for Engine {
         }
     }
 
-    /// Lets everything fall, pushes apart what touches, and tells what came into triggers and went out of them. How hard
-    /// something was hit is in [`Engine::pushes`].
+    /// Lets everything fall, pushes apart what touches, lets rest what stands still, and tells what came into triggers and
+    /// went out of them, and which joints broke. How hard something was hit is in [`Engine::pushes`], and who came to rest
+    /// or woke in [`Engine::rested`] and [`Engine::roused`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
-        self.solve(&mut ());
-        self.finish();
+        self.end_step(events);
     }
 }
 

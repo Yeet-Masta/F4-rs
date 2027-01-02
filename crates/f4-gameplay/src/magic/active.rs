@@ -5,8 +5,8 @@
 //! - [`Rules::on`] gives the two together with the [`World`] around them, as an [`Affected`]. That adds effects, lets
 //!   time go by, and ends them.
 //!
-//! What an effect does to actor values is here ([`ValueWork`]), since nearly all of them do that. What others do, such
-//! as running scripts or calling somebody, is left to [`World::start`], [`World::go_on`] and [`World::finish`].
+//! What an effect does to actor values is here ([`ValueWork`]), since nearly all of them do that. What each kind does
+//! beside that, or in its place, is in [`effects`](super::effects).
 //!
 //! # When something happens
 //!
@@ -28,7 +28,8 @@ mod world;
 pub use dispel::{Chosen, FirstOf};
 pub use rules::{Limits, Rules, Tuning};
 pub use saved::{KnownState, SavedEffect, SavedState};
-pub use target::{Affected, Attempt, Cast, Hit, Outcome, Refusal};
+pub use target::{Affected, Attempt, Cast, Cloaked, Hit, Outcome, Refusal};
+pub(super) use values::steers_a_feeling;
 pub use values::{ValueKind, ValueWork};
 pub use world::{Between, Death, Hurt, Notice, PerkQuestion, World};
 
@@ -38,7 +39,7 @@ use f4_forms::{FormId, magic::MagicEffect};
 use f4_world::{ActorKey, ReferenceKey};
 use slotmap::SlotMap;
 
-use super::{Effect, EffectFlags};
+use super::{Effect, EffectFlags, effects::Deed};
 use crate::conditions::people::magic::Hand;
 
 slotmap::new_key_type! {
@@ -169,8 +170,15 @@ pub struct ActiveEffect {
 pub enum Work {
     /// It changes actor values.
     Values(ValueWork),
-    /// Something that is not done here. [`World`] does it.
-    Other,
+    /// It does something else.
+    Deed(Deed),
+}
+
+impl Work {
+    /// How it changes actor values, if it does.
+    pub fn values(&self) -> Option<&ValueWork> {
+        if let Self::Values(work) = self { Some(work) } else { None }
+    }
 }
 
 impl ActiveEffect {
@@ -206,6 +214,8 @@ pub struct ActiveEffects {
     order: Vec<EffectKey>,
     /// What is to end after the update that runs. None, if none runs.
     waiting: Option<Vec<dispel::Waiting>>,
+    /// What is to leave the list after the update that runs. None, if none runs.
+    leaving: Option<Vec<EffectKey>>,
 }
 
 impl ActiveEffects {
@@ -235,7 +245,7 @@ impl ActiveEffects {
     }
 
     /// The keys at this moment, so that the list can change meanwhile.
-    fn keys(&self) -> Vec<EffectKey> {
+    pub(super) fn keys(&self) -> Vec<EffectKey> {
         self.order.clone()
     }
 
@@ -254,6 +264,7 @@ mod tests {
     use f4_world::ReferenceKey;
 
     use super::{ActiveEffect, ActiveEffects, Condition, Marks, ValueKind, ValueWork, Work};
+    use crate::magic::effects::Deed;
 
     fn effect(number: u16, work: Work) -> ActiveEffect {
         ActiveEffect {
@@ -278,7 +289,7 @@ mod tests {
     fn numbers_fill_gaps() {
         let mut effects = ActiveEffects::default();
         for number in [0, 2, 1, 4, 2] {
-            let key = effects.effects.insert(effect(number, Work::Other));
+            let key = effects.effects.insert(effect(number, Work::Deed(Deed::Plain)));
             effects.order.push(key);
         }
         assert_eq!(effects.free_number(), 3);

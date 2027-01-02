@@ -8,6 +8,7 @@ use super::{
     Engine, Group, MotionKey, Mover, Start, Waking,
     body::{Activity, Body, Place},
     grid::Box16,
+    joint::Held,
     motion::Motion,
     properties::Properties,
     quality::Quality,
@@ -52,9 +53,17 @@ impl Engine {
             let frames = joint.frames.map(|frame| Pose { position: frame.position * place.scale, ..frame });
             let joint = Joint { frames, ..*joint };
             // A joint whose bodies do not exist holds nothing.
-            second.is_none_or(|second| second.is_some()).then_some((*bodies.get(first)?, second.flatten(), joint))
+            second.is_none_or(|second| second.is_some()).then_some(((*bodies.get(first)?, second.flatten()), joint))
         };
-        self.groups.insert(key, Group { joints: system.joints.iter().filter_map(keys).collect(), drive: None });
+        let joints = system.joints.iter().filter_map(keys).zip(self.joints_made..);
+        let joints: Vec<_> = joints.map(|((bodies, joint), age)| Held::new(bodies, joint, age)).collect();
+        self.joints_made += joints.len() as u64;
+        for held in &joints {
+            if let (first, Some(second)) = held.bodies {
+                self.tie([first, second]);
+            }
+        }
+        self.groups.insert(key, Group { joints, drive: None });
         key
     }
 
@@ -239,6 +248,7 @@ impl Engine {
         for &key in &bodies {
             self.let_go(key);
             self.bodies.remove(key);
+            self.rulebook.forget(key);
             self.todo_for(key).is_gone = true;
         }
         self.world.take_out(system);
@@ -246,6 +256,8 @@ impl Engine {
         self.triggers.retain(|body| self.bodies.contains_key(*body));
         self.woken.retain(|body| self.bodies.contains_key(*body));
         self.tired.retain(|body| self.bodies.contains_key(*body));
+        self.roused.retain(|body| self.bodies.contains_key(*body));
+        self.rested.retain(|body| self.bodies.contains_key(*body));
     }
 
     /// Takes the bodies of a system out of the world, but keeps them, so that they can [come back](Self::show).
@@ -276,11 +288,11 @@ impl Engine {
         let mut found = vec![body];
         let mut next = 0;
         while let Some(&body) = found.get(next) {
-            for (first, second, _) in &group.joints {
+            for &Held { bodies: (first, second), .. } in &group.joints {
                 let Some(second) = second else { continue };
-                let other = if *first == body { second } else { first };
-                if (*first == body || *second == body) && !found.contains(other) {
-                    found.push(*other);
+                let other = if first == body { second } else { first };
+                if (first == body || second == body) && !found.contains(&other) {
+                    found.push(other);
                 }
             }
             next += 1;
@@ -581,6 +593,14 @@ impl Engine {
         {
             self.still(motion);
         }
+    }
+
+    /// Takes a motion and all its bodies from those that are awake.
+    pub(super) fn stop_motion(&mut self, key: MotionKey) {
+        for body in self.motions.get(key).map(|motion| motion.bodies.clone()).unwrap_or_default() {
+            self.stop_one(body);
+        }
+        self.still(key);
     }
 
     /// Lets the solver move a motion.

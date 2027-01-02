@@ -543,7 +543,7 @@ address,status,rust_path,note
 0x140cf3800,dropped,,nothing in the executable refers to it
 0x140cf3860,ported,f4_save::files::name::character,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
 0x140cf3920,dropped,,nothing in the executable refers to it
-0x140cf3980,todo,,
+0x140cf3980,ported,f4_ui::menus::main::not_loaded,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
 0x140cf3a20,dropped,,"a job whose only work is to load, for which the program waits"
 0x140cf3a70,dropped,,"a job whose only work is to load, for which the program waits"
 0x140cf3b20,ported,f4_game::load::leftover::Made::fate,crates/f4-oracle/tests/save_manager/leftovers.rs::the_same_references_are_deleted

@@ -12,7 +12,7 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one,
+    Special, compare_one, compare_records,
     dialogue::keep_letters_of_occasions,
     each_record, extra_data, field,
     labels::{ARE_LABELS_KEYWORDS, FUNCTIONS, make_labels},
@@ -534,9 +534,9 @@ fn changed_placed_things_mean_the_same() {
     same_placed(&read(131, &[], Some(&ours)), &theirs);
     // The game makes as much room as some of these say.
     let counts = [b"FULL", b"NAME", b"XMRK", b"XRMR", b"XWCN", b"XWCU", b"XWPG"];
-    compare::<PlacedObject>(&counts, &[], false, same_placed);
-    compare::<PlacedPerson>(&counts, &[], false, same_placed);
-    compare::<PlacedGrenade>(&counts, &[], false, same_placed);
-    compare::<PlacedMissile>(&counts, &[], false, same_placed);
-    compare::<PlacedHazard>(&counts, &[], false, same_placed);
+    compare_records::<PlacedObject>(&counts, &[], false, same_placed);
+    compare_records::<PlacedPerson>(&counts, &[], false, same_placed);
+    compare_records::<PlacedGrenade>(&counts, &[], false, same_placed);
+    compare_records::<PlacedMissile>(&counts, &[], false, same_placed);
+    compare_records::<PlacedHazard>(&counts, &[], false, same_placed);
 }

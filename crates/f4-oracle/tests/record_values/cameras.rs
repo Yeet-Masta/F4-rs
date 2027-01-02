@@ -53,7 +53,10 @@ fn cameras_and_images_mean_the_same() {
         same_conditions(&data.conditions, &conditions(theirs, 0x20));
         let shots: Vec<_> = list(theirs, 0x28).iter().map(|shot| shot.address as u64).collect();
         assert_eq!(data.shots.iter().map(|&shot| raw(Some(shot))).collect::<Vec<_>>(), shots);
-        assert_eq!((data.flags, [raw(data.parent), raw(data.previous)]), (theirs.get(0x38), theirs.get(0x48)));
+        // The game looks for these two when it puts the path into the list of all, and not with the rest.
+        let places = [data.parent, data.previous].map(|path| path.map_or(0, |path| path.id.0 & 0xff_ffff));
+        let theirs_are = theirs.get::<[u64; 2]>(0x48).map(|id| id as u32 & 0xff_ffff);
+        assert_eq!((data.flags, places), (theirs.get(0x38), theirs_are));
     });
 
     // The original also loads the texture.
