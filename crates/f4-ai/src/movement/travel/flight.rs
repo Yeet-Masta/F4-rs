@@ -11,7 +11,7 @@ use glam::Vec3;
 
 use super::goer::{Goal, Goer};
 use crate::{
-    life::Flight,
+    life::{Flight, Posture},
     movement::{body::is_airborne, controller::Errand},
 };
 
@@ -54,6 +54,18 @@ pub enum Landing {
     Any,
     /// One of the other ways to land, by its number. What they mean is not known.
     Other(u32),
+}
+
+impl Landing {
+    /// What a request means by a number.
+    pub fn from_number(number: u32) -> Self {
+        if number == 0 { Self::Any } else { Self::Other(number) }
+    }
+
+    /// Its number in requests.
+    pub fn number(self) -> u32 {
+        if let Self::Other(number) = self { number } else { 0 }
+    }
 }
 
 /// Something that somebody does in the air.
@@ -132,7 +144,7 @@ impl Journey {
         let goal = &self.errand.search.request.goal;
         match goal.facing? {
             Facing::Heading(heading) => Some(heading),
-            Facing::Toward(point) => maths::raw_heading(point - goal.position).map(wrapped),
+            Facing::Toward(point) => maths::heading(point - goal.position).map(wrapped),
         }
     }
 
@@ -254,10 +266,15 @@ pub struct Flying {
 }
 
 impl Flying {
-    /// Whether they can begin to fly: their package lets them, they are not hurt, nothing blocks it, and their wings
-    /// have some health left.
-    pub fn can_fly(is_allowed: bool, is_injured: bool, may_fly: bool, is_blocked: bool, wing_health: f32) -> bool {
-        is_allowed && !is_injured && may_fly && !is_blocked && wing_health > 0.0
+    /// Whether somebody can begin to fly: their race does, their animations do not show that they are hurt, they may,
+    /// nothing is in the way, and they have some health left.
+    pub fn can_fly(flies: bool, is_injured: bool, posture: &Posture, health: f32) -> bool {
+        flies && !is_injured && posture.may_fly && !posture.is_flight_blocked && health > 0.0
+    }
+
+    /// Whether others walk around somebody of a race that flies, who is on the ground and has the keyword for that.
+    pub fn is_in_the_way(flies: bool, has_keyword: bool, flight: Flight) -> bool {
+        flies && has_keyword && flight == Flight::None
     }
 
     /// They fly in another way from now on, or not any more.
@@ -358,7 +375,7 @@ impl Flying {
     /// They get close to do something in the air.
     fn begin_act(&mut self, act: &Act, journey: &Journey) -> Vec<Deed> {
         let mut deeds = self.change(Flight::Acting);
-        let end = self.target.map_or_else(
+        let end = act.target.and(self.target).map_or_else(
             || (act.position, journey.heading_at_goal()),
             |target| (target, Some(self.heading_over(target))),
         );

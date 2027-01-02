@@ -67,6 +67,8 @@ pub struct Actor {
     /// In how many seconds they get faster, slower and turned.
     pub seconds: [f32; 3],
     pub movement_heading: f32,
+    /// Whether there is an animation for what they do.
+    pub plays: bool,
 }
 
 /// What the original does to others.
@@ -182,6 +184,7 @@ impl Actor {
             pace: choices.between(0.0, 2.5),
             seconds,
             movement_heading: choices.between(-3.1, 3.1),
+            plays: !choices.one_in(3),
         }
     }
 
@@ -367,6 +370,11 @@ pub fn made(actor: &Actor, more: &[(usize, *const c_void)], parts: &[(usize, Add
     put(me, place::MOVER, mover);
     put(me, place::CONTROLLER, registry(parts));
     me
+}
+
+/// Gives a part of somebody a table of functions.
+pub fn functions(me: Address, offset: usize, functions: &[(usize, *const c_void)]) {
+    set_functions(me, offset, functions);
 }
 
 pub fn process(me: Address) -> Address {

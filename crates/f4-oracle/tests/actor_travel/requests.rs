@@ -479,6 +479,19 @@ fn any_goal(choices: &mut Choices) -> Goal {
     }
 }
 
+/// Anything that somebody asks for, who looks anywhere at the goal.
+pub fn any_errand(choices: &mut Choices, actor: &Actor) -> Errand {
+    let goer = ours(actor, &Company::default());
+    let mut errand = goer.errand(&any_goal(choices), Vec::new());
+    if choices.one_in(3) {
+        let goal = &mut errand.search.request.goal;
+        let to = if choices.one_in(6) { Vec3::ZERO } else { choices.vector(900.0) };
+        goal.facing = Some(Facing::Toward(goal.position + to));
+        errand.task.goal = *goal;
+    }
+    errand
+}
+
 #[test]
 #[ignore = "needs the game"]
 fn people_ask_for_the_same_ways() {
