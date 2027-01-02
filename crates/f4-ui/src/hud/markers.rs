@@ -1,1 +1,547 @@
 //! Markers of the compass and the map.
+//!
+//! A [`Marker`] is made anew in each frame for everything that the player should find: where it is from the player, and
+//! what the HUD's movie draws for it. The movie has a frame or a symbol with each name, so a movie of a mod needs the
+//! same names.
+
+use std::f32;
+
+use f4_core::{maths::raw_heading, settings::settings};
+use f4_world::ReferenceKey;
+use glam::Vec3;
+
+use crate::names::named;
+
+named! {
+    /// What a marker of the map stands for. Its name is that of the symbol in the movie.
+    pub enum Kind {
+        /// A cave.
+        Cave = "CaveMarker",
+        /// A city.
+        City = "CityMarker",
+        /// Diamond City.
+        DiamondCity = "DiamondCityMarker",
+        /// A camp.
+        Encampment = "EncampmentMarker",
+        /// A factory.
+        Factory = "FactoryMarker",
+        /// A monument.
+        Monument = "MonumentMarker",
+        /// A station of the metro.
+        Metro = "MetroMarker",
+        /// A military base.
+        MilitaryBase = "MilitaryBaseMarker",
+        /// A landmark.
+        Landmark = "LandmarkMarker",
+        /// An office building.
+        Office = "OfficeMarker",
+        /// A town in ruins.
+        TownRuins = "TownRuinsMarker",
+        /// A part of the city in ruins.
+        UrbanRuins = "UrbanRuinsMarker",
+        /// Sanctuary Hills.
+        SanctuaryHills = "SancHillsMarker",
+        /// A settlement.
+        Settlement = "SettlementMarker",
+        /// A sewer.
+        Sewer = "SewerMarker",
+        /// A vault.
+        Vault = "VaultMarker",
+        /// An airfield.
+        Airfield = "AirfieldMarker",
+        /// Bunker Hill.
+        BunkerHill = "BunkerHillMarker",
+        /// A camper.
+        Camper = "CamperMarker",
+        /// Cars.
+        Car = "CarMarker",
+        /// A church.
+        Church = "ChurchMarker",
+        /// A country club.
+        CountryClub = "CountryClubMarker",
+        /// The Custom House Tower.
+        CustomHouse = "CustomHouseMarker",
+        /// A drive-in.
+        DriveIn = "DriveInMarker",
+        /// A highway above the ground.
+        ElevatedHighway = "ElevatedHighwayMarker",
+        /// Faneuil Hall.
+        FaneuilHall = "FaneuilHallMarker",
+        /// A farm.
+        Farm = "FarmMarker",
+        /// A filling station.
+        FillingStation = "FillingStationMarker",
+        /// A forest.
+        Forested = "ForestedMarker",
+        /// Goodneighbor.
+        Goodneighbor = "GoodneighborMarker",
+        /// A graveyard.
+        Graveyard = "GraveyardMarker",
+        /// A hospital.
+        Hospital = "HospitalMarker",
+        /// An industrial building with a dome.
+        IndustrialDome = "IndustrialDomeMarker",
+        /// An industrial building with chimneys.
+        IndustrialStacks = "IndustrialStacksMarker",
+        /// The Institute.
+        Institute = "InstituteMarker",
+        /// The Irish Pride shipyard.
+        IrishPride = "IrishPrideMarker",
+        /// A junkyard.
+        Junkyard = "JunkyardMarker",
+        /// An observatory.
+        Observatory = "ObservatoryMarker",
+        /// A pier.
+        Pier = "PierMarker",
+        /// A pond or lake.
+        PondLake = "PondLakeMarker",
+        /// A quarry.
+        Quarry = "QuarryMarker",
+        /// A place with radiation.
+        RadioactiveArea = "RadioactiveAreaMarker",
+        /// A radio tower.
+        RadioTower = "RadioTowerMarker",
+        /// Salem.
+        Salem = "SalemMarker",
+        /// A school.
+        School = "SchoolMarker",
+        /// A wrecked ship.
+        Shipwreck = "ShipwreckMarker",
+        /// A submarine.
+        Submarine = "SubmarineMarker",
+        /// Swan's Pond.
+        SwanPond = "SwanPondMarker",
+        /// The head of a synth.
+        SynthHead = "SynthHeadMarker",
+        /// A town.
+        Town = "TownMarker",
+        /// A place of the Brotherhood of Steel.
+        BrotherhoodOfSteel = "BoSMarker",
+        /// A townhouse.
+        Brownstone = "BrownstoneMarker",
+        /// A bunker.
+        Bunker = "BunkerMarker",
+        /// The Castle.
+        Castle = "CastleMarker",
+        /// A skyscraper.
+        Skyscraper = "SkyscraperMarker",
+        /// Libertalia.
+        Libertalia = "LibertaliaMarker",
+        /// A low building.
+        LowRise = "LowRiseMarker",
+        /// A place of the Minutemen.
+        Minutemen = "MinutemenMarker",
+        /// A police station.
+        PoliceStation = "PoliceStationMarker",
+        /// The Prydwen.
+        Prydwen = "PrydwenMarker",
+        /// A place of the Railroad.
+        RailroadFaction = "RailroadFactionMarker",
+        /// A railway.
+        Railroad = "RailroadMarker",
+        /// A satellite dish.
+        Satellite = "SatelliteMarker",
+        /// The Sentinel site.
+        Sentinel = "SentinelMarker",
+        /// The USS Constitution.
+        UssConstitution = "USSConstitutionMarker",
+        /// The Mechanist's lair.
+        Mechanist = "MechanistMarker",
+        /// A settlement of raiders.
+        RaiderSettlement = "RaiderSettlementMarker",
+        /// A settlement that raiders rule.
+        VassalSettlement = "VassalSettlementMarker",
+        /// A settlement that raiders could rule.
+        PotentialVassalSettlement = "PotentialVassalSettlementMarker",
+        /// The bottling plant of Nuka-World.
+        BottlingPlant = "BottlingPlantMarker",
+        /// The Galactic Zone of Nuka-World.
+        Galactic = "GalacticMarker",
+        /// The middle of Nuka-World.
+        Hub = "HubMarker",
+        /// The Kiddie Kingdom of Nuka-World.
+        KiddieKingdom = "KiddieKingdomeMarker",
+        /// The monorail of Nuka-World.
+        Monorail = "MonorailMarker",
+        /// Rides.
+        Rides = "RidesMarker",
+        /// The Safari Adventure of Nuka-World.
+        Safari = "SafariMarker",
+        /// Dry Rock Gulch in Nuka-World.
+        WildWest = "WildWestMarker",
+        /// Any other place.
+        PointOfInterest = "POIMarker",
+        /// A place of the Disciples.
+        Disciples = "DisciplesMarker",
+        /// A place of the Operators.
+        Operators = "OperatorsMarker",
+        /// A place of the Pack.
+        Pack = "PackMarker",
+        /// A door on the local map.
+        Door = "DoorMarker",
+        /// Where a quest leads to.
+        Quest = "QuestMarker",
+        /// Like [`Self::Door`], with another number.
+        OtherDoor = "DoorMarker",
+        /// Like [`Self::Quest`], with another number.
+        OtherQuest = "QuestMarker",
+        /// Where the player put a marker.
+        PlayerSet = "PlayerSetMarker",
+        /// Where the player is.
+        Player = "PlayerLocMarker",
+        /// The player's power armor.
+        PowerArmor = "PowerArmorLocMarker",
+        /// Dogmeat.
+        Dogmeat = "DogmeatMarker",
+        /// A companion.
+        Companion = "TeammateMarker",
+    }
+}
+
+impl Kind {
+    /// The kind with this number in a plugin.
+    pub fn from_number(number: u16) -> Option<Self> {
+        Self::ALL.get(usize::from(number)).copied()
+    }
+
+    /// The music for finding a place that has none of its own.
+    pub const USUAL_SOUND: &str = "MUSDiscoveryGeneric";
+
+    /// The editor ID of the music that plays when the player finds such a place.
+    pub fn discovery_sound(self) -> &'static str {
+        match self {
+            Self::Cave | Self::Metro | Self::Sewer => "MUSDiscoveryDungeon",
+            Self::City | Self::DiamondCity => "MUSDiscoveryCity",
+            Self::TownRuins
+            | Self::Settlement
+            | Self::Goodneighbor
+            | Self::Town
+            | Self::RaiderSettlement
+            | Self::VassalSettlement
+            | Self::PotentialVassalSettlement
+            | Self::BottlingPlant
+            | Self::Galactic
+            | Self::Hub
+            | Self::KiddieKingdom
+            | Self::Monorail
+            | Self::Rides
+            | Self::Safari
+            | Self::WildWest
+            | Self::PointOfInterest
+            | Self::Disciples
+            | Self::Operators
+            | Self::Pack => "MUSDiscoveryTown",
+            Self::SanctuaryHills => "MUSDiscoveryTownSanctuaryReturn",
+            Self::Airfield | Self::BrotherhoodOfSteel | Self::Prydwen => "MUSDiscoveryBrotherhood",
+            Self::Institute | Self::SynthHead => "MUSDiscoveryInstitute",
+            Self::Castle | Self::Minutemen => "MUSDiscoveryMinutemen",
+            Self::RailroadFaction => "MUSDiscoveryRailroad",
+            _ => Self::USUAL_SOUND,
+        }
+    }
+}
+
+/// What a marker shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Icon {
+    /// Where a quest leads to.
+    Quest,
+    /// The door on the way to where a quest leads to.
+    QuestDoor,
+    /// Where the player put a marker on the map.
+    PlayerSet,
+    /// An enemy.
+    Enemy,
+    /// A place on the map, if its reference says which one.
+    Place(Option<Place>),
+    /// The enemy that the player aims at.
+    EnemyTargeted,
+    /// The player's power armor.
+    PowerArmor,
+    /// Dogmeat.
+    Dogmeat,
+    /// A companion.
+    Companion,
+    /// Somebody whom the player has seen through a scope for recon.
+    Recon,
+}
+
+/// A place that the compass and the map show.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Place {
+    /// What kind it is, unless a mod has one that the game does not know.
+    pub kind: Option<Kind>,
+    /// Whether the player can travel there.
+    pub is_discovered: bool,
+}
+
+/// Whether something is higher or lower than the player.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Height {
+    /// Much lower.
+    Below,
+    /// Not much higher or lower.
+    Level,
+    /// Much higher.
+    Above,
+}
+
+settings! {
+    /// How markers of quests and places are shown.
+    pub struct Settings {
+        /// How high above a door its marker is.
+        door_height: f32 = Game("fDoorMarkerDisplayHeight:Interface", 64.0),
+        /// How high above all other things their marker is.
+        height: f32 = Game("fFloatQuestMarkerFloatHeight", 20.0),
+        /// How much higher or lower than the player something has to be for the compass to say so.
+        height_difference: f32 = Game("fQuestMarkerZDiffThreshold:Interface", 250.0),
+        /// How many units of the game are one for the distances below.
+        unit: f32 = Game("fArbUnits", 100.0),
+        /// Up to which distance a quest's marker on the compass has its full size.
+        quest_full_distance: f32 = Game("fQuestMarkerFullSizeDistance", 100.0),
+        /// From which distance on it has its smallest size.
+        quest_small_distance: f32 = Game("fQuestMarkerMinSizeDistance", 150.0),
+        /// Its full size, in percent.
+        quest_full_size: f32 = Game("fMapQuestMarkerMaxPercentSize", 100.0),
+        /// Its smallest size, in percent.
+        quest_least_size: f32 = Game("fQuestMarkerMinPercentSize", 67.0),
+        /// How high a place's marker on the compass is at 100 percent.
+        place_height: f32 = Ini("fCompMarkerHeight:Interface", 18.0),
+        /// Its size next to the player, in percent.
+        place_full_size: f32 = Game("fMapMarkerMaxPercentSize", 130.0),
+        /// Its size far away, in percent.
+        place_least_size: f32 = Game("fMapMarkerMinPercentSize", 90.0),
+        /// How much one sees of it far away, in percent.
+        place_least_alpha: f32 = Game("fMapMarkerMinFadeAlpha", 40.0),
+        /// Up to which distance one sees all of a marker that floats in the world, in units of the game.
+        float_full_distance: f32 = Game("fFloatQuestMarkerMinDistance", 1000.0),
+        /// From which distance on one does not see it.
+        float_most_distance: f32 = Game("fFloatQuestMarkerMaxDistance", 2000.0),
+    }
+}
+
+/// From which distance on the marker of a place is as small and faint as it gets.
+///
+/// The original has a setting for this, `iMapMarkerFadeStartDistance`, but uses its default before it reads any file.
+const PLACE_FAR: f32 = 7500.0;
+/// Up to which distance one sees all of the marker of a place. This is `iMapMarkerFullAlphaDistance`, with the same flaw.
+const PLACE_NEAR: f32 = 100.0;
+/// All of something, in percent.
+const ALL: f32 = 100.0;
+
+/// Something in the world that gets a marker.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Target {
+    /// Which one it is.
+    pub reference: ReferenceKey,
+    /// Where it is.
+    pub position: Vec3,
+    /// Where it is shown, which can be the middle or the head of it.
+    pub shown_at: Vec3,
+    /// Whether it is a door that leads to another place.
+    pub is_passage: bool,
+}
+
+/// From where the player looks.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Viewer {
+    /// Where the player is.
+    pub position: Vec3,
+    /// The direction of north in the player's cell, in radians. Only cells inside have another than 0.
+    pub north: f32,
+}
+
+/// Something that the compass shows, or that floats in the world.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Marker {
+    /// What it is for.
+    pub target: ReferenceKey,
+    /// What it shows.
+    pub icon: Icon,
+    /// Where it floats in the world.
+    pub position: Vec3,
+    /// In which direction it is from the player, in radians. 0 is north, and a quarter turn is east.
+    pub heading: f32,
+    /// The square of how far it is from the player. A marker that the player put on the map counts as being as high as
+    /// the player.
+    pub distance_squared: f32,
+    /// How far it is, in the [unit](Settings::unit) of the settings.
+    pub distance: f32,
+    /// Whether it is higher or lower than the player.
+    pub height: Height,
+    /// Whether it also floats in the world.
+    pub floats: bool,
+    /// Whether it is for somebody who is hostile.
+    pub is_hostile: bool,
+}
+
+impl Marker {
+    /// Makes a marker that does not float and is not for an enemy.
+    pub fn new(target: &Target, icon: Icon, viewer: &Viewer, settings: &Settings) -> Self {
+        let lift = if target.is_passage { settings.door_height } else { settings.height };
+        let way = target.position - viewer.position;
+        let level_squared = way.x * way.x + way.y * way.y;
+        // The map does not say how high the place is.
+        let has_no_height = icon == Icon::PlayerSet;
+        let distance_squared = if has_no_height { level_squared } else { level_squared + way.z * way.z };
+        let height = if has_no_height {
+            Height::Level
+        } else if way.z > settings.height_difference {
+            Height::Above
+        } else if way.z < -settings.height_difference {
+            Height::Below
+        } else {
+            Height::Level
+        };
+        Self {
+            target: target.reference,
+            icon,
+            position: target.shown_at + Vec3::Z * lift,
+            heading: raw_heading(way).map_or(0.0, |heading| heading + viewer.north),
+            distance_squared,
+            distance: distance_squared.sqrt() / settings.unit,
+            height,
+            floats: false,
+            is_hostile: false,
+        }
+    }
+
+    /// Whether another marker is for the same thing and shows the same, whatever kind of place it is.
+    pub fn is_like(&self, other: &Self) -> bool {
+        let same_icon = match (self.icon, other.icon) {
+            (Icon::Place(_), Icon::Place(_)) => true,
+            (one, other) => one == other,
+        };
+        self.target == other.target && same_icon
+    }
+
+    /// The frame of the movie for this kind of marker.
+    pub fn frame(&self) -> &'static str {
+        match self.icon {
+            Icon::Quest => "Quest",
+            Icon::QuestDoor => "QuestDoor",
+            Icon::PlayerSet => "PlayerSet",
+            Icon::Enemy => "Enemy",
+            Icon::Place(_) | Icon::PowerArmor | Icon::Dogmeat | Icon::Companion => "Location",
+            Icon::EnemyTargeted => "EnemyTargeted",
+            Icon::Recon => "Recon",
+        }
+    }
+
+    /// The frame inside of that one, which says what the player knows of a place, or how high anything else is. Empty
+    /// for a place of which nothing is known.
+    ///
+    /// The cockpit of power armor does not tell heights.
+    pub fn detail(&self, shows_cockpit: bool) -> &'static str {
+        /// From this distance on, the height of what a quest wants does not matter.
+        const FAR: f32 = 100.0;
+
+        match self.icon {
+            Icon::Place(None) => "",
+            Icon::Place(Some(Place { is_discovered: false, .. })) => "Undiscovered",
+            Icon::Place(Some(Place { is_discovered: true, .. })) => "Discovered",
+            Icon::Quest | Icon::QuestDoor if self.distance >= FAR => "LevelWithPlayer",
+            _ if shows_cockpit => "LevelWithPlayer",
+            _ => match self.height {
+                Height::Below => "BelowPlayer",
+                Height::Level => "LevelWithPlayer",
+                Height::Above => "AbovePlayer",
+            },
+        }
+    }
+
+    /// The symbol of the movie for a place, companions and power armor. Empty for everything else.
+    pub fn symbol(&self) -> &'static str {
+        let kind = match self.icon {
+            Icon::Place(place) => place.and_then(|place| place.kind),
+            Icon::PowerArmor => Some(Kind::PowerArmor),
+            Icon::Dogmeat => Some(Kind::Dogmeat),
+            Icon::Companion => Some(Kind::Companion),
+            Icon::Quest | Icon::QuestDoor | Icon::PlayerSet | Icon::Enemy | Icon::EnemyTargeted | Icon::Recon => None,
+        };
+        kind.map_or("", Kind::text)
+    }
+
+    /// How large a quest's marker is on the compass, in percent.
+    pub fn quest_size(&self, settings: &Settings) -> f32 {
+        let Settings { quest_full_distance: near, quest_small_distance: far, .. } = *settings;
+        let Settings { quest_full_size: full, quest_least_size: least, .. } = *settings;
+        let size = (self.distance - near) / (far - near) * (least - full) + full;
+        if size > full {
+            full
+        } else if size >= least {
+            size
+        } else {
+            least
+        }
+    }
+
+    /// How high the marker of a place is on the compass.
+    pub fn place_size(&self, settings: &Settings) -> f32 {
+        const FAR_SQUARED: f32 = PLACE_FAR * PLACE_FAR;
+        const PERCENT: f32 = 0.01;
+
+        let nearness = (self.distance_squared.min(FAR_SQUARED) - FAR_SQUARED) / (0.0 - FAR_SQUARED);
+        let size = (settings.place_full_size - settings.place_least_size) * nearness + settings.place_least_size;
+        PERCENT * settings.place_height * size
+    }
+
+    /// How much one sees of the marker of a place on the compass, in percent.
+    pub fn place_alpha(&self, settings: &Settings) -> f32 {
+        const FAR_SQUARED: f32 = PLACE_FAR * PLACE_FAR;
+        const NEAR_SQUARED: f32 = PLACE_NEAR * PLACE_NEAR;
+
+        let least = settings.place_least_alpha;
+        let nearness = (self.distance_squared.min(FAR_SQUARED) - FAR_SQUARED) / (NEAR_SQUARED - FAR_SQUARED);
+        percent(nearness * (ALL - least) + least)
+    }
+
+    /// How much one sees of the marker that floats in the world, in percent. Those of quests fade with the distance.
+    pub fn floating_alpha(&self, settings: &Settings) -> f32 {
+        if !self.fades() {
+            return ALL;
+        }
+        let Settings { float_full_distance: near, float_most_distance: far, .. } = *settings;
+        percent((self.distance_squared.sqrt() - far) / (near - far) * ALL)
+    }
+
+    /// Where in the movie the marker floats, if one can see it.
+    ///
+    /// `on_screen` is where the camera sees [`Self::position`]: from 0 at the left to 1 at the right, from 0 at the
+    /// bottom to 1 at the top, and how far it is in front of the camera. `area` is the part of the movie that one sees.
+    pub fn place_in_movie(&self, on_screen: Vec3, area: &Area, settings: &Settings) -> Option<[f32; 2]> {
+        if self.fades() && self.distance_squared.sqrt() > settings.float_most_distance {
+            return None;
+        }
+        let Area { first: [left, top], last: [right, bottom] } = *area;
+        let x = (right - left) * on_screen.x + left;
+        let y = (bottom - top) * (1.0 - on_screen.y) + top;
+        let is_seen = (left..=right).contains(&x) && (top..=bottom).contains(&y) && on_screen.z >= 0.0;
+        is_seen.then_some([x, y])
+    }
+
+    /// Whether the marker in the world is only there from near.
+    fn fades(&self) -> bool {
+        matches!(self.icon, Icon::Quest | Icon::QuestDoor)
+    }
+}
+
+/// Keeps a value between nothing and all. What is no number, as with settings that are all the same, is nothing.
+fn percent(value: f32) -> f32 {
+    if value > ALL {
+        ALL
+    } else if value >= 0.0 {
+        value
+    } else {
+        0.0
+    }
+}
+
+/// A part of a movie, in its own units to the right and down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Area {
+    /// The corner at the top left.
+    pub first: [f32; 2],
+    /// The corner at the bottom right.
+    pub last: [f32; 2],
+}

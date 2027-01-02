@@ -860,6 +860,7 @@ dependencies = [
  "f4-core",
  "f4-platform",
  "f4-world",
+ "glam",
 ]
 
 [[package]]
