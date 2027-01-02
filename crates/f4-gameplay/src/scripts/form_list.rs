@@ -1,0 +1,165 @@
+//! Functions of `FormList`, and what scripts added to lists.
+
+use std::collections::BTreeMap;
+
+use f4_core::name::Name;
+use f4_forms::{FormId, Forms, Link, list};
+use f4_script::{Call, Class, Handle, Natives, Object};
+
+use super::{
+    Basics,
+    classes::{Form, FormList, ObjectReference},
+    complain_about, link, number, object,
+};
+
+/// Lists that scripts changed.
+pub trait ChangingLists: Basics {
+    /// What scripts added.
+    fn added_forms(&self) -> &AddedForms;
+
+    /// The same, to change it.
+    fn added_forms_mut(&mut self) -> &mut AddedForms;
+}
+
+/// The forms that scripts added to lists, which are saved with the game.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AddedForms(BTreeMap<FormId, Added>);
+
+/// What scripts added to one list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Added {
+    /// What is in the world or what the game made. Scripts see them before all others. They can go away.
+    passing: Vec<FormId>,
+    /// Forms of plugins, which are behind those of the record.
+    lasting: Vec<FormId>,
+}
+
+impl AddedForms {
+    /// What is in the world, or what the game made, among what was added to a list.
+    fn passing(&self, list: Link<list::FormList>) -> &[FormId] {
+        self.0.get(&list.id).map_or(&[], |added| &added.passing)
+    }
+
+    /// The forms of plugins that were added to a list.
+    fn lasting(&self, list: Link<list::FormList>) -> &[FormId] {
+        self.0.get(&list.id).map_or(&[], |added| &added.lasting)
+    }
+
+    /// What was added to a list, in the order in which scripts see it. What is gone may still be there.
+    pub fn of(&self, list: Link<list::FormList>) -> impl Iterator<Item = FormId> {
+        self.passing(list).iter().chain(self.lasting(list)).copied()
+    }
+
+    /// Takes everything out of a list that scripts added to it.
+    pub fn clear(&mut self, list: Link<list::FormList>) {
+        self.0.remove(&list.id);
+    }
+
+    /// Takes something out of a list that a script added. As in the original, the last one comes to its place.
+    pub fn remove(&mut self, list: Link<list::FormList>, form: FormId) {
+        let Some(added) = self.0.get_mut(&list.id) else { return };
+        for forms in [&mut added.passing, &mut added.lasting] {
+            if let Some(place) = forms.iter().position(|&other| other == form) {
+                forms.swap_remove(place);
+                break;
+            }
+        }
+        if added.passing.is_empty() && added.lasting.is_empty() {
+            self.0.remove(&list.id);
+        }
+    }
+}
+
+/// Adds the functions of this class.
+pub fn add_to<W: ChangingLists>(natives: &mut Natives<W>) {
+    natives
+        .class::<FormList>()
+        .method("AddForm", add_form)
+        .method("Find", find)
+        .method("GetAt", get_at)
+        .method("GetSize", size)
+        .method("HasForm", has_form)
+        .method("RemoveAddedForm", remove_added_form)
+        .method("Revert", revert);
+}
+
+type List = Object<FormList>;
+
+/// The forms that the record of a list names, without those that do not exist.
+fn recorded(world: &impl Basics, list: Link<list::FormList>) -> impl Iterator<Item = FormId> {
+    let record = world.forms().get(list).map_or(&[][..], |list| &list.data.forms);
+    record.iter().flatten().map(|form| form.id).filter(|&form| exists(world, form))
+}
+
+fn exists(world: &impl Basics, form: FormId) -> bool {
+    Forms::type_of(world.forms(), form).is_some() || world.is_there(Handle::Form(form))
+}
+
+/// All forms of a list in the order in which scripts see them. Those that are gone are among them.
+pub fn forms_in(world: &impl ChangingLists, list: Link<list::FormList>) -> impl Iterator<Item = FormId> {
+    let added = world.added_forms();
+    let lasting = added.lasting(list).iter().copied();
+    added.passing(list).iter().copied().chain(recorded(world, list)).chain(lasting)
+}
+
+/// The place of a form in a list.
+fn place_of(world: &impl ChangingLists, list: Link<list::FormList>, form: FormId) -> Option<usize> {
+    forms_in(world, list).position(|other| other == form)
+}
+
+/// `Function AddForm(Form apForm) native`. What is there already is not added again.
+fn add_form<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List, form: Option<Object<Form>>) {
+    /// Numbers of what the game made begin with this.
+    const MADE: u32 = 0xff;
+
+    let (Some(list), Some(form)) = (link(Some(list)), form.and_then(number)) else { return };
+    let is_reference = || world.is_kind(Handle::Form(form), Name::new(ObjectReference::NAME)) == Some(true);
+    if form.0 >> 24 == MADE || is_reference() {
+        let passing = &mut world.added_forms_mut().0.entry(list.id).or_default().passing;
+        if !passing.contains(&form) {
+            passing.push(form);
+        }
+    } else if !recorded(world, list).any(|other| other == form) && !world.added_forms().lasting(list).contains(&form) {
+        world.added_forms_mut().0.entry(list.id).or_default().lasting.push(form);
+    }
+}
+
+/// `int Function Find(Form apForm) native`, which gives -1 if it is not in there.
+fn find<W: ChangingLists>(call: &mut Call<'_>, world: &mut W, list: List, form: Option<Object<Form>>) -> i32 {
+    let Some(list) = link(Some(list)) else { return -1 };
+    let Some(form) = form.and_then(number) else {
+        complain_about(call, world, list.id, "Cannot find a None form");
+        return -1;
+    };
+    place_of(world, list, form).and_then(|place| i32::try_from(place).ok()).unwrap_or(-1)
+}
+
+/// `Form Function GetAt(int aiIndex) native`
+fn get_at<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List, place: u32) -> Option<Object<Form>> {
+    let form = forms_in(world, link(Some(list))?).nth(place as usize)?;
+    object(exists(world, form).then(|| Link::<list::FormList>::new(form)))
+}
+
+/// `int Function GetSize() native`. What is gone is counted too.
+fn size<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List) -> u32 {
+    link(Some(list)).map_or(0, |list| u32::try_from(forms_in(world, list).count()).unwrap_or(u32::MAX))
+}
+
+/// `bool Function HasForm(Form akForm) native`
+fn has_form<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List, form: Option<Object<Form>>) -> bool {
+    link(Some(list)).zip(form.and_then(number)).is_some_and(|(list, form)| place_of(world, list, form).is_some())
+}
+
+/// `Function RemoveAddedForm(Form apForm) native`. Forms of the record stay.
+fn remove_added_form<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List, form: Option<Object<Form>>) {
+    if let (Some(list), Some(form)) = (link(Some(list)), form.and_then(number)) {
+        world.added_forms_mut().remove(list, form);
+    }
+}
+
+/// `Function Revert() native`: takes out what scripts added.
+fn revert<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List) {
+    if let Some(list) = link(Some(list)) {
+        world.added_forms_mut().clear(list);
+    }
+}
