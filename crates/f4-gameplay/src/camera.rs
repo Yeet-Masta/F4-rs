@@ -375,8 +375,8 @@ struct Moment<'a> {
     level: &'a mut Option<Level>,
     /// How far the body of the one followed is moved out of the way of the third person view.
     body_shift: Vec3,
-    /// Whether the view has to change to the first person.
-    asks_for_first_person: bool,
+    /// Where one looked, to the side and down, if the view has to change to the first person.
+    asks_for_first_person: Option<Vec2>,
 }
 
 /// The game makes the player look straight ahead, slowly.
@@ -611,7 +611,7 @@ impl Camera {
             self.eye = eye;
         }
         match next {
-            Some(Next::FirstPerson) => self.end_zooming_in(around),
+            Some(Next::FirstPerson { looked }) => self.end_zooming_in(around, looked),
             Some(Next::Return) => self.leave_menu(settings, around),
             Some(Next::To(next)) if self.view == view => self.change_to(settings, around, next),
             Some(Next::To(_)) | None => {}
@@ -638,7 +638,7 @@ impl Camera {
             obstruction: &mut self.obstruction,
             level: &mut self.level,
             body_shift: self.views.third_person.body_shift(),
-            asks_for_first_person: false,
+            asks_for_first_person: None,
         };
         (&mut self.views, moment)
     }

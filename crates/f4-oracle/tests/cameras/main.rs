@@ -1213,6 +1213,10 @@ impl<'a> Both<'a> {
             let theirs = stage(|stage| stage.arms_pitch);
             compare("how far the arms turn from the camera", self.ours.first_person().arms_pitch(), theirs, 1e-2);
         }
+        if self.ours.view() == View::Mounted {
+            let [ours, theirs] = [self.ours.mounted().is_at_limit(), self.state(10).get(0x140)].map(f32::from);
+            compare("whether the rider looks as far aside as they can", ours, theirs, 0.0);
+        }
         if self.ours.view() == View::ThirdPerson {
             for (is_beside, ours) in [(false, third_person.shoulder()), (true, third_person.shoulder_beside())] {
                 let mut theirs = Vec3::ZERO;
@@ -1489,7 +1493,7 @@ impl Walk {
         let before = now.arms;
         let sights = if self.chance(3) {
             self.chance(70).then(|| Sights {
-                zoom: self.chance(60).then(|| self.random.between(1.1, 4.0)),
+                zoom: self.chance(60).then(|| if self.chance(10) { 0.0 } else { self.random.between(1.1, 4.0) }),
                 seconds: if self.chance(20) { 0.0 } else { self.random.between(0.1, 0.5) },
             })
         } else {

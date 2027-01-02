@@ -600,8 +600,7 @@ impl Director {
         if speaker == player {
             self.next_action = SPEAKER;
         } else if !self.plays_opening {
-            let is_first = are_others && self.cast.attacker == Some(speaker);
-            self.next_action = if is_first { SPEAKER } else { LISTENER };
+            self.next_action = if self.cast.attacker == Some(speaker) { SPEAKER } else { LISTENER };
         }
     }
 

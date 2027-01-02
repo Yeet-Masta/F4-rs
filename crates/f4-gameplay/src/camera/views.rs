@@ -1,7 +1,7 @@
 //! All views, and which of them does the work in a frame.
 
 use f4_core::maths::{direction, rotation};
-use glam::{Quat, Vec3};
+use glam::{Quat, Vec2, Vec3};
 
 use super::{
     CameraSettings, Eye, Moment, View,
@@ -44,10 +44,13 @@ impl Transition {
 }
 
 /// What has to happen after a frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Next {
     /// The view from behind has come so close that it becomes the first person.
-    FirstPerson,
+    FirstPerson {
+        /// Where one looked, to the side and down.
+        looked: Vec2,
+    },
     /// The menu has closed.
     Return,
     /// A transition is over.
@@ -163,7 +166,7 @@ impl Views {
             View::Mounted => self.mounted.update(moment, &frame.bones),
             View::Seated => self.seated.update(moment, &frame.bones),
         };
-        (Some(eye), moment.asks_for_first_person.then_some(Next::FirstPerson))
+        (Some(eye), moment.asks_for_first_person.map(|looked| Next::FirstPerson { looked }))
     }
 
     fn update_transition(&mut self, moment: &mut Moment<'_>) -> (Option<Eye>, Option<Next>) {

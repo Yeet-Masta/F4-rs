@@ -159,12 +159,12 @@ impl Camera {
     }
 
     /// The view from behind has come as close as it can while it was updated, and has already told everybody else.
-    pub(super) fn end_zooming_in(&mut self, around: &mut Surroundings<'_>) {
-        let side = self.views.body(self.view).map_or(0.0, |body| body.free.x);
+    /// `looked` is where one looked then, to the side and down.
+    pub(super) fn end_zooming_in(&mut self, around: &mut Surroundings<'_>, looked: Vec2) {
         self.follows_mount = false;
         self.view = View::FirstPerson;
         self.views.first_person.begin(around.frame.player_position);
-        self.sit_in_first_person(around, side);
+        self.sit_in_first_person(around, looked);
     }
 
     /// The player turns the wheel so that the view from behind comes as close as it can.
@@ -173,15 +173,16 @@ impl Camera {
         self.show_first_person(settings, around);
         // The view from behind has just forgotten where one looked, except for some ways to move.
         let side = self.views.body(view).map_or(0.0, |body| body.free.x);
-        self.sit_in_first_person(around, side);
+        let down = around.followed.looking();
+        self.sit_in_first_person(around, Vec2::new(side, down));
     }
 
     /// Takes over where one looked while sitting, after the view changed to the first person.
-    fn sit_in_first_person(&mut self, around: &mut Surroundings<'_>, side: f32) {
+    fn sit_in_first_person(&mut self, around: &mut Surroundings<'_>, looked: Vec2) {
         if !around.frame.doing.is_seated || self.view != View::FirstPerson {
             return;
         }
-        let side = side - around.followed.heading;
+        let side = looked.x - around.followed.heading;
         self.views.first_person.seated_yaw = if side > std::f32::consts::PI {
             side - std::f32::consts::TAU
         } else if side < -std::f32::consts::PI {
@@ -189,7 +190,7 @@ impl Camera {
         } else {
             side
         };
-        self.views.first_person.seated_pitch = around.followed.looking();
+        self.views.first_person.seated_pitch = looked.y;
         around.followed.look_to(0.0);
     }
 

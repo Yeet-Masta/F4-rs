@@ -571,8 +571,12 @@ impl ThirdPerson {
                 moment.obstruction.show_again(moment.effects);
                 moment.effects.push(Effect::ShowArms(true));
                 moment.view = View::FirstPerson;
-                moment.asks_for_first_person = true;
                 self.end(moment.followed.is_screen_space);
+                let looked = Vec2::new(self.free.x, moment.followed.looking());
+                moment.asks_for_first_person = Some(looked);
+                if moment.frame.doing.is_seated {
+                    moment.followed.look_to(0.0);
+                }
             } else {
                 self.is_zooming_in = false;
             }

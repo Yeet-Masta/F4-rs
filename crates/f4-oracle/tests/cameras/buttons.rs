@@ -79,6 +79,13 @@ fn buttons_change_the_view() {
             if walk.chance(1) {
                 both.now.is_knocked_down = !both.now.is_knocked_down;
             }
+            if walk.chance(1) {
+                let sits = !both.now.doing.is_seated;
+                (both.now.doing.is_seated, both.now.sit_state) = (sits, if sits { 3 } else { 0 });
+            }
+            if walk.chance(5) {
+                both.now.look = walk.vector(1.0).truncate();
+            }
             match &mut held {
                 Some(time) => {
                     *time += both.now.seconds;
