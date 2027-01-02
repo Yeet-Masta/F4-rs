@@ -8,33 +8,32 @@ mod material;
 mod tests;
 
 use std::{
-    collections::{BTreeMap, HashMap},
     fs, io,
     path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver, TryRecvError},
+    sync::{
+        Arc,
+        mpsc::{self, Receiver, TryRecvError},
+    },
     thread,
     time::Instant,
 };
 
-use f4_core::{maths::Transform, random::Random};
+use f4_core::random::Random;
 use f4_formats::nif::Nif;
 use f4_forms::{Forms, Link, impact::ImpactSet, physics::MaterialType};
 use f4_gameplay::{
-    debris::{self, Explosion, Hit, List, Model, Near, Obstruction, Preferences, Shot, Surroundings, ray},
+    debris::{self, Explosion, Hit, Instances, List, Model, Near, Obstruction, Preferences, Shot, Surroundings, ray},
     impact::{Contact, impact_on},
 };
-use f4_physics::{Bounds, Sought, World, debris::PieceKey};
+use f4_physics::{Bounds, Sought, World};
 use f4_platform::files::{Files, in_folder};
 use glam::Vec3;
 
 pub use self::material::Materials;
-use crate::game::Sources;
 
 /// All debris around the player. The usual one is off, and then nothing here does anything.
 pub struct Debris {
     state: State,
-    /// Where each piece was in the last picture.
-    last: HashMap<PieceKey, Transform>,
     dice: Random,
     /// What could not be read.
     pub problems: Vec<String>,
@@ -82,19 +81,10 @@ pub struct Bullet<'a> {
     pub material: Option<Link<MaterialType>>,
 }
 
-/// All pieces of a model that one can see.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Pieces<'a> {
-    /// The path of the model.
-    pub model: &'a str,
-    /// Where each piece is, and where it was in the last picture. What is new was there already.
-    pub places: Vec<[Transform; 2]>,
-}
-
 impl Default for Debris {
     fn default() -> Self {
         const SEED: u32 = 1;
-        Self { state: State::Off, last: HashMap::new(), dice: Random::new(SEED), problems: Vec::new() }
+        Self { state: State::Off, dice: Random::new(SEED), problems: Vec::new() }
     }
 }
 
@@ -102,13 +92,13 @@ impl Debris {
     /// Debris by the list in a file, which is `nvdebris.txt` in the folder of the game.
     ///
     /// Another thread reads that and the models, unless the preferences have debris off. Until it is done, there is none.
-    pub fn new(preferences: Preferences, list: PathBuf, sources: Sources) -> Self {
+    pub fn new(preferences: Preferences, list: PathBuf, files: Arc<Files>, materials: Materials) -> Self {
         if !preferences.is_on {
             return Self::default();
         }
         let (result, loading) = mpsc::channel();
         // If nobody wants it any more when it is done, it is dropped there.
-        thread::spawn(move || _ = result.send(Loaded::read(preferences, &list, &sources)));
+        thread::spawn(move || _ = result.send(Loaded::read(preferences, &list, &files, materials)));
         Self { state: State::Loading(loading), ..Self::default() }
     }
 
@@ -117,6 +107,14 @@ impl Debris {
         if let State::Loading(loading) = &self.state {
             let loaded = loading.recv().ok();
             self.take(loaded);
+        }
+    }
+
+    /// Says how many seconds of a frame can be spent on debris, instead of 2 milliseconds. On slow computers, fewer pieces
+    /// move at once then. It counts for what is read already.
+    pub fn limit_time(&mut self, seconds: f32) {
+        if let State::On(loaded) = &mut self.state {
+            loaded.debris.limit_time(seconds);
         }
     }
 
@@ -154,7 +152,6 @@ impl Debris {
 
     /// Takes all debris away, as when the player comes into another world.
     pub fn clear(&mut self) {
-        self.last.clear();
         if let State::On(loaded) = &mut self.state {
             loaded.debris.clear();
         }
@@ -182,26 +179,12 @@ impl Debris {
         loaded.debris.took(begin.elapsed().as_secs_f32());
     }
 
-    /// Everything that is to be seen in a picture, in the order of the list. This is to be asked once for each picture, as
-    /// it remembers where pieces are for the next one.
-    pub fn pieces(&mut self) -> Vec<Pieces<'_>> {
-        let State::On(loaded) = &self.state else { return Vec::new() };
-        // Both lists have the oldest piece of each model first.
-        let mut keys = BTreeMap::<usize, Vec<PieceKey>>::new();
-        for (key, design, _) in loaded.debris.states() {
-            keys.entry(design).or_default().push(key);
+    /// Everything that is to be seen now, in the order of the list.
+    pub fn instances(&self) -> Vec<Instances<'_>> {
+        match &self.state {
+            State::On(loaded) => loaded.debris.instances(),
+            State::Off | State::Loading(_) => Vec::new(),
         }
-        let mut now = HashMap::new();
-        let all = loaded.debris.instances().into_iter().zip(keys.into_values()).map(|(instances, keys)| {
-            let places = keys.into_iter().zip(instances.places).map(|(key, place)| {
-                now.insert(key, place);
-                [place, self.last.get(&key).copied().unwrap_or(place)]
-            });
-            Pieces { model: instances.model, places: places.collect() }
-        });
-        let all = all.collect();
-        self.last = now;
-        all
     }
 
     fn take(&mut self, loaded: Option<Loaded>) {
@@ -217,7 +200,7 @@ impl Debris {
 }
 
 impl Loaded {
-    fn read(preferences: Preferences, list: &Path, Sources { forms, files, .. }: &Sources) -> Self {
+    fn read(preferences: Preferences, list: &Path, files: &Files, materials: Materials) -> Self {
         let mut problems = Vec::new();
         let text = fs::read(list).unwrap_or_else(|error| {
             problems.push(format!("{}: {error}", list.display()));
@@ -226,7 +209,7 @@ impl Loaded {
         let list = List::read(&String::from_utf8_lossy(&text));
         let load = |path: &str| model(path, files).map_err(|error| problems.push(format!("{path}: {error}"))).ok();
         let debris = debris::Debris::new(preferences, list, load);
-        Self { debris, materials: Materials::new(forms), problems }
+        Self { debris, materials, problems }
     }
 }
 

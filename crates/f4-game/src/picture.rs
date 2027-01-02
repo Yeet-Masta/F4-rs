@@ -1,10 +1,10 @@
 //! What a frame gives to those who show it.
 
-use f4_gameplay::Engine;
+use f4_gameplay::{Engine, debris::Instances};
 use f4_scene::decals::marks::Marks;
 use f4_world::{ReferenceKey, cells::Change};
 
-use crate::{day::Day, debris::Pieces, viewpoint::Viewpoint};
+use crate::{day::Day, viewpoint::Viewpoint};
 
 /// What there is to see at the end of a frame.
 #[derive(Clone, Copy)]
@@ -16,7 +16,7 @@ pub struct Picture<'a> {
     /// The marks of hits.
     pub marks: &'a Marks<ReferenceKey>,
     /// The debris that is there.
-    pub debris: &'a [Pieces<'a>],
+    pub debris: &'a [Instances<'a>],
     /// Whether the player came to another place, such as through a door. Then all of it has to be there at once, while
     /// what one walks towards may come a little later.
     pub has_arrived: bool,

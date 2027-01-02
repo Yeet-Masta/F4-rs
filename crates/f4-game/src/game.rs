@@ -330,7 +330,7 @@ impl Game {
     /// Shows what everything is now.
     fn show<S: Screen>(&mut self, seconds: f32, screen: &mut S) -> Result<(), S::Error> {
         let changes = mem::take(&mut self.changes);
-        let debris = self.debris.pieces();
+        let debris = self.debris.instances();
         screen.show(&Picture {
             engine: &self.engine,
             changes: &changes,
