@@ -379,7 +379,7 @@ impl SavedEffect {
 
 /// An error about the contents, which are not what the game writes.
 fn invalid(reader: &Reader<'_>, problem: String) -> Error {
-    // A part is read from its end as well as from its start, and a reader knows only how much is left.
+    // A reader says how much is left, but not where it is.
     Error::Invalid { position: reader.left(), problem: format!("{problem}, counted from the end") }
 }
 

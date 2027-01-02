@@ -160,11 +160,12 @@ The C++ says that an effect which faces a thing looks at the place of its model.
 
 ## Checked against the skill rust-port
 
-Categories: `own-`, `err-`, `num-`, `type-`, `trait-`, `api-`, `pat-`, `name-`, `doc-`, `coll-`, `mem-`, `closure-`, `test-`, `unsafe-`, `lint-`, `proj-`, `anti-`, and the house style.
+The lines of these categories in `rule-index.md` were read against the diff, and only a few rules were opened: `own-`, `err-`, `num-`, `type-`, `trait-`, `api-`, `pat-`, `name-`, `doc-`, `coll-`, `mem-`, `closure-`, `test-`, `unsafe-`, `lint-`, `proj-`, `anti-`, and the house style.
 
 - Repaired, `test-no-tautological`: what is saved had only a test that reads its own bytes for three fields. It has expected values now.
 - Repaired, `api-parse-dont-validate`: which part of a piece falls took a mesh and guessed whether its root only fades. It takes what it has to know.
-- Repaired, `mem-with-capacity`: lists of a save reserve nothing for a length that the file gives.
+- Repaired, `err-result-over-panic`: the comment at the error for unknown kinds gave a wrong reason for its position, which is counted from the end, as `f4_save::Reader` only says how much is left.
+- Left aside, `type-enum-states`: `Lead::own` takes a `bool` for whether a part was chosen, as the other ways to hang have makers of their own.
 - Left aside, `coll-set-membership`: `gravities` looks through a `Vec`, as a mesh has a few such nodes and their order stays that of the file.
 - Left aside, `anti-over-abstraction`: `Stored` is a copy of the private trait `Field` in `f4-save`, whose files belong to others. See the last slice above.
 - Left aside, `err-no-unwrap-prod` does not apply: there is none outside of tests.
