@@ -7,7 +7,10 @@ use f4_core::{
     random::Random,
 };
 use f4_forms::{FormId, FormType, Link, image::ImageModifier};
-use f4_oracle::{game::game, shading::Memory};
+use f4_oracle::{
+    game::{Game, game},
+    shading::Memory,
+};
 use f4_render::{
     View,
     finish_pass::{
@@ -181,31 +184,147 @@ fn changes_do_the_same_at_every_moment() {
     assert!(with_target > 100);
 }
 
+/// Changes that the game and we have: the address and the record of each.
+type Known = [(usize, ImageModifier); 4];
+
+/// Three changes that end, and one that does not.
+fn made_up(game: &Game) -> Known {
+    [Some(0.5), Some(1.0), Some(3.0), None].map(|duration: Option<f32>| {
+        let form = game.create_form(ImageModifier::TAG).unwrap();
+        let (is_animated, duration) = (duration.is_some(), duration.unwrap_or(1.0));
+        // SAFETY: the form has a `bool` and a number there.
+        unsafe {
+            ((form.address + 0x20) as *mut u8).write(is_animated.into());
+            ((form.address + 0x24) as *mut f32).write(duration);
+        }
+        (form.address, ImageModifier { is_animated, duration, ..ImageModifier::default() })
+    })
+}
+
+fn link(place: usize) -> Link<ImageModifier> {
+    Link::new(FormId(place as u32 + 1))
+}
+
+/// Both lists of what goes on. The world of the game has nothing but that.
+struct Both<'a> {
+    game: &'a Game,
+    modifiers: &'a Known,
+    world: Box<Memory>,
+    ours: Pictures<()>,
+    /// The changes of the game, with ours.
+    pairs: Vec<(usize, PictureId)>,
+}
+
+impl Both<'_> {
+    /// Something happens to one of the changes, in both lists.
+    fn act(&mut self, random: &mut Random) {
+        const BEGIN: usize = 0x1_4039_6840;
+        const BEGIN_ONCE: usize = 0x1_4039_6a70;
+        const END: usize = 0x1_4039_6c50;
+        const REMOVE: usize = 0x1_4039_6340;
+        const CROSS_TO: usize = 0x1_4039_6f60;
+        const LET_GO: usize = 0x1_4039_71f0;
+        const IN_MENU: u32 = 8;
+        type Begin = unsafe extern "win64" fn(usize, f32, usize) -> usize;
+        let Self { game, modifiers, ours, pairs, .. } = self;
+        let place = random.below(4) as usize;
+        let (form, strength, seconds) = (modifiers[place].0, random.unit(), random.between(0.0, 2.0));
+        let first = pairs.iter().copied().find(|(_, id)| ours.iter().any(|shown| shown.id == *id));
+        // SAFETY: the signatures of the functions, with forms and changes of the game.
+        unsafe {
+            match random.below(9) {
+                0 | 1 => {
+                    let theirs = game.function::<Begin>(BEGIN)(form, strength, 0);
+                    pairs.push((theirs, ours.begin(link(place), strength, None)));
+                }
+                2 => {
+                    let theirs = game.function::<Begin>(BEGIN_ONCE)(form, strength, 0);
+                    let new = ours.begin_once(link(place), strength, None);
+                    assert_eq!(new.is_some(), theirs != 0);
+                    pairs.extend(new.map(|new| (theirs, new)));
+                }
+                3 => {
+                    game.function::<unsafe extern "win64" fn(usize)>(END)(form);
+                    ours.end(link(place));
+                }
+                4 => {
+                    game.function::<Begin>(CROSS_TO)(form, seconds, 0);
+                    ours.cross_to(link(place), seconds);
+                }
+                5 => {
+                    game.function::<unsafe extern "win64" fn(f32)>(LET_GO)(seconds);
+                    ours.let_go(seconds);
+                }
+                6 => {
+                    if let Some((theirs, id)) = first {
+                        game.function::<unsafe extern "win64" fn(usize)>(REMOVE)(theirs);
+                        ours.remove(id);
+                    }
+                }
+                7 => {
+                    if let Some((theirs, id)) = first {
+                        *((theirs + 0x24) as *mut u32) |= IN_MENU;
+                        ours.get_mut(id).unwrap().in_menu = true;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn go_on(&mut self, elapsed: Elapsed) {
+        /// `Main::OnIdle_UpdateImageSpace`
+        const UPDATE: usize = 0x1_40d3_a330;
+        /// How long the last picture took for the game, in truth, and for the game as shaders know it.
+        const ELAPSED: [usize; 3] = [0x1_45b5_b6d0, 0x1_45b5_b6d4, 0x1_4672_1b9c];
+        // SAFETY: the globals are numbers, and the signature is that of the function.
+        unsafe {
+            for (address, value) in ELAPSED.into_iter().zip([elapsed.game, elapsed.real, elapsed.game]) {
+                self.game.global::<f32>(address).write(value);
+            }
+            self.game.function::<unsafe extern "win64" fn(usize, bool)>(UPDATE)(0, true);
+        }
+        let record =
+            |link: Link<ImageModifier>| self.modifiers.get(link.id.0 as usize - 1).map(|(_, modifier)| modifier);
+        self.ours.update(elapsed, record);
+    }
+
+    /// What the game has in its list: the record, strength and age of each.
+    fn theirs(&self) -> Vec<(Link<ImageModifier>, f32, f32)> {
+        let mut theirs = Vec::new();
+        let mut node = self.world.address() + CHANGES;
+        while node != 0 {
+            // SAFETY: the list has a change and then the next node. A change has its record, strength and age.
+            unsafe {
+                let [change, next]: [usize; 2] = (node as *const [usize; 2]).read();
+                if change != 0 {
+                    let at = |offset: usize| change + offset;
+                    let form = *(at(0x28) as *const usize);
+                    let place = self.modifiers.iter().position(|(address, _)| *address == form).unwrap();
+                    theirs.push((link(place), *(at(0x10) as *const f32), *(at(0x20) as *const f32)));
+                }
+                node = next;
+            }
+        }
+        theirs
+    }
+}
+
+/// Where `TES` has the list of all changes.
+const CHANGES: usize = 0xa0;
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn changes_come_and_go_as_in_the_game() {
-    /// `Main::OnIdle_UpdateImageSpace`
-    const UPDATE: usize = 0x1_40d3_a330;
-    const BEGIN: usize = 0x1_4039_6840;
-    const BEGIN_ONCE: usize = 0x1_4039_6a70;
-    const END: usize = 0x1_4039_6c50;
-    const REMOVE: usize = 0x1_4039_6340;
-    const CROSS_TO: usize = 0x1_4039_6f60;
-    const LET_GO: usize = 0x1_4039_71f0;
     /// `ResetToBaseData` and `FinishApplyModifiers`
     const BEFORE_AND_AFTER: [usize; 2] = [0x1_427d_abe0, 0x1_427d_ad60];
     const WORLD: usize = 0x1_45aa_4288;
     const WORLD_ROOT: usize = 0x1_45aa_4358;
-    /// How long the last picture took for the game, and then in truth.
-    const ELAPSED: [usize; 2] = [0x1_45b5_b6d0, 0x1_45b5_b6d4];
-    /// The first of these again, as shaders know it.
-    const ELAPSED_FOR_SHADERS: usize = 0x1_4672_1b9c;
-    const IN_MENU: u32 = 8;
-
+    /// The two that give way to each other.
+    const FADES: usize = 0x1_459d_66c0;
     let mut random = Random::new(23);
     let mut game = game();
-    let manager = Memory::new();
-    let root = Memory::new();
+    let [manager, root] = [(); 2].map(|()| Memory::new());
     // SAFETY: the signatures are the same as far as they are used, and the globals are pointers.
     unsafe {
         game.replace(MIX, mix as *const c_void);
@@ -215,114 +334,25 @@ fn changes_come_and_go_as_in_the_game() {
         game.global::<usize>(MANAGER).write(manager.address());
         game.global::<usize>(WORLD_ROOT).write(root.address());
     }
-    // Three changes that end, and one that does not.
-    let modifiers: Vec<_> = [Some(0.5), Some(1.0), Some(3.0), None]
-        .map(|duration: Option<f32>| {
-            let form = game.create_form(ImageModifier::TAG).unwrap();
-            // SAFETY: the form has a `bool` and a number there.
-            unsafe {
-                ((form.address + 0x20) as *mut u8).write(duration.is_some().into());
-                ((form.address + 0x24) as *mut f32).write(duration.unwrap_or(1.0));
-            }
-            let duration_or_one = duration.unwrap_or(1.0);
-            (
-                form.address,
-                ImageModifier {
-                    is_animated: duration.is_some(),
-                    duration: duration_or_one,
-                    ..ImageModifier::default()
-                },
-            )
-        })
-        .into_iter()
-        .collect();
-    let link = |place: usize| Link::<ImageModifier>::new(FormId(place as u32 + 1));
-    let record = |link: Link<ImageModifier>| modifiers.get(link.id.0 as usize - 1).map(|(_, modifier)| modifier);
+    let modifiers = made_up(&game);
     let (mut most, mut steps) = (0, 0);
     for round in 0..150 {
         let world = Memory::new();
-        // SAFETY: the global is a pointer, and the list of the changes in the world is empty.
-        unsafe { game.global::<usize>(WORLD).write(world.address()) };
-        let mut ours = Pictures::<()>::default();
-        let mut known: Vec<(usize, PictureId)> = Vec::new();
+        // SAFETY: the globals are pointers. Nothing goes on at first.
+        unsafe {
+            game.global::<usize>(WORLD).write(world.address());
+            game.global::<[usize; 2]>(FADES).write([0; 2]);
+        }
+        let mut both = Both { game: &game, modifiers: &modifiers, world, ours: Pictures::default(), pairs: Vec::new() };
         for step in 0..40 {
-            let place = random.below(4) as usize;
-            let (form, strength, seconds) = (modifiers[place].0, random.unit(), random.between(0.0, 2.0));
-            // SAFETY: the signatures of the functions, with forms and changes of the game.
-            unsafe {
-                type Begin = unsafe extern "win64" fn(usize, f32, usize) -> usize;
-                match random.below(9) {
-                    0 | 1 => {
-                        let theirs = game.function::<Begin>(BEGIN)(form, strength, 0);
-                        known.push((theirs, ours.begin(link(place), strength, None)));
-                    }
-                    2 => {
-                        let theirs = game.function::<Begin>(BEGIN_ONCE)(form, strength, 0);
-                        let new = ours.begin_once(link(place), strength, None);
-                        assert_eq!(new.is_some(), theirs != 0);
-                        known.extend(new.map(|new| (theirs, new)));
-                    }
-                    3 => {
-                        game.function::<unsafe extern "win64" fn(usize)>(END)(form);
-                        ours.end(link(place));
-                    }
-                    4 => {
-                        game.function::<Begin>(CROSS_TO)(form, seconds, 0);
-                        ours.cross_to(link(place), seconds);
-                    }
-                    5 => {
-                        game.function::<unsafe extern "win64" fn(f32)>(LET_GO)(seconds);
-                        ours.let_go(seconds);
-                    }
-                    6 => {
-                        // Not one of two that give way to each other, as their strength is that of the other then.
-                        let there = known.iter().find(|(_, id)| ours.iter().any(|shown| shown.id == *id));
-                        if let Some(&(theirs, id)) = there {
-                            game.function::<unsafe extern "win64" fn(usize)>(REMOVE)(theirs);
-                            ours.remove(id);
-                        }
-                    }
-                    7 => {
-                        let there = known.iter().find(|(_, id)| ours.iter().any(|shown| shown.id == *id));
-                        if let Some(&(theirs, id)) = there {
-                            *((theirs + 0x24) as *mut u32) |= IN_MENU;
-                            ours.get_mut(id).unwrap().in_menu = true;
-                        }
-                    }
-                    _ => {}
-                }
-                let elapsed = Elapsed { game: random.between(0.0, 0.4), real: random.between(0.0, 0.4) };
-                for (address, value) in ELAPSED.into_iter().zip([elapsed.game, elapsed.real]) {
-                    game.global::<f32>(address).write(value);
-                }
-                game.global::<f32>(ELAPSED_FOR_SHADERS).write(elapsed.game);
-                game.function::<unsafe extern "win64" fn(usize, bool)>(UPDATE)(0, true);
-                ours.update(elapsed, record);
-            }
+            both.act(&mut random);
+            both.go_on(Elapsed { game: random.between(0.0, 0.4), real: random.between(0.0, 0.4) });
             MIXED.lock().unwrap().clear();
-            let mut theirs = Vec::new();
-            let mut node = world.address() + 0xa0;
-            while node != 0 {
-                // SAFETY: the list has a change and then the next node. A change has its record, strength and age.
-                unsafe {
-                    let [change, next]: [usize; 2] = (node as *const [usize; 2]).read();
-                    if change != 0 {
-                        let at = |offset: usize| change + offset;
-                        let form = *(at(0x28) as *const usize);
-                        let place = modifiers.iter().position(|(address, _)| *address == form).unwrap();
-                        theirs.push((link(place), *(at(0x10) as *const f32), *(at(0x20) as *const f32)));
-                    }
-                    node = next;
-                }
-            }
-            let ours: Vec<_> = ours.iter().map(|shown| (shown.modifier, shown.strength, shown.age)).collect();
-            assert_eq!(ours, theirs, "round {round}, step {step}");
+            let ours: Vec<_> = both.ours.iter().map(|shown| (shown.modifier, shown.strength, shown.age)).collect();
+            assert_eq!(ours, both.theirs(), "round {round}, step {step}");
             most = most.max(ours.len());
             steps += 1;
         }
-        // Lets both changes of a fade go before the next round.
-        // SAFETY: as above.
-        unsafe { (0..2).for_each(|_| game.function::<unsafe extern "win64" fn(f32)>(LET_GO)(0.0)) };
     }
     // SAFETY: as above.
     unsafe {

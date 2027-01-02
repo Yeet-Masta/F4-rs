@@ -4,6 +4,8 @@
 
 mod falling;
 mod glows;
+mod lights;
+mod models;
 mod pictures;
 
 use std::fs;
