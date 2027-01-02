@@ -8,7 +8,10 @@ use f4_gameplay::impact::{
     blow::{Arms, Attack, Attacker, Block, Blow, Defender},
     impact_on, sound_of,
 };
-use f4_oracle::{game::game, shading::Memory};
+use f4_oracle::{
+    game::{Game, game},
+    shading::Memory,
+};
 
 use crate::{
     forms::Both,
@@ -105,17 +108,9 @@ fn thing(arms: &Arms, both: &Both, kind: u8) -> Box<Memory> {
     thing
 }
 
-#[test]
-#[ignore = "needs the game's executable and plugins"]
-fn blows_match() {
-    const PLAYER: usize = 0x1_459d_6fd0;
-    const BOW: u8 = 7;
-    const GUN: u8 = 9;
-    static HEARD: Mutex<Option<(usize, [bool; 2])>> = Mutex::new(None);
-
-    let mut game = game();
-    let both = Both::get(&mut game);
-    let functions: [(usize, *const c_void); 11] = [
+/// Puts the functions above in the places of those of the game.
+fn stand_in(game: &mut Game) {
+    let functions: [(usize, *const c_void); 10] = [
         (0x1_4002_3870, person as _),
         (0x1_40df_fdd0, hand as _),
         (0x1_40df_fd00, held as _),
@@ -126,10 +121,42 @@ fn blows_match() {
         (0x1_4060_39a0, limb_of_race as _),
         (0x1_4013_8f60, block_data as _),
         (PLAY_SOUNDS, play_sounds as _),
-        (PLAY_SOUNDS, play_sounds as _),
     ];
     // SAFETY: the signatures are the same.
-    unsafe { replace_all(&mut game, &functions) };
+    unsafe { replace_all(game, &functions) };
+}
+
+/// What the game gets for a blow, which the first person gives the second.
+fn hit_data(attack: Attack, block: Option<Block>, weapon: usize, has_ammo: bool) -> Box<Memory> {
+    let blocked = match block {
+        None => 0,
+        Some(Block::Weapon) => 0b11,
+        Some(Block::Shield) => 0b01,
+    };
+    let bashed = match attack {
+        Attack::Ordinary => 0,
+        Attack::Bash => 1 << 15,
+        Attack::TimedBash => 1 << 15 | 1 << 16,
+    };
+    let mut hit = Memory::new();
+    hit.set(0x40, [0u32, 1]);
+    hit.set(0x58, weapon);
+    hit.set(0x80, usize::from(has_ammo));
+    hit.set(0xc4, blocked | bashed);
+    hit
+}
+
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn blows_match() {
+    const PLAYER: usize = 0x1_459d_6fd0;
+    const BOW: u8 = 7;
+    const GUN: u8 = 9;
+    static HEARD: Mutex<Option<(usize, [bool; 2])>> = Mutex::new(None);
+
+    let mut game = game();
+    let both = Both::get(&mut game);
+    stand_in(&mut game);
     listen_to(|impact, played, _| *HEARD.lock().unwrap() = Some((impact, played)));
 
     let mut random = Random::new(11);
@@ -181,21 +208,7 @@ fn blows_match() {
             limb: both.their(limb),
             limb_of_race: both.their(limb_of_race),
         });
-        let mut hit = Memory::new();
-        hit.set(0x40, [0u32, 1]);
-        hit.set(0x58, address(&weapon));
-        hit.set(0x80, usize::from(has_ammo));
-        let blocked = match block {
-            None => 0,
-            Some(Block::Weapon) => 0b11,
-            Some(Block::Shield) => 0b01,
-        };
-        let bashed = match attack {
-            Attack::Ordinary => 0,
-            Attack::Bash => 1 << 15,
-            Attack::TimedBash => 1 << 15 | 1 << 16,
-        };
-        hit.set(0xc4, blocked | bashed);
+        let hit = hit_data(attack, block, address(&weapon), has_ammo);
         *HEARD.lock().unwrap() = None;
         let event = hit.address();
         let manager = [0usize; 8];

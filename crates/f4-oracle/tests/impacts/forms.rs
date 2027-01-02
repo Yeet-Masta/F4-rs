@@ -17,7 +17,8 @@ use f4_oracle::{data, game::Game, records::GameForm};
 use crate::replace_all;
 
 /// The types that are loaded, in an order in which links go to earlier ones.
-const TYPES: [Tag; 6] = [Tag(*b"TXST"), Tag(*b"MATT"), Tag(*b"IPCT"), Tag(*b"IPDS"), Tag(*b"FSTP"), Tag(*b"FSTS")];
+const TYPES: [Tag; 7] =
+    [Tag(*b"EFSH"), Tag(*b"TXST"), Tag(*b"MATT"), Tag(*b"IPCT"), Tag(*b"IPDS"), Tag(*b"FSTP"), Tag(*b"FSTS")];
 
 /// Forms of the owner, twice.
 pub struct Both {

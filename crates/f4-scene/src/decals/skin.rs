@@ -238,6 +238,9 @@ mod tests {
     const CORNERS: [Vec3; 4] =
         [Vec3::new(5.0, 0.0, 0.0), Vec3::new(5.0, 8.0, 0.0), Vec3::new(5.0, 8.0, 8.0), Vec3::new(5.0, 0.0, 8.0)];
     const TRIANGLES: [[u16; 3]; 3] = [[0, 2, 1], [0, 3, 2], [0, 1, 2]];
+    /// All triangles, and only the back with some that there are not.
+    const ALL: Range<u32> = 0..3;
+    const BACK: Range<u32> = 2..9;
     const WALL: Pose<'_> = Pose { corners: &CORNERS, normals: &[], triangles: &TRIANGLES };
 
     fn decal(size: f32) -> Decal {
@@ -248,23 +251,23 @@ mod tests {
     fn pictures_are_not_skewed() {
         // Half of 16 is as wide as the wall, so each corner of the wall is a corner of the picture. The original turns
         // the decal the wrong way around, which is a skewed picture unless it lies flat.
-        let cut = Cut::new(&decal(16.0), WALL, &[0..3]).unwrap();
+        let cut = Cut::new(&decal(16.0), WALL, &[ALL]).unwrap();
         assert_eq!(cut.sources, [0, 1]);
         let mut places: Vec<_> = cut.corners.iter().map(|(_, place)| place.to_array()).collect();
         places.sort_by(|a, b| a.partial_cmp(b).unwrap());
         assert_eq!(places, [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]);
 
         let quarter = Decal { quarter: Some(Quarter::BottomRight), ..decal(16.0) };
-        let cut = Cut::new(&quarter, WALL, &[0..3]).unwrap();
+        let cut = Cut::new(&quarter, WALL, &[ALL]).unwrap();
         assert!(cut.corners.iter().all(|(_, place)| place.cmpge(Vec2::splat(0.5)).all()));
     }
 
     #[test]
     fn decals_beside_a_mesh_are_not_there() {
         let beside = Decal { place: Vec3::new(5.0, 40.0, 4.0), ..decal(16.0) };
-        assert_eq!(Cut::new(&beside, WALL, &[0..3]), None);
+        assert_eq!(Cut::new(&beside, WALL, &[ALL]), None);
         // Hidden triangles, and some that there are not.
-        assert_eq!(Cut::new(&decal(16.0), WALL, &[2..9]), None);
+        assert_eq!(Cut::new(&decal(16.0), WALL, &[BACK]), None);
     }
 
     #[test]

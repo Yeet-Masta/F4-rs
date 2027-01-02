@@ -96,7 +96,7 @@ fn register_bodies(game: &Game, mesh: &[u8]) {
 }
 
 /// Where the game has an object of a scene, which is in the list of its parent.
-fn address_of(object: SceneObject) -> Option<usize> {
+pub fn address_of(object: SceneObject) -> Option<usize> {
     const SIZE: usize = 0x160 / 8;
     // SAFETY: all objects of a scene have the address of their parent, and that has a list of its children.
     unsafe {
@@ -298,7 +298,7 @@ fn compare_mesh(game: &Game, mesh: &Nif, contents: Vec<u8>, textures: usize, ran
 /// Whether a triangle is so close to one of the limits of a decal that the last bits of a number decide.
 fn is_on_edge(number: u32, decal: &Decal, pose: Pose<'_>) -> bool {
     // One that is a bit larger, smaller, moved or turned does not agree about it.
-    let has = |decal: &Decal| Cut::new(decal, pose, &[number..number + 1]).is_some();
+    let has = |decal: &Decal| Cut::new(decal, pose, std::slice::from_ref(&(number..number + 1))).is_some();
     let steps = [-1.0, 1.0].into_iter().flat_map(|sign| [Vec3::X, Vec3::Y, Vec3::Z].map(|axis| axis * sign * 1e-3));
     let mut others = steps.flat_map(|step| {
         [

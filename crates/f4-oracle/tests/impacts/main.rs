@@ -8,6 +8,7 @@ mod skin;
 mod sounds;
 mod spray;
 mod steps;
+mod temporary;
 
 use std::ffi::c_void;
 

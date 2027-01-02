@@ -13,6 +13,7 @@ pub mod mesh;
 pub mod model;
 pub mod particles;
 pub mod sky;
+pub mod temporary;
 #[cfg(test)]
 mod testing;
 pub mod water;

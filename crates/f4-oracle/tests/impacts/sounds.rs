@@ -9,7 +9,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_forms::{FormId, Link, physics::MaterialType};
+use f4_forms::{Link, physics::MaterialType};
 use f4_gameplay::impact::collision::{CollisionSounds, RecentCollisions, SoundSlots, StepSlots};
 use f4_oracle::game::{Game, game};
 use glam::Vec3;
@@ -180,7 +180,7 @@ extern "win64" fn now() -> u64 {
 fn slots_for_sounds_match() {
     const CLOCK: usize = 0x1_42c1_7510;
     let mut game = game();
-    let functions: [(usize, *const c_void); 8] = [
+    let functions: [(usize, *const c_void); 7] = [
         (0x1_40d1_bd20, can_be_heard as _),
         (0x1_41ac_9a70, manager as _),
         (0x1_41ac_ceb0, listener as _),
@@ -188,7 +188,6 @@ fn slots_for_sounds_match() {
         (0x1_41ac_81f0, is_playing as _),
         (0x1_41ac_8110, stop as _),
         (0x1_40d1_d010, play_in as _),
-        (0x1_41ac_81f0, is_playing as _),
     ];
     // SAFETY: the signatures are the same, and the clock is an import.
     let clock = unsafe {
@@ -227,5 +226,4 @@ fn slots_for_sounds_match() {
     unsafe { *game.global::<usize>(CLOCK) = clock };
     println!("{refused} refused");
     assert!((100..19_000).contains(&refused));
-    let _ = FormId(0);
 }

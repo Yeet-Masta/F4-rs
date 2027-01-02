@@ -133,7 +133,6 @@ unsafe extern "win64" fn is_from_behind(_: usize, _: usize) -> bool {
     with(|world| world.is_from_behind)
 }
 /// Stands for `BSTempEffectParticle::Spawn`.
-#[expect(clippy::too_many_arguments, reason = "the signature of the original")]
 unsafe extern "win64" fn show_effect(
     _: usize,
     duration: f32,
