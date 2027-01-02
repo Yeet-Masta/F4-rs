@@ -223,6 +223,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A place that is about another input, which is not there or is no target | Crashes | Is nowhere | Nobody, unless a mod has one | None, as the original crashes |
 | A save with an input of a type that there is not | Crashes | Is an error | Nobody | None, as the original crashes |
 | A place that is nowhere in the record | Is written into each save, though everybody has the same one for it | Is not written | Nobody | `made_up_packages_give_the_same_inputs` in `crates/f4-oracle/tests/package_inputs.rs` |
+| Order of scripts that are told of the same hit, effect, radiation, hint, menu or animation | That of a hash table of addresses, another one in each run | That in which they asked | Scripts that depend on chance | None: `scripts_are_told_the_same` compares them without their order |
+| A timer that is left over when a script was forgotten, because the one that took the place of a cancelled one is not looked at | Tells the old script, which is not there any more | Finds its script by thing and class when it ends. If the thing has got a new script of the same class, that one is told | Scripts that are taken off and put on again while a timer runs | None |
 
 ## Found, and not changed yet
 
@@ -286,6 +288,9 @@ Mistakes that mods may rely on:
 - Clear things and effects that more lamps reach than they can be drawn with keep the lamps that reach them least, if they are smaller than 150 units.
 - A clear thing in the passage between two rooms does not get the light of a lamp that only reaches the room that comes first.
 - A save loses some of what packages have: the keyword of a place that is linked by one, and that the target became another one if only its subject differs.
+- Cancelling all timers of a script can leave some, and a timer that is cancelled can make others late.
+- If two scripts wait for the same walk, the first one waits for ever.
+- Those who wait for a stage of a quest with two parts of the same number wait for ever.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
