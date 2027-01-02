@@ -13,6 +13,7 @@ pub mod impact;
 pub mod inventory;
 pub mod magic;
 pub mod progress;
+pub mod saved;
 pub mod scripts;
 pub mod statistics;
 
