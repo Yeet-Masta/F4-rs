@@ -97,7 +97,7 @@ pub struct Body {
     pub is_mount: bool,
     /// How large they are. 1 is the size of their model.
     pub scale: f32,
-    /// Whether it is in physics.
+    /// Whether their capsule is in physics.
     pub is_walker_in_physics: bool,
     /// Whether their behavior graph has a ragdoll.
     pub has_ragdoll: bool,
