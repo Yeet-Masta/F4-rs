@@ -18,13 +18,13 @@ use f4_oracle::{
     shading::nothing,
 };
 use f4_scene::{
-    moving::{Moving, Start},
+    moving::{Moving, Start, Value},
     particles::{Places, System},
 };
 use glam::{Mat3, Vec3};
 
 use super::scene::{
-    Both, Distance, compare, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs, prepare,
+    Both, Distance, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs, prepare,
     seed, set_camera, set_wind, surroundings,
 };
 
@@ -76,6 +76,8 @@ impl<'a> Sequences<'a> {
 /// How many systems had how many particles, by what they have.
 #[derive(Default)]
 struct Tally {
+    particles: AtomicUsize,
+    strays: AtomicUsize,
     meshes: AtomicUsize,
     skipped: AtomicUsize,
     kinds: Mutex<BTreeMap<&'static str, [usize; 2]>>,
@@ -110,7 +112,7 @@ impl<'a> Stage<'a> {
         let places = Places::new(&mesh, &(flight(0.0) * own));
         let systems = pairs.iter().filter_map(|&(block, theirs)| {
             let ours = System::in_scene(&mesh, is_system(&mesh, block)?, &places)?;
-            Some(Both { block, ours, theirs, distance: Distance::of(theirs) })
+            Some(Both { block, ours, theirs, distance: Distance::of(theirs), tracks: Tracks::default() })
         });
         Some(Self {
             systems: systems.collect(),
@@ -165,14 +167,22 @@ impl<'a> Stage<'a> {
                 system.distance.set(surroundings.distance);
                 forget_last_share(system.theirs);
             }
-            let place = flight(time) * self.own;
+            let mut place = flight(time) * self.own;
             self.root.place(&place);
             self.root.update(Some(time));
 
             let changes = self.moving.update(time);
-            changes.iter().for_each(|change| change.place(&mut self.mesh));
+            for change in &changes {
+                match change.value {
+                    // Animations can move the root, which the test has just put somewhere.
+                    Value::Translation(translation) if change.block == self.order[0] => place.translation = translation,
+                    Value::Rotation(rotation) if change.block == self.order[0] => place.rotation = rotation,
+                    Value::Scale(scale) if change.block == self.order[0] => place.scale = scale,
+                    _ => change.place(&mut self.mesh),
+                }
+            }
             let now = self.places(&place);
-            for (Both { block, ours, theirs, .. }, most) in self.systems.iter_mut().zip(&mut most) {
+            for (Both { block, ours, theirs, tracks, .. }, most) in self.systems.iter_mut().zip(&mut most) {
                 // In the game, what comes after a system in the scene is where it was in the last step.
                 let mut seen = now.clone();
                 let later = self.order.iter().skip_while(|number| *number != block).skip(1);
@@ -181,7 +191,7 @@ impl<'a> Stage<'a> {
                 ours.look_from(&view);
                 ours.follow(&changes, &mut random);
                 ours.update(time, &surroundings, &mut random);
-                let found = compare(ours, *theirs).map_err(|error| {
+                let found = tracks.compare(ours, *theirs, bounces(&self.mesh, *block)).map_err(|error| {
                     let name = self.mesh.blocks[*block].placed().map(|placed| placed.object.name);
                     format!("{name:?} in step {step}: {error}")
                 })?;
@@ -205,6 +215,12 @@ fn turning(mesh: &Nif) -> HashSet<usize> {
         }
     }
     turning
+}
+
+/// Whether the particles of a system hit something.
+fn bounces(mesh: &Nif, system: usize) -> bool {
+    let Block::NiParticleSystem(block) = &mesh.blocks[system] else { return false };
+    block.modifiers.iter().any(|&link| matches!(mesh.get(link), Some(Block::NiPSysColliderManager(_))))
 }
 
 /// The root is where the test puts it.
@@ -246,8 +262,7 @@ fn kinds(mesh: &Nif, system: usize) -> Vec<&'static str> {
 #[ignore = "needs the game's executable and files"]
 fn particles_follow_animations_and_things_that_move() {
     let tally = Tally::default();
-    check_archived(".nif", |entry, contents| {
-        let names = entry.path.clone().unwrap_or_default();
+    check_archived(".nif", |_, contents| {
         const CLASS: &[u8] = b"NiParticleSystem";
         if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
             return Ok(());
@@ -271,6 +286,10 @@ fn particles_follow_animations_and_things_that_move() {
         };
         let most = stage.run(&game, seed)?;
         tally.meshes.fetch_add(1, Ordering::Relaxed);
+        for Both { tracks, .. } in &stage.systems {
+            tally.particles.fetch_add(tracks.seen.len(), Ordering::Relaxed);
+            tally.strays.fetch_add(tracks.strays.len(), Ordering::Relaxed);
+        }
         let mut all = tally.kinds.lock().unwrap();
         for (system, most) in stage.systems.iter().zip(most) {
             for kind in kinds(&mesh, system.block) {
@@ -281,5 +300,10 @@ fn particles_follow_animations_and_things_that_move() {
         }
         Ok(())
     });
-    println!("{:?} meshes, {:?} skipped: {:?}", tally.meshes, tally.skipped, tally.kinds.into_inner().unwrap());
+    let Tally { particles, strays, meshes, skipped, kinds } = tally;
+    let [particles, strays, meshes, skipped] = [particles, strays, meshes, skipped].map(AtomicUsize::into_inner);
+    let kinds = kinds.into_inner().unwrap();
+    println!("{meshes} meshes, {skipped} skipped, {particles} particles, {strays} strays: {kinds:?}");
+    assert!(strays * 200 < particles, "{strays} of {particles} particles stray");
+    assert!(kinds["works in sequences"][1] > 1000);
 }

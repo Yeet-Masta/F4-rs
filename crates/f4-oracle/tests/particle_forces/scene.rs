@@ -1,6 +1,6 @@
 //! Particle systems of the game and ours, side by side.
 
-use std::{ffi::CStr, ptr, sync::Once};
+use std::{collections::HashSet, ffi::CStr, ptr, sync::Once};
 
 use f4_core::maths::Transform;
 use f4_formats::nif::{Block, Link, Nif};
@@ -237,24 +237,41 @@ fn original(system: SceneObject) -> Vec<Numbers> {
     }
 }
 
-/// Compares our particles with those of the game, which have to be as many, in the same order. Gives how many there are.
-pub fn compare(ours: &System, theirs: SceneObject) -> Result<usize, String> {
-    /// How much they may differ, and by which part. The game has faster but less exact roots and sines.
-    const TOLERANCE: (f32, f32) = (0.02, 0.005);
-    let is_far = |(a, b): (&Vec4, &Vec4)| a.distance(*b) > TOLERANCE.0 + TOLERANCE.1 * b.length();
-    let (found, expected) = (ours.particles(), original(theirs));
-    if found.len() != expected.len() {
-        return Err(format!("{} instead of {} particles", found.len(), expected.len()));
+/// The particles of a system that were looked at, by how old they get. That is different for nearly all of them.
+#[derive(Default)]
+pub struct Tracks {
+    pub seen: HashSet<u32>,
+    /// Those that went another way at some time. Where particles hit the edge of something or swirl, the last bit of a
+    /// number decides.
+    pub strays: HashSet<u32>,
+}
+
+impl Tracks {
+    /// Compares our particles with those of the game, which have to be as many, in the same order. Gives how many there
+    /// are.
+    pub fn compare(&mut self, ours: &System, theirs: SceneObject, can_bounce: bool) -> Result<usize, String> {
+        /// How much they may differ, and by which part. The game has faster but less exact roots and sines.
+        const TOLERANCE: (f32, f32) = (0.02, 0.005);
+        let is_far = |(a, b): (&Vec4, &Vec4)| a.distance(*b) > TOLERANCE.0 + TOLERANCE.1 * b.length();
+        let (found, expected) = (ours.particles(), original(theirs));
+        if found.len() != expected.len() {
+            return Err(format!("{} instead of {} particles", found.len(), expected.len()));
+        }
+        for (found, expected) in found.iter().map(numbers).zip(&expected) {
+            let id = expected[4].z.to_bits();
+            self.seen.insert(id);
+            if !self.strays.contains(&id) && found.iter().zip(expected).any(is_far) {
+                self.strays.insert(id);
+                // One in ten, where they can bounce.
+                let most = if can_bounce { 2 + self.seen.len() / 10 } else { 1 + self.seen.len() / 50 };
+                if self.strays.len() > most {
+                    let (strays, seen) = (self.strays.len(), self.seen.len());
+                    return Err(format!("{found:?} instead of {expected:?}, and {strays} of {seen} go another way"));
+                }
+            }
+        }
+        Ok(expected.len())
     }
-    let pairs = found.iter().map(numbers).zip(&expected);
-    // Where particles hit something or swirl, such a difference can grow. It does for a few.
-    let mut far = pairs.filter(|(found, expected)| found.iter().zip(*expected).any(is_far));
-    if let Some((first, other)) = far.next()
-        && 1 + far.count() > 1 + expected.len() / 10
-    {
-        return Err(format!("{first:?} instead of {other:?}"));
-    }
-    Ok(expected.len())
 }
 
 /// A system of ours and the same one of the game.
@@ -264,6 +281,7 @@ pub struct Both<'a> {
     pub ours: System,
     pub theirs: SceneObject<'a>,
     pub distance: Distance,
+    pub tracks: Tracks,
 }
 
 /// The place of a thing that flies around.
