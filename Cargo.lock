@@ -709,12 +709,14 @@ dependencies = [
 name = "f4-game"
 version = "0.0.0"
 dependencies = [
+ "bitflags 2.13.3",
  "f4-core",
  "f4-formats",
  "f4-forms",
  "f4-gameplay",
  "f4-physics",
  "f4-platform",
+ "f4-save",
  "f4-script",
  "f4-ui",
  "f4-world",
@@ -763,6 +765,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "f4-forms",
+ "f4-game",
  "f4-gameplay",
  "f4-navigation",
  "f4-physics",
@@ -829,6 +832,7 @@ dependencies = [
  "bitflags 2.13.3",
  "f4-formats",
  "f4-forms",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -866,8 +870,10 @@ version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
  "f4-core",
+ "f4-forms",
  "f4-platform",
  "f4-world",
+ "glam",
 ]
 
 [[package]]

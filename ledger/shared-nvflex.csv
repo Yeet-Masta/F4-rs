@@ -5,14 +5,14 @@ address,status,rust_path,note
 0x140255270,dropped,,only functions that nothing reaches refer to it
 0x1402552f0,dropped,,nothing in the executable refers to it
 0x140255310,dropped,,only functions that nothing reaches refer to it
-0x1402553c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140255670,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140256090,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402567f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140256b70,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140256e80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140256f10,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402570b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402553c0,todo,,
+0x140255670,todo,,
+0x140256090,todo,,
+0x1402567f0,todo,,
+0x140256b70,todo,,
+0x140256e80,todo,,
+0x140256f10,todo,,
+0x1402570b0,todo,,
 0x140257120,dropped,,nothing in the executable refers to it
 0x140257140,dropped,,only functions that nothing reaches refer to it
 0x140257190,dropped,,only functions that nothing reaches refer to it
@@ -30,16 +30,16 @@ address,status,rust_path,note
 0x140257780,dropped,,nothing in the executable refers to it
 0x1402577a0,dropped,,nothing in the executable refers to it
 0x1402577d0,dropped,,only functions that nothing reaches refer to it
-0x1402578a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402578a0,todo,,
 0x140257b30,dropped,,only functions that nothing reaches refer to it
-0x140257ba0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140257ba0,todo,,
 0x140257c90,dropped,,nothing in the executable refers to it
 0x140257d70,dropped,,only functions that nothing reaches refer to it
 0x140257e30,dropped,,only functions that nothing reaches refer to it
 0x140257ef0,dropped,,only functions that nothing reaches refer to it
-0x140257fb0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140258150,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402582c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140257fb0,todo,,
+0x140258150,todo,,
+0x1402582c0,todo,,
 0x140258430,dropped,,nothing in the executable refers to it
 0x1402584c0,dropped,,nothing in the executable refers to it
 0x140258550,dropped,,nothing in the executable refers to it
@@ -50,12 +50,12 @@ address,status,rust_path,note
 0x140258760,dropped,,nothing in the executable refers to it
 0x1402587a0,dropped,,nothing in the executable refers to it
 0x140258800,dropped,,only functions that nothing reaches refer to it
-0x140258880,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140258b50,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140258e20,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140259070,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402592c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140259430,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140258880,todo,,
+0x140258b50,todo,,
+0x140258e20,todo,,
+0x140259070,todo,,
+0x1402592c0,todo,,
+0x140259430,todo,,
 0x140259800,dropped,,does nothing
 0x140259810,dropped,,nothing in the executable refers to it
 0x140259820,dropped,,nothing in the executable refers to it
@@ -97,7 +97,7 @@ address,status,rust_path,note
 0x140259aa0,dropped,,nothing in the executable refers to it
 0x140259b10,dropped,,nothing in the executable refers to it
 0x140259b80,dropped,,nothing in the executable refers to it
-0x140259cd0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140259cd0,todo,,
 0x140259f10,generated,,
 0x140259f20,generated,,
 0x140259f30,generated,,
@@ -114,14 +114,14 @@ address,status,rust_path,note
 0x14025a1c0,dropped,,nothing in the executable refers to it
 0x14025a1f0,dropped,,nothing in the executable refers to it
 0x14025a220,dropped,,nothing in the executable refers to it
-0x14025a320,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025a3e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025a4a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025a620,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025a320,todo,,
+0x14025a3e0,todo,,
+0x14025a4a0,todo,,
+0x14025a620,todo,,
 0x14025a770,dropped,,nothing in the executable refers to it
 0x14025a7e0,dropped,,nothing in the executable refers to it
-0x14025aa20,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025aad0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025aa20,todo,,
+0x14025aad0,todo,,
 0x14025ae20,dropped,,nothing in the executable refers to it
 0x14025ae40,dropped,,nothing in the executable refers to it
 0x14025ae60,dropped,,nothing in the executable refers to it
@@ -152,16 +152,16 @@ address,status,rust_path,note
 0x14025b7e0,dropped,,only functions that nothing reaches refer to it
 0x14025b880,dropped,,only functions that nothing reaches refer to it
 0x14025b920,dropped,,only functions that nothing reaches refer to it
-0x14025b9b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025ba00,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025ba60,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025b9b0,todo,,
+0x14025ba00,todo,,
+0x14025ba60,todo,,
 0x14025bab0,dropped,,nothing in the executable refers to it
 0x14025bad0,dropped,,nothing in the executable refers to it
 0x14025baf0,dropped,,nothing in the executable refers to it
 0x14025bb10,dropped,,nothing in the executable refers to it
-0x14025bc80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025bc90,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025bca0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025bc80,todo,,
+0x14025bc90,todo,,
+0x14025bca0,todo,,
 0x14025bcb0,dropped,,nothing in the executable refers to it
 0x14025bcc0,dropped,,nothing in the executable refers to it
 0x14025bcd0,dropped,,nothing in the executable refers to it
@@ -177,27 +177,27 @@ address,status,rust_path,note
 0x14025bd70,dropped,,only functions that nothing reaches refer to it
 0x14025bd80,dropped,,nothing in the executable refers to it
 0x14025bd90,dropped,,nothing in the executable refers to it
-0x14025bda0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025beb0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025bfc0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025bda0,todo,,
+0x14025beb0,todo,,
+0x14025bfc0,todo,,
 0x14025c0d0,dropped,,nothing in the executable refers to it
 0x14025c120,dropped,,nothing in the executable refers to it
 0x14025c140,dropped,,nothing in the executable refers to it
 0x14025c240,dropped,,nothing in the executable refers to it
-0x14025c300,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025c4a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025c5f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025c300,todo,,
+0x14025c4a0,todo,,
+0x14025c5f0,todo,,
 0x14025c780,dropped,,only functions that nothing reaches refer to it
 0x14025c810,dropped,,only functions that nothing reaches refer to it
 0x14025c8a0,dropped,,only functions that nothing reaches refer to it
-0x14025c930,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025c9c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025ca50,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025cae0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025cbd0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025c930,todo,,
+0x14025c9c0,todo,,
+0x14025ca50,todo,,
+0x14025cae0,todo,,
+0x14025cbd0,todo,,
 0x14025cd00,dropped,,only functions that nothing reaches refer to it
-0x14025cd80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025ce00,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025cd80,todo,,
+0x14025ce00,todo,,
 0x14025cea0,dropped,,nothing in the executable refers to it
 0x14025cee0,dropped,,nothing in the executable refers to it
 0x14025cf20,dropped,,nothing in the executable refers to it
@@ -250,20 +250,20 @@ address,status,rust_path,note
 0x14025ddb0,dropped,,nothing in the executable refers to it
 0x14025de40,dropped,,nothing in the executable refers to it
 0x14025ded0,dropped,,nothing in the executable refers to it
-0x14025dfc0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025e360,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025e450,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025e6c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025ea30,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025eb80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025eca0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025edb0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025dfc0,todo,,
+0x14025e360,todo,,
+0x14025e450,todo,,
+0x14025e6c0,todo,,
+0x14025ea30,todo,,
+0x14025eb80,todo,,
+0x14025eca0,todo,,
+0x14025edb0,todo,,
 0x14025eeb0,dropped,,only functions that nothing reaches refer to it
-0x14025f0f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14025f660,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025f0f0,todo,,
+0x14025f660,todo,,
 0x14025f930,dropped,,only functions that nothing reaches refer to it
 0x14025f9d0,dropped,,nothing in the executable refers to it
-0x14025fa40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14025fa40,todo,,
 0x14025ffd0,dropped,,only functions that nothing reaches refer to it
 0x140260050,dropped,,nothing in the executable refers to it
 0x1402600e0,dropped,,nothing in the executable refers to it
@@ -271,14 +271,14 @@ address,status,rust_path,note
 0x1402601b0,dropped,,nothing in the executable refers to it
 0x1402601d0,dropped,,only functions that nothing reaches refer to it
 0x140260200,todo,,
-0x140260520,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140260520,todo,,
 0x1402605f0,dropped,,nothing in the executable refers to it
 0x140260650,dropped,,nothing in the executable refers to it
 0x140260680,dropped,,nothing in the executable refers to it
 0x1402606a0,dropped,,nothing in the executable refers to it
 0x140260720,dropped,,only functions that nothing reaches refer to it
 0x140260800,dropped,,only functions that nothing reaches refer to it
-0x140260820,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140260820,todo,,
 0x140260910,dropped,,nothing in the executable refers to it
 0x140260930,dropped,,nothing in the executable refers to it
 0x140260950,dropped,,nothing in the executable refers to it
@@ -301,7 +301,7 @@ address,status,rust_path,note
 0x140261110,todo,,
 0x140261170,dropped,,nothing in the executable refers to it
 0x1402611a0,todo,,
-0x140261300,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140261300,todo,,
 0x140261380,dropped,,nothing in the executable refers to it
 0x1402613a4,dropped,,only functions that nothing reaches refer to it
 0x1402613b0,dropped,,nothing in the executable refers to it
@@ -322,7 +322,7 @@ address,status,rust_path,note
 0x140261980,dropped,,nothing in the executable refers to it
 0x1402619c0,dropped,,nothing in the executable refers to it
 0x140261a00,dropped,,nothing in the executable refers to it
-0x140261a40,dropped,,nothing that the game calls leads to it
+0x140261a40,todo,,
 0x140261a80,dropped,,nothing in the executable refers to it
 0x140261ab0,dropped,,nothing in the executable refers to it
 0x140261ae0,dropped,,nothing in the executable refers to it
@@ -383,30 +383,30 @@ address,status,rust_path,note
 0x1402636c0,dropped,,only functions that nothing reaches refer to it
 0x140263730,dropped,,only functions that nothing reaches refer to it
 0x140263a50,dropped,,only functions that nothing reaches refer to it
-0x140263af0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140263af0,todo,,
 0x140263bf0,dropped,,nothing in the executable refers to it
-0x140263c60,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140263d10,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140264050,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140264090,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140264110,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140263c60,todo,,
+0x140263d10,todo,,
+0x140264050,todo,,
+0x140264090,todo,,
+0x140264110,todo,,
 0x140264290,dropped,,nothing in the executable refers to it
-0x140264300,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140264300,todo,,
 0x140264450,dropped,,only functions that nothing reaches refer to it
 0x1402644f0,dropped,,only functions that nothing reaches refer to it
-0x1402645c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402645c0,todo,,
 0x140264790,dropped,,nothing in the executable refers to it
-0x140264820,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402648e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140264820,todo,,
+0x1402648e0,todo,,
 0x1402649a0,dropped,,nothing in the executable refers to it
 0x1402649d0,dropped,,nothing in the executable refers to it
 0x140264c60,dropped,,only functions that nothing reaches refer to it
-0x140264d30,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140264d30,todo,,
 0x140264ef0,dropped,,nothing in the executable refers to it
 0x140264f30,dropped,,nothing in the executable refers to it
 0x140265000,dropped,,nothing in the executable refers to it
 0x140265070,dropped,,nothing in the executable refers to it
-0x1402650e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402650e0,todo,,
 0x1402651b0,dropped,,nothing in the executable refers to it
 0x1402651f0,dropped,,nothing in the executable refers to it
 0x140265240,dropped,,only functions that nothing reaches refer to it
@@ -415,8 +415,8 @@ address,status,rust_path,note
 0x1402653d0,dropped,,only functions that nothing reaches refer to it
 0x140265430,dropped,,only functions that nothing reaches refer to it
 0x140265490,dropped,,nothing in the executable refers to it
-0x1402654f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402655c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402654f0,todo,,
+0x1402655c0,todo,,
 0x1402655d0,dropped,,nothing in the executable refers to it
 0x1402655e0,dropped,,nothing in the executable refers to it
 0x1402655f0,dropped,,nothing in the executable refers to it
@@ -425,36 +425,36 @@ address,status,rust_path,note
 0x140265620,dropped,,nothing in the executable refers to it
 0x140265630,dropped,,nothing in the executable refers to it
 0x140265640,dropped,,nothing in the executable refers to it
-0x140265650,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140265650,todo,,
 0x1402657c0,dropped,,nothing in the executable refers to it
 0x140265810,dropped,,nothing in the executable refers to it
 0x140265830,dropped,,nothing in the executable refers to it
-0x140265890,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140265890,todo,,
 0x1402659e0,dropped,,only functions that nothing reaches refer to it
-0x140265b30,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140265bd0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140265b30,todo,,
+0x140265bd0,todo,,
 0x140265c40,dropped,,nothing in the executable refers to it
-0x140265cb0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140265d30,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140265d90,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140265cb0,todo,,
+0x140265d30,todo,,
+0x140265d90,todo,,
 0x140265de0,dropped,,nothing in the executable refers to it
 0x140265e10,dropped,,nothing in the executable refers to it
 0x140265e60,dropped,,only functions that nothing reaches refer to it
 0x140265f00,dropped,,nothing in the executable refers to it
-0x140265f70,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402660a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140266110,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140265f70,todo,,
+0x1402660a0,todo,,
+0x140266110,todo,,
 0x140266120,dropped,,nothing in the executable refers to it
 0x140266130,dropped,,nothing in the executable refers to it
 0x140266140,dropped,,nothing in the executable refers to it
 0x140266160,dropped,,nothing in the executable refers to it
 0x140266180,dropped,,nothing in the executable refers to it
-0x1402661c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140266210,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140266330,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140266340,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140266760,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402667d0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402661c0,todo,,
+0x140266210,todo,,
+0x140266330,todo,,
+0x140266340,todo,,
+0x140266760,todo,,
+0x1402667d0,todo,,
 0x1402667e0,dropped,,nothing in the executable refers to it
 0x140266820,dropped,,only functions that nothing reaches refer to it
 0x140266880,dropped,,nothing in the executable refers to it
@@ -468,47 +468,47 @@ address,status,rust_path,note
 0x140266b50,dropped,,nothing in the executable refers to it
 0x140266bf0,dropped,,only functions that nothing reaches refer to it
 0x140266cc0,dropped,,only functions that nothing reaches refer to it
-0x140266da0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140266da0,todo,,
 0x140266f70,dropped,,nothing in the executable refers to it
 0x140267170,dropped,,nothing in the executable refers to it
-0x140267230,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140267230,todo,,
 0x140267390,dropped,,nothing in the executable refers to it
 0x1402673d0,dropped,,nothing in the executable refers to it
 0x140267450,dropped,,nothing in the executable refers to it
-0x1402674c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402674c0,todo,,
 0x140267530,dropped,,nothing in the executable refers to it
 0x1402675b0,dropped,,nothing in the executable refers to it
 0x140267610,todo,,
 0x140267650,dropped,,nothing in the executable refers to it
 0x1402676b0,dropped,,nothing in the executable refers to it
 0x140267710,dropped,,nothing in the executable refers to it
-0x140267770,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140267770,todo,,
 0x1402677d0,dropped,,nothing in the executable refers to it
-0x140267860,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140267860,todo,,
 0x140267870,dropped,,nothing in the executable refers to it
 0x140267880,dropped,,nothing in the executable refers to it
 0x140267890,dropped,,nothing in the executable refers to it
 0x1402678a0,dropped,,nothing in the executable refers to it
 0x1402678b0,dropped,,nothing in the executable refers to it
-0x1402678c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140267a00,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140267b50,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402678c0,todo,,
+0x140267a00,todo,,
+0x140267b50,todo,,
 0x140267cd0,dropped,,nothing in the executable refers to it
 0x140267d20,dropped,,nothing in the executable refers to it
-0x140267d70,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140267f30,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402680a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402680c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402681b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140268280,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140268430,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140268680,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140268950,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140268b40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140268b90,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140268d50,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402690d0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402692f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140267d70,todo,,
+0x140267f30,todo,,
+0x1402680a0,todo,,
+0x1402680c0,todo,,
+0x1402681b0,todo,,
+0x140268280,todo,,
+0x140268430,todo,,
+0x140268680,todo,,
+0x140268950,todo,,
+0x140268b40,todo,,
+0x140268b90,todo,,
+0x140268d50,todo,,
+0x1402690d0,todo,,
+0x1402692f0,todo,,
 0x1402695a0,dropped,,nothing in the executable refers to it
 0x140269620,dropped,,nothing in the executable refers to it
 0x1402696b0,dropped,,nothing in the executable refers to it
@@ -524,7 +524,7 @@ address,status,rust_path,note
 0x140269cb0,dropped,,nothing in the executable refers to it
 0x140269d60,dropped,,nothing in the executable refers to it
 0x140269d90,dropped,,nothing in the executable refers to it
-0x140269db0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140269db0,todo,,
 0x140269e60,dropped,,nothing in the executable refers to it
 0x140269ee0,dropped,,nothing in the executable refers to it
 0x140269f50,dropped,,nothing in the executable refers to it
@@ -535,7 +535,7 @@ address,status,rust_path,note
 0x14026a110,dropped,,nothing in the executable refers to it
 0x14026a120,dropped,,nothing in the executable refers to it
 0x14026a160,dropped,,nothing in the executable refers to it
-0x14026a2b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026a2b0,todo,,
 0x14026a320,dropped,,nothing in the executable refers to it
 0x14026a380,dropped,,nothing in the executable refers to it
 0x14026a3e0,dropped,,nothing in the executable refers to it
@@ -550,7 +550,7 @@ address,status,rust_path,note
 0x14026a720,dropped,,only functions that nothing reaches refer to it
 0x14026a750,dropped,,only functions that nothing reaches refer to it
 0x14026a7c0,dropped,,nothing in the executable refers to it
-0x14026a7f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026a7f0,todo,,
 0x14026a8b0,dropped,,does nothing
 0x14026a8c0,dropped,,does nothing
 0x14026a8d0,dropped,,only functions that nothing reaches refer to it
@@ -561,10 +561,10 @@ address,status,rust_path,note
 0x14026a960,dropped,,nothing in the executable refers to it
 0x14026a980,dropped,,nothing in the executable refers to it
 0x14026a9d0,dropped,,nothing in the executable refers to it
-0x14026aa80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026ad40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026ad90,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026ae90,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026aa80,todo,,
+0x14026ad40,todo,,
+0x14026ad90,todo,,
+0x14026ae90,todo,,
 0x14026aee0,dropped,,nothing in the executable refers to it
 0x14026af60,dropped,,nothing in the executable refers to it
 0x14026aff0,dropped,,nothing in the executable refers to it
@@ -573,21 +573,21 @@ address,status,rust_path,note
 0x14026b0e0,dropped,,only functions that nothing reaches refer to it
 0x14026b180,dropped,,nothing in the executable refers to it
 0x14026b1d0,dropped,,nothing in the executable refers to it
-0x14026b220,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026b780,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026baf0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026bb10,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026c040,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026c060,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026c160,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026b220,todo,,
+0x14026b780,todo,,
+0x14026baf0,todo,,
+0x14026bb10,todo,,
+0x14026c040,todo,,
+0x14026c060,todo,,
+0x14026c160,todo,,
 0x14026c2b0,dropped,,nothing in the executable refers to it
-0x14026c370,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026c710,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026c720,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026ca90,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026d0e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026d370,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026df40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026c370,todo,,
+0x14026c710,todo,,
+0x14026c720,todo,,
+0x14026ca90,todo,,
+0x14026d0e0,todo,,
+0x14026d370,todo,,
+0x14026df40,todo,,
 0x14026e220,dropped,,nothing in the executable refers to it
 0x14026e2a0,dropped,,nothing in the executable refers to it
 0x14026e330,dropped,,nothing in the executable refers to it
@@ -618,18 +618,18 @@ address,status,rust_path,note
 0x14026eb80,dropped,,nothing in the executable refers to it
 0x14026ebb0,dropped,,nothing in the executable refers to it
 0x14026ebd0,dropped,,nothing in the executable refers to it
-0x14026ef60,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026ef60,todo,,
 0x14026f410,generated,,
 0x14026f450,dropped,,nothing in the executable refers to it
 0x14026f480,dropped,,nothing in the executable refers to it
 0x14026f4c0,dropped,,nothing in the executable refers to it
-0x14026f4f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026f4f0,todo,,
 0x14026f570,dropped,,nothing in the executable refers to it
 0x14026f5b0,dropped,,nothing in the executable refers to it
 0x14026f5f0,dropped,,nothing in the executable refers to it
 0x14026f680,dropped,,nothing in the executable refers to it
-0x14026f6c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14026f8e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026f6c0,todo,,
+0x14026f8e0,todo,,
 0x14026f930,dropped,,nothing in the executable refers to it
 0x14026f9b0,dropped,,nothing in the executable refers to it
 0x14026fa50,dropped,,nothing in the executable refers to it
@@ -639,7 +639,7 @@ address,status,rust_path,note
 0x14026fc00,dropped,,nothing in the executable refers to it
 0x14026fc40,dropped,,nothing in the executable refers to it
 0x14026fc80,dropped,,nothing in the executable refers to it
-0x14026fcc0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14026fcc0,todo,,
 0x14026fcd0,dropped,,nothing in the executable refers to it
 0x14026fd00,dropped,,nothing in the executable refers to it
 0x14026fd30,dropped,,nothing in the executable refers to it
@@ -657,12 +657,12 @@ address,status,rust_path,note
 0x140270080,dropped,,nothing in the executable refers to it
 0x140270090,dropped,,nothing in the executable refers to it
 0x1402700a0,dropped,,nothing in the executable refers to it
-0x1402700b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402700b0,todo,,
 0x1402700c0,dropped,,nothing in the executable refers to it
 0x1402700d0,dropped,,nothing in the executable refers to it
 0x1402700e0,dropped,,nothing in the executable refers to it
 0x1402700f0,dropped,,nothing in the executable refers to it
-0x140270100,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140270100,todo,,
 0x140270190,dropped,,nothing in the executable refers to it
 0x1402701d0,dropped,,nothing in the executable refers to it
 0x140270210,dropped,,nothing in the executable refers to it
@@ -670,27 +670,27 @@ address,status,rust_path,note
 0x140270290,dropped,,nothing in the executable refers to it
 0x1402702d0,dropped,,nothing in the executable refers to it
 0x140270310,dropped,,nothing in the executable refers to it
-0x140270340,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140270340,todo,,
 0x1402703d0,dropped,,nothing in the executable refers to it
 0x140270410,dropped,,nothing in the executable refers to it
 0x140270420,dropped,,nothing in the executable refers to it
 0x140270430,dropped,,nothing in the executable refers to it
 0x140270440,dropped,,nothing in the executable refers to it
-0x140270450,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140270450,todo,,
 0x140270460,dropped,,nothing in the executable refers to it
 0x140270480,dropped,,nothing in the executable refers to it
-0x1402704e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402704e0,todo,,
 0x140270660,generated,,
 0x1402706f0,dropped,,nothing in the executable refers to it
-0x140270780,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402708c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140270780,todo,,
+0x1402708c0,todo,,
 0x1402709b0,generated,,
 0x140270a40,dropped,,nothing in the executable refers to it
 0x140270ad0,dropped,,nothing in the executable refers to it
 0x140270cb0,dropped,,nothing in the executable refers to it
 0x140270eb0,dropped,,only functions that nothing reaches refer to it
-0x1402714c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140271510,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1402714c0,todo,,
+0x140271510,todo,,
 0x1402715e0,dropped,,nothing in the executable refers to it
 0x140271660,dropped,,nothing in the executable refers to it
 0x1402716f0,dropped,,nothing in the executable refers to it
@@ -775,35 +775,35 @@ address,status,rust_path,note
 0x1402745e0,dropped,,nothing in the executable refers to it
 0x1402746e0,dropped,,nothing in the executable refers to it
 0x140274730,dropped,,nothing in the executable refers to it
-0x140274780,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402747a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140274780,todo,,
+0x1402747a0,todo,,
 0x140274960,dropped,,only functions that nothing reaches refer to it
-0x140274b10,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140274b50,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1402751e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140276080,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140276fe0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140277800,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140279510,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140279ac0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140279bd0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x140279e10,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027a0a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x140274b10,todo,,
+0x140274b50,todo,,
+0x1402751e0,todo,,
+0x140276080,todo,,
+0x140276fe0,todo,,
+0x140277800,todo,,
+0x140279510,todo,,
+0x140279ac0,todo,,
+0x140279bd0,todo,,
+0x140279e10,todo,,
+0x14027a0a0,todo,,
 0x14027a0d0,dropped,,nothing in the executable refers to it
 0x14027a120,dropped,,only functions that nothing reaches refer to it
 0x14027a330,dropped,,nothing in the executable refers to it
 0x14027a380,dropped,,only functions that nothing reaches refer to it
 0x14027a760,dropped,,nothing in the executable refers to it
-0x14027b8e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027b8e0,todo,,
 0x14027ba00,dropped,,nothing in the executable refers to it
 0x14027ba60,dropped,,nothing in the executable refers to it
-0x14027bac0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027bb30,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027bac0,todo,,
+0x14027bb30,todo,,
 0x14027bba0,dropped,,nothing in the executable refers to it
-0x14027bc80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027bd40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027c150,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027c830,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027bc80,todo,,
+0x14027bd40,todo,,
+0x14027c150,todo,,
+0x14027c830,todo,,
 0x14027cd90,dropped,,only functions that nothing reaches refer to it
 0x14027cf40,dropped,,nothing in the executable refers to it
 0x14027cf50,dropped,,nothing in the executable refers to it
@@ -812,8 +812,8 @@ address,status,rust_path,note
 0x14027d0b0,dropped,,only functions that nothing reaches refer to it
 0x14027d130,dropped,,nothing in the executable refers to it
 0x14027d150,dropped,,only functions that nothing reaches refer to it
-0x14027d1e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027d3d0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027d1e0,todo,,
+0x14027d3d0,todo,,
 0x14027d460,dropped,,nothing in the executable refers to it
 0x14027d490,dropped,,nothing in the executable refers to it
 0x14027d4f0,dropped,,nothing in the executable refers to it
@@ -821,19 +821,19 @@ address,status,rust_path,note
 0x14027d660,dropped,,nothing in the executable refers to it
 0x14027d6d0,dropped,,only functions that nothing reaches refer to it
 0x14027d790,dropped,,only functions that nothing reaches refer to it
-0x14027d810,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027d810,todo,,
 0x14027d9c0,dropped,,nothing in the executable refers to it
 0x14027da50,dropped,,nothing in the executable refers to it
 0x14027da80,dropped,,nothing in the executable refers to it
 0x14027dc30,dropped,,only functions that nothing reaches refer to it
 0x14027dd80,dropped,,nothing in the executable refers to it
-0x14027dda0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027dda0,todo,,
 0x14027df60,dropped,,nothing in the executable refers to it
 0x14027e040,dropped,,nothing in the executable refers to it
 0x14027e230,dropped,,nothing in the executable refers to it
 0x14027e290,dropped,,nothing in the executable refers to it
 0x14027e2d0,dropped,,nothing in the executable refers to it
-0x14027e350,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027e350,todo,,
 0x14027e450,dropped,,nothing in the executable refers to it
 0x14027e4b0,dropped,,nothing in the executable refers to it
 0x14027e510,dropped,,nothing in the executable refers to it
@@ -846,7 +846,7 @@ address,status,rust_path,note
 0x14027e9d0,dropped,,nothing in the executable refers to it
 0x14027ea30,dropped,,nothing in the executable refers to it
 0x14027ea70,dropped,,nothing in the executable refers to it
-0x14027eab0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027eab0,todo,,
 0x14027eb10,dropped,,nothing in the executable refers to it
 0x14027eb80,todo,,
 0x14027ec00,dropped,,nothing in the executable refers to it
@@ -862,17 +862,17 @@ address,status,rust_path,note
 0x14027eee0,dropped,,nothing in the executable refers to it
 0x14027ef40,dropped,,nothing in the executable refers to it
 0x14027f010,dropped,,nothing in the executable refers to it
-0x14027f080,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027f080,todo,,
 0x14027f180,dropped,,nothing in the executable refers to it
 0x14027f1f0,dropped,,nothing in the executable refers to it
 0x14027f230,dropped,,nothing in the executable refers to it
 0x14027f2b0,ported,f4_core::maths::rotation::from_axis,
-0x14027f3f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027f3f0,todo,,
 0x14027f400,crate,,glam
 0x14027f540,dropped,,only functions that nothing reaches refer to it
-0x14027f690,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027f7d0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x14027f930,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x14027f690,todo,,
+0x14027f7d0,todo,,
+0x14027f930,todo,,
 0x14027f9c0,dropped,,only functions that nothing reaches refer to it
 0x14027fad0,dropped,,nothing in the executable refers to it
 0x14027fb10,dropped,,nothing in the executable refers to it
@@ -895,12 +895,12 @@ address,status,rust_path,note
 0x1429bd160,dropped,,nothing in the executable refers to it
 0x1429bd170,dropped,,nothing in the executable refers to it
 0x1429bd180,generated,,
-0x1429bd190,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd1b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd1d0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd1f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd210,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd230,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bd190,todo,,
+0x1429bd1b0,todo,,
+0x1429bd1d0,todo,,
+0x1429bd1f0,todo,,
+0x1429bd210,todo,,
+0x1429bd230,todo,,
 0x1429bd250,generated,,
 0x1429bd270,generated,,
 0x1429bd2a0,generated,,
@@ -914,21 +914,21 @@ address,status,rust_path,note
 0x1429bd390,dropped,,nothing in the executable refers to it
 0x1429bd3a0,todo,,
 0x1429bd3b0,generated,,
-0x1429bd3c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd3f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd420,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd440,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd460,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd480,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd4a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd4c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd4e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bd3c0,todo,,
+0x1429bd3f0,todo,,
+0x1429bd420,todo,,
+0x1429bd440,todo,,
+0x1429bd460,todo,,
+0x1429bd480,todo,,
+0x1429bd4a0,todo,,
+0x1429bd4c0,todo,,
+0x1429bd4e0,todo,,
 0x1429bd510,generated,,
 0x1429bd530,generated,,
 0x1429bd560,generated,,
 0x1429bd590,dropped,,nothing in the executable refers to it
 0x1429bd5a0,dropped,,nothing in the executable refers to it
-0x1429bd5b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bd5b0,todo,,
 0x1429bd5d0,dropped,,nothing in the executable refers to it
 0x1429bd5e0,dropped,,nothing in the executable refers to it
 0x1429bd5f0,dropped,,nothing in the executable refers to it
@@ -936,12 +936,12 @@ address,status,rust_path,note
 0x1429bd610,generated,,
 0x1429bd620,generated,f4_core::settings::Settings,
 0x1429bd680,generated,f4_core::settings::Settings,
-0x1429bd6e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd700,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd720,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd740,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd760,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd780,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bd6e0,todo,,
+0x1429bd700,todo,,
+0x1429bd720,todo,,
+0x1429bd740,todo,,
+0x1429bd760,todo,,
+0x1429bd780,todo,,
 0x1429bd7a0,generated,,
 0x1429bd7c0,generated,,
 0x1429bd7f0,generated,,
@@ -952,32 +952,32 @@ address,status,rust_path,note
 0x1429bd880,dropped,,nothing in the executable refers to it
 0x1429bd890,dropped,,nothing in the executable refers to it
 0x1429bd8a0,dropped,,nothing in the executable refers to it
-0x1429bd8b0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bd8b0,todo,,
 0x1429bd8c0,generated,,
 0x1429bd8e0,generated,,
 0x1429bd900,generated,,
 0x1429bd910,generated,f4_core::settings::Settings,
-0x1429bd970,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd990,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd9c0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bd9f0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bda20,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bda40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bda60,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bda80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdaa0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdac0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdae0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bd970,todo,,
+0x1429bd990,todo,,
+0x1429bd9c0,todo,,
+0x1429bd9f0,todo,,
+0x1429bda20,todo,,
+0x1429bda40,todo,,
+0x1429bda60,todo,,
+0x1429bda80,todo,,
+0x1429bdaa0,todo,,
+0x1429bdac0,todo,,
+0x1429bdae0,todo,,
 0x1429bdb10,generated,,
 0x1429bdb30,generated,,
 0x1429bdb50,generated,,
 0x1429bdb70,generated,,
-0x1429bdb90,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdbb0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdbd0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdc00,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdc20,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bdc40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bdb90,todo,,
+0x1429bdbb0,todo,,
+0x1429bdbd0,todo,,
+0x1429bdc00,todo,,
+0x1429bdc20,todo,,
+0x1429bdc40,todo,,
 0x1429bdc70,generated,,
 0x1429bdca0,generated,,
 0x1429bdcd0,dropped,,nothing in the executable refers to it
@@ -993,12 +993,12 @@ address,status,rust_path,note
 0x1429bdd90,generated,,
 0x1429bddb0,generated,,
 0x1429bddd0,generated,,
-0x1429bdde0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bde00,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bde20,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bde40,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bde60,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429bde80,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429bdde0,todo,,
+0x1429bde00,todo,,
+0x1429bde20,todo,,
+0x1429bde40,todo,,
+0x1429bde60,todo,,
+0x1429bde80,todo,,
 0x1429bdea0,generated,,
 0x1429bdec0,generated,f4_core::settings::Settings,
 0x1429bdf30,generated,f4_core::settings::Settings,
@@ -1018,9 +1018,9 @@ address,status,rust_path,note
 0x1429be370,dropped,,nothing in the executable refers to it
 0x1429be380,dropped,,nothing in the executable refers to it
 0x1429be390,generated,,
-0x1429be3a0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429be430,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x1429be4e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x1429be3a0,todo,,
+0x1429be430,todo,,
+0x1429be4e0,todo,,
 0x1429be630,generated,,
 0x1429be650,generated,,
 0x1429be670,generated,,
@@ -1037,9 +1037,9 @@ address,status,rust_path,note
 0x142b60bd0,dropped,,nothing in the executable refers to it
 0x142b60be0,dropped,,nothing in the executable refers to it
 0x142b60bf0,generated,,
-0x142b60c00,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b60c60,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b60c70,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x142b60c00,todo,,
+0x142b60c60,todo,,
+0x142b60c70,todo,,
 0x142b60cd0,dropped,,nothing in the executable refers to it
 0x142b60ce0,generated,,
 0x142b60cf0,dropped,,nothing in the executable refers to it
@@ -1054,14 +1054,14 @@ address,status,rust_path,note
 0x142b60e30,dropped,,nothing in the executable refers to it
 0x142b60e40,dropped,,nothing in the executable refers to it
 0x142b60e50,dropped,,nothing in the executable refers to it
-0x142b60e60,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x142b60e60,todo,,
 0x142b60e80,generated,f4_core::settings::Settings,
-0x142b60ec0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b60f20,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b60f30,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b60fa0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b61000,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b61060,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x142b60ec0,todo,,
+0x142b60f20,todo,,
+0x142b60f30,todo,,
+0x142b60fa0,todo,,
+0x142b61000,todo,,
+0x142b61060,todo,,
 0x142b61070,dropped,,nothing in the executable refers to it
 0x142b61080,dropped,,nothing in the executable refers to it
 0x142b61090,dropped,,nothing in the executable refers to it
@@ -1082,8 +1082,8 @@ address,status,rust_path,note
 0x142b61380,generated,f4_core::settings::Settings,
 0x142b613c0,dropped,,nothing in the executable refers to it
 0x142b613d0,dropped,,nothing in the executable refers to it
-0x142b613e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b61530,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b615e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x142b613e0,todo,,
+0x142b61530,todo,,
+0x142b615e0,todo,,
 0x142b61690,dropped,,nothing that the game calls leads to it
-0x142b61750,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
+0x142b61750,todo,,

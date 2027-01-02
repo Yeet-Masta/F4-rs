@@ -109,7 +109,7 @@ address,status,rust_path,note
 0x1428a45f0,ported,f4_formats::visibility::read::read_objects,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428a4620,todo,,
 0x1428a4670,todo,,
-0x1428a47f0,dropped,,"only for the editor, which writes the files"
+0x1428a47f0,todo,,
 0x1428a4800,dropped,,nothing in the executable refers to it
 0x1428a4840,dropped,,nothing in the executable refers to it
 0x1428a4850,dropped,,nothing in the executable refers to it
@@ -353,7 +353,7 @@ address,status,rust_path,note
 0x1428e1da0,ported,f4_render::visibility::Query::start_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428e20b0,todo,,
 0x1428e2190,todo,,
-0x1428e2450,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1428e2450,todo,,
 0x1428e2570,dropped,,nothing in the executable refers to it
 0x1428e28f0,ported,f4_formats::visibility::read::tree::TreeHeader::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428e2920,dropped,,nothing in the executable refers to it
@@ -361,9 +361,9 @@ address,status,rust_path,note
 0x1428e2c70,todo,,
 0x1428e2f90,dropped,,nothing in the executable refers to it
 0x1428e3140,dropped,,nothing in the executable refers to it
-0x1428e3180,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1428e3180,todo,,
 0x1428e32d0,ported,f4_formats::visibility::read::tree::TreeHeader::read_tree,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
-0x1428e33c0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1428e33c0,todo,,
 0x1428e3630,ported,f4_formats::visibility::read::tree::TreeHeader::read_tree,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428e3810,dropped,,nothing in the executable refers to it
 0x1428e38d0,dropped,,nothing that the game calls leads to it
@@ -672,9 +672,9 @@ address,status,rust_path,note
 0x142900f50,dropped,,nothing that the game calls leads to it
 0x142901370,dropped,,nothing that the game calls leads to it
 0x1429017a0,ported,f4_render::visibility::eye::Eye::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
-0x1429019d0,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x1429019d0,todo,,
 0x142902270,dropped,,nothing that the game calls leads to it
-0x1429028d0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1429028d0,todo,,
 0x142902930,ported,f4_render::visibility::Query::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142902a40,ported,f4_render::visibility::Query::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142902af0,dropped,,nothing in the executable refers to it
@@ -687,29 +687,29 @@ address,status,rust_path,note
 0x142902c00,generated,,
 0x142902d70,dropped,,nothing that the game calls leads to it
 0x142902d90,dropped,,nothing in the executable refers to it
-0x142902da0,dropped,,"only for pictures to find errors with, which the game never asks for"
-0x142903100,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x142902da0,todo,,
+0x142903100,todo,,
 0x142903120,dropped,,nothing in the executable refers to it
-0x142903140,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x142903140,todo,,
 0x142903160,dropped,,nothing in the executable refers to it
-0x142903470,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142903470,todo,,
 0x1429034c0,dropped,,the memory of the library; Rust's allocator does its work
 0x1429034e0,dropped,,nothing that the game calls leads to it
 0x142903500,dropped,,nothing in the executable refers to it
 0x1429036e0,dropped,,the memory of the library; Rust's allocator does its work
 0x1429036f0,dropped,,nothing in the executable refers to it
 0x142903830,dropped,,nothing in the executable refers to it
-0x142903990,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142903990,todo,,
 0x142903a50,dropped,,nothing that the game calls leads to it
 0x142903ac0,dropped,,nothing that the game calls leads to it
-0x142903fa0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
-0x142904120,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142903fa0,todo,,
+0x142904120,todo,,
 0x1429042f0,dropped,,nothing that the game calls leads to it
 0x1429043f0,dropped,,nothing that the game calls leads to it
 0x142904540,dropped,,nothing that the game calls leads to it
 0x1429045d0,dropped,,nothing that the game calls leads to it
 0x142904770,dropped,,nothing that the game calls leads to it
-0x1429049c0,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x1429049c0,todo,,
 0x1429049d0,dropped,,nothing in the executable refers to it
 0x1429049e0,dropped,,nothing in the executable refers to it
 0x1429049f0,dropped,,nothing in the executable refers to it
@@ -729,7 +729,7 @@ address,status,rust_path,note
 0x142904e50,dropped,,it would load parts of a map on demand; ours is in memory
 0x142904ea0,ported,f4_formats::visibility::read::read_tile,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x142905060,ported,f4_formats::visibility::read::VisibilityMap::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
-0x1429051c0,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x1429051c0,todo,,
 0x1429052e0,dropped,,nothing that the game calls leads to it
 0x1429055a0,ported,f4_formats::visibility::read::VisibilityMap::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x142905790,dropped,,nothing in the executable refers to it
@@ -742,29 +742,29 @@ address,status,rust_path,note
 0x142905900,dropped,,nothing in the executable refers to it
 0x142905910,dropped,,nothing that the game calls leads to it
 0x142905930,dropped,,nothing that the game calls leads to it
-0x142905950,dropped,,"only for pictures to find errors with, which the game never asks for"
-0x142905a00,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x142905950,todo,,
+0x142905a00,todo,,
 0x142905c60,dropped,,nothing in the executable refers to it
-0x142906090,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
-0x142906250,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142906090,todo,,
+0x142906250,todo,,
 0x142906b40,dropped,,nothing that the game calls leads to it
-0x142906b90,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142906b90,todo,,
 0x142906bf0,dropped,,nothing in the executable refers to it
 0x142906cd0,dropped,,nothing in the executable refers to it
-0x142906dd0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
-0x142907110,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142906dd0,todo,,
+0x142907110,todo,,
 0x142907a00,dropped,,nothing in the executable refers to it
 0x142907ab0,dropped,,nothing in the executable refers to it
 0x142907e00,dropped,,nothing that the game calls leads to it
-0x142907ea0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
-0x142908100,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142907ea0,todo,,
+0x142908100,todo,,
 0x1429084b0,dropped,,nothing in the executable refers to it
 0x142908530,dropped,,nothing in the executable refers to it
 0x142908600,dropped,,nothing that the game calls leads to it
 0x1429087f0,dropped,,nothing in the executable refers to it
-0x1429088a0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1429088a0,todo,,
 0x142908bd0,dropped,,nothing in the executable refers to it
-0x142908ca0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142908ca0,todo,,
 0x14290a130,dropped,,nothing in the executable refers to it
 0x14290a1c0,dropped,,nothing in the executable refers to it
 0x14290a390,dropped,,nothing that the game calls leads to it
@@ -833,7 +833,7 @@ address,status,rust_path,note
 0x142916cb0,dropped,,nothing in the executable refers to it
 0x142916e70,dropped,,nothing that the game calls leads to it
 0x142917340,ported,f4_render::visibility::Query::look_from,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
-0x142918880,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x142918880,todo,,
 0x142918bb0,dropped,,nothing in the executable refers to it
 0x142918c90,dropped,,nothing that the game calls leads to it
 0x142918f40,dropped,,nothing in the executable refers to it
@@ -904,7 +904,7 @@ address,status,rust_path,note
 0x14291d500,dropped,,nothing that the game calls leads to it
 0x14291d560,dropped,,nothing that the game calls leads to it
 0x14291d5e0,dropped,,nothing in the executable refers to it
-0x14291d720,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x14291d720,todo,,
 0x14291d860,dropped,,nothing in the executable refers to it
 0x14291d870,dropped,,nothing in the executable refers to it
 0x14291d890,dropped,,nothing in the executable refers to it

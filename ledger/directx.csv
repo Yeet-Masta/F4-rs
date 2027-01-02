@@ -20,14 +20,14 @@ address,status,rust_path,note
 0x141b01544,dropped,,nothing in the executable refers to it
 0x141b01690,dropped,,nothing in the executable refers to it
 0x141b016c4,dropped,,the part of XAudio2 that plugs effects in; ours call each other
-0x141b016ec,dropped,,"mixes channels for an effect with other ones in its output than in its input, and the game has none"
+0x141b016ec,todo,,
 0x141b01c24,dropped,,nothing in the executable refers to it
 0x141b01c5c,dropped,,the part of XAudio2 that plugs effects in; ours call each other
 0x141b01c98,dropped,,nothing in the executable refers to it
 0x141b01d38,dropped,,nothing in the executable refers to it
 0x141b01dc8,dropped,,nothing in the executable refers to it
 0x141b01fa0,dropped,,the part of XAudio2 that plugs effects in; ours call each other
-0x141b02058,dropped,,"mixes channels for an effect with other ones in its output than in its input, and the game has none"
+0x141b02058,todo,,
 0x141b02510,dropped,,the part of XAudio2 that plugs effects in; ours call each other
 0x141b026d4,dropped,,nothing in the executable refers to it
 0x141b02738,dropped,,the part of XAudio2 that plugs effects in; ours call each other
@@ -41,10 +41,10 @@ address,status,rust_path,note
 0x141b02fa8,dropped,,the part of XAudio2 that plugs effects in; ours call each other
 0x141b030a4,dropped,,the part of XAudio2 that plugs effects in; ours call each other
 0x141b05830,ported,f4_audio::samples::plain,crates/f4-oracle/tests/mixing.rs::samples_of_each_size_mean_the_same
-0x141b05840,dropped,,"no sound has samples of 20 bits, or of 24 in 32"
-0x141b05860,dropped,,"no sound has samples of 20 bits, or of 24 in 32"
+0x141b05840,todo,,
+0x141b05860,todo,,
 0x141b05880,ported,f4_audio::samples::plain,crates/f4-oracle/tests/mixing.rs::samples_of_each_size_mean_the_same
-0x141b058b0,dropped,,"no sound has samples of 20 bits, or of 24 in 32"
+0x141b058b0,todo,,
 0x141b058e0,ported,f4_audio::samples::plain,crates/f4-oracle/tests/mixing.rs::samples_of_each_size_mean_the_same
 0x141b058f0,ported,f4_audio::samples::plain,crates/f4-oracle/tests/mixing.rs::samples_of_each_size_mean_the_same
 0x141b05910,dropped,,samples are floats before they are mixed
@@ -54,9 +54,9 @@ address,status,rust_path,note
 0x141b073d0,dropped,,samples are floats before they are mixed
 0x141b076e0,dropped,,samples are floats before they are mixed
 0x141b077cc,dropped,,samples are floats before they are mixed
-0x141b079c0,dropped,,sounds have one or two channels
-0x141b07f60,dropped,,sounds have one or two channels
-0x141b08820,dropped,,sounds have one or two channels
+0x141b079c0,todo,,
+0x141b07f60,todo,,
+0x141b08820,todo,,
 0x141b08be0,ported,f4_audio::matrix::mix,crates/f4-oracle/tests/mixing.rs::samples_are_mixed_as_by_xaudio2
 0x141b08fe0,ported,f4_audio::matrix::mix,crates/f4-oracle/tests/mixing.rs::samples_are_mixed_as_by_xaudio2
 0x141b092b0,ported,f4_audio::matrix::mix,crates/f4-oracle/tests/mixing.rs::samples_are_mixed_as_by_xaudio2
