@@ -151,7 +151,8 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn things_fade_the_same(
-        kind in prop::sample::select(&KINDS[..]), (near, more) in (0.0_f32..2000.0, 1.0_f32..3000.0), always in prop::bool::weighted(0.1),
+        kind in prop::sample::select(&KINDS[..]), (near, more) in (0.0_f32..2000.0, 1.0_f32..3000.0),
+        always in prop::bool::weighted(0.1),
         radius in prop_oneof![1.0_f32..600.0, 600.0_f32..3000.0], build in build(), factor in 0.25_f32..2.0,
         stretches in prop::collection::vec((frame(), 1_usize..12), 1..12), seed in 0_u32..30, draws: bool, is_mirrored: bool,
     ) {
@@ -259,7 +260,10 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn what_turns_has_the_same_sphere(place in prop::array::uniform3(-500.0_f32..500.0), middle in prop::array::uniform3(-500.0_f32..500.0), radius in 0.0_f32..500.0) {
+    fn what_turns_has_the_same_sphere(
+        place in prop::array::uniform3(-500.0_f32..500.0), middle in prop::array::uniform3(-500.0_f32..500.0),
+        radius in 0.0_f32..500.0,
+    ) {
         const CHILDREN: usize = 0x134;
         let (place, bound) = (Vec3::from(place), Sphere { center: middle.into(), radius });
         let mut theirs = Memory::new();
