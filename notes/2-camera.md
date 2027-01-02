@@ -55,7 +55,14 @@ Without the game, 15 tests of `f4-gameplay` have values worked out by hand.
 
 ### Planted errors
 
-PLANTED
+104 different ones, one at a time. 91 were found at once by the tests against the game. The other 13:
+
+- **8 showed gaps, which are closed**, and are found now: the timer for short lines, the shoulder, the camera at somebody else, the global variable for looking around in a seat, how the arms follow and how far they may be behind, a sight that says 0, and whether a rider looks as far aside as they can.
+- **1 showed a condition that changes nothing**, which is gone.
+- **1 is only found by a test without the game**: how close the camera has to be for somebody to become invisible.
+- **3 are not found.** All three need states that the tests do not reach: sitting down with a heading below minus half a turn, letting go of the button while the view may not change and one sits, and an animation that begins while one looks around and walks by the directions of the screen. The machine code says the same in all three.
+
+Closing the gaps also **showed a real error in the port**: if somebody who sits zooms in to the first person, the last picture from behind has to be level already.
 
 ## Not tested
 
@@ -101,16 +108,15 @@ Errors of the original that are **kept**, as they are part of how it feels or as
 
 ## Ledger
 
-`cargo xtask mark -` with lists, as there were 440 rows. Of 514 open rows in these files and 24 of `PlayerCharacter`:
+`cargo xtask mark -` with lists, as there were 440 rows. Where another task had closed a row in the meantime, its word stands. Of 514 rows in these files and 24 of `PlayerCharacter` that were open:
 
 | Became | Rows | What |
 |---|---:|---|
-| `ported` | NPORTED | Each with its function and one of the tests above |
-| `merged` | 49 | Copies of Havok's functions for shapes that `CameraCaster.cpp` has of its own. Compared byte by byte, also in all that they call, with the copy whose address is in the note |
-| `generated` | 63 | Constructors, destructors, global values, factories |
-| `dropped` | 64 | Getters, names of controls, functions that only find nodes or that nothing calls |
-| `crate std` | 7 | Lists |
-| `todo` | NTODO | See below |
+| `ported` | 241 | Each with its function and one of the tests above |
+| `merged` | 55 | Mostly copies of Havok's functions for shapes that `CameraCaster.cpp` has of its own. Compared byte by byte, also in all that they call, with the copy whose address is in the note |
+| `generated` | 59 | Constructors, destructors, global values, factories |
+| `dropped` | 82 | Getters, names of controls, functions that only find nodes or that nothing calls |
+| `todo` | 101 | See below |
 
 ## What should follow
 
