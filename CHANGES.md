@@ -595,6 +595,14 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Walls of magic with `fMagicBarrierSpacing` at 0 | The game hangs | One piece | Mods with that setting | `walls_grow_to_both_sides` |
 | Scenes that are templates of each other in a circle | Looks for the first one for ever | Ends after 64 | Mods with such scenes | `templates_in_a_circle_end` |
 | Two people go to each other, and the first one is gone | Crashes the game | The meeting ends | Nobody | None |
+| A shot in V.A.T.S. that misses something without a body, with a projectile that falls | Takes its direction from memory that nobody has written | Goes where the shooter looks | Nobody, as far as known | None |
+| The cost of a command of V.A.T.S. without a shot | Divides by 0, and is no number | Costs nothing | Nobody, as far as known | None |
+| Two people who command each other, or a longer circle | The game looks for the commander of the commander for ever, and hangs | It gives up after 16 | Mods that do this | `two_who_command_each_other_can_be_asked` |
+| A fight that somebody watches, of which no position was ever known | Their ways avoid whatever was in memory | They avoid nothing | Nobody | None |
+| A crime in an alarm that is in no list any more, in a save | Is written as the first crime of its kind | Is left out | Nobody | None |
+| The refuge of somebody who flees | Is compared with the person themself when the closest danger is looked for | Is not | Hardly anybody | None |
+| Somebody flees from one who is gone, with a package about nobody | It turns to the next danger only if something looked for the gone one before | It stays about nobody | Nobody | None |
+| People who are disabled or deleted, and packages that the game makes | Some functions count one of both as there, and some the other | Both are not there | Hardly anybody | None |
 
 ## Found, and not changed yet
 
@@ -758,3 +766,6 @@ Mistakes that mods may rely on:
 - **How magic is drawn** (`2-effects-draw`): the least distance of a drop of rain from its middle is only read to be taken off the greatest one, so drops begin at 0.
 - **Ways through a fight** (`2-combat-ways`): with two starts on one triangle, both are lost if the second one costs less, as the first is taken out of the queue and never put back. Areas that are forbidden do not count when a way is straightened, so the straight line can go through one. Nobody goes on a second time from a triangle, also if a cheaper way there is found later.
 - **People who talk** (`2-talk`): only some people were meant to look for a greeting in a frame, but nothing looks at the answer. With whom one has chatted is forgotten after 120 seconds of looking at others, as the time is only taken off then. Nothing ever sets the pause for remarks about property. The time for which somebody minds the player after a talk is taken off from itself. Who uses `DialogueActivate` on the player looks for a new way in each frame.
+- **V.A.T.S.** (`2-vats`): a weapon with 256 bullets loaded counts as empty, as the number has one byte. A chance of 0 for the meter to fill again still happens if the dice show 0. `bVATSIgnoreProjectileTest` works the other way around for spells than for shots. A spell around the player with nobody in front forgets whether all of them die.
+- **Who fights** (`2-fighter`): lowering a gun that is before the eyes also plays the animation that ends this.
+- **Packages that the game makes** (`2-made-packages`): people watch fights only near the origin of a world. A second fighter joins with the opponent of the onlooker and not of the fighter. The crimes of an alarm come back from a save in the opposite order. People near the player who avoid something flee when they are far enough away already, and that from themselves. Guards compare angles without bringing them to the same turn, so that they may not warn who stands just beside north. Waiting for room ends at midnight.

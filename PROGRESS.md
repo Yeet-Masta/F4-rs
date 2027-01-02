@@ -430,6 +430,9 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Kinds of projectiles** (`2-projectile-kinds`): beams, flames, grenades, missiles, cones, arrows that stick, walls, flashes, and all of them in saves.
 - **Ways through a fight** (`2-combat-ways`): the search for a place to shoot from, to flee to, or to get behind somebody, with danger, areas and cover. Cover itself and the paths of a fighter come next.
 - **People who talk** (`2-talk`): greetings in passing, remarks, chats between two people, going to each other, talks with the player and how they are interrupted, and the steps of packages for it. The running game does not call it yet.
+- **V.A.T.S.** (`2-vats`): who can be chosen, the chance for each part, the queue of shots and what it costs, critical hits, the commands, the cameras, kills in the middle of a fight, and how time goes. The menu and the frame have to call it.
+- **Somebody who fights** (`2-fighter`): who is an enemy and why, how a fight begins and ends, calling for help, and all parts of a fighter in one struct with their order in a frame.
+- **Packages that the game makes itself** (`2-made-packages`): alarms, fleeing, guarding, warning, watching fights, following and escorting, in saves too. Travelling and following in sight, and the lists of followers, are still missing.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
