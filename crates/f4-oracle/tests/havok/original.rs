@@ -28,8 +28,10 @@ pub struct Hit {
     pub normal: Vec3,
     /// The part of the way until there, or the distance.
     pub distance: f32,
-    /// The surface.
+    /// The surface, or 0 if it is that of the whole shape.
     pub surface: u32,
+    /// Whether it is the back of a triangle, if the game can say so.
+    pub is_back: Option<bool>,
 }
 
 /// A `hknpCollisionResult`.
@@ -428,7 +430,7 @@ impl<'a> Collector<'a> {
     }
 
     /// What it has, the nearest first.
-    fn hits(&self, bodies: &[u32]) -> Vec<Hit> {
+    fn hits(&self, bodies: &[u32], is_back: impl Fn(*const c_void) -> Option<bool>) -> Vec<Hit> {
         // SAFETY: the list of a collector, which Havok has filled.
         let found: &[Found] = unsafe { array((&raw const *self.memory).cast(), Self::HITS) };
         let hit = |found: &Found| Hit {
@@ -438,6 +440,7 @@ impl<'a> Collector<'a> {
             normal: found.normal.0[0].truncate(),
             distance: found.fraction,
             surface: found.hit.user_data as u32,
+            is_back: is_back(ptr::from_ref(found).cast()),
         };
         let mut hits: Vec<_> = found.iter().map(hit).collect();
         hits.sort_by(|one, other| one.distance.total_cmp(&other.distance));
@@ -481,6 +484,15 @@ impl<'a> World<'a> {
         Self { game, memory, bodies: Vec::new() }
     }
 
+    /// `bhkUtilFunctions::GetMaterialForShape`: the surface of a piece of a shape, whose number is in a hit.
+    pub fn surface(&self, shape: Shape, key: u32) -> u32 {
+        // SAFETY: its signature.
+        unsafe {
+            let surface: unsafe extern "win64" fn(*const c_void, u32) -> u32 = self.game.function(0x1_41d8_c310);
+            surface(shape.0, key)
+        }
+    }
+
     /// Adds the bodies of a mesh at a place, in the order of the file.
     pub fn add(&mut self, collision: Collision, place: &Transform) {
         const DO_NOT_ADD: i32 = 0;
@@ -513,18 +525,30 @@ impl<'a> World<'a> {
         }
     }
 
-    /// Lets `ask` ask the world, and returns what a collector has then that takes nothing beyond `limit`.
-    fn ask(&self, limit: f32, ask: impl FnOnce(*const Memory, *mut c_void)) -> Vec<Hit> {
+    /// Lets `ask` ask the world, and returns what a collector has then that takes nothing beyond `limit`. `is_back` is the
+    /// address of the function of the game that knows the backs of triangles.
+    fn ask(&self, limit: f32, is_back: Option<usize>, ask: impl FnOnce(*const Memory, *mut c_void)) -> Vec<Hit> {
+        const PHYSICS: usize = 0x60;
         let mut collector = Collector::new(self.game, limit);
         ask(&raw const *self.memory, collector.address());
-        collector.hits(&self.bodies)
+        let mut world = Memory::new();
+        world.set(PHYSICS, self.memory.address());
+        collector.hits(&self.bodies, |found| {
+            // SAFETY: the signature of both functions, which take a hit and the `bhkWorld` that has this world.
+            let ask: unsafe extern "win64" fn(*const c_void, *const Memory) -> bool =
+                unsafe { self.game.function(is_back?) };
+            // SAFETY: as above.
+            Some(unsafe { ask(found, &raw const *world) })
+        })
     }
 
     /// All that a ray meets.
     pub fn ray(&self, from: Vec3, to: Vec3) -> Vec<Hit> {
+        /// `bhkUtilFunctions::IsRaycastResultBackfaceHit`
+        const IS_BACK: usize = 0x1_41d8_d220;
         let [from, to] = [from, to].map(Columns::vector);
         let mut query = Memory::new();
-        self.ask(1.0, |world, collector| {
+        self.ask(1.0, Some(IS_BACK), |world, collector| {
             // SAFETY: the signatures of the constructor of `hknpRayCastQuery` and of `hknpWorld::castRay`.
             unsafe {
                 type Create = unsafe extern "win64" fn(*mut Memory, *const Columns<1>, *const Columns<1>);
@@ -558,10 +582,12 @@ impl<'a> World<'a> {
 
     /// All that a solid shape meets on its way.
     pub fn sweep(&self, shape: Shape, place: &Transform, to: Vec3) -> Vec<Hit> {
+        /// `bhkUtilFunctions::IsShapecastResultBackfaceHit`
+        const IS_BACK: usize = 0x1_41d8_d5e0;
         let [from, to] = [place.translation, to].map(Columns::vector);
         let rotation = Columns::place(place);
         let mut query = Memory::new();
-        self.ask(1.0, |world, collector| {
+        self.ask(1.0, Some(IS_BACK), |world, collector| {
             // SAFETY: the signatures of the constructor of `hknpShapeCastQuery` and of `hknpWorld::castShape`. A rotation is
             // the start of a transform, and there need be no second collector.
             unsafe {
@@ -592,7 +618,7 @@ impl<'a> World<'a> {
         query.set(MATERIAL, u16::MAX);
         query.set(SHAPE, shape.0);
         query.set(DISTANCE, distance);
-        self.ask(distance, |world, collector| {
+        self.ask(distance, None, |world, collector| {
             // SAFETY: the signature of `hknpWorld::getClosestPoints`, and a `hknpClosestPointsQuery` with these fields.
             unsafe {
                 let ask: unsafe extern "win64" fn(*const Memory, *const Memory, *const Columns<4>, *mut c_void) =

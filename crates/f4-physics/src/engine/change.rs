@@ -282,7 +282,9 @@ impl Engine {
             (Mover::Fixed, Some(_)) => self.hold_still(key),
             (Mover::Keyframed, Some(false)) => self.set_mass(key, 0.0),
             (Mover::Keyframed, None) => {
-                let weight = Weight { center: weight.center, ..Weight::NONE };
+                // What the file says of its motion is not asked, and no file has that for something that never moves.
+                let shape = self.weight_of_shape(key).unwrap_or(weight);
+                let weight = Weight { center: shape.center, ..Weight::NONE };
                 self.let_move(key, &weight, Properties::KEYFRAMED);
             }
             // What has no weight cannot be moved by anything else than the game.
@@ -334,6 +336,8 @@ impl Engine {
         let (is_held, others) = (motion.is_keyframed(), self.ring_from(key));
         let Some(body) = self.bodies.get(key) else { return };
         let (weight, place, center) = (body.weight, body.place, body.center);
+        // What the game lets go of again is as hard to turn as its shape, whatever its file says.
+        let shape = if is_held { self.weight_of_shape(key).unwrap_or(weight) } else { weight };
         let Some(motion) = self.motions.get_mut(motion_key) else { return };
         if kilograms <= 0.0 {
             if !is_held {
@@ -348,7 +352,7 @@ impl Engine {
         if !is_held {
             motion.set_mass(kilograms);
         } else if weight.is_known() {
-            motion.set_weight(&Weight { center, ..weight }.times(factor).at(&place));
+            motion.set_weight(&Weight { center, ..shape.weighing(kilograms) }.at(&place));
             motion.properties = Properties::MOVING;
             self.renew_contacts(key);
         }

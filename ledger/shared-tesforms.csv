@@ -7713,9 +7713,9 @@ address,status,rust_path,note
 0x1403f0390,todo,,
 0x1403f0400,todo,,
 0x1403f04f0,todo,,
-0x1403f05d0,todo,,
-0x1403f0cd0,todo,,
-0x1403f2060,todo,,
+0x1403f05d0,ported,f4_world::body::saved::Bodies::saved,crates/f4-oracle/tests/scene_bodies/saves.rs::bodies_are_saved_and_come_back_as_in_the_game
+0x1403f0cd0,ported,f4_world::body::saved::Bodies::restore,crates/f4-oracle/tests/scene_bodies/saves.rs::bodies_are_saved_and_come_back_as_in_the_game
+0x1403f2060,ported,f4_world::body::saved::SavedBodies::go_along,untested: the original needs a whole reference in a loaded save for it; checked by hand in f4_world::body::tests
 0x1403f2800,todo,,
 0x1403f2c70,todo,,
 0x1403f2e80,todo,,
@@ -8212,7 +8212,7 @@ address,status,rust_path,note
 0x140415210,dropped,,nothing in the executable refers to it
 0x140415340,dropped,,nothing in the executable refers to it
 0x140415390,dropped,,nothing in the executable refers to it
-0x1404153f0,todo,,
+0x1404153f0,ported,f4_world::body::saved::Bodies::in_saves,crates/f4-oracle/tests/scene_bodies/saves.rs::bodies_are_saved_and_come_back_as_in_the_game
 0x140415510,todo,,
 0x1404155c0,dropped,,nothing in the executable refers to it
 0x140415630,dropped,,nothing in the executable refers to it

@@ -373,6 +373,17 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Behavior graphs that wrap each other in a circle | The game never ends the search | It stops after each was there once | Mods that do so work | `wrapping_graphs_use_idles_of_others` in `crates/f4-animation/src/library/events.rs` |
 | A place or a turn in `SyncAnimData` without all its numbers | Reads a bad address | An error | Nobody | `damaged_files_change_nothing` in `crates/f4-animation/src/library/partners/tests.rs` |
 | Counts in `AnimEventInfo` and `SyncAnimData` that are higher than what the file has | Goes on with empty events, up to 4 billion | An error, but for lists at the end | Nobody | `counts_have_to_fit`, and the test above |
+| Balls in another size that are not in the middle of their object | Get larger, but stay where they were | Move along | Enlarged corn stalks that are burnt, for example, are hit where one sees them | `shapes::shapes_in_another_size_are_met_at_the_same_places` in `crates/f4-oracle/tests/scene_bodies` |
+| Parts of a shape that have another size already, if the whole gets another one | Are too far away by their own size | Are where they belong | A few groups of things put together for a place | The same |
+| Solids that are scaled twice | Lose some of their width each time | Have the right width | Nobody: some centimeters | None: the test leaves such files out |
+| Joining bodies, one of which is a mesh with solids in it | Goes on using something that is gone, and crashes | Works | Nobody, as far as known | None: the test leaves such files out |
+| Changing the mass of a thing if an object below it has no body, or taking bodies apart, one of which never moves | The game crashes | Changes all others, and works | Nobody, as far as known | None against the game |
+| Taking bodies apart that only the game moved, and forgetting their mass | Divides by 0 | They have no mass, as before | Nobody, as far as known | None against the game |
+| Something that never moved starts to fall | Takes the center of its mass for a place in the world, so it turns around a far point | Turns around its center | Things that scripts let go of | None against the game |
+| The first body of a thing comes off | The whole thing follows the part that came off | It stays | Nobody, as far as known | `parts::parts_come_off_with_their_bodies_as_in_the_game` in `crates/f4-oracle/tests/scene_bodies` leaves it out |
+| What is connected to a thing of which a part came off | The part still counts, and is put somewhere else with it | It does not | Cut limbs could jump along with a body | The same |
+| The back of a triangle in a part of a mesh that is turned | Forgets how the part is turned | Knows it | Holes of bullets on the wrong side of a few walls | `shapes::rays_meet_the_same` in `crates/f4-oracle/tests/havok/shapes.rs` |
+| Bodies in a save that was made by a thing which is then put somewhere else before it is loaded | Reads velocities wrongly if bodies have states, and mixes up all that follow | Reads them | Ragdolls that are moved by scripts while they are far away | `f4_world::body::tests` |
 
 ## Found, and not changed yet
 
@@ -439,6 +450,7 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | The Pip-Boy does not sort its list again when only numbers on cards change, such as the damage of weapons after the player gets stronger, and it shows the model of the next ammunition when one shot is left and not when none is | It changes what players see |
 | The settings for the cone of somebody with crippled arms are the wrong way around: `MinCone` widens the widest cone, and `MaxCone` the narrowest one | Only changed settings show it |
 | Whether something in the way of a shot goes away is asked with a full turn in radians where degrees belong, so the check is for about 3 degrees to either side, and a fighter who aims elsewhere counts as blocked sooner | It changes how people fight |
+| Bodies in a save of a thing that is then also turned before it is loaded: the original turns them around the middle of the world, so that they end up far away, and then drops them where the thing is | It changes what players see, if scripts do that |
 
 ## Kept for good
 

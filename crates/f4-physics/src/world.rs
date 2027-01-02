@@ -154,6 +154,11 @@ impl World {
         self.bodies.get(body).map(|body| body.filter_of(material))
     }
 
+    /// The shape of a body, and in which size it has it.
+    pub fn shape(&self, body: BodyKey) -> Option<(&Arc<Shape>, f32)> {
+        self.bodies.get(body).map(|body| (&body.form.shape, body.place.scale))
+    }
+
     /// What collides with what here.
     pub fn layers(&self) -> &Layers {
         &self.layers
@@ -228,6 +233,25 @@ impl World {
         let way = ray.to - ray.from;
         let line = Line { from: ray.from, way };
         self.ask(&[line], ray.sought, 1.0, way.length(), wanted, hits);
+    }
+
+    /// Whether something has met the back of a triangle, as a bullet does that leaves a wall. Solids have none.
+    pub fn is_back(&self, hit: &Hit) -> bool {
+        let front = || {
+            let body = self.bodies.get(hit.body)?;
+            let (shape, place) = match (&*body.form.shape, hit.part) {
+                (Shape::Compound(parts), Some(part)) => {
+                    let part = parts.get(part as usize)?;
+                    (&*part.shape, body.place * part.place)
+                }
+                (shape, _) => (shape, body.place),
+            };
+            let Shape::Mesh(mesh) = shape else { return None };
+            let corners = mesh.triangles.get(hit.triangle? as usize)?.corners;
+            let [a, b, c] = corners.map(|corner| mesh.points.get(corner as usize).copied().unwrap_or_default());
+            Some(place.rotation * (b - a).cross(c - a))
+        };
+        front().is_some_and(|front| front.dot(hit.normal) < 0.0)
     }
 
     /// The first thing that a moving shape meets.

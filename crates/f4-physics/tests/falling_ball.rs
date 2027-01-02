@@ -173,10 +173,13 @@ fn system(shape: Shape, motion: Motion, height: f32, surface: u32) -> System {
         pose: Pose { position: Vec3::Z * height, rotation: Quat::IDENTITY },
         motion,
         mass: Mass { kilograms: 2.0, ..Mass::default() },
+        shape_mass: None,
         damping: Damping::default(),
         top_speed: TopSpeed::default(),
         filter: Filter::default(),
         is_trigger: false,
+        reports_hits: false,
+        starts_held: false,
     };
     System { bodies: vec![body], joints: Vec::new() }
 }

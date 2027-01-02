@@ -20,7 +20,7 @@ use crate::{
 /// A shape with what makes questions about it fast.
 #[derive(Debug)]
 pub struct Form {
-    shape: Arc<Shape>,
+    pub shape: Arc<Shape>,
     /// The box around it, in its own space.
     bounds: Bounds,
     /// The triangles of a mesh and then its solids, the squares of ground, or the parts of a compound, by their places.
