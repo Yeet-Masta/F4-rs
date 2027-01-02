@@ -616,18 +616,18 @@ address,status,rust_path,note
 0x140c61880,dropped,,nothing in the executable refers to it
 0x140c618d0,dropped,,nothing in the executable refers to it
 0x140c61910,todo,,
-0x140c619e0,todo,,
+0x140c619e0,dropped,,"a light asks for its place in each picture, so it goes along to another body"
 0x140c61aa0,dropped,,nothing that the game calls leads to it
-0x140c61b70,todo,,
+0x140c61b70,ported,f4_scene::effects::draw::light::MagicLights::choose,untested: what the game does needs a whole body and its scene
 0x140c61bf0,todo,,
 0x140c61c00,todo,,
-0x140c61c60,todo,,
-0x140c61d70,todo,,
-0x140c61e30,todo,,
+0x140c61c60,ported,f4_scene::effects::draw::light::MagicLights::choose,untested: what the game does needs a whole body and its scene
+0x140c61d70,ported,f4_scene::effects::draw::light::MagicLights::remove,untested: what the game does needs a whole body and its scene
+0x140c61e30,ported,f4_scene::effects::draw::light::MagicLights::choose,crates/f4-oracle/tests/effects_draw/lights.rs::the_same_light_shines
 0x140c61f70,todo,,
 0x140c61fa0,todo,,
 0x140c61fd0,todo,,
-0x140c620b0,todo,,
+0x140c620b0,ported,f4_scene::effects::draw::light::place,crates/f4-oracle/tests/effects_draw/lights.rs::lights_hang_on_the_same_model
 0x140c62110,dropped,,nothing in the executable refers to it
 0x140c62190,dropped,,nothing in the executable refers to it
 0x140c62210,dropped,,nothing in the executable refers to it
@@ -641,7 +641,7 @@ address,status,rust_path,note
 0x140c624e0,dropped,,nothing in the executable refers to it
 0x140c62500,dropped,,nothing in the executable refers to it
 0x140c62580,dropped,,nothing in the executable refers to it
-0x140c625b0,todo,,
+0x140c625b0,ported,f4_scene::effects::draw::light::place,crates/f4-oracle/tests/effects_draw/lights.rs::lights_hang_on_the_same_model
 0x140c62630,generated,,
 0x140c62680,todo,,
 0x140c62790,dropped,,nothing in the executable refers to it

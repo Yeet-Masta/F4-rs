@@ -15,7 +15,7 @@ use f4_render::{
     View,
     finish_pass::{
         Finish,
-        screens::look::{Change, Focus, Look, RadialBlur},
+        screens::look::{Change, Focus, Look, Mix, RadialBlur},
     },
 };
 use f4_scene::effects::draw::picture::{Elapsed, Moment, PictureId, Pictures, Target, at};
@@ -25,7 +25,7 @@ use crate::{read, records};
 
 /// `TESImageSpaceModifier::Apply`
 const APPLY: usize = 0x1_4039_a430;
-/// `ImageSpaceManager::ApplyModifier`, which mixes that into the look. `looks_mix` in `corners` compares it.
+/// `ImageSpaceManager::ApplyModifier`, which mixes that into the look.
 const MIX: usize = 0x1_427d_ace0;
 const MANAGER: usize = 0x1_4672_20e8;
 /// The camera of the world, for what is sharp and for blur around a point.
@@ -111,7 +111,6 @@ fn changes_do_the_same_at_every_moment() {
     let manager = Memory::new();
     // SAFETY: the signatures are the same as far as they are used, and the global is a pointer.
     unsafe {
-        game.replace(MIX, mix as *const c_void);
         game.replace(IS_CAMERA, nothing as *const c_void);
         game.global::<usize>(MANAGER).write(manager.address());
     }
@@ -158,7 +157,9 @@ fn changes_do_the_same_at_every_moment() {
                 game.global::<usize>(BLUR_CAMERA).write(camera.address());
                 type Apply = unsafe extern "win64" fn(usize, f32, f32, usize);
                 let thing = if has_target { thing.address() } else { 0 };
-                game.function::<Apply>(APPLY)(form.address, age, strength, thing);
+                game.with_replaced(MIX, mix as *const c_void, |game| {
+                    game.function::<Apply>(APPLY)(form.address, age, strength, thing);
+                });
                 game.global::<usize>(CAMERA).write(0);
                 game.global::<usize>(BLUR_CAMERA).write(0);
             }
@@ -187,22 +188,30 @@ fn changes_do_the_same_at_every_moment() {
 /// Changes that the game and we have: the address and the record of each.
 type Known = [(usize, ImageModifier); 4];
 
-/// Three changes that end, and one that does not.
-fn made_up(game: &Game) -> Known {
-    [Some(0.5), Some(1.0), Some(3.0), None].map(|duration: Option<f32>| {
-        let form = game.create_form(ImageModifier::TAG).unwrap();
-        let (is_animated, duration) = (duration.is_some(), duration.unwrap_or(1.0));
-        // SAFETY: the form has a `bool` and a number there.
-        unsafe {
-            ((form.address + 0x20) as *mut u8).write(is_animated.into());
-            ((form.address + 0x24) as *mut f32).write(duration);
-        }
-        (form.address, ImageModifier { is_animated, duration, ..ImageModifier::default() })
-    })
+/// Changes of the owner's game that have an end soon, and one that has none.
+fn known(game: &Game) -> Known {
+    let records = records::<ImageModifier>();
+    let mut known = records.iter().map(|(version, data)| {
+        let modifier = read::<ImageModifier>(*version, data);
+        (modifier, version, data)
+    });
+    let mut find = |fits: &dyn Fn(&ImageModifier) -> bool| {
+        let (modifier, version, data) = known.by_ref().find(|(modifier, ..)| fits(modifier)).unwrap();
+        (game.load_form(ImageModifier::TAG, *version, data).address, modifier)
+    };
+    let changes = |modifier: &ImageModifier| modifier.factors.iter().filter(|keys| !keys.is_empty()).count() > 2;
+    let soon = |modifier: &ImageModifier| modifier.is_animated && (0.2..4.0).contains(&modifier.duration);
+    let mut ends = || find(&|modifier| soon(modifier) && changes(modifier));
+    let [first, second, third] = [ends(), ends(), ends()];
+    [first, second, third, find(&|modifier| !modifier.is_animated)]
 }
 
 fn link(place: usize) -> Link<ImageModifier> {
     Link::new(FormId(place as u32 + 1))
+}
+
+fn record(modifiers: &Known, link: Link<ImageModifier>) -> Option<&ImageModifier> {
+    modifiers.get(link.id.0 as usize - 1).map(|(_, modifier)| modifier)
 }
 
 /// Both lists of what goes on. The world of the game has nothing but that.
@@ -284,9 +293,8 @@ impl Both<'_> {
             }
             self.game.function::<unsafe extern "win64" fn(usize, bool)>(UPDATE)(0, true);
         }
-        let record =
-            |link: Link<ImageModifier>| self.modifiers.get(link.id.0 as usize - 1).map(|(_, modifier)| modifier);
-        self.ours.update(elapsed, record);
+        let Self { modifiers, ours, .. } = self;
+        ours.update(elapsed, |link| record(modifiers, link));
     }
 
     /// What the game has in its list: the record, strength and age of each.
@@ -314,28 +322,37 @@ impl Both<'_> {
 const CHANGES: usize = 0xa0;
 
 #[test]
-#[ignore = "needs the game's executable"]
+#[ignore = "needs the game's executable and plugins"]
 fn changes_come_and_go_as_in_the_game() {
-    /// `ResetToBaseData` and `FinishApplyModifiers`
-    const BEFORE_AND_AFTER: [usize; 2] = [0x1_427d_abe0, 0x1_427d_ad60];
+    /// Where the manager has the address of the look of the place, and the numbers of what comes out.
+    const PLACE: usize = 0x60;
+    const MIXED_LOOK: usize = 0x80;
+    const MIXED_CHANGE: usize = MIXED_LOOK + 0x58;
+    /// Where the blur around a point is among those.
+    const RADIAL_BLUR: usize = 6;
+    /// How much the settings blur what moves.
+    const MOTION_BLUR: usize = 0x1a8;
     const WORLD: usize = 0x1_45aa_4288;
     const WORLD_ROOT: usize = 0x1_45aa_4358;
     /// The two that give way to each other.
     const FADES: usize = 0x1_459d_66c0;
     let mut random = Random::new(23);
-    let mut game = game();
-    let [manager, root] = [(); 2].map(|()| Memory::new());
-    // SAFETY: the signatures are the same as far as they are used, and the globals are pointers.
+    let game = game();
+    let [mut manager, root] = [(); 2].map(|()| Memory::new());
+    let look = Look::default();
+    let mut place = [0.0_f32; 22];
+    place[..16].copy_from_slice(&numbers(&look));
+    place[19] = look.focus.mode;
+    manager.set(PLACE, place.as_ptr());
+    // SAFETY: the globals are pointers.
     unsafe {
-        game.replace(MIX, mix as *const c_void);
-        for address in BEFORE_AND_AFTER {
-            game.replace(address, nothing as *const c_void);
-        }
         game.global::<usize>(MANAGER).write(manager.address());
         game.global::<usize>(WORLD_ROOT).write(root.address());
     }
-    let modifiers = made_up(&game);
-    let (mut most, mut steps) = (0, 0);
+    let modifiers = known(&game);
+    let (mut most, mut steps, mut changed) = (0, 0, 0);
+    let frustum = Frustum { left: -0.8, right: 0.8, top: 0.5, bottom: -0.5, near: 15.0, far: 1e4, orthographic: false };
+    let view = View::new(&Transform::IDENTITY, &frustum);
     for round in 0..150 {
         let world = Memory::new();
         // SAFETY: the globals are pointers. Nothing goes on at first.
@@ -347,9 +364,20 @@ fn changes_come_and_go_as_in_the_game() {
         for step in 0..40 {
             both.act(&mut random);
             both.go_on(Elapsed { game: random.between(0.0, 0.4), real: random.between(0.0, 0.4) });
-            MIXED.lock().unwrap().clear();
             let ours: Vec<_> = both.ours.iter().map(|shown| (shown.modifier, shown.strength, shown.age)).collect();
             assert_eq!(ours, both.theirs(), "round {round}, step {step}");
+            let mut mix = Mix::new(&look, manager.get(MOTION_BLUR));
+            both.ours.mix(&mut mix, &view, |link| record(&modifiers, link), |()| None);
+            let (our_look, our_change) = mix.finish();
+            let theirs: [f32; 22] = manager.get(MIXED_LOOK);
+            assert!(are_close(&numbers(&our_look), &theirs[..16]), "{our_look:?}, {theirs:?}");
+            let mut theirs: [f32; 20] = manager.get(MIXED_CHANGE);
+            if theirs[RADIAL_BLUR] == 0.0 {
+                // The game forgets how strong a blur was, but not where. One sees nothing of that.
+                theirs[RADIAL_BLUR..RADIAL_BLUR + 7].fill(0.0);
+            }
+            assert!(are_close(&others(&our_change), &theirs), "{our_change:?}, {theirs:?}");
+            changed += usize::from(our_look != look);
             most = most.max(ours.len());
             steps += 1;
         }
@@ -360,6 +388,6 @@ fn changes_come_and_go_as_in_the_game() {
             game.global::<usize>(address).write(0);
         }
     }
-    println!("{steps} steps, up to {most} changes");
-    assert!(most >= 5);
+    println!("{steps} steps, up to {most} changes at once, {changed} with another look");
+    assert!(most >= 5 && changed > steps / 2);
 }
