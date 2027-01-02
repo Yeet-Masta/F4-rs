@@ -23,7 +23,7 @@ use f4_render::{
     texture::{color_table, upload},
     water_pass::WaterFlags,
 };
-use f4_scene::mesh;
+use f4_scene::{mesh, moving};
 use wgpu::{Device, Queue, TextureView};
 
 use super::clouds;
@@ -133,7 +133,7 @@ impl<'a> Library<'a> {
         if let Some(known) = self.models.get(&path) {
             return known.clone();
         }
-        let file = self.files.read(&path).and_then(|data| Nif::read(&data));
+        let file = self.files.read(&path).and_then(|data| Nif::read(&data)).map(moving::at_rest);
         let file = self.noted(&path, file.map_err(Into::into));
         let model = file.map(|file| {
             let (mut parts, mut waters) = (Vec::new(), Vec::new());

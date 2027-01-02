@@ -303,6 +303,19 @@ impl Moving {
     }
 }
 
+/// A mesh as it looks when a thing gets into the world and nobody has used it yet. Doors and containers are closed.
+pub fn at_rest(mut mesh: Nif) -> Nif {
+    /// The sequence that opens something. At its start, the thing is closed.
+    const OPEN: &str = "Open";
+    let mut moving = Moving::new(&mesh);
+    let changes = match moving.find(OPEN) {
+        Some(open) => moving.rest_at(open),
+        None => moving.begin_idle(0.0),
+    };
+    changes.iter().for_each(|change| change.place(&mut mesh));
+    mesh
+}
+
 /// The sequence of a thing that nobody uses. Scripts do not stop it.
 const IDLE: &str = "Idle";
 const SPECIAL_IDLE: &str = "SpecialIdle";
@@ -667,9 +680,12 @@ mod tests {
         // Scripts do not stop that.
         lamp.play("Hit", true, 0.0);
         assert_eq!([0, 1].map(|index| lamp.sequences()[index].state()), [State::Playing; 2]);
-        let mut door = Moving::new(&door(&[("Open", false, [3.0, 10.0])]));
-        assert_eq!(leaf(&door.begin_idle(7.0)), Some(3.0));
-        assert_eq!(leaf(&door.update(8.0)), None);
+        let mut hatch = Moving::new(&door(&[("Fall", false, [3.0, 10.0])]));
+        assert_eq!(leaf(&hatch.begin_idle(7.0)), Some(3.0));
+        assert_eq!(leaf(&hatch.update(8.0)), None);
+        // What can be opened is closed, whichever sequence comes first.
+        let mesh = at_rest(door(&[("Close", false, [10.0, 1.0]), ("Open", false, [1.0, 10.0])]));
+        assert_eq!(mesh.blocks[LEAF].placed().unwrap().transform.translation, Vec3::X);
     }
 
     #[test]
