@@ -88,7 +88,9 @@ impl Cluster {
             let weight = if aim.has_target { settings.gaze_weight } else { 1.0 };
             (sum + Vec3::new(aim.heading.sin(), aim.heading.cos(), 0.0) * weight, total + weight)
         });
-        let heading = maths::heading(sum * (1.0 / weight)).unwrap_or(0.0);
+        // Nobody counts if the setting is 0.
+        let middle = if weight == 0.0 { Vec3::ZERO } else { sum * (1.0 / weight) };
+        let heading = maths::heading(middle).unwrap_or(0.0);
         self.heading = Some(heading);
         self.bounds = Some(OrientedBox::around(&places, heading, Vec3::splat(settings.margin)));
     }

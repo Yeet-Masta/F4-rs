@@ -1,6 +1,6 @@
 //! What a group learns when a member looks at a target, is attacked, or dies.
 
-use f4_core::{maths::direction, random::Random, settings::settings};
+use f4_core::{random::Random, settings::settings};
 use f4_world::ActorKey;
 use glam::Vec3;
 
@@ -38,7 +38,7 @@ settings! {
         /// Members who are so near glance there.
         glance_distance: f32 = Game("fCombatGroupMemberKilledGlanceDistance", 256.0),
         /// So many at most.
-        glance_count: u32 = Game("iCombatGroupMemberKilledGlanceCount", 2),
+        glance_count: i32 = Game("iCombatGroupMemberKilledGlanceCount", 2),
         /// Least time until they do, in seconds.
         glance_delay_min: f32 = Game("fCombatGroupMemberKilledGlanceStartTimeMin", 0.0),
         /// Most time until they do.
@@ -67,7 +67,9 @@ impl NoticeSettings {
             return place;
         }
         let offset = if random.number() >= u32::MAX / 2 { -offset } else { offset };
-        place + direction(Vec3::Z.cross(place - member)) * offset
+        let aside = (place - member).cross(Vec3::Z);
+        let length = aside.length();
+        if length > 0.0 { place + aside / length * offset } else { place }
     }
 }
 
@@ -342,7 +344,9 @@ impl Squad {
             .map(|&(nearest, _)| nearest)
             .filter(|&nearest| moment.scene.say_if_seen(Line::AllyKilled, nearest, dead, &mut self.board));
         let glance_distance = notice.glance_distance * notice.glance_distance;
-        for (member, distance) in near.into_iter().take(notice.glance_count as usize) {
+        // As in the original, a negative number stands for everybody.
+        let glance_count = usize::try_from(notice.glance_count).unwrap_or(usize::MAX);
+        for (member, distance) in near.into_iter().take(glance_count) {
             if moment.scene.condition(member).is_some() && (speaker == Some(member) || distance < glance_distance) {
                 let seconds = moment.random.between(notice.glance_min, notice.glance_max);
                 let delay = moment.random.between(notice.glance_delay_min, notice.glance_delay_max);

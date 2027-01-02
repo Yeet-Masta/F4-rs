@@ -10,7 +10,7 @@ use crate::{
         events::Event,
         state::{Place, Report},
     },
-    detection::Awareness,
+    detection::{Awareness, Pair},
 };
 
 slotmap::new_key_type! {
@@ -157,6 +157,9 @@ pub trait Scene {
     /// Nobody needs it any more.
     fn drop_seen(&mut self, seen: SeenKey);
 
+    /// Lets a member who is near the player look at a target from now on, again and again. The group
+    /// [hears](super::Squad::hear) what comes of it, for as long as both belong to it.
+    fn watch(&mut self, pair: Pair, group: GroupId);
     /// Lets a member look at a target, if what they know is too old, and gives what they know.
     fn look(&mut self, member: ActorKey, target: ActorKey) -> Option<Awareness>;
     /// Tells a member what is known of their own target.

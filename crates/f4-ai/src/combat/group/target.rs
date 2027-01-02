@@ -202,9 +202,10 @@ impl Target {
         self.detected.is_any() || self.attacked.is_any()
     }
 
-    /// How much the group notices of them. Somebody who is hidden or lost is at most suspicious.
+    /// How much the group sees of them. Somebody who is hidden or lost is at most suspicious. What is only heard does
+    /// not count.
     pub fn level(&self) -> i16 {
-        let level = self.levels.highest();
+        let level = self.levels.sight;
         if level > 0 && (self.stealth_points > 0.0 || self.is_lost()) { 0 } else { level }
     }
 
@@ -239,7 +240,8 @@ impl Target {
     /// Where the group suspects them: where they were known or from where they attacked, whichever was later. Nothing
     /// if both are older than so many seconds.
     pub fn suspected_place(&self, seconds: f32, clock: Clock) -> Option<Place> {
-        let last = self.last_trace();
+        // Of two that are as late, this takes the other one than `last_trace` does.
+        let last = if is_later(self.attacked.at, self.known.at) { &self.attacked } else { &self.known };
         last.place_within(seconds, clock)
     }
 

@@ -95,15 +95,18 @@ impl Fights<Squad> {
 
     /// Takes somebody into a group, unless they are one of its targets or may not attack all of them. Says whether
     /// they are in it then.
-    pub fn enlist(&mut self, id: GroupId, actor: ActorKey, scene: &impl Scene) -> bool {
-        self.group_mut(id).is_some_and(|squad| {
-            squad.is_member(actor)
-                || squad
-                    .targets()
-                    .filter(|&target| scene.is_there(target))
-                    .all(|target| scene.can_attack(actor, target))
-                    && squad.add_member(actor)
-        })
+    pub fn enlist(&mut self, id: GroupId, actor: ActorKey, scene: &mut impl Scene) -> bool {
+        let Some(squad) = self.group_mut(id) else { return false };
+        if squad.is_member(actor) {
+            return true;
+        }
+        let may_attack_all =
+            squad.targets().filter(|&target| scene.is_there(target)).all(|target| scene.can_attack(actor, target));
+        let is_added = may_attack_all && squad.add_member(actor);
+        if is_added {
+            squad.watch_targets(actor, scene);
+        }
+        is_added
     }
 
     /// Gives a group a target. Says whether it has it then.
@@ -129,6 +132,9 @@ impl Fights<Squad> {
         let is_added = squad.add_target(target);
         if let Some(target) = squad.target_mut(target).filter(|_| is_added) {
             *target = Target::new(target.actor, moment.settings.stealth.most_points);
+        }
+        if is_added {
+            squad.watch_target(target, moment.scene);
         }
         is_added
     }
@@ -250,9 +256,8 @@ impl Fights<Squad> {
 
     /// Puts all groups in order after a save was loaded. Gives how many people fight.
     ///
-    /// Who is not there any more is taken out, and so is who came into another group meanwhile. Everybody who is left
-    /// has to [watch](Squad::watched_by) their targets again.
-    pub fn finish_load(&mut self, scene: &impl Scene) -> usize {
+    /// Who is not there any more is taken out, and so is who came into another group meanwhile.
+    pub fn finish_load(&mut self, scene: &mut impl Scene) -> usize {
         self.groups_mut().map(|(_, squad)| squad.finish_load(scene)).sum()
     }
 }
@@ -277,7 +282,7 @@ impl Hunt {
 }
 
 impl Squad {
-    fn finish_load(&mut self, scene: &impl Scene) -> usize {
+    fn finish_load(&mut self, scene: &mut impl Scene) -> usize {
         // The last one takes the place of who is gone, as when somebody leaves.
         swap_retain(&mut self.targets, |target| scene.is_there(target.actor));
         swap_retain(&mut self.members, |member| scene.is_there(member.actor));
@@ -291,6 +296,11 @@ impl Squad {
                 self.remove_member_at(index);
             } else {
                 index += 1;
+            }
+        }
+        for member in self.members() {
+            if scene.is_there(member) {
+                self.watch_targets(member, scene);
             }
         }
         self.members.len()

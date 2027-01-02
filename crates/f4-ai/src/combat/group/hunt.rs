@@ -124,8 +124,8 @@ impl HuntSettings {
     /// The smallest and the largest radius of an area.
     fn radii(&self, space: Option<Space>) -> [f32; 2] {
         match space {
-            Some(Space::World(_)) => [self.exterior_min, self.exterior_max],
-            Some(Space::Room(_)) | None => [self.interior_min, self.interior_max],
+            Some(Space::Room(_)) => [self.interior_min, self.interior_max],
+            Some(Space::World(_)) | None => [self.exterior_min, self.exterior_max],
         }
     }
 }
@@ -375,6 +375,8 @@ impl Hunt {
     ) -> Option<ReferenceKey> {
         let place = scene.place(member);
         let is_near = scene.is_near(member);
+        // As in the original, a negative number means that nobody ever gives up.
+        let most_failures = u8::try_from(settings.door_failures.min(u8::MAX.into())).ok();
         let mut nearest = None;
         let mut least = radius * radius;
         for known in &self.doors {
@@ -384,7 +386,7 @@ impl Hunt {
             let (Some(door_place), Some(_)) = (scene.door_place(door), scene.door_place(other_side)) else {
                 continue;
             };
-            if i32::from(failures) <= settings.door_failures
+            if most_failures.is_none_or(|most| failures <= most)
                 && !known.is_reserved
                 && !known.is_investigated
                 && (is_near || scene.can_follow(member, door))
@@ -459,7 +461,8 @@ impl Hunt {
         let (sum, weight) = inside.iter().fold((Vec3::ZERO, 0.0), |(sum, total), (weight, place)| {
             (sum + (place.position - heaviest.position) * *weight, total + weight)
         });
-        let offset = sum * (1.0 / weight);
+        // If all that is left has no weight, the original gets a place that is nowhere.
+        let offset = if weight == 0.0 { Vec3::ZERO } else { sum * (1.0 / weight) };
         self.center = Place { position: offset + heaviest.position, ..heaviest };
         if let Some(height) = scene.ground(&self.center) {
             self.center.position.z = height;

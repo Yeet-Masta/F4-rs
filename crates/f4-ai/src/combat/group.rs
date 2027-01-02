@@ -293,20 +293,24 @@ impl Squad {
         self.targets().find(|&target| scene.is_there(target) && scene.is_guard(target))
     }
 
-    /// Who has to watch whom from now on for somebody who became a member, or who came near the player. The group
-    /// [hears](Self::hear) of each look.
-    pub fn watched_by(&self, member: ActorKey, scene: &impl Scene) -> Vec<Pair> {
-        if !scene.is_near(member) {
-            return Vec::new();
+    /// Lets a member watch all targets, if they are near the player. This is for somebody who came near, too.
+    pub fn watch_targets(&self, member: ActorKey, scene: &mut impl Scene) {
+        if scene.is_near(member) {
+            for target in self.targets() {
+                if scene.is_there(target) {
+                    scene.watch(Pair { observer: member, target }, self.id);
+                }
+            }
         }
-        let targets = self.targets().filter(|&target| scene.is_there(target));
-        targets.map(|target| Pair { observer: member, target }).collect()
     }
 
-    /// Who has to watch a new target.
-    pub fn watchers_of(&self, target: ActorKey, scene: &impl Scene) -> Vec<Pair> {
-        let members = self.members().filter(|&member| scene.is_there(member) && scene.is_near(member));
-        members.map(|observer| Pair { observer, target }).collect()
+    /// Lets all members who are near the player watch a target.
+    fn watch_target(&self, target: ActorKey, scene: &mut impl Scene) {
+        for observer in self.members() {
+            if scene.is_there(observer) && scene.is_near(observer) {
+                scene.watch(Pair { observer, target }, self.id);
+            }
+        }
     }
 
     /// Tells all members who fight for themselves what happened, apart from one. The player is not told.
