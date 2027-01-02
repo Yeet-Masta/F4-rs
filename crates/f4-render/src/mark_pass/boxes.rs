@@ -176,7 +176,7 @@ pub fn vertex_geometry(shader: &Shader, first: u32) -> Vec<f32> {
     constants.values
 }
 
-/// The constants of the shader for pixels. The image has this many pixels, and `seconds` is how long it rains.
+/// The constants of the shader for pixels. The image has this many pixels, and `seconds` is how long the game has run.
 pub fn pixel_geometry(shader: &Shader, look: &Look, [width, height]: [u32; 2], seconds: f32) -> Vec<f32> {
     const PIXEL: usize = 0;
     const SHINE: usize = 1;
@@ -397,7 +397,7 @@ impl<'a> MarkPass<'a> {
     /// Draws marks on what is in the images of the geometry pass. Later ones are over earlier ones.
     ///
     /// `moving` has everything that moves, also if it has no marks. So marks on walls are not on what stands before
-    /// them, and the marks on a thing are on nothing else. `seconds` is how long it rains.
+    /// them, and the marks on a thing are on nothing else. `seconds` is how long the game has run, which moves drops of rain.
     ///
     /// # Errors
     ///

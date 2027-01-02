@@ -258,6 +258,8 @@ fn marks_stay_on_what_moves() {
     /// Half the size of the thing in its own space, and the sizes of the marks.
     const HALF: f32 = 10.0;
     const ON_THING: Vec3 = Vec3::new(9.0, 40.0, 40.0);
+    /// How far to the right of the middle of the thing its mark is, in the space of the thing.
+    const MARK_AT: f32 = 5.0;
     const ON_WALL: Vec3 = Vec3::new(64.0, 60.0, 60.0);
     const THING: [u8; 3] = [90, 90, 90];
     const BODY: [u8; 3] = [240, 240, 240];
@@ -286,7 +288,7 @@ fn marks_stay_on_what_moves() {
             ];
             let marks = [
                 mark(&red, wall.translation, ON_WALL),
-                Mark { on: Some(0), ..mark(&green, Vec3::new(0.0, 0.0, 2.0), ON_THING) },
+                Mark { on: Some(0), ..mark(&green, Vec3::new(0.0, 0.0, MARK_AT), ON_THING) },
                 // On something that is not there.
                 Mark { on: Some(9), ..mark(&green, Vec3::ZERO, ON_WALL) },
             ];
@@ -310,7 +312,7 @@ fn marks_stay_on_what_moves() {
                 let (kind, color) = match (
                     inside(hit(&bone), 0.0, [5.0, 20.0]),
                     inside(on_thing, 0.0, [HALF; 2]),
-                    inside(on_thing, 2.0, [half.x, half.y]),
+                    inside(on_thing, MARK_AT, [half.x, half.y]),
                     inside(hit(&wall), 0.0, [ON_WALL.x / 2.0, ON_WALL.y / 2.0]),
                 ) {
                     (Some(true), ..) => (0, BODY),

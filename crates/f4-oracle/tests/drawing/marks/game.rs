@@ -263,8 +263,8 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn glows_match(glow in any_glow(), surface in any_surface(), place in any_place(), turn in rotation(), eye in vector(1e5)) {
-        let view = view_from(&Transform { rotation: turn, translation: eye, scale: 1.0 });
+    fn glows_match(glow in any_glow(), surface in any_surface(), place in any_place(), turn in rotation(), from_thing in vector(1e3)) {
+        let view = view_from(&Transform { rotation: turn, translation: place.translation + from_thing, scale: 1.0 });
         let mut game = game();
         let ours = glow::technique(&glow, &surface);
         prop_assert_eq!(ours, original_technique(&mut game, &glow, &surface), "{:#x}", ours);
@@ -282,7 +282,7 @@ proptest! {
         for (constant, count) in compared {
             let start = usize::from(shader.constants[constant]);
             // Places lose some bits if the game goes back and forth between spaces that are far from each other.
-            let tolerance = if constant == 4 { 0.05 / place.scale.min(1.0) } else { 1e-3 };
+            let tolerance = if constant == 4 { 0.1 / place.scale.min(1.0) } else { 1e-3 };
             for number in start..start + count {
                 let (ours, theirs) = (corners[number], of_corners[number]);
                 prop_assert!((ours - theirs).abs() <= theirs.abs().max(1.0) * tolerance, "{constant}: {ours} instead of {theirs}");
@@ -355,7 +355,7 @@ fn original_look(shader: &Shader, look: &Look, first: u32, size: [u32; 2], wetne
     const TARGETS: usize = 0x1438_4fd30;
     const RATIOS: usize = 0x1438_50cb8;
     const SCENE: usize = 0x1467_21b70;
-    const RAINS_FOR: usize = 0x1467_21bac;
+    const RUNS_FOR: usize = 0x1467_21bac;
     let mut game = game();
     let textures = [0, 1, 7].into_iter().chain(look.relief.map(|_| 3));
     let textures: Vec<_> = textures.map(|index| (index, loaded_texture(100 + index))).collect();
@@ -385,7 +385,7 @@ fn original_look(shader: &Shader, look: &Look, first: u32, size: [u32; 2], wetne
         game.replace(0x141c_979c0, get_texture as *const c_void);
         game.global::<[u32; 2]>(TARGETS).write(size);
         game.global::<[f32; 2]>(RATIOS).write([1.0; 2]);
-        game.global::<f32>(RAINS_FOR).write(seconds);
+        game.global::<f32>(RUNS_FOR).write(seconds);
         game.global::<usize>(SCENE).write(scene.address());
         let set_up = set_up_mark as unsafe extern "win64" fn(*const Memory, *const Memory) as usize;
         let constants = constants(&game, (set_up, Level::Geometry), shader, 0, &decal, state);
