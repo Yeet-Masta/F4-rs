@@ -18,9 +18,8 @@ use f4_forms::{
     instance::{Assembly, MadeWeapon},
     keyword::Keyword,
 };
-use f4_oracle::records::GameForm;
 
-use super::forms::{At, EFFECTS, Loaded};
+use super::forms::{EFFECTS, Loaded};
 
 /// Somebody has at most so many places for weapons here.
 pub const MOST_SLOTS: usize = 8;
@@ -162,15 +161,11 @@ impl Scene {
         }
     }
 
-    /// The magic in a staff, where there can be none, or the thing itself.
+    /// The magic that the record of a staff names, whether it works in a staff or not, or the thing itself.
     pub fn magic_in(&self, object: FormId) -> FormId {
-        if self.forms().weapons.get(object).is_none() {
-            return object;
-        }
-        // The game looks at it when it loads the staff.
-        const ENCHANTMENT: usize = 0xd0;
-        let staff = GameForm { address: self.loaded.address(object) };
-        self.loaded.id(staff.at(ENCHANTMENT))
+        self.forms().weapons.get(object).map_or(object, |staff| {
+            staff.data.equipment.enchantment.map_or(FormId(0), |enchantment| enchantment.id)
+        })
     }
 
     pub fn can_use(&self, weapon: FormId) -> bool {
@@ -261,7 +256,8 @@ impl Scene {
     }
 
     pub fn value(&self, value: u32) -> f32 {
-        self.dice(("value", value, self.moment.number)).between(0.0, 150.0)
+        // Often enough for one thing, but not for two.
+        self.dice(("value", value, self.moment.number)).between(0.0, 90.0)
     }
 
     pub fn permanent_value(&self, value: u32) -> f32 {

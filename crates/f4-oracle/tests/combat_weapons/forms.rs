@@ -314,6 +314,9 @@ fn records() -> (Vec<Plugin>, Vec<Vec<Raw>>) {
     (plugins, all)
 }
 
+/// The slot of the first plugin for what goes into one of both hands.
+const EITHER_HAND: u32 = 0x1_3F44;
+
 /// Magic, and weapons of kinds that the game has no more.
 fn made_up(originals: &[Raw], first: u32) -> Vec<Raw> {
     let of_type = |tag: Tag| originals.iter().filter(move |record| record.tag == tag);
@@ -343,6 +346,7 @@ fn made_up(originals: &[Raw], first: u32) -> Vec<Raw> {
         let kind = if index % 8 == 1 { 6 } else { 12 };
         let numbers = [0, 0, index % 3, 0, index % 5, kind, 0, 0, 0].map(u32::to_le_bytes).concat();
         let enchantment = add(Enchantment::TAG, 0, 131, field(b"ENIT", &numbers)).to_le_bytes();
+        let slot = slots[index as usize * 5 % slots.len()].to_le_bytes();
         // Staffs with and without magic, bows, mines, and guns with flags that are rare.
         let weapons: Vec<_> = of_type(Weapon::TAG).filter(|weapon| weapon.version >= 131).collect();
         let original = weapons[index as usize * 37 % weapons.len()];
@@ -351,6 +355,10 @@ fn made_up(originals: &[Raw], first: u32) -> Vec<Raw> {
             let parts = Fields::new(&original.data).map(Result::unwrap);
             let data = parts.flat_map(|part| {
                 let mut data = part.data.to_vec();
+                if part.tag.0 == *b"ETYP" && kind == 8 {
+                    // Like spells, staffs go into all kinds of places, above all into either hand.
+                    data = if index % 2 == 0 { EITHER_HAND.to_le_bytes().to_vec() } else { slot.to_vec() };
+                }
                 if part.tag.0 == *b"DNAM" {
                     /// Where the record has the flags and the kind.
                     const FLAGS: usize = 48;

@@ -150,6 +150,11 @@ impl Parts {
                 let other = self.copy(GameForm { address: copy }.at(SHOOTING), 0x30);
                 // The first numbers are no count here.
                 set(other, 0, GameForm { address: GameForm { address: copy }.at(SHOOTING) }.at::<[usize; 2]>(0));
+                let projectile = loaded.forms.projectiles.iter().nth(random.below(400) as usize);
+                if let Some(projectile) = projectile.filter(|_| random.below(2) == 0) {
+                    shooting.projectile = Some(Link::new(projectile.id));
+                    set(other, 0, loaded.address(projectile.id));
+                }
                 shooting.shot_seconds = random.between(0.0, 1.0);
                 shooting.reload_seconds = random.between(0.0, 4.0);
                 shooting.bolt_seconds = random.between(0.0, 1.0);
@@ -282,7 +287,7 @@ impl Case {
         let mut tweaks = Default::default();
         let count = random.below(14);
         let mut piles = piles(count, &pool, loaded, &mut parts, &mut tweaks, random);
-        let spells = (0..random.below(5)).map(|_| Link::new(pick(random, &pool.spells)));
+        let spells = (0..random.below(12)).map(|_| Link::new(pick(random, &pool.spells)));
         let mut spells: Vec<Link<Any>> = spells.collect();
         spells.sort_by_key(|spell| spell.id);
         spells.dedup();
@@ -639,8 +644,11 @@ fn whole_run(game: &mut Game, seed: u32, steps: u32, default_settings: bool) -> 
     }
 }
 
+/// How many fights are compared. Some rules only count in one of some thousand.
+const FIGHTS: u32 = if cfg!(debug_assertions) { 1_000 } else { 5_000 };
+
 proptest! {
-    #![proptest_config(cases(300))]
+    #![proptest_config(cases(FIGHTS))]
 
     /// After each step, both sides have the same items with the same scores in the same order, want and use the same,
     /// and want to be at the same distance.
