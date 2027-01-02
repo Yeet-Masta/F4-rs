@@ -2,7 +2,10 @@
 
 use f4_animation::library::{Events, Partners};
 use f4_core::name::Name;
-use f4_oracle::havok::Behaviors;
+use f4_oracle::{
+    data::{archives, path_of},
+    havok::Behaviors,
+};
 
 /// The files in a folder of `AnimTextData`, by their paths. The list of their names is none of them.
 pub fn in_folder(behaviors: Behaviors, folder: &str) -> Vec<&'static str> {
@@ -31,4 +34,32 @@ pub fn partners(behaviors: Behaviors) -> Partners {
         partners.add(&behaviors.file(path).unwrap()).unwrap_or_else(|error| panic!("{path}: {error}"));
     }
     partners
+}
+
+/// Add-ons have files of the same name as the game, of which the game only sees the last one.
+#[test]
+#[ignore = "needs the game's files"]
+fn all_files_are_read_to_their_end() {
+    let (mut events, mut partners) = (0, 0);
+    for (name, archive) in archives() {
+        for entry in archive.entries() {
+            let path = path_of(entry).to_ascii_lowercase();
+            let Some(path) = path.strip_prefix(r"meshes\animtextdata\").filter(|path| !path.ends_with("dirlist.txt"))
+            else {
+                continue;
+            };
+            let result = if path.starts_with(r"animeventinfo\") {
+                events += 1;
+                Events::default().add(&archive.read(entry).unwrap())
+            } else if path.starts_with(r"syncanimdata\") {
+                partners += 1;
+                Partners::default().add(&archive.read(entry).unwrap())
+            } else {
+                continue;
+            };
+            result.unwrap_or_else(|error| panic!("{name:?} {path}: {error}"));
+        }
+    }
+    println!("{events} files of events, {partners} of partners");
+    assert!(events > 120 && partners > 0);
 }
