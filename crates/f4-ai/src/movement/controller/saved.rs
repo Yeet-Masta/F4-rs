@@ -5,6 +5,8 @@
 //!
 //! How requests and paths are written belongs to those who make them, so that comes in as [`Papers`].
 
+use std::marker::PhantomData;
+
 use f4_core::maths::is_position;
 use f4_formats::Error;
 use f4_forms::{Any, FormId, Link, navmesh::Place};
@@ -431,7 +433,7 @@ struct KeeperStream<'k, 'l, S, P, A> {
     ledger: &'k mut Ledger<'l, S, P>,
     errand: &'k mut Option<Errand>,
     course: &'k mut Option<Course>,
-    animations: std::marker::PhantomData<A>,
+    animations: PhantomData<A>,
 }
 
 fn keep<'l, T, A, S: SharingStream, P: Papers<A>>(
@@ -440,7 +442,7 @@ fn keep<'l, T, A, S: SharingStream, P: Papers<A>>(
     visit: impl FnOnce(&mut T, &mut KeeperStream<'_, 'l, S, P, A>),
 ) {
     let Keeper { part, errand, course } = keeper;
-    visit(part, &mut KeeperStream { ledger, errand, course, animations: std::marker::PhantomData });
+    visit(part, &mut KeeperStream { ledger, errand, course, animations: PhantomData });
 }
 
 impl<S: SharingStream, P, A> Archive for KeeperStream<'_, '_, S, P, A> {

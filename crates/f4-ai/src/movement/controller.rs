@@ -43,15 +43,17 @@ use f4_navigation::{
         animated::Handover,
         correction::{Approach, Correction, Glide},
         flight::Planned,
-        player::{Player, PlayerSteering},
+        player::{Control, Player, PlayerSteering},
         steering::Steering,
     },
 };
 
+use glam::Vec3;
+
 use self::{
     company::Company,
     messages::{Mailbox, Message, Play},
-    modes::{Drive, Modes, Now},
+    modes::{Drive, Mode, Modes, Now},
     parts::Part,
     sets::{Detail, Set},
 };
@@ -131,7 +133,7 @@ impl<A> Parts<A> {
             warp: Warp::default(),
             planned: Planned::default(),
             steering: Steering::default(),
-            player: PlayerSteering::default(),
+            player: PlayerSteering::new(Control::Whole, 1.0),
             forced: Forced::default(),
             sprint: Sprint::default(),
             animation: Handover::default(),
@@ -210,11 +212,11 @@ impl<A: Copy> Controller<A> {
     }
 
     /// Notes how far they were really moved in the last frame, seen from the body.
-    pub fn note_way(&mut self, way: glam::Vec3) {
+    pub fn note_way(&mut self, way: Vec3) {
         self.last.way = Some(way);
     }
 
-    /// Whether the hands of the player can move them now, and how the animation is corrected that moves them.
+    /// What matters now for the choice of a set.
     fn now(&self, plays_idle: bool) -> Now {
         Now { plays_idle, animated: Set::animated(self.correction.as_ref()) }
     }
@@ -312,6 +314,22 @@ impl<A: Copy> Controller<A> {
         self.set = self.set.filter(|set| can_fly && set.has(Part::Flyer)).map(|_| Set::FliesFar);
     }
 
+    /// Lets other parts run if `choose` says so. Once an animation begins to move somebody, it is also corrected.
+    fn change<M: PathAnimations<Animation = A>, H: Player>(
+        &mut self,
+        plays_idle: bool,
+        person: &Person<'_>,
+        scene: &mut Scene<'_, M, H>,
+        choose: impl FnOnce(&mut Modes, Now) -> Option<Set>,
+    ) {
+        let (before, now) = (self.modes.mode(), self.now(plays_idle));
+        let set = choose(&mut self.modes, now);
+        self.enter(set, person, scene);
+        if set.is_some() && self.modes.mode() == Mode::Animated && before != Mode::Animated {
+            self.correct(person.body, scene.settings);
+        }
+    }
+
     /// Changes who or what moves somebody, at the end of the frame if one runs.
     pub fn drive<M: PathAnimations<Animation = A>, H: Player>(
         &mut self,
@@ -320,8 +338,7 @@ impl<A: Copy> Controller<A> {
         person: &Person<'_>,
         scene: &mut Scene<'_, M, H>,
     ) {
-        let set = self.modes.drive(drive, self.now(plays_idle));
-        self.enter(set, person, scene);
+        self.change(plays_idle, person, scene, |modes, now| modes.drive(drive, now));
     }
 
     /// Lets something carry somebody along.
@@ -330,8 +347,7 @@ impl<A: Copy> Controller<A> {
         person: &Person<'_>,
         scene: &mut Scene<'_, M, H>,
     ) {
-        let set = self.modes.attach();
-        self.enter(set, person, scene);
+        self.change(false, person, scene, |modes, _| modes.attach());
     }
 
     /// Lets the hands of the player move somebody, or the AI. An animation that was to begin does not.
@@ -344,8 +360,7 @@ impl<A: Copy> Controller<A> {
     ) {
         if self.modes.is_played() != is_played {
             self.forget_idle();
-            let set = self.modes.set_played(is_played, self.now(plays_idle));
-            self.enter(set, person, scene);
+            self.change(plays_idle, person, scene, |modes, now| modes.set_played(is_played, now));
         }
     }
 
@@ -356,8 +371,7 @@ impl<A: Copy> Controller<A> {
         person: &Person<'_>,
         scene: &mut Scene<'_, M, H>,
     ) {
-        let set = self.modes.set_flying(flies, self.now(false));
-        self.enter(set, person, scene);
+        self.change(false, person, scene, |modes, now| modes.set_flying(flies, now));
     }
 
     /// Lets a script step for somebody, or ends that.
@@ -370,8 +384,7 @@ impl<A: Copy> Controller<A> {
         if !is_forced {
             self.parts.forced.clear();
         }
-        let set = self.modes.set_forced(is_forced, self.now(false));
-        self.enter(set, person, scene);
+        self.change(false, person, scene, |modes, now| modes.set_forced(is_forced, now));
     }
 
     /// Lets a script say where somebody goes, or ends that.
@@ -384,8 +397,7 @@ impl<A: Copy> Controller<A> {
         if !is_ordered {
             self.parts.ordered = Ordered::default();
         }
-        let set = self.modes.set_ordered(is_ordered, self.now(false));
-        self.enter(set, person, scene);
+        self.change(false, person, scene, |modes, now| modes.set_ordered(is_ordered, now));
     }
 
     /// Notes that somebody follows a path that is given, or does not any more. That is what [`News::Fixed`] asks for.
@@ -397,17 +409,17 @@ impl<A: Copy> Controller<A> {
         person: &Person<'_>,
         scene: &mut Scene<'_, M, H>,
     ) {
-        let set = self.modes.set_fixed_path(has_fixed_path, self.now(false));
-        self.enter(set, person, scene);
+        self.change(false, person, scene, |modes, now| modes.set_fixed_path(has_fixed_path, now));
     }
 
     /// Notes what is to come of the next animation that moves somebody. [`Self::drive`] has to follow, which chooses the
-    /// parts for that, and then [`Self::correct`].
+    /// parts for that.
     pub fn set_correction(&mut self, correction: Option<Correction>) {
         self.correction = correction;
     }
 
-    /// Begins to correct the animation that moves somebody now.
+    /// Begins to correct the animation that moves somebody now. If another one moved them before, this has to follow
+    /// [`Self::drive`]. Otherwise that does it.
     pub fn correct(&mut self, body: &Body, settings: &Settings) {
         let Some(correction) = self.correction.take().filter(|_| settings.control.corrects_animations) else { return };
         let course = correction.course(body, &settings.follow.walk.correction);

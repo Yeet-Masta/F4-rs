@@ -442,7 +442,8 @@ fn somebody_far_away_is_put_along_their_path() {
     somebody.follow(corner());
     let mut places = Vec::new();
     for _ in 0..10 {
-        somebody.with(1.0, |controller, person, scene| controller.travel(person, scene));
+        let deeds = somebody.with(1.0, |controller, person, scene| controller.travel(person, scene));
+        assert_eq!(deeds, []);
         somebody.controller.mail.deliver(|_, message| {
             places.extend(if let Message::Warp(arrival) = message { Some(arrival.spot.position) } else { None });
             Delivery::GoesOn

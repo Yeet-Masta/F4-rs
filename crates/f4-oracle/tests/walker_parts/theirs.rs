@@ -145,6 +145,25 @@ impl<'g> Original<'g> {
         self.parts(PARTS, 1).into_iter().filter(|(.., active)| *active).map(|(_, name, _)| name).collect()
     }
 
+    /// As whom each active part sees somebody: nothing for somebody as they are, and otherwise the name of another part.
+    pub fn views(&self) -> Vec<(String, Option<String>)> {
+        /// Where a part has whom it asks how somebody moves, and how far into a part that answers that this can be.
+        const STATE: usize = 0x10;
+        const MOST: usize = 0x20;
+        let parts = self.parts(PARTS, 1);
+        let active = parts.iter().filter(|(.., active)| *active);
+        active
+            .map(|(part, name, _)| {
+                let state: usize = get(*part, STATE);
+                let is_state = |name: &str| name.ends_with("Movement State");
+                let whose = parts
+                    .iter()
+                    .find(|(other, name, _)| is_state(name) && (other.addr()..=other.addr() + MOST).contains(&state));
+                (name.clone(), whose.map(|(_, name, _)| name.clone()))
+            })
+            .collect()
+    }
+
     /// Says which kind of correction there is for the animation that moves somebody, as the game numbers them.
     pub fn set_correction(&self, kind: u32) {
         /// Where the stage for nudges has it.

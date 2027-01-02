@@ -1,7 +1,6 @@
 //! What somebody is told to look at while they walk or stand.
 
 use f4_core::settings::settings;
-use f4_forms::movement::Speeds;
 use glam::Vec3;
 
 use super::planning::{Proposal, Vigor, Weighted};
@@ -14,7 +13,7 @@ use crate::{
         Body,
         angles::{heading, wrapped},
         saved::{Archive, Saved},
-        speed::{SLOWEST, can_strafe},
+        speed::{can_go_back, can_strafe},
     },
 };
 
@@ -136,16 +135,8 @@ impl Gaze {
         let wanted = target.angles(body, viewer, facing).z;
         let along = path.filter(|way| way.x != 0.0 || way.y != 0.0).map_or(wanted, heading);
         let is_behind = wrapped(along - wanted).abs() >= settings.backward_angle.to_radians();
-        !(is_behind && can_go_backward(&body.speeds))
+        !(is_behind && can_go_back(&body.speeds))
     }
-}
-
-/// Whether somebody can walk or run backward.
-fn can_go_backward(speeds: &Speeds) -> bool {
-    /// The place of going backward in [`Speeds`].
-    const BACKWARD: usize = 3;
-    let [_, walking, running, _] = speeds[BACKWARD];
-    walking >= SLOWEST || running >= SLOWEST
 }
 
 impl Saved for Gaze {

@@ -361,15 +361,24 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
         advice.verdict
     }
 
-    /// Passes on what happens on the way.
-    pub(super) fn tell(&mut self, event: Event, course: Option<&Course>) {
+    /// Passes on what happens to a part that follows a path.
+    pub(super) fn tell_all(&mut self, part: Part, events: impl IntoIterator<Item = Event>) {
+        events.into_iter().for_each(|event| self.tell(part, event));
+    }
+
+    fn tell(&mut self, part: Part, event: Event) {
         match event {
             Event::Approaches(door) => self.mail.post(Message::ApproachesDoor(Some(door))),
             // What flies tells this like anything else.
-            Event::Warps(warp) if self.runs(Part::Flyer) => self.mail.post(Message::Warp(arrival(&warp))),
+            Event::Warps(warp) if part == Part::Flyer => self.mail.post(Message::Warp(arrival(&warp))),
             Event::Warps(warp) => self.mail.post_warp(arrival(&warp)),
             Event::Acts(point) => {
-                let message = course.and_then(|course| action(course, point));
+                let course = match part {
+                    Part::Flyer => &self.parts.flyer.course,
+                    Part::Traveler => &self.parts.traveler.course,
+                    _ => &self.parts.follower.course,
+                };
+                let message = course.as_ref().and_then(|course| action(course, point));
                 message.into_iter().for_each(|message| self.mail.post(message));
             }
         }
