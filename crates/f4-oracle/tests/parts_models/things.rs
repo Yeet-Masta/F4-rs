@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     env, fs,
-    sync::{LazyLock, Mutex},
+    sync::{LazyLock, Mutex, atomic::Ordering},
 };
 
 use f4_core::random::Random;
@@ -22,7 +22,7 @@ use f4_forms::{
 use f4_oracle::data::{archives, files, path_of};
 use f4_scene::parts::Files;
 
-use super::{is_loaded, locked};
+use super::{MOVES, is_loaded, locked};
 
 const WANTED: [&[u8; 4]; 11] =
     [b"ARMA", b"KYWD", b"GLOB", b"MSWP", b"OMOD", b"MISC", b"WEAP", b"ARMO", b"FURN", b"NPC_", b"RACE"];
@@ -150,7 +150,9 @@ fn read(path: &str) -> Option<Read> {
         return Some(made_up.clone());
     }
     let path = format!(r"meshes\{}", plain(path));
-    if let Some(known) = locked(&MESHES).get(&path) {
+    // What moves is in another one.
+    let known_as = format!("{path} {}", MOVES.load(Ordering::Relaxed));
+    if let Some(known) = locked(&MESHES).get(&known_as) {
         return known.clone();
     }
     let read = PLACES.get(&path).map(|&(archive, entry)| {
@@ -160,7 +162,7 @@ fn read(path: &str) -> Option<Read> {
         leave_out(&mut mesh);
         Read { contents, mesh }
     });
-    locked(&MESHES).insert(path, read.clone());
+    locked(&MESHES).insert(known_as, read.clone());
     read
 }
 
@@ -190,7 +192,9 @@ pub fn leave_out(mesh: &mut Nif) {
             child.0 = child.0.filter(|&child| kept[child]);
         }
         if let Some(placed) = block.placed_mut() {
-            placed.object.controller = Child(None);
+            if !MOVES.load(Ordering::Relaxed) {
+                placed.object.controller = Child(None);
+            }
         }
     }
 }

@@ -107,9 +107,10 @@ fn the_same_bodies_are_joined() {
         // `bhkUtilFunctions::SyncInstanceTo3d`.
         (0x1_41d8_c540, nothing as *const c_void),
     ];
-    // The other tests have real ones.
-    let old: Vec<_> = replaced.iter().map(|&(address, function)| unsafe { game.replace(address, function) }).collect();
-    let _ = old;
+    for (address, function) in replaced {
+        // SAFETY: the signatures are those of the originals. No other test here needs them.
+        unsafe { game.replace(address, function) };
+    }
     let mut random = Random::new(21);
     let parts = some_parts();
     let (mut groups, mut alone) = (0, 0);

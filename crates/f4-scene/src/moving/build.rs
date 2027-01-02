@@ -257,9 +257,17 @@ impl Builder<'_> {
 
     fn add_sequences(&mut self, root: usize, manager: &ControllerManager) {
         self.moving.can_play = Clock::of(&manager.controller).is_running();
-        let objects = self.names(manager.names);
+        let all = self.names(manager.names);
         for &link in &manager.sequences {
-            self.add_sequence(link, root, &objects);
+            // That of a part knows the objects of the part.
+            let own = match self.mesh.get(link) {
+                Some(Block::NiControllerSequence(sequence)) => match self.mesh.get(sequence.manager) {
+                    Some(Block::NiControllerManager(own)) if own.names != manager.names => Some(self.names(own.names)),
+                    _ => None,
+                },
+                _ => None,
+            };
+            self.add_sequence(link, root, own.as_ref().unwrap_or(&all));
         }
     }
 

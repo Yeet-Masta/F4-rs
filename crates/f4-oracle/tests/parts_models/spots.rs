@@ -1,14 +1,17 @@
 //! Where a weapon with its parts shoots, throws out casings, and is held.
 
-use f4_core::{maths::Transform, random::Random};
-use f4_forms::instance::MadeWeapon;
-use f4_oracle::game::Game;
-use f4_scene::parts::{Files, Order, Thing, Viewer, casing_exit, grip, muzzle, put_together};
+use f4_core::random::Random;
+use f4_formats::nif::Nif;
+use f4_forms::instance::{Assembly, Attached, MadeWeapon};
+use f4_oracle::{game::Game, scenes::SceneObject};
+use f4_scene::parts::{Files, Order, Paint, Thing, Viewer, Whole, casing_exit, grip, muzzle, put_together};
 use glam::{Mat3, Vec3};
 
 use super::{
-    Address, call, original, read,
-    things::{FORMS, Owned, change_parts, contents, sample, usual_parts},
+    Address, call,
+    made_up::{mesh, some_parts},
+    original, read,
+    things::{FORMS, Owned, change_parts, contents, forget_made_up, make_up, sample, usual_parts},
     whole::{Found, compare, moved_nodes},
     write, zeros,
 };
@@ -48,18 +51,58 @@ fn their_grip(game: &Game, weapon: Address, grip: &str, hand: &[u8]) -> Option<(
     (place != 0).then_some((object, place))
 }
 
+/// Compares where a hand holds something, and gives how many places there are: one or none.
+fn compare_grip(game: &Game, ours: &Whole, theirs: SceneObject<'_>) -> u32 {
+    let names = ["P-Foregrip", "P-Grip"];
+    let found = names.iter().find_map(|name| their_grip(game, theirs.address(), name, b"P-HandLeft\0"));
+    let held = grip(&ours.mesh, "P-HandLeft");
+    assert_eq!(held.is_some(), found.is_some(), "{held:?}");
+    let Some((held, (holder, place))) = held.zip(found) else { return 0 };
+    let holder = theirs.all().into_iter().find(|object| object.address() == holder).unwrap();
+    let [x, y, z]: [f32; 3] = read(place, 0x28);
+    let point = original::world(holder).point(Vec3::new(x, y, z));
+    assert!(is_near(held.translation, point), "{held:?} {point}");
+    1
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn hands_find_the_same_places_on_grips() {
+    let game = original::ready();
+    let mut random = Random::new(4);
+    let part = some_parts()[0];
+    let path = FORMS.get(part).unwrap().data.model.model.path.as_deref().unwrap();
+    let mut grips = 0;
+    for _ in 0..3000 {
+        let base = mesh(&mut random, &["Grip", "Foregrip"], [true, false, false]);
+        make_up(path, mesh(&mut random, &["Grip", "Foregrip", "HandLeft", "HandLeft"], [true, true, true]));
+        let attached = Attached { part, index: 0, rank: 1, is_disabled: false };
+        let assembly = Assembly { parts: vec![attached], ..Assembly::default() };
+        let paint = Paint::default();
+        let thing =
+            Thing { assembly: &assembly, paint, additions: None, viewer: Viewer::Anybody, order: Order::ThingLast };
+        let ours = put_together(Nif::read(&base).unwrap(), &thing, &FORMS, &Owned).unwrap();
+        let (theirs, _) = original::put_together(&game, &base, &thing, &[]);
+        compare(&ours, theirs).unwrap();
+        theirs.update(None);
+        grips += compare_grip(&game, &ours, theirs);
+    }
+    forget_made_up();
+    println!("{grips} grips");
+    assert!(grips > 50, "{grips}");
+}
+
 fn is_near(one: Vec3, other: Vec3) -> bool {
     one.abs_diff_eq(other, 2e-5 * one.length().max(1.0))
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
-fn weapons_shoot_and_are_held_at_the_same_places() {
-    const HAND: &[u8] = b"P-HandLeft\0";
+fn weapons_shoot_from_the_same_places() {
     let game = original::ready();
     let mut random = Random::new(3);
     let weapons: Vec<_> = FORMS.weapons.iter().collect();
-    let [mut muzzles, mut exits, mut grips] = [0; 3];
+    let [mut muzzles, mut exits] = [0; 2];
     for form in sample(weapons, 1) {
         let Some(path) = form.data.model.model.path.as_deref() else { continue };
         let (Some(file), Some(mut assembly)) = (contents(path), usual_parts(form.id, &mut random)) else { continue };
@@ -105,19 +148,9 @@ fn weapons_shoot_and_are_held_at_the_same_places() {
                 exits += 1;
             }
 
-            let names = ["P-Foregrip", "P-Grip"];
-            let found = names.iter().find_map(|name| their_grip(&game, theirs.address(), name, HAND));
-            let held = grip(&ours.mesh, "P-HandLeft");
-            assert_eq!(held.is_some(), found.is_some(), "{}", about());
-            if let Some((held, (holder, place))) = held.zip(found) {
-                let (_, holder) = pairs.iter().find(|(_, object)| object.address() == holder).unwrap();
-                let [x, y, z]: [f32; 3] = read(place, 0x28);
-                let world: Transform = original::world(*holder);
-                assert!(is_near(held.translation, world.point(Vec3::new(x, y, z))), "{}", about());
-                grips += 1;
-            }
+            assert_eq!(compare_grip(&game, &ours, theirs), 0, "{}: the owner has no such grip", about());
         }
     }
-    println!("{muzzles} muzzles, {exits} exits, {grips} grips");
-    assert!(muzzles > 100 && exits > 20, "{muzzles} {exits} {grips}");
+    println!("{muzzles} muzzles, {exits} exits");
+    assert!(muzzles > 100 && exits > 20, "{muzzles} {exits}");
 }

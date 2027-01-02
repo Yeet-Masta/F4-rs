@@ -82,10 +82,34 @@ impl Tree {
         Some(self.placed(object)?.object.name)
     }
 
+    /// Gives an object another name. Sequences that change it go on doing so.
     pub fn rename(&mut self, object: usize, name: Name) {
+        let Some(old) = self.name(object).filter(|old| *old != name) else { return };
+        for manager in self.managers_of(object) {
+            for block in &mut self.mesh.blocks {
+                let Block::NiControllerSequence(sequence) = block else { continue };
+                if sequence.manager.0 == Some(manager) {
+                    let changed = sequence.items.iter_mut().filter(|item| item.object == old);
+                    changed.for_each(|item| item.object = name);
+                }
+            }
+        }
         if let Some(placed) = self.placed_mut(object) {
             placed.object.name = name;
         }
+    }
+
+    /// The managers whose sequences find an object by its name.
+    fn managers_of(&self, object: usize) -> Vec<usize> {
+        let knows = |block: &Block| {
+            let Block::NiControllerManager(manager) = block else { return false };
+            let Some(Block::NiDefaultAVObjectPalette(names)) = self.mesh.get(manager.names) else { return false };
+            let name = self.name(object);
+            // The last one of a name counts.
+            let named = names.objects.iter().rfind(|named| named.object.0.and_then(|named| self.name(named)) == name);
+            named.is_some_and(|named| named.object.0 == Some(object))
+        };
+        (0..self.mesh.blocks.len()).filter(|&block| knows(&self.mesh.blocks[block])).collect()
     }
 
     /// The children of a node that are there.

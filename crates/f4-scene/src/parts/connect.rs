@@ -196,35 +196,44 @@ impl Tree {
         }
     }
 
-    /// Gives the sequences of a part to the top, so that whoever plays one there plays that of the part. One of the part
-    /// counts before one of the whole with the same name.
+    /// Gives the sequences of a part to the top, so that whoever plays one there plays that of the part. If two have the
+    /// same name, the last one counts.
+    ///
+    /// They still belong to the manager of the part, which knows its objects. But what moves a node moves the one of the
+    /// whole that is called like it, as far as the whole knows it already.
     fn take_over_sequences(&mut self, part: usize, top: usize) {
         let Some(from) = self.manager(part) else { return };
         let to = self.manager(top).unwrap_or_else(|| self.add_manager(top));
-        if from == to {
-            return;
-        }
-        let Block::NiControllerManager(manager) = &mut self.mesh.blocks[from] else { return };
-        let moved = std::mem::take(&mut manager.sequences);
-        let name = |link: Link| match self.mesh.get(link) {
-            Some(Block::NiControllerSequence(sequence)) => Some(sequence.name),
-            _ => None,
+        let moved = match &self.mesh.blocks[from] {
+            Block::NiControllerManager(manager) if from != to => manager.sequences.clone(),
+            _ => return,
         };
-        let names: Vec<Name> = moved.iter().filter_map(|&link| name(link)).collect();
-        let keeps = |link: &Link| name(*link).is_none_or(|name| !names.contains(&name));
-        let Block::NiControllerManager(manager) = &self.mesh.blocks[to] else { return };
-        let all = manager.sequences.iter().copied().filter(keeps).chain(moved.iter().copied()).collect();
+        let Block::NiControllerManager(manager) = &mut self.mesh.blocks[to] else { return };
+        manager.sequences.extend(&moved);
         let known = manager.names;
-        for &link in &moved {
-            if let Some(Block::NiControllerSequence(sequence)) = link.0.and_then(|link| self.mesh.blocks.get_mut(link))
-            {
-                sequence.manager = Link(Some(to));
-            }
-        }
-        if let Block::NiControllerManager(manager) = &mut self.mesh.blocks[to] {
-            manager.sequences = all;
+        for sequence in moved {
+            self.find_nodes_of(sequence, known);
         }
         self.add_names(known, part);
+    }
+
+    /// Lets a sequence move the nodes that `known` names, in the place of its own ones.
+    fn find_nodes_of(&mut self, sequence: Link, known: Link) {
+        let Some(Block::NiControllerSequence(sequence)) = self.mesh.get(sequence) else { return };
+        let Some(Block::NiControllerManager(manager)) = self.mesh.get(sequence.manager) else { return };
+        let (Some(own), Some(Block::NiDefaultAVObjectPalette(known))) = (manager.names.0, self.mesh.get(known)) else {
+            return;
+        };
+        let moving = sequence.items.iter().filter(|item| &*item.controller_kind == "NiTransformController");
+        let found = moving.filter_map(|item| {
+            let is_it = |named: &&NamedObject| named.name.0.eq_ignore_ascii_case(&item.object);
+            Some(known.objects.iter().rfind(is_it)?.clone())
+        });
+        let found: Vec<NamedObject> = found.collect();
+        if let Block::NiDefaultAVObjectPalette(own) = &mut self.mesh.blocks[own] {
+            // The last one of a name counts.
+            own.objects.extend(found);
+        }
     }
 
     /// Lets sequences find the objects of a part.

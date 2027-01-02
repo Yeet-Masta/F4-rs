@@ -6,12 +6,17 @@
 
 mod joined;
 mod made_up;
+mod moving;
 mod original;
 mod spots;
+mod taken_in;
 mod things;
 mod whole;
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{
+    Mutex, MutexGuard, PoisonError,
+    atomic::{AtomicBool, Ordering},
+};
 
 /// An object of the game.
 type Address = usize;
@@ -72,6 +77,29 @@ fn is_loaded(class: &str) -> bool {
         "BSConnectPoint::Parents",
         "BSConnectPoint::Children",
         "NiStringExtraData",
+    ];
+    ALL.contains(&class) || MOVES.load(Ordering::Relaxed) && is_mover(class)
+}
+
+/// Whether what moves a mesh is loaded too.
+static MOVES: AtomicBool = AtomicBool::new(false);
+
+/// Whether blocks of a class move places of nodes, or show and hide them.
+fn is_mover(class: &str) -> bool {
+    const ALL: [&str; 13] = [
+        "NiControllerManager",
+        "NiControllerSequence",
+        "NiDefaultAVObjectPalette",
+        "NiMultiTargetTransformController",
+        "NiTransformController",
+        "NiTransformInterpolator",
+        "NiTransformData",
+        "NiBlendTransformInterpolator",
+        "NiVisController",
+        "NiBoolInterpolator",
+        "NiBoolTimelineInterpolator",
+        "NiBoolData",
+        "NiBlendBoolInterpolator",
     ];
     ALL.contains(&class)
 }

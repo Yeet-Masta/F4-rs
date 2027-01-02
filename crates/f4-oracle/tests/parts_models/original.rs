@@ -23,7 +23,7 @@ use super::{
 };
 #[path = "../plugin_scene/original.rs"]
 #[expect(dead_code, reason = "other tests need more of it")]
-mod meshes;
+pub mod meshes;
 pub use meshes::name;
 
 use std::sync::Mutex;
@@ -122,7 +122,7 @@ extern "win64" fn no() -> bool {
 /// The game, ready to put things together.
 pub fn ready() -> MutexGuard<'static, Game> {
     let mut game = game();
-    let replaced: [(usize, *const c_void); 13] = [
+    let replaced: [(usize, *const c_void); 14] = [
         // `TESForm::GetFormByNumericID`.
         (0x1_4015_2c90, form_of_number as *const c_void),
         // `TESModelDB::ExistsIn`.
@@ -140,6 +140,8 @@ pub fn ready() -> MutexGuard<'static, Game> {
         // `BSEffectShaderMaterial::LoadTextures` and `BSShaderManager::GetTexture`.
         (0x1_4288_4cc0, nothing as *const c_void),
         (0x1_427d_61f0, nothing as *const c_void),
+        // This counts what makes particles.
+        (0x1_41cd_5e40, nothing as *const c_void),
         // This would read the file with the bones of segments.
         (0x1_41b9_b9d0, nothing as *const c_void),
         // `TESObjectREFR::HasAddonFlags`.
