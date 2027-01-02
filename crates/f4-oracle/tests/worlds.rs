@@ -157,9 +157,10 @@ fn zeros(size: usize) -> Object {
 
 /// The game without saves, drawing and physics, and with no forms.
 fn alone() -> MutexGuard<'static, Game> {
-    const NOT_NEEDED: [usize; 6] = [
-        // Noting that something has to be saved.
+    const NOT_NEEDED: [usize; 7] = [
+        // Noting that something has to be saved, or not any more.
         0x1_4015_2950,
+        0x1_4015_29b0,
         // The land of a world as it is seen from far away.
         0x1_407c_0ec0,
         // Shapes, the textures of the default ground, and what the game does with ground that does not exist.
