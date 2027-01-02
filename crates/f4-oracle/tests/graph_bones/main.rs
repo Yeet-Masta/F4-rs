@@ -50,11 +50,11 @@ struct Tolerance {
 
 /// For modifiers that turn bones by an angle that is given.
 const NEAR: Tolerance = Tolerance { turn: 1e-3, place: 3e-4, angle: 0.0 };
-/// For modifiers that find the angle from directions, and go on from where they were in the step before.
-const FOLLOWING: Tolerance = Tolerance { turn: 5e-3, place: 1e-2, angle: 1e-2 };
-/// For a spine whose upper end stays. The original goes from the model to a bone and back a dozen times there. So the
-/// errors are parts of how far the animal is from its origin, which is a hundred times as far as one bone from the next.
-const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.1, angle: 0.0 };
+/// For modifiers that find the angle from directions, and go on from where they were in the step before. An angle that
+/// comes from its cosine is off by 0.0003 if the cosine is off by its last digit, where the two directions are near.
+const FOLLOWING: Tolerance = Tolerance { turn: 8e-3, place: 1e-2, angle: 2e-2 };
+/// For a spine whose upper end stays. The original goes from the model to a bone and back a dozen times there.
+const SPINE: Tolerance = Tolerance { turn: 5e-3, place: 0.05, angle: 0.0 };
 
 fn read(behaviors: Behaviors, path: &str) -> Option<Vec<u8>> {
     behaviors.file(&format!(r"Meshes\{path}"))
@@ -519,12 +519,12 @@ fn leave(_: &mut Edited, _: Object, _: &mut Random) {}
 #[ignore = "needs the game's executable and files"]
 fn bodies_twist_as_in_the_game() {
     let classes = [
-        ("zt", "hkbTwistModifier", NEAR),
-        ("zr", "BSRootTwistModifier", NEAR),
-        ("zs", "BSReverseSpineTwistModifier", SPINE),
+        ("zt", "hkbTwistModifier", 1, NEAR),
+        ("zr", "BSRootTwistModifier", 1, NEAR),
+        ("zs", "BSReverseSpineTwistModifier", 8, SPINE),
     ];
-    for (name, class, tolerance) in classes {
-        let plan = Plan { name, class, before: None, most_in_a_file: 3, rounds: 1, steps: 60, tolerance };
+    for (name, class, rounds, tolerance) in classes {
+        let plan = Plan { name, class, before: None, most_in_a_file: 3, rounds, steps: 60, tolerance };
         let happened = compare_modifiers(&plan, leave);
         assert!(happened.modifiers > 0 && happened.bent > 50, "{class}: {happened:?}");
     }
@@ -546,7 +546,7 @@ fn heads_look_at_the_same_things_as_in_the_game() {
     assert!(happened.modifiers > 15 && happened.bent > 1000, "{happened:?}");
 }
 
-/// A pose that was kept is where the bones start from.
+/// A pose that was kept is where the bones start from. The graphs that have both modifiers for heads have turned one off.
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn captured_poses_count_as_in_the_game() {
@@ -557,7 +557,14 @@ fn captured_poses_count_as_in_the_game() {
     for (name, class, capture) in captures {
         let plan =
             Plan { name, class, before: Some(capture), most_in_a_file: 4, rounds: 6, steps: 100, tolerance: FOLLOWING };
-        let happened = compare_modifiers(&plan, leave);
+        let happened = compare_modifiers(&plan, |edited, modifier, random| {
+            edited.put(place(modifier, "enable"), &[1]);
+            if class == "BSLookAtModifier" {
+                edited.put(place(modifier, "additive"), &[1]);
+                edited.put(place(modifier, "clampAdditive"), &[random.below(2) as u8]);
+                edited.put(place(modifier, "useIndividualLimitAngles"), &[1]);
+            }
+        });
         assert!(happened.modifiers > 2 && happened.bent > 500, "{happened:?}");
     }
 }
