@@ -1,11 +1,14 @@
-//! Particles in front of a wall and behind it, and the shaders of all that the game has.
+//! Particles in front of a wall and behind it, and the shaders of all that the game has and of other effects.
 
-use std::{collections::HashMap, sync::Mutex};
+use std::{
+    collections::{HashMap, hash_map::Entry},
+    sync::Mutex,
+};
 
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::{
     material::{Blend, Effect, Surface, Tiling},
-    nif::{Block, Nif},
+    nif::{Block, Nif, shape::VertexPart},
     shader::read_shaders,
     texture::{Format, Texture},
 };
@@ -17,7 +20,7 @@ use f4_render::{
     },
     geometry_pass::{GeometryPass, Targets},
     light::{Lamp, LightPass, LightTargets},
-    mesh::Mesh,
+    mesh::{Mesh, Pose},
     surface,
     texture::upload,
 };
@@ -310,4 +313,68 @@ fn all_particles_have_their_shaders() {
     }
     println!("{systems} systems with {} looks, {reflecting} reflecting, {on_surfaces} on surfaces", used.len());
     assert!(systems > 1000 && reflecting > 0, "only {systems} systems, {reflecting} reflecting");
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn effects_without_material_files_have_their_shaders() {
+    // One shape for each technique, way to mix and layout.
+    let used = Mutex::new((HashMap::new(), 0));
+    check_archived(".nif", |_, contents| {
+        // Another test looks at the meshes that cannot be read.
+        let Ok(nif) = Nif::read(&contents) else { return Ok(()) };
+        for shape in nif.blocks.iter().filter_map(Block::shape) {
+            let Some(Block::BSEffectShaderProperty(shader)) = nif.get(shape.geometry.shader) else { continue };
+            // Shapes that change have their positions elsewhere.
+            let has_positions = shape.geometry.layout.offset(VertexPart::Position).is_some();
+            if !shader.shader.object.name.is_empty() || !has_positions {
+                continue;
+            }
+            let alpha = match nif.get(shape.geometry.alpha) {
+                Some(Block::NiAlphaProperty(alpha)) => Some(&**alpha),
+                _ => None,
+            };
+            let layout = shape.geometry.layout;
+            let look = Look::of_mesh(shader, alpha).with_layout(layout, shape.geometry.skin.0.is_some());
+            if look.features.intersects(Features::REFRACTION | Features::TEMPORARY_REFRACTION) {
+                continue;
+            }
+            let blend = look.blend.map(|blend| (blend.source, blend.destination));
+            let mut used = used.lock().unwrap();
+            if let Entry::Vacant(entry) = used.0.entry((Technique::new(&look).bits(), blend, layout.bits)) {
+                entry.insert((look, shape.clone()));
+            }
+            used.1 += 1;
+        }
+        Ok(())
+    });
+    let (used, shapes) = used.into_inner().unwrap();
+
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let mut pass = EffectPass::new(&device, &groups, &FrameBuffer::new(&device)).unwrap();
+    let (view, lights) = (view_from(&Transform::IDENTITY), lights_of(NIGHT, Vec::new()));
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    let pixel = |sides| {
+        let data = vec![255; 4 * sides as usize];
+        upload(&device, &queue, &Texture { width: 1, height: 1, levels: 1, sides, format: Format::Bgra8, data }, false)
+    };
+    let (pixel, cube) = (pixel(1), pixel(6));
+    let textures = [Slot::Base, Slot::Normal, Slot::Palette, Slot::EnvironmentMask].map(|slot| (slot, &pixel));
+    let textures = &[&textures[..], &[(Slot::Environment, &cube)]].concat();
+    let mut problems = HashMap::<_, usize>::new();
+    for (look, shape) in used.values() {
+        let mesh = Mesh::new(&device, shape);
+        let material = Material { look, textures, tiling: Tiling { u: true, v: true }, two_sided: false };
+        let bones = vec![Transform::IDENTITY; if look.features.contains(Features::SKINNED) { 100 } else { 0 }];
+        let pose = Pose { place: &Transform::IDENTITY, bones: &bones };
+        if let Err(error) = pass.prepare(&mesh, &material, pose, (&view, &lights), &targets.depth) {
+            *problems.entry(error.to_string()).or_default() += 1;
+        }
+    }
+    println!("{shapes} shapes with {} looks. Not drawn: {problems:?}", used.len());
+    assert!(shapes > 5000, "only {shapes} shapes");
+    // The game has no shader for one look, and another has soft edges on a surface, which cannot be drawn yet.
+    assert!(problems.values().sum::<usize>() * 50 < used.len(), "{problems:?}");
 }

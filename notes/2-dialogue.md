@@ -23,7 +23,7 @@ No new dependency. `f4-gameplay` now uses `f4-core` and `f4-formats`, and the te
 | Trait | Asks |
 |---|---|
 | `Circumstances` | Is a condition true; does a quest run; who is the player; did the player speak to somebody |
-| `Cast` | Who is there, or in another scene, or out of reach; can all begin; begin, go on and end with talking, packages and radio; is there still a fight or a talk with the player; how far is the player from a scene; greet the player; can a scene end at once |
+| `Cast` | Who is there, or in another scene, or out of reach; can all begin; begin, go on and end with talking, packages and radio, and leave packages; is there still a fight or a talk with the player; how far is the player from a scene; greet the player; can a scene end at once |
 
 The face, sound and idles of a response are fields of `f4_forms::answer::Response`, which `Line::response` gives.
 
@@ -34,10 +34,11 @@ The face, sound and idles of a response are fields of `f4_forms::answer::Respons
 | Test | Compared |
 |---|---|
 | `the_same_answers_are_given` | All 46,427 topics, each asked seven times, with hours or days in between, and with lines that nobody says to their end. Also what both remember |
-| `the_same_answers_are_found_on_occasions` | 615 occasions, each 400 times with other quests, speakers and hours |
+| `the_same_answers_are_found_on_occasions` | 615 occasions, each 250 times with other quests, speakers and hours |
+| `the_same_answers_are_given_with_other_flags`, `the_same_answers_are_found_with_other_flags`, `the_same_lines_are_chosen_with_other_flags` | The same with flags that the test changes in the records which both sides read, and with topics without a branch: the owner's plugins have no refusals, hardly any rumors in scenes, and no such topics |
 | `the_same_lines_are_chosen_in_scenes` | Choices of the player and their replies in one of four scenes, and in all that ask quests. `F4_ALL_SCENES` takes all scenes |
 | `lines_bring_about_the_same` | 26,005 answers: scripts, stages, scenes, and the names of 30,199 sound files |
-| `scenes_go_on_in_the_same_way` | All scenes but 71, each twice, for up to 70 frames with disturbances. Calls to actors, events, phases and pauses |
+| `scenes_go_on_in_the_same_way` | All scenes but 71, each twice, the second time with other flags, for up to 70 frames with disturbances. Calls to actors, events, phases and pauses |
 
 @TIMES@
 
@@ -55,8 +56,13 @@ The face, sound and idles of a response are fields of `f4_forms::answer::Respons
 - **Scripts must always answer**: `Performance::scripts_are_over` has to be called for each event, also if there is no script.
 - `Memory` and `Performance` have private fields. Whoever reads them from saves needs a way in.
 
+## What planting errors found
+
+The stand-ins for packages were wrong at first, and the port was wrong in the same way, so that the test passed. An action with packages is complete when they end, but stays active: the game asks it in each frame, can let it begin again, and lets actors go only when the phase is over. An error planted in that place was missed, and the machine code of `EndAction`, `UpdateAction` and `CleanUpActionActor` showed why. The stand-ins for talking, choices, replies and radio were then checked in the same way.
+
 ## Where the C++ is not what the machine code does
 
+- `BGSSceneActionNPCResponseDialogue::GetCurrentTopicInfo` asks for rumors if there is no label. The C++ calls the number 2 a scene there.
 - `GetOnlyStartSceneActionActiveInPhase` compares the **last** phases of actions, not the first ones.
 - The folder of a voice file is that of the plugin with the **other** answer, if an answer uses the responses of one.
 - The field that `SetAllSaidTrackingData` calls shared info is the global for the time.
@@ -93,6 +99,7 @@ Found and kept, as what people say is "feel" and the owner was not asked:
 - **How long a line lasts, and what happens when in it** (`VoiceSettings::length`, `Line::advance`, `is_interruptible`): read from the C++ of `Actor::SpeakSoundFunction`, `UpdateVoiceTimer` and `UpdateInDialogue`, which need a whole actor. Only tested by hand. Their rows are still `todo`.
 - **What is said again and again** (`IS_LOOPING`): the 71 scenes that have it were left out, because the stand-ins replace the function that waits. The order of its dice was read in the machine code.
 - The path of a voice file around its name.
+- `Speaks::alone`, which says what an action without the player is about. Which answer comes of it was compared, as it takes the same way as the others.
 - Nothing was compared with the running game.
 
 ## Slices that should follow

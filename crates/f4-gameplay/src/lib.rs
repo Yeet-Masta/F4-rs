@@ -8,7 +8,9 @@
 
 pub mod dialogue;
 pub mod engine;
+pub mod hacking;
 pub mod magic;
 pub mod scenes;
+pub mod scripts;
 
 pub use engine::Engine;
