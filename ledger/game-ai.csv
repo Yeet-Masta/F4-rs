@@ -283,7 +283,7 @@ address,status,rust_path,note
 0x1408419d0,dropped,,nothing in the executable refers to it
 0x140841a20,merged,,0x1400014f0
 0x140841b20,dropped,,nothing that the game calls leads to it
-0x140841bd0,todo,,
+0x140841bd0,ported,f4_world::cells::extra::Nearby::attached,crates/f4-oracle/tests/plugin_world/cells.rs::cells_are_walked_through_the_same
 0x140841c60,todo,,
 0x140841d40,dropped,,nothing in the executable refers to it
 0x140841d80,todo,,
@@ -3547,7 +3547,7 @@ address,status,rust_path,note
 0x1408c3de0,dropped,,nothing in the executable refers to it
 0x1408c3df0,dropped,,nothing in the executable refers to it
 0x1408c3e40,dropped,,nothing in the executable refers to it
-0x1408c3f30,todo,,
+0x1408c3f30,ported,f4_ai::combat::weapons::Ranges::reach,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1408c3fa0,generated,,
 0x1408c40b0,dropped,,nothing in the executable refers to it
 0x1408c4100,dropped,,nothing in the executable refers to it
@@ -4692,7 +4692,7 @@ address,status,rust_path,note
 0x140970200,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x1409706c0,merged,,0x14096d890
 0x140970a30,merged,,0x14096d890
-0x140970da0,todo,,
+0x140970da0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::pairs_that_the_game_searches_as_well
 0x140971320,merged,,0x140956f10
 0x1409715b0,merged,,0x140956f10
 0x140971840,merged,,0x140956f10
@@ -4710,7 +4710,7 @@ address,status,rust_path,note
 0x140973b50,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::all_pairs_of_shapes
 0x140973fc0,merged,,0x140973b50
 0x140974430,merged,,0x140973b50
-0x1409748a0,todo,,
+0x1409748a0,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::pairs_that_the_game_searches_as_well
 0x140974d50,merged,,0x14096d890
 0x1409750c0,merged,,0x140956f10
 0x140975350,merged,,0x140956f10
@@ -4729,7 +4729,7 @@ address,status,rust_path,note
 0x1409776c0,merged,,0x14096d890
 0x140977a30,merged,,0x140970200
 0x140977ef0,merged,,0x14096d890
-0x140978260,todo,,
+0x140978260,ported,f4_ai::combat::shapes::search::is_overlapping,crates/f4-oracle/tests/combat_shapes.rs::pairs_that_the_game_searches_as_well
 0x140978640,merged,,0x14096d890
 0x1409789b0,merged,,0x140940a10
 0x140978c40,merged,,0x140940a10
@@ -6167,34 +6167,34 @@ address,status,rust_path,note
 0x1409b4ac0,merged,,0x1408a5b50
 0x1409b4d80,dropped,,nothing in the executable refers to it
 0x1409b4dd0,dropped,,nothing in the executable refers to it
-0x1409b4e20,todo,,
+0x1409b4e20,ported,f4_ai::combat::questions::covering::CoveringFire::new,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
 0x1409b4ef0,dropped,,nothing in the executable refers to it
-0x1409b4f20,todo,,
-0x1409b4fc0,todo,,
-0x1409b50a0,todo,,
-0x1409b52f0,todo,,
-0x1409b5490,todo,,
-0x1409b5510,todo,,
-0x1409b5550,todo,,
-0x1409b5830,todo,,
-0x1409b5a70,todo,,
-0x1409b5b20,todo,,
-0x1409b5b90,todo,,
-0x1409b5bd0,todo,,
-0x1409b5c40,todo,,
-0x1409b5d90,todo,,
-0x1409b5e20,todo,,
-0x1409b5e40,todo,,
-0x1409b6040,todo,,
-0x1409b6460,todo,,
-0x1409b6530,todo,,
-0x1409b6650,todo,,
+0x1409b4f20,ported,f4_ai::combat::questions::covering::CoveringFire,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
+0x1409b4fc0,ported,f4_ai::combat::questions::covering::CoveringFire::is_ready,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
+0x1409b50a0,ported,f4_ai::combat::questions::covering::CoveringFire::begin,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
+0x1409b52f0,ported,f4_ai::combat::questions::covering::CoveringFire::save,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_in_saves
+0x1409b5490,ported,f4_ai::combat::questions::covering::CoveringFire::load,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_in_saves
+0x1409b5510,ported,f4_ai::combat::questions::covering::CoveringFire::class,"untested: the number follows from the name, which is that of the original"
+0x1409b5550,ported,f4_ai::combat::questions::covering::CoveringSettings::request,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_is_asked_for_in_the_same_way
+0x1409b5830,ported,f4_ai::combat::questions::covering::CoveringSettings::score,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_is_asked_for_in_the_same_way
+0x1409b5a70,ported,f4_ai::combat::questions::covering::CoveringFire::new,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
+0x1409b5b20,ported,f4_ai::combat::questions::covering::CoveringFire::is_going_on,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
+0x1409b5b90,ported,f4_ai::combat::questions::covering::can_ask,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
+0x1409b5bd0,dropped,,the caller collects the offers of the group and sees whether there are any
+0x1409b5c40,ported,f4_ai::combat::questions::covering::CoveringFire::ask,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
+0x1409b5d90,ported,f4_ai::combat::questions::alternatives::AlternativeSettings::best,crates/f4-ai/src/combat/questions/alternatives.rs::barrels_that_hurt_more_are_better
+0x1409b5e20,ported,f4_ai::combat::questions::alternatives::AlternativeSettings::score,crates/f4-oracle/tests/combat_threats/tactics.rs::things_are_shot_at_for_the_same_reasons
+0x1409b5e40,ported,f4_ai::combat::questions::partners::PartnerSettings::find,crates/f4-oracle/tests/combat_threats/tactics.rs::the_same_partners_are_found
+0x1409b6040,ported,f4_ai::combat::questions::alternatives::AlternativeSettings::score,crates/f4-oracle/tests/combat_threats/tactics.rs::things_are_shot_at_for_the_same_reasons
+0x1409b6460,ported,f4_ai::combat::questions::partners::Comrade::fits,crates/f4-oracle/tests/combat_threats/tactics.rs::the_same_partners_are_found
+0x1409b6530,ported,f4_ai::combat::questions::partners::Mobility::can_come,crates/f4-oracle/tests/combat_threats/tactics.rs::the_same_partners_are_found
+0x1409b6650,ported,f4_ai::combat::questions::covering::find_supporter,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
 0x1409b67d0,dropped,,nothing in the executable refers to it
 0x1409b6840,dropped,,nothing in the executable refers to it
 0x1409b68b0,dropped,,nothing in the executable refers to it
 0x1409b6980,dropped,,nothing in the executable refers to it
 0x1409b69e0,dropped,,nothing in the executable refers to it
-0x1409b6a50,todo,,
+0x1409b6a50,ported,f4_ai::combat::questions::partners::PartnerSettings::find,crates/f4-oracle/tests/combat_threats/tactics.rs::the_same_partners_are_found
 0x1409b6c60,dropped,,nothing in the executable refers to it
 0x1409b6ce0,dropped,,nothing in the executable refers to it
 0x1409b6d60,dropped,,nothing in the executable refers to it
@@ -6204,15 +6204,15 @@ address,status,rust_path,note
 0x1409b6eb0,merged,,0x1400014f0
 0x1409b6f20,dropped,,nothing in the executable refers to it
 0x1409b6fe0,dropped,,nothing in the executable refers to it
-0x1409b7020,todo,,
+0x1409b7020,ported,f4_ai::combat::questions::covering::sort_offers,crates/f4-oracle/tests/combat_threats/tactics.rs::covering_fire_goes_on_in_the_same_way
 0x1409b71d0,merged,,0x14001c170
 0x1409b7260,dropped,,nothing in the executable refers to it
 0x1409b7320,dropped,,nothing that the game calls leads to it
 0x1409b73b0,dropped,,nothing in the executable refers to it
 0x1409b7460,dropped,,nothing in the executable refers to it
 0x1409b7520,dropped,,nothing in the executable refers to it
-0x1409b75d0,todo,,
-0x1409b76d0,todo,,
+0x1409b75d0,generated,,
+0x1409b76d0,generated,,
 0x1409b77e0,dropped,,nothing in the executable refers to it
 0x1409b7820,ported,f4_ai::combat::board::Board::get,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x1409b7970,merged,,0x1408a52d0
@@ -6222,7 +6222,7 @@ address,status,rust_path,note
 0x1409b7bb0,ported,f4_ai::combat::group::Squad::tell,crates/f4-oracle/tests/combat_groups/fights.rs::whole_fights_go_the_same_way
 0x1409b7c40,merged,,0x1408a5b50
 0x1409b7e30,merged,,0x1408a5b50
-0x1409b8020,todo,,
+0x1409b8020,dropped,,the caller collects the offers of the group and sees whether there are any
 0x1409b80e0,merged,,0x14001df00
 0x1409b8160,ported,f4_ai::combat::board::Board::remove,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
 0x1409b82e0,ported,f4_ai::combat::board::Board::set,crates/f4-oracle/tests/combat_frame/boards.rs::values_by_key
@@ -6248,10 +6248,10 @@ address,status,rust_path,note
 0x1409b8d50,generated,,
 0x1409b8da0,generated,,
 0x1409b8e00,generated,,
-0x1409b8e60,todo,,
+0x1409b8e60,generated,,
 0x1409b8f10,dropped,,nothing in the executable refers to it
 0x1409b8f40,dropped,,nothing in the executable refers to it
-0x1409b8f70,todo,,
+0x1409b8f70,generated,,
 0x1409b8ff0,generated,,
 0x1409b9000,generated,,
 0x1409b9010,merged,,0x140011910
@@ -7383,12 +7383,12 @@ address,status,rust_path,note
 0x140d73bf0,todo,,
 0x140d73c00,todo,,
 0x140d73d30,todo,,
-0x140d73d50,todo,,
+0x140d73d50,ported,f4_gameplay::talking::speaker::Speaker::is_talking,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d73d80,todo,,
 0x140d73dd0,todo,,
 0x140d73df0,todo,,
 0x140d73e10,todo,,
-0x140d73e30,todo,,
+0x140d73e30,ported,f4_ai::packages::rules::extra::Kind::searches_for_attacker,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
 0x140d73ea0,todo,,
 0x140d73f20,todo,,
 0x140d73f50,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
@@ -7466,7 +7466,7 @@ address,status,rust_path,note
 0x140d7a290,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a310,ported,f4_ai::values::actor::ActorValues::part_of_health,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a370,ported,f4_ai::life::harm::full_recovery,crates/f4-oracle/tests/life/states.rs::the_same_is_restored
-0x140d7a4e0,todo,,
+0x140d7a4e0,ported,f4_gameplay::talking::speaker::Speaker::percent_done,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d7a520,todo,,
 0x140d7a550,dropped,,nothing in the executable refers to it
 0x140d7a580,todo,,
@@ -7617,7 +7617,7 @@ address,status,rust_path,note
 0x140d88a50,todo,,
 0x140d89200,todo,,
 0x140d892e0,ported,f4_ai::packages::choose::interruptions::Errands::end_interruption,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
-0x140d895e0,todo,,
+0x140d895e0,ported,f4_ai::extra::Whereabouts::needs_way_at_once,crates/f4-oracle/tests/plugin_world/life.rs::ways_are_needed_at_once_the_same
 0x140d89690,todo,,
 0x140d896e0,todo,,
 0x140d89730,todo,,
@@ -7697,12 +7697,12 @@ address,status,rust_path,note
 0x140d911d0,todo,,
 0x140d91210,todo,,
 0x140d91410,todo,,
-0x140d92090,todo,,
+0x140d92090,ported,f4_gameplay::talking::speaker::Speaker::speak,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d928f0,todo,,
-0x140d92c60,todo,,
+0x140d92c60,ported,f4_gameplay::talking::speaker::Speaker::take_step,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d93b00,todo,,
 0x140d93bf0,todo,,
-0x140d93cd0,todo,,
+0x140d93cd0,ported,f4_gameplay::talking::speaker::Speaker::move_with,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d94090,todo,,
 0x140d94180,todo,,
 0x140d94650,todo,,
@@ -7713,7 +7713,7 @@ address,status,rust_path,note
 0x140d956f0,todo,,
 0x140d95a50,todo,,
 0x140d95bd0,todo,,
-0x140d95e40,todo,,
+0x140d95e40,ported,f4_ai::packages::choose::extra::MadePackage::pickpocket_warning,crates/f4-oracle/tests/plugin_world/life.rs::people_warn_of_pickpockets_with_the_same_package
 0x140d96030,todo,,
 0x140d96070,todo,,
 0x140d961b0,todo,,
@@ -7740,7 +7740,7 @@ address,status,rust_path,note
 0x140d97220,todo,,
 0x140d972a0,todo,,
 0x140d97480,todo,,
-0x140d97520,todo,,
+0x140d97520,ported,f4_ai::extra::is_guide_behind,crates/f4-oracle/tests/plugin_world/life.rs::guides_are_behind_the_same
 0x140d977b0,todo,,
 0x140d97900,todo,,
 0x140d979b0,todo,,
@@ -7757,7 +7757,7 @@ address,status,rust_path,note
 0x140d98240,todo,,
 0x140d982c0,todo,,
 0x140d984a0,todo,,
-0x140d984c0,todo,,
+0x140d984c0,ported,f4_world::references::Reference,crates/f4-oracle/tests/plugin_world/life.rs::people_have_the_same_level_soul_and_tilt
 0x140d984d0,dropped,,nothing in the executable refers to it
 0x140d98520,todo,,
 0x140d98580,ported,f4_ai::life::actor::ActorLife::set_state,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
@@ -7776,9 +7776,9 @@ address,status,rust_path,note
 0x140d9a9f0,todo,,
 0x140d9b2c0,todo,,
 0x140d9b9b0,todo,,
-0x140d9c1c0,todo,,
+0x140d9c1c0,ported,f4_ai::extra::is_close_to_ground,crates/f4-oracle/tests/plugin_world/life.rs::people_are_as_close_to_the_ground
 0x140d9c270,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
-0x140d9c290,todo,,
+0x140d9c290,ported,f4_ai::extra::HealthView::is_shown,crates/f4-oracle/tests/plugin_world/life.rs::health_is_shown_for_the_same
 0x140d9c3f0,todo,,
 0x140d9c410,todo,,
 0x140d9c5e0,todo,,
@@ -7900,8 +7900,8 @@ address,status,rust_path,note
 0x140da8ba0,todo,,
 0x140da8e60,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140da8e80,todo,,
-0x140da8ed0,todo,,
-0x140da9400,todo,,
+0x140da8ed0,ported,f4_gameplay::talking::speaker::Speaker::stop,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140da9400,ported,f4_gameplay::talking::speaker::Speaker::fade,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140da9580,todo,,
 0x140da95e0,todo,,
 0x140da9640,dropped,,empty
@@ -7912,7 +7912,7 @@ address,status,rust_path,note
 0x140da9970,todo,,
 0x140da99e0,todo,,
 0x140da9ab0,todo,,
-0x140da9af0,todo,,
+0x140da9af0,ported,f4_gameplay::talking::speaker::Speaker::let_time_pass,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140daa180,ported,f4_ai::packages::choose::errands::Errands::remember_start,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140daa230,ported,f4_ai::packages::choose::errands::Errands::update_start,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140daa2c0,ported,f4_ai::detection::knowledge::Detection::find,untested: one field of what it finds
@@ -8012,7 +8012,7 @@ address,status,rust_path,note
 0x140daf7e0,todo,,
 0x140daf800,todo,,
 0x140daf820,todo,,
-0x140daf840,todo,,
+0x140daf840,generated,,
 0x140daf860,todo,,
 0x140daf880,todo,,
 0x140daf8c0,todo,,
@@ -8036,7 +8036,7 @@ address,status,rust_path,note
 0x140db03e0,todo,,
 0x140db0410,todo,,
 0x140db0440,dropped,,nothing in the executable refers to it
-0x140db0490,todo,,
+0x140db0490,generated,,
 0x140db04b0,dropped,,nothing in the executable refers to it
 0x140db04d0,dropped,,nothing in the executable refers to it
 0x140db04f0,dropped,,nothing in the executable refers to it
@@ -8116,7 +8116,7 @@ address,status,rust_path,note
 0x140db7380,todo,,
 0x140db7440,dropped,,nothing in the executable refers to it
 0x140db7530,todo,,
-0x140db75d0,todo,,
+0x140db75d0,ported,f4_ai::extra::aim_of_weapon,crates/f4-oracle/tests/plugin_world/things.rs::weapons_point_up_the_same
 0x140db7670,todo,,
 0x140db76c0,todo,,
 0x140db77a0,dropped,,nothing in the executable refers to it
@@ -8221,7 +8221,7 @@ address,status,rust_path,note
 0x140dc0ea0,todo,,
 0x140dc1280,todo,,
 0x140dc12d0,todo,,
-0x140dc1320,todo,,
+0x140dc1320,ported,f4_ai::extra::LastTurn::time_since,crates/f4-oracle/tests/plugin_world/life.rs::the_same_time_went_by
 0x140dc1460,ported,f4_ai::looking::candidates::HeadTracking::worth,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
 0x140dc15f0,ported,f4_ai::looking::tracking::Tracking::track,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140dc2180,ported,f4_ai::looking::candidates::best_target,crates/f4-oracle/tests/faces_move/judging.rs::the_same_one_is_worth_most
@@ -8640,8 +8640,8 @@ address,status,rust_path,note
 0x140dd46f0,dropped,,nothing in the executable refers to it
 0x140dd4760,dropped,,nothing in the executable refers to it
 0x140dd47b0,dropped,,nothing in the executable refers to it
-0x140dd47f0,todo,,
-0x140dd4880,todo,,
+0x140dd47f0,ported,f4_ai::detection::extra::Detection::judge,crates/f4-oracle/tests/plugin_world/life.rs::people_think_again_about_the_same
+0x140dd4880,ported,f4_ai::detection::extra::Detection::forget_reactions,crates/f4-oracle/tests/plugin_world/life.rs::people_think_again_about_the_same
 0x140dd4910,dropped,,nothing in the executable refers to it
 0x140dd4a20,dropped,,nothing in the executable refers to it
 0x140dd4b60,dropped,,nothing in the executable refers to it
@@ -8757,7 +8757,7 @@ address,status,rust_path,note
 0x140dd9110,merged,,0x140dd8ee0
 0x140dd9180,dropped,,nothing in the executable refers to it
 0x140dd9210,dropped,,nothing in the executable refers to it
-0x140dd92a0,todo,,
+0x140dd92a0,ported,f4_gameplay::inventory::extra::Inventory::has,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
 0x140dd9330,dropped,,nothing in the executable refers to it
 0x140dd93c0,dropped,,nothing in the executable refers to it
 0x140dd9450,dropped,,nothing in the executable refers to it
@@ -9257,7 +9257,7 @@ address,status,rust_path,note
 0x140dea870,dropped,,nothing in the executable refers to it
 0x140dea8d0,todo,,
 0x140dea8e0,dropped,,nothing in the executable refers to it
-0x140dea8f0,todo,,
+0x140dea8f0,ported,f4_forms::levels::PersonStats::level_beside,crates/f4-oracle/tests/plugin_world/life.rs::people_have_the_same_level_soul_and_tilt
 0x140dea900,dropped,,nothing in the executable refers to it
 0x140dea910,dropped,,nothing in the executable refers to it
 0x140dea920,dropped,,nothing in the executable refers to it
@@ -9320,7 +9320,7 @@ address,status,rust_path,note
 0x140deb790,dropped,,nothing in the executable refers to it
 0x140deb7a0,dropped,,nothing in the executable refers to it
 0x140deb7b0,todo,,
-0x140deb7c0,todo,,
+0x140deb7c0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140deb7d0,dropped,,nothing in the executable refers to it
 0x140deb7f0,dropped,,nothing in the executable refers to it
 0x140deb800,dropped,,nothing in the executable refers to it
@@ -9436,7 +9436,7 @@ address,status,rust_path,note
 0x140df0180,dropped,,nothing in the executable refers to it
 0x140df01a0,dropped,,nothing in the executable refers to it
 0x140df01c0,dropped,,nothing in the executable refers to it
-0x140df0260,todo,,
+0x140df0260,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140df0270,dropped,,nothing in the executable refers to it
 0x140df0280,dropped,,nothing in the executable refers to it
 0x140df0290,todo,,
@@ -10238,7 +10238,7 @@ address,status,rust_path,note
 0x140e15360,todo,,
 0x140e154a0,todo,,
 0x140e154c0,todo,,
-0x140e154d0,todo,,
+0x140e154d0,ported,f4_core::formulas::magic::extra::SoulValues::worth,crates/f4-oracle/tests/plugin_world/life.rs::people_have_the_same_level_soul_and_tilt
 0x140e15540,todo,,
 0x140e155a0,todo,,
 0x140e155b0,todo,,
@@ -10334,9 +10334,9 @@ address,status,rust_path,note
 0x140e18610,todo,,
 0x140e186e0,todo,,
 0x140e187c0,todo,,
-0x140e188b0,todo,,
+0x140e188b0,ported,f4_gameplay::inventory::extra::Inventory::worn_magic,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
 0x140e18900,merged,,0x140e188b0
-0x140e18950,todo,,
+0x140e18950,ported,f4_gameplay::inventory::extra::Inventory::worn_magic,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
 0x140e18a00,merged,,0x140e18950
 0x140e18ab0,dropped,,nothing in the executable refers to it
 0x140e18ad0,dropped,,nothing in the executable refers to it
@@ -10703,7 +10703,7 @@ address,status,rust_path,note
 0x140e28f80,ported,f4_ai::packages::choose::errands::Errands::look_now,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e290b0,todo,,
 0x140e29120,todo,,
-0x140e29160,todo,,
+0x140e29160,ported,f4_ai::packages::rules::extra::Action::wanders,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
 0x140e291d0,todo,,
 0x140e29200,todo,,
 0x140e29210,todo,,
@@ -10715,7 +10715,7 @@ address,status,rust_path,note
 0x140e296f0,todo,,
 0x140e29b00,todo,,
 0x140e29cb0,todo,,
-0x140e29e60,todo,,
+0x140e29e60,ported,f4_ai::packages::rules::extra::Action::goal_radius,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
 0x140e29f70,todo,,
 0x140e29f80,todo,,
 0x140e29f90,todo,,
@@ -10761,7 +10761,7 @@ address,status,rust_path,note
 0x140e2a9e0,todo,,
 0x140e2aa10,todo,,
 0x140e2aa30,todo,,
-0x140e2aaa0,todo,,
+0x140e2aaa0,ported,f4_gameplay::talking::speaker::Speaker::say,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e2ad80,todo,,
 0x140e2adb0,todo,,
 0x140e2add0,todo,,
@@ -10771,8 +10771,8 @@ address,status,rust_path,note
 0x140e2aff0,todo,,
 0x140e2b010,todo,,
 0x140e2b400,todo,,
-0x140e2b7b0,todo,,
-0x140e2b7d0,todo,,
+0x140e2b7b0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e2b7d0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e2b7f0,todo,,
 0x140e2b830,todo,,
 0x140e2b850,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
@@ -10935,15 +10935,15 @@ address,status,rust_path,note
 0x140e35eb0,ported,f4_ai::faces::Face::return_in,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
 0x140e35ed0,dropped,,nothing in the executable refers to it
 0x140e35ef0,ported,f4_ai::faces::Face::returns_now,crates/f4-oracle/tests/faces_move/faces.rs::emotions_of_the_moment_end
-0x140e35f60,todo,,
-0x140e35f80,todo,,
-0x140e35fb0,todo,,
-0x140e35fd0,todo,,
+0x140e35f60,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e35f80,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e35fb0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e35fd0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e35ff0,todo,,
 0x140e36080,todo,,
 0x140e360b0,todo,,
 0x140e360d0,todo,,
-0x140e368f0,todo,,
+0x140e368f0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e36910,todo,,
 0x140e374c0,todo,,
 0x140e37560,todo,,
@@ -10990,12 +10990,12 @@ address,status,rust_path,note
 0x140e39050,todo,,
 0x140e39070,ported,f4_ai::packages::choose::commands::Command,untested: whether they do a command is whether it has a package
 0x140e39090,ported,f4_ai::packages::choose::commands::Command,untested: whether they do a command is whether it has a package
-0x140e390b0,todo,,
-0x140e390d0,todo,,
-0x140e390f0,todo,,
-0x140e39110,todo,,
-0x140e39130,todo,,
-0x140e39150,todo,,
+0x140e390b0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e390d0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e390f0,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39110,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39130,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39150,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e39170,todo,,
 0x140e39250,todo,,
 0x140e39280,todo,,
@@ -11008,8 +11008,8 @@ address,status,rust_path,note
 0x140e398e0,todo,,
 0x140e39910,todo,,
 0x140e39930,dropped,,nothing in the executable refers to it
-0x140e39950,todo,,
-0x140e39980,todo,,
+0x140e39950,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e39980,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e399a0,todo,,
 0x140e39b30,todo,,
 0x140e39bb0,todo,,
@@ -11031,17 +11031,17 @@ address,status,rust_path,note
 0x140e3a470,todo,,
 0x140e3a490,todo,,
 0x140e3a4b0,dropped,,nothing in the executable refers to it
-0x140e3a4d0,todo,,
-0x140e3a690,todo,,
+0x140e3a4d0,ported,f4_gameplay::talking::speaker::Speaker::say_waiting,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e3a690,ported,f4_gameplay::talking::speaker::Speaker::finish_line,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3a750,todo,,
 0x140e3a7b0,todo,,
-0x140e3a7d0,todo,,
-0x140e3a9c0,todo,,
+0x140e3a7d0,ported,f4_gameplay::talking::speaker::Speaker::say_soon,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e3a9c0,ported,f4_gameplay::talking::speaker::Speaker::say_what_waits,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3aaf0,todo,,
 0x140e3ab10,todo,,
-0x140e3ab30,todo,,
-0x140e3ab70,todo,,
-0x140e3aba0,todo,,
+0x140e3ab30,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e3ab70,ported,f4_gameplay::talking::speaker::Speaker::skip_rest,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e3aba0,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3abd0,todo,,
 0x140e3af60,ported,f4_ai::packages::choose::commands::Errands::set_command_mode,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3b010,ported,f4_ai::packages::choose::commands::Command,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
@@ -11059,7 +11059,7 @@ address,status,rust_path,note
 0x140e3b2b0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e3b2d0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e3b300,todo,,
-0x140e3b320,todo,,
+0x140e3b320,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3b340,todo,,
 0x140e3b360,todo,,
 0x140e3b380,todo,,
@@ -11084,8 +11084,8 @@ address,status,rust_path,note
 0x140e3c120,todo,,
 0x140e3c160,todo,,
 0x140e3c1c0,todo,,
-0x140e3c200,todo,,
-0x140e3c250,todo,,
+0x140e3c200,dropped,,"a field of talking::Speaker, Performer or Body"
+0x140e3c250,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3c270,todo,,
 0x140e3c2b0,todo,,
 0x140e3c400,todo,,
@@ -11338,7 +11338,7 @@ address,status,rust_path,note
 0x140e49450,dropped,,nothing in the executable refers to it
 0x140e494a0,todo,,
 0x140e49510,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
-0x140e495d0,todo,,
+0x140e495d0,ported,f4_gameplay::talking::speaker::Speaker::speak,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e49790,todo,,
 0x140e49f10,todo,,
 0x140e49fc0,todo,,
@@ -11360,8 +11360,8 @@ address,status,rust_path,note
 0x140e4ea40,todo,,
 0x140e50090,todo,,
 0x140e503b0,todo,,
-0x140e51c30,todo,,
-0x140e51fc0,todo,,
+0x140e51c30,ported,f4_gameplay::talking::speaker::Speaker::say,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140e51fc0,ported,f4_gameplay::talking::speaker::Speaker::perform,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e52110,todo,,
 0x140e54780,ported,f4_ai::packages::choose::errands::Errands::check_high,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e54a30,todo,,
@@ -11438,7 +11438,7 @@ address,status,rust_path,note
 0x140e63150,todo,,
 0x140e63190,dropped,,nothing in the executable refers to it
 0x140e631c0,dropped,,"whoever has such a face keeps it, so there is no list of them"
-0x140e63220,todo,,
+0x140e63220,ported,f4_gameplay::talking::speaker::Speaker::play_sound,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e634a0,todo,,
 0x140e63520,todo,,
 0x140e63620,todo,,
@@ -12155,7 +12155,7 @@ address,status,rust_path,note
 0x140e89ac0,dropped,,nothing in the executable refers to it
 0x140e89b30,dropped,,nothing in the executable refers to it
 0x140e89bc0,merged,,0x1409d76c0
-0x140e89c30,todo,,
+0x140e89c30,ported,f4_gameplay::inventory::extra::Held::can_take_off,crates/f4-oracle/tests/item_cards/held.rs::stacks_say_the_same
 0x140e89cd0,merged,,0x1409c9f10
 0x140e89d40,ported,f4_ai::life::command::oldest,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140e89df0,dropped,,nothing that the game calls leads to it
@@ -12635,7 +12635,7 @@ address,status,rust_path,note
 0x140e9a370,todo,,
 0x140e9a4c0,todo,,
 0x140e9a510,todo,,
-0x140e9a720,todo,,
+0x140e9a720,ported,f4_world::world::extra::water_nearby,crates/f4-oracle/tests/plugin_world/cells.rs::water_is_found_in_the_same_square
 0x140e9a990,todo,,
 0x140e9ac60,todo,,
 0x140e9bde0,todo,,
@@ -12788,7 +12788,7 @@ address,status,rust_path,note
 0x140eaf6b0,todo,,
 0x140eaff80,todo,,
 0x140eb0260,todo,,
-0x140eb02c0,todo,,
+0x140eb02c0,ported,f4_gameplay::magic::extra::StartSpells::begin,crates/f4-oracle/tests/plugin_world/life.rs::the_same_spells_are_there_from_the_start
 0x140eb03a0,todo,,
 0x140eb03d0,todo,,
 0x140eb0450,todo,,
@@ -12801,7 +12801,7 @@ address,status,rust_path,note
 0x140eb0920,ported,f4_gameplay::progress::difficulty::LoadedDifficulty::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0a20,ported,f4_gameplay::progress::difficulty::survival_flag,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0ab0,todo,,
-0x140eb0b60,todo,,
+0x140eb0b60,ported,f4_core::formulas::hits::extra::HitFlash::of_hit,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb0c20,todo,,
 0x140eb0eb0,todo,,
 0x140eb0f60,todo,,
@@ -12818,7 +12818,7 @@ address,status,rust_path,note
 0x140eb1c10,todo,,
 0x140eb1cb0,todo,,
 0x140eb1cd0,ported,f4_gameplay::crime::law::Warnings::add,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
-0x140eb1d00,todo,,
+0x140eb1d00,ported,f4_gameplay::extra::Warnings::warn,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb1d30,todo,,
 0x140eb1d50,todo,,
 0x140eb1d80,todo,,
@@ -12912,11 +12912,11 @@ address,status,rust_path,note
 0x140eb7ec0,todo,,
 0x140eb7f70,todo,,
 0x140eb7f80,ported,f4_gameplay::dialogue::memory::Memory::finish,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
-0x140eb8090,todo,,
+0x140eb8090,ported,f4_gameplay::dialogue::memory::Memory::stop_resting,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb81b0,ported,f4_gameplay::dialogue::memory::Memory::is_resting,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140eb82a0,ported,f4_gameplay::dialogue::memory::Memory::wake,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
-0x140eb8600,todo,,
-0x140eb86d0,todo,,
+0x140eb8600,ported,f4_gameplay::scenes::persuading::Persuading::set_result,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
+0x140eb86d0,ported,f4_gameplay::scenes::persuading::Persuading::wake,crates/f4-oracle/tests/talking_people/remembered.rs::the_same_lines_are_remembered
 0x140eb89a0,ported,f4_gameplay::dialogue::memory::Memory::add_rumor,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x140eb8a10,ported,f4_gameplay::dialogue::memory::Memory::forget_rumors,crates/f4-oracle/tests/talking/lines.rs::the_same_lines_are_chosen_in_scenes
 0x140eb8a30,ported,f4_gameplay::dialogue::memory::Memory::is_rumor,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
@@ -12925,10 +12925,10 @@ address,status,rust_path,note
 0x140eb8ac0,todo,,
 0x140eb8b40,todo,,
 0x140eb8ba0,ported,f4_gameplay::progress::level::Progress::set_perk_points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
-0x140eb8c00,todo,,
-0x140eb8c20,todo,,
+0x140eb8c00,dropped,,a field of scenes::Persuading
+0x140eb8c20,dropped,,a field of scenes::Persuading
 0x140eb8c50,todo,,
-0x140eb8df0,todo,,
+0x140eb8df0,ported,f4_gameplay::extra::SafeToSave::allows,crates/f4-oracle/tests/plugin_world/life.rs::the_player_may_save_and_is_warned_the_same
 0x140eb8e40,todo,,
 0x140eb8e60,todo,,
 0x140eb8e80,todo,,
@@ -14411,7 +14411,7 @@ address,status,rust_path,note
 0x140ef5560,dropped,,nothing in the executable refers to it
 0x140ef5570,dropped,,nothing in the executable refers to it
 0x140ef5580,dropped,,nothing in the executable refers to it
-0x140ef5590,todo,,
+0x140ef5590,generated,,
 0x140ef55a0,dropped,,nothing in the executable refers to it
 0x140ef5630,dropped,,nothing in the executable refers to it
 0x140ef56c0,dropped,,nothing in the executable refers to it
@@ -14749,7 +14749,7 @@ address,status,rust_path,note
 0x140f09a60,dropped,,nothing in the executable refers to it
 0x140f09ad0,todo,,
 0x140f09e60,todo,,
-0x140f0a0e0,todo,,
+0x140f0a0e0,ported,f4_ai::extra::left_behind,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0a200,todo,,
 0x140f0a2d0,ported,f4_gameplay::crime::list::Crimes::list,crates/f4-oracle/tests/factions.rs::crimes_are_forgotten_alike
 0x140f0a3e0,ported,f4_gameplay::crime::law::Law::take_recent,crates/f4-oracle/tests/factions.rs::players_who_give_up_are_treated_alike
@@ -14795,10 +14795,10 @@ address,status,rust_path,note
 0x140f0e380,todo,,
 0x140f0e5d0,todo,,
 0x140f0e650,todo,,
-0x140f0e660,todo,,
+0x140f0e660,ported,f4_ai::extra::in_other_conversations,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0e7c0,todo,,
 0x140f0e900,todo,,
-0x140f0eb90,todo,,
+0x140f0eb90,ported,f4_ai::extra::sort_by_distance,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0ec80,todo,,
 0x140f0edf0,todo,,
 0x140f0efd0,ported,f4_ai::detection::noise::Noises::clear,untested: it only forgets everything
@@ -14821,7 +14821,7 @@ address,status,rust_path,note
 0x140f10960,todo,,
 0x140f10a20,todo,,
 0x140f10a50,todo,,
-0x140f10af0,todo,,
+0x140f10af0,ported,f4_world::references::References::actor,crates/f4-oracle/tests/plugin_world/things.rs::people_are_found_by_the_same_number
 0x140f10b50,todo,,
 0x140f10bf0,dropped,,nothing in the executable refers to it
 0x140f10c20,todo,,
@@ -16995,7 +16995,7 @@ address,status,rust_path,note
 0x140f6f5f0,todo,,
 0x140f6f770,todo,,
 0x140f6f870,todo,,
-0x140f6f980,todo,,
+0x140f6f980,ported,f4_gameplay::talking::speaker::Speaker::start_voice,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140f6fa70,todo,,
 0x140f6fb70,todo,,
 0x140f6fba0,todo,,
@@ -18218,7 +18218,7 @@ address,status,rust_path,note
 0x140f8bdf0,ported,f4_ui::pipboy::arm::Arm,crates/f4-oracle/tests/pipboy/arm.rs::the_arm_does_the_same
 0x140f8be00,merged,,0x140011ca0
 0x140f8bee0,dropped,,nothing in the executable refers to it
-0x140f8bf70,todo,,
+0x140f8bf70,ported,f4_ai::values::known::Known::link,crates/f4-oracle/tests/plugin_world/life.rs::the_same_values_have_names
 0x140f8bfa0,dropped,,nothing in the executable refers to it
 0x140f8bfc0,todo,,
 0x140f8c080,merged,,0x1400126d0
@@ -19263,7 +19263,7 @@ address,status,rust_path,note
 0x140fc2c00,dropped,,nothing that the game calls leads to it
 0x140fc2d60,todo,,
 0x140fc2e40,dropped,,nothing in the executable refers to it
-0x140fc2f10,todo,,
+0x140fc2f10,ported,f4_ai::values::known::Known::link,crates/f4-oracle/tests/plugin_world/life.rs::the_same_values_have_names
 0x140fc2f30,dropped,,nothing in the executable refers to it
 0x140fc3090,dropped,,nothing in the executable refers to it
 0x140fc30e0,dropped,,nothing in the executable refers to it
@@ -21678,97 +21678,97 @@ address,status,rust_path,note
 0x14103d2d0,dropped,,nothing in the executable refers to it
 0x14103d5e0,dropped,,nothing in the executable refers to it
 0x14103d630,dropped,,nothing in the executable refers to it
-0x14103d680,todo,,
-0x14103d710,todo,,
-0x14103d780,todo,,
+0x14103d680,ported,f4_ai::combat::weapons::choose::Equipment::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103d710,ported,f4_ai::combat::weapons::choose::Equipment::suits,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103d780,ported,f4_ai::combat::weapons::choose::Equipment::add,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14103d880,dropped,,nothing that the game calls leads to it
-0x14103d950,todo,,
+0x14103d950,ported,f4_ai::combat::weapons::Weapons::in_slots,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14103d9a0,dropped,,nothing in the executable refers to it
-0x14103da00,todo,,
-0x14103db00,todo,,
-0x14103dc40,todo,,
+0x14103da00,ported,f4_ai::combat::weapons::choose::Equipment::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103db00,ported,f4_ai::combat::weapons::save::Weapons::save,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103dc40,ported,f4_ai::combat::weapons::save::LoadedWeapons::load,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14103dd60,dropped,,nothing in the executable refers to it
 0x14103dda0,dropped,,nothing in the executable refers to it
 0x14103de00,dropped,,nothing in the executable refers to it
-0x14103de50,todo,,
-0x14103e0a0,todo,,
+0x14103de50,ported,f4_ai::combat::weapons::save::LoadedWeapons::load,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103e0a0,ported,f4_ai::combat::weapons::Weapons::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14103e1f0,generated,,
-0x14103e300,todo,,
-0x14103e3e0,todo,,
-0x14103e680,todo,,
-0x14103e730,todo,,
+0x14103e300,ported,f4_ai::combat::weapons::Weapons::prepare,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103e3e0,ported,f4_ai::combat::weapons::Weapons::prepare,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103e680,ported,f4_ai::combat::weapons::Weapons::update,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103e730,ported,f4_ai::combat::weapons::Weapons::slot_at,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14103e760,dropped,,nothing in the executable refers to it
-0x14103e7a0,todo,,
-0x14103e860,todo,,
-0x14103ea30,todo,,
-0x14103eb80,todo,,
-0x14103ebe0,todo,,
-0x14103ec10,todo,,
-0x14103ed30,todo,,
-0x14103ede0,todo,,
-0x14103ee80,todo,,
-0x14103efd0,todo,,
+0x14103e7a0,ported,f4_ai::combat::weapons::Weapons::has,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103e860,ported,f4_ai::combat::weapons::Weapons::can_equip,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103ea30,ported,f4_ai::combat::weapons::Weapons::equip,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103eb80,ported,f4_ai::combat::weapons::Weapons::is_equipped,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103ebe0,ported,f4_ai::combat::weapons::Weapons::holds,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103ec10,ported,f4_ai::combat::weapons::choose::Weapons::is_usable,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103ed30,ported,f4_ai::combat::weapons::Weapons::could_hold,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103ede0,ported,f4_ai::combat::weapons::choose::Weapons::score_for,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103ee80,ported,f4_ai::combat::weapons::choose::Weapons::score_for,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103efd0,ported,f4_ai::combat::weapons::Weapons::damage_per_second,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14103f160,dropped,,nothing in the executable refers to it
 0x14103f190,dropped,,nothing in the executable refers to it
-0x14103f210,todo,,
-0x14103f5c0,todo,,
-0x14103f730,todo,,
-0x14103f760,todo,,
-0x14103f8d0,todo,,
-0x14103f950,todo,,
+0x14103f210,ported,f4_ai::combat::weapons::choose::Weapons::farthest,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103f5c0,ported,f4_ai::combat::weapons::Weapons::strongest,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103f730,ported,f4_ai::combat::weapons::Weapons::best_score,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103f760,ported,f4_ai::combat::weapons::Weapons::score_of,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103f8d0,ported,f4_ai::combat::weapons::Weapons::start_over,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103f950,ported,f4_ai::combat::weapons::slots::Hands::have,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14103fa30,dropped,,nothing in the executable refers to it
-0x14103fa80,todo,,
-0x14103fb50,todo,,
-0x14103fc60,todo,,
-0x1410400f0,todo,,
-0x1410405d0,todo,,
-0x1410413c0,todo,,
-0x141041540,todo,,
-0x141041760,todo,,
+0x14103fa80,ported,f4_ai::combat::weapons::slots::Hands::place,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_weapons_are_as_fast_and_reach_as_far
+0x14103fb50,ported,f4_ai::combat::weapons::Weapons::can_change,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14103fc60,ported,f4_ai::combat::weapons::save::Weapons::save,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410400f0,ported,f4_ai::combat::weapons::save::LoadedWeapons::load,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410405d0,ported,f4_ai::combat::weapons::stock::Weapons::take_stock,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410413c0,ported,f4_ai::combat::weapons::stock::Weapons::rate_all,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141041540,ported,f4_ai::combat::weapons::stock::Weapons::add_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141041760,ported,f4_ai::combat::weapons::stock::Weapons::add,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141041930,dropped,,nothing in the executable refers to it
 0x1410419b0,dropped,,nothing in the executable refers to it
 0x1410419f0,dropped,,nothing in the executable refers to it
-0x141041a90,todo,,
-0x141041b40,todo,,
-0x141041bd0,todo,,
-0x141041ca0,todo,,
-0x141041e40,todo,,
-0x141042080,todo,,
-0x141042230,todo,,
-0x141042400,todo,,
-0x141042560,todo,,
-0x1410425e0,todo,,
-0x141042750,todo,,
-0x1410427d0,todo,,
-0x141042a20,todo,,
+0x141041a90,ported,f4_ai::combat::weapons::stock::Weapons::add_loaded,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141041b40,ported,f4_ai::combat::weapons::stock::Weapons::add_weapon,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141041bd0,ported,f4_ai::combat::weapons::stock::Weapons::add,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141041ca0,ported,f4_ai::combat::weapons::stock::Weapons::add_near,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141041e40,ported,f4_ai::combat::weapons::stock::Weapons::add_gun,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141042080,ported,f4_ai::combat::weapons::stock::Weapons::add_near,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141042230,ported,f4_ai::combat::weapons::stock::Weapons::add_near,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141042400,ported,f4_ai::combat::weapons::stock::Weapons::add_magic,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141042560,ported,f4_ai::combat::weapons::stock::Weapons::add_magic,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410425e0,ported,f4_ai::combat::weapons::stock::Weapons::add_magic,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141042750,ported,f4_ai::combat::weapons::stock::Weapons::add_magic,"untested: the game has no scrolls, so nobody can have one"
+0x1410427d0,ported,f4_ai::combat::weapons::stock::Weapons::add_magic,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141042a20,ported,f4_ai::combat::weapons::choose::Weapons::choose,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141044620,dropped,,nothing in the executable refers to it
 0x1410446b0,dropped,,nothing in the executable refers to it
-0x141044770,todo,,
-0x141044810,todo,,
-0x141044ae0,todo,,
-0x141044c00,todo,,
-0x141044e10,todo,,
+0x141044770,ported,f4_ai::combat::weapons::choose::Weapons::optimal_for_body,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141044810,ported,f4_ai::combat::weapons::Weapons::check_hands,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141044ae0,ported,f4_ai::combat::weapons::choose::Weapons::forbidden_kinds,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141044c00,ported,f4_ai::combat::weapons::choose::Weapons::choose,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141044e10,ported,f4_ai::combat::weapons::choose::Weapons::keep_fixed,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141044fe0,dropped,,nothing in the executable refers to it
-0x141045050,todo,,
+0x141045050,ported,f4_ai::combat::weapons::choose::Weapons::reaches,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410450c0,dropped,,nothing in the executable refers to it
-0x141045130,todo,,
+0x141045130,ported,f4_ai::combat::weapons::choose::Budget::pay,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410451d0,dropped,,nothing in the executable refers to it
-0x141045260,todo,,
+0x141045260,ported,f4_ai::combat::weapons::choose::Budget::account,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141045550,dropped,,nothing in the executable refers to it
 0x141045580,dropped,,nothing in the executable refers to it
 0x141045630,dropped,,nothing in the executable refers to it
 0x1410456b0,dropped,,nothing in the executable refers to it
 0x141045700,dropped,,nothing in the executable refers to it
 0x141045770,dropped,,nothing in the executable refers to it
-0x141045940,todo,,
-0x141045a90,todo,,
+0x141045940,ported,f4_ai::combat::weapons::stock::compare,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141045a90,ported,f4_ai::combat::weapons::Weapons::could_hold,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141045b90,dropped,,nothing in the executable refers to it
-0x141045c00,todo,,
+0x141045c00,dropped,,"a loop over all items is a loop here, and needs no functions for its steps"
 0x141045cf0,dropped,,nothing that the game calls leads to it
 0x141045e10,dropped,,nothing in the executable refers to it
 0x141046130,dropped,,nothing in the executable refers to it
 0x141046200,dropped,,nothing in the executable refers to it
-0x141046290,todo,,
+0x141046290,ported,f4_ai::combat::weapons::choose::Weapons::rank,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410462b0,dropped,,nothing in the executable refers to it
 0x1410462c0,dropped,,nothing in the executable refers to it
 0x141046340,dropped,,nothing in the executable refers to it
@@ -21788,18 +21788,18 @@ address,status,rust_path,note
 0x141046a10,generated,,
 0x141046a80,dropped,,nothing in the executable refers to it
 0x141046af0,generated,,
-0x141046b80,todo,,
+0x141046b80,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x141046c50,merged,,0x1408a3eb0
 0x141046ce0,dropped,,nothing in the executable refers to it
 0x141046d10,dropped,,nothing in the executable refers to it
 0x141046d40,dropped,,nothing in the executable refers to it
 0x141046ec0,dropped,,nothing in the executable refers to it
-0x141047090,todo,,
+0x141047090,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x141047240,dropped,,nothing in the executable refers to it
 0x141047310,dropped,,nothing in the executable refers to it
 0x141047510,dropped,,nothing in the executable refers to it
 0x141047560,dropped,,nothing in the executable refers to it
-0x1410475b0,todo,,
+0x1410475b0,ported,f4_ai::combat::weapons::Weapons::holds,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141047680,dropped,,nothing in the executable refers to it
 0x1410476d0,dropped,,nothing that the game calls leads to it
 0x141047770,dropped,,nothing in the executable refers to it
@@ -21816,17 +21816,17 @@ address,status,rust_path,note
 0x141047db0,dropped,,nothing in the executable refers to it
 0x141047e40,merged,,0x1406a5190
 0x141047f10,dropped,,nothing in the executable refers to it
-0x141047fd0,todo,,
-0x141048080,todo,,
-0x1410481b0,todo,,
+0x141047fd0,ported,f4_ai::combat::weapons::stock::Weapons::add_all,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141048080,dropped,,"containers are `Vec`, and their code is that of the standard library"
+0x1410481b0,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410482a0,dropped,,nothing in the executable refers to it
 0x141048330,dropped,,nothing in the executable refers to it
-0x1410483c0,todo,,
-0x1410484e0,todo,,
+0x1410483c0,dropped,,"a loop over all items is a loop here, and needs no functions for its steps"
+0x1410484e0,ported,f4_ai::combat::weapons::Weapons::could_hold,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141048580,dropped,,nothing in the executable refers to it
-0x141048620,todo,,
-0x1410487f0,todo,,
-0x1410488a0,todo,,
+0x141048620,ported,f4_ai::combat::weapons::stock::Weapons::add_all,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410487f0,ported,f4_ai::combat::weapons::stock::Weapons::count_all,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410488a0,ported,f4_ai::combat::weapons::stock::Weapons::take_stock,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141048c00,dropped,,nothing in the executable refers to it
 0x141048c80,dropped,,nothing in the executable refers to it
 0x141048ce0,merged,,0x140ddab00
@@ -21836,12 +21836,12 @@ address,status,rust_path,note
 0x141048ea0,dropped,,nothing that the game calls leads to it
 0x141048f80,dropped,,nothing in the executable refers to it
 0x141048fc0,merged,,0x1408a6310
-0x141049040,todo,,
-0x1410491b0,todo,,
+0x141049040,dropped,,"containers are `Vec`, and their code is that of the standard library"
+0x1410491b0,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x141049310,dropped,,nothing in the executable refers to it
 0x1410493a0,dropped,,nothing in the executable refers to it
-0x141049430,todo,,
-0x141049500,todo,,
+0x141049430,ported,f4_ai::combat::weapons::choose::Weapons::rank,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141049500,ported,f4_ai::combat::weapons::choose::Weapons::rank,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410495d0,dropped,,nothing in the executable refers to it
 0x141049610,dropped,,nothing in the executable refers to it
 0x141049650,dropped,,nothing in the executable refers to it
@@ -21876,16 +21876,16 @@ address,status,rust_path,note
 0x14104a160,dropped,,nothing in the executable refers to it
 0x14104a190,generated,,
 0x14104a200,generated,,
-0x14104a2f0,todo,,
-0x14104a3d0,todo,,
+0x14104a2f0,dropped,,"containers are `Vec`, and their code is that of the standard library"
+0x14104a3d0,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x14104a5c0,generated,,
 0x14104a680,dropped,,nothing in the executable refers to it
 0x14104a6b0,generated,,
 0x14104a730,dropped,,nothing in the executable refers to it
 0x14104a790,dropped,,nothing in the executable refers to it
 0x14104a980,dropped,,nothing in the executable refers to it
-0x14104a9c0,todo,,
-0x14104aa10,todo,,
+0x14104a9c0,dropped,,"a loop over all items is a loop here, and needs no functions for its steps"
+0x14104aa10,dropped,,"a loop over all items is a loop here, and needs no functions for its steps"
 0x14104aa20,dropped,,nothing in the executable refers to it
 0x14104aa30,dropped,,nothing in the executable refers to it
 0x14104aa40,dropped,,nothing in the executable refers to it
@@ -21902,7 +21902,7 @@ address,status,rust_path,note
 0x14104ae60,generated,,
 0x14104aea0,dropped,,nothing in the executable refers to it
 0x14104aee0,dropped,,nothing in the executable refers to it
-0x14104af20,todo,,
+0x14104af20,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x14104af30,dropped,,nothing in the executable refers to it
 0x14104af80,dropped,,nothing in the executable refers to it
 0x14104b040,dropped,,nothing in the executable refers to it
@@ -21914,20 +21914,20 @@ address,status,rust_path,note
 0x14104b1c0,generated,,
 0x14104b240,generated,,
 0x14104b2e0,dropped,,nothing in the executable refers to it
-0x14104b3e0,todo,,
+0x14104b3e0,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x14104b420,dropped,,nothing in the executable refers to it
 0x14104b450,merged,,0x1400118d0
 0x14104b460,dropped,,nothing in the executable refers to it
 0x14104b4a0,dropped,,nothing in the executable refers to it
-0x14104b4f0,todo,,
+0x14104b4f0,ported,f4_ai::combat::weapons::choose::Weapons::take,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14104b6a0,generated,,
 0x14104b6f0,generated,,
 0x14104b7f0,dropped,,nothing in the executable refers to it
 0x14104b860,generated,,
 0x14104b900,dropped,,nothing in the executable refers to it
-0x14104b960,todo,,
+0x14104b960,ported,f4_ai::combat::weapons::stock::Weapons::count,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14104ba30,dropped,,nothing that the game calls leads to it
-0x14104bb00,todo,,
+0x14104bb00,ported,f4_ai::combat::weapons::Weapons::find,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14104bbe0,merged,,0x1408c3ca0
 0x14104bc30,merged,,0x140011ca0
 0x14104bcb0,dropped,,nothing in the executable refers to it
@@ -21937,7 +21937,7 @@ address,status,rust_path,note
 0x14104be80,dropped,,nothing in the executable refers to it
 0x14104bf30,dropped,,nothing in the executable refers to it
 0x14104bfb0,dropped,,nothing in the executable refers to it
-0x14104c030,todo,,
+0x14104c030,ported,f4_ai::combat::weapons::choose::Weapons::rank,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14104c140,dropped,,nothing in the executable refers to it
 0x14104c190,dropped,,nothing in the executable refers to it
 0x14104c1d0,dropped,,nothing in the executable refers to it
@@ -21959,8 +21959,8 @@ address,status,rust_path,note
 0x14104c3e0,dropped,,nothing in the executable refers to it
 0x14104c3f0,dropped,,nothing in the executable refers to it
 0x14104c400,dropped,,nothing in the executable refers to it
-0x14104c410,todo,,
-0x14104c5d0,todo,,
+0x14104c410,ported,f4_ai::combat::weapons::Object::rank,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104c5d0,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x14104c600,dropped,,nothing in the executable refers to it
 0x14104c630,generated,,
 0x14104c750,generated,,
@@ -21975,140 +21975,140 @@ address,status,rust_path,note
 0x14104cd60,generated,,
 0x14104ce00,dropped,,nothing in the executable refers to it
 0x14104ce90,dropped,,nothing in the executable refers to it
-0x14104cee0,todo,,
-0x14104d080,todo,,
+0x14104cee0,dropped,,"containers are `Vec`, and their code is that of the standard library"
+0x14104d080,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x14104d1e0,generated,,
 0x14104d270,generated,,
 0x14104d310,dropped,,nothing in the executable refers to it
 0x14104d3d0,merged,,0x1408aa3b0
-0x14104d500,todo,,
+0x14104d500,dropped,,"containers are `Vec`, and their code is that of the standard library"
 0x14104d810,dropped,,nothing in the executable refers to it
 0x14104d860,dropped,,nothing in the executable refers to it
-0x14104d8b0,todo,,
-0x14104d8d0,todo,,
-0x14104d8f0,todo,,
-0x14104d980,todo,,
+0x14104d8b0,ported,f4_ai::combat::weapons::slots::Hands::can_hold,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104d8d0,ported,f4_ai::combat::weapons::item::Item::role_in,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104d8f0,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104d980,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x14104da10,dropped,,nothing in the executable refers to it
-0x14104da80,todo,,
-0x14104db20,todo,,
-0x14104dbb0,todo,,
-0x14104dbc0,todo,,
-0x14104dbd0,todo,,
-0x14104dbe0,todo,,
-0x14104dbf0,todo,,
-0x14104dc20,todo,,
-0x14104dc30,todo,,
-0x14104dc50,todo,,
-0x14104dc60,todo,,
-0x14104dc70,todo,,
-0x14104dc80,todo,,
-0x14104dc90,todo,,
-0x14104dd20,todo,,
-0x14104dd80,todo,,
-0x14104ddc0,todo,,
-0x14104ddd0,todo,,
-0x14104dde0,todo,,
-0x14104de00,todo,,
-0x14104de40,todo,,
-0x14104ded0,todo,,
-0x14104df70,todo,,
-0x14104e000,todo,,
-0x14104e010,todo,,
-0x14104e030,todo,,
-0x14104e050,todo,,
-0x14104e1a0,todo,,
-0x14104e2f0,todo,,
-0x14104e380,todo,,
-0x14104e450,todo,,
-0x14104e4b0,todo,,
-0x14104e530,todo,,
-0x14104e570,todo,,
-0x14104e580,todo,,
-0x14104e610,todo,,
-0x14104e660,todo,,
-0x14104e7a0,todo,,
-0x14104e7b0,todo,,
-0x14104e7c0,todo,,
-0x14104e7d0,todo,,
-0x14104e7e0,todo,,
-0x14104e7f0,todo,,
-0x14104e890,todo,,
-0x14104e970,todo,,
-0x14104eaf0,todo,,
-0x14104eb90,todo,,
-0x14104ec60,todo,,
-0x14104ece0,todo,,
-0x14104ed30,todo,,
-0x14104ed70,todo,,
-0x14104ed80,todo,,
-0x14104eda0,todo,,
-0x14104edf0,todo,,
-0x14104ee30,todo,,
-0x14104ee50,todo,,
-0x14104ef00,todo,,
-0x14104efc0,todo,,
-0x14104f000,todo,,
-0x14104f040,todo,,
-0x14104f060,todo,,
-0x14104f110,todo,,
-0x14104f150,todo,,
-0x14104f160,todo,,
-0x14104f1f0,todo,,
-0x14104f200,todo,,
-0x14104f220,todo,,
-0x14104f240,todo,,
-0x14104f360,todo,,
-0x14104f420,todo,,
-0x14104f4b0,todo,,
-0x14104f560,todo,,
-0x14104f5c0,todo,,
-0x14104f640,todo,,
-0x14104f680,todo,,
-0x14104f690,todo,,
-0x14104f6a0,todo,,
-0x14104f760,todo,,
-0x14104f770,todo,,
-0x14104f800,todo,,
-0x14104f970,todo,,
-0x14104f9b0,todo,,
-0x14104f9c0,todo,,
-0x14104fa70,todo,,
-0x14104fa80,todo,,
-0x14104faa0,todo,,
-0x14104fac0,todo,,
-0x14104fb20,todo,,
-0x14104fbe0,todo,,
-0x14104fc70,todo,,
-0x14104fd20,todo,,
-0x14104fe90,todo,,
-0x14104fef0,todo,,
-0x14104ff70,todo,,
-0x14104ffb0,todo,,
-0x14104ffc0,todo,,
-0x14104ffd0,todo,,
-0x14104ffe0,todo,,
-0x141050090,todo,,
+0x14104da80,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104db20,ported,f4_ai::combat::weapons::item::Item::held_at,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dbb0,ported,f4_ai::combat::weapons::item::Item::min_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dbc0,ported,f4_ai::combat::weapons::item::Item::max_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dbd0,ported,f4_ai::combat::weapons::item::Item::optimal_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dbe0,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dbf0,ported,f4_ai::combat::weapons::item::EquipTimes::of,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dc20,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dc30,ported,f4_ai::combat::weapons::item::Item::is_called_for,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dc50,ported,f4_ai::combat::weapons::choose::Budget::pay,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dc60,dropped,,does nothing
+0x14104dc70,dropped,,does nothing
+0x14104dc80,ported,f4_ai::combat::weapons::item::Item::is_whole,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dc90,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dd20,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dd80,dropped,,writes a text for the developers of the original
+0x14104ddc0,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ddd0,ported,f4_ai::combat::weapons::item::Item::find_role,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104dde0,ported,f4_ai::combat::weapons::item::Item::is_whole,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104de00,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104de40,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ded0,dropped,,writes a text for the developers of the original
+0x14104df70,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e000,ported,f4_ai::combat::weapons::item::Item::max_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e010,ported,f4_ai::combat::weapons::item::Item::optimal_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e030,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e050,ported,f4_ai::combat::weapons::item::Item::rate,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e1a0,ported,f4_ai::combat::weapons::rating::melee_score,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e2f0,dropped,,"items are plain values, and the fields of a copy need no function"
+0x14104e380,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e450,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e4b0,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e530,ported,f4_ai::combat::weapons::save::Use::class,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e570,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e580,ported,f4_ai::combat::weapons::item::Item::find_role,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e610,ported,f4_ai::combat::weapons::item::Item::find_category,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e660,ported,f4_ai::combat::weapons::item::OptimalRanges::of_gun,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e7a0,ported,f4_ai::combat::weapons::item::Item::ammo,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e7b0,ported,f4_ai::combat::weapons::item::Item::min_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e7c0,ported,f4_ai::combat::weapons::item::Item::max_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e7d0,ported,f4_ai::combat::weapons::item::Item::optimal_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e7e0,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e7f0,ported,f4_ai::combat::weapons::item::Item::rate,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e890,ported,f4_ai::combat::weapons::rating::gun_score,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104e970,ported,f4_ai::combat::weapons::rating::gun_score,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104eaf0,dropped,,"items are plain values, and the fields of a copy need no function"
+0x14104eb90,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ec60,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ece0,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ed30,ported,f4_ai::combat::weapons::save::Use::class,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ed70,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ed80,ported,f4_ai::combat::weapons::item::Item::find_role,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104eda0,ported,f4_ai::combat::weapons::item::Item::find_category,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104edf0,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ee30,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ee50,dropped,,"items are plain values, and the fields of a copy need no function"
+0x14104ef00,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104efc0,ported,f4_ai::combat::weapons::save::Use::class,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f000,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f040,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f060,dropped,,"items are plain values, and the fields of a copy need no function"
+0x14104f110,ported,f4_ai::combat::weapons::save::Use::class,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f150,ported,f4_ai::combat::weapons::item::Item::find_category,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f160,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f1f0,ported,f4_ai::combat::weapons::item::Item::max_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f200,ported,f4_ai::combat::weapons::item::Item::optimal_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f220,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f240,ported,f4_ai::combat::weapons::item::Item::rate,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f360,ported,f4_ai::combat::weapons::stock::score_of,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f420,dropped,,"items are plain values, and the fields of a copy need no function"
+0x14104f4b0,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f560,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f5c0,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f640,ported,f4_ai::combat::weapons::save::Use::class,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f680,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f690,ported,f4_ai::combat::weapons::item::Item::find_category,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f6a0,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f760,ported,f4_ai::combat::weapons::item::Item::rate,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f770,dropped,,"items are plain values, and the fields of a copy need no function"
+0x14104f800,ported,f4_ai::combat::weapons::item::Item::is_called_for,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f970,ported,f4_ai::combat::weapons::save::Use::class,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f9b0,ported,f4_ai::combat::weapons::item::Item::find_category,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104f9c0,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fa70,ported,f4_ai::combat::weapons::item::Item::max_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fa80,ported,f4_ai::combat::weapons::item::Item::optimal_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104faa0,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fac0,ported,f4_ai::combat::weapons::item::Item::rate,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fb20,ported,f4_ai::combat::weapons::item::torch_score,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fbe0,dropped,,"items are plain values, and the fields of a copy need no function"
+0x14104fc70,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fd20,ported,f4_ai::combat::weapons::item::Item::is_called_for,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fe90,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104fef0,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ff70,ported,f4_ai::combat::weapons::save::Use::class,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ffb0,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ffc0,ported,f4_ai::combat::weapons::item::Item::find_role,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ffd0,ported,f4_ai::combat::weapons::item::Item::find_category,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x14104ffe0,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050090,ported,f4_ai::combat::weapons::item::Item::is_called_for,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410500a0,todo,,
-0x1410501c0,todo,,
-0x1410501d0,todo,,
-0x1410501e0,todo,,
-0x141050200,todo,,
-0x141050220,todo,,
-0x141050290,todo,,
-0x1410503a0,todo,,
-0x1410504a0,todo,,
+0x1410501c0,ported,f4_ai::combat::weapons::item::Item::min_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410501d0,ported,f4_ai::combat::weapons::item::Item::max_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410501e0,ported,f4_ai::combat::weapons::item::Item::optimal_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050200,ported,f4_ai::combat::weapons::item::Item::equip_range,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050220,ported,f4_ai::combat::weapons::item::Item::rate,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050290,ported,f4_ai::combat::weapons::stock::score_of,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410503a0,ported,f4_ai::combat::weapons::rating::spell_factor,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x1410504a0,ported,f4_ai::combat::weapons::rating::spell_factor,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410504f0,todo,,
-0x141050540,todo,,
-0x141050640,todo,,
-0x141050660,todo,,
-0x141050760,todo,,
-0x141050870,todo,,
-0x141050880,todo,,
+0x141050540,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050640,ported,f4_ai::combat::weapons::item::Item::is_whole,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050660,ported,f4_ai::combat::weapons::save::Weapons::save_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050760,ported,f4_ai::combat::weapons::save::Weapons::load_item,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050870,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050880,ported,f4_ai::combat::weapons::item::Item::find_role,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410508b0,todo,,
-0x141050910,todo,,
-0x141050920,todo,,
-0x141050930,todo,,
-0x141050940,todo,,
+0x141050910,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050920,ported,f4_ai::combat::weapons::item::Item::is_busy,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050930,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
+0x141050940,ported,f4_ai::combat::weapons::item::Item::kind,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141050950,dropped,,nothing in the executable refers to it
 0x141050960,dropped,,nothing in the executable refers to it
 0x141050990,dropped,,nothing in the executable refers to it
@@ -22149,22 +22149,22 @@ address,status,rust_path,note
 0x141051ad0,dropped,,nothing in the executable refers to it
 0x141051bf0,dropped,,nothing in the executable refers to it
 0x141051c50,dropped,,nothing in the executable refers to it
-0x141051c90,todo,,
+0x141051c90,ported,f4_ai::combat::weapons::item::Item::new,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141051d10,dropped,,nothing in the executable refers to it
 0x141051d70,dropped,,nothing in the executable refers to it
-0x141051dd0,todo,,
+0x141051dd0,ported,f4_ai::combat::weapons::save::Weapons::create,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141051e40,dropped,,nothing in the executable refers to it
-0x141051e80,todo,,
+0x141051e80,ported,f4_ai::combat::weapons::save::Weapons::create,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141051ee0,dropped,,nothing in the executable refers to it
-0x141051f20,todo,,
+0x141051f20,ported,f4_ai::combat::weapons::save::Weapons::create,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141051f80,dropped,,nothing in the executable refers to it
-0x141051fd0,todo,,
+0x141051fd0,ported,f4_ai::combat::weapons::save::Weapons::create,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141052050,dropped,,nothing in the executable refers to it
-0x141052090,todo,,
+0x141052090,ported,f4_ai::combat::weapons::save::Weapons::create,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410520f0,dropped,,nothing in the executable refers to it
-0x141052150,todo,,
+0x141052150,ported,f4_ai::combat::weapons::save::Weapons::create,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410521c0,dropped,,nothing in the executable refers to it
-0x141052200,todo,,
+0x141052200,ported,f4_ai::combat::weapons::save::Weapons::create,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x141052440,dropped,,nothing in the executable refers to it
 0x141052470,dropped,,nothing in the executable refers to it
 0x1410524a0,dropped,,nothing in the executable refers to it
@@ -22349,7 +22349,7 @@ address,status,rust_path,note
 0x141058a80,todo,,
 0x141058b00,todo,,
 0x141058b80,dropped,,nothing in the executable refers to it
-0x141058c40,todo,,
+0x141058c40,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x141058c90,todo,,
 0x141058cb0,todo,,
 0x141058df0,todo,,
@@ -22685,7 +22685,7 @@ address,status,rust_path,note
 0x141064cc0,merged,,0x140010580
 0x141065360,dropped,,nothing in the executable refers to it
 0x1410653c0,dropped,,nothing in the executable refers to it
-0x1410653f0,todo,,
+0x1410653f0,ported,f4_ai::combat::weapons::magic::Magic::empty,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x141065460,dropped,,nothing in the executable refers to it
 0x1410654c0,dropped,,nothing in the executable refers to it
 0x1410654f0,merged,,0x1410653f0
@@ -23475,7 +23475,7 @@ address,status,rust_path,note
 0x141077560,merged,,0x141076240
 0x1410775b0,merged,,0x141076240
 0x141077600,dropped,,nothing in the executable refers to it
-0x141077620,todo,,
+0x141077620,dropped,,"items are plain values, and the fields of a copy need no function"
 0x1410776d0,merged,,0x141077620
 0x141077780,merged,,0x141077620
 0x141077830,merged,,0x141077620
@@ -23765,7 +23765,7 @@ address,status,rust_path,note
 0x14107ee90,merged,,0x140011910
 0x14107eeb0,merged,,0x140011910
 0x14107eed0,dropped,,nothing in the executable refers to it
-0x14107eee0,todo,,
+0x14107eee0,dropped,,does nothing
 0x14107eef0,merged,,0x14107eee0
 0x14107ef00,merged,,0x14107eee0
 0x14107ef10,merged,,0x14107eee0
@@ -23834,22 +23834,22 @@ address,status,rust_path,note
 0x14107f300,dropped,,nothing in the executable refers to it
 0x14107f310,dropped,,nothing in the executable refers to it
 0x14107f370,dropped,,nothing in the executable refers to it
-0x14107f410,todo,,
+0x14107f410,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x14107f430,merged,,0x14107f410
 0x14107f450,merged,,0x14107f410
 0x14107f470,merged,,0x14107f410
-0x14107f490,todo,,
+0x14107f490,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x14107f4a0,merged,,0x14107f410
 0x14107f4c0,merged,,0x14107f490
-0x14107f4d0,todo,,
-0x14107f4e0,todo,,
-0x14107f500,todo,,
-0x14107f540,todo,,
-0x14107f550,todo,,
+0x14107f4d0,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107f4e0,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107f500,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107f540,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107f550,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x14107f570,merged,,0x14107f410
 0x14107f590,merged,,0x14107f410
-0x14107f5b0,todo,,
-0x14107f5e0,todo,,
+0x14107f5b0,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107f5e0,ported,f4_ai::combat::weapons::magic::Magic::category,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x14107f600,merged,,0x14107f410
 0x14107f620,merged,,0x14107f410
 0x14107f640,merged,,0x14107f410
@@ -23902,70 +23902,70 @@ address,status,rust_path,note
 0x14107fbe0,dropped,,nothing in the executable refers to it
 0x14107fbf0,dropped,,nothing in the executable refers to it
 0x14107fc00,dropped,,nothing in the executable refers to it
-0x14107fc10,todo,,
-0x14107fcd0,todo,,
-0x14107fd90,todo,,
-0x14107fe50,todo,,
-0x14107ff10,todo,,
-0x14107ffd0,todo,,
-0x141080090,todo,,
-0x141080150,todo,,
-0x141080210,todo,,
-0x1410802d0,todo,,
-0x141080390,todo,,
-0x141080450,todo,,
-0x141080510,todo,,
-0x1410805d0,todo,,
-0x141080690,todo,,
-0x141080750,todo,,
-0x141080810,todo,,
-0x1410808d0,todo,,
-0x141080990,todo,,
-0x141080a50,todo,,
-0x141080b10,todo,,
-0x141080bd0,todo,,
-0x141080c90,todo,,
-0x141080d50,todo,,
-0x141080e10,todo,,
-0x141080ed0,todo,,
-0x141080f90,todo,,
-0x141081050,todo,,
-0x141081110,todo,,
-0x1410811d0,todo,,
-0x141081290,todo,,
-0x141081350,todo,,
-0x141081410,todo,,
-0x1410814d0,todo,,
-0x141081590,todo,,
-0x141081650,todo,,
-0x141081710,todo,,
-0x1410817d0,todo,,
-0x141081890,todo,,
-0x141081950,todo,,
-0x141081a10,todo,,
-0x141081ad0,todo,,
-0x141081b90,todo,,
-0x141081c50,todo,,
-0x141081d10,todo,,
-0x141081dd0,todo,,
-0x141081e90,todo,,
-0x141081f50,todo,,
-0x141082010,todo,,
-0x1410820d0,todo,,
-0x141082190,todo,,
-0x141082250,todo,,
-0x141082310,todo,,
-0x1410823d0,todo,,
-0x141082490,todo,,
-0x141082550,todo,,
-0x141082610,todo,,
-0x1410826d0,todo,,
-0x141082790,todo,,
-0x141082850,todo,,
-0x141082910,todo,,
-0x1410829d0,todo,,
-0x141082a90,todo,,
-0x141082b50,todo,,
+0x14107fc10,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107fcd0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107fd90,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107fe50,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107ff10,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x14107ffd0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080090,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080150,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080210,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410802d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080390,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080450,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080510,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410805d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080690,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080750,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080810,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410808d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080990,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080a50,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080b10,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080bd0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080c90,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080d50,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080e10,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080ed0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141080f90,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081050,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081110,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410811d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081290,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081350,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081410,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410814d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081590,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081650,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081710,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410817d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081890,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081950,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081a10,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081ad0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081b90,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081c50,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081d10,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081dd0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081e90,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141081f50,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082010,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410820d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082190,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082250,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082310,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410823d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082490,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082550,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082610,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410826d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082790,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082850,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082910,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x1410829d0,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082a90,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
+0x141082b50,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x141082c10,dropped,,nothing in the executable refers to it
 0x141082c50,dropped,,nothing in the executable refers to it
 0x141082c90,dropped,,nothing in the executable refers to it
@@ -23988,7 +23988,7 @@ address,status,rust_path,note
 0x1410830d0,dropped,,nothing in the executable refers to it
 0x141083110,dropped,,nothing in the executable refers to it
 0x141083130,merged,,0x140011ca0
-0x141083190,todo,,
+0x141083190,ported,f4_ai::combat::weapons::magic::Magic::class,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_magic_has_the_same_class_and_category
 0x1410831a0,merged,,0x141083190
 0x1410831b0,merged,,0x141083190
 0x1410831c0,merged,,0x141083190
@@ -24079,7 +24079,7 @@ address,status,rust_path,note
 0x141083740,generated,,
 0x141083880,merged,,0x1400126d0
 0x1410839d0,generated,,
-0x141083ac0,todo,,
+0x141083ac0,dropped,,does nothing
 0x141083ad0,merged,,0x141083ac0
 0x141083ae0,merged,,0x141083ac0
 0x141083af0,merged,,0x141083ac0
@@ -24381,7 +24381,7 @@ address,status,rust_path,note
 0x14108d9f0,ported,f4_ai::combat::state::target::TargetSight::was_seen_recently,crates/f4-oracle/tests/combat_frame/questions.rs::questions_about_a_state
 0x14108da20,dropped,,nothing in the executable refers to it
 0x14108db50,ported,f4_ai::combat::controller::frame::Fighter::look_for_dangers,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
-0x14108dda0,todo,,
+0x14108dda0,ported,f4_ai::combat::threat::near::Threats::report,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
 0x14108e050,ported,f4_ai::combat::state::reach::Reach::is_unreachable,untested: says the opposite of it
 0x14108e080,dropped,,nothing in the executable refers to it
 0x14108e0e0,ported,f4_ai::combat::state::reach::Reach::is_unreachable,crates/f4-oracle/tests/combat_frame/questions.rs::places_out_of_reach
@@ -25015,58 +25015,58 @@ address,status,rust_path,note
 0x1410a6150,dropped,,nothing in the executable refers to it
 0x1410a6260,merged,,0x140008400
 0x1410a62b0,dropped,,nothing in the executable refers to it
-0x1410a6300,todo,,
-0x1410a6400,todo,,
-0x1410a6460,todo,,
-0x1410a6580,todo,,
-0x1410a6610,todo,,
-0x1410a6950,todo,,
-0x1410a6a90,todo,,
-0x1410a73e0,todo,,
-0x1410a7480,todo,,
-0x1410a7580,todo,,
-0x1410a75c0,todo,,
-0x1410a75d0,todo,,
-0x1410a7670,todo,,
-0x1410a76b0,todo,,
-0x1410a76d0,todo,,
-0x1410a7740,todo,,
-0x1410a77b0,todo,,
-0x1410a7810,todo,,
-0x1410a78c0,todo,,
-0x1410a7920,todo,,
-0x1410a79c0,todo,,
-0x1410a7a20,todo,,
-0x1410a7a60,todo,,
-0x1410a7ab0,todo,,
-0x1410a7ae0,todo,,
-0x1410a7d50,todo,,
-0x1410a7e00,todo,,
-0x1410a7e90,todo,,
-0x1410a82a0,todo,,
+0x1410a6300,ported,f4_ai::combat::threat::Threat::update,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a6400,ported,f4_ai::combat::threat::near::Threat::reaches,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a6460,ported,f4_ai::combat::threat::near::Threat::reaches,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a6580,ported,f4_ai::combat::threat::Threat::direction,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a6610,ported,f4_ai::combat::threat::save::Threat::save,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410a6950,ported,f4_ai::combat::threat::save::Threat::load,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410a6a90,ported,f4_ai::combat::threat::shape::Threat::shape,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a73e0,ported,f4_ai::combat::threat::Threat::update_velocity,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7480,ported,f4_ai::combat::threat::origin::Threats::add,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7580,ported,f4_ai::combat::threat::Threat::is_valid,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a75c0,ported,f4_ai::combat::threat::Threat::expire,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a75d0,ported,f4_ai::combat::threat::Threat::is_noticed,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7670,ported,f4_ai::combat::threat::Threat::follow,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a76b0,ported,f4_ai::combat::threat::Threat::update_velocity,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a76d0,ported,f4_ai::combat::threat::Threat::expire,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7740,ported,f4_ai::combat::threat::Threat::is_noticed,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a77b0,ported,f4_ai::combat::threat::origin::Threats::add_shot,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7810,ported,f4_ai::combat::threat::Threat::update_velocity,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a78c0,ported,f4_ai::combat::threat::origin::Threats::add_shot,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7920,ported,f4_ai::combat::threat::Threat::follow,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a79c0,ported,f4_ai::combat::threat::origin::Threats::add_blow,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7a20,ported,f4_ai::combat::threat::Threat::is_valid,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7a60,generated,,
+0x1410a7ab0,generated,,
+0x1410a7ae0,ported,f4_ai::combat::threat::Threats::update,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7d50,ported,f4_ai::combat::threat::Threats::remove,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7e00,ported,f4_ai::combat::threat::Threats::clear,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a7e90,ported,f4_ai::combat::threat::origin::Threats::add_shot,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a82a0,ported,f4_ai::combat::threat::origin::Threats::add_explosion,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
 0x1410a83e0,dropped,,nothing in the executable refers to it
-0x1410a84d0,todo,,
-0x1410a8630,todo,,
-0x1410a86e0,todo,,
-0x1410a8980,todo,,
-0x1410a8b00,todo,,
-0x1410a8c00,todo,,
-0x1410a8db0,todo,,
-0x1410a8ea0,todo,,
-0x1410a8f90,todo,,
-0x1410a90d0,todo,,
-0x1410a92f0,todo,,
-0x1410a93f0,todo,,
-0x1410a9450,todo,,
-0x1410a95a0,todo,,
-0x1410a97d0,todo,,
+0x1410a84d0,ported,f4_ai::combat::threat::origin::Threats::add_blow,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a8630,ported,f4_ai::combat::threat::Threats::get,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a86e0,ported,f4_ai::combat::threat::near::Threats::expected,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a8980,ported,f4_ai::combat::threat::near::Threats::reaching,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a8b00,ported,f4_ai::combat::threat::near::Threats::reaching,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a8c00,ported,f4_ai::combat::threat::near::Threats::reaching,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a8db0,ported,f4_ai::combat::threat::near::score,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a8ea0,ported,f4_ai::combat::threat::near::score,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a8f90,ported,f4_ai::combat::threat::near::score,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a90d0,ported,f4_ai::combat::threat::near::Threats::threaten_place,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a92f0,ported,f4_ai::combat::threat::near::Threats::hazards,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a93f0,ported,f4_ai::combat::threat::save::Threats::save,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410a9450,ported,f4_ai::combat::threat::save::Threats::load,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410a95a0,ported,f4_ai::combat::threat::origin::Threats::add,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a97d0,ported,f4_ai::combat::threat::origin::ThreatSettings::explosion_radius,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
 0x1410a9860,dropped,,nothing in the executable refers to it
 0x1410a98d0,dropped,,nothing in the executable refers to it
 0x1410a9940,dropped,,nothing in the executable refers to it
-0x1410a99e0,todo,,
-0x1410a9b90,todo,,
+0x1410a99e0,ported,f4_ai::combat::threat::near::Threats::reaching,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
+0x1410a9b90,ported,f4_ai::combat::threat::near::Threats::reaching,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
 0x1410a9d10,dropped,,nothing that the game calls leads to it
-0x1410a9df0,todo,,
+0x1410a9df0,ported,f4_ai::combat::threat::near::Threats::hazards,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_come_and_go
 0x1410a9f40,dropped,,nothing in the executable refers to it
 0x1410a9fa0,dropped,,nothing in the executable refers to it
 0x1410aa020,dropped,,nothing in the executable refers to it
@@ -25079,7 +25079,7 @@ address,status,rust_path,note
 0x1410aa2a0,merged,,0x1400014f0
 0x1410aa340,dropped,,nothing in the executable refers to it
 0x1410aa370,dropped,,nothing in the executable refers to it
-0x1410aa3a0,todo,,
+0x1410aa3a0,generated,,
 0x1410aa530,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
 0x1410aa710,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
 0x1410aa900,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
@@ -25087,7 +25087,7 @@ address,status,rust_path,note
 0x1410aac80,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
 0x1410aae10,dropped,,nothing in the executable refers to it
 0x1410aae30,dropped,,nothing in the executable refers to it
-0x1410aaf50,todo,,
+0x1410aaf50,generated,,
 0x1410ab000,dropped,,nothing that the game calls leads to it
 0x1410ab0a0,dropped,,nothing that the game calls leads to it
 0x1410ab140,dropped,,nothing that the game calls leads to it
@@ -25099,7 +25099,7 @@ address,status,rust_path,note
 0x1410ab3c0,dropped,,nothing in the executable refers to it
 0x1410ab460,merged,,0x140835f60
 0x1410ab530,dropped,,nothing in the executable refers to it
-0x1410ab570,todo,,
+0x1410ab570,generated,,
 0x1410ab740,dropped,,nothing in the executable refers to it
 0x1410ab7d0,dropped,,nothing in the executable refers to it
 0x1410ab820,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
@@ -25140,7 +25140,7 @@ address,status,rust_path,note
 0x1410acdc0,generated,,
 0x1410ace20,generated,,
 0x1410ace80,dropped,,nothing in the executable refers to it
-0x1410ad040,todo,,
+0x1410ad040,generated,,
 0x1410ad0d0,merged,,0x1410ad040
 0x1410ad160,merged,,0x1410ad040
 0x1410ad1f0,merged,,0x1410ad040
@@ -25156,15 +25156,15 @@ address,status,rust_path,note
 0x1410ad3f0,dropped,,nothing in the executable refers to it
 0x1410ad450,dropped,,nothing in the executable refers to it
 0x1410ad4b0,dropped,,nothing in the executable refers to it
-0x1410ad500,todo,,
-0x1410ad540,todo,,
+0x1410ad500,ported,f4_ai::combat::threat::Kind::class,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410ad540,ported,f4_ai::combat::threat::Kind::class,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
 0x1410ad580,dropped,,nothing in the executable refers to it
-0x1410ad5c0,todo,,
+0x1410ad5c0,ported,f4_ai::combat::threat::Kind::class,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
 0x1410ad600,merged,,0x140011ca0
-0x1410ad660,todo,,
-0x1410ad6a0,todo,,
-0x1410ad6e0,todo,,
-0x1410ad720,todo,,
+0x1410ad660,ported,f4_ai::combat::threat::Kind::class,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410ad6a0,ported,f4_ai::combat::threat::Kind::class,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410ad6e0,ported,f4_ai::combat::threat::Kind::class,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
+0x1410ad720,ported,f4_ai::combat::threat::Kind::class,crates/f4-oracle/tests/combat_threats/dangers.rs::threats_in_saves
 0x1410ad8b0,generated,,
 0x1410ad930,dropped,,nothing in the executable refers to it
 0x1410ad970,merged,,0x140004eb0
@@ -25189,146 +25189,146 @@ address,status,rust_path,note
 0x1410adf30,generated,,
 0x1410ae0e0,dropped,,nothing in the executable refers to it
 0x1410ae130,dropped,,nothing in the executable refers to it
-0x1410ae180,todo,,
-0x1410ae1c0,todo,,
-0x1410ae6b0,todo,,
+0x1410ae180,dropped,,"how fast things fall comes in as a number, from the physics"
+0x1410ae1c0,ported,f4_ai::combat::questions::strikes::StrikeSettings::facing,crates/f4-oracle/tests/combat_threats/hands.rs::blows_hit_the_same
+0x1410ae6b0,ported,f4_ai::combat::questions::strikes::StrikeSettings::will_hit,crates/f4-oracle/tests/combat_threats/hands.rs::blows_hit_the_same
 0x1410ae830,dropped,,nothing in the executable refers to it
-0x1410ae890,todo,,
-0x1410ae940,todo,,
-0x1410aea20,todo,,
-0x1410aea60,todo,,
-0x1410aeac0,todo,,
-0x1410aebd0,todo,,
-0x1410aed20,todo,,
-0x1410aed90,todo,,
-0x1410aeed0,todo,,
-0x1410af070,todo,,
-0x1410af210,todo,,
-0x1410af320,todo,,
-0x1410af8c0,todo,,
-0x1410afa50,todo,,
-0x1410afb10,todo,,
-0x1410afb60,todo,,
+0x1410ae890,ported,f4_ai::combat::questions::people::Front::reach_to_walls,crates/f4-oracle/tests/combat_threats/people.rs::people_take_up_as_much_room
+0x1410ae940,ported,f4_ai::combat::questions::people::Front::reach,crates/f4-oracle/tests/combat_threats/people.rs::people_take_up_as_much_room
+0x1410aea20,ported,f4_ai::combat::questions::people::Front::reach,crates/f4-oracle/tests/combat_threats/people.rs::people_take_up_as_much_room
+0x1410aea60,ported,f4_ai::combat::questions::people::Front::reach_to_walls,crates/f4-oracle/tests/combat_threats/people.rs::people_take_up_as_much_room
+0x1410aeac0,ported,f4_ai::combat::questions::reach::Ranges::of_reach,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410aebd0,ported,f4_ai::combat::questions::directions::turn_for_animation,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_people
+0x1410aed20,ported,f4_ai::combat::questions::distances::Goal::spot,crates/f4-oracle/tests/combat_threats/flying.rs::targets_are_aimed_at_the_same
+0x1410aed90,ported,f4_ai::combat::questions::distances::Goal::spot,crates/f4-oracle/tests/combat_threats/flying.rs::targets_are_aimed_at_the_same
+0x1410aeed0,ported,f4_ai::combat::questions::flight::LeadSettings::aim,crates/f4-oracle/tests/combat_threats/flying.rs::targets_are_aimed_at_the_same
+0x1410af070,ported,f4_ai::combat::questions::directions::aim_at,crates/f4-oracle/tests/combat_threats/places.rs::aims_and_vectors
+0x1410af210,ported,f4_ai::combat::questions::flight::LeadSettings::aim_point,crates/f4-oracle/tests/combat_threats/flying.rs::targets_are_aimed_at_the_same
+0x1410af320,ported,f4_ai::combat::questions::flight::LeadSettings::aim_point,crates/f4-oracle/tests/combat_threats/flying.rs::targets_are_aimed_at_the_same
+0x1410af8c0,ported,f4_ai::combat::questions::flight::speed,crates/f4-oracle/tests/combat_threats/flying.rs::targets_are_aimed_at_the_same
+0x1410afa50,ported,f4_ai::combat::questions::flight::Flight::angle,crates/f4-oracle/tests/combat_threats/flying.rs::shots_are_aimed_the_same
+0x1410afb10,ported,f4_ai::combat::questions::flight::Flight::angle_along,crates/f4-oracle/tests/combat_threats/flying.rs::shots_are_aimed_the_same
+0x1410afb60,ported,f4_ai::combat::questions::flight::Flight::time,crates/f4-oracle/tests/combat_threats/flying.rs::shots_are_aimed_the_same
 0x1410afba0,dropped,,nothing in the executable refers to it
 0x1410afc50,dropped,,nothing in the executable refers to it
-0x1410afde0,todo,,
+0x1410afde0,ported,f4_ai::combat::questions::flight::farthest,crates/f4-oracle/tests/combat_threats/flying.rs::shots_are_aimed_the_same
 0x1410afe60,dropped,,nothing in the executable refers to it
 0x1410b0010,dropped,,nothing in the executable refers to it
-0x1410b0090,todo,,
-0x1410b02e0,todo,,
-0x1410b04d0,todo,,
-0x1410b0570,todo,,
-0x1410b0800,todo,,
-0x1410b09d0,todo,,
-0x1410b0dc0,todo,,
-0x1410b1680,todo,,
-0x1410b16a0,todo,,
-0x1410b16f0,todo,,
-0x1410b17b0,todo,,
-0x1410b1800,todo,,
-0x1410b1af0,todo,,
-0x1410b1cf0,todo,,
-0x1410b1da0,todo,,
-0x1410b1e70,todo,,
-0x1410b1ef0,todo,,
-0x1410b2080,todo,,
-0x1410b20d0,todo,,
-0x1410b21b0,todo,,
+0x1410b0090,ported,f4_ai::combat::questions::flight::passes,crates/f4-oracle/tests/combat_threats/flying.rs::shots_are_aimed_the_same
+0x1410b02e0,ported,f4_ai::combat::questions::flight::Trail::nearest,crates/f4-oracle/tests/combat_threats/flying.rs::targets_are_aimed_at_the_same
+0x1410b04d0,ported,f4_ai::combat::questions::strikes::StrikeSettings::hits,crates/f4-oracle/tests/combat_threats/hands.rs::blows_hit_the_same
+0x1410b0570,ported,f4_ai::combat::questions::strikes::StrikeSettings::hits,crates/f4-oracle/tests/combat_threats/hands.rs::blows_hit_the_same
+0x1410b0800,ported,f4_ai::combat::questions::directions::Arc::contains,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_people
+0x1410b09d0,ported,f4_ai::combat::questions::sight::ShotSettings::reaches,crates/f4-oracle/tests/combat_threats/sight.rs::shots_look_along_the_same_way
+0x1410b0dc0,ported,f4_ai::combat::questions::sight::ShotSettings::reaches,crates/f4-oracle/tests/combat_threats/sight.rs::shots_look_along_the_same_way
+0x1410b1680,ported,f4_ai::combat::questions::sight::can_move,crates/f4-oracle/tests/combat_threats/sight.rs::lines_ask_for_the_same_layers
+0x1410b16a0,ported,f4_ai::combat::questions::sight::can_move,crates/f4-oracle/tests/combat_threats/sight.rs::lines_ask_for_the_same_layers
+0x1410b16f0,ported,f4_ai::combat::questions::sight::can_move_to,crates/f4-oracle/tests/combat_threats/sight.rs::lines_ask_for_the_same_layers
+0x1410b17b0,ported,f4_ai::combat::questions::sight::is_free,crates/f4-oracle/tests/combat_threats/sight.rs::lines_ask_for_the_same_layers
+0x1410b1800,ported,f4_ai::combat::questions::sight::sees,crates/f4-oracle/tests/combat_threats/sight.rs::people_see_each_other_the_same
+0x1410b1af0,ported,f4_ai::combat::questions::sight::sees_exactly,crates/f4-oracle/tests/combat_threats/sight.rs::people_see_each_other_the_same
+0x1410b1cf0,ported,f4_ai::combat::questions::sight::has_clear_view,crates/f4-oracle/tests/combat_threats/sight.rs::people_see_each_other_the_same
+0x1410b1da0,ported,f4_ai::combat::questions::reach::uses_bare_hands,crates/f4-oracle/tests/combat_threats/hands.rs::bare_hands_need_an_empty_slot
+0x1410b1e70,ported,f4_ai::combat::questions::reach::Hands::strike,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b1ef0,ported,f4_ai::combat::questions::reach::Hands::cast,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b2080,ported,f4_ai::combat::questions::reach::Hands::shoot,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b20d0,ported,f4_ai::combat::questions::people::Fighter::fights,crates/f4-oracle/tests/combat_threats/people.rs::people_fight_in_the_same_way
+0x1410b21b0,ported,f4_ai::combat::questions::people::Fighter::engages,crates/f4-oracle/tests/combat_threats/people.rs::people_fight_in_the_same_way
 0x1410b2260,dropped,,nothing in the executable refers to it
 0x1410b2350,dropped,,nothing in the executable refers to it
-0x1410b23b0,todo,,
+0x1410b23b0,ported,f4_ai::combat::questions::people::can_be_there,crates/f4-oracle/tests/combat_threats/people.rs::people_fight_in_the_same_way
 0x1410b23f0,dropped,,nothing in the executable refers to it
-0x1410b2450,todo,,
-0x1410b2710,todo,,
-0x1410b27a0,todo,,
-0x1410b29c0,todo,,
+0x1410b2450,ported,f4_ai::combat::questions::motion::Anticipation::by_speed,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b2710,ported,f4_ai::combat::questions::motion::Anticipation::place,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b27a0,ported,f4_ai::combat::questions::motion::Anticipation::place_and_heading,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b29c0,ported,f4_ai::combat::questions::motion::Anticipation::stand,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
 0x1410b2d80,dropped,,nothing in the executable refers to it
-0x1410b2e20,todo,,
-0x1410b2eb0,todo,,
-0x1410b3290,todo,,
-0x1410b32f0,todo,,
-0x1410b4720,todo,,
-0x1410b47f0,todo,,
-0x1410b48a0,todo,,
-0x1410b4950,todo,,
-0x1410b49f0,todo,,
-0x1410b4a90,todo,,
-0x1410b5890,todo,,
-0x1410b6080,todo,,
-0x1410b6680,todo,,
+0x1410b2e20,ported,f4_ai::combat::questions::ground::behind_edge,crates/f4-oracle/tests/combat_threats/ground.rs::places_have_the_same_room
+0x1410b2eb0,ported,f4_ai::combat::questions::ground::has_room,crates/f4-oracle/tests/combat_threats/ground.rs::places_have_the_same_room
+0x1410b3290,ported,f4_ai::combat::questions::ground::has_room,crates/f4-oracle/tests/combat_threats/ground.rs::places_have_the_same_room
+0x1410b32f0,ported,f4_ai::combat::questions::ground::RoomSettings::find,crates/f4-oracle/tests/combat_threats/ground.rs::places_have_the_same_room
+0x1410b4720,ported,f4_ai::combat::questions::ground::Line::go,crates/f4-oracle/tests/combat_threats/ground.rs::straight_lines_end_in_the_same_place
+0x1410b47f0,ported,f4_ai::combat::questions::ground::Line::go,crates/f4-oracle/tests/combat_threats/ground.rs::straight_lines_end_in_the_same_place
+0x1410b48a0,ported,f4_ai::combat::questions::ground::Line::go,crates/f4-oracle/tests/combat_threats/ground.rs::straight_lines_end_in_the_same_place
+0x1410b4950,dropped,,the caller asks for the ground first and for others after that
+0x1410b49f0,dropped,,the caller asks for the ground first and for others after that
+0x1410b4a90,ported,f4_ai::combat::questions::straight::WaySettings::on_ground,crates/f4-oracle/tests/combat_threats/ground.rs::straight_ways_on_the_ground_are_the_same
+0x1410b5890,ported,f4_ai::combat::questions::straight::WaySettings::on_ground,crates/f4-oracle/tests/combat_threats/ground.rs::straight_ways_on_the_ground_are_the_same
+0x1410b6080,ported,f4_ai::combat::questions::straight::WaySettings::past_others,crates/f4-oracle/tests/combat_threats/ground.rs::others_stop_one_in_the_same_place
+0x1410b6680,ported,f4_ai::combat::questions::distances::HeightSettings::gap,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_people
 0x1410b66f0,dropped,,nothing in the executable refers to it
-0x1410b6740,todo,,
-0x1410b67d0,todo,,
-0x1410b67f0,todo,,
-0x1410b6950,todo,,
-0x1410b6a90,todo,,
-0x1410b6ad0,todo,,
-0x1410b6b00,todo,,
-0x1410b6b10,todo,,
-0x1410b6b70,todo,,
-0x1410b6b90,todo,,
-0x1410b6e20,todo,,
-0x1410b7100,todo,,
-0x1410b72a0,todo,,
-0x1410b72c0,todo,,
-0x1410b73a0,todo,,
-0x1410b73c0,todo,,
-0x1410b74a0,todo,,
-0x1410b7500,todo,,
-0x1410b7600,todo,,
-0x1410b7720,todo,,
-0x1410b7830,todo,,
-0x1410b7880,todo,,
-0x1410b78e0,todo,,
-0x1410b7960,todo,,
-0x1410b7a30,todo,,
-0x1410b7eb0,todo,,
-0x1410b7ee0,todo,,
-0x1410b7f70,todo,,
-0x1410b8170,todo,,
-0x1410b8260,todo,,
-0x1410b82a0,todo,,
-0x1410b82e0,todo,,
-0x1410b8320,todo,,
-0x1410b8360,todo,,
-0x1410b83a0,todo,,
-0x1410b83e0,todo,,
-0x1410b8420,todo,,
-0x1410b84e0,todo,,
-0x1410b8640,todo,,
-0x1410b8720,todo,,
-0x1410b8770,todo,,
-0x1410b87a0,todo,,
-0x1410b8840,todo,,
-0x1410b8920,todo,,
-0x1410b8990,todo,,
-0x1410b8aa0,todo,,
-0x1410b8b10,todo,,
+0x1410b6740,ported,f4_ai::combat::questions::distances::HeightSettings::walking_distance_squared,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_people
+0x1410b67d0,ported,f4_ai::combat::questions::motion::Anticipation::distance_squared,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b67f0,ported,f4_ai::combat::questions::motion::Anticipation::distance_squared,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b6950,ported,f4_ai::combat::questions::motion::Anticipation::melee_distance_squared,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b6a90,ported,f4_ai::combat::questions::people::distance_squared,crates/f4-oracle/tests/combat_threats/people.rs::worlds_are_infinitely_far_apart
+0x1410b6ad0,ported,f4_ai::combat::questions::people::distance_squared,crates/f4-oracle/tests/combat_threats/people.rs::worlds_are_infinitely_far_apart
+0x1410b6b00,ported,f4_ai::combat::questions::people::distance_squared,crates/f4-oracle/tests/combat_threats/people.rs::worlds_are_infinitely_far_apart
+0x1410b6b10,dropped,,the distance between two vectors is a function of glam
+0x1410b6b70,ported,f4_ai::combat::questions::distances::HeightSettings::melee_distance_squared,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_people
+0x1410b6b90,ported,f4_ai::combat::questions::distances::HeightSettings::melee_distance_squared,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_people
+0x1410b6e20,ported,f4_ai::combat::questions::distances::Bounds::distance_squared,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_boxes
+0x1410b7100,ported,f4_ai::combat::questions::distances::Bounds::distance_squared_to,crates/f4-oracle/tests/combat_threats/places.rs::distances_of_boxes
+0x1410b72a0,ported,f4_ai::combat::questions::motion::Moving::goes_away_from,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b72c0,ported,f4_ai::combat::questions::motion::Moving::goes_away_from,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b73a0,ported,f4_ai::combat::questions::motion::Moving::goes_toward,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b73c0,ported,f4_ai::combat::questions::motion::Moving::goes_toward,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b74a0,ported,f4_ai::combat::questions::people::Trouble::is_helpless,crates/f4-oracle/tests/combat_threats/people.rs::people_fight_in_the_same_way
+0x1410b7500,ported,f4_ai::combat::questions::motion::Moving::speed_toward,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b7600,ported,f4_ai::combat::questions::motion::Moving::angle_from,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b7720,ported,f4_ai::combat::questions::directions::gained_distance,crates/f4-oracle/tests/combat_threats/places.rs::directions_of_places
+0x1410b7830,ported,f4_ai::combat::questions::directions::along_heading,crates/f4-oracle/tests/combat_threats/places.rs::aims_and_vectors
+0x1410b7880,ported,f4_ai::combat::questions::directions::along_aim,crates/f4-oracle/tests/combat_threats/places.rs::aims_and_vectors
+0x1410b78e0,ported,f4_ai::combat::questions::directions::with_body,crates/f4-oracle/tests/combat_threats/places.rs::aims_and_vectors
+0x1410b7960,ported,f4_ai::combat::questions::people::can_fight_in,crates/f4-oracle/tests/combat_threats/people.rs::people_fight_in_the_same_way
+0x1410b7a30,ported,f4_ai::combat::questions::reach::Ranges::of,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b7eb0,ported,f4_ai::combat::questions::reach::Ranges::of,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b7ee0,ported,f4_ai::combat::questions::reach::Ranges::of,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b7f70,ported,f4_ai::combat::questions::reach::Item::damage_per_second,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b8170,ported,f4_ai::combat::questions::reach::Item::is_offensive,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b8260,ported,f4_ai::combat::questions::reach::Item::is_secondary,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b82a0,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b82e0,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b8320,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b8360,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b83a0,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b83e0,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b8420,ported,f4_ai::combat::questions::reach::is_in_range,crates/f4-oracle/tests/combat_threats/hands.rs::being_near_enough_is_a_matter_of_squares
+0x1410b84e0,ported,f4_ai::combat::questions::reach::Ranges::wanted,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b8640,ported,f4_ai::combat::questions::directions::angle_between,crates/f4-oracle/tests/combat_threats/places.rs::directions_of_places
+0x1410b8720,ported,f4_ai::combat::questions::directions::is_nearly_straight,crates/f4-oracle/tests/combat_threats/places.rs::directions_of_places
+0x1410b8770,ported,f4_ai::combat::questions::directions::is_nearly_straight,crates/f4-oracle/tests/combat_threats/places.rs::directions_of_places
+0x1410b87a0,ported,f4_ai::combat::questions::directions::is_between,crates/f4-oracle/tests/combat_threats/places.rs::directions_of_places
+0x1410b8840,ported,f4_ai::combat::questions::directions::is_to_the_right,crates/f4-oracle/tests/combat_threats/places.rs::directions_of_places
+0x1410b8920,ported,f4_ai::combat::questions::directions::eighth,crates/f4-oracle/tests/combat_threats/places.rs::directions_of_places
+0x1410b8990,ported,f4_ai::combat::questions::directions::aim_along,crates/f4-oracle/tests/combat_threats/places.rs::aims_and_vectors
+0x1410b8aa0,ported,f4_ai::combat::questions::directions::aim_from_body,crates/f4-oracle/tests/combat_threats/places.rs::aims_and_vectors
+0x1410b8b10,ported,f4_ai::combat::questions::directions::Arc::contains,crates/f4-oracle/tests/combat_threats/places.rs::aims_and_vectors
 0x1410b8c70,dropped,,nothing in the executable refers to it
 0x1410b8ce0,dropped,,nothing in the executable refers to it
 0x1410b8d50,dropped,,nothing in the executable refers to it
 0x1410b8dc0,dropped,,nothing in the executable refers to it
 0x1410b8df0,dropped,,nothing in the executable refers to it
-0x1410b8e40,todo,,
+0x1410b8e40,ported,f4_ai::combat::questions::sight::can_move,crates/f4-oracle/tests/combat_threats/sight.rs::lines_ask_for_the_same_layers
 0x1410b91a0,dropped,,nothing in the executable refers to it
-0x1410b9200,todo,,
-0x1410b9320,todo,,
+0x1410b9200,ported,f4_ai::combat::questions::motion::Anticipation::by_path,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
+0x1410b9320,ported,f4_ai::combat::questions::motion::Anticipation::by_path,crates/f4-oracle/tests/combat_threats/motion.rs::people_will_be_there
 0x1410b9590,dropped,,nothing in the executable refers to it
-0x1410b9710,todo,,
+0x1410b9710,ported,f4_ai::combat::questions::straight::WaySettings::past_others,crates/f4-oracle/tests/combat_threats/ground.rs::others_stop_one_in_the_same_place
 0x1410b9880,dropped,,nothing in the executable refers to it
-0x1410b98c0,todo,,
-0x1410b9b60,todo,,
+0x1410b98c0,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410b9b60,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
 0x1410b9db0,dropped,,nothing in the executable refers to it
-0x1410b9df0,todo,,
+0x1410b9df0,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
 0x1410ba040,dropped,,nothing in the executable refers to it
-0x1410ba080,todo,,
-0x1410ba260,todo,,
+0x1410ba080,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410ba260,ported,f4_ai::combat::questions::reach::Counting::includes,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
 0x1410ba2d0,dropped,,nothing that the game calls leads to it
 0x1410ba350,dropped,,nothing in the executable refers to it
-0x1410ba390,todo,,
-0x1410ba610,todo,,
+0x1410ba390,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
+0x1410ba610,ported,f4_ai::combat::questions::reach::Counting::includes,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
 0x1410ba6e0,dropped,,nothing in the executable refers to it
-0x1410ba720,todo,,
+0x1410ba720,ported,f4_ai::combat::questions::reach::Ranges::farthest,crates/f4-oracle/tests/combat_threats/hands.rs::ranges_of_things
 0x1410ba990,dropped,,nothing in the executable refers to it
 0x1410baa30,dropped,,nothing in the executable refers to it
 0x1410baab0,dropped,,nothing in the executable refers to it
@@ -25354,12 +25354,12 @@ address,status,rust_path,note
 0x1410bb6b0,dropped,,nothing in the executable refers to it
 0x1410bb720,dropped,,nothing in the executable refers to it
 0x1410bb790,dropped,,nothing in the executable refers to it
-0x1410bb800,todo,,
-0x1410bbc60,todo,,
-0x1410bc0c0,todo,,
+0x1410bb800,ported,f4_ai::combat::questions::ground::Line::go,crates/f4-oracle/tests/combat_threats/ground.rs::straight_lines_end_in_the_same_place
+0x1410bbc60,ported,f4_ai::combat::questions::ground::Line::go,crates/f4-oracle/tests/combat_threats/ground.rs::straight_lines_end_in_the_same_place
+0x1410bc0c0,ported,f4_ai::combat::questions::straight::WaySettings::on_ground,crates/f4-oracle/tests/combat_threats/ground.rs::straight_ways_on_the_ground_are_the_same
 0x1410bc550,dropped,,nothing in the executable refers to it
 0x1410bc5b0,dropped,,nothing in the executable refers to it
-0x1410bc660,todo,,
+0x1410bc660,ported,f4_ai::combat::questions::ground::Line::go,crates/f4-oracle/tests/combat_threats/ground.rs::straight_lines_end_in_the_same_place
 0x1410bc760,dropped,,nothing in the executable refers to it
 0x1410bc810,merged,,0x1410bc660
 0x1410bc910,dropped,,nothing that the game calls leads to it
@@ -25369,32 +25369,32 @@ address,status,rust_path,note
 0x1410bcdd0,dropped,,nothing in the executable refers to it
 0x1410bce30,dropped,,nothing in the executable refers to it
 0x1410bce90,dropped,,nothing in the executable refers to it
-0x1410bcef0,todo,,
+0x1410bcef0,generated,,
 0x1410bcfa0,dropped,,nothing in the executable refers to it
 0x1410bd040,dropped,,nothing in the executable refers to it
-0x1410bd150,todo,,
+0x1410bd150,generated,,
 0x1410bd260,dropped,,nothing in the executable refers to it
-0x1410bd2e0,todo,,
+0x1410bd2e0,generated,,
 0x1410bd380,dropped,,nothing in the executable refers to it
 0x1410bd420,dropped,,nothing in the executable refers to it
 0x1410bd4a0,dropped,,nothing in the executable refers to it
-0x1410bd540,todo,,
+0x1410bd540,generated,,
 0x1410bd5e0,dropped,,nothing in the executable refers to it
 0x1410bd660,merged,,0x1408a4c60
 0x1410bd710,merged,,0x1406a5190
 0x1410bd7e0,dropped,,nothing in the executable refers to it
 0x1410bd870,dropped,,nothing in the executable refers to it
 0x1410bd900,dropped,,nothing in the executable refers to it
-0x1410bd990,todo,,
+0x1410bd990,generated,,
 0x1410bda90,dropped,,nothing in the executable refers to it
 0x1410bdb20,dropped,,nothing in the executable refers to it
-0x1410bdbb0,todo,,
+0x1410bdbb0,generated,,
 0x1410bdcb0,dropped,,nothing in the executable refers to it
 0x1410bdd40,dropped,,nothing in the executable refers to it
 0x1410bddd0,dropped,,nothing in the executable refers to it
 0x1410bde60,dropped,,nothing in the executable refers to it
 0x1410bde80,dropped,,nothing in the executable refers to it
-0x1410bdea0,todo,,
+0x1410bdea0,generated,,
 0x1410bdfb0,dropped,,nothing in the executable refers to it
 0x1410be020,dropped,,nothing in the executable refers to it
 0x1410be090,dropped,,nothing in the executable refers to it
@@ -25402,7 +25402,7 @@ address,status,rust_path,note
 0x1410be2f0,dropped,,nothing in the executable refers to it
 0x1410be330,dropped,,nothing in the executable refers to it
 0x1410be450,dropped,,nothing in the executable refers to it
-0x1410be4f0,todo,,
+0x1410be4f0,ported,f4_ai::combat::questions::sight::ShotSettings::ignores,crates/f4-oracle/tests/combat_threats/sight.rs::shots_ignore_the_same_things
 0x1410be5e0,dropped,,nothing in the executable refers to it
 0x1410be610,dropped,,nothing in the executable refers to it
 0x1410be640,dropped,,nothing in the executable refers to it
@@ -25410,7 +25410,7 @@ address,status,rust_path,note
 0x1410be6a0,dropped,,nothing in the executable refers to it
 0x1410be7e0,dropped,,nothing in the executable refers to it
 0x1410be8b0,dropped,,nothing in the executable refers to it
-0x1410be8e0,todo,,
+0x1410be8e0,generated,,
 0x1410be920,dropped,,nothing in the executable refers to it
 0x1410be990,dropped,,nothing in the executable refers to it
 0x1410be9d0,dropped,,nothing in the executable refers to it
@@ -25421,7 +25421,7 @@ address,status,rust_path,note
 0x1410beb40,dropped,,nothing in the executable refers to it
 0x1410beb80,dropped,,nothing in the executable refers to it
 0x1410bec80,dropped,,nothing in the executable refers to it
-0x1410bed00,todo,,
+0x1410bed00,ported,f4_ai::combat::questions::sight::ShotSettings::ignores,crates/f4-oracle/tests/combat_threats/sight.rs::shots_ignore_the_same_things
 0x1410bef60,dropped,,nothing in the executable refers to it
 0x1410befb0,dropped,,nothing in the executable refers to it
 0x1410bf000,todo,,
@@ -26331,7 +26331,7 @@ address,status,rust_path,note
 0x1410df210,dropped,,nothing in the executable refers to it
 0x1410df270,dropped,,nothing in the executable refers to it
 0x1410df2d0,dropped,,nothing in the executable refers to it
-0x1410df330,todo,,
+0x1410df330,ported,f4_ai::combat::weapons::Weapons::place_count,crates/f4-oracle/tests/combat_weapons/whole.rs::both_choose_the_same_at_the_same_moment
 0x1410df350,dropped,,nothing in the executable refers to it
 0x1410df370,dropped,,nothing in the executable refers to it
 0x1410df390,merged,,0x140875a80
@@ -37568,7 +37568,7 @@ address,status,rust_path,note
 0x142a732c0,dropped,,nothing in the executable refers to it
 0x142a732d0,dropped,,nothing in the executable refers to it
 0x142a732e0,dropped,,nothing in the executable refers to it
-0x142a73300,todo,,
+0x142a73300,generated,,
 0x142a73380,generated,,
 0x142a733a0,generated,,
 0x142a733c0,generated,,

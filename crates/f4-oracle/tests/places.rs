@@ -54,6 +54,7 @@ use f4_world::{
         regions::{self, Surroundings},
         square_at,
     },
+    world::extra::{USUAL_MARGIN, visitable_squares},
 };
 use glam::{Vec2, Vec3};
 use proptest::prelude::*;
@@ -1151,6 +1152,48 @@ fn same_regions(game: &Game, owned: &Owned, count: usize, random: &mut Random) -
     counts
 }
 
+/// Compares how far one can go in each world.
+fn same_sizes(game: &Game, owned: &Owned, random: &mut Random) -> usize {
+    /// Where a world has its smallest and its greatest place.
+    const BOUNDS: [usize; 2] = [0x1d8, 0x1e0];
+    let mut smaller = 0;
+    for world in &owned.forms.worlds {
+        let theirs = owned.theirs[&world.id.0];
+        let mut world = world.clone();
+        // Worlds without a size have none here either.
+        let size = |random: &mut Random| (random.unit() - 0.5) * 400_000.0;
+        world.data.bounds = [(); 2].map(|()| [size(random), size(random)]);
+        for (offset, corner) in BOUNDS.into_iter().zip(world.data.bounds) {
+            write(theirs, offset, corner);
+        }
+        for margin in [None, Some(0), Some(3), Some(USUAL_MARGIN)] {
+            let corners = [[0_i16; 2]; 2];
+            let [x, y, last_x, last_y] = [0, 1, 2, 3].map(|place| corners.as_flattened().as_ptr().wrapping_add(place));
+            // The greatest number stands for the usual one.
+            let beyond = margin.map_or(0, |margin| if margin == USUAL_MARGIN { i32::MAX } else { margin });
+            with_all_forms(game, owned.all_forms, || {
+                call!(
+                    game,
+                    0x1_4049_6df0,
+                    fn(Object, *const i16, *const i16, *const i16, *const i16, bool, i32),
+                    theirs,
+                    x,
+                    y,
+                    last_x,
+                    last_y,
+                    margin.is_some(),
+                    beyond
+                );
+            });
+            // SAFETY: the game wrote there.
+            let corners = unsafe { (&raw const corners).read_volatile() };
+            assert_eq!(visitable_squares(&world, margin, &owned.forms), corners, "{} {margin:?}", world.id);
+            smaller += usize::from(corners != visitable_squares(&world, None, &owned.forms));
+        }
+    }
+    smaller
+}
+
 /// A point in a cell, or exactly or nearly at a corner of one of its regions.
 fn point_in(cell: &Cell, forms: &Forms, random: &mut Random) -> Vec2 {
     let corner = Vec2::from(cell.position().unwrap_or_default().map(|place| place as f32)) * Cell::SIZE;
@@ -1171,7 +1214,9 @@ fn point_in(cell: &Cell, forms: &Forms, random: &mut Random) -> Vec2 {
 fn regions_of_plugins_say_the_same() {
     let game = alone();
     let counts = same_regions(&game, owned(&game), 10_000, &mut Random::new(1));
-    println!("{counts:?}");
+    let smaller = same_sizes(&game, owned(&game), &mut Random::new(2));
+    println!("{counts:?}, {smaller} sizes within borders");
+    assert!(smaller >= 3);
     assert!(["weathers", "music", "sounds"].iter().all(|what| counts[what] > 100));
 }
 
@@ -1184,6 +1229,7 @@ fn made_up_regions_say_the_same() {
         let random = &mut Random::new(seed);
         let made_up = made_up_places(&game, random);
         add(&counts, same_regions(&game, &made_up, 40, random));
+        same_sizes(&game, &made_up, random);
     });
     let counts = lock(&counts);
     println!("{counts:?}");

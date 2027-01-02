@@ -6,6 +6,8 @@ mod builder;
 mod hazards;
 #[path = "paths/map.rs"]
 mod map;
+#[path = "paths/remarks.rs"]
+mod remarks;
 #[path = "paths/world.rs"]
 mod world;
 

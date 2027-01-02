@@ -1,8 +1,9 @@
 //! The poses that come out of our behavior graphs beside those of the game's own, and how far both move the character.
 //!
 //! Both graphs get the same random events, variables and steps of time, from a fixed seed. That they then are in the same
-//! states and play the same clips is shown by `graph_steps.rs`. Modifiers that turn bones are turned off in the game, as
-//! ours do nothing yet.
+//! states and play the same clips is shown by `graph_steps.rs`. Modifiers that turn bones work in both, but nobody sees
+//! anything here. What they do with something to look at is shown by `graph_bones`. Only those of ragdolls are turned off
+//! in the game, as ours do nothing yet.
 //!
 //! # How near the two have to be
 //!

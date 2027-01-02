@@ -116,7 +116,7 @@ impl ClipState {
                 (*own, *weight) = (place, 1.0);
             }
         }
-        Output { motion: motion.unwrap_or_default(), pose }
+        Output { motion: motion.unwrap_or_default(), ..Output::still(pose) }
     }
 
     /// Where the tracks of the animation are now, with the echoes.

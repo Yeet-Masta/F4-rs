@@ -175,9 +175,9 @@ pub fn with_references(action: impl FnOnce(&'static Loaded, &Game, Address, Addr
     });
 }
 
-/// The functions that are only replaced here.
-pub fn replacements() -> [(usize, *const c_void); 4] {
-    [
+/// The functions that only these tests replace, also those of [`super::held`]. Other tests use the same player without them.
+pub fn replacements() -> impl Iterator<Item = (usize, *const c_void)> {
+    let of_lists = [
         // `AIProcess::GetPlantedExplosive`.
         (0x1_40e3_c420, has_grenade as *const c_void),
         // `TaskQueueInterface::QueueInventoryItemStackUpdated`, which tells menus later.
@@ -185,11 +185,12 @@ pub fn replacements() -> [(usize, *const c_void); 4] {
         (0x1_40aa_25e0, note_edit as *const c_void),
         // `TESObjectREFR::GetOwner`, for a container.
         (0x1_4047_ed20, nothing as *const c_void),
-    ]
+    ];
+    of_lists.into_iter().chain(super::held::replacements())
 }
 
 /// An `InventoryUserUIInterface` for the things of somebody.
-fn make_interface(number: u32) -> Address {
+pub fn make_interface(number: u32) -> Address {
     let interface = zeros(0x80);
     write(interface, 0x58, number);
     interface

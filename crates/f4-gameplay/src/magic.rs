@@ -11,6 +11,7 @@ mod cost;
 mod description;
 mod effect;
 pub mod effects;
+pub mod extra;
 mod item;
 pub mod made;
 mod resistance;

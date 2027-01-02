@@ -317,7 +317,7 @@ address,status,rust_path,note
 0x1427bc560,todo,,
 0x1427bc620,dropped,,nothing in the executable refers to it
 0x1427bc670,todo,,
-0x1427bc700,todo,,
+0x1427bc700,generated,,
 0x1427bc790,todo,,
 0x1427bc8e0,todo,,
 0x1427bc940,todo,,
@@ -384,10 +384,10 @@ address,status,rust_path,note
 0x1427bd630,todo,,
 0x1427bd950,dropped,,nothing in the executable refers to it
 0x1427bd9e0,todo,,
-0x1427bdcc0,todo,,
+0x1427bdcc0,ported,f4_formats::material::extra::Surface::alpha_property,crates/f4-oracle/tests/plugin_scene/looks.rs::materials_are_written_as_by_the_game
 0x1427bdea0,todo,,
 0x1427be080,ported,f4_render::features::Features::with_surface,
-0x1427be450,todo,,
+0x1427be450,ported,f4_formats::nif::material::extra::WaterShader::show,crates/f4-oracle/tests/plugin_scene/looks.rs::water_shows_what_the_game_shows
 0x1427be4d0,ported,f4_render::effect_pass::look::Look::new,
 0x1427be690,todo,,
 0x1427be6f0,todo,,
@@ -395,7 +395,7 @@ address,status,rust_path,note
 0x1427bef50,dropped,,nothing in the executable refers to it
 0x1427befb0,dropped,,nothing in the executable refers to it
 0x1427bf030,ported,f4_formats::material::Surface::read,
-0x1427c0720,todo,,
+0x1427c0720,ported,f4_formats::material::extra::Surface::write,crates/f4-oracle/tests/plugin_scene/looks.rs::materials_are_written_as_by_the_game
 0x1427c1fc0,ported,f4_formats::material::json,
 0x1427c2080,ported,f4_formats::material::Surface::read,
 0x1427c43c0,todo,,
@@ -608,31 +608,31 @@ address,status,rust_path,note
 0x1427d02e0,dropped,,nothing in the executable refers to it
 0x1427d02f0,todo,,
 0x1427d0370,todo,,
-0x1427d0380,todo,,
-0x1427d0450,todo,,
-0x1427d04c0,todo,,
-0x1427d0560,todo,,
-0x1427d0a00,todo,,
-0x1427d0ab0,todo,,
-0x1427d0ba0,todo,,
-0x1427d1000,todo,,
-0x1427d12f0,todo,,
-0x1427d1310,todo,,
-0x1427d1370,todo,,
-0x1427d1660,todo,,
-0x1427d1870,todo,,
+0x1427d0380,generated,,
+0x1427d0450,generated,,
+0x1427d04c0,generated,,
+0x1427d0560,generated,,
+0x1427d0a00,generated,,
+0x1427d0ab0,ported,f4_scene::fade::Fading::new,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d0ba0,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d1000,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d12f0,ported,f4_scene::fade::Fading::note_seen,crates/f4-oracle/tests/swaying/fading.rs::things_are_found_again_the_same
+0x1427d1310,ported,f4_scene::fade::Fading::show_if_forgotten,crates/f4-oracle/tests/swaying/fading.rs::things_are_found_again_the_same
+0x1427d1370,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d1660,ported,f4_scene::fade::detail::Detail::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
+0x1427d1870,ported,f4_scene::fade::detail::DetailSettings::distances,crates/f4-oracle/tests/swaying/fading.rs::distances_for_details_are_the_same
 0x1427d1970,todo,,
 0x1427d1aa0,todo,,
 0x1427d1b60,todo,,
 0x1427d1bf0,todo,,
-0x1427d1c20,todo,,
-0x1427d1cf0,todo,,
-0x1427d1d40,todo,,
-0x1427d1d50,todo,,
+0x1427d1c20,ported,f4_scene::fade::Fading::is_in_range,crates/f4-oracle/tests/swaying/fading.rs::things_are_found_again_the_same
+0x1427d1cf0,ported,f4_scene::fade::Range::new,crates/f4-oracle/tests/swaying/fading.rs::ranges_are_the_same
+0x1427d1d40,generated,,
+0x1427d1d50,ported,f4_scene::fade::Fading::enter,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
 0x1427d1f40,todo,,
-0x1427d1f80,todo,,
-0x1427d2190,todo,,
-0x1427d2240,todo,,
+0x1427d1f80,generated,,
+0x1427d2190,generated,,
+0x1427d2240,ported,f4_scene::fade::detail::DetailSettings::distances,crates/f4-oracle/tests/swaying/fading.rs::distances_for_details_are_the_same
 0x1427d2470,dropped,,nothing in the executable refers to it
 0x1427d24a0,dropped,,nothing in the executable refers to it
 0x1427d24d0,dropped,,nothing in the executable refers to it
@@ -641,11 +641,11 @@ address,status,rust_path,note
 0x1427d2570,todo,,
 0x1427d25f0,todo,,
 0x1427d26b0,todo,,
-0x1427d2710,todo,,
+0x1427d2710,ported,f4_scene::fade::Fading::update,crates/f4-oracle/tests/swaying/fading.rs::things_fade_the_same
 0x1427d2840,todo,,
 0x1427d28d0,todo,,
 0x1427d2950,todo,,
-0x1427d2a50,todo,,
+0x1427d2a50,generated,,
 0x1427d2a70,dropped,,nothing in the executable refers to it
 0x1427d2a90,dropped,,nothing in the executable refers to it
 0x1427d2aa0,dropped,,nothing in the executable refers to it
@@ -680,51 +680,51 @@ address,status,rust_path,note
 0x1427d3330,dropped,,nothing in the executable refers to it
 0x1427d3340,todo,,
 0x1427d3750,generated,,
-0x1427d38b0,todo,,
-0x1427d3940,todo,,
+0x1427d38b0,generated,,
+0x1427d3940,generated,,
 0x1427d3950,ported,f4_formats::nif::object::Node,
 0x1427d3960,ported,f4_formats::nif::Nif::get,
 0x1427d3970,todo,,
 0x1427d3990,todo,,
 0x1427d39a0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x1427d39b0,dropped,,nothing in the executable refers to it
-0x1427d3a10,todo,,
+0x1427d3a10,generated,,
 0x1427d3a80,dropped,,nothing in the executable refers to it
 0x1427d3af0,generated,,
 0x1427d3b10,todo,,
-0x1427d3bc0,todo,,
+0x1427d3bc0,ported,f4_scene::wind::Leaves::reach,crates/f4-oracle/tests/swaying/wind.rs::leaves_move_the_same
 0x1427d3be0,generated,,
 0x1427d3c30,generated,,
 0x1427d3c90,generated,,
-0x1427d3ca0,todo,,
-0x1427d3cb0,todo,,
-0x1427d3cc0,todo,,
+0x1427d3ca0,generated,,
+0x1427d3cb0,generated,,
+0x1427d3cc0,generated,,
 0x1427d3d90,dropped,,nothing in the executable refers to it
 0x1427d3e00,ported,f4_formats::nif::object::TreeNode,
-0x1427d3f80,todo,,
+0x1427d3f80,ported,f4_scene::wind::branches::Branches::of_mesh,crates/f4-oracle/tests/swaying/wind.rs::trees_have_the_same_branches
 0x1427d4020,todo,,
 0x1427d40d0,todo,,
 0x1427d41c0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x1427d41d0,dropped,,nothing in the executable refers to it
-0x1427d4230,todo,,
+0x1427d4230,generated,,
 0x1427d4310,dropped,,nothing in the executable refers to it
 0x1427d4410,generated,,
 0x1427d44b0,todo,,
 0x1427d44c0,dropped,,nothing in the executable refers to it
 0x1427d44f0,todo,,
-0x1427d4510,todo,,
+0x1427d4510,generated,,
 0x1427d4710,dropped,,nothing in the executable refers to it
 0x1427d4750,generated,,
 0x1427d47b0,dropped,,nothing in the executable refers to it
 0x1427d47e0,generated,,
 0x1427d4970,merged,,0x14162eaf0
-0x1427d4a40,todo,,
+0x1427d4a40,ported,f4_scene::mesh::below::first_with_collision,crates/f4-oracle/tests/plugin_world/scene.rs::meshes_have_the_same_below
 0x1427d4b10,dropped,,nothing in the executable refers to it
 0x1427d4bb0,dropped,,nothing that the game calls leads to it
 0x1427d4c80,generated,,
 0x1427d4ce0,generated,,
 0x1427d4cf0,dropped,,nothing in the executable refers to it
-0x1427d4d30,todo,,
+0x1427d4d30,generated,,
 0x1427d4d40,dropped,,nothing in the executable refers to it
 0x1427d4d50,dropped,,nothing in the executable refers to it
 0x1427d4d80,dropped,,nothing in the executable refers to it
@@ -732,7 +732,7 @@ address,status,rust_path,note
 0x1427d4dd0,todo,,
 0x1427d4df0,todo,,
 0x1427d4f90,todo,,
-0x1427d5c60,todo,,
+0x1427d5c60,generated,,
 0x1427d5d40,todo,,
 0x1427d5ef0,todo,,
 0x1427d60b0,dropped,,nothing in the executable refers to it
@@ -1611,7 +1611,7 @@ address,status,rust_path,note
 0x142810d50,dropped,,passes new and old lamps from one thread to another; here the lamps of a scene are a plain list
 0x142810dd0,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x142811360,todo,,
-0x142811510,todo,,
+0x142811510,dropped,,keeps a light for far clouds that nothing reads
 0x142811650,todo,,
 0x142811700,dropped,,looks a lamp up in a list that is a plain Vec here
 0x142811790,dropped,,looks a lamp up in a list that is a plain Vec here
@@ -1779,7 +1779,7 @@ address,status,rust_path,note
 0x14281cc40,todo,,
 0x14281cc70,todo,,
 0x14281ccc0,todo,,
-0x14281cd00,todo,,
+0x14281cd00,ported,f4_scene::mesh::extra::editor_alpha_threshold,crates/f4-oracle/tests/plugin_scene/meshes.rs::objects_change_as_in_the_game
 0x14281cd30,todo,,
 0x14281cde0,todo,,
 0x14281cea0,todo,,
@@ -1799,7 +1799,7 @@ address,status,rust_path,note
 0x1428201d0,todo,,
 0x1428201f0,todo,,
 0x142820430,todo,,
-0x1428205d0,todo,,
+0x1428205d0,ported,f4_render::camera::extra::from_thing,crates/f4-oracle/tests/plugin_scene/looks.rs::lamps_and_matrices_are_those_of_the_game
 0x1428206d0,dropped,,nothing in the executable refers to it
 0x142820770,dropped,,nothing in the executable refers to it
 0x142820810,dropped,,nothing in the executable refers to it
@@ -1846,11 +1846,11 @@ address,status,rust_path,note
 0x142823850,todo,,
 0x142823900,todo,,
 0x1428239c0,todo,,
-0x142823a80,todo,,
+0x142823a80,ported,f4_scene::mesh::below::editor_threshold,crates/f4-oracle/tests/plugin_world/scene.rs::meshes_have_the_same_below
 0x142823b50,merged,,0x140684710
 0x142823c10,merged,,0x140684710
 0x142823cd0,merged,,0x140684710
-0x142823d90,todo,,
+0x142823d90,ported,f4_scene::mesh::below::throws_shadow,crates/f4-oracle/tests/plugin_world/scene.rs::meshes_have_the_same_below
 0x142823e60,dropped,,nothing in the executable refers to it
 0x142823e90,dropped,,nothing in the executable refers to it
 0x142823f20,dropped,,nothing in the executable refers to it
@@ -3050,7 +3050,7 @@ address,status,rust_path,note
 0x14285bc30,todo,,
 0x14285bc60,todo,,
 0x14285be50,ported,f4_render::light::brightness::Lamp::brightness_at,crates/f4-oracle/tests/lamps.rs::places_are_as_bright
-0x14285c300,todo,,
+0x14285c300,ported,f4_render::light::reach::Lamp::relative_distance,crates/f4-oracle/tests/plugin_scene/looks.rs::lamps_and_matrices_are_those_of_the_game
 0x14285c360,ported,f4_render::light::reach::Lamp::relative_distance,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x14285c3c0,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x14285c460,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
@@ -3101,7 +3101,7 @@ address,status,rust_path,note
 0x14285f2e0,dropped,,nothing in the executable refers to it
 0x14285f2f0,dropped,,nothing in the executable refers to it
 0x14285f310,dropped,,nothing in the executable refers to it
-0x14285f320,todo,,
+0x14285f320,generated,,
 0x14285f340,generated,,
 0x14285f3a0,generated,,
 0x14285f5a0,generated,,
@@ -3213,16 +3213,16 @@ address,status,rust_path,note
 0x142868320,todo,,
 0x1428683e0,todo,,
 0x1428688f0,dropped,,nothing in the executable refers to it
-0x1428689f0,todo,,
-0x142868a40,todo,,
-0x142868af0,todo,,
-0x142869130,todo,,
-0x142869a30,todo,,
-0x142869a60,todo,,
+0x1428689f0,ported,f4_render::finish_pass::FinishPass::new,crates/f4-oracle/tests/drawing/finish.rs::finished_pictures_look_as_computed
+0x142868a40,generated,,
+0x142868af0,ported,f4_render::finish_pass::FinishPass::new,crates/f4-oracle/tests/drawing/finish.rs::finished_pictures_look_as_computed
+0x142869130,ported,f4_render::finish_pass::FinishPass::light,crates/f4-oracle/tests/drawing/finish.rs::finished_pictures_look_as_computed
+0x142869a30,ported,f4_render::finish_pass::FinishPass::forget,crates/f4-oracle/tests/smooth_edges/blurred.rs::eyes_forget_the_light_of_another_place
+0x142869a60,ported,f4_render::finish_pass::curve,crates/f4-oracle/tests/finish.rs::light_becomes_colors
 0x142869d20,generated,,
-0x142869d80,todo,,
+0x142869d80,dropped,,"wgpu images live as long as somebody has them, so nothing is borrowed or given back"
 0x142869e60,dropped,,nothing in the executable refers to it
-0x142869ec0,todo,,
+0x142869ec0,generated,,
 0x142869ef0,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
 0x142869f20,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
 0x142869f90,dropped,,"another way to dark corners, which only DrawWorld::ImagespaceAO draws, and nothing calls that. The command ToggleAO only turns its switch"
@@ -3346,11 +3346,11 @@ address,status,rust_path,note
 0x1428714e0,merged,,0x140032b70
 0x142871510,generated,,
 0x142871570,todo,,
-0x142871590,todo,,
-0x1428715d0,todo,,
-0x142871640,todo,,
-0x142871820,todo,,
-0x142871910,todo,,
+0x142871590,dropped,,"the shader for blur of movement gives each pixel its own color back, as crates/f4-oracle/tests/smooth_edges/blurred.rs::the_games_blur_of_movement_changes_nothing shows"
+0x1428715d0,generated,,
+0x142871640,dropped,,"the shader for blur of movement gives each pixel its own color back, as crates/f4-oracle/tests/smooth_edges/blurred.rs::the_games_blur_of_movement_changes_nothing shows"
+0x142871820,dropped,,"the shader for blur of movement gives each pixel its own color back, as crates/f4-oracle/tests/smooth_edges/blurred.rs::the_games_blur_of_movement_changes_nothing shows"
+0x142871910,dropped,,"the shader for blur of movement gives each pixel its own color back, as crates/f4-oracle/tests/smooth_edges/blurred.rs::the_games_blur_of_movement_changes_nothing shows"
 0x142871930,generated,,
 0x1428719a0,todo,,
 0x1428719e0,todo,,
@@ -3360,19 +3360,19 @@ address,status,rust_path,note
 0x1428731b0,todo,,
 0x142873300,dropped,,nothing in the executable refers to it
 0x142873570,generated,,
-0x1428735d0,todo,,
-0x142873630,todo,,
-0x142873880,todo,,
-0x1428742e0,todo,,
-0x142874910,todo,,
-0x142874940,todo,,
+0x1428735d0,ported,f4_render::finish_pass::smooth::SmoothPass::new,crates/f4-oracle/tests/smooth_edges/smoothed.rs::walking_flickers_less
+0x142873630,generated,,
+0x142873880,ported,f4_render::finish_pass::smooth::SmoothPass::new,crates/f4-oracle/tests/smooth_edges/smoothed.rs::walking_flickers_less
+0x1428742e0,ported,f4_render::finish_pass::smooth::over_time,crates/f4-oracle/tests/smooth_edges/main.rs::edges_get_smooth_over_time_the_same
+0x142874910,ported,f4_render::finish_pass::smooth::SmoothPass::draw,crates/f4-oracle/tests/smooth_edges/smoothed.rs::nothing_changes_without_smoothing
+0x142874940,ported,f4_render::finish_pass::smooth::SmoothPass::draw,crates/f4-oracle/tests/smooth_edges/main.rs::edges_get_smooth_over_time_the_same
 0x142874c20,generated,,
-0x142874c80,todo,,
-0x142874cf0,todo,,
-0x142874e90,todo,,
-0x142875330,todo,,
-0x142875340,todo,,
-0x142875c10,todo,,
+0x142874c80,ported,f4_render::finish_pass::focus::bokeh::BokehPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::bright_points_become_spots
+0x142874cf0,generated,,
+0x142874e90,ported,f4_render::finish_pass::focus::bokeh::BokehPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::bright_points_become_spots
+0x142875330,dropped,,"whoever draws looks at Sharp::has_bokeh, and focus::bokeh has no numbers if everything is sharp"
+0x142875340,ported,f4_render::finish_pass::focus::bokeh::BokehPass::draw,crates/f4-oracle/tests/smooth_edges/unsharp.rs::spots_of_light_are_the_same
+0x142875c10,dropped,,"whoever draws looks at Sharp::has_bokeh, and focus::bokeh has no numbers if everything is sharp"
 0x142875c90,dropped,,nothing in the executable refers to it
 0x142875ce0,dropped,,nothing in the executable refers to it
 0x142875d40,dropped,,nothing in the executable refers to it
@@ -3444,10 +3444,10 @@ address,status,rust_path,note
 0x14287c6f0,todo,,
 0x14287c700,generated,,
 0x14287c710,dropped,,nothing in the executable refers to it
-0x14287c730,todo,,
-0x14287c7d0,todo,,
-0x14287c900,todo,,
-0x14287cc70,todo,,
+0x14287c730,dropped,,its Render does nothing
+0x14287c7d0,generated,,
+0x14287c900,dropped,,its Render does nothing
+0x14287cc70,dropped,,its Render does nothing
 0x14287cc80,merged,,0x1416fd600
 0x14287cc90,dropped,,nothing in the executable refers to it
 0x14287cd20,dropped,,nothing in the executable refers to it
@@ -3864,40 +3864,40 @@ address,status,rust_path,note
 0x1428975c0,dropped,,nothing in the executable refers to it
 0x142897650,dropped,,nothing in the executable refers to it
 0x142897670,merged,,0x140032b70
-0x142897730,todo,,
-0x142897780,todo,,
-0x142897840,todo,,
-0x142897b10,todo,,
-0x142898310,todo,,
-0x142898410,todo,,
-0x1428984e0,todo,,
-0x142898510,todo,,
-0x142898d30,todo,,
-0x142898f80,todo,,
-0x142899170,todo,,
-0x142899260,todo,,
+0x142897730,ported,f4_render::finish_pass::focus::blur::BlurPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_mixes_what_is_near
+0x142897780,generated,,
+0x142897840,ported,f4_render::finish_pass::focus::blur::BlurPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_mixes_what_is_near
+0x142897b10,ported,f4_render::finish_pass::focus::blur::blur,crates/f4-oracle/tests/smooth_edges/unsharp.rs::everything_is_blurred_the_same
+0x142898310,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_mixes_what_is_near
+0x142898410,generated,,
+0x1428984e0,ported,f4_render::finish_pass::focus::FocusPass::draw,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_mixes_what_is_near
+0x142898510,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_mixes_what_is_near
+0x142898d30,ported,f4_render::finish_pass::focus::FocusPass::blur_all,crates/f4-oracle/tests/smooth_edges/unsharp.rs::everything_is_blurred_the_same
+0x142898f80,ported,f4_render::finish_pass::focus::blur::larger,crates/f4-oracle/tests/smooth_edges/unsharp.rs::everything_is_blurred_the_same
+0x142899170,dropped,,"wgpu images live as long as somebody has them, so nothing is borrowed or given back"
+0x142899260,dropped,,"wgpu images live as long as somebody has them, so nothing is borrowed or given back"
 0x1428992d0,dropped,,nothing in the executable refers to it
 0x1428994e0,generated,,
 0x142899540,generated,,
-0x1428995b0,todo,,
-0x1428995c0,todo,,
+0x1428995b0,dropped,,"each blur gets what it does as an argument, and there is no object to set up"
+0x1428995c0,dropped,,"each blur gets what it does as an argument, and there is no object to set up"
 0x1428995d0,dropped,,nothing in the executable refers to it
-0x1428995e0,todo,,
-0x1428995f0,todo,,
-0x142899600,todo,,
-0x1428996a0,todo,,
-0x142899870,todo,,
-0x142899ae0,todo,,
-0x142899bd0,todo,,
-0x142899c40,todo,,
-0x142899c70,todo,,
+0x1428995e0,dropped,,"each blur gets what it does as an argument, and there is no object to set up"
+0x1428995f0,dropped,,"each blur gets what it does as an argument, and there is no object to set up"
+0x142899600,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::everything_is_there_twice
+0x1428996a0,generated,,
+0x142899870,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::everything_is_there_twice
+0x142899ae0,dropped,,"wgpu images live as long as somebody has them, so nothing is borrowed or given back"
+0x142899bd0,dropped,,"wgpu images live as long as somebody has them, so nothing is borrowed or given back"
+0x142899c40,ported,f4_render::finish_pass::focus::FocusPass::draw,crates/f4-oracle/tests/smooth_edges/blurred.rs::everything_is_there_twice
+0x142899c70,ported,f4_render::finish_pass::focus::twice,crates/f4-oracle/tests/smooth_edges/unsharp.rs::everything_is_seen_twice_the_same
 0x142899d60,generated,,
-0x142899dc0,todo,,
-0x142899e00,todo,,
-0x142899e70,todo,,
-0x142899fb0,todo,,
-0x142899ff0,todo,,
-0x14289a0b0,todo,,
+0x142899dc0,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_goes_away_from_a_point
+0x142899e00,generated,,
+0x142899e70,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_goes_away_from_a_point
+0x142899fb0,ported,f4_render::finish_pass::focus::FocusPass::draw,crates/f4-oracle/tests/smooth_edges/blurred.rs::blur_goes_away_from_a_point
+0x142899ff0,ported,f4_render::finish_pass::focus::radial,crates/f4-oracle/tests/smooth_edges/unsharp.rs::blur_away_from_a_point_is_the_same
+0x14289a0b0,ported,f4_render::finish_pass::focus::around,crates/f4-oracle/tests/smooth_edges/unsharp.rs::blur_goes_away_from_the_same_point
 0x14289a420,generated,,
 0x14289a480,todo,,
 0x14289a540,todo,,
@@ -4078,12 +4078,12 @@ address,status,rust_path,note
 0x1428ac070,dropped,,nothing in the executable refers to it
 0x1428b0b80,dropped,,nothing in the executable refers to it
 0x1428b9750,dropped,,nothing in the executable refers to it
-0x1428b97b0,todo,,
+0x1428b97b0,ported,f4_render::light::extra::is_last_nearer,crates/f4-oracle/tests/plugin_scene/looks.rs::lamps_and_matrices_are_those_of_the_game
 0x1428b9840,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
 0x1428b98e0,dropped,,nothing in the executable refers to it
 0x1428b9960,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/lamps.rs::clear_things_get_the_same_lamps
 0x1428b9b50,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
-0x1428b9b90,todo,,
+0x1428b9b90,ported,f4_render::light::reach::lamps_on,crates/f4-oracle/tests/plugin_scene/looks.rs::lamps_and_matrices_are_those_of_the_game
 0x1428b9ba0,todo,,
 0x1428b9bf0,todo,,
 0x1428b9c00,dropped,,keeps the lamps of a thing and the things of a lamp from frame to frame; here lamps_on chooses them when a thing is drawn
@@ -4114,7 +4114,7 @@ address,status,rust_path,note
 0x1428bcc70,merged,,0x140032b70
 0x1428bcca0,generated,,
 0x1428bcdf0,todo,,
-0x1428bcf10,todo,,
+0x1428bcf10,generated,f4_formats::nif::shape::LevelsTriShape,
 0x1428bcf60,ported,f4_formats::nif::shape::LevelsTriShape,
 0x1428bcfb0,ported,f4_formats::nif::Nif::get,
 0x1428bcfc0,todo,,
@@ -4124,7 +4124,7 @@ address,status,rust_path,note
 0x1428bd110,dropped,,nothing in the executable refers to it
 0x1428bd160,todo,,
 0x1428bd1f0,todo,,
-0x1428bd200,todo,,
+0x1428bd200,ported,f4_formats::nif::shape::extra::LevelsTriShape::is_drawn,crates/f4-oracle/tests/plugin_scene/meshes.rs::levels_layouts_and_points_are_those_of_the_game
 0x1428bd270,todo,,
 0x1428bd300,todo,,
 0x1428bd3d0,generated,,
@@ -4387,7 +4387,7 @@ address,status,rust_path,note
 0x1428c8fb0,dropped,,"f4_formats::shader::read_shaders reads all shaders at once, and they stay"
 0x1428c8fd0,dropped,,"f4_formats::shader::read_shaders reads all shaders at once, and they stay"
 0x1428c8ff0,dropped,,"nothing in the executable calls it: macros are for compiling a shader from source, and the game reads compiled ones"
-0x1428c9000,todo,,
+0x1428c9000,ported,f4_formats::shader::extra::Shader::uses,crates/f4-oracle/tests/plugin_scene/looks.rs::shaders_are_kept_in_files_as_by_the_game
 0x1428c900c,generated,,
 0x1428c9020,generated,,
 0x1428c9080,dropped,,nothing in the executable refers to it
@@ -4513,21 +4513,21 @@ address,status,rust_path,note
 0x1428d0050,generated,,
 0x1428d0140,generated,,
 0x1428d0230,generated,,
-0x1428d0320,todo,,
-0x1428d0380,todo,,
-0x1428d0420,todo,,
-0x1428d0590,todo,,
-0x1428d0690,todo,,
+0x1428d0320,ported,f4_render::finish_pass::bend::BendPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::heat_bends_what_is_behind_it
+0x1428d0380,generated,,
+0x1428d0420,ported,f4_render::finish_pass::bend::BendPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::heat_bends_what_is_behind_it
+0x1428d0590,ported,f4_render::finish_pass::bend::BendPass::draw,crates/f4-oracle/tests/smooth_edges/blurred.rs::heat_bends_what_is_behind_it
+0x1428d0690,dropped,,"the tint is never seen: the shader only takes it where the fourth part of an image is between 0.8 and 1, and that image has three parts"
 0x1428d06d0,generated,,
-0x1428d0740,todo,,
-0x1428d0750,todo,,
-0x1428d0890,todo,,
-0x1428d0a40,todo,,
-0x1428d0e10,todo,,
+0x1428d0740,ported,f4_render::finish_pass::bend::BendPass::draw,crates/f4-oracle/tests/smooth_edges/blurred.rs::heat_bends_what_is_behind_it
+0x1428d0750,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::what_is_out_of_focus_is_soft
+0x1428d0890,generated,,
+0x1428d0a40,ported,f4_render::finish_pass::focus::FocusPass::new,crates/f4-oracle/tests/smooth_edges/blurred.rs::what_is_out_of_focus_is_soft
+0x1428d0e10,ported,f4_render::finish_pass::focus::FocusPass::draw,crates/f4-oracle/tests/smooth_edges/blurred.rs::what_is_out_of_focus_is_soft
 0x1428d0e90,dropped,,nothing in the executable refers to it
-0x1428d0eb0,todo,,
-0x1428d1350,todo,,
-0x1428d1530,todo,,
+0x1428d0eb0,ported,f4_render::finish_pass::focus::focus,crates/f4-oracle/tests/smooth_edges/unsharp.rs::focus_is_the_same
+0x1428d1350,dropped,,"wgpu images live as long as somebody has them, so nothing is borrowed or given back"
+0x1428d1530,dropped,,"wgpu images live as long as somebody has them, so nothing is borrowed or given back"
 0x1428d1620,generated,,
 0x1428d1680,todo,,
 0x1428d1810,todo,,
@@ -4540,24 +4540,24 @@ address,status,rust_path,note
 0x1428d2e00,todo,,
 0x1428d2f40,generated,,
 0x1428d2fa0,todo,,
-0x1428d3130,todo,,
-0x1428d3180,todo,,
-0x1428d3240,todo,,
-0x1428d3520,todo,,
+0x1428d3130,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
+0x1428d3180,generated,,
+0x1428d3240,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
+0x1428d3520,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
 0x1428d36e0,generated,,
-0x1428d3740,todo,,
-0x1428d3750,todo,,
-0x1428d3760,todo,,
-0x1428d3770,todo,,
-0x1428d3780,todo,,
-0x1428d3790,todo,,
-0x1428d37d0,todo,,
-0x1428d3880,todo,,
-0x1428d3e70,todo,,
+0x1428d3740,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
+0x1428d3750,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
+0x1428d3760,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
+0x1428d3770,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
+0x1428d3780,dropped,,"the same blur as from BlurPass, with compute shaders. Only the brightness in compute shaders uses it, which is off (bHDRinCS)"
+0x1428d3790,dropped,,"the same pictures as from FinishPass, with compute shaders. It is off (bHDRinCS)"
+0x1428d37d0,generated,,
+0x1428d3880,dropped,,"the same pictures as from FinishPass, with compute shaders. It is off (bHDRinCS)"
+0x1428d3e70,dropped,,"the same pictures as from FinishPass, with compute shaders. It is off (bHDRinCS)"
 0x1428d4a80,dropped,,nothing in the executable refers to it
-0x1428d4ab0,todo,,
+0x1428d4ab0,dropped,,"the same pictures as from FinishPass, with compute shaders. It is off (bHDRinCS)"
 0x1428d4d70,generated,,
-0x1428d4dd0,todo,,
+0x1428d4dd0,generated,,
 0x1428d4e00,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
 0x1428d4e30,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
 0x1428d4ea0,dropped,,"its shader for corners says no place for them, so Direct3D 11 draws nothing with it. Maps of the surroundings have another shader"
@@ -5196,7 +5196,7 @@ address,status,rust_path,note
 0x142b4edc0,generated,f4_core::settings::Settings,
 0x142b4ee20,generated,f4_core::settings::Settings,
 0x142b4ee80,generated,f4_core::settings::Settings,
-0x142b4eee0,ported,f4_render::finish_pass::spread,
+0x142b4eee0,ported,f4_render::finish_pass::focus::blur::shares,crates/f4-oracle/tests/finish.rs::bright_light_spreads
 0x142b4f420,generated,f4_core::settings::Settings,
 0x142b4f480,generated,f4_core::settings::Settings,
 0x142b4f4e0,generated,,
@@ -5234,8 +5234,8 @@ address,status,rust_path,note
 0x142b4fda0,generated,f4_core::settings::Settings,
 0x142b4fe10,generated,f4_core::settings::Settings,
 0x142b4fe80,generated,f4_core::settings::Settings,
-0x142b4fef0,todo,,
-0x142b4ff30,todo,,
+0x142b4fef0,dropped,,only set and never read
+0x142b4ff30,dropped,,only set and never read
 0x142b4ff70,generated,f4_core::settings::Settings,
 0x142b4ffd0,generated,f4_core::settings::Settings,
 0x142b50040,generated,,

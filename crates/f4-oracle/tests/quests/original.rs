@@ -321,6 +321,43 @@ extern "win64" fn started_or_stopped(quest: u32, started: bool, failed: bool) {
     });
 }
 
+/// What the story wrote into its log: the kind of entry, the quest or node, the node above it, whether the event ends, and
+/// two numbers of days.
+pub type Note = (u32, FormId, FormId, bool, [u32; 2]);
+
+static STORY: Mutex<Vec<Note>> = Mutex::new(Vec::new());
+
+/// What the story wrote into its log since the last time.
+pub fn take_story() -> Vec<Note> {
+    std::mem::take(&mut STORY.lock().unwrap_or_else(PoisonError::into_inner))
+}
+
+/// Stands in for `BGSStoryManager::AddLogEntry`, which writes nothing if it is not told the event.
+extern "win64" fn story_note(
+    _: Object,
+    kind: u32,
+    event: Object,
+    form: Object,
+    parent: Object,
+    ends_event: bool,
+    passed: f32,
+    needed: f32,
+) {
+    if event != 0 {
+        let note = (kind, id_of(form), id_of(parent), ends_event, [passed.to_bits(), needed.to_bits()]);
+        STORY.lock().unwrap_or_else(PoisonError::into_inner).push(note);
+    }
+}
+
+static PRINTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Stands in for `ConsoleLog::AddString`.
+unsafe extern "win64" fn print(_: Object, line: *const u8) {
+    // SAFETY: the game passes a text.
+    let line = unsafe { f4_oracle::game::text(line) };
+    PRINTED.lock().unwrap_or_else(PoisonError::into_inner).push(line.trim_end_matches('\n').to_owned());
+}
+
 extern "win64" fn event_done(event: u32, began: bool) {
     log(Request::EventDone { event, began });
 }
@@ -731,7 +768,7 @@ pub fn originals() -> Originals {
 
 /// Lets the game ask the made-up world.
 fn replace_functions(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 83] = [
+    let stand_ins: [(usize, *const c_void); 84] = [
         (0x1_4015_2950, nothing as *const c_void),
         (0x1_4015_2c90, find_form as *const c_void),
         (0x1_4015_49f0, number_in_game as *const c_void),
@@ -803,7 +840,8 @@ fn replace_functions(game: &mut Game) {
         (0x1_4058_8860, label as *const c_void),
         (0x1_40da_4320, player_person as *const c_void),
         (0x1_400f_b180, nothing as *const c_void),
-        (0x1_407e_ebe0, nothing as *const c_void),
+        (0x1_407e_ebe0, story_note as *const c_void),
+        (0x1_4126_2f50, print as *const c_void),
         (0x1_405d_f6f0, is_quiet as *const c_void),
         (0x1_4011_40b0, create_reference as *const c_void),
         (0x1_4015_47a0, nothing as *const c_void),
@@ -1078,6 +1116,20 @@ impl Originals {
     pub fn objectives(&self, quest: Object) -> Vec<ObjectiveState> {
         let objectives: Vec<Object> = array(quest, 0x118);
         objectives.into_iter().map(|objective| objective_state(read::<u8>(objective, 0x1f).into())).collect()
+    }
+
+    /// What the editor calls a form: `GetFormEditorID`.
+    pub fn editor_name(&self, form: Object) -> String {
+        const PLACE: usize = 0x1d0;
+        let name = function::<extern "win64" fn(Object) -> *const u8>(read(read(form, 0), PLACE))(form);
+        // SAFETY: the game gives a text.
+        unsafe { f4_oracle::game::text(name) }
+    }
+
+    /// What the console prints about the aliases of a quest: `TESQuest::OutputAliases`.
+    pub fn describe_aliases(&self, quest: Object) -> Vec<String> {
+        call!(self.game, 0x1_405d_ca50, fn(Object), quest);
+        std::mem::take(&mut PRINTED.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// The objectives in the journal: quest, number, which texts, and state.

@@ -6,6 +6,7 @@
 //!
 //! The nearest tiles are visited first, and again for as long as anything new is seen in them.
 
+pub mod debug;
 mod depths;
 mod eye;
 mod mask;
@@ -68,8 +69,8 @@ impl Visible {
         let root = map.tree.nodes.first().map(|_| 0)?;
         let mut objects = vec![false; map.objects.len()];
         let mut places = Vec::new();
-        for (columns, rows) in HALVES.into_iter().flat_map(|columns| HALVES.map(|rows| (columns.clone(), rows))) {
-            let mut query = Query::new(map, view, settings, &is_open, &Rectangle { columns, rows });
+        for part in parts() {
+            let mut query = Query::new(map, view, settings, &is_open, &part);
             query.find_tiles(root, map.bounds);
             query.visit(root, map.bounds);
             for (known, is_seen) in objects.iter_mut().zip(query.find_objects()) {
@@ -129,6 +130,11 @@ enum ObjectState {
     /// It is seen if one sees through any of these pixels where it is.
     InView(Rectangle),
     Seen,
+}
+
+/// The quarters of the picture.
+fn parts() -> impl Iterator<Item = Rectangle> {
+    HALVES.into_iter().flat_map(|columns| HALVES.map(|rows| Rectangle { columns: columns.clone(), rows }))
 }
 
 struct Query<'a, F> {

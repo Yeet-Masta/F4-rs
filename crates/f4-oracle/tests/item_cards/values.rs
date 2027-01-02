@@ -238,6 +238,13 @@ impl Raw {
         Self::node(locked(&THEIRS).add(Node::Object(BTreeMap::new())), OBJECT)
     }
 
+    /// A new list with so many objects in it.
+    pub fn list(count: usize) -> Self {
+        let mut theirs = locked(&THEIRS);
+        let items = (0..count).map(|_| Plain::Node(theirs.add(Node::Object(BTreeMap::new())))).collect();
+        Self::node(theirs.add(Node::List(items)), LIST)
+    }
+
     /// An object that is in [`THEIRS`].
     pub fn of_object(object: usize) -> Self {
         Self::node(object, OBJECT)
@@ -320,6 +327,16 @@ unsafe extern "win64" fn has_member(_: Address, object: u64, name: *const c_char
     locked(&THEIRS).member(object as usize, &unsafe { text(name) }).is_some()
 }
 
+extern "win64" fn element(_: Address, list: u64, place: u32, to: &mut Raw) -> bool {
+    let mut theirs = locked(&THEIRS);
+    *to = match theirs.list(list as usize).get(place as usize) {
+        None => return false,
+        Some(&Plain::Node(node)) => Raw::node(node, OBJECT),
+        Some(Plain::Simple(tree)) => Raw::of(tree),
+    };
+    true
+}
+
 extern "win64" fn push(_: Address, list: u64, item: &Raw) -> bool {
     locked(&THEIRS).list(list as usize).push(item.plain());
     true
@@ -353,17 +370,18 @@ extern "win64" fn nothing() {}
 
 /// Lets the game work with the values here in place of Scaleform.
 pub fn replace_scaleform(game: &mut Game) {
-    let functions: [(usize, *const c_void); 12] = [
+    let functions: [(usize, *const c_void); 13] = [
         // `Movie::CreateObject` and `CreateArray`, and counting who uses a movie.
         (0x1_420f_f480, create_object as *const c_void),
         (0x1_420f_f050, create_list as *const c_void),
         (0x1_4210_ebf0, nothing as *const c_void),
         (0x1_4210_7210, nothing as *const c_void),
-        // `ObjectInterface`: `SetMember`, `GetMember`, `HasMember`, `PushBack`, `RemoveElements`, and who uses an object.
+        // `ObjectInterface`: `SetMember`, `GetMember`, `HasMember`, `PushBack`, `GetElement`, `RemoveElements`, and who uses an object.
         (0x1_420d_05e0, set_member as *const c_void),
         (0x1_420a_8060, member as *const c_void),
         (0x1_420a_fcb0, has_member as *const c_void),
         (0x1_420c_2970, push as *const c_void),
+        (0x1_420a_5b50, element as *const c_void),
         (0x1_420c_74f0, clear as *const c_void),
         (0x1_420b_1d20, invoke as *const c_void),
         (0x1_420b_9c80, nothing as *const c_void),

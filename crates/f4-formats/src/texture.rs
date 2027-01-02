@@ -1,5 +1,7 @@
 //! Textures, from archives and from files (`.dds`).
 
+pub mod extra;
+
 use std::ops::Range;
 
 use crate::{Result, archive, reader::Reader};

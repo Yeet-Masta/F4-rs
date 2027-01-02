@@ -138,7 +138,7 @@ pub fn vertex_geometry(
 }
 
 /// How far waves have gone after some seconds. Ten minutes are a full turn, for a sort that waves once in that time.
-fn waved(seconds: f32) -> f32 {
+pub(crate) fn waved(seconds: f32) -> f32 {
     const PART_OF_TURN: f32 = 1.0 / 600.0;
     seconds * PART_OF_TURN * TAU
 }
