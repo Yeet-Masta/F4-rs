@@ -45,8 +45,8 @@ Without the game, 12 tests in `crates/f4-world/src/cells/tests.rs` make plugins 
 
 ### Planted errors
 
-25, one at a time: in the order of the grid, its border, both buffers, asking ahead, journeys, the plugin that counts, times of resets, links, reading and remembering. LAST
-21 were found at once. Three were not, and have a test without the game now: something that is not always there any more in a later plugin, a cell that nobody asked for, and something without a record that nothing says has changed. The last one showed code for rooms that could never run, which is gone.
+25, one at a time: in the order of the grid, its border, both buffers, asking ahead, journeys, the plugin that counts, times of resets, links, reading and remembering.
+21 were found at once. Three were not, and have a test without the game now: something that is not always there any more in a later plugin, a cell that nobody asked for, and something without a record that nothing says has changed. The fourth changed code for rooms that could never run, which is gone.
 
 ## Decisions, with reasons
 
