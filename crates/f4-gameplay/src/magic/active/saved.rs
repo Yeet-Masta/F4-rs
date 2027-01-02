@@ -225,7 +225,7 @@ impl ActiveEffects {
                 elapsed: active.elapsed,
                 magnitude: active.magnitude,
                 duration: active.duration,
-                marks: active.marks - Marks::STRONGEST - Marks::TAKES_OVER,
+                marks: active.marks,
                 caster: active.caster.map_or(FormId(0), |caster| id(caster.into())),
                 target: id(active.target),
                 displaced_by: active.displaced_by.unwrap_or_default(),
