@@ -829,7 +829,7 @@ fn weapons_are_as_strong() {
         with_explosion += u32::from(asked.iter().any(|seen| matches!(seen, Seen::Perks { place: 99 | 124, .. })));
         with_magic += u32::from(ours_weapon.is_some_and(|weapon| !weapon.additions.enchantments.is_empty()));
         assert_eq!(seen, asked, "{round}");
-        // The original adds 0 to what nothing else adds to, so that its 0 has no sign.
+        // The sign of a 0 does not count.
         assert!(
             same(ours + 0.0, theirs),
             "{round}: {ours} here, {theirs} in the game, {:?}",

@@ -16,6 +16,7 @@ pub mod crime;
 pub mod debris;
 pub mod dialogue;
 pub mod engine;
+pub mod explosion;
 pub mod extra;
 pub mod factions;
 pub mod furnishings;
