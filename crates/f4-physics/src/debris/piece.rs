@@ -97,6 +97,19 @@ struct Pair {
     share: f32,
 }
 
+/// A place where a piece ran into something.
+#[derive(Clone, Copy, Debug)]
+struct Hit {
+    /// Where that is, seen from the center of the piece.
+    arm: Vec3,
+    /// Where the surface faces.
+    normal: Vec3,
+    /// How fast the piece should go away from it after that.
+    leaves: f32,
+    /// How fast the surface moves.
+    drift: Vec3,
+}
+
 /// What is not farther apart than this counts as touching.
 const TOUCH: f32 = 0.1;
 
@@ -246,6 +259,23 @@ impl Piece {
         if *still >= A_WHILE && self.touches_something() {
             self.fall_asleep();
         }
+    }
+}
+
+impl Hit {
+    /// How fast a piece goes away from what it hit, at the place where it did.
+    fn speed(&self, velocity: Velocity) -> f32 {
+        self.normal.dot(velocity.linear + velocity.angular.cross(self.arm) - self.drift)
+    }
+
+    /// One that stands for several, or nothing if they are on opposite sides.
+    fn middle(hits: &[Self]) -> Option<Self> {
+        let part = 1.0 / hits.len() as f32;
+        let normal = hits.iter().map(|hit| hit.normal).sum::<Vec3>().try_normalize()?;
+        let arm = hits.iter().map(|hit| hit.arm * part).sum();
+        let drift = hits.iter().map(|hit| hit.drift * part).sum();
+        let leaves = hits.iter().map(|hit| hit.leaves * part).sum();
+        Some(Self { arm, normal, leaves, drift })
     }
 }
 
@@ -483,28 +513,40 @@ impl Mover {
     fn bounce(&mut self, piece: &Piece, rules: &Rules, seconds: f32) {
         /// What is slower does not bounce.
         const FAST: f32 = 40.0;
+        /// How often all contacts are gone through at the most. What lands has several, and each changes the others.
+        const PASSES: u8 = 8;
+        /// Smaller changes of the speed do not matter.
+        const SMALL: f32 = 1.0;
 
-        for index in 0..self.contacts.len() {
-            let contact = self.contacts[index];
-            if !self.is_at(&contact) {
-                continue;
-            }
+        let hit = |contact: &Contact| {
             let arm = self.balls[contact.grain as usize] - self.shift;
-            let normal = contact.normal;
-            let speed = |velocity: Velocity| {
-                normal.dot(velocity.linear + velocity.angular.cross(arm) - contact.drift / seconds)
-            };
-            let before = speed(self.incoming);
-            if before >= 0.0 {
-                continue;
+            let hit = Hit { arm, normal: contact.normal, leaves: 0.0, drift: contact.drift / seconds };
+            let before = hit.speed(self.incoming);
+            let leaves = if before < -FAST { -before * rules.bounce } else { 0.0 };
+            (self.is_at(contact) && before < 0.0).then_some(Hit { leaves, ..hit })
+        };
+        let hits: Vec<_> = self.contacts.iter().filter_map(hit).collect();
+        // All of them as one come first, which is all that a piece needs that lands flat.
+        let together = (hits.len() > 1).then(|| Hit::middle(&hits)).flatten();
+        if let Some(together) = together {
+            self.take(piece, &together);
+        }
+        for _ in 0..PASSES {
+            let changes = hits.iter().map(|hit| self.take(piece, hit));
+            if changes.fold(0.0, f32::max) < SMALL {
+                break;
             }
-            let wanted = if before < -FAST { -before * rules.bounce } else { 0.0 };
-            let turning = piece.grains.turn_by(self.rotation, arm.cross(normal));
-            let impulse = (wanted - speed(self.velocity)) / (1.0 + normal.dot(turning.cross(arm)));
-            self.velocity.linear += normal * impulse;
-            self.velocity.angular += turning * impulse;
         }
         self.velocity.linear = self.velocity.linear.clamp_length_max(rules.top_speed);
+    }
+
+    /// Changes the speed so that it leaves something as it should, and returns by how much.
+    fn take(&mut self, piece: &Piece, hit: &Hit) -> f32 {
+        let turning = piece.grains.turn_by(self.rotation, hit.arm.cross(hit.normal));
+        let impulse = (hit.leaves - hit.speed(self.velocity)) / (1.0 + hit.normal.dot(turning.cross(hit.arm)));
+        self.velocity.linear += hit.normal * impulse;
+        self.velocity.angular += turning * impulse;
+        impulse.abs()
     }
 
     /// What its motion is worth.

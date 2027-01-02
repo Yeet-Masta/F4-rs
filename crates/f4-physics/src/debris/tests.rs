@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_core::{maths::Plane, random::Random};
 use glam::{Quat, Vec3};
 
-use super::{Form, Grains, Obstacle, ObstacleId, PieceKey, Push, Rules, Solver, Surface};
+use super::{Form, Grains, Obstacle, ObstacleId, PieceKey, Push, Rules, Solver, State, Surface};
 use crate::{
     METER,
     body::{Pose, Velocity},
@@ -320,6 +320,123 @@ fn far_from_the_origin_it_is_the_same() {
     };
     let (near, far) = (run_at(Vec3::ZERO), run_at(far));
     assert!(near.distance(far) < 10.0 && (near.z - far.z).abs() < 0.1, "{near} and {far}");
+}
+
+/// Without weight, and without anything that slows pieces down.
+const FREE: Rules = Rules { gravity: Vec3::ZERO, damping: 0.0, ..RULES };
+
+#[test]
+fn pieces_lose_speed_by_themselves_and_have_a_highest_one() {
+    let mut solver = Solver::new(Rules { damping: 0.5, ..FREE });
+    let usual = solver.add(&block(2, 1, 1), at(0.0, 0.0, 0.0), speed(100.0, 0.0, 0.0));
+    let fast = solver.add(&block(2, 1, 1), at(0.0, 500.0, 0.0), speed(1e6, 0.0, 0.0));
+    solver.step(FRAME, &[], &[]);
+    assert!(solver.state(fast).unwrap().pose.position.x <= RULES.top_speed * FRAME + 1.0);
+    run(&mut solver, 1.0 - FRAME, &[]);
+    // Half of it each second, all the time, leaves e^-0.5.
+    let left = solver.state(usual).unwrap().velocity.linear.x;
+    assert!((left - 60.65).abs() < 0.5, "{left}");
+}
+
+#[test]
+fn nothing_rests_in_the_air() {
+    let mut solver = Solver::new(FREE);
+    let key = solver.add(&block(2, 2, 1), at(0.0, 0.0, 50.0), still());
+    run(&mut solver, 3.0, &[floor()]);
+    assert!(solver.state(key).unwrap().is_awake && !solver.lay_to_rest(key));
+}
+
+#[test]
+fn what_hits_the_floor_keeps_a_part_of_its_speed() {
+    for (fast, expected) in [(400.0, 400.0 * RULES.bounce), (30.0, 0.0)] {
+        let mut solver = Solver::new(FREE);
+        let falling = Velocity { linear: Vec3::Z * -fast, angular: Vec3::ZERO };
+        let key = solver.add(&block(3, 3, 1), at(0.0, 0.0, 20.0), falling);
+        run(&mut solver, 1.0, &[floor()]);
+        let after = solver.state(key).unwrap().velocity.linear.z;
+        assert!((after - expected).abs() < 0.01 * fast, "{after} after {fast}");
+    }
+}
+
+#[test]
+fn pieces_in_each_other_go_apart_without_jumping() {
+    let mut solver = Solver::new(FREE);
+    let apart = 2.0 * RULES.radius - 0.5;
+    let keys = [0.0, apart].map(|x| solver.add(&block(1, 1, 1), at(x, 0.0, 0.0), still()));
+    run(&mut solver, 0.5, &[]);
+    let [one, other] = keys.map(|key| solver.state(key).unwrap().pose.position);
+    let gap = one.distance(other) - 2.0 * RULES.radius;
+    assert!((-0.01..0.3).contains(&gap), "{gap}");
+    // Both went as far.
+    assert!(((one + other) / 2.0).distance(Vec3::X * apart / 2.0) < 0.01);
+}
+
+#[test]
+fn pieces_slide_less_far_over_others_that_are_rough() {
+    let way = |friction_between: f32| {
+        let mut solver = Solver::new(Rules { friction_between, ..RULES });
+        solver.add(&block(40, 6, 1), at(-20.0, -6.0, 2.0), still());
+        run(&mut solver, 2.0, &[floor()]);
+        let key = solver.add(&block(3, 3, 1), at(0.0, 0.0, 6.0), speed(45.0, 0.0, 0.0));
+        run(&mut solver, 0.5, &[floor()]);
+        solver.state(key).unwrap().pose.position.x
+    };
+    let (rough, smooth) = (way(0.6), way(0.0));
+    assert!(rough > 0.0 && smooth > 1.5 * rough, "{rough} and {smooth}");
+}
+
+#[test]
+fn what_lies_on_a_lift_goes_along_with_it() {
+    let mut solver = Solver::new(RULES);
+    let key = solver.add(&block(3, 3, 1), at(0.0, 0.0, 12.0), still());
+    let half = Vec3::new(50.0, 50.0, 5.0);
+    let mut lift = solid(3, at(0.0, 0.0, 0.0), half);
+    run(&mut solver, 2.0, std::slice::from_ref(&lift));
+    for _ in 0..120 {
+        let next = Pose { position: lift.pose.position + Vec3::new(1.0, 0.0, 0.5), ..lift.pose };
+        lift = Obstacle { last_pose: lift.pose, ..solid(3, next, half) };
+        solver.step(FRAME, std::slice::from_ref(&lift), &[]);
+    }
+    let place = solver.state(key).unwrap().pose.position - lift.pose.position;
+    assert!(place.x.abs() < 15.0 && (5.0..10.0).contains(&place.z), "{place}");
+}
+
+#[test]
+fn what_swings_around_takes_along_what_is_at_its_end() {
+    let half = Vec3::new(100.0, 1.0, 20.0);
+    let bar = |angle: f32| Pose { rotation: Quat::from_rotation_z(angle), ..at(0.0, 0.0, 20.0) };
+    let mut solver = Solver::new(RULES);
+    let key = solver.add(&block(2, 2, 2), at(95.0, 10.0, 3.0), still());
+    run(&mut solver, 2.0, &[floor(), solid(2, bar(0.0), half)]);
+    assert!(!solver.state(key).unwrap().is_awake);
+    solver.step(FRAME, &[floor(), Obstacle { last_pose: bar(0.0), ..solid(2, bar(0.6), half) }], &[]);
+    let place = solver.state(key).unwrap().pose.position;
+    assert!(place.y.atan2(place.x) > 0.6, "{place}");
+}
+
+#[test]
+fn crowds_stay_between_thin_walls() {
+    // In the corners of a room of sheets, being pushed out of one piece can be being pushed through a wall.
+    let side = |thing: u64, axis: Vec3| {
+        sheet(thing, Pose { position: axis * 30.0, rotation: Quat::from_rotation_arc(Vec3::Z, axis) }, 60.0)
+    };
+    let mut random = Random::new(8);
+    let axes = [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z];
+    let walls: Vec<_> = (1..).zip(axes).map(|(thing, axis)| side(thing, axis)).collect();
+    let mut solver = Solver::new(RULES);
+    for _ in 0..120 {
+        let [x, y, z] = [(); 3].map(|()| random.between(-20.0, 20.0));
+        let [fast_x, fast_y, fast_z] = [(); 3].map(|()| random.between(-3000.0, 3000.0));
+        solver.add(&block(3, 2, 2), at(x, y, z), speed(fast_x, fast_y, fast_z));
+    }
+    for _ in 0..240 {
+        solver.step(FRAME, &walls, &[]);
+        for piece in &solver.pieces {
+            let State { pose, .. } = piece.state();
+            let center = pose.position + pose.rotation * piece.grains.center();
+            assert!(center.abs().max_element() < 30.0, "{center}");
+        }
+    }
 }
 
 #[test]
