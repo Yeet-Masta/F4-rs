@@ -1,7 +1,7 @@
 //! What one can ask about somebody.
 
 use f4_ai::{
-    life::{Life, LifeState, Protection, Sources},
+    life::{Immunity, Life, LifeState, Protection, Sources},
     perks::{Perks, Place},
     values::{Fall, Known, Owner, Records, Rules, State, Traits, Values},
 };
@@ -142,6 +142,30 @@ impl Engine {
         const IS_CHILD: u32 = 1 << 2;
         let person = &self.person(who)?.data;
         Some(self.race_of(person).is_some_and(|race| race.numbers.flags & IS_CHILD != 0))
+    }
+
+    /// Whether everything passes through somebody.
+    pub fn is_ghost(&self, who: ActorKey) -> Option<bool> {
+        let by_record = self.person(who)?.data.stats.flags & PersonStats::IS_GHOST != 0;
+        Some(by_record || self.references.extra.actors.get(who).is_some_and(|actor| actor.is_ghost))
+    }
+
+    /// Whether nothing harms somebody.
+    pub fn is_invulnerable(&self, who: ActorKey) -> Option<bool> {
+        let by_record = self.person(who)?.data.stats.flags & PersonStats::IS_INVULNERABLE != 0;
+        Some(Immunity { by_record, is_ghost: self.is_ghost(who)?, is_child: self.is_child(who)? }.holds())
+    }
+
+    /// The condition of the torso of somebody whose whole body falls to pieces when they are blown up.
+    pub fn condition_of_bursting_torso(&self, who: ActorKey) -> Option<Link<ActorValue>> {
+        /// The torso, among the kinds of parts.
+        const TORSO: u8 = 0;
+        /// It can explode, and it is one on whose condition that depends.
+        const BURSTS: u8 = 1 << 3 | 1 << 6;
+        let race = self.race_of(&self.person(who)?.data)?;
+        let parts = &self.forms.get(race.body_part_data?)?.data.parts;
+        let torso = parts.iter().map(|part| &part.numbers).find(|part| part.kind == TORSO)?;
+        torso.actor_value.filter(|_| torso.flags & BURSTS == BURSTS)
     }
 
     /// Who can kill somebody. Names in quests, which also protect people, do not count yet.

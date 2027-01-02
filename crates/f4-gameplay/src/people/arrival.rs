@@ -37,13 +37,19 @@ impl Engine {
         self.choose_level_of_zone();
         for change in changes {
             match change {
-                Change::Loaded { came, reset, .. } => {
+                Change::Loaded { place, came, reset } => {
                     for &key in reset.iter().flat_map(|reset| &reset.references) {
                         if let Some(reference) = self.references.get(key) {
                             self.people.away.remove(&reference.id());
                         }
                     }
                     self.let_come(came);
+                    // Who is always there has been in the world before, but only gets things now.
+                    for key in self.cells.contents(*place).to_vec() {
+                        if self.people.present.contains_key(key) && self.is_filled_at_once(key) {
+                            self.fill(key);
+                        }
+                    }
                 }
                 // The keys find nothing any more, but the tables still know them.
                 Change::Unloaded { gone, .. } => self.let_go(gone),
@@ -53,7 +59,7 @@ impl Engine {
     }
 
     /// Lets everybody and everything of this list come into the world, in this order. Who is there already stays as
-    /// they are.
+    /// they are. Who is always there and whose cell is not loaded gets their things once it is.
     pub fn let_come(&mut self, came: &[ReferenceKey]) {
         let forms = Arc::clone(&self.forms);
         let territories = Territories::new(&forms);
@@ -73,7 +79,8 @@ impl Engine {
             are_new.push(key);
         }
         for key in are_new {
-            if self.is_filled_at_once(key) {
+            let is_far = self.cells.place(key).is_some_and(|place| !self.cells.nearby().is_loaded(place));
+            if !is_far && self.is_filled_at_once(key) {
                 self.fill(key);
             }
         }

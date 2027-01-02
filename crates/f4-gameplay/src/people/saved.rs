@@ -10,7 +10,7 @@ use f4_ai::{
     values::{StoredValues, Values},
 };
 use f4_forms::{
-    Form, FormId, Link,
+    Any, Form, FormId, Link,
     inheritance::{self, Chosen, PersonPart},
     person::{Person, PersonStats},
 };
@@ -21,9 +21,9 @@ use f4_save::{
     extra::LeveledActor,
     inventory,
 };
-use f4_world::{ActorKey, ReferenceKey};
+use f4_world::{ActorKey, ReferenceKey, saved::SavedReferences};
 
-use super::{Appeared, changing::recorded_perks, things::Carrier};
+use super::{Appeared, Away, People, Present, changing::recorded_perks, things::Carrier};
 use crate::{Engine, saved::SavedInventory};
 
 /// What a save says of somebody, beside what they share with things.
@@ -36,9 +36,13 @@ pub struct SavedPerson<'a> {
 }
 
 impl Engine {
-    /// Changes the record of a person to how a save has it. This has to happen before people who are made from it come.
-    pub fn load_base(&mut self, id: FormId, changed: &ChangedBaseActor) {
-        self.change_base(Link::new(id), |person| apply(person, changed));
+    /// Changes the records of people to how a save has them. This has to happen before those who are made from them come.
+    /// The level of the player is among it.
+    pub fn load_bases(&mut self, changed: &[(FormId, ChangedBaseActor)]) {
+        for (id, changed) in changed {
+            self.change_base(Link::new(*id), |person| apply(person, changed));
+        }
+        self.set_player_level(self.people.player_level());
     }
 
     /// Takes over what a save says of somebody who has just been put into the world, and has not
@@ -69,7 +73,7 @@ impl Engine {
         let state = LifeState::from_number(condition.state.life).unwrap_or_default();
         self.people.lives.insert(who, Life { state, killer, ..Life::default() });
         if let Some(perks) = circumstances.and_then(|circumstances| circumstances.perks.as_ref()) {
-            let recorded = self.person(who).map(recorded_perks).unwrap_or_default();
+            let recorded = self.people.person_by_record(who, &self.references).map(recorded_perks).unwrap_or_default();
             let mut perks = Perks::from_saved(perks, &self.forms, recorded);
             for change in perks.apply_all_again() {
                 // The save has the abilities that came of this among the spells.
@@ -91,24 +95,51 @@ impl Engine {
         Some(saved.saved(inventory, self.references.get(whose)?.id()))
     }
 
-    /// How somebody is, for a save. What nobody knows is as it was `before`.
-    pub fn saved_person(&self, who: ActorKey, before: &OnlyActor) -> OnlyActor {
-        let mut now = before.clone();
-        match &mut now {
-            OnlyActor::Idle { condition, circumstances, .. } => {
-                self.save_condition(who, condition);
-                self.save_perks(who, circumstances);
+    /// Notes how everybody is and what everything carries, for the next save: those in the world, and those whose cell is
+    /// not there. What `saved` does not know of somebody is as it was.
+    pub fn keep_people(&self, saved: &mut SavedReferences) {
+        let People { present, away, values, perks, spells, lives, .. } = &self.people;
+        for (key, Present { id, who, .. }) in present {
+            if let Some(items) = self.saved_items(key) {
+                saved.keep_inventory(*id, items);
             }
-            OnlyActor::Moving { condition, .. } | OnlyActor::Fighting { condition, .. } => {
-                self.save_condition(who, condition);
+            if let Some(who) = *who {
+                let state = State {
+                    values: values.get(who),
+                    perks: perks.get(who),
+                    spells: spells.get(who),
+                    life: lives.get(who),
+                };
+                self.keep_person(*id, state, saved);
             }
-            OnlyActor::Thinking { .. } => {}
         }
-        now
+        for (&id, Away { values, perks, spells, life, things, .. }) in away {
+            if let Some(Carrier { inventory, saved: rest }) = things {
+                saved.keep_inventory(id, rest.saved(inventory, id));
+            }
+            let state =
+                State { values: values.as_ref(), perks: perks.as_ref(), spells: spells.as_ref(), life: life.as_ref() };
+            self.keep_person(id, state, saved);
+        }
     }
 
-    fn save_condition(&self, who: ActorKey, condition: &mut Condition) {
-        if let Some(values) = self.people.values.get(who) {
+    fn keep_person(&self, id: FormId, state: State<'_>, saved: &mut SavedReferences) {
+        let Some(mut now) = saved.person(id).cloned() else { return };
+        match &mut now {
+            OnlyActor::Idle { condition, circumstances, .. } => {
+                self.save_condition(state, condition);
+                save_perks(state, circumstances);
+            }
+            OnlyActor::Moving { condition, .. } | OnlyActor::Fighting { condition, .. } => {
+                self.save_condition(state, condition);
+            }
+            OnlyActor::Thinking { .. } => return,
+        }
+        saved.keep_person(id, now);
+    }
+
+    fn save_condition(&self, state: State<'_>, condition: &mut Condition) {
+        if let Some(values) = state.values {
             let [health, action_points, stamina, radiation] = values.apart.map(Into::into);
             condition.health = health;
             condition.action_points = action_points;
@@ -116,23 +147,14 @@ impl Engine {
             condition.radiation = radiation;
             condition.values = values.stored.saved();
         }
-        let spells = self.people.spells.get(who).into_iter().flatten();
+        let spells = state.spells.into_iter().flatten();
         condition.added_spells = LongList(spells.map(|spell| spell.id).collect());
-        if let Some(life) = self.people.lives.get(who) {
+        if let Some(life) = state.life {
             condition.state.life = life.state.number();
             // A killer who is not in the world is still the one that the save had.
             if let Some(killer) = life.killer.and_then(|killer| self.references.get(killer.into())) {
                 condition.killer = killer.id();
             }
-        }
-    }
-
-    fn save_perks(&self, who: ActorKey, circumstances: &mut Circumstances) {
-        let Some(perks) = self.people.perks.get(who).map(Perks::saved) else { return };
-        let has_some = !(perks.ranks.is_empty() && perks.permanent.is_empty() && perks.temporary.is_empty());
-        // Who ever had perks keeps the empty lists.
-        if has_some || circumstances.perks.is_some() {
-            circumstances.perks = Some(perks);
         }
     }
 
@@ -150,6 +172,24 @@ impl Engine {
         apply(&mut person, &leveled.changed);
         self.people.bases.take_vitals(&mut person, level, &self.forms);
         self.people.appeared.insert(who, Box::new(Appeared { person, chosen }));
+    }
+}
+
+/// What the tables have of somebody.
+#[derive(Clone, Copy)]
+struct State<'a> {
+    values: Option<&'a Values>,
+    perks: Option<&'a Perks>,
+    spells: Option<&'a Vec<Link<Any>>>,
+    life: Option<&'a Life>,
+}
+
+fn save_perks(state: State<'_>, circumstances: &mut Circumstances) {
+    let Some(perks) = state.perks.map(Perks::saved) else { return };
+    let has_some = !(perks.ranks.is_empty() && perks.permanent.is_empty() && perks.temporary.is_empty());
+    // Who ever had perks keeps the empty lists.
+    if has_some || circumstances.perks.is_some() {
+        circumstances.perks = Some(perks);
     }
 }
 

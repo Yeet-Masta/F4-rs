@@ -3,9 +3,10 @@
 use f4_formats::plugin::Record;
 use f4_forms::{FormId, Forms};
 use f4_save::{
-    ChangedActor, ChangedForm, ChangedObject, ChangedReference, LongList, ReferenceChanges, SavedPlugins,
+    ChangedActor, ChangedForm, ChangedObject, ChangedReference, Extra, LongList, ReferenceChanges, SavedPlugins,
     actor::{Attention, OnlyActor},
     cell::SkyCell,
+    extra::LeveledActor,
     inventory,
     reference::{
         ACTOR_EXTRA, Block, ChangedPlace, CreatedFlags, CreatedReference, FarPlace, FormFlags, OBJECT_EXTRA,
@@ -58,6 +59,26 @@ struct RestOfActor {
     attention: Option<Attention>,
     flags: u32,
     only: Option<OnlyActor>,
+}
+
+impl Rest {
+    /// What the save says about how somebody is, if it is somebody.
+    pub fn person(&self) -> Option<&OnlyActor> {
+        self.actor.as_ref()?.only.as_ref()
+    }
+
+    /// The same to change.
+    pub fn person_mut(&mut self) -> Option<&mut OnlyActor> {
+        self.actor.as_mut()?.only.as_mut()
+    }
+
+    /// Who was chosen for somebody from leveled lists.
+    pub fn leveled(&self) -> Option<&LeveledActor> {
+        self.order.kept().find_map(|extra| match extra {
+            Extra::LeveledActor(leveled) => Some(&**leveled),
+            _ => None,
+        })
+    }
 }
 
 /// The parts that a changed object and a changed actor share.

@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeMap, HashMap},
     fs,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{Arc, LazyLock, Mutex, PoisonError},
 };
 
 use f4_formats::plugin::{self, Fields, Item, Items, Tag};
@@ -29,7 +29,7 @@ struct Last {
 
 /// All forms, and the records of those that the tests give to the game.
 pub struct Plugins {
-    pub forms: Forms,
+    pub forms: Arc<Forms>,
     order: LoadOrder,
     records: HashMap<FormId, Last>,
 }
@@ -58,7 +58,7 @@ pub static PLUGINS: LazyLock<Plugins> = LazyLock::new(|| {
         forms.load(plugin, data, None).unwrap();
         find(plugin::read(data).unwrap().1, (index, plugin), &mut records);
     }
-    Plugins { forms, order, records }
+    Plugins { forms: Arc::new(forms), order, records }
 });
 
 fn find(items: Items<'_>, (index, plugin): (usize, &Plugin), records: &mut HashMap<FormId, Last>) {

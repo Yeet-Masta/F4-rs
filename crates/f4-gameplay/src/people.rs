@@ -210,8 +210,13 @@ impl People {
         self.bases.get(PERSON_OF_PLAYER).map_or(1, |person| person.data.stats.level.max(1))
     }
 
-    /// Who somebody is, with what they take from others.
+    /// Who somebody is, with what they take from others. Nothing for somebody who has not [come](Engine::let_come), as
+    /// it is not decided yet.
     pub fn person(&self, who: ActorKey, references: &References) -> Option<&Form<Person>> {
+        self.present.contains_key(who.into()).then(|| self.person_by_record(who, references))?
+    }
+
+    fn person_by_record(&self, who: ActorKey, references: &References) -> Option<&Form<Person>> {
         match self.appeared.get(who) {
             Some(appeared) => Some(&appeared.person),
             None => self.bases.get(references.get(who.into())?.base?.id),

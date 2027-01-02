@@ -305,6 +305,10 @@ impl Life for Running<'_> {
         self.known(self.engine.protection(actor)).is_some_and(|protection| protection.is_essential)
     }
 
+    fn is_ghost(&self, actor: ActorKey) -> bool {
+        self.known(self.engine.is_ghost(actor)).unwrap_or_default()
+    }
+
     fn is_protected(&self, actor: ActorKey) -> bool {
         self.known(self.engine.protection(actor)).is_some_and(|protection| protection.is_protected)
     }
@@ -317,7 +321,6 @@ impl Life for Running<'_> {
         died_at(ActorKey) -> Option<f32>;
         last_hit_limb(ActorKey) -> i32;
         has_lost_limb(ActorKey, u32) -> bool;
-        is_ghost(ActorKey) -> bool;
         is_undead(ActorKey) -> bool;
         fall(ActorKey) -> FallState;
         is_staggered(ActorKey) -> bool;

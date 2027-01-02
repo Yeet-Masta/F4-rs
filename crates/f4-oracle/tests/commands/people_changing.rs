@@ -205,12 +205,14 @@ impl Town {
         let references = &mut stage.engine.references;
         let player = references.key(FormId(0x14)).unwrap();
         references.get_mut(player).unwrap().base = FormId(PLAYERS_BASE).link();
+        let mut come = Vec::new();
         for (id, base) in [(ALICE, ONLY_ONE), (BOB, ONE_OF_MANY)] {
             let mut person = Reference::actor(id);
             person.base = FormId(base).link();
-            references.add(person).unwrap();
+            come.push(references.add(person).unwrap());
         }
         references.add(Reference::object(CHEST)).unwrap();
+        stage.engine.let_come(&come);
         Self { stage, kept, console: Console::new(COMMANDS.clone()) }
     }
 
@@ -358,23 +360,54 @@ fn lines_change_quests() {
 fn lines_say_what_cannot_be_done() {
     let mut town = Town::new();
     for (line, expected) in [
-        ("ff000001.setav Fixed 5", "SetValue is not there yet."),
         ("ff000001.modav Fixed 5", "Actor Value 'Fixed' cannot be modified in scripts or the console."),
-        ("ff000001.setav Choice 5", "SetValue is not there yet."),
-        ("ff000001.kill", "KillActor is not there yet."),
+        // Only the game itself knows how many choices a value has, and this one is from a plugin.
+        ("ff000001.setav Choice 5", "Choice - attempt made to set illegal value (5.00)."),
+        ("ff000001.startcombat player", "StartCombat is not there yet."),
         ("resetquest Errand", "ResetQuest is not there yet."),
-        ("player.additem f 10", "AddItem is not there yet."),
+        ("player.drop f 1", "Drop is not there yet."),
         ("ff000001.afan x", "Add Face Anim Note no longer supported"),
     ] {
         let printed = town.type_line(line);
         assert!(printed.first().is_some_and(|first| first.contains(expected)), "{line}: {printed:?}");
     }
-    // How many choices a value has is not known, so neither is what it can be.
     let running = town.stage.running();
-    assert!(running.rule(Link::new(FormId(CHOICE))).is_err());
+    assert!(running.rule(Link::new(FormId(CHOICE))).is_ok_and(|rule| rule.choices == Some(0)));
     assert!(running.rule(Link::new(FormId(LOCKED))).is_ok_and(|rule| rule.is_locked));
     // Without the parts that somebody has to lend, their commands are not there either.
     let mut running = town.stage.running();
-    town.console.enter("ff000001.addfac Town 1", &mut running);
-    assert_eq!(running.lines[1..], ["AddToFaction is not there yet."]);
+    town.console.enter("startquest Errand", &mut running);
+    assert_eq!(running.lines[1..], ["StartQuest is not there yet."]);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_change_values_things_and_life() {
+    let mut town = Town::new();
+    town.type_silent("ff000002.setav Strength 7");
+    assert_eq!(town.type_line("ff000002.getav Strength"), ["GetValue >> 7.00"]);
+    town.type_silent("ff000002.modav Strength 2");
+    town.type_silent("ff000002.damageav Strength 4");
+    assert_eq!(town.type_line("ff000002.getav Strength"), ["GetValue >> 5.00"]);
+    town.type_silent("ff000002.restoreav Strength 1");
+    assert_eq!(town.type_line("ff000002.getav Strength"), ["GetValue >> 6.00"]);
+
+    town.type_silent("player.additem f 10");
+    town.type_silent("player.removeitem f 3");
+    assert_eq!(town.type_line("player.getitemcount f"), ["GetItemCount >> 7.00"]);
+
+    town.type_silent("player.setlevel 3");
+    assert_eq!(town.type_line("player.getlevel"), ["GetLevel >> 3.00"]);
+
+    assert_eq!(town.type_line("ff000002.getdead"), ["GetDead >> 0.00"]);
+    town.type_silent("ff000002.kill");
+    assert_eq!(town.type_line("ff000002.getdead"), ["GetDead >> 1.00"]);
+    town.type_silent("ff000002.resurrect");
+    assert_eq!(town.type_line("ff000002.getdead"), ["GetDead >> 0.00"]);
+    // The other one cannot die any more.
+    town.type_silent("setessential OnlyOne 1");
+    town.type_silent("ff000001.kill");
+    let engine = &town.stage.engine;
+    let alice = engine.references.actor(engine.references.key(ALICE).unwrap()).unwrap();
+    assert!(engine.life(alice).is_down());
 }

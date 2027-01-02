@@ -3,7 +3,11 @@
 #[cfg(test)]
 mod tests;
 
-use std::{mem, sync::Arc};
+use std::{
+    mem,
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use f4_forms::{Forms, Link, cell::Cell, impact::Impact};
 use f4_gameplay::Engine;
@@ -100,7 +104,7 @@ impl Game {
         let Sources { forms, records, .. } = sources;
         let mut engine = Engine { cells: Cells::new(settings.group(), forms.settings.group()), ..Engine::default() };
         engine.cells.start(records, &mut engine.references, &forms);
-        Self {
+        let mut game = Self {
             natives: Natives::default(),
             menus: Menus::default(),
             pace: Pace::default(),
@@ -119,7 +123,14 @@ impl Game {
             door: None,
             here: None,
             waiting: Waiting::default(),
-        }
+        };
+        // No two games have the same luck.
+        let seed = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.subsec_nanos());
+        game.engine.begin_with_people(seed);
+        let mut always: Vec<_> = game.engine.references.iter().map(|(key, thing)| (thing.id(), key)).collect();
+        always.sort_unstable_by_key(|&(id, _)| id);
+        game.engine.let_come(&always.into_iter().map(|(_, key)| key).collect::<Vec<_>>());
+        game
     }
 
     /// Brings the player to a place. Everything that is there is in the world at once.
@@ -191,11 +202,12 @@ impl Game {
                         physics.step(seconds, &mut self.engine.physics_events);
                     }
                 }
+                // Each of them will do much more there.
+                Stage::Actors => self.engine.let_people_recover(pace.of_world(seconds)),
                 Stage::Surroundings => self.day.go_on(&mut self.engine, pace.of_world(seconds)),
                 Stage::Picture => self.show(pace.of_world(seconds), screen)?,
                 // What they call does not exist yet.
-                Stage::Actors
-                | Stage::Menus
+                Stage::Menus
                 | Stage::Minds
                 | Stage::Senses
                 | Stage::Plans
@@ -211,6 +223,7 @@ impl Game {
     /// Lets time go on, and the cells become those around the player.
     fn begin(&mut self, pace: Pace, seconds: f32) {
         self.engine.physics_events.clear();
+        self.engine.forget_news_of_people();
         let seconds = pace.of_world(seconds);
         self.engine.clock.advance(seconds);
         self.engine.calendar.go_on(seconds);
@@ -226,6 +239,8 @@ impl Game {
 
     /// Lets everything that the game has for cells follow what happened to them.
     fn follow(&mut self, changes: Vec<Change>) {
+        self.waiting.load_people(&changes, &mut self.engine);
+        self.engine.let_people_follow(&changes);
         self.solids.follow(&changes, &self.engine);
         for change in &changes {
             if let Change::Unloaded { place, .. } = change

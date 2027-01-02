@@ -1,5 +1,7 @@
 //! What the running game knows and can do for commands about people.
 
+use std::mem;
+
 use f4_ai::{
     life::LifeState,
     values::{ActorValues, Known as KnownValue},
@@ -34,16 +36,20 @@ use super::{
 };
 use crate::{
     Engine,
-    commands::{Running, answers::Knowledge},
+    commands::{
+        Running,
+        answers::{Knowledge, is_item},
+    },
     crime::law::{Consequence, Law},
     factions::{Factions, LEFT, relationships::Level},
-    inventory::Stack,
-    people::{People, Somebody, Unknown},
+    inventory::{Held, Inventory, Stack},
+    people::{Somebody, Unknown},
     quests::{
         ObjectiveState, Quests, State, Surroundings, World,
         event::{Event, EventKind, Told},
         flags::QuestFlags,
     },
+    scripts::reference::values::choices,
 };
 
 /// Parts of the game that commands about people change, and that are not in [`Engine`] yet. Whoever keeps one lends it
@@ -106,13 +112,15 @@ impl<'g> Running<'g> {
         change: impl FnOnce(&mut Factions, &Form<Person>, &mut Actor, &Forms),
     ) -> Known<bool> {
         let Engine { forms, references, people, .. } = &mut *self.engine;
-        let base = references.get(who.into()).and_then(|thing| thing.base).ok_or(NotThereYet)?;
-        let People { appeared, bases, factions, .. } = people;
-        let appeared = appeared.get(who).map(|appeared| &appeared.person);
-        let person = appeared.or_else(|| bases.get(base.id)).ok_or(NotThereYet)?;
-        let actor = references.extra.actors.entry(who).ok_or(NotThereYet)?.or_default();
-        change(factions, person, actor, forms);
-        Ok(true)
+        // Taken out of its place, so that the person can be looked at meanwhile.
+        let mut factions = mem::take(&mut people.factions);
+        let changed = people.person(who, references).cloned().ok_or(NotThereYet).and_then(|person| {
+            let actor = references.extra.actors.entry(who).ok_or(NotThereYet)?.or_default();
+            change(&mut factions, &person, actor, forms);
+            Ok(true)
+        });
+        people.factions = factions;
+        changed
     }
 
     /// Does something to the quests. Nothing happens to one that no plugin has.
@@ -451,6 +459,21 @@ impl Society for Running<'_> {
         self.record(who).map(|_| self.engine.life(who) == LifeState::Unconscious)
     }
 
+    fn is_invulnerable(&self, who: ActorKey) -> Known<bool> {
+        self.engine.is_invulnerable(who).ok_or(NotThereYet)
+    }
+
+    fn bursts(&self, who: ActorKey) -> Known<Option<Link<ActorValue>>> {
+        self.record(who)?;
+        // Nobody can blow up a body yet, so that this has to be known before anything else happens.
+        if self.engine.condition_of_bursting_torso(who).is_some() { Err(NotThereYet) } else { Ok(None) }
+    }
+
+    fn has_model(&self, _: ReferenceKey) -> Known<bool> {
+        // Whoever draws people keeps their models, and nothing in the state of the game has one.
+        Ok(false)
+    }
+
     fn is_child(&self, who: ActorKey) -> Known<bool> {
         self.engine.is_child(who).ok_or(NotThereYet)
     }
@@ -467,6 +490,20 @@ impl Society for Running<'_> {
 
     fn carried(&self, by: ReferenceKey, what: FormId) -> Known<u32> {
         self.engine.count_items(by, what).ok_or(NotThereYet)
+    }
+
+    fn things_meant(&self, of: ReferenceKey, form: FormId) -> Known<Vec<FormId>> {
+        let forms = &self.engine.forms;
+        if let Some(list) = forms.lists.get(form) {
+            return Ok(list.data.forms.iter().copied().flatten().map(|form| form.id).collect());
+        }
+        if forms.leveled_items.get(form).is_some() {
+            let held = self.engine.inventories.get(of).map_or(&[][..], Inventory::held);
+            let is_from = |stack: &Stack| stack.particulars.item.leveled_list == Some(form);
+            let found = held.iter().find(|held| held.stacks().iter().any(is_from));
+            return Ok(found.map(Held::object).into_iter().collect());
+        }
+        Ok(Some(form).filter(|&form| forms.type_of(form).is_some_and(is_item)).into_iter().collect())
     }
 
     fn can_hold(&self, list: FormId, kind: Tag) -> Known<Option<bool>> {
@@ -488,12 +525,8 @@ impl Society for Running<'_> {
         const CAN_DAMAGE_RAISE: u32 = 1 << 26;
 
         let record = &self.engine.forms.get(value).ok_or(NotThereYet)?.data;
-        if record.flags & IS_CHOICE != 0 {
-            // How many choices there are is nowhere in the plugins.
-            return Err(NotThereYet);
-        }
         Ok(ValueRule {
-            choices: None,
+            choices: (record.flags & IS_CHOICE != 0).then(|| choices(value.id)),
             is_locked: record.flags & IS_LOCKED != 0,
             can_damage_raise: record.flags & CAN_DAMAGE_RAISE != 0,
             kind: match record.kind {

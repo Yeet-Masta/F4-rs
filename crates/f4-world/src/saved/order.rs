@@ -43,6 +43,14 @@ impl Order {
         self.places.iter().any(|place| matches!(place, Place::Kept(_)))
     }
 
+    /// What the save had and the world does not know.
+    pub fn kept(&self) -> impl Iterator<Item = &Extra> {
+        self.places.iter().filter_map(|place| match place {
+            Place::OfWorld(_) => None,
+            Place::Kept(extra) => Some(extra),
+        })
+    }
+
     /// The kinds that the world took over, in the order of the save.
     pub fn kinds(&self) -> impl Iterator<Item = u8> {
         self.places.iter().filter_map(|place| match place {

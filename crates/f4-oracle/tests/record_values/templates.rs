@@ -44,6 +44,8 @@ use crate::{
     races::watch_animations,
 };
 
+mod arriving;
+
 /// Where people have what `TESActorBaseData` has, and the places of links in a person.
 const ACTOR_DATA: usize = 0x68;
 const BASE_TEMPLATE: usize = 0x98;

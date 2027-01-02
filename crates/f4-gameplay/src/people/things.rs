@@ -1,6 +1,6 @@
 //! Who has which things.
 
-use std::mem;
+use std::{mem, sync::Arc};
 
 use f4_core::settings::Settings;
 use f4_forms::{
@@ -9,7 +9,9 @@ use f4_forms::{
     global::Global,
     instance::{Assembler, PartSettings},
     item::{Contents, Key},
+    levels::LevelSettings,
     person::Person,
+    territory::Territories,
 };
 use f4_world::{ReferenceKey, ownership::Around};
 use slotmap::SecondaryMap;
@@ -109,7 +111,9 @@ impl Engine {
     }
 
     /// Who somebody is when things come to them or leave them.
-    fn holder(&self, whose: ReferenceKey) -> Option<Holder> {
+    ///
+    /// `level_of_container` counts for what is nobody.
+    fn holder(&self, whose: ReferenceKey, level_of_container: u16) -> Option<Holder> {
         let reference = self.references.get(whose)?;
         let who = self.references.actor(whose);
         let kind = match who {
@@ -119,7 +123,7 @@ impl Engine {
         };
         let level = match who {
             Some(who) => self.level(who)?,
-            None => self.level_of_place(whose),
+            None => level_of_container,
         };
         Some(Holder {
             id: reference.id(),
@@ -136,7 +140,18 @@ impl Engine {
         whose: ReferenceKey,
         change: impl FnOnce(&mut Inventory, &Holder, Source<'_>, &mut Exchange<'_>) -> T,
     ) -> Option<T> {
-        let holder = self.holder(whose).filter(|_| self.can_hold_items(whose))?;
+        let level = self.level_of_place(whose);
+        self.with_things_at(whose, level, change)
+    }
+
+    /// The same for a container whose place has another level than usual.
+    fn with_things_at<T>(
+        &mut self,
+        whose: ReferenceKey,
+        level: u16,
+        change: impl FnOnce(&mut Inventory, &Holder, Source<'_>, &mut Exchange<'_>) -> T,
+    ) -> Option<T> {
+        let holder = self.holder(whose, level).filter(|_| self.can_hold_items(whose))?;
         // They are out of their places as long as somebody works with them, so that all else can be looked at.
         let mut random = mem::replace(&mut self.people.random, f4_core::random::Random::new(0));
         let mut events = mem::take(&mut self.inventories.events);
@@ -165,10 +180,24 @@ impl Engine {
     /// somebody has looked before.
     pub(super) fn fill(&mut self, whose: ReferenceKey) {
         if self.inventories.get(whose).is_none() {
-            self.with_things(whose, |inventory, holder, source, exchange| {
+            let level = self.next_level_of_container(whose);
+            self.with_things_at(whose, level, |inventory, holder, source, exchange| {
                 *inventory = Inventory::first_look(holder, source, exchange);
             });
         }
+    }
+
+    /// The level of a container that is filled now. It differs a little from one to the next, as that of people who
+    /// appear does.
+    fn next_level_of_container(&mut self, whose: ReferenceKey) -> u16 {
+        let is_filled_at_once = self.references.actor(whose).is_none() && self.is_filled_at_once(whose);
+        if !is_filled_at_once {
+            return self.level_of_place(whose);
+        }
+        let (forms, settings) = (Arc::clone(&self.forms), self.forms.settings.group::<LevelSettings>());
+        let place = self.place_for_level(whose, &Territories::new(&forms));
+        let player_level = self.people.player_level();
+        self.people.encounters.variation.next_level(place, player_level, &settings)
     }
 
     /// Whether chance decides what is in something, so that it has to be filled as soon as it comes.
@@ -229,7 +258,8 @@ impl Engine {
     /// leveled lists is new.
     pub fn refill_items(&mut self, whose: ReferenceKey, is_only_leveled: bool) -> bool {
         self.fill(whose);
-        let refilled = self.with_things(whose, |inventory, holder, source, exchange| {
+        let level = self.next_level_of_container(whose);
+        let refilled = self.with_things_at(whose, level, |inventory, holder, source, exchange| {
             inventory.refill(holder, source, is_only_leveled, 0, exchange);
         });
         refilled.is_some()
@@ -241,7 +271,7 @@ impl Engine {
     /// now on, as if somebody had stolen them. Nobody hears of things that go nowhere, as in the original.
     pub fn move_all_items(&mut self, from: ReferenceKey, to: Option<ReferenceKey>, keeps_owners: bool) -> bool {
         self.fill(from);
-        let Some(holder) = self.holder(from) else { return false };
+        let Some(holder) = self.holder(from, 0) else { return false };
         let Some(carrier) = self.inventories.carriers.get_mut(from) else { return false };
         let Some(to) = to else {
             carrier.inventory.clear();
