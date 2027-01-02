@@ -47,7 +47,7 @@ pub struct Square {
 }
 
 impl Square {
-    fn mesh(&self, card: &Card) -> Mesh {
+    pub fn mesh(&self, card: &Card) -> Mesh {
         // 7 times 4 bytes: position at 0 with 32 bits, texture at 4, normal at 5, tangent at 6.
         const LAYOUT: u64 = 7 | 4 << 8 | 5 << 16 | 6 << 20 | 1 << 44 | 1 << 45 | 1 << 47 | 1 << 48 | 1 << 54;
         const ONE: u16 = 0x3c00;
@@ -99,7 +99,8 @@ impl Square {
     }
 }
 
-fn picture(card: &Card, size: u32, data: Vec<u8>, has_colors: bool) -> TextureView {
+/// A texture from blue, green, red and how solid each pixel is.
+pub fn picture(card: &Card, size: u32, data: Vec<u8>, has_colors: bool) -> TextureView {
     let image = Image { width: size, height: size, levels: 1, sides: 1, format: Format::Bgra8, data };
     upload(&card.device, &card.queue, &image, has_colors)
 }

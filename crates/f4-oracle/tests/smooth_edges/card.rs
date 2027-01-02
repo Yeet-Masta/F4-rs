@@ -98,6 +98,98 @@ impl Card {
         bytes.chunks(row).flat_map(|row| row[..width * 4].as_chunks().0.iter().copied()).collect()
     }
 
+    /// Draws a triangle that covers a new image, with shaders for corners and for pixels, and a group that the second one
+    /// needs.
+    pub fn draw(
+        &self,
+        commands: &mut CommandEncoder,
+        [width, height]: [u32; 2],
+        format: TextureFormat,
+        shaders: [&str; 2],
+        group: Option<(&PipelineLayout, u32, &BindGroup)>,
+    ) -> Texture {
+        let image = self.device.create_texture(&TextureDescriptor {
+            label: None,
+            size: Extent3d { width, height, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let [corners, pixels] = shaders.map(|source| {
+            let source = ShaderSource::Wgsl(source.into());
+            self.device.create_shader_module(ShaderModuleDescriptor { label: None, source })
+        });
+        let compilation_options = PipelineCompilationOptions::default();
+        let is_depth = format.has_depth_aspect();
+        let target = [Some(format.into())];
+        let pipeline = self.device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: None,
+            layout: group.map(|(layout, ..)| layout),
+            vertex: VertexState {
+                module: &corners,
+                entry_point: None,
+                compilation_options: compilation_options.clone(),
+                buffers: &[],
+            },
+            fragment: Some(FragmentState {
+                module: &pixels,
+                entry_point: None,
+                compilation_options,
+                targets: if is_depth { &[] } else { &target },
+            }),
+            primitive: PrimitiveState::default(),
+            depth_stencil: is_depth.then(|| DepthStencilState {
+                format,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::Always),
+                stencil: StencilState::default(),
+                bias: DepthBiasState::default(),
+            }),
+            multisample: MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let view = image.create_view(&TextureViewDescriptor::default());
+        let color = [Some(RenderPassColorAttachment {
+            view: &view,
+            depth_slice: None,
+            resolve_target: None,
+            ops: Operations { load: LoadOp::Clear(Color::TRANSPARENT), store: StoreOp::Store },
+        })];
+        let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
+            color_attachments: if is_depth { &[] } else { &color },
+            depth_stencil_attachment: is_depth.then_some(RenderPassDepthStencilAttachment {
+                view: &view,
+                depth_ops: Some(Operations { load: LoadOp::Clear(1.0), store: StoreOp::Store }),
+                stencil_ops: None,
+            }),
+            ..RenderPassDescriptor::default()
+        });
+        pass.set_pipeline(&pipeline);
+        if let Some((_, number, group)) = group {
+            pass.set_bind_group(number, group, &[]);
+        }
+        pass.draw(0..3, 0..1);
+        drop(pass);
+        image
+    }
+
+    /// Makes an image from a formula for its color in WGSL, in which `place` is from 0 to 1 to the right and down.
+    pub fn paint(&self, commands: &mut CommandEncoder, size: [u32; 2], format: TextureFormat, color: &str) -> Texture {
+        let pixels = format!("@fragment fn main({PLACE}) -> @location(0) vec4<f32> {{ return {color}; }}");
+        self.draw(commands, size, format, [CORNERS, &pixels], None)
+    }
+
+    /// Makes an image of depths from such a formula.
+    pub fn paint_depth(&self, commands: &mut CommandEncoder, size: [u32; 2], depth: &str) -> Texture {
+        let pixels = format!("@fragment fn main({PLACE}) -> @builtin(frag_depth) f32 {{ return {depth}; }}");
+        self.draw(commands, size, TextureFormat::Depth24PlusStencil8, [CORNERS, &pixels], None)
+    }
+
     /// How many seconds commands take.
     pub fn time(&self, commands: CommandEncoder) -> f32 {
         let start = Instant::now();
@@ -106,6 +198,15 @@ impl Card {
         start.elapsed().as_secs_f32()
     }
 }
+
+/// One triangle over a whole image, which knows where it is.
+const CORNERS: &str = "\
+struct Corner { @builtin(position) position: vec4<f32>, @location(0) place: vec2<f32> }
+@vertex fn main(@builtin(vertex_index) corner: u32) -> Corner {
+    let place = vec2<f32>(f32(corner << 1u & 2u), f32(corner & 2u));
+    return Corner(vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.0, 1.0), place);
+}";
+const PLACE: &str = "@location(0) place: vec2<f32>";
 
 /// Runs a test with the game's shaders.
 pub fn with_shaders(test: impl FnOnce(&Card, &[ShaderGroup<'_>], &FrameBuffer)) {

@@ -14,6 +14,7 @@ use crate::{
     shader::{Error, Result},
 };
 
+pub mod bend;
 pub mod corners;
 pub mod flares;
 pub mod focus;

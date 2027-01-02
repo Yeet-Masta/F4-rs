@@ -1,5 +1,7 @@
 //! Smooth edges, compared with the game.
 
+mod bending;
+mod blurred;
 mod card;
 mod scene;
 mod smoothed;

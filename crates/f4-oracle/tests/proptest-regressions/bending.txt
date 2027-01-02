@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc d4c7df988a06385c89bf740da1942f15f62b8c96e82146b9e2f4058193937fee # shrinks to look = Look { features: Features(0x0), strength: 0.0, fade: 2.1202266, uv_offset: Vec2(0.0, 0.0), uv_scale: Vec2(0.0, 0.0) }, (place, _) = (Transform { rotation: Mat3 { x_axis: Vec3(1.0, 0.0, 0.0), y_axis: Vec3(0.0, 1.0, 0.0), z_axis: Vec3(0.0, 0.0, 1.0) }, translation: Vec3(0.0, 0.0, 0.0), scale: 1.0 }, Frustum { left: -0.25, right: 0.25, top: 0.25, bottom: -0.25, near: 1.0, far: 1000.0, orthographic: false }), (eye, frustum) = (Transform { rotation: Mat3 { x_axis: Vec3(1.0, 0.0, 0.0), y_axis: Vec3(0.0, 1.0, 0.0), z_axis: Vec3(0.0, 0.0, 1.0) }, translation: Vec3(0.0, 0.0, 0.0), scale: 1.0 }, Frustum { left: -0.25, right: 0.25, top: 0.25, bottom: -0.25, near: 1.0, far: 1000.0, orthographic: false }), is_effect = false, places = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124]

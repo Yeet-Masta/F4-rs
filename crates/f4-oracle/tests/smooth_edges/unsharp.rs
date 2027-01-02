@@ -36,7 +36,7 @@ struct Effect {
     this: Box<Memory>,
     parameters: Vec<Box<Memory>>,
     /// Those for corners and for pixels.
-    values: Vec<Box<[Constants; 2]>>,
+    values: Vec<[Constants; 2]>,
     lists: Vec<Box<[usize]>>,
 }
 
@@ -45,7 +45,7 @@ impl Effect {
     fn new(steps: usize) -> Self {
         let mut image = Memory::new();
         image.set(0x10, 1_i32);
-        let mut values: Vec<_> = (0..steps).map(|_| Box::new([[[UNSET; 4]; 32]; 2])).collect();
+        let mut values: Vec<_> = (0..steps).map(|_| [[[UNSET; 4]; 32]; 2]).collect();
         let parameters: Vec<_> = values
             .iter_mut()
             .map(|values| {
@@ -85,7 +85,7 @@ impl Effect {
     /// What it set for a step, for corners and for pixels.
     fn constants(&self, step: usize) -> [Constants; 2] {
         // SAFETY: the numbers are there. The game has written them behind the back of the compiler.
-        unsafe { (&raw const *self.values[step]).read_volatile() }
+        unsafe { (&raw const self.values[step]).read_volatile() }
     }
 }
 
