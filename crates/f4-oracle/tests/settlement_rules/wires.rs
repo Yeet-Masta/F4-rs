@@ -24,8 +24,11 @@ use glam::{Quat, Vec3};
 
 use crate::{
     loaded::nothing,
-    original::{Object, array, call, extra, id_of, known, known_form, make_thing, read, room, wire_base, world, write},
-    stage::{alone, note, pick, rarely, replace_method, take_deeds, with_all, write_handle},
+    original::{
+        Object, array, call, change_functions, extra, id_of, known, known_form, make_thing, read, room, wire_base,
+        world, write,
+    },
+    stage::{alone, note, pick, rarely, take_deeds, with_all, write_handle},
 };
 
 const FIRST: u32 = 0xff00_0800;
@@ -337,7 +340,7 @@ fn wires_of_plugins_get_the_same_ends() {
         });
         let theirs = settlement.theirs[&wire];
         write(theirs, CELL, room(0x10));
-        replace_method(theirs, MODEL, model as _);
+        change_functions(theirs, 0, &[(MODEL, model as _)]);
         with_all(&mut game, &functions, |game| {
             let fix = 0x1_4021_9120;
             call!(game, fix, fn(Object, Object, Object, Object), room(0x58), theirs, handles[0], handles[1]);

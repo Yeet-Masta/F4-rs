@@ -236,6 +236,22 @@ fn what_is_in_the_way_is_pushed() {
 }
 
 #[test]
+fn nobody_is_stopped_by_their_own_body() {
+    let way = |is_own: bool| {
+        let mut engine = world();
+        // The body in which others see them is a little before them, and a wall half a meter.
+        let body = add(&mut engine, Vec3::new(0.1, 0.5, 0.5), at(Vec3::new(0.7, 0.0, 0.55)), 4, Mover::Keyframed);
+        add(&mut engine, Vec3::new(0.5, 5.0, 5.0), at(Vec3::X * 1.55), 1, Mover::Fixed);
+        let mut walker = walker();
+        walker.body = is_own.then(|| engine.bodies(body)[0]);
+        walk(&mut engine, &mut walker, Vec3::X, 120, &mut ());
+        walker.position.x
+    };
+    assert!((way(true) - 0.5).abs() < 2e-3, "{}", way(true));
+    assert!(way(false).abs() < 0.1, "{}", way(false));
+}
+
+#[test]
 fn the_order_of_walkers_does_not_count_if_all_go_first() {
     // Two walk into the same thing from both sides, and each sees it as it was before the step.
     let speeds = [[0, 1], [1, 0]].map(|order| {
