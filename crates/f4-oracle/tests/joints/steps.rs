@@ -61,12 +61,23 @@ impl Differences {
 
 /// Lets both worlds go on from the same state again and again, after all bodies were pushed in some way.
 pub fn compare_twins(twins: &mut Twins, random: &mut Random, differences: &mut Differences) {
+    compare_steps(twins, random, differences, |_| ());
+}
+
+/// The same with something that happens before each step.
+pub fn compare_steps(
+    twins: &mut Twins,
+    random: &mut Random,
+    differences: &mut Differences,
+    mut before: impl FnMut(&mut Twins),
+) {
     const STEPS: usize = 20;
 
     for body in twins.moving() {
         twins.set_speed(body, any_vector(random), any_vector(random) * 2.0);
     }
     for _ in 0..STEPS {
+        before(twins);
         twins.step();
         differences.add(twins);
         twins.follow();

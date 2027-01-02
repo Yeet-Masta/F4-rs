@@ -95,6 +95,15 @@ impl Held {
         self.bodies.0 == body || self.bodies.1 == Some(body)
     }
 
+    /// Lets go of what its motors were behind and of how far it slipped, as the original does each time that it gives
+    /// motors something to do.
+    pub(super) fn switch_motors(&mut self) {
+        if self.joint.motor.is_some() {
+            self.memory.slipped = [0.0; 3];
+            self.memory.motors.iter_mut().for_each(|motor| motor.behind = 0.0);
+        }
+    }
+
     /// How hard its parts may push in a step together before it breaks, as kilograms times meters a second.
     fn breaks_at(&self) -> f32 {
         self.joint.strength.map_or(f32::INFINITY, |strength| strength / METER)
@@ -169,7 +178,8 @@ impl Engine {
                 let Some(motions) = self.motions_of(held) else { continue };
                 let places = motions.map(|motion| movers.place_of(motion));
                 let ties = Ties::new(&held.joint, self.places_of(held), places.map(|place| ends[place]));
-                let pull = drive.as_ref().and_then(|drive| self.pull(system, held, drive));
+                let drive = drive.as_ref().filter(|drive| drive.strength > 0.0 && held.joint.motor.is_some());
+                let pull = drive.and_then(|drive| self.pull(system, held, drive));
                 let parts = parts::all(&held.joint, &mut held.memory, &ties, pull.as_ref(), pace);
                 let turn = solver::turn_of(motions.map(|motion| motion.map(|motion| motion.cell)));
                 jobs.push((turn, Job { age: held.age, parts, movers: places }));

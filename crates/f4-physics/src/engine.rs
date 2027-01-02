@@ -472,7 +472,10 @@ impl Physics for Engine {
 
     fn drive(&mut self, system: SystemKey, drive: Option<&Drive>) {
         if let Some(group) = self.groups.get_mut(system) {
-            group.drive = drive.cloned();
+            let last = std::mem::replace(&mut group.drive, drive.cloned());
+            if last.is_some() || drive.is_some() {
+                group.joints.iter_mut().for_each(Held::switch_motors);
+            }
         }
     }
 

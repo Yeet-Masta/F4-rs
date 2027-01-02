@@ -29,13 +29,16 @@ Ball, hinge, limb, slider, weld and rod, with limits, friction and motors, and j
 
 ## For ragdolls (slice 25)
 
-- `Engine::drive(system, Some(&Drive { rotations, strength }))` pulls all joints of a system that have a motor towards a pose. It stays until it is changed. `None` switches all motors off. `rotations` has the rotation of each body in the order of `Physics::bodies`, in any space that all share. `strength` scales the highest torque, so 0 is limp.
+- `Engine::drive(system, Some(&Drive { rotations, strength }))` pulls all joints of a system that have a motor towards a pose. It stays until it is changed. `None` switches all motors off, and so does a `strength` of 0. `rotations` has the rotation of each body in the order of `Physics::bodies`, in any space that all share. `strength` scales the highest torque.
+- **A joint that is driven does not rub**, as in the original: `setMotorsEnabled` switches friction off when it switches motors on.
+- **Call `drive` once in each frame**, also with the same pose. `hknpRagdollMotorController::driveToPose` does so, and each time it forgets how far motors were behind. Without that they catch up faster.
+- The original also has a strength for each bone (`m_boneStrengths`): what has 0 is switched off alone. `Drive` has one for all.
 - A joint has one `Motor` for all its axes, as in all files. `hkbPoweredRagdollControlsModifier` changes stiffness, damping and the speeds of motors while the game runs; that needs a way to change `Held::joint.motor`.
 - Motors follow: the way to a new target is added whole, but never what the motor was behind, which comes in with `speed_by_distance` and `least_speed`.
 - `Engine::hold_joints(bodies, is_on)` switches the joints between some bodies. It does not know those that hold a body to the world.
 - Limbs collide unless their filters say otherwise, see above.
 - `hknpEaseConstraintsAction` and `hkpConstraintDataUtils::loosenConstraintLimits`, which make limits wider at first so that a stuck limb gets free, are left as `todo`. They change `Held::joint` for some steps.
-- `hkpRagdollConstraintData::setInBodySpace`, `setMotorsEnabled` and the like are left too, as only ragdolls call them.
+- `hkpRagdollConstraintData::setInBodySpace` and the like are left too, as only ragdolls call them.
 
 ## For rest (`2-rest`)
 
@@ -47,7 +50,7 @@ I did not change them:
 
 - `Joint::strength` says "how hard one must pull", but it is an impulse of a step (kilograms times units a second). A force would be 60 times as much.
 - `Motor::torque.0`, the lowest one, is never used: see "Decisions".
-- **Files say whether a motor is on** (`isEnabled`), and `f4_scene::collision` does not read that. Two limbs have it on in the file, and then they pull without anybody asking. Four sliders have it on without a motor. Here, nothing pulls until `drive`.
+- **Files say whether a motor is on** (`isEnabled`), and `f4_scene::collision` does not read that. Two limbs have it on in the file, and then they pull and do not rub, without anybody asking. Four sliders have it on without a motor. Here, nothing pulls until `drive`.
 - `Event::Broke` names only the first body. If a body has two joints, one cannot tell which one broke. `Engine::broken` is the same.
 - `Lean::angles` cuts what is below 0 off, as the least angle of a cone is -100 in files. With two equal axes, a least angle of 0 therefore counts as none.
 
@@ -80,7 +83,7 @@ One step from the same state, 20 times for each sample. Differences are below th
 | Made up: ropes with a shortest and a longest length | 1,400 | 0.000045 | 0.00021 | 0.00024 |
 | Made up: held to the world | 7,040 | 0.000008 | 0.00011 | 0.00073 |
 | Made up: welds | 1,220 | 0.000005 | 0.00014 | 0.00015 |
-| Made up: motors of hinges, limbs and sliders | 1,860 | 0.00001 | 0.00008 | 0.00021 |
+| Made up: motors of hinges, limbs and sliders; the game's own function switches them on, once or in each step | 3,000 | 0.000009 | 0.000092 | 0.00066 |
 
 The lines that stand for three tests have the largest of each. Centers differ by less than 12 micrometers for 98 of 100. It is not the same to the last bit: as in `2-solver`, the original divides and takes roots with fast instructions, and an error of a micrometer becomes 144 times as much speed.
 
@@ -114,6 +117,8 @@ Each alone, against the tests of the crate and those beside the game in `joints`
 | Rods with the inertia around the right axes | 0 | 3 |
 | Motors use their lowest force | 1 | 3 |
 | Motors go only 90 % of the way to a new target | 1 | 2 |
+| Driven joints rub | 1 | 2 |
+| What motors were behind stays when they are switched on again | 0 | 2 |
 | Joints by their age, backwards | 0 | 11 |
 | The place of a joint first, and its limits last | 0 | 15 |
 | A hinge holds around one axis only | 0 | 12 |
@@ -128,7 +133,7 @@ Each alone, against the tests of the crate and those beside the game in `joints`
 | Capsules forget what their points knew | 0 | 1 |
 | Points of all directions are one contact | 1 | 0 |
 
-All are found. "Joints after contacts" was missed at first; `joints_hold_what_touches_as_in_the_game` was written for it.
+All are found. "Joints after contacts" and "Driven joints rub" were missed at first; `joints_hold_what_touches_as_in_the_game` was written for the first, and the tests of motors call the game's own switch since then.
 
 ## Not tested
 
@@ -156,7 +161,7 @@ Rows for `CHANGES.md`:
 
 ## Ledger
 
-179 rows, with `cargo xtask mark -`. `J::` stands for `f4_physics::engine::joint::`, `E::` for `f4_physics::engine::`, and `tests/` for `crates/f4-oracle/tests/`:
+181 rows, with `cargo xtask mark -`. `J::` stands for `f4_physics::engine::joint::`, `E::` for `f4_physics::engine::`, and `tests/` for `crates/f4-oracle/tests/`:
 
 ```
 ported	J::Engine::prepare_joints tests/joints/steps.rs::limbs_hold_as_in_the_game	0x1418f7730 0x1418f6f30 0x1418f74b0
@@ -180,6 +185,8 @@ ported	J::parts::motors tests/joints/made.rs::sliders_move_by_themselves_as_in_t
 ported	J::Engine::remember_joints tests/joints/long.rs::joints_break_as_in_the_game	0x1417a2080 0x1417890e0 0x141d73220
 ported	E::solver::movers::Movers::speed_of_step tests/joints/made.rs::limbs_move_by_themselves_as_in_the_game	0x1417a8f50
 ported	E::solver::Pace::new tests/joints/steps.rs::limbs_hold_as_in_the_game	0x1418f76b0
+ported	J::Held::switch_motors tests/joints/made.rs::hinges_turn_by_themselves_as_in_the_game	0x14192ad30
+ported	J::Held::switch_motors tests/joints/made.rs::limbs_move_by_themselves_as_in_the_game	0x141930310
 ported	J::Held::new tests/joints/steps.rs::limbs_hold_as_in_the_game	0x141760e00
 ported	E::member::Engine::add_as tests/joints/steps.rs::limbs_hold_as_in_the_game	0x1414df0e0 0x1414c0390
 ported	J::Engine::hold_joints crates/f4-physics/tests/joints.rs::a_joint_that_is_off_holds_nothing	0x1414c0640 0x1414c06f0

@@ -156,6 +156,24 @@ impl<'a> Twins<'a> {
         self.ours.drive(self.system, Some(&Drive { rotations, strength: 1.0 }));
     }
 
+    /// Lets the game switch the motors of its only joint on, as it does in each frame for a body that goes with a pose.
+    /// `function` does that for the kind of joint.
+    pub fn switch_on(&mut self, function: usize) {
+        /// The list of all `hknpConstraint`.
+        const JOINTS: usize = 0x128;
+        const DATA: usize = 0x8;
+        const MEMORY: usize = 0x28;
+        type Switch = unsafe extern "win64" fn(*mut c_void, *mut c_void, bool);
+
+        let world = &self.theirs;
+        // SAFETY: the signature of `setMotorEnabled` of a hinge and `setMotorsEnabled` of a limb. The world has a joint.
+        unsafe {
+            let joint = world.memory.get::<*const u8>(JOINTS);
+            let [data, memory] = [DATA, MEMORY].map(|place| joint.add(place).cast::<*mut c_void>().read());
+            world.game.function::<Switch>(function)(data, memory, true);
+        }
+    }
+
     /// The first joint of ours.
     pub fn held(&self) -> &Held {
         &self.ours.group(self.system).unwrap().joints[0]

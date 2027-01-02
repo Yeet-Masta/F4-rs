@@ -117,7 +117,7 @@ impl Ties {
     }
 }
 
-/// All parts of a joint, in the order in which they push.
+/// All parts of a joint, in the order in which they push. `pull` is for a joint that has a motor.
 pub fn all(joint: &Joint, memory: &mut Memory, ties: &Ties, pull: Option<&Pull>, pace: &Pace) -> Vec<Part> {
     let locked = |limits: [Limit; 3]| [0, 1, 2].into_iter().filter(move |&axis| limits[axis] == Limit::Locked);
     let turns_freely = locked(joint.turn).count() == 0;
@@ -126,7 +126,8 @@ pub fn all(joint: &Joint, memory: &mut Memory, ties: &Ties, pull: Option<&Pull>,
     if let (Some(motor), Some(pull)) = (&joint.motor, pull) {
         motors(joint, motor, memory, ties, pull, pace, &mut parts);
     }
-    if joint.friction > 0.0 {
+    // A joint that pulls by itself does not rub.
+    if joint.friction > 0.0 && pull.is_none() {
         let axes = if is_slider { joint.slide } else { joint.turn };
         for axis in (0..3).filter(|&axis| axes[axis] != Limit::Locked) {
             let rubbed = memory.slipped[axis];

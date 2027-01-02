@@ -11,7 +11,7 @@ use glam::{Mat3, Quat, Vec3};
 use crate::{
     original::Collision,
     samples::{self, Sample},
-    steps::{Differences, any_turn, compare, compare_twins},
+    steps::{Differences, any_turn, compare, compare_steps, compare_twins},
     twins::{self, Twins},
 };
 
@@ -135,14 +135,19 @@ fn hinges_turn_by_themselves_as_in_the_game() {
     let mut differences = Differences::default();
     for target in [0.4, -0.2] {
         let samples = changed(&[kind, samples::MOTOR], 15, |sample| {
-            sample.change(kind, &["atoms", "angMotor", "isEnabled"], |_| vec![1]);
             sample.set_number(kind, &["atoms", "angMotor", "targetAngle"], target);
         });
         with_single(&samples, kind, |sample, joint| {
             let mut twins = Twins::with_joint(&game, sample, joint, any_turn(&mut random));
             let Joint { frames: [first, second], motor: Some(_), .. } = twins.held().joint else { return };
-            twins.pull(second.rotation * Quat::from_rotation_x(target) * first.rotation.conjugate());
+            let apart = second.rotation * Quat::from_rotation_x(target) * first.rotation.conjugate();
+            twins.switch_on(0x1_4192_ad30);
+            twins.pull(apart);
             compare_twins(&mut twins, &mut random, &mut differences);
+            compare_steps(&mut twins, &mut random, &mut differences, |twins| {
+                twins.switch_on(0x1_4192_ad30);
+                twins.pull(apart);
+            });
         });
     }
     differences.check();
@@ -160,14 +165,19 @@ fn limbs_move_by_themselves_as_in_the_game() {
     let bytes: Vec<u8> =
         columns.iter().flat_map(|[x, y, z]| [*x, *y, *z, 0.0]).flat_map(|number| number.to_le_bytes()).collect();
     let samples = changed(&[kind, samples::MOTOR], 15, |sample| {
-        sample.change(kind, &["atoms", "ragdollMotors", "isEnabled"], |_| vec![1]);
         sample.change(kind, &["atoms", "ragdollMotors", "target_bRca"], |_| bytes.clone());
     });
     with_single(&samples, kind, |sample, joint| {
         let mut twins = Twins::with_joint(&game, sample, joint, any_turn(&mut random));
         let Joint { frames: [first, _], motor: Some(_), .. } = twins.held().joint else { return };
-        twins.pull(turn * first.rotation.conjugate());
+        let apart = turn * first.rotation.conjugate();
+        twins.switch_on(0x1_4193_0310);
+        twins.pull(apart);
         compare_twins(&mut twins, &mut random, &mut differences);
+        compare_steps(&mut twins, &mut random, &mut differences, |twins| {
+            twins.switch_on(0x1_4193_0310);
+            twins.pull(apart);
+        });
     });
     differences.check();
 }
@@ -194,7 +204,10 @@ fn sliders_move_by_themselves_as_in_the_game() {
     // SAFETY: both kinds of data have the address of their motor here.
     let address = unsafe { (*twins::joint_data(loaded)).byte_add(OF_HINGE).cast::<usize>().read() };
     for _ in 0..3 {
-        with_single(&samples::with(samples::SLIDER, 4), samples::SLIDER, |sample, joint| {
+        let samples = changed(&[samples::SLIDER], 4, |sample| {
+            sample.set_number(samples::SLIDER, &["atoms", "friction", "maxFrictionForce"], 0.0);
+        });
+        with_single(&samples, samples::SLIDER, |sample, joint| {
             let mut ours = collision::system(&sample.data).unwrap();
             ours.joints = vec![Joint { motor: Some(motor), ..ours.joints[joint] }];
             let theirs = Collision::load(&game, &sample.data);

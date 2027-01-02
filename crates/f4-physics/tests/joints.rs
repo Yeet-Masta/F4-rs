@@ -299,6 +299,29 @@ fn motors_bring_a_hinge_to_its_pose() {
 }
 
 #[test]
+fn a_hinge_rubs_only_while_nothing_drives_it() {
+    let motor = Motor {
+        torque: (0.0, 1e-6 * METER * METER),
+        stiffness: 0.8,
+        damping: 1.0,
+        speed_by_distance: 5.0,
+        least_speed: 0.2,
+    };
+    let (mut engine, system, body) = hinge(|joint| {
+        joint.motor = Some(motor);
+        joint.friction = 100.0 * METER * METER;
+    });
+    let drive = |strength| Drive { rotations: vec![Quat::IDENTITY], strength };
+    for (strength, angle_then) in [(1.0, 0.5), (0.0, 0.5)] {
+        engine.drive(system, Some(&drive(strength)));
+        set_speed(&mut engine, body, Vec3::ZERO, Vec3::X);
+        run(&mut engine, 30);
+        // The motor is too weak for anything, but a hinge that rubs stands at once.
+        assert!((angle(&engine, body) - angle_then).abs() < 0.03, "{strength} {}", angle(&engine, body));
+    }
+}
+
+#[test]
 fn bodies_know_with_whom_they_are_joined() {
     let places = [Vec3::ZERO, Vec3::X, Vec3::Y];
     let bodies = places.map(|place| block(Motion::Dynamic, place)).to_vec();
