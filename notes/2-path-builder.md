@@ -19,31 +19,33 @@ All results are **equal to the last bit**: stops, doors, meshes, triangles, whic
 
 | Test | What it compares |
 |---|---|
-| `builder::paths_are_the_same` | Whole paths: 38,541 in 1,285 places with up to 6 meshes around each. 24,168 are complete, 2,897 end early, 11,476 lead nowhere. 10,511 go through gaps, 282 through doors to other cells, 2,843 end at what is not loaded |
-| `builder::long_paths_are_the_same` | 340 paths with up to 60 loaded meshes and 104 stops |
-| `builder::settings_change_paths_in_the_same_way` | 3,479 paths with other values for the four settings that only this part has |
+| `builder::paths_are_the_same` | 208,213 whole paths, from all 6,931 meshes that `NAVI` has, with up to 6 meshes around each. 130,414 are complete, 15,662 end early, 62,137 lead nowhere. 56,693 go through gaps, 1,817 through doors to other cells, 15,223 end at what is not loaded |
+| `builder::long_paths_are_the_same` | 470 paths with up to 60 loaded meshes and 93 stops |
+| `builder::settings_change_paths_in_the_same_way` | 5,069 paths with other values for the four settings that only this part has |
 | `map::ways_over_whole_meshes_are_the_same` | 5,000 ways from any mesh to any other, also without one: 3,677 get there, through 3,521 doors and over up to 114 meshes |
-| `map::people_are_on_the_same_meshes` | 21,240 positions in 378 cells with several meshes |
+| `map::people_are_on_the_same_meshes` | 277,240 positions, in all 5,030 cells with several meshes and in those with one |
 | `map::roads_lead_to_the_same_meshes` | The roads around all 6,931 meshes |
-| `hazards::ways_around_hazards_are_the_same` | 27,519 routes and 20,174 lines, with hazards and things on the meshes |
-| `deleted_triangles_are_used_in_the_same_way` | 26,977 routes and 19,792 lines on meshes where the test deleted 1 to 20 percent of the triangles, in the record before the game read it. No file of the owner has such a triangle. The builder and both tests for standing do this too, in a part of their places |
+| `hazards::ways_around_hazards_are_the_same` | 54,898 routes and 40,494 lines, with hazards and things on the meshes |
+| `deleted_triangles_are_used_in_the_same_way` | 53,937 routes and 40,165 lines on meshes where the test deleted 1 to 20 percent of the triangles, in the record before the game read it. No file of the owner has such a triangle. The builder and both tests for standing do this too, in a part of their places |
 
-The numbers of `paths_are_the_same` and of the tests below it in the table are those of longer runs. By default they take one place of some hundreds, so that they end in time. `F4_PATHS=3/16` takes the third of each 16 places instead: several programs at once can so do all of it.
+These are the numbers of the full runs, in release. By default the tests take one place of some hundreds, so that all 13 together end within 50 seconds in debug. `F4_PATHS=3/16` takes the third of each 16 places instead, and `1/1` all. So several programs can share the work.
 
-N1a's tests pass unchanged, and now also compare locks and several doors on one triangle.
+**The full runs found two errors** that samples had not shown, one in 13,000 paths and one in 50,000: a large walker that finds no way over a short stretch, and a way in water over a triangle that stands upright. The second one was in the code of N1a, which took the height of the way for that of the ground there. Both are repaired, and both places are now a fixed part of the test.
+
+N1a's tests pass, and now also compare locks and several doors on one triangle.
 
 ### Time
 
-In release, one thread, the same requests in both programs:
+In release, the same requests in both programs, each on one thread while three others worked too:
 
 | | Here | In the game |
 |---|---|---|
-| 38,541 paths together | 309 s (8 ms each) | 840 s (22 ms each) |
-| Half of all paths take less than | 0.6 ms | not measured |
-| One in a hundred takes more than | 150 ms | not measured |
-| 340 long paths together | 9.8 s (29 ms each) | 21.7 s (64 ms each) |
-| The slowest path of all | 3.4 s | 7.4 s |
-| 5,000 ways over whole meshes | 1.35 s (0.3 ms each) | 2.3 s |
+| 208,213 paths together | 1,317 s (6 ms each) | 3,698 s (18 ms each) |
+| The slowest of them | 2.4 s | 12.9 s |
+| 470 long paths together | 22 s (47 ms each) | 45 s (96 ms each) |
+| 5,000 ways over whole meshes | 1.6 s (0.3 ms each) | 2.8 s |
+
+Of 3,479 paths in a sample, half took less than 0.7 ms, and one in a hundred more than 150 ms.
 
 The slow ones are wide walkers in places with many corners where there is no way through: both programs try each corner with each other one. This code skips the look for room beside a corner if a way to it is known that is as cheap. That changes no result, and made it 1.7 times as fast. **Who calls it should do so beside the frame**, as the game does.
 
