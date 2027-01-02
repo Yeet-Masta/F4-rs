@@ -85,6 +85,10 @@ One number was not worked out here: that bit 31 of a person's flags stands for i
 - Changes by `SetPersistLocation` and `SetLocationRefType` are not noted for saves.
 - Names that players see, such as that of a location: the tests load no texts.
 
+## A test of others that fails now and then
+
+`game::tests::the_ground_of_cells_carries_the_player_until_they_fly` in `f4-game`, in release, if the other tests run beside it: 7 times in 40 here, and 22 times in 120 on `claude/2-train11` without this task. Alone it passed 40 times in 40. `f4_game::solids` reads the ground in another thread, and the test gives it 60 frames, which are over too soon in release: 20 of 100 bodies are there. It should wait for the thread instead. Left as it is, as the file is not of this task.
+
 ## Slices that should follow
 
 1. **`tools-draw`**: lines, triangles and panels over the picture, and the calls in the table above. It makes 33 of these commands visible. `2-dev-tools` needs the same for its pictures.
