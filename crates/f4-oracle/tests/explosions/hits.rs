@@ -14,7 +14,7 @@ use f4_oracle::{
 use glam::Vec3;
 
 use super::{
-    Address, call, one_of,
+    Address, Changes, call, one_of,
     people::{self, AGGRESSOR, Ours, SCENE, SOURCE, Scene, Seen, TARGET, body_key, key},
     read, rounds,
     weapons::{Arsenal, Body, Weapon},
@@ -63,7 +63,7 @@ impl Dice {
 
     /// A place whose numbers have few digits, so that distances are the same in any order of adding.
     fn place(&mut self) -> Vec3 {
-        Vec3::from_array([(); 3].map(|()| self.0.integer_between(-2_000, 2_000) as f32 * 0.5))
+        Vec3::from_array([(); 3].map(|()| self.0.integer_between(-1_000, 1_000) as f32 * 2.0))
     }
 
     fn number(&mut self) -> f32 {
@@ -87,13 +87,16 @@ struct Situation {
     seed: u32,
     vats: Vats,
     vats_target: bool,
+    _changes: Changes,
 }
 
 impl Situation {
     fn new(game: &mut Game) -> Self {
         let arsenal = Arsenal::of(game);
+        let (people, _changes) = people::prepare(game);
         Self {
-            people: people::prepare(game),
+            people,
+            _changes,
             projectile: people::make_projectile(),
             hit: zeros(0xe0),
             command: zeros(0x200),
@@ -498,7 +501,8 @@ fn blows_do_the_same() {
         let bonus = dice.of(&[1.0, 1.0, 1.5]);
         let (is_melee, equip_index) = (dice.is(2), dice.0.below(3));
         let command = dice.is(3).then(|| some_command(&mut dice));
-        SCENE.with_borrow_mut(|scene| scene.has_no_way = command.is_some_and(|(command, _)| !command.is_melee));
+        let is_planned_shot = command.is_some_and(|(command, _)| !command.is_melee);
+        SCENE.with_borrow_mut(|scene| scene.has_no_way = is_planned_shot || scene.aggressor.is_none());
         let weapon = situation.weapon;
         let seed = dice.0.number();
         let ours = situation.ours(seed, |bout| {

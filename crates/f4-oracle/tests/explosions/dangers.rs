@@ -24,13 +24,13 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 use super::{
-    Address, blasting,
+    Address, Changes, blasting,
     blasting::{TO_GAME, at, vector, write_vector},
     call,
     impacts::Both,
     mixed, one_of,
     people::{self, key},
-    read, replace_all,
+    read,
     room::{self, PEOPLE, PLAYER, address_of, id, number_of, object},
     rounds, write, zeros,
 };
@@ -378,12 +378,12 @@ mod answers {
 }
 
 /// What only hazards ask.
-fn prepare(game: &mut Game) {
+fn prepare(game: &mut Game, changes: &mut Changes) {
     /// What casts without somebody, and the functions of a hazard.
     const NOBODYS_CASTER: Address = 0x1_42c5_2b88;
     // SAFETY: each has as many arguments as it looks at, in the places of the original's.
     unsafe {
-        replace_all(
+        changes.replace(
             game,
             &[
                 (0x1_40f0_93c0, answers::now as *const c_void),
@@ -423,8 +423,8 @@ fn prepare(game: &mut Game) {
                 (0x1_40d0_9aa0, answers::save_number as *const c_void),
             ],
         );
-        *game.global::<Address>(NOBODYS_CASTER + 0x10) = answers::cast as *const () as usize;
     }
+    changes.set(NOBODYS_CASTER + 0x10, (answers::cast as *const c_void).expose_provenance());
 }
 
 /// Everything that stays the same in all rooms.
@@ -432,15 +432,15 @@ struct Theater {
     both: &'static Both,
     things: Vec<(u32, Address)>,
     cell: Address,
-    lists: Address,
+    _changes: Changes,
 }
 
 impl Theater {
     fn new(game: &mut Game) -> Self {
         const LISTS: Address = 0x1_458c_ee98;
         let both = Both::get(game);
-        let stage = blasting::prepare(game);
-        prepare(game);
+        let (stage, mut changes) = blasting::prepare(game);
+        prepare(game, &mut changes);
         let things = blasting::things();
         people::set_player(game, things[0].1);
         // SAFETY: a number of the game.
@@ -452,13 +452,13 @@ impl Theater {
         }
         write(lists, 0x40, list);
         write(lists, 0x50, PEOPLE.skip(1).count() as u32);
-        write(LISTS, 0, lists);
+        changes.set(LISTS, lists);
         for &(number, thing) in things.iter().filter(|(number, _)| PEOPLE.contains(number)) {
             let functions: Address = read(thing, 0);
             write(functions, 0x3e0, answers::caster as *const c_void);
             assert_eq!(id(thing), number);
         }
-        Self { both, things, cell: stage.cell, lists }
+        Self { both, things, cell: stage.cell, _changes: changes }
     }
 
     fn forms(&self) -> &'static Forms {
@@ -873,7 +873,6 @@ fn hazards_do_the_same() {
 
     let mut game = game();
     let theater = Theater::new(&mut game);
-    assert_ne!(theater.lists, 0);
     let mut dice = Dice(Random::new(8));
     let mut seen: HashMap<String, u32> = HashMap::new();
     for _ in 0..rounds(300) {
@@ -905,8 +904,9 @@ fn placed_hazards_stay() {
 
     let mut game = game();
     let theater = Theater::new(&mut game);
+    let mut changes = Changes::default();
     // SAFETY: what references do when they begin does not count here.
-    unsafe { game.replace(0x1_403e_d0f0, answers::nothing as *const c_void) };
+    unsafe { changes.replace(&mut game, &[(0x1_403e_d0f0, answers::nothing as *const c_void)]) };
     SCENE.set(Scene::default());
     write(MANAGER, 0, zeros(0x40));
     for form in &theater.forms().hazards {

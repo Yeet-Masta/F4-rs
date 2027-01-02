@@ -13,7 +13,7 @@ use f4_oracle::{
 use glam::Vec3;
 
 use super::{
-    Address,
+    Address, Changes,
     blasting::{self, FADES, Kept, MATERIALS, Stage, TO_GAME, at},
     call,
     impacts::Both,
@@ -56,6 +56,7 @@ struct Theater {
     has_chains: bool,
     things: Vec<(u32, Address)>,
     to_game: f32,
+    _changes: Changes,
 }
 
 impl Theater {
@@ -63,7 +64,7 @@ impl Theater {
         let both = Both::get(game);
         // The game's own forms have the numbers of their plugins.
         both.theirs.iter().for_each(|(id, &address)| write(address, at::ID, id.0));
-        let stage = blasting::prepare(game);
+        let (stage, _changes) = blasting::prepare(game);
         let things = blasting::things();
         people::set_player(game, things[0].1);
         // SAFETY: a number of the game.
@@ -72,7 +73,7 @@ impl Theater {
         let materials = both.ours.material_types.iter().map(|form| form.id).collect();
         let records = both.ours.explosions.iter().map(|form| form.id).collect();
         let projectiles = both.ours.projectiles.iter().map(|form| Link::new(form.id)).collect();
-        Self { both, stage, materials, records, projectiles, has_chains, things, to_game: read(TO_GAME, 0) }
+        Self { both, stage, materials, records, projectiles, has_chains, things, to_game: read(TO_GAME, 0), _changes }
     }
 
     /// Another room, with the same settings for both.

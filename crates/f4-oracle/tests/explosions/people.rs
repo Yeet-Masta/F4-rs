@@ -18,7 +18,7 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 use slotmap::KeyData;
 
-use super::{Address, mixed, one_of, read, weapons::Weapon, write, zeros};
+use super::{Address, Changes, mixed, one_of, read, weapons::Weapon, write, zeros};
 
 /// The numbers of the two and of what flies between them, as forms and for references that hold on to them.
 pub const AGGRESSOR: u32 = 1;
@@ -692,24 +692,20 @@ pub fn somebody_else() -> Address {
 }
 
 /// Lets the game ask here, and makes the two.
-pub fn prepare(game: &mut Game) -> [Address; 2] {
+pub fn prepare(game: &mut Game) -> ([Address; 2], Changes) {
     thread_local!(static MADE: RefCell<Option<[Address; 2]>> = const { RefCell::new(None) });
-    for (address, function) in ANSWERED {
-        // SAFETY: each has as many arguments as it looks at, in the places of the original's.
-        unsafe { game.replace(address, function) };
+    let mut changes = Changes::default();
+    // SAFETY: each has as many arguments as it looks at, in the places of the original's.
+    unsafe { changes.replace(game, &ANSWERED) };
+    changes.set(VATS, zeros(0x200));
+    for place in [TO_GAME, TO_GAME + 8] {
+        changes.set(place, u64::from_le_bytes([[0, 0, 0x80, 0x3f]; 2].concat().try_into().unwrap()) as usize);
     }
-    if let Some(made) = MADE.with_borrow(Clone::clone) {
-        return made;
-    }
-    // SAFETY: pointers and numbers of the game.
-    unsafe {
-        *game.global(VATS) = zeros(0x200);
-        *game.global(TO_GAME) = [1.0_f32; 4];
-        *game.global(PLAYER_HANDLE) = AGGRESSOR;
-    }
-    let made = [AGGRESSOR, TARGET].map(|number| make_person(game, number));
+    changes.set(PLAYER_HANDLE, AGGRESSOR as usize);
+    let made = MADE.with_borrow(Clone::clone);
+    let made = made.unwrap_or_else(|| [AGGRESSOR, TARGET].map(|number| make_person(game, number)));
     MADE.set(Some(made));
-    made
+    (made, changes)
 }
 
 /// An actor of the game with functions that answer here.

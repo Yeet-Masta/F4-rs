@@ -9,7 +9,7 @@ use f4_oracle::game::Game;
 use glam::{Mat3, Vec3};
 
 use super::{
-    Address, call,
+    Address, Changes, call,
     people::{body_key, key},
     read,
     room::{
@@ -1133,10 +1133,12 @@ pub fn things() -> Vec<(u32, Address)> {
 }
 
 /// Lets the game ask here, and puts its objects where it looks for them.
-pub fn prepare(game: &mut Game) -> Stage {
-    for (address, function) in ANSWERED.into_iter().chain(ANSWERED_TOO) {
-        // SAFETY: each has as many arguments as it looks at, in the places of the original's.
-        unsafe { game.replace(address, function) };
+pub fn prepare(game: &mut Game) -> (Stage, Changes) {
+    let mut changes = Changes::default();
+    // SAFETY: each has as many arguments as it looks at, in the places of the original's.
+    unsafe {
+        changes.replace(game, &ANSWERED);
+        changes.replace(game, &ANSWERED_TOO);
     }
     /// The index of the variable with what physics measures, and `TlsSetValue` among the imports.
     const MEASURED: Address = 0x1_45b0_2f18;
@@ -1158,19 +1160,21 @@ pub fn prepare(game: &mut Game) -> Stage {
         (0x1_459d_c108, skill),
         (0x1_4372_bd60, stage.splash),
     ] {
-        write(place, 0, object);
+        changes.set(place, object);
     }
-    // SAFETY: the table of an explosion's functions, for its model and for its end.
-    unsafe {
-        *game.global::<Address>(FUNCTIONS + 0x460) = answers::model as *const () as usize;
-        *game.global::<Address>(FUNCTIONS + 0x428) = answers::nothing as *const () as usize;
-        *game.global::<Address>(FUNCTIONS + 0x430) = answers::nothing as *const () as usize;
-        *game.global::<Address>(FUNCTIONS + 0x140) = answers::take_away as *const () as usize;
-        *game.global::<Address>(FUNCTIONS + 0x638) = answers::update as *const () as usize;
-        *game.global::<Address>(CHAIN_FUNCTIONS + 0x638) = answers::go_on as *const () as usize;
-        *game.global::<Address>(CHAIN_FUNCTIONS + 0x140) = answers::take_away as *const () as usize;
+    // The functions of explosions, for their models and their ends.
+    for (place, function) in [
+        (FUNCTIONS + 0x460, answers::model as *const c_void),
+        (FUNCTIONS + 0x428, answers::nothing as *const c_void),
+        (FUNCTIONS + 0x430, answers::nothing as *const c_void),
+        (FUNCTIONS + 0x140, answers::take_away as *const c_void),
+        (FUNCTIONS + 0x638, answers::update as *const c_void),
+        (CHAIN_FUNCTIONS + 0x638, answers::go_on as *const c_void),
+        (CHAIN_FUNCTIONS + 0x140, answers::take_away as *const c_void),
+    ] {
+        changes.set(place, function.expose_provenance());
     }
-    stage
+    (stage, changes)
 }
 
 /// The functions of an explosion.

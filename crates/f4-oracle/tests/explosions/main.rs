@@ -49,6 +49,37 @@ unsafe fn replace_all(game: &mut Game, functions: &[(usize, *const c_void)]) {
     }
 }
 
+/// What was changed in the game for one test. It is as before when this is dropped, for the other tests in the process.
+#[derive(Default)]
+struct Changes(Vec<(Address, [u8; 12])>);
+
+impl Changes {
+    /// Lets the game call other functions.
+    ///
+    /// # Safety
+    ///
+    /// Each has the signature of the one that it stands for.
+    unsafe fn replace(&mut self, game: &mut Game, functions: &[(usize, *const c_void)]) {
+        self.0.extend(functions.iter().map(|&(address, _)| (address, read(address, 0))));
+        // SAFETY: the caller vouches for it.
+        unsafe { replace_all(game, functions) };
+    }
+
+    /// Writes an address into a variable of the game.
+    fn set(&mut self, place: Address, value: Address) {
+        self.0.push((place, read(place, 0)));
+        write(place, 0, value);
+    }
+}
+
+impl Drop for Changes {
+    fn drop(&mut self) {
+        for (address, before) in self.0.drain(..).rev() {
+            write(address, 0, before);
+        }
+    }
+}
+
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
