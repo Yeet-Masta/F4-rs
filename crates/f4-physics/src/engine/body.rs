@@ -52,6 +52,8 @@ pub struct Body {
     pub quality: Quality,
     /// How far around it things are noticed in any case.
     pub margin: f32,
+    /// Whether the game hears of it when something begins to push it. See [`crate::Body::reports_hits`].
+    pub reports_hits: bool,
     /// Whether it is in the world, or was only made for it.
     pub is_added: bool,
     /// What it does there.
@@ -183,6 +185,7 @@ impl Body {
             properties,
             quality: Quality::Fixed,
             margin: 0.0,
+            reports_hits: false,
             is_added: false,
             activity: Activity::None,
             bounds: Box16::EMPTY,

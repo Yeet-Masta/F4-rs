@@ -7,7 +7,7 @@ use crate::{BodyKey, CharacterKey, character::Stance};
 /// Something that happened in a [step](crate::Physics::step).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Event {
-    /// Two bodies hit each other.
+    /// Two bodies began to push each other, of which one [reports](crate::Body::reports_hits) it.
     Hit(Impact),
     /// A body came into a layer that only notices what touches it, such as a trigger.
     Entered {
@@ -64,7 +64,7 @@ pub struct Impact {
     pub point: Vec3,
     /// The direction from the second body to the first.
     pub normal: Vec3,
-    /// How hard, as kilograms times speed.
+    /// How hard, as kilograms times speed in units of the game.
     pub impulse: f32,
     /// The numbers of both surfaces' [materials](crate::shape::Material::surface).
     pub surfaces: [u32; 2],

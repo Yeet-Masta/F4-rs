@@ -9,19 +9,24 @@
 //! 2. While many things are worked on side by side, changes of bodies are written into [`Commands`].
 //! 3. [`Springs`](f4_physics::engine::carry) get their targets from the eyes of the player.
 //! 4. [`Commands::run`], then [`CellPhysics::update`] with everybody who [listens](Listener).
-//! 5. [`rest`] says what it means for things that their bodies [woke or rest](CellPhysics::stirs).
+//! 5. [`visits`], [`impacts`] and [`edge`] hear of what happened, and [`rest`] says what it means for things that their
+//!    bodies [woke or rest](CellPhysics::stirs).
 //!
-//! What happens in a step, in this order: listeners hear of it, springs pull, bodies are touched, listeners hear of that,
-//! bodies are pushed apart and go on, and listeners hear of its end.
+//! What happens in a step, in this order: listeners hear of it, springs pull, motors turn, bodies are touched, listeners
+//! hear of that, bodies are pushed apart and go on, and listeners hear of its end.
 
+mod belts;
 mod center;
 mod commands;
+pub mod edge;
 mod flight;
+pub mod impacts;
 mod pace;
 pub mod rest;
 #[cfg(test)]
 mod tests;
 mod things;
+pub mod visits;
 mod winds;
 
 use f4_physics::{
@@ -32,13 +37,14 @@ use glam::Vec3;
 use slotmap::SecondaryMap;
 
 pub use self::{
+    belts::{Belt, Motor},
     commands::{Command, Commands},
     flight::Flight,
     pace::{ClothSteps, Pace, Steps},
     winds::{PhysicsWindSettings, Winds},
 };
 
-use self::center::Roaming;
+use self::{belts::Turning, center::Roaming};
 
 /// The bodies of a room, or those outside around the player.
 #[derive(Debug)]
@@ -52,6 +58,8 @@ pub struct CellPhysics {
     /// How its middle follows the player, if it does.
     roaming: Option<Roaming>,
     flights: SecondaryMap<BodyKey, Flight>,
+    /// What turns bodies, in the order in which it began.
+    motors: Vec<Turning>,
     stirs: Vec<(BodyKey, Stir)>,
 }
 
@@ -111,7 +119,13 @@ impl CellPhysics {
         let mut engine = Engine::new(layers, space);
         // The middle is always one of a cell of the grid, which begins in the middle of the world.
         engine.recenter(center);
-        Self { engine, is_on: true, springs: Vec::new(), roaming, flights: SecondaryMap::new(), stirs: Vec::new() }
+        let (springs, motors, stirs) = (Vec::new(), Vec::new(), Vec::new());
+        Self { engine, is_on: true, springs, roaming, flights: SecondaryMap::new(), motors, stirs }
+    }
+
+    /// Whether it belongs to a room, and not to all that is outside.
+    pub fn is_room(&self) -> bool {
+        self.roaming.is_none()
     }
 
     /// Moves the middle of the world outside along, if somebody has gone so far from it that it is worth it. Returns the
@@ -150,9 +164,10 @@ impl CellPhysics {
             return;
         }
         pace.went_on(steps);
-        let Self { engine, springs, flights, stirs, .. } = self;
+        let Self { engine, springs, flights, motors, stirs, .. } = self;
         springs.retain(|spring| engine.details(spring.body).is_some());
         flights.retain(|body, _| engine.details(body).is_some());
+        motors.retain(|motor| motor.is_there(engine));
         // The next step should find what is carried where the player looks now.
         if steps.count == 0 {
             springs.iter().for_each(|spring| spring.pull_between(engine, steps.time));
@@ -161,6 +176,7 @@ impl CellPhysics {
         for moment in steps.moments() {
             listeners.iter_mut().for_each(|listener| listener.before_step(engine, moment));
             springs.iter_mut().for_each(|spring| spring.pull(engine, steps.seconds));
+            motors.iter().for_each(|motor| motor.turn(engine, steps.seconds));
             engine.begin_step(steps.seconds, events);
             listeners.iter_mut().for_each(|listener| listener.between(engine, moment));
             engine.end_step(events);

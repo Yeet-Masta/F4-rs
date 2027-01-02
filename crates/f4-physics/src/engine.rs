@@ -267,6 +267,13 @@ impl Engine {
         self.bodies.get(body)
     }
 
+    /// All bodies, also those that are hidden, in the order of their numbers.
+    pub fn keys(&self) -> Vec<BodyKey> {
+        let mut keys: Vec<_> = self.bodies.keys().collect();
+        keys.sort_unstable();
+        keys
+    }
+
     /// How a body moves, if it can.
     pub fn motion(&self, body: BodyKey) -> Option<&Motion> {
         self.motions.get(self.bodies.get(body)?.motion?)
@@ -393,9 +400,10 @@ impl Engine {
     }
 
     /// The second half of a step, after [`begin_step`](Self::begin_step) and whatever else is to be done once all contacts are
-    /// known: pushes bodies apart, lets them go on and rest, and tells which joints broke.
+    /// known: pushes bodies apart, lets them go on and rest, and tells what hit what and which joints broke.
     pub fn end_step(&mut self, events: &mut Vec<Event>) {
         self.solve(&mut ());
+        events.extend(self.impacts().map(Event::Hit));
         events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
         self.finish();
     }
@@ -437,10 +445,9 @@ impl Engine {
     pub fn recenter(&mut self, center: Vec3) -> Vec<BodyKey> {
         let cells = self.grid.recenter(center / METER);
         let mut outside = Vec::new();
-        let mut added: Vec<_> = self.bodies.iter().filter(|(_, body)| body.is_added).map(|(key, _)| key).collect();
-        added.sort_unstable();
-        for key in added {
-            let Some(bounds) = self.bodies.get(key).map(|body| body.bounds) else { continue };
+        for key in self.keys() {
+            let Some(body) = self.bodies.get(key).filter(|body| body.is_added) else { continue };
+            let bounds = body.bounds;
             // How far something goes beyond the border is not known from its cells.
             let bounds = if bounds.is_at_border() { self.reach_of(key) } else { bounds.shifted(cells) };
             let Some(body) = self.bodies.get_mut(key) else { continue };
