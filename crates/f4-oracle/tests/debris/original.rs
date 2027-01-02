@@ -827,6 +827,15 @@ impl<'a> Original<'a> {
         self.simulation.set(0x270, first_position);
     }
 
+    /// Begins a frame, by `BeginFrame`, and returns how long it counts as.
+    pub fn begin(&mut self, seconds: f32) -> f32 {
+        // SAFETY: its signature, and a number that it sets. There is no world, so that it does not wake its thread.
+        unsafe {
+            self.game.function::<unsafe extern "win64" fn(f32)>(0x1_4026_80c0)(seconds);
+            *self.game.global(0x1_458e_11d0)
+        }
+    }
+
     /// Where pieces are shown after a step.
     pub fn shown(&self) -> Vec<(Vec3, Quat)> {
         let count = self.simulation.get::<u32>(0x280) as usize;

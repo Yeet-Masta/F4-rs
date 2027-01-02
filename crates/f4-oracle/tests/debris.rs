@@ -419,15 +419,20 @@ fn debris_goes_when_it_does_in_the_game() {
     let mut game = game();
     let mut chance = Random::new(8);
     let (mut most, mut gone) = (0, 0);
-    for seed in 1..4 {
+    let any: &[f32] = &[1.0 / 60.0, 1.0 / 30.0, 0.05, 0.011];
+    // While the player stands still, pieces get old, in the last round to the very frame in which their time is up.
+    for (seed, way, lengths) in [(1, 60.0, any), (2, 60.0, any), (3, 60.0, any), (4, 0.0, any), (5, 0.0, &[1.0 / 64.0])]
+    {
         // On low there is less debris.
         let mut both = Both::with_quality(&mut game, seed, 0);
         for frame in 0..400 {
-            let seconds = *pick(&mut chance, &[1.0 / 60.0, 1.0 / 30.0, 0.05, 0.011]);
-            both.player += vector(&mut chance, 60.0);
+            let seconds = *pick(&mut chance, lengths);
+            both.player += vector(&mut chance, way);
             both.theirs.place_player(both.player);
-            for _ in 0..chance.below(4) {
-                let names = [r"Effects\ImpactBallisticStone01.nif", "", ""];
+            let hits = if way > 0.0 { chance.below(4) } else { u32::from(chance.below(20) == 0) };
+            for _ in 0..hits {
+                let of = if way > 0.0 { "Stone" } else { "Metal" };
+                let names = [&*format!(r"Effects\ImpactBallistic{of}01.nif"), "", ""];
                 let place = both.player + direction(&mut chance) * chance.between(0.0, 2050.0);
                 both.theirs.hit(names, 20.0, 0.0, place, Vec3::Z);
                 both.ours.hit(Hit::by_projectile(names, 20.0, 0.0, place, Vec3::Z, false).unwrap());
@@ -438,6 +443,7 @@ fn debris_goes_when_it_does_in_the_game() {
             let now: HashMap<_, _> = both.ours.states().map(|(key, _, state)| (key, state.pose)).collect();
             // Ours have moved already. The game gets their places, and decides by the old ones what goes.
             let place = |key| now.get(key).map_or((Vec3::NAN, Quat::IDENTITY), |pose| (pose.position, pose.rotation));
+            let seconds = both.theirs.begin(seconds);
             both.theirs.update(seconds, &old.iter().map(place).collect::<Vec<_>>());
             let stays = old.iter().zip(&their_old).filter(|(key, _)| now.contains_key(key)).map(|(_, &group)| group);
             let theirs: Vec<_> = both.theirs.instances().iter().map(|piece| piece.group).collect();
@@ -479,7 +485,8 @@ fn steps_come_when_they_do_in_the_game() {
         let usual = *pick(&mut chance, &[0.002, 0.004, 0.0069, 0.0099, 0.0101, 0.016, 0.05]);
         for frame in 0..60 {
             let seconds = usual * chance.between(0.8, 1.2);
-            let is_new = frame == 0 && round % 2 == 0;
+            // In between there are more frames than it remembers.
+            let is_new = frame == 0 && round % 5 == 0;
             if is_new {
                 clock.forget();
             }

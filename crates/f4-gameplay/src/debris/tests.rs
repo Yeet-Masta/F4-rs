@@ -3,7 +3,7 @@
 use std::{cell::Cell, sync::Arc};
 
 use f4_core::{maths::Transform, random::Random};
-use f4_physics::{Bounds, Filter, Shape, debris::Form};
+use f4_physics::{Bounds, Filter, Layers, Shape, debris::Form};
 use glam::Vec3;
 use slotmap::SlotMap;
 
@@ -174,6 +174,36 @@ fn shapes_are_kept_while_they_are_near() {
     assert_eq!(uses(), 2);
     shapes.obstacles(&floor, &[]);
     assert_eq!(uses(), 1);
+}
+
+#[test]
+fn bodies_say_what_debris_touches_and_where_it_was() {
+    /// A body that stands for others.
+    struct Only<'a>(Near<'a>);
+    impl Surroundings for Only<'_> {
+        fn each_body(&self, _: Bounds, each: &mut dyn FnMut(Near<'_>)) {
+            each(self.0);
+        }
+    }
+
+    let floor = Floor::new();
+    let mut wall = None;
+    let all = Bounds { min: Vec3::splat(-9.0), max: Vec3::splat(9.0) };
+    floor.each_body(all, &mut |near| wall = Some((near.place, near.filter)));
+    let (place, filter) = wall.unwrap();
+    let last_place = Transform { translation: place.translation - Vec3::X * 7.0, ..place };
+    let near =
+        Near { key: floor.key, shape: &floor.shape, place, last_place, filter, is_trigger: false, is_shown: true };
+    let obstacles = Shapes::default().obstacles(&Only(near), &[all]);
+    let [obstacle] = &obstacles[..] else { panic!("one body") };
+    assert_eq!((obstacle.pose.position, obstacle.last_pose.position), (place.translation, last_place.translation));
+
+    let on = |layer, is_shown, is_trigger| {
+        Near { filter: Filter { layer, ..filter }, is_shown, is_trigger, ..near }.is_solid()
+    };
+    assert!(on(Layers::BIPED, true, false) && !on(1, true, true) && !on(1, false, false));
+    // Questions do not find the limbs of the living, but debris lies on them.
+    assert!(on(Layers::BIPED, false, false) && on(Layers::BIPED_ALONE, false, false));
 }
 
 #[test]

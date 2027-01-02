@@ -241,6 +241,16 @@ mod tests {
     }
 
     #[test]
+    fn a_blow_makes_more_if_it_leaves_a_mark() {
+        let blow = |effect, mark| Hit::by_blow([effect, "", "WEAP"], mark, Vec3::ONE, Vec3::Y);
+        let wood = r"Effects\ImpactBallisticWood01.nif";
+        let hit = blow(wood, 0.5).unwrap();
+        assert_eq!((hit.kind, hit.count, hit.place, hit.direction), (Kind::Wood, 6, Vec3::ONE, Vec3::Y));
+        assert_eq!(blow(wood, 0.0).unwrap().count, 2);
+        assert_eq!(blow(r"Effects\ImpactBlade01.nif", 0.5), None);
+    }
+
+    #[test]
     fn what_flies_along_a_wall_leaves_it() {
         let (_, velocity) = start(Some(Obstruction { fraction: 0.5, normal: Vec3::Y }));
         assert!(velocity.y > 99.0 || velocity.x.abs() > 1.0 && velocity.y / velocity.length() >= 0.2, "{velocity}");
