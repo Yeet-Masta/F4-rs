@@ -539,6 +539,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | What is hidden on other things of a group | Is never shown again if the group is put back | Is shown again | Rare | The same test looks at the first thing only |
 | Something that waits to fall and is noted twice | Falls twice | Falls once | Nobody | Unit test in `support.rs`; `things_fall_to_the_same_places` notes each once |
 | A plant over a hole without any ground | Keeps the reason of the picture before | Needs dirt | The color and the text | `held_things_go_to_the_same_places`, counted as known |
+| Order of joints | By their number, and numbers are used again after 4,096 joints | By age, so joints that are gone do not change the result | Nobody, as far as known | None |
 
 ## Found, and not changed yet
 
@@ -687,3 +688,4 @@ Mistakes that mods may rely on:
 - **Standing on something that rolls** (`2-walkers`): its turning around its own axes is taken as if it were around those of the world, so one is carried to a wrong side.
 - **People and bumpers as upright walls** (`2-walkers`): how much a surface points to a side is `x + y`, so one that points exactly to the south-east or north-west is not stood up (`the_game_treats_what_is_touched_in_the_same_way`).
 - **Placing things in a settlement** (`2-build-place`): a search for a place below a ceiling begins thousands of times too deep, as meters are converted twice, so such a thing finds no ground. Whether something would snap is worked out with points in the spaces of two different models. Something that hangs compares how far it rose with how high the ground is. After a turn by hand, a thing stays one step ahead of its heading until the next one. Whether it is in something else is asked about the picture before. The grid works out a place and only changes the heading. Turrets go through everything when they snap.
+- **Joints** (`2-joints`): a rod takes turns around the axes of the world times the inertia around those of the body, so at a long body it pushes a little too hard or too softly. A motor takes its highest force in both directions, and nobody reads the lowest one of the file. What breaks a joint is the sum of pushes and turns as if both had one unit.

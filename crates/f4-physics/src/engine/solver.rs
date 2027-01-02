@@ -27,8 +27,6 @@
 
 mod bounce;
 mod contact;
-mod friction;
-mod movers;
 pub(super) mod friction;
 pub(super) mod movers;
 pub(super) mod rows;
