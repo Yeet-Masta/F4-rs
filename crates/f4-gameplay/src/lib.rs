@@ -8,6 +8,7 @@
 
 pub mod dialogue;
 pub mod engine;
+pub mod magic;
 pub mod scenes;
 
 pub use engine::Engine;

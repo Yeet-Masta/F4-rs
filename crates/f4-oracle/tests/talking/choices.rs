@@ -128,6 +128,12 @@ fn the_same_answers_are_found_on_occasions() {
             stage.know_forms_of(&topic.data.answers);
             let quests = occasions.entry((topic.data.occasion, topic.data.occasion_label)).or_default();
             quests.extend(topic.data.quest.filter(|quest| !quests.contains(quest)));
+            // Some quests use what they have for idle moments for hellos as well.
+            if topic.data.occasion == Tag(*b"IDLE") {
+                let quest = topic.data.quest.filter(|quest| forms.get(*quest).unwrap().data.flags & 4 != 0);
+                let quests = occasions.entry((Tag(*b"HELO"), None)).or_default();
+                quests.extend(quest.filter(|quest| !quests.contains(quest)).into_iter().cycle().take(20));
+            }
         }
         let all_quests: Vec<_> = forms.quests.iter().map(|quest| Link::<Quest>::new(quest.id)).collect();
         let special = [1, 2].map(|id| Link::<Keyword>::new(FormId(id)));
