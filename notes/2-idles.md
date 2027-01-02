@@ -82,6 +82,16 @@ Nothing of `f4_animation` knows about forms: idles, actions and labels are type 
 - **A woman of a race whose men and women move alike** has no graph of her own in `own_graphs`. Whoever asks has to ask for a man or for no sex.
 - A folder whose name is a single letter and a file below it are joined without `\` in the original. Ours puts one; no file has such a path.
 
+## Checked against the rules of `rust-port`
+
+The whole diff, for `own`, `api`, `type`, `trait`, `name`, `num`, `pat`, `closure`, `coll`, `doc`, `test`, `unsafe`, `lint` and `anti`. Repaired: a negated comparison of floats, a function of a test with more than 100 lines, a type that was hard to read, and functions of the game that one test replaced for all others. They are put back now (`Replaced`), but for those of the trees, which no other test needs.
+
+Left aside:
+
+- `test-proptest-properties`: the cases depend on the plugins and on each other (people in the middle of steps), so the tests draw them with `Random` and fixed seeds.
+- `num-float-compare`: the tolerances above.
+- `type-no-stringly`: events of things are compared as text, as `Reaction::to` is the place where the text becomes an enum.
+
 ## Ledger
 
 132 rows closed by `cargo xtask mark -`: 69 `ported`, 36 `generated` (constructors, destructors, lists and names), 27 `dropped`:

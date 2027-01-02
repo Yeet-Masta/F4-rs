@@ -144,7 +144,7 @@ impl Use {
     /// How to look for what is in the way of somebody who is so wide and so tall. There is nothing to look for if the way
     /// is shorter than they are wide.
     ///
-    /// The part right at the free end is left out if somebody gets in, and the part at the furniture if they get out.
+    /// At the furniture, a part of the way that is as long as they are wide is left out.
     pub fn sweep(&self, passage: &Passage, width: f32, height: f32) -> Option<Sweep> {
         let way = passage.to - passage.from;
         let length = way.length();
