@@ -138,7 +138,7 @@ fn parameter(random: &mut Random, kind: u32) -> Parameter {
 
     let mut form = |kinds: &[u8]| {
         let kind = kinds[random.below(kinds.len() as u32) as usize];
-        let number = u32::from(kind) << 8 | 1 + random.below(3);
+        let number = facts::numbered(kind, random.below(3));
         if random.below(NOTHING) == 0 {
             Parameter { theirs: 0, ours: Argued::Nothing }
         } else {
@@ -186,9 +186,13 @@ fn parameter(random: &mut Random, kind: u32) -> Parameter {
         28 => number(random.below(10).wrapping_sub(1)),
         41 => number(random.below(1000)),
         // An input of a package. Only the lowest byte counts.
-        71 | 72 | 76 => number(random.below(6) | random.below(2) << 8),
+        71 | 72 | 76 => number(random.below(6) | (random.below(2) << 8)),
         // A speed and a direction. For those that it does not know, the game compares with what is left in its memory.
-        81 | 82 => number(random.below(3) << 16 | random.below(4)),
+        81 | 82 => {
+            // Those that the made-up people have come more often.
+            let [speeds, directions] = if random.below(4) == 0 { [3, 4] } else { [2, 2] };
+            number((random.below(speeds) << 16) | random.below(directions))
+        }
         87 => number(random.below(0x20)),
         _ => panic!("a parameter of kind {kind}"),
     }
@@ -307,7 +311,7 @@ fn answers_about_made_up_people_are_the_same() {
 fn who_joins_a_faction_is_in_it_at_once() {
     const GET_IN_FACTION: u16 = 71;
     const SOMEBODY: u32 = 2;
-    const FACTION: u32 = (kind::FACTION as u32) << 8 | 1;
+    const FACTION: u32 = facts::numbered(kind::FACTION, 0);
 
     let game = made_up_game();
     let entry = Entry::read(&game, GET_IN_FACTION);

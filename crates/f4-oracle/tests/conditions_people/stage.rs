@@ -580,7 +580,7 @@ unsafe extern "win64" fn place_in_list(list: usize, form: usize) -> i32 {
 pub fn equipment(about: u32) -> Vec<u32> {
     let count = below(key::EQUIPMENT, about, 0, 4);
     let kind = |index| [kind::WEAPON, kind::SPELL, kind::WEAPON][below(key::EQUIPMENT, about, index, 3) as usize];
-    (1..=count).map(|index| u32::from(kind(index)) << 8 | 1 + below(key::EQUIPMENT, about, index + 8, 3)).collect()
+    (1..=count).map(|index| facts::numbered(kind(index), below(key::EQUIPMENT, about, index + 8, 3))).collect()
 }
 
 /// Whether somebody has a light, which is among their equipment too.
@@ -593,7 +593,7 @@ unsafe extern "win64" fn equipment_list(process: usize) -> usize {
     const ITEM_SIZE: usize = 0x28;
     let about = number_of(process);
     let [list, items] = [0, 1].map(|index| object(Part::List, about, 10 + index));
-    let light = holds_light(about).then(|| address(u32::from(LIGHT) << 8 | 1));
+    let light = holds_light(about).then(|| address(facts::numbered(LIGHT, 0)));
     let all: Vec<_> = equipment(about).into_iter().map(address).chain(light).collect();
     // SAFETY: the objects have room for these.
     unsafe {
@@ -814,7 +814,7 @@ unsafe extern "win64" fn actor_values() -> usize {
 }
 
 /// The actor value that says whether a workshop is the player's.
-pub const OWNED: u32 = (kind::ACTOR_VALUE as u32) << 8 | 1;
+pub const OWNED: u32 = facts::numbered(kind::ACTOR_VALUE, 0);
 
 /// The inputs of the package that the conditions belong to.
 #[derive(Clone, Copy, Debug)]
@@ -900,7 +900,12 @@ fn stand_ins() -> Vec<(usize, *const c_void)> {
         relationship_of<BEST_RELATIONSHIP | WORST_RELATIONSHIP>
         marker<MARKER>
     };
-    let single: [(usize, *const c_void); 79] = [
+    alike.into_iter().chain(finders()).chain(others()).collect()
+}
+
+/// Stand-ins for functions that find somebody or something, or a number.
+fn finders() -> Vec<(usize, *const c_void)> {
+    vec![
         // All of these find what a handle means.
         (0x1_4000_ac90, find_by_handle as _),
         (0x1_4000_ab60, find_by_handle as _),
@@ -933,6 +938,12 @@ fn stand_ins() -> Vec<(usize, *const c_void)> {
         (key::RUNNING_PACKAGE, running_package as _),
         (key::ZONE, form_one::<{ key::ZONE }, { kind::ZONE }> as _),
         (key::LOCATION, form_one::<{ key::LOCATION }, { kind::LOCATION }> as _),
+    ]
+}
+
+/// Stand-ins with a shape of their own.
+fn others() -> Vec<(usize, *const c_void)> {
+    vec![
         (key::SHIELD, shield as _),
         (key::CARES_ABOUT_CRIMES, whether_both::<{ key::CARES_ABOUT_CRIMES }> as _),
         (key::FIGHTS, whether_both::<{ key::FIGHTS }> as _),
@@ -981,8 +992,6 @@ fn stand_ins() -> Vec<(usize, *const c_void)> {
         (key::SEEN_PLACE, seen_place as _),
         (key::MOVEMENT_CHANGE, wanted_change as _),
         (key::INPUT, find_input as _),
-    ];
-    let rest: [(usize, *const c_void); 7] = [
         (key::VISIT_STATISTICS, visit_statistics as _),
         (key::STATISTIC, statistic as _),
         (key::ARE_CONTROLS_ENABLED, are_controls_enabled as _),
@@ -993,8 +1002,7 @@ fn stand_ins() -> Vec<(usize, *const c_void)> {
         (0x1_4126_2e90, nothing as _),
         // Frees the memory of a list for a moment, which is ours here.
         (0x1_41b1_14b0, nothing as _),
-    ];
-    alike.into_iter().chain(single).chain(rest).collect()
+    ]
 }
 
 /// The table of functions of a class. Methods that nobody expects end the test.
@@ -1100,7 +1108,7 @@ pub fn base_of(number: u32) -> u32 {
     } else {
         KINDS[below(key::BASE, number, 1, KINDS.len() as u32) as usize]
     };
-    u32::from(kind) << 8 | 1 + below(key::BASE, number, 0, 3)
+    facts::numbered(kind, below(key::BASE, number, 0, 3))
 }
 
 /// Whom somebody fights together with others. Some are gone.
@@ -1217,7 +1225,7 @@ fn fill_player() {
 
 /// The race of a person. Everybody has one.
 pub fn race_of(person: u32) -> u32 {
-    u32::from(kind::RACE) << 8 | 1 + below(key::RACE, person, 0, 3)
+    facts::numbered(kind::RACE, below(key::RACE, person, 0, 3))
 }
 
 /// The cell that the player is in, if they are in one.
@@ -1314,7 +1322,7 @@ pub fn items_of(list: u32) -> Vec<u32> {
 }
 
 fn weapon_at(list: u32, index: u32) -> u32 {
-    u32::from(kind::WEAPON) << 8 | 1 + below(key::LIST_COUNT, list, index, 3)
+    facts::numbered(kind::WEAPON, below(key::LIST_COUNT, list, index, 3))
 }
 
 /// Writes what the game has only once.

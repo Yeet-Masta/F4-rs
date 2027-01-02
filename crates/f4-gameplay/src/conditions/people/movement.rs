@@ -292,27 +292,26 @@ fn angle_from_level(vector: Vec3) -> f32 {
     if part > -1.0 { part.min(1.0).acos() } else { std::f32::consts::PI }
 }
 
-/// Whether the movement of somebody changes as the parameters say. Each has the speed in its upper half and the
-/// direction in the lower one.
+/// Whether the movement of somebody changes as the parameters say. Numbers that stand for nothing match no change.
 fn matches_change(world: &impl Movement, question: &Question<'_>) -> bool {
-    /// How many speeds there are, and how many directions before and after the change.
-    const SPEEDS: u32 = 3;
+    /// How many directions there are before and after the change.
     const DIRECTIONS: [u32; 2] = [4, 7];
 
-    let change = |place: usize| {
-        let number = number(question, place);
-        let [speed, direction] = [number >> 16, number & 0xffff];
-        (speed < SPEEDS && direction < DIRECTIONS[place]).then_some([speed, direction])
-    };
-    change(0)
-        .zip(change(1))
-        .zip(path(world, question))
-        .is_some_and(|((from, to), path)| path.change == MovementChange { from, to })
+    let [from, to] = [0, 1].map(|place| speed_and_direction(number(question, place), DIRECTIONS[place]));
+    from.zip(to).zip(path(world, question)).is_some_and(|((from, to), path)| path.change == MovementChange { from, to })
+}
+
+/// A speed, which a parameter has in its upper half, and one of so many directions, which it has in the lower one.
+fn speed_and_direction(number: u32, directions: u32) -> Option<[u32; 2]> {
+    const SPEEDS: u32 = 3;
+
+    let [speed, direction] = [number >> 16, number & 0xffff];
+    (speed < SPEEDS && direction < directions).then_some([speed, direction])
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Vec3, angle_from_level, in_degrees, within};
+    use super::{Vec3, angle_from_level, in_degrees, speed_and_direction, within};
 
     #[test]
     fn angles_are_within_a_turn() {
@@ -328,5 +327,12 @@ mod tests {
         assert_eq!(angle_from_level(Vec3::new(3.0, 4.0, 0.0)), 0.0);
         assert!((angle_from_level(Vec3::new(0.0, 5.0, -5.0)).to_degrees() - 45.0).abs() < 0.001);
         assert_eq!(angle_from_level(Vec3::ZERO), std::f32::consts::PI);
+    }
+
+    #[test]
+    fn only_known_speeds_and_directions_count() {
+        assert_eq!(speed_and_direction(0x0002_0003, 4), Some([2, 3]));
+        assert_eq!(speed_and_direction(0x0002_0004, 4), None);
+        assert_eq!(speed_and_direction(0x0003_0000, 4), None);
     }
 }

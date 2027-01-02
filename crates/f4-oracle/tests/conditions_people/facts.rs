@@ -98,16 +98,21 @@ pub fn references() -> impl Iterator<Item = u32> {
     1..=ACTORS + OBJECTS
 }
 
+/// The form of a type with this index, which begins with 0.
+pub const fn numbered(kind: u8, index: u32) -> u32 {
+    ((kind as u32) << 8) | (index + 1)
+}
+
 /// All forms of a type.
 pub fn forms(kind: u8) -> impl Iterator<Item = u32> {
-    (1..=FORMS).map(move |index| u32::from(kind) << 8 | index)
+    (0..FORMS).map(move |index| numbered(kind, index))
 }
 
 /// A form of a type, or 0 for none.
 pub fn form(key: usize, about: u32, other: u32, kind: u8) -> u32 {
     match below(key, about, other, FORMS + 1) {
         0 => 0,
-        index => u32::from(kind) << 8 | index,
+        index => numbered(kind, index - 1),
     }
 }
 
