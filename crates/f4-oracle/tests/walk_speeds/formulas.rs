@@ -42,8 +42,8 @@ proptest! {
         type Between = unsafe extern "win64" fn(&Vec3, &Vec3) -> f32;
         assert_same!(angles::heading(from), call!(game, 0x1_424e_9fa0, (&Vec3) -> f32, &from));
         assert_same!(angles::elevation(from), call!(game, 0x1_424e_9fc0, (&Vec3) -> f32, &from));
-        type Between = fn(Vec3, Vec3) -> f32;
-        let pairs: [(Between, usize); 2] =
+        type Ours = fn(Vec3, Vec3) -> f32;
+        let pairs: [(Ours, usize); 2] =
             [(angles::heading_between, 0x1_424e_9ff0), (angles::elevation_between, 0x1_424e_a060)];
         for (ours, address) in pairs {
             // SAFETY: both take two vectors.

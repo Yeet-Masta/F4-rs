@@ -7,7 +7,10 @@ use f4_navigation::walk::{
     Body, Step,
     player::{Control, Drive, Manner, Player, PlayerSteering, Wish},
 };
-use f4_oracle::{assert_same, game::game};
+use f4_oracle::{
+    assert_same,
+    game::{Game, game},
+};
 use glam::Vec3;
 use proptest::prelude::*;
 
@@ -163,18 +166,10 @@ struct Seen {
     turned: u32,
 }
 
-fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseError> {
-    const FRAMES: u32 = 200;
-    /// Where the controller has the parts that only the player has.
-    const HANDS: usize = 0x1_458e_1b10;
-    const BODY: usize = 0x1_458e_1b18;
-    const SAVES: [usize; 2] = [0x1_4028_45c0, 0x1_4028_4600];
-    let mut game = game();
-    let (settings, choice) = (game.settings(settings_seed), game.settings(settings_seed));
-    let mut parts = Parts::new(&mut game);
-    parts.add_to_state(1, answers::number as *const c_void);
+/// The parts of the game's controller that only the player has.
+fn hands_and_body() -> (Address, Address) {
     let hands = object(&[(1, answers::wish as *const c_void)]);
-    let body_part = object(&[
+    let body = object(&[
         (1, answers::restrict as *const c_void),
         (2, answers::has_transitions as *const c_void),
         (3, answers::is_ready_to_fight as *const c_void),
@@ -185,6 +180,60 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
         (8, answers::walks_before_running as *const c_void),
         (9, answers::turn_acceleration as *const c_void),
     ]);
+    (hands, body)
+}
+
+/// The functions for writing and reading saves.
+const SAVES: [usize; 2] = [0x1_4028_45c0, 0x1_4028_4600];
+
+fn save_and_load(
+    game: &Game,
+    agent: Address,
+    driver: &mut PlayerSteering,
+    choices: &mut Choices,
+) -> Result<(), TestCaseError> {
+    let flags = |version| match version {
+        0 | 1 => 2,
+        2..33 => 1,
+        _ => 0,
+    };
+    let shape = saves::Shape { highest: &[2], flags: Some(flags), zeros: 0..0 };
+    let saves = saves::Original::new(game, SAVES, agent);
+    saves::compare(&mut driver.clone(), &saves, choices, &shape)?;
+    prop_assert!(saves.load(saves::save(driver), 33));
+    Ok(())
+}
+
+/// Lets something else move the player for a while.
+fn resume(
+    game: &Game,
+    agent: Address,
+    driver: &mut PlayerSteering,
+    stage: &mut Stage,
+    choices: &mut Choices,
+) -> Result<(), TestCaseError> {
+    let number = choices.0.below(3);
+    let resume = saves::Original::new(game, [0, 0x1_4028_39c0], agent);
+    let (is_read, done, _) = act(stage, || resume.load(vec![saves::Value::Whole(number)], 33));
+    prop_assert!(is_read);
+    stage.events.clear();
+    let control = [Control::Whole, Control::Looking, Control::Pitch][number as usize];
+    driver.resume(control, stage);
+    assert_same_events(&stage.events, &done)?;
+    prop_assert_eq!(saves::save(driver), saves::Original::new(game, SAVES, agent).save());
+    Ok(())
+}
+
+fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseError> {
+    const FRAMES: u32 = 200;
+    /// Where the controller has the parts that only the player has.
+    const HANDS: usize = 0x1_458e_1b10;
+    const BODY: usize = 0x1_458e_1b18;
+    let mut game = game();
+    let (settings, choice) = (game.settings(settings_seed), game.settings(settings_seed));
+    let mut parts = Parts::new(&mut game);
+    parts.add_to_state(1, answers::number as *const c_void);
+    let (hands, body_part) = hands_and_body();
     parts.set_part(BODY, Some(body_part));
 
     let agent = memory(0x90);
@@ -251,28 +300,10 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
         seen.blends += u32::from(!blend.is_empty());
 
         if choices.one_in(100) {
-            let flags = |version| match version {
-                0 | 1 => 2,
-                2..33 => 1,
-                _ => 0,
-            };
-            let shape = saves::Shape { highest: &[2], flags: Some(flags), zeros: 0..0 };
-            let saves = saves::Original::new(&game, SAVES, agent);
-            saves::compare(&mut driver.clone(), &saves, &mut choices, &shape)?;
-            prop_assert!(saves.load(saves::save(&mut driver), 33));
+            save_and_load(&game, agent, &mut driver, &mut choices)?;
         }
-
         if choices.one_in(60) {
-            // Something else moved them for a while.
-            let number = choices.0.below(3);
-            let resume = saves::Original::new(&game, [0, 0x1_4028_39c0], agent);
-            let (is_read, done, _) = act(&stage, || resume.load(vec![saves::Value::Whole(number)], 33));
-            prop_assert!(is_read);
-            stage.events.clear();
-            let control = [Control::Whole, Control::Looking, Control::Pitch][number as usize];
-            driver.resume(control, &mut stage);
-            assert_same_events(&stage.events, &done)?;
-            prop_assert_eq!(saves::save(&mut driver), saves::Original::new(&game, SAVES, agent).save());
+            resume(&game, agent, &mut driver, &mut stage, &mut choices)?;
         }
 
         // What is added to an animation.

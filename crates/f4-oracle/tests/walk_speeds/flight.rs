@@ -1,6 +1,6 @@
 //! What flies, what does at once what is planned, and what is remembered of a plan.
 
-use std::ffi::c_void;
+use std::{f32::consts::PI, ffi::c_void};
 
 use f4_core::{
     maths::{AngleOrder, rotation::from_angles},
@@ -8,6 +8,7 @@ use f4_core::{
 };
 use f4_navigation::walk::{
     Body, Plan, Step,
+    angles::{self, wrapped},
     flight::{Flight, FlightSettings, Planned, follow, turn},
 };
 use f4_oracle::{
@@ -86,7 +87,8 @@ proptest! {
         plan.facing.x *= 0.9;
         let [now, wanted] = [body.angles, plan.facing].map(|angles| Quat::from_mat3(&from_angles(AngleOrder::Zxy, angles)));
         // Rounding decides to which side somebody turns around.
-        prop_assume!(now.dot(wanted).abs() > 1e-5);
+        let half_turn = (plan.facing - body.angles).to_array().map(|turn| (wrapped(turn).abs() - PI).abs() < 1e-3);
+        prop_assume!(now.dot(wanted).abs() > 1e-5 && half_turn == [false; 3]);
         let flight = Flight { gain: choices.between(0.0, 1.0), hovers: choices.one_in(3) };
         answers::FLIGHT.set(flight);
         let so_far = Step { motion: choices.motion(), turn: choices.vector(1.0) };
@@ -117,7 +119,7 @@ proptest! {
         assert_vectors!(ours.turn, angle.turn);
         // The same direction can have different angles.
         let [ours, theirs] = [ours.motion.direction, direction.direction.into()]
-            .map(f4_navigation::walk::angles::direction);
+            .map(angles::direction);
         prop_assert!(ours.abs_diff_eq(theirs, TOLERANCE), "{ours} here, {theirs} in the game");
     }
 

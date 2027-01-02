@@ -95,7 +95,6 @@ mod answers {
         moved.is_some()
     }
 
-    #[expect(clippy::too_many_arguments, reason = "the function of the game has as many")]
     pub unsafe extern "win64" fn whole(
         _: f32,
         _: Address,
@@ -190,7 +189,7 @@ impl Agent {
         answers::ALLOWED.take();
         // SAFETY: both functions only take the agent.
         act(stage, || unsafe {
-            game.function::<unsafe extern "win64" fn(Address)>(self.functions[which])(self.address)
+            game.function::<unsafe extern "win64" fn(Address)>(self.functions[which])(self.address);
         });
         answers::ALLOWED.take()
     }

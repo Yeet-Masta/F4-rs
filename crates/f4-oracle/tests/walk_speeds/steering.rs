@@ -3,6 +3,7 @@
 use f4_core::random::Random;
 use f4_navigation::walk::{
     Ahead, Body, Medium, Motion, Plan, Step,
+    angles::direction,
     choice::{Path, TurnInPlace},
     steering::{Errand, Freedom, Settings, State, Steering, Surroundings, Usual},
 };
@@ -119,6 +120,32 @@ impl<'a> Original<'a> {
     fn state(&self) -> (u32, [u32; 4], bool) {
         (get(self.agent, 0x70), get(self.agent, 0x30), get(self.agent, 0x74))
     }
+
+    fn save_and_load(&self, steering: &mut Steering, choices: &mut Choices) -> Result<(), TestCaseError> {
+        let shape =
+            saves::Shape { highest: &[2, 3, 2, 6, 8], flags: Some(|version| usize::from(version >= 9)), zeros: 4..10 };
+        let saves = saves::Original::new(self.game, [0x1_4255_2710, 0x1_4255_27e0], self.agent);
+        saves::compare(&mut steering.clone(), &saves, choices, &shape)?;
+        // Back to where they were.
+        prop_assert!(saves.load(saves::save(steering), 33));
+        Ok(())
+    }
+
+    /// Lets something else move somebody for a while.
+    fn resume(&self, steering: &mut Steering, stage: &mut Stage, choices: &mut Choices) -> Result<(), TestCaseError> {
+        let moves_freely = choices.one_in(2);
+        stage.is_waiting = choices.one_in(2);
+        let resume = saves::Original::new(self.game, [0, 0x1_4255_1560], self.agent);
+        let (is_read, done, _) = act(stage, || resume.load(vec![saves::Value::Flag(moves_freely)], 33));
+        prop_assert!(is_read);
+        let asked = stage.events.len();
+        let body = stage.body;
+        steering.resume(moves_freely, stage, &body);
+        assert_same_events(&stage.events.split_off(asked), &done)?;
+        prop_assert_eq!(numbers(steering), self.state());
+        assert_vectors!(steering.swing, get::<Aligned>(self.agent, 0x60));
+        Ok(())
+    }
 }
 
 fn numbers(steering: &Steering) -> (u32, [u32; 4], bool) {
@@ -211,6 +238,18 @@ fn errand(choices: &mut Choices) -> Errand {
     Errand { usual: (!choices.one_in(4)).then_some(usual), end_pace: choices.between(0.0, 2.2) }
 }
 
+/// Moves somebody as a step says.
+fn go(body: &mut Body, plan: &mut Plan, step: &Step) {
+    let Step { motion, turn } = *step;
+    body.angles += turn * plan.seconds;
+    (body.motion, body.turn) = (motion, turn);
+    let way = motion.speed * plan.seconds;
+    body.position += direction(body.angles + motion.direction) * way;
+    for next in [&mut plan.goal, &mut plan.action].into_iter().flatten() {
+        next.distance -= way;
+    }
+}
+
 /// How often something happened over all walks, so that the test knows that it was there.
 #[derive(Debug, Default)]
 struct Seen {
@@ -287,29 +326,10 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
         prop_assert_eq!(&blend, &blends);
 
         if choices.one_in(100) {
-            let shape = saves::Shape {
-                highest: &[2, 3, 2, 6, 8],
-                flags: Some(|version| usize::from(version >= 9)),
-                zeros: 4..10,
-            };
-            let saves = saves::Original::new(&game, [0x1_4255_2710, 0x1_4255_27e0], original.agent);
-            saves::compare(&mut steering.clone(), &saves, &mut choices, &shape)?;
-            // Back to where they were.
-            prop_assert!(saves.load(saves::save(&mut steering), 33));
+            original.save_and_load(&mut steering, &mut choices)?;
         }
         if choices.one_in(40) {
-            // Something else moved them for a while.
-            let moves_freely = choices.one_in(2);
-            stage.is_waiting = choices.one_in(2);
-            let resume = saves::Original::new(&game, [0, 0x1_4255_1560], original.agent);
-            let (is_read, done, _) = act(&stage, || resume.load(vec![saves::Value::Flag(moves_freely)], 33));
-            prop_assert!(is_read);
-            let asked = stage.events.len();
-            let body = stage.body;
-            steering.resume(moves_freely, &mut stage, &body);
-            assert_same_events(&stage.events.split_off(asked), &done)?;
-            prop_assert_eq!(numbers(&steering), original.state(), "after frame {}", frame);
-            assert_vectors!(steering.swing, get::<Aligned>(original.agent, 0x60));
+            original.resume(&mut steering, &mut stage, &mut choices)?;
         }
         seen.states[numbers(&steering).0 as usize] += 1;
         seen.blends += u32::from(!blend.is_empty());
@@ -323,19 +343,10 @@ fn walk(seed: u32, settings_seed: u32, seen: &mut Seen) -> Result<(), TestCaseEr
             playing = playing.saturating_sub(1);
         }
 
-        // Somebody moves as the step says.
         stage.last = knows_last.then_some(ours);
-        let body = &mut stage.body;
-        body.angles += ours.turn * plan.seconds;
-        body.motion = ours.motion;
-        body.turn = ours.turn;
-        body.position += f4_navigation::walk::angles::direction(body.angles + ours.motion.direction)
-            * (ours.motion.speed * plan.seconds);
+        go(&mut stage.body, &mut plan, &ours);
         if choices.one_in(10) {
-            body.animation_speed = choices.speed();
-        }
-        for next in [&mut plan.goal, &mut plan.action].into_iter().flatten() {
-            next.distance -= ours.motion.speed * plan.seconds;
+            stage.body.animation_speed = choices.speed();
         }
     }
     Ok(())
