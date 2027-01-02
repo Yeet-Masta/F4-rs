@@ -10177,16 +10177,16 @@ address,status,rust_path,note
 0x140e11740,todo,,
 0x140e11750,todo,,
 0x140e117f0,todo,,
-0x140e11810,todo,,
+0x140e11810,ported,f4_gameplay::magic::cast::powers::Powers::remove,crates/f4-oracle/tests/casting/made.rs::powers_rest_as_long
 0x140e118e0,todo,,
-0x140e11940,todo,,
-0x140e11ac0,todo,,
+0x140e11940,ported,f4_gameplay::magic::active::target::Affected::part_that_hits,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140e11ac0,ported,f4_gameplay::magic::cast::powers::Powers::add,crates/f4-oracle/tests/casting/made.rs::powers_rest_as_long
 0x140e11bd0,todo,,
 0x140e11ce0,todo,,
-0x140e11d30,todo,,
-0x140e11e80,todo,,
-0x140e11eb0,todo,,
-0x140e11f70,todo,,
+0x140e11d30,ported,f4_gameplay::magic::active::target::Affected::absorbs,crates/f4-oracle/tests/casting.rs::people_under_magic_feel_the_same
+0x140e11e80,ported,f4_gameplay::magic::cast::powers::Powers::contains,crates/f4-oracle/tests/casting/made.rs::powers_rest_as_long
+0x140e11eb0,ported,f4_gameplay::magic::cast::powers::Powers::saved,crates/f4-gameplay/src/magic/cast/powers.rs::a_save_keeps_every_power
+0x140e11f70,ported,f4_gameplay::magic::cast::powers::Powers::from_saved,crates/f4-gameplay/src/magic/cast/powers.rs::a_save_keeps_every_power
 0x140e12040,todo,,
 0x140e12500,todo,,
 0x140e12550,todo,,
@@ -10245,8 +10245,8 @@ address,status,rust_path,note
 0x140e15620,todo,,
 0x140e15820,todo,,
 0x140e15990,todo,,
-0x140e15ad0,todo,,
-0x140e15bd0,todo,,
+0x140e15ad0,ported,f4_gameplay::magic::cast::powers::Powers::update,crates/f4-oracle/tests/casting/made.rs::powers_rest_as_long
+0x140e15bd0,dropped,,"frees memory, which Rust does by itself"
 0x140e15c90,todo,,
 0x140e15ee0,dropped,,nothing in the executable refers to it
 0x140e15f10,dropped,,nothing in the executable refers to it
@@ -10424,7 +10424,7 @@ address,status,rust_path,note
 0x140e1b250,generated,,
 0x140e1b2b0,generated,,
 0x140e1b310,generated,,
-0x140e1b370,todo,,
+0x140e1b370,ported,f4_gameplay::magic::cast::powers::Powers::saved,crates/f4-gameplay/src/magic/cast/powers.rs::a_save_keeps_every_power
 0x140e1b450,merged,,0x140026ac0
 0x140e1b5f0,merged,,0x140026ac0
 0x140e1b9b0,dropped,,nothing in the executable refers to it

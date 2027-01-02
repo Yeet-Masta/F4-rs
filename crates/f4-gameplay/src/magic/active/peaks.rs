@@ -35,7 +35,7 @@ impl ActiveEffects {
     ///
     /// If its strength is worked out again while it is in the row, a row can come to lead back to where it began. So
     /// this stops once every effect had its turn. The original goes round for good.
-    fn behind(&self, key: EffectKey) -> Vec<EffectKey> {
+    pub(super) fn behind(&self, key: EffectKey) -> Vec<EffectKey> {
         iter::successors(self.next_in_row(key), |&other| self.next_in_row(other)).take(self.len()).collect()
     }
 

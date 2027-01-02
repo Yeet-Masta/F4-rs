@@ -1357,29 +1357,29 @@ address,status,rust_path,note
 0x140d13720,dropped,,nothing in the executable refers to it
 0x140d137e0,dropped,,nothing in the executable refers to it
 0x140d13840,todo,,
-0x140d139b0,todo,,
-0x140d13a60,todo,,
-0x140d13b00,todo,,
-0x140d13d30,todo,,
-0x140d14030,todo,,
-0x140d14740,todo,,
+0x140d139b0,dropped,,"made magic goes away as soon as nobody uses it, so nothing waits to be deleted"
+0x140d13a60,dropped,,"frees memory, which Rust does by itself"
+0x140d13b00,dropped,,"a loaded game gets new people and new MadeMagic, so nothing has to be emptied"
+0x140d13d30,ported,f4_gameplay::magic::made::MadeMagic::saved,crates/f4-oracle/tests/casting/made.rs::made_magic_is_loaded_and_saved_the_same
+0x140d14030,ported,f4_gameplay::magic::made::MadeMagic::from_saved,crates/f4-oracle/tests/casting/made.rs::made_magic_is_loaded_and_saved_the_same
+0x140d14740,dropped,,"made magic goes away as soon as nobody uses it, so nothing waits to be deleted"
 0x140d14760,dropped,,nothing in the executable refers to it
 0x140d147f0,dropped,,nothing in the executable refers to it
 0x140d14880,dropped,,nothing in the executable refers to it
 0x140d14910,dropped,,nothing in the executable refers to it
 0x140d149a0,dropped,,nothing in the executable refers to it
-0x140d14a80,todo,,
-0x140d14c30,todo,,
-0x140d14ea0,todo,,
-0x140d14fa0,todo,,
-0x140d150b0,todo,,
-0x140d15450,todo,,
+0x140d14a80,ported,f4_gameplay::magic::made::MadeMagic::use_brewed,crates/f4-gameplay/src/magic/made.rs::what_was_brewed_is_there_as_long_as_it_is_used
+0x140d14c30,ported,f4_gameplay::magic::made::MadeMagic::release_brewed,crates/f4-gameplay/src/magic/made.rs::what_was_brewed_is_there_as_long_as_it_is_used
+0x140d14ea0,ported,f4_gameplay::magic::made::enchantment,crates/f4-oracle/tests/casting/made.rs::made_magic_is_loaded_and_saved_the_same
+0x140d14fa0,ported,f4_gameplay::magic::made::effects,crates/f4-oracle/tests/casting/made.rs::made_magic_is_loaded_and_saved_the_same
+0x140d150b0,ported,f4_gameplay::magic::made::enchantment,crates/f4-oracle/tests/casting/made.rs::made_magic_is_loaded_and_saved_the_same
+0x140d15450,ported,f4_gameplay::magic::made::brewed,crates/f4-oracle/tests/casting/made.rs::made_magic_is_loaded_and_saved_the_same
 0x140d158e0,dropped,,nothing in the executable refers to it
 0x140d15970,dropped,,nothing that the game calls leads to it
 0x140d15980,dropped,,nothing in the executable refers to it
 0x140d15990,ported,f4_save::item::CreatedMagicItem,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x140d15a60,dropped,,nothing in the executable refers to it
-0x140d15b00,todo,,
+0x140d15b00,ported,f4_gameplay::magic::made::brewed,crates/f4-oracle/tests/casting/made.rs::made_magic_is_loaded_and_saved_the_same
 0x140d15ce0,dropped,,nothing that the game calls leads to it
 0x140d15db0,dropped,,nothing that the game calls leads to it
 0x140d16020,dropped,,nothing in the executable refers to it
@@ -1396,15 +1396,15 @@ address,status,rust_path,note
 0x140d165f0,dropped,,nothing in the executable refers to it
 0x140d16660,dropped,,nothing that the game calls leads to it
 0x140d166f0,dropped,,nothing in the executable refers to it
-0x140d16710,todo,,
-0x140d167c0,todo,,
+0x140d16710,dropped,,"frees memory, which Rust does by itself"
+0x140d167c0,dropped,,"frees memory, which Rust does by itself"
 0x140d168d0,dropped,,nothing that the game calls leads to it
 0x140d169a0,dropped,,nothing in the executable refers to it
 0x140d16a60,dropped,,nothing in the executable refers to it
 0x140d16b20,dropped,,nothing in the executable refers to it
 0x140d16b50,dropped,,nothing in the executable refers to it
-0x140d16c00,todo,,
-0x140d16cc0,todo,,
+0x140d16c00,dropped,,"frees memory, which Rust does by itself"
+0x140d16cc0,dropped,,a container of the original
 0x140d16e60,merged,,0x140761080
 0x140d16f90,dropped,,nothing in the executable refers to it
 0x140d17020,dropped,,nothing in the executable refers to it
@@ -1427,10 +1427,10 @@ address,status,rust_path,note
 0x140d17b90,dropped,,nothing in the executable refers to it
 0x140d17d20,dropped,,nothing in the executable refers to it
 0x140d17d50,dropped,,nothing in the executable refers to it
-0x140d17e20,todo,,
+0x140d17e20,dropped,,a container of the original
 0x140d17eb0,dropped,,nothing in the executable refers to it
 0x140d17ef0,dropped,,nothing in the executable refers to it
-0x140d17f60,todo,,
+0x140d17f60,dropped,,"frees memory, which Rust does by itself"
 0x140d18150,dropped,,nothing in the executable refers to it
 0x140d181f0,merged,,0x140cd2120
 0x140d18240,merged,,0x140128e10
@@ -1474,7 +1474,7 @@ address,status,rust_path,note
 0x140d18ba0,merged,,0x140765d00
 0x140d18d40,dropped,,nothing in the executable refers to it
 0x140d18dd0,dropped,,nothing in the executable refers to it
-0x140d18e60,todo,,
+0x140d18e60,dropped,,a container of the original
 0x140d19080,dropped,,nothing in the executable refers to it
 0x140d190d0,dropped,,nothing in the executable refers to it
 0x140d19120,ported,f4_gameplay::impact::collision::SoundSlots::take,crates/f4-oracle/tests/impacts/sounds.rs::slots_for_sounds_match
