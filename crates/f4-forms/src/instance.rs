@@ -79,8 +79,15 @@ impl<'a> Buildable<'a> {
     /// end.
     fn lineage(&self, template: u16) -> impl Iterator<Item = &'a Template> + use<'a> {
         let templates = self.templates;
-        let find = move |place: u16| templates.get(usize::from(place));
-        iter::successors(find(template), move |template| find(template.parent?)).take(templates.len())
+        let mut seen = Vec::new();
+        let mut next = Some(template);
+        iter::from_fn(move || {
+            let place = next.take().filter(|place| !seen.contains(place))?;
+            let template = templates.get(usize::from(place))?;
+            seen.push(place);
+            next = template.parent;
+            Some(template)
+        })
     }
 }
 
@@ -492,10 +499,12 @@ mod tests {
             part(PARTS[1], &MadeUp { children: &[(PARTS[0], 0), (PARTS[0], 0)], ..MadeUp::default() }),
         ];
         let add = [whole(DAMAGE, ADD, 1, 0.0)];
-        let forms = with_weapon(&parts, &[template(1, &[(PARTS[0], 0)], &add), template(0, &[], &add)]);
+        let others = [template(u16::MAX, &[], &add), template(u16::MAX, &[], &add)];
+        let circle = [template(1, &[(PARTS[0], 0)], &add), template(0, &[], &add)];
+        let forms = with_weapon(&parts, &[circle, others].concat());
         let assembly = assemble(&forms, 1, 1);
         assert_eq!(assembly, Assembly { template: Some(0), parts: Vec::new() });
-        // What both templates change counts once.
+        // What both templates of the circle change counts once.
         assert_eq!(MadeWeapon::new(weapon(&forms), &assembly, &forms).stats.damage, 22);
     }
 }

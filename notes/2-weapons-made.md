@@ -16,10 +16,10 @@ No new dependency. No shared type is changed. Outside the brief's paths, `lib.rs
 Tests are in `crates/f4-oracle/tests/record_values/instances.rs`, with `instances/made_up.rs` for made-up records. They need the profiles `exe` and `plugins`. The game reads the owner's records, links them itself and runs its own functions.
 The made-up records are 1,500 parts, 650 objects and their rules for names. They use every property with every operation, ranks, priorities, groups of places and missing forms, much of which the owner's files do not have.
 
-| Test | Compared | Time in release |
+| Test | Compared | Time, all in release |
 |---|---|---|
-| `objects_get_the_same_parts` | All templates of all weapons, armor, people and furniture, each with 40 different conditions and settings: 189,920 assemblies with 778,963 parts. Parts with places and ranks, what they change, names, and that as many dice were thrown. For the same objects, 64,120 choices of a template | 8 s |
-| `parts_fit_and_change_the_same` | 1,413 objects with places for parts, ten times each: seven random parts attached, taken off or switched off, whether each fits, and what is left on them | 2 s |
+| `objects_get_the_same_parts` | All templates of all weapons, armor, people and furniture, each with 40 different conditions and settings: 190,080 assemblies with 781,865 parts. Parts with places and ranks, what they change, names, and that as many dice were thrown. For the same objects, 64,000 choices of a template | 8 s |
+| `parts_fit_and_change_the_same` | 1,397 objects with places for parts, 15 times each: seven random parts attached, taken off or switched off, whether each fits, and what is left on them | 2 s |
 | `rules_for_names_merge_the_same` | 1,500 merged lists of rules | 1 s |
 
 13 tests in `f4-forms` show the same without the game, with values worked out by hand.

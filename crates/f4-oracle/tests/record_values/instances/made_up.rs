@@ -289,7 +289,10 @@ impl<'a> MadeUp<'a> {
                     // Those of which the game compares an address are left out.
                     let count = if object_type == 43 { 100 } else { 18 };
                     let property = loop {
-                        let property = self.below(count) as u8;
+                        // Without shooting these are 0, and not as usual.
+                        let is_shooting = object_type == 43 && self.below(4) == 0;
+                        let property =
+                            if is_shooting { [51, 83][self.below(2) as usize] } else { self.below(count) as u8 };
                         let is_list =
                             if object_type == 43 { matches!(property, 77 | 94) } else { matches!(property, 9 | 10) };
                         if !is_list {
