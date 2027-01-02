@@ -10,7 +10,9 @@ impl Machine {
         let stacks = || self.stacks.values().chain(running);
         let returns = self.frozen.returns.iter().map(|(_, result)| result);
         let variables = stacks().flat_map(Stack::in_use).chain(returns);
-        self.heap.sweep(variables, stacks().filter_map(Stack::requested))
+        let objects =
+            stacks().filter_map(Stack::requested).chain(self.nursery.objects()).chain(self.listeners.objects());
+        self.heap.sweep(variables, objects)
     }
 
     /// Frees what nobody needs, and takes objects off things that come and go if no variable has them.

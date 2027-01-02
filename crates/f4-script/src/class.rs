@@ -1,11 +1,18 @@
-//! Classes of scripts, linked to each other so that they can run.
+//! Classes of scripts, linked to each other so that they can run, and what is known about them.
 //!
-//! [`Classes`] has all that were needed so far. [`link`](Classes::link) gets the compiled script of a class, and then
-//! those of all classes that it names.
+//! The machine gets the compiled script of a class, and then those of all classes that it names. What is wrong with them is
+//! a [`LinkProblem`]. [`About`] answers questions about a class that can be used.
 
+mod about;
 mod code;
+mod file;
+mod layout;
 mod link;
+mod natives;
 mod problem;
+#[cfg(test)]
+mod tests;
+mod warning;
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -14,7 +21,15 @@ use f4_formats::script::FunctionKind;
 
 pub(crate) use self::code::{Arithmetic, ArrayStep, Calculation, Callee, Comparison, Operand, Place, Search, Step};
 pub(crate) use self::link::LooseFunction;
-pub use self::problem::LinkProblem;
+use self::natives::Signature;
+pub use self::{
+    about::{About, AboutFunction, AboutProperty, AboutStruct, AboutVariable, Flags},
+    file::{FileProblem, read_script},
+    layout::{Group, Parents},
+    natives::BindProblem,
+    problem::LinkProblem,
+    warning::LinkWarning,
+};
 
 /// The class that all others extend.
 pub(crate) const BASE: &str = "ScriptObject";
@@ -126,6 +141,11 @@ pub(crate) struct Class {
     globals: HashMap<Name, Arc<Function>>,
     /// The functions of objects. Those that belong to no state are in the one with an empty name.
     states: HashMap<Name, HashMap<Name, Arc<Function>>>,
+    flags: Flags,
+    /// Its own groups of properties, if its script has some.
+    groups: Vec<Group>,
+    /// The functions that the game has for it, until it is linked.
+    natives: Vec<Signature>,
 }
 
 /// A type of struct.
@@ -145,6 +165,7 @@ pub(crate) struct Field {
     pub is_const: bool,
     /// What it begins with, if that is not what all variables of its type begin with.
     pub start: Option<Operand>,
+    pub flags: Flags,
 }
 
 /// A value of a class that others can use.
@@ -157,6 +178,7 @@ pub(crate) struct Property {
     pub can_write: bool,
     pub get: Option<Arc<Function>>,
     pub set: Option<Arc<Function>>,
+    pub flags: Flags,
 }
 
 /// A function.
@@ -171,6 +193,7 @@ pub(crate) struct Function {
     pub returns: Type,
     pub is_global: bool,
     pub parameters: Vec<(Name, Type)>,
+    pub flags: Flags,
     pub body: Body,
 }
 
@@ -284,6 +307,15 @@ impl Classes {
         find(state).or_else(|| find(Name::new("")))
     }
 
+    /// The function that a class itself has for objects in no state.
+    pub fn own_method(&self, id: ClassId, name: Name) -> Option<&Arc<Function>> {
+        let class = self.class(id);
+        if class.progress != Progress::Linked {
+            return None;
+        }
+        class.states.get(&Name::new(""))?.get(&name)
+    }
+
     /// A function of a class that needs no object. Those of its parents do not count.
     pub fn global(&self, id: ClassId, name: Name) -> Option<&Arc<Function>> {
         self.class(id).globals.get(&name)
@@ -353,6 +385,9 @@ impl Classes {
             properties: HashMap::new(),
             globals: HashMap::new(),
             states: HashMap::new(),
+            flags: Flags::default(),
+            groups: Vec::new(),
+            natives: Vec::new(),
         });
         self.class_ids.insert(name, id);
         (id, true)

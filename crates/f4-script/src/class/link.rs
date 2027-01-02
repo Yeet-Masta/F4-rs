@@ -11,8 +11,8 @@ use f4_core::name::Name;
 use f4_formats::script::{self, Access, FunctionKind, Object, Script, Value};
 
 use super::{
-    BASE, Body, ClassId, Classes, Code, Element, Field, Function, LinkProblem, Operand, Place, Progress, Property,
-    Type, class_of_struct, code, element_name, plain_type, problem::Variable,
+    BASE, Body, ClassId, Classes, Code, Element, Field, Flags, Function, LinkProblem, LinkWarning, Operand, Place,
+    Progress, Property, Type, class_of_struct, code, element_name, layout::Layout, plain_type, problem::Variable,
 };
 
 impl Classes {
@@ -109,11 +109,14 @@ impl Linker<'_> {
         }
         class.progress = Progress::Linking;
         let name = class.name;
-        let progress = match self.load(name) {
-            Ok((script, index)) => self.convert(id, &script, &script.objects[index]),
-            Err(Broken) => Progress::Broken,
+        let progress = if let Some(script) = (self.load)(name) {
+            self.link_script(id, name, &script)
+        } else {
+            self.problem(LinkProblem::Missing(name));
+            Progress::Broken
         };
         self.classes.classes[id.0].progress = progress;
+        self.classes.bind_natives(id, self.problems);
         if progress == Progress::Linked {
             self.linked.push(id);
         }
@@ -124,19 +127,21 @@ impl Linker<'_> {
         Broken
     }
 
-    /// Gets the script of a class, and where in it the class is.
-    fn load(&mut self, name: Name) -> Result<(Script, usize), Broken> {
-        let script = (self.load)(name).ok_or_else(|| self.problem(LinkProblem::Missing(name)))?;
-        let index = script.objects.iter().position(|object| object.name == name);
-        let index = index.ok_or_else(|| self.problem(LinkProblem::WrongFile(name)))?;
+    /// Finds a class in its script, and fills it if nothing there contradicts itself.
+    fn link_script(&mut self, id: ClassId, name: Name, script: &Script) -> Progress {
+        let layout = Layout::of(script, name, self.problems);
+        let Some(object) = script.objects.iter().find(|object| object.name == name) else {
+            self.problem(LinkProblem::WrongFile(name));
+            return Progress::Broken;
+        };
         let before = self.problems.len();
-        check_object(&script.objects[index], self.problems);
-        if self.problems.len() > before { Err(Broken) } else { Ok((script, index)) }
+        check_object(object, self.problems);
+        if self.problems.len() > before { Progress::Broken } else { self.convert(id, script, object, &layout) }
     }
 
     /// Fills a class with what its script says. All of it is looked at, also if a part is broken.
-    fn convert(&mut self, id: ClassId, script: &Script, object: &Object) -> Progress {
-        self.convert_structs(script, object);
+    fn convert(&mut self, id: ClassId, script: &Script, object: &Object, layout: &Layout<'_>) -> Progress {
+        self.convert_structs(script, object, layout);
         let parent = self.link_parent(object);
         let mut is_broken = parent.is_err();
         let parent = parent.unwrap_or_default();
@@ -145,8 +150,9 @@ impl Linker<'_> {
         let class = &mut self.classes.classes[id.0];
         (class.parent, class.inherited) = (parent, inherited);
         class.is_const = object.is_const;
+        class.flags = Flags::of(object.user_flags, script);
 
-        is_broken |= self.convert_variables(id, object).is_err();
+        is_broken |= self.convert_variables(id, script, object).is_err();
         let members = self.members(id);
         is_broken |= self.convert_properties(id, script, object, &members).is_err();
         is_broken |= self.convert_functions(id, script, object, &members).is_err();
@@ -155,6 +161,7 @@ impl Linker<'_> {
         if class.states.contains_key(&object.start_state) {
             class.start_state = object.start_state;
         }
+        class.groups = layout.groups(script, object.name, &class.properties, self.problems);
         if is_broken { Progress::Broken } else { Progress::Linked }
     }
 
@@ -189,7 +196,7 @@ impl Linker<'_> {
         Ok(if is_array { Type::Array(found) } else { found.into() })
     }
 
-    fn convert_structs(&mut self, script: &Script, object: &Object) {
+    fn convert_structs(&mut self, script: &Script, object: &Object, layout: &Layout<'_>) {
         let full_name = |name: Name| Name::new(&format!("{}#{name}", object.name));
         let ids: Vec<_> = object.structs.iter().map(|one| self.classes.name_struct(full_name(one.name))).collect();
         // They can name each other, so all have to be there first.
@@ -201,23 +208,29 @@ impl Linker<'_> {
             let mut progress = Progress::Linked;
             let mut members = Vec::with_capacity(one.members.len());
             for member in &one.members {
-                let (field, result) = self.convert_variable(member, Variable::Struct(member.name, name));
+                let (field, result) = self.convert_variable(script, member, Variable::Struct(member.name, name));
                 members.push(field);
                 if result.is_err() {
                     progress = Progress::Broken;
                 }
             }
             // The file has them in any order. That of the source shows when a struct becomes text.
-            let mut orders = script.debug.iter().flat_map(|debug| &debug.structs);
-            let order = orders.find(|order| (order.object, order.name) == (object.name, one.name));
-            let order = order.map_or(&[][..], |order| &order.members);
+            let order = layout.members(one.name);
+            for &member in order.iter().filter(|&&name| members.iter().all(|member| member.name != name)) {
+                self.problem(LinkWarning::NoMember { member, name }.into());
+            }
             members.sort_by_key(|member| order.iter().position(|&name| name == member.name).unwrap_or(usize::MAX));
             let linked = &mut self.classes.structs[id.0];
             (linked.members, linked.progress) = (members, progress);
         }
     }
 
-    fn convert_variable(&mut self, variable: &script::Variable, place: Variable) -> (Field, Result<(), Broken>) {
+    fn convert_variable(
+        &mut self,
+        script: &Script,
+        variable: &script::Variable,
+        place: Variable,
+    ) -> (Field, Result<(), Broken>) {
         let kind = self.find_type(variable.kind);
         let mut result = Ok(());
         if kind.is_err() {
@@ -235,7 +248,8 @@ impl Linker<'_> {
         if start_type != kind {
             result = Err(self.problem(LinkProblem::StartType(place)));
         }
-        (Field { name: variable.name, kind, is_const: variable.is_const, start }, result)
+        let flags = Flags::of(variable.user_flags, script);
+        (Field { name: variable.name, kind, is_const: variable.is_const, start, flags }, result)
     }
 
     /// Links the class that this one extends, if that has not been done.
@@ -267,11 +281,11 @@ impl Linker<'_> {
         found
     }
 
-    fn convert_variables(&mut self, id: ClassId, object: &Object) -> Result<(), Broken> {
+    fn convert_variables(&mut self, id: ClassId, script: &Script, object: &Object) -> Result<(), Broken> {
         let class = object.name;
         let mut result = Ok(());
         for variable in &object.variables {
-            let (field, converted) = self.convert_variable(variable, Variable::Class(variable.name, class));
+            let (field, converted) = self.convert_variable(script, variable, Variable::Class(variable.name, class));
             if object.is_const && !variable.is_const {
                 result = Err(self.problem(LinkProblem::NotConst { name: variable.name, class }));
             }
@@ -299,12 +313,10 @@ impl Linker<'_> {
     ) -> Result<(), Broken> {
         let mut result = Ok(());
         for property in &object.properties {
-            match self.convert_property(id, script, object, property, members) {
-                Ok(converted) => {
-                    self.classes.classes[id.0].properties.insert(property.name, converted);
-                }
-                Err(Broken) => result = Err(Broken),
-            }
+            let (converted, is_usable) = self.convert_property(id, script, object, property, members);
+            result = result.and(is_usable);
+            // It is there even if it is broken, as the class is then, and groups can name it.
+            self.classes.classes[id.0].properties.insert(property.name, converted);
         }
         result
     }
@@ -316,44 +328,59 @@ impl Linker<'_> {
         object: &Object,
         source: &script::Property,
         members: &Members,
-    ) -> Result<Property, Broken> {
+    ) -> (Property, Result<(), Broken>) {
         let (property, class) = (source.name, object.name);
-        let kind = self.find_type(source.kind);
-        let found = kind.map_err(|Broken| self.problem(LinkProblem::PropertyType { property, class }));
+        let mut result = Ok(());
         // The rest is looked at all the same.
-        let kind = *found.as_ref().unwrap_or(&Type::None);
+        let kind = self.find_type(source.kind).unwrap_or_else(|Broken| {
+            result = Err(self.problem(LinkProblem::PropertyType { property, class }));
+            Type::None
+        });
         let function = |kind, parameters, returns, body| {
-            let state = Name::new("");
-            Arc::new(Function { name: property, class: id, state, kind, returns, is_global: false, parameters, body })
+            let (state, flags) = (Name::new(""), Flags::default());
+            Arc::new(Function {
+                name: property,
+                class: id,
+                state,
+                kind,
+                returns,
+                is_global: false,
+                parameters,
+                flags,
+                body,
+            })
         };
-        match &source.access {
+        let flags = Flags::of(source.user_flags, script);
+        let converted = match &source.access {
             &Access::Variable { name: variable, read: can_read, write: can_write } => {
-                let own = &self.classes.class(id).variables;
-                let Some(own) = own.iter().find(|own| own.name == variable) else {
-                    return Err(self.problem(LinkProblem::NoPropertyVariable { property, class, variable }));
-                };
-                if own.kind != kind {
-                    return Err(self.problem(LinkProblem::PropertyVariableType { property, class, variable }));
+                let own = self.classes.class(id).variables.iter().find(|own| own.name == variable);
+                match own.map(|own| own.kind == kind) {
+                    Some(true) => {}
+                    Some(false) => {
+                        result = Err(self.problem(LinkProblem::PropertyVariableType { property, class, variable }));
+                    }
+                    None => result = Err(self.problem(LinkProblem::NoPropertyVariable { property, class, variable })),
                 }
                 let place = members.0.get(&variable).copied();
                 // Scripts get both, as only the compiler looks at whether they may.
                 let get = place.map(|place| function(FunctionKind::Getter, Vec::new(), kind, Body::Get(place)));
                 let value = (Name::new("value"), kind);
                 let set = place.map(|place| function(FunctionKind::Setter, vec![value], Type::None, Body::Set(place)));
-                found.map(|kind| Property { kind, variable: place, can_read, can_write, get, set })
+                Property { kind, variable: place, can_read, can_write, get, set, flags }
             }
             Access::Functions { get, set } => {
                 let mut convert = |function: &Option<Box<script::Function>>, kind| {
                     let function = function.as_ref()?;
-                    Some(self.convert_function(id, script, Name::new(""), property, function, kind, members))
+                    let state = Name::new("");
+                    let converted = self.convert_function(id, script, state, property, function, kind, members);
+                    converted.map_err(|Broken| result = Err(Broken)).ok()
                 };
-                // Both are looked at, also if the first is broken.
-                let (get, set) = (convert(get, FunctionKind::Getter), convert(set, FunctionKind::Setter));
-                let (get, set) = (get.transpose()?, set.transpose()?);
                 let (can_read, can_write) = (get.is_some(), set.is_some());
-                found.map(|kind| Property { kind, variable: None, can_read, can_write, get, set })
+                let (get, set) = (convert(get, FunctionKind::Getter), convert(set, FunctionKind::Setter));
+                Property { kind, variable: None, can_read, can_write, get, set, flags }
             }
-        }
+        };
+        (converted, result)
     }
 
     fn convert_functions(
@@ -436,8 +463,8 @@ impl Linker<'_> {
             });
             Body::Script(Code { locals, steps, lines: lines.unwrap_or_default(), source: Arc::from(&*script.source) })
         };
-        let is_global = function.is_global;
-        Ok(Arc::new(Function { name, class: id, state, kind, returns, is_global, parameters, body }))
+        let (is_global, flags) = (function.is_global, Flags::of(function.user_flags, script));
+        Ok(Arc::new(Function { name, class: id, state, kind, returns, is_global, parameters, flags, body }))
     }
 
     fn find_locals(&mut self, locals: &[script::Local]) -> Result<Vec<(Name, Type)>, Broken> {
@@ -588,9 +615,10 @@ fn check_functions(object: &Object, problems: &mut Vec<LinkProblem>) {
         problems.push(LinkProblem::NoEmptyState(class));
     }
 
+    // Whether the game does it does not matter.
     let signature = |function: &script::Function| {
         let kinds: Vec<_> = function.parameters.iter().map(|parameter| parameter.kind).collect();
-        (function.returns, function.is_native, kinds)
+        (function.returns, kinds)
     };
     let quoted = |state: Name| if state.is_empty() { "<empty state>".to_owned() } else { format!("state \"{state}\"") };
     // The functions without a state come first.

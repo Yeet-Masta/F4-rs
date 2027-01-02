@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use f4_core::name::Name;
 
+pub use crate::machine::{BindProblem, Place, Refusal, Skip};
 use crate::{Handle, LinkProblem, StackId, class::Comparison, native::Severity};
 
 /// An entry of the log.
@@ -11,6 +12,8 @@ use crate::{Handle, LinkProblem, StackId, class::Comparison, native::Severity};
 pub enum Report {
     /// A class cannot be used, or not all of it.
     Link(LinkProblem),
+    /// The scripts of a form are not as it says.
+    Bind(BindProblem),
     /// Something went wrong while a script ran. It went on after that.
     Run {
         /// How bad it is.
@@ -28,6 +31,8 @@ pub enum Report {
     Crowd(CrowdProblem),
     /// What a stack does, in several lines.
     Stack(String),
+    /// What a script has to say. It stands in the log as it is.
+    Said(String),
 }
 
 /// Why there are too many stacks.
@@ -73,6 +78,7 @@ impl Report {
     pub fn text(&self, describe: impl Fn(Option<Handle>) -> String) -> String {
         let (severity, problem, calls) = match self {
             Self::Link(problem) => return problem.to_string(),
+            Self::Bind(problem) => return problem.text(describe),
             Self::Gone(stack) => {
                 return format!(
                     "error: Received a latent return for stack {stack}, but stack is no longer running - ignoring."
@@ -80,7 +86,7 @@ impl Report {
             }
             Self::Used(stack) => return format!("warning: stack id {stack} already used - checking next one"),
             Self::Crowd(problem) => return problem.to_string(),
-            Self::Stack(text) => return text.clone(),
+            Self::Stack(text) | Self::Said(text) => return text.clone(),
             Self::Run { severity, problem, calls } => (severity, problem, calls),
         };
         let severity = match severity {
@@ -107,11 +113,23 @@ impl Report {
 impl Running {
     /// The line of the log for this function.
     pub(crate) fn text(&self, describe: impl Fn(Option<Handle>) -> String) -> String {
-        let Self { target, class, state, function, source, line } = self;
+        format!("{} - \"{}\" {}", self.name(describe), self.source, self.place())
+    }
+
+    /// As [`text`](Self::text), without the name of the source.
+    pub(crate) fn short_text(&self, describe: impl Fn(Option<Handle>) -> String) -> String {
+        format!("{} - {}", self.name(describe), self.place())
+    }
+
+    fn name(&self, describe: impl Fn(Option<Handle>) -> String) -> String {
+        let Self { target, class, state, function, .. } = self;
         let target = target.map_or_else(|| "<unknown self>".into(), |target| format!("[{}]", describe(target.0)));
         let state = if state.is_empty() { String::new() } else { format!("{state}.") };
-        let line = line.map_or_else(|| "?".into(), |line| line.to_string());
-        format!("{target}.{class}.{state}{function}() - \"{source}\" Line {line}")
+        format!("{target}.{class}.{state}{function}()")
+    }
+
+    fn place(&self) -> String {
+        self.line.map_or_else(|| "Line ?".into(), |line| format!("Line {line}"))
     }
 }
 

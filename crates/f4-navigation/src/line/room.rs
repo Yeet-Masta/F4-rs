@@ -79,9 +79,9 @@ pub(super) fn way_out(meshes: &Meshes, edges: &[(EdgeAt, Vec3)], body: &Sphere) 
         }
         let (from, to) = match circle::overlap(body, [start, end]) {
             Overlap::None => return None,
-            Overlap::Second(point) => (point, to(start)),
-            Overlap::First(point) => (to(end), point),
-            Overlap::Both(first, second) => (second, first),
+            Overlap::Second((point, _)) => (point, to(start)),
+            Overlap::First((point, _)) => (to(end), point),
+            Overlap::Both((first, _), (second, _)) => (second, first),
             Overlap::Inside => (to(end), to(start)),
         };
         Some(Arc { start: from, end: to, turn: Side::Right })

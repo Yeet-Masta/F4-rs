@@ -156,7 +156,7 @@ impl Kept {
     }
 
     /// Puts it into the world again.
-    pub(super) fn put_back(self, references: &mut References) -> Result<(ReferenceKey, Option<Origin>), NumberTaken> {
+    pub(crate) fn put_back(self, references: &mut References) -> Result<(ReferenceKey, Option<Origin>), NumberTaken> {
         let Self { reference, origin, extra, place: _ } = self;
         let (is_disabled, changes) = (reference.is_disabled(), reference.changes);
         let key = references.add(reference)?;

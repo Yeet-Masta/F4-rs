@@ -4,9 +4,10 @@
 use std::{collections::BTreeMap, mem};
 
 use bitflags::bitflags;
-use f4_formats::{
-    Result,
-    reader::{Reader, text},
+use f4_formats::reader::text;
+use f4_save::{
+    LongList, Text,
+    player::{InputLayer, InputLayers},
 };
 
 bitflags! {
@@ -126,6 +127,22 @@ impl Allowed {
     pub const ALL: Self = Self { actions: Actions::all(), features: Features::all() };
     /// Nothing.
     pub const NONE: Self = Self { actions: Actions::empty(), features: Features::empty() };
+}
+
+/// Why the layers of a save cannot be taken over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum WrongLayers {
+    /// They are of a later version.
+    #[error("version {0} of the layers that forbid things")]
+    Version(u16),
+    /// There is a layer that the save itself does not count.
+    #[error("layer {layer} of {count}")]
+    TooHigh {
+        /// The number of the layer.
+        layer: u32,
+        /// How many there can be.
+        count: u32,
+    },
 }
 
 /// The number of a layer. Scripts and saves know layers by it.
@@ -325,55 +342,43 @@ impl Layers {
         self.forced = Allowed::NONE;
     }
 
-    /// Their part of a save.
-    pub fn save(&self) -> Vec<u8> {
-        let held: Vec<_> = self.held().collect();
-        let mut data = Self::VERSION.to_le_bytes().to_vec();
-        data.extend(held.last().map_or(0, |(id, _)| id.0).to_le_bytes());
-        data.extend((held.len() as u32).to_le_bytes());
-        for (id, layer) in held {
-            data.extend(id.0.to_le_bytes());
-            data.extend(layer.allowed.actions.bits().to_le_bytes());
-            data.extend(layer.allowed.features.bits().to_le_bytes());
-            let length = u16::try_from(layer.name.len()).unwrap_or(u16::MAX);
-            data.extend(length.to_le_bytes());
-            data.extend(&layer.name.as_bytes()[..usize::from(length)]);
+    /// The layers for a save.
+    pub fn saved(&self) -> InputLayers {
+        let layer = |(id, layer): (LayerId, &Layer)| InputLayer {
+            number: id.0,
+            controls: layer.allowed.actions.bits(),
+            others: layer.allowed.features.bits(),
+            name: Text(layer.name.as_bytes().into()),
+        };
+        let layers: Vec<_> = self.held().map(layer).collect();
+        InputLayers {
+            version: Self::VERSION,
+            highest: layers.last().map_or(0, |layer| layer.number),
+            layers: LongList(layers),
         }
-        data
     }
 
-    /// Reads their part of a save. What it forbids counts as soon as somebody [holds](Self::hold) the layer, which those
-    /// do who held it when the game was saved.
+    /// Takes over the layers of a save. What they forbid counts as soon as somebody [holds](Self::hold) the layer, which
+    /// those do who held it when the game was saved.
     ///
     /// # Errors
     ///
-    /// If it is of another version, or is not as the game writes it. Nothing has changed then.
-    pub fn load(&mut self, data: &[u8]) -> Result<()> {
-        let mut reader = Reader::new(data);
-        let version: u16 = reader.read()?;
-        if version > Self::VERSION {
-            return Err(reader.invalid(format!("version {version} of the layers that forbid things")));
+    /// If they are of another version, or there is one that the save itself does not count. Nothing has changed then.
+    pub fn load(&mut self, saved: &InputLayers) -> Result<(), WrongLayers> {
+        if saved.version > Self::VERSION {
+            return Err(WrongLayers::Version(saved.version));
         }
-        let last: u32 = reader.read()?;
-        let count = self.count.max(last.saturating_add(1));
-        let mut loaded = Vec::new();
-        for _ in 0..reader.read::<u32>()? {
-            let id: u32 = reader.read()?;
-            if id >= count {
-                return Err(reader.invalid(format!("layer {id} of {count}")));
-            }
-            let actions = Actions::from_bits_retain(reader.read()?);
-            let features = Features::from_bits_retain(reader.read()?);
-            let length: u16 = reader.read()?;
-            let name = text(reader.bytes(length.into())?).into_owned();
-            loaded.push((LayerId(id), Allowed { actions, features }, name));
+        let count = self.count.max(saved.highest.saturating_add(1));
+        let layers = &saved.layers.0;
+        if let Some(layer) = layers.iter().find(|layer| layer.number >= count) {
+            return Err(WrongLayers::TooHigh { layer: layer.number, count });
         }
-        reader.finish()?;
-
         self.count = count;
-        for (id, allowed, name) in loaded {
-            let layer = self.layers.entry(id).or_default();
-            *layer = Layer { allowed, name, holders: layer.holders };
+        for &InputLayer { number, controls, others, ref name } in layers {
+            let allowed =
+                Allowed { actions: Actions::from_bits_retain(controls), features: Features::from_bits_retain(others) };
+            let layer = self.layers.entry(LayerId(number)).or_default();
+            *layer = Layer { allowed, name: text(&name.0).into_owned(), holders: layer.holders };
         }
         self.combined = self.combination();
         Ok(())
@@ -408,7 +413,24 @@ impl Layers {
 
 #[cfg(test)]
 mod tests {
-    use super::{Actions, Allowed, Change, Features, LayerId, Layers, Sender};
+    use f4_save::{FormNumbers, Part, PartContents, Reader, Writer, player::InputLayers};
+
+    use super::{Actions, Allowed, Change, Features, LayerId, Layers, Sender, WrongLayers};
+
+    /// The bytes that a save has for these layers.
+    fn write(layers: &Layers) -> Vec<u8> {
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        PartContents::InputLayers(layers.saved()).write(&mut writer);
+        writer.finish()
+    }
+
+    fn read(data: &[u8]) -> Result<InputLayers, f4_formats::Error> {
+        match PartContents::read(Part::InputLayers, Reader::new(data, &FormNumbers::default(), 68))? {
+            PartContents::InputLayers(layers) => Ok(layers),
+            other => panic!("{other:?}"),
+        }
+    }
 
     #[test]
     fn everybody_has_to_allow_it() {
@@ -472,22 +494,24 @@ mod tests {
         layers.set_actions(id, Actions::MOVEMENT, false, Sender::Script);
         layers.set_features(id, Features::VATS, false, Sender::Script);
         let expected = b"\x01\0\x01\0\0\0\x01\0\0\0\x01\0\0\0\xfe\xff\xff\xff\xef\xff\xff\xff\x05\0MQ101";
-        assert_eq!(layers.save(), expected);
+        assert_eq!(write(&layers), expected);
     }
 
     #[test]
     fn what_was_loaded_counts_once_it_is_held() {
         let data = b"\x01\0\xc8\0\0\0\x01\0\0\0\xc8\0\0\0\xfe\xff\xff\xff\xff\xff\xff\xff\0\0";
         let mut layers = Layers::default();
-        layers.load(data).unwrap();
+        layers.load(&read(data).unwrap()).unwrap();
         assert!(layers.allow_actions(Actions::MOVEMENT));
         assert!(layers.hold(LayerId(200)) && !layers.hold(LayerId(201)));
         assert!(!layers.allow_actions(Actions::MOVEMENT));
         layers.revert();
         assert!(layers.allow_actions(Actions::MOVEMENT) && !layers.is_held(LayerId(200)));
 
-        assert!(layers.load(&data[..20]).is_err());
-        assert!(layers.load(b"\x02\0").is_err());
-        assert!(layers.load(b"\x01\0\0\0\0\0\x01\0\0\0\x64\0\0\0\0\0\0\0\0\0\0\0\0\0").is_err(), "a layer too high");
+        assert!(read(&data[..20]).is_err());
+        let newer = read(b"\x02\0\0\0\0\0\0\0\0\0").unwrap();
+        assert_eq!(layers.load(&newer), Err(WrongLayers::Version(2)));
+        let too_high = read(b"\x01\0\0\0\0\0\x01\0\0\0\x64\0\0\0\0\0\0\0\0\0\0\0\0\0").unwrap();
+        assert_eq!(layers.load(&too_high), Err(WrongLayers::TooHigh { layer: 100, count: 100 }));
     }
 }

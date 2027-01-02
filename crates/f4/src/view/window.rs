@@ -1,14 +1,10 @@
-//! A window in which one moves through a cell.
+//! A window in which one plays.
 
-use std::{
-    io::Write,
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{io::Write, sync::Arc, time::Instant};
 
 use anyhow::{Context, Result};
+use f4_game::{Game, Picture, Screen};
 use f4_platform::input::hardware::Devices;
-use f4_render::light::Lights;
 use wgpu::{util::TextureBlitter, *};
 use winit::{
     application::ApplicationHandler,
@@ -19,78 +15,25 @@ use winit::{
 };
 
 use super::{
-    canvas::{Canvas, Ready, Shot},
     card::Card,
-    clouds::Clouds,
-    draw::Things,
-    hands::Hands,
-    library::Library,
+    costs::{Costs, Measured},
     load::WindowSettings,
-    scene::Scene,
-    viewpoint::Viewpoint,
+    viewer::Viewer,
 };
 
-/// A walk through a cell.
-pub struct Walk<'a> {
+/// The game in a window.
+pub struct Walk<'scope, 'env, 'a: 'scope> {
     card: &'a Card,
-    canvas: Canvas<'a>,
-    library: &'a mut Library<'a>,
-    things: (&'a Things<'a>, &'a Ready<'a>),
-    clouds: Clouds,
-    scene: &'a Scene<'a>,
-    lights: Lights,
-    viewpoint: Viewpoint,
-    clock: Clock,
+    game: Game,
+    viewer: Viewer<'scope, 'env, 'a>,
     window: WindowSettings,
-    screen: Option<Screen>,
+    pane: Option<Pane>,
     devices: Devices,
-    hands: Hands,
     /// Whether the mouse turns the view.
     looks: bool,
     last: Instant,
     costs: Costs,
     problem: Option<anyhow::Error>,
-}
-
-/// What a walk starts with.
-pub struct Start<'a> {
-    pub scene: &'a Scene<'a>,
-    pub clouds: Clouds,
-    pub lights: Lights,
-    pub viewpoint: Viewpoint,
-    pub clock: Clock,
-    pub window: WindowSettings,
-    pub devices: Devices,
-    pub hands: Hands,
-}
-
-/// The time in the game.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Clock {
-    /// Hours since midnight.
-    pub hour: f32,
-    /// How many times faster days go by than outside of the game.
-    pub scale: f32,
-    /// How long the game has run.
-    pub seconds: f32,
-}
-
-impl Clock {
-    /// Lets time go on, with days that are so many times shorter than usual.
-    fn go_on(&mut self, passed: f32, faster: f32) {
-        const HOUR: f32 = 3600.0;
-        const DAY: f32 = 24.0;
-        self.seconds += passed;
-        self.hour = (self.hour + passed * self.scale * faster / HOUR) % DAY;
-    }
-}
-
-/// How long it took to draw pictures.
-#[derive(Default)]
-struct Costs {
-    count: u32,
-    all: Duration,
-    most: Duration,
 }
 
 /// The window that the player wants.
@@ -108,14 +51,14 @@ fn attributes(settings: &WindowSettings) -> WindowAttributes {
 }
 
 /// A window and what it shows.
-struct Screen {
+struct Pane {
     window: Arc<Window>,
     surface: Surface<'static>,
     config: SurfaceConfiguration,
     blitter: TextureBlitter,
 }
 
-impl Screen {
+impl Pane {
     fn new(card: &Card, events: &ActiveEventLoop, settings: &WindowSettings) -> Result<Self> {
         let window = events.create_window(attributes(settings))?;
         let window = Arc::new(window);
@@ -159,30 +102,43 @@ impl Screen {
     }
 }
 
-impl<'a> Walk<'a> {
+/// A window that gets the next picture of the game.
+struct Front<'f, 'scope, 'env, 'a: 'scope> {
+    viewer: &'f mut Viewer<'scope, 'env, 'a>,
+    card: &'a Card,
+    pane: &'f Pane,
+    costs: &'f mut Costs,
+    frame: Measured,
+}
+
+impl Screen for Front<'_, '_, '_, '_> {
+    type Error = anyhow::Error;
+
+    fn show(&mut self, picture: &Picture<'_>) -> Result<()> {
+        let (commands, image) = self.viewer.draw(picture)?;
+        // What comes now waits for the screen.
+        let cost = self.frame.so_far();
+        self.costs.add(cost, cost, picture.has_arrived);
+        self.pane.show(self.card, commands, &image);
+        Ok(())
+    }
+}
+
+impl<'scope, 'env, 'a: 'scope> Walk<'scope, 'env, 'a> {
     /// A walk that has not begun.
     pub fn new(
         card: &'a Card,
-        canvas: Canvas<'a>,
-        library: &'a mut Library<'a>,
-        things: (&'a Things<'a>, &'a Ready<'a>),
-        start: Start<'a>,
+        game: Game,
+        viewer: Viewer<'scope, 'env, 'a>,
+        (window, devices): (WindowSettings, Devices),
     ) -> Self {
-        let Start { scene, clouds, lights, viewpoint, clock, window, devices, hands } = start;
         Self {
             card,
-            canvas,
-            library,
-            things,
-            clouds,
-            scene,
-            lights,
-            viewpoint,
-            clock,
+            game,
+            viewer,
             window,
-            screen: None,
+            pane: None,
             devices,
-            hands,
             looks: false,
             last: Instant::now(),
             costs: Costs::default(),
@@ -192,75 +148,34 @@ impl<'a> Walk<'a> {
 
     /// Says how it went after the window is closed.
     pub fn finish(self, out: &mut impl Write) -> Result<()> {
-        let Costs { count, all, most } = self.costs;
-        if let Some(average) = all.checked_div(count) {
-            writeln!(out, "{count} pictures, {average:.1?} each on the processor and at most {most:.1?}")?;
-        }
-        writeln!(out, "left at {} at {:.1} hours", self.viewpoint, self.clock.hour)?;
+        writeln!(out, "{}", self.costs)?;
+        self.viewer.report(out)?;
+        writeln!(out, "left at {} at {:.1} hours", self.game.viewpoint, self.game.calendar.hour)?;
         self.problem.map_or(Ok(()), Err)
     }
 
-    /// Moves and looks as the player wants for the seconds since the last picture, and gives these. Gives nothing if the
-    /// player wants to end the walk.
-    fn go_on(&mut self) -> Option<f32> {
-        /// How far one gets in a second, and how many times faster one runs.
-        const SPEED: f32 = 400.0;
-        const RUN: f32 = 8.0;
-        /// How many times faster time goes by.
-        const HASTE: f32 = 100.0;
+    /// Lets the game go on by the time since the last picture, and shows it.
+    fn go_on(&mut self, events: &ActiveEventLoop) -> Result<()> {
         /// Nobody wants to jump after a pause.
         const LONGEST: f32 = 0.1;
+        let Some(pane) = &self.pane else { return Ok(()) };
         let now = Instant::now();
         let passed = (now - self.last).as_secs_f32().min(LONGEST);
         self.last = now;
-        let wishes = self.hands.read(&mut self.devices, passed);
-        if wishes.leaves {
-            if !self.looks {
-                return None;
-            }
-            self.look(false);
+        let (viewer, costs) = (&mut self.viewer, &mut self.costs);
+        let mut front = Front { viewer, card: self.card, pane, costs, frame: Measured::begin() };
+        self.game.frame(passed, &mut self.devices, &mut front)?;
+        pane.window.request_redraw();
+        if self.game.wants_to_leave {
+            // The first time only lets go of the mouse.
+            if self.looks { self.look(false) } else { events.exit() }
         }
-        self.viewpoint.turn(wishes.turn, &self.hands.settings);
-        let speed = if wishes.runs { SPEED * RUN } else { SPEED };
-        self.viewpoint.walk(wishes.ways, passed * speed);
-        self.clock.go_on(passed, if wishes.hurries { HASTE } else { 1.0 });
-        Some(passed)
-    }
-
-    fn draw(&mut self, events: &ActiveEventLoop) -> Result<()> {
-        let Some(passed) = self.go_on() else {
-            events.exit();
-            return Ok(());
-        };
-        let Some(screen) = &self.screen else { return Ok(()) };
-        let begin = Instant::now();
-        let moment = self.scene.moment(self.clock.hour)?;
-        (self.lights.sun, self.lights.ambient) = (moment.sun, moment.ambient);
-        let view = self.viewpoint.camera([screen.config.width, screen.config.height]);
-        let colors = self.library.color_table(moment.image_space.colors.as_deref());
-        self.clouds.go_on(passed, view.position, moment.wind);
-        let shot = Shot {
-            view: &view,
-            lights: &self.lights,
-            moment: &moment,
-            seconds: self.clock.seconds,
-            passed,
-            clouds: &self.clouds,
-            colors: &colors,
-        };
-        let (commands, picture) = self.canvas.draw(self.library, self.things.0, self.things.1, &shot)?;
-        let cost = begin.elapsed();
-        self.costs.count += 1;
-        self.costs.all += cost;
-        self.costs.most = self.costs.most.max(cost);
-        screen.show(self.card, commands, &picture);
-        screen.window.request_redraw();
         Ok(())
     }
 
     /// Lets the mouse turn the view, or not any more.
     fn look(&mut self, looks: bool) {
-        let Some(Screen { window, .. }) = &self.screen else { return };
+        let Some(Pane { window, .. }) = &self.pane else { return };
         // Some systems can only keep the pointer in the window, others only where it is.
         let held = [CursorGrabMode::Locked, CursorGrabMode::Confined];
         self.looks = looks && held.into_iter().any(|mode| window.set_cursor_grab(mode).is_ok());
@@ -280,16 +195,16 @@ impl<'a> Walk<'a> {
     }
 }
 
-impl ApplicationHandler for Walk<'_> {
+impl ApplicationHandler for Walk<'_, '_, '_> {
     fn resumed(&mut self, events: &ActiveEventLoop) {
-        let screen = Screen::new(self.card, events, &self.window).map(|screen| {
-            self.canvas.resize([screen.config.width, screen.config.height]);
+        let pane = Pane::new(self.card, events, &self.window).map(|pane| {
+            self.viewer.resize([pane.config.width, pane.config.height]);
             self.last = Instant::now();
             // Not every system asks for the first picture.
-            screen.window.request_redraw();
-            self.screen = Some(screen);
+            pane.window.request_redraw();
+            self.pane = Some(pane);
         });
-        self.check(events, screen);
+        self.check(events, pane);
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
@@ -297,14 +212,14 @@ impl ApplicationHandler for Walk<'_> {
         match event {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::RedrawRequested => {
-                let drawn = self.draw(events);
+                let drawn = self.go_on(events);
                 self.check(events, drawn);
             }
             WindowEvent::Resized(PhysicalSize { width: width @ 1.., height: height @ 1.. }) => {
-                let Some(screen) = &mut self.screen else { return };
-                (screen.config.width, screen.config.height) = (width, height);
-                screen.surface.configure(&self.card.device, &screen.config);
-                self.canvas.resize([width, height]);
+                let Some(pane) = &mut self.pane else { return };
+                (pane.config.width, pane.config.height) = (width, height);
+                pane.surface.configure(&self.card.device, &pane.config);
+                self.viewer.resize([width, height]);
             }
             WindowEvent::Focused(false) => self.look(false),
             WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => self.look(true),
@@ -333,17 +248,5 @@ mod tests {
         let window = attributes(&settings);
         assert_eq!(window.inner_size, Some(PhysicalSize::new(2560, 720).into()));
         assert!(window.maximized && !window.decorations && window.fullscreen.is_some());
-    }
-
-    #[test]
-    fn days_go_by_faster_than_outside() {
-        let mut clock = Clock { hour: 23.5, scale: 20.0, seconds: 0.0 };
-        // An hour of the game is 3 minutes.
-        clock.go_on(180.0, 1.0);
-        assert!((clock.hour - 0.5).abs() < 1e-5, "{clock:?}");
-        clock.go_on(1.8, 100.0);
-        assert!((clock.hour - 1.5).abs() < 1e-5, "{clock:?}");
-        // What moves is not in a hurry.
-        assert_eq!(clock.seconds, 181.8);
     }
 }

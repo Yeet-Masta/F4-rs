@@ -1,4 +1,4 @@
-//! Plugins that are made here, and what happens to the things in them.
+//! Plugins that are made here, and what happens to the things in them. Tests of saves use them too.
 
 use f4_formats::plugin::{Header, Record};
 use f4_forms::{
@@ -11,31 +11,31 @@ use glam::{Vec2, Vec3};
 use super::*;
 use crate::ownership::Who;
 
-const WORLD: FormId = FormId(0x900);
-const ROOM: FormId = FormId(0xa00);
-const CONTAINER: u32 = 0x801;
+pub(crate) const WORLD: FormId = FormId(0x900);
+pub(crate) const ROOM: FormId = FormId(0xa00);
+pub(crate) const CONTAINER: u32 = 0x801;
 const DOOR: u32 = 0x802;
-const ITEM: u32 = 0x803;
-const PERSON: u32 = 0x804;
+pub(crate) const ITEM: u32 = 0x803;
+pub(crate) const PERSON: u32 = 0x804;
 
-fn field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
+pub(crate) fn field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
     [tag, &(data.len() as u16).to_le_bytes()[..], data].concat()
 }
 
-fn record(tag: &[u8; 4], id: u32, flags: u32, fields: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn record(tag: &[u8; 4], id: u32, flags: u32, fields: &[Vec<u8>]) -> Vec<u8> {
     let data = fields.concat();
     let numbers = [data.len() as u32, flags, id, 0, 131].map(u32::to_le_bytes);
     [tag, numbers.as_flattened(), &data].concat()
 }
 
-fn group(label: [u8; 4], kind: u32, contents: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn group(label: [u8; 4], kind: u32, contents: &[Vec<u8>]) -> Vec<u8> {
     let contents = contents.concat();
     let size = (contents.len() as u32 + 24).to_le_bytes();
     [&b"GRUP"[..], &size, &label, &kind.to_le_bytes(), &[0; 8], &contents].concat()
 }
 
 /// Something in a cell, at this place.
-fn thing(id: u32, base: u32, flags: u32, position: [f32; 2], others: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn thing(id: u32, base: u32, flags: u32, position: [f32; 2], others: &[Vec<u8>]) -> Vec<u8> {
     let place: Vec<u8> =
         [position[0], position[1], 0.0, 0.0, 0.0, 0.0].iter().flat_map(|at| at.to_le_bytes()).collect();
     let fields = [&[field(b"NAME", &base.to_le_bytes())], others, &[field(b"DATA", &place)]].concat();
@@ -43,7 +43,7 @@ fn thing(id: u32, base: u32, flags: u32, position: [f32; 2], others: &[Vec<u8>])
     record(tag, id, flags, &fields)
 }
 
-fn lock(level: u8) -> Vec<u8> {
+pub(crate) fn lock(level: u8) -> Vec<u8> {
     field(b"XLOC", &[level, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 }
 
@@ -60,26 +60,26 @@ fn cell(id: u32, flags: u32, fields: &[Vec<u8>], always: &[Vec<u8>], others: &[V
     [record(b"CELL", id, flags, fields), group(id_bytes, cell, &groups)].concat()
 }
 
-fn room(id: u32, always: &[Vec<u8>], others: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn room(id: u32, always: &[Vec<u8>], others: &[Vec<u8>]) -> Vec<u8> {
     cell(id, 0, &[field(b"DATA", &[1, 0])], always, others)
 }
 
-fn square(id: u32, flags: u32, [x, y]: [i32; 2], always: &[Vec<u8>], others: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn square(id: u32, flags: u32, [x, y]: [i32; 2], always: &[Vec<u8>], others: &[Vec<u8>]) -> Vec<u8> {
     let at = [x, y, 0].map(i32::to_le_bytes);
     cell(id, flags, &[field(b"DATA", &[0, 0]), field(b"XCLC", at.as_flattened())], always, others)
 }
 
-fn rooms(rooms: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn rooms(rooms: &[Vec<u8>]) -> Vec<u8> {
     group(*b"CELL", 0, &[group([0; 4], 2, &[group([0; 4], 3, rooms)])])
 }
 
-fn world(persistent: Vec<u8>, squares: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn world(persistent: Vec<u8>, squares: &[Vec<u8>]) -> Vec<u8> {
     let blocks = group([0; 4], 4, &[group([0; 4], 5, squares)]);
     let record = record(b"WRLD", WORLD.0, 0, &[field(b"DATA", &[0])]);
     group(*b"WRLD", 0, &[record, group(WORLD.0.to_le_bytes(), 1, &[persistent, blocks])])
 }
 
-fn bases() -> Vec<u8> {
+pub(crate) fn bases() -> Vec<u8> {
     let of = |tag: &[u8; 4], id, fields: &[Vec<u8>]| group(*tag, 0, &[record(tag, id, 0, fields)]);
     [
         of(b"CONT", CONTAINER, &[field(b"DATA", &[2, 0, 0, 0, 0])]),
@@ -111,32 +111,32 @@ fn read(plugins: &[(&str, Vec<u8>)]) -> (Forms, Arc<CellRecords>) {
 }
 
 /// A game with these plugins.
-struct World {
-    forms: Forms,
-    cells: Cells,
-    references: References,
-    hours: u32,
+pub(crate) struct World {
+    pub(crate) forms: Forms,
+    pub(crate) cells: Cells,
+    pub(crate) references: References,
+    pub(crate) hours: u32,
 }
 
 impl World {
-    fn new(plugins: &[(&str, Vec<u8>)]) -> Self {
+    pub(crate) fn new(plugins: &[(&str, Vec<u8>)]) -> Self {
         let (forms, records) = read(plugins);
         let (mut cells, mut references) = (Cells::default(), References::default());
         cells.start(records, &mut references, &forms);
         Self { forms, cells, references, hours: 1 }
     }
 
-    fn go<R>(&mut self, go_on: impl FnOnce(&mut Cells, &mut Game<'_>) -> R) -> R {
+    pub(crate) fn go<R>(&mut self, go_on: impl FnOnce(&mut Cells, &mut Game<'_>) -> R) -> R {
         let clock = Clock { hours: self.hours, is_cleared: &|_| false, factors: None };
         go_on(&mut self.cells, &mut Game { references: &mut self.references, forms: &self.forms, clock })
     }
 
-    fn enter(&mut self, room: FormId) -> Vec<Change> {
+    pub(crate) fn enter(&mut self, room: FormId) -> Vec<Change> {
         self.go(|cells, game| cells.enter_room(Link::new(room), game))
     }
 
     /// Goes through so many other rooms that no room from before is there any more.
-    fn go_away(&mut self) {
+    pub(crate) fn go_away(&mut self) {
         (1..4).for_each(|room| drop(self.enter(FormId(0xb00 + room))));
     }
 
@@ -150,11 +150,11 @@ impl World {
         )
     }
 
-    fn key(&self, id: u32) -> ReferenceKey {
+    pub(crate) fn key(&self, id: u32) -> ReferenceKey {
         self.references.key(FormId(id)).unwrap()
     }
 
-    fn is_there(&self, id: u32) -> bool {
+    pub(crate) fn is_there(&self, id: u32) -> bool {
         self.references.key(FormId(id)).is_some()
     }
 }

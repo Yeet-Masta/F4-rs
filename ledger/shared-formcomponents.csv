@@ -19,11 +19,11 @@ address,status,rust_path,note
 0x140047b80,merged,,0x1409d7410
 0x140047c30,dropped,,nothing in the executable refers to it
 0x140047c50,dropped,,nothing in the executable refers to it
-0x140047c70,todo,,
+0x140047c70,dropped,,nothing that the game calls leads to it
 0x140047da0,dropped,,nothing in the executable refers to it
 0x140047df0,dropped,,nothing in the executable refers to it
-0x140047e80,todo,,
-0x140047ef0,todo,,
+0x140047e80,dropped,,nothing in the executable refers to it
+0x140047ef0,dropped,,nothing in the executable refers to it
 0x140047f70,dropped,,nothing in the executable refers to it
 0x140048000,dropped,,only functions and tables that nothing uses refer to it
 0x140048080,generated,,
@@ -118,11 +118,11 @@ address,status,rust_path,note
 0x14004a280,ported,f4_forms::template::Attachment,
 0x14004a320,dropped,,nothing in the executable refers to it
 0x14004a400,ported,f4_forms::template::Modifications,
-0x14004a490,todo,,
+0x14004a490,dropped,,nothing that the game calls leads to it
 0x14004a580,dropped,,nothing in the executable refers to it
 0x14004a5d0,dropped,,nothing in the executable refers to it
 0x14004a6c0,todo,,
-0x14004a7d0,todo,,
+0x14004a7d0,dropped,,nothing in the executable refers to it
 0x14004a8d0,ported,f4_forms::instance::choice::Assembler::assemble,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004b000,dropped,,nothing in the executable refers to it
 0x14004b070,dropped,,nothing in the executable refers to it
@@ -159,7 +159,7 @@ address,status,rust_path,note
 0x14004ccc0,todo,,
 0x14004cdd0,todo,,
 0x14004ce90,dropped,,nothing in the executable refers to it
-0x14004cf30,todo,,
+0x14004cf30,dropped,,nothing that the game calls leads to it
 0x14004d020,dropped,,nothing in the executable refers to it
 0x14004d140,dropped,,nothing in the executable refers to it
 0x14004d1a0,dropped,,nothing in the executable refers to it
@@ -217,22 +217,22 @@ address,status,rust_path,note
 0x14004edf0,dropped,,nothing in the executable refers to it
 0x14004ee30,dropped,,nothing in the executable refers to it
 0x14004f010,dropped,,only functions and tables that nothing uses refer to it
-0x14004f1e0,todo,,
+0x14004f1e0,dropped,,nothing that the game calls leads to it
 0x14004f200,dropped,,nothing in the executable refers to it
 0x14004f210,dropped,,nothing in the executable refers to it
-0x14004f340,todo,,
-0x14004f380,todo,,
-0x14004f3c0,todo,,
-0x14004f400,todo,,
-0x14004f420,todo,,
-0x14004f480,todo,,
-0x14004f4e0,todo,,
-0x14004f590,todo,,
-0x14004f6f0,todo,,
-0x14004fc60,todo,,
-0x1400501b0,todo,,
+0x14004f340,dropped,,nothing that the game calls leads to it
+0x14004f380,dropped,,nothing that the game calls leads to it
+0x14004f3c0,dropped,,nothing that the game calls leads to it
+0x14004f400,dropped,,nothing in the executable refers to it
+0x14004f420,dropped,,nothing that the game calls leads to it
+0x14004f480,dropped,,nothing that the game calls leads to it
+0x14004f4e0,dropped,,nothing that the game calls leads to it
+0x14004f590,dropped,,nothing that the game calls leads to it
+0x14004f6f0,dropped,,nothing that the game calls leads to it
+0x14004fc60,dropped,,nothing that the game calls leads to it
+0x1400501b0,dropped,,nothing that the game calls leads to it
 0x140050470,dropped,,nothing in the executable refers to it
-0x1400504d0,todo,,
+0x1400504d0,dropped,,nothing in the executable refers to it
 0x140050580,ported,f4_forms::template::Template,
 0x140050720,dropped,,nothing in the executable refers to it
 0x140050810,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
@@ -318,7 +318,7 @@ address,status,rust_path,note
 0x140053240,dropped,,nothing in the executable refers to it
 0x1400532a0,todo,,
 0x140053740,dropped,,nothing in the executable refers to it
-0x140053790,todo,,
+0x140053790,dropped,,nothing that the game calls leads to it
 0x140053840,dropped,,nothing in the executable refers to it
 0x1400538c0,dropped,,nothing in the executable refers to it
 0x140053950,dropped,,nothing in the executable refers to it
@@ -327,9 +327,9 @@ address,status,rust_path,note
 0x140053a10,dropped,,only functions and tables that nothing uses refer to it
 0x140053a70,todo,,
 0x140053b70,dropped,,only functions and tables that nothing uses refer to it
-0x140053bf0,todo,,
+0x140053bf0,dropped,,nothing that the game calls leads to it
 0x140053cb0,merged,,0x140053bf0
-0x140053dc0,todo,,
+0x140053dc0,dropped,,nothing in the executable refers to it
 0x140053ea0,dropped,,only functions and tables that nothing uses refer to it
 0x140053ed0,generated,,
 0x140053f30,todo,,
@@ -348,7 +348,7 @@ address,status,rust_path,note
 0x140054330,dropped,,nothing in the executable refers to it
 0x140054340,dropped,,nothing in the executable refers to it
 0x140054360,dropped,,nothing in the executable refers to it
-0x1400543b0,todo,,
+0x1400543b0,dropped,,nothing in the executable refers to it
 0x1400544c0,todo,,
 0x1400544f0,todo,,
 0x140054500,todo,,
@@ -361,7 +361,7 @@ address,status,rust_path,note
 0x1400547d0,dropped,,only functions and tables that nothing uses refer to it
 0x140054850,dropped,,nothing in the executable refers to it
 0x140054870,dropped,,only functions and tables that nothing uses refer to it
-0x1400548c0,todo,,
+0x1400548c0,dropped,,nothing that the game calls leads to it
 0x140054950,dropped,,nothing in the executable refers to it
 0x140054980,generated,,
 0x1400549d0,todo,,
@@ -380,7 +380,7 @@ address,status,rust_path,note
 0x140054d10,todo,,
 0x140054d20,dropped,,nothing in the executable refers to it
 0x140054d30,todo,,
-0x140054d70,todo,,
+0x140054d70,ported,f4_forms::vitals::Properties::of,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x140054d90,todo,,
 0x140054da0,todo,,
 0x140054db0,todo,,
@@ -408,14 +408,14 @@ address,status,rust_path,note
 0x1400557c0,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1400559f0,dropped,,nothing in the executable refers to it
 0x140055a10,dropped,,nothing in the executable refers to it
-0x140055a30,todo,,
+0x140055a30,dropped,,nothing that the game calls leads to it
 0x140055b10,merged,,0x140047c70
 0x140055be0,dropped,,nothing in the executable refers to it
 0x140055c60,dropped,,only functions and tables that nothing uses refer to it
 0x140055ce0,generated,,
 0x140055da0,generated,,
 0x140055f20,generated,,
-0x140056090,todo,,
+0x140056090,dropped,,nothing that the game calls leads to it
 0x140056120,dropped,,only functions and tables that nothing uses refer to it
 0x140056320,merged,,0x14088b4b0
 0x140056430,dropped,,nothing in the executable refers to it
@@ -428,7 +428,7 @@ address,status,rust_path,note
 0x140056720,generated,,
 0x140056780,dropped,,nothing in the executable refers to it
 0x140056810,generated,,
-0x140056820,todo,,
+0x140056820,dropped,,nothing in the executable refers to it
 0x140056830,generated,,
 0x140056840,generated,,
 0x140056850,dropped,,nothing in the executable refers to it
@@ -499,9 +499,9 @@ address,status,rust_path,note
 0x1401392e0,todo,,
 0x1401393d0,dropped,,nothing in the executable refers to it
 0x140139450,generated,,
-0x140139540,todo,,
+0x140139540,generated,,
 0x140139560,ported,f4_forms::destructible::Destructible,
-0x140139580,todo,,
+0x140139580,generated,,
 0x1401395b0,dropped,,it does nothing: it only returns
 0x1401395c0,ported,f4_forms::destructible::Destructible,
 0x1401395d0,ported,f4_forms::destructible::Destructible,
@@ -510,39 +510,39 @@ address,status,rust_path,note
 0x140139bd0,todo,,
 0x140139e00,todo,,
 0x140139e60,ported,f4_forms::destructible::Destructible,
-0x140139f90,todo,,
+0x140139f90,dropped,,nothing in the executable refers to it
 0x14013a090,dropped,,nothing in the executable refers to it
-0x14013a1a0,todo,,
+0x14013a1a0,dropped,,nothing in the executable refers to it
 0x14013a2f0,todo,,
 0x14013a330,dropped,,nothing in the executable refers to it
 0x14013a360,todo,,
 0x14013a4c0,todo,,
 0x14013a520,todo,,
 0x14013a590,todo,,
-0x14013a5e0,todo,,
-0x14013b870,todo,,
+0x14013a5e0,ported,f4_gameplay::furnishings::destruction::Danger::hit,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013b870,ported,f4_gameplay::furnishings::destruction::resisted,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013b930,todo,,
-0x14013bb60,todo,,
+0x14013bb60,dropped,,nothing in the executable refers to it
 0x14013bc50,todo,,
-0x14013bd90,todo,,
+0x14013bd90,dropped,,nothing in the executable refers to it
 0x14013be80,todo,,
-0x14013bf40,todo,,
-0x14013c030,todo,,
-0x14013c160,todo,,
+0x14013bf40,dropped,,nothing in the executable refers to it
+0x14013c030,ported,f4_gameplay::furnishings::destruction::shown_damage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013c160,ported,f4_gameplay::furnishings::destruction::burnt_out,crates/f4-oracle/tests/using_things/themselves.rs::things_burn_out_the_same
 0x14013c2e0,todo,,
 0x14013c3d0,todo,,
 0x14013c560,todo,,
-0x14013c5b0,todo,,
+0x14013c5b0,ported,f4_gameplay::furnishings::destruction::stage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013c6d0,todo,,
 0x14013c700,todo,,
 0x14013c950,todo,,
 0x14013ca90,todo,,
 0x14013cb10,dropped,,nothing in the executable refers to it
 0x14013cb90,todo,,
-0x14013ccc0,todo,,
-0x14013cd60,todo,,
-0x14013cea0,todo,,
-0x14013d090,todo,,
+0x14013ccc0,ported,f4_gameplay::furnishings::destruction::Danger::damage_to_explosion,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013cd60,ported,f4_gameplay::furnishings::destruction::Danger::time_to_explosion,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013cea0,ported,f4_gameplay::furnishings::destruction::explosions_within,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013d090,ported,f4_gameplay::furnishings::destruction::self_damage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013d180,todo,,
 0x14013d230,todo,,
 0x14013d530,ported,f4_forms::destructible::Destructible,
@@ -572,7 +572,7 @@ address,status,rust_path,note
 0x14013e120,dropped,,nothing in the executable refers to it
 0x14013e190,dropped,,nothing in the executable refers to it
 0x14013e1b0,ported,f4_forms::destructible::Destructible,
-0x14013e220,todo,,
+0x14013e220,generated,,
 0x14013e240,dropped,,nothing in the executable refers to it
 0x14013e250,dropped,,nothing in the executable refers to it
 0x14013e2a0,dropped,,nothing in the executable refers to it
@@ -581,8 +581,8 @@ address,status,rust_path,note
 0x14013e320,dropped,,nothing in the executable refers to it
 0x14013e380,dropped,,nothing in the executable refers to it
 0x14013e430,todo,,
-0x14013e4b0,todo,,
-0x14013e520,todo,,
+0x14013e4b0,generated,,
+0x14013e520,generated,,
 0x14013e590,dropped,,only functions and tables that nothing uses refer to it
 0x14013e5f0,dropped,,nothing in the executable refers to it
 0x14013e6a0,dropped,,nothing in the executable refers to it
@@ -594,7 +594,7 @@ address,status,rust_path,note
 0x14013e810,todo,,
 0x14013e890,dropped,,nothing in the executable refers to it
 0x14013e8d0,generated,,
-0x14013e930,todo,,
+0x14013e930,ported,f4_gameplay::furnishings::destruction::whole_percent,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013e960,dropped,,nothing in the executable refers to it
 0x14013e970,dropped,,nothing in the executable refers to it
 0x14013e980,dropped,,nothing in the executable refers to it
@@ -645,7 +645,7 @@ address,status,rust_path,note
 0x140140330,ported,f4_forms::furnishing::IdleMarker,
 0x140140520,todo,,
 0x140140530,dropped,,nothing in the executable refers to it
-0x140140550,todo,,
+0x140140550,dropped,,nothing in the executable refers to it
 0x1401406e0,todo,,
 0x1401408a0,todo,,
 0x140140990,todo,,
@@ -871,28 +871,28 @@ address,status,rust_path,note
 0x140148800,todo,,
 0x140148820,dropped,,nothing in the executable refers to it
 0x140148850,ported,f4_forms::inheritance::People::template,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140148880,todo,,
+0x140148880,dropped,,nothing in the executable refers to it
 0x140148890,ported,f4_forms::inheritance::People::template,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1401488e0,dropped,,nothing in the executable refers to it
 0x1401488f0,ported,f4_forms::inheritance::People::take_parts,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140148a20,todo,,
 0x140148a90,ported,f4_forms::inheritance::People::complete,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140148ae0,dropped,,nothing in the executable refers to it
-0x140148b50,todo,,
+0x140148b50,ported,f4_forms::legendary::LegendaryOdds::is_next,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x140148c40,todo,,
 0x140149340,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x140149410,todo,,
-0x1401495d0,todo,,
+0x140149410,dropped,,nothing that the game calls leads to it
+0x1401495d0,dropped,,nothing that the game calls leads to it
 0x140149690,ported,f4_forms::inheritance::People::list_for,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140149700,todo,,
 0x140149720,todo,,
-0x1401497f0,todo,,
+0x1401497f0,ported,f4_forms::levels::PersonStats::level_beside,crates/f4-oracle/tests/record_values/levels.rs::people_have_the_same_level_beside_the_player
 0x140149870,todo,,
 0x140149890,todo,,
 0x1401498b0,todo,,
 0x1401498d0,todo,,
 0x1401498f0,todo,,
-0x140149910,todo,,
+0x140149910,dropped,,nothing in the executable refers to it
 0x140149a80,todo,,
 0x140149ad0,ported,f4_forms::person::Person,
 0x140149c80,todo,,
@@ -906,7 +906,7 @@ address,status,rust_path,note
 0x14014a1e0,todo,,
 0x14014a230,dropped,,nothing in the executable refers to it
 0x14014a270,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x14014a320,todo,,
+0x14014a320,dropped,,nothing that the game calls leads to it
 0x14014a3f0,dropped,,nothing in the executable refers to it
 0x14014a4c0,todo,,
 0x14014a4e0,todo,,
@@ -947,8 +947,8 @@ address,status,rust_path,note
 0x14014b6e0,dropped,,nothing in the executable refers to it
 0x14014b710,generated,,
 0x14014b760,dropped,,nothing in the executable refers to it
-0x14014b7b0,todo,,
-0x14014b830,todo,,
+0x14014b7b0,dropped,,nothing that the game calls leads to it
+0x14014b830,dropped,,nothing that the game calls leads to it
 0x14014b8a0,dropped,,nothing in the executable refers to it
 0x14014b930,todo,,
 0x14014b9d0,generated,,
@@ -999,11 +999,11 @@ address,status,rust_path,note
 0x14014c400,generated,,
 0x14014c4a0,dropped,,nothing in the executable refers to it
 0x14014c4f0,generated,,
-0x14014c640,todo,,
+0x14014c640,dropped,,nothing that the game calls leads to it
 0x14014c710,generated,,
 0x14014c800,generated,,
 0x14014c810,dropped,,nothing in the executable refers to it
-0x14014c830,todo,,
+0x14014c830,dropped,,nothing in the executable refers to it
 0x14014c890,dropped,,nothing in the executable refers to it
 0x14014c8d0,todo,,
 0x14014c920,todo,,
@@ -1094,20 +1094,20 @@ address,status,rust_path,note
 0x14014e590,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x14014e700,todo,,
 0x14014e890,todo,,
-0x14014e9d0,todo,,
+0x14014e9d0,dropped,,nothing in the executable refers to it
 0x14014eba0,ported,f4_forms::item::Contents::read,
-0x14014ed70,todo,,
-0x14014ee70,todo,,
+0x14014ed70,dropped,,nothing in the executable refers to it
+0x14014ee70,dropped,,nothing in the executable refers to it
 0x14014eff0,todo,,
 0x14014f040,dropped,,nothing in the executable refers to it
 0x14014f090,todo,,
 0x14014f110,todo,,
 0x14014f150,dropped,,nothing in the executable refers to it
-0x14014f1f0,todo,,
+0x14014f1f0,ported,f4_forms::added::can_be_in,crates/f4-oracle/tests/record_values/added.rs::lists_can_have_the_same_types
 0x14014f2a0,todo,,
 0x14014f320,todo,,
-0x14014f340,todo,,
-0x14014f430,todo,,
+0x14014f340,dropped,,nothing in the executable refers to it
+0x14014f430,dropped,,nothing that the game calls leads to it
 0x14014f520,dropped,,nothing in the executable refers to it
 0x14014f5a0,dropped,,nothing in the executable refers to it
 0x14014f630,dropped,,nothing in the executable refers to it
@@ -1132,7 +1132,7 @@ address,status,rust_path,note
 0x14014fe60,dropped,,only functions and tables that nothing uses refer to it
 0x14014fef0,dropped,,nothing in the executable refers to it
 0x14014ff10,dropped,,only functions and tables that nothing uses refer to it
-0x14014ff40,todo,,
+0x14014ff40,dropped,,nothing that the game calls leads to it
 0x140150290,dropped,,nothing in the executable refers to it
 0x140150300,dropped,,nothing in the executable refers to it
 0x140150370,generated,,
@@ -1167,7 +1167,7 @@ address,status,rust_path,note
 0x140150fc0,dropped,,nothing in the executable refers to it
 0x1401510c0,dropped,,nothing in the executable refers to it
 0x140151180,todo,,
-0x140151330,todo,,
+0x140151330,dropped,,nothing in the executable refers to it
 0x140151420,todo,,
 0x1401514f0,dropped,,nothing in the executable refers to it
 0x140151540,dropped,,nothing in the executable refers to it
@@ -1195,9 +1195,9 @@ address,status,rust_path,note
 0x140151b70,todo,,
 0x140151bd0,todo,,
 0x140151c30,todo,,
-0x140151c90,todo,,
+0x140151c90,dropped,,nothing in the executable refers to it
 0x140151d00,todo,,
-0x140151d80,todo,,
+0x140151d80,dropped,,nothing that the game calls leads to it
 0x140151e10,todo,,
 0x140151e30,todo,,
 0x140152030,todo,,
@@ -1212,7 +1212,7 @@ address,status,rust_path,note
 0x1401523a0,todo,,
 0x140152520,dropped,,nothing in the executable refers to it
 0x140152600,todo,,
-0x140152770,todo,,
+0x140152770,dropped,,nothing in the executable refers to it
 0x140152950,todo,,
 0x140152980,todo,,
 0x1401529b0,todo,,
@@ -1304,7 +1304,7 @@ address,status,rust_path,note
 0x140154b40,todo,,
 0x140154b60,todo,,
 0x140154b80,todo,,
-0x140154db0,todo,,
+0x140154db0,dropped,,nothing that the game calls leads to it
 0x140154e40,todo,,
 0x140154e80,todo,,
 0x140154e90,todo,,
@@ -1313,10 +1313,10 @@ address,status,rust_path,note
 0x140154ee0,todo,,
 0x140154f10,dropped,,nothing in the executable refers to it
 0x140154f60,todo,,
-0x140154fb0,todo,,
+0x140154fb0,ported,f4_forms::vitals::Properties::of,crates/f4-oracle/tests/record_values/vitals.rs::people_have_the_same_base_values
 0x140155000,ported,f4_forms::record::Field::links_with_numbers,
 0x140155140,todo,,
-0x140155280,todo,,
+0x140155280,dropped,,nothing in the executable refers to it
 0x1401553b0,todo,,
 0x140155450,ported,f4_forms::record::Field::links_with_numbers,
 0x1401554f0,todo,,
@@ -1343,7 +1343,7 @@ address,status,rust_path,note
 0x1401560a0,dropped,,nothing in the executable refers to it
 0x1401560c0,dropped,,nothing in the executable refers to it
 0x140156210,todo,,
-0x1401562e0,todo,,
+0x1401562e0,dropped,,nothing that the game calls leads to it
 0x1401563d0,generated,,
 0x140156560,dropped,,nothing in the executable refers to it
 0x140156600,dropped,,nothing in the executable refers to it
@@ -1437,7 +1437,7 @@ address,status,rust_path,note
 0x140159410,dropped,,only functions and tables that nothing uses refer to it
 0x1401594c0,generated,,
 0x1401595b0,todo,,
-0x140159600,todo,,
+0x140159600,dropped,,nothing that the game calls leads to it
 0x140159640,dropped,,nothing in the executable refers to it
 0x1401596e0,todo,,
 0x140159770,todo,,
@@ -1525,16 +1525,16 @@ address,status,rust_path,note
 0x14015ba50,todo,,
 0x14015bb10,ported,f4_forms::leveled::Leveled,
 0x14015bdb0,ported,f4_forms::draw::Draw::take,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
-0x14015c590,todo,,
+0x14015c590,ported,f4_forms::inheritance::Choice::take,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x14015c690,ported,f4_forms::draw::Draw::entries,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
-0x14015c850,todo,,
+0x14015c850,ported,f4_forms::added::AddedEntries::add,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
 0x14015c940,ported,f4_forms::draw::add,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015cbd0,dropped,,nothing in the executable refers to it
 0x14015cc40,todo,,
 0x14015ced0,todo,,
 0x14015d1b0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
-0x14015d1e0,todo,,
-0x14015d3d0,todo,,
+0x14015d1e0,ported,f4_forms::added::AddedEntries::clear,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
+0x14015d3d0,ported,f4_forms::added::AddedEntries::add,crates/f4-oracle/tests/record_values/added.rs::lists_that_scripts_changed_give_the_same
 0x14015d490,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14015d5a0,todo,,
 0x14015d6b0,todo,,
@@ -1762,8 +1762,8 @@ address,status,rust_path,note
 0x1401652e0,todo,,
 0x140165490,todo,,
 0x140165600,todo,,
-0x140165710,todo,,
-0x1401657b0,todo,,
+0x140165710,dropped,,nothing in the executable refers to it
+0x1401657b0,dropped,,nothing in the executable refers to it
 0x140165850,todo,,
 0x1401659e0,todo,,
 0x140165a20,todo,,
@@ -1771,7 +1771,7 @@ address,status,rust_path,note
 0x140165be0,todo,,
 0x140165d30,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140165e20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
-0x140165fd0,todo,,
+0x140165fd0,dropped,,nothing in the executable refers to it
 0x1401660f0,merged,,0x14001fbd0
 0x140166190,dropped,,nothing in the executable refers to it
 0x1401661f0,todo,,
@@ -1793,7 +1793,7 @@ address,status,rust_path,note
 0x1401674b0,todo,,
 0x140167660,todo,,
 0x140167830,ported,f4_forms::person::Person,
-0x140167930,todo,,
+0x140167930,dropped,,nothing that the game calls leads to it
 0x1401679d0,dropped,,nothing in the executable refers to it
 0x140167a80,dropped,,nothing in the executable refers to it
 0x140167b30,dropped,,nothing in the executable refers to it
@@ -1813,7 +1813,7 @@ address,status,rust_path,note
 0x1401686e0,dropped,,nothing in the executable refers to it
 0x140168740,dropped,,nothing in the executable refers to it
 0x1401687b0,dropped,,nothing in the executable refers to it
-0x140168820,todo,,
+0x140168820,dropped,,nothing in the executable refers to it
 0x140168890,dropped,,only functions and tables that nothing uses refer to it
 0x140168900,dropped,,only functions and tables that nothing uses refer to it
 0x140168970,dropped,,only functions and tables that nothing uses refer to it
@@ -1847,7 +1847,7 @@ address,status,rust_path,note
 0x140169300,todo,,
 0x140169330,todo,,
 0x1401693d0,dropped,,nothing in the executable refers to it
-0x140169430,todo,,
+0x140169430,dropped,,nothing in the executable refers to it
 0x140169500,dropped,,nothing in the executable refers to it
 0x140169570,todo,,
 0x140169630,dropped,,nothing in the executable refers to it
@@ -1867,7 +1867,7 @@ address,status,rust_path,note
 0x140169a70,todo,,
 0x140169a80,todo,,
 0x140169a90,todo,,
-0x140169b10,todo,,
+0x140169b10,ported,f4_gameplay::crafting::worth,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
 0x140169c70,todo,,
 0x140169cc0,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
 0x140169d20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
@@ -1879,7 +1879,7 @@ address,status,rust_path,note
 0x140169ee0,dropped,,only functions and tables that nothing uses refer to it
 0x140169f10,dropped,,nothing in the executable refers to it
 0x140169f60,dropped,,only functions and tables that nothing uses refer to it
-0x140169fc0,todo,,
+0x140169fc0,dropped,,nothing that the game calls leads to it
 0x14016a050,generated,,
 0x14016a140,dropped,,nothing in the executable refers to it
 0x14016a190,dropped,,nothing in the executable refers to it
@@ -1947,7 +1947,7 @@ address,status,rust_path,note
 0x1429aa9f0,generated,,
 0x1429aaa10,generated,,
 0x1429aaa30,generated,,
-0x1429aaa40,todo,,
+0x1429aaa40,generated,,
 0x1429aaa70,generated,,
 0x1429aaa90,generated,,
 0x1429aaab0,generated,,
@@ -2203,7 +2203,7 @@ address,status,rust_path,note
 0x142b57220,dropped,,nothing in the executable refers to it
 0x142b57230,dropped,,nothing in the executable refers to it
 0x142b57240,dropped,,nothing in the executable refers to it
-0x142b57250,todo,,
+0x142b57250,generated,,
 0x142b572a0,generated,,
 0x142b572b0,dropped,,nothing in the executable refers to it
 0x142b572c0,dropped,,nothing in the executable refers to it
@@ -2241,7 +2241,7 @@ address,status,rust_path,note
 0x142b576f0,generated,f4_core::settings::Settings,
 0x142b57730,generated,f4_core::settings::Settings,
 0x142b57770,generated,,
-0x142b57780,todo,,
+0x142b57780,dropped,,nothing that the game calls leads to it
 0x142b577d0,generated,f4_core::settings::Settings,
 0x142b57810,generated,f4_core::settings::Settings,
 0x142b57850,generated,f4_core::settings::Settings,

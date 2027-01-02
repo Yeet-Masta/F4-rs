@@ -96,7 +96,7 @@ address,status,rust_path,note
 0x14183abd0,dropped,,only functions that nothing reaches refer to it
 0x14183ac40,dropped,,only functions that nothing reaches refer to it
 0x14183ae30,dropped,,nothing in the executable refers to it
-0x14183aeb0,todo,,
+0x14183aeb0,dropped,,nothing that the game calls leads to it
 0x14183af40,dropped,,only functions that nothing reaches refer to it
 0x14183b2e0,dropped,,only functions that nothing reaches refer to it
 0x14183bb60,dropped,,only functions that nothing reaches refer to it

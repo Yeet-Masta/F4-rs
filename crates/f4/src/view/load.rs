@@ -5,6 +5,7 @@ use std::{
     fs::{self, File},
     io::Read,
     path::{self, Path, PathBuf},
+    sync::{Arc, Mutex},
 };
 
 use anyhow::{Context, Result, bail};
@@ -27,6 +28,7 @@ use f4_platform::{
         prepare,
     },
 };
+use f4_world::cells::CellRecords;
 
 /// What somebody says about where things are. What is missing is looked for.
 #[derive(Clone, Debug, Default)]
@@ -79,8 +81,8 @@ pub struct Installed {
 
 /// What the owner's copy of the game has.
 pub struct Game {
-    /// All forms but those that are in cells.
-    pub forms: Forms,
+    /// All forms but those that are in cells. The running game reads them too.
+    pub forms: Arc<Forms>,
     /// What they come from.
     pub installed: Installed,
     contents: HashMap<String, Vec<u8>>,
@@ -190,7 +192,19 @@ impl Game {
                 }
             }
         }
-        Ok(Self { forms, installed, contents })
+        Ok(Self { forms: Arc::new(forms), installed, contents })
+    }
+
+    /// Where the contents of cells are in the plugins. They are read from the disk when the player comes near.
+    pub fn records(&self) -> Result<CellRecords> {
+        let mut records = CellRecords::default();
+        for (plugin, contents) in self.plugins() {
+            let path = self.installed.data.join(&plugin.name);
+            let file = File::open(&path).with_context(|| path.display().to_string())?;
+            let added = records.add(plugin, contents, Box::new(Mutex::new(file)), &self.forms);
+            added.with_context(|| path.display().to_string())?;
+        }
+        Ok(records)
     }
 
     /// The plugins in their order, with their contents. Broken ones are left out.

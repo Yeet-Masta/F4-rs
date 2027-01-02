@@ -3,18 +3,22 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod actor;
 pub mod cell;
+pub mod cloth;
 pub mod collision;
 pub mod decals;
 pub mod distant;
 pub mod facing;
 pub mod grass;
+pub mod head;
 pub mod image;
 pub mod land;
 pub mod light;
 pub mod limbs;
 pub mod mesh;
 pub mod model;
+pub mod moving;
 pub mod particles;
 pub mod sky;
 pub mod temporary;

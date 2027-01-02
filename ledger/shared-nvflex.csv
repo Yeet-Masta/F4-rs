@@ -322,7 +322,7 @@ address,status,rust_path,note
 0x140261980,dropped,,nothing in the executable refers to it
 0x1402619c0,dropped,,nothing in the executable refers to it
 0x140261a00,dropped,,nothing in the executable refers to it
-0x140261a40,todo,,
+0x140261a40,dropped,,nothing that the game calls leads to it
 0x140261a80,dropped,,nothing in the executable refers to it
 0x140261ab0,dropped,,nothing in the executable refers to it
 0x140261ae0,dropped,,nothing in the executable refers to it
@@ -1085,5 +1085,5 @@ address,status,rust_path,note
 0x142b613e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
 0x142b61530,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
 0x142b615e0,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"
-0x142b61690,todo,,
+0x142b61690,dropped,,nothing that the game calls leads to it
 0x142b61750,dropped,,"NvFlex is not used: a Windows library with optional debris (HANDOFF.md, section 4)"

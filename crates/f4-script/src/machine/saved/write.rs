@@ -16,7 +16,7 @@ use super::{
     super::{
         Machine,
         calls::{Arguments, Called},
-        stack::{Asker, Errand, Frame, Stack, State},
+        stack::{Asker, Errand, Frame, Purpose, Stack, State},
     },
     Keeper,
     function::{kind_to_saved, to_saved},
@@ -77,10 +77,11 @@ impl Machine {
         let open: Vec<_> = self.stacks.iter().filter(|(_, stack)| is_open(stack)).map(|(&id, _)| id).collect();
         for id in open {
             self.with_stack(natives, engine, id, |execution| {
-                let Some((called, arguments)) = execution.wanted() else { return };
+                let Some((called, Arguments::Outside(values))) = execution.wanted() else { return };
                 // Without the function the call fails, whatever it is given.
                 let found = execution.find(called);
-                let variables = found.map(|found| execution.arguments_for(&found.function, arguments));
+                let variables =
+                    found.map(|found| execution.machine.arguments_for(execution.engine, &found.function, values));
                 if let Some(request) = &mut execution.stack.request {
                     request.arguments = Arguments::Inside(variables.unwrap_or_default());
                 }
@@ -254,15 +255,17 @@ impl<K: Keeper> Writer<'_, K> {
             thing: Thing(object.handle.map_or(Handle::NONE, Handle::bits)),
             is_from_plugin: self.keeper.is_from_plugin(id),
         });
-        let mut flags = ObjectFlags::CONSTRUCTED | ObjectFlags::INITIALIZED;
+        let mut flags = ObjectFlags::CONSTRUCTED;
         flags.set(ObjectFlags::VALID, object.is_valid);
+        flags.set(ObjectFlags::INITIALIZED, object.is_ready);
+        flags.set(ObjectFlags::RESETTING, object.awaits_reset);
         scripts::Object {
             number: self.machine.number_of(id),
             class: self.class_name(object.class),
             attached,
             flags,
             state: self.name(object.state),
-            properties_left: 0,
+            properties_left: object.unset_properties,
             inside: object.inside.map(|stack| stack.0),
             variables: self.values(&object.variables),
         }
@@ -362,7 +365,11 @@ impl<K: Keeper> Writer<'_, K> {
             },
             freezing: stack.freezing,
             returned: self.value(&stack.returned),
-            kind: StackKind::Normal,
+            kind: match stack.purpose {
+                Purpose::Ordinary => StackKind::Normal,
+                Purpose::Property => StackKind::Property,
+                Purpose::Init => StackKind::Init,
+            },
             next_frozen: place.and_then(|place| frozen.get(place + 1)).map(|next| next.0),
             callback,
             unbinds: ObjectNumber::default(),

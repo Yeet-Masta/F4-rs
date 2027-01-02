@@ -4,21 +4,28 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod actor;
+pub mod calendar;
 pub mod cell;
 pub mod cells;
 pub mod door;
 pub mod enabling;
+pub mod events;
 pub mod extra;
 pub mod item;
 pub mod links;
 pub mod lock;
 pub mod message;
 pub mod ownership;
+pub mod places;
 pub mod placing;
 pub mod references;
+pub mod saved;
 pub mod scale;
+pub mod seen;
 pub mod tags;
 pub mod time;
+pub mod weather;
+pub mod world;
 
 pub use extra::Extra;
 pub use message::{Message, MessageKind, Payload};

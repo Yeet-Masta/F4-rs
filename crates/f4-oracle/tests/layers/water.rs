@@ -119,7 +119,13 @@ fn shader(places: &[(usize, u8)]) -> Shader<'static> {
 }
 
 fn part() -> impl Strategy<Value = Part> {
-    prop_oneof![Just(Part::Mark), Just(Part::Tint), Just(Part::Surface), (1..=WaterPass::LAMPS).prop_map(Part::Shine)]
+    prop_oneof![
+        Just(Part::Mark),
+        Just(Part::Tint),
+        Just(Part::Surface),
+        Just(Part::Distant),
+        (1..=WaterPass::LAMPS).prop_map(Part::Shine)
+    ]
 }
 
 fn check(ours: [Vec<f32>; 2], theirs: &[Vec<f32>; 2], tolerance: f32) -> Result<(), TestCaseError> {
@@ -163,7 +169,7 @@ proptest! {
         let ours = look(&read(&data), outside.as_ref(), seconds);
 
         let used = match part {
-            Part::Surface | Part::Shine(_) => &(0..32).collect::<Vec<_>>()[..],
+            Part::Surface | Part::Distant | Part::Shine(_) => &(0..32).collect::<Vec<_>>()[..],
             Part::Tint => &[1, 2, 18, 19, 20, 21],
             Part::Mark => &[],
         };
@@ -298,7 +304,7 @@ fn shaders_match() {
         game.replace(0x14287d480, nothing as *const c_void);
         game.global::<bool>(HAS_SCREEN_REFLECTIONS).write(false);
     }
-    let kinds = [0_u32, 4, 8, 0x40, 0x80, 0x100, 0x200];
+    let kinds = [2_u32, 4, 8, 0x40, 0x80, 0x100, 0x200];
     for chosen in 0..1_u32 << kinds.len() {
         let bits = kinds.iter().enumerate().filter(|(number, _)| chosen >> number & 1 != 0).map(|(_, bit)| bit).sum();
         for (layout, is_in_room, lamps) in LAYOUTS.into_iter().flat_map(|layout| {
@@ -329,6 +335,11 @@ fn shaders_match() {
             }
             let passes = PASSES.lock().unwrap().clone();
             let ours = Technique::new(WaterFlags::from_bits_retain(bits), VertexLayout { bits: layout }, is_in_room);
+            if bits & WaterFlags::DISTANT.bits() != 0 {
+                assert_eq!(passes[0], ours.number(Part::Distant), "{bits:#x}");
+                assert!(passes.len() <= 2, "{bits:#x}: {passes:x?}");
+                continue;
+            }
             // In between is what hides the light of beams in the air, which are not drawn.
             let [surface, tint, 0x800, mark, shine @ ..] = &passes[..] else { panic!("{bits:#x}: {passes:x?}") };
             let parts = [(surface, Part::Surface), (tint, Part::Tint), (mark, Part::Mark)];
@@ -376,7 +387,7 @@ proptest! {
             // What is written is set before, for all marks.
             Part::Mark => (OFF, 99),
             Part::Tint => (STANDARD, NO_ALPHA),
-            Part::Surface => (OFF, 99),
+            Part::Surface | Part::Distant => (OFF, 99),
             Part::Shine(_) => (ADDITIVE, 99),
         };
         prop_assert_eq!(states, [BOTH_SIDES, blend, ONLY_TEST, write]);

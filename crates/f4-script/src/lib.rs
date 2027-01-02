@@ -6,14 +6,14 @@
 //!   its own, and everyone who has the table can add more, also for classes that the game does not have.
 //! - **[Requests](request)** are what the game wants from scripts: an event, a function to run, or the end of a wait.
 //!   The game puts them in a list, and hands them to the machine in that order with [`Machine::run`] and
-//!   [`Machine::resume`]. Events come later.
+//!   [`Machine::resume`], or all kinds of them with [`Machine::take`].
 //! - **[Surroundings](Surroundings)** say where scripts come from, and what the things are that they are on.
 //! - **[Handles](handle)** name what a script is on. They are numbers of saves and plugins, never keys.
 
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
-mod class;
+pub mod class;
 pub mod handle;
 mod heap;
 mod machine;
@@ -29,13 +29,13 @@ pub use self::{
     handle::Handle,
     heap::ObjectId,
     machine::{
-        Machine, PropertyError,
+        Deaf, Given, Machine, PropertyError, add_scripts, happening,
         saved::{Keeper, LoadProblem, Loaded},
     },
     native::{Call, Native, Natives, Waiting},
     report::Report,
-    request::{Event, Finished, Request, Run, StackId, Ticket},
+    request::{Event, Finished, Related, Request, Run, StackId, Ticket},
     surroundings::Surroundings,
     time::{Limits, Time},
-    value::{Class, Object, Value, ValueType},
+    value::{Carried, Class, FormOrItem, Object, Reading, ReferenceOrItem, Scripted, Value, ValueType},
 };

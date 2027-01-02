@@ -7,8 +7,8 @@ use std::{
 
 use f4_core::name::Name;
 use f4_save::scripts::{
-    self, ArrayNumber, Call, CallKind, ElementType, ErrandKind, ObjectFlags, ObjectNumber, Stack, StackState, Struct,
-    StructNumber, TextId, Value,
+    self, ArrayNumber, Call, CallKind, ElementType, ErrandKind, ObjectFlags, ObjectNumber, Stack, StackKind,
+    StackState, Struct, StructNumber, TextId, Value,
 };
 
 use super::{
@@ -16,7 +16,7 @@ use super::{
         Machine,
         calls::{Arguments, Called},
         queue::Queue,
-        stack::{self, Asker, Errand, Frame, State},
+        stack::{self, Asker, Errand, Frame, Purpose, State},
     },
     Keeper, LoadProblem,
     function::from_saved,
@@ -38,8 +38,6 @@ pub struct Loaded {
     pub from_plugins: Vec<ObjectId>,
     /// Those that are new on their things, so that the plugins have to fill what the save does not say.
     pub created: Vec<ObjectId>,
-    /// Those that have not had their `OnInit`. The machine does not know that yet, and lets them run.
-    pub uninitialized: Vec<ObjectId>,
     /// What does not fit the scripts of today, in order.
     pub problems: Vec<LoadProblem>,
 }
@@ -572,6 +570,10 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             let classes = &self.machine.classes;
             let Some(found) = self.machine.heap.objects.get_mut(id) else { continue };
             found.is_valid &= object.flags.contains(ObjectFlags::VALID);
+            found.is_ready = object.flags.contains(ObjectFlags::INITIALIZED);
+            found.unset_properties = object.properties_left;
+            // One that was to begin anew before loading still is.
+            found.awaits_reset |= object.flags.contains(ObjectFlags::RESETTING);
             found.state = state;
             found.inside = inside.or(found.inside);
             // The variables of an object that cannot do anything stay as they were.
@@ -583,9 +585,6 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 {
                     *own = variable;
                 }
-            }
-            if !object.flags.contains(ObjectFlags::INITIALIZED) {
-                self.loaded.uninitialized.push(id);
             }
             if !is_whole {
                 self.problem(LoadProblem::Contents { what: "object", number: object.number.0 });
@@ -683,6 +682,11 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
             pages: Default::default(),
             asker,
             freezing: saved.freezing,
+            purpose: match saved.kind {
+                StackKind::Normal => Purpose::Ordinary,
+                StackKind::Property => Purpose::Property,
+                StackKind::Init => Purpose::Init,
+            },
         };
         for (index, frame) in saved.frames.0.iter().enumerate() {
             if !self.frame(id, index, frame, &mut stack) {

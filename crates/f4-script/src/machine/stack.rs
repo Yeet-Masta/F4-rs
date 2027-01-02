@@ -39,6 +39,7 @@ pub(super) struct Stack {
     pub asker: Option<Asker>,
     /// Whether it was told to stop, so that the game could be saved.
     pub freezing: Freezing,
+    pub purpose: Purpose,
 }
 
 /// A function that the game called.
@@ -48,6 +49,18 @@ pub(super) struct Request {
     /// The class that the save has for the variable with the object, if the call comes from one.
     pub receiver: Option<ClassId>,
     pub arguments: Arguments,
+}
+
+/// What a stack is for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Purpose {
+    /// Anything that happens in the life of an object. It has to wait until an object is ready.
+    #[default]
+    Ordinary,
+    /// Sets a property of an object that is not ready.
+    Property,
+    /// The `OnInit` of an object.
+    Init,
 }
 
 /// Who wants to know the result of a stack.
@@ -121,17 +134,18 @@ impl Stack {
             pages: Pages::default(),
             asker,
             freezing: Freezing::No,
+            purpose: Purpose::default(),
         }
     }
 
     /// Everything that it can still use.
     pub fn in_use(&self) -> impl Iterator<Item = &Variable> {
         let receivers = self.frames.iter().map(|frame| &frame.receiver);
-        let given = match &self.request {
-            Some(Request { arguments: Arguments::Inside(arguments), .. }) => arguments.as_slice(),
-            _ => &[],
+        let requested = match &self.request {
+            Some(Request { arguments: Arguments::Inside(variables), .. }) => variables.as_slice(),
+            Some(Request { arguments: Arguments::Outside(_), .. }) | None => &[],
         };
-        self.variables.iter().chain(receivers).chain([&self.returned]).chain(given)
+        self.variables.iter().chain(receivers).chain(requested).chain([&self.returned])
     }
 
     /// The object that the game called, if its function has not begun.
@@ -335,7 +349,7 @@ impl Machine {
     /// What the log says about a function that runs.
     pub(super) fn running(&self, frame: &Frame) -> Running {
         let (source, line) = match &frame.function.body {
-            Body::Script(code) => (Arc::clone(&code.source), code.lines.get(frame.step).copied()),
+            Body::Script(code) => (Arc::clone(&code.source), code.lines.get(frame.step).or(code.lines.last()).copied()),
             Body::Native | Body::Get(_) | Body::Set(_) => (Arc::from("<native>"), None),
         };
         let object = frame.object().and_then(|object| self.heap.objects.get(object));

@@ -10,7 +10,6 @@ use f4_forms::{
     form::{Form, Link},
     image::ImageSpace,
     landscape::GroundTexture,
-    placed::PlacedObject,
     sky::Climate,
     water::Water,
     weather::{Weather, WeatherNumbers},
@@ -18,10 +17,13 @@ use f4_forms::{
 };
 use f4_render::{
     frame::Fog,
+    grass::Wind,
     light::{Ambient, Sun},
 };
 use f4_scene::{
-    cell, image,
+    cell,
+    grass::Gusts,
+    image,
     land::{self, Ground},
     light,
     sky::Sky,
@@ -31,19 +33,8 @@ use glam::{Vec2, Vec3};
 
 use super::load::Game;
 
-/// What there is to draw.
-pub struct Scene<'a> {
-    pub things: Vec<Form<PlacedObject>>,
-    pub lands: Vec<LandAround>,
-    /// The water on the land of cells.
-    pub waters: Vec<(Transform, &'a Water)>,
-    /// Where visitors stand, and their angles.
-    pub start: Option<(Vec3, Vec3)>,
-    light: Light<'a>,
-}
-
-/// Where the light comes from.
-enum Light<'a> {
+/// The light of a room, or of a world with its weather.
+pub enum Scene<'a> {
     /// A room, where it does not change.
     Room(Box<Moment<'a>>),
     /// A world with its weather and its usual water.
@@ -59,6 +50,8 @@ pub struct Moment<'a> {
     pub image_space: &'a ImageSpace,
     /// How far the wind blows in a second, and where to. There is none in rooms.
     pub wind: Vec3,
+    /// How that moves grass.
+    pub gusts: Wind,
     /// The sky, if one sees it. Rooms where one does do not have it yet.
     pub sky: Option<Sky<'a>>,
     /// What water outside takes its colors from.
@@ -74,88 +67,57 @@ pub struct LandAround {
 }
 
 impl<'a> Scene<'a> {
-    /// A room, or a cell outside with what is around it.
-    pub fn new(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
-        if cell.data.is_room() { Self::room(game, cell) } else { Self::outside(game, cell) }
-    }
-
-    /// A room.
-    fn room(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
+    /// The light of a room.
+    pub fn room(game: &'a Game, cell: Link<Cell>) -> Result<Self> {
         const NO_LIGHT: &str = "this room has no light of its own";
+        let cell = game.forms.get(cell).context("there is no such room")?;
         let (sun, ambient) = light::room(&cell.data, &game.forms).context(NO_LIGHT)?;
         let fog = light::fog(&cell.data, &game.forms).context(NO_LIGHT)?;
         let image_space = image::space(&cell.data, &game.forms).context("the game has no usual look for pictures")?;
         let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
-        let things = cell::things(game.plugins(), cell.id)?;
-        let start = cell::start(&things);
-        let light = Light::Room(Box::new(Moment {
+        Ok(Self::Room(Box::new(Moment {
             sun,
             ambient,
             fog,
             image_space,
             wind: Vec3::ZERO,
+            gusts: Wind::default(),
             sky: None,
             outside: None,
-        }));
-        Ok(Self { things, lands: Vec::new(), waters: Vec::new(), start, light })
+        })))
     }
 
-    /// A cell outside with the ones around it, in the likeliest weather.
-    fn outside(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
-        /// How many cells the game loads around the one where the player is, in each direction.
-        const AROUND: i32 = 2;
-        let [x, y] = cell.data.position().context("this cell has no place")?;
-        let world = cell.data.world.and_then(|world| game.forms.get(world)).context("this cell is in no world")?;
-        let climate = from(game, &world.data, FromParent::Climate).climate;
+    /// The light of a world in its likeliest weather.
+    pub fn world(game: &'a Game, world: &'a Form<World>) -> Result<Self> {
+        let climate = from(game, world, FromParent::Climate).data.climate;
         let climate = climate.and_then(|climate| game.forms.get(climate)).context("this world has no climate")?;
         let weather = climate.data.weathers.first().and_then(|weather| game.forms.get(weather.weather));
         let weather = weather.context("this climate has no weather")?;
-
-        let usual = from(game, &world.data, FromParent::Water).water.and_then(|water| game.forms.get(water));
-        let usual = usual.map(|form| &form.data).or_else(|| water::usual(&game.forms));
-        let usual = usual.context("the game has no usual water")?;
-        let of_land = from(game, &world.data, FromParent::Land);
-
-        let (mut things, mut lands, mut waters) = (Vec::new(), Vec::new(), Vec::new());
-        let mut start = None;
-        for place in (x - AROUND..=x + AROUND).flat_map(|x| (y - AROUND..=y + AROUND).map(move |y| [x, y])) {
-            let near = place.map(i16::try_from);
-            let [Ok(x), Ok(y)] = near else { continue };
-            let Some(near) = world.data.cells.get(&[x, y]).and_then(|&near| game.forms.get(near)) else { continue };
-            let found = cell::things(game.plugins(), near.id)?;
-            if near.id == cell.id {
-                start = cell::start(&found);
-            }
-            things.extend(found);
-            let Some(land) = land_of(game, &world.data, near)? else { continue };
-            if let Some(place) = water::place(&near.data, land.lowest, of_land.water_height) {
-                let own = near.data.water.and_then(|water| game.forms.get(water));
-                waters.push((place, own.map_or(usual, |form| &form.data)));
-            }
-            lands.push(land);
-        }
-        if let Some(persistent) = world.data.persistent_cell {
-            let is_near = |thing: &Form<PlacedObject>| {
-                let place = thing.data.position / Cell::SIZE;
-                [(place.x, x), (place.y, y)].iter().all(|(place, own)| (place.floor() as i32 - own).abs() <= AROUND)
-            };
-            things.extend(cell::things(game.plugins(), persistent.id)?.into_iter().filter(is_near));
-        }
-        let light = Light::World {
+        let water = usual_water(game, world).context("the game has no usual water")?;
+        Ok(Self::World {
             forms: &game.forms,
             world: &world.data,
             climate: &climate.data,
             weather: &weather.data,
-            water: usual,
-        };
-        Ok(Self { things, lands, waters, start, light })
+            water,
+        })
+    }
+
+    /// The sky, if one sees it. Its weather is the same at each hour.
+    pub fn sky(&self) -> Option<Sky<'a>> {
+        match *self {
+            Self::World { world, climate, weather, .. } if world.flags & World::HAS_NO_SKY == 0 => {
+                Some(Sky { weather, climate, hour: 0.0 })
+            }
+            Self::Room(_) | Self::World { .. } => None,
+        }
     }
 
     /// The light at an hour of the day.
     pub fn moment(&self, hour: f32) -> Result<Moment<'a>> {
-        let (forms, world, water, sky) = match self.light {
-            Light::Room(ref moment) => return Ok(**moment),
-            Light::World { forms, world, climate, weather, water } => {
+        let (forms, world, water, sky) = match *self {
+            Self::Room(ref moment) => return Ok(**moment),
+            Self::World { forms, world, climate, weather, water } => {
                 (forms, world, water, Sky { weather, climate, hour })
             }
         };
@@ -168,6 +130,7 @@ impl<'a> Scene<'a> {
             fog: sky.fog(),
             image_space,
             wind: wind(&sky.weather.numbers),
+            gusts: Gusts::default().wind(&sky.weather.numbers),
             sky: has_sky.then_some(sky),
             outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual: water }),
         })
@@ -185,18 +148,24 @@ fn wind(weather: &WeatherNumbers) -> Vec3 {
 }
 
 /// The world that a world takes something from.
-fn from<'a>(game: &'a Game, world: &'a World, what: FromParent) -> &'a World {
-    let parent = world.parent.filter(|_| world.uses_parent(what)).and_then(|parent| game.forms.get(parent));
-    parent.map_or(world, |parent| from(game, &parent.data, what))
+pub fn from<'a>(game: &'a Game, world: &'a Form<World>, what: FromParent) -> &'a Form<World> {
+    let parent = world.data.parent.filter(|_| world.data.uses_parent(what)).and_then(|parent| game.forms.get(parent));
+    parent.map_or(world, |parent| from(game, parent, what))
+}
+
+/// The water that a world has where nothing says more.
+pub fn usual_water<'a>(game: &'a Game, world: &'a Form<World>) -> Option<&'a Water> {
+    let own = from(game, world, FromParent::Water).data.water.and_then(|water| game.forms.get(water));
+    own.map(|form| &form.data).or_else(|| water::usual(&game.forms))
 }
 
 /// The land that one sees in a cell, if it has land.
-fn land_of(game: &Game, world: &World, cell: &Form<Cell>) -> Result<Option<LandAround>> {
+pub fn land_of(game: &Game, world: &Form<World>, cell: &Form<Cell>) -> Result<Option<LandAround>> {
     let Some(CellKind::Land(own)) = &cell.data.kind else { return Ok(None) };
-    if world.flags & World::HAS_NO_LAND != 0 {
+    if world.data.flags & World::HAS_NO_LAND != 0 {
         return Ok(None);
     }
-    let from = from(game, world, FromParent::Land);
+    let from = &from(game, world, FromParent::Land).data;
     let [x, y] = own.position;
     // The land can be that of the cell at the same place in another world.
     let source = from.cells.get(&[x as i16, y as i16]).map_or(cell.id, |cell| cell.id);

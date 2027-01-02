@@ -6,7 +6,8 @@ use super::{
     Machine,
     calls::{Arguments, Called},
     memory::Memory,
-    stack::{Errand, Request, State},
+    schedule::does_nothing,
+    stack::{Errand, Purpose, Request, State},
     text::logged_text_of_value,
 };
 use crate::{
@@ -127,6 +128,7 @@ impl Machine {
             format!("Dumping stack {id}:"),
             format!("\tFrame count: {} (Page count: {})", stack.frames.len(), stack.pages.count()),
             format!("\tState: {}", stack.state.name()),
+            format!("\tType: {}", stack.purpose.name()),
             format!("\tReturn register: {}", self.logged_text_of(surroundings, &stack.returned)),
             format!("\tHas stack callback: {}", if stack.asker.is_some() { "Yes" } else { "No" }),
             "\tStack trace:".into(),
@@ -135,7 +137,7 @@ impl Machine {
             let running = self.running(frame);
             lines.push(format!("\t\t{}", running.text(describe)));
             let is_native = matches!(frame.function.body, Body::Native);
-            if !is_native {
+            if !is_native && !does_nothing(&frame.function) {
                 let line = running.line.map(|line| format!("\tLine: {line}")).unwrap_or_default();
                 lines.push(format!("\t\t\tInstruction: {}{line}", frame.step));
             }
@@ -169,9 +171,21 @@ impl Machine {
                     values.iter().map(|value| logged_text_of_value(surroundings, value)).collect()
                 }
             };
-            lines.extend(values.iter().enumerate().map(|(index, value)| format!("\t\t\t[param {index}]: {value}")));
+            let values = values.iter().enumerate();
+            lines.extend(values.map(|(index, value)| format!("\t\t\t[param {index}]: {value}")));
         }
         Some(lines.join("\n"))
+    }
+}
+
+impl Purpose {
+    /// What the log calls it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Ordinary => "Normal",
+            Self::Property => "Property Initialization",
+            Self::Init => "Initialization Event",
+        }
     }
 }
 

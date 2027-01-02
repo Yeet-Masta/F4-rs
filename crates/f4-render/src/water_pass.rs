@@ -49,6 +49,8 @@ bitflags! {
     /// What a mesh file says about its water.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub struct WaterFlags: u32 {
+        /// It is beyond the loaded cells. One sees nothing under it.
+        const DISTANT = 2;
         /// What is behind it says how deep it is.
         const DEPTH = 4;
         /// It reflects.
@@ -86,11 +88,13 @@ impl Technique {
         const KIND: u32 = 13;
         const MARK: u32 = 9;
         const TINT: u32 = 12;
+        const DISTANT: u32 = 8;
         let colors = self & Self::VERTEX_COLORS;
         match part {
             Part::Mark => MARK << KIND,
             Part::Tint => (colors | Self::DEPTH).bits() | TINT << KIND,
             Part::Surface => self.bits(),
+            Part::Distant => (self & Self::REFLECTIONS).bits() | DISTANT << KIND,
             Part::Shine(lamps) => (colors | Self::TEXTURE_COORDINATES).bits() | (lamps as u32) << KIND,
         }
     }
@@ -105,6 +109,8 @@ pub enum Part {
     Tint,
     /// Its surface.
     Surface,
+    /// The surface of water beyond the loaded cells, which is all there is of it.
+    Distant,
     /// What it reflects of so many lamps.
     Shine(usize),
 }
@@ -261,8 +267,9 @@ pub struct Material<'a> {
 
 /// Water that is ready to be drawn.
 pub struct Water<'a> {
-    mark: Layer<'a>,
-    tint: Layer<'a>,
+    /// Nothing if it is distant, and the same for the tint.
+    mark: Option<Layer<'a>>,
+    tint: Option<Layer<'a>>,
     surface: Layer<'a>,
     shine: Option<Layer<'a>>,
 }
@@ -362,11 +369,15 @@ impl<'a> WaterPass<'a> {
             Ok(drawing.map(|drawing| Layer { drawing, mesh, distance }))
         };
         let missing = || Error::Unsupported(format!("water with {technique:?}"));
+        if material.flags.contains(WaterFlags::DISTANT) {
+            let surface = layer(Part::Distant, &[])?.ok_or_else(missing)?;
+            return Ok(Water { mark: None, tint: None, surface, shine: None });
+        }
         let mut lamps = near_lamps(&lights.lamps, bound);
         lamps.truncate(Self::LAMPS);
         Ok(Water {
-            mark: layer(Part::Mark, &[])?.ok_or_else(missing)?,
-            tint: layer(Part::Tint, &[])?.ok_or_else(missing)?,
+            mark: Some(layer(Part::Mark, &[])?.ok_or_else(missing)?),
+            tint: Some(layer(Part::Tint, &[])?.ok_or_else(missing)?),
             surface: layer(Part::Surface, &[])?.ok_or_else(missing)?,
             // The game has no shader for some numbers of lamps if corners have colors, and then draws nothing either.
             shine: if lamps.is_empty() { None } else { layer(Part::Shine(lamps.len()), &lamps)? },
@@ -375,8 +386,13 @@ impl<'a> WaterPass<'a> {
 
     /// Marks what is under water and gives it the color of the water, before there is a sky.
     pub fn draw_below(&self, commands: &mut CommandEncoder, image: &Texture, targets: &Targets, waters: &[Water<'_>]) {
-        draw_layers(commands, &targets.images[MARKS], &targets.depth, waters.iter().map(|water| &water.mark));
-        draw_layers(commands, image, &targets.depth, waters.iter().map(|water| &water.tint));
+        draw_layers(
+            commands,
+            &targets.images[MARKS],
+            &targets.depth,
+            waters.iter().filter_map(|water| water.mark.as_ref()),
+        );
+        draw_layers(commands, image, &targets.depth, waters.iter().filter_map(|water| water.tint.as_ref()));
     }
 
     /// Draws the surface of water over what is in `image`, and what it reflects of lamps.
@@ -450,7 +466,7 @@ impl<'a> WaterPass<'a> {
         let (format, blend, write_mask) = match part {
             Part::Mark => (TARGET_FORMATS[MARKS], BlendMode::Off, ColorWrites::ALPHA),
             Part::Tint => (LIGHT_FORMAT, BlendMode::Standard, ColorWrites::ALL),
-            Part::Surface => (LIGHT_FORMAT, BlendMode::Off, ColorWrites::ALL),
+            Part::Surface | Part::Distant => (LIGHT_FORMAT, BlendMode::Off, ColorWrites::ALL),
             Part::Shine(_) => (LIGHT_FORMAT, BlendMode::Additive, ColorWrites::ALL),
         };
         let state = PipelineState {

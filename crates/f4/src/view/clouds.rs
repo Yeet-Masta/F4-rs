@@ -1,6 +1,6 @@
 //! What changes with time in a cell: smoke, steam, dust, screens that flicker and so on.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use f4_core::random::Random;
 use f4_formats::{
@@ -47,7 +47,7 @@ pub enum Shape {
         have_colors: bool,
     },
     /// Triangles that stay the same.
-    Triangles { mesh: Rc<Mesh>, place: Placed },
+    Triangles { mesh: Arc<Mesh>, place: Placed },
 }
 
 impl Clouds {
@@ -88,10 +88,14 @@ impl Clouds {
         }
     }
 
+    /// What there is of them, turned to a camera.
+    pub fn all(&self, view: &View, device: &Device) -> impl Iterator<Item = (&Cloud, Squares)> {
+        self.clouds.iter().filter_map(|cloud| Some((cloud, cloud.squares(view, device)?)))
+    }
+
     /// What a camera sees of them.
     pub fn seen_from(&self, view: &View, device: &Device) -> Vec<(&Cloud, Squares)> {
-        let squares = self.clouds.iter().filter_map(|cloud| Some((cloud, cloud.squares(view, device)?)));
-        squares.filter(|(_, Squares { mesh, place })| is_seen(view, mesh, place.into())).collect()
+        self.all(view, device).filter(|(_, Squares { mesh, place })| is_seen(view, mesh, place.into())).collect()
     }
 }
 
