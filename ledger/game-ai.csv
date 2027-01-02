@@ -7297,7 +7297,7 @@ address,status,rust_path,note
 0x140d70010,todo,,
 0x140d701d0,dropped,,nothing in the executable refers to it
 0x140d702a0,todo,,
-0x140d702b0,todo,,
+0x140d702b0,ported,f4_gameplay::crime::alarm::Law::find_owner,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
 0x140d703b0,todo,,
 0x140d704e0,todo,,
 0x140d70540,todo,,
@@ -7369,10 +7369,10 @@ address,status,rust_path,note
 0x140d72f00,todo,,
 0x140d72f20,todo,,
 0x140d73430,todo,,
-0x140d73610,todo,,
-0x140d73660,todo,,
-0x140d736b0,todo,,
-0x140d73710,todo,,
+0x140d73610,ported,f4_gameplay::crime::law::Law::does_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
+0x140d73660,ported,f4_gameplay::crime::law::Law::set_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
+0x140d736b0,ported,f4_gameplay::crime::law::Law::does_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
+0x140d73710,ported,f4_gameplay::crime::law::Law::set_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
 0x140d73770,todo,,
 0x140d73a00,todo,,
 0x140d73a20,todo,,
@@ -7422,7 +7422,7 @@ address,status,rust_path,note
 0x140d75590,todo,,
 0x140d755f0,todo,,
 0x140d75610,todo,,
-0x140d75700,todo,,
+0x140d75700,ported,f4_gameplay::crime::law::Law::is_ignored,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140d759b0,todo,,
 0x140d759f0,todo,,
 0x140d75b80,todo,,
@@ -7499,8 +7499,8 @@ address,status,rust_path,note
 0x140d7e080,todo,,
 0x140d7e0e0,todo,,
 0x140d7e5d0,todo,,
-0x140d7e5f0,todo,,
-0x140d7e7a0,todo,,
+0x140d7e5f0,ported,f4_gameplay::crime::alarm::Law::say,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
+0x140d7e7a0,ported,f4_gameplay::crime::law::Law::is_forgiven_by_friend,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140d7e820,todo,,
 0x140d7e860,todo,,
 0x140d7e890,todo,,
@@ -7510,7 +7510,7 @@ address,status,rust_path,note
 0x140d7ec80,todo,,
 0x140d7ecc0,todo,,
 0x140d7ecf0,todo,,
-0x140d7ed10,todo,,
+0x140d7ed10,ported,f4_gameplay::factions::Member::crime_faction,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140d7eda0,todo,,
 0x140d7ee00,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140d7ef90,todo,,
@@ -7554,13 +7554,13 @@ address,status,rust_path,note
 0x140d82860,dropped,,nothing in the executable refers to it
 0x140d828a0,todo,,
 0x140d828d0,dropped,,nothing in the executable refers to it
-0x140d828f0,todo,,
-0x140d83530,todo,,
-0x140d83c20,todo,,
-0x140d84330,todo,,
-0x140d84a60,todo,,
+0x140d828f0,ported,f4_gameplay::crime::alarm::Law::steal,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
+0x140d83530,ported,f4_gameplay::crime::alarm::Law::pickpocket,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
+0x140d83c20,ported,f4_gameplay::crime::alarm::Law::attack,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
+0x140d84330,ported,f4_gameplay::crime::alarm::Law::murder,crates/f4-oracle/tests/factions.rs::murders_have_the_same_consequences
+0x140d84a60,ported,f4_gameplay::crime::alarm::Law::trespass,crates/f4-oracle/tests/factions.rs::trespassers_are_treated_alike
 0x140d84fe0,todo,,
-0x140d85010,todo,,
+0x140d85010,ported,f4_gameplay::crime::law::Law::set_resisting,crates/f4-oracle/tests/factions.rs::players_who_resist_are_treated_alike
 0x140d85080,todo,,
 0x140d85160,todo,,
 0x140d85230,todo,,
@@ -7600,7 +7600,7 @@ address,status,rust_path,note
 0x140d875d0,todo,,
 0x140d87600,todo,,
 0x140d87810,todo,,
-0x140d87870,todo,,
+0x140d87870,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140d878e0,todo,,
 0x140d87950,todo,,
 0x140d87a00,todo,,
@@ -7651,8 +7651,8 @@ address,status,rust_path,note
 0x140d8bb70,todo,,
 0x140d8bd20,todo,,
 0x140d8bd80,todo,,
-0x140d8bdc0,todo,,
-0x140d8bee0,todo,,
+0x140d8bdc0,ported,f4_gameplay::crime::persuasion::Bribes::price,crates/f4-oracle/tests/factions.rs::bribes_and_threats_work_alike
+0x140d8bee0,ported,f4_gameplay::crime::persuasion::Threats::work,crates/f4-oracle/tests/factions.rs::bribes_and_threats_work_alike
 0x140d8c020,todo,,
 0x140d8c470,todo,,
 0x140d8c710,todo,,
@@ -7691,7 +7691,7 @@ address,status,rust_path,note
 0x140d905c0,todo,,
 0x140d90600,todo,,
 0x140d906e0,todo,,
-0x140d90bd0,todo,,
+0x140d90bd0,ported,f4_gameplay::factions::attacks_for_nothing,crates/f4-oracle/tests/factions/possessions.rs::the_same_people_attack_for_nothing
 0x140d90cc0,todo,,
 0x140d91080,todo,,
 0x140d911d0,todo,,
@@ -7723,7 +7723,7 @@ address,status,rust_path,note
 0x140d96440,todo,,
 0x140d964b0,todo,,
 0x140d964f0,todo,,
-0x140d96510,todo,,
+0x140d96510,ported,f4_gameplay::crime::law::Law::anger,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
 0x140d966c0,ported,f4_ai::detection::light::Torches::wish,crates/f4-oracle/tests/detection/others.rs::torches
 0x140d96930,dropped,,nothing in the executable refers to it
 0x140d96a70,todo,,
@@ -7815,14 +7815,14 @@ address,status,rust_path,note
 0x140da2370,dropped,,nothing in the executable refers to it
 0x140da2610,todo,,
 0x140da2650,todo,,
-0x140da2800,todo,,
-0x140da2b30,todo,,
-0x140da2c40,todo,,
-0x140da2d50,todo,,
-0x140da2e80,todo,,
+0x140da2800,ported,f4_gameplay::factions::Member::liking,crates/f4-oracle/tests/factions.rs::people_think_the_same_of_each_other
+0x140da2b30,ported,f4_gameplay::crime::law::Law::crimes_against,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
+0x140da2c40,ported,f4_gameplay::crime::law::Law::crimes_against,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
+0x140da2d50,ported,f4_gameplay::crime::law::Law::count_against,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
+0x140da2e80,ported,f4_gameplay::crime::law::Law::count_against,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140da2fb0,todo,,
-0x140da3040,todo,,
-0x140da3190,todo,,
+0x140da3040,ported,f4_gameplay::factions::Member::attitude_of,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
+0x140da3190,ported,f4_gameplay::factions::Member::attitude,crates/f4-oracle/tests/factions.rs::people_think_the_same_of_each_other
 0x140da35a0,todo,,
 0x140da36e0,todo,,
 0x140da3740,todo,,
@@ -7831,22 +7831,22 @@ address,status,rust_path,note
 0x140da3820,todo,,
 0x140da3860,todo,,
 0x140da39b0,todo,,
-0x140da3a30,todo,,
-0x140da3ac0,todo,,
-0x140da3d60,todo,,
-0x140da3dd0,todo,,
-0x140da4150,todo,,
-0x140da4260,todo,,
-0x140da42e0,todo,,
+0x140da3a30,ported,f4_gameplay::factions::Member::rank,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
+0x140da3ac0,ported,f4_gameplay::factions::Factions::set_rank,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
+0x140da3d60,ported,f4_gameplay::factions::Factions::change_rank,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
+0x140da3dd0,ported,f4_gameplay::crime::law::Law::charge,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
+0x140da4150,ported,f4_gameplay::crime::fines::fine,crates/f4-oracle/tests/factions.rs::crimes_cost_the_same
+0x140da4260,ported,f4_gameplay::crime::law::Law::remember_again,crates/f4-oracle/tests/factions.rs::players_who_give_up_are_treated_alike
+0x140da42e0,ported,f4_gameplay::factions::Member::cares_about_crimes,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140da4320,todo,,
 0x140da4330,todo,,
 0x140da4360,todo,,
 0x140da4430,todo,,
 0x140da4540,todo,,
 0x140da45c0,todo,,
-0x140da4600,todo,,
-0x140da46c0,todo,,
-0x140da4780,todo,,
+0x140da4600,ported,f4_gameplay::factions::Factions::join,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
+0x140da46c0,ported,f4_gameplay::factions::Member::is_in,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
+0x140da4780,ported,f4_gameplay::factions::Factions::leave,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140da4880,todo,,
 0x140da4a00,todo,,
 0x140da5e20,todo,,
@@ -7879,7 +7879,7 @@ address,status,rust_path,note
 0x140da73f0,dropped,,nothing in the executable refers to it
 0x140da7410,dropped,,nothing in the executable refers to it
 0x140da7430,todo,,
-0x140da7450,todo,,
+0x140da7450,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::witnesses_react_alike
 0x140da7470,todo,,
 0x140da7490,todo,,
 0x140da74b0,todo,,
@@ -7953,7 +7953,7 @@ address,status,rust_path,note
 0x140dac230,dropped,,nothing in the executable refers to it
 0x140dac2e0,ported,f4_ai::detection::light::Lighting::for_scripts,crates/f4-oracle/tests/detection/others.rs::light
 0x140dac3b0,dropped,,nothing in the executable refers to it
-0x140dac410,todo,,
+0x140dac410,ported,f4_gameplay::factions::is_too_close,crates/f4-oracle/tests/factions/possessions.rs::the_same_people_are_too_close
 0x140dac560,todo,,
 0x140dac6c0,todo,,
 0x140dac770,todo,,
@@ -8266,7 +8266,7 @@ address,status,rust_path,note
 0x140dc3bf0,todo,,
 0x140dc3cb0,todo,,
 0x140dc3cd0,todo,,
-0x140dc3e90,todo,,
+0x140dc3e90,ported,f4_gameplay::factions::Member::factions,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140dc3ef0,dropped,,nothing in the executable refers to it
 0x140dc3f20,todo,,
 0x140dc4040,dropped,,nothing in the executable refers to it
@@ -8439,7 +8439,7 @@ address,status,rust_path,note
 0x140dcd0d0,dropped,,nothing that the game calls leads to it
 0x140dcd1a0,dropped,,nothing in the executable refers to it
 0x140dcd220,dropped,,nothing in the executable refers to it
-0x140dcd290,todo,,
+0x140dcd290,ported,f4_gameplay::factions::vendors::is_open,crates/f4-oracle/tests/factions/possessions.rs::vendors_trade_the_same
 0x140dcd370,todo,,
 0x140dcd3c0,todo,,
 0x140dcd490,todo,,
@@ -8779,7 +8779,7 @@ address,status,rust_path,note
 0x140dda020,todo,,
 0x140dda100,dropped,,nothing in the executable refers to it
 0x140dda160,todo,,
-0x140dda220,todo,,
+0x140dda220,ported,f4_gameplay::crime::alarm::Law::witnesses,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140dda3f0,todo,,
 0x140dda530,dropped,,nothing in the executable refers to it
 0x140dda5a0,dropped,,nothing in the executable refers to it
@@ -9335,7 +9335,7 @@ address,status,rust_path,note
 0x140deb8a0,todo,,
 0x140deb8b0,ported,f4_forms::faction::Faction,
 0x140deb8c0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
-0x140deb8d0,todo,,
+0x140deb8d0,dropped,,empty in the game for everybody but the player
 0x140deb8e0,dropped,,nothing in the executable refers to it
 0x140deb900,dropped,,nothing in the executable refers to it
 0x140deb910,dropped,,nothing in the executable refers to it
@@ -9400,7 +9400,7 @@ address,status,rust_path,note
 0x140dee380,merged,,0x1409e4380
 0x140dee680,merged,,0x1409e4380
 0x140dee980,merged,,0x1409e4380
-0x140deece0,todo,,
+0x140deece0,dropped,,empty in the game for everybody but the player
 0x140deecf0,todo,,
 0x140deed30,todo,,
 0x140deed80,todo,,
@@ -9548,7 +9548,7 @@ address,status,rust_path,note
 0x140df2a40,merged,,0x140df2960
 0x140df2a50,merged,,0x140df2960
 0x140df2a60,todo,,
-0x140df2a70,todo,,
+0x140df2a70,dropped,,empty in the game for everybody but the player
 0x140df2a80,dropped,,nothing in the executable refers to it
 0x140df2a90,dropped,,nothing in the executable refers to it
 0x140df2aa0,dropped,,nothing in the executable refers to it
@@ -10798,8 +10798,8 @@ address,status,rust_path,note
 0x140e2c880,todo,,
 0x140e2ca00,todo,,
 0x140e2cbe0,dropped,,nothing in the executable refers to it
-0x140e2cc60,todo,,
-0x140e2cc70,todo,,
+0x140e2cc60,dropped,,"whether a flag is set, which is a field of Offense"
+0x140e2cc70,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
 0x140e2cc80,todo,,
 0x140e2cd40,todo,,
 0x140e2cd70,todo,,
@@ -11162,8 +11162,8 @@ address,status,rust_path,note
 0x140e43f70,todo,,
 0x140e43f90,todo,,
 0x140e44500,todo,,
-0x140e447d0,todo,,
-0x140e447f0,todo,,
+0x140e447d0,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
+0x140e447f0,dropped,,"whether a flag is set, which is a field of Offense"
 0x140e44810,todo,,
 0x140e44890,todo,,
 0x140e448b0,todo,,
@@ -11266,8 +11266,8 @@ address,status,rust_path,note
 0x140e47960,todo,,
 0x140e47980,todo,,
 0x140e479e0,todo,,
-0x140e47a70,todo,,
-0x140e47a90,todo,,
+0x140e47a70,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
+0x140e47a90,ported,f4_gameplay::crime::offenses::Offenses::get,crates/f4-oracle/tests/factions.rs::witnesses_react_alike
 0x140e47ab0,todo,,
 0x140e47ad0,todo,,
 0x140e47af0,todo,,
@@ -11345,7 +11345,7 @@ address,status,rust_path,note
 0x140e49fe0,todo,,
 0x140e4a000,todo,,
 0x140e4a020,todo,,
-0x140e4a620,todo,,
+0x140e4a620,ported,f4_gameplay::crime::reaction::Law::react,crates/f4-oracle/tests/factions.rs::witnesses_react_alike
 0x140e4ac30,todo,,
 0x140e4b2b0,dropped,,nothing in the executable refers to it
 0x140e4b330,dropped,,nothing in the executable refers to it
@@ -11460,7 +11460,7 @@ address,status,rust_path,note
 0x140e646c0,todo,,
 0x140e64810,todo,,
 0x140e64940,todo,,
-0x140e649b0,todo,,
+0x140e649b0,ported,f4_gameplay::crime::law::Law::arrests,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
 0x140e64b40,todo,,
 0x140e64c50,todo,,
 0x140e64d70,todo,,
@@ -11730,8 +11730,8 @@ address,status,rust_path,note
 0x140e6fd50,todo,,
 0x140e6fe70,todo,,
 0x140e700a0,todo,,
-0x140e701a0,todo,,
-0x140e701c0,todo,,
+0x140e701a0,dropped,,"whether a flag is set, which is a field of Offense"
+0x140e701c0,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
 0x140e701e0,todo,,
 0x140e70310,todo,,
 0x140e703c0,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
@@ -12625,7 +12625,7 @@ address,status,rust_path,note
 0x140e99870,todo,,
 0x140e99940,dropped,,nothing in the executable refers to it
 0x140e99ac0,todo,,
-0x140e99c40,todo,,
+0x140e99c40,ported,f4_gameplay::crime::law::Law,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140e99c60,todo,,
 0x140e99d10,todo,,
 0x140e99d50,todo,,
@@ -12817,7 +12817,7 @@ address,status,rust_path,note
 0x140eb1a20,todo,,
 0x140eb1c10,todo,,
 0x140eb1cb0,todo,,
-0x140eb1cd0,todo,,
+0x140eb1cd0,ported,f4_gameplay::crime::law::Warnings::add,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
 0x140eb1d00,dropped,,nothing that the game calls leads to it
 0x140eb1d30,todo,,
 0x140eb1d50,todo,,
@@ -12855,25 +12855,25 @@ address,status,rust_path,note
 0x140eb3920,todo,,
 0x140eb3980,todo,,
 0x140eb3c60,todo,,
-0x140eb3c80,todo,,
-0x140eb3d10,todo,,
+0x140eb3c80,ported,f4_gameplay::crime::law::Law::liking_of_player,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
+0x140eb3d10,ported,f4_gameplay::crime::law::Law::is_forgiven_by_friend,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140eb3dd0,todo,,
-0x140eb3e00,todo,,
-0x140eb3fd0,todo,,
-0x140eb4060,todo,,
-0x140eb4250,todo,,
-0x140eb4350,todo,,
-0x140eb4410,todo,,
-0x140eb44f0,todo,,
-0x140eb45e0,todo,,
-0x140eb46c0,todo,,
-0x140eb4780,todo,,
-0x140eb4830,todo,,
-0x140eb48f0,todo,,
-0x140eb4a10,todo,,
-0x140eb4a60,todo,,
-0x140eb4b80,todo,,
-0x140eb4bd0,todo,,
+0x140eb3e00,ported,f4_gameplay::crime::bounties::Bounties::set,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb3fd0,ported,f4_gameplay::crime::bounties::Bounties::add,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4060,ported,f4_gameplay::crime::bounties::Bounties::take_back,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4250,ported,f4_gameplay::crime::bounties::Bounty::total,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4350,ported,f4_gameplay::crime::bounties::Bounties::bounty,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4410,ported,f4_gameplay::crime::bounties::Bounties::bounty,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb44f0,ported,f4_gameplay::crime::bounties::Bounty::ever,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb45e0,ported,f4_gameplay::crime::bounties::Bounties::bounty,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb46c0,ported,f4_gameplay::crime::bounties::Bounties::bounty,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4780,ported,f4_gameplay::crime::bounties::Bounties::stolen,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4830,ported,f4_gameplay::crime::bounties::Bounties::stolen,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb48f0,ported,f4_gameplay::crime::bounties::Bounties::stolen_mut,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4a10,ported,f4_gameplay::crime::bounties::Bounties::stolen_mut,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4a60,ported,f4_gameplay::crime::bounties::Bounties::stolen_mut,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4b80,ported,f4_gameplay::crime::bounties::Bounties::stolen_mut,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
+0x140eb4bd0,ported,f4_gameplay::crime::bounties::Bounties::clear,crates/f4-oracle/tests/factions.rs::the_player_owes_the_same
 0x140eb4d40,todo,,
 0x140eb4f80,todo,,
 0x140eb5240,todo,,
@@ -12895,18 +12895,18 @@ address,status,rust_path,note
 0x140eb6810,todo,,
 0x140eb7140,todo,,
 0x140eb71f0,todo,,
-0x140eb72d0,todo,,
-0x140eb7400,todo,,
-0x140eb7540,todo,,
-0x140eb7620,todo,,
+0x140eb72d0,ported,f4_gameplay::factions::friends::OwnerFriends::change,crates/f4-oracle/tests/factions/possessions.rs::friends_allow_the_same
+0x140eb7400,ported,f4_gameplay::factions::friends::OwnerFriends::change,crates/f4-oracle/tests/factions/possessions.rs::friends_allow_the_same
+0x140eb7540,ported,f4_gameplay::factions::friends::OwnerFriends::favor,crates/f4-oracle/tests/factions/possessions.rs::friends_allow_the_same
+0x140eb7620,ported,f4_gameplay::crime::ownership::Ties::allow,crates/f4-oracle/tests/factions/possessions.rs::friends_allow_the_same
 0x140eb76e0,todo,,
 0x140eb7830,todo,,
 0x140eb78b0,todo,,
 0x140eb7920,todo,,
-0x140eb7a80,todo,,
-0x140eb7b40,todo,,
-0x140eb7bf0,todo,,
-0x140eb7c50,todo,,
+0x140eb7a80,ported,f4_gameplay::crime::law::Law::pretend,crates/f4-oracle/tests/factions.rs::the_player_pretends_alike
+0x140eb7b40,ported,f4_gameplay::crime::law::Law::stop_pretending,crates/f4-oracle/tests/factions.rs::the_player_pretends_alike
+0x140eb7bf0,ported,f4_gameplay::crime::law::Law::pretend,crates/f4-oracle/tests/factions.rs::the_player_pretends_alike
+0x140eb7c50,ported,f4_gameplay::crime::law::Law::player_is_in,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
 0x140eb7ce0,ported,f4_ai::values::actor::ActorValues::allowed_damage,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140eb7de0,todo,,
 0x140eb7ec0,todo,,
@@ -13494,9 +13494,9 @@ address,status,rust_path,note
 0x140ed3f40,dropped,,nothing in the executable refers to it
 0x140ed3fc0,todo,,
 0x140ed4130,todo,,
-0x140ed42a0,todo,,
-0x140ed4470,todo,,
-0x140ed4630,todo,,
+0x140ed42a0,dropped,,"a write into a hash table of the original, which a HashMap takes over"
+0x140ed4470,dropped,,"a write into a hash table of the original, which a HashMap takes over"
+0x140ed4630,dropped,,"a write into a hash table of the original, which a HashMap takes over"
 0x140ed47c0,todo,,
 0x140ed49a0,merged,,0x140ed47c0
 0x140ed4b80,dropped,,nothing in the executable refers to it
@@ -14733,17 +14733,17 @@ address,status,rust_path,note
 0x140f07130,todo,,
 0x140f07150,todo,,
 0x140f07230,todo,,
-0x140f07bb0,todo,,
+0x140f07bb0,ported,f4_gameplay::crime::law::Law::forget_reference,crates/f4-oracle/tests/factions.rs::people_who_leave_are_forgotten_alike
 0x140f08030,todo,,
 0x140f08160,todo,,
-0x140f08340,todo,,
+0x140f08340,ported,f4_gameplay::crime::alarm::Law::find_owner,crates/f4-oracle/tests/factions.rs::thieves_are_treated_alike
 0x140f08750,todo,,
 0x140f093c0,todo,,
 0x140f093d0,todo,,
 0x140f09430,todo,,
 0x140f094e0,todo,,
 0x140f095a0,todo,,
-0x140f09680,todo,,
+0x140f09680,ported,f4_gameplay::crime::alarm::has_alarmed_guard,crates/f4-oracle/tests/factions.rs::murders_have_the_same_consequences
 0x140f097d0,todo,,
 0x140f09940,todo,,
 0x140f09a60,dropped,,nothing in the executable refers to it
@@ -14751,19 +14751,19 @@ address,status,rust_path,note
 0x140f09e60,todo,,
 0x140f0a0e0,dropped,,nothing in the executable refers to it
 0x140f0a200,todo,,
-0x140f0a2d0,todo,,
-0x140f0a3e0,todo,,
-0x140f0a9b0,todo,,
-0x140f0abb0,todo,,
-0x140f0abf0,todo,,
-0x140f0af10,todo,,
-0x140f0afb0,todo,,
-0x140f0b080,todo,,
-0x140f0b0d0,todo,,
-0x140f0b210,todo,,
-0x140f0b260,todo,,
-0x140f0b2a0,todo,,
-0x140f0b670,todo,,
+0x140f0a2d0,ported,f4_gameplay::crime::list::Crimes::list,crates/f4-oracle/tests/factions.rs::crimes_are_forgotten_alike
+0x140f0a3e0,ported,f4_gameplay::crime::law::Law::take_recent,crates/f4-oracle/tests/factions.rs::players_who_give_up_are_treated_alike
+0x140f0a9b0,ported,f4_gameplay::crime::list::Crimes::is_known_to,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
+0x140f0abb0,ported,f4_gameplay::crime::list::Crimes::unlist,crates/f4-oracle/tests/factions.rs::crimes_are_forgotten_alike
+0x140f0abf0,ported,f4_gameplay::crime::law::Law::acquit,crates/f4-oracle/tests/factions.rs::people_who_leave_are_forgotten_alike
+0x140f0af10,ported,f4_gameplay::crime::list::Crimes::has_other_violence,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
+0x140f0afb0,ported,f4_gameplay::crime::list::Crimes::details,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
+0x140f0b080,ported,f4_gameplay::crime::list::Crimes::numbered,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
+0x140f0b0d0,ported,f4_gameplay::crime::list::Crimes::against,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
+0x140f0b210,ported,f4_gameplay::crime::list::Crimes::of_kind,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
+0x140f0b260,ported,f4_gameplay::crime::list::Crimes::of_kind,crates/f4-oracle/tests/factions.rs::crimes_are_found_alike
+0x140f0b2a0,ported,f4_gameplay::crime::law::Law::update,crates/f4-oracle/tests/factions.rs::crimes_are_forgotten_alike
+0x140f0b670,ported,f4_gameplay::crime::law::Law::calm_down,crates/f4-oracle/tests/factions.rs::factions_make_peace_alike
 0x140f0b820,dropped,,nothing in the executable refers to it
 0x140f0b9b0,todo,,
 0x140f0bd00,todo,,
@@ -14802,7 +14802,7 @@ address,status,rust_path,note
 0x140f0ec80,todo,,
 0x140f0edf0,todo,,
 0x140f0efd0,ported,f4_ai::detection::noise::Noises::clear,untested: it only forgets everything
-0x140f0f090,todo,,
+0x140f0f090,ported,f4_gameplay::crime::law::Law::resist,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140f0f190,ported,f4_ai::detection::stealth::MeterScale::most,crates/f4-oracle/tests/detection/others.rs::who_notices_most
 0x140f0f410,todo,,
 0x140f0f4c0,todo,,
