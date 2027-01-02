@@ -53,7 +53,12 @@ There are 2,000 flights of each kind in debug and 20,000 in release. The tests p
 
 Tests in the crate need nothing: 8.
 
-PLANTED
+**Planted errors:** 40 different ones, one at a time. 37 were found at once. The other three:
+
+- Two were about cones that hit at once: how long before the end their hits count, and that those of a faded cone count at once. Nothing ever got in the way of such a cone after its launch. Now some walls in the test only come while something flies, and both errors are found.
+- A check that only the first touch of a grenade counts was there twice. One of them is gone, and grenades in the test touch more than one thing.
+
+The test itself found a mistake that the reading did not: cones fade with their age, which decides when their hits count.
 
 ### What the game has to do without in the test
 
