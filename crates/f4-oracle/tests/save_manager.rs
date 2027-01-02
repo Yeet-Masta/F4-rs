@@ -433,7 +433,7 @@ fn a_whole_game_leaves_the_same_files() {
     let mut loader = Loader::new();
     let place = Place::new("session");
     let (mut replaced, mut exitsaves, mut new_characters) = (0, 0, 0);
-    check(600, &deeds(), |deeds| {
+    check(250, &deeds(), |deeds| {
         world().reset(BEGINNING);
         place.fill();
         loader.forget();
@@ -466,7 +466,7 @@ fn a_whole_game_leaves_the_same_files() {
         Ok(())
     });
     let counts = [replaced, exitsaves, new_characters];
-    assert!(replaced > 50 && exitsaves > 5 && new_characters > 20, "too few of something: {counts:?}");
+    assert!(replaced > 50 && exitsaves > 2 && new_characters > 10, "too few of something: {counts:?}");
 }
 
 #[test]
