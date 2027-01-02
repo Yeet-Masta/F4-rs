@@ -257,3 +257,23 @@ fn everything_hears_what_it_listens_to() {
     assert!(acting.tell(&way));
     assert!(!acting.views[view].has_ended(), "who walks looks along the way");
 }
+
+#[test]
+fn who_comes_near_turns_to_the_target_and_begins_anew() {
+    let guide = guide();
+    let root = |acting: &Somebody| {
+        let first = acting.machine.threads().next().and_then(|thread| thread.path().next());
+        first.map(|node| guide.trees.node(node).name)
+    };
+    for (distance, turns) in [(100.0, true), (600.0, false)] {
+        let mut world = Made::new();
+        (world.presence.is_near, world.enemy) = (false, Vec3::new(0.0, distance, 0.0));
+        let mut resting = fight(begin(world, &guide), &guide, 15);
+        resting.1.world.presence.is_near = true;
+        let (warrior, lent) = resting;
+        let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+        assert_eq!(acting.change_distance(false, true), turns.then_some(Vec3::new(0.0, distance, 0.0)));
+        let (_, acting) = turn(acting.finish(), &guide);
+        assert_eq!(root(&acting), Some(Name::new("Root - Combat")));
+    }
+}

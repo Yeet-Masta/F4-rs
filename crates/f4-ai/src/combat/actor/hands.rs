@@ -3,6 +3,8 @@
 //! Blows belong to the body: whatever somebody strikes with, there is one [strike](Hands::strike) at a time. Each
 //! weapon also keeps how far it is, and only weapons know of shots and throws.
 
+use f4_forms::person::Attack;
+
 use crate::combat::{
     aim::motion::Act,
     attacks::{AttackState, EquipIndex, GunState},
@@ -231,6 +233,18 @@ impl Hands {
     /// Whether [a shot or throw](AttackState::is_shot) is under way.
     pub fn is_shooting(&self, index: Option<EquipIndex>) -> bool {
         self.has(index, AttackState::is_shot)
+    }
+
+    /// Whether somebody attacks from behind cover without a look over their sights.
+    pub fn fires_blindly(&self, is_in_cover: bool, gun: GunState) -> bool {
+        is_in_cover && self.is_attacking(None) && !gun.is_sighted()
+    }
+
+    /// Whether somebody strikes with full force. `attack` is what they strike with, if it is known.
+    pub fn is_power_attack(&self, attack: Option<&Attack>) -> bool {
+        /// The flag of such an attack.
+        const POWER: u32 = 1 << 2;
+        self.strike != AttackState::None && attack.is_some_and(|attack| attack.flags & POWER != 0)
     }
 
     /// Where somebody holds the first thing to shoot with.

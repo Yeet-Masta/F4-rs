@@ -35,6 +35,7 @@ use std::{cell::RefCell, fmt, sync::Arc};
 use f4_core::{name::Name, random::Random};
 use f4_forms::{Link, combat::CombatStyle};
 use f4_world::{ActorKey, time::Clock};
+use glam::Vec3;
 use slotmap::SlotMap;
 
 pub use self::passing::{Body, Senses, Sorcery};
@@ -51,7 +52,7 @@ use super::{
         Thing, Things, Tick, ViewKey,
     },
     events::{Event, EventKind, Listener},
-    group::{Clusters, Squad, SquadSettings},
+    group::{Clusters, Scene, Squad, SquadSettings},
     magic::{self, Plans},
     state::{Place, TargetSight},
     target::{Opponents, Selector, SelectorSettings, Selectors},
@@ -488,6 +489,17 @@ impl<W: World, S: Steps<Self>> Acting<W, S> {
         }
         lent.world.show(None, false);
         lent
+    }
+
+    /// Notes that the fighter came near to the player, or went away. That is not for fighters who just come out of a
+    /// save. Says where the fighter has to turn at once, if the target is near: how far it is from them.
+    pub fn change_distance(&mut self, was_near: bool, is_near: bool) -> Option<Vec3> {
+        let world = &self.tools.lent.world;
+        let place = |who| Scene::place(world, who).position;
+        let target = self.fighter.target().map(|target| place(target) - place(self.fighter.actor));
+        self.with_fighter(|fighter, this, settings, _| {
+            fighter.change_distance(was_near, is_near, target, this, &settings.turning)
+        })
     }
 
     /// Tells the fighter, and everything of theirs that listens, what happened. Says whether anybody did.

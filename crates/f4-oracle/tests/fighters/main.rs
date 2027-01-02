@@ -13,6 +13,7 @@ mod frames;
 mod hands;
 #[path = "../factions/player.rs"]
 mod player;
+mod status;
 #[path = "../factions/town.rs"]
 #[expect(dead_code, reason = "fights need less of it than crimes")]
 mod town;
