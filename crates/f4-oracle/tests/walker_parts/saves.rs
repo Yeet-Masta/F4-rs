@@ -17,7 +17,7 @@ use f4_ai::movement::{
     },
     controller::{
         Errand, FOLLOWER, Papers,
-        messages::{Jump, Legs, Message, MessageKind, Play},
+        messages::{Delivery, Jump, Legs, Message, MessageKind, Play},
         modes::Mode,
     },
 };
@@ -26,6 +26,8 @@ use f4_forms::{FormId, Link};
 use f4_navigation::{controller::trip::News, follow::Course, walk::saved::Archive};
 use f4_oracle::game::{Game, game};
 use f4_save::{ChangedActor, FormNumbers, Reader, ReferenceChanges, Text, Writer, actor::OnlyActor};
+
+use glam::Vec3;
 
 use super::{
     original::{self, Address, Choices, call, get, memory, object, part, put, set_functions},
@@ -45,6 +47,9 @@ struct Things {
 thread_local! {
     static THINGS: RefCell<Things> = RefCell::default();
     static HAS_ANIMATIONS: Cell<bool> = const { Cell::new(false) };
+    /// The messages that an actor has got, and after how many they go away.
+    static TOLD: RefCell<Vec<(u32, [f32; 3])>> = const { RefCell::new(Vec::new()) };
+    static MOST_TOLD: Cell<u32> = const { Cell::new(0) };
 }
 
 /// Keeps what somebody asked for and got, as the game has them and as we do.
@@ -169,6 +174,23 @@ mod answers {
         if HAS_ANIMATIONS.get() { object(&[]) } else { std::ptr::null_mut() }
     }
 
+    /// Notes a message that an actor gets: its kind, and the place if it is a warp.
+    pub unsafe extern "win64" fn tell(_: Address, message: Address) -> u32 {
+        const GOES_ON: u32 = 1;
+        /// Where a warp has its place.
+        const PLACE: usize = 0x10;
+        // SAFETY: the third function of a message gives its kind.
+        let number = unsafe { get::<unsafe extern "win64" fn(Address) -> u32>(get(message, 0), 16)(message) };
+        let place = if number == MessageKind::Warp.number() { get(message, PLACE) } else { [0.0; 3] };
+        TOLD.with_borrow_mut(|told| told.push((number, place)));
+        GOES_ON
+    }
+
+    /// How close an actor is to the player. They go away once they have been told enough.
+    pub unsafe extern "win64" fn level(_: Address) -> u32 {
+        u32::from(TOLD.with_borrow(Vec::len) as u32 > MOST_TOLD.get())
+    }
+
     pub unsafe extern "win64" fn has_animations(_: Address) -> bool {
         HAS_ANIMATIONS.get()
     }
@@ -183,8 +205,13 @@ const REPLACED: [(usize, *const c_void); 5] = [
     (0x1_40d7_d780, answers::nobody as *const c_void),
 ];
 
-/// Whether a save has the animations of an actor.
-const SAVES_ANIMATIONS: (usize, *const c_void) = (0x1_40d7_dd80, answers::has_animations as *const c_void);
+/// What an actor does with messages, how close they are to the player, and whether a save has their animations.
+const ACTOR: [(usize, *const c_void); 4] = [
+    (0x1_40db_2460, answers::tell as *const c_void),
+    (0x1_40d8_c710, answers::level as *const c_void),
+    (0x1_40db_8920, answers::level as *const c_void),
+    (0x1_40d7_dd80, answers::has_animations as *const c_void),
+];
 
 /// Where a thread has the lists of what is in a save only once.
 const LISTS: usize = 0x8d8;
@@ -494,7 +521,7 @@ const KINDS: u32 = 13;
 #[ignore = "needs the game's executable"]
 fn messages_are_saved_in_the_same_way() {
     let mut game = game();
-    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED, &REPLACED, &[SAVES_ANIMATIONS]]);
+    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED, &REPLACED, &ACTOR]);
     theirs::make_sets(&game);
     register(&game);
     assert_eq!(MessageKind::FightWarp.saved_number(), call!(game, 0x1_409b_ba50, () -> u32,));
@@ -539,6 +566,24 @@ fn messages_are_saved_in_the_same_way() {
         let theirs = save_theirs(&game, controller);
         let (ours, _) = save_ours(&both, has_animations);
         compare(&ours, &renumber(&theirs, controller), &format!("{seed}: {:?}", both.ours.mail));
+
+        // Both forget all messages of a kind, and tell the others in the same order, until somebody has gone.
+        let kind = choices.one_of(&MessageKind::ALL);
+        let forgets = call!(game, 0x1_40f2_9d80, (Address, u32) -> bool, controller, kind.saved_number());
+        assert_eq!(both.ours.mail.forget(kind), forgets, "{seed}: {kind:?}");
+        let most = choices.0.below(12);
+        TOLD.take();
+        MOST_TOLD.set(most);
+        theirs::with_actor(controller, false, || call!(game, 0x1_40f2_98f0, (Address), controller));
+        let mut ours = Vec::new();
+        both.ours.mail.deliver(|_, message| {
+            let place = if let Message::Warp(arrival) = &message { arrival.spot.position } else { Vec3::ZERO };
+            ours.push((message.kind().saved_number(), place.to_array()));
+            if ours.len() as u32 > most { Delivery::Ends } else { Delivery::GoesOn }
+        });
+        let theirs = TOLD.take();
+        assert_eq!(ours, theirs, "{seed}");
+        assert!(both.ours.mail.is_empty());
     }
     println!("{told:?}");
     assert!(told.len() == KINDS as usize && told.values().all(|&count| count > 100), "{told:?}");

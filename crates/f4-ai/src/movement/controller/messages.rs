@@ -282,7 +282,7 @@ impl Mailbox {
         self.messages.iter().flatten().any(|message| message.kind() == kind)
     }
 
-    /// Forgets all messages of a kind. Says whether there was any.
+    /// Forgets all messages of a kind. Says whether there was any, but of warps it always says so, as the original does.
     ///
     /// Warps after such a message come one earlier among the others then. For [`MessageKind::Warp`], all warps are
     /// forgotten.
@@ -298,11 +298,11 @@ impl Mailbox {
                 place += 1;
             }
         }
-        let has_warps = kind == MessageKind::Warp && !self.warps.is_empty();
-        if has_warps {
+        if kind == MessageKind::Warp {
             self.warps.clear();
+            return true;
         }
-        has_warps || self.messages.len() < before
+        self.messages.len() < before
     }
 
     /// Tells all that waits, in the order in which it happened, until somebody says that the rest does not matter. What
