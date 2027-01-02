@@ -1,6 +1,9 @@
 //! Pictures for finding errors: the lines and surfaces that the game's libraries give to whoever draws them.
 
-use std::{cell::RefCell, ffi::c_void};
+use std::{
+    cell::RefCell,
+    ffi::{CStr, c_char, c_void},
+};
 
 use f4_core::{
     debug::{Color, Drawing, Line},
@@ -18,6 +21,7 @@ use f4_render::{
         debug::{self, Rays},
     },
 };
+use f4_ui::debug::DebugTextLook;
 use glam::Vec3;
 
 use super::{
@@ -368,4 +372,16 @@ fn boxes_have_the_same_grids() {
             assert!(line.ends.iter().zip(ends).all(|(ours, theirs)| ours.distance(theirs) < 1e-3), "{line:?} {ends:?}");
         }
     }
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn text_looks_the_same() {
+    /// Where the game has the value of `sDebugTextFont`.
+    const FONT: usize = 0x1_4386_6bb0;
+    let game = game();
+    assert_eq!(game.settings::<DebugTextLook>(0).size, 13.0);
+    // SAFETY: a setting with text has the address of that, which is there from the start.
+    let font = unsafe { CStr::from_ptr(get::<*const c_char>(FONT, 0)) };
+    assert_eq!(font.to_str(), Ok(DebugTextLook::FONT));
 }

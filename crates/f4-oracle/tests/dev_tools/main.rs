@@ -27,6 +27,7 @@ mod library;
 
 mod describe;
 mod editor;
+mod havok;
 mod pictures;
 mod profile;
 mod shapes;

@@ -8,6 +8,7 @@ pub mod debug;
 pub mod formulas;
 pub mod maths;
 pub mod name;
+pub mod profile;
 pub mod random;
 pub mod settings;
 pub mod text;

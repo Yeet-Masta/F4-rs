@@ -1,5 +1,7 @@
 //! Shapes as triangles, for pictures that show what things collide with.
 
+mod messages;
+
 use std::{array, collections::HashSet, f32::consts::FRAC_PI_2};
 
 use f4_core::{
@@ -7,6 +9,8 @@ use f4_core::{
     maths::Transform,
 };
 use glam::{Mat3, Quat, Vec3};
+
+pub use self::messages::{BufferKind, BufferProblem, Importance, Message, MessageFilter, MessageSettings, Source};
 
 use crate::{
     hull::Polyhedron,
