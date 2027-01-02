@@ -5,7 +5,7 @@ use glam::{Mat3, Vec3};
 use slotmap::Key;
 
 use super::{
-    Engine, Group, MotionKey, Mover, Start, Todo, Waking,
+    Engine, Group, MotionKey, Mover, Start, Waking,
     body::{Activity, Body, Place},
     grid::Box16,
     motion::Motion,
@@ -382,7 +382,7 @@ impl Engine {
     }
 
     /// Lets the bodies of a motion know its new center and axes.
-    fn follow_weight(&mut self, key: MotionKey) {
+    pub(super) fn follow_weight(&mut self, key: MotionKey) {
         for body in self.motions.get(key).map(|motion| motion.bodies.clone()).unwrap_or_default() {
             let bounds = self.own_bounds(body);
             if let (Some(body), Some(motion)) = (self.bodies.get_mut(body), self.motions.get(key)) {
@@ -620,11 +620,6 @@ impl Engine {
         let motion = self.motions.get_mut(motion_key)?;
         motion.rest.disturb();
         Some(motion.center)
-    }
-
-    /// Whether something has to be done for a body.
-    pub fn todo_of(&self, body: BodyKey) -> Option<&Todo> {
-        self.todo.iter().find(|todo| todo.body == body)
     }
 }
 

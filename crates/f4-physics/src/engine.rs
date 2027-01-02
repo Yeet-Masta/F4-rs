@@ -101,6 +101,8 @@ pub struct Engine {
     tired: Vec<BodyKey>,
     grid: Grid,
     todo: Vec<Todo>,
+    /// Where each body is in the list of what has to be done.
+    todo_places: SecondaryMap<BodyKey, usize>,
     new_pairs: Vec<[BodyKey; 2]>,
     characters: SlotMap<CharacterKey, (Character, CharacterState)>,
     /// How much faster everything falls after a second, in meters a second.
@@ -199,6 +201,7 @@ impl Engine {
             tired: Vec::new(),
             grid: Grid::new(space.center / METER, space.size / METER),
             todo: Vec::new(),
+            todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
             characters: SlotMap::with_key(),
             gravity: space.gravity / METER,
@@ -285,13 +288,16 @@ impl Engine {
                 self.weigh(todo.body);
             }
         }
-        for todo in &mut self.todo {
-            todo.weight = false;
+        let mut left = Vec::new();
+        for todo in std::mem::take(&mut self.todo) {
             if todo.is_gone {
                 self.world.forget(todo.body);
+            } else {
+                left.push(Todo { weight: false, ..todo });
             }
         }
-        self.todo.retain(|todo| !todo.is_gone);
+        self.todo_places = left.iter().enumerate().map(|(place, todo)| (todo.body, place)).collect();
+        self.todo = left;
         for motion in self.gone.drain(..) {
             self.motions.remove(motion);
         }
@@ -301,6 +307,7 @@ impl Engine {
     /// Forgets what was [to do](Self::todo), at the end of a step that has done it.
     pub fn finish(&mut self) {
         self.todo.clear();
+        self.todo_places.clear();
     }
 
     /// Moves the space by whole cells until a point is about in its middle, and returns the bodies that are outside
@@ -333,10 +340,15 @@ impl Engine {
 
     /// What has to be done for a body, to which something can be added.
     fn todo_for(&mut self, body: BodyKey) -> &mut Todo {
-        let place = self.todo.iter().position(|todo| todo.body == body).unwrap_or(self.todo.len());
-        if place == self.todo.len() {
-            self.todo.push(Todo { body, contacts: false, weight: false, is_gone: false });
-        }
+        let place = match self.todo_places.get(body) {
+            Some(&place) => place,
+            None => {
+                let place = self.todo.len();
+                self.todo_places.insert(body, place);
+                self.todo.push(Todo { body, contacts: false, weight: false, is_gone: false });
+                place
+            }
+        };
         &mut self.todo[place]
     }
 }

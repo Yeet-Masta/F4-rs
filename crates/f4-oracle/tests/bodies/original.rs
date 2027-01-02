@@ -441,8 +441,33 @@ impl<'a> World<'a> {
         }
     }
 
+    /// `setBodyMass`, and then what it forgets: to tell the bodies how the axes of their mass are turned, which are others
+    /// if only the game moved it before. Without that, it would jump when it is moved next.
     pub fn set_mass(&mut self, body: Number, kilograms: f32) {
+        let is_held = self.body(body).flags & Body::KEYFRAMED != 0;
         self.with_number(0x1_414b_5250, body, kilograms);
+        if !is_held || kilograms <= 0.0 {
+            return;
+        }
+        let mut member = body;
+        loop {
+            let Body { motion, next, .. } = self.body(member);
+            // SAFETY: the signatures of `updateMotionToBodyTransform` and `updateComCenteredBoundingRadius` of `hknpBody`, a
+            // body of this world and its motion.
+            unsafe {
+                let body = self.memory.get::<*mut Body>(lists::BODIES).add(member as usize);
+                let motion = self.memory.get::<*const Motion>(lists::MOTIONS).add(motion as usize);
+                let turn: unsafe extern "win64" fn(*mut Body, *const Motion, *const c_void) =
+                    self.game.function(0x1_414d_ae40);
+                turn(body, motion, std::ptr::null());
+                let measure: unsafe extern "win64" fn(*mut Body, *const Motion) = self.game.function(0x1_414d_afa0);
+                measure(body, motion);
+            }
+            member = next;
+            if member == body {
+                break;
+            }
+        }
     }
 
     /// `reintegrateBody`
@@ -497,11 +522,6 @@ impl<'a> World<'a> {
     /// Lets nothing move a body, by the motion 0.
     pub fn hold_still(&mut self, body: Number) {
         self.set_motion(body, 0);
-    }
-
-    /// Lets only the game move a body that nothing moved.
-    pub fn let_game_move(&mut self, body: Number) {
-        self.let_move(body, 0.0);
     }
 
     /// Gives a body that nothing moved a motion with a mass, as `bhkNPCollisionObject::ForceNewDynamicMotion`. Without a
@@ -575,7 +595,7 @@ impl<'a> World<'a> {
     pub fn wake(&mut self, body: Number) {
         // SAFETY: the signature of `activateBody`.
         unsafe {
-            self.game.function::<unsafe extern "win64" fn(*mut Memory, Number)>(0x1_414c_08d0)(self.address(), body)
+            self.game.function::<unsafe extern "win64" fn(*mut Memory, Number)>(0x1_414c_08d0)(self.address(), body);
         }
     }
 

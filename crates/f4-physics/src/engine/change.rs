@@ -353,6 +353,10 @@ impl Engine {
         if let Some(motion) = self.motions.get_mut(motion_key) {
             motion.heaviness = factor;
         }
+        if is_held {
+            // The axes may be others now. The original forgets that, and what is held together jumps when it is moved next.
+            self.follow_weight(motion_key);
+        }
     }
 
     /// Puts the center of mass of a body somewhere else in the world, in units of the game.

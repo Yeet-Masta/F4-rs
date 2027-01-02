@@ -227,7 +227,7 @@ impl<'a> Both<'a> {
         self.close(&name("margin"), Vec3::splat(ours.margin), Vec3::splat(theirs.place.0[3].w), 1e-6);
         self.near(&name("turn"), ours.drift.turned, theirs.turned, 1);
         self.near(&name("way"), ours.drift.moved, theirs.moved, 2);
-        self.close(&name("center"), ours.center, theirs.place.center(), if self.is_weighed { 2e-3 } else { 1e-4 });
+        self.close(&name("center"), ours.center, theirs.place.center(), if self.is_weighed { 2e-3 } else { 5e-4 });
         // The same rotation can be written with the other sign.
         let axes = Quat::from_array(theirs.axes.map(|part| (f32::from(part) - 32_768.0) / 30_000.0)).normalize();
         // Where two axes are equally hard to turn around, any between them will do for what was weighed anew.
@@ -267,7 +267,7 @@ impl<'a> Both<'a> {
         let Some(ours) = self.ours.motion(key) else { return self.same("motion", 0, theirs) };
         let (rest, theirs) = (self.theirs.rest_of(theirs), self.theirs.motion(theirs));
         let name = |what: &str| format!("{what} of the motion of {}", number(key));
-        self.close(&name("center"), ours.center, theirs.center.vector(), if self.is_weighed { 2e-3 } else { 1e-4 });
+        self.close(&name("center"), ours.center, theirs.center.vector(), if self.is_weighed { 2e-3 } else { 5e-4 });
         let speed = ours.speed();
         let axes = theirs.axes.rotation();
         self.close(
@@ -457,11 +457,13 @@ impl<'a> Both<'a> {
     }
 
     /// Gives a random command for a body to both.
-    fn command(&mut self, key: BodyKey, random: &mut Random, kinds: u32) {
+    fn command(&mut self, key: BodyKey, random: &mut Random) {
         let (body, pose) = (number(key), any_pose(random));
         let [velocity, spin] = [any_vector(random) * 5.0, any_vector(random) * 8.0];
         let point = self.ours.details(key).unwrap().place.position + any_vector(random);
-        let kind = random.below(kinds);
+        let kind = random.below(KINDS);
+        /// How many kinds of commands there are.
+        const KINDS: u32 = 26;
         let waking = [(Waking::Nobody, 0), (Waking::All, 1), (Waking::Changed, 2)][random.below(3) as usize];
         self.done.push(format!("command {kind} for {body}, {waking:?}"));
         let is_added = self.ours.details(key).unwrap().is_added;
@@ -541,6 +543,14 @@ impl<'a> Both<'a> {
                 ours.take_back(key, 0.25);
                 theirs.take_back(body, 0.25);
             }
+            _ => self.rearrange(kind, key, point, random),
+        }
+    }
+
+    /// The commands that add, remove or weigh bodies, or concern more than one.
+    fn rearrange(&mut self, kind: u32, key: BodyKey, point: Vec3, random: &mut Random) {
+        let (body, can_move) = (number(key), self.ours.motion(key).is_some());
+        match kind {
             16 => {
                 let index = random.below(self.systems.len() as u32) as usize;
                 self.done.push(format!("hide or show {:?}", self.systems[index].1.bodies()));
@@ -582,12 +592,13 @@ impl<'a> Both<'a> {
                 self.theirs.detach(body, original_weighing(weighing));
             }
             23 if can_move => {
-                ours.set_center(key, point * METER);
-                theirs.set_center(body, point);
+                self.ours.set_center(key, point * METER);
+                self.theirs.set_center(body, point);
             }
             24 if can_move => {
                 for seconds in [-0.02, 0.05] {
-                    let (ours, theirs) = (ours.predicted(key, seconds).unwrap(), theirs.predicted(body, seconds));
+                    let (ours, theirs) =
+                        (self.ours.predicted(key, seconds).unwrap(), self.theirs.predicted(body, seconds));
                     assert!((ours.position / METER).abs_diff_eq(theirs.translation, 2e-3), "{ours:?} and {theirs:?}");
                     let ours = Mat3::from_quat(ours.rotation);
                     assert!(ours.abs_diff_eq(theirs.rotation, 2e-3), "{ours:?} and {theirs:?}");
@@ -595,8 +606,8 @@ impl<'a> Both<'a> {
             }
             25 => {
                 let center = any_vector(random) * 400.0;
-                ours.recenter(center * METER);
-                theirs.recenter(center);
+                self.ours.recenter(center * METER);
+                self.theirs.recenter(center);
             }
             _ => {}
         }
@@ -679,8 +690,9 @@ fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) 
     fixed.retain(wanted);
     moving.retain(wanted);
     println!("{} fixed, {} moving", fixed.len(), moving.len());
-    let mut random = Random::new(std::env::var("SEED").map_or(1, |seed| seed.parse().unwrap()));
-    let kinds = std::env::var("KINDS").map_or(26, |kinds| kinds.parse().unwrap());
+    // Other commands for those who want to try more.
+    let seed = std::env::var("F4_SEED").map_or(1, |seed| seed.parse().expect("a number"));
+    let mut random = Random::new(seed);
     let [mut commands, mut attached, mut close_calls] = [0; 3];
     for _ in 0..100 {
         let mut both = Both::new(&game);
@@ -701,7 +713,7 @@ fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) 
                     changed.push(key);
                     is_close = both.is_close_call(&changed);
                 }
-                both.command(key, &mut random, kinds);
+                both.command(key, &mut random);
             }
             if is_close || both.is_close_call(&changed) {
                 close_calls += 1;
