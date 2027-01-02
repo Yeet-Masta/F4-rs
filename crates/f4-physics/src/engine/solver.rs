@@ -44,7 +44,7 @@ use self::contact::{Prepared, Solved, Task};
 use super::{
     Engine,
     cells::{self, Cells, Link},
-    contact::{Found, PieceKey},
+    contact::PieceKey,
 };
 use crate::BodyKey;
 
@@ -145,7 +145,8 @@ pub struct Push {
     pub normal: Vec3,
     /// How hard, as kilograms times meters a second.
     pub impulse: f32,
-    /// Which part of its push friction could give, from 0 to 1. With 1, nothing slid.
+    /// Which part of its push friction could give, from 0 to 1. With 1, nothing slid. It is 0 when the push begins, as
+    /// friction holds from the next step on.
     pub held: f32,
     /// Whether it did not push in the step before. Only then does the original tell the game, as long as the game does not
     /// ask for more.

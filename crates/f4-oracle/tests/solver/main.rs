@@ -16,6 +16,7 @@ mod steps;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/theirs.rs"]
 mod theirs;
+mod told;
 #[path = "../contacts/triangles.rs"]
 mod triangles;
 mod worlds;
