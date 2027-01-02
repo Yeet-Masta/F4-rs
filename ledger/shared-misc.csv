@@ -538,7 +538,7 @@ address,status,rust_path,note
 0x1401829a0,dropped,,nothing in the executable refers to it
 0x140182a40,ported,f4_scene::decals::marks::Marks::remove,crates/f4-oracle/tests/impacts/marks.rs::old_decals_give_way_as_in_the_game
 0x140182b50,ported,f4_scene::decals::marks::Marks::remove,untested: read only
-0x140182c10,todo,,
+0x140182c10,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_stay_on_what_moves
 0x140182d90,ported,f4_scene::decals::spray::Spray::new,untested: read only
 0x140182dc0,dropped,,nothing in the executable refers to it
 0x140182e10,ported,f4_scene::decals::spray::Spray::throw,crates/f4-oracle/tests/impacts/spray.rs::drops_match
@@ -548,8 +548,8 @@ address,status,rust_path,note
 0x1401838f0,dropped,,nothing in the executable refers to it
 0x140183950,dropped,,only functions and tables that nothing uses refer to it
 0x1401839e0,dropped,,nothing in the executable refers to it
-0x140183ac0,todo,,
-0x140183b50,todo,,
+0x140183ac0,dropped,,the numbers of things in the stencil are given anew for each picture
+0x140183b50,dropped,,the numbers of things in the stencil are given anew for each picture
 0x140183be0,todo,,
 0x140183d80,dropped,,nothing in the executable refers to it
 0x140183e00,dropped,,nothing in the executable refers to it
