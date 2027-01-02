@@ -1,5 +1,7 @@
 //! What people carry, and what they keep it in.
 
+mod extra_contents;
+
 use f4_formats::plugin::Tag;
 
 use crate::{

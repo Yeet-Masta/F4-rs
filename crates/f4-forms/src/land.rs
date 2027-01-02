@@ -3,6 +3,8 @@
 //! [`Forms`](crate::store::Forms) does not have it, because all of it together would need much memory. The original also
 //! only loads what is near.
 
+mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{FormType, Link, landscape::GroundTexture, record::Field};

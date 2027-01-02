@@ -1,0 +1,215 @@
+//! Parts and textures of heads.
+
+use f4_core::random::Random;
+use f4_forms::{
+    FormId, FormType, Forms, Link,
+    color::ColorForm,
+    head::HeadPart,
+    material::TextureSet,
+    person::Person,
+    race::{Head, Race},
+};
+use f4_oracle::{
+    game::{Game, game},
+    records::GameForm,
+};
+
+use crate::{addresses, field, get, load, numbers, record, set};
+
+/// Where a part of a head has its kind and what comes with it.
+const KIND: usize = 0x74;
+const EXTRA: usize = 0x78;
+/// Where a race has its heads, a head its parts, and its textures.
+const HEADS: usize = 0x698;
+const PARTS: usize = 0x30;
+const FACES: usize = 8;
+
+const COUNT: u32 = 8;
+const FIRST: u32 = 0x800;
+
+/// Parts of heads, here and in the game.
+struct Parts {
+    forms: Forms,
+    theirs: Vec<GameForm>,
+}
+
+impl Parts {
+    /// Parts of all kinds, some of which come with others that come later.
+    fn new(game: &Game, random: &mut Random) -> Self {
+        let mut all: Vec<(u32, Vec<u32>)> = Vec::new();
+        for place in 0..COUNT {
+            let extra = (0..random.below(3)).filter(|_| place + 1 < COUNT);
+            all.push((random.below(11), extra.map(|_| place + 1 + random.below(COUNT - place - 1)).collect()));
+        }
+        let fields = |(kind, extra): &(u32, Vec<u32>)| {
+            // A record has the last one first.
+            let extra = extra.iter().rev().flat_map(|place| field(b"HNAM", &(FIRST + place).to_le_bytes()));
+            field(b"PNAM", &kind.to_le_bytes()).into_iter().chain(extra).collect::<Vec<_>>()
+        };
+        let records: Vec<_> = (FIRST..).zip(&all).map(|(id, part)| record(HeadPart::TAG, id, &fields(part))).collect();
+        let theirs: Vec<_> = all.iter().map(|_| game.create_form(HeadPart::TAG).unwrap()).collect();
+        for (part, (kind, extra)) in theirs.iter().zip(&all) {
+            set(part, KIND, *kind);
+            let extra: Vec<_> = extra.iter().map(|&place| theirs[place as usize].address).collect();
+            set(part, EXTRA + 0x10, extra.len() as u32);
+            set(part, EXTRA, extra.leak().as_ptr() as usize);
+        }
+        Self { forms: load(&records), theirs }
+    }
+
+    fn place(&self, address: usize) -> u32 {
+        FIRST + self.theirs.iter().position(|part| part.address == address).unwrap() as u32
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn parts_are_taken_off_the_same() {
+    /// Where a person has the parts of the head, and how many.
+    const OWN: usize = 0x2d0;
+    const OWN_COUNT: usize = 0x2e8;
+    let game = game();
+    let mut random = Random::new(1);
+    let mut shorter = 0;
+    for _ in 0..3000 {
+        let parts = Parts::new(&game, &mut random);
+        let own: Vec<_> = (0..random.below(6)).map(|_| random.below(COUNT)).collect();
+        let theirs = game.create_form(Person::TAG).unwrap();
+        // The game frees this list.
+        let listed = call!(game, 0x1_41b3_d6c0, fn(usize) -> usize, 8 * COUNT as usize);
+        for (place, &part) in own.iter().enumerate() {
+            set(&GameForm { address: listed }, place * 8, parts.theirs[part as usize].address);
+        }
+        set(&theirs, OWN, listed);
+        set(&theirs, OWN_COUNT, own.len() as u8);
+        let mut ours = Person::default();
+        ours.looks.head_parts = own.iter().map(|part| FormId(FIRST + part).link()).collect();
+        let kind = random.below(11);
+        ours.remove_head_part(kind, &parts.forms);
+        call!(game, 0x1_405b_9e50, fn(usize, u32), theirs.address, kind);
+        let left = addresses(get(theirs.address, OWN), get::<u8>(theirs.address, OWN_COUNT).into());
+        let left: Vec<_> = left.into_iter().map(|part| parts.place(part)).collect();
+        assert_eq!(ours.looks.head_parts.iter().map(|part| part.unwrap().id.0).collect::<Vec<_>>(), left);
+        shorter += usize::from(left.len() < own.len());
+    }
+    assert!(shorter > 500);
+}
+
+/// The items of a `BSTArray` whose address a head has.
+fn items(race: &GameForm, offset: usize) -> Vec<usize> {
+    let head: usize = get(race.address, HEADS + 8);
+    let array: usize = if head == 0 { 0 } else { get(head, offset) };
+    if array == 0 { Vec::new() } else { addresses(get(array, 0), get::<u32>(array, 0x10) as usize) }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn races_get_parts_the_same() {
+    let game = game();
+    let mut random = Random::new(1);
+    let mut replaced = 0;
+    for _ in 0..1000 {
+        let parts = Parts::new(&game, &mut random);
+        let theirs = game.create_form(Race::TAG).unwrap();
+        let mut ours = Head::default();
+        for _ in 0..12 {
+            let place = random.below(COUNT);
+            let part = Link::<HeadPart>::new(FormId(FIRST + place));
+            let address = parts.theirs[place as usize].address;
+            let before = ours.parts.len();
+            match random.below(4) {
+                0 | 1 => {
+                    let is_new = ours.add_part(part, &parts.forms);
+                    replaced += usize::from(is_new && ours.parts.len() == before);
+                    let theirs = call!(game, 0x1_4060_2c50, fn(usize, i32, usize) -> bool, theirs.address, 1, address);
+                    assert_eq!(is_new, theirs);
+                }
+                2 => {
+                    ours.remove_part(part);
+                    call!(game, 0x1_4060_30a0, fn(usize, i32, usize), theirs.address, 1, address);
+                }
+                // Beyond the end, the original leaves gaps. For the first one, it fills the memory with them.
+                _ if before > 0 => {
+                    let place = random.below(before as u32 + 1);
+                    ours.set_part(place as usize, part);
+                    call!(game, 0x1_4060_2eb0, fn(usize, i32, u32, usize), theirs.address, 1, place, address);
+                }
+                _ => {}
+            }
+            let found = items(&theirs, PARTS).into_iter().map(|part| parts.place(part));
+            assert_eq!(ours.parts.iter().map(|part| part.id.0).collect::<Vec<_>>(), found.collect::<Vec<_>>());
+        }
+    }
+    assert!(replaced > 500);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn races_get_textures_the_same() {
+    let game = game();
+    let mut random = Random::new(1);
+    for _ in 0..500 {
+        let theirs = game.create_form(Race::TAG).unwrap();
+        let mut ours = Head::default();
+        // Place 1 of an empty list is the first one that the original can fill.
+        for place in iter_places(&mut random) {
+            let textures = 0x900 + random.below(100);
+            ours.set_face(place as usize, Link::<TextureSet>::new(FormId(textures)));
+            call!(game, 0x1_4060_6780, fn(usize, i32, u32, usize), theirs.address, 1, place, textures as usize);
+            let found: Vec<_> = items(&theirs, FACES).into_iter().map(|textures| textures as u32).collect();
+            assert_eq!(ours.faces.iter().map(|textures| textures.id.0).collect::<Vec<_>>(), found);
+        }
+    }
+}
+
+/// Places that change a list without gaps.
+fn iter_places(random: &mut Random) -> Vec<u32> {
+    let mut count = 0;
+    (0..8)
+        .map(|_| {
+            let place = if count == 0 { 1 } else { random.below(count + 1) };
+            count = if count == 0 { 1 } else { count.max(place + 1) };
+            place
+        })
+        .collect()
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn beards_have_the_same_color() {
+    /// Where a person has their flags, race and colors, and a head the usual color of the hair.
+    const FLAGS: usize = 0x70;
+    const RACE: usize = 0x1b8;
+    const COLORS: usize = 0x248;
+    const USUAL_HAIR: usize = 0x28;
+    const RACE_NUMBER: u32 = 0x810;
+    let game = game();
+    let mut random = Random::new(1);
+    for _ in 0..2000 {
+        let color = |random: &mut Random| [0, FIRST + random.below(3)][random.below(2) as usize];
+        let [hair, beard, of_men, of_women] = [(); 4].map(|()| color(&mut random));
+        let is_female = random.below(2);
+        let has_race = random.below(4) != 0;
+        let colors = (0..3).map(|place| record(ColorForm::TAG, FIRST + place, &[]));
+        let usual = [&b"NAM0\0\0"[..], &field(b"HCLF", &numbers(&[of_men, of_women]))].concat();
+        let forms = load(&colors.chain([record(Race::TAG, RACE_NUMBER, &usual)]).collect::<Vec<_>>());
+        let mut ours = Person { race: has_race.then(|| Link::new(FormId(RACE_NUMBER))), ..Person::default() };
+        ours.stats.flags = is_female;
+        (ours.looks.hair_color, ours.looks.beard_color) = (FormId(hair).link(), FormId(beard).link());
+
+        let theirs = game.create_form(Person::TAG).unwrap();
+        let heads = [of_men, of_women].map(|usual| {
+            let mut head = vec![0_usize; 0x68 / 8];
+            head[USUAL_HAIR / 8] = usual as usize;
+            head.leak().as_ptr() as usize
+        });
+        let mut race = vec![0_usize; 0x6d8 / 8];
+        race[HEADS / 8..][..2].copy_from_slice(&heads);
+        set(&theirs, RACE, if has_race { race.as_ptr() as usize } else { 0 });
+        set(&theirs, FLAGS, is_female);
+        let colors = [hair as usize, beard as usize, 0];
+        set(&theirs, COLORS, if hair | beard == 0 { 0 } else { colors.as_ptr() as usize });
+        let found = call!(game, 0x1_405b_5140, fn(usize) -> usize, theirs.address);
+        assert_eq!(ours.beard_color(&forms).map_or(0, |color| color.id.0 as usize), found);
+    }
+}

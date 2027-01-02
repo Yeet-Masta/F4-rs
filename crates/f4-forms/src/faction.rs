@@ -1,5 +1,7 @@
 //! Groups of actors: whom they like, what they do about crimes and what they sell.
 
+mod extra_ranks;
+
 use f4_formats::plugin::Tag;
 
 use crate::{
