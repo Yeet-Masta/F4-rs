@@ -1,10 +1,11 @@
 //! Using something, opening and closing it, and its lock.
 
-use f4_forms::{Link, cell::Cell};
+use f4_forms::{Forms, Link, cell::Cell};
 use f4_save::ObjectChanges;
 use f4_script::{Call, Natives, native::Severity};
 use f4_world::{
-    ReferenceKey,
+    ReferenceKey, References,
+    cells::Cells,
     events::Event,
     lock::{Lock, LockLevels},
 };
@@ -188,25 +189,33 @@ fn change_lock(world: &mut impl Usage, key: ReferenceKey, change: impl FnOnce(&m
 /// Lets everybody into the cells on both sides of a door for now, or only those whom their owner lets in. Cells that
 /// belong to nobody stay as they are.
 fn set_cells_public(world: &mut impl Usage, door: ReferenceKey, is_public: bool) {
+    for cell in cells_at_door(world.references(), door).into_iter().flatten() {
+        if world.has_owner(cell) {
+            let Parts { cells, forms, .. } = world.parts();
+            set_cell_public(cells, cell, is_public, forms);
+        }
+    }
+}
+
+/// The cells on both sides of a door, first the one behind it. What is no door that leads somewhere has none.
+pub(crate) fn cells_at_door(references: &References, door: ReferenceKey) -> [Option<Link<Cell>>; 2] {
+    if !references.extra.doors.contains_key(door) {
+        return [None; 2];
+    }
+    [references.cell_behind(door), references.get(door).and_then(|door| door.cell)]
+}
+
+/// Lets everybody into a cell for now, or only those whom its owner lets in.
+pub(crate) fn set_cell_public(cells: &mut Cells, cell: Link<Cell>, is_public: bool, forms: &Forms) {
     /// The flag of a cell that everybody may enter for now.
     const IS_PUBLIC: u16 = 1 << 6;
     /// The flag of a cell whose owner tells others to leave.
     const TELLS_TO_LEAVE: u16 = 1 << 9;
 
-    if !world.references().extra.doors.contains_key(door) {
-        return;
-    }
-    let here = world.references().get(door).and_then(|door| door.cell);
-    for cell in [world.references().cell_behind(door), here].into_iter().flatten() {
-        if !world.has_owner(cell) {
-            continue;
-        }
-        let Parts { cells, forms, .. } = world.parts();
-        let Some(record) = forms.get(cell) else { continue };
-        let state = cells.states.get_or_add(record);
-        state.flags &= !(IS_PUBLIC | TELLS_TO_LEAVE);
-        if is_public {
-            state.flags |= IS_PUBLIC;
-        }
+    let Some(record) = forms.get(cell) else { return };
+    let state = cells.states.get_or_add(record);
+    state.flags &= !(IS_PUBLIC | TELLS_TO_LEAVE);
+    if is_public {
+        state.flags |= IS_PUBLIC;
     }
 }

@@ -79,7 +79,7 @@ impl QuestsNow<'_> {
 
 impl<'g> Running<'g> {
     fn quests(&self) -> Known<&QuestsNow<'g>> {
-        self.parts.quests.as_ref().ok_or(NotThereYet)
+        self.people_parts.quests.as_ref().ok_or(NotThereYet)
     }
 
     fn thing_in_world(&self, reference: ReferenceKey) -> Known<&Reference> {
@@ -107,7 +107,7 @@ impl<'g> Running<'g> {
         let Engine { forms, references, .. } = &mut *self.engine;
         let base = references.get(who.into()).and_then(|thing| thing.base).ok_or(NotThereYet)?;
         let person = forms.people.get(base.id).ok_or(NotThereYet)?;
-        let factions = self.parts.factions.as_deref_mut().ok_or(NotThereYet)?;
+        let factions = self.people_parts.factions.as_deref_mut().ok_or(NotThereYet)?;
         let actor = references.extra.actors.entry(who).ok_or(NotThereYet)?.or_default();
         change(factions, person, actor, forms);
         Ok(true)
@@ -115,7 +115,7 @@ impl<'g> Running<'g> {
 
     /// Does something to the quests. Nothing happens to one that no plugin has.
     fn change_quests(&mut self, change: impl FnOnce(&mut Quests, &mut Surroundings<'_>)) -> Known<bool> {
-        let quests = self.parts.quests.as_mut().ok_or(NotThereYet)?;
+        let quests = self.people_parts.quests.as_mut().ok_or(NotThereYet)?;
         quests.change(&self.engine.forms, change);
         Ok(true)
     }
@@ -138,7 +138,7 @@ impl<'g> Running<'g> {
             }
             Deed::FailObjectives(quest) => self.change_quests(|quests, with| quests.fail_objectives(quest.id, with)),
             Deed::UpdateQuestText { quest, variable } => {
-                match (self.parts.quests.as_mut(), variable) {
+                match (self.people_parts.quests.as_mut(), variable) {
                     (Some(quests), Some(variable)) => Ok(quests
                         .change(&self.engine.forms, |quests, with| quests.update_value(quest.id, variable.id, with))),
                     (Some(_), None) => Ok(false),
@@ -202,7 +202,7 @@ impl<'g> Running<'g> {
                 }
             }
             Deed::SetRelationship { people, level } => {
-                let relationships = self.parts.relationships.as_mut().ok_or(NotThereYet)?;
+                let relationships = self.people_parts.relationships.as_mut().ok_or(NotThereYet)?;
                 relationships.set_level(people.map(|person| person.id), level);
             }
             // Nobody keeps what they think of others.
@@ -210,17 +210,17 @@ impl<'g> Running<'g> {
             Deed::TellRelationship { people, before, now } => {
                 let people = people.map(|who| Told::Form(references.get(who.into()).map(Reference::id)));
                 let ranks = [before, now].map(|level| Told::Number(level.rank()));
-                let quests = self.parts.quests.as_mut().ok_or(NotThereYet)?;
+                let quests = self.people_parts.quests.as_mut().ok_or(NotThereYet)?;
                 let kind = EventKind::named(*b"CHRR").ok_or(NotThereYet)?;
                 quests.quests.tell(Event { kind, told: [people, ranks].concat() });
             }
             Deed::SetBounty { faction, caps } => {
-                let law = self.parts.law.as_mut().ok_or(NotThereYet)?;
+                let law = self.people_parts.law.as_mut().ok_or(NotThereYet)?;
                 let change = law.bounties.set(faction, false, caps);
                 law.consequences.push(Consequence::Bounty(change));
             }
             Deed::ChangeBounty { faction, is_violent, caps } => {
-                let law = self.parts.law.as_mut().ok_or(NotThereYet)?;
+                let law = self.people_parts.law.as_mut().ok_or(NotThereYet)?;
                 let change = law.bounties.add(faction, is_violent, caps);
                 law.consequences.push(Consequence::Bounty(change));
             }
@@ -326,18 +326,18 @@ impl Society for Running<'_> {
     }
 
     fn crime_faction(&self, who: ActorKey) -> Known<Option<Link<Faction>>> {
-        let factions = self.parts.factions.as_deref().ok_or(NotThereYet)?;
+        let factions = self.people_parts.factions.as_deref().ok_or(NotThereYet)?;
         let member = factions.member(self.record(who)?, self.engine.references.extra.actors.get(who));
         Ok(member.crime_faction())
     }
 
     fn bounty(&self, faction: Link<Faction>) -> Known<u32> {
-        let law = self.parts.law.as_deref().ok_or(NotThereYet)?;
+        let law = self.people_parts.law.as_deref().ok_or(NotThereYet)?;
         Ok(law.bounties.bounty(faction).total())
     }
 
     fn relationship(&self, people: [Link<Person>; 2]) -> Known<Level> {
-        let relationships = self.parts.relationships.as_deref().ok_or(NotThereYet)?;
+        let relationships = self.people_parts.relationships.as_deref().ok_or(NotThereYet)?;
         Ok(relationships.level(people.map(|person| person.id)))
     }
 

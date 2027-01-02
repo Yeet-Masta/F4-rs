@@ -27,7 +27,7 @@ use f4_script::console::{self, Answer, Call, Forms, Found};
 use f4_world::{ActorKey, Reference, ReferenceKey, cells::Place};
 use glam::Vec3;
 
-use super::{answers, object_types, people::Parts, state::Lent};
+use super::{answers, object_types, people, state::Lent, world};
 use crate::{
     Engine,
     conditions::{
@@ -48,11 +48,13 @@ pub struct Running<'g> {
     /// What is outside of the world.
     pub files: &'g mut dyn Files,
     /// Parts of the game that only commands about people need, as far as they are there.
-    pub parts: Parts<'g>,
+    pub people_parts: people::Parts<'g>,
     /// Whether a menu is open that stops the game. The console itself does not count.
     pub is_in_menu: bool,
     /// Parts of the game that [`Engine`] does not have yet, as far as somebody has them.
     pub lent: Lent<'g>,
+    /// What else commands about the world work on.
+    pub world_parts: world::Parts<'g>,
     /// What was printed, line by line.
     pub lines: Vec<String>,
     /// Whether somebody asked for what nobody knows yet.
@@ -107,7 +109,8 @@ impl<'g> Running<'g> {
         Self {
             engine,
             files,
-            parts: Parts::default(),
+            people_parts: people::Parts::default(),
+            world_parts: world::Parts::default(),
             is_in_menu: false,
             lent: Lent::default(),
             lines: Vec::new(),

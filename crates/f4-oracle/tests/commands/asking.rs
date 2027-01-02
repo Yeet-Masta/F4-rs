@@ -43,6 +43,7 @@ impl Asked {
         Self::read(game, COMMANDS.named(name).unwrap_or_else(|| panic!("no {name}")))
     }
 
+    /// A command, with what the game's table says of it.
     pub fn read(game: &Game, command: &'static Command) -> Self {
         /// Where the tables are, and the number of the first command in each.
         const TABLES: [(u16, usize); 2] = [(0x1000, 0x1_436f_6dd0), (0x100, 0x1_4370_6dc0)];
@@ -85,7 +86,9 @@ impl Asked {
 
     /// Lets the game carry it out about something at an address. Gives back the value, or nothing if it failed.
     pub fn carry_out(&self, game: &Game, about: usize, given: &[Typed]) -> Option<f32> {
-        self.carry_out_in(game, 0, about, given)
+        // Some commands note there that they have to run again.
+        let mut variables = [0_u64; 8];
+        self.carry_out_in(game, variables.as_mut_ptr().expose_provenance(), about, given)
     }
 
     /// The same as [`carry_out`](Self::carry_out), in a script whose variables and events are at an address.

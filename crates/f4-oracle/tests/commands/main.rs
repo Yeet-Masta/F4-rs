@@ -8,6 +8,7 @@ mod asking;
 mod changing;
 mod display;
 mod made_up;
+mod people_changing;
 mod printed;
 mod running;
 mod settings;
