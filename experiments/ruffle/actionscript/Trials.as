@@ -221,10 +221,19 @@ package {
             return widths;
         }
 
+        /** Milliseconds since 1970. */
+        public function now():Number {
+            return new Date().time;
+        }
+
         /** What gets the focus next, from each of some buttons and for each key. */
         public function focusOfButtons():Array {
             const PLACES:Array = [[10, 10, 80, 20], [110, 12, 80, 20], [210, 30, 60, 50], [10, 60, 80, 20], [120, 70, 40, 90],
-                [300, 10, 20, 200], [15, 120, 200, 15], [180, 180, 30, 30], [60, 220, 90, 20], [400, 400, 50, 50]];
+                [300, 10, 20, 200], [15, 120, 200, 15], [180, 180, 30, 30], [60, 220, 90, 20], [400, 400, 50, 50],
+                // In one row, as their tops are as high, and the right one is the first here.
+                [700, 300, 20, 20], [600, 300, 40, 120],
+                // Near the one at 400, but aside, and far from it, but straight to the left.
+                [330, 345, 40, 40], [100, 410, 40, 40]];
             const KEYS:Array = ["up", "down", "left", "right", "tab", "shifttab", "nothing"];
             const manager:Class = Class(getDefinitionByName("scaleform.gfx.FocusManager"));
             getDefinitionByName("scaleform.gfx.Extensions").enabled = true;

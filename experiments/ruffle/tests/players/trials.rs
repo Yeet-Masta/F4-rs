@@ -1,6 +1,6 @@
 //! What Scaleform does in another way than Flash, one by one. `Trials.as` does the same in both players.
 
-use std::ops::RangeInclusive;
+use std::{mem, ops::RangeInclusive};
 
 use f4_oracle::{player::Data, scaleform::MENUS};
 use ruffle_experiment::{
@@ -98,17 +98,17 @@ fn the_focus_moves_to_the_same_button() {
         let mut both = Both::open_menu(scaleform, &mods.files, menu).unwrap();
         both.run(3);
         let [game, ruffle] = call(&mut both, "focusOfButtons");
+        // The game's player stops when it closes a movie in which a key has moved the focus.
+        mem::forget(both);
         let (Data::List(game), Data::List(ruffle)) = (game, ruffle) else { panic!("the trial gives lists") };
-        // 10 buttons, 7 keys, with and without a loop and numbers of their own, and 7 keys that move the focus
-        assert_eq!(game.len(), 10 * 7 * 2 * 2 + 7);
+        // 14 buttons, 7 keys, with and without a loop and numbers of their own, and 7 keys that move the focus
+        assert_eq!(game.len(), 14 * 7 * 2 * 2 + 7);
         for (game, ruffle) in game.iter().zip(&ruffle) {
             assert_eq!(game, ruffle);
         }
         assert_eq!(game[0], Data::List(vec!["false button0 up false".into(), Data::Null]));
         assert_eq!(game[2 * 2], Data::List(vec!["false button0 left false".into(), Data::Null]));
         assert_eq!(game[3 * 2], Data::List(vec!["false button0 right false".into(), "button1".into()]));
-        // The game's player stops here when it closes a movie in which a key has moved the focus.
-        std::mem::forget(both);
     });
 }
 
@@ -166,5 +166,19 @@ fn room_between_letters_is_in_whole_pixels() {
             let (Data::Number(game), Data::Number(ruffle)) = (game, ruffle) else { panic!("widths are numbers") };
             assert!((game - ruffle).abs() < 0.001, "{game} in the game and {ruffle} in Ruffle");
         }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_clock_goes_on_in_both() {
+    with_trials(|both| {
+        let [game, ruffle] = call(both, "now");
+        assert_eq!(game, ruffle);
+        both.run(30);
+        let [later, in_ruffle] = call(both, "now");
+        assert_eq!(later, in_ruffle);
+        let [Data::Number(game), Data::Number(later)] = [game, later] else { panic!("the time is a number") };
+        assert!((later - game - 1000.0).abs() <= 1.0, "{game} and {later}");
     });
 }
