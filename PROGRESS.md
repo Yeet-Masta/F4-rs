@@ -390,6 +390,8 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Keeping out of each other's way** (`2-avoid`): people slow down, go around others and edges, open doors, and give up if they cannot get through. The controller that puts all of it together comes next.
 - **Constants that stay** (`2-constants`): no picture makes or drops a buffer any more, if the things in it are those of the one before. That was why walking was choppy. Without a graphics card, the processor needs less than half of the time for a picture; it is not measured with one yet.
 - **What the HUD tells** (`2-hud-messages`): messages in the corner, news of quests, places, experience and perks, help, and subtitles. With `2-hud-meters` and `2-hud-compass`, all parts of the HUD are there but for what one looks at. A HUD with all of them comes next.
+- **How closely somebody is looked at** (`2-ai-levels`): who thinks in which frame, by where they are; the lists of those close and far away, who is near the player, and effects that end by themselves. Nobody has it think about real people yet.
+- **Particles that follow** (`2-particle-forces`): animations that change particles, skins that let them go, things that move and take them along, and flames that many places share. `f4 view` does not draw these yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
