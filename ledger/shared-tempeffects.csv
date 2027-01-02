@@ -207,7 +207,7 @@ address,status,rust_path,note
 0x1402acc00,dropped,,nothing in the executable refers to it
 0x1402acc50,dropped,,nothing in the executable refers to it
 0x1402acca0,generated,,
-0x1402accb0,ported,f4_render::limb_cut::told,crates/f4-oracle/tests/drawing/limbs/told.rs::the_shader_is_told_the_same
+0x1402accb0,ported,f4_render::limb_cut::told,crates/f4-oracle/tests/cut_limbs/told.rs::the_shader_is_told_the_same
 0x1402ad390,generated,,
 0x1402ad440,generated,,
 0x1402ad4e0,todo,,
@@ -236,14 +236,14 @@ address,status,rust_path,note
 0x1402aff70,dropped,,nothing in the executable refers to it
 0x1402affc0,dropped,,nothing in the executable refers to it
 0x1402b0030,dropped,,nothing in the executable refers to it
-0x1402b00b0,ported,f4_render::limb_cut::told,crates/f4-oracle/tests/drawing/limbs/told.rs::the_shader_is_told_the_same
+0x1402b00b0,ported,f4_render::limb_cut::told,crates/f4-oracle/tests/cut_limbs/told.rs::the_shader_is_told_the_same
 0x1402b0280,todo,,
 0x1402b04a0,todo,,
 0x1402b06b0,todo,,
 0x1402b0890,todo,,
 0x1402b0b30,todo,,
 0x1402b0dc0,todo,,
-0x1402b1020,ported,f4_scene::limbs::cut::find,crates/f4-oracle/tests/drawing/limbs/told.rs::the_shader_is_told_the_same
+0x1402b1020,ported,f4_scene::limbs::cut::find,crates/f4-oracle/tests/cut_limbs/told.rs::the_shader_is_told_the_same
 0x1402b14b0,todo,,
 0x1402b1bd0,dropped,,nothing in the executable refers to it
 0x1402b1c00,dropped,,nothing in the executable refers to it
@@ -287,7 +287,7 @@ address,status,rust_path,note
 0x1402b3c70,dropped,,nothing in the executable refers to it
 0x1402b3d10,todo,,
 0x1402b4090,todo,,
-0x1402b4200,ported,f4_render::limb_cut::Cutter::cut,crates/f4-oracle/tests/drawing/limbs/told.rs::the_shader_is_told_the_same
+0x1402b4200,ported,f4_render::limb_cut::Cutter::cut,crates/f4-oracle/tests/cut_limbs/told.rs::the_shader_is_told_the_same
 0x1402b4a20,todo,,
 0x1402b4b90,todo,,
 0x1402b6f20,todo,,

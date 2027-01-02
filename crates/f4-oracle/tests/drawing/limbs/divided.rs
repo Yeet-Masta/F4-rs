@@ -158,7 +158,7 @@ fn each_triangle_is_in_one_piece_or_divided() {
     let package = shaders();
     let cutter = Cutter::new(&device, &queue, &read_shaders(&package).unwrap()).unwrap();
     let (cuts, divided) = (AtomicUsize::new(0), AtomicUsize::new(0));
-    each_worn(|worn| {
+    each_worn(|worn, _| {
         let mut random = worn.random();
         for shape in worn.shapes() {
             for (segment, bone, number) in shape.all_cuts() {

@@ -20,7 +20,7 @@ use f4_render::limb_cut::{Blade, told};
 use f4_scene::limbs::cut;
 use glam::{Mat3, Quat, Vec3, Vec4};
 
-use super::{Shape, Worn, each_worn};
+use crate::meshes::{Shape, each_worn};
 
 /// What the game told its shader, for each shape that it cut.
 static TOLD: Mutex<Vec<[u32; 84]>> = Mutex::new(Vec::new());
@@ -108,12 +108,12 @@ fn name_in_game(game: &Game, name: &str) -> usize {
 }
 
 /// Loads a mesh with its skins, and gives the scene with its shapes that have segments and a skin.
-fn load<'a>(game: &'a Game, worn: &Worn) -> (SceneObject<'a>, Vec<SceneObject<'a>>) {
+fn load(game: &Game, file: Vec<u8>) -> (SceneObject<'_>, Vec<SceneObject<'_>>) {
     let is_needed = |class: &str| ["NiNode", "BSSubIndexTriShape", "BSSkin"].iter().any(|part| class.contains(part));
     static REGISTERED: Once = Once::new();
     REGISTERED.call_once(|| {
         // Loading anything makes the list of classes.
-        game.load_scene(worn.file.clone(), |class| class == "NiNode");
+        game.load_scene(file.clone(), |class| class == "NiNode");
         // SAFETY: `NiStream::RegisterLoader` with the function that makes a `BSSubIndexTriShape`, and the one that
         // registers skins, as the game does when it starts.
         unsafe {
@@ -122,7 +122,7 @@ fn load<'a>(game: &'a Game, worn: &Worn) -> (SceneObject<'a>, Vec<SceneObject<'a
             game.function::<unsafe extern "win64" fn()>(0x1_41bb_3e50)();
         }
     });
-    let scene = game.load_scene(worn.file.clone(), is_needed);
+    let scene = game.load_scene(file, is_needed);
     (scene, scene.all().into_iter().filter(|object| object.is("BSSubIndexTriShape")).collect())
 }
 
@@ -220,13 +220,13 @@ fn same(ours: &[u32; 84], theirs: &[u32; 84]) -> Result<(), String> {
 fn the_shader_is_told_the_same() {
     ready();
     let (cuts, several) = (AtomicUsize::new(0), AtomicUsize::new(0));
-    each_worn(|worn| {
+    each_worn(|worn, file| {
         let shapes = worn.shapes();
         let mut random = worn.random();
         let names = shapes.iter().flat_map(|shape| &shape.names);
         let rest: HashMap<_, _> = names.map(|name| (*name, any_rest(&mut random))).collect();
         let game = game();
-        let (scene, theirs) = load(&game, worn);
+        let (scene, theirs) = load(&game, file);
         // The game cuts all but those that stay whole, which also have to be there for it.
         let theirs: Vec<_> = theirs.into_iter().filter(|shape| !stays_whole(*shape)).collect();
         let is_same = |(ours, theirs): (&Shape<'_>, &SceneObject<'_>)| is_named(ours, &theirs.name());

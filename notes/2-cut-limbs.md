@@ -10,7 +10,7 @@ No new dependency, and no shared type is changed.
 
 ## Proof
 
-`crates/f4-oracle/tests/drawing/limbs/`, profiles `exe base meshes dlc` (pictures of `f4 view` also `plugins textures`), with `llvmpipe`. All of it takes 27 s in debug on 4 cores.
+`crates/f4-oracle/tests/drawing/limbs/` and `crates/f4-oracle/tests/cut_limbs/`, profiles `exe base meshes dlc` (pictures of `f4 view` also `plugins textures`), with `llvmpipe`. All of it takes 27 s in debug on 4 cores.
 
 | Test | What |
 |---|---|
@@ -86,9 +86,9 @@ Over the whole diff: `own-`, `err-`, `mem-`, `api-`, `num-`, `type-`, `conv-`, `
 Marked with `cargo xtask mark -`:
 
 ```text
-ported	f4_scene::limbs::cut::find crates/f4-oracle/tests/drawing/limbs/told.rs::the_shader_is_told_the_same	0x1402b1020
-ported	f4_render::limb_cut::told crates/f4-oracle/tests/drawing/limbs/told.rs::the_shader_is_told_the_same	0x1402accb0 0x1402b00b0
-ported	f4_render::limb_cut::Cutter::cut crates/f4-oracle/tests/drawing/limbs/told.rs::the_shader_is_told_the_same	0x1402b4200
+ported	f4_scene::limbs::cut::find crates/f4-oracle/tests/cut_limbs/told.rs::the_shader_is_told_the_same	0x1402b1020
+ported	f4_render::limb_cut::told crates/f4-oracle/tests/cut_limbs/told.rs::the_shader_is_told_the_same	0x1402accb0 0x1402b00b0
+ported	f4_render::limb_cut::Cutter::cut crates/f4-oracle/tests/cut_limbs/told.rs::the_shader_is_told_the_same	0x1402b4200
 ported	f4_render::limb_cut::Cutter::new crates/f4-oracle/tests/drawing/limbs/divided.rs::each_triangle_is_in_one_piece_or_divided	0x14283afd0
 generated		0x1402ad390 0x1402ad440 0x1402bd880 0x14283b040 0x14283b060 0x14283a6d0 0x142828ec0 0x142829010 0x1428290d0
 ```

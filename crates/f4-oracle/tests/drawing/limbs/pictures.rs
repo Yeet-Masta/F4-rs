@@ -307,7 +307,7 @@ fn cut_limbs_are_closed_and_fit_together() {
         queue: queue.clone(),
     };
     let painter = Mutex::new((painter, [0_usize; 2]));
-    each_worn(|worn: &Worn| {
+    each_worn(|worn: &Worn, _| {
         let mut random = worn.random();
         if random.below(STEP as u32) != 0 {
             return Ok(());

@@ -1,6 +1,6 @@
 //! What the shaders for flesh and torn skin are told, compared with the game.
 
-use std::{ffi::c_void, ptr};
+use std::{ffi::c_void, ptr, sync::Mutex};
 
 use f4_core::{
     maths::{Frustum, Transform},
@@ -11,6 +11,7 @@ use f4_formats::{
     shader::{Shader, read_shaders},
 };
 use f4_oracle::{
+    data::check_archived,
     game::{Game, game},
     shading::{Level, Memory, NOTHING, SIZE, constants, is_close, nothing},
 };
@@ -22,8 +23,6 @@ use f4_render::{
     surface::Look,
 };
 use glam::{Mat3, Quat, Vec3};
-
-use super::super::shaders;
 
 /// The constants that the game has for all ends, by their numbers.
 mod number {
@@ -64,7 +63,7 @@ struct Group {
     numbers: *mut f32,
 }
 
-static GROUPS: std::sync::Mutex<[usize; 2]> = std::sync::Mutex::new([0; 2]);
+static GROUPS: Mutex<[usize; 2]> = Mutex::new([0; 2]);
 
 /// Stand for `BSGraphics::Renderer::GetShaderConstantGroup` of the shaders that divide triangles.
 extern "win64" fn hull_group() -> usize {
@@ -76,7 +75,7 @@ extern "win64" fn domain_group() -> usize {
 }
 
 /// The extra data of the shape, which has the cut.
-static CUT: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
+static CUT: Mutex<usize> = Mutex::new(0);
 
 /// Stands for `NiObjectNET::GetExtraData`.
 extern "win64" fn cut_data() -> usize {
@@ -176,7 +175,12 @@ fn is_near(ours: Vec3, theirs: &[f32]) -> bool {
 #[ignore = "needs the game's executable and files"]
 fn ends_are_told_the_same() {
     const COLORS: usize = 8;
-    let package = shaders();
+    let package = Mutex::new(Vec::new());
+    check_archived(".fxp", |_, contents| {
+        *package.lock().unwrap() = contents;
+        Ok(())
+    });
+    let package = package.into_inner().unwrap();
     let groups = read_shaders(&package).unwrap();
     let group = &groups[COLORS];
     let find = |shaders: &[Shader<'_>], number| shaders.iter().position(|shader| shader.number == number);
