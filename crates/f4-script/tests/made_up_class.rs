@@ -30,12 +30,8 @@ impl Engine {
             pot.seconds -= seconds;
         }
         for done in self.boiling.extract_if(.., |pot| pot.seconds <= 0.0) {
-            self.requests.push(Request::Event(Event {
-                target: done.kettle,
-                class: None,
-                name: Name::new("OnBoiled"),
-                arguments: vec![Value::Integer(100)],
-            }));
+            let boiled = Event::new(done.kettle, Name::new("OnBoiled"), vec![Value::Integer(100)]);
+            self.requests.push(Request::Event(boiled));
             self.requests.push(done.waiting.done(100));
         }
     }

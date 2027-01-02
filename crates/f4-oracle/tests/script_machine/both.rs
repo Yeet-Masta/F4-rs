@@ -20,7 +20,7 @@ use super::{
 #[derive(Default)]
 pub struct World {
     files: Files,
-    kinds: Vec<Name>,
+    pub kinds: Vec<Name>,
 }
 
 impl Surroundings for World {
@@ -36,6 +36,12 @@ impl Surroundings for World {
         let bit = self.kinds.iter().position(|&kind| kind == class)?;
         Some(handle.bits() >> bit & 1 == 1)
     }
+
+    /// The last one of its classes says most.
+    fn kind(&self, handle: Handle) -> Option<Name> {
+        let bits = (0..self.kinds.len()).rev().find(|bit| handle.bits() >> bit & 1 == 1);
+        bits.map(|bit| self.kinds[bit])
+    }
 }
 
 fn describe(handle: Option<Handle>) -> String {
@@ -45,16 +51,16 @@ fn describe(handle: Option<Handle>) -> String {
 /// The same object in both machines.
 #[derive(Clone, Copy)]
 pub struct Twin {
-    theirs: Object,
+    pub theirs: Object,
     pub ours: ObjectId,
 }
 
 /// Both machines, which know the same scripts.
 pub struct Both<'a> {
-    original: Original<'a>,
+    pub original: Original<'a>,
     pub machine: Machine,
-    world: World,
-    natives: Natives<World>,
+    pub world: World,
+    pub natives: Natives<World>,
 }
 
 /// What happened in both machines.
@@ -101,6 +107,12 @@ impl<'a> Both<'a> {
     pub fn add_deeds(&mut self) {
         self.original.add_deeds();
         self.natives = deeds::natives();
+    }
+
+    /// Adds the game's own functions with which scripts listen to each other. The port has them in itself.
+    pub fn add_listening(&mut self) {
+        self.original.add_listening();
+        self.link("ScriptObject").unwrap();
     }
 
     /// Lets both machines call a function in the next update. The result gets this number.
@@ -197,7 +209,7 @@ impl<'a> Both<'a> {
         for (severity, line) in self.original.log() {
             assert_eq!(severity, 0);
             let line = line.replace(" (Freeze state: Unfrozen)", "");
-            if ["\tType: Normal", "\tHas unbind object: No"].contains(&&*line) {
+            if line == "\tHas unbind object: No" {
                 continue;
             }
             let line = match line.split_once("IP: ") {
@@ -396,18 +408,24 @@ impl<'a> Both<'a> {
 
     /// Empties both logs. What was wrong with classes has to be the same but for the order. Returns what was wrong while
     /// functions ran, as the original says it, and whether that is the same too.
-    fn logs(&mut self, what: &str) -> (Vec<String>, Result<(), String>) {
+    pub fn logs(&mut self, what: &str) -> (Vec<String>, Result<(), String>) {
         let is_from_a_run = |text: &String| {
             let marks = ["\nstack:", "unbound native function", "received a latent return"];
             marks.iter().any(|mark| text.contains(mark))
+        };
+        // The properties of an object are set in the order of a hash table.
+        let is_from_a_form = |text: &String| {
+            let marks = [" attached to ", "unable to bind", "property skipped"];
+            marks.iter().any(|mark| text.contains(mark)) && !is_from_a_run(text)
         };
         let theirs =
             self.original.log().into_iter().map(|(severity, text)| format!("{severity} {text}").to_lowercase());
         // Warnings about how the editor shows things are not ported.
         let theirs = theirs.filter(|text| !text.contains("order info") && !text.contains("group info"));
-        let (theirs, mut their_links): (Vec<_>, Vec<_>) = theirs.partition(is_from_a_run);
+        let (mut their_forms, theirs): (Vec<_>, Vec<_>) = theirs.partition(is_from_a_form);
+        let (theirs, mut their_links): (Vec<_>, Vec<_>) = theirs.into_iter().partition(is_from_a_run);
 
-        let (mut ours, mut our_links) = (Vec::new(), Vec::new());
+        let (mut ours, mut our_links, mut our_forms) = (Vec::new(), Vec::new(), Vec::new());
         for report in self.machine.take_log() {
             let text = report.text(describe).to_lowercase();
             match report {
@@ -421,6 +439,10 @@ impl<'a> Both<'a> {
                     ours.push(format!("{severity} {text}"));
                 }
                 Report::Gone(_) => ours.push(format!("2 {text}")),
+                Report::Bind(problem) => {
+                    let severity = if problem.severity() == Severity::Error { 2 } else { 1 };
+                    our_forms.push(format!("{severity} {text}"));
+                }
                 other => panic!("{other:?}"),
             }
         }
@@ -438,6 +460,20 @@ impl<'a> Both<'a> {
                 let other = other.trim_end_matches('"');
                 *text = format!("{start} in state \"{other}\" does not match signature in state \"{one}\"");
             }
+        }
+        for text in our_forms.iter_mut().chain(&mut their_forms) {
+            // The first member of a struct that cannot be used ends it, and that is another one in the original each time.
+            if text.contains("struct variable of property")
+                && let Some((start, _)) = text.split_once(" cannot be ")
+            {
+                *text = start.to_owned();
+            }
+        }
+        our_forms.sort();
+        their_forms.sort();
+        if our_forms != their_forms {
+            let difference = format!("what is wrong with forms: ours {our_forms:#?}, theirs {their_forms:#?}");
+            return (theirs, Err(difference));
         }
         our_links.sort();
         their_links.sort();

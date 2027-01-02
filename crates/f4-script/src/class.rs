@@ -280,6 +280,15 @@ impl Classes {
         find(state).or_else(|| find(Name::new("")))
     }
 
+    /// The function that a class itself has for objects in no state.
+    pub fn own_method(&self, id: ClassId, name: Name) -> Option<&Arc<Function>> {
+        let class = self.class(id);
+        if class.progress != Progress::Linked {
+            return None;
+        }
+        class.states.get(&Name::new(""))?.get(&name)
+    }
+
     /// A function of a class that needs no object. Those of its parents do not count.
     pub fn global(&self, id: ClassId, name: Name) -> Option<&Arc<Function>> {
         self.class(id).globals.get(&name)

@@ -32,7 +32,12 @@ impl Machine {
     }
 
     /// The object that a cast to a class gives: the same one, or another script on the same thing.
-    fn cast_object(&mut self, engine: &mut impl Surroundings, id: ObjectId, class: ClassId) -> Option<ObjectId> {
+    pub(super) fn cast_object(
+        &mut self,
+        engine: &mut impl Surroundings,
+        id: ObjectId,
+        class: ClassId,
+    ) -> Option<ObjectId> {
         let object = self.heap.objects.get(id)?;
         if self.classes.extends(object.class, class) {
             return Some(id);
@@ -56,7 +61,10 @@ impl Machine {
         if is_kind != Some(true) {
             return None;
         }
-        let object = self.create(engine, name)?;
+        // Its class is linked by now.
+        let class = self.find_class(engine, name)?;
+        let object = self.make(class);
+        self.begin_init(object);
         self.bind(object, handle);
         Some(object)
     }

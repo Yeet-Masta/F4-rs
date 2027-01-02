@@ -3,12 +3,12 @@
 use std::time::Duration;
 
 use f4_core::name::Name;
-use f4_formats::script::{Function, Instruction, Local, Object, Operation, Script, State, Value as Given};
+use f4_formats::script::{Function, Instruction, Local, Object, Operation, Script, State, Value as Code};
 use f4_forms::FormId;
 
 use super::Machine;
 use crate::{
-    Call, Class, Finished, Handle, Natives, Report, Run, StackId, Surroundings, Ticket, Time, Value, Waiting,
+    Call, Class, Finished, Given, Handle, Natives, Report, Run, StackId, Surroundings, Ticket, Time, Value, Waiting,
     report::{CrowdProblem, Problem},
 };
 
@@ -58,11 +58,11 @@ fn name(text: &str) -> Name {
     Name::new(text)
 }
 
-fn var(text: &str) -> Given {
-    Given::Variable(name(text))
+fn var(text: &str) -> Code {
+    Code::Variable(name(text))
 }
 
-fn function(returns: &str, parameters: &[&str], code: Vec<(Operation, Vec<Given>)>) -> Function {
+fn function(returns: &str, parameters: &[&str], code: Vec<(Operation, Vec<Code>)>) -> Function {
     let whole_numbers =
         |names: &[&str]| names.iter().map(|&local| Local { name: name(local), kind: name("int") }).collect();
     let code = code.into_iter().map(|(operation, arguments)| Instruction { operation, arguments: arguments.into() });
@@ -81,8 +81,8 @@ fn function(returns: &str, parameters: &[&str], code: Vec<(Operation, Vec<Given>
 fn kitchen() -> Kitchen {
     use Operation::{AddInts, CallMethod, CallStatic, Jump, Return};
 
-    let global = |called: &str, to: &str, arguments: &[Given]| {
-        let called = [Given::Text(name("Cook")), Given::Text(name(called)), var(to)];
+    let global = |called: &str, to: &str, arguments: &[Code]| {
+        let called = [Code::Text(name("Cook")), Code::Text(name(called)), var(to)];
         (CallStatic, called.into_iter().chain(arguments.iter().cloned()).collect())
     };
     let native = |returns, parameters| Function {
@@ -92,19 +92,19 @@ fn kitchen() -> Kitchen {
         ..function(returns, parameters, Vec::new())
     };
     let wait = vec![
-        global("Say", "nothing", &[Given::Int(1)]),
+        global("Say", "nothing", &[Code::Int(1)]),
         global("Boil", "got", &[]),
         global("Say", "nothing", &[var("got")]),
         (Return, vec![var("got")]),
     ];
     let count = vec![
-        (AddInts, vec![var("number"), var("number"), Given::Int(1)]),
+        (AddInts, vec![var("number"), var("number"), Code::Int(1)]),
         global("Say", "nothing", &[var("number")]),
-        (Jump, vec![Given::Int(-2)]),
+        (Jump, vec![Code::Int(-2)]),
     ];
     let deeper = vec![
-        (AddInts, vec![var("number"), var("number"), Given::Int(1)]),
-        (CallMethod, vec![Given::Text(name("Deeper")), var("self"), var("got"), var("number")]),
+        (AddInts, vec![var("number"), var("number"), Code::Int(1)]),
+        (CallMethod, vec![Code::Text(name("Deeper")), var("self"), var("got"), var("number")]),
         (Return, vec![var("number")]),
     ];
     let functions = [
@@ -207,6 +207,26 @@ fn endless_loops_end_with_the_time() {
 }
 
 #[test]
+fn beginning_anew_gets_a_twentieth_of_the_time() {
+    let mut kitchen = kitchen();
+    let mut machine = Machine::default();
+    for number in 0..20 {
+        let cook = machine.create(&mut kitchen, name("Cook")).unwrap();
+        let handle = Handle::Form(FormId(0x800 + number));
+        machine.bind(cook, handle);
+        machine.reset(handle, Given::default());
+    }
+    // Each look at the clock takes a second, so five things begin in the five seconds that a twentieth is.
+    let mut now = Duration::ZERO;
+    let mut clock = || {
+        now += Duration::from_secs(1);
+        now
+    };
+    machine.update(&natives(), &mut kitchen, Time::new(Duration::from_secs(100), &mut clock));
+    assert_eq!(machine.heap.objects.values().filter(|object| object.awaits_reset).count(), 15);
+}
+
+#[test]
 fn without_memory_nobody_goes_on_until_somebody_looks() {
     const STACKS: u32 = 40;
 
@@ -250,7 +270,7 @@ fn what_is_gone_has_no_scripts() {
     for _ in 0..4 {
         frame(&mut machine, &mut kitchen);
     }
-    assert_eq!((machine.class_of(cook), machine.handle(cook)), (Some(name("Cook")), None));
+    assert_eq!((machine.class_of(cook), machine.handle(cook)), (Some(name("Cook")), Some(COOK)));
     machine.resume(&natives(), &mut kitchen, StackId(0), Value::Integer(3));
     for _ in 0..2 {
         frame(&mut machine, &mut kitchen);

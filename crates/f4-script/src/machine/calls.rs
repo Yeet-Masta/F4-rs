@@ -9,8 +9,8 @@ use std::sync::Arc;
 use f4_core::name::Name;
 
 use super::{
-    Execution,
-    stack::{Asker, Errand, Frame, State},
+    Execution, Machine,
+    stack::{Asker, Errand, Frame, Purpose, State},
 };
 use crate::{
     Call, Finished, Surroundings, Value, ValueType,
@@ -77,7 +77,8 @@ pub(super) enum Attempt {
 }
 
 /// What the arguments of a call are before the function is known.
-enum Arguments {
+#[derive(Clone, Debug)]
+pub(super) enum Arguments {
     /// Of a script.
     Inside(Vec<Variable>),
     /// Of the game.
@@ -102,6 +103,35 @@ enum Failure {
 impl From<CallProblem> for Failure {
     fn from(problem: CallProblem) -> Self {
         Self::Problem(problem)
+    }
+}
+
+impl Machine {
+    /// What the game gives a function, as its parameters take it.
+    pub(super) fn arguments_for(
+        &mut self,
+        engine: &mut impl Surroundings,
+        function: &Function,
+        values: Vec<Value>,
+    ) -> Vec<Variable> {
+        let types = function.parameters.iter().map(|&(_, kind)| kind).chain(std::iter::repeat(Type::None));
+        values.into_iter().zip(types).map(|(value, kind)| self.argument_from(engine, value, kind)).collect()
+    }
+
+    /// Turns a value from outside into an argument of a type. What does not fit keeps its own type, so that the check of
+    /// the arguments finds it.
+    fn argument_from(&mut self, engine: &mut impl Surroundings, value: Value, kind: Type) -> Variable {
+        let plain = match &value {
+            Value::Text(text) => Variable::Text(Arc::clone(text)),
+            &Value::Integer(number) => Variable::Integer(number),
+            &Value::Number(number) => Variable::Number(number),
+            &Value::Bool(yes) => Variable::Bool(yes),
+            // The check of the arguments decides what it means.
+            Value::None => return Variable::None,
+            // Nothing takes `Any` of these but what would have taken the value.
+            Value::Object { .. } | Value::Struct { .. } | Value::List(_) => Variable::Any(None),
+        };
+        self.variable_from(engine, value, kind).unwrap_or(plain)
     }
 }
 
@@ -130,6 +160,11 @@ impl<E: Surroundings> Execution<'_, E> {
         }
         let receiver = self.check_receiver(called)?;
         let previous = self.stack.object();
+        if !self.is_open(receiver) {
+            self.leave(previous);
+            self.put_off(Errand::Call, moment);
+            return Ok(Attempt::Waiting);
+        }
         if receiver != previous {
             self.leave(previous);
             if let Some(receiver) = receiver {
@@ -147,7 +182,10 @@ impl<E: Surroundings> Execution<'_, E> {
             self.leave(*entered);
             return Ok(Attempt::Waiting);
         }
-        let mut arguments = self.arguments_for(&found.function, arguments);
+        let mut arguments = match arguments {
+            Arguments::Inside(variables) => variables,
+            Arguments::Outside(values) => self.machine.arguments_for(self.engine, &found.function, values),
+        };
         self.check(&found.function, &mut arguments)?;
         if !self.push(found, arguments) {
             self.suspend(State::Memory, Errand::Call);
@@ -198,10 +236,17 @@ impl<E: Surroundings> Execution<'_, E> {
     /// it gets its turn later, or the stack is finished.
     pub fn attempt_return(&mut self, moment: Moment) -> bool {
         let [from, to] = self.stack.last_objects();
-        self.go_back(from, to, Errand::Return, moment) && {
-            self.pop();
-            self.go_on(moment)
+        if !self.go_back(from, to, Errand::Return, moment) {
+            return false;
         }
+        self.pop();
+        let goes_on = self.go_on(moment);
+        if self.stack.state == State::Finished
+            && let Some(object) = from
+        {
+            self.machine.end_step(object, self.stack.purpose);
+        }
+        goes_on
     }
 
     /// Goes back to the innermost function, as what it called never began.
@@ -213,6 +258,10 @@ impl<E: Surroundings> Execution<'_, E> {
 
     /// Leaves one object and gets into another. Returns whether that worked. If not, it is tried again.
     fn go_back(&mut self, from: Option<ObjectId>, to: Option<ObjectId>, errand: Errand, moment: Moment) -> bool {
+        if !self.is_open(to) {
+            self.put_off(errand, moment);
+            return false;
+        }
         if from == to {
             return true;
         }
@@ -262,9 +311,19 @@ impl<E: Surroundings> Execution<'_, E> {
         self.attempt_return(Moment::Update);
     }
 
-    /// Gets into an object, unless another stack is in it.
+    /// Whether the stack does not have to wait until the `OnInit` of an object is over. Those that belong to the
+    /// beginning of any object never do.
+    fn is_open(&self, object: Option<ObjectId>) -> bool {
+        let object = object.and_then(|object| self.machine.heap.objects.get(object));
+        self.stack.purpose != Purpose::Ordinary || object.is_none_or(|object| object.is_ready)
+    }
+
+    /// Gets into an object, unless another stack is in it or it is about to begin anew. Who is in it stays there.
     fn enter(&mut self, object: ObjectId) -> bool {
         let Some(object) = self.machine.heap.objects.get_mut(object) else { return true };
+        if object.awaits_reset {
+            return object.inside == Some(self.id);
+        }
         *object.inside.get_or_insert(self.id) == self.id
     }
 
@@ -297,7 +356,7 @@ impl<E: Surroundings> Execution<'_, E> {
     /// What is to be called, and with what. Returns nothing if that is not clear.
     fn wanted(&mut self) -> Option<(Called, Arguments)> {
         if let Some(request) = &self.stack.request {
-            return Some((request.called, Arguments::Outside(request.arguments.clone())));
+            return Some((request.called, request.arguments.clone()));
         }
         let frame = self.stack.frames.last()?;
         let function = Arc::clone(&frame.function);
@@ -334,15 +393,6 @@ impl<E: Surroundings> Execution<'_, E> {
             Some(Variable::Object(_, object)) => object,
             _ => None,
         }
-    }
-
-    fn arguments_for(&mut self, function: &Function, arguments: Arguments) -> Vec<Variable> {
-        let values = match arguments {
-            Arguments::Inside(variables) => return variables,
-            Arguments::Outside(values) => values,
-        };
-        let types = function.parameters.iter().map(|&(_, kind)| kind).chain(std::iter::repeat(Type::None));
-        values.into_iter().zip(types).map(|(value, kind)| self.argument_from(value, kind)).collect()
     }
 
     fn property_variable(&mut self, object: ObjectId, place: usize) -> Option<&mut Variable> {
@@ -451,7 +501,9 @@ impl<E: Surroundings> Execution<'_, E> {
     fn is_immediate(&self, function: &Function) -> bool {
         match function.body {
             Body::Script(_) | Body::Get(_) | Body::Set(_) => true,
-            Body::Native => self.native_for(function).is_some_and(Native::is_immediate),
+            Body::Native => {
+                self.own_function(function).is_some() || self.native_for(function).is_some_and(Native::is_immediate)
+            }
         }
     }
 
@@ -461,6 +513,12 @@ impl<E: Surroundings> Execution<'_, E> {
         let name = function.name;
         let Some(frame) = self.stack.frames.last() else { return Err(CallProblem::Unknown.into()) };
         let (object, first) = (frame.object(), frame.first);
+        if let (Some(own), Some(object)) = (self.own_function(function), object) {
+            let arguments = self.stack.variables[first..].to_vec();
+            if let Some(result) = self.call_own(own, object, &arguments) {
+                return Ok(Some(result));
+            }
+        }
         let target = object.and_then(|object| self.machine.heap.objects.get(object)?.handle);
         let arguments = self.stack.variables[first..].iter().map(|argument| self.machine.value_of(argument)).collect();
         let Some(native) = self.native_for(function) else {
@@ -499,22 +557,6 @@ impl<E: Surroundings> Execution<'_, E> {
             return Ok(None);
         }
         Err(Failure::Reported)
-    }
-
-    /// Turns a value from outside into an argument of a type. What does not fit keeps its own type, so that the check of
-    /// the arguments finds it.
-    fn argument_from(&mut self, value: Value, kind: Type) -> Variable {
-        let plain = match &value {
-            Value::Text(text) => Variable::Text(Arc::clone(text)),
-            &Value::Integer(number) => Variable::Integer(number),
-            &Value::Number(number) => Variable::Number(number),
-            &Value::Bool(yes) => Variable::Bool(yes),
-            // The check of the arguments decides what it means.
-            Value::None => return Variable::None,
-            // Nothing takes `Any` of these but what would have taken the value.
-            Value::Object { .. } | Value::Struct { .. } | Value::List(_) => Variable::Any(None),
-        };
-        self.machine.variable_from(self.engine, value, kind).unwrap_or(plain)
     }
 }
 
