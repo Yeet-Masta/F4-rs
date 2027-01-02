@@ -4164,7 +4164,7 @@ address,status,rust_path,note
 0x1417c24f0,dropped,,nothing in the executable refers to it
 0x1417c2510,dropped,,nothing in the executable refers to it
 0x1417c2530,dropped,,only functions that nothing reaches refer to it
-0x1417c2630,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x1417c2630,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x1417c2670,generated,,
 0x1417c2680,generated,,
 0x1417c2e10,dropped,,the squares of ground are in the same tree of boxes as all else (f4_physics::tree::Tree::of)
@@ -5609,7 +5609,7 @@ address,status,rust_path,note
 0x141defcb0,generated,,
 0x141df0060,generated,,
 0x141df0080,generated,,
-0x141df0090,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df0090,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df00f0,generated,,
 0x141df0100,generated,,
 0x141df0140,dropped,,nothing in the executable refers to it
@@ -5741,7 +5741,7 @@ address,status,rust_path,note
 0x141df3880,generated,,
 0x141df3890,generated,,
 0x141df38a0,generated,,
-0x141df38b0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df38b0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df38d0,generated,,
 0x141df38e0,generated,,
 0x141df38f0,generated,,
@@ -5761,7 +5761,7 @@ address,status,rust_path,note
 0x141df39d0,generated,,
 0x141df39e0,generated,,
 0x141df39f0,generated,,
-0x141df3a00,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df3a00,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df3a20,generated,,
 0x141df3a30,todo,,
 0x141df3a40,todo,,
@@ -5771,7 +5771,7 @@ address,status,rust_path,note
 0x141df3a80,todo,,
 0x141df3a90,todo,,
 0x141df3aa0,todo,,
-0x141df3ab0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df3ab0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df3ad0,generated,,
 0x141df3ae0,todo,,
 0x141df3af0,todo,,
@@ -6238,7 +6238,7 @@ address,status,rust_path,note
 0x141e0b2a0,dropped,,only functions that nothing reaches refer to it
 0x141e0b5e0,dropped,,nothing in the executable refers to it
 0x141e0b650,dropped,,nothing in the executable refers to it
-0x141e0c270,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e0c270,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e0c2c0,generated,,
 0x141e0c2d0,generated,,
 0x141e0c320,todo,,
@@ -6298,7 +6298,7 @@ address,status,rust_path,note
 0x141e12320,dropped,,nothing in the executable refers to it
 0x141e124b0,dropped,,nothing in the executable refers to it
 0x141e124f0,dropped,,nothing in the executable refers to it
-0x141e12540,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e12540,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e12570,dropped,,nothing in the executable refers to it
 0x141e12580,dropped,,nothing in the executable refers to it
 0x141e12590,generated,,

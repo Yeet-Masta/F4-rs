@@ -186,7 +186,7 @@ address,status,rust_path,note
 0x141df43a0,dropped,,nothing in the executable refers to it
 0x141df43b0,dropped,,nothing in the executable refers to it
 0x141df43c0,generated,,
-0x141df43d0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df43d0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df4410,generated,,
 0x141df4420,generated,,
 0x141df4480,dropped,,nothing in the executable refers to it
@@ -212,7 +212,7 @@ address,status,rust_path,note
 0x141df4c00,dropped,,nothing in the executable refers to it
 0x141df4c70,dropped,,nothing in the executable refers to it
 0x141df4d10,generated,,
-0x141df4d20,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df4d20,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df4d60,generated,,
 0x141df4d70,generated,,
 0x141df4dd0,dropped,,nothing in the executable refers to it
@@ -253,7 +253,7 @@ address,status,rust_path,note
 0x141df5a20,dropped,,nothing in the executable refers to it
 0x141df5a90,dropped,,nothing in the executable refers to it
 0x141df5b20,generated,,
-0x141df5b30,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df5b30,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df5b70,generated,,
 0x141df5b80,generated,,
 0x141df5be0,dropped,,nothing in the executable refers to it
@@ -353,14 +353,14 @@ address,status,rust_path,note
 0x141df7e80,dropped,,nothing in the executable refers to it
 0x141df7ed0,dropped,,only functions that nothing reaches refer to it
 0x141df7f20,todo,,
-0x141df7f90,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df7f90,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df7fc0,generated,,
 0x141df7fd0,generated,,
 0x141df8050,dropped,,nothing in the executable refers to it
 0x141df8090,dropped,,nothing in the executable refers to it
 0x141df80d0,dropped,,nothing in the executable refers to it
 0x141df8120,generated,,
-0x141df81d0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df81d0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df81f0,generated,,
 0x141df8200,generated,,
 0x141df8210,dropped,,nothing in the executable refers to it
@@ -384,7 +384,7 @@ address,status,rust_path,note
 0x141df8e70,generated,,
 0x141df8e80,generated,,
 0x141df8eb0,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
-0x141df8ec0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df8ec0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df8ef0,generated,,
 0x141df8f00,generated,,
 0x141df9050,dropped,,nothing in the executable refers to it
@@ -408,7 +408,7 @@ address,status,rust_path,note
 0x141df9800,generated,,
 0x141df9810,generated,,
 0x141df9820,generated,,
-0x141df9830,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141df9830,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141df9860,generated,,
 0x141df9870,generated,,
 0x141df98b0,dropped,,only functions that nothing reaches refer to it
@@ -425,12 +425,12 @@ address,status,rust_path,note
 0x141dfa060,dropped,,only functions that nothing reaches refer to it
 0x141dfa140,dropped,,nothing in the executable refers to it
 0x141dfa1a0,dropped,,only functions that nothing reaches refer to it
-0x141dfa2d0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfa2d0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfa300,generated,,
 0x141dfa310,generated,,
 0x141dfa340,dropped,,only functions that nothing reaches refer to it
 0x141dfa3a0,generated,,
-0x141dfa3b0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfa3b0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfa3f0,generated,,
 0x141dfa400,generated,,
 0x141dfa460,dropped,,nothing in the executable refers to it
@@ -490,14 +490,14 @@ address,status,rust_path,note
 0x141dfb4d0,todo,,
 0x141dfb640,todo,,
 0x141dfb650,dropped,,nothing in the executable refers to it
-0x141dfb660,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfb660,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfb6a0,generated,,
 0x141dfb6b0,generated,,
 0x141dfb6e0,dropped,,nothing in the executable refers to it
 0x141dfb720,dropped,,nothing in the executable refers to it
 0x141dfb760,dropped,,nothing in the executable refers to it
 0x141dfb7b0,generated,,
-0x141dfb840,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfb840,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfb880,generated,,
 0x141dfb890,generated,,
 0x141dfb8c0,dropped,,nothing in the executable refers to it
@@ -505,7 +505,7 @@ address,status,rust_path,note
 0x141dfb990,dropped,,nothing in the executable refers to it
 0x141dfb9e0,generated,,
 0x141dfba60,generated,,
-0x141dfba70,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfba70,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfbab0,generated,,
 0x141dfbac0,generated,,
 0x141dfbb20,dropped,,nothing in the executable refers to it
@@ -522,7 +522,7 @@ address,status,rust_path,note
 0x141dfbf00,dropped,,nothing in the executable refers to it
 0x141dfbf50,todo,,
 0x141dfbfd0,generated,,
-0x141dfbfe0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfbfe0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfc020,generated,,
 0x141dfc030,generated,,
 0x141dfc0a0,dropped,,nothing in the executable refers to it
@@ -554,7 +554,7 @@ address,status,rust_path,note
 0x141dfca10,dropped,,nothing in the executable refers to it
 0x141dfca70,dropped,,nothing in the executable refers to it
 0x141dfcb00,generated,,
-0x141dfcb10,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfcb10,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfcb50,generated,,
 0x141dfcb60,generated,,
 0x141dfcbc0,dropped,,nothing in the executable refers to it
@@ -628,7 +628,7 @@ address,status,rust_path,note
 0x141dfe7d0,dropped,,nothing in the executable refers to it
 0x141dfe850,dropped,,nothing in the executable refers to it
 0x141dfe8b0,dropped,,nothing in the executable refers to it
-0x141dfe940,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dfe940,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dfe980,generated,,
 0x141dfe990,generated,,
 0x141dfe9c0,dropped,,nothing in the executable refers to it
@@ -675,7 +675,7 @@ address,status,rust_path,note
 0x141dff870,dropped,,no cloth in the files of the game has such a collider
 0x141dffa90,dropped,,no cloth in the files of the game has such a collider
 0x141dffb30,dropped,,nothing in the executable refers to it
-0x141dffb40,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141dffb40,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141dffb80,generated,,
 0x141dffb90,generated,,
 0x141dffbc0,dropped,,nothing in the executable refers to it
@@ -700,7 +700,7 @@ address,status,rust_path,note
 0x141e00130,generated,,
 0x141e00140,generated,,
 0x141e00150,generated,,
-0x141e00160,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e00160,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e00190,generated,,
 0x141e001a0,generated,,
 0x141e00300,dropped,,nothing in the executable refers to it
@@ -721,7 +721,7 @@ address,status,rust_path,note
 0x141e00940,dropped,,nothing in the executable refers to it
 0x141e009a0,dropped,,nothing in the executable refers to it
 0x141e00a00,dropped,,nothing in the executable refers to it
-0x141e00b30,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e00b30,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e00b60,generated,,
 0x141e00b70,generated,,
 0x141e00ba0,dropped,,nothing in the executable refers to it
@@ -729,7 +729,7 @@ address,status,rust_path,note
 0x141e00c50,dropped,,only functions that nothing reaches refer to it
 0x141e00ca0,generated,,
 0x141e00d30,generated,,
-0x141e00d40,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e00d40,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e00d80,generated,,
 0x141e00d90,generated,,
 0x141e00df0,dropped,,nothing in the executable refers to it
@@ -748,7 +748,7 @@ address,status,rust_path,note
 0x141e01180,dropped,,nothing in the executable refers to it
 0x141e011d0,generated,,
 0x141e01230,generated,,
-0x141e012b0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e012b0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e012f0,generated,,
 0x141e01300,generated,,
 0x141e01330,dropped,,nothing in the executable refers to it
@@ -784,7 +784,7 @@ address,status,rust_path,note
 0x141e02150,dropped,,nothing in the executable refers to it
 0x141e02160,dropped,,nothing in the executable refers to it
 0x141e02170,generated,,
-0x141e02180,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e02180,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e021c0,generated,,
 0x141e021d0,generated,,
 0x141e02230,dropped,,nothing in the executable refers to it
@@ -817,7 +817,7 @@ address,status,rust_path,note
 0x141e02d50,dropped,,nothing in the executable refers to it
 0x141e02da0,todo,,
 0x141e02e90,generated,,
-0x141e02ea0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e02ea0,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e02ee0,generated,,
 0x141e02ef0,generated,,
 0x141e02f50,dropped,,only functions that nothing reaches refer to it
@@ -842,7 +842,7 @@ address,status,rust_path,note
 0x141e03690,dropped,,nothing in the executable refers to it
 0x141e03710,dropped,,nothing in the executable refers to it
 0x141e03770,dropped,,nothing in the executable refers to it
-0x141e03870,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e03870,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e03890,generated,,
 0x141e038a0,generated,,
 0x141e038b0,dropped,,nothing in the executable refers to it
@@ -853,7 +853,7 @@ address,status,rust_path,note
 0x141e039a0,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141e039b0,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141e039c0,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
-0x141e03b20,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e03b20,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e03b50,generated,,
 0x141e03b60,generated,,
 0x141e03b90,dropped,,nothing in the executable refers to it
@@ -907,7 +907,7 @@ address,status,rust_path,note
 0x141e050e0,generated,,
 0x141e050f0,generated,,
 0x141e05100,generated,,
-0x141e05110,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x141e05110,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x141e05150,generated,,
 0x141e05160,generated,,
 0x141e05250,dropped,,nothing in the executable refers to it

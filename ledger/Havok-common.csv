@@ -5124,7 +5124,7 @@ address,status,rust_path,note
 0x1419becd0,todo,,
 0x1419bed00,todo,,
 0x1419bed10,todo,,
-0x1419bed40,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
+0x1419bed40,dropped,,"gets an object ready after loading: stores only tables of functions, first values of what no file saves, and numbers that the file has already"
 0x1419bed70,generated,,
 0x1419bed80,generated,,
 0x1419bede0,dropped,,only functions that nothing reaches refer to it
