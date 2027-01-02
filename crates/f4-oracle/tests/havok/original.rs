@@ -60,7 +60,7 @@ const _: () = assert!(size_of::<Found>() == 0x60);
 
 /// A `hknpShape` of a mesh, or a ball.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Shape(*const c_void);
+pub struct Shape(pub *const c_void);
 
 /// A world with bodies.
 pub struct World<'a> {
@@ -95,7 +95,18 @@ const _: () = assert!(size_of::<RawMotion>() == 0x80);
 
 /// The data of a `bhkPhysicsSystem`.
 #[derive(Clone, Copy, Debug)]
-pub struct Collision(*const c_void);
+pub struct Collision(pub *const c_void);
+
+/// How many squares a `hknpHeightFieldShape` has, and how its keys name them.
+#[derive(Clone, Copy, Debug)]
+pub struct Squares {
+    /// From west to east.
+    pub columns: u32,
+    /// From north to south.
+    pub rows: u32,
+    bits: u8,
+    bits_of_column: u32,
+}
 
 /// The bits of a filter, as files and the game have them.
 pub fn bits(filter: Filter) -> u32 {
@@ -105,6 +116,38 @@ pub fn bits(filter: Filter) -> u32 {
         | u32::from(is_off) << 14
         | u32::from(is_linked) << 15
         | u32::from(group) << 16
+}
+
+impl Squares {
+    /// Which triangle a key names, as ours count them.
+    pub fn triangle(self, key: u32) -> u32 {
+        let Self { columns, rows, bits, bits_of_column } = self;
+        let key = key >> (32 - u32::from(bits));
+        let (half, column) = (key & 1, key >> 1 & ((1 << bits_of_column) - 1));
+        let row = key >> (bits_of_column + 1);
+        assert!(column < columns && row < rows, "{key:#x} is no square of {self:?}");
+        ((rows - 1 - row) * columns + column) * 2 + half
+    }
+}
+
+impl Squares {
+    /// How many points they have.
+    pub fn points(self) -> u32 {
+        (self.columns + 1) * (self.rows + 1)
+    }
+}
+
+impl Shape {
+    /// The squares of ground.
+    pub fn squares(self) -> Squares {
+        const BITS: usize = 0x12;
+        const SIZE: usize = 0xa0;
+        // SAFETY: a `hknpHeightFieldShape` has the bits of its keys here, its size and the bits for each part of it.
+        unsafe {
+            let [columns, rows, bits_of_column, _] = self.0.byte_add(SIZE).cast::<[u32; 4]>().read();
+            Squares { columns, rows, bits: self.0.byte_add(BITS).cast::<u8>().read(), bits_of_column }
+        }
+    }
 }
 
 impl Columns<4> {
@@ -157,6 +200,32 @@ impl Collision {
         Self(data)
     }
 
+    /// The bits of the filters of its bodies.
+    pub fn filters(self) -> Vec<u32> {
+        const BODIES: usize = 0x40;
+        // SAFETY: as in `shapes`. The bits are behind the shape, a number, two halves and a third one.
+        unsafe { array::<[[u32; 4]; 6]>(self.0, BODIES) }.iter().map(|body| body[1][1]).collect()
+    }
+
+    /// Where its bodies are.
+    pub fn places(self) -> Vec<Vec3> {
+        const BODIES: usize = 0x40;
+        // SAFETY: as in `shapes`. The place is the fourth vector of each.
+        unsafe { array::<[Vec4; 6]>(self.0, BODIES) }.iter().map(|body| body[3].truncate()).collect()
+    }
+
+    /// The friction that holds and that slows, and the bounce of its first material.
+    pub fn material(self) -> [f32; 3] {
+        const MATERIALS: usize = 0x10;
+        const FRICTION: usize = 0x12;
+        // SAFETY: a `hknpPhysicsSystemData` has the address of its materials here, each with three upper halves of numbers.
+        let [slows, holds, bounce] = unsafe {
+            let first = *self.0.byte_add(MATERIALS).cast::<*const c_void>();
+            first.byte_add(FRICTION).cast::<[u16; 3]>().read_unaligned()
+        };
+        [holds, slows, bounce].map(|half| f32::from_bits(u32::from(half) << 16))
+    }
+
     /// The shapes of its bodies.
     pub fn shapes(self) -> Vec<Shape> {
         /// The size of a `hknpBodyCinfo`, which starts with its shape.
@@ -174,6 +243,17 @@ pub fn ball(game: &Game, radius: f32) -> Shape {
     Shape(unsafe {
         let create: unsafe extern "win64" fn(*const Columns<1>, f32) -> *const c_void = game.function(0x1_4157_8260);
         create(&raw const center, radius)
+    })
+}
+
+/// Everything that is near a line.
+pub fn capsule(game: &Game, ends: [Vec3; 2], radius: f32) -> Shape {
+    let [start, end] = ends.map(Columns::vector);
+    // SAFETY: the signature of `hknpCapsuleShape::createCapsuleShape`.
+    Shape(unsafe {
+        type Create = unsafe extern "win64" fn(*const Columns<1>, *const Columns<1>, f32) -> *const c_void;
+        let create: Create = game.function(0x1_4165_83f0);
+        create(&raw const start, &raw const end, radius)
     })
 }
 
