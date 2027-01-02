@@ -11,6 +11,7 @@ use f4_formats::Result;
 use f4_navigation::walk::speed::SLOWEST;
 
 /// What tells a graph how fast somebody goes, so that their feet do not slide.
+#[derive(Debug)]
 pub struct Legs {
     /// For each state machine that walks, what to tell the graph for which speed.
     machines: HashMap<String, Contour>,

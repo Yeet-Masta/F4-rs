@@ -27,6 +27,7 @@ use crate::game::Sources;
 pub const PERSON: f4_forms::FormId = f4_forms::FormId(7);
 
 /// A body that moves.
+#[derive(Debug)]
 pub struct Body {
     graph: Graph,
     legs: Legs,

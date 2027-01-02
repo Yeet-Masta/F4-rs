@@ -18,6 +18,7 @@ use glam::{Mat3, Vec3};
 use crate::{body::Body, footing::Footing, hands::Wishes, solids::Solids, viewpoint::Viewpoint};
 
 /// The camera of the player.
+#[derive(Debug)]
 pub struct Camera {
     camera: camera::Camera,
     settings: CameraSettings,
