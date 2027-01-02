@@ -5,14 +5,14 @@ address,status,rust_path,note
 0x140ca0a90,todo,,
 0x140ca0ae0,todo,,
 0x140ca0ba0,todo,,
-0x140ca0bd0,todo,,
-0x140ca0c00,todo,,
-0x140ca0c20,todo,,
+0x140ca0bd0,ported,f4_gameplay::dialogue::line::Line::go_on,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140ca0c00,ported,f4_gameplay::dialogue::line::Line::has_next,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
+0x140ca0c20,ported,f4_gameplay::dialogue::line::Line::response,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140ca0c40,todo,,
 0x140ca0cc0,todo,,
 0x140ca0d30,todo,,
 0x140ca0d90,dropped,,nothing in the executable refers to it
-0x140ca0e00,todo,,
+0x140ca0e00,ported,f4_gameplay::dialogue::line::Line::is_last,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140ca0e20,todo,,
 0x140ca0e50,dropped,,nothing in the executable refers to it
 0x140ca0e60,todo,,

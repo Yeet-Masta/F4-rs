@@ -2,6 +2,7 @@
 
 mod bones;
 mod corners;
+pub mod extra;
 mod finished;
 mod hats;
 mod looks;

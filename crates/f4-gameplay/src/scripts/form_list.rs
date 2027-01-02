@@ -50,6 +50,19 @@ impl AddedForms {
         self.passing(list).iter().chain(self.lasting(list)).copied()
     }
 
+    /// Adds a form to a list, unless it is there already. `is_passing` says whether it is in the world or was made by the
+    /// game, and `is_recorded` whether the record of the list names it.
+    pub fn add(&mut self, list: Link<list::FormList>, form: FormId, is_passing: bool, is_recorded: bool) {
+        if !is_passing && is_recorded {
+            return;
+        }
+        let added = self.0.entry(list.id).or_default();
+        let forms = if is_passing { &mut added.passing } else { &mut added.lasting };
+        if !forms.contains(&form) {
+            forms.push(form);
+        }
+    }
+
     /// Takes everything out of a list that scripts added to it.
     pub fn clear(&mut self, list: Link<list::FormList>) {
         self.0.remove(&list.id);
@@ -115,14 +128,9 @@ fn add_form<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List, form:
 
     let (Some(list), Some(form)) = (link(Some(list)), form.and_then(number)) else { return };
     let is_reference = || world.is_kind(Handle::Form(form), Name::new(ObjectReference::NAME)) == Some(true);
-    if form.0 >> 24 == MADE || is_reference() {
-        let passing = &mut world.added_forms_mut().0.entry(list.id).or_default().passing;
-        if !passing.contains(&form) {
-            passing.push(form);
-        }
-    } else if !recorded(world, list).any(|other| other == form) && !world.added_forms().lasting(list).contains(&form) {
-        world.added_forms_mut().0.entry(list.id).or_default().lasting.push(form);
-    }
+    let is_passing = form.0 >> 24 == MADE || is_reference();
+    let is_recorded = recorded(world, list).any(|other| other == form);
+    world.added_forms_mut().add(list, form, is_passing, is_recorded);
 }
 
 /// `int Function Find(Form apForm) native`, which gives -1 if it is not in there.

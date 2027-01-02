@@ -9,6 +9,7 @@
 //! can be in another case than in the file, depending on what was loaded before.
 
 mod files;
+mod limbs;
 mod motion;
 mod object;
 
@@ -657,6 +658,11 @@ impl Character<'_> {
 
     /// The pose after the last step.
     pub fn pose(&self) -> Vec<Bone> {
+        self.pose_of(place::POSE)
+    }
+
+    /// The pose of a `hkbGeneratorOutput` of the graph, by its place there.
+    fn pose_of(&self, output: usize) -> Vec<Bone> {
         /// What comes out of a graph has tracks: where the character is, how it moved, and then the pose.
         const TRACK: usize = 2;
         const HEADERS: usize = 0x10;
@@ -678,7 +684,7 @@ impl Character<'_> {
         // SAFETY: the members of a skeleton, and the pose of the character that the game has made for it.
         unsafe {
             let names = skeleton.list::<[*const u8; 2]>("bones").into_iter().map(|[name, _]| owned_text(name));
-            let tracks = self.graph.get::<*const *const u8>(place::POSE).read();
+            let tracks = self.graph.get::<*const *const u8>(output).read();
             let header = tracks.add(HEADERS + TRACK * 0x10).cast::<Header>().read();
             let [offset, length] = [header.offset, header.length]
                 .map(|number| usize::try_from(number).expect("no track begins or ends before the first"));

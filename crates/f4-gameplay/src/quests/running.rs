@@ -165,14 +165,14 @@ impl Quests {
         while has_time() {
             let next = self.running.urgent.pop_front().or_else(|| self.running.waiting.pop_front());
             let Some((number, event)) = next else { break };
-            let began = self.deal_with(&event, with);
+            let began = self.deal_with(number, &event, with);
             self.requests.push(Request::EventDone { event: number, began });
         }
         self.update_running(with);
     }
 
     /// Lets quests begin that fit to an event, and says whether any does.
-    fn deal_with(&mut self, event: &Event, with: &mut Surroundings<'_>) -> bool {
+    fn deal_with(&mut self, number: u32, event: &Event, with: &mut Surroundings<'_>) -> bool {
         let found = match event.told.first() {
             Some(&Told::Form(quest)) if event.kind.letters == EventKind::QUEST_START => {
                 let quest = quest.filter(|&quest| self.get(quest).is_some());
@@ -181,7 +181,7 @@ impl Quests {
                 self.requests.extend(cannot.into_iter().map(Request::CouldNotStart));
                 can_begin
             }
-            _ => self.find_quests(event, with),
+            _ => self.find_quests(number, event, with),
         };
         let mut began = false;
         for quest in found {

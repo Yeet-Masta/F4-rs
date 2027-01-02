@@ -9,7 +9,7 @@ use glam::{Vec2, Vec3};
 use wgpu::*;
 
 use super::screens::shapes::{Given, SQUARE, ShapePass};
-use crate::{FrameBuffer, View, geometry_pass::depth_view, light::LIGHT_FORMAT, shader::Result};
+use crate::{FrameBuffer, View, depths::depth_view, light::LIGHT_FORMAT, shader::Result};
 
 settings! {
     /// Which lights make flares.

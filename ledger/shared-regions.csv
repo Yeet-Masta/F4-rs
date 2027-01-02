@@ -5,7 +5,7 @@ address,status,rust_path,note
 0x14028b520,ported,f4_forms::region::Region,
 0x14028b620,ported,f4_world::places::regions::is_within_borders,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x14028b730,ported,f4_world::weather::choice::WeatherChances::rarest,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
-0x14028b790,todo,,
+0x14028b790,ported,f4_scene::sky::emittance::RegionWeathers::offer,crates/f4-oracle/tests/sky_models/sources.rs::sources_of_the_owner_have_the_same_color
 0x14028b810,ported,f4_world::weather::choice::WeatherChances::pick,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14028b850,ported,f4_world::weather::choice::WeatherChances::have,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14028b890,dropped,,nothing that the game calls leads to it

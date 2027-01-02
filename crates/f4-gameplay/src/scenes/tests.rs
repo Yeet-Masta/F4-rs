@@ -1,18 +1,12 @@
 //! Scenes that are made up, without the game.
 
 use f4_core::random::Random;
-use f4_forms::{
-    FormId, Forms, Link,
-    condition::Condition,
-    load_order::Slot,
-    quest::Quest,
-    scene::{Action, Scene},
-};
+use f4_forms::{FormId, Forms, Link, condition::Condition, load_order::Slot, quest::Quest, scene::Scene};
 use f4_world::ReferenceKey;
 
-use super::{Cast, Director, Disturbance, Doing, Event, Part, Performance, Plan, Presence, SceneSettings};
+use super::{Cast, Director, Disturbance, Doing, Event, Part, Performance, Persuading, Plan, Presence, SceneSettings};
 use crate::dialogue::{
-    Circumstances, Talk,
+    Circumstances, Date, Talk,
     tests::{forms_in, numbers, record},
 };
 
@@ -42,7 +36,7 @@ impl Circumstances for Actors {
 }
 
 impl Cast for Actors {
-    fn presence(&self, _: Link<Quest>, _: u32) -> Presence {
+    fn presence(&self, _: &Plan, _: u32) -> Presence {
         Presence::Actor { is_unavailable: false, is_elsewhere: false }
     }
 
@@ -54,28 +48,46 @@ impl Cast for Actors {
         false
     }
 
-    fn can_begin(&mut self, _: &Plan) -> bool {
+    fn is_optional(&self, plan: &Plan, actor: u32) -> bool {
+        plan.is_optional(actor)
+    }
+
+    fn can_begin(&mut self, _: &mut Performance, _: &mut Random) -> bool {
         true
     }
 
-    fn gather(&mut self, _: &Plan) {}
+    fn gather(&mut self, _: &mut Performance) {}
 
-    fn dismiss(&mut self, _: &Plan) {}
+    fn note_begin(&mut self, _: &Performance) {}
 
-    fn start(&mut self, _: &Plan, _: &Action) -> Doing {
+    fn dismiss(&mut self, _: &mut Performance) {}
+
+    fn start(&mut self, _: &mut Performance, _: usize, _: &mut Random) -> Doing {
         self.started += 1;
         self.left = 2;
         Doing::GoesOn
     }
 
-    fn update(&mut self, _: &Plan, _: &Action) -> Doing {
+    fn update(&mut self, _: &mut Performance, _: usize, _: &mut Random) -> Doing {
         self.left -= 1;
         if self.left == 0 { Doing::IsOver } else { Doing::GoesOn }
     }
 
-    fn end(&mut self, _: &Plan, _: &Action) {}
+    fn end(&mut self, _: &mut Performance, _: usize, _: &mut Random) -> bool {
+        true
+    }
 
-    fn leave(&mut self, _: &Plan, _: &Action) {}
+    fn forget(&mut self, _: &mut Performance, _: usize) {}
+
+    fn is_talking(&self, _: &Performance, _: usize) -> bool {
+        self.left > 0
+    }
+
+    fn leave(&mut self, _: &mut Performance, _: usize) {}
+
+    fn heed_player(&mut self, _: &Performance) {}
+
+    fn lose_player(&mut self, _: &Performance) {}
 
     fn is_disturbed(&self, _: &Plan, _: Disturbance) -> bool {
         false
@@ -224,4 +236,23 @@ fn templates_give_phases_for_walking_away() {
     let actions: Vec<_> = plan.actions.iter().map(|action| [action.first_phase, action.last_phase]).collect();
     assert_eq!(actions, [[0, 1], [1, 1]]);
     assert_eq!(Plan::new(&forms, link(0x999)), None);
+}
+
+#[test]
+fn a_chance_of_nothing_never_works_and_a_full_one_always_does() {
+    let flags = (b"ENAM", vec![0; 4]);
+    let forms = forms_in(Slot::Normal(0), &[record(*b"INFO", 0, 0x810, &[flags, (b"INCC", numbers(&[3]))])]);
+    let answer = Link::new(FormId(0x810));
+    let mut dice = Random::new(1);
+    let mut results = |chance: f32| {
+        // So many that each of the hundred numbers comes up.
+        let all = (0..2_000).map(|_| {
+            let mut persuading = Persuading::default();
+            persuading.attempt(&forms, answer, || chance, Date::default(), &mut dice);
+            persuading.result(answer).unwrap()
+        });
+        all.filter(|&has_worked| has_worked).count()
+    };
+    assert_eq!([0.0, 100.0].map(&mut results), [0, 2_000]);
+    assert!((950..1_050).contains(&results(50.0)));
 }

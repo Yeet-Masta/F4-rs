@@ -8,24 +8,27 @@
 //! People, and most creatures, have little in the graph of their project. What they do on foot or with a weapon is in
 //! graphs of their own, each a [`Behavior`], that are [added](Graph::add) to it.
 //!
-//! [`Graph::play`] also gives the pose of all bones, and how the whole character moves. The modifiers that turn bones do
-//! nothing yet. Graphs are read once, and can then run for any number of characters, on any thread.
+//! [`Graph::play`] also gives the pose of all bones, and how the whole character moves. What it looks and aims at comes with
+//! [`Graph::set_around`]. Graphs are read once, and can then run for any number of characters, on any thread.
 //!
 //! Inside, a graph is a tree of nodes. Each step goes through those that are active from the leaves to the root, and then
 //! works out [how fast](sync) each has to play for all to keep step.
 
 mod active;
+mod aim;
 mod blend;
 mod clip;
 mod curve;
 mod expression;
 mod family;
+mod feet;
 mod look;
 mod machine;
 mod machines;
 mod modifier;
 mod names;
 mod node;
+mod offset;
 mod project;
 mod random;
 mod read;
@@ -41,8 +44,11 @@ mod tests;
 
 use std::sync::Arc;
 
+use glam::Vec4;
+
 use self::{
     active::Direction,
+    blend::Outputs,
     machines::Machines,
     names::{EventId, LocalEvent, Names},
     node::{Kind, Listens, LocalNode, Payload, Signal, Tag},
@@ -51,8 +57,10 @@ use self::{
     variables::Values,
 };
 pub use self::{
+    aim::{Around, Passing},
     blend::Played,
     family::Files,
+    feet::{Feet, Hands, Stand},
     look::{PlayedClip, PlayedSequence, SequencePlace, State},
     project::{Behavior, Project},
     rule::{Tween, Tweening},
@@ -105,6 +113,8 @@ pub struct Graph {
     response: Response,
     /// Events that came out since the last step.
     heard: Vec<Event>,
+    /// What the character looks and aims at.
+    around: Around,
 }
 
 /// What an event did.
@@ -138,7 +148,7 @@ impl Graph {
             root: NodeId::Fixed(family.root.0),
             events: family.events.clone(),
             variables: family.variables.clone(),
-            values: Values(family.starts.iter().map(|(_, value)| *value).collect()),
+            values: Values::new(family.starts.iter().map(|(_, value)| *value), &family.vectors, family.grips),
             properties: Arc::clone(&project.properties),
             mirrored: Arc::clone(&project.mirrored),
             body: Arc::clone(&project.body),
@@ -154,6 +164,7 @@ impl Graph {
             orphans: Vec::new(),
             response: Response::default(),
             heard: Vec::new(),
+            around: Around::default(),
         };
         graph.add_part(family, None);
         graph.hold(graph.root, false);
@@ -225,6 +236,17 @@ impl Graph {
         self.variables.find(name).map(|variable| self.values.get(variable as usize))
     }
 
+    /// Sets a variable that is a place, a direction or a rotation. Gives `false` if there is none with this name.
+    pub fn set_vector(&mut self, name: &str, value: Vec4) -> bool {
+        let place = self.variables.find(name).and_then(|variable| self.values.vector_mut(variable as usize));
+        place.map(|place| *place = value).is_some()
+    }
+
+    /// Says what is around the character, which counts from the next step on.
+    pub fn set_around(&mut self, around: Around) {
+        self.around = around;
+    }
+
     /// The names of all events that the character knows.
     pub fn events(&self) -> impl Iterator<Item = &str> {
         self.events.iter()
@@ -248,15 +270,15 @@ impl Graph {
     }
 
     /// Lets time pass, and gives the events that came since the last step. [`play`](Self::play) also says what the bones
-    /// do, which takes longer.
+    /// do, which takes longer. Without that, variables do not learn how far somebody turned to look or aim at something.
     pub fn step(&mut self, seconds: f32) -> Vec<Event> {
-        self.step_with(seconds, |_, _| {})
+        self.step_with(seconds, None)
     }
 
-    /// Lets time pass. `see` gets everything that plays, each after its children.
-    fn step_with(&mut self, seconds: f32, see: impl FnMut(&Self, NodeId)) -> Vec<Event> {
+    /// Lets time pass, and works out what each node plays if there is a place for it.
+    fn step_with(&mut self, seconds: f32, outputs: Option<&mut Outputs>) -> Vec<Event> {
         self.update(seconds);
-        self.change_what_played(see);
+        self.change_what_played(outputs);
         self.pass_on_events();
         std::mem::take(&mut self.heard)
     }
@@ -326,13 +348,13 @@ impl Graph {
             Some(Kind::Selector(selector)) => self.update_selector(node, selector),
             Some(Kind::Cyclic(cyclic)) => self.update_cyclic(node, cyclic, seconds),
             Some(Kind::Sequence(sequence)) => self.update_sequence(node, sequence, seconds),
+            Some(Kind::Offset { .. }) => self.update_offset(node),
             Some(Kind::Transition(_)) => self.update_transition(node, seconds),
             Some(
                 Kind::Graph { .. }
                 | Kind::Reference { .. }
                 | Kind::Modified { .. }
                 | Kind::Wrapper { .. }
-                | Kind::Offset { .. }
                 | Kind::Bones { .. }
                 | Kind::Rest
                 | Kind::Modifiers { .. }
@@ -348,7 +370,7 @@ impl Graph {
     }
 
     /// Lets modifiers that work on what was played do so.
-    fn change_what_played(&mut self, mut see: impl FnMut(&Self, NodeId)) {
+    fn change_what_played(&mut self, mut outputs: Option<&mut Outputs>) {
         for index in 0..self.active.len() {
             let Some(node) = self.active[index] else { continue };
             let Some(home) =
@@ -357,9 +379,13 @@ impl Graph {
                 continue;
             };
             let has_output = self.bind(node, Direction::ToNode);
-            see(self, node);
+            if let Some(outputs) = &mut outputs {
+                self.play_node(node, outputs);
+            }
             if let Some(Kind::Modified { modifier: Some(modifier), .. }) = home.kind() {
-                self.modify(home.node(*modifier));
+                let output = outputs.as_mut().and_then(|outputs| outputs.get_mut(node));
+                let played = self.nodes.get(node).map_or(0.0, |running| running.sync.duration);
+                self.modify(home.node(*modifier), output, played);
             }
             if has_output {
                 self.bind(node, Direction::FromNode);

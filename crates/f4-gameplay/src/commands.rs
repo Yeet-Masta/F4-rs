@@ -12,6 +12,7 @@
 //! | [`scripts`] | Those that show or change scripts |
 //! | [`state`] | Those that show or change what the game knows |
 //! | [`display`] | Those that change what one sees and hears |
+//! | [`anew`] | Those that are empty in the released game |
 //!
 //! # A new command
 //!
@@ -26,6 +27,7 @@
 //! }
 //! ```
 
+pub mod anew;
 pub mod answers;
 pub mod display;
 pub mod object_types;

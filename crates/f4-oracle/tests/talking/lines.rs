@@ -331,7 +331,7 @@ fn lines_bring_about_the_same() {
                 let link = Link::new(answer.id);
                 let form = stage.game_forms.get(Some(link)).unwrap();
                 let mut memory = Memory::default();
-                let mut line = Line::new(link, Some(somebody()));
+                let line = Line::new(link, Some(somebody()));
                 let begin = line.begin(forms);
                 // SAFETY: the signatures are those of `TESTopicInfo::RunResult` and `StartSceneOnEnd`.
                 let (run, at_end) =
@@ -357,7 +357,8 @@ fn lines_bring_about_the_same() {
                 unsafe { run(form.address, 0, &1, false) };
                 let begin = done(begin);
                 assert_eq!(begin, take(), "{}", answer.id);
-                let end = done(line.interrupt(forms, &mut memory, now));
+                let end = line.end(forms, &mut memory, now).into_iter().chain(line.scene(forms, Moment::End));
+                let end = done(end.collect());
                 // SAFETY: as above.
                 unsafe {
                     run(form.address, 1, &1, false);

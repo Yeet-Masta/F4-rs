@@ -365,6 +365,26 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Where fighters aim and look** (`2-combat-aim`): places to aim at with their ranks, leading a moving target, missing on purpose, where the eyes go, the cone and the kick of a weapon, and which animation fits a movement.
 - **Events of animations** (`2-anim-events`): which clip comes after which event, where it leads somebody and when their feet touch the ground, and which animations belong together for two people.
 - **Things with bodies** (`2-objects`): which objects of a mesh have which bodies, one following the other, joining, taking apart and holding them, limbs that come off, sizes, and bodies in saves.
+- **Following a path** (`2-path-follow`): corners, shortcuts, arcs, arriving, flying, and travelling unseen.
+- **Scenes** (`2-scenes`): people who talk, lines and choices, and scenes with their phases and actions. The menu for it, and who chats with whom, come next.
+- **Choosing a weapon** (`2-combat-weapons`): what fighters have, how good each is at a distance, and when they change it.
+- **Quests, settlements, radio and statistics in the Pip-Boy** (`2-pipboy-quests`). All its pages have their numbers now; the real movie with all of them comes with Ruffle.
+- **Tools for who makes mods or looks for errors** (`2-dev-tools`): measuring scripts, descriptions of packages, quests and the story, pictures of shapes, bones and openings, and messages of Havok. 59 functions wait, mostly Havok's writer of files.
+- **Debris that flies off walls** (`2-debris`), without Nvidia's library, on every system. Nobody draws it yet.
+- **Bones that turn and move** (`2-graph-bones`): people look at things, aim, twist, stand on uneven ground and hold their weapon with both hands. Connecting it waits for actors.
+- **Clouds that stand in the world, and light from outside** (`2-sky-models`): banks of clouds on the horizon, and windows that follow the hour. The view does not call it yet.
+- **Commands about what one sees and hears** (`2-commands-show`). About 25 of them only do something once the view and the game read `Engine::display`.
+- **Commands that are empty in the released game** (`2-empty-commands`): 55 do what their help says, 79 say what they wait for, and 69 why they do nothing. Pictures over the game, which 33 of them need, wait for the view.
+- **Smooth edges, focus, blur, and what bends the picture** (`2-smooth-edges`): TAA and FXAA, depth of field, double vision, heat, glass and the Stealth Boy. The view does not call it yet.
+- **Commands that show scripts, quests, forms and settings** (`2-commands-state`). The console of the running game still has to lend them its quests, scripts and settings.
+- **What fighters keep away from** (`2-combat-threats`): threats such as grenades, and the questions that fighters ask about each other.
+- **Commands that change people, things, places, weather and time** (`2-commands-people`, `2-commands-world`): 146 and 53 do what they do in the game. Much of the rest waits for values, spells and an inventory of each actor in `Engine`.
+- **Flash** (`2-flash-crate`): `f4-flash` opens all 46 menus with our Ruffle and runs their frames, without a picture yet. Building needs Java.
+- **Fine depths** (`2-fine-depth`): signs no longer fight with their walls.
+- **What plugins ask of the scene** (`2-plugin-scene`): sequences, meshes, materials and textures. 75 functions wait for types that are not there.
+- **Lightning, ropes, fading and wind** (`2-lightning`): bolts, cables, groups of triangles that fade far away, and trees in the wind. The view does not call it yet.
+- **What plugins may ask of people, references and cameras** (`2-plugin-world`): 120 functions that nothing in the game calls. 64 wait for parts that are not there yet.
+- **Meters of the HUD** (`2-hud-meters`): health, action points, critical hits, experience, fatigue, the health of an enemy, radiation, ammunition and effects. Nobody calls them in the program yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
