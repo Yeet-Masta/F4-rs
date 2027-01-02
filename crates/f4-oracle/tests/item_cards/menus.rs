@@ -284,7 +284,8 @@ extern "win64" fn nothing() -> usize {
 
 /// Lets the game find what only this test needs.
 pub fn prepare(game: &mut Game) {
-    let functions: [(usize, *const c_void); 39] = [
+    let functions: [(usize, *const c_void); 40] = [
+        (0x1_4211_0390, note_function as *const c_void),
         (0x1_412b_e320, play as *const c_void),
         // Sending a `TutorialEvent`.
         (0x1_40b1_4510, teach as *const c_void),
@@ -676,7 +677,8 @@ impl Pair<'_> {
     }
 
     /// Lets both movies call a function, and compares what they get.
-    fn call(&mut self, function: &'static str, number: u64, arguments: &[Tree]) {
+    fn call(&mut self, function: &'static str, arguments: &[Tree]) {
+        let number = locked(&FUNCTIONS).iter().find(|(name, _)| name == function).unwrap().1;
         let theirs: Vec<Raw> = arguments.iter().map(Raw::of).collect();
         let result = Raw::NOTHING;
         let about = zeros(0x38);
@@ -770,6 +772,7 @@ fn the_menu_tells_its_movie_the_same() {
     const ALL_MENUS: usize = 0x1_458d_0898;
     with_references(|loaded, game, player, container| {
         FEELS_WEIGHT.store(true, Relaxed);
+        note_functions(game);
         // SAFETY: the game has a pointer there.
         unsafe { *game.global::<Address>(ALL_MENUS) = zeros(0x400) };
         let mut steps = std::collections::BTreeMap::new();
@@ -782,6 +785,33 @@ fn the_menu_tells_its_movie_the_same() {
         unsafe { *game.global::<Address>(ALL_MENUS) = 0 };
         println!("{steps:?}");
         assert!(steps.len() == STEPS && steps.values().all(|count| *count >= 10));
+    });
+}
+
+/// The functions that the game gives a movie, with the numbers by which its menu knows them.
+static FUNCTIONS: Mutex<Vec<(String, u64)>> = Mutex::new(Vec::new());
+
+/// `SWFToCodeFunctionHandler::MapCodeMethodToASFunction`.
+unsafe extern "win64" fn note_function(_: Address, name: *const c_char, number: u64) {
+    // SAFETY: the game gives a name.
+    let name = unsafe { CStr::from_ptr(name) }.to_str().unwrap();
+    locked(&FUNCTIONS).push((name.to_owned(), number));
+}
+
+/// Asks the game for its functions.
+fn note_functions(game: &Game) {
+    locked(&FUNCTIONS).clear();
+    call!(game, 0x1_40b0_a880, fn(Address), zeros(0x440));
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_movie_can_call_the_same() {
+    with_references(|_, game, _, _| {
+        note_functions(game);
+        let ours = container::kind::<Engine<'static>>().functions;
+        let theirs = locked(&FUNCTIONS);
+        assert_eq!(ours, theirs.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>());
     });
 }
 
@@ -895,7 +925,7 @@ fn one_menu(
     let mut pair = open_both(round, random, (loaded, game), both);
     pair.compare(&format!("{round}: open"));
     let mode = pair.engine.opening.mode;
-    pair.call("onIntroAnimComplete", 2, &[]);
+    pair.call("onIntroAnimComplete", &[]);
     for _ in 0..25 {
         pair.note_entries();
         let step = random.below(STEPS as u32);
@@ -934,25 +964,25 @@ fn one_step(pair: &mut Pair<'_>, step: u32, chosen: [Tree; 2], random: &mut Rand
     };
     // A tab that shows weight has both ways of numbers, as movies do.
     let tab = Tree::Unsigned(random.below(8));
-    let (name, number, arguments) = match step {
-        0 => ("PlaySound", 0, vec![Tree::Text("UIMenuOK".to_owned())]),
-        1 | 2 => ("transferItem", 1, vec![place, amount(random), is_inside]),
-        3 => ("show3D", 3, chosen.into()),
-        4 => ("exitMenu", 4, vec![]),
-        5 => ("takeAllItems", 5, vec![]),
-        6 => ("getItemValue", 6, chosen.into()),
+    let (name, arguments) = match step {
+        0 => ("PlaySound", vec![Tree::Text("UIMenuOK".to_owned())]),
+        1 | 2 => ("transferItem", vec![place, amount(random), is_inside]),
+        3 => ("show3D", chosen.into()),
+        4 => ("exitMenu", vec![]),
+        5 => ("takeAllItems", vec![]),
+        6 => ("getItemValue", chosen.into()),
         7 => {
             let amount = Tree::Signed(random.below(7) as i32 - 1);
-            ("updateItemPickpocketInfo", 7, vec![place, is_inside, amount])
+            ("updateItemPickpocketInfo", vec![place, is_inside, amount])
         }
-        8 => ("getSelectedItemEquippable", 8, chosen.into()),
-        9 => ("getSelectedItemEquipped", 9, chosen.into()),
-        10 => ("toggleSelectedItemEquipped", 10, chosen.into()),
-        11 => ("confirmInvest", 11, vec![]),
-        12 => ("sendXButton", 12, vec![]),
-        13 => ("sendYButton", 13, vec![]),
-        14 => ("updateSortButtonLabel", 15, vec![is_inside, tab]),
-        15 => ("sortItems", 16, vec![is_inside, tab, Tree::Bool(random.below(2) == 0)]),
+        8 => ("getSelectedItemEquippable", chosen.into()),
+        9 => ("getSelectedItemEquipped", chosen.into()),
+        10 => ("toggleSelectedItemEquipped", chosen.into()),
+        11 => ("confirmInvest", vec![]),
+        12 => ("sendXButton", vec![]),
+        13 => ("sendYButton", vec![]),
+        14 => ("updateSortButtonLabel", vec![is_inside, tab]),
+        15 => ("sortItems", vec![is_inside, tab, Tree::Bool(random.below(2) == 0)]),
         16 => {
             inspect(pair, place, is_inside);
             return "inspectItem".to_owned();
@@ -972,7 +1002,7 @@ fn one_step(pair: &mut Pair<'_>, step: u32, chosen: [Tree; 2], random: &mut Rand
             return if step == 19 { "some changed" } else { "all changed" }.to_owned();
         }
     };
-    pair.call(name, number, &arguments);
+    pair.call(name, &arguments);
     if step == 2 { "transferItem again".to_owned() } else { name.to_owned() }
 }
 
@@ -990,7 +1020,7 @@ fn inspect(pair: &mut Pair<'_>, place: Tree, is_inside: Tree) {
         Movie::set_member(&mut pair.screen, &ours, name, value(&tree));
     }
     let count = locked(&THEIRS).log.len();
-    pair.call("inspectItem", 17, &[]);
+    pair.call("inspectItem", &[]);
     if locked(&THEIRS).log.len() > count {
         call!(pair.game, 0x1_40b0_be70, fn(Address, bool), pair.menu, false);
         for kind in [MessageKind::Show, MessageKind::Hide] {

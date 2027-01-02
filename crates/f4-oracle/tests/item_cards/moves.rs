@@ -29,7 +29,7 @@ use super::{
     lists::{CONTAINER, HAS_GRENADE, IS_INVULNERABLE, PLAYER, Situation, fill, with_references},
     loaded::Loaded,
     locked,
-    player::{Both, HAS_PERK_TO_PLANT, Player, known_owners, mixed},
+    player::{Both, HAS_PERK_TO_PLANT, Player, ROUNDS_FOR_QUEST, known_owners, mixed},
     read, rounds,
     values::Raw,
     write, zeros,
@@ -375,9 +375,9 @@ fn things_move_with_the_same_deeds() {
         for round in 0..rounds(1500) {
             let random = &mut Random::new(round);
             let mut situation = Situation { page: 0, sort: SortBy::Name, ..Situation::some(random, container, player) };
-            let rare = [Rare::Grenade, Rare::Core, Rare::Broken, Rare::Heavy].get(round as usize % 12).copied();
+            let rare = Rare::ALL.get(round as usize % 12).copied();
             if let Some(rare) = rare {
-                rare.prepare(&mut situation, container);
+                rare.prepare(&mut situation, [player, container]);
             }
             one_visit(&situation, rare, random, (loaded, game), [player, container], &mut seen);
         }
@@ -397,25 +397,42 @@ enum Rare {
     Broken,
     /// A companion carries as much as they can.
     Heavy,
+    /// The player looks at a grenade that they planted.
+    Planted,
+    /// The player takes something that is only shown in the pocket, and is no core.
+    Dropped,
+    /// The player stores junk, and a quest needs some.
+    Needed,
 }
 
 impl Rare {
-    fn prepare(self, situation: &mut Situation, container: Address) {
+    const ALL: [Self; 7] =
+        [Self::Grenade, Self::Core, Self::Broken, Self::Heavy, Self::Planted, Self::Dropped, Self::Needed];
+
+    fn prepare(self, situation: &mut Situation, [player, container]: [Address; 2]) {
+        /// Where the player has what says that they are in jail.
+        const JAILED: usize = 0xa30;
         (situation.mode, situation.side) = match self {
             Self::Grenade => (Mode::Pickpocket, Side::Player),
-            Self::Core => (Mode::Pickpocket, Side::Container),
+            Self::Core | Self::Planted | Self::Dropped => (Mode::Pickpocket, Side::Container),
+            Self::Needed => (Mode::Workbench, Side::Player),
             Self::Broken => (Mode::PowerArmor, Side::Player),
             Self::Heavy => (Mode::Companion, Side::Player),
         };
-        (situation.is_actor, situation.companion) = (true, None);
+        (situation.is_actor, situation.companion, situation.is_in_jail) = (true, None, false);
         write(container, 0x1a, 0x41_u8);
+        write(player, JAILED, 0_u32);
     }
 
     /// Something that leads to it.
     fn thing(self, forms: &Forms) -> Option<(FormId, Stack)> {
+        const IS_NOT_PLAYABLE: u32 = 1 << 2;
         let mut stack = Stack::new(3, Default::default());
         let object = match self {
-            Self::Grenade => {
+            Self::Grenade | Self::Planted => {
+                if matches!(self, Self::Planted) {
+                    stack.marks = Marks::IS_TEMPORARY;
+                }
                 let is_grenade = |id: &FormId| is_explosive(Object::find(forms, *id).unwrap(), forms);
                 forms.weapons.iter().map(|form| form.id).find(is_grenade).unwrap()
             }
@@ -426,10 +443,22 @@ impl Rare {
             Self::Broken => {
                 stack.particulars.item.set_health(0.0);
                 let label = KnownForms::find(forms).power_armor.unwrap();
-                const IS_NOT_PLAYABLE: u32 = 1 << 2;
                 let armor = forms.armor.iter().filter(|form| form.flags & IS_NOT_PLAYABLE == 0);
                 let mut kinds = armor.map(|form| (form.id, Object::find(forms, form.id).unwrap()));
                 kinds.find(|(_, object)| !object.title().is_empty() && object.labels().contains(&label)).unwrap().0
+            }
+            Self::Dropped | Self::Needed => {
+                if matches!(self, Self::Dropped) {
+                    stack.marks = Marks::IS_TEMPORARY;
+                } else {
+                    stack.particulars.item.rounds = Some(ROUNDS_FOR_QUEST);
+                }
+                let is_junk = |id: &FormId| {
+                    let object = Object::find(forms, *id).unwrap();
+                    !object.title().is_empty() && !object.components().is_empty()
+                };
+                let junk = forms.misc_items.iter().filter(|form| form.flags & IS_NOT_PLAYABLE == 0);
+                junk.map(|form| form.id).find(is_junk).unwrap()
             }
             Self::Heavy => return None,
         };
@@ -551,6 +580,7 @@ fn one_visit(
     assert_eq!(count, read::<u32>(interface, 0x70));
 
     let act = match random.below(4) {
+        _ if matches!(rare, Some(Rare::Needed)) => Act::StoreJunk,
         0 if situation.side == Side::Container => Act::TakeAll,
         0 => Act::StoreJunk,
         _ => {

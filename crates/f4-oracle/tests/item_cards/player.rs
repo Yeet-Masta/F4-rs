@@ -236,7 +236,7 @@ extern "win64" fn difficulty(_: Address) -> i32 {
 }
 
 /// How many shots are in what a quest needs, by which the game knows it here.
-const ROUNDS_FOR_QUEST: u32 = 77;
+pub const ROUNDS_FOR_QUEST: u32 = 77;
 
 /// The same for what is not to be taken out of pockets, and for what stands for a thing in the world.
 const ROUNDS_SAFE: u32 = 78;

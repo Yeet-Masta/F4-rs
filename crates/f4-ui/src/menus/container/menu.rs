@@ -485,7 +485,7 @@ impl ContainerMenu {
             reach.engine.pickpocket_chance(wish, Loot { value, weight })
         });
         let is_there = wish.is_some();
-        let about = [is_there.into(), (side == Side::Container).into(), (chance as u32).into()];
+        let about = [is_there.into(), (side == Side::Container).into(), chance.cast_unsigned().into()];
         self.tell(reach, "UpdatePickpocketInfo", &about);
     }
 
@@ -592,7 +592,7 @@ impl<E: Host> Menu<E> for ContainerMenu {
                     let entry = self.entry(side, place)?;
                     reach.engine.look(|view| Some(entry.first(view.things(side))?.price))
                 });
-                return (price.unwrap_or(0) as u32).into();
+                return price.unwrap_or(0).cast_unsigned().into();
             }
             "updateItemPickpocketInfo" => {
                 if let (Some((place, side)), Some(amount)) = (chosen(), arguments.get(2).map(Value::integer)) {
@@ -630,7 +630,7 @@ impl<E: Host> Menu<E> for ContainerMenu {
                 }
             }
             "inspectItem" => self.inspect(reach),
-            // Only merchants have something to confirm.
+            // `confirmInvest` is for merchants only.
             _ => {}
         }
         Value::Undefined
