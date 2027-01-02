@@ -1,7 +1,7 @@
 //! Room for somebody between the edges of the meshes, and between others.
 
 use f4_core::maths::Sphere;
-use f4_forms::{Link, navmesh::Place};
+use f4_forms::{Link, navigation::Navigation, navmesh::Place};
 use glam::Vec3;
 
 use crate::{
@@ -68,11 +68,37 @@ impl PathBuilder<'_> {
     /// Whether no edge of the meshes that the walker cannot cross is closer to a place than so far. If they do not go in
     /// water, or out of it, its edge counts as well.
     pub(super) fn has_room(&self, place: &Location, radius: f32, in_water: bool) -> bool {
-        let info = self.map.info(Link::new(self.meshes.id(place.at.mesh())));
-        let Some(cell) = info.and_then(|info| info.place) else { return true };
         let body = Sphere { center: place.position, radius };
-        let near = self.map.meshes_near(self.meshes, place.position, cell, radius);
+        let mut near = Vec::new();
+        self.add_connected(Link::new(self.meshes.id(place.at.mesh())), &body, &mut near);
         near.into_iter().all(|mesh| !self.is_edge_near(mesh, &body, in_water))
+    }
+
+    /// Adds a mesh, and all to which one gets from there without leaving the square around a body. Only loaded ones
+    /// count, and those to which they lead.
+    fn add_connected(&self, mesh: Link<Navigation>, body: &Sphere, found: &mut Vec<MeshKey>) {
+        let (Some(info), Some(key)) = (self.map.info(mesh), self.meshes.key(mesh)) else { return };
+        if found.contains(&key) {
+            return;
+        }
+        found.push(key);
+        for next in info.neighbors.iter().chain(&info.preferred_neighbors).copied().flatten() {
+            if self.is_mesh_near(next, body) {
+                self.add_connected(next, body, found);
+            }
+        }
+    }
+
+    /// Whether a mesh comes into the square around a body, by its rough shape, or by all of it if it has none.
+    fn is_mesh_near(&self, mesh: Link<Navigation>, body: &Sphere) -> bool {
+        let border = self.map.info(mesh).and_then(|info| info.border.as_ref()).map(|border| border.corners);
+        let whole = || self.meshes.key(mesh).map(|key| &self.meshes.mesh(key).grid).map(|grid| [grid.min, grid.max]);
+        border.or_else(whole).is_some_and(|[min, max]| {
+            (0..2).all(|axis| {
+                let middle = body.center[axis];
+                max[axis] > middle - body.radius && min[axis] < middle + body.radius
+            })
+        })
     }
 
     fn is_edge_near(&self, key: MeshKey, body: &Sphere, in_water: bool) -> bool {

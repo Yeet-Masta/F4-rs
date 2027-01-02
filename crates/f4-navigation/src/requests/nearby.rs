@@ -7,7 +7,7 @@ use f4_forms::navmesh::Place;
 use glam::{Vec3, Vec3Swizzles};
 
 use crate::{
-    Hazard, HazardKind, Location, PathBuilder, Reach, Search, Stop, Surface,
+    ClosedDoors, Hazard, HazardKind, Location, PathBuilder, Reach, Search, Stop, Surface, Walker,
     avoid::cost_at,
     meshes::{EdgeAt, TriangleAt},
     open::{Open, Step},
@@ -32,8 +32,9 @@ pub enum Roads {
 pub enum Pick {
     /// Any place on it. The least distance counts from this position. Without one, it does not count at all.
     Anywhere(Option<Vec3>),
-    /// Its middle, if that is further away than some distance between the least and the greatest one.
-    Middle,
+    /// Any place on the first triangle whose middle fits: it is further away than some distance between the least and the
+    /// greatest one, and there is room. If there is none, any place on the last triangle that looked good.
+    ByMiddle,
 }
 
 /// A search for any place close to another one.
@@ -98,7 +99,7 @@ fn distance_squared(a: Vec3, b: Vec3) -> f32 {
 
 impl PathBuilder<'_> {
     /// Finds any place that the walker can get to, by chance. Gives nothing if there is none, or if nothing to walk on is
-    /// where it is to begin. Doors count as on any way, and the walker has room there.
+    /// where it is to begin. The walker has room there.
     pub fn stroll(&self, wanted: &Stroll<'_>, random: &mut Random) -> Option<Location> {
         let mut start = Stop::at(wanted.from, wanted.place);
         self.move_to_mesh(&mut start);
@@ -106,7 +107,14 @@ impl PathBuilder<'_> {
         let [least, most] = wanted.distance;
         let farther_than = random.between(least, most);
         let danger = Danger::of(wanted.hazards, start.position);
-        let search = Search { surroundings: Some(self.surroundings), ..self.any_search() };
+        // Unlike on a path, somebody who may open all doors does not go through closed ones. Only locks are asked.
+        let closed_doors = match self.walker.closed_doors {
+            ClosedDoors::Open => ClosedDoors::Avoid,
+            other => other,
+        };
+        let walker = Walker { closed_doors, ..*self.walker };
+        let surroundings = Some(self.surroundings);
+        let search = Search { surroundings, ..Search::new(self.meshes, self.settings, &walker) };
 
         let mut open = Open::new(f32::INFINITY);
         let first = Location { at, position: self.meshes.center(at) };
@@ -115,7 +123,7 @@ impl PathBuilder<'_> {
         let is_goal = |place: &Location| {
             let goal = match wanted.pick {
                 Pick::Anywhere(apart) => self.place_on(place, wanted, start.position, apart, &mut random.borrow_mut()),
-                Pick::Middle => {
+                Pick::ByMiddle => {
                     let way = distance_squared(start.position, place.position).sqrt();
                     let fits = self.is_wanted_road(place.at, wanted.roads) && way >= farther_than;
                     (fits && self.is_free(place, wanted.hazards)).then_some(*place)
@@ -124,7 +132,7 @@ impl PathBuilder<'_> {
             found.set(goal);
             goal.is_some()
         };
-        open.find(is_goal, |open, current, steps| {
+        let way = open.find(is_goal, |open, current, steps| {
             let node = open.node(current);
             for edge in in_any_order(node.place.at, &mut random.borrow_mut()) {
                 let Some(EdgeAt { at, .. }) = self.meshes.other_side(edge) else { continue };
@@ -144,11 +152,14 @@ impl PathBuilder<'_> {
                 steps.push(Step { key: number(self.meshes, at), place, link: edge, cost: cost + node.cost, rest });
             }
         });
+        if wanted.pick == Pick::ByMiddle {
+            let last = *way?.places.last()?;
+            return Some(Location {
+                position: any_place(self.meshes.corners(last.at), &mut random.borrow_mut()),
+                ..last
+            });
+        }
         found.get()
-    }
-
-    fn any_search(&self) -> Search<'_> {
-        Search::new(self.meshes, self.settings, self.walker)
     }
 
     fn is_wanted_road(&self, at: TriangleAt, roads: Roads) -> bool {
@@ -258,7 +269,7 @@ mod tests {
         assert!(places(Stroll { roads: Roads::Only, ..wanted }).iter().all(|place| place.x >= 500.0));
         assert!(places(Stroll { roads: Roads::Never, ..wanted }).iter().all(|place| place.x <= 500.0));
         // The water is too far for who walks, and there is nothing else so far away.
-        assert!(places(Stroll { distance: [1900.0, 2000.0], pick: Pick::Middle, ..wanted }).is_empty());
+        assert!(places(Stroll { distance: [1900.0, 2000.0], ..wanted }).is_empty());
         let hazard = Hazard { position: from, radius: 500.0, cost: 1.0, kind: HazardKind::Sphere };
         let away = places(Stroll { hazards: &[hazard], ..wanted });
         assert!(!away.is_empty() && away.iter().all(|place| (*place - from).length() >= 500.0));
