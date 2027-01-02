@@ -25,7 +25,7 @@ use super::{
     person::{Errand, Somebody, World},
 };
 use crate::{
-    detection::BodyPart,
+    detection::{Awareness, BodyPart},
     life::{Flight, Gun, Interacting, Movement, Weapon},
     packages::{
         choose::Closeness,
@@ -170,7 +170,7 @@ impl<W: World, P: Somebody> User for Doing<'_, W, P> {
     }
 
     fn is_resting(&self) -> bool {
-        self.limbs.person.facts().is_resting
+        self.limbs.person.facts().is_resting()
     }
 
     fn stand_up(&mut self) {
@@ -380,6 +380,10 @@ impl<W: World, P: Somebody> Handler for Doing<'_, W, P> {
         self.limbs.person.facts().remembered
     }
 
+    fn is_entering_furniture(&self, other: ReferenceKey) -> bool {
+        self.limbs.world.posture(other).is_changing()
+    }
+
     fn act(&mut self, deed: activation::Deed) {
         self.limbs.act(deed);
     }
@@ -387,7 +391,6 @@ impl<W: World, P: Somebody> Handler for Doing<'_, W, P> {
     pass! { limbs.world =>
         fn thing(&self, reference: ReferenceKey) -> Option<Thing>;
         fn count_items(&self, reference: ReferenceKey, object: Link<Any>) -> i32;
-        fn is_entering_furniture(&self, other: ReferenceKey) -> bool;
     }
     pass! { limbs.person =>
         fn has_room_to_leave_armor(&self) -> bool;
@@ -478,7 +481,11 @@ impl<W: World, P: Somebody> Doorkeeper for Doing<'_, W, P> {
     }
 
     fn notice(&mut self, who: ReferenceKey) -> Option<Notice> {
-        self.limbs.person.notice_guest(who)
+        let Awareness { levels, unobstructed, noticed_at, .. } = self.limbs.person.notice(who)?;
+        Some(Notice {
+            is_noticed: unobstructed || levels.highest() > 0,
+            seconds_ago: noticed_at.elapsed(self.limbs.person.facts().clock),
+        })
     }
 
     pass! { limbs.world =>
@@ -506,7 +513,7 @@ impl<W: World, P: Somebody> Onlooker for Doing<'_, W, P> {
     }
 
     fn look_at(&mut self, reference: ReferenceKey) {
-        self.act(Deed::LookAt(reference));
+        self.act(Deed::WatchTarget(Some(reference)));
     }
 
     fn follow_head(&mut self) {
@@ -514,7 +521,7 @@ impl<W: World, P: Somebody> Onlooker for Doing<'_, W, P> {
     }
 
     fn look_away(&mut self) {
-        self.act(Deed::LookAway);
+        self.act(Deed::StopWatching);
     }
 
     fn turn_to(&mut self, position: Vec3, tolerance: f32) {
@@ -677,7 +684,7 @@ impl<W: World, P: Somebody> Resident for Doing<'_, W, P> {
     }
 
     fn is_resting(&self) -> bool {
-        self.limbs.person.facts().is_resting
+        self.limbs.person.facts().is_resting()
     }
 
     fn does_rest(&self, other: ReferenceKey) -> bool {
@@ -685,7 +692,7 @@ impl<W: World, P: Somebody> Resident for Doing<'_, W, P> {
     }
 
     fn is_entering_furniture(&self) -> bool {
-        self.limbs.person.facts().interacting != Interacting::No
+        self.limbs.person.facts().posture.is_changing()
     }
 
     fn flight(&self) -> Flight {
@@ -1042,7 +1049,7 @@ impl<W: World, P: Somebody> Patroller for Patrolling<'_, '_, W, P> {
             place: facts.place,
             heading: facts.body.angles.z,
             can_move: facts.can_move,
-            is_on_furniture: facts.is_resting,
+            is_on_furniture: facts.is_resting(),
             is_busy_with_furniture: facts.posture != Posture::Up,
             is_seated: matches!(
                 facts.posture,

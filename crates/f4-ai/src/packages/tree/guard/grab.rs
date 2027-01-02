@@ -114,6 +114,7 @@ impl Grab {
         let Some(person) = given.person() else { return false };
         // The way leads to where they are: the maneuver has the target.
         let maneuver = Maneuver::Grab { target, ignores_collisions: given.is_on(input::IGNORES_COLLISIONS) };
+        doer.count_search();
         let asked = doer.set_out(fly_to(&person, ANY_RADIUS, maneuver));
         if asked.is_accepted {
             self.way = Some(asked.id);
@@ -136,6 +137,7 @@ impl Grab {
             Some(Stage::Queued | Stage::Going) => return false,
             Some(Stage::Failed) | None => {}
         }
+        doer.count_search();
         // They remember it also if they do not go it.
         self.way = Some(doer.set_out(fly_to(&presence, f32::MAX, Maneuver::Halt)).id);
         false

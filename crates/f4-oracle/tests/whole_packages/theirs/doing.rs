@@ -1,14 +1,12 @@
 //! What people do in the game, as the deeds that ours have for it.
 
-use f4_ai::{
-    life::{Flight, Movement},
-    packages::tree::{
-        walk::order::Where,
-        whole::{Deed, Warp},
-    },
+use f4_ai::packages::tree::{
+    simple::HoldPosition,
+    walk::order::Where,
+    whole::{Deed, Warp},
 };
 
-use super::{StandIns, areas, by_handle, inputs, number, requests::vector, space_of, ways};
+use super::{StandIns, areas, by_handle, inputs, number, requests::vector, space_of, watching::speed_of, ways};
 use crate::{
     events::{deed, did, has_joined_player, was},
     memory::{Address, stop},
@@ -31,9 +29,8 @@ unsafe extern "win64" fn stop_moving(_: Address, _: f32) {
     deed(Deed::Stop);
 }
 
-/// The lowest bit says that they move at all.
 unsafe extern "win64" fn set_movement(_: Address, _: Address, movement: i32, as_package_says: bool) {
-    let movement = Movement::from_bits_retain((movement & !1) as u16);
+    let movement = speed_of(movement as u16);
     deed(Deed::Move { movement, as_package_says });
 }
 
@@ -51,10 +48,6 @@ unsafe extern "win64" fn land(_: Address, target: Address, _: bool, searches: bo
 
 unsafe extern "win64" fn land_in(_: Address, place: Address, _: bool, searches: bool, _: bool) {
     deed(Deed::LandIn { input: inputs::number_of_place(place), searches });
-}
-
-unsafe extern "win64" fn take_off(_: Address, how: u32) {
-    deed(Deed::BeginFlight(Flight::from_number(how as u8)));
 }
 
 unsafe extern "win64" fn stop_flying(_: Address, _: bool) {
@@ -109,6 +102,7 @@ unsafe extern "win64" fn warp(
 
 unsafe extern "win64" fn forget_way(_: Address) {
     ways(|ways| ways.current = 0);
+    super::requests::sync();
     deed(Deed::ForgetWay);
 }
 
@@ -143,15 +137,27 @@ unsafe extern "win64" fn follow(_: Address, leader: *const u32) {
     }
 }
 
+/// Stands for the function that gives the areas to whoever fights.
+unsafe extern "win64" fn hold_position(
+    _: Address,
+    _: Address,
+    hold: Address,
+    preferred: Address,
+    until_engaged: Address,
+) {
+    let [hold, preferred, until_engaged] = [hold, preferred, until_engaged].map(areas::area_of);
+    deed(Deed::HoldPosition(HoldPosition { hold, preferred, until_engaged }));
+}
+
 /// What replaces functions of the game.
 pub const STAND_INS: StandIns = &[
+    (0x1_408a_0c10, hold_position as _),
     (0x1_40da_eda0, stop_moving as _),
     (0x1_40e3_bc40, set_movement as _),
     (0x1_40db_0f00, allow_warp as _),
     (0x1_40d8_1060, be_blocked as _),
     (0x1_40d8_12f0, land as _),
     (0x1_40d8_1530, land_in as _),
-    (0x1_40da_c770, take_off as _),
     (0x1_40da_c8e0, stop_flying as _),
     (0x1_40e3_6080, remember as _),
     (0x1_40e7_38c0, rest_idles as _),

@@ -5,6 +5,7 @@
 
 mod answers;
 mod events;
+mod forms;
 mod memory;
 mod ours;
 mod scene;
@@ -26,6 +27,7 @@ use f4_ai::packages::{
         Outcome, Performer, Turn,
         behavior::{Person, Request},
         go_on,
+        walk::order::OnWay,
         whole::{Doer, Duty, Settings, State},
     },
 };
@@ -292,7 +294,8 @@ fn compare(
     theirs::requests::forget();
     THEIR_STEPS.take();
     let step = ours.procedures.as_ref().unwrap();
-    let mut our_steps = HashMap::new();
+    let (mut our_steps, mut names) = (HashMap::new(), BTreeSet::new());
+    procedures(step, &mut names);
     let mut scene = Rc::new(Scene::new(seed));
     scene::enter(&scene);
     theirs::build(&scene);
@@ -309,6 +312,9 @@ fn compare(
         random: Random::new(seed),
         events: Vec::new(),
         ways: Ways::default(),
+        turns_to_look: scene.facts.turns_to_look,
+        flight: None,
+        door_timer: 0.0,
     };
     let (mut inputs, settings) = (Inputs::from(ours), Settings::default());
     let mut progress = None;
@@ -320,16 +326,18 @@ fn compare(
             scene = Rc::new(scene.next(goal));
             scene::enter(&scene);
         }
+        theirs::ways(Ways::begin_frame);
         theirs::update(game, &scene);
         us.scene = Rc::clone(&scene);
         us.ways.begin_frame();
-        theirs::ways(Ways::begin_frame);
+        us.flight = None;
         let rechecks = frame == 0 || scene.is("rechecks", &[], 4);
-        CONTEXT.set(format!("package {:08x}, seed {seed}, frame {frame}", id));
+        CONTEXT.set(format!("package {id:08x}, seed {seed}, frame {frame}, with {names:?}"));
 
         events::take();
         let [their_end, their_speed] = their_package.go_on(game, SECONDS, rechecks, keeps_speed);
-        let their_events = events::take();
+        let mut their_events = events::take();
+        theirs::requests::finish(&mut their_events);
 
         let mut conditions = |conditions: &Conditions| holds(our_steps[&address_of(conditions)]);
         let doer = Doer {
@@ -347,12 +355,19 @@ fn compare(
         let turn = go_on(ours, step, &mut progress, &mut noted, turn);
         let our_events = std::mem::take(&mut us.events);
 
-        let what = || format!("{}, {step:?}, {:?}, {progress:?}", context(), scene.facts);
+        let what = || {
+            let facts = format!("{:?}", scene.facts);
+            let is_known = |fact: &&str| !fact.ends_with("false") && !fact.ends_with("0]") && !fact.ends_with("0.0");
+            let facts: Vec<_> = facts.split(", ").filter(is_known).collect();
+            format!("{}, {step:?},\n {},\n {progress:?}", context(), facts.join(", "))
+        };
         events::compare(&our_events, &their_events, &what);
         assert_eq!(turn.is_done, their_end, "{}", what());
         assert_eq!(turn.keeps_speed_at_goal, their_speed, "{}", what());
         assert_eq!(us.manner, their_package.manner(), "{}", what());
         assert_eq!(us.ways.current, theirs::ways(|ways| ways.current), "{}", what());
+        assert_eq!(us.turns_to_look, theirs::turns_to_look(), "{}", what());
+        assert_eq!(us.door_timer, theirs::watching::seconds_until_door(), "{}", what());
         keeps_speed = turn.keeps_speed_at_goal;
         for event in our_events {
             let text = format!("{event:?}");
@@ -363,7 +378,18 @@ fn compare(
 }
 
 /// The procedures that the made-up world knows enough for.
-const KNOWN: &[ProcedureName] = &[ProcedureName::Travel, ProcedureName::Wait];
+const KNOWN: &[ProcedureName] = &[
+    ProcedureName::Travel,
+    ProcedureName::Wait,
+    ProcedureName::Hover,
+    ProcedureName::Orbit,
+    ProcedureName::Guard,
+    ProcedureName::GuardArea,
+    ProcedureName::Headtrack,
+    ProcedureName::HoldPosition,
+    ProcedureName::Flee,
+    ProcedureName::KeepAnEyeOn,
+];
 
 #[test]
 #[ignore = "needs private/kit, private/pdb and the game's plugins"]
@@ -394,4 +420,25 @@ fn people_do_the_same_packages() {
     });
     println!("{count} of {} different packages, and people {seen:?}", packages.len());
     assert!(count > 20);
+}
+
+/// How far somebody is with a way, by the number that the game has for it.
+#[test]
+#[ignore = "needs private/kit"]
+fn ways_have_these_stages() {
+    const QUESTIONS: [usize; 4] = [0x1_40da_f7e0, 0x1_40da_f800, 0x1_40da_f7c0, 0x1_40da_f860];
+    let game = made_up_world();
+    let scene = Rc::new(Scene::new(1));
+    scene::enter(&scene);
+    theirs::build(&scene);
+    theirs::update(&game, &scene);
+    for (number, stage) in scene::STAGES.into_iter().enumerate() {
+        theirs::requests::set_stage(number as u32, room(0x200));
+        let OnWay { waits, walks, is_done, has_failed } = stage;
+        // SAFETY: the signature is that of the originals.
+        let theirs = QUESTIONS.map(|question| unsafe {
+            game.function::<unsafe extern "win64" fn(usize) -> bool>(question)(theirs::thing(ME))
+        });
+        assert_eq!([waits, walks, is_done, has_failed], theirs, "{number}");
+    }
 }

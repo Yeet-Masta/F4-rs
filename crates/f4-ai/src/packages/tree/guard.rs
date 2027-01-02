@@ -95,7 +95,10 @@ pub trait Doer {
     /// The way that they go now, if any.
     fn way(&self) -> Option<Way>;
 
-    /// Asks for another way, and lets them go it. This counts as one of the searches that the game allows in a frame.
+    /// Counts one of the searches for ways that the game allows in a frame.
+    fn count_search(&mut self) {}
+
+    /// Asks for another way, and lets them go it.
     fn set_out(&mut self, route: Route) -> Asked;
 
     /// Does something besides.

@@ -43,9 +43,18 @@ pub fn get<T: Copy>(object: Address, offset: usize) -> T {
     unsafe { ((object + offset) as *const T).read_unaligned() }
 }
 
+/// Where the game has its code.
+const CODE: std::ops::Range<usize> = 0x1_4000_1000..0x1_42c0_0000;
+
 /// Ends the process with a message, as nothing can be thrown through the game.
 pub fn stop(what: std::fmt::Arguments<'_>) -> ! {
-    eprintln!("{what}, in {}", crate::context());
+    // Who has called is somewhere on the stack.
+    let here = 0_usize;
+    let stack = std::ptr::from_ref(&here).expose_provenance();
+    let callers = (0..0x200).map(|place| get::<usize>(stack, place * 8));
+    let callers: Vec<_> =
+        callers.filter(|address| CODE.contains(address)).take(12).map(|address| format!("{address:#x}")).collect();
+    eprintln!("{what}, in {}, called by {}", crate::context(), callers.join(" "));
     std::process::abort()
 }
 

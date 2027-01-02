@@ -114,9 +114,11 @@ pub enum Deed {
     LookAt(ReferenceKey),
     /// They look at it while they do something else, as their package wants it.
     Glance(ReferenceKey),
-    /// Their head turns to somebody as they aim at them, or to nobody for a while.
+    /// Their head turns to somebody for their package, as when they aim at them, or to nobody for a while.
     WatchTarget(Option<ReferenceKey>),
-    /// They do not look at anything for their package any more.
+    /// They do not watch anybody for their package any more, and their body does not turn to where their head looks.
+    StopWatching,
+    /// They do not look any more at what they used, or went to.
     LookAway,
     /// They do not look at anything special any more.
     LookAhead,

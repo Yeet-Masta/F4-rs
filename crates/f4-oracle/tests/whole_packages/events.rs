@@ -2,7 +2,10 @@
 
 use std::cell::RefCell;
 
-use f4_ai::packages::tree::whole::{Deed, Journey};
+use f4_ai::packages::{
+    places::Area,
+    tree::whole::{Deed, Journey},
+};
 
 /// Something that somebody did.
 #[derive(Clone, Debug, PartialEq)]
@@ -14,6 +17,8 @@ pub enum Event {
     GoSoon(Box<Journey>, f32, u32),
     /// Something with an answer, with its numbers.
     Did(&'static str, Vec<f32>),
+    /// A guard warns somebody, as they came near to a thing: whether only some are suspected, and the areas.
+    Warns(Option<usize>, Option<usize>, bool, Box<[Option<Area>; 4]>),
     /// The step with this number begins, or ends.
     Begins(u32),
     Ends(u32),

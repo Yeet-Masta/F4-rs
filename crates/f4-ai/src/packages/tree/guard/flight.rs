@@ -128,11 +128,15 @@ impl Hover {
         if is_there {
             return Outcome::Succeeded;
         }
-        if !is_near {
+        if is_near {
+            // This counts also if they cannot set out yet.
+            doer.count_search();
+            if flyer.flight != Flight::Cruising {
+                doer.act(Deed::GetUp);
+                return Outcome::Continues;
+            }
+        } else {
             doer.act(Deed::SetFlight(Flight::Cruising));
-        } else if flyer.flight != Flight::Cruising {
-            doer.act(Deed::GetUp);
-            return Outcome::Continues;
         }
         let maneuver = Maneuver::Hover { heading: center.area.heading(world) };
         let asked = doer.set_out(center.fly(center.area.radius(world), maneuver, world));
@@ -252,6 +256,9 @@ impl Orbit {
 
     fn set_out<W: Surroundings>(&mut self, given: &Given<'_, W>, is_near: bool, doer: &mut impl Doer) {
         let world = given.finder.world;
+        if is_near {
+            doer.count_search();
+        }
         let radii = [Self::INNER_RADIUS, Self::OUTER_RADIUS].map(|place| given.float(place));
         let [inner, outer] = [0, 1].map(|end| radii[end].unwrap_or(Self::USUAL_RADII[end]));
         let (inner, outer) = if inner > outer { (outer, inner) } else { (inner, outer) };

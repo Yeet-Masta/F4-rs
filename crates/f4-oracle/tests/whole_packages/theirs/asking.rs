@@ -2,22 +2,30 @@
 
 use std::ffi::c_void;
 
-use f4_ai::packages::{places::Space, tree::whole::Errand};
+use f4_ai::{
+    life::Flight,
+    packages::{
+        places::Space,
+        tree::whole::{Deed, Errand},
+    },
+};
 use f4_core::random::Random;
 
 use super::{RANDOM, StandIns, by_handle, number, objects_of, process, requests::vector};
 use crate::{
     answers,
-    events::did,
-    memory::{Address, get, object, put, room},
+    events::{deed, did},
+    memory::{Address, get, object, put, room, stop},
     scene::{ME, scene},
 };
 
 /// The virtual functions of people and things.
 pub const OF_THINGS: &[(usize, *const c_void)] = &[
+    (0x68, yes as _),
     (0x2d0, floats as _),
     (0x338, room_around as _),
     (0x460, model as _),
+    (0x578, super::watching::end_movement as _),
     (0x600, is_dead as _),
     (0x638, heading as _),
     (0x648, super::doing::draw_weapon as _),
@@ -25,7 +33,8 @@ pub const OF_THINGS: &[(usize, *const c_void)] = &[
     (0x7f0, is_in_combat as _),
 ];
 /// Those of how somebody moves.
-pub const OF_MOVEMENT: &[(usize, *const c_void)] = &[(0x120, posture as _)];
+pub const OF_MOVEMENT: &[(usize, *const c_void)] =
+    &[(0x58, body_radius as _), (0x100, is_hovering as _), (0x120, posture as _)];
 /// Those of what things are made from.
 pub const OF_BASES: &[(usize, *const c_void)] = &[(0x280, yes as _)];
 
@@ -44,6 +53,7 @@ facts! {
     is_turning: bool = facts => facts.is_turning;
     looks_at_something: u32 = facts => facts.looks_at_something.into();
     command: u32 = facts => facts.has_command.into();
+    body_radius: f32 = facts => facts.body_radius;
     hour: f32 = facts => facts.hour;
     day: u32 = facts => facts.day;
     seconds_since: f32 = facts => facts.seconds_since;
@@ -67,8 +77,9 @@ unsafe extern "win64" fn room_around(who: Address) -> f32 {
     answers::room_around(&scene(), number(who))
 }
 
-unsafe extern "win64" fn model(_: Address) -> Address {
-    1
+/// Stands for `TESObjectREFR::Get3D`.
+unsafe extern "win64" fn model(who: Address) -> Address {
+    if number(who) != ME || scene().facts.has_model { who } else { 0 }
 }
 
 unsafe extern "win64" fn is_dead(who: Address, _: bool) -> bool {
@@ -79,7 +90,7 @@ unsafe extern "win64" fn heading(who: Address) -> f32 {
     scene().things[number(who)].angles.z
 }
 
-unsafe extern "win64" fn is_in_combat(who: Address) -> bool {
+pub unsafe extern "win64" fn is_in_combat(who: Address) -> bool {
     answers::is_in_combat(&scene(), number(who))
 }
 
@@ -90,15 +101,13 @@ unsafe extern "win64" fn is_moving(who: Address) -> bool {
     }
 }
 
-unsafe extern "win64" fn posture(_: Address) -> u32 {
-    scene().facts.posture as u32
+unsafe extern "win64" fn is_hovering(movement: Address) -> bool {
+    get::<u32>(movement, 8) >> 14 & 7 == Flight::Hovering as u32
 }
 
-unsafe extern "win64" fn is_resting(who: Address, _: bool) -> bool {
-    match number(who) {
-        ME => scene().facts.is_resting,
-        other => answers::is_resting(&scene(), other),
-    }
+/// Gets how somebody moves, which is a part of them.
+unsafe extern "win64" fn posture(movement: Address) -> u32 {
+    answers::posture(&scene(), number(movement - super::MOVEMENT)) as u32
 }
 
 unsafe extern "win64" fn is_way_valid(_: Address) -> bool {
@@ -145,6 +154,26 @@ unsafe extern "win64" fn follows(_: Address, _: Address) -> bool {
     scene().facts.follows_player
 }
 
+/// Everybody is in the same room or world.
+unsafe extern "win64" fn is_in_same_space(_: Address, _: Address, _: bool) -> bool {
+    true
+}
+
+/// Stands for `AIProcess::SetupSpecialIdle`.
+unsafe extern "win64" fn play(_: Address, _: Address, action: u32, _: Address, _: bool, _: Address) -> bool {
+    const STAND_AROUND: u32 = 0x35;
+    if action == STAND_AROUND {
+        deed(Deed::StandAround);
+        return true;
+    }
+    stop(format_args!("somebody plays the idle {action:#x}"))
+}
+
+unsafe extern "win64" fn stop_idle(_: Address, _: Address, _: bool, _: bool) -> bool {
+    deed(Deed::StopIdle);
+    true
+}
+
 unsafe extern "win64" fn world_of(_: Address) -> Address {
     objects_of(scene().space.filter(|space| matches!(space, Space::World(_))))[1]
 }
@@ -152,6 +181,12 @@ unsafe extern "win64" fn world_of(_: Address) -> Address {
 unsafe extern "win64" fn handle_of(thing: Address, found: *mut u32) -> *mut u32 {
     // SAFETY: the game passes room for a handle.
     unsafe { found.write(super::handle(Some(number(thing)))) };
+    found
+}
+
+unsafe extern "win64" fn make_handle(found: *mut u32, thing: Address) -> *mut u32 {
+    // SAFETY: the game passes room for a handle.
+    unsafe { found.write(super::handle((thing != 0).then(|| number(thing)))) };
     found
 }
 
@@ -190,8 +225,20 @@ unsafe extern "win64" fn package(_: Address) -> Address {
     process() + super::PACKAGE_OF_PROCESS
 }
 
+/// Stands for `Actor::GetTraversalFlags`: they can walk and swim.
+unsafe extern "win64" fn passes(_: Address) -> u8 {
+    3
+}
+
 /// What replaces functions of the game.
 pub const STAND_INS: StandIns = &[
+    (0x1_4040_5e50, model as _),
+    (0x1_40d7_1b70, passes as _),
+    (0x1_403e_b220, is_in_same_space as _),
+    (0x1_4000_a8a0, make_handle as _),
+    (0x1_4002_29c0, make_handle as _),
+    (0x1_40e3_5510, play as _),
+    (0x1_40e3_58c0, stop_idle as _),
     (0x1_40e2_90b0, seconds_since as _),
     (0x1_40db_86e0, is_moving as _),
     (0x1_40d1_dae0, hour as _),
@@ -203,7 +250,6 @@ pub const STAND_INS: StandIns = &[
     (0x1_40e4_5df0, looks_at_something as _),
     (0x1_40e3_b0b0, command as _),
     (0x1_40db_8920, level as _),
-    (0x1_40d7_9b00, is_resting as _),
     (0x1_40da_f7a0, is_way_valid as _),
     (0x1_406a_2db0, has_time_to_search as _),
     (0x1_406a_2e00, may_search as _),

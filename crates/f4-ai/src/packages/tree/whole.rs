@@ -252,7 +252,7 @@ impl<'a, W: World, P: Somebody> Doer<'a, W, P> {
         Runner {
             closeness,
             seconds: self.seconds,
-            interacting: facts.interacting,
+            interacting: facts.posture.interacting(),
             is_mounted: facts.is_mounted,
             is_overburdened: facts.is_overburdened,
             flees_for_game: self.duty.flees_for_game,

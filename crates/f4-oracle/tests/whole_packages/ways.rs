@@ -6,7 +6,7 @@ use f4_ai::packages::tree::{
 };
 use slotmap::{Key, KeyData};
 
-use crate::scene::Scene;
+use crate::scene::{STAGES, Scene, WAITS};
 
 /// The ways of somebody.
 #[derive(Clone, Debug, Default)]
@@ -28,11 +28,13 @@ impl Ways {
         (self.new, self.questions) = (0, 0);
     }
 
+    /// How far they are with their way, as a place in [`STAGES`].
+    pub fn stage(&self, scene: &Scene) -> usize {
+        if self.new == self.current { WAITS } else { scene.stage_of(self.current) }
+    }
+
     pub fn on_way(&self, scene: &Scene) -> OnWay {
-        if self.new != 0 && self.new == self.current {
-            return OnWay { waits: true, ..OnWay::default() };
-        }
-        scene.on_way(self.current)
+        if self.current == 0 { OnWay::default() } else { STAGES[self.stage(scene)] }
     }
 
     /// Answers a question that has another answer each time.

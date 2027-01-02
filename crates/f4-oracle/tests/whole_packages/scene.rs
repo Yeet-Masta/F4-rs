@@ -6,7 +6,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use f4_ai::{
-    life::{Flight, Interacting, Movement, Weapon},
+    life::{Flight, Movement, Weapon},
     packages::{
         choose::Closeness,
         places::{Kind, Presence, Space, Spot},
@@ -49,6 +49,17 @@ const FIRST_BASE: u32 = 0x200;
 /// The rooms and worlds that there are.
 pub const ROOM: u32 = 0x300;
 pub const LAND: u32 = 0x310;
+
+/// How far somebody can be with a way, in the order of the numbers that the game has for it.
+pub const STAGES: [OnWay; 4] = [
+    OnWay { has_failed: true, ..NOT_ON_WAY },
+    OnWay { waits: true, walks: true, ..NOT_ON_WAY },
+    OnWay { walks: true, ..NOT_ON_WAY },
+    OnWay { is_done: true, ..NOT_ON_WAY },
+];
+const NOT_ON_WAY: OnWay = OnWay { waits: false, walks: false, is_done: false, has_failed: false };
+/// The place among them of those who have just asked.
+pub const WAITS: usize = 1;
 
 /// Something or somebody in the world.
 #[derive(Clone, Debug)]
@@ -171,10 +182,8 @@ impl Scene {
             position: thing.position,
             angle: thing.angles,
             scale: 1.0,
-            cell: match self.space {
-                Some(Space::Room(cell)) => Some(cell),
-                _ => None,
-            },
+            // Outdoors there are cells as well.
+            cell: Some(Link::new(FormId(ROOM))),
             space: self.space,
             is_cell_loaded: true,
             base: base(number).link::<Any>(),
@@ -192,16 +201,13 @@ impl Scene {
         Spot { position: Vec3::new(30.0, -40.0, 0.0), heading: 1.0, space: self.space }
     }
 
-    /// How far somebody is with a way that they do not wait for since this frame.
-    pub fn on_way(&self, way: u32) -> OnWay {
-        if way == 0 {
-            return OnWay::default();
-        }
+    /// How far somebody is with a way that they do not wait for since this frame, as a place in [`STAGES`].
+    pub fn stage_of(&self, way: u32) -> usize {
         match self.ask("on way", &[way]).below(12) {
-            0..2 => OnWay { waits: true, ..OnWay::default() },
-            2..9 => OnWay { walks: true, ..OnWay::default() },
-            9..11 => OnWay { is_done: true, ..OnWay::default() },
-            _ => OnWay { is_done: true, has_failed: true, ..OnWay::default() },
+            0..2 => WAITS,
+            2..9 => 2,
+            9..11 => 3,
+            _ => 0,
         }
     }
 
@@ -249,12 +255,16 @@ impl Scene {
             if thing.kind == Kind::Actor && one_in(random, 3) {
                 thing.position += any_vector(random, 90.0);
             }
+            if thing.kind == Kind::Actor && one_in(random, 10) {
+                thing.posture = any_posture(random);
+            }
             if number > PLAYER && one_in(random, 150) {
                 thing.is_gone ^= true;
             }
         }
         if scene.frame.is_multiple_of(PHASE) {
-            scene.facts = any_facts(random);
+            let Facts { has_wings, cannot_open_doors, .. } = scene.facts;
+            scene.facts = Facts { has_wings, cannot_open_doors, ..any_facts(random) };
         }
         scene.facts.now = self.facts.now + 0.1;
         scene.finish();
@@ -295,6 +305,16 @@ impl Scene {
         };
         facts.weapon = if one_in(random, 3) { Weapon::Out } else { Weapon::Away };
         facts.remembered = (!one_in(random, 4)).then(|| any_vector(random, 300.0));
+    }
+}
+
+fn any_posture(random: &mut Random) -> Posture {
+    match random.below(12) {
+        0 => Posture::Sitting,
+        1 => Posture::Sleeping,
+        2 => Posture::WantsToSit,
+        3 => Posture::WantsToStand,
+        _ => Posture::Up,
     }
 }
 
@@ -351,15 +371,13 @@ fn any_facts(random: &mut Random) -> Facts {
         can_fly: flight != Flight::None || one_in(random, 8),
         is_paralyzed: false,
         is_deleted: false,
-        has_model: true,
+        has_model: !one_in(random, 4),
         is_busy: false,
-        posture: Posture::Up,
-        is_resting: one_in(random, 8),
-        interacting: Interacting::default(),
+        posture: any_posture(random),
         furniture: None,
         occupied_furniture: None,
         place_in_furniture: None,
-        is_mounted: false,
+        is_mounted: one_in(random, 6),
         is_passenger: one_in(random, 8),
         wears_power_armor: false,
         is_locked_in_armor: false,
@@ -367,10 +385,11 @@ fn any_facts(random: &mut Random) -> Facts {
         is_fighting: false,
         follows_player: false,
         is_talking: one_in(random, 8),
+        turns_to_look: one_in(random, 2),
         looks_at_something: false,
         remembered: None,
         has_area: false,
-        suspects_player: false,
+        suspects_player: one_in(random, 2),
         has_command: one_in(random, 5),
         idle: None,
         wants_new_idle: false,

@@ -18,7 +18,7 @@ thread_local! {
         (0x0, same as _),
         (0x8, copy as _),
         (0x10, same as _),
-        (0x18, contains as _),
+        (0x18, is_in_same_space as _),
         (0x20, distance_squared as _),
         (0x28, contains as _),
         (0x30, heading as _),
@@ -35,6 +35,7 @@ thread_local! {
         (0x90, reference as _),
         (0x98, is_valid as _),
         (0xa0, is_airborne as _),
+        (0xb0, set_radius as _),
         (0xb8, name as _),
     ]);
 }
@@ -81,6 +82,11 @@ unsafe extern "win64" fn copy(area: Address) -> Address {
 
 unsafe extern "win64" fn contains(area: Address, who: Address) -> bool {
     ask(area, |area, scene| area.contains(key(number(who)), scene))
+}
+
+/// Everybody is in the same room or world, so an area only has to be in any.
+unsafe extern "win64" fn is_in_same_space(area: Address, _: Address) -> bool {
+    ask(area, |area, scene| area.cell(scene).is_some() || area.world(scene).is_some())
 }
 
 unsafe extern "win64" fn distance_squared(area: Address, who: Address) -> f32 {
@@ -145,6 +151,10 @@ unsafe extern "win64" fn is_valid(area: Address) -> bool {
 
 unsafe extern "win64" fn is_airborne(area: Address) -> bool {
     ask(area, |area, scene| area.is_airborne(scene))
+}
+
+unsafe extern "win64" fn set_radius(area: Address, radius: f32) {
+    ask(area, |area, _| area.set_radius(radius));
 }
 
 /// The game's own name for an area of this kind.

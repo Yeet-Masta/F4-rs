@@ -19,7 +19,7 @@ use super::{
 use crate::{
     conversation::steps::{SayStep, SeekTalk, TalkStep, orders::SayOrders},
     detection::{Awareness, BodyPart},
-    life::{Flight, Gun, Interacting, Movement, Weapon},
+    life::{Flight, Gun, Movement, Weapon},
     packages::{
         choose::Closeness,
         places::{Area, Kind, Nearness},
@@ -37,7 +37,7 @@ use crate::{
                 activation::{Habits, Thing, WayIn},
                 aiming::Aim,
                 attention::Facing,
-                doors::{Guest, LastLook, Notice, Room},
+                doors::{Guest, LastLook, Room},
                 idles::CannotAct,
                 magic::{CastProblem, Grip, Hand, Progress},
                 search::{Candidate, Item},
@@ -195,10 +195,6 @@ pub struct Facts {
     // Furniture and power armor.
     /// How far they are in sitting or lying down.
     pub posture: Posture,
-    /// Whether they are on furniture, or on the way to it. Mounts do not count.
-    pub is_resting: bool,
-    /// Whether an animation is about to lead them into furniture, and how.
-    pub interacting: Interacting,
     /// The furniture that they use, or are on the way to.
     pub furniture: Option<ReferenceKey>,
     /// The furniture that they are in.
@@ -223,6 +219,8 @@ pub struct Facts {
     pub follows_player: bool,
     /// Whether they speak, or want to greet somebody.
     pub is_talking: bool,
+    /// Whether their body turns to where their head looks.
+    pub turns_to_look: bool,
     /// Whether they look at anything special.
     pub looks_at_something: bool,
     /// Where they remember what they go to.
@@ -245,6 +243,13 @@ pub struct Facts {
     pub weapon: Weapon,
 }
 
+impl Facts {
+    /// Whether they sit or lie, and not on a mount.
+    pub const fn is_resting(&self) -> bool {
+        self.posture.is_done() && !self.is_mounted
+    }
+}
+
 /// Everything around the person.
 pub trait World: Strangers {
     /// All forms.
@@ -253,12 +258,12 @@ pub trait World: Strangers {
     fn thing(&self, reference: ReferenceKey) -> Option<Thing>;
     /// How far somebody is in sitting or lying down.
     fn posture(&self, who: ReferenceKey) -> Posture;
-    /// Whether somebody is on furniture, or on the way to it. Mounts do not count.
-    fn is_resting(&self, who: ReferenceKey) -> bool;
+    /// Whether somebody sits on a mount.
+    fn is_mounted(&self, who: ReferenceKey) -> bool;
     /// Whether somebody is in a fight.
     fn is_in_combat(&self, who: ReferenceKey) -> bool;
-    /// Whether an animation is about to lead somebody into furniture.
-    fn is_entering_furniture(&self, who: ReferenceKey) -> bool;
+    /// Whether nothing keeps somebody from moving.
+    fn can_move(&self, who: ReferenceKey) -> bool;
     /// How much room there is around somebody or something.
     fn room_around(&self, reference: ReferenceKey) -> f32;
     /// Who leads others, as a person. Nothing for things.
@@ -341,22 +346,16 @@ pub trait Mind {
     fn known(&self) -> Vec<ReferenceKey>;
     /// Asks for a look at somebody, and gives what they know of them, if they know them at all.
     fn notice(&mut self, who: ReferenceKey) -> Option<Awareness>;
-    /// The same for somebody in their room who has to leave before they lock the doors: how well they notice them.
-    fn notice_guest(&mut self, who: ReferenceKey) -> Option<Notice>;
     /// What is known of somebody in their room, if they are still there.
     fn guest(&self, who: ReferenceKey) -> Option<Guest>;
-    /// Whether they can see somebody, as far as detection knows it already.
-    fn detects(&mut self, who: ReferenceKey) -> Option<bool>;
     /// Whether they can see somebody.
     fn sees(&mut self, who: ReferenceKey) -> bool;
     /// Whether they would attack somebody.
     fn would_attack(&self, who: ReferenceKey) -> bool;
-    /// Whether they would fight somebody who attacks them.
+    /// Whether they would fight somebody who attacks them, or who does not leave when they say so.
     fn would_fight_back(&self, who: ReferenceKey) -> bool;
     /// Fights whoever attacks the leader, and says whether there is somebody.
     fn protect(&mut self, leader: ReferenceKey) -> bool;
-    /// Whether somebody fights, or cannot move. Nobody flees to them then.
-    fn is_no_refuge(&self, who: ReferenceKey) -> bool;
     /// Whether the player can be greeted by them now.
     fn can_greet_player(&self) -> bool;
     /// Whether the player can be woken, if they sleep.

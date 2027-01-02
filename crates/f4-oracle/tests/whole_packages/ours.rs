@@ -5,7 +5,7 @@ use std::rc::Rc;
 use f4_ai::{
     conversation::steps::{SayStep, SeekTalk, TalkStep, orders::SayOrders},
     detection::{Awareness, BodyPart},
-    life::{Gun, Movement},
+    life::{Flight, Gun, Movement},
     packages::{
         places::{Area, Kind, Presence, Space, Spot, Surroundings},
         rules::{flags::Manner, objects::ObjectKind},
@@ -15,11 +15,12 @@ use f4_ai::{
                 Others,
                 flee::Doorway,
                 suspicion::{Bearing, Strangers},
+                watch::Guard,
             },
             live::{Animation, Posture, Purpose},
             use_object::{
                 activation::{Thing, WayIn},
-                doors::{Guest, Notice, Room},
+                doors::{Guest, Room},
                 idles::CannotAct,
                 magic::{CastProblem, Grip, Hand, Progress},
                 search::{Candidate, Item, Sort},
@@ -56,6 +57,7 @@ use glam::Vec3;
 use crate::{
     answers,
     events::Event,
+    forms,
     scene::{COUNT, FIRST_ID, ME, PLAYER, Scene, key, number},
     ways::{self, Ways},
 };
@@ -115,29 +117,29 @@ impl Others for Scene {
 }
 
 impl Strangers for Scene {
-    fn bearing(&self, _: ReferenceKey) -> Bearing {
-        Bearing::default()
+    fn bearing(&self, person: ReferenceKey) -> Bearing {
+        answers::bearing(self, number(person))
     }
-    fn has_keyword(&self, _: ReferenceKey, _: Link<Keyword>) -> bool {
-        false
+    fn has_keyword(&self, person: ReferenceKey, _: Link<Keyword>) -> bool {
+        answers::has_keyword(self, number(person))
     }
-    fn faction_rank(&self, _: ReferenceKey, _: Link<Faction>) -> Option<i32> {
-        None
+    fn faction_rank(&self, person: ReferenceKey, _: Link<Faction>) -> Option<i32> {
+        answers::faction_rank(self, number(person))
     }
-    fn holder(&self, _: ReferenceKey) -> Option<ReferenceKey> {
-        None
+    fn holder(&self, thing: ReferenceKey) -> Option<ReferenceKey> {
+        answers::holder(self, number(thing)).map(key)
     }
-    fn is_owned(&self, _: ReferenceKey) -> bool {
-        false
+    fn is_owned(&self, thing: ReferenceKey) -> bool {
+        answers::is_owned(self, number(thing))
     }
-    fn is_owner(&self, _: ReferenceKey, _: ReferenceKey) -> bool {
-        false
+    fn is_owner(&self, thing: ReferenceKey, person: ReferenceKey) -> bool {
+        answers::may_use(self, number(thing), number(person), false)
     }
 }
 
 impl Around for Scene {
     fn forms(&self) -> &Forms {
-        answers::forms()
+        forms::forms()
     }
     fn thing(&self, reference: ReferenceKey) -> Option<Thing> {
         let thing = Scene::thing(self, reference)?;
@@ -152,16 +154,16 @@ impl Around for Scene {
         })
     }
     fn posture(&self, who: ReferenceKey) -> Posture {
-        self.things[number(who)].posture
+        answers::posture(self, number(who))
     }
-    fn is_resting(&self, who: ReferenceKey) -> bool {
-        answers::is_resting(self, number(who))
+    fn is_mounted(&self, who: ReferenceKey) -> bool {
+        answers::is_mounted(self, number(who))
     }
     fn is_in_combat(&self, who: ReferenceKey) -> bool {
         answers::is_in_combat(self, number(who))
     }
-    fn is_entering_furniture(&self, _: ReferenceKey) -> bool {
-        false
+    fn can_move(&self, who: ReferenceKey) -> bool {
+        answers::can_move(self, number(who))
     }
     fn room_around(&self, reference: ReferenceKey) -> f32 {
         answers::room_around(self, number(reference))
@@ -196,11 +198,17 @@ impl Around for Scene {
     fn objects_near(&self, _: Vec3, _: f32, _: Kind) -> Vec<ReferenceKey> {
         Vec::new()
     }
-    fn doors_near(&self, _: Vec3, _: f32, _: ReferenceKey) -> Vec<Doorway> {
-        Vec::new()
+    fn doors_near(&self, _: Vec3, _: f32, who: ReferenceKey) -> Vec<Doorway> {
+        let doorway = |door| Doorway {
+            door: key(door),
+            is_locked: answers::is_locked(self, door),
+            is_own: answers::may_use(self, door, number(who), false),
+            has_key: answers::has_key(self, door),
+        };
+        answers::doors(self).into_iter().map(doorway).collect()
     }
-    fn is_locked(&self, _: ReferenceKey) -> bool {
-        false
+    fn is_locked(&self, object: ReferenceKey) -> bool {
+        answers::is_locked(self, number(object))
     }
     fn purpose(&self, _: ReferenceKey) -> Option<Purpose> {
         None
@@ -233,10 +241,10 @@ impl Around for Scene {
         false
     }
     fn is_player_talking(&self) -> bool {
-        false
+        answers::is_player_talking(self)
     }
     fn is_busy(&self) -> bool {
-        false
+        answers::is_busy(self)
     }
     fn usual_food(&self) -> Option<Link<Any>> {
         None
@@ -250,6 +258,11 @@ pub struct Us {
     pub random: Random,
     pub events: Vec<Event>,
     pub ways: Ways,
+    /// Whether their body turns to where their head looks.
+    pub turns_to_look: bool,
+    /// How they fly since something in this frame changed it.
+    pub flight: Option<Flight>,
+    pub door_timer: f32,
 }
 
 impl Us {
@@ -272,7 +285,8 @@ impl Mind for Us {
         &mut self.manner
     }
     fn facts(&self) -> Facts {
-        self.scene.facts.clone()
+        let flight = self.flight.unwrap_or(self.scene.facts.flight);
+        Facts { turns_to_look: self.turns_to_look, flight, ..self.scene.facts.clone() }
     }
     fn best_food(&self) -> Option<Link<Any>> {
         None
@@ -284,42 +298,52 @@ impl Mind for Us {
         &mut self.random
     }
     fn act(&mut self, deed: Deed) {
-        match deed {
-            Deed::TakeWay(way) => self.ways.current = ways::number(way),
+        match &deed {
+            Deed::TakeWay(way) => self.ways.current = ways::number(*way),
             Deed::ForgetWay => self.ways.current = 0,
+            Deed::BeginFlight(flight) | Deed::SetFlight(flight) => self.flight = Some(*flight),
+            // The game does these by itself. Whether it does the same is compared after the frame.
+            Deed::FollowHead => {
+                self.turns_to_look = true;
+                return;
+            }
+            Deed::StopWatching => self.turns_to_look = false,
+            Deed::Watch { target, while_in, until_in } => {
+                let [while_in, until_in] = [while_in, until_in].map(|area| f32::from(u8::from(area.is_some())));
+                return self.did("watch", &[number(*target) as f32, while_in, until_in]);
+            }
+            Deed::Warn(warning) => {
+                let Guard { warned_area, guarded_area, attacked_area, warning_place } = warning.guard;
+                let areas = Box::new([guarded_area, warning_place, warned_area, attacked_area]);
+                let about = warning.thing.map(number);
+                let suspects = warning.suspects.is_some();
+                return self.events.push(Event::Warns(Some(number(warning.person)), about, suspects, areas));
+            }
             _ => {}
         }
         self.events.push(Event::Deed(deed));
     }
     fn known(&self) -> Vec<ReferenceKey> {
-        Vec::new()
+        answers::known(&self.scene).into_iter().map(key).collect()
     }
-    fn notice(&mut self, _: ReferenceKey) -> Option<Awareness> {
-        None
-    }
-    fn notice_guest(&mut self, _: ReferenceKey) -> Option<Notice> {
-        None
+    fn notice(&mut self, who: ReferenceKey) -> Option<Awareness> {
+        self.did("notice", &[number(who) as f32]);
+        answers::awareness(&self.scene, number(who))
     }
     fn guest(&self, _: ReferenceKey) -> Option<Guest> {
         None
     }
-    fn detects(&mut self, who: ReferenceKey) -> Option<bool> {
-        answers::detects(&self.scene, number(who))
-    }
     fn sees(&mut self, who: ReferenceKey) -> bool {
         answers::sees(&self.scene, number(who))
     }
-    fn would_attack(&self, _: ReferenceKey) -> bool {
-        false
+    fn would_attack(&self, who: ReferenceKey) -> bool {
+        answers::would_attack(&self.scene, number(who))
     }
-    fn would_fight_back(&self, _: ReferenceKey) -> bool {
-        false
+    fn would_fight_back(&self, who: ReferenceKey) -> bool {
+        answers::would_fight_back(&self.scene, number(who))
     }
     fn protect(&mut self, leader: ReferenceKey) -> bool {
         self.tries("protect", &[number(leader) as u32], 3)
-    }
-    fn is_no_refuge(&self, _: ReferenceKey) -> bool {
-        false
     }
     fn can_greet_player(&self) -> bool {
         false
@@ -397,7 +421,7 @@ impl Mind for Us {
         None
     }
     fn door_timer(&mut self) -> &mut f32 {
-        unimplemented!()
+        &mut self.door_timer
     }
 }
 
@@ -436,14 +460,17 @@ impl Legs for Us {
     fn count_search(&mut self) {
         self.did("count search", &[]);
     }
-    fn go(&mut self, journey: Journey, again: Option<WayKey>) -> (WayKey, bool) {
+    fn go(&mut self, mut journey: Journey, again: Option<WayKey>) -> (WayKey, bool) {
+        // This is as always for people in the game.
+        journey.may_end_early.get_or_insert(true);
         assert!(again.is_none());
         let is_refused = self.ways.ask_again(&self.scene, "go", 8);
         let way = if is_refused { self.ways.add(Some(journey.clone())) } else { self.ways.go(Some(journey.clone())) };
         self.events.push(Event::Go(Box::new(journey), if is_refused { 0 } else { way }));
         (ways::key(way), !is_refused)
     }
-    fn go_soon(&mut self, journey: Journey, seconds: f32) -> (WayKey, bool) {
+    fn go_soon(&mut self, mut journey: Journey, seconds: f32) -> (WayKey, bool) {
+        journey.may_end_early.get_or_insert(true);
         let is_refused = self.ways.ask_again(&self.scene, "go", 8);
         let way = self.ways.add(Some(journey.clone()));
         if !is_refused {
@@ -508,7 +535,7 @@ impl Legs for Us {
         None
     }
     fn way_left(&self) -> Option<f32> {
-        None
+        answers::way_left(&self.scene, self.ways.current)
     }
     fn way_end(&self) -> Option<Vec3> {
         None
@@ -516,11 +543,11 @@ impl Legs for Us {
     fn way_pace(&self) -> f32 {
         0.0
     }
-    fn can_go_straight_to(&self, _: Vec3) -> bool {
-        false
+    fn can_go_straight_to(&self, position: Vec3) -> bool {
+        answers::can_go_straight_to(&self.scene, position)
     }
-    fn can_get_behind(&self, _: ReferenceKey) -> bool {
-        false
+    fn can_get_behind(&self, door: ReferenceKey) -> bool {
+        answers::can_get_behind(&self.scene, number(door))
     }
     fn rough_distance(&self, from: ReferenceKey, goal: Where) -> f32 {
         answers::rough_distance(self.scene.things[number(from)].position, goal.position)

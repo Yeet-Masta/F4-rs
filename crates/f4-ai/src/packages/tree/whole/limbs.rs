@@ -126,6 +126,11 @@ impl<W: World, P: Somebody> Limbs<'_, W, P> {
         self.person.movement_for(Errand::Approach { distance, limits: [limit, limit * 4.0] })
     }
 
+    /// Whether somebody sits or lies, and not on a mount.
+    pub fn is_resting(&self, who: ReferenceKey) -> bool {
+        self.world.posture(who).is_done() && !self.world.is_mounted(who)
+    }
+
     /// The speed that the package wants, if it does.
     pub fn package_speed(&self) -> Option<Speed> {
         let manner = self.person.manner();
@@ -218,10 +223,13 @@ impl<W: World, P: Somebody> Traveler for Limbs<'_, W, P> {
             is_immobile: facts.is_immobile,
             is_animated: facts.is_animated,
             is_passenger: facts.is_passenger,
-            is_on_furniture: facts.is_resting,
+            is_on_furniture: facts.is_resting(),
             flight: facts.flight,
             floats: facts.floats,
-            may_turn: facts.can_move && facts.posture == Posture::Up && !facts.is_turning && !facts.looks_at_something,
+            may_turn: facts.turns_to_look
+                && facts.posture == Posture::Up
+                && !facts.is_turning
+                && !facts.looks_at_something,
             haste: match facts {
                 _ if facts.has_command => Haste::Command,
                 _ if self.package_speed().is_some() => Haste::Package,
@@ -335,7 +343,7 @@ impl<W: World, P: Somebody> Wanderer for Limbs<'_, W, P> {
     }
 
     fn is_on_furniture(&self) -> bool {
-        self.person.facts().is_resting
+        self.person.facts().is_resting()
     }
 
     fn avoids_roads(&self) -> bool {
@@ -360,6 +368,10 @@ impl<W: World, P: Somebody> Wanderer for Limbs<'_, W, P> {
 }
 
 impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
+    fn detects(&mut self, target: ReferenceKey) -> Option<bool> {
+        self.person.notice(target).map(|awareness| awareness.in_sight)
+    }
+
     /// Nobody has to be protected who does not fight.
     fn protect(&mut self, leader: ReferenceKey) -> bool {
         self.world.is_in_combat(leader) && self.person.protect(leader)
@@ -395,7 +407,7 @@ impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
             room: facts.room,
             path_radius: facts.path_radius,
             scale: facts.scale,
-            is_on_furniture: facts.is_resting,
+            is_on_furniture: facts.is_resting(),
             is_moving: facts.is_moving,
             is_stopping: facts.is_stopping,
             movement: facts.movement,
@@ -459,7 +471,6 @@ impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
 
     pass! { person =>
         fn had_time(&self) -> bool;
-        fn detects(&mut self, target: ReferenceKey) -> Option<bool>;
         fn sees(&mut self, target: ReferenceKey) -> bool;
         fn closest_on_way(&self, position: Vec3) -> Option<(Mark, Vec3)>;
         fn place_on_way(&self) -> Mark;
@@ -482,8 +493,8 @@ impl<W: World, P: Somebody> Escorter for Limbs<'_, W, P> {
         Guide {
             place: facts.place,
             heading: facts.body.angles.z,
-            is_on_furniture: facts.is_resting,
-            is_busy_with_furniture: !matches!(facts.posture, Posture::Up | Posture::Sitting | Posture::Sleeping),
+            is_on_furniture: facts.is_resting(),
+            is_busy_with_furniture: facts.posture.is_changing(),
             is_moving: facts.is_moving,
             usual_movement: self.person.movement_for(Errand::Approach { distance: 0.0, limits: [0.0; 2] }),
             movement: facts.movement,
@@ -500,7 +511,7 @@ impl<W: World, P: Somebody> Escorter for Limbs<'_, W, P> {
             is_disabled: thing.is_disabled,
             is_deleted: thing.is_deleted,
             follows: self.world.follows_escort(person, self.me),
-            is_on_furniture: self.world.is_resting(person),
+            is_on_furniture: self.is_resting(person),
         })
     }
 
@@ -639,9 +650,12 @@ impl<W: World, P: Somebody> Doer for Limbs<'_, W, P> {
         Some(Way { id, stage, distance_left: self.person.way_left().unwrap_or(0.0), is_grab })
     }
 
+    fn count_search(&mut self) {
+        self.person.count_search();
+    }
+
     fn set_out(&mut self, route: Route) -> Asked {
         let facts = self.person.facts();
-        self.person.count_search();
         let (id, is_accepted) = self.person.go(Journey::of_route(&route, facts.place, facts.body.angles.z), None);
         Asked { id, is_accepted }
     }
@@ -686,7 +700,7 @@ impl<W: World, P: Somebody> Fugitive for Limbs<'_, W, P> {
     }
 
     fn is_no_refuge(&self, person: ReferenceKey) -> bool {
-        self.person.is_no_refuge(person)
+        self.world.is_in_combat(person) || !self.world.can_move(person)
     }
 
     fn can_go_straight_to(&self, position: Vec3) -> bool {
@@ -712,7 +726,7 @@ impl<W: World, P: Somebody> Watcher for Limbs<'_, W, P> {
     }
 
     fn is_enemy(&mut self, person: ReferenceKey) -> bool {
-        self.person.would_attack(person)
+        self.person.would_fight_back(person)
     }
 
     fn suspects_player(&self) -> bool {

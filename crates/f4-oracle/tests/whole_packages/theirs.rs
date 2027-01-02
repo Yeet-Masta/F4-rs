@@ -4,7 +4,9 @@ pub mod areas;
 pub mod asking;
 pub mod doing;
 pub mod inputs;
+pub mod looking;
 pub mod requests;
+pub mod watching;
 
 use std::{
     cell::{Cell, RefCell},
@@ -14,6 +16,7 @@ use std::{
 use f4_ai::packages::{
     places::{Kind, Space},
     rules::flags::{Behavior, Flags, Manner, Speed},
+    tree::guard::suspicion::Bearing,
 };
 use f4_core::random::Random;
 use f4_forms::{FormId, Link};
@@ -28,6 +31,7 @@ use crate::{
 /// Where an actor has these things.
 pub const EXTRA: usize = 0x100;
 const MOVEMENT: usize = 0x128;
+const RACE: usize = 0x418;
 pub const PROCESS: usize = 0x300;
 /// Where a process has what it remembers of the package: the form, what the steps remember, and how it is done.
 const PACKAGE_OF_PROCESS: usize = 0x18;
@@ -115,16 +119,27 @@ pub fn space_of(cell: Address, world: Address) -> Option<Space> {
     }
 }
 
+/// Lets somebody fly so from now on.
+fn set_flight(flight: u32) {
+    const FLIGHT: u32 = 7 << 14;
+    let me = thing(ME);
+    put(me, 0x130, get::<u32>(me, 0x130) & !FLIGHT | flight << 14);
+}
+
 /// Makes the objects for a made-up world.
 pub fn build(scene: &Scene) {
     WAYS.take();
+    let race = object(0x400);
+    let flags = u32::from(scene.facts.has_wings) << 7 | u32::from(scene.facts.cannot_open_doors) << 20;
+    put(race, 0x1a0, flags);
     let (things, bases): (Vec<_>, Vec<_>) = (0..COUNT)
         .map(|number| {
-            let (thing, base) = (object(0x4a0), object(0x260));
+            let (thing, base) = (object(if number == PLAYER { 0x1800 } else { 0x4a0 }), object(0x260));
             put(thing, 0, THING_CLASS.with(|&it| it));
             put(thing, 0x20, THING_CLASS.with(|&it| it));
             put(thing, 0xe0, base);
             put(thing, EXTRA, object(0x80));
+            put(thing, RACE, race);
             put(thing, MOVEMENT, MOVEMENT_CLASS.with(|&it| it));
             put(base, 0, BASE_CLASS.with(|&it| it));
             put(base, 0x14, scene::base(number).0);
@@ -133,6 +148,11 @@ pub fn build(scene: &Scene) {
         .unzip();
     let process = object(0x200);
     put(things[ME], PROCESS, process);
+    put(things[ME], 0x2d0, u32::from(scene.facts.turns_to_look) << 22);
+    put(things[ME], 0x318, watching::controller());
+    // What somebody has who fights. Whoever does not is told nothing of the positions that they are to hold.
+    put(things[ME], 0x328, object(0x200));
+    watching::begin();
     THINGS.set(things);
     BASES.set(bases);
     PROCESS_OF_ME.set(process);
@@ -171,10 +191,18 @@ pub fn update(game: &Game, scene: &Scene) {
     for (number, it) in scene.things.iter().enumerate() {
         let (object, base) = (thing(number), base(number));
         let is_actor = it.kind == Kind::Actor;
-        put(object, 0x10, u32::from(it.is_deleted) << 5 | u32::from(it.is_disabled) << 11);
+        let is_persistent = number != ME || scene.facts.is_persistent;
+        let flags = u32::from(is_persistent) << 10 | u32::from(it.is_disabled) << 11 | u32::from(it.is_deleted) << 5;
+        put(object, 0x10, flags);
         put(object, 0x14, FIRST_ID + number as u32);
         put(object, 0x1a, if is_actor { 0x41_u8 } else { 0x40 });
         // The number of its handle, and a count of users, which the game leaves as it was.
+        if is_actor {
+            let Bearing { life, knocked_down, is_paralyzed } = crate::answers::bearing(scene, number);
+            put(object, 0x130, u32::from(life.number()) << 17 | (knocked_down as u32) << 21);
+            put(object, 0x134, (crate::answers::posture(scene, number).interacting() as u32) << 18);
+            put(object, 0x2d0, get::<u32>(object, 0x2d0) & !(1 << 31) | u32::from(is_paralyzed) << 31);
+        }
         put(object, 0x28, handle(Some(number)) << 11 | 0x200);
         put(object, 0xb8, objects_of(scene.space)[0]);
         put(object, 0xc0, it.angles.to_array());
@@ -196,9 +224,18 @@ pub fn update(game: &Game, scene: &Scene) {
     let (me, facts) = (thing(ME), &scene.facts);
     put(me, 0x130, (facts.flight as u32) << 14 | u32::from(facts.movement.bits()));
     let weapon = (facts.weapon as u32) << 1;
-    put(me, 0x134, weapon | (facts.interacting as u32) << 18);
-    put(me, 0x2d0, u32::from(facts.is_paralyzed) << 31 | u32::from(facts.can_move) << 22);
+    put(me, 0x134, weapon | (facts.posture.interacting() as u32) << 18);
+    let switches: u32 = get(me, 0x2d0);
+    put(me, 0x2d0, switches & !(1 << 31) | u32::from(facts.is_paralyzed) << 31);
+    requests::sync();
+    const IS_SCENE_BUSY: usize = 0x1_45aa_4258;
+    put(IS_SCENE_BUSY, 0, u32::from(crate::answers::is_busy(scene)));
     put(process(), 0xdf, facts.closeness.map_or(u8::MAX, |closeness| closeness as u8));
+}
+
+/// Whether the body of somebody turns to where their head looks.
+pub fn turns_to_look() -> bool {
+    get::<u32>(thing(ME), 0x2d0) >> 22 & 1 != 0
 }
 
 /// The package that somebody does in the game.
@@ -288,7 +325,15 @@ pub fn prepare(game: &mut Game) {
         *game.global::<usize>(SAVING) = room(0x800);
         game.function::<unsafe extern "win64" fn()>(REGISTER_CLASSES)();
     }
-    for stand_ins in [areas::STAND_INS, asking::STAND_INS, doing::STAND_INS, inputs::STAND_INS, requests::STAND_INS] {
+    for stand_ins in [
+        areas::STAND_INS,
+        asking::STAND_INS,
+        doing::STAND_INS,
+        inputs::STAND_INS,
+        looking::STAND_INS,
+        requests::STAND_INS,
+        watching::STAND_INS,
+    ] {
         for &(address, function) in stand_ins {
             // SAFETY: all have the signatures of those that they replace.
             unsafe { game.replace(address, function) };

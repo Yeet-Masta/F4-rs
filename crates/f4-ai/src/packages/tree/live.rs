@@ -29,7 +29,7 @@ use glam::Vec3;
 
 use super::{Outcome, behavior::Person};
 use crate::{
-    life::Flight,
+    life::{Flight, Interacting},
     packages::{
         choose::Closeness,
         places::{Area, Kind, Nearness, Space, Surroundings},
@@ -272,6 +272,21 @@ impl Posture {
     /// Whether they sit or lie, and have finished doing so.
     pub const fn is_done(self) -> bool {
         matches!(self, Self::Sitting | Self::Sleeping)
+    }
+
+    /// How far the animation is that leads there or away, whether it is for a seat or a bed.
+    pub const fn interacting(self) -> Interacting {
+        match self {
+            Self::Up => Interacting::No,
+            Self::WantsToSit | Self::WaitsToSit | Self::WantsToSleep | Self::WaitsToSleep => Interacting::Beginning,
+            Self::Sitting | Self::Sleeping => Interacting::Yes,
+            Self::WantsToStand | Self::WantsToWake => Interacting::Ending,
+        }
+    }
+
+    /// Whether an animation leads them into furniture or out of it.
+    pub const fn is_changing(self) -> bool {
+        matches!(self.interacting(), Interacting::Beginning | Interacting::Ending)
     }
 }
 

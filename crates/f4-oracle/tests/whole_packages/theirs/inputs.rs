@@ -14,6 +14,7 @@ use f4_forms::{
 
 use super::{StandIns, areas, handle};
 use crate::{
+    forms,
     memory::{Address, class, get, object, put, stop},
     scene::{ME, Scene, key, number, scene},
 };
@@ -102,7 +103,7 @@ fn build_list(input: Address, targets: &[Option<usize>], is_list: bool) {
 
 /// A `PackageTarget`.
 pub fn build_target(target: &PackageTarget) -> Address {
-    let form = |link: Option<Link<f4_forms::Any>>| link.map_or(0, |link| u64::from(link.id.0));
+    let form = |link: Option<Link<f4_forms::Any>>| link.map_or(0, |link| forms::object_of(link.id) as u64);
     let reference = |link: Option<Link<f4_forms::Any>>| handle(link.and_then(|link| scene().stands_for(link.id)));
     let (kind, value): (u8, u64) = match target.who {
         TargetChoice::Reference(link) => (0, reference(link).into()),
@@ -172,11 +173,15 @@ unsafe extern "win64" fn has_more(input: Address) -> bool {
     get::<Address>(input, 0x10) != 0 && get::<u32>(input, COUNT) != 0
 }
 
+/// Goes on to the next of several objects. The others only stand for one thing, and go on to nothing.
 unsafe extern "win64" fn go_on(input: Address) {
     let count: u32 = get(input, COUNT);
-    if count > 0 {
+    if get::<Address>(input, 0x10) != 0 && count > 0 {
         put(input, FIRST, get::<Address>(input, FIRST) + ITEM);
         put(input, COUNT, count - 1);
+        OURS.with_borrow_mut(|inputs| {
+            inputs.objects_mut(get(input + PART, INPUT)).expect("a list").drop_first();
+        });
     }
 }
 
