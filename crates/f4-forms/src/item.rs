@@ -3,14 +3,19 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormId, FormType, Link,
+    Any, FormId, FormType, Forms, Link,
     actor_value::ActorValue,
     component::Component,
     destructible::Destructible,
     faction::Faction,
+    finish::OBJECTS,
+    furnishing::Static,
     global::Global,
     keyword::Keywords,
+    magic::Spell,
+    message::Message,
     model::{Model, SwappedModel},
+    perk::Perk,
     record::Field,
     sound::Sound,
 };
@@ -52,13 +57,6 @@ pub struct ItemSounds {
     pub put_down: Option<Link<Sound>>,
 }
 
-impl Worth {
-    pub(crate) fn read(&mut self, field: &mut Field<'_>) {
-        field.set(&mut self.price);
-        field.set(&mut self.weight);
-    }
-}
-
 impl ItemSounds {
     pub(crate) fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
@@ -67,9 +65,32 @@ impl ItemSounds {
             _ => {}
         }
     }
+
+    /// Lets both lead to what is heard.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        forms.link_sound(&mut self.pick_up);
+        forms.link_sound(&mut self.put_down);
+    }
+}
+
+impl Worth {
+    pub(crate) fn read(&mut self, field: &mut Field<'_>) {
+        field.set(&mut self.price);
+        field.set(&mut self.weight);
+    }
 }
 
 impl Item {
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        self.sounds.link(forms);
+        forms.only(&mut self.found_message, &[Message::TAG]);
+    }
+
     /// Takes what a field says if it is about what most items have.
     pub fn read(&mut self, field: &mut Field<'_>) {
         if Destructible::read(&mut self.destructible, field) {
@@ -113,6 +134,11 @@ impl FormType for MiscItem {
             _ => self.item.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.item.link(forms);
+        self.components.retain(|&(component, _)| forms.has(component));
+    }
 }
 
 /// A key.
@@ -131,6 +157,10 @@ impl FormType for Key {
 
     fn read(&mut self, field: &mut Field<'_>) {
         self.0.read(field);
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.0.link(forms);
     }
 }
 
@@ -225,6 +255,16 @@ impl FormType for Book {
             _ => self.item.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.item.link(forms);
+        match &mut self.teaches {
+            Teaches::Nothing | Teaches::Value(_) => {}
+            Teaches::Spell(spell) => forms.only(spell, &[Spell::TAG]),
+            Teaches::Perk(perk) => forms.only(perk, &[Perk::TAG]),
+        }
+        forms.only(&mut self.menu_model, &[Static::TAG]);
+    }
 }
 
 /// A holotape.
@@ -298,6 +338,10 @@ impl FormType for Holotape {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.sounds.link(forms);
+    }
 }
 
 /// What is in a container, or what somebody has.
@@ -354,6 +398,14 @@ impl Ownership {
 }
 
 impl Contents {
+    /// Leaves out what does not exist.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.items.retain_mut(|item| {
+            forms.only(&mut item.item, &OBJECTS);
+            item.item.is_some()
+        });
+    }
+
     /// Takes what a field says if it is about the contents.
     pub fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {

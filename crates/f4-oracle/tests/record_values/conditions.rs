@@ -13,7 +13,7 @@ use f4_forms::{
 };
 use f4_oracle::{game::game, records::GameForm};
 
-use crate::{Special, each_record, field, raw, read};
+use crate::{Special, each_record, field, linked, raw, read};
 
 pub const SPECIAL: Special = Special::NONE;
 
@@ -40,6 +40,12 @@ fn same_condition(ours: &Condition, theirs: &GameForm) {
             let theirs = theirs.get::<u64>(0x20 + 8 * index);
             match &ours.text {
                 Some(ours) => assert!(ours.eq_ignore_ascii_case(&game().text(theirs as usize)), "{ours}"),
+                // What is no form is something else that the game has found for the number, such as a part of a quest.
+                None if linked::is_linked() && theirs != 0 => {
+                    let is_there = theirs > u32::MAX.into();
+                    let numbers = [ours.number, ours.form.0].map(u64::from);
+                    assert!(is_there || numbers.contains(&theirs), "{ours:?} {theirs:x}");
+                }
                 // For functions that want text, a number means nothing.
                 None => assert!(theirs == u64::from(ours.number) || theirs == 0, "{ours:?} {theirs:x}"),
             }

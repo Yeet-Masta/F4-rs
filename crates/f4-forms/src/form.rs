@@ -14,6 +14,7 @@ use f4_formats::{
 };
 
 use crate::{
+    Forms,
     record::{Field, Origin},
     script::Scripts,
     sound::SoundTags,
@@ -135,6 +136,11 @@ pub trait FormType: Clone + Default {
 
     /// Puts right what the fields of a record left wrong.
     fn finish(&mut self, _record_flags: u32) {}
+
+    /// Puts right what only shows when all plugins are read, such as lists with forms that do not exist.
+    ///
+    /// `forms` has no contents of the forms of this type meanwhile, and all others.
+    fn link(&mut self, _forms: &Forms) {}
 }
 
 /// A form of one type.
@@ -215,6 +221,11 @@ impl<T: FormType> Form<T> {
         }
         self.data.finish(record.flags);
         Ok((self, unread))
+    }
+
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.data.link(forms);
     }
 
     fn read_common(&mut self, field: &mut Field<'_>) {

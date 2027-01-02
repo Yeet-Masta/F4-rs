@@ -5,7 +5,8 @@ use std::cmp::{Ordering, Reverse};
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link, actor_value::ActorValue, condition::Conditions, magic::Spell, record::Field, sound::Sound,
+    Any, FormType, Forms, Link, actor_value::ActorValue, condition::Conditions, leveled::LeveledItem, magic::Spell,
+    quest::Quest, record::Field, sound::Sound,
 };
 
 /// Something that a person is good at.
@@ -345,6 +346,18 @@ impl FormType for Perk {
                 None => field.reject(),
             },
             _ => {}
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        for entry in &mut self.entries {
+            match &mut entry.effect {
+                PerkEffect::Quest(quest, _) => forms.only(quest, &[Quest::TAG]),
+                PerkEffect::Change(PerkChange { operand: Some(Operand::Items(items)), .. }) => {
+                    forms.only(items, &[LeveledItem::TAG]);
+                }
+                PerkEffect::Ability(_) | PerkEffect::Change(_) => {}
+            }
         }
     }
 }

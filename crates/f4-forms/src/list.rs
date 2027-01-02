@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, record::Field};
+use crate::{Any, FormType, Forms, Link, equipment::Armor, leveled::LeveledItem, record::Field};
 
 /// A list of forms, for scripts, conditions and other forms.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -28,6 +28,10 @@ impl FormType for FormList {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.forms.retain(|form| form.is_some_and(|form| forms.type_of(form.id).is_some()));
+    }
 }
 
 /// What somebody wears.
@@ -44,6 +48,10 @@ impl FormType for Outfit {
         if field.tag.0 == *b"INAM" {
             self.items = field.links();
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.keep_types(&mut self.items, &[Armor::TAG, LeveledItem::TAG]);
     }
 }
 

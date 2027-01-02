@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link, global::Global, item::Ownership, keyword::Keyword, model::SwappedModel, record::Field,
+    Any, FormType, Forms, Link, global::Global, item::Ownership, keyword::Keyword, model::SwappedModel, record::Field,
 };
 
 /// What all leveled lists have.
@@ -45,6 +45,12 @@ pub struct LeveledEntry {
 }
 
 impl Leveled {
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.keywords.retain(|&(label, _)| forms.has(label));
+        self.entries.retain(|entry| entry.form.is_some_and(|form| forms.type_of(form.id).is_some()));
+    }
+
     /// The flag of a list from which entries of all levels up to that of the player are taken.
     ///
     /// Without it, only those of the highest one are.
@@ -128,6 +134,10 @@ impl FormType for LeveledItem {
             _ => self.list.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.list.link(forms);
+    }
 }
 
 /// People or creatures of which one appears.
@@ -148,6 +158,10 @@ impl FormType for LeveledCharacter {
             self.model.read(field);
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.list.link(forms);
+    }
 }
 
 /// Spells of which some are taken. The game has none.
@@ -162,5 +176,9 @@ impl FormType for LeveledSpell {
 
     fn read(&mut self, field: &mut Field<'_>) {
         self.list.read(field);
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.list.link(forms);
     }
 }

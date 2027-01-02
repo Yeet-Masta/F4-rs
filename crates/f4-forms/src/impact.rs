@@ -3,7 +3,8 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
+    explosion::Explosion,
     explosion::Hazard,
     material::{Decal, TextureSet},
     model::Model,
@@ -117,6 +118,15 @@ impl FormType for Impact {
             b"NAM3" => self.explosion = field.link(),
             b"MODL" | b"MODT" => self.model.read(field),
             _ => {}
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.sounds.iter_mut().for_each(|sound| forms.link_sound(sound));
+        forms.only(&mut self.explosion, &[Explosion::TAG]);
+        if self.uses_decal_of_textures {
+            let textures = self.textures.and_then(|textures| forms.get(textures));
+            self.decal = textures.and_then(|textures| textures.data.decal.clone()).unwrap_or_default();
         }
     }
 }

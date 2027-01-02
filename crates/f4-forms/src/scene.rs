@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    FormType, Link,
+    FormType, Forms, Link,
     condition::{Conditions, CountedConditions},
     dialogue::Topic,
     keyword::{Keyword, Keywords},
@@ -262,6 +262,10 @@ impl FormType for Scene {
 
     fn finish(&mut self, _: u32) {
         self.reading = Part::Scene;
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
     }
 }
 

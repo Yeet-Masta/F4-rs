@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, impact::ImpactSet, record::Field};
+use crate::{FormType, Forms, Link, impact::ImpactSet, record::Field};
 
 /// What a foot does to the ground.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -50,5 +50,9 @@ impl FormType for FootstepSet {
             }
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.steps.iter_mut().for_each(|steps| steps.retain(|&step| forms.has(step)));
     }
 }

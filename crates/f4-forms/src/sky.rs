@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, global::Global, record::Field, weather::Weather};
+use crate::{FormType, Forms, Link, global::Global, record::Field, weather::Weather};
 
 /// The weathers, the sun and the times of day of a world.
 #[derive(Clone, Debug, PartialEq)]
@@ -94,5 +94,9 @@ impl FormType for Climate {
             }
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.weathers.retain(|weather| forms.has(weather.weather));
     }
 }

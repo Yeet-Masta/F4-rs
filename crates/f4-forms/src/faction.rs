@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     condition::Conditions,
     list::{FormList, Outfit},
     location::Location,
@@ -225,5 +225,9 @@ impl FormType for Faction {
             }
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.reactions.retain(|reaction| reaction.to.is_some_and(|other| forms.type_of(other.id).is_some()));
     }
 }

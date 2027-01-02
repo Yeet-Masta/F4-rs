@@ -3,11 +3,13 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     class::Properties,
     condition::Conditions,
     destructible::Destructible,
+    finish::OBJECTS,
     item::Contents,
+    keyword::KeywordKind,
     keyword::{Keyword, Keywords, LocationRefType},
     model::SwappedModel,
     navmesh::NavMesh,
@@ -139,6 +141,17 @@ impl FormType for Activator {
             _ => self.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        forms.link_sound(&mut self.loop_sound);
+        forms.link_sound(&mut self.use_sound);
+        forms.only(&mut self.terminal, &[Terminal::TAG]);
+    }
 }
 
 /// A plant or something else that something can be taken from.
@@ -164,6 +177,12 @@ impl FormType for Flora {
             b"PFPC" => field.set(&mut self.chances),
             _ => self.activator.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.activator.link(forms);
+        forms.link_sound(&mut self.harvest_sound);
+        forms.only(&mut self.product, &OBJECTS);
     }
 }
 
@@ -312,6 +331,12 @@ impl FormType for Furniture {
             _ => self.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.activator.link(forms);
+        self.contents.link(forms);
+        forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
+    }
 }
 
 /// A computer terminal.
@@ -451,6 +476,10 @@ impl FormType for Terminal {
             _ => self.furniture.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.furniture.link(forms);
+    }
 }
 
 /// Something that can be used and that speaks, such as a radio.
@@ -470,5 +499,9 @@ impl FormType for TalkingActivator {
             b"VNAM" => self.voice = field.link(),
             _ => self.activator.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.activator.link(forms);
     }
 }

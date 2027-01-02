@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     activator::Furniture,
     class::{Class, Properties},
     color::ColorForm,
@@ -15,9 +15,12 @@ use crate::{
     global::Global,
     head::HeadPart,
     item::Contents,
+    keyword::KeywordKind,
     keyword::{Keyword, Keywords},
     leveled::LeveledItem,
+    leveled::LeveledSpell,
     list::FormList,
+    magic::Spell,
     material::TextureSet,
     package::Package,
     perk::Perk,
@@ -778,5 +781,18 @@ impl FormType for Person {
             b"ATKD" | b"ATKE" | b"ATKW" | b"ATKS" | b"ATKT" | b"ATKR" => self.attacks.read(field),
             _ => self.looks.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        self.factions.retain(|&(faction, _)| forms.has(faction));
+        self.perks.retain(|&(perk, _)| perk.is_some_and(|perk| forms.has(perk)));
+        self.contents.link(forms);
+        forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
+        forms.keep_types(&mut self.spells, &[Spell::TAG, LeveledSpell::TAG]);
     }
 }

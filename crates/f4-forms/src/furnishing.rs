@@ -3,7 +3,8 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
+    activator::Terminal,
     class::Properties,
     destructible::Destructible,
     idle::Idle,
@@ -72,6 +73,17 @@ impl FormType for Door {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        forms.link_sound(&mut self.open_sound);
+        forms.link_sound(&mut self.close_sound);
+        forms.link_sound(&mut self.loop_sound);
+        forms.only(&mut self.terminal, &[Terminal::TAG]);
+    }
 }
 
 /// Something with items in it.
@@ -139,6 +151,19 @@ impl FormType for Container {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        self.contents.link(forms);
+        forms.only(&mut self.terminal, &[Terminal::TAG]);
+        forms.link_sound(&mut self.open_sound);
+        forms.link_sound(&mut self.close_sound);
+        forms.link_sound(&mut self.take_all_sound);
+    }
 }
 
 /// Something that physics can move, but that nobody carries.
@@ -175,6 +200,15 @@ impl FormType for MovableStatic {
             b"SNAM" => self.sound = field.link(),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        forms.link_sound(&mut self.sound);
     }
 }
 
@@ -255,6 +289,10 @@ impl FormType for Static {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.properties.link(forms);
+    }
 }
 
 /// Something that people only hold during an animation, such as a cigarette.
@@ -291,6 +329,14 @@ pub struct IdleAnimations {
 }
 
 impl IdleAnimations {
+    /// Leaves out animations that do not exist or that no event begins.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.list.retain(|idle| {
+            let idle = idle.and_then(|idle| forms.get(idle));
+            idle.is_some_and(|idle| idle.data.event.as_ref().is_some_and(|event| !event.is_empty()))
+        });
+    }
+
     /// Takes what a field says if it is about these.
     pub(crate) fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
@@ -339,6 +385,11 @@ impl FormType for IdleMarker {
             b"QNAM" => self.flavor = field.link(),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.animations.link(forms);
     }
 }
 
@@ -394,6 +445,10 @@ impl FormType for StaticCollection {
             b"FLTR" => field.skip(),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.objects.retain(|(object, _)| forms.type_of(object.id).is_some());
     }
 }
 

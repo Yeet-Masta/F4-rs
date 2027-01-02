@@ -3,17 +3,19 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     actor_value::ActorValue,
     combat::EquipSlot,
     condition::Conditions,
     destructible::Destructible,
     effect::{ArtObject, ReferenceEffect},
     explosion::Explosion,
+    finish::OBJECTS,
     image::ImageModifier,
     impact::ImpactSet,
     item::{ItemSounds, Worth},
     keyword::Keywords,
+    light::Light,
     list::FormList,
     model::SwappedModel,
     perk::Perk,
@@ -297,6 +299,14 @@ impl FormType for MagicEffect {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.sounds.iter_mut().for_each(|(_, sound)| forms.link_sound(sound));
+        self.counters.retain(|&effect| forms.has(effect));
+        forms.only(&mut self.menu_object, &OBJECTS);
+        forms.only(&mut self.light, &[Light::TAG]);
+    }
 }
 
 /// What all kinds of magic have.
@@ -330,6 +340,12 @@ pub struct AppliedEffect {
 }
 
 impl Magic {
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.effects.retain(|effect| forms.has(effect.effect));
+    }
+
     /// The most effects that the original has room for.
     const MOST_EFFECTS: usize = 0xff;
     /// Before this version of the editor's format, `EFIT` had another order, which the port does not read.
@@ -439,6 +455,11 @@ impl FormType for Spell {
             _ => self.magic.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
+        forms.only(&mut self.menu_object, &OBJECTS);
+    }
 }
 
 /// Magic that belongs to an object.
@@ -501,6 +522,10 @@ impl FormType for Enchantment {
             }
             _ => self.magic.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
     }
 }
 
@@ -587,6 +612,15 @@ impl FormType for Ingestible {
             }
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        self.sounds.link(forms);
+        forms.link_sound(&mut self.crafting_sound);
+    }
 }
 
 /// Something for a drug or a poison. The game has only one, which is not used.
@@ -647,5 +681,13 @@ impl FormType for Ingredient {
                 }
             }
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.magic.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        self.sounds.link(forms);
     }
 }

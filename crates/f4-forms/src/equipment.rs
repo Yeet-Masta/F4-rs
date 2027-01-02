@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     actor_value::ActorValue,
     camera::Zoom,
     class::Properties,
@@ -13,6 +13,7 @@ use crate::{
     footstep::FootstepSet,
     impact::ImpactSet,
     item::{Item, ItemSounds},
+    keyword::KeywordKind,
     keyword::{Keyword, Keywords},
     list::FormList,
     magic::{Enchantment, Spell},
@@ -60,6 +61,18 @@ pub struct Equipment {
 }
 
 impl Equipment {
+    /// Puts right what only shows when all plugins are read.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        self.sounds.link(forms);
+        forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
+        self.damage_types.retain(|&(kind, _)| forms.has(kind));
+    }
+
     /// Takes what a field says if it is about what weapons and armor have in common.
     fn read(&mut self, field: &mut Field<'_>) {
         if Destructible::read(&mut self.destructible, field) {
@@ -138,6 +151,10 @@ impl FormType for Ammo {
             b"NAM1" | b"NAM2" => field.skip(),
             _ => self.item.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.item.link(forms);
     }
 }
 
@@ -556,6 +573,10 @@ impl FormType for Weapon {
             }
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.equipment.link(forms);
+    }
 }
 
 /// Something to wear.
@@ -640,6 +661,10 @@ impl FormType for Armor {
             b"MODL" => self.worn.push(WornModel { index: self.next_index, model: field.link() }),
             _ => self.equipment.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.equipment.link(forms);
     }
 }
 
@@ -730,6 +755,10 @@ impl FormType for ArmorModel {
             }
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.keep(&mut self.other_races);
     }
 }
 

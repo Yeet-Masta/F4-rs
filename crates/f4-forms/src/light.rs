@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    FormType, Link, class::Properties, destructible::Destructible, keyword::Keywords, model::SwappedModel,
+    FormType, Forms, Link, class::Properties, destructible::Destructible, keyword::Keywords, model::SwappedModel,
     record::Field, sound::Sound,
 };
 
@@ -512,5 +512,14 @@ impl FormType for Light {
             b"WGDR" => self.god_rays = field.link(),
             _ => self.model.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        if let Some(destructible) = &mut self.destructible {
+            destructible.link(forms);
+        }
+        forms.link_sound(&mut self.sound);
     }
 }

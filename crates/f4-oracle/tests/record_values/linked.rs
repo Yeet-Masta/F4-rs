@@ -12,7 +12,7 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Tag};
+use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, Tag};
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     keyword::Keyword,
@@ -168,6 +168,7 @@ impl Linked {
                 Item::Group(group) => self.read(place, group.items),
                 // Settings are no forms.
                 Item::Record(record) if !Forms::has_type(record.tag) || record.tag == Tag(*b"GMST") => {}
+                Item::Record(record) if record.flags & Record::IGNORED != 0 => {}
                 Item::Record(record) => {
                     let id = self.plugins[place].form_id(record.id);
                     if record.flags & (PARTIAL | DELETED) != 0 {
@@ -419,9 +420,13 @@ fn numbers_for_links(form: &GameForm) -> Vec<(usize, usize)> {
                 old.push((place, value));
                 // SAFETY: the same.
                 unsafe { (place as *mut usize).write(id as usize) };
-            } else if BLOCKS.with_borrow(|blocks| blocks.contains(&value)) && seen.insert(value) {
-                left.push(value);
+                continue;
             }
+            // Arrays of objects have their number in front.
+            let block = [value, value.wrapping_sub(8), value.wrapping_sub(16)]
+                .into_iter()
+                .find(|block| BLOCKS.with_borrow(|blocks| blocks.contains(block)));
+            left.extend(block.filter(|&block| seen.insert(block)));
         }
     }
     old
@@ -446,6 +451,8 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     let replaced = Replaced::new(&mut game);
     let actor_values = game.actor_values();
     GAME_FORMS.with_borrow_mut(|forms| {
+        // Those of the last type are empty where this one needs their contents.
+        *forms = GameForms::default();
         for value in &actor_values {
             // SAFETY: all forms have their number there.
             let id = unsafe { value.get(0x14) };

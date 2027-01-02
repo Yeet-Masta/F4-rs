@@ -91,7 +91,7 @@ impl<T> Default for Table<T> {
 impl<T> Table<T> {
     /// The form with this number.
     pub fn get(&self, id: FormId) -> Option<&Form<T>> {
-        self.places.get(&id).map(|&place| &self.forms[place])
+        self.places.get(&id).and_then(|&place| self.forms.get(place))
     }
 
     fn get_mut(&mut self, id: FormId) -> Option<&mut Form<T>> {
@@ -199,6 +199,18 @@ macro_rules! forms {
             /// Whether there is a table for this type of record.
             pub fn has_type(tag: Tag) -> bool {
                 tag == setting::TAG $(|| tag == <$type>::TAG)*
+            }
+
+            /// Lets all forms look for those that they link to. The game does that once, when it has read all plugins.
+            pub fn finish(&mut self) {
+                $(
+                    // Forms of other types are asked meanwhile.
+                    let mut changed = std::mem::take(&mut self.$table.forms);
+                    for form in &mut changed {
+                        form.link(self);
+                    }
+                    self.$table.forms = changed;
+                )*
             }
 
             fn read_record(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<()> {

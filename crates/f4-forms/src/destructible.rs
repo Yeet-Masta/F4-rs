@@ -1,6 +1,8 @@
 //! What breaks when it is hit.
 
-use crate::{Link, combat::DamageType, effect::Debris, explosion::Explosion, model::SwappedModel, record::Field};
+use crate::{
+    Forms, Link, combat::DamageType, effect::Debris, explosion::Explosion, model::SwappedModel, record::Field,
+};
 
 /// How something breaks.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -41,6 +43,21 @@ pub struct DestructionStage {
 }
 
 impl Destructible {
+    /// The flag of what hurts others when it breaks. The game finds that out when all plugins are read.
+    pub const EXPLODES: u8 = 1 << 7;
+
+    /// Leaves out kinds of damage that do not exist, and notes whether it explodes.
+    pub(crate) fn link(&mut self, forms: &Forms) {
+        self.resistances.retain(|&(kind, _)| forms.has(kind));
+        let hurts = |stage: &DestructionStage| {
+            stage.explosion.and_then(|link| forms.get(link)).is_some_and(|explosion| explosion.data.damage > 0.0)
+        };
+        self.flags &= !Self::EXPLODES;
+        if self.stages.iter().any(hurts) {
+            self.flags |= Self::EXPLODES;
+        }
+    }
+
     /// Takes what a field says if it is about how something breaks, and says whether it is.
     ///
     /// All fields after the start of a stage count as its own up to its end, whatever they are.

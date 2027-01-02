@@ -2,7 +2,10 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, impact::ImpactSet, model::Model, record::Field, sound::SoundLevel};
+use crate::{
+    Any, FormType, Forms, Link, finish::OBJECTS, image::ImageModifier, impact::ImpactSet, light::Light,
+    magic::Enchantment, magic::Spell, model::Model, projectile::Projectile, record::Field, sound::SoundLevel,
+};
 
 /// An explosion.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -122,6 +125,16 @@ impl FormType for Explosion {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.outer_radius = self.outer_radius.max(self.inner_radius);
+        self.sounds.iter_mut().for_each(|sound| forms.link_sound(sound));
+        forms.only(&mut self.light, &[Light::TAG]);
+        forms.only(&mut self.enchantment, &[Enchantment::TAG]);
+        forms.only(&mut self.image_modifier, &[ImageModifier::TAG]);
+        forms.only(&mut self.placed, &OBJECTS);
+        forms.only(&mut self.projectile, &[Projectile::TAG]);
+    }
 }
 
 /// A place that hurts, or does something else to those in it, such as fire.
@@ -225,5 +238,12 @@ impl FormType for Hazard {
             }
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_sound(&mut self.sound);
+        forms.only(&mut self.light, &[Light::TAG]);
+        forms.only(&mut self.spell, &[Spell::TAG]);
+        forms.only(&mut self.image_modifier, &[ImageModifier::TAG]);
     }
 }
