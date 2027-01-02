@@ -268,9 +268,13 @@ fn check_all(
 #[ignore = "needs the game's executable and files"]
 fn weapons_are_the_same() {
     let all = FORMS.weapons.iter().map(|form| form.id).collect();
-    let attached = check_all(sample(all, 1), 5, |id, assembly, _| {
+    let attached = check_all(sample(all, 1), 5, |id, assembly, random| {
         let form = FORMS.weapons.get(id).unwrap();
-        let made = MadeWeapon::new(form, assembly, &FORMS);
+        let mut made = MadeWeapon::new(form, assembly, &FORMS);
+        // Few parts change the color, and it has to count before that of any material.
+        if random.below(4) == 0 {
+            made.additions.color = Some(random.unit());
+        }
         let far = Some(&form.data.model).zip(Some(Viewer::Anybody));
         let near = form.data.first_person_model.as_deref().zip(Some(Viewer::PlayersEyes));
         let cases = [far, near].into_iter().flatten().filter_map(|(model, viewer)| {
@@ -294,7 +298,11 @@ fn armor_is_the_same() {
             let path = model.model.path.clone().filter(|path| !path.is_empty())?;
             let order = if random.below(2) == 0 { Order::ThingLast } else { Order::PartsLast };
             let viewer = if random.below(2) == 0 { Viewer::Anybody } else { Viewer::Player };
-            let case = Case { id, path, paint: model.into(), assembly: assembly.clone(), viewer, order };
+            let mut paint = Paint::from(model);
+            if random.below(4) == 0 {
+                paint.color = Some(random.unit());
+            }
+            let case = Case { id, path, paint, assembly: assembly.clone(), viewer, order };
             Some((case, Some(made.additions.clone())))
         });
         let mut cases: Vec<_> = cases.collect();

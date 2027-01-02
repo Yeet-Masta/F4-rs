@@ -119,6 +119,7 @@ pub fn put_together(base: Nif, thing: &Thing<'_>, forms: &Forms, files: &impl Fi
         painter.paint_over(&tree.mesh, root, thing.paint, thing.additions);
     }
     let mut loaded = load(&mut tree, thing, forms, files);
+    // Materials that the parts change once more lose the color that the form has given them.
     painter.paint_over(&tree.mesh, root, Paint::default(), thing.additions);
     for part in loaded.iter().flatten() {
         painter.paint_over(&tree.mesh, part.root, Paint::default(), thing.additions);

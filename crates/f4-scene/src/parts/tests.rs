@@ -4,7 +4,7 @@ use f4_core::{
 };
 use f4_formats::nif::{
     Block, Link as Child, Nif,
-    animation::{Controller, ControllerManager, Sequence},
+    animation::{Controller, ControllerManager, NamedObject, ObjectNames, Sequence, SequenceItem},
     object::{ConnectNames, ConnectPoint, ConnectPoints, Node, Object, Placed, Text},
     shape::{Geometry, Skin, SkinBones, TriShape, VertexLayout},
 };
@@ -187,7 +187,7 @@ fn bones_of_the_whole_move_what_a_part_has_on_its_own() {
     let skin = Skin {
         skeleton: Child(Some(0)),
         data: Child(Some(5)),
-        bones: vec![Child(Some(2)), Child(Some(3))],
+        bones: vec![Child(Some(2)), Child(Some(3)), Child(Some(8))],
         scales: Vec::new(),
     };
     let Block::NiNode(mut plate) = node("Plate", 9.0, &[], &[]) else { unreachable!() };
@@ -201,15 +201,18 @@ fn bones_of_the_whole_move_what_a_part_has_on_its_own() {
         layout: VertexLayout { bits: 0 },
     };
     let shape = TriShape { geometry, vertex_count: 0, vertices: Vec::new(), triangles: Vec::new() };
+    let mut flap = node("Flap", 60.0, &[], &[]);
+    flap.placed_mut().unwrap().flags = 1;
     let part = mesh(vec![
         node("Armor", 0.0, &[1, 2, 3], &[6]),
         Block::BSTriShape(Box::new(shape)),
         node("Body", 50.0, &[7], &[]),
-        node("Flap", 60.0, &[], &[]),
+        flap,
         Block::BSSkinInstance(Box::new(skin)),
         Block::BSSkinBoneData(Box::new(SkinBones { bones: Vec::new() })),
         belongs(true, &["C-Barrel"]),
         node("Lamp", 3.0, &[], &[]),
+        node("Loose", 7.0, &[], &[]),
     ]);
     let files = Made(vec![("barrel.nif", part)]);
     let whole = whole(gun(), &[(0x801, 0)], Viewer::Anybody, &files);
@@ -218,8 +221,10 @@ fn bones_of_the_whole_move_what_a_part_has_on_its_own() {
     let plate = whole.mesh.blocks[find("Plate")].shape().unwrap();
     assert_eq!(plate.geometry.placed.transform, Transform::IDENTITY);
     let Some(Block::BSSkinInstance(skin)) = whole.mesh.get(plate.geometry.skin) else { panic!("no skin") };
-    // The body is that of the gun, and the flap comes with the part.
-    assert_eq!(skin.bones, [Child(Some(1)), Child(Some(find("Flap")))]);
+    // The body is that of the gun. The flap comes with the part, and is not hidden any more. What hung on nothing hangs on
+    // the gun now.
+    assert_eq!(skin.bones, [Child(Some(1)), Child(Some(find("Flap"))), Child(Some(find("Loose")))]);
+    assert_eq!(whole.mesh.blocks[find("Flap")].placed().unwrap().flags, 0);
     assert_eq!(skin.skeleton, Child(Some(root)));
     // The lamp hangs on the body of the gun now, which is at 1.
     assert_eq!(x_of(&whole, "Lamp"), Some(4.0));
@@ -287,4 +292,88 @@ fn sequences_of_parts_belong_to_the_whole() {
         let moving = crate::moving::Moving::new(&whole.mesh);
         assert_eq!(moving.find("Reload").map(|number| moving.sequences()[number].end), Some(2.0));
     }
+}
+
+/// A mesh with one sequence that moves an object, which the manager of the mesh knows with all others.
+fn with_moving(mesh: Nif, name: &str, object: &str) -> Nif {
+    let mut mesh = with_sequence(mesh, name, 1.0);
+    let named = mesh.blocks.iter().enumerate().filter_map(|(number, block)| {
+        Some(NamedObject { name: Text((*block.placed()?.object.name).into()), object: Child(Some(number)) })
+    });
+    let names = ObjectNames { scene: Child(Some(0)), objects: named.collect() };
+    let palette = mesh.blocks.len();
+    for block in &mut mesh.blocks {
+        match block {
+            Block::NiControllerManager(manager) => manager.names = Child(Some(palette)),
+            Block::NiControllerSequence(sequence) => sequence.items.push(SequenceItem {
+                interpolator: Child(None),
+                controller: Child(None),
+                priority: 0,
+                object: Name::new(object),
+                property: Name::new(""),
+                controller_kind: Name::new("NiTransformController"),
+                controller_id: Name::new(""),
+                interpolator_id: Name::new(""),
+            }),
+            _ => {}
+        }
+    }
+    mesh.blocks.push(Block::NiDefaultAVObjectPalette(Box::new(names)));
+    mesh
+}
+
+/// The object that a sequence moves, by its name there and by its block.
+fn moved_by(whole: &Whole, name: &str) -> Option<(Name, usize)> {
+    let sequence = whole.mesh.blocks.iter().find_map(|block| match block {
+        Block::NiControllerSequence(sequence) if &*sequence.name == name => Some(sequence),
+        _ => None,
+    })?;
+    let Block::NiControllerManager(manager) = whole.mesh.get(sequence.manager)? else { return None };
+    let Block::NiDefaultAVObjectPalette(names) = whole.mesh.get(manager.names)? else { return None };
+    let object = sequence.items[0].object;
+    // The last one of a name counts, and it is the name in the scene that does.
+    let found = names.objects.iter().rfind(|named| {
+        whole.mesh.get(named.object).and_then(Block::placed).is_some_and(|placed| placed.object.name == object)
+    })?;
+    Some((object, found.object.0?))
+}
+
+#[test]
+fn sequences_of_parts_move_what_the_whole_has_already() {
+    let end = |whole: &Whole| find(&whole.mesh, whole.pieces[0].blocks.start, Name::new("End")).unwrap();
+    let muzzle = || {
+        mesh(vec![node("Muzzle", 0.0, &[1, 2], &[3]), node("Body", 1.0, &[], &[]), node("End", 1.0, &[], &[]), {
+            belongs(false, &["C-Muzzle"])
+        }])
+    };
+    let put_together = |moved| {
+        let files = Made(vec![("barrel.nif", barrel()), ("muzzle.nif", with_moving(muzzle(), "Fire", moved))]);
+        whole(with_moving(gun(), "Idle", "Body"), &[(0x801, 0), (0x802, 0)], Viewer::Anybody, &files)
+    };
+    // The body of the gun, and not that of the muzzle.
+    assert_eq!(moved_by(&put_together("Body"), "Fire"), Some((Name::new("Body"), 1)));
+    // The barrel has no sequences, so the gun does not know its end.
+    let whole = put_together("End");
+    assert_ne!(moved_by(&whole, "Fire"), Some((Name::new("End"), end(&whole))));
+    // A part with sequences makes its objects known.
+    let files = Made(vec![
+        ("barrel.nif", with_moving(barrel(), "Reload", "Barrel")),
+        ("muzzle.nif", with_moving(muzzle(), "Fire", "End")),
+    ]);
+    let whole = self::whole(gun(), &[(0x801, 0), (0x802, 0)], Viewer::Anybody, &files);
+    assert_eq!(moved_by(&whole, "Fire"), Some((Name::new("End"), end(&whole))));
+    // The barrel itself has the name of its place now.
+    assert_eq!(moved_by(&whole, "Reload"), Some((Name::new("P-Barrel"), whole.pieces[0].blocks.start)));
+}
+
+/// Broken files of mods can have such a thing.
+#[test]
+fn files_with_circles_do_not_stop_the_program() {
+    let mut circle = barrel();
+    let Block::NiNode(end) = &mut circle.blocks[1] else { unreachable!() };
+    end.children.push(Child(Some(0)));
+    let files = Made(vec![("barrel.nif", circle.clone())]);
+    assert_eq!(x_of(&whole(gun(), &[(0x801, 0)], Viewer::Anybody, &files), "End"), Some(21.0));
+    let (tree, root) = Tree::new(circle).unwrap();
+    assert_eq!((tree.top(1), root), (0, 0));
 }

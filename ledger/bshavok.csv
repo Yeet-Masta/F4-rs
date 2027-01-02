@@ -1,53 +1,53 @@
 address,status,rust_path,note
-0x141d66700,todo,,
+0x141d66700,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
 0x141d66710,dropped,,nothing in the executable refers to it
 0x141d66720,ported,f4_formats::nif::object::ConnectNames,
 0x141d66840,ported,f4_formats::nif::Nif::get,
-0x141d668a0,todo,,
-0x141d668b0,todo,,
-0x141d66960,todo,,
-0x141d66970,todo,,
+0x141d668a0,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141d668b0,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141d66960,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141d66970,dropped,,registers readers by the names of their classes; the reader of meshes knows them
 0x141d66a40,dropped,,only functions that nothing reaches refer to it
 0x141d66b40,dropped,,nothing in the executable refers to it
 0x141d66bd0,dropped,,only functions that nothing reaches refer to it
 0x141d66c80,dropped,,nothing in the executable refers to it
 0x141d66d00,ported,f4_formats::nif::object::ConnectPoint,
-0x141d66e10,todo,,
-0x141d670b0,todo,,
-0x141d67180,todo,,
-0x141d67420,todo,,
+0x141d66e10,ported,f4_scene::parts::spots::node_at,crates/f4-oracle/tests/parts_models/spots.rs::places_get_the_same_nodes
+0x141d670b0,ported,f4_scene::parts::connect::Tree::node_of,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d67180,ported,f4_scene::parts::connect::Tree::connect_here,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d67420,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
 0x141d67430,dropped,,nothing in the executable refers to it
 0x141d67440,ported,f4_formats::nif::object::ConnectPoints,
 0x141d67610,ported,f4_formats::nif::Nif::get,
-0x141d67690,todo,,
-0x141d676a0,todo,,
-0x141d67790,todo,,
-0x141d677a0,todo,,
-0x141d67870,todo,,
+0x141d67690,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141d676a0,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141d67790,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141d677a0,dropped,,registers readers by the names of their classes; the reader of meshes knows them
+0x141d67870,dropped,,registers readers by the names of their classes; the reader of meshes knows them
 0x141d678c0,dropped,,only functions that nothing reaches refer to it
-0x141d67a30,todo,,
-0x141d67b50,todo,,
-0x141d67d10,todo,,
+0x141d67a30,ported,f4_scene::parts::connect::Tree::point,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d67b50,ported,f4_scene::parts::connect::Tree::point,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d67d10,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
 0x141d67d20,dropped,,nothing in the executable refers to it
-0x141d67d30,todo,,
-0x141d67dc0,todo,,
-0x141d67e20,todo,,
-0x141d68010,todo,,
-0x141d68130,todo,,
+0x141d67d30,dropped,,writes on objects which part they came from; Piece::blocks says it
+0x141d67dc0,ported,f4_scene::parts::connect::Tree::connect,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d67e20,ported,f4_scene::parts::spots::node_at,crates/f4-oracle/tests/parts_models/spots.rs::places_get_the_same_nodes
+0x141d68010,ported,f4_scene::parts::connect::numbered,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d68130,ported,f4_scene::parts::connect::Tree::number_all,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
 0x141d681c0,dropped,,nothing in the executable refers to it
 0x141d68230,dropped,,nothing that the game calls leads to it
 0x141d68300,dropped,,only functions that nothing reaches refer to it
 0x141d68530,dropped,,only functions that nothing reaches refer to it
-0x141d68690,todo,,
-0x141d68940,todo,,
+0x141d68690,ported,f4_scene::parts::connect::Tree::take_over_bones,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d68940,ported,f4_scene::parts::tree::Tree::top,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
 0x141d68a50,dropped,,nothing in the executable refers to it
 0x141d68a90,dropped,,only functions that nothing reaches refer to it
-0x141d68ae0,todo,,
-0x141d69050,todo,,
-0x141d691e0,todo,,
+0x141d68ae0,ported,f4_scene::parts::connect::Tree::connect_here,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d69050,ported,f4_scene::parts::connect::Tree::connect_here,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
+0x141d691e0,ported,f4_scene::parts::connect::Tree::connect,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
 0x141d692e0,dropped,,nothing in the executable refers to it
-0x141d69340,todo,,
-0x141d693a0,todo,,
+0x141d69340,dropped,,registers readers by the names of their classes; the reader of meshes knows them
+0x141d693a0,dropped,,registers readers by the names of their classes; the reader of meshes knows them
 0x141d693f0,todo,,
 0x141d695e0,dropped,,only functions that nothing reaches refer to it
 0x141d696c0,todo,,
@@ -56,17 +56,17 @@ address,status,rust_path,note
 0x141d698c0,dropped,,nothing that the game calls leads to it
 0x141d69930,dropped,,only functions that nothing reaches refer to it
 0x141d699b0,todo,,
-0x141d69ba0,todo,,
+0x141d69ba0,ported,f4_scene::parts::connect::Tree::take_over_bones,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
 0x141d69de0,dropped,,nothing in the executable refers to it
 0x141d69e50,dropped,,nothing in the executable refers to it
-0x141d69ee0,todo,,
+0x141d69ee0,ported,f4_scene::parts::connect::Tree::connect_here,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
 0x141d69fc0,todo,,
 0x141d6a130,dropped,,nothing that the game calls leads to it
 0x141d6a220,dropped,,only functions that nothing reaches refer to it
 0x141d6a2e0,todo,,
-0x141d6a420,todo,,
+0x141d6a420,generated,,
 0x141d6a5d0,dropped,,nothing in the executable refers to it
-0x141d6a670,todo,,
+0x141d6a670,ported,f4_scene::parts::connect::Tree::number_all,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
 0x141d6a720,todo,,
 0x141d6a800,todo,,
 0x141d6a8e0,dropped,,nothing in the executable refers to it
@@ -75,7 +75,7 @@ address,status,rust_path,note
 0x141d6abf0,dropped,,nothing in the executable refers to it
 0x141d6ac40,dropped,,nothing in the executable refers to it
 0x141d6ac60,dropped,,nothing in the executable refers to it
-0x141d6acd0,todo,,
+0x141d6acd0,ported,f4_scene::parts::connect::Tree::take_over_bones,crates/f4-oracle/tests/parts_models/made_up.rs::made_up_parts_find_the_same_places
 0x141d6ae40,dropped,,nothing in the executable refers to it
 0x141d6ae70,dropped,,only functions that nothing reaches refer to it
 0x141d6aef0,generated,,
@@ -88,7 +88,7 @@ address,status,rust_path,note
 0x141d6b1c0,dropped,,nothing in the executable refers to it
 0x141d6b2c0,dropped,,nothing in the executable refers to it
 0x141d6b350,generated,,
-0x141d6b3b0,todo,,
+0x141d6b3b0,generated,,
 0x141d6b430,dropped,,nothing in the executable refers to it
 0x141d6b4f0,dropped,,nothing in the executable refers to it
 0x141d6b550,generated,,
@@ -97,27 +97,27 @@ address,status,rust_path,note
 0x141d6b680,dropped,,nothing in the executable refers to it
 0x141d6b730,generated,,
 0x141d6b780,dropped,,nothing in the executable refers to it
-0x141d6b7a0,todo,,
-0x141d6b7b0,todo,,
+0x141d6b7a0,generated,,
+0x141d6b7b0,generated,,
 0x141d6b7c0,dropped,,nothing in the executable refers to it
 0x141d6b7e0,dropped,,nothing in the executable refers to it
 0x141d6b800,dropped,,only functions that nothing reaches refer to it
 0x141d6b810,dropped,,nothing in the executable refers to it
 0x141d6b890,dropped,,nothing in the executable refers to it
 0x141d6b8d0,dropped,,nothing in the executable refers to it
-0x141d6b930,todo,,
-0x141d6b940,todo,,
+0x141d6b930,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141d6b940,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
 0x141d6b950,todo,,
 0x141d6bb30,dropped,,does nothing
 0x141d6bb40,dropped,,nothing in the executable refers to it
 0x141d6bb50,dropped,,only functions that nothing reaches refer to it
 0x141d6bb60,dropped,,nothing in the executable refers to it
 0x141d6bbb0,dropped,,only functions that nothing reaches refer to it
-0x141d6bcc0,todo,,
-0x141d6bd70,todo,,
-0x141d6bf10,todo,,
+0x141d6bcc0,generated,,
+0x141d6bd70,dropped,,writes on objects which part they came from; Piece::blocks says it
+0x141d6bf10,generated,,
 0x141d6c0b0,dropped,,nothing that the game calls leads to it
-0x141d6c1e0,todo,,
+0x141d6c1e0,generated,,
 0x141d6c3c0,dropped,,nothing in the executable refers to it
 0x141d6c420,dropped,,nothing in the executable refers to it
 0x141d6c480,dropped,,nothing in the executable refers to it
@@ -2057,14 +2057,14 @@ address,status,rust_path,note
 0x141dce230,todo,,
 0x141dce2b0,todo,,
 0x141dce310,merged,,0x1414d4520
-0x141dce330,todo,,
-0x141dce410,todo,,
+0x141dce330,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141dce410,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
 0x141dce510,dropped,,nothing in the executable refers to it
-0x141dce550,todo,,
-0x141dce7b0,todo,,
-0x141dcebb0,todo,,
+0x141dce550,ported,f4_scene::parts::piston::Tree::piston,crates/f4-oracle/tests/parts_models/made_up.rs::pistons_point_at_the_same
+0x141dce7b0,ported,f4_scene::parts::piston::Piston::stroke,crates/f4-oracle/tests/parts_models/made_up.rs::pistons_point_at_the_same
+0x141dcebb0,ported,f4_scene::parts::piston::Tree::piston,crates/f4-oracle/tests/parts_models/made_up.rs::pistons_point_at_the_same
 0x141dcecb0,generated,,
-0x141dced10,todo,,
+0x141dced10,generated,,
 0x141dced20,dropped,,only functions that nothing reaches refer to it
 0x141dced30,dropped,,nothing in the executable refers to it
 0x141dced40,dropped,,only functions that nothing reaches refer to it

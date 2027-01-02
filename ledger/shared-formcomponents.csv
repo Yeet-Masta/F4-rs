@@ -313,10 +313,10 @@ address,status,rust_path,note
 0x140052f20,ported,f4_forms::model::SwappedModel::copy,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140052fc0,todo,,
 0x140053010,todo,,
-0x140053080,todo,,
-0x1400531b0,todo,,
+0x140053080,ported,f4_scene::parts::paint::Painter::paint_over,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
+0x1400531b0,ported,f4_scene::parts::paint::Painter::paint,crates/f4-oracle/tests/parts_models/whole.rs::robots_are_the_same
 0x140053240,dropped,,nothing in the executable refers to it
-0x1400532a0,todo,,
+0x1400532a0,ported,f4_scene::parts::paint::Painter::change,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x140053740,dropped,,nothing in the executable refers to it
 0x140053790,dropped,,nothing that the game calls leads to it
 0x140053840,dropped,,nothing in the executable refers to it
@@ -325,7 +325,7 @@ address,status,rust_path,note
 0x140053970,dropped,,only functions and tables that nothing uses refer to it
 0x1400539c0,dropped,,nothing in the executable refers to it
 0x140053a10,dropped,,only functions and tables that nothing uses refer to it
-0x140053a70,todo,,
+0x140053a70,ported,f4_scene::parts::paint::Painter::paint_over,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x140053b70,dropped,,only functions and tables that nothing uses refer to it
 0x140053bf0,dropped,,nothing that the game calls leads to it
 0x140053cb0,merged,,0x140053bf0

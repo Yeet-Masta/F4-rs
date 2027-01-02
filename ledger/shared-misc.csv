@@ -1754,19 +1754,19 @@ address,status,rust_path,note
 0x1401b1240,dropped,,nothing in the executable refers to it
 0x1401b1270,dropped,,nothing in the executable refers to it
 0x1401b1290,ported,f4_forms::keyword::call::ModelCall::of,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_do_the_same_with_models
-0x1401b14f0,todo,,
+0x1401b14f0,ported,f4_scene::parts::connect::Tree::move_to,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1401b15e0,dropped,,nothing in the executable refers to it
 0x1401b17f0,dropped,,names for functions of keywords; they are an enum here
 0x1401b18d0,dropped,,nothing in the executable refers to it
 0x1401b1940,generated,,
 0x1401b1a00,generated,,
 0x1401b1b70,dropped,,only functions and tables that nothing uses refer to it
-0x1401b1c00,todo,,
+0x1401b1c00,ported,f4_scene::parts::connect::Tree::move_to,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1401b1e70,dropped,,nothing in the executable refers to it
 0x1401b1ea0,dropped,,nothing in the executable refers to it
 0x1401b1f70,dropped,,nothing in the executable refers to it
 0x1401b1fa0,dropped,,nothing in the executable refers to it
-0x1401b2030,todo,,
+0x1401b2030,dropped,,writes on objects which part they came from; Piece::blocks says it
 0x1401b2070,dropped,,nothing in the executable refers to it
 0x1401b2100,merged,,0x14088b570
 0x1401b2210,generated,,
@@ -1782,7 +1782,7 @@ address,status,rust_path,note
 0x1401b2660,dropped,,nothing in the executable refers to it
 0x1401b26c0,dropped,,only functions and tables that nothing uses refer to it
 0x1401b2770,generated,,
-0x1401b27d0,todo,,
+0x1401b27d0,generated,,
 0x1401b27e0,dropped,,nothing in the executable refers to it
 0x1401b2800,dropped,,nothing in the executable refers to it
 0x1401b2820,dropped,,nothing in the executable refers to it
@@ -1799,7 +1799,7 @@ address,status,rust_path,note
 0x1401b29e0,dropped,,nothing in the executable refers to it
 0x1401b2a70,generated,,
 0x1401b2bc0,dropped,,only functions and tables that nothing uses refer to it
-0x1401b2c50,todo,,
+0x1401b2c50,dropped,,writes on objects which part they came from; Piece::blocks says it
 0x1401b2cf0,generated,,
 0x1401b2d50,dropped,,texts are plain: a text does not begin with its number here
 0x1401b2e10,dropped,,texts are plain: a text does not begin with its number here
@@ -2127,7 +2127,7 @@ address,status,rust_path,note
 0x1401c4a30,dropped,,nothing in the executable refers to it
 0x1401c4ad0,todo,,
 0x1401c4b90,todo,,
-0x1401c4cd0,todo,,
+0x1401c4cd0,ported,f4_scene::parts::put_together,crates/f4-oracle/tests/parts_models/whole.rs::armor_is_the_same
 0x1401c4ee0,dropped,,nothing in the executable refers to it
 0x1401c4f40,dropped,,nothing in the executable refers to it
 0x1401c4fc0,ported,f4_scene::actor::Actor::bone_of,crates/f4-oracle/tests/skinning/main.rs::clothes_move_as_in_the_game

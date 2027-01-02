@@ -6,16 +6,16 @@ address,status,rust_path,note
 0x14003b8c0,todo,,
 0x14003b950,ported,f4_forms::instance::Buildable::lineage,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14003b9a0,ported,f4_gameplay::workbench::changing::Particulars::change_parts,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
-0x14003b9e0,todo,,
-0x14003ba30,todo,,
-0x14003ba90,todo,,
+0x14003b9e0,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
+0x14003ba30,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
+0x14003ba90,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
 0x14003bae0,dropped,,nothing in the executable refers to it
-0x14003bc90,todo,,
+0x14003bc90,ported,f4_scene::parts::put_together,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x14003bf70,ported,f4_forms::instance::Assembly::attach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x14003c3b0,ported,f4_forms::instance::Assembly::attach,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x14003c3f0,ported,f4_forms::instance::Assembly::detach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x14003c640,ported,f4_forms::instance::Assembly::remove_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
-0x14003c840,todo,,
+0x14003c840,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
 0x14003c8f0,dropped,,nothing in the executable refers to it
 0x14003c970,todo,,
 0x14003ca20,todo,,
@@ -120,11 +120,11 @@ address,status,rust_path,note
 0x140040770,dropped,,nothing in the executable refers to it
 0x140040790,dropped,,nothing in the executable refers to it
 0x1400407b0,dropped,,nothing in the executable refers to it
-0x1400407d0,todo,,
-0x1400408a0,todo,,
+0x1400407d0,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
+0x1400408a0,ported,f4_scene::parts::load,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1400409a0,ported,f4_forms::instance::Assembly::first_loose,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140040aa0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
-0x140040b60,todo,,
+0x140040b60,ported,f4_scene::parts::load,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x140040c30,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x140040d50,todo,,
 0x140040e30,dropped,,nothing that the game calls leads to it
@@ -133,7 +133,7 @@ address,status,rust_path,note
 0x140041080,merged,,0x1400407d0
 0x140041150,ported,f4_forms::instance::Assembly::detach,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140041220,todo,,
-0x1400412b0,todo,,
+0x1400412b0,ported,f4_scene::parts::put_together,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1400413d0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x1400414d0,todo,,
 0x140041590,dropped,,nothing in the executable refers to it

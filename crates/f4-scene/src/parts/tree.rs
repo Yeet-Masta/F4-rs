@@ -1,5 +1,7 @@
 //! A mesh that others are hung into, and which knows what each object hangs on.
 
+use std::collections::HashSet;
+
 use f4_core::{maths::Transform, name::Name};
 use f4_formats::nif::{
     Block, Link, Nif,
@@ -28,14 +30,9 @@ impl Tree {
     /// Takes in another mesh, which hangs on nothing yet, and gives its root. If it has several, or one that can have no
     /// children, a new node holds them.
     pub fn take_in(&mut self, mesh: Nif) -> Option<usize> {
-        let start = self.mesh.blocks.len();
         let roots = self.mesh.append(mesh);
         self.parents.resize(self.mesh.blocks.len(), None);
-        for parent in start..self.mesh.blocks.len() {
-            for child in self.children(parent) {
-                self.parents[child].get_or_insert(parent);
-            }
-        }
+        self.find_parents(&roots);
         let is_placed = |root: &Link| self.mesh.get(*root).is_some_and(|block| block.placed().is_some());
         let tops: Vec<Link> = roots.iter().copied().filter(is_placed).collect();
         if let [Link(Some(root))] = roots[..]
@@ -53,6 +50,25 @@ impl Tree {
             self.parents[child] = Some(root);
         }
         Some(root)
+    }
+
+    /// Notes what everything below the roots of a new mesh hangs on. Each object hangs on one other, as a file with a
+    /// circle must not stop the program.
+    fn find_parents(&mut self, roots: &[Link]) {
+        let mut left: Vec<usize> = roots.iter().filter_map(|root| root.0).collect();
+        let mut seen: HashSet<usize> = left.iter().copied().collect();
+        while let Some(object) = left.pop() {
+            let Some(node) = self.mesh.blocks.get_mut(object).and_then(Block::node_mut) else { continue };
+            for link in &mut node.children {
+                let Some(child) = link.0 else { continue };
+                if seen.insert(child) {
+                    self.parents[child] = Some(object);
+                    left.push(child);
+                } else {
+                    *link = Link(None);
+                }
+            }
+        }
     }
 
     /// Adds a block that hangs on nothing.
@@ -157,13 +173,12 @@ impl Tree {
         self.parents[child] = Some(parent);
     }
 
-    /// Takes an object off what it hangs on. Its place there stays free, unless it is the last one.
+    /// Takes an object off what it hangs on. Its place there stays free.
     pub fn detach(&mut self, child: usize) {
         let Some(parent) = self.parents.get_mut(child).and_then(Option::take) else { return };
         let Some(node) = self.mesh.blocks[parent].node_mut() else { return };
         if let Some(place) = node.children.iter().position(|other| other.0 == Some(child)) {
             node.children[place] = Link(None);
-            node.children.pop_if(|last| last.0.is_none());
         }
     }
 

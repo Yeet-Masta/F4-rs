@@ -56,10 +56,47 @@ static RECORDS: LazyLock<Vec<(Plugin, Vec<Raw>)>> = LazyLock::new(|| {
     let read = |plugin: &Plugin| {
         let mut records = Vec::new();
         keep(plugin::read(&contents[&plugin.name]).unwrap().1, &mut records);
+        records.iter_mut().filter(|record| record.tag == Tag(*b"OMOD")).for_each(paint);
+        if plugin.name.eq_ignore_ascii_case(MAIN) {
+            records.extend(made_up_materials());
+        }
         (Plugin { header: Header::default(), ..plugin.clone() }, records)
     };
     order.plugins().iter().map(read).collect()
 });
+
+/// The first one is there, and the other one is not.
+const OTHER_MATERIALS: [&str; 2] = [r"Weapons\44\44.BGSM", r"Nowhere\Nothing.BGSM"];
+const MADE_UP_SWAP: u32 = 0x00ff_f000;
+
+fn field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    [&tag[..], &u16::try_from(data.len()).unwrap().to_le_bytes(), data].concat()
+}
+
+/// For each of the other materials a list that puts it in the place of all.
+fn made_up_materials() -> impl Iterator<Item = Raw> {
+    (MADE_UP_SWAP..).zip(OTHER_MATERIALS).map(|(id, material)| {
+        let data = [field(b"BNAM", b"*\0"), field(b"SNAM", format!("{material}\0").as_bytes())].concat();
+        Raw { tag: Tag(*b"MSWP"), id, flags: 0, version: 131, data }
+    })
+}
+
+/// Gives some parts materials or a color of their own, as hardly any of the owner's has that.
+fn paint(part: &mut Raw) {
+    let own = match part.id % 8 {
+        1 => field(b"MODS", &MADE_UP_SWAP.to_le_bytes()),
+        3 => field(b"MODS", &(MADE_UP_SWAP + 1).to_le_bytes()),
+        5 => field(b"MODC", &0.375_f32.to_le_bytes()),
+        _ => return,
+    };
+    let fields =
+        Fields::new(&part.data).map(Result::unwrap).map(|other| (other.tag.0, field(&other.tag.0, other.data)));
+    let mut fields: Vec<_> = fields.filter(|(tag, _)| !matches!(tag, b"MODS" | b"MODC")).collect();
+    if let Some(model) = fields.iter().position(|(tag, _)| tag == b"MODL") {
+        fields.insert(model + 1, (*b"OWN ", own));
+        part.data = fields.into_iter().flat_map(|(_, field)| field).collect();
+    }
+}
 
 fn keep(items: Items<'_>, wanted: &mut Vec<Raw>) {
     for item in items {

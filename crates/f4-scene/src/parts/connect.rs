@@ -9,9 +9,10 @@ use std::collections::HashMap;
 use f4_core::{maths::Transform, name::Name};
 use f4_formats::nif::{
     Block, Link,
-    animation::{Controller, ControllerManager, NamedObject},
+    animation::{Controller, ControllerManager, NamedObject, ObjectNames},
     object::{ConnectPoint, Text},
 };
+use glam::Mat3;
 
 use super::{piston::Piston, tree::Tree};
 use crate::mesh::extra::below;
@@ -53,7 +54,7 @@ pub(super) fn numbered(name: &str, number: Option<&str>) -> Option<String> {
 /// Where the other object is for who stands at a place.
 pub(super) fn place_of(point: &ConnectPoint) -> Transform {
     // A part keeps the size that the point names, also if that is 0.
-    Transform { rotation: glam::Mat3::from_quat(point.rotation), translation: point.translation, scale: point.scale }
+    Transform { rotation: Mat3::from_quat(point.rotation), translation: point.translation, scale: point.scale }
 }
 
 impl Tree {
@@ -262,7 +263,6 @@ impl Tree {
     }
 
     fn add_manager(&mut self, object: usize) -> usize {
-        use f4_formats::nif::animation::ObjectNames;
         const RUNS_IN_A_CIRCLE: u16 = 0b1100;
         let names = ObjectNames { scene: Link(Some(object)), objects: Vec::new() };
         let names = self.add(Block::NiDefaultAVObjectPalette(Box::new(names)));
