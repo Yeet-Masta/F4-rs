@@ -513,6 +513,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Magic that is aimed, but of which no effect costs anything | Crashes when somebody in a fight takes it into their hands | Is cast, with nothing that flies | Who has a mod with such magic | None: there is nothing to compare |
 | Magic that makes a weapon, but does not say which | Crashes when somebody in a fight thinks of it | Is never used | The same | None: there is nothing to compare |
 | A save of somebody who casts something that does not exist any more, after a mod is gone | Crashes | They stop | Who removes a mod in the middle of a fight | None: there is nothing to compare |
+| A font that a movie has itself, and that `FontConfig.txt` names too | Once a text has found it by its own name, all names that stand for it get it, also if the library has more letters. So it matters which text comes first | Names of the file always go to the library | Nobody, as far as known: letters that are missing are there | `all_menus_ask_for_the_same_and_get_it` lets this difference through, and no other |
 
 ## Found, and not changed yet
 
