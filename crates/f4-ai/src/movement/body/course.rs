@@ -4,10 +4,11 @@
 //! go, and then either their body goes there or, if animations move them, what was steered is kept for the animation.
 //! [`Drive`] says which of the two it is.
 
-use f4_core::maths::is_position;
+use f4_core::maths::{self, is_position};
 use f4_navigation::walk::{
     Motion,
     angles::{self, elevation_between, heading_between},
+    speed::SLOWEST,
 };
 use glam::Vec3;
 
@@ -16,7 +17,7 @@ use super::{
     is_airborne,
     place::way_in_world,
 };
-use crate::life::Flight;
+use crate::{life::Flight, movement::speed::factor};
 
 /// How somebody moves now. All angles are seen from their body.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -76,7 +77,7 @@ impl Course {
         let [moved, turned] = [moved, turned].map(or_zero);
         let length = moved.length();
         let length = if length > LEAST { length } else { 0.0 };
-        let way = f4_core::maths::direction(moved);
+        let way = maths::direction(moved);
         self.speed = length * per_second;
         if self.speed > 0.0 {
             self.direction.z = heading_between(Vec3::Y, way);
@@ -209,7 +210,7 @@ fn steer(course: &mut Course, frame: &Frame, body: &mut impl Body) -> Steered {
 
 /// How far somebody gets in a frame. Who is very slow does not move.
 fn distance(speed: f32, seconds: f32) -> f32 {
-    if speed >= f4_navigation::walk::speed::SLOWEST { speed * seconds } else { 0.0 }
+    if speed >= SLOWEST { speed * seconds } else { 0.0 }
 }
 
 /// What changes how far everybody is moved in a frame.
@@ -219,7 +220,7 @@ pub struct Influence {
     pub is_stopped: bool,
     /// Whether animations say how fast they go, or move them. Magic does not change that.
     pub is_animated: bool,
-    /// The actor value for how fast animations are, in percent. See [`factor`](crate::movement::speed::factor).
+    /// The actor value for how fast animations are, in percent. See [`factor`].
     pub animation_percent: f32,
 }
 
@@ -231,7 +232,7 @@ impl Influence {
         } else if self.is_animated {
             moved
         } else {
-            moved * crate::movement::speed::factor(self.animation_percent)
+            moved * factor(self.animation_percent)
         }
     }
 }
