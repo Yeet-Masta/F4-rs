@@ -9,8 +9,14 @@
 #![forbid(unsafe_code)]
 
 mod flash;
+mod fonts;
+mod pictures;
 mod requests;
 mod scaleform;
+mod texts;
 
 pub use flash::{Flash, OpenError};
-pub use requests::{Request, Wanted};
+pub use fonts::{Fonts, FoundFont, Style};
+pub use pictures::{Picture, Pictures};
+pub use requests::{Request, Shared, Wanted};
+pub use texts::Words;

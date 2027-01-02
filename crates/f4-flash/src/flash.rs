@@ -14,7 +14,8 @@ use ruffle_core::{
 use url::ParseError;
 
 use crate::{
-    requests::{Asking, Request, address},
+    fonts::{Desktop, FoundFont, Imports, Style},
+    requests::{Asking, Request, Shared, address},
     scaleform::{Program, with_scaleform},
 };
 
@@ -56,6 +57,7 @@ pub struct Flash {
     /// Goes on with what waits for an answer to a request.
     executor: NullExecutor,
     requests: Rc<RefCell<Vec<Request>>>,
+    imports: Rc<Imports>,
 }
 
 impl fmt::Debug for Flash {
@@ -73,22 +75,34 @@ impl Flash {
     ///
     /// If this is not a movie, or its path cannot be one.
     pub fn open(path: &str, contents: &[u8]) -> Result<Self, OpenError> {
+        Self::open_with(path, contents, &Shared::default())
+    }
+
+    /// The same, with fonts and texts.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::open`].
+    pub fn open_with(path: &str, contents: &[u8], shared: &Shared) -> Result<Self, OpenError> {
         let contents = with_scaleform(contents)?;
         let address = address(path)?;
         let movie = SwfMovieData::from_data(&contents, address.to_string(), None, None)?;
 
+        let imports = Rc::new(Imports::new(address, &contents, Rc::clone(&shared.fonts))?);
+
         let executor = NullExecutor::new();
         let requests = Rc::default();
         let player = PlayerBuilder::new()
-            .with_navigator(Asking::new(address, Rc::clone(&requests), executor.spawner()))
-            .with_external_interface(Box::new(Program::default()))
+            .with_navigator(Asking::new(Rc::clone(&imports), Rc::clone(&requests), executor.spawner()))
+            .with_ui(Desktop::new(Rc::clone(&imports)))
+            .with_external_interface(Box::new(Program::new(Rc::clone(&shared.words))))
             .with_timer_clock(TimerClock::Ticks)
             .with_tick_mode(TickMode::Scheduling)
             .with_load_behavior(LoadBehavior::Blocking)
             .with_autoplay(true)
             .with_movie(movie)
             .build();
-        let mut flash = Self { player, executor, requests };
+        let mut flash = Self { player, executor, requests, imports };
         flash.executor.run();
         Ok(flash)
     }
@@ -112,6 +126,11 @@ impl Flash {
     /// The frame that its timeline is at, from 1. Nothing if the first has not run yet.
     pub fn frame(&self) -> Option<u16> {
         lock(&self.player).current_frame().filter(|frame| *frame > 0)
+    }
+
+    /// The font that texts of this movie get which ask for a name in a style, if there is one.
+    pub fn font(&self, name: &str, style: Style) -> Option<FoundFont> {
+        self.imports.font(name, style).map(|(_, font)| font)
     }
 
     /// What the movie has asked for since this was last called.

@@ -196,13 +196,10 @@ impl DrawSettings {
 impl Conditions {
     /// How likely a part is that needs this keyword, in percent.
     pub fn chance_of(&self, keyword: Link<Keyword>, forms: &Forms, settings: &DrawSettings) -> u32 {
-        /// The flag of the record of a keyword without which parts are never taken unless a list names it.
-        const IS_RESTRICTED: u32 = 1 << 15;
-
         if let Some((_, chance)) = self.keywords.iter().find(|(other, _)| *other == keyword) {
             return *chance;
         }
-        let is_free = forms.get(keyword).is_some_and(|keyword| keyword.flags & IS_RESTRICTED == 0);
+        let is_free = forms.get(keyword).is_some_and(|keyword| keyword.flags & Keyword::IS_RESTRICTED == 0);
         if is_free { settings.keyword_chance.cast_unsigned() } else { 0 }
     }
 

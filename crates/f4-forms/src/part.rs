@@ -30,10 +30,10 @@ pub struct Part {
     pub attach_points: Vec<Option<Link<Keyword>>>,
     /// The groups of some of those places. None is there twice.
     pub attach_point_groups: Vec<(Link<Keyword>, u32)>,
-    /// Labels of which an object must have one, or the part does not fit.
-    pub fits: Vec<Option<Link<Keyword>>>,
-    /// Labels by which the game finds it.
-    pub associations: Vec<Option<Link<Keyword>>>,
+    /// Labels of the part itself. Where a leveled list names them, they say how likely the part is.
+    pub labels: Vec<Option<Link<Keyword>>>,
+    /// Labels that an object must have, all of them, or the part does not fit.
+    pub needed_labels: Vec<Option<Link<Keyword>>>,
     /// The type of the objects that it is for.
     pub target: Option<Tag>,
     /// The item that it is while it is not attached.
@@ -100,8 +100,8 @@ impl FormType for Part {
                 }
             }
             b"NAM1" => field.set(&mut self.priority),
-            b"MNAM" => self.associations = field.links(),
-            b"FNAM" => self.fits = field.links(),
+            b"MNAM" => self.needed_labels = field.links(),
+            b"FNAM" => self.labels = field.links(),
             b"LNAM" => self.loose_item = field.link(),
             b"ANAM" => self.attach_point = field.link(),
             b"PNAM" => self.attach_points = field.links(),
@@ -115,7 +115,8 @@ impl FormType for Part {
 /// Rules for the names of objects that are made of parts.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NamingRules {
-    /// The original's number for the type of the objects, such as 29 for armor and 43 for weapons. 0 is any.
+    /// The original's number for the type of the objects, such as 29 for armor and 43 for weapons. Rules with 0 never
+    /// give a name.
     pub object_type: u32,
     /// Sets of rules. Of each, one rule adds to the name.
     pub sets: Vec<Vec<NamingRule>>,
