@@ -9,6 +9,7 @@ pub mod controller;
 pub mod events;
 pub mod formulas;
 pub mod group;
+pub mod magic;
 pub mod questions;
 pub mod shapes;
 pub mod state;
