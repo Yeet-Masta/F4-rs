@@ -1,6 +1,6 @@
 //! What limbs look like that were cut.
 
-use std::sync::Mutex;
+use std::{ops::Range, sync::Mutex};
 
 use f4_core::{
     maths::{Frustum, Transform},
@@ -13,7 +13,7 @@ use f4_formats::{
 use f4_render::{
     Features, FrameBuffer, View,
     geometry_pass::{GeometryPass, Material, Object, Slot, Targets, Technique},
-    limb_cut::{Cutter, End, EndMesh, Ends, Flesh, Wound},
+    limb_cut::{Blade, Cutter, End, EndMesh, Ends, Flesh, Side, Wound},
     mesh::{Mesh, Pose},
     surface::Look,
 };
@@ -22,7 +22,9 @@ use wgpu::{CommandEncoderDescriptor, Device, Queue, TextureView};
 
 use super::{
     super::{SIZE, frame_of, pixels, processor, shaders, texture_with_holes},
-    Shape, Worn, each_worn,
+    Shape, Worn,
+    divided::places,
+    each_worn,
 };
 
 const WHITE: [u8; 4] = [255; 4];
@@ -150,17 +152,41 @@ fn is_green(pixel: [u8; 4]) -> bool {
     pixel[1] > 128 && pixel[0] < 128
 }
 
-/// Compares pictures of a shape that is cut at a bone. The flesh of a body must be seen. Plates and cloaks can have other
-/// parts in front of it. Says whether torn skin is seen.
-fn check(painter: &mut Painter<'_>, (shape, is_body): (&Shape<'_>, bool), random: &mut Random) -> Result<bool, String> {
+/// How much area the triangles enclose where a plane divides them, seen from outside the body. It is negative for linings,
+/// whose triangles face inwards, and so does their flesh.
+fn enclosed(shape: &Shape<'_>, parts: &[(Range<usize>, Side)], blade: &Blade, center: Vec3) -> f32 {
+    let all = places(shape.triangles.geometry.layout, &shape.triangles.vertices);
+    let distance = |place: Vec3| (place - blade.place).dot(blade.to_body);
+    let divided = parts.iter().filter(|(_, side)| *side == Side::Divided);
+    let triangles = divided.flat_map(|(range, _)| &shape.triangles.triangles[range.clone()]);
+    let area = |triangle: &[u16; 3]| {
+        let corners = triangle.map(|corner| all[usize::from(corner)]);
+        // Where the way around the triangle leaves the body, and where it comes back.
+        let crossing = |leaves: bool| {
+            (0..3).map(|corner| [corners[corner], corners[(corner + 1) % 3]]).find_map(|[from, to]| {
+                let (before, after) = (distance(from), distance(to));
+                let is_it = (before > 0.0) == leaves && (after > 0.0) != leaves;
+                is_it.then(|| from.lerp(to, before / (before - after)) - center)
+            })
+        };
+        let (Some(out), Some(back)) = (crossing(true), crossing(false)) else { return 0.0 };
+        back.cross(out).dot(-blade.to_body) / 2.0
+    };
+    triangles.map(area).sum()
+}
+
+/// Compares pictures of a shape that is cut at a bone. Says whether torn skin is seen.
+fn check(painter: &mut Painter<'_>, shape: &Shape<'_>, random: &mut Random) -> Result<bool, String> {
     /// At edges and where the flesh of both ends meets the skin, rounding decides.
     const MOST_DIFFERENT: f32 = 0.03;
     let cuts = shape.all_cuts();
     let (segment, bone, number) = cuts[random.below(cuts.len() as u32) as usize];
     let offset = shape.as_cut().closest_cut(segment, bone, 5.0).unwrap();
     let blade = shape.blade(number, offset);
-    let pieces = painter.cutter.cut(&shape.source(), &shape.parts(segment, bone), &blade).map_err(|e| e.to_string())?;
+    let parts = shape.parts(segment, bone);
+    let pieces = painter.cutter.cut(&shape.source(), &parts, &blade).map_err(|error| error.to_string())?;
     let Some(section) = pieces.section else { return Ok(false) };
+    let is_lining = enclosed(shape, &parts, &blade, section.center) < 0.0;
     let depth = section.width / 4.0;
     let wound = Wound { bone: number, fitted: shape.fitted.bones[number].transform, blade, section, depth };
     let world = far_away(random);
@@ -195,15 +221,15 @@ fn check(painter: &mut Painter<'_>, (shape, is_body): (&Shape<'_>, bool), random
     let center_out = (center - world.point(blade.place)).dot(along);
     let out = |column: usize| ((column as f32 + 0.5) / SIZE as f32 * 2.0 - 1.0) * section.width + center_out;
     let pixel = section.width * 2.0 / SIZE as f32;
-    let with_flesh = Scene { meshes: vec![body.clone()], ends: vec![&of_body], height: 1, has_cuff: true };
+    // The chest can be in front of an arm, so there is nothing else here.
+    let with_flesh = Scene { meshes: Vec::new(), ends: vec![&of_body], height: 1, has_cuff: true };
     let [colors, _] = painter.draw(&view, &with_flesh, &place);
     let farthest = |is_it: fn([u8; 4]) -> bool, sign: f32| {
         let found = colors.iter().enumerate().filter(|(_, color)| is_it(**color));
         found.map(|(index, _)| out(index % SIZE) * sign).fold(f32::MIN, f32::max)
     };
     let (flesh, skin) = (farthest(is_red, 1.0), farthest(is_green, -1.0));
-    let is_hidden = flesh == f32::MIN && !is_body;
-    if flesh > depth + pixel * 2.0 || (flesh < depth * 0.5 && !is_hidden) {
+    if flesh > depth + pixel * 2.0 || flesh < depth * 0.5 {
         return Err(format!("{segment} at {bone}, {offset}: flesh is {flesh} out and not {depth}"));
     }
     /// Torn skin ends here.
@@ -212,13 +238,14 @@ fn check(painter: &mut Painter<'_>, (shape, is_body): (&Shape<'_>, bool), random
         return Err(format!("{segment} at {bone}, {offset}: skin is torn {skin} from the cut"));
     }
 
-    // Both holes are closed.
+    // Both holes are closed. One sees the flesh of a lining from within, where the lining itself would be in front of it.
     for (end, mesh, forward) in [(&of_body, body, -along), (&of_limb, limb, along)] {
+        let (meshes, forward) = if is_lining { (Vec::new(), -forward) } else { (vec![mesh], forward) };
         let view = looking_at(center, forward, across, section.width);
-        let scene = Scene { meshes: vec![mesh], ends: vec![end], height: 0, has_cuff: false };
+        let scene = Scene { meshes, ends: vec![end], height: 0, has_cuff: false };
         let [colors, _] = painter.draw(&view, &scene, &place);
         let red = colors.iter().filter(|color| is_red(**color)).count();
-        if red == 0 && is_body {
+        if red == 0 {
             return Err(format!("{segment} at {bone}, {offset}: one sees no flesh"));
         }
     }
@@ -259,7 +286,7 @@ fn cut_limbs_are_closed_and_fit_together() {
         }
         for shape in worn.shapes().iter().filter(|shape| !shape.all_cuts().is_empty()) {
             let (painter, [all, torn]) = &mut *painter.lock().unwrap_or_else(|error| error.into_inner());
-            let is_torn = check(painter, (shape, worn.path.starts_with(r"meshes\actors\")), &mut random)?;
+            let is_torn = check(painter, shape, &mut random)?;
             *all += 1;
             *torn += usize::from(is_torn);
         }

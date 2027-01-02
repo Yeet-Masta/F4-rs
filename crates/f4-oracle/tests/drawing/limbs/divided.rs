@@ -25,7 +25,7 @@ fn step(triangle: Triangle) -> f32 {
 type Triangle = [Vec3; 3];
 
 /// The places of all corners.
-fn places(layout: VertexLayout, corners: &[u8]) -> Vec<Vec3> {
+pub fn places(layout: VertexLayout, corners: &[u8]) -> Vec<Vec3> {
     let start = layout.offset(VertexPart::Position).unwrap();
     let place = |corner: &[u8]| {
         let (numbers, _) = corner[start..].as_chunks();
