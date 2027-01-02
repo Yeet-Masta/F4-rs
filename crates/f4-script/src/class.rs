@@ -3,16 +3,29 @@
 //! [`Classes`] has all that were needed so far. [`link`](Classes::link) gets the compiled script of a class, and then
 //! those of all classes that it names.
 
+mod about;
 mod code;
+mod file;
+mod layout;
 mod link;
+mod natives;
 mod problem;
+mod warning;
 
 use std::{collections::HashMap, sync::Arc};
 
 use f4_core::name::Name;
 
 pub(crate) use self::code::{Arithmetic, ArrayStep, Calculation, Callee, Comparison, Operand, Place, Search, Step};
-pub use self::problem::LinkProblem;
+use self::natives::Signature;
+pub use self::{
+    about::{About, AboutFunction, AboutProperty, AboutStruct, AboutVariable, Flags},
+    file::{FileProblem, read_script},
+    layout::{Group, Parents},
+    natives::BindProblem,
+    problem::LinkProblem,
+    warning::LinkWarning,
+};
 
 /// The class that all others extend.
 pub(crate) const BASE: &str = "ScriptObject";
@@ -124,6 +137,11 @@ pub(crate) struct Class {
     globals: HashMap<Name, Arc<Function>>,
     /// The functions of objects. Those that belong to no state are in the one with an empty name.
     states: HashMap<Name, HashMap<Name, Arc<Function>>>,
+    flags: Flags,
+    /// Its own groups of properties, if its script has some.
+    groups: Vec<Group>,
+    /// The functions that the game has for it, until it is linked.
+    natives: Vec<Signature>,
 }
 
 /// A type of struct.
@@ -143,6 +161,7 @@ pub(crate) struct Field {
     pub is_const: bool,
     /// What it begins with, if that is not what all variables of its type begin with.
     pub start: Option<Operand>,
+    pub flags: Flags,
 }
 
 /// A value of a class that others can use.
@@ -155,10 +174,11 @@ pub(crate) struct Property {
     pub can_write: bool,
     pub get: Option<Arc<Function>>,
     pub set: Option<Arc<Function>>,
+    pub flags: Flags,
 }
 
 /// A function.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Function {
     pub name: Name,
     /// The class that has it in its script.
@@ -167,11 +187,12 @@ pub(crate) struct Function {
     pub returns: Type,
     pub is_global: bool,
     pub parameters: Vec<(Name, Type)>,
+    pub flags: Flags,
     pub body: Body,
 }
 
 /// What a function does.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) enum Body {
     /// What its script says.
     Script(Code),
@@ -184,7 +205,7 @@ pub(crate) enum Body {
 }
 
 /// A function in a script.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Code {
     /// Its variables without the parameters, which come first in a [frame](crate::machine).
     pub locals: Vec<(Name, Type)>,
@@ -349,6 +370,9 @@ impl Classes {
             properties: HashMap::new(),
             globals: HashMap::new(),
             states: HashMap::new(),
+            flags: Flags::default(),
+            groups: Vec::new(),
+            natives: Vec::new(),
         });
         self.class_ids.insert(name, id);
         (id, true)

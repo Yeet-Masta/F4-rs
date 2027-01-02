@@ -105,16 +105,6 @@ impl Machine {
 
     /// What functions of the game call a type.
     pub(super) fn value_type(&self, kind: Type) -> ValueType {
-        match kind {
-            Type::None => ValueType::None,
-            Type::Object(class) => ValueType::Object(self.classes.class(class).name),
-            Type::Text => ValueType::Text,
-            Type::Integer => ValueType::Integer,
-            Type::Number => ValueType::Number,
-            Type::Bool => ValueType::Bool,
-            Type::Any => ValueType::Any,
-            Type::Struct(id) => ValueType::Struct(self.classes.structure(id).name),
-            Type::Array(element) => ValueType::List(Box::new(self.value_type(Type::from(element)))),
-        }
+        self.classes.value_type(kind)
     }
 }
