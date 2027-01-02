@@ -446,6 +446,10 @@ impl<'a> Pair<'a> {
         theirs.retain(|text| !text.starts_with("error: failed to read stack frame"));
         // The port says this once somebody calls the function.
         theirs.retain(|text| !text.contains("could find no matching static function"));
+        // The original always says this, and forgets the result. The port only does if the result is of no use.
+        for texts in [&mut ours, &mut theirs] {
+            texts.retain(|text| !text.starts_with("error: failed to load return value"));
+        }
         let differences = |some: &[String], others: &[String]| -> Vec<_> {
             some.iter().filter(|one| !others.contains(one)).cloned().collect()
         };
@@ -519,8 +523,9 @@ impl<'a> Pair<'a> {
 
         let saved = read_machine(data);
         let loaded = self.machine.load(&self.natives, &mut self.world, &mut Tickets, &saved);
-        // The original only says so for some of the problems. The texts of all are in its log.
-        assert!(is_valid || !loaded.problems.is_empty(), "{:?}", self.original.log());
+        // The original only says so for some of the problems, and for all results. The texts are in its log.
+        let is_explained = !loaded.problems.is_empty() || !saved.returns.0.is_empty();
+        assert!(is_valid || is_explained, "{:?}", self.original.log());
         loaded
     }
 }

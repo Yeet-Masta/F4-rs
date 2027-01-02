@@ -869,8 +869,6 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let saved = self.saved;
         let next: HashMap<_, _> = saved.stacks.iter().map(|stack| (stack.id, stack.next_frozen)).collect();
         let first = saved.frozen.map(|(_, last)| last);
-        // If it is gone, the original does not find the others.
-        let first = first.filter(|&id| self.machine.stacks.contains_key(&StackId(id)));
         let order = std::iter::successors(first, |id| next.get(id).copied().flatten());
         // Each is there once, but for a broken save.
         let order = order.take(saved.stacks.len()).map(StackId);
@@ -879,10 +877,10 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
 
         for one in &saved.returns.0 {
             let id = StackId(one.stack);
-            self.variable(&one.value);
-            // The original never finds out that the value is good.
-            self.problem(LoadProblem::Return(id));
-            let value = Variable::None;
+            let Partly { value, is_whole } = self.variable(&one.value);
+            if !is_whole {
+                self.problem(LoadProblem::Return(id));
+            }
             self.machine.frozen.returns.push((id, value));
         }
     }

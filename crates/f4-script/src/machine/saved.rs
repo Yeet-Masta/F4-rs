@@ -9,6 +9,8 @@
 mod function;
 mod problem;
 mod read;
+#[cfg(test)]
+mod tests;
 mod write;
 
 use std::mem;
@@ -103,12 +105,18 @@ impl Machine {
         span: Span,
     ) {
         let mut frozen = mem::take(&mut self.frozen.stacks).into_iter();
+        let mut staying = Vec::new();
         while time.is_left(span)
             && let Some(id) = frozen.next()
         {
-            self.with_stack(natives, engine, id, |execution| execution.go_on_after_freezing());
+            let mut is_shut = false;
+            self.with_stack(natives, engine, id, |execution| is_shut = !execution.go_on_after_freezing());
+            if is_shut {
+                staying.push(id);
+            }
         }
-        self.frozen.stacks = frozen.collect();
+        staying.extend(frozen);
+        self.frozen.stacks = staying;
         while !self.frozen.returns.is_empty() && (self.crowd.is_hurrying() || time.is_left(span)) {
             if let Some((stack, result)) = self.frozen.returns.pop() {
                 self.end_wait(natives, engine, stack, result);
@@ -124,12 +132,14 @@ impl<E: Surroundings> Execution<'_, E> {
         self.machine.frozen.stacks.insert(0, self.id);
     }
 
-    /// Gives the stack its turns again. As in the original, it never goes on if another one is in its object now.
-    fn go_on_after_freezing(&mut self) {
+    /// Gives the stack its turns again. Returns whether it is in its object. If not, another one is, and this one has to
+    /// wait.
+    fn go_on_after_freezing(&mut self) -> bool {
         let is_in = self.stack.object().is_none_or(|object| self.enter(object));
         if is_in && !self.stack.frames.is_empty() {
             self.stack.freezing = Freezing::No;
             self.machine.ready.push(self.id);
         }
+        is_in
     }
 }
