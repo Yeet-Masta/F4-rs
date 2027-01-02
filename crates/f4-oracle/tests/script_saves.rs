@@ -775,7 +775,7 @@ fn real_scripts() -> Files {
     files_by_name(found)
 }
 
-/// Both machines make the same of a real save, with the real scripts. Nothing is lost on the way, and no stack.
+/// Both machines make the same of a real save, with the real scripts. Those of mods can be missing.
 ///
 /// The largest save takes longer, so it only is there if `F4_ALL_SAVES` is set.
 #[test]

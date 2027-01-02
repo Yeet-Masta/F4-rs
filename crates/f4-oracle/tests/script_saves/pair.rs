@@ -2,7 +2,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     ffi::{CString, c_char, c_void},
     mem, ptr,
     rc::Rc,
@@ -472,12 +472,11 @@ impl<'a> Pair<'a> {
         for texts in [&mut ours, &mut theirs] {
             texts.retain(|text| !text.starts_with("error: failed to load return value"));
         }
-        let differences = |some: &[String], others: &[String]| -> Vec<_> {
-            some.iter().filter(|one| !others.contains(one)).cloned().collect()
-        };
-        let differences = [differences(&ours, &theirs), differences(&theirs, &ours)];
-        assert!(differences.iter().all(Vec::is_empty), "only ours and only theirs for {what}: {differences:#?}");
-        ours.len()
+        let count = ours.len();
+        let [ours, theirs] = [ours, theirs].map(BTreeSet::from_iter);
+        let differences = [&ours - &theirs, &theirs - &ours];
+        assert!(differences.iter().all(BTreeSet::is_empty), "only ours and only theirs for {what}: {differences:#?}");
+        count
     }
 
     /// Lets the original stop its stacks, as it does before it saves.
