@@ -88,16 +88,9 @@ impl Macros {
                 None => format!("Macro '{name}' for '{text}' added"),
             }];
         }
-        let place = self.place(name).ok();
-        place
-            .map(|place| {
-                format!("Macro '{}' removed", {
-                    self.0.remove(place);
-                    name
-                })
-            })
-            .into_iter()
-            .collect()
+        let Ok(place) = self.place(name) else { return Vec::new() };
+        self.0.remove(place);
+        vec![format!("Macro '{name}' removed")]
     }
 
     /// Puts the texts in the place of the macros in a line, also of those within texts, and says whether there were any.
