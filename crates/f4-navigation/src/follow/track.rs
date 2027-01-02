@@ -149,7 +149,7 @@ impl<'a> Track<'a> {
         let change = cubic * (6.0 * part) + quadratic * 2.0;
         let bend = (change.x * tangent.y - change.y * tangent.x).abs();
         let speed = (tangent.x * tangent.x + tangent.y * tangent.y).sqrt();
-        (bend > STRAIGHT).then(|| speed * speed * speed / bend)
+        (bend > STRAIGHT).then_some(speed * speed * speed / bend)
     }
 
     /// The first place ahead or back that is so far away from a place, as the crow flies, give or take `tolerance`.

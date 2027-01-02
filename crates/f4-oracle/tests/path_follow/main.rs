@@ -1,5 +1,6 @@
 //! `f4_navigation::follow` against the game: where somebody is on a path, and what they do there.
 
+mod answers;
 mod cells;
 mod facing;
 mod flyer;

@@ -216,7 +216,8 @@ impl<A: Copy> Follower<A> {
         self.is_held = held != 0;
         self.drift.visit(archive);
         // A turn beside the walk, which nothing ever sets.
-        Vec3::ZERO.visit(archive);
+        let mut unused = Vec3::ZERO;
+        unused.visit(archive);
         self.visit_choice(archive);
         archive.number(&mut self.walk_end);
         archive.number(&mut self.goal_end);

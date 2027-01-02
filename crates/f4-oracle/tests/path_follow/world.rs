@@ -557,7 +557,6 @@ mod answers {
     }
 
     /// Stands for the choice of an animation along a path.
-    #[expect(clippy::too_many_arguments, reason = "the original has as many")]
     pub unsafe extern "win64" fn along(
         _: Address,
         _: Address,
@@ -953,9 +952,10 @@ unsafe extern "win64" fn same_space(here: Address, there: *const Address) -> boo
 }
 
 unsafe extern "win64" fn find_cell(_: Address, position: &[f32; 3], near: *const Address, place: *mut Address) -> bool {
-    // SAFETY: smart pointers to a cell, and for one.
+    // SAFETY: a smart pointer to a cell.
     let found = cell_at(Vec3::from(*position), place_of(unsafe { *near }));
     if let Some(found) = found {
+        // SAFETY: a smart pointer for a cell.
         unsafe { place.write(cell(found)) };
     }
     found.is_some()

@@ -12,6 +12,8 @@ pub mod listeners;
 pub mod saved;
 pub mod seen;
 mod shortcut;
+#[cfg(test)]
+mod tests;
 pub mod track;
 pub mod traveler;
 pub mod walker;

@@ -518,9 +518,9 @@ impl<A: Copy> Follower<A> {
         self.goal_end = self.edge;
         if self.is_at_goal(scene) {
             if self.turns_at_goal(scene.now) {
-                self.turn_at_goal(scene.surroundings)
+                self.turn_at_goal(scene.surroundings);
             } else {
-                self.arrive()
+                self.arrive();
             }
             return;
         }

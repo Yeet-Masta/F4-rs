@@ -158,8 +158,8 @@ impl Flyer {
         let (Some(here), Some(first)) = (self.arc.position(self.on_arc), points.get(start)) else { return start };
         let distance = |place: Vec3| (place - here).truncate().length();
         let far = distance(first.position);
-        let ahead = points.iter().enumerate().take(self.next as usize + 1).skip(start + 1);
-        ahead.filter(|(_, point)| distance(point.position) < far).last().map_or(start, |(number, _)| number)
+        let mut ahead = points.iter().enumerate().take(self.next as usize + 1).skip(start + 1);
+        ahead.rfind(|(_, point)| distance(point.position) < far).map_or(start, |(number, _)| number)
     }
 
     /// The heading that the goal wants, if nothing else has to be looked at.
