@@ -534,10 +534,23 @@ dependencies = [
 [[package]]
 name = "f4-ai"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "f4-forms",
+ "f4-save",
+ "f4-world",
+ "glam",
+]
 
 [[package]]
 name = "f4-animation"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "glam",
+]
 
 [[package]]
 name = "f4-audio"
@@ -620,6 +633,8 @@ version = "0.0.0"
 dependencies = [
  "ba2",
  "encoding_rs",
+ "f4-ai",
+ "f4-animation",
  "f4-audio",
  "f4-core",
  "f4-formats",
@@ -655,7 +670,11 @@ dependencies = [
 name = "f4-platform"
 version = "0.0.0"
 dependencies = [
+ "bitflags 2.13.3",
+ "encoding_rs",
+ "f4-core",
  "f4-formats",
+ "thiserror 2.0.27",
 ]
 
 [[package]]

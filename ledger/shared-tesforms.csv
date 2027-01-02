@@ -6306,7 +6306,7 @@ address,status,rust_path,note
 0x14039d7b0,todo,,
 0x14039d910,todo,,
 0x14039d960,todo,,
-0x14039dbd0,todo,,
+0x14039dbd0,ported,f4_scene::grass::bed::Bed::covers,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_on_made_up_land
 0x14039dcd0,todo,,
 0x14039dd40,ported,f4_forms::land::Layer,
 0x14039ddc0,todo,,
@@ -6331,7 +6331,7 @@ address,status,rust_path,note
 0x1403a28e0,dropped,,nothing in the executable refers to it
 0x1403a2ac0,todo,,
 0x1403a2be0,todo,,
-0x1403a2f70,todo,,
+0x1403a2f70,ported,f4_scene::grass::bed::Bed::covers,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_on_made_up_land
 0x1403a37e0,todo,,
 0x1403a3930,todo,,
 0x1403a39c0,todo,,
@@ -16022,7 +16022,7 @@ address,status,rust_path,note
 0x140550340,dropped,,nothing in the executable refers to it
 0x140550350,todo,,
 0x1405503a0,todo,,
-0x140550400,todo,,
+0x140550400,ported,f4_platform::settings::SettingsFiles::read,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x1405504b0,todo,,
 0x140550620,todo,,
 0x1405506b0,todo,,
@@ -16070,7 +16070,7 @@ address,status,rust_path,note
 0x1405517b0,dropped,,nothing in the executable refers to it
 0x1405517e0,todo,,
 0x140551910,todo,,
-0x140551a40,todo,,
+0x140551a40,ported,f4_platform::settings::SettingsFiles::save,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140551aa4,todo,,
 0x140551ab8,todo,,
 0x140551ad0,todo,,
