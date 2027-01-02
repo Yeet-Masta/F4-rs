@@ -309,7 +309,7 @@ impl Feet {
             return;
         }
         let turn = shortest(up, wanted);
-        // So little that it counts as none leaves what was there, as in the original.
+        // The original keeps what the last step said if this one turns nothing.
         if axis_and_angle(turn).1 > 0.0 {
             self.stand.turn = part_of(turn, gain);
             place.rotation = self.stand.turn * place.rotation;
@@ -511,7 +511,7 @@ mod tests {
         assert_eq!((shift.shift.z, shift.is_grounded), (heights[1], false));
     }
 
-    /// What the original says about the body stays as it was if the slope is too small to turn for.
+    /// As in the original, [`Stand::turn`] then says what it did before, though nothing turns.
     #[test]
     fn a_body_keeps_its_last_turn_on_ground_that_is_nearly_even() {
         let mut feet = feet();
