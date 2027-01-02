@@ -242,10 +242,10 @@ address,status,rust_path,note
 0x1418902e0,dropped,,nothing in the executable refers to it
 0x1418904c0,dropped,,nothing in the executable refers to it
 0x1418905d0,dropped,,nothing in the executable refers to it
-0x1418ff660,todo,,
+0x1418ff660,ported,f4_physics::engine::contact::smooth::Motion::ahead,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x1418ff960,dropped,,nothing in the executable refers to it
-0x1418ffc70,dropped,,only functions that nothing reaches refer to it
-0x1418ffd80,dropped,,nothing in the executable refers to it
+0x1418ffc70,ported,f4_physics::engine::contact::touch::Contact::turn_to,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
+0x1418ffd80,ported,f4_physics::engine::contact::smooth::Motion::ahead,crates/f4-oracle/tests/actor_movement/walks.rs::each_step_is_the_same
 0x141946560,dropped,,nothing in the executable refers to it
 0x141946580,dropped,,nothing in the executable refers to it
 0x1419465b0,dropped,,nothing in the executable refers to it
