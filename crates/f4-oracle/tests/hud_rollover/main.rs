@@ -12,7 +12,6 @@ mod player;
 mod prompts;
 mod sights;
 #[path = "../hud_frame/world.rs"]
-#[expect(dead_code, reason = "other tests need more of it")]
 mod world;
 
 use f4_core::random::Random;

@@ -176,7 +176,7 @@ impl Command {
 }
 
 impl Errand {
-    fn to_inspect<'a>(self, words: &'a Words) -> &'a Text {
+    fn to_inspect(self, words: &Words) -> &Text {
         match self.used_as {
             Use::Door { .. } | Use::Furniture { has_place: true, purpose: Purpose::Terminal } if self.is_locked => {
                 &words.unlock
@@ -189,7 +189,7 @@ impl Errand {
         }
     }
 
-    fn to_retrieve<'a>(self, words: &'a Words) -> &'a Text {
+    fn to_retrieve(self, words: &Words) -> &Text {
         match (self.has_container, self.is_crime) {
             (true, _) => &words.inspect,
             (false, true) => &words.steal,

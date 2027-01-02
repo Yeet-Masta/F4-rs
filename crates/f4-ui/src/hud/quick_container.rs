@@ -173,10 +173,9 @@ impl QuickContainer {
 
     fn show<E: Host>(&mut self, contents: &Contents, scene: &mut Scene<'_, '_, E>) {
         self.panel.show();
-        self.panel.warns = contents.kind.is_theft();
         let colors = scene.colors;
         let movie = &mut *scene.reach.movie;
-        self.paint(self.parts.items, self.panel.warns, movie, &colors);
+        self.paint(self.parts.items, contents.kind.is_theft(), movie, &colors);
 
         let [first, menu, perk] = &self.buttons;
         first.show(movie, contents.button, contents.is_enabled);
@@ -219,20 +218,19 @@ impl<E: Host> Widget<E> for QuickContainer {
 
     fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
         self.panel.colored.recolor(movie, colors);
+        // Only its parts have a color, and the things have that for warnings if taking them is a crime.
         let Parts { header, items, hints, .. } = self.parts;
-        // Only the things are in the color for warnings if taking them is a crime.
-        for (place, warns) in [(header, false), (items, self.panel.warns), (hints, false)] {
-            self.paint(place, warns, movie, colors);
+        for place in [header, items, hints] {
+            if self.part(place).is_some_and(|part| part.tint().is_none()) {
+                self.paint(place, false, movie, colors);
+            }
         }
     }
 
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
         match scene.news(&mut self.contents) {
             Some(Some(contents)) => self.show(&contents, scene),
-            Some(None) => {
-                self.panel.warns = false;
-                self.panel.hide();
-            }
+            Some(None) => self.panel.hide(),
             None => {}
         }
         if scene.news(&mut self.remapped).is_some() {
