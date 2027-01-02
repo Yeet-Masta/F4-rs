@@ -108,7 +108,7 @@ Found and kept, as movement is *feel*:
 
 ## Ledger
 
-All 191 open rows of the slice. The map counted 198; these were still open when this began.
+All 191 open rows of the slice: 96 ported (12 of them say `untested:` with the reason), 63 dropped, 25 generated, 7 `std`. The map counted 198; these were still open when this began.
 
 The marks, where `m::` is `f4_ai::movement::` and `T/` is `crates/f4-oracle/tests/movement_agents/`:
 
