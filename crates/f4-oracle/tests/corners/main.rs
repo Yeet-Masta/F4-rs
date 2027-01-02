@@ -1,6 +1,7 @@
 //! Dark corners, flares of a lens, and what lies over the whole picture, compared with the game.
 
 mod flares;
+mod overlays;
 mod pictures;
 mod screens;
 

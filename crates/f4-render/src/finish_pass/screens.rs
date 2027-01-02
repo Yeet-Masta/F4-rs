@@ -143,11 +143,6 @@ pub fn parts(size: [u32; 2], glow: &Glow, colors: &PartColors, in_armor: bool) -
     [step([is_still, 0.0]), step([is_plain, is_loading])]
 }
 
-/// The constant for the edges on the map of the surroundings, for a picture of them with this size.
-pub fn map(size: [u32; 2]) -> [f32; 4] {
-    pixel(size)
-}
-
 /// What marks the things in a picture that one has chosen.
 #[derive(Clone, Copy)]
 pub struct Marked<'a> {
@@ -180,7 +175,6 @@ pub struct ScreenEffects<'a> {
     targets: Step<'a>,
     surface: Step<'a>,
     glow: Step<'a>,
-    map: Step<'a>,
     /// Reads a pixel as it is.
     point: Sampler,
     /// Reads between pixels.
@@ -199,7 +193,6 @@ impl<'a> ScreenEffects<'a> {
     /// If a shader is missing or cannot be translated.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         // The game numbers these groups as it makes their objects.
-        const MAP: usize = 34;
         const PIP_BOY: usize = 99;
         const TARGETS: usize = 108;
         const SURFACE: usize = 109;
@@ -224,7 +217,6 @@ impl<'a> ScreenEffects<'a> {
             targets: step(TARGETS)?,
             surface: step(SURFACE)?,
             glow: step(GLOW)?,
-            map: step(MAP)?,
             point: sampler(nearest, MipmapFilterMode::Nearest, border),
             smooth: sampler(linear, MipmapFilterMode::Linear, border),
             repeated: sampler(linear, MipmapFilterMode::Linear, AddressMode::Repeat),
@@ -287,16 +279,6 @@ impl<'a> ScreenEffects<'a> {
         let chosen = view(&chosen);
         let sources = [&sources[..], &[(4, &chosen, point)]].concat();
         self.run(commands, &self.glow, size, glow, &sources)
-    }
-
-    /// Draws the edges between light and dark in a picture of the surroundings, as the map on the Pip-Boy has them.
-    ///
-    /// # Errors
-    ///
-    /// If the shader needs something that it did not need in the game.
-    pub fn draw_map(&self, commands: &mut CommandEncoder, picture: &Texture) -> Result<Texture> {
-        let constant = map([picture.width(), picture.height()]);
-        self.run(commands, &self.map, picture.size(), &[constant], &[(0, &view(picture), &self.point)])
     }
 
     fn run(

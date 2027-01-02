@@ -158,11 +158,9 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn maps_and_colors_get_the_same_numbers(size in size(), color in [number(), number(), number(), number()]) {
+    fn colors_cover_the_same(size in size(), color in [number(), number(), number(), number()]) {
         const COLOR: usize = 0x1467_33108;
         let game = game();
-        let [original] = constants(&game, 0x1428_d4fe0, size);
-        prop_assert!(are_same(&[screens::map(size)], &original), "{original:?}");
         // SAFETY: the global has this type.
         unsafe { game.global::<[f32; 4]>(COLOR).write(color) };
         let [original] = constants(&game, 0x1428_a0ff0, size);

@@ -336,7 +336,7 @@ fn room(direction: Vec2) -> Seen {
 }
 
 /// How long the card needs for some commands, in seconds.
-fn time(card: &Card, commands: CommandEncoder) -> f32 {
+pub fn time(card: &Card, commands: CommandEncoder) -> f32 {
     let start = Instant::now();
     card.queue.submit([commands.finish()]);
     card.device.poll(PollType::wait_indefinitely()).unwrap();
@@ -409,7 +409,7 @@ fn time_of_corners() {
 }
 
 /// Makes an image for light, which is dark, or has the same gray everywhere.
-fn lit(card: &Card, commands: &mut CommandEncoder, size: u32, gray: f64) -> Texture {
+pub fn lit(card: &Card, commands: &mut CommandEncoder, size: u32, gray: f64) -> Texture {
     let image = Targets::new(&card.device, size, size).images[4].size();
     let image = card.device.create_texture(&TextureDescriptor {
         label: None,
