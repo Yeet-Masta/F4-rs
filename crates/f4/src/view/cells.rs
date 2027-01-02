@@ -414,22 +414,20 @@ impl Builder<'_> {
         boxes: &HashMap<FormId, &Form<PlacedObject>>,
         view: &View,
     ) -> bool {
+        // Nothing of these is left to add: none that the game has is a lamp or has water.
+        if self.joined.contains(&form.id) {
+            return true;
+        }
         let (forms, thing) = (&self.game.forms, &form.data);
         let look = Appearance::of(thing, forms);
-        let water = thing.base.and_then(|base| forms.activators.get(base.id)?.data.water);
-        let lamp = thing.base.and_then(|base| forms.lights.get(base.id));
-        // Nobody needs the model of something in a joined mesh, but for what is not in there.
-        let is_joined = self.joined.contains(&form.id);
-        let look_alone = look.as_ref().filter(|_| !is_joined || water.is_some() || lamp.is_some());
-        let model = look_alone.and_then(|look| self.painter.library.standing(look.path, is_open));
+        let model = look.as_ref().and_then(|look| self.painter.library.standing(look.path, is_open));
         if let Some((look, model)) = look.as_ref().zip(model.as_ref()) {
-            if !is_joined {
-                self.painter.add(look, model, &place);
-            }
+            self.painter.add(look, model, &place);
+            let water = thing.base.and_then(|base| forms.activators.get(base.id)?.data.water);
             let water = water.and_then(|water| forms.get(water)).map(|water| &water.data);
             self.painter.add_water(model, &place, water);
         }
-        if let Some(lamp) = lamp {
+        if let Some(lamp) = thing.base.and_then(|base| forms.lights.get(base.id)) {
             let source = model.map_or(place, |model| mesh::lamp_place(&model.file).in_world(&place, view));
             let area = light::lamp_box(thing, forms, boxes);
             if let Some(found) = light::lamp(&lamp.data, thing, flags, &source, area) {
