@@ -21,7 +21,7 @@ settings! {
         /// How far away the camera is.
         distance: f32 = Ini("fFurnitureCameraZoom:Camera", 250.0),
         /// How far it looks down, in radians.
-        pitch: f32 = Ini("fFurnitureCameraAngle:Camera", 0.392_699_1),
+        pitch: f32 = Ini("fFurnitureCameraAngle:Camera", std::f32::consts::FRAC_PI_8),
         /// How far away it is at a workbench.
         workbench_distance: f32 = Ini("fWorkbenchCameraZoom:Camera", 100.0),
         /// How far it looks down there, in radians.

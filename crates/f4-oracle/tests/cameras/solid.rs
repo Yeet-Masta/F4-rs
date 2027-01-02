@@ -42,7 +42,7 @@ type IsInWay = unsafe extern "win64" fn(
 fn the_same_bodies_stop_the_camera() {
     let mut game = prepared();
     with_stand_ins(&mut game, &FOR_BODIES, |game| {
-        let mut both = Both::new(game, 1);
+        let both = Both::new(game, 1);
         let settings: SolidSettings = made_up(game, 1, |_| true);
         // SAFETY: the address of the pointer to the game's camera.
         unsafe { *game.global(shots::PLAYER_CAMERA) = both.theirs.address() };

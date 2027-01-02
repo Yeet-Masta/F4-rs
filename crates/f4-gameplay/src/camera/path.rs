@@ -83,7 +83,7 @@ impl CameraPaths {
             }
         }
         let part = parts.into_iter().find_map(|part| {
-            self.choose_part(forms, random, holds, part).filter(|&part| shots(forms, part).any(|shot| holds(shot)))
+            self.choose_part(forms, random, holds, part).filter(|&part| shots(forms, part).any(&mut *holds))
         });
         let is_enough = form.data.flags & CameraPath::ALLOWS_NO_SHOTS != 0 || !form.data.shots.is_empty();
         part.or(is_enough.then_some(path))

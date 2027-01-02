@@ -47,7 +47,7 @@ impl Bleedout {
     /// Lets a frame pass, and gives where the camera is, if there is a place without a wall.
     pub fn update(&mut self, moment: &mut Moment<'_>, bone: Option<Vec3>) -> Option<Eye> {
         /// How far the camera looks down, in radians.
-        const PITCH: f32 = 0.523_598_8;
+        const PITCH: f32 = std::f32::consts::FRAC_PI_6;
         /// Turns to try one after the other. They are meant to be quarter turns, but the original adds the degrees to
         /// an angle in radians.
         const TURNS: [f32; 4] = [0.0, 90.0, 180.0, 270.0];

@@ -1,6 +1,6 @@
 //! The view of dialogues: the game's own `DialogueCameraState` with its paths and shots, for made-up scenes.
 
-use std::{cell::RefCell, ffi::CString};
+use std::{cell::RefCell, collections::BTreeMap, ffi::CString};
 
 use f4_forms::{FormId, Link, camera::CameraShot, condition::Conditions, store::Forms};
 use f4_gameplay::camera::{
@@ -10,7 +10,7 @@ use f4_gameplay::camera::{
 };
 
 use super::{
-    path_choice::{self, FOR_PATHS, MANAGER, OBJECTS, PATH_CONDITIONS, SHOT_CONDITIONS, TRUE, find_form, is_true},
+    path_choice::{self, FOR_PATHS, OBJECTS, PATH_CONDITIONS, SHOT_CONDITIONS, find_form},
     shots::{CONTEXT, PLAYER_CAMERA, node},
     *,
 };
@@ -349,7 +349,7 @@ mod answer {
     }
     pub extern "win64" fn set_phase(node: usize, phase: f32) {
         answers(|answers| {
-            answers.films.iter_mut().filter(|film| film.node == node).for_each(|film| film.start = phase)
+            answers.films.iter_mut().filter(|film| film.node == node).for_each(|film| film.start = phase);
         });
     }
     /// Updates a node: the camera in a model moves, and others are where they are in their parent.
@@ -493,6 +493,28 @@ fn made_up(walk: &mut Walk) -> Vec<u8> {
     file
 }
 
+/// What the scene and the player do.
+#[derive(Clone, Copy)]
+struct Mood {
+    /// The flags of the scene, for whether it is paused and whether it allows a camera.
+    flags: [u32; 2],
+    walks_freely: bool,
+    is_seated: bool,
+}
+
+impl Mood {
+    fn change(&mut self, walk: &mut Walk) {
+        if walk.chance(1) {
+            self.flags[0] ^= 1 << 2;
+        }
+        if walk.chance(1) || self.flags[0] != 0 && walk.chance(20) {
+            self.flags = [0, if walk.chance(90) { 1 << 5 } else { 1 << 5 | 1 << 11 }];
+        }
+        self.walks_freely ^= walk.chance(5);
+        self.is_seated ^= walk.chance(2);
+    }
+}
+
 /// A dialogue on both sides.
 struct BothTalk<'a> {
     forms: &'static Forms,
@@ -508,6 +530,81 @@ struct BothTalk<'a> {
     game: &'a Game,
 }
 
+/// The conditions of forms with the numbers of these, for both sides.
+type Places = (Vec<(*const Conditions, u32)>, Vec<(usize, u32)>);
+
+/// Gives the game all that is in the forms of shots, and a model for each of them that names one.
+fn show_shots(game: &Game, forms: &Forms) -> (Vec<Film>, Places) {
+    let model = functions(&[(0x38, answer::path as *const c_void)]);
+    let mut films = Vec::new();
+    let mut conditions = Vec::new();
+    let mut places = Vec::new();
+    for form in &forms.camera_shots {
+        let object = find_form(form.id.0) as *mut Memory;
+        // SAFETY: the object that was just made for the form.
+        let object = unsafe { &mut *object };
+        let shot = &form.data;
+        object.set(0x20, model);
+        object.set(0x60, [shot.action, shot.location, shot.target, shot.flags]);
+        object.set(0x70, (shot.time_factors, shot.time));
+        object.set(0x84, [shot.target_between, shot.near_distance, shot.location_spring, shot.target_spring]);
+        object.set(0x94, shot.rotation);
+        if let Some(path) = &shot.model.path {
+            let [camera, holder] = [(); 2].map(|()| kept(Memory::new()));
+            let node = node(game);
+            holder.set(0x20, node.address());
+            let path = CString::new(path.as_str()).unwrap();
+            // SAFETY: the signatures of the constructors of `NiCamera` and of a string, and `NiNode::AttachChild`.
+            unsafe {
+                game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41ba_c3f0)(camera);
+                camera.set(8, 0x100);
+                let attach: unsafe extern "win64" fn(*const Memory, *const Memory, bool) = game.function(0x1_41b9_8a10);
+                attach(node, camera, false);
+                let name: unsafe extern "win64" fn(*mut u8, *const u8) = game.function(0x1_41b4_1d40);
+                name(ptr::from_mut(object).cast::<u8>().add(0x28), path.as_ptr().cast());
+            }
+            films.push(Film {
+                path: object.address() + 0x20,
+                holder: holder.address(),
+                node: node.address(),
+                camera: camera.address(),
+                shot: form.id.0,
+                start: 0.0,
+            });
+        }
+        conditions.push((ptr::from_ref(&shot.conditions), form.id.0));
+        places.push((object.address() + SHOT_CONDITIONS, form.id.0));
+    }
+    for form in &forms.camera_paths {
+        conditions.push((ptr::from_ref(&form.data.conditions), form.id.0));
+        places.push((find_form(form.id.0) + PATH_CONDITIONS, form.id.0));
+    }
+    (films, (conditions, places))
+}
+
+/// Gives everybody the functions that only dialogues ask for.
+fn let_people_talk(both: &Both<'_>) {
+    let asked: [(usize, *const c_void); 8] = [
+        (0x650, answer::put as *const c_void),
+        (0x280, nothing as *const c_void),
+        (0x1d0, answer::name as *const c_void),
+        (0x470, stand_ins::always as *const c_void),
+        (0x2e0, answer::current_scene as *const c_void),
+        (0x458, answer::whole as *const c_void),
+        (0x3d8, answer::eyes as *const c_void),
+        (0x600, answer::is_dead as *const c_void),
+    ];
+    for (offset, function) in asked {
+        // SAFETY: the table of functions that the test has made for everybody.
+        unsafe { *((both.people[1].get::<usize>(0) + offset) as *mut *const c_void) = function };
+    }
+    for person in &both.people {
+        let index = person.get::<u32>(own::HANDLE);
+        // SAFETY: the process was made for this person.
+        unsafe { (*person.get::<*mut Memory>(0x300)).set(own::HANDLE, index) };
+    }
+}
+
 impl<'a> BothTalk<'a> {
     fn new(both: &Both<'a>, walk: &mut Walk, seed: u32) -> Self {
         let game = both.game;
@@ -519,51 +616,7 @@ impl<'a> BothTalk<'a> {
         // Where the eyes of the player are.
         // SAFETY: the player was made for this test.
         unsafe { (*(both.people[1].address() as *mut Memory)).set(0xb90, 120f32) };
-        let model = functions(&[(0x38, answer::path as *const c_void)]);
-        let mut films = Vec::new();
-        let mut conditions = Vec::new();
-        let mut places = Vec::new();
-        for form in &forms.camera_shots {
-            let object = find_form(form.id.0) as *mut Memory;
-            // SAFETY: the object that was just made for the form.
-            let object = unsafe { &mut *object };
-            let shot = &form.data;
-            object.set(0x20, model);
-            object.set(0x60, [shot.action, shot.location, shot.target, shot.flags]);
-            object.set(0x70, (shot.time_factors, shot.time));
-            object.set(0x84, [shot.target_between, shot.near_distance, shot.location_spring, shot.target_spring]);
-            object.set(0x94, shot.rotation);
-            if let Some(path) = &shot.model.path {
-                let [camera, holder] = [(); 2].map(|()| kept(Memory::new()));
-                let node = node(game);
-                holder.set(0x20, node.address());
-                let path = CString::new(path.as_str()).unwrap();
-                // SAFETY: the signatures of the constructors of `NiCamera` and of a string, and `NiNode::AttachChild`.
-                unsafe {
-                    game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41ba_c3f0)(camera);
-                    camera.set(8, 0x100);
-                    let attach: unsafe extern "win64" fn(*const Memory, *const Memory, bool) =
-                        game.function(0x1_41b9_8a10);
-                    attach(node, camera, false);
-                    let name: unsafe extern "win64" fn(*mut u8, *const u8) = game.function(0x1_41b4_1d40);
-                    name(ptr::from_mut(object).cast::<u8>().add(0x28), path.as_ptr().cast());
-                }
-                films.push(Film {
-                    path: object.address() + 0x20,
-                    holder: holder.address(),
-                    node: node.address(),
-                    camera: camera.address(),
-                    shot: form.id.0,
-                    start: 0.0,
-                });
-            }
-            conditions.push((ptr::from_ref(&shot.conditions), form.id.0));
-            places.push((object.address() + SHOT_CONDITIONS, form.id.0));
-        }
-        for form in &forms.camera_paths {
-            conditions.push((ptr::from_ref(&form.data.conditions), form.id.0));
-            places.push((find_form(form.id.0) + PATH_CONDITIONS, form.id.0));
-        }
+        let (films, (conditions, places)) = show_shots(game, forms);
         let mut scenes = [(); 3].map(|()| kept(Memory::new()));
         let actors = [(); 3].map(|()| kept(Memory::new()));
         let menu_memory = kept(Memory::new());
@@ -611,25 +664,7 @@ impl<'a> BothTalk<'a> {
                 ..Answers::default()
             }
         });
-        let asked: [(usize, *const c_void); 8] = [
-            (0x650, answer::put as *const c_void),
-            (0x280, nothing as *const c_void),
-            (0x1d0, answer::name as *const c_void),
-            (0x470, stand_ins::always as *const c_void),
-            (0x2e0, answer::current_scene as *const c_void),
-            (0x458, answer::whole as *const c_void),
-            (0x3d8, answer::eyes as *const c_void),
-            (0x600, answer::is_dead as *const c_void),
-        ];
-        for (offset, function) in asked {
-            // SAFETY: the table of functions that the test has made for everybody.
-            unsafe { *((both.people[1].get::<usize>(0) + offset) as *mut *const c_void) = function };
-        }
-        for person in &both.people {
-            let index = person.get::<u32>(own::HANDLE);
-            // SAFETY: the process was made for this person.
-            unsafe { (*person.get::<*mut Memory>(0x300)).set(own::HANDLE, index) };
-        }
+        let_people_talk(both);
         Self {
             forms,
             paths: CameraPaths::new(forms),
@@ -729,7 +764,7 @@ impl<'a> BothTalk<'a> {
     }
 
     /// Gives the game what is around the dialogue now.
-    fn show(&mut self, both: &mut Both<'_>, flags: [u32; 2], walks_freely: bool, is_seated: bool) {
+    fn show(&mut self, both: &mut Both<'_>, Mood { flags, walks_freely, is_seated }: Mood) {
         for index in [1, 3, 4] {
             let Some(person) = self.around.people[index] else { continue };
             let memory = &mut both.people[index];
@@ -769,6 +804,60 @@ impl<'a> BothTalk<'a> {
 }
 
 impl BothTalk<'_> {
+    /// Begins a dialogue on both sides.
+    fn begin(&mut self, both: &mut Both<'_>, walk: &mut Walk) {
+        if walk.chance(20) {
+            both.show_third_person();
+        }
+        let resumes = walk.chance(50);
+        self.director.begin(&self.settings, both.now.people[0].position, resumes);
+        both.both(START_DIALOGUE, [usize::from(resumes), 0], |ours, settings, around| {
+            ours.start_shots(settings, around, View::Dialogue);
+        });
+        answers(|answers| answers.cues.clear());
+    }
+
+    /// Ends it again.
+    fn end(&mut self, both: &mut Both<'_>, wants_first_person: bool) {
+        both.both(END_DIALOGUE, [usize::from(wants_first_person), 0], |ours, settings, around| {
+            ours.stop_dialogue(settings, around, wants_first_person);
+        });
+        both.now.shot = None;
+        // The game does this in the next frame.
+        self.director.end(&self.settings);
+        answers(|answers| answers.cues.clear());
+    }
+
+    /// Compares how the player gets away from somebody who is too close.
+    fn step_back(&mut self, both: &Both<'_>, cues: &mut Vec<Cue>, theirs: &mut Vec<Cue>) {
+        // Both let the player get away, but stay where they are here.
+        let player = both.now.people[0].position;
+        let steps: Vec<_> = cues
+            .iter()
+            .filter_map(|cue| if let &Cue::StepBack(other) = cue { Some(other) } else { None })
+            .filter_map(|other| {
+                let other = self.around.people[handle(other) as usize].unwrap().position;
+                let walls = Same(both.now.world.clone());
+                dialogue::step_back(&self.settings, player, 120.0, other, &walls, is_good)
+            })
+            .collect();
+        if !steps.is_empty() {
+            self.director.start_from(player);
+            // To turn to the other one is a part of it.
+            theirs.retain(|cue| !matches!(cue, Cue::TurnTo(_)));
+            cues.retain(|cue| !matches!(cue, Cue::TurnTo(_)));
+        }
+        let their_steps = answers(|answers| std::mem::take(&mut answers.steps));
+        assert!(
+            steps.len() == their_steps.len()
+                && steps.iter().zip(&their_steps).all(|(ours, theirs)| match (ours, theirs) {
+                    (StepBack::To(ours), StepBack::To(theirs)) => ours.abs_diff_eq(*theirs, 1e-3),
+                    (ours, theirs) => ours == theirs,
+                }),
+            "{steps:?} here, {their_steps:?} in the game"
+        );
+    }
+
     /// Lets the player move a key, a stick or the mouse, and gives what the two sides say to that.
     fn move_something(&mut self, both: &Both<'_>, walk: &mut Walk, now: &Talk<'_>) -> (Option<Cue>, Vec<Cue>) {
         const BUTTON: usize = 0x1_4083_a850;
@@ -854,47 +943,46 @@ fn dialogues() {
     let mut game = prepared();
     let stand_ins: Vec<_> = FOR_PATHS.into_iter().chain(FOR_DIALOGUES).collect();
     with_stand_ins(&mut game, &stand_ins, |game| {
+        let mut seen = BTreeMap::new();
         for seed in 0..200 {
-            one_dialogue(game, seed);
+            one_dialogue(game, seed, &mut seen);
         }
+        assert!(seen.len() == 7 && seen.values().all(|&count| count > 100), "{seen:?}");
     });
 }
 
-fn one_dialogue(game: &Game, seed: u32) {
+/// What a cue is about, for counting.
+fn kind(cue: Cue) -> &'static str {
+    match cue {
+        Cue::Shot(_) => "a shot",
+        Cue::FirstPerson => "the first person",
+        Cue::TalkTo(_) => "talking to another one",
+        Cue::TurnTo(_) => "turning",
+        Cue::StepBack(_) => "stepping back",
+        Cue::ReleasePlayer => "moving again",
+        Cue::Stop { .. } => "the end",
+    }
+}
+
+fn one_dialogue(game: &Game, seed: u32, seen: &mut BTreeMap<&'static str, usize>) {
     let mut both = Both::new(game, seed);
     let mut walk = Walk::new(seed);
     let mut talk = BothTalk::new(&both, &mut walk, seed);
-    let mut shown = Vec::new();
-    let (mut flags, mut walks_freely, mut is_seated) = ([0, 1 << 5], false, false);
+    let mut mood = Mood { flags: [0, 1 << 5], walks_freely: false, is_seated: false };
     let mut ended_in = 0;
     for frame in 0..500 {
         walk.step(&mut both.now);
         talk.act(&mut both, &mut walk);
-        if walk.chance(1) {
-            flags[0] ^= 1 << 2;
-        }
-        if walk.chance(1) || flags[0] != 0 && walk.chance(20) {
-            flags = [0, if walk.chance(90) { 1 << 5 } else { 1 << 5 | 1 << 11 }];
-        }
-        walks_freely ^= walk.chance(5);
-        is_seated ^= walk.chance(2);
+        mood.change(&mut walk);
         both.now.is_toggle_held = walk.chance(20);
         if frame % 50 == 0 {
             walk.build(&mut both.now);
         }
-        talk.show(&mut both, flags, walks_freely, is_seated);
+        talk.show(&mut both, mood);
         let player = both.now.people[0].position;
         // The game forgets the last dialogue in the frame after it, also if another one has begun by then.
         if frame % 20 == 3 && both.ours.view() != View::Dialogue && ended_in + 1 != frame {
-            if walk.chance(20) {
-                both.show_third_person();
-            }
-            let resumes = walk.chance(50);
-            talk.director.begin(&talk.settings, player, resumes);
-            both.both(START_DIALOGUE, [usize::from(resumes), 0], |ours, settings, around| {
-                ours.start_shots(settings, around, View::Dialogue);
-            });
-            answers(|answers| answers.cues.clear());
+            talk.begin(&mut both, &mut walk);
         }
         if both.ours.view() != View::Dialogue {
             if let Err(wrong) = both.frame(1e-3) {
@@ -912,8 +1000,8 @@ fn one_dialogue(game: &Game, seed: u32) {
         let scene = current.map(|scene| Scene {
             id: FormId(0xa00 + talk.around.current as u32),
             quest: Some(FormId(talk.around.current as u32 / 2)),
-            is_paused: flags[0] != 0,
-            allows_camera: flags[1] == 1 << 5,
+            is_paused: mood.flags[0] != 0,
+            allows_camera: mood.flags[1] == 1 << 5,
             speaker: person(scene.speaker),
             listener: person(scene.listener),
             actors: &actors,
@@ -925,8 +1013,8 @@ fn one_dialogue(game: &Game, seed: u32) {
             menu: talk.menu,
             player: key(PLAYER),
             player_position: player,
-            is_player_seated: is_seated,
-            walks_freely,
+            is_player_seated: mood.is_seated,
+            walks_freely: mood.walks_freely,
             look: both.now.look,
             is_toggle_held: both.now.is_toggle_held,
             pivots_to_face_camera: both.now.people[0].pivots_to_face_camera,
@@ -953,86 +1041,28 @@ fn one_dialogue(game: &Game, seed: u32) {
             },
         );
         both.now.turned_aside = talk.director.turned_aside();
-        let before = (both.ours.eye(), both.root.get::<Vec3>(0x60), both.state(12).get::<usize>(0x148));
         let result = both.frame(1e-3);
         let mut theirs = answers(|answers| std::mem::take(&mut answers.cues));
-        // Both let the player get away, but stay where they are here.
-        let steps: Vec<_> = cues
-            .iter()
-            .filter_map(|cue| if let &Cue::StepBack(other) = cue { Some(other) } else { None })
-            .filter_map(|other| {
-                let other = around.people[handle(other) as usize].unwrap().position;
-                let walls = Same(both.now.world.clone());
-                dialogue::step_back(&talk.settings, player, 120.0, other, &walls, is_good)
-            })
-            .collect();
-        if !steps.is_empty() {
-            talk.director.start_from(player);
-            // To turn to the other one is a part of it.
-            theirs.retain(|cue| !matches!(cue, Cue::TurnTo(_)));
-            cues.retain(|cue| !matches!(cue, Cue::TurnTo(_)));
-        }
-        let their_steps = answers(|answers| std::mem::take(&mut answers.steps));
-        assert!(
-            steps.len() == their_steps.len()
-                && steps.iter().zip(&their_steps).all(|(ours, theirs)| match (ours, theirs) {
-                    (StepBack::To(ours), StepBack::To(theirs)) => ours.abs_diff_eq(*theirs, 1e-3),
-                    (ours, theirs) => ours == theirs,
-                }),
-            "seed {seed}, frame {frame}: {steps:?} here, {their_steps:?} in the game"
-        );
+        talk.step_back(&both, &mut cues, &mut theirs);
         let state = both.state(12);
         let shot = talk.director.shot().map_or(0, |shot| find_form(shot.id.0));
         let is_same = shot == state.get::<usize>(0x148) && same_cues(&cues, &theirs);
         // When the camera lets go, another view takes over in the same frame.
         let stops = cues.contains(&Cue::Stop { resumes: false });
         if !is_same || result.is_err() && !stops {
-            let director = &talk.director;
-            eprintln!(
-                "DBG before {before:?} {:?}",
-                OBJECTS.with_borrow(|o| o.iter().find(|(_, x)| **x == before.2).map(|(id, _)| format!("{id:x}")))
-            );
-            let cx = unsafe { &**game.global::<*const Memory>(CONTEXT) };
-            eprintln!(
-                "DBG ours {:?}\n game angles {} pos {} target {} turnspring {} rot {} looks {}",
-                both.now.shot,
-                state.get::<Vec3>(0x1f4),
-                state.get::<Vec3>(0x200),
-                cx.get::<Vec3>(0x44),
-                cx.get::<Vec3>(0x98),
-                cx.get::<i8>(0x128),
-                unsafe { cx.get::<*const Memory>(0xe0).as_ref() }
-                    .map(|node| node.get::<Vec3>(0xa0))
-                    .unwrap_or_default()
-            );
+            let (actions, times) = (state.get::<[u32; 2]>(0x1d0), state.get::<[f32; 2]>(0x138));
             panic!(
-                "seed {seed}, frame {frame}: {result:?}\ncues {cues:x?}\ngame {theirs:x?}\n{:?}\ntimes {:?} actions {:?} \
-                 who {:?} flags {:?} time {:?} turn {:?}\n{director:x?}\n{now:?}",
-                OBJECTS.with_borrow(|objects| {
-                    let shot = state.get::<usize>(0x148);
-                    objects.iter().find(|(_, object)| **object == shot).map(|(id, _)| format!("{id:x}"))
-                }),
-                state.get::<[f32; 2]>(0x138),
-                state.get::<[u32; 2]>(0x1d0),
-                state.get::<[usize; 4]>(0x180).map(|who| both.people.iter().position(|it| it.address() == who)),
-                state.get::<[u8; 6]>(0x218),
-                state.get::<[f32; 2]>(0x1c0),
-                state.get::<Vec2>(0xc0),
+                "seed {seed}, frame {frame}: {result:?}\n{cues:x?} here, {theirs:x?} in the game\nin the game, the \
+                 actions are {actions:?} and the times {times:?}\n{:x?}\n{now:?}",
+                talk.director
             );
         }
-        shown.extend(talk.director.shot());
+        for cue in cues {
+            *seen.entry(kind(cue)).or_default() += 1;
+        }
         if stops {
             ended_in = frame;
-            let wants_first_person = walk.chance(30);
-            both.both(END_DIALOGUE, [usize::from(wants_first_person), 0], |ours, settings, around| {
-                ours.stop_dialogue(settings, around, wants_first_person);
-            });
-            both.now.shot = None;
-            // The game does this in the next frame.
-            talk.director.end(&talk.settings);
-            answers(|answers| answers.cues.clear());
+            talk.end(&mut both, walk.chance(30));
         }
     }
-    shown.dedup();
-    let _ = (MANAGER, &TRUE, is_true as extern "win64" fn(usize) -> bool, talk.game);
 }

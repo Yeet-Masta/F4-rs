@@ -120,10 +120,10 @@ fn turn_and_look(game: &Game, seed: u32) {
     // Where the width is as always, the game takes the usual step.
     let mut width = widths.first_person;
     both.theirs.set(0x168, width);
+    let is_done = narrowing.update(&settings, &mut width, [0.0; 2], widths.first_person, true);
     // SAFETY: see above.
-    assert!(
-        narrowing.update(&settings, &mut width, [0.0; 2], widths.first_person, true) && unsafe { narrow(player, true) }
-    );
+    let is_done_in_game = unsafe { narrow(player, true) };
+    assert!(is_done && is_done_in_game);
     let mut closing = true;
     // SAFETY: a flag of the game: nobody turns yet.
     unsafe { *game.global(IS_OVER) = true };

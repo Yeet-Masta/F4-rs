@@ -8,8 +8,6 @@ const THIRD_PERSON: usize = 0x1_4125_23e0;
 const MOUNTED: usize = 0x1_4124_7800;
 
 mod answer {
-    use super::*;
-
     /// The name of an event is right behind what the game asks for.
     pub extern "win64" fn name(event: *const u8) -> *const u8 {
         event.wrapping_add(0x100)
