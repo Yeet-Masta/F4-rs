@@ -253,9 +253,9 @@ fn who_blocks_knows_their_attacks_only_after_a_look() {
 #[test]
 fn a_blow_is_blocked_until_no_other_one_comes() {
     let (mut who, _) = with_blows(Blow::Bash);
-    assert_eq!(who.after(0.0, |turn| Blocking::enter_for_blow(turn)).1, Next::Fail);
+    assert_eq!(who.after(0.0, Blocking::enter_for_blow).1, Next::Fail);
     (who.target_strike, who.will_be_struck) = (AttackState::Draw, true);
-    let (mut blocking, next) = who.after(0.0, |turn| Blocking::enter_for_blow(turn));
+    let (mut blocking, next) = who.after(0.0, Blocking::enter_for_blow);
     assert_eq!((next, who.done()), (Next::Stay, vec!["Block".to_owned()]));
     assert_eq!(who.after(0.3, |turn| blocking.update(turn)), Next::Descend);
     assert!(blocking.is_bashing());
@@ -276,9 +276,9 @@ fn a_blow_is_blocked_until_no_other_one_comes() {
 #[test]
 fn who_blocks_a_danger_waits_a_while_after_it() {
     let mut who = Fighter::new(WeaponKind::Mace, 0);
-    assert_eq!(who.after(0.0, |turn| BlockingDanger::enter(turn)).1, Next::Fail);
+    assert_eq!(who.after(0.0, BlockingDanger::enter).1, Next::Fail);
     who.is_danger_ahead = true;
-    let (mut blocking, _) = who.after(0.0, |turn| BlockingDanger::enter(turn));
+    let (mut blocking, _) = who.after(0.0, BlockingDanger::enter);
     assert_eq!(who.after(1.0, |turn| blocking.update(turn)), Next::Stay);
     assert!(!blocking.calm_timer.is_started());
     who.is_danger_ahead = false;
@@ -308,7 +308,7 @@ fn who_hides_to_load_comes_back() {
     use crate::combat::events::PathState;
 
     let (mut who, _) = with_gun(0);
-    let place = who.after(0.0, |turn| guns::HidingPlace::find(turn)).unwrap();
+    let place = who.after(0.0, guns::HidingPlace::find).unwrap();
     let (mut reload, next) = who.after(0.0, |turn| HiddenReload::enter(place, turn));
     assert_eq!((next, who.done()), (Next::Stay, vec!["Reload".to_owned(), "walks".to_owned()]));
     assert_eq!(who.after(0.1, |turn| reload.update(turn)), Next::Stay);

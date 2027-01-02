@@ -948,11 +948,15 @@ fn range_bits(range: usize) -> [u64; 2] {
     [bits(min), bits(max)]
 }
 
+/// Where the game has the key for when a group threw a grenade last, and for when an attack moved somebody.
+pub const GRENADE_THROWN: usize = 0x1_45a5_c920;
+pub const ANIMATED_ATTACK: usize = 0x1_45ad_99f0;
+
 /// Where the scene has a moment that somebody keeps in mind.
 fn moment(scene: &mut Scene, key: usize) -> &mut f32 {
     match key {
-        0x1_45a5_c920 => &mut scene.group_threw_at,
-        0x1_45ad_99f0 => &mut scene.moved_at,
+        GRENADE_THROWN => &mut scene.group_threw_at,
+        ANIMATED_ATTACK => &mut scene.moved_at,
         _ => panic!("nobody keeps {key:#x} in mind"),
     }
 }

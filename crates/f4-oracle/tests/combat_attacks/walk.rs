@@ -4,17 +4,18 @@ use std::{collections::BTreeSet, env};
 
 use f4_ai::combat::{
     attacks::Rules,
-    board::SuppressionKey,
+    board::{SuppressionKey, keys},
     events::{Event, Motion},
 };
 use f4_core::{name::Name, random::Random};
 use f4_oracle::game::game;
 
 use crate::{
-    original::{self, Original, shared},
+    original::{self, Original, read_text, shared},
     ours::{self, Ours},
     scene::{Fight, OTHERS, Scene},
     stage::Shared,
+    stand_ins::{ANIMATED_ATTACK, GRENADE_THROWN},
 };
 
 /// How many frames a case has.
@@ -215,4 +216,14 @@ fn kind(what: &str) -> String {
     }
     let end = what.find(|letter: char| letter.is_ascii_digit() || letter == '-').unwrap_or(what.len());
     what[..end].trim().to_owned()
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn moments_have_the_names_of_the_game() {
+    let _game = game();
+    // A key of the game has its name after its virtual functions.
+    for (key, name) in [(GRENADE_THROWN, keys::GRENADE_THROWN), (ANIMATED_ATTACK, keys::ANIMATED_ATTACK)] {
+        assert_eq!(read_text(key + 8), name.name());
+    }
 }

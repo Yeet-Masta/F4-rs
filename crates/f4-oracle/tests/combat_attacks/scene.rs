@@ -281,9 +281,8 @@ impl Scene {
         let (target, needs_both) = (pick(random, &OTHERS), random.below(2) == 0);
         let mut part = || random.between(0.0, 1.0);
         let temper = Temper { offensive: part(), defensive: part(), restraint: part() };
-        let mut style = CombatStyle::default();
-        // Only these attack anybody who is near.
-        style.flags = random.below(2) << 4;
+        // Only people with this flag attack anybody who is near.
+        let style = CombatStyle { flags: random.below(2) << 4, ..CombatStyle::default() };
         Self {
             seed: u64::from(seed),
             frame: 0,
@@ -502,7 +501,7 @@ impl Scene {
     }
 
     pub fn bullets(&self, EquipIndex(index): EquipIndex) -> u32 {
-        self.one_of(&[0, 1, 3, 10, 20, 30], "bullets", &[index.into()])
+        self.one_of(&[0, 1, 3, 5, 10, 30], "bullets", &[index.into()])
     }
 
     pub fn loaded_part(&self, EquipIndex(index): EquipIndex) -> f32 {

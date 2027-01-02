@@ -354,9 +354,8 @@ impl Question {
     where
         M: Mind<Memory: Remembers>,
     {
-        let context = take_context(here);
+        let mut context = take_context(here);
         let turn = &mut Turn { who, rules, random: &mut *here.random, clock: here.clock };
-        let mut context = context;
         let answer = match (self, &mut context) {
             (Self::HasItemChanged, Memory::Hand(hand)) => hand.has_changed(turn.who, turn.clock),
             (Self::CanTakeItem, Memory::Hand(hand)) => hand.can_take(turn.who, turn.clock),
@@ -562,18 +561,19 @@ impl<C: Combatant> Turn<'_, C> {
 
     /// Lets a timer run for some seconds from now on. It goes on to count from when it was started, as saves have that.
     fn extended(&self, timer: Timer, seconds: f32) -> Timer {
-        // From the start of the clock, as another order of these numbers would give another sum.
+        // Both are counted from the start of the clock: another order of these numbers would give another sum.
         let from = Clock::default();
         let [start, _] = timer.saved(from);
         let now = TimeStamp::now(self.clock).saved(from);
         Timer::from_saved([start, now + seconds - start], from)
     }
+}
 
-    /// Stops a timer, which still knows when it was started.
-    fn stopped(&self, timer: Timer) -> Timer {
-        let [start, _] = timer.saved(self.clock);
-        Timer::from_saved([start, f32::MIN], self.clock)
-    }
+/// Stops a timer, which still knows when it was started.
+fn stopped(timer: Timer) -> Timer {
+    let from = Clock::default();
+    let [start, _] = timer.saved(from);
+    Timer::from_saved([start, f32::MIN], from)
 }
 
 impl Task {

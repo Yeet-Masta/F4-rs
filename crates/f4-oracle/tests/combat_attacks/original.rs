@@ -677,7 +677,7 @@ pub fn vector(address: usize) -> Vec3 {
 fn prepare(game: &mut Game) {
     /// Where the game has the address of `type_info::name`, of the C++ library.
     const NAME: usize = 0x1_42c1_7ef0;
-    /// Texts that the game makes when it starts, before which it would need its files.
+    /// Texts that the game makes when it starts. That is not done here, as it makes much more then.
     const TEXTS: [(usize, &str); 4] = [
         (0x1_458d_53d0, "ReloadComplete"),
         (0x1_458d_5148, "arrowRelease"),

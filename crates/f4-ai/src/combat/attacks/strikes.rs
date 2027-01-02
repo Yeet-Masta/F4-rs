@@ -8,7 +8,7 @@ use f4_world::{
 };
 use glam::Vec3;
 
-use super::{Combatant, EquipIndex, StrikeClip, Turn, aims, combatant::AttackState};
+use super::{Combatant, EquipIndex, StrikeClip, Turn, aims, combatant::AttackState, stopped};
 use crate::combat::{
     aim::{Aim, Rank, motion::Act},
     board::keys,
@@ -560,10 +560,10 @@ impl Striking {
                 turn.who.act(Act::StopStrike, None);
             }
         } else if strike.is_some_and(|strike| context.finish_charge(strike, target, turn)) {
-            self.look_timer = turn.stopped(self.look_timer);
+            self.look_timer = stopped(self.look_timer);
         } else if !turn.who.faces(turn.who.place_of(target), PI) {
             turn.who.act(Act::InterruptStrike, None);
-            self.look_timer = turn.stopped(self.look_timer);
+            self.look_timer = stopped(self.look_timer);
         } else {
             self.look_timer = turn.extended(self.look_timer, settings.charge_interval);
         }
