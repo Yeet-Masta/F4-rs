@@ -9,6 +9,7 @@ use f4_forms::equipment::WeaponKind;
 pub use super::power_armor::Ammunition;
 use super::{
     Make, Place, Scene, Widget,
+    crosshair::Aim,
     modes::Part,
     panel::Panel,
     values::{Fact, Knows, Watch},
@@ -152,43 +153,20 @@ pub enum WeaponState {
     PuttingAway,
 }
 
-/// What the crosshair is for now.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CrosshairMode {
-    /// Nothing.
-    Nothing,
-    /// A weapon that is put away.
-    Holstered,
-    /// A weapon to strike with.
-    Melee,
-    /// The fists.
-    HandToHand,
-    /// A gun.
-    Gun,
-    /// A gun whose sights the player looks through.
-    IronSights,
-    /// A gun whose scope the player looks through.
-    Scope,
-    /// Telling a companion what to do.
-    Command,
-    /// Something that can be used.
-    Activate,
-}
-
-impl CrosshairMode {
+impl Aim {
     /// Whether the crosshair is that of a weapon.
     fn is_for_weapon(self) -> bool {
         match self {
-            Self::Holstered | Self::Melee | Self::HandToHand | Self::Gun | Self::IronSights | Self::Scope => true,
-            Self::Nothing | Self::Command | Self::Activate => false,
+            Self::Holstered | Self::Melee | Self::Fists | Self::Gun | Self::Sights | Self::Scope => true,
+            Self::Command | Self::Activate => false,
         }
     }
 
     /// Whether ammunition is hidden, as nothing can be shot.
     fn hides_ammunition(self) -> bool {
         match self {
-            Self::Nothing | Self::Holstered | Self::Melee | Self::HandToHand => true,
-            Self::Gun | Self::IronSights | Self::Scope | Self::Command | Self::Activate => false,
+            Self::Holstered | Self::Melee | Self::Fists => true,
+            Self::Gun | Self::Sights | Self::Scope | Self::Command | Self::Activate => false,
         }
     }
 }
@@ -206,7 +184,7 @@ settings! {
 }
 
 /// What the counters need of the game.
-pub trait Host: super::Host + Knows<Throwables> + Knows<Reloaded> + Knows<WeaponState> + Knows<CrosshairMode> {
+pub trait Host: super::Host + Knows<Throwables> + Knows<Reloaded> + Knows<WeaponState> + Knows<Aim> {
     /// The settings.
     fn showing(&self) -> Showing;
 }
@@ -228,7 +206,7 @@ pub struct AmmunitionCounter {
     loaded: Number,
     reserve: Number,
     weapon: Option<WeaponState>,
-    crosshair: Option<CrosshairMode>,
+    aim: Option<Aim>,
 }
 
 /// A number in the movie.
@@ -280,7 +258,7 @@ impl AmmunitionCounter {
             loaded,
             reserve,
             weapon: None,
-            crosshair: None,
+            aim: None,
         }
     }
 }
@@ -294,7 +272,7 @@ impl<E: Host> Widget<E> for AmmunitionCounter {
         let is_told = scene.news(&mut self.ammunition).is_some();
         let ammunition: Option<Ammunition> = now(scene);
         let weapon: Option<WeaponState> = now(scene);
-        let crosshair: Option<CrosshairMode> = now(scene);
+        let aim: Option<Aim> = now(scene);
 
         let mut has_changed = false;
         if let Some(Ammunition { loaded, reserve }) = ammunition {
@@ -304,11 +282,11 @@ impl<E: Host> Widget<E> for AmmunitionCounter {
             has_changed |= loaded == 0 && reserve == 0;
         }
         has_changed |= replace(&mut self.weapon, weapon);
-        has_changed |= replace(&mut self.crosshair, crosshair) && crosshair.is_some_and(CrosshairMode::is_for_weapon);
+        has_changed |= replace(&mut self.aim, aim) && aim.is_some_and(Aim::is_for_weapon);
 
         let is_hidden = ammunition.is_none()
             || weapon.is_none_or(|weapon| weapon == WeaponState::PuttingAway)
-            || crosshair.is_none_or(CrosshairMode::hides_ammunition);
+            || aim.is_none_or(Aim::hides_ammunition);
         if is_hidden {
             self.panel.hide();
         } else if is_told || scene.news(&mut self.reloaded) == Some(Some(Reloaded)) || has_changed {

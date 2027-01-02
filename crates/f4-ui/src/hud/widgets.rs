@@ -16,14 +16,37 @@ pub use self::{
     pointers::{Explosive, ExplosiveKind, ExplosivePointers, Explosives, Hit, HitPointers, Hits, Pointing},
 };
 use super::{
-    Host, Place, Scene, Widget,
+    Host, Make, Place, Scene, Widget,
     message::Order,
     meter::add_function,
     modes::Part,
     panel::Panel,
     values::{Fact, Knows, Watch},
 };
-use crate::objects::Clip;
+use crate::{movie::Value, objects::Clip};
+
+/// The parts of the HUD that are here, for [`kind`](super::kind).
+pub fn parts<E>() -> [(Place, Make<E>); 8]
+where
+    E: Host
+        + Knows<Stealth>
+        + Knows<Condition>
+        + Knows<LightIsOn>
+        + Knows<LowBattery>
+        + Knows<Explosives>
+        + Knows<Hits>,
+{
+    [
+        (Place::StealthMeter, |scene, clip| Box::new(StealthMeter::new(scene, clip))),
+        (Place::VaultBoyCondition, |scene, clip| Box::new(VaultBoy::new(scene, clip))),
+        (Place::Explosives, |scene, clip| Box::new(ExplosivePointers::new(scene, clip))),
+        (Place::DirectionalHits, |scene, clip| Box::new(HitPointers::new(scene, clip))),
+        (Place::HitIndicator, |scene, clip| Box::new(HitMark::new(scene, clip))),
+        (Place::LocationText, |scene, clip| Box::new(Location::new(scene, clip))),
+        (Place::Flashlight, |scene, clip| Box::new(Flashlight::new(scene, clip))),
+        (Place::BatteryWarning, |scene, clip| Box::new(BatteryWarning::new(scene, clip))),
+    ]
+}
 
 /// Shows a mark when the player hits somebody.
 #[derive(Debug)]
@@ -58,7 +81,7 @@ impl<E: Host> Widget<E> for HitMark {
         is_mine
     }
 
-    fn call(&mut self, function: &str, _: &mut Scene<'_, '_, E>) {
+    fn call(&mut self, function: &str, _: &[Value], _: &mut Scene<'_, '_, E>) {
         if function == Self::DONE {
             self.0.hide();
         }

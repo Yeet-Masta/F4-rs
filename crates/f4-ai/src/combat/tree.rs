@@ -363,9 +363,20 @@ impl<M: Mind> Here<'_, M> {
         self.machine.threads[self.thread].status
     }
 
+    /// Lets it not matter any more that the last child failed.
+    pub fn forget_failure(&mut self) {
+        self.machine.threads[self.thread].set_failed(false);
+    }
+
     /// Breaks the whole thread off. It begins to go up after this step.
     pub fn abort(&mut self) {
         self.machine.abort(self.thread);
+    }
+
+    /// Lets the thread stay where it is until somebody [wakes](Self::resume) it, as [`Next::Pause`] does. Contexts need
+    /// this, as they only say whether they hold.
+    pub fn pause(&mut self) {
+        self.machine.threads[self.thread].pause();
     }
 
     /// Lets the thread go on that a task has [paused](Next::Pause).

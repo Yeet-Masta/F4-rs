@@ -103,7 +103,8 @@ impl Caster {
         Self::Ward,
     ];
 
-    fn class_name(self) -> &'static str {
+    /// The name of its class, of which saves have the checksum.
+    pub(in crate::combat) fn class_name(self) -> &'static str {
         match self {
             Self::Armor => "CombatMagicCasterArmor",
             Self::BoundItem => "CombatMagicCasterBoundItem",
