@@ -50,9 +50,10 @@ const SINGLE: FormId = FormId(0x915);
 const LISTS: [FormId; 3] = [FormId(0x920), FormId(0x921), FormId(0x922)];
 const OWNERS: [FormId; 2] = [FormId(0x923), FormId(0x924)];
 const GLOBAL: FormId = FormId(0x925);
-const OUTFIT: FormId = FormId(0x926);
-/// What the outfit has. Of the list, one piece is chosen.
-const PIECES: [FormId; 4] = [ARMOR, LISTS[1], SINGLE, ARMOR];
+/// For the day and for the night.
+const OUTFITS: [FormId; 2] = [FormId(0x926), FormId(0x92a)];
+/// What the outfits have. Of a list, one piece is chosen.
+const PIECES: [[FormId; 3]; 2] = [[ARMOR, LISTS[1], ARMOR], [SINGLE, ARMOR, LABELED]];
 const CHEST: FormId = FormId(0x927);
 const SOMEBODY: FormId = FormId(0x928);
 const LABEL: FormId = FormId(0x929);
@@ -89,7 +90,8 @@ fn records() -> Vec<Made> {
         (Person::TAG, OWNERS[0], 0, vec![]),
         (Faction::TAG, OWNERS[1], 0, vec![]),
         (Global::TAG, GLOBAL, 0, vec![]),
-        (Outfit::TAG, OUTFIT, 0, field(b"INAM", &links(&PIECES))),
+        (Outfit::TAG, OUTFITS[0], 0, field(b"INAM", &links(&PIECES[0]))),
+        (Outfit::TAG, OUTFITS[1], 0, field(b"INAM", &links(&PIECES[1]))),
         (Container::TAG, CHEST, 0, vec![]),
         (Person::TAG, SOMEBODY, 0, vec![]),
         (Tag(*b"KYWD"), LABEL, 0, vec![]),
@@ -369,8 +371,8 @@ fn alone() -> MutexGuard<'static, Game> {
         write(find_form(BUILT.0), AMMO_LIST, find_form(LISTS[2].0));
         /// Where outfits have their pieces, which are numbers until here.
         const ITEMS: usize = 0x20;
-        for (place, piece) in PIECES.iter().enumerate() {
-            write(read(find_form(OUTFIT.0), ITEMS), place * 8, find_form(piece.0));
+        for (outfit, pieces) in OUTFITS.iter().zip(PIECES) {
+            write(read(find_form(outfit.0), ITEMS), 0, pieces.map(|piece| find_form(piece.0)));
         }
     });
     *lock(&LYING) = make_reference(&game, FormId(0x0100_00ff), find_form(CHEST.0), false);
@@ -749,12 +751,12 @@ proptest! {
         };
         if is_person {
             /// Where people have their outfit, and behind it that for the night.
-            const OUTFITS: usize = 0x2b0;
+            const OUTFITS_OF_PERSON: usize = 0x2b0;
             person.contents = contents.clone();
-            let [by_day, by_night] = [(); 2].map(|()| (random.below(3) > 0).then(|| Link::<Any>::new(OUTFIT)));
+            let [by_day, by_night] = OUTFITS.map(|outfit| (random.below(3) > 0).then(|| Link::<Any>::new(outfit)));
             (person.outfit, person.sleep_outfit) = (by_day, by_night);
             let there = [by_day, by_night].map(|outfit| outfit.map_or(0, |outfit| find_form(outfit.id.0)));
-            write(find_form(SOMEBODY.0), OUTFITS, there);
+            write(find_form(SOMEBODY.0), OUTFITS_OF_PERSON, there);
         }
         let source = Source { contents: &contents, person: is_person.then_some(&person), lists_of_parts: &[] };
         let exchange = &mut Exchange { forms, supply: chance, events: &mut events };
