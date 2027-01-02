@@ -507,6 +507,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Circling around a place that is no longer valid | Goes on for a frame, and can even count as done | Fails at once | Nobody | None: the comparison ends when the place goes |
 | A list of forms that is in itself, for whom guards suspect | Overflows the stack | Stops after 16 lists | Mods with such a list | None |
 | Somebody who is deleted, for procedures that keep away or watch | Some only look at who is disabled | Both count as absent | Hardly anybody | None |
+| Boxes around stretched solids | Boxes around turned boxes, so that things count as near that are not | Fit the solid | Nobody: it takes less time | `solid_bodies_touch_stretched_ones_at_the_same_points` |
 
 ## Found, and not changed yet
 
