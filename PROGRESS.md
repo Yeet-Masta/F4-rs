@@ -413,6 +413,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Placing things in a settlement** (`2-build-place`): what is picked up and what goes with it, where it is held, the ground below it, snapping, whether it may stand there and why not, putting it down, and what falls when its support goes. The menu for it comes next.
 - **Joints** (`2-joints`): balls, hinges, limbs, sliders, welds and rods with limits, friction and motors, and joints that break, all in the step of the physics. Two capsules touch as in the original. Ragdolls can build on it.
 - **Rest, and surfaces with rules of their own** (`2-rest`): things come to rest and wake in groups, also those that a joint holds. Belts, soft and heavy surfaces, a highest push, and triangles that one can go through from behind.
+- **Each kind of magic** (`2-magic-kinds`): what every effect does when it starts, as time goes by and when it ends, such as light, disguises, cloaks, wards, jetpacks, summoned people, telekinesis and paralysis, with all that saves keep of them. What they ask of the world comes from a trait, and the game does not call them yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

@@ -540,6 +540,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Something that waits to fall and is noted twice | Falls twice | Falls once | Nobody | Unit test in `support.rs`; `things_fall_to_the_same_places` notes each once |
 | A plant over a hole without any ground | Keeps the reason of the picture before | Needs dirt | The color and the text | `held_things_go_to_the_same_places`, counted as known |
 | Order of joints | By their number, and numbers are used again after 4,096 joints | By age, so joints that are gone do not change the result | Nobody, as far as known | None |
+| Magic that locks or opens a door or a container | Never works, as it compares the kind of a record with those of things in the world | Works | Mods: the game's own files and add-ons have no such magic | `magic_locks_and_opens_the_same`, with that question repaired in the original |
+| A disguise, if it takes a while to find out whether somebody sees the player | The answer is lost, and the disguise never works. It only arrives after a save was loaded | It arrives | Mods | `late_answers_reach_disguises` |
+| A resistance changes while somebody is brought back by magic that it protects from, or such magic hits again while it is held | From then on, whoever cast it obeys themselves, and dies when the effect ends | The one who was brought back goes on to obey | Mods | `each_kind_lives_the_same`, which repairs the original |
+| A hazard from an effect that was saved before it started | Nobody is to blame for it | Its caster is | Hardly anybody | `each_kind_lives_the_same`, which repairs the original |
+| `iMagicGuideWaypoints` below 0 | Goes around four billion times | Shows no way | Nobody | None |
+| A magic effect that ends while another one ends it | Listeners are told twice | Once | Nobody | `each_kind_lives_the_same` leaves the second out |
 
 ## Found, and not changed yet
 
@@ -690,3 +696,4 @@ Mistakes that mods may rely on:
 - **Placing things in a settlement** (`2-build-place`): a search for a place below a ceiling begins thousands of times too deep, as meters are converted twice, so such a thing finds no ground. Whether something would snap is worked out with points in the spaces of two different models. Something that hangs compares how far it rose with how high the ground is. After a turn by hand, a thing stays one step ahead of its heading until the next one. Whether it is in something else is asked about the picture before. The grid works out a place and only changes the heading. Turrets go through everything when they snap.
 - **Joints** (`2-joints`): a rod takes turns around the axes of the world times the inertia around those of the body, so at a long body it pushes a little too hard or too softly. A motor takes its highest force in both directions, and nobody reads the lowest one of the file. What breaks a joint is the sum of pushes and turns as if both had one unit.
 - **What comes to rest** (`2-rest`): only the place within a meter is remembered, so something that goes exactly whole meters between two looks seems to stand still.
+- **Kinds of magic** (`2-magic-kinds`): somebody invisible bends the air too little when one of several such effects ends, as the original divides by 100 twice. `fCloakEffectUpdateInterval` counts whole seconds only and is 0.5, so a cloak looks in every frame who is near. Soul traps do nothing but end when one of the two is dead. Who stops being paralyzed falls from where they are then, whatever they did before.
