@@ -8,13 +8,13 @@ use std::cell::Cell;
 use f4_formats::{material::Tiling, shader::Shader};
 use glam::{Mat4, Vec4};
 use wgpu::{
-    BindGroupLayout, Buffer, BufferDescriptor, BufferUsages, CommandEncoder, Device, Queue, Sampler, Texture,
-    TextureAspect, TextureView,
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, Buffer, BufferDescriptor, BufferUsages,
+    CommandEncoder, Device, Queue, Sampler, Texture, TextureAspect, TextureView,
     util::{BufferInitDescriptor, DeviceExt},
 };
 
 use pages::Pages;
-pub use pages::{Given, Group, Stretch};
+pub use pages::{Given, Group, Held, Stretch};
 
 use crate::{
     Frame,
@@ -92,6 +92,17 @@ impl FrameBuffer {
         self.pages.write_with(queue);
         self.pages.begin_picture();
         queue.write_buffer(&self.buffer, 0, &frame_bytes(frame));
+    }
+
+    /// Lets all constants of a picture be written at once, when the result is dropped. That has to be before its commands
+    /// are submitted. Without this, each is written when a pass first uses it, which costs more.
+    pub fn hold(&self) -> Held {
+        self.pages.hold()
+    }
+
+    /// Writes what is held so far, for commands that are submitted in the middle of a picture.
+    pub fn write(&self) {
+        self.pages.write();
     }
 
     /// Lets what is prepared before the first picture use the places of all pictures too.
@@ -196,25 +207,51 @@ impl Resources<'_> {
     }
 }
 
-thread_local! {
-    static BUFFERS_MADE: Cell<u64> = const { Cell::new(0) };
+/// What the graphics card was asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Made {
+    /// Buffers. Each takes the longer to make and to drop, the more there are.
+    pub buffers: u64,
+    /// Groups of what shaders get.
+    pub groups: u64,
 }
 
-/// How many buffers this crate has made on this thread so far. Pictures of the same things should not need new ones, as
-/// these take the longer, the more there are.
-pub fn buffers_made() -> u64 {
-    BUFFERS_MADE.get()
+thread_local! {
+    static MADE: Cell<Made> = const { Cell::new(Made { buffers: 0, groups: 0 }) };
+}
+
+impl Made {
+    /// All that this crate has made on this thread so far, but for a few that only computing shaders need.
+    pub fn so_far() -> Self {
+        MADE.get()
+    }
+
+    /// What was made since then.
+    #[must_use]
+    pub fn since(self, before: Self) -> Self {
+        Self { buffers: self.buffers - before.buffers, groups: self.groups - before.groups }
+    }
+}
+
+fn count_buffer() {
+    MADE.update(|made| Made { buffers: made.buffers + 1, ..made });
+}
+
+/// Makes a group, and counts it.
+fn new_group(device: &Device, layout: &BindGroupLayout, entries: &[BindGroupEntry<'_>]) -> BindGroup {
+    MADE.update(|made| Made { groups: made.groups + 1, ..made });
+    device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries })
 }
 
 /// Makes a buffer, and counts it.
 pub fn new_buffer(device: &Device, descriptor: &BufferDescriptor<'_>) -> Buffer {
-    BUFFERS_MADE.update(|made| made + 1);
+    count_buffer();
     device.create_buffer(descriptor)
 }
 
 /// Makes a buffer with these contents, and counts it.
 pub fn buffer(device: &Device, contents: &[u8], usage: BufferUsages) -> Buffer {
-    BUFFERS_MADE.update(|made| made + 1);
+    count_buffer();
     device.create_buffer_init(&BufferInitDescriptor { label: None, contents, usage })
 }
 

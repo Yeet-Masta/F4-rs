@@ -6,6 +6,7 @@ use std::{
 
 use f4_game::{Picture, Screen};
 use f4_physics::{Layers, Pose, Shape, Sought, Sweep};
+use f4_render::Made;
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
@@ -208,30 +209,30 @@ fn nobody_falls_through_real_places() {
     }
 }
 
-/// Lets some pictures of the same place be drawn, and says how many buffers each of them made.
-fn buffers_for_pictures(name: &str, cell: &str) -> Vec<u64> {
+/// Lets some pictures of the same place be drawn. Only the first two may make buffers, or groups for more than the last
+/// pass, which draws into new images each time.
+fn draw_same_place(name: &str, cell: &str) {
     const PICTURES: usize = 10;
-    play(name, (cell, None), |running, screen| {
+    let made: Vec<_> = play(name, (cell, None), |running, screen| {
         let pictures = (0..PICTURES).map(|_| {
-            let before = f4_render::buffers_made();
+            let before = Made::so_far();
             follow(&mut std::io::sink(), &[Step::Hold(0.02, Vec::new())], running, screen, Path::new("")).unwrap();
-            f4_render::buffers_made() - before
+            Made::so_far().since(before)
         });
         pictures.collect()
-    })
+    });
+    assert!(made[2..].iter().all(|made| made.buffers == 0 && made.groups < 30), "{made:?}");
 }
 
 /// Outside there is water, and smoke whose triangles are others in each picture. Now and then the sun is counted.
 #[test]
 #[ignore = "needs the owner's game files and a graphics card with Vulkan"]
 fn pictures_of_a_street_need_no_new_buffers() {
-    let buffers = buffers_for_pictures("street", "RedRocketExt");
-    assert_eq!(buffers[2..], [0; 8], "{buffers:?}");
+    draw_same_place("street", "RedRocketExt");
 }
 
 #[test]
 #[ignore = "needs the owner's game files and a graphics card with Vulkan"]
 fn pictures_of_a_room_need_no_new_buffers() {
-    let buffers = buffers_for_pictures("room", "ConcordMuseum01");
-    assert_eq!(buffers[2..], [0; 8], "{buffers:?}");
+    draw_same_place("room", "ConcordMuseum01");
 }

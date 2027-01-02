@@ -17,13 +17,12 @@ use std::{
 
 use f4_formats::material::Tiling;
 use wgpu::{
-    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindingResource, Buffer, BufferBinding,
-    BufferDescriptor, BufferSize, BufferSlice, BufferUsages, Device, Queue, Sampler, Texture, TextureAspect,
-    TextureView, TextureViewDescriptor,
+    BindGroup, BindGroupEntry, BindGroupLayout, BindingResource, Buffer, BufferBinding, BufferDescriptor, BufferSize,
+    BufferSlice, BufferUsages, Device, Queue, Sampler, Texture, TextureAspect, TextureView, TextureViewDescriptor,
 };
 
 use super::{
-    buffer, new_buffer,
+    buffer, new_buffer, new_group,
     places::{Place, Places},
 };
 use crate::mesh::new_sampler;
@@ -45,6 +44,8 @@ struct Shared {
     queue: OnceLock<Queue>,
     /// Whether something was borrowed whose contents are not on the graphics card yet.
     is_waiting: AtomicBool,
+    /// Whether somebody will write all at once when the commands of the picture are complete.
+    is_held: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -115,6 +116,18 @@ impl Given<'_> {
     }
 }
 
+/// Writes what was borrowed when this is dropped, and lets nobody do that before.
+#[derive(Debug)]
+#[must_use = "what was borrowed is written as soon as this is dropped"]
+pub struct Held(Pages);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.0.0.is_held.store(false, Ordering::Relaxed);
+        self.0.write();
+    }
+}
+
 /// Places that somebody has until this is dropped.
 #[derive(Debug)]
 struct Loan {
@@ -142,7 +155,7 @@ impl Stretch {
     /// The bytes for commands that are on the graphics card after this.
     pub fn slice(&self) -> BufferSlice<'_> {
         if let Some(loan) = &self.loan {
-            loan.pages.write();
+            loan.pages.write_for_use();
         }
         self.buffer.slice(self.range.clone())
     }
@@ -184,7 +197,7 @@ impl Group {
     /// The group for commands that are on the graphics card after this.
     pub fn ready(&self) -> &BindGroup {
         if let Some(borrowed) = &self.0.borrowed {
-            borrowed.loan.pages.write();
+            borrowed.loan.pages.write_for_use();
         }
         &self.0.group
     }
@@ -248,7 +261,7 @@ impl Pages {
         });
         let Some(queue) = self.0.queue.get() else {
             let buffers: Vec<_> = bytes.map(|bytes| buffer(device, bytes, USAGES).into()).collect();
-            return new_group(device, layout, given, &buffers).into();
+            return group_of(device, layout, given, &buffers).into();
         };
 
         let parts = given.iter().map(|(number, given)| (*number, given.part())).collect();
@@ -270,7 +283,7 @@ impl Pages {
             places.iter().zip(bytes).map(buffer).collect::<Vec<_>>()
         });
         self.note_writes(state, queue);
-        let group = group.unwrap_or_else(|buffers| new_group(device, layout, given, &buffers));
+        let group = group.unwrap_or_else(|buffers| group_of(device, layout, given, &buffers));
         let loan = Loan { pages: self.clone(), places };
         Group(Arc::new(Bound { group, borrowed: Some(Borrowed { key, loan, picture }) }))
     }
@@ -304,6 +317,19 @@ impl Pages {
         self.0.is_waiting.store(!is_much, Ordering::Release);
     }
 
+    /// Lets everything be written at once when the result is dropped.
+    pub fn hold(&self) -> Held {
+        self.0.is_held.store(true, Ordering::Relaxed);
+        Held(self.clone())
+    }
+
+    /// Writes what was borrowed, as somebody uses it now, unless it is written later with the rest.
+    fn write_for_use(&self) {
+        if !self.0.is_held.load(Ordering::Relaxed) {
+            self.write();
+        }
+    }
+
     /// Puts everything on the graphics card that was borrowed, for commands that are there after this.
     pub fn write(&self) {
         let Shared { queue, is_waiting, .. } = &*self.0;
@@ -320,10 +346,10 @@ impl Pages {
 
 impl State {
     /// Begins the next picture, and gives back the groups that the last one did not need any more.
-    fn begin_picture(&mut self) -> HashMap<Key, Vec<Idle>> {
+    fn begin_picture(&mut self) -> Vec<Idle> {
         self.picture += 1;
-        let unused = mem::take(&mut self.idle);
-        self.places.begin_picture(unused.values().flatten().flat_map(|idle| idle.places.iter().copied()));
+        let unused: Vec<_> = self.idle.drain().flat_map(|(_, idle)| idle).collect();
+        self.places.begin_picture(unused.iter().flat_map(|idle| &idle.places).copied());
         for (key, idle) in self.returned.drain(..) {
             self.idle.entry(key).or_default().push(idle);
         }
@@ -375,7 +401,7 @@ impl State {
 }
 
 /// A group of what was given. `buffers` have the bytes.
-fn new_group(device: &Device, layout: &BindGroupLayout, given: &[(u32, Given<'_>)], buffers: &[Stretch]) -> BindGroup {
+fn group_of(device: &Device, layout: &BindGroupLayout, given: &[(u32, Given<'_>)], buffers: &[Stretch]) -> BindGroup {
     let mut buffers = buffers.iter();
     let entries = given.iter().filter_map(|&(binding, ref given)| {
         let resource = match *given {
@@ -388,5 +414,5 @@ fn new_group(device: &Device, layout: &BindGroupLayout, given: &[(u32, Given<'_>
         Some(BindGroupEntry { binding, resource })
     });
     let entries: Vec<_> = entries.collect();
-    device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries: &entries })
+    new_group(device, layout, &entries)
 }

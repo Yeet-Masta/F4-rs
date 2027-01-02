@@ -343,6 +343,8 @@ impl<'a> Canvas<'a> {
         let Downpour { wetness, rain, .. } = moment.downpour;
         let frame = Frame { wetness, rain, ..Frame::still(view, moment.fog) };
         self.frame.set(&self.queue, &frame);
+        // Whoever gets the commands submits them after this is gone.
+        let _written_at_the_end = self.frame.hold();
         let mut turning = Ready::default();
         let solid = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| thing.place.turns());
         for thing in solid.chain(mover.iter().flat_map(|mover| &mover.solid)) {
@@ -418,6 +420,7 @@ impl<'a> Canvas<'a> {
             if shot.is_first {
                 let image = self.sky.draw_visible_sun(&mut commands, sun, place, view, depth)?;
                 let next = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
+                self.frame.write();
                 self.sun.take(&Picture::read(&self.device, &self.queue, replace(&mut commands, next), &image)?);
                 self.sun.coming = None;
             } else {

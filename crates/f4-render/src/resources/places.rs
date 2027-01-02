@@ -138,5 +138,8 @@ mod tests {
         assert_eq!(places.pages(), [Places::PAGE, Places::PAGE, larger]);
         // What is left of a page is too small, and nobody gets it.
         assert_eq!(places.take(Places::PAGE), place(3, 0, Places::PAGE));
+        // All of a page is used.
+        let halves = [Places::PAGE / 2; 2].map(|bytes| places.take(bytes));
+        assert_eq!(halves, [place(4, 0, Places::PAGE / 2), place(4, Places::PAGE / 2, Places::PAGE / 2)]);
     }
 }
