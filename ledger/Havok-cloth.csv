@@ -126,7 +126,7 @@ address,status,rust_path,note
 0x141ddc510,ported,f4_physics::cloth::Cloth::set_mode,crates/f4-oracle/tests/cloth/bones.rs::cloth_falls_or_follows
 0x141ddc6e0,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141ddc7a0,dropped,,"makes, fills or frees memory; Rust does that work"
-0x141ddc850,todo,,
+0x141ddc850,dropped,,"who lets a cloth fall says what blows at it, see f4_physics::cloth::Moment"
 0x141ddc960,todo,,
 0x141ddca30,dropped,,only functions that nothing reaches refer to it
 0x141ddcbf0,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
@@ -375,11 +375,11 @@ address,status,rust_path,note
 0x141df8390,dropped,,only functions that nothing reaches refer to it
 0x141df83f0,dropped,,nothing in the executable refers to it
 0x141df84f0,dropped,,nothing in the executable refers to it
-0x141df8580,todo,,
+0x141df8580,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141df8610,dropped,,nothing in the executable refers to it
-0x141df8900,todo,,
+0x141df8900,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141df8bf0,dropped,,only functions that nothing reaches refer to it
-0x141df8d10,todo,,
+0x141df8d10,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141df8e50,generated,,
 0x141df8e70,generated,,
 0x141df8e80,generated,,
@@ -670,10 +670,10 @@ address,status,rust_path,note
 0x141dff480,dropped,,nothing in the executable refers to it
 0x141dff4d0,todo,,
 0x141dff570,dropped,,nothing in the executable refers to it
-0x141dff610,todo,,
+0x141dff610,dropped,,no cloth in the files of the game has such a collider
 0x141dff6b0,dropped,,nothing in the executable refers to it
-0x141dff870,todo,,
-0x141dffa90,todo,,
+0x141dff870,dropped,,no cloth in the files of the game has such a collider
+0x141dffa90,dropped,,no cloth in the files of the game has such a collider
 0x141dffb30,dropped,,nothing in the executable refers to it
 0x141dffb40,todo,,
 0x141dffb80,generated,,
@@ -776,11 +776,11 @@ address,status,rust_path,note
 0x141e01990,dropped,,nothing in the executable refers to it
 0x141e01b20,dropped,,nothing in the executable refers to it
 0x141e01bb0,dropped,,nothing in the executable refers to it
-0x141e01c10,todo,,
+0x141e01c10,dropped,,no cloth in the files of the game has such a collider
 0x141e01c70,dropped,,nothing in the executable refers to it
-0x141e01e10,todo,,
+0x141e01e10,dropped,,no cloth in the files of the game has such a collider
 0x141e01fb0,dropped,,nothing in the executable refers to it
-0x141e02060,todo,,
+0x141e02060,dropped,,no cloth in the files of the game has such a collider
 0x141e02150,dropped,,nothing in the executable refers to it
 0x141e02160,dropped,,nothing in the executable refers to it
 0x141e02170,generated,,
@@ -850,9 +850,9 @@ address,status,rust_path,note
 0x141e038e0,dropped,,nothing in the executable refers to it
 0x141e038f0,dropped,,nothing in the executable refers to it
 0x141e03940,generated,,
-0x141e039a0,todo,,
-0x141e039b0,todo,,
-0x141e039c0,todo,,
+0x141e039a0,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x141e039b0,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x141e039c0,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141e03b20,todo,,
 0x141e03b50,generated,,
 0x141e03b60,generated,,
@@ -1032,12 +1032,12 @@ address,status,rust_path,note
 0x141e20750,dropped,,nothing in the executable refers to it
 0x141e249b0,dropped,,nothing in the executable refers to it
 0x141e24b00,dropped,,nothing in the executable refers to it
-0x141e24c50,todo,,
-0x141e24d30,todo,,
+0x141e24c50,ported,f4_physics::cloth::solver::wind::Wind::default,crates/f4-oracle/tests/cloth_falls.rs::falling_wind_and_normals_alone_are_the_same
+0x141e24d30,dropped,,"the winds of the game have gusts of their own, see hclBSClothParameterizedWindAction"
 0x141e24d50,dropped,,nothing in the executable refers to it
-0x141e24d60,todo,,
-0x141e24ee0,todo,,
-0x141e24ef0,todo,,
+0x141e24d60,ported,f4_physics::cloth::solver::wind::Push::on,crates/f4-oracle/tests/cloth_falls.rs::falling_wind_and_normals_alone_are_the_same
+0x141e24ee0,dropped,,for the PlayStation 3
+0x141e24ef0,dropped,,"the winds of the game have gusts of their own, see hclBSClothParameterizedWindAction"
 0x141e25d50,dropped,,nothing in the executable refers to it
 0x141e25dd0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
 0x141e25de0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
@@ -1720,24 +1720,24 @@ address,status,rust_path,note
 0x141ebc7c0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141ebc830,ported,f4_physics::cloth::skin::Cloth::move_bones,crates/f4-oracle/tests/cloth_skin.rs::bones_follow_any_triangle_as_in_the_game
 0x141ebcdc0,dropped,,nothing in the executable refers to it
-0x141ebce50,todo,,
-0x141ebd500,todo,,
-0x141ebd510,todo,,
-0x141ebd6c0,todo,,
-0x141ebd790,todo,,
-0x141ebd8d0,todo,,
-0x141ebd8e0,todo,,
-0x141ebd8f0,todo,,
-0x141ebd970,todo,,
-0x141ebda30,todo,,
-0x141ebe610,todo,,
-0x141ebf1d0,todo,,
-0x141ebf660,todo,,
+0x141ebce50,ported,f4_physics::cloth::Cloth::step,crates/f4-oracle/tests/cloth_falls.rs::whole_steps_are_the_same
+0x141ebd500,dropped,,for the PlayStation 3
+0x141ebd510,dropped,,for the PlayStation 3
+0x141ebd6c0,dropped,,files say themselves which bones a cloth needs
+0x141ebd790,dropped,,files say themselves which bones a cloth needs
+0x141ebd8d0,dropped,,does nothing
+0x141ebd8e0,dropped,,does nothing
+0x141ebd8f0,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
+0x141ebd970,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
+0x141ebda30,ported,f4_physics::cloth::solver::Cloth::fall,crates/f4-oracle/tests/cloth_falls.rs::whole_steps_are_the_same
+0x141ebe610,ported,f4_physics::cloth::solver::Cloth::face_triangles,crates/f4-oracle/tests/cloth_falls.rs::falling_wind_and_normals_alone_are_the_same
+0x141ebf1d0,dropped,,nothing tells cloth where the ground is
+0x141ebf660,dropped,,nothing tells cloth where the ground is
 0x141ebf770,dropped,,nothing in the executable refers to it
 0x141ebf930,dropped,,nothing in the executable refers to it
 0x141ebfa30,dropped,,nothing in the executable refers to it
 0x141ebfb20,dropped,,only functions that nothing reaches refer to it
-0x141ebfbd0,todo,,
+0x141ebfbd0,dropped,,checks a licence key of Havok
 0x141ebffe0,dropped,,does nothing
 0x141ebfff0,dropped,,only functions that nothing reaches refer to it
 0x141ec0000,dropped,,only functions that nothing reaches refer to it
@@ -1791,12 +1791,12 @@ address,status,rust_path,note
 0x141ec2f30,dropped,,only functions that nothing reaches refer to it
 0x141ec2fd0,dropped,,nothing in the executable refers to it
 0x141ec3030,dropped,,only functions that nothing reaches refer to it
-0x141ec30e0,todo,,
+0x141ec30e0,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
 0x141ec3100,dropped,,only functions that nothing reaches refer to it
-0x141ec3320,todo,,
+0x141ec3320,generated,f4_physics::cloth::MovingCollider,
 0x141ec3370,dropped,,nothing in the executable refers to it
-0x141ec3520,todo,,
-0x141ec3770,todo,,
+0x141ec3520,ported,f4_physics::cloth::solver::collision::MovingCollider::aim,crates/f4-oracle/tests/cloth_falls.rs::whole_steps_are_the_same
+0x141ec3770,generated,f4_physics::cloth::MovingCollider,
 0x141ec3850,dropped,,nothing in the executable refers to it
 0x141ec3870,dropped,,nothing in the executable refers to it
 0x141ec3880,dropped,,nothing in the executable refers to it
@@ -1808,10 +1808,10 @@ address,status,rust_path,note
 0x141ec3ad0,dropped,,only functions that nothing reaches refer to it
 0x141ec3c80,dropped,,only functions that nothing reaches refer to it
 0x141f78270,dropped,,only functions that nothing reaches refer to it
-0x141f782c0,todo,,
-0x141f78300,todo,,
-0x141f78310,todo,,
-0x141f78320,todo,,
+0x141f782c0,generated,f4_physics::cloth::fabric::Rule,
+0x141f78300,dropped,,only volumes remember something
+0x141f78310,dropped,,for the PlayStation 3
+0x141f78320,dropped,,for the PlayStation 3
 0x141f78330,dropped,,does nothing
 0x141f78340,dropped,,does nothing
 0x141f78350,dropped,,nothing in the executable refers to it
@@ -1838,10 +1838,10 @@ address,status,rust_path,note
 0x141f796e0,dropped,,nothing in the executable refers to it
 0x141f797b0,dropped,,nothing in the executable refers to it
 0x141f79880,dropped,,nothing in the executable refers to it
-0x141f798c0,todo,,
-0x141f798d0,todo,,
-0x141f798e0,todo,,
-0x141f799f0,todo,,
+0x141f798c0,dropped,,for the PlayStation 3
+0x141f798d0,dropped,,for the PlayStation 3
+0x141f798e0,ported,f4_physics::cloth::solver::rules::Cloth::apply_rule,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f799f0,ported,f4_physics::cloth::solver::rules::Cloth::apply_bend_link,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f79c30,dropped,,nothing in the executable refers to it
 0x141f79c80,todo,,
 0x141f79c90,todo,,
@@ -1857,11 +1857,11 @@ address,status,rust_path,note
 0x141f7acf0,dropped,,nothing in the executable refers to it
 0x141f7afa0,dropped,,nothing in the executable refers to it
 0x141f7b190,dropped,,nothing in the executable refers to it
-0x141f7b1d0,todo,,
-0x141f7b1e0,todo,,
-0x141f7b1f0,todo,,
-0x141f7b310,todo,,
-0x141f7b4b0,todo,,
+0x141f7b1d0,dropped,,for the PlayStation 3
+0x141f7b1e0,dropped,,for the PlayStation 3
+0x141f7b1f0,ported,f4_physics::cloth::solver::rules::Cloth::apply_rule,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f7b310,ported,f4_physics::cloth::solver::rules::Cloth::apply_bend,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f7b4b0,ported,f4_physics::cloth::solver::rules::Cloth::apply_bend,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f7b890,dropped,,nothing in the executable refers to it
 0x141f7b8e0,todo,,
 0x141f7b8f0,todo,,
@@ -1877,12 +1877,12 @@ address,status,rust_path,note
 0x141f7e910,dropped,,says that an operator needs no memory of its own; Rust does that work
 0x141f7e920,dropped,,nothing in the executable refers to it
 0x141f7e960,generated,,
-0x141f7e9d0,todo,,
-0x141f7e9e0,todo,,
-0x141f7e9f0,todo,,
-0x141f7ea60,todo,,
-0x141f7eab0,todo,,
-0x141f7ec10,todo,,
+0x141f7e9d0,dropped,,for the PlayStation 3
+0x141f7e9e0,dropped,,for the PlayStation 3
+0x141f7e9f0,dropped,,files say themselves which bones a cloth needs
+0x141f7ea60,ported,f4_physics::cloth::solver::rules::Cloth::apply_rule,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f7eab0,ported,f4_physics::cloth::solver::rules::Cloth::pushed_up,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f7ec10,ported,f4_physics::cloth::solver::rules::Cloth::pushed_up,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f7eec0,dropped,,nothing in the executable refers to it
 0x141f7ef90,todo,,
 0x141f7f020,todo,,
@@ -1907,8 +1907,8 @@ address,status,rust_path,note
 0x141f80790,dropped,,nothing in the executable refers to it
 0x141f807a0,dropped,,nothing in the executable refers to it
 0x141f807b0,dropped,,nothing in the executable refers to it
-0x141f807e0,todo,,
-0x141f80820,todo,,
+0x141f807e0,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x141f80820,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141f808b0,dropped,,nothing in the executable refers to it
 0x141f808f0,generated,,
 0x141f80900,dropped,,only functions that nothing reaches refer to it
@@ -1927,10 +1927,10 @@ address,status,rust_path,note
 0x141f81280,dropped,,only functions that nothing reaches refer to it
 0x141f81350,dropped,,only functions that nothing reaches refer to it
 0x141f81470,dropped,,nothing in the executable refers to it
-0x141f814b0,todo,,
-0x141f814c0,todo,,
-0x141f814d0,todo,,
-0x141f815c0,todo,,
+0x141f814b0,dropped,,for the PlayStation 3
+0x141f814c0,dropped,,for the PlayStation 3
+0x141f814d0,ported,f4_physics::cloth::solver::rules::Cloth::apply_rule,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f815c0,ported,f4_physics::cloth::solver::rules::Cloth::apply_compressible_link,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f81780,dropped,,only functions that nothing reaches refer to it
 0x141f817d0,todo,,
 0x141f817e0,todo,,
@@ -1954,7 +1954,7 @@ address,status,rust_path,note
 0x141f83e50,todo,,
 0x141f83ec0,todo,,
 0x141f83f30,todo,,
-0x141f840b0,todo,,
+0x141f840b0,dropped,,no cloth in the files of the game has such a collider
 0x141f84130,todo,,
 0x141f84710,todo,,
 0x141f849c0,dropped,,nothing in the executable refers to it
@@ -1965,42 +1965,42 @@ address,status,rust_path,note
 0x141f84f80,todo,,
 0x141f85330,dropped,,nothing in the executable refers to it
 0x141f85380,generated,,
-0x141f853f0,todo,,
-0x141f85400,todo,,
-0x141f85490,todo,,
-0x141f854a0,todo,,
-0x141f856c0,todo,,
-0x141f858d0,todo,,
-0x141f85ac0,todo,,
-0x141f85ca0,todo,,
-0x141f85e70,todo,,
-0x141f86080,todo,,
-0x141f86280,todo,,
-0x141f86460,todo,,
-0x141f86630,todo,,
-0x141f86830,todo,,
-0x141f86a20,todo,,
-0x141f86c00,todo,,
-0x141f86dd0,todo,,
-0x141f86fd0,todo,,
-0x141f871c0,todo,,
-0x141f873a0,todo,,
-0x141f87570,todo,,
-0x141f87660,todo,,
-0x141f87730,todo,,
-0x141f87820,todo,,
-0x141f878f0,todo,,
-0x141f87980,todo,,
-0x141f87a20,todo,,
-0x141f87ab0,todo,,
-0x141f87b50,todo,,
-0x141f87c30,todo,,
-0x141f87d10,todo,,
-0x141f87df0,todo,,
-0x141f87ed0,todo,,
-0x141f87fb0,todo,,
-0x141f880a0,todo,,
-0x141f88180,todo,,
+0x141f853f0,dropped,,for the PlayStation 3
+0x141f85400,dropped,,files say themselves which bones a cloth needs
+0x141f85490,dropped,,for the PlayStation 3
+0x141f854a0,ported,f4_physics::cloth::solver::rules::Cloth::apply_rule,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f856c0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f858d0,dropped,,all ranges in the files of the game are balls
+0x141f85ac0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f85ca0,dropped,,all ranges in the files of the game are balls
+0x141f85e70,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f86080,dropped,,all ranges in the files of the game are balls
+0x141f86280,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f86460,dropped,,all ranges in the files of the game are balls
+0x141f86630,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f86830,dropped,,all ranges in the files of the game are balls
+0x141f86a20,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f86c00,dropped,,all ranges in the files of the game are balls
+0x141f86dd0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f86fd0,dropped,,all ranges in the files of the game are balls
+0x141f871c0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f873a0,dropped,,all ranges in the files of the game are balls
+0x141f87570,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87660,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87730,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87820,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f878f0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87980,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87a20,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87ab0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87b50,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87c30,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87d10,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87df0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87ed0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f87fb0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f880a0,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f88180,ported,f4_physics::cloth::solver::rules::Cloth::pulled_back,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f88350,dropped,,nothing in the executable refers to it
 0x141f88430,todo,,
 0x141f884f0,todo,,
@@ -2015,22 +2015,22 @@ address,status,rust_path,note
 0x141f89690,dropped,,nothing in the executable refers to it
 0x141f89770,dropped,,frees memory; Rust does that work
 0x141f89830,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
-0x141f898b0,todo,,
+0x141f898b0,dropped,,no cloth in the files of the game has such a collider
 0x141f898e0,dropped,,nothing in the executable refers to it
 0x141f89930,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
 0x141f89c80,dropped,,nothing in the executable refers to it
 0x141f89cd0,todo,,
-0x141f89d90,todo,,
-0x141f89db0,todo,,
-0x141f89dc0,todo,,
+0x141f89d90,generated,f4_physics::cloth::solver::wind::Wind,
+0x141f89db0,dropped,,for the PlayStation 3
+0x141f89dc0,dropped,,a wind that does not blow is not in f4_physics::cloth::Moment
 0x141f89dd0,dropped,,nothing in the executable refers to it
-0x141f89e00,todo,,
+0x141f89e00,dropped,,no cloth in the files of the game has such a collider
 0x141f89e30,dropped,,only functions that nothing reaches refer to it
 0x141f89e60,dropped,,nothing in the executable refers to it
-0x141f89ea0,todo,,
-0x141f89eb0,todo,,
-0x141f89ec0,todo,,
-0x141f89fb0,todo,,
+0x141f89ea0,dropped,,for the PlayStation 3
+0x141f89eb0,dropped,,for the PlayStation 3
+0x141f89ec0,ported,f4_physics::cloth::solver::rules::Cloth::apply_rule,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f89fb0,ported,f4_physics::cloth::solver::rules::Cloth::apply_link,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f8a140,dropped,,nothing in the executable refers to it
 0x141f8a190,todo,,
 0x141f8a1a0,todo,,
@@ -2040,20 +2040,20 @@ address,status,rust_path,note
 0x141f8b930,todo,,
 0x141f8c380,dropped,,nothing in the executable refers to it
 0x141f8c3b0,dropped,,nothing in the executable refers to it
-0x141f8c3f0,todo,,
-0x141f8c400,todo,,
-0x141f8c410,todo,,
-0x141f8c500,todo,,
+0x141f8c3f0,dropped,,for the PlayStation 3
+0x141f8c400,dropped,,for the PlayStation 3
+0x141f8c410,ported,f4_physics::cloth::solver::rules::Cloth::apply_rule,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f8c500,ported,f4_physics::cloth::solver::rules::Cloth::apply_stretch_link,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f8d7d0,dropped,,nothing in the executable refers to it
 0x141f8d820,todo,,
 0x141f8d830,todo,,
 0x141f8d840,todo,,
 0x141f8d940,todo,,
-0x141f8e070,todo,,
-0x141f8e360,todo,,
-0x141f8e660,todo,,
-0x141f8ef90,todo,,
-0x141f8f040,todo,,
+0x141f8e070,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x141f8e360,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x141f8e660,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x141f8ef90,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x141f8f040,dropped,,"only saves looking at particles that are far away, which is quick here"
 0x141f8f170,dropped,,only functions that nothing reaches refer to it
 0x141f8f200,dropped,,nothing in the executable refers to it
 0x141f8f240,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
@@ -2087,14 +2087,14 @@ address,status,rust_path,note
 0x141f91120,todo,,
 0x141f91200,dropped,,nothing in the executable refers to it
 0x141f91310,dropped,,nothing in the executable refers to it
-0x141f91380,todo,,
-0x141f91410,todo,,
-0x141f91420,todo,,
-0x141f91430,todo,,
-0x141f91670,todo,,
-0x141f91830,todo,,
-0x141f91b00,todo,,
-0x141f91c30,todo,,
+0x141f91380,ported,f4_physics::cloth::Cloth::new,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
+0x141f91410,dropped,,for the PlayStation 3
+0x141f91420,dropped,,for the PlayStation 3
+0x141f91430,ported,f4_physics::cloth::solver::volume::Cloth::apply_volume,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f91670,ported,f4_physics::cloth::solver::volume::VolumeFrame::inverse_stretch,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f91830,ported,f4_physics::cloth::solver::volume::Cloth::apply_volume,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f91b00,ported,f4_physics::cloth::solver::volume::VolumeFrame::fit,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x141f91c30,ported,f4_physics::cloth::solver::volume::VolumeFrame::fit,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
 0x141f92110,dropped,,nothing in the executable refers to it
 0x141f92360,dropped,,nothing in the executable refers to it
 0x141f92390,dropped,,nothing in the executable refers to it
@@ -2176,27 +2176,27 @@ address,status,rust_path,note
 0x141fb2ac0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141fb2c50,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
 0x141fb4ca0,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
-0x141fb6e70,todo,,
-0x141fb73c0,todo,,
-0x141fb7640,todo,,
-0x141fb79d0,todo,,
-0x141fb8170,todo,,
-0x141fb8290,todo,,
-0x141fb83e0,todo,,
-0x141fb8620,todo,,
-0x141fb8760,todo,,
-0x141fb8810,todo,,
-0x141fb8f90,todo,,
-0x141fb9180,todo,,
+0x141fb6e70,ported,f4_physics::cloth::solver::Cloth::advance,crates/f4-oracle/tests/cloth_falls.rs::falling_wind_and_normals_alone_are_the_same
+0x141fb73c0,dropped,,files always say in which order rules are applied
+0x141fb7640,ported,f4_physics::cloth::solver::Cloth::fall,crates/f4-oracle/tests/cloth_falls.rs::whole_steps_are_the_same
+0x141fb79d0,ported,f4_physics::cloth::solver::Cloth::carry,crates/f4-oracle/tests/cloth_falls.rs::a_bone_takes_cloth_along_as_in_the_game
+0x141fb8170,dropped,,nothing tells cloth where the ground is
+0x141fb8290,dropped,,nothing tells cloth where the ground is
+0x141fb83e0,dropped,,nothing tells cloth where the ground is
+0x141fb8620,dropped,,nothing tells cloth where the ground is
+0x141fb8760,dropped,,nothing tells cloth where the ground is
+0x141fb8810,dropped,,nothing tells cloth where the ground is
+0x141fb8f90,dropped,,nothing tells cloth where the ground is
+0x141fb9180,dropped,,nothing tells cloth where the ground is
 0x141fb9460,dropped,,nothing in the executable refers to it
-0x141fb9730,todo,,
-0x141fb9f90,todo,,
-0x141fba850,todo,,
-0x141fbaf80,todo,,
-0x141fbb5b0,todo,,
-0x141fbbce0,todo,,
-0x141fbc3e0,todo,,
-0x141fbcaf0,todo,,
+0x141fb9730,dropped,,nothing tells cloth where the ground is
+0x141fb9f90,dropped,,nothing tells cloth where the ground is
+0x141fba850,dropped,,nothing tells cloth where the ground is
+0x141fbaf80,dropped,,nothing tells cloth where the ground is
+0x141fbb5b0,dropped,,nothing tells cloth where the ground is
+0x141fbbce0,dropped,,nothing tells cloth where the ground is
+0x141fbc3e0,dropped,,nothing tells cloth where the ground is
+0x141fbcaf0,dropped,,nothing tells cloth where the ground is
 0x141fbd220,dropped,,nothing in the executable refers to it
 0x141fbd2a0,dropped,,nothing in the executable refers to it
 0x141fbd4a0,dropped,,nothing in the executable refers to it
@@ -2204,7 +2204,7 @@ address,status,rust_path,note
 0x141fbd8b0,dropped,,nothing in the executable refers to it
 0x141fbde30,dropped,,nothing in the executable refers to it
 0x141fbdfe0,dropped,,nothing in the executable refers to it
-0x141fbe170,todo,,
+0x141fbe170,dropped,,nothing tells cloth where the ground is
 0x14200f920,todo,,
 0x14200fb40,todo,,
 0x14200fd80,todo,,
@@ -2215,29 +2215,29 @@ address,status,rust_path,note
 0x142010e50,todo,,
 0x142011020,todo,,
 0x142011070,todo,,
-0x142011350,todo,,
-0x1420113b0,todo,,
-0x142011510,todo,,
-0x1420212e0,todo,,
-0x142021600,todo,,
-0x1420216e0,todo,,
-0x142025fc0,todo,,
-0x142026100,todo,,
-0x142026b80,todo,,
-0x142027560,todo,,
-0x142027c60,todo,,
-0x1420282f0,todo,,
-0x1420289f0,todo,,
-0x142029080,todo,,
-0x142029860,todo,,
-0x142029fc0,todo,,
-0x14202a860,todo,,
-0x14202b030,todo,,
-0x14202b8d0,todo,,
-0x14202c090,todo,,
-0x14202c860,todo,,
-0x14202cf40,todo,,
-0x14202d720,todo,,
+0x142011350,ported,f4_physics::cloth::solver::volume::VolumeFrame::fit,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x1420113b0,ported,f4_physics::cloth::solver::volume::VolumeFrame::fit,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x142011510,ported,f4_physics::cloth::solver::volume::Cloth::apply_volume,crates/f4-oracle/tests/cloth_falls.rs::each_rule_alone_does_the_same
+0x1420212e0,ported,f4_physics::cloth::solver::collision::Cloth::collide,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x142021600,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
+0x1420216e0,ported,f4_physics::cloth::solver::collision::Cloth::collide,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x142025fc0,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
+0x142026100,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
+0x142026b80,ported,f4_physics::cloth::solver::collision::Cloth::collide,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x142027560,dropped,,"pinching needs two colliders that pinch, and no cloth in the files of the game has one"
+0x142027c60,ported,f4_physics::cloth::solver::collision::Cloth::collide,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
+0x1420282f0,dropped,,no cloth in the files of the game has such a collider
+0x1420289f0,dropped,,no cloth in the files of the game has such a collider
+0x142029080,dropped,,no cloth in the files of the game has such a collider
+0x142029860,dropped,,no cloth in the files of the game has such a collider
+0x142029fc0,dropped,,no cloth in the files of the game has such a collider
+0x14202a860,dropped,,no cloth in the files of the game has such a collider
+0x14202b030,dropped,,no cloth in the files of the game has such a collider
+0x14202b8d0,dropped,,no cloth in the files of the game has such a collider
+0x14202c090,dropped,,nothing tells cloth where the ground is
+0x14202c860,dropped,,nothing tells cloth where the ground is
+0x14202cf40,dropped,,no cloth in the files of the game has such a collider
+0x14202d720,dropped,,no cloth in the files of the game has such a collider
 0x14202de80,dropped,,only functions that nothing reaches refer to it
 0x14202e6a0,dropped,,nothing in the executable refers to it
 0x14202eec0,dropped,,nothing in the executable refers to it
@@ -2487,4 +2487,4 @@ address,status,rust_path,note
 0x142b13140,todo,,
 0x142b13280,todo,,
 0x142b132f0,todo,,
-0x142b14e70,todo,,
+0x142b14e70,dropped,,nothing tells cloth where the ground is
