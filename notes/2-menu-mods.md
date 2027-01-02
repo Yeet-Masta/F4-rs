@@ -60,6 +60,7 @@ So no work is left in it. Its row is `dropped` and says so.
 | `a_plugin_that_needs_nothing_stays_off` | A fault of the original, and that ours does not have it |
 | `the_page_waits_for_the_plugins` | Both wait with closing until the plugins are read |
 | `the_menu_that_stops_the_game_only_shows_the_list` | The same list, and no change |
+| `the_order_stays_when_a_mod_is_deleted` | The order of the rest, if the file has another one |
 | `the_page_says_what_is_wrong` | Only ours: the texts in the real movie |
 
 It needs the profiles `exe` and `base` (`Fallout4 - Interface.ba2`). Beside the code there are 11 tests that CI runs.
@@ -70,7 +71,16 @@ What stands for the rest of the original: files and folders (`BSSystemFile`, `BS
 
 ### Planted errors
 
-PLANTED
+22, one at a time, against the tests that CI runs and 24 games. 21 were found.
+
+| Planted | By CI | By the game |
+|---|---|---|
+| The order of the player reversed; turning off does nothing; sizes without archives; `$No` agrees | yes | yes |
+| Places from 0; what cannot be used listed first; no limit; only direct users; files outside of `Data`; links followed; files of the game go; later pages of files not shown; lost texts not noticed; a cut archive counts as whole | yes | no: these are ours, or the movie sorts |
+| A wrong order looked for above | yes | yes, by the test for the texts |
+| Deleting without the answer; what is gone stays in `Plugins.txt`; no message that the game starts again; closing while plugins are read; changes in the menu that stops the game | no | yes |
+| After deleting, the order of the file instead of that of the player | no | at first only in one of about 30 games, now by `the_order_stays_when_a_mod_is_deleted` |
+| The text is not shown again if the movie hides it for the same line | no | **missed**: the movie was never seen to do that. The check is there in case another movie does |
 
 ### Not tested
 
@@ -102,7 +112,11 @@ One row of `1-drops2` (manifests with paths out of the game's folder) is narrowe
 
 ## The rules of `rust-port` that were checked
 
-RULES
+The whole diff was read against `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `trait-`, `conv-`, `doc-`, `num-`, `mem-`, `coll-`, `closure-`, `test-`, `unsafe-`, `proj-`, `lint-` and last `anti-`.
+
+Repaired: reading the folder kept three results beside each other and is now one function with `?` (`err-question-mark`). Files that are deleted were looked up in a list and are now in a set, as a manifest can have thousands (`coll-set-membership`). The length of a header was taken from the file without a limit (`mem-with-capacity`). A folder `Data` that is not there counted as empty, which would have deleted `Plugins.txt`; it is an error now. The movie could name any file in `Data` to be deleted, and now only plugins of the list. The message about a plugin that cannot be read gave the original's reason, which is another one.
+
+Left aside: `type-no-stringly`, as the movie names functions and plugins by text; `test-proptest-properties`, as a game takes a fifth of a second and goes by a number that can be repeated.
 
 ## Slices that should follow
 

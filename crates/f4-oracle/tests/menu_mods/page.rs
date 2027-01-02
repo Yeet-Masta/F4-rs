@@ -492,6 +492,36 @@ fn the_page_says_what_is_wrong() {
         pair.key(ENTER);
         let expected = format!("Needed by patch.esp. So it is loaded although it is turned off.\n{room}");
         assert_eq!(pair.text_about("base.esp"), (expected, true));
+        // The text stays while the plugin moves.
+        pair.act("XButton");
+        pair.key(UP);
+        pair.frames(2);
+        assert!(pair.ours.with_movie(|movie| is_true(movie, "LibraryPage_mc.Description_tf.visible")));
+        pair.act("XButton");
+        pair.leave(true);
+    });
+}
+
+/// The file has a plugin in front of its master, so that the game loads them in another order. If a third one goes, those that
+/// are left stay as the player saw them, and do not go back to the order in the file.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_order_stays_when_a_mod_is_deleted() {
+    let plugins: [(&str, &[&str]); 4] = [
+        ("first.esm", &["Fallout4.esm"]),
+        ("middle.esm", &["Fallout4.esm", "first.esm"]),
+        ("last.esm", &["Fallout4.esm", "middle.esm"]),
+        ("other.esm", &["Fallout4.esm"]),
+    ];
+    let mods = Mods::new(&plugins, "*last.esm\n*other.esm\n*middle.esm\n*first.esm\n");
+    with_both(&mods, |pair| {
+        let names = |pair: &Pair| pair.ours.with_movie(lines).0.into_iter().map(|line| line.0).collect::<Vec<_>>();
+        assert_eq!(names(pair), ["first.esm", "middle.esm", "last.esm", "other.esm"]);
+        pair.choose(LIST, 1);
+        pair.act("YButton");
+        pair.answer(1);
+        pair.compare();
+        assert_eq!(names(pair), ["first.esm", "other.esm", "last.esm"]);
         pair.leave(true);
     });
 }
