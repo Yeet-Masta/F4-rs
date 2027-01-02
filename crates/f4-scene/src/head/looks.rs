@@ -106,7 +106,7 @@ fn body_textures<'a>(person: &Person, forms: &'a Forms) -> Option<&'a Form<Textu
 
 #[cfg(test)]
 mod tests {
-    use f4_forms::FormId;
+    use f4_forms::{FormId, person::PersonStats};
 
     use super::*;
     use crate::testing::{forms, record};
@@ -171,5 +171,40 @@ mod tests {
         // This color is not one of those in the texture.
         assert_eq!(line(Some(RED), None), None);
         assert_eq!(line(Some(HAIR), Some(RED)), None);
+    }
+
+    #[test]
+    fn necks_look_like_the_body() {
+        /// What people of the race wear as skin: hands first, and then the body.
+        const SKIN: u32 = 0x810;
+        const HANDS: u32 = 0x811;
+        const BODY: u32 = 0x812;
+        let (skin, hands, body) = (SKIN.to_le_bytes(), HANDS.to_le_bytes(), BODY.to_le_bytes());
+        let (face, own) = (FACE.to_le_bytes(), OWN.to_le_bytes());
+        let looks = |textures_of_women: bool| {
+            // The place of the body is the last number here, and it is the third one.
+            let numbers: [u8; 72] = std::array::from_fn(|place| if place == 68 { 3 } else { 0 });
+            let mut textures: Vec<(&str, &[u8])> = vec![("BOD2", &[8, 0, 0, 0]), ("NAM0", &face)];
+            textures.extend(textures_of_women.then_some(("NAM1", &own[..])));
+            let forms = forms(&[
+                record("RACE", RACE, 0, &[("DATA", &numbers), ("WNAM", &skin)]),
+                record("ARMO", SKIN, 0, &[("MODL", &hands), ("MODL", &body)]),
+                record("ARMA", HANDS, 0, &[("BOD2", &[4, 0, 0, 0]), ("NAM0", &own)]),
+                record("ARMA", BODY, 0, &textures),
+                record("TXST", FACE, 0, &[("TX00", b"men.dds\0")]),
+                record("TXST", OWN, 0, &[("TX00", b"women.dds\0")]),
+            ]);
+            [0, PersonStats::IS_FEMALE].map(|flags| {
+                let mut person = somebody();
+                person.stats.flags = flags;
+                let mut neck = HeadPart::default();
+                neck.flags |= flag::HAS_BODY_TEXTURES;
+                PieceLook::new(&person, &neck, &forms).color.map(str::to_owned)
+            })
+        };
+        let some = |file: &str| Some(file.to_owned());
+        assert_eq!(looks(true), [some("men.dds"), some("women.dds")]);
+        // Without own textures, women have those of men.
+        assert_eq!(looks(false), [some("men.dds"), some("men.dds")]);
     }
 }

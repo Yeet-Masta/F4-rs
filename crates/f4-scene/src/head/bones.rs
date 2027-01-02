@@ -29,8 +29,13 @@ pub(super) fn places(skeleton: &Nif, person: &Person, regions: &[Region]) -> Pla
     const FRONT: usize = "skin_".len();
     let mut places = Places::new();
     let mut left: Vec<_> = skeleton.roots.iter().map(|&root| (root, Transform::IDENTITY)).collect();
+    let mut is_done = vec![false; skeleton.blocks.len()];
     while let Some((link, above)) = left.pop() {
-        let Some(node) = skeleton.get(link).and_then(Block::node) else { continue };
+        let Some((number, node)) = link.0.zip(skeleton.get(link).and_then(Block::node)) else { continue };
+        // A broken file can have a node below itself.
+        if std::mem::replace(&mut is_done[number], true) {
+            continue;
+        }
         let name = node.placed.object.name;
         let is_of_face = name.get(..FACE_BONE.len()).is_some_and(|front| front.eq_ignore_ascii_case(FACE_BONE));
         let change = match name.get(FRONT..) {
@@ -353,6 +358,13 @@ mod tests {
         assert_eq!(baked(&detailed(record(HEAD, 2.0))).unwrap(), expected().map(|corner| corner / 2.0));
         assert_eq!(baked(&detailed(record("Tail", 1.0))), None);
         assert_eq!(baked(&detailed(Vec::new())), None);
+    }
+
+    #[test]
+    fn circles_of_bones_end() {
+        let blocks = vec![node(HEAD, Vec3::Z, &[1]), node(CHIN, Vec3::Z, &[0])];
+        let places = places(&Nif { blocks, roots: vec![Link(Some(0))] }, &Person::default(), &[]);
+        assert_eq!(places[&Name::new(CHIN)].translation, Vec3::Z * 2.0);
     }
 
     #[test]
