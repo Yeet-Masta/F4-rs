@@ -17,7 +17,7 @@ impl LevelsTriShape {
     /// How many triangles are drawn for levels.
     pub fn triangles_of(&self, levels: Levels) -> u32 {
         match levels {
-            Levels::First(count) => self.triangles.iter().take(count).sum(),
+            Levels::First(count) => self.triangles.iter().take(count).copied().fold(0, u32::wrapping_add),
             Levels::Only(level) => self.triangles.get(level).copied().unwrap_or(0),
         }
     }
@@ -27,7 +27,7 @@ impl LevelsTriShape {
         const CORNERS: u32 = 3;
         match levels {
             Levels::First(_) => 0,
-            Levels::Only(level) => self.triangles_of(Levels::First(level)) * CORNERS,
+            Levels::Only(level) => self.triangles_of(Levels::First(level)).wrapping_mul(CORNERS),
         }
     }
 
@@ -56,7 +56,7 @@ impl Segments {
     /// How many triangles are in groups. Some files say twice that in [`Self::triangles`].
     pub fn total_triangles(&self) -> u32 {
         let places = (0..self.top_count()).filter_map(|group| self.place_of_top(group));
-        places.filter_map(|place| self.segments.get(place)).map(|segment| segment.triangles).sum()
+        places.filter_map(|place| self.segments.get(place)).map(|segment| segment.triangles).fold(0, u32::wrapping_add)
     }
 
     /// The group that a triangle is in, and which of its parts, if it is in one.
@@ -69,6 +69,8 @@ impl Segments {
         let group = (0..self.top_count()).find(|&group| self.place_of_top(group).is_some_and(has_it))?;
         let place = self.place_of_top(group)?;
         let parts = if self.has_parts() { self.segments.get(place)?.parts as usize } else { 0 };
+        // A wrong file can say any number.
+        let parts = parts.min(self.segments.len());
         Some((group, (0..parts).find(|part| has_it(place + 1 + part))))
     }
 
@@ -197,6 +199,15 @@ mod tests {
         assert!(!is_valid(|segments| segments.segments[2].triangles = 7));
         assert!(!is_valid(|segments| segments.segments[3].start = 9));
         assert!(!is_valid(|segments| segments.segments[3].parent = 0));
+    }
+
+    #[test]
+    fn wrong_numbers_do_no_harm() {
+        let mut segments = segments();
+        (segments.segments[0].triangles, segments.segments[1].parts) = (u32::MAX, u32::MAX);
+        assert_eq!(segments.total_triangles(), 5);
+        segments.segments[0].triangles = 4;
+        assert_eq!(segments.group_of_triangle(6), Some((1, None)));
     }
 
     #[test]

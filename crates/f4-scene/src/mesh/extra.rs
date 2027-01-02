@@ -1,6 +1,6 @@
 //! Questions about objects of a mesh, and changes of them, that nothing in the game needs, but plugins may.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use f4_core::{maths::Transform, name::Name};
 use f4_formats::{
@@ -26,11 +26,11 @@ mod flag {
 
 /// An object and everything below it, from top to bottom.
 pub fn below(mesh: &Nif, root: usize) -> Vec<usize> {
-    let (mut all, mut left) = (Vec::new(), vec![root]);
+    let (mut all, mut seen, mut left) = (Vec::new(), HashSet::new(), vec![root]);
     while let Some(number) = left.pop() {
         let Some(block) = mesh.blocks.get(number).filter(|block| block.placed().is_some()) else { continue };
         // A file with a circle of nodes must not stop the program.
-        if all.contains(&number) {
+        if !seen.insert(number) {
             continue;
         }
         all.push(number);
@@ -71,13 +71,12 @@ pub fn update_always(mesh: &mut Nif, root: usize) {
 
 /// Whether two objects are of the same class and have the same below them, whatever that is called.
 pub fn has_same_structure(one: (&Nif, Link), other: (&Nif, Link)) -> bool {
-    let (mut seen, mut left) = (Vec::new(), vec![(one.1, other.1)]);
+    let (mut seen, mut left) = (HashSet::new(), vec![(one.1, other.1)]);
     while let Some(pair) = left.pop() {
         // A file with a circle of nodes must not stop the program.
-        if seen.contains(&pair) {
+        if !seen.insert(pair) {
             continue;
         }
-        seen.push(pair);
         let (a, b) = match (one.0.get(pair.0), other.0.get(pair.1)) {
             (None, None) => continue,
             (Some(a), Some(b)) if a.kind() == b.kind() => (a, b),
