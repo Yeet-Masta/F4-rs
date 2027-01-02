@@ -122,6 +122,45 @@ pub struct Presence {
     pub is_near: bool,
 }
 
+/// What is left to do in a frame after a fighter has chosen their target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Course {
+    /// Nobody is left to fight.
+    Ends,
+    /// Nothing happens for now.
+    Waits,
+    /// The fight goes on.
+    GoesOn {
+        /// Whether the fighter has to get up from what they sit in.
+        gets_up: bool,
+    },
+}
+
+impl Presence {
+    /// Whether somebody can fight at all. Who cannot is out of the fight.
+    pub fn can_fight(&self) -> bool {
+        !self.is_dead && self.is_processed && !self.is_only_ridden
+    }
+
+    /// How it goes on for somebody who can. `is_over` says whether their fight [should stop](Fighter::should_stop),
+    /// `is_target_out_of_it` whether they fight the player, who ignores it, and `is_paused` whether they ignore it
+    /// themselves.
+    pub fn course(&self, is_over: bool, is_target_out_of_it: bool, is_paused: bool) -> Course {
+        if is_over {
+            Course::Ends
+        } else if self.is_restrained || is_target_out_of_it {
+            Course::Waits
+        } else {
+            Course::GoesOn { gets_up: self.is_seated && self.is_in_combat && !is_paused }
+        }
+    }
+
+    /// Whom somebody fights as others see it, and whether their group searches.
+    pub fn shown(&self, target: Option<ActorKey>, is_searching: bool) -> (Option<ActorKey>, bool) {
+        if self.is_in_combat { (target, is_searching) } else { (None, false) }
+    }
+}
+
 /// How somebody begins a fight.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Beginning {
@@ -129,7 +168,8 @@ pub struct Beginning {
     pub entry: Entry,
     /// How they fight.
     pub style: Option<(Link<CombatStyle>, StyleTraits)>,
-    /// Whether what they do at the moment goes on until they know that there is a fight.
+    /// Whether what they do at the moment goes on until they know that there is a fight, as
+    /// [`NO_COMBAT_ALERT`](crate::packages::rules::flags::Flags::NO_COMBAT_ALERT) of the package that runs says.
     pub is_absorbed: bool,
     /// Where they are.
     pub here: Place,
@@ -400,10 +440,9 @@ impl<W: World, S: Steps<Self>> Acting<W, S> {
         if presence.is_suspended {
             return false;
         }
-        let can_fight = !presence.is_dead && presence.is_processed && !presence.is_only_ridden;
-        let is_over = !can_fight || self.fight(presence);
-        let target = self.fighter.target().filter(|_| presence.is_in_combat);
-        let is_searching = presence.is_in_combat && self.tools.is_searching(self.fighter.group);
+        let is_over = !presence.can_fight() || self.fight(presence);
+        let is_searching = self.tools.is_searching(self.fighter.group);
+        let (target, is_searching) = presence.shown(self.fighter.target(), is_searching);
         self.tools.lent.world.show(target, is_searching);
         is_over
     }
@@ -414,15 +453,14 @@ impl<W: World, S: Steps<Self>> Acting<W, S> {
         let (settings, tick) = (&guide.rules.fight, self.tools.lent.tick);
         self.apart(|fighter, this| {
             fighter.update_target(this, settings, tick.clock);
-            if fighter.should_stop(this) {
-                return true;
-            }
-            this.tools.lent.world.attend(fighter);
-            if presence.is_restrained || this.tools.lent.world.is_target_out_of_it() {
-                return false;
-            }
-            if presence.is_seated && presence.is_in_combat && !fighter.is_paused() {
-                this.tools.lent.world.get_up();
+            let is_over = fighter.should_stop(this);
+            let world = &mut this.tools.lent.world;
+            world.attend(fighter);
+            match presence.course(is_over, world.is_target_out_of_it(), fighter.is_paused()) {
+                Course::Ends => return true,
+                Course::Waits => return false,
+                Course::GoesOn { gets_up: true } => world.get_up(),
+                Course::GoesOn { gets_up: false } => {}
             }
             if presence.is_near {
                 fighter.update(this, settings, tick);
