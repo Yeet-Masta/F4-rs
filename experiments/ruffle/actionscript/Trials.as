@@ -297,6 +297,30 @@ package {
             });
         }
 
+        /** Turns as they come back after a script has set them. */
+        public function turnsBack():Array {
+            var clip:Sprite = new Sprite();
+            return [0, 90, 180, 181, 270, 310.5, 360, 400, 720, 1000, -90, -180, -181, -270, -400].map(
+                function(turn:Number, index:int, all:Array):Array {
+                    clip.rotation = turn;
+                    var back:Number = clip.rotation;
+                    clip.scaleX = 2;
+                    return [turn, back, clip.rotation];
+                });
+        }
+
+        /** Sends a running film to a place that it does not have. */
+        public function goNowhere(way:String, place:*):* {
+            var clip:Film = new Film();
+            made = [clip];
+            addChild(clip);
+            clip.gotoAndPlay(3);
+            return tried(function():* {
+                clip[way](place);
+                return clip.currentFrame;
+            });
+        }
+
         /** An object of a class, whose variables the program reads. */
         public function members():Members {
             return new Members();

@@ -1,7 +1,7 @@
 # 2-flash-scripts (draft, the machine can vanish)
 ```diff
 diff --git a/core/src/avm2/globals/flash/display/display_object.rs b/core/src/avm2/globals/flash/display/display_object.rs
-index 682d9ebb5..669c31fc8 100644
+index 682d9ebb5..8595f7919 100644
 --- a/core/src/avm2/globals/flash/display/display_object.rs
 +++ b/core/src/avm2/globals/flash/display/display_object.rs
 @@ -22,6 +22,7 @@ use crate::context::UpdateContext;
@@ -24,6 +24,85 @@ index 682d9ebb5..669c31fc8 100644
      dobj.on_construction_complete(context);
  
      obj
+@@ -554,7 +558,7 @@ pub fn get_rotation<'gc>(
+     let this = this.as_object().unwrap();
+ 
+     if let Some(dobj) = this.as_display_object() {
+-        return Ok(f64::from(dobj.rotation()).into());
++        return Ok(f64::from(dobj.unlimited_rotation()).into());
+     }
+ 
+     Ok(Value::Undefined)
+diff --git a/core/src/avm2/globals/flash/display/movie_clip.rs b/core/src/avm2/globals/flash/display/movie_clip.rs
+index faafe9aa6..84414e46d 100644
+--- a/core/src/avm2/globals/flash/display/movie_clip.rs
++++ b/core/src/avm2/globals/flash/display/movie_clip.rs
+@@ -407,9 +407,7 @@ pub fn goto_frame<'gc>(
+     .unwrap_or(0) as i32;
+ 
+     let frame = match frame_or_label.normalize() {
+-        Value::Integer(i) => i + scene,
+-        frame_or_label => {
+-            let frame_or_label = frame_or_label.coerce_to_string(activation)?;
++        Value::String(frame_or_label) => {
+             let frame = crate::avm2::value::string_to_int(&frame_or_label, 10, true);
+             if !frame.is_nan() {
+                 (frame as i32)
+@@ -417,16 +415,18 @@ pub fn goto_frame<'gc>(
+                     .wrapping_add(scene)
+                     .saturating_add(1)
+             } else {
+-                // Scaleform reports nothing if there is no such frame.
++                // Scaleform goes to the last frame if there is none of this name.
+                 let in_scene = scene_str.is_none_or(|scene| {
+                     mc.frame_exists_within_scene(&frame_or_label, &scene, activation.context)
+                 });
+                 match mc.frame_label_to_number(&frame_or_label, activation.context) {
+                     Some(frame) if in_scene => frame as i32,
+-                    _ => return Ok(()),
++                    _ => mc.header_frames().into(),
+                 }
+             }
+         }
++        // For Scaleform, only text can be a label.
++        frame => frame.coerce_to_i32(activation)?.wrapping_add(scene),
+     };
+ 
+     if frame == 0 && mc.is_executing_avm2_frame_script() {
+diff --git a/core/src/display_object.rs b/core/src/display_object.rs
+index f87acee4e..a819828fe 100644
+--- a/core/src/display_object.rs
++++ b/core/src/display_object.rs
+@@ -532,6 +532,12 @@ impl<'gc> DisplayObjectBase<'gc> {
+         }
+     }
+ 
++    /// The rotation as it was set last, which can be more than a full turn.
++    fn unlimited_rotation(&self) -> Degrees {
++        self.cache_scale_rotation();
++        self.rotation.get()
++    }
++
+     fn rotation(&self) -> Degrees {
+         self.cache_scale_rotation();
+         // Normalize into the range of [-180, 180].
+@@ -1656,6 +1662,16 @@ pub trait TDisplayObject<'gc>:
+         }
+     }
+ 
++    /// The rotation in degrees this display object in local space, as it was set last.
++    /// Returned by the `rotation` ActionScript property, as Scaleform does not
++    /// limit it to half a turn to each side.
++    #[no_dynamic]
++    fn unlimited_rotation(self) -> Degrees {
++        let degrees = self.base().unlimited_rotation();
++        self.set_scale_rotation_cached();
++        degrees
++    }
++
+     /// The rotation in degrees this display object in local space.
+     /// Returned by the `_rotation`/`rotation` ActionScript properties.
+     #[no_dynamic]
 diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
 index 9966c9a9f..5a81fae43 100644
 --- a/core/src/display_object/movie_clip.rs
@@ -41,7 +120,7 @@ index 9966c9a9f..5a81fae43 100644
              // to differentiate the pre-existing scripts from those introduced during frame-script phase.
              self.check_has_pending_script();
 diff --git a/core/src/frame_lifecycle.rs b/core/src/frame_lifecycle.rs
-index 560f0c77c..b64b740a3 100644
+index 560f0c77c..6330b8f3c 100644
 --- a/core/src/frame_lifecycle.rs
 +++ b/core/src/frame_lifecycle.rs
 @@ -13,15 +13,15 @@
@@ -87,7 +166,16 @@ index 560f0c77c..b64b740a3 100644
      broadcast_frame_constructed(context);
  
      *context.frame_phase = FramePhase::FrameScripts;
-@@ -113,6 +117,23 @@ pub fn run_all_phases_avm2(context: &mut UpdateContext<'_>) {
+@@ -99,6 +103,8 @@ pub fn run_all_phases_avm2(context: &mut UpdateContext<'_>) {
+ 
+     *context.frame_phase = FramePhase::Exit;
+     broadcast_frame_exited(context);
++    // Scaleform does not do this when a clip goes to another frame.
++    LoadManager::run_exit_frame(context);
+ 
+     // The correct time to run context3DCreated events seems to be here
+     stage.check_requested_context3ds(context);
+@@ -113,6 +119,23 @@ pub fn run_all_phases_avm2(context: &mut UpdateContext<'_>) {
      *context.frame_phase = FramePhase::Idle;
  }
  
@@ -111,7 +199,7 @@ index 560f0c77c..b64b740a3 100644
  /// Like `run_all_phases_avm2`, but specialized for the "nested frame" triggered
  /// by a goto. This is different enough to not be worth combining into a single
  /// method with extra parameters.
-@@ -152,6 +173,9 @@ pub fn run_inner_goto_frame<'gc>(
+@@ -152,6 +175,9 @@ pub fn run_inner_goto_frame<'gc>(
          orphan.construct_frame(context);
      });
      stage.construct_frame(context);
@@ -121,6 +209,15 @@ index 560f0c77c..b64b740a3 100644
      broadcast_frame_constructed(context);
  
      *context.frame_phase = FramePhase::FrameScripts;
+@@ -196,8 +222,6 @@ pub fn broadcast_frame_exited(context: &mut UpdateContext) {
+     let exit_frame_evt = EventObject::bare_default_event(context, "exitFrame");
+     let dobject_constr = context.avm2.classes().display_object;
+     Avm2::broadcast_event(context, exit_frame_evt, dobject_constr);
+-
+-    LoadManager::run_exit_frame(context);
+ }
+ 
+ /// Empty the `context.frame_script_cleanup_queue` by running frame scripts for
 @@ -226,7 +250,11 @@ pub fn catchup_display_object_to_frame<'gc>(
          FramePhase::Enter => {
              dobj.enter_frame(context);
@@ -135,7 +232,7 @@ index 560f0c77c..b64b740a3 100644
              dobj.construct_frame(context);
          }
 diff --git a/core/src/player.rs b/core/src/player.rs
-index 19d0abfa8..e6dddf058 100644
+index 19d0abfa8..445b70465 100644
 --- a/core/src/player.rs
 +++ b/core/src/player.rs
 @@ -560,6 +560,11 @@ impl Player {
@@ -159,7 +256,7 @@ index 19d0abfa8..e6dddf058 100644
              TickMode::ConstantRate => {
                  FloatDuration::from_millis((dt.min(frame_duration).as_millis() / 2.0).max(0.0))
              }
-@@ -617,25 +622,65 @@ impl Player {
+@@ -617,25 +622,75 @@ impl Player {
              self.frame_accumulator = FloatDuration::ZERO;
          }
  
@@ -186,6 +283,15 @@ index 19d0abfa8..e6dddf058 100644
 +    fn tick_for_picture(&mut self, dt: FloatDuration) {
 +        /// How many frames Scaleform runs in one of its steps, if it is behind.
 +        const MAX_FRAMES: u32 = 3;
++
++        let is_loaded = self.mutate_with_update_context(|context| {
++            let root = context.stage.root_clip().and_then(|root| root.as_movie_clip());
++            root.is_none_or(|root| root.loaded_bytes() as i32 >= root.total_bytes())
++        });
++        // Other movies wait until the end of the step.
++        if !is_loaded && !self.preload_for_frame() {
++            return;
++        }
  
          self.update_sockets();
          self.update_net_connections();
@@ -199,7 +305,7 @@ index 19d0abfa8..e6dddf058 100644
 +        let mut behind = seconds(self.frame_accumulator) + seconds(dt);
 +        let mut frame = 0;
 +        while frame < MAX_FRAMES && behind >= frame_time {
-+            self.run_frame();
++            self.run_loaded_frame();
 +            behind -= frame_time;
 +            frame += 1;
 +
@@ -210,6 +316,7 @@ index 19d0abfa8..e6dddf058 100644
 +        }
 +        self.time_offset = 0;
 +        self.frame_accumulator = FloatDuration::from_secs(f64::from(behind));
++        self.preload_for_frame();
 +        self.sync_frames_with_audio();
 +
          self.update(|context| {
@@ -232,14 +339,47 @@ index 19d0abfa8..e6dddf058 100644
      pub fn time_til_next_timer(&self) -> Option<f64> {
          self.time_til_next_timer
      }
-@@ -3381,6 +3426,11 @@ pub enum TickMode {
+@@ -2009,6 +2064,14 @@ impl Player {
+ 
+     #[instrument(level = "debug", skip_all)]
+     pub fn run_frame(&mut self) {
++        if self.preload_for_frame() {
++            self.run_loaded_frame();
++        }
++    }
++
++    /// Goes on with what is being loaded, for as long as a frame may take. Returns
++    /// whether a frame can run now.
++    fn preload_for_frame(&mut self) -> bool {
+         let frame_time = self.frame_time(750_000_000.0);
+         let frame_time = Duration::from_nanos(frame_time as u64);
+         let (mut execution_limit, may_execute_while_streaming) = match self.load_behavior {
+@@ -2022,12 +2085,11 @@ impl Player {
+             ),
+             LoadBehavior::Blocking => (ExecutionLimit::none(), false),
+         };
+-        let preload_finished = self.preload(&mut execution_limit);
+-
+-        if !preload_finished && !may_execute_while_streaming {
+-            return;
+-        }
++        self.preload(&mut execution_limit) || may_execute_while_streaming
++    }
+ 
++    /// Runs a frame without loading anything.
++    fn run_loaded_frame(&mut self) {
+         self.update(|context| {
+             // TODO: Is this order correct?
+             run_all_phases_avm2(context);
+@@ -3381,6 +3443,12 @@ pub enum TickMode {
  
      /// The frontend ticks at a constant rate, e.g. on every display refresh.
      ConstantRate,
 +
 +    /// The frontend ticks once for each picture that it draws, however long that
-+    /// took, as games do with Scaleform: timers run before frames, and no frame
-+    /// is left out because others were slow.
++    /// took, as games do with Scaleform: timers run before frames, no frame is
++    /// left out because others were slow, and movies that are loaded begin after
++    /// the frames.
 +    Pictures,
  }
  

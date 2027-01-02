@@ -12,7 +12,7 @@ const ANGLE: f64 = 0.1;
 /// Flash keeps transparency in 256 steps.
 const ALPHA: f64 = 1.0 / 256.0 + 1e-6;
 /// How many frames a clip of a script may be behind, and then all in it.
-const LATE: u32 = 2;
+const LATE: u32 = 1;
 
 /// Something that the two players show differently.
 #[derive(Clone, Debug)]
@@ -54,15 +54,12 @@ impl Difference {
         /// Widths of texts are sums of rounded ones, and bars of buttons are sums of those.
         const LETTERS: f64 = 1.0;
         const TWENTIETH: f64 = 0.0501;
-        /// How much a clip fades in so many frames.
-        const FADED: f64 = 0.1;
 
         match self.what {
             "y" if self.path.ends_with(".windowEventMc.descriptionTxt") => Some(Reason::Story),
             "x" | "y" if self.distance <= LETTERS => Some(Reason::Letters),
             "scaleX" | "scaleY" if self.distance <= TWENTIETH => Some(Reason::Twentieths),
-            "frame" | "alpha" | "children" if self.is_late && std::env::var("F4_LATE").is_ok() => Some(Reason::LateStart),
-            "alpha" if self.distance <= FADED && std::env::var("F4_LATE").is_ok() => Some(Reason::LateStart),
+            "frame" | "alpha" | "children" if self.is_late => Some(Reason::LateStart),
             "text" if self.ruffle.starts_with("Some(\"<") => Some(Reason::Tag),
             "text" if self.game == self.ruffle.replace("\\n", "\\r") => Some(Reason::EndOfLine),
             _ => None,

@@ -204,7 +204,7 @@ impl Running<'_> {
 
     /// Where the players differ now, and in what they have done since this was last asked.
     fn differences(&mut self) -> Vec<String> {
-        let mut found = surprises(&mut self.both);
+        let mut found = Vec::new();
         let [game, ruffle] = self.both.take_calls();
         self.called.extend(game.iter().map(|call| call.name.clone()));
         let [only_game, only_ruffle] = compare::calls(&game, &ruffle);
@@ -222,6 +222,7 @@ impl Running<'_> {
         if game != ruffle {
             found.push(format!("errors: {game} {ruffle}"));
         }
+        found.extend(surprises(&mut self.both));
         found
     }
 }
