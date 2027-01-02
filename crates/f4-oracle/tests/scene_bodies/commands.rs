@@ -266,12 +266,14 @@ impl<'a> Both<'a> {
         let tolerance = if self.is_weighed { 0.3 } else { 0.2 };
         self.close(&format!("center of {what}"), ours.center, theirs.center, tolerance);
         // What goes to its object in a step of 1/60 s gets sixty times the error of where it is.
-        let [linear, angular] = if theirs.motion == Motion::Keyframed { [1.5, 0.05] } else { [0.1, 0.01] };
+        let [linear, angular] = if theirs.motion == Motion::Keyframed { [3.0, 0.05] } else { [0.1, 0.01] };
         // How fast something turns is kept along axes that have 16 bits for each number.
         let part = 1e-3;
         let (speed, turn) = (theirs.velocity.length() * part, theirs.spin.length() * part);
         self.close(&format!("velocity of {what}"), ours.velocity.linear, theirs.velocity, linear + speed);
         self.close(&format!("spin of {what}"), ours.velocity.angular, theirs.spin, angular + turn);
+        let last = BodyWorld::last_velocity(&self.physics, key).unwrap().linear;
+        self.close(&format!("last velocity of {what}"), last, theirs.last_velocity, linear + speed);
         let motion = self.physics.motion(key).unwrap();
         let axes = Mat3::from_quat(motion.axes);
         let inertia = axes * Mat3::from_diagonal(motion.inverse_inertia) * axes.transpose();

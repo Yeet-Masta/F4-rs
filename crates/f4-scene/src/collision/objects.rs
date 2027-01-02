@@ -93,9 +93,9 @@ mod tests {
         let blocks = [("Root", &[1, 3][..]), ("Arm", &[2]), ("Hand", &[]), ("Hat", &[]), ("Nowhere", &[])];
         let blocks = blocks.map(|(name, children)| node(name, children, None)).to_vec();
         let found = blueprint(&mesh(blocks)).unwrap();
-        let found: Vec<_> = found.nodes.iter().map(|node| (node.name.to_string(), node.parent)).collect();
+        let found: Vec<_> = found.nodes.iter().map(|node| (node.name, node.parent)).collect();
         let expected = [("Root", None), ("Arm", Some(0)), ("Hand", Some(1)), ("Hat", Some(0))];
-        assert_eq!(found, expected.map(|(name, parent)| (name.to_owned(), parent)));
+        assert_eq!(found, expected.map(|(name, parent)| (Name::new(name), parent)));
     }
 
     #[test]

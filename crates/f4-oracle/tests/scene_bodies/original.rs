@@ -494,6 +494,8 @@ pub struct State {
     pub inertia: Mat3,
     pub velocity: Vec3,
     pub spin: Vec3,
+    /// How fast it was before the last step.
+    pub last_velocity: Vec3,
     pub filter: u32,
     pub is_awake: bool,
 }
@@ -521,6 +523,7 @@ impl Stage<'_> {
             inertia: axes * Mat3::from_diagonal(Vec3::new(x, y, z)) * axes.transpose(),
             velocity: velocity * METER,
             spin,
+            last_velocity: motion.last_velocity.vector() * METER,
             filter: body.filter,
             is_awake: body.flags & Body::ACTIVE != 0 || is_waking,
         }

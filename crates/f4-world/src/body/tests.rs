@@ -120,6 +120,7 @@ fn what_falls_takes_its_object_along() {
     let pose = Pose { position: Vec3::new(1100.0, 30.0, -40.0), ..Pose::default() };
     physics.change(body, Change::Pose(pose));
     let moved = thing.update(&mut physics, Times::default());
+    assert_eq!((thing.part_of(&physics, body), thing.find(Name::new("hat"))), (Some(ARM), Some(HAT)));
     // The whole thing goes along with its first body, and says so.
     assert_eq!(moved, [Moved { part: ROOT, position: true, rotation: false }]);
     close(thing.parts()[ROOT].place().translation, Vec3::new(1000.0, 30.0, -40.0));
@@ -199,8 +200,8 @@ fn a_part_that_comes_off_keeps_its_own_joints() {
     assert_eq!((thing.tie(ARM), thing.tie(HAND), thing.first_tied(ROOT)), (None, None, Some(HAT)));
     assert_eq!(thing.parts()[ROOT].flags(), TieFlags::empty());
 
-    let names: Vec<_> = limb.parts().iter().map(|part| part.name.to_string()).collect();
-    assert_eq!(names, ["Arm", "Hand"]);
+    let names: Vec<_> = limb.parts().iter().map(|part| part.name).collect();
+    assert_eq!(names, ["Arm", "Hand"].map(Name::new));
     // The hand hangs on the arm still, but the joint to the hat is gone.
     assert_eq!(limb.systems[0].system.joints.iter().map(|joint| joint.bodies).collect::<Vec<_>>(), [(1, Some(0))]);
     limb.enter(&mut physics, Start::Awake, Leader::Place, 8);
@@ -309,4 +310,14 @@ fn limbs_that_came_off_are_the_last_in_a_save_and_fall() {
     assert_eq!(thing.restore(&mut physics, &saved, home, Owner::Somebody), Ok(Vec::new()));
     let motions = [2, 3, 4].map(|part| thing.motion(&physics, part).unwrap());
     assert_eq!(motions, [Motion::Dynamic, Motion::Dynamic, Motion::Keyframed]);
+}
+
+#[test]
+fn nothing_collides_any_more_without_bodies() {
+    let (mut physics, mut thing) = added(&doll(), 1.0, Leader::FirstBody);
+    let bodies = thing.bodies_below(&physics, ROOT);
+    assert_eq!(bodies.len(), 3);
+    thing.forget_bodies(&mut physics);
+    assert!(bodies.iter().all(|&body| physics.body(body).is_none()) && thing.first_tied(ROOT).is_none());
+    assert!(thing.parts().iter().all(|part| part.flags().is_empty()));
 }
