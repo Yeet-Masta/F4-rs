@@ -278,7 +278,7 @@ address,status,rust_path,note
 0x1407fa780,ported,f4_gameplay::quests::running::Quests::start_all,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407fa810,ported,f4_gameplay::quests::running::Quests::start_all,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407fa850,todo,,
-0x1407fa8e0,todo,,
+0x1407fa8e0,ported,f4_gameplay::dialogue::chooser::Chooser::answer_on,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1407faac0,ported,f4_gameplay::quests::running::Running::wait_for,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1407fad00,todo,,
 0x1407fada0,ported,f4_gameplay::quests::running::Quests::begin_end,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
@@ -310,7 +310,7 @@ address,status,rust_path,note
 0x1407fc290,dropped,,nothing in the executable refers to it
 0x1407fc2f0,dropped,,nothing in the executable refers to it
 0x1407fc350,dropped,,nothing that the game calls leads to it
-0x1407fc410,todo,,
+0x1407fc410,ported,f4_gameplay::dialogue::chooser::Chooser::collect_of_quest,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1407fc4c0,todo,,
 0x1407fc570,todo,,
 0x1407fc640,dropped,,nothing in the executable refers to it
@@ -336,7 +336,7 @@ address,status,rust_path,note
 0x1407fcfa0,dropped,,nothing in the executable refers to it
 0x1407fcfe0,dropped,,nothing in the executable refers to it
 0x1407fd010,dropped,,nothing in the executable refers to it
-0x1407fd040,todo,,
+0x1407fd040,ported,f4_gameplay::dialogue::chooser::Chooser::pick,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1407fd210,merged,,0x14012b900
 0x1407fd270,dropped,,nothing in the executable refers to it
 0x1407fd2d0,dropped,,nothing in the executable refers to it

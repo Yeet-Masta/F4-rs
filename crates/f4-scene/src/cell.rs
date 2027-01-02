@@ -11,26 +11,27 @@ use f4_forms::{
     form::{Form, FormId, FormType},
     land::Land,
     load_order::Plugin,
-    placed::PlacedObject,
+    placed::{Placed, PlacedObject},
     record::Origin,
 };
 use glam::Vec3;
 
-/// Reads the things in a cell from plugins with their contents, in their order. A later plugin replaces what it changes.
+/// Reads the things in a cell from plugins with their contents, in their order, or the people in it. A later plugin
+/// replaces what it changes.
 ///
 /// The original also takes a thing away that a later plugin puts into another cell. This does not look there.
 ///
 /// # Errors
 ///
 /// If a plugin is broken where it has the cell.
-pub fn things<'a>(
+pub fn things<'a, const TAG: u32>(
     plugins: impl IntoIterator<Item = (&'a Plugin, &'a [u8])>,
     cell: FormId,
-) -> Result<Vec<Form<PlacedObject>>> {
-    let mut things = Things::default();
+) -> Result<Vec<Form<Placed<TAG>>>> {
+    let mut things = Things { found: Vec::new(), places: HashMap::new() };
     for (plugin, data) in plugins {
         each_record(plugin::read(data)?.1, plugin, cell, &mut |record| {
-            if record.tag == PlacedObject::TAG { things.add(record, plugin) } else { Ok(()) }
+            if record.tag == Placed::<TAG>::TAG { things.add(record, plugin) } else { Ok(()) }
         })?;
     }
     Ok(things.found)
@@ -83,14 +84,13 @@ fn each_record(
     Ok(())
 }
 
-#[derive(Default)]
-struct Things {
-    found: Vec<Form<PlacedObject>>,
+struct Things<const TAG: u32> {
+    found: Vec<Form<Placed<TAG>>>,
     /// Where which thing is in `found`.
     places: HashMap<FormId, usize>,
 }
 
-impl Things {
+impl<const TAG: u32> Things<TAG> {
     fn add(&mut self, record: &Record<'_>, plugin: &Plugin) -> Result<()> {
         let place = self.places.get(&plugin.form_id(record.id)).copied();
         let origin = Origin { plugin, texts: None };
@@ -105,33 +105,31 @@ impl Things {
     }
 }
 
-/// Whether a thing is there when a game starts.
+/// Whether a thing or somebody is there when a game starts.
 ///
 /// Some are only there with or without another one. If that one is in another cell, this takes it for being there.
-pub fn is_there(thing: &Form<PlacedObject>, others: &HashMap<FormId, &Form<PlacedObject>>) -> bool {
+pub fn is_there<const TAG: u32>(thing: &Form<Placed<TAG>>, others: &HashMap<FormId, &Form<PlacedObject>>) -> bool {
     /// Flag of the record.
     const STARTS_AWAY: u32 = 0x800;
     const ONLY_WITHOUT: u8 = 1;
     /// Nothing depends on so many others.
     const MOST: usize = 16;
     let mut is_opposite = false;
-    let mut next = thing;
+    let (mut flags, mut parent) = (thing.flags, thing.data.enable_parent);
     for _ in 0..MOST {
-        if next.is_deleted() {
+        if flags & Form::<PlacedObject>::DELETED != 0 {
             return false;
         }
-        let Some(parent) = next.data.enable_parent else {
-            return (next.flags & STARTS_AWAY == 0) != is_opposite;
-        };
-        is_opposite ^= parent.flags & ONLY_WITHOUT != 0;
-        let Some(parent) = others.get(&parent.object.id) else { return !is_opposite };
-        next = parent;
+        let Some(link) = parent else { return (flags & STARTS_AWAY == 0) != is_opposite };
+        is_opposite ^= link.flags & ONLY_WITHOUT != 0;
+        let Some(next) = others.get(&link.object.id) else { return !is_opposite };
+        (flags, parent) = (next.flags, next.data.enable_parent);
     }
     false
 }
 
-/// Where a thing is.
-pub fn place(thing: &PlacedObject) -> Transform {
+/// Where a thing is, or where somebody stands.
+pub fn place<const TAG: u32>(thing: &Placed<TAG>) -> Transform {
     /// The game has sizes in hundredths.
     const PART: f32 = 0.01;
     Transform {
@@ -198,7 +196,7 @@ mod tests {
         );
         let second = plugin(&[thing(0x810, Record::DELETED, 5.0), thing(0x100_0810, 0, 6.0)], &[]);
         let plugins = order.plugins().iter().zip([&first[..], &second[..]]);
-        let things = things(plugins, FormId(0x800)).unwrap();
+        let things: Vec<Form<PlacedObject>> = things(plugins, FormId(0x800)).unwrap();
         let things: Vec<_> =
             things.iter().map(|thing| (thing.id.0, thing.is_deleted(), thing.data.position.x)).collect();
         assert_eq!(things, [(0x810, true, 5.0), (0x811, false, 2.0), (0x100_0810, false, 6.0)]);

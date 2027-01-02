@@ -23,9 +23,11 @@ use super::{
     card::Card,
     clouds::Clouds,
     draw::Things,
+    far::Far,
     hands::Hands,
     library::Library,
     load::WindowSettings,
+    mover::Mover,
     scene::Scene,
     viewpoint::Viewpoint,
 };
@@ -36,7 +38,9 @@ pub struct Walk<'a> {
     canvas: Canvas<'a>,
     library: &'a mut Library<'a>,
     things: (&'a Things<'a>, &'a Ready<'a>),
+    far: Option<Far<'a>>,
     clouds: Clouds,
+    mover: Option<Mover<'a>>,
     scene: &'a Scene<'a>,
     lights: Lights,
     viewpoint: Viewpoint,
@@ -56,6 +60,7 @@ pub struct Walk<'a> {
 pub struct Start<'a> {
     pub scene: &'a Scene<'a>,
     pub clouds: Clouds,
+    pub mover: Option<Mover<'a>>,
     pub lights: Lights,
     pub viewpoint: Viewpoint,
     pub clock: Clock,
@@ -166,15 +171,18 @@ impl<'a> Walk<'a> {
         canvas: Canvas<'a>,
         library: &'a mut Library<'a>,
         things: (&'a Things<'a>, &'a Ready<'a>),
+        far: Option<Far<'a>>,
         start: Start<'a>,
     ) -> Self {
-        let Start { scene, clouds, lights, viewpoint, clock, window, devices, hands } = start;
+        let Start { scene, clouds, mover, lights, viewpoint, clock, window, devices, hands } = start;
         Self {
             card,
             canvas,
             library,
             things,
+            far,
             clouds,
+            mover,
             scene,
             lights,
             viewpoint,
@@ -239,6 +247,9 @@ impl<'a> Walk<'a> {
         let view = self.viewpoint.camera([screen.config.width, screen.config.height]);
         let colors = self.library.color_table(moment.image_space.colors.as_deref());
         self.clouds.go_on(passed, view.position, moment.wind);
+        if let Some(mover) = &mut self.mover {
+            mover.go_to(self.clock.seconds);
+        }
         let shot = Shot {
             view: &view,
             lights: &self.lights,
@@ -246,9 +257,14 @@ impl<'a> Walk<'a> {
             seconds: self.clock.seconds,
             passed,
             clouds: &self.clouds,
+            mover: self.mover.as_ref().map(|mover| &mover.things),
             colors: &colors,
         };
-        let (commands, picture) = self.canvas.draw(self.library, self.things.0, self.things.1, &shot)?;
+        if let Some(far) = &mut self.far {
+            self.canvas.go_on(self.library, far, &view, Some(passed));
+        }
+        let (commands, picture) =
+            self.canvas.draw(self.library, self.things.0, self.things.1, self.far.as_mut(), &shot)?;
         let cost = begin.elapsed();
         self.costs.count += 1;
         self.costs.all += cost;
