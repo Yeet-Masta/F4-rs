@@ -1,7 +1,7 @@
 //! More questions about worlds and cells.
 
 use f4_core::maths::rotation;
-use f4_forms::{Form, FormId, Forms, Link, region::Region, world::World};
+use f4_forms::{Form, FormId, Forms, Link, cell::Cell, region::Region, world::World};
 use glam::{Vec2, Vec3};
 
 use crate::{
@@ -57,4 +57,33 @@ impl References {
         let cell = forms.get(self.get(key)?.cell?)?;
         cell.data.combined.references.contains_key(&Link::new(id)).then_some(key)
     }
+}
+
+/// The square with water that is nearest to somebody, whose own cell has none.
+///
+/// It looks at the next square on each side to which they are nearer than `radius`, and then at the one between both.
+/// With a radius of more than half a square, any loaded square will do in the end: `anywhere` gives the first one with
+/// water. If a square is as near as its opposite, that in the west or south counts.
+pub fn water_nearby(
+    position: Vec2,
+    radius: f32,
+    has_water: impl Fn([i32; 2]) -> bool,
+    anywhere: impl FnOnce() -> Option<[i32; 2]>,
+) -> Option<[i32; 2]> {
+    const FARTHEST: f32 = Cell::SIZE / 2.0;
+    let reach = radius.min(FARTHEST);
+    let square = square_at(position);
+    let side = |place: f32, square: i32| {
+        let low = square as f32 * Cell::SIZE;
+        if place - reach <= low { -1 } else { i32::from(place + reach >= low + Cell::SIZE) }
+    };
+    let [x, y] = square;
+    let [east, north] = [side(position.x, x), side(position.y, y)];
+    let is_diagonal = east != 0 && north != 0;
+    let mut candidates =
+        [(east != 0, [x + east, y]), (north != 0, [x, y + north]), (is_diagonal, [x + east, y + north])]
+            .into_iter()
+            .filter_map(|(is_near, square)| is_near.then_some(square));
+    let found = candidates.find(|&square| has_water(square));
+    found.or_else(|| if is_diagonal && radius > FARTHEST { anywhere() } else { None })
 }

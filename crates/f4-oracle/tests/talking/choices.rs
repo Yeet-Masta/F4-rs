@@ -42,7 +42,7 @@ fn answers_are_the_same(plugins: &Plugins, step: usize) {
         for quest in &forms.quests {
             quests.insert(quest.id, stage.load_quest(plugins, &mut world, quest));
         }
-        let (mut given, mut by_dice, mut groups) = (0, 0, 0);
+        let (mut given, mut by_dice, mut groups, mut released) = (0, 0, 0, 0_u32);
         for (place, topic) in forms.topics.iter().enumerate().step_by(step) {
             let form = stage.load_topic(plugins, &mut world, topic);
             stage.know_forms_of(&topic.data.answers);
@@ -93,6 +93,14 @@ fn answers_are_the_same(plugins: &Plugins, step: usize) {
                 let player = stage.player.address;
                 // SAFETY: the signature is that of `PlayerCharacter::UpdateTopicInfoSayOnce`.
                 unsafe { stage.game.function::<unsafe extern "win64" fn(usize)>(0x1_40eb_82a0)(player) };
+                if chance(seed, 3) % 4 == 0 {
+                    released += u32::from(memory.is_resting(ours));
+                    memory.stop_resting(ours);
+                    // SAFETY: the signature is that of `PlayerCharacter::RemoveSayOnceTopicInfo`.
+                    unsafe {
+                        stage.game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40eb_8090)(player, theirs)
+                    };
+                }
                 stage.check_memory(&memory, &topic.data.answers);
             }
             memory.forget_topic(forms, link);
@@ -100,8 +108,8 @@ fn answers_are_the_same(plugins: &Plugins, step: usize) {
             unsafe { stage.game.function::<unsafe extern "win64" fn(usize)>(0x1_4061_97a0)(form.address) };
             stage.check_memory(&memory, &topic.data.answers);
         }
-        println!("{given} answers, {groups} of them in groups, {by_dice} times with dice");
-        assert!(given > 50_000 && groups > 2_000 && by_dice > 2_000);
+        println!("{given} answers, {groups} of them in groups, {by_dice} times with dice, {released} need not wait");
+        assert!(released > 50 && given > 50_000 && groups > 2_000 && by_dice > 2_000);
     });
 }
 

@@ -25,7 +25,7 @@ use f4_world::{
     Reference, References,
     cells::{self, CellRecords, Cells, Clock, Place},
     places::{extra::Settlement, locations::Locations},
-    world::extra::turned_to_north,
+    world::extra::{turned_to_north, water_nearby},
 };
 use glam::{Vec2, Vec3};
 
@@ -461,4 +461,73 @@ fn settlements_get_the_same_things() {
             }
         }
     }
+}
+
+/// Which squares around the middle have water, by their place in a grid, and the cells of the game for them.
+static GRID: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+const SIDE: i32 = 5;
+
+fn place_of([x, y]: [i32; 2]) -> Option<usize> {
+    let inside = |place: i32| (0..SIDE).contains(&(place + SIDE / 2));
+    (inside(x) && inside(y)).then(|| ((x + SIDE / 2) * SIDE + y + SIDE / 2) as usize)
+}
+
+/// Stands in for what gives the cell that is loaded in a square.
+extern "win64" fn cell_at(_: usize, x: i32, y: i32) -> usize {
+    place_of([x, y]).map_or(0, |place| lock(&GRID)[place])
+}
+
+fn is_wet(cell: usize) -> bool {
+    cell != 0 && get::<u8>(cell, 0x40) & 2 != 0
+}
+
+/// Stands in for what gives the first loaded cell with water, as the address of a place that has it.
+extern "win64" fn first_with_water(_: usize) -> usize {
+    let found = lock(&GRID).iter().copied().find(|&cell| is_wet(cell));
+    found.map_or(0, |cell| Box::leak(Box::new(cell)) as *mut usize as usize)
+}
+
+extern "win64" fn current_world(_: usize) -> usize {
+    1
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn water_is_found_in_the_same_square() {
+    let mut game = alone();
+    // SAFETY: the signatures are those of the originals, and only this test wants them.
+    unsafe {
+        game.replace(0x1_400f_89c0, cell_at as *const c_void);
+        game.replace(0x1_400f_8810, first_with_water as *const c_void);
+        game.replace(0x1_400f_7a80, current_world as *const c_void);
+    }
+    let mut random = Random::new(1);
+    let mut seen = [0; 2];
+    for _ in 0..5000 {
+        let chance = 1 + random.below(12);
+        // Some squares are not loaded. The one in the middle, where somebody is, has no water.
+        let cells: Vec<usize> = (0..SIDE * SIDE)
+            .map(|place| {
+                let cell = zeros(0x80);
+                let has_water = random.below(chance) == 0 && place != SIDE * SIDE / 2;
+                put(cell, 0x40, if has_water { 2_u8 } else { 0 });
+                if random.below(10) == 0 { 0 } else { cell }
+            })
+            .collect();
+        lock(&GRID).clone_from(&cells);
+        let edges = [0.0, 0.5, 100.0, 2048.0, 4000.0, 4095.0];
+        let mut side = || edges[random.below(6) as usize];
+        let position = Vec2::new(side(), side());
+        let radius = [0.0, 100.0, 2048.0, 2049.0, 9000.0][random.below(5) as usize];
+        let person = zeros(0x200);
+        put(person, 0xd0, position.to_array());
+        let theirs = call!(game, 0x1_40e9_a720, fn(usize, f32) -> usize, person, radius);
+        let has_water = |square| place_of(square).is_some_and(|place| is_wet(cells[place]));
+        let all = (0..SIDE).flat_map(|x| (0..SIDE).map(move |y| [x - SIDE / 2, y - SIDE / 2]));
+        let ours = water_nearby(position, radius, has_water, || all.clone().find(|&square| has_water(square)));
+        assert_eq!(ours.map_or(0, |square| cells[place_of(square).unwrap()]), theirs, "{position} {radius}");
+        seen[usize::from(theirs != 0)] += 1;
+    }
+    println!("{seen:?} without and with water");
+    assert!(seen.iter().all(|&count| count > 500));
 }

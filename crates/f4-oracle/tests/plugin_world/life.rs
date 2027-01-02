@@ -8,14 +8,25 @@ use std::{
 
 use f4_ai::{
     detection::knowledge::{Detection, FightReaction, Pair},
-    extra::{HealthView, LastTurn, Whereabouts, is_close_to_ground, is_guide_behind},
+    extra::{
+        HealthView, LastTurn, Near, Whereabouts, in_other_conversations, is_close_to_ground, is_guide_behind,
+        left_behind, sort_by_distance,
+    },
     packages::rules::kind::{Action, Kind},
+    values::Known,
 };
 use f4_core::{
-    formulas::magic::{SoulLevels, extra::SoulValues},
+    formulas::{
+        hits::HitFlash,
+        magic::{SoulLevels, extra::SoulValues},
+    },
     random::Random,
 };
-use f4_forms::{FormId, FormType, Link, item::MiscItem, person::Person};
+use f4_forms::{FormId, FormType, Link, item::MiscItem, magic::Spell, person::Person};
+use f4_gameplay::{
+    extra::{SafeToSave, WarningTime, Warnings},
+    magic::extra::{StartSpells, all_usable},
+};
 use f4_oracle::game::Game;
 use f4_world::{
     ActorKey, Reference, References,
@@ -51,6 +62,17 @@ fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
     shared.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Where a made-up person says more about themselves: how far from the player they are, squared, and whom they talk to.
+const DISTANCE: usize = 0xf00;
+const DEAD: usize = 0xf04;
+const FOLLOWS: usize = 0xf05;
+const TALKS: usize = 0xf06;
+const TALKS_TO: usize = 0xf08;
+
+/// Who had to do something, and the pictures that were shown.
+static DID: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+static SHOWN: Mutex<Vec<f32>> = Mutex::new(Vec::new());
+
 /// What the game gets to know about the one person here.
 #[derive(Clone, Copy, Debug, Default)]
 struct Facts {
@@ -63,7 +85,8 @@ struct Facts {
     full_health: f32,
     is_dead: bool,
     is_in_picture: bool,
-    distance_squared: f32,
+    player: usize,
+    is_fighting: bool,
     angle: f32,
     target: u32,
     level: u16,
@@ -81,7 +104,8 @@ static FACTS: Mutex<Facts> = Mutex::new(Facts {
     full_health: 0.0,
     is_dead: false,
     is_in_picture: false,
-    distance_squared: 0.0,
+    player: 0,
+    is_fighting: false,
     angle: 0.0,
     target: 0,
     level: 0,
@@ -91,7 +115,7 @@ static FACTS: Mutex<Facts> = Mutex::new(Facts {
 
 /// Stand-ins for what the game asks about a person.
 mod it {
-    use super::{FACTS, lock, put};
+    use super::{DEAD, DID, DISTANCE, FACTS, FOLLOWS, SHOWN, TALKS, TALKS_TO, get, lock, put};
 
     pub extern "win64" fn goal(_: usize, to: usize, _: usize) -> usize {
         put(to, 0, lock(&FACTS).goal);
@@ -135,8 +159,47 @@ mod it {
         lock(&FACTS).is_in_picture
     }
 
-    pub extern "win64" fn distance_squared(_: usize) -> f32 {
-        lock(&FACTS).distance_squared
+    /// One of the two is the player, who has no distance of their own.
+    pub extern "win64" fn distance_squared(one: usize, other: usize) -> f32 {
+        let player = lock(&FACTS).player;
+        get(if one == player { other } else { one }, DISTANCE)
+    }
+
+    pub extern "win64" fn follows(_: usize, actor: usize) -> bool {
+        get(actor, FOLLOWS)
+    }
+
+    pub extern "win64" fn come(actor: usize) {
+        lock(&DID).push(actor);
+    }
+
+    pub extern "win64" fn is_talking(actor: usize) -> bool {
+        get(actor, TALKS)
+    }
+
+    pub extern "win64" fn talks_to(actor: usize, to: usize) -> usize {
+        put(to, 0, get::<u32>(actor, TALKS_TO));
+        to
+    }
+
+    pub extern "win64" fn is_this_dead(actor: usize) -> bool {
+        get(actor, DEAD)
+    }
+
+    pub extern "win64" fn is_fighting(_: usize) -> bool {
+        lock(&FACTS).is_fighting
+    }
+
+    pub extern "win64" fn health_part(_: usize) -> f32 {
+        lock(&FACTS).health
+    }
+
+    pub extern "win64" fn image() -> usize {
+        1
+    }
+
+    pub extern "win64" fn show_image(_: usize, strength: f32, _: usize) {
+        lock(&SHOWN).push(strength);
     }
 
     pub extern "win64" fn angle(_: usize, _: usize) -> f32 {
@@ -162,10 +225,6 @@ mod it {
     pub extern "win64" fn target_radius(_: usize) -> f32 {
         77.0
     }
-
-    pub extern "win64" fn values() -> usize {
-        super::zeros(0x200)
-    }
 }
 
 /// The game, which asks the facts about a person.
@@ -181,10 +240,16 @@ fn with_facts() -> MutexGuard<'static, Game> {
         game.replace(0x1_40ca_5ac0, it::hips as *const c_void);
         game.replace(0x1_4081_a1c0, it::feet as *const c_void);
         game.replace(0x1_4047_e560, it::health as *const c_void);
-        game.replace(0x1_4006_b1f0, it::values as *const c_void);
         game.replace(0x1_401c_f520, it::is_in_picture as *const c_void);
         game.replace(0x1_4040_f6f0, it::distance_squared as *const c_void);
         game.replace(0x1_40da_b4d0, it::angle as *const c_void);
+        game.replace(0x1_40ea_2270, it::follows as *const c_void);
+        game.replace(0x1_40d8_5230, it::come as *const c_void);
+        game.replace(0x1_40da_8e80, it::is_talking as *const c_void);
+        game.replace(0x1_40d7_f650, it::talks_to as *const c_void);
+        game.replace(0x1_40d7_a290, it::health_part as *const c_void);
+        game.replace(0x1_4051_6cc0, it::image as *const c_void);
+        game.replace(0x1_4039_6840, it::show_image as *const c_void);
         game.replace(0x1_40d7_9e90, it::level as *const c_void);
         game.replace(0x1_40db_6060, it::is_person as *const c_void);
         game.replace(0x1_40e7_9b20, it::is_taken as *const c_void);
@@ -375,12 +440,12 @@ fn health_is_shown_for_the_same() {
         };
         let does: usize = get(actor, DOES);
         put(does, 0xdf, u8::from(!is_active));
+        put(actor, DISTANCE, view.distance * view.distance);
         *lock(&FACTS) = Facts {
             health: view.health,
             full_health: view.full_health,
             is_dead: view.is_dead,
             is_in_picture,
-            distance_squared: view.distance * view.distance,
             angle: view.angle,
             ..Facts::default()
         };
@@ -568,4 +633,301 @@ fn people_think_again_about_the_same() {
         assert_eq!(judged, std::mem::take(&mut *lock(&JUDGED)));
         assert!(ours.known_by(observer).all(|knowledge| knowledge.reaction == FightReaction::Ally));
     }
+}
+
+/// Lets the game find somebody by this number. Other tests get much lower ones from the game itself.
+fn give_handle(actor: usize, number: u32, game: &Game) {
+    /// The game's list of all references with numbers, whose items are 16 bytes long.
+    const HANDLES: usize = 0x1_438c_d030;
+    const IS_USED: u32 = 1 << 26;
+    const HAS_HANDLE: u32 = 1 << 10;
+    /// Who counts references never gets to 0 here.
+    const IN_USE: u32 = 0x100;
+    put(actor, 0x28, number << 11 | HAS_HANDLE | IN_USE);
+    let handle = HANDLES + number as usize * 16;
+    // SAFETY: this is in the game's list, and nobody else has these numbers.
+    unsafe {
+        *game.global::<u32>(handle) = IS_USED;
+        *game.global::<usize>(handle + 8) = actor + 0x20;
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_around_the_player_do_the_same() {
+    const FIRST: u32 = 0x1f_0000;
+    /// Where the game's lists of people have who is near.
+    const HIGH: usize = 0x40;
+    let game = with_facts();
+    let mut random = Random::new(1);
+    let mut functions = vec![it::body as *const () as usize; 0x200];
+    functions[0x600 / 8] = it::is_this_dead as *const () as usize;
+    functions[0x7b0 / 8] = it::come as *const () as usize;
+    let functions = functions.leak().as_ptr().expose_provenance();
+    let mut counts = [0; 3];
+    for _ in 0..300 {
+        let mut references = References::default();
+        let count = random.below(8);
+        // The first one is the player.
+        let people: Vec<(ActorKey, usize, u32)> = (0..=count)
+            .map(|place| {
+                let key = references.add(Reference::actor(FormId(0x14 + place))).unwrap();
+                let there = zeros(0x1000);
+                put(there, 0, functions);
+                give_handle(there, FIRST + place, &game);
+                (references.actor(key).unwrap(), there, FIRST + place)
+            })
+            .collect();
+        let player = people[0];
+        lock(&FACTS).player = player.1;
+        // SAFETY: the game has a pointer there.
+        unsafe { *game.global::<usize>(PLAYER) = player.1 };
+        let near: Vec<Near> = people[1..]
+            .iter()
+            .map(|&(key, there, _)| {
+                let [is_dead, is_follower, talks] = [3, 2, 2].map(|chance| random.below(chance) == 0);
+                let distance = [0.0, 349.5, 350.0, 350.5, 2000.0][random.below(5) as usize];
+                // Somebody of these, or nobody that is there.
+                let partner = people.get(random.below(count + 2) as usize);
+                put(there, DISTANCE, distance * distance);
+                put(there, DEAD, is_dead);
+                put(there, FOLLOWS, is_follower);
+                put(there, TALKS, talks);
+                put(there, TALKS_TO, partner.map_or(0, |&(_, _, handle)| handle));
+                Near { key, is_dead, is_follower, distance, talks_to: talks.then(|| partner.map(|&(key, ..)| key)) }
+            })
+            .collect();
+        let there = |key| people.iter().find(|(person, ..)| *person == key).unwrap().1;
+        let handles: Vec<u32> = people[1..].iter().map(|&(.., handle)| handle).collect();
+        let lists = zeros(0x100);
+        put(lists, HIGH, handles.as_ptr());
+        put(lists, HIGH + 0x10, handles.len() as u32);
+
+        call!(game, 0x1_40f0_a0e0, fn(usize), lists);
+        let came = std::mem::take(&mut *lock(&DID));
+        assert_eq!(left_behind(&near).map(there).collect::<Vec<_>>(), came);
+        call!(game, 0x1_40f0_e660, fn(usize), lists);
+        let stopped = std::mem::take(&mut *lock(&DID));
+        assert_eq!(in_other_conversations(&near, player.0).map(there).collect::<Vec<_>>(), stopped);
+
+        let mut sorted = near.clone();
+        sort_by_distance(&mut sorted);
+        let handle = |near: &Near| people.iter().find(|(key, ..)| *key == near.key).unwrap().2;
+        for pair in sorted.windows(2) {
+            let [one, other] = [0, 1].map(|place| handle(&pair[place]));
+            let order = call!(game, 0x1_40f0_eb90, fn(&u32, &u32) -> i32, &one, &other);
+            assert!(order == -1 || order == 0 && one < other, "{pair:?}");
+            assert_eq!(call!(game, 0x1_40f0_eb90, fn(&u32, &u32) -> i32, &other, &one), -order);
+        }
+        for (count, add) in counts.iter_mut().zip([came.len(), stopped.len(), sorted.len()]) {
+            *count += add;
+        }
+    }
+    println!("{counts:?} who come, stop talking, and are sorted");
+    assert!(counts.iter().all(|&count| count > 100));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_player_may_save_and_is_warned_the_same() {
+    const COUNT: usize = 0xa10;
+    const LEFT: usize = 0xa14;
+    /// Where the game has V.A.T.S., and where that has what its camera does.
+    const VATS: usize = 0x1_458e_2a30;
+    let game = with_facts();
+    let mut random = Random::new(1);
+    let player = zeros(0x1000);
+    let mut functions = vec![it::image as *const () as usize; 0x200];
+    functions[0x7f0 / 8] = it::is_fighting as *const () as usize;
+    put(player, 0, functions.leak().as_ptr());
+    let vats = zeros(0x100);
+    // SAFETY: the game has a pointer there.
+    unsafe { *game.global::<usize>(VATS) = vats };
+    let (mut may_save, mut shown) = (0, 0);
+    for seed in 0..30 {
+        let (safe, time, flash) =
+            (game.settings::<SafeToSave>(seed), game.settings::<WarningTime>(seed), game.settings::<HitFlash>(seed));
+        let mut warnings = Warnings::default();
+        put(player, COUNT, 0_u32);
+        put(player, LEFT, -1.0_f32);
+        for _ in 0..50 {
+            let (is_fighting, health) = (random.below(2) == 0, random.unit());
+            *lock(&FACTS) = Facts { is_fighting, health, ..Facts::default() };
+            let theirs = call!(game, 0x1_40eb_8df0, fn(usize) -> bool, player);
+            assert_eq!(safe.allows(is_fighting, health), theirs);
+            may_save += usize::from(theirs);
+
+            if random.below(4) == 0 {
+                warnings.seconds_left = None;
+                put(player, LEFT, -1.0_f32);
+            }
+            call!(game, 0x1_40eb_1d00, fn(usize) -> f32, player);
+            warnings.warn(&time);
+            assert_eq!(warnings.count, get::<u32>(player, COUNT));
+            assert_eq!(warnings.seconds_left.unwrap().to_bits(), get::<f32>(player, LEFT).to_bits());
+
+            let thing = zeros(0x200);
+            put(thing, 0, get::<usize>(player, 0));
+            let [here, hit] = [(); 2].map(|()| point(&mut random));
+            put(player, POSITION, here.to_array());
+            put(thing, POSITION, hit.to_array());
+            let is_in_vats = random.below(4) == 0;
+            put(vats, 0x40, u32::from(is_in_vats));
+            call!(game, 0x1_40eb_0b60, fn(usize, usize), player, thing);
+            let ours: Vec<_> = flash.of_hit(here, hit, is_in_vats).into_iter().collect();
+            assert_eq!(ours, std::mem::take(&mut *lock(&SHOWN)));
+            shown += ours.len();
+        }
+    }
+    println!("{may_save} times to save, {shown} pictures of hits");
+    assert!(may_save > 100 && shown > 100);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_values_have_names() {
+    let game = f4_oracle::game::game();
+    // The game makes its values when somebody asks for one.
+    let [shouts, reflected] = [call!(game, 0x1_40f8_bf70, fn() -> usize), call!(game, 0x1_40fc_2f10, fn() -> usize)];
+    let id = |known: Known| known.link().id.0;
+    assert_eq!([shouts, reflected].map(crate::stage::id_of), [id(Known::ShoutRecoveryMult), id(Known::ReflectDamage)]);
+}
+
+/// A spell as far as the game looks at it here: what it says itself, and the skill that it needs.
+fn spell(data: usize, skill: usize, kind: u32) -> usize {
+    extern "win64" fn data_of(spell: usize) -> usize {
+        get(spell, 0x100)
+    }
+    extern "win64" fn skill_of(spell: usize) -> usize {
+        get(spell, 0x108)
+    }
+    extern "win64" fn kind_of(spell: usize) -> u32 {
+        get(spell, 0x110)
+    }
+    let mut functions = vec![data_of as *const () as usize; 0x100];
+    functions[0x3d0 / 8] = skill_of as *const () as usize;
+    functions[0x338 / 8] = kind_of as *const () as usize;
+    let spell = zeros(0x200);
+    put(spell, 0, functions.leak().as_ptr());
+    put(spell, 0x100, data);
+    put(spell, 0x108, skill);
+    put(spell, 0x110, kind);
+    spell
+}
+
+static LEARNED: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+static BODY: Mutex<usize> = Mutex::new(0);
+
+extern "win64" fn learn(_: usize, spell: usize) -> bool {
+    lock(&LEARNED).push(spell);
+    true
+}
+
+extern "win64" fn base_of(_: usize) -> usize {
+    *lock(&BODY)
+}
+
+extern "win64" fn forget_effects() {}
+
+/// Takes a spell out of the list of a base, which gets to the function with the offset of its part for spells.
+extern "win64" fn unlearn(part: usize, spell: usize, _: bool) -> bool {
+    let list: usize = get(part, 8);
+    let mut spells = crate::addresses(get(list, 0), get::<u32>(list, 0x18) as usize);
+    spells.remove(spells.iter().position(|&own| own == spell).unwrap());
+    put(list, 0x18, spells.len() as u32);
+    put(list, 0, spells.leak().as_ptr());
+    true
+}
+
+/// How good the player is at the one skill here.
+extern "win64" fn skill_now(_: usize, skill: usize) -> f32 {
+    get(skill, 0x180)
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_spells_are_there_from_the_start() {
+    /// Where the game has all forms, and where that has its spells. The functions get the number of the type.
+    const ALL_FORMS: usize = 0x1_458c_f080;
+    const SPELLS: usize = 0x2c0;
+    const SPELL: i32 = 0x19;
+    const FOR_START: u32 = 1 << 17;
+    let mut game = with_facts();
+    // SAFETY: the signatures are those of the originals, and only this test wants them.
+    unsafe {
+        game.replace(0x1_40e1_0890, learn as *const c_void);
+        game.replace(0x1_40d7_02a0, base_of as *const c_void);
+        game.replace(0x1_4007_2b20, forget_effects as *const c_void);
+        game.replace(0x1_4016_7930, unlearn as *const c_void);
+    }
+    let mut random = Random::new(1);
+    let player = zeros(0x1000);
+    put(player, 0x58, vec![skill_now as *const () as usize; 4].leak().as_ptr());
+    // SAFETY: the game has pointers there.
+    unsafe { *game.global::<usize>(PLAYER) = player };
+    let (mut learned, mut lost) = (0, 0);
+    for seed in 0..200 {
+        const FIRST: u32 = 0x800;
+        let settings = game.settings::<StartSpells>(seed % 20);
+        let facts: Vec<_> = (0..10)
+            .map(|_| {
+                let flags = if random.below(2) == 0 { FOR_START } else { 1 };
+                let skill = (random.below(2) == 0).then(|| random.unit() * 60.0);
+                (flags, random.below(14), skill)
+            })
+            .collect();
+        let records: Vec<_> = (FIRST..)
+            .zip(&facts)
+            .map(|(id, &(flags, kind, _))| {
+                let data = [0, flags, kind, 0, 0, 0, 0, 0, 0];
+                crate::record(Spell::TAG, id, &field(b"SPIT", &crate::numbers(&data)))
+            })
+            .collect();
+        let forms = crate::load(&records);
+        let theirs: Vec<usize> = facts
+            .iter()
+            .map(|&(flags, kind, skill)| {
+                let (data, value) = (zeros(0x10), zeros(0x200));
+                put(data, 4, flags);
+                // Two is the number for skills.
+                put(value, 0x170, if skill.is_some() { 2 } else { 1 + 2 * random.below(3) });
+                put(value, 0x180, skill.unwrap_or(0.0));
+                spell(data, value, kind)
+            })
+            .collect();
+        let all = zeros(0x1100);
+        put(all, SPELLS, theirs.as_ptr());
+        put(all, SPELLS + 0x10, theirs.len() as u32);
+        // SAFETY: as above.
+        unsafe { *game.global::<usize>(ALL_FORMS) = all };
+
+        let own: Vec<usize> = (0..10).filter(|_| random.below(2) == 0).collect();
+        let (base, list) = (zeros(0x200), zeros(0x20));
+        put(base, 0xf0, list);
+        put(list, 0, own.iter().map(|&place| theirs[place]).collect::<Vec<_>>().leak().as_ptr());
+        put(list, 0x18, own.len() as u32);
+        *lock(&BODY) = base;
+        let id = |place: usize| FormId(FIRST + place as u32);
+        let place = |id: FormId| (id.0 - FIRST) as usize;
+        let mut person = Person { spells: own.iter().map(|&place| id(place).link()).collect(), ..Person::default() };
+        call!(game, 0x1_40eb_02c0, fn(usize), player);
+        let to_learn = settings.begin(&mut person, |spell| facts[place(spell.id)].2, &forms);
+        let ours: Vec<_> = to_learn.iter().map(|spell| theirs[place(spell.id)]).collect();
+        assert_eq!(ours, std::mem::take(&mut *lock(&LEARNED)));
+        let kept = crate::addresses(get(list, 0), get::<u32>(list, 0x18) as usize);
+        assert_eq!(person.spells.iter().map(|spell| theirs[place(spell.unwrap().id)]).collect::<Vec<_>>(), kept);
+        learned += ours.len();
+        lost += own.len() - kept.len();
+
+        let count = 0_u32;
+        call!(game, 0x1_4053_f760, fn(usize, i32, *const u32), all, SPELL, &raw const count);
+        let ours: Vec<_> = all_usable(&forms).map(|spell| theirs[place(spell.id)]).collect();
+        assert_eq!(ours, std::mem::take(&mut *lock(&LEARNED)));
+        // SAFETY: the game counted there.
+        assert_eq!(unsafe { (&raw const count).read_volatile() } as usize, ours.len());
+    }
+    // SAFETY: as above.
+    unsafe { *game.global::<usize>(ALL_FORMS) = 0 };
+    println!("{learned} learned and {lost} lost");
+    assert!(learned > 200 && lost > 200);
 }

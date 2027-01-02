@@ -1,7 +1,12 @@
 //! Small questions about people that stand for themselves.
 
+use std::cmp::Ordering;
+
 use f4_forms::{Link, cell::Cell, world::World};
-use f4_world::calendar::{Calendar, Date};
+use f4_world::{
+    ActorKey,
+    calendar::{Calendar, Date},
+};
 use glam::Vec3;
 
 /// Where somebody is, as far as ways to others need it.
@@ -92,4 +97,36 @@ impl LastTurn {
         };
         hours * PART[0] * PART[1] / now.time_scale
     }
+}
+
+/// Somebody around the player.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Near {
+    /// Who.
+    pub key: ActorKey,
+    /// Whether they are dead.
+    pub is_dead: bool,
+    /// Whether they go with the player.
+    pub is_follower: bool,
+    /// How far they are from the player, in game units.
+    pub distance: f32,
+    /// With whom they talk, if they do. It can be nobody that is still there.
+    pub talks_to: Option<Option<ActorKey>>,
+}
+
+/// Puts those who are nearest first. Who is as far as another one stays where they were.
+pub fn sort_by_distance(people: &mut [Near]) {
+    people.sort_by(|one, other| one.distance.partial_cmp(&other.distance).unwrap_or(Ordering::Equal));
+}
+
+/// The followers who have to appear beside the player at once, as they are too far away.
+pub fn left_behind(people: &[Near]) -> impl Iterator<Item = ActorKey> {
+    const FAR: f32 = 350.0;
+    let is_far = |near: &&Near| !near.is_dead && near.is_follower && near.distance * near.distance > FAR * FAR;
+    people.iter().filter(is_far).map(|near| near.key)
+}
+
+/// Everybody who talks to somebody else than the player. They stop if all conversations have to end.
+pub fn in_other_conversations(people: &[Near], player: ActorKey) -> impl Iterator<Item = ActorKey> {
+    people.iter().filter(move |near| near.talks_to.is_some_and(|whom| whom != Some(player))).map(|near| near.key)
 }

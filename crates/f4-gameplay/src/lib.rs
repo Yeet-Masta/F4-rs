@@ -14,6 +14,7 @@ pub mod crafting;
 pub mod crime;
 pub mod dialogue;
 pub mod engine;
+pub mod extra;
 pub mod factions;
 pub mod furnishings;
 pub mod hacking;

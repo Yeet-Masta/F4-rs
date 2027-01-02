@@ -8,6 +8,7 @@ mod archetype;
 mod cost;
 mod description;
 mod effect;
+pub mod extra;
 mod item;
 mod resistance;
 mod strength;
