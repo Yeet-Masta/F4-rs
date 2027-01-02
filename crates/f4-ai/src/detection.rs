@@ -21,6 +21,7 @@ pub mod attraction;
 pub mod awareness;
 pub mod collector;
 pub mod cones;
+mod extra;
 pub mod knowledge;
 pub mod levels;
 pub mod light;

@@ -13,6 +13,7 @@ mod cells;
 mod contents;
 mod heads;
 mod land;
+mod life;
 mod people;
 mod references;
 mod scene;
