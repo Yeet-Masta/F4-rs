@@ -45,6 +45,8 @@ pub enum Deed {
     Gesture,
     /// Play the animation with which somebody takes something from another one.
     Take(ReferenceKey),
+    /// Play the animation with which somebody cowers.
+    Cower,
     /// Stop the animation that they play.
     StopIdle,
     /// Run from now on.
@@ -155,6 +157,8 @@ pub enum Deed {
 pub enum Remark {
     /// They watch a fight.
     ObservesCombat,
+    /// They flee.
+    Flees,
     /// Somebody should leave.
     Trespass,
     /// Somebody took something.

@@ -11359,7 +11359,7 @@ address,status,rust_path,note
 0x140e4ddd0,todo,,
 0x140e4ea40,todo,,
 0x140e50090,todo,,
-0x140e503b0,todo,,
+0x140e503b0,ported,f4_ai::packages::old::flee::Escape::flee_in_sight,crates/f4-oracle/tests/made_packages/terror.rs::people_flee_the_same_in_sight
 0x140e51c30,ported,f4_gameplay::talking::speaker::Speaker::say,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e51fc0,ported,f4_gameplay::talking::speaker::Speaker::perform,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e52110,todo,,

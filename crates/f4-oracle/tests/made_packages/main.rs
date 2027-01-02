@@ -20,3 +20,4 @@ mod spectacle;
 mod stage;
 mod steps;
 mod stubs;
+mod terror;
