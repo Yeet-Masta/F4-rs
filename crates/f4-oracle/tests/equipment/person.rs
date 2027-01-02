@@ -702,6 +702,18 @@ pub fn some_things(random: &mut Random, forms: &Forms) -> Vec<(FormId, Stack)> {
             things.push((object, Stack { count: 1 + random.below(3), marks: Marks::empty(), particulars }));
         }
     };
+    let others = [
+        forms.lights.iter().filter(|light| light.data.flags & 1 << 1 != 0).map(|form| form.id).collect::<Vec<_>>(),
+        forms.ingestibles.iter().map(|form| form.id).collect(),
+        forms.misc_items.iter().map(|form| form.id).collect(),
+        forms.books.iter().map(|form| form.id).collect(),
+        forms.ammo.iter().map(|form| form.id).collect(),
+    ];
+    // What comes first counts more in some rules, so that not all of them may be behind armor and weapons.
+    let (before, after) = others.split_at(random.below(others.len() as u32) as usize);
+    for all in before.iter().filter(|all| !all.is_empty()) {
+        add(pick(all, random), random);
+    }
     let weapons: Vec<_> = forms.weapons.iter().collect();
     // Few weapons are for one hand, or are loaded with cells.
     let is_special = |weapon: &&&Form<Weapon>| {
@@ -727,14 +739,7 @@ pub fn some_things(random: &mut Random, forms: &Forms) -> Vec<(FormId, Stack)> {
     for _ in 0..3 + random.below(5) {
         add(pick(if chance(random, 3) { &small } else { &armor }, random), random);
     }
-    let others = [
-        forms.lights.iter().filter(|light| light.data.flags & 1 << 1 != 0).map(|form| form.id).collect::<Vec<_>>(),
-        forms.ingestibles.iter().map(|form| form.id).collect(),
-        forms.misc_items.iter().map(|form| form.id).collect(),
-        forms.books.iter().map(|form| form.id).collect(),
-        forms.ammo.iter().map(|form| form.id).collect(),
-    ];
-    for all in others.iter().filter(|all| !all.is_empty()) {
+    for all in after.iter().filter(|all| !all.is_empty()) {
         add(pick(all, random), random);
     }
     things

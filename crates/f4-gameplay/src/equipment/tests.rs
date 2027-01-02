@@ -31,6 +31,12 @@ const PEOPLE: FormId = FormId(0x809);
 /// Junk for 45 and for 46 caps.
 const CHEAP: FormId = FormId(0x80b);
 const DEAR: FormId = FormId(0x80c);
+/// A slot for one hand or the other, and a dagger for it.
+const EITHER: FormId = FormId(0x80d);
+const DAGGER: FormId = FormId(0x80e);
+/// A weapon for cells, and the cells.
+const LASER: FormId = FormId(0x80f);
+const CELLS: FormId = FormId(0x810);
 /// Bullets that no player can have.
 const DUDS: FormId = FormId(0x80a);
 
@@ -44,6 +50,7 @@ fn forms() -> Forms {
     let hands = [bone(RIGHT, b"Weapon\0"), bone(LEFT, b"Shield\0")].concat();
     // What it shoots, the flags, the damage and the health.
     let duds = [0_u32, 1 << 1, 0, 0].map(u32::to_le_bytes);
+    let cells = [0_u32, 0, 0, 100].map(u32::to_le_bytes);
     load(&[
         (b"EQUP", RIGHT, Vec::new()),
         (b"EQUP", LEFT, Vec::new()),
@@ -56,6 +63,10 @@ fn forms() -> Forms {
         (b"ARMO", COAT, field(b"BOD2", &1_u32.to_le_bytes())),
         (b"RACE", PEOPLE, hands),
         (b"MISC", CHEAP, price(45)),
+        (b"EQUP", EITHER, field(b"PNAM", &links(&[RIGHT, LEFT]))),
+        (b"WEAP", DAGGER, slot(EITHER)),
+        (b"WEAP", LASER, [slot(RIGHT), field(b"DNAM", &links(&[CELLS]))].concat()),
+        (b"AMMO", CELLS, field(b"DNAM", cells.as_flattened())),
         (b"MISC", DEAR, price(46)),
     ])
 }
@@ -141,7 +152,7 @@ impl Person {
     }
 
     fn does<R>(&mut self, action: impl FnOnce(&mut Dressing<'_, '_, Healthy>) -> R) -> R {
-        let slots = [RIGHT, LEFT, BOTH].map(Link::new);
+        let slots = [RIGHT, LEFT, BOTH, EITHER].map(Link::new);
         let wearer = Wearer {
             holder: &self.holder,
             race: &self.forms.races.get(PEOPLE).unwrap().data,
@@ -320,6 +331,37 @@ fn what_was_in_the_other_hand_comes_back_with_a_new_weapon() {
         person.puts_on(weapon);
     }
     assert_eq!(person.in_hands(), [PISTOL, KNIFE]);
+}
+
+#[test]
+fn a_dagger_changes_hands_or_gets_a_second_one() {
+    for (daggers, places) in [(1, vec![Place(1)]), (2, vec![Place(0), Place(1)])] {
+        let mut person = Person::with(PLAYER, &[]);
+        person.inventory.add(DAGGER, Stack::new(daggers, Particulars::default()), &person.forms);
+        for slot in [RIGHT, LEFT] {
+            let toggle =
+                Toggle { object: DAGGER, stack: 0, slot: Some(Link::new(slot)), can_take_off: true, is_forced: false };
+            person.does(|dressing| dressing.toggle(toggle));
+        }
+        assert_eq!(person.gear.in_use().iter().map(|item| item.place).collect::<Vec<_>>(), places);
+    }
+}
+
+#[test]
+fn the_first_of_the_fullest_cells_is_loaded() {
+    let mut person = Person::with(PLAYER, &[LASER]);
+    for (title, health) in [("Empty", 0.1), ("Full", 0.5), ("As full", 0.5)] {
+        let mut particulars = Particulars::default();
+        particulars.item.set_health(health);
+        particulars.item.rename(title);
+        person.inventory.add(CELLS, Stack::new(1, particulars), &person.forms);
+    }
+    person.puts_on(LASER);
+    person.gear.in_use.as_mut().unwrap()[0].ammo = None;
+    person.does(|dressing| dressing.use_picked_up(CELLS, &ByNumber));
+    assert_eq!(person.gear.in_use()[0].ammo, Some(CELLS));
+    let cells = person.inventory.get(CELLS).unwrap().stacks();
+    assert_eq!(cells.iter().map(Stack::is_worn).collect::<Vec<_>>(), [false, true, false]);
 }
 
 #[test]
