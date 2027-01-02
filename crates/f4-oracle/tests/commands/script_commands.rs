@@ -317,17 +317,11 @@ impl<'a> Both<'a> {
     }
 
     /// Carries out a command with both, and gives back what the game printed.
-    fn carry_out(
-        &mut self,
-        game: &GamePlace,
-        name: &str,
-        about: u32,
-        typed: &[Typed],
-        scope: Option<u32>,
-    ) -> Vec<String> {
+    fn carry_out(&mut self, name: &str, about: u32, typed: &[Typed], scope: Option<u32>) -> Vec<String> {
         let asked = &self.asked[name];
-        game.with(|game| choose(game, about, scope));
-        let theirs = game.with(|game| asked.carry_out(game, if about == 0 { 0 } else { form(about, 0x40) }, typed));
+        choose(self.original.game, about, scope);
+        let about_what = if about == 0 { 0 } else { form(about, 0x40) };
+        let theirs = asked.carry_out(self.original.game, about_what, typed);
         let printed = take_lines();
 
         let arguments: Vec<Argument> = typed.iter().map(|typed| typed.ours.clone()).collect();
@@ -380,16 +374,6 @@ fn place_of(object: Object, name: &str) -> usize {
     const PLACE: usize = 0x1_426f_4780;
     let name = make_text(name);
     call!(PLACE, get::<usize>(object.0, 8), &raw const name => u32) as usize
-}
-
-/// The game, which the machine has borrowed already. The commands only call its functions, as the stand-ins do.
-struct GamePlace(*const Game);
-
-impl GamePlace {
-    fn with<R>(&self, act: impl FnOnce(&Game) -> R) -> R {
-        // SAFETY: the guard of the test lives longer, and nobody replaces a function while a command runs.
-        act(unsafe { &*self.0 })
-    }
 }
 
 fn variable(name: &'static str, kind: &'static str, value: &'static str) -> (&'static str, &'static str, &'static str) {
@@ -623,7 +607,6 @@ fn lines_call_the_same_functions() {
         "Eater.Eat",
     ];
     let mut guard = game();
-    let place = GamePlace(&raw const *guard);
     let mut both = Both::new(&mut guard, &files());
     let (table, guest) = (Handle::Form(FormId(TABLE)), Handle::Form(FormId(GUEST)));
     let quest = Handle::Form(FormId(FEAST));
@@ -641,7 +624,7 @@ fn lines_call_the_same_functions() {
             let given = pick(random, &[true, true, false]);
             typed.insert(0, if given { Typed::form(form(FEAST, QUEST), FEAST) } else { Typed::NOTHING });
         }
-        let lines = both.carry_out(&place, name, about, &typed, scope);
+        let lines = both.carry_out(name, about, &typed, scope);
         worked += usize::from(lines.is_empty());
         for line in lines {
             *printed.entry(line.split(' ').take(4).collect::<Vec<_>>().join(" ")).or_default() += 1;
@@ -677,7 +660,6 @@ fn lines_change_the_same_properties() {
         "_var",
     ];
     let mut guard = game();
-    let place = GamePlace(&raw const *guard);
     let mut both = Both::new(&mut guard, &files());
     let (table, quest) = (Handle::Form(FormId(TABLE)), Handle::Form(FormId(FEAST)));
     let on = [("Eater", table), ("Chef", table), ("Cook", table), ("Cook", table), ("Cook", quest)];
@@ -690,7 +672,7 @@ fn lines_change_the_same_properties() {
         if name == "SetPapyrusQuestVar" {
             typed.insert(0, Typed::form(form(FEAST, QUEST), FEAST));
         }
-        both.carry_out(&place, name, pick(random, &[TABLE, TABLE, PLAYER, 0]), &typed, None);
+        both.carry_out(name, pick(random, &[TABLE, TABLE, PLAYER, 0]), &typed, None);
         both.settle();
         let after = both.assert_same(&objects, &format!("line {line}: {name} {typed:?}"));
         changes += usize::from(after != before);
@@ -704,14 +686,13 @@ fn lines_change_the_same_properties() {
 #[ignore = "needs the game's executable"]
 fn lines_put_the_same_scripts_on_things() {
     let mut guard = game();
-    let place = GamePlace(&raw const *guard);
     let mut both = Both::new(&mut guard, &files());
     let random = &mut Random::new(47);
     for _ in 0..60 {
         let class = pick(random, &["Cook", "chef", "Eater", "Nobody", "", "Empty"]);
         let function = pick(random, &["", "Nothing", "Nowhere"]);
         let about = pick(random, &[TABLE, GUEST, 0]);
-        both.carry_out(&place, "AttachPapyrusScript", about, &[class, function].map(Typed::text), None);
+        both.carry_out("AttachPapyrusScript", about, &[class, function].map(Typed::text), None);
         both.settle();
         for id in [TABLE, GUEST] {
             let handle = Handle::Form(FormId(id));
@@ -735,13 +716,12 @@ fn lines_put_the_same_scripts_on_things() {
 #[ignore = "needs the game's executable"]
 fn the_log_says_the_same_about_what_runs() {
     let mut guard = game();
-    let place = GamePlace(&raw const *guard);
     let mut both = Both::new(&mut guard, &files());
     both.bind("Eater", Handle::Form(FormId(TABLE)));
     both.original.log();
     both.scripts.machine.take_log();
     for count in 0..3 {
-        both.carry_out(&place, "DumpPapyrusStacks", 0, &[], None);
+        both.carry_out("DumpPapyrusStacks", 0, &[], None);
         // The port does not say whether a stack stands still for a save, and what it keeps an object for.
         let theirs: Vec<_> = both.original.log().into_iter().map(|(_, text)| text.to_lowercase()).collect();
         let theirs = theirs.join("\n").replace(" (freeze state: unfrozen)", "");
@@ -752,7 +732,7 @@ fn the_log_says_the_same_about_what_runs() {
         assert_eq!(ours.join("\n"), theirs.join("\n"));
         assert!(ours.len() >= count, "{ours:?}");
         // This waits until the next update, which never comes.
-        both.carry_out(&place, "CallFunction", TABLE, &["Eat", "7"].map(Typed::text), None);
+        both.carry_out("CallFunction", TABLE, &["Eat", "7"].map(Typed::text), None);
     }
 }
 
@@ -760,7 +740,6 @@ fn the_log_says_the_same_about_what_runs() {
 #[ignore = "needs the game's executable"]
 fn lines_about_measuring_say_the_same() {
     let mut guard = game();
-    let place = GamePlace(&raw const *guard);
     let mut both = Both::new(&mut guard, &files());
     let feast = || Typed::form(form(FEAST, QUEST), FEAST);
     for (name, typed) in [
@@ -774,7 +753,7 @@ fn lines_about_measuring_say_the_same() {
         ("StopPapyrusStackRootProfile", vec![Typed::text("")]),
         ("TogglePapyrusGlobalProfiler", vec![]),
     ] {
-        assert_eq!(both.carry_out(&place, name, 0, &typed, None).len(), 1, "{name}");
+        assert_eq!(both.carry_out(name, 0, &typed, None).len(), 1, "{name}");
     }
 }
 
@@ -804,7 +783,6 @@ fn scripts_are_shown_in_the_same_way() {
         "list",
     ];
     let mut guard = game();
-    let place = GamePlace(&raw const *guard);
     let mut both = Both::new(&mut guard, &files());
     let quest = Handle::Form(FormId(FEAST));
     let feast = || Typed::form(form(FEAST, QUEST), FEAST);
@@ -812,7 +790,7 @@ fn scripts_are_shown_in_the_same_way() {
     for scripts in 0..5 {
         for filter in FILTERS {
             let asked = &both.asked["ShowQuestVars"];
-            place.with(|game| asked.carry_out(game, 0, &[feast(), Typed::text(filter)])).unwrap();
+            asked.carry_out(both.original.game, 0, &[feast(), Typed::text(filter)]).unwrap();
             let mut theirs = take_lines();
             if let Some(end) = theirs.iter().position(|line| line.starts_with("--- Quest state")) {
                 theirs.truncate(end);
@@ -831,7 +809,7 @@ fn scripts_are_shown_in_the_same_way() {
         let long = "long ".repeat(60);
         let words = ["Chef.Take", "-5", "0.1", "0", &long, "Spoon", "811", "none", "Feast.Cook", "Spoon"];
         let typed = [vec![feast()], words.map(Typed::text).to_vec()].concat();
-        both.carry_out(&place, "CallQuestFunction", 0, &typed, None);
+        both.carry_out("CallQuestFunction", 0, &typed, None);
         both.settle();
     }
     println!("{shown} lines");

@@ -198,7 +198,8 @@ fn lines_change_the_same_controls_and_settings() {
     }
 }
 
-/// Forms that both have, where the released game keeps the names for the editor only of some types: their types, names for the editor, names for players, and values.
+/// Forms that both have: their types, names for the editor, and names for players. The released game keeps the former
+/// only of some types.
 const MADE: [(&[u8; 4], &str, &str); 12] = [
     (b"GLOB", "SpoonCount", ""),
     (b"GLOB", "GameSpoons", ""),

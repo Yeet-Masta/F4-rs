@@ -2,7 +2,7 @@
 
 No new dependency, and no `Cargo.toml` changed. Begun at `claude/2-train11`.
 
-**Outside of the brief's paths:** `commands/running.rs` has a new field, `Running::lent`, as `notes/2-commands.md` says for what `Running` has not. In the tests, the programs `commands_about_scripts` and `commands_about_quests` are new, and `commands_about_people` and `commands_about_world` say that they do not use all of `asking.rs`.
+**Outside of the brief's paths:** `commands/running.rs` has a new field, `Running::lent`, as `notes/2-commands.md` says for what `Running` has not. In the tests, the programs `commands_about_scripts` and `commands_about_quests` are new, and `commands_about_people` and `commands_about_world` say that they do not use all of `asking.rs`. In `script_machine/original.rs`, the field `game` is public now.
 
 ## What is there now
 
@@ -94,6 +94,24 @@ Their rows stay `todo`.
 
 - `ShowQuestLog` shows all entries of each quest but the newest one. It looks as if it was meant to show only the newest.
 - If an argument of a called function is wrong, only the last one decides whether the function runs. It then gets nothing in the place of the wrong one, although the console says that it failed.
+
+## Review
+
+Checked over the whole diff: `own-`, `err-`, `num-`, `name-`, `pat-`, `type-`, `trait-`, `api-`, `conv-`, `doc-`, `mem-`, `perf-`, `coll-`, `closure-`, `macro-`, `test-`, `unsafe-`, `lint-`, then `anti-`.
+
+| Rule | Repaired |
+|---|---|
+| `type-no-stringly` | The number of digits of a setting came from comparing its title |
+| `coll-set-membership` | `ShowQuestLog` looked through a list for the quests that it had seen |
+| `own-slice-over-vec` | Three parameters were `Option<&String>` |
+| `unsafe-sound-abstractions` | A test kept a pointer to the game while the machine had borrowed it |
+
+| Rule | Left aside, because |
+|---|---|
+| `trait-dyn-vs-generic` | `Lent` is one type in `Running`, and must not get parameters for who lends something |
+| `err-custom-type` | Why a word is no value is only ever printed, so it is a text |
+| `macro-prefer-functions` | `all_forms!` goes through tables of 120 types, which no function can |
+| `num-cast-try-from` | `whole_number` cuts 64 bits to 32, as the original does |
 
 ## Rows for CHANGES.md
 
