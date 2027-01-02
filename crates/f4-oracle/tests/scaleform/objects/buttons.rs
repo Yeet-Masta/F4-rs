@@ -98,11 +98,13 @@ fn any_step() -> impl Strategy<Value = Step> {
 struct Source {
     movie: Running,
     hints: Vec<Object>,
+    /// What each hint calls when it is different, before the game puts its own function there.
+    announcers: Vec<Value>,
 }
 
 impl Source {
     fn new() -> Self {
-        Self { movie: super::open(MENU), hints: Vec::new() }
+        Self { movie: super::open(MENU), hints: Vec::new(), announcers: Vec::new() }
     }
 
     /// Does what the script of a menu does.
@@ -112,6 +114,7 @@ impl Source {
         let movie = &mut self.movie;
         let list = movie.create_object(Some(LIST)).object().unwrap().clone();
         self.hints.clear();
+        self.announcers.clear();
         for (index, hint) in hints.iter().enumerate() {
             let chosen = movie.create_function(&format!("chosen {index}"));
             let [key, play_station, xbox] = hint.icons.map(Value::from);
@@ -125,10 +128,18 @@ impl Source {
                 movie.set_member(&button, name, is.into());
             }
             push(movie, &list, button.clone().into());
+            self.announcers.push(movie.member(&button, "onAnnounceDataChange"));
             self.hints.push(button);
         }
         let bar = self.bar();
         self.movie.invoke(&bar, "SetButtonHintData", &[list.into()], game);
+    }
+
+    /// For each hint, whether the game listens to it.
+    fn heard(&mut self) -> Vec<bool> {
+        let Self { movie, hints, announcers } = self;
+        let now = hints.iter().map(|hint| movie.member(hint, "onAnnounceDataChange"));
+        now.zip(announcers).map(|(now, before)| now != *before).collect()
     }
 
     fn bar(&mut self) -> Object {
@@ -479,6 +490,7 @@ fn the_bar_shows_the_same_buttons() {
                 prop_assert_eq!(&ours.chosen.0, &theirs.chosen.0);
                 prop_assert_eq!(&ours.engine.sounds, &*SOUNDS.lock().unwrap());
                 prop_assert_eq!(ours.bar.is_used(), theirs.uses_mouse());
+                prop_assert_eq!(ours.source.heard(), theirs.source.heard());
             }
             let different = differences(&read_all(&mut ours.source.movie), &read_all(&mut theirs.source.movie));
             prop_assert!(different.is_empty(), "the menu in the end: {different:?}");

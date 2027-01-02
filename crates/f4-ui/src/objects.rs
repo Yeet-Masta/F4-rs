@@ -1,7 +1,7 @@
 //! What the game does with things in a movie: place, size, color and text.
 //!
-//! Everything goes by the names of ActionScript, so that any player can run it. Angles are in degrees, and sizes and
-//! transparency in percent, as in the game's settings.
+//! Everything goes by the names of ActionScript, so that any player can run it. Angles are in degrees, sizes and
+//! transparency in percent.
 
 pub mod color;
 pub mod hook;
