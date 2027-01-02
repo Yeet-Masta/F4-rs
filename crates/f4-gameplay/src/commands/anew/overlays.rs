@@ -198,6 +198,7 @@ fn set_custom(game: &mut Running<'_>, typed: Typed<'_>) -> Outcome {
         return say_no_custom(game, number);
     };
     panel.form = about;
+    say_switched(game, typed, about.is_some());
     DONE
 }
 
@@ -208,6 +209,7 @@ fn close_custom(game: &mut Running<'_>, typed: Typed<'_>) -> Outcome {
         return say_no_custom(game, number);
     };
     custom.remove(place);
+    say_switched(game, typed, false);
     DONE
 }
 

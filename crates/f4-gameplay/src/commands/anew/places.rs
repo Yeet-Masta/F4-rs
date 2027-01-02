@@ -58,6 +58,7 @@ fn kill_projectiles(game: &mut Running<'_>) -> Outcome {
 fn set_location(game: &mut Running<'_>, typed: Typed<'_>) -> Outcome {
     let (about, location) = (typed.about?, typed.link(0)?);
     game.engine.references.extra.roles.entry(about)?.or_default().location = Some(location);
+    say_form(game, typed, location.id);
     DONE
 }
 
@@ -69,7 +70,13 @@ fn set_role(game: &mut Running<'_>, typed: Typed<'_>) -> Outcome {
     if !role.kinds.contains(&kind) {
         role.kinds.push(kind);
     }
+    say_form(game, typed, kind.id);
     DONE
+}
+
+fn say_form(game: &mut Running<'_>, typed: Typed<'_>, id: FormId) {
+    let name = name_of(&game.engine.forms, id);
+    game.lines.push(format!("{} >> {name}", typed.name()));
 }
 
 /// `ShowLocData`: what is known of a location. Without one, it is that of what is selected, or else of the player.
@@ -96,7 +103,7 @@ fn describe_location(engine: &Engine, location: Link<WorldLocation>) -> Vec<Stri
     let mut lines = vec![name_of(forms, location.id)];
     let Some(location) = forms.get(location) else { return lines };
     let data = &location.data;
-    lines.extend(data.title.as_ref().map(|title| format!("Name: {title}")));
+    lines.extend(data.title.as_ref().filter(|title| !title.is_empty()).map(|title| format!("Name: {title}")));
     lines.extend(data.parent.map(|parent| format!("Part of: {}", name_of(forms, parent.id))));
     lines.extend(data.marker.map(|marker| format!("Marker: {}, radius {:.0}", name_of(forms, marker.id), data.radius)));
     lines.extend(data.crime_faction.map(|faction| format!("Crimes: {}", name_of(forms, faction.id))));
