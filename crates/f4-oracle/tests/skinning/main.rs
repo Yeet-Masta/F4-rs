@@ -4,10 +4,10 @@
 //! each skin and works out their matrices, the sphere around the skin and its corners.
 
 mod clothes;
+mod drawing;
 
 use std::{
     collections::{BTreeMap, HashMap},
-    env,
     ffi::{CString, c_void},
     fs, ptr,
     sync::{LazyLock, Once},
@@ -125,15 +125,15 @@ fn races() -> Vec<Dressed> {
     races.into_values().collect()
 }
 
-/// People who wear many clothes at once, which do not even have to fit together: every one of `step`.
-fn wearers(step: usize) -> Vec<Dressed> {
+/// People who wear many clothes at once, which do not even have to fit together. All clothes of the game are there.
+fn wearers() -> Vec<Dressed> {
     const HUMAN: FormId = FormId(0x13746);
     /// So that files are found soon when something differs.
     const CLOTHES: usize = 10;
     let forms = &OWNED.forms;
     let human = forms.races.get(HUMAN).unwrap();
     let body = Body::of_race(human, forms).unwrap();
-    let armor: Vec<_> = forms.armor.iter().step_by(step).collect();
+    let armor: Vec<_> = forms.armor.iter().collect();
     let wearers = armor.chunks(CLOTHES).enumerate().map(|(number, clothes)| {
         let models = clothes.iter().flat_map(|piece| models_on([*piece], human, number % 2 == 0, forms));
         Dressed::new(&Body { models: models.collect(), ..body.clone() }).unwrap()
@@ -363,9 +363,8 @@ fn races_move_as_in_the_game() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn clothes_move_as_in_the_game() {
-    let step = if env::var_os("F4_ALL_CLOTHES").is_some() { 1 } else { 15 };
-    let (added, skins) = compare_all(&wearers(step), 2);
-    assert!(added > 10 && skins > 100);
+    let (added, skins) = compare_all(&wearers(), 2);
+    assert!(added > 1000 && skins > 1000);
 }
 
 /// Compares all these people in several poses each. Gives how many bones came with what they wear, and how many skins
@@ -432,7 +431,8 @@ fn compare(actor: &Actor, part: &Worn, (mesh, shape): (&Nif, &TriShape), theirs:
         .iter()
         .zip(&fitted.bones)
         .map(|(&bone, fitted)| (bone, fitted.bound.transformed(&fitted.transform.inverse())));
-    let ours = skin::bound(spheres).unwrap().transformed(&actor.place().inverse());
+    let sphere = skin::bound(spheres).unwrap();
+    let ours = sphere.transformed(&actor.place().inverse());
     let original = theirs.bound();
     assert!(
         ours.center.abs_diff_eq(original.center, NEAR) && (ours.radius - original.radius).abs() < NEAR,
@@ -440,6 +440,9 @@ fn compare(actor: &Actor, part: &Worn, (mesh, shape): (&Nif, &TriShape), theirs:
     );
     let ours = skin::corners(shape.geometry.layout, &shape.vertices, &bones).unwrap();
     for (number, (ours, theirs)) in ours.iter().zip(theirs.corners(shape)).enumerate() {
+        // The files have rounded both, so that a corner can be a little outside.
+        let outside = ours.distance(sphere.center) - sphere.radius;
+        assert!(outside < 0.2 + sphere.radius * 1e-3, "{name}, corner {number} is {outside} outside");
         assert!(ours.abs_diff_eq(theirs, NEAR), "{name}, corner {number}: {ours}, not {theirs}");
     }
 }
