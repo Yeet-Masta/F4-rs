@@ -1141,8 +1141,8 @@ address,status,rust_path,note
 0x140150470,todo,,
 0x140150480,todo,,
 0x140150540,todo,,
-0x1401505a0,todo,,
-0x140150610,todo,,
+0x1401505a0,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
+0x140150610,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x140150690,dropped,,nothing in the executable refers to it
 0x140150710,dropped,,nothing in the executable refers to it
 0x1401507a0,dropped,,nothing in the executable refers to it
@@ -1482,7 +1482,7 @@ address,status,rust_path,note
 0x14015ac40,todo,,
 0x14015ac50,todo,,
 0x14015ac60,todo,,
-0x14015acb0,todo,,
+0x14015acb0,ported,f4_gameplay::inventory::worth::Carried::full_health,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x14015ad70,dropped,,nothing in the executable refers to it
 0x14015ae00,dropped,,nothing in the executable refers to it
 0x14015ae20,todo,,
@@ -1888,7 +1888,7 @@ address,status,rust_path,note
 0x14016a220,todo,,
 0x14016a230,todo,,
 0x14016a240,todo,,
-0x14016a290,todo,,
+0x14016a290,ported,f4_gameplay::inventory::worth::Carried::weight,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x14016a440,dropped,,nothing in the executable refers to it
 0x14016a4c0,dropped,,nothing in the executable refers to it
 0x14016a540,dropped,,nothing in the executable refers to it
