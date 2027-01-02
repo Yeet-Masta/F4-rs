@@ -304,7 +304,8 @@ fn code_does_the_same() {
     assert!(yes > 500 && no > 5000);
 }
 
-/// Whether code takes something that is neither the number nor the name of a property for one.
+/// Whether code takes something that is neither the number nor the name of a property for one, or a text for the end of a
+/// range. The original then uses a place in memory as a number, or the other way round.
 fn compares_numbers(code: &[u8]) -> bool {
     let word = |place: usize| u16::from_le_bytes([code[place], code[place + 1]]);
     let (mut place, mut operands) = (0, Vec::new());
@@ -325,9 +326,10 @@ fn compares_numbers(code: &[u8]) -> bool {
             }
             64..=66 => 2,
             128..=134 => {
-                for _ in 0..1 + usize::from(operation == 134) {
-                    operands.pop();
+                if operation == 134 && operands.pop() == Some(2) {
+                    return true;
                 }
+                operands.pop();
                 if operands.pop().is_none_or(|property| property < 2) {
                     return true;
                 }

@@ -11,4 +11,5 @@ workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
 glam.workspace = true
+half.workspace = true
 thiserror.workspace = true

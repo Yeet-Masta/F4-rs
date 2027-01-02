@@ -1,5 +1,7 @@
 //! What all forms share.
 
+pub mod extra;
+
 use std::{
     cmp::Ordering,
     fmt,

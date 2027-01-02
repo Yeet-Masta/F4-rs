@@ -1,5 +1,7 @@
 //! What actors do and say together.
 
+pub mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{

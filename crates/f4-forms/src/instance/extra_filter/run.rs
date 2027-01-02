@@ -144,7 +144,9 @@ impl Operand<'_> {
         match self {
             Self::Number(number) => number.to_bits(),
             Self::Whole(number) => number.cast_unsigned(),
-            Self::Nothing | Self::Text(_) | Self::Property(_) => 0,
+            Self::Property(property) => property.map_or(u32::MAX, u32::from),
+            // The original has the place of a text in memory.
+            Self::Nothing | Self::Text(_) => 0,
         }
     }
 }

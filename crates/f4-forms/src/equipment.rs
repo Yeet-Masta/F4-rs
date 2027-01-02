@@ -1,5 +1,7 @@
 //! What people wear and fight with.
 
+pub mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{

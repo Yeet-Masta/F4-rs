@@ -1,5 +1,7 @@
 //! All forms of the running game.
 
+pub mod extra;
+
 use std::collections::HashMap;
 
 use f4_core::name::Name;
