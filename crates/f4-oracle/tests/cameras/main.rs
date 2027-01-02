@@ -10,6 +10,7 @@
 mod buttons;
 mod dialogues;
 mod path_choice;
+mod picking;
 mod shots;
 mod solid;
 mod staged;

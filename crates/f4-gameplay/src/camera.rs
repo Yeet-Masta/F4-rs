@@ -17,6 +17,7 @@ pub mod free;
 pub mod menu;
 pub mod mounted;
 pub mod path;
+pub mod picking;
 pub mod seated;
 pub mod shake;
 pub mod shot;
@@ -675,6 +676,11 @@ fn turned(pitch: f32, roll: f32, yaw: f32) -> Quat {
 fn looking_along(way: Vec3) -> Mat3 {
     let right = direction(way.cross(Vec3::Z));
     Mat3::from_cols(right, way, direction(right.cross(way)))
+}
+
+/// The turn of a camera that looks along a heading and a pitch, and is not rolled.
+fn looking_along_angles(Vec2 { x: heading, y: pitch }: Vec2) -> Quat {
+    Quat::from_mat3(&rotation::from_angles(AngleOrder::Zxy, Vec3::new(-pitch, 0.0, heading)))
 }
 
 /// Brings a number into a range by taking whole lengths of the range away.

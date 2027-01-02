@@ -209,7 +209,7 @@ fn height_above(settings: &StagedSettings, place: Vec3, person: Option<Person>) 
 }
 
 /// The heading and the pitch of a direction.
-fn angles_of(way: Vec3) -> Vec2 {
+pub(super) fn angles_of(way: Vec3) -> Vec2 {
     Vec2::new(way.x.atan2(way.y), way.z.atan2(way.truncate().length()))
 }
 
@@ -219,7 +219,7 @@ fn turned_along(way: Vec3, aside: Vec2) -> Mat3 {
     rotation::from_angles(AngleOrder::Zxy, Vec3::new(aside.y - pitch, 0.0, heading + aside.x))
 }
 
-fn within_half_turn(angle: f32) -> f32 {
+pub(super) fn within_half_turn(angle: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
     let angle = if angle < -PI { angle + TAU } else { angle };
     if angle > PI { angle - TAU } else { angle }
