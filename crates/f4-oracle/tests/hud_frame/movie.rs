@@ -1301,7 +1301,11 @@ fn chosen_news() -> [Vec<Step>; 5] {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_hud_does_the_same() {
-    let usual = chosen_steps().into_iter().chain(meters::chosen_steps()).chain(chosen_news());
+    let usual = chosen_steps()
+        .into_iter()
+        .chain(meters::chosen_steps())
+        .chain(meters::steps_beside_subtitles())
+        .chain(chosen_news());
     let usual = usual.map(|steps| (Given::default(), steps));
     let in_power_armor = Given { wears_power_armor: true, ..Given::default() };
     compare_many(Cast::Whole, usual.chain([(in_power_armor, meters::steps_in_power_armor())]));

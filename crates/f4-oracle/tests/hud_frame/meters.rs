@@ -406,7 +406,7 @@ pub fn stand_ins(game: &mut Game) -> Replaced {
 
 /// Series for what is rare by chance.
 pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
-    use super::movie::{Sight, Step as Any, WIDE_TEXT};
+    use super::movie::{Sight, Step as Any};
     let meters = Any::Meters;
     let hurt = Amount { value: 40.0, damage: -60.0 };
     let whole = Amount { value: 100.0, damage: 0.0 };
@@ -414,8 +414,6 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
     let well = Vitals { health: whole, action_points: whole, ..vitals };
     let flash = || Any::Order(Order::FlashMeter(ACTION_POINTS));
     let keep = |meter, is_kept| Any::Order(Order::KeepMeter { meter, is_kept });
-    let subtitles = |text| Any::Subtitle(Some(("Codsworth", text)));
-    let mode = |mode, is_on| Any::Order(set_mode(mode, is_on));
     let critical = |critical, critical_hits| {
         meters(Step::Vitals(Vitals { critical, critical_hits, most_critical_hits: 3, ..well }))
     };
@@ -438,29 +436,6 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
             Any::Wait(30, 33),
             flash(),
         ],
-        // Subtitles need the place, and the modes change meanwhile.
-        vec![
-            meters(Step::Vitals(vitals)),
-            Any::Wait(4, 33),
-            subtitles(WIDE_TEXT.as_str()),
-            mode(f4_ui::hud::modes::Mode::ActivateType, true),
-            Any::Wait(6, 33),
-            subtitles("Hello."),
-            Any::Wait(6, 33),
-        ],
-        // The modes change just after a subtitle needs the place, and after it does not any more.
-        vec![
-            meters(Step::Vitals(vitals)),
-            meters(Step::Tire),
-            subtitles(WIDE_TEXT.as_str()),
-            mode(f4_ui::hud::modes::Mode::ActivateType, true),
-            subtitles("Hello."),
-            mode(f4_ui::hud::modes::Mode::ActivateType, false),
-        ],
-        // That the player is tired makes room as well.
-        vec![meters(Step::Tire), Any::Wait(4, 33), subtitles(WIDE_TEXT.as_str()), Any::Look(1)],
-        // One hears that there are too few action points, although a subtitle is in front of the meter.
-        vec![meters(Step::Vitals(vitals)), subtitles(WIDE_TEXT.as_str()), flash()],
         // Pictures of effects get the new color of the HUD, and keep those that are of their own.
         vec![
             meters(Step::Effects(Some(vec![
@@ -530,6 +505,42 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
             meters(Step::Radiation(None)),
             Any::Wait(12, 7),
         ],
+    ]
+}
+
+/// Series in which a wide subtitle takes the place of meters.
+pub fn steps_beside_subtitles() -> Vec<Vec<super::movie::Step>> {
+    use super::movie::{Step as Any, WIDE_TEXT};
+    let meters = Any::Meters;
+    let hurt = Amount { value: 40.0, damage: -60.0 };
+    let vitals = Vitals { health: hurt, action_points: hurt, ..Vitals::default() };
+    let flash = || Any::Order(Order::FlashMeter(ACTION_POINTS));
+    let subtitles = |text| Any::Subtitle(Some(("Codsworth", text)));
+    let mode = |mode, is_on| Any::Order(set_mode(mode, is_on));
+    vec![
+        // Subtitles need the place, and the modes change meanwhile.
+        vec![
+            meters(Step::Vitals(vitals)),
+            Any::Wait(4, 33),
+            subtitles(WIDE_TEXT.as_str()),
+            mode(f4_ui::hud::modes::Mode::ActivateType, true),
+            Any::Wait(6, 33),
+            subtitles("Hello."),
+            Any::Wait(6, 33),
+        ],
+        // The modes change just after a subtitle needs the place, and after it does not any more.
+        vec![
+            meters(Step::Vitals(vitals)),
+            meters(Step::Tire),
+            subtitles(WIDE_TEXT.as_str()),
+            mode(f4_ui::hud::modes::Mode::ActivateType, true),
+            subtitles("Hello."),
+            mode(f4_ui::hud::modes::Mode::ActivateType, false),
+        ],
+        // That the player is tired makes room as well.
+        vec![meters(Step::Tire), Any::Wait(4, 33), subtitles(WIDE_TEXT.as_str()), Any::Look(1)],
+        // One hears that there are too few action points, although a subtitle is in front of the meter.
+        vec![meters(Step::Vitals(vitals)), subtitles(WIDE_TEXT.as_str()), flash()],
     ]
 }
 
