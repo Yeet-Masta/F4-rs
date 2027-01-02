@@ -17,6 +17,7 @@ mod border;
 mod circle;
 mod curves;
 mod doors;
+pub mod follow;
 mod line;
 mod locate;
 mod map;
