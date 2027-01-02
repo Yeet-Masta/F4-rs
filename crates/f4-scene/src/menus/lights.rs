@@ -53,7 +53,7 @@ mod tests {
             matches!(cone.shape, LampShape::Cone { angle, .. } if (angle - std::f32::consts::FRAC_PI_2).abs() < 1e-6)
         );
         assert!(cone.shadow.is_some_and(|shadow| shadow.near == 3.0 && shadow.never_fades));
-        assert_eq!(cone.radius, 50.0);
+        assert_eq!((cone.radius, cone.features), (50.0, LampFeatures::SHINE));
     }
 
     #[test]

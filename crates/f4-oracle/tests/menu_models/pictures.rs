@@ -335,6 +335,20 @@ impl Picture {
         sum / count as f32
     }
 
+    /// How green it is at most one pixel from the upper and lower edges of what is drawn, and how green elsewhere.
+    fn green(&self) -> [f32; 2] {
+        let width = SIZE[0] as usize;
+        let mut sums = [(0.0, 0.0); 2];
+        for (number, &[_, green, ..]) in self.0.iter().enumerate().filter(|(_, pixel)| pixel[3] > 0) {
+            let is_clear = |at: usize| self.0.get(at).is_none_or(|pixel| pixel[3] == 0);
+            let is_inside = !is_clear(number.wrapping_sub(width)) && !is_clear(number + width);
+            let (sum, count) = &mut sums[usize::from(is_inside)];
+            *sum += f32::from(green);
+            *count += 1.0;
+        }
+        sums.map(|(sum, count)| sum / count)
+    }
+
     /// Whether what is drawn is where the corners of a model are, and nowhere else.
     #[track_caller]
     fn check(&self, view: &View, model: &Model) {
@@ -414,6 +428,9 @@ fn items_are_drawn_where_they_are_shown() {
     let item = shown("baseballbat", usual::container_spot(&places), &stage);
     let glowing = Picture::of([&item], &stage.view, &light_here, Some(Glow { is_all: true, ..Glow::default() }));
     glowing.save("container");
+    // What faces to the side shines more, as one sees its edge.
+    let [at_edge, inside] = glowing.green();
+    assert!(at_edge > inside * 1.3, "{at_edge} {inside}");
     let is_greener = glowing.covered().filter(|(_, [red, green, ..])| green > red).count();
     assert!(is_greener > plain.covered().count() / 2, "{is_greener}");
 

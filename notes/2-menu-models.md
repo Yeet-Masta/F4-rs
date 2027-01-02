@@ -62,10 +62,11 @@ Slice 26 of `2-map-interface.md`. No new package. The branch began at `claude/2-
 
 **What reading alone had wrong**, and the tests corrected: containers let all of a thing shine, and do not look like the Pip-Boy; the sun of the workshop goes the other way; the thing in the middle forgets the side that its form names; the sensitivity of the mouse counts, but not that up and down can be turned around.
 
-PLANTED
+**32 errors were planted**, one at a time. 27 were found at once. Five were missed: glowing screens that count for the size, a skeleton that is not at the root, lamps without shine, glows from the wrong image, and another place for the Pip-Boy's screen in power armor. The first four have tests now that find them. The last one is still missed: see below.
 
 ## What was not tested
 
+- The place of the Pip-Boy's screen in power armor, (-0.5, 325, -37). `PowerArmorGeometry::InitModels` sets it, which was read and not run.
 - The numbers of the stages `scope` and `terminal` were read and not compared.
 - The brightness of pictures was not compared with the game, as nobody has pictures of it here. The renderer's own tests compare its shaders. The last step turns light into colors with a power of 1/2.2.
 - A thing with a chosen part, as parts do not exist yet.
