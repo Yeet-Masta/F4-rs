@@ -67,9 +67,11 @@ fn prepare(game: &Game, mesh: &[u8]) {
     });
 }
 
-/// Some of the owner's meshes: each so many-th, and more of those that can break.
+/// Some of the owner's meshes: each so many-th, more of those that can break, and two that have triangles, particles and
+/// a shape for editors, which is rare.
 fn meshes() -> Vec<(String, Vec<u8>)> {
     const STEP: usize = 130;
+    const MIXED: [&str; 2] = ["cigar_lit.nif", "teleporteremitter01.nif"];
     let mut meshes = Vec::new();
     for (_, archive) in archives() {
         let mut others = 0;
@@ -79,7 +81,9 @@ fn meshes() -> Vec<(String, Vec<u8>)> {
                 continue;
             }
             others += 1;
-            if others % STEP == 0 || (path.contains("vehicle") || path.contains("explod")) && others % 4 == 0 {
+            let can_break = path.contains("vehicle") || path.contains("explod");
+            let is_mixed = MIXED.iter().any(|name| path.ends_with(name));
+            if others % STEP == 0 || can_break && others % 4 == 0 || is_mixed {
                 meshes.push((path, archive.read(entry).unwrap()));
             }
         }
