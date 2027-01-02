@@ -335,6 +335,9 @@ Mistakes that mods may rely on:
 - `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` are used before any file with settings is read, so a mod that changes them changes nothing.
 - In menus, a gamepad's button without a meaning there counts as the key with the same number: `Back` is the space bar.
 - Pressing one of the six keys of the Pip-Boy and letting go of another opens the page of the second.
+- Whether somebody can reach a goal by turning takes the root of a circle's width for its radius, so the answer is yes too often; and how fast they can go through a curve forgets the time that it takes to stop a turn to the other side.
+- After an animation that turned somebody to the left, they keep the direction of walking that they had at its end; after one to the right or around, they go ahead.
+- Correcting an animation towards a place counts the time for the way from the beginning of the turn, and that of the turn until the end of the way. For the first animation of a path, the square of a speed is compared with the slowest speed.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
