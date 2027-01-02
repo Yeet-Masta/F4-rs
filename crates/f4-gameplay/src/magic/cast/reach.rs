@@ -115,7 +115,8 @@ impl<'a, S: Scene> AtWork<'a, S> {
         let choice = Choice::of(item, rules);
         let goal = self.find_goal(item, magic, &choice)?;
         let near = self.explode(item, magic, &choice, goal.place);
-        let strike = Strike { magic, item, caster: self.channel.who.person(), release, place: goal.place };
+        // For an object, only who is hit in an area knows whom to blame.
+        let strike = Strike { magic, item, caster: self.channel.who.caster(), release, place: goal.place };
         let hits = if goal.target.is_some() || !near.is_empty() { self.hit_all(&strike, &goal, &near) } else { 0 };
         let with_both_hands = self.channel.with_both_hands;
         let (who, target) = (self.channel.who, self.channel.target);
@@ -159,7 +160,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
     /// Finds out at whom and where magic is cast. Nothing if there is no such place.
     fn find_goal(&mut self, item: &MagicItem<'_>, magic: FormId, choice: &Choice) -> Option<Goal> {
         let who = self.channel.who;
-        let caster = who.person();
+        let caster = who.caster();
         let chosen = self.channel.target;
         let mut goal = Goal { target: None, place: self.scene.origin(who), summons: false };
         match item.delivery() {
@@ -181,7 +182,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
             Some(Delivery::TargetActor) => {
                 if let Some(chosen) = chosen {
                     (goal.target, goal.place) = (Some(chosen), self.scene.position(chosen));
-                } else if let Some(aim) = caster.and_then(|caster| self.scene.aim(caster, magic)) {
+                } else if let Some(aim) = who.person().and_then(|person| self.scene.aim(person, magic)) {
                     goal.target = aim.target.map(ReferenceKey::from);
                     goal.place = goal.target.map_or(aim.place, |target| self.scene.position(target));
                 }
@@ -258,13 +259,14 @@ impl<'a, S: Scene> AtWork<'a, S> {
     /// Lets all effects hit. Gives how many did something, where each effect with an area counts anew.
     fn hit_all(&mut self, strike: &Strike<'_>, goal: &Goal, near: &[ReferenceKey]) -> u32 {
         let caster = strike.caster;
+        let around = Strike { caster: self.channel.who.person(), ..*strike };
         let mut hits = 0;
         let mut immunity = Immunity::default();
         for (place, effect) in choice::effects_that_count(strike.item).iter().enumerate() {
             if effect.area() > 0 && effect.base.data.archetype != Some(Archetype::Cloak) {
-                hits = self.hit_near(strike, place, near, (None, false));
+                hits = self.hit_near(&around, place, near, (None, false));
             } else if let Some(target) = goal.target {
-                let is_caster = caster.map(ReferenceKey::from) == Some(target);
+                let is_caster = caster == self.scene.actor(target);
                 let summons = effect.nature().is_some_and(|nature| nature.associated == Some(Associated::Person));
                 if (!goal.summons || is_caster == summons)
                     && let Some(attempt) = self.hit(strike, place, target, false)
@@ -277,7 +279,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
                 break;
             }
         }
-        if goal.target.is_some() && immunity.is_complete() {
+        if caster.is_some() && goal.target.is_some() && immunity.is_complete() {
             self.sign_of(strike.magic, Sign::DoesNothing);
         }
         if let Some(caster) = caster.filter(|_| strike.item.kind() == Some(SpellKind::Potion)) {
@@ -370,7 +372,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
     pub fn land(&mut self, landing: &Landing) {
         let rules = self.rules;
         let Some(item) = rules.item(landing.magic) else { return };
-        self.channel.with_both_hands = landing.with_both_hands;
+        self.channel.use_both_hands(landing.with_both_hands);
         let choice = Choice::of(item, rules);
         let caster = landing.shooter.or(self.channel.who.person());
         let widest = choice.widest.map(|widest| &item.effects[widest]);
@@ -397,7 +399,7 @@ impl<'a, S: Scene> AtWork<'a, S> {
                 self.hit_near(&around, place, &near, (landing.struck, landing.hits_all));
             }
         }
-        if immunity.is_complete() {
+        if caster.is_some() && immunity.is_complete() {
             self.sign_of(landing.magic, Sign::DoesNothing);
         }
         if landing.struck.is_none() && near.is_empty() {

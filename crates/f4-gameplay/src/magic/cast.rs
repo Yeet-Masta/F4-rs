@@ -51,7 +51,12 @@ pub enum Who {
 }
 
 impl Who {
-    /// Who cast it, as far as effects and anger go.
+    /// Who casts with their own body, and nobody for an object.
+    pub fn caster(self) -> Option<ActorKey> {
+        if let Self::Person(person, _) = self { Some(person) } else { None }
+    }
+
+    /// Who cast it, as far as anger goes.
     pub fn person(self) -> Option<ActorKey> {
         match self {
             Self::Person(person, _) => Some(person),
@@ -191,6 +196,18 @@ impl Channel {
     /// Whether it is cast with both hands.
     pub fn is_with_both_hands(&self) -> bool {
         self.with_both_hands
+    }
+
+    /// Says who is to blame for what an object casts from now on. People cast for themselves.
+    pub fn blame(&mut self, somebody: Option<ActorKey>) {
+        if let Who::Object { blamed, .. } = &mut self.who {
+            *blamed = somebody;
+        }
+    }
+
+    /// Objects never cast with both hands, whoever is to blame.
+    fn use_both_hands(&mut self, with_both_hands: bool) {
+        self.with_both_hands = with_both_hands && matches!(self.who, Who::Person(..));
     }
 
     /// From now on, and until something was cast, nothing is checked and paid. Scripts and the behaviour of people in

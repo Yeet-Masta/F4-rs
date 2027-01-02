@@ -43,7 +43,8 @@ pub trait Scene: World {
     /// Whom they reach with their hand: who stands closest to straight ahead of them.
     fn in_reach(&mut self, who: Who) -> Option<ActorKey>;
 
-    /// What they aim at. The player aims with the camera, and others at whom they fight.
+    /// What they aim at. The player aims with the camera, and others at whom they fight. An object aims as the person
+    /// who is to blame for it.
     fn aim(&mut self, who: ActorKey, magic: FormId) -> Option<Aim>;
 
     /// Everybody near a place who has a model and is no ghost, apart from `caster`. With `in_sight`, no wall may stand

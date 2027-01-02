@@ -100,7 +100,7 @@ pub mod place {
 }
 
 /// Functions and variables of the game.
-mod original {
+mod at {
     pub const MAKE_EFFECT: usize = 0x1_40c4_e360;
     pub const MAKE_VALUE_EFFECT: usize = 0x1_40c8_a820;
     pub const ADJUST: usize = 0x1_40c4_e780;
@@ -425,7 +425,7 @@ extern "win64" fn hurt(actor: usize, damage: f32, by: usize) -> bool {
 // The list of effects. The game puts them into it on its main thread, and here at once.
 
 extern "win64" fn add_at_once(_: usize, target: &u32, effect: usize) {
-    change_list(original::ADD, *target, effect);
+    change_list(at::ADD, *target, effect);
 }
 
 extern "win64" fn remove_soon(_: usize, target: &u32, effect: usize) {
@@ -436,7 +436,7 @@ extern "win64" fn remove_soon(_: usize, target: &u32, effect: usize) {
         it.removed.is_some()
     });
     if !waits {
-        change_list(original::REMOVE, *target, effect);
+        change_list(at::REMOVE, *target, effect);
     }
 }
 
@@ -445,7 +445,7 @@ fn remove_later<R>(action: impl FnOnce() -> R) -> R {
     with(|it| it.removed = Some(Vec::new()));
     let result = action();
     for (target, effect) in with(|it| it.removed.take()).unwrap_or_default() {
-        change_list(original::REMOVE, target, effect);
+        change_list(at::REMOVE, target, effect);
     }
     result
 }
@@ -539,12 +539,12 @@ pub unsafe fn change_table<const N: usize>(object: usize, functions: &[(usize, *
 
 unsafe extern "win64" fn make_other(caster: usize, magic: usize, effect: usize) -> usize {
     // SAFETY: the arguments are those of the constructor.
-    unsafe { make(original::MAKE_EFFECT, caster, magic, effect) }
+    unsafe { make(at::MAKE_EFFECT, caster, magic, effect) }
 }
 
 unsafe extern "win64" fn make_about_a_value(caster: usize, magic: usize, effect: usize) -> usize {
     // SAFETY: as above.
-    unsafe { make(original::MAKE_VALUE_EFFECT, caster, magic, effect) }
+    unsafe { make(at::MAKE_VALUE_EFFECT, caster, magic, effect) }
 }
 
 /// For effects that steer how somebody feels: those from two hands do not stay apart.
@@ -552,7 +552,7 @@ unsafe extern "win64" fn make_feeling(caster: usize, magic: usize, effect: usize
     const KEEPS_APART: usize = 0xa0;
     // SAFETY: as above, and the table is a copy of its own.
     unsafe {
-        let object = make(original::MAKE_VALUE_EFFECT, caster, magic, effect);
+        let object = make(at::MAKE_VALUE_EFFECT, caster, magic, effect);
         write(read::<usize>(object) + KEEPS_APART, nothing as *const c_void);
         object
     }
@@ -697,19 +697,25 @@ pub fn prepare(game: &mut Game) {
                 } else {
                     make_other as *const c_void
                 };
-                write(original::MAKERS + 8 * number, maker);
+                write(at::MAKERS + 8 * number, maker);
             }
             if has(&CHECKED_ELSEWHERE, number) {
-                write(original::CHECKS + 8 * number, accept as *const c_void);
+                write(at::CHECKS + 8 * number, accept as *const c_void);
             }
         }
     }
     // SAFETY: a pointer to the menus, which count at 0x1e0 how many of them stop the time. The function has no
     // arguments and makes the list of default objects, which is a form, so that it cannot be made later.
     unsafe {
-        *game.global::<usize>(original::MENUS) = zeros(0x400);
-        game.function::<unsafe extern "win64" fn() -> usize>(original::DEFAULT_OBJECTS)();
+        *game.global::<usize>(at::MENUS) = zeros(0x400);
+        game.function::<unsafe extern "win64" fn() -> usize>(at::DEFAULT_OBJECTS)();
     }
+}
+
+/// Lets the game make new forms again, which it cannot while [`begin`] has given it something that holds the forms.
+pub fn let_forms_be_made(game: &Game) {
+    // SAFETY: a pointer of the game.
+    unsafe { *game.global::<usize>(at::FORMS) = 0 };
 }
 
 /// Tells the game which values are conditions of limbs, as it is told when it loads its records.
@@ -854,12 +860,12 @@ pub fn begin(game: &Game, stage: &Stage, people: &[usize], bases: &[usize]) {
             write(actor + place::CELL, actor);
             write(actor + place::BITS, if person.is_in_water { IN_WATER } else { 0 });
         }
-        for player in original::PLAYER {
+        for player in at::PLAYER {
             *game.global::<usize>(player) = stage.player.map_or(0, |player| people[player]);
         }
         // Making people took it away.
-        *game.global::<usize>(original::FORMS) = zeros(0x1020);
-        *game.global::<u32>(original::INTERVAL_IS_KNOWN) = 0;
+        *game.global::<usize>(at::FORMS) = zeros(0x1020);
+        *game.global::<u32>(at::INTERVAL_IS_KNOWN) = 0;
     }
 }
 
@@ -875,7 +881,7 @@ pub fn take_log(change: impl FnOnce(&mut Stage)) -> Vec<Did> {
 /// Lets menus stop the time, or not.
 pub fn pause(game: &Game, is_paused: bool) {
     // SAFETY: the memory that `prepare` put there.
-    unsafe { write(*game.global::<usize>(original::MENUS) + 0x1e0, u32::from(is_paused)) };
+    unsafe { write(*game.global::<usize>(at::MENUS) + 0x1e0, u32::from(is_paused)) };
 }
 
 /// What a collector counts: to how many effects somebody was immune, of how many that count.
@@ -925,9 +931,9 @@ unsafe extern "win64" fn take_cast(callback: &Callback, effect: usize) {
             write(effect + MAGNITUDE, magnitude);
         }
         if callback.cast.is_loaded {
-            mem::transmute::<usize, unsafe extern "win64" fn(usize, bool)>(original::SET_LOADED)(effect, true);
+            mem::transmute::<usize, unsafe extern "win64" fn(usize, bool)>(at::SET_LOADED)(effect, true);
         }
-        let adjust = mem::transmute::<usize, unsafe extern "win64" fn(usize, f32, bool)>(original::ADJUST);
+        let adjust = mem::transmute::<usize, unsafe extern "win64" fn(usize, f32, bool)>(at::ADJUST);
         adjust(effect, callback.cast.strength, callback.cast.only_hostile);
         if let Some(strength) = callback.cast.both_hands_strength {
             adjust(effect, strength, false);
@@ -990,7 +996,7 @@ unsafe fn magnitude_of(effect: usize) -> f32 {
 pub fn update(people: &[usize], who: usize, seconds: f32) {
     // SAFETY: the signature of `MagicTarget::UpdateTarget`.
     unsafe {
-        let update = mem::transmute::<usize, unsafe extern "win64" fn(usize, f32)>(original::UPDATE);
+        let update = mem::transmute::<usize, unsafe extern "win64" fn(usize, f32)>(at::UPDATE);
         update(people[who] + place::TARGET, seconds);
     }
 }
@@ -1171,7 +1177,7 @@ pub fn load(game: &Game, who: usize, saved: &[u8]) {
     let list = with(|it| it.lists[who]);
     // SAFETY: the signatures of the functions of `ActiveEffectList`, and a flag of what holds the forms.
     unsafe {
-        let is_clearing = *game.global::<usize>(original::FORMS) + IS_CLEARING;
+        let is_clearing = *game.global::<usize>(at::FORMS) + IS_CLEARING;
         write(is_clearing, true);
         game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(LOAD)(list, &mut loading);
         write(is_clearing, false);

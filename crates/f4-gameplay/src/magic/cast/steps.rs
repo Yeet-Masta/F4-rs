@@ -38,7 +38,7 @@ impl<S: Scene> AtWork<'_, S> {
         let rules = self.rules;
         let Some(item) = rules.item(magic) else { return Start::Refused };
         let person = self.channel.who.person();
-        self.channel.with_both_hands = person.is_some_and(|person| self.scene.casts_with_both_hands(person));
+        self.channel.use_both_hands(person.is_some_and(|person| self.scene.casts_with_both_hands(person)));
         self.channel.cost = self.cost_of(item, person, self.channel.with_both_hands);
         if item.is_disabled() {
             self.channel.progress = Progress::Disabled;
@@ -129,9 +129,10 @@ impl<S: Scene> AtWork<'_, S> {
         self.channel.timer = if self.channel.with_both_hands { both_hands.charge_time(seconds) } else { seconds };
     }
 
-    /// Asks the body of the caster to begin, if nothing keeps them from it.
+    /// Asks the body of the caster to begin, if nothing keeps them from it. An object has none, and goes through all
+    /// steps at once.
     fn request(&mut self) {
-        let Who::Person(person, hand) = self.channel.who else { return };
+        let Who::Person(person, hand) = self.channel.who else { return self.charge() };
         if self.check(self.channel.magic, self.channel.with_both_hands).is_ok() {
             if !self.scene.want_to_cast(person, hand, true) {
                 self.finish();
@@ -149,7 +150,10 @@ impl<S: Scene> AtWork<'_, S> {
         self.channel.progress = Progress::Charging;
         let has_begun = match self.channel.who {
             Who::Person(..) => self.charge_with_body(),
-            Who::Object { .. } => true,
+            Who::Object { .. } => {
+                self.be_ready();
+                true
+            }
         };
         // What takes no time may be over by now.
         if let Some(magic) = magic.filter(|_| has_begun) {
@@ -183,7 +187,7 @@ impl<S: Scene> AtWork<'_, S> {
     }
 
     fn get_ready(&mut self) {
-        let Who::Person(..) = self.channel.who else { return };
+        let Who::Person(..) = self.channel.who else { return self.start() };
         let Some(item) = self.channel.magic.and_then(|magic| self.rules.item(magic)) else {
             self.finish();
             return;
@@ -203,7 +207,10 @@ impl<S: Scene> AtWork<'_, S> {
         if item.casting() == Some(Casting::WhileHeld) {
             self.channel.next_shot = 0.0;
         }
-        let Who::Person(..) = self.channel.who else { return };
+        let Who::Person(..) = self.channel.who else {
+            self.release(None, true);
+            return;
+        };
         if self.check(self.channel.magic, self.channel.with_both_hands).is_ok() {
             if !self.act(Action::Release) {
                 self.interrupt(true);

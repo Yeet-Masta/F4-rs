@@ -64,6 +64,7 @@ fn through_game(game: &Game, saved: &[u8]) -> Vec<u8> {
 fn made_magic_is_loaded_and_saved_the_same() {
     for plugins in [Plugins::real(), Plugins::made_up()] {
         let mut game = plugins.game();
+        original::let_forms_be_made(&game);
         original::prepare(&mut game);
         original::finish_effects(plugins, &game);
         original::set_names(plugins);
@@ -144,6 +145,7 @@ fn powers_rest_as_long() {
     const UPDATE: usize = 0x1_40e1_5ad0;
     let plugins = Plugins::made_up();
     let mut game = plugins.game();
+    original::let_forms_be_made(&game);
     original::prepare(&mut game);
     let actor = original::actor(&game, Person::new(0).id);
     original::with(|it| (it.stage, it.people) = (Stage::default(), vec![actor]));

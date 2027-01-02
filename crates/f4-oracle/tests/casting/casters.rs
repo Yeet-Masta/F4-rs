@@ -32,6 +32,10 @@ mod part {
 
 /// The offset of the casters in an actor, one for each source.
 const CASTERS: usize = 0x3c8;
+/// The test puts one behind them for something that stands where the person does. What is there in an actor is not used.
+pub const OF_OBJECTS: usize = 4;
+/// Where a caster has who casts.
+const ACTOR: usize = 0xb8;
 const SIZE: usize = 0x100;
 
 /// A vector of the game.
@@ -43,7 +47,6 @@ fn log(did: Did) {
 
 /// Which of the people a caster belongs to.
 fn who(caster: usize) -> usize {
-    const ACTOR: usize = 0xb8;
     // SAFETY: a caster of the test, which has its actor there.
     let actor = unsafe { read(caster + ACTOR) };
     with(|it| it.index(actor))
@@ -52,6 +55,21 @@ fn who(caster: usize) -> usize {
 /// Gives somebody new casters, one for each source.
 pub fn make(game: &Game, actor: usize) {
     const CREATE: usize = 0x1_40c5_2420;
+    /// The constructor of what people and objects have in common, and the functions of an object.
+    const CREATE_COMMON: usize = 0x1_40c6_2d90;
+    const OF_OBJECT: usize = 0x1_42c5_2b88;
+    /// Where the caster of an object has that object.
+    const OBJECT: usize = 0x48;
+    // SAFETY: the signature of the constructor, a table of functions, and memory for what both kinds have.
+    unsafe {
+        let caster = zeros(SIZE);
+        game.function::<unsafe extern "win64" fn(usize)>(CREATE_COMMON)(caster);
+        write(caster, OF_OBJECT);
+        write(caster + OBJECT, actor);
+        // The stand-ins look for who casts where people have it, which is behind all that an object has.
+        write(caster + ACTOR, actor);
+        write(actor + CASTERS + 8 * OF_OBJECTS, caster);
+    }
     for source in 0..4 {
         let caster = zeros(SIZE);
         // SAFETY: the signature of the constructor, and the place in an actor for its casters.
@@ -134,7 +152,7 @@ struct Results {
 
 extern "win64" fn report(results: &Results) {
     if results.caster != 0 && results.target != 0 && results.immune != 0 && results.immune == results.counted {
-        log(Did::DidNothing);
+        log(Did::Immune);
     }
 }
 
@@ -172,7 +190,17 @@ extern "win64" fn one() -> f32 {
 }
 
 /// `MagicCaster::FindPickTarget`.
-extern "win64" fn aim(_: usize, to: &mut Vector, _: usize, _: usize) -> usize {
+unsafe extern "win64" fn aim(caster: usize, to: &mut Vector, _: usize, _: usize) -> usize {
+    /// The place of `GetCasterAsActor` in the table of a caster.
+    const PERSON: usize = 0x68;
+    // SAFETY: a caster of the test has a table of the game, or a copy of one, and the function there has this signature.
+    let person = unsafe {
+        let person: extern "win64" fn(usize) -> usize = read(read::<usize>(caster) + PERSON);
+        person(caster)
+    };
+    if person == 0 {
+        return 0;
+    }
     with(|it| {
         let Some((target, place)) = it.stage.aim else { return 0 };
         *to = place;
@@ -278,6 +306,12 @@ extern "win64" fn no_location(_: usize, to: usize) -> usize {
     to
 }
 
+/// In which direction something has to fly.
+extern "win64" fn angle(to: &mut Vector, _: usize) -> *const Vector {
+    *to = [0.0; 3];
+    to
+}
+
 /// The corner of the box around somebody.
 extern "win64" fn corner(_: usize, to: &mut Vector) -> *const Vector {
     *to = [0.0; 3];
@@ -297,8 +331,11 @@ unsafe extern "win64" fn release_at_once(_: usize, actor: usize, parameters: usi
 
 /// Cuts casters off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 48] = [
+    const FUNCTIONS: [(usize, *const c_void); 50] = [
         (0x1_40d5_c590, release_at_once as *const c_void),
+        // The list of objects that cast.
+        (0x1_40c7_7730, nothing as *const c_void),
+        (0x1_40c7_77e0, nothing as *const c_void),
         (0x1_40c6_b0c0, lets_cast as *const c_void),
         (0x1_40c5_50b0, act as *const c_void),
         (0x1_40db_84a0, want as *const c_void),
@@ -342,7 +379,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_41ba_1420, nothing as *const c_void),
         (0x1_40db_6ec0, one as *const c_void),
         (0x1_40db_7010, one as *const c_void),
-        (0x1_410a_eed0, corner as *const c_void),
+        (0x1_410a_eed0, angle as *const c_void),
         (0x1_408a_0240, nothing as *const c_void),
         (0x1_410b_8990, nothing as *const c_void),
         // Ways on the ground, of which there are none.
@@ -370,7 +407,7 @@ pub const OF_ACTOR: [(usize, *const c_void); 3] =
 #[derive(Clone, Copy, Debug)]
 pub enum Step {
     Cast { magic: FormId, target: Option<usize>, is_loaded: bool },
-    AtOnce { magic: FormId, target: Option<usize>, magnitude: Option<f32>, release: Release },
+    AtOnce { magic: FormId, target: Option<usize>, magnitude: Option<f32>, release: Release, blamed: Option<usize> },
     Worn { enchantment: FormId, object: Option<FormId>, is_loaded: bool },
     Quick { magic: FormId, target: Option<usize>, quick: QuickRelease },
     Charge,
@@ -395,6 +432,63 @@ impl Step {
     }
 }
 
+/// Lets a caster cast something at once: magic, target and object. Gives whether it began.
+unsafe fn release_quickly(game: &Game, caster: usize, [magic, target, object]: [usize; 3], is_loaded: bool) -> u32 {
+    /// `MagicUtilities::QuickReleaseParameters`.
+    #[repr(C)]
+    struct Parameters {
+        magic: usize,
+        target: usize,
+        object: usize,
+        begun: *const c_void,
+        number: u32,
+        flags: [u8; 4],
+    }
+    extern "win64" fn begun(_: usize, _: usize, number: u32) {
+        with(|it| it.begun = number);
+    }
+    const RELEASE: usize = 0x1_40c6_3980;
+    let flags = [is_loaded.into(), 0, 0, 0];
+    let parameters = Parameters { magic, target, object, begun: begun as *const c_void, number: 1, flags };
+    with(|it| it.begun = 0);
+    // SAFETY: the signature of `MagicCaster::ProcessQuickRelease`, and the caller vouches for the rest.
+    unsafe { game.function::<unsafe extern "win64" fn(usize, &Parameters)>(RELEASE)(caster, &parameters) };
+    with(|it| it.begun)
+}
+
+/// Lets magic hit that flew. It comes with who shot it and what it struck.
+unsafe fn land(
+    game: &Game,
+    plugins: &Plugins,
+    caster: usize,
+    (landing, shooter, struck): (Landing, Option<usize>, usize),
+) {
+    /// Places in a `Projectile`.
+    const MAGIC: usize = 0x1c8;
+    const SHOOTER: usize = 0x1a8;
+    const FLAGS: usize = 0x260;
+    const BASE: usize = 0xe0;
+    const WITH_BOTH_HANDS: u32 = 1 << 28;
+    /// What means that the magic says itself how far it reaches.
+    const NO_RADIUS: f32 = -1.0;
+    const LAND: usize = 0x1_40c6_4a80;
+    type Land = unsafe extern "win64" fn(usize, &Vector, usize, usize, f32, f32, bool, bool);
+    let projectile = zeros(0x400);
+    let base = plugins.forms.get(landing.projectile.expect("something that flies"));
+    let flags = if landing.with_both_hands { WITH_BOTH_HANDS } else { 0 };
+    let radius = landing.radius.unwrap_or(NO_RADIUS);
+    // SAFETY: the signature of the original, a projectile with what it reads, and the caller vouches for the rest.
+    unsafe {
+        write(projectile + BASE, plugins.theirs(base.expect("a projectile")));
+        write(projectile + MAGIC, crate::address(plugins, landing.magic));
+        write(projectile + SHOOTER, shooter.map_or(0, |who| who as u32 + 1));
+        write(projectile + FLAGS, flags);
+        let place = landing.place.to_array();
+        let land = game.function::<Land>(LAND);
+        land(caster, &place, projectile, struck, landing.strength, radius, true, landing.hits_all);
+    }
+}
+
 /// Lets the game do a step, and gives its answer.
 pub fn step(game: &Game, plugins: &Plugins, people: &[usize], (who, source): (usize, usize), step: Step) -> u32 {
     let caster = of(people[who], source);
@@ -410,12 +504,21 @@ pub fn step(game: &Game, plugins: &Plugins, people: &[usize], (who, source): (us
                 type Cast = unsafe extern "win64" fn(usize, usize, usize, bool) -> bool;
                 game.function::<Cast>(0x1_40c6_3050)(caster, magic(id), person(target), is_loaded).into()
             }
-            Step::AtOnce { magic: id, target, magnitude, release } => {
+            Step::AtOnce { magic: id, target, magnitude, release, blamed } => {
                 type Cast = unsafe extern "win64" fn(usize, usize, bool, usize, f32, bool, f32, usize);
                 let (is_loaded, only_hostile) = (release.is_loaded, release.only_hostile);
                 let (target, strength) = (person(target), release.strength);
-                let cast = game.function::<Cast>(0x1_40c6_3390);
-                cast(caster, magic(id), is_loaded, target, strength, only_hostile, magnitude.unwrap_or(0.0), 0);
+                let cast = game.function::<Cast>(if source == OF_OBJECTS { 0x1_40c7_73a0 } else { 0x1_40c6_3390 });
+                cast(
+                    caster,
+                    magic(id),
+                    is_loaded,
+                    target,
+                    strength,
+                    only_hostile,
+                    magnitude.unwrap_or(0.0),
+                    person(blamed),
+                );
                 0
             }
             Step::Worn { enchantment, object: from, is_loaded } => {
@@ -424,30 +527,7 @@ pub fn step(game: &Game, plugins: &Plugins, people: &[usize], (who, source): (us
                 0
             }
             Step::Quick { magic: id, target, quick } => {
-                /// `MagicUtilities::QuickReleaseParameters`.
-                #[repr(C)]
-                struct Parameters {
-                    magic: usize,
-                    target: usize,
-                    object: usize,
-                    begun: *const c_void,
-                    number: u32,
-                    flags: [u8; 4],
-                }
-                extern "win64" fn begun(_: usize, _: usize, number: u32) {
-                    with(|it| it.begun = number);
-                }
-                let parameters = Parameters {
-                    magic: magic(id),
-                    target: person(target),
-                    object: object(quick.object),
-                    begun: begun as *const c_void,
-                    number: 1,
-                    flags: [quick.is_loaded.into(), 0, 0, 0],
-                };
-                with(|it| it.begun = 0);
-                game.function::<unsafe extern "win64" fn(usize, &Parameters)>(0x1_40c6_3980)(caster, &parameters);
-                with(|it| it.begun)
+                release_quickly(game, caster, [magic(id), person(target), object(quick.object)], quick.is_loaded)
             }
             Step::Charge => {
                 plain(0x1_40c6_6b90);
@@ -462,7 +542,8 @@ pub fn step(game: &Game, plugins: &Plugins, people: &[usize], (who, source): (us
                 game.function::<Let>(0x1_40c6_3700)(caster, object(from), true).into()
             }
             Step::Update(seconds) => {
-                game.function::<unsafe extern "win64" fn(usize, f32)>(0x1_40c5_2c60)(caster, seconds);
+                let update = if source == OF_OBJECTS { 0x1_40c6_2ef0 } else { 0x1_40c5_2c60 };
+                game.function::<unsafe extern "win64" fn(usize, f32)>(update)(caster, seconds);
                 0
             }
             Step::Interrupt { gives_back } => {
@@ -478,29 +559,7 @@ pub fn step(game: &Game, plugins: &Plugins, people: &[usize], (who, source): (us
                 0
             }
             Step::Land(landing, shooter, struck) => {
-                /// Places in a `Projectile`.
-                const MAGIC: usize = 0x1c8;
-                const SHOOTER: usize = 0x1a8;
-                const FLAGS: usize = 0x260;
-                const BASE: usize = 0xe0;
-                const WITH_BOTH_HANDS: u32 = 1 << 28;
-                type Land = unsafe extern "win64" fn(usize, &Vector, usize, usize, f32, f32, bool, bool);
-                let projectile = zeros(0x400);
-                let base = plugins.forms.get(landing.projectile.expect("something that flies"));
-                write(projectile + BASE, plugins.theirs(base.expect("a projectile")));
-                write(projectile + MAGIC, magic(landing.magic));
-                write(projectile + SHOOTER, shooter.map_or(0, |who| who as u32 + 1));
-                write(projectile + FLAGS, if landing.with_both_hands { WITH_BOTH_HANDS } else { 0 });
-                game.function::<Land>(0x1_40c6_4a80)(
-                    caster,
-                    &landing.place.to_array(),
-                    projectile,
-                    person(struck),
-                    landing.strength,
-                    landing.radius.unwrap_or(-1.0),
-                    true,
-                    landing.hits_all,
-                );
+                land(game, plugins, caster, (landing, shooter, person(struck)));
                 0
             }
         }
@@ -531,7 +590,7 @@ pub fn state(people: &[usize], (who, source): (usize, usize)) -> State {
     let caster = of(people[who], source);
     // SAFETY: the places in a caster.
     unsafe {
-        assert_eq!(read::<u32>(caster + part::SOURCE), source as u32);
+        assert!(source == OF_OBJECTS || read::<u32>(caster + part::SOURCE) == source as u32);
         let places = [part::TIMER, part::COST, part::NEXT_SHOT, part::CHARGED];
         State {
             magic: id_of(read(caster + part::MAGIC)),

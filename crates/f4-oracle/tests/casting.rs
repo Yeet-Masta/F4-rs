@@ -11,6 +11,7 @@ mod buffer;
 #[path = "magic/made_up.rs"]
 mod made_up;
 #[path = "magic/world.rs"]
+#[expect(dead_code, reason = "this test needs no texts")]
 mod world;
 
 use std::{collections::HashMap, mem, ops::Range, sync::MutexGuard};
@@ -32,7 +33,6 @@ use f4_gameplay::{
         Costs, Effect, MagicItem,
         active::{ActiveEffects, Cast, Chosen, Condition, FirstOf, Hit, Rules, SavedEffect, Tuning, ValueKind, Work},
         cast::{Channel, Landing, QuickRelease, Release, Start, Who},
-        made::MadeMagic,
     },
 };
 use f4_oracle::{game::Game, numbers::same};
@@ -296,8 +296,8 @@ impl Scene<'_> {
 
 impl Scene<'_> {
     /// Lets a caster do a step in both, which must give the same answer.
-    fn step(&mut self, channels: &mut [[Channel; 4]], (who, source): (usize, usize), step: Step) {
-        let hands = |channels: &[Channel; 4]| {
+    fn step(&mut self, channels: &mut [[Channel; 5]], (who, source): (usize, usize), step: Step) {
+        let hands = |channels: &[Channel; 5]| {
             (0..4).filter(|&hand: &usize| channels[hand].magic().is_some()).fold(0, |hands, hand| hands | 1 << hand)
         };
         self.stage.hands_at_work = channels.iter().map(hands).collect();
@@ -331,7 +331,7 @@ impl Scene<'_> {
         }
     }
 
-    fn do_step(&mut self, channels: &mut [Channel; 4], source: usize, step: Step) -> u32 {
+    fn do_step(&mut self, channels: &mut [Channel; 5], source: usize, step: Step) -> u32 {
         const AT_ONCE: usize = Hand::Instant as usize;
         let keys = self.stage.keys.clone();
         let key = |who: Option<usize>| who.map(|who| ReferenceKey::from(keys[who]));
@@ -346,7 +346,9 @@ impl Scene<'_> {
                 }
                 return (start != Start::Refused).into();
             }
-            Step::AtOnce { magic, target, magnitude, release } => {
+            Step::AtOnce { magic, target, magnitude, release, blamed } => {
+                channels[source].blame(blamed.map(|blamed| keys[blamed]));
+                let mut at_work = channels[source].on(self.rules, &mut self.stage);
                 at_work.cast_at_once(magic, key(target), magnitude, release);
             }
             Step::Worn { enchantment, object, is_loaded } => at_work.cast_worn(enchantment, object, is_loaded),
@@ -376,14 +378,15 @@ fn random_step(scene: &Scene<'_>, source: usize, random: &mut Random) -> Step {
     let object = pick(random, &[None, Some(scene.magic[0].0)]);
     let (flag, other) = (one_in(random, 2), one_in(random, 4));
     let strength = pick(random, &[1.0, 1.0, 0.5, 2.0]);
-    if source == Hand::Instant as usize {
+    if source == Hand::Instant as usize || source == casters::OF_OBJECTS && one_in(random, 3) {
         return match below(random, 4) {
             0 => {
                 let release = Release { strength, only_hostile: other, object: None, is_loaded: flag };
                 // In the original, the magnitude of a drug becomes that of its addiction as well.
                 let is_drug = scene.rules.item(magic).unwrap().kind() == Some(SpellKind::Potion);
                 let magnitude = pick(random, &[None, None, Some(7.5)]).filter(|_| !is_drug);
-                Step::AtOnce { magic, target, magnitude, release }
+                let blamed = pick(random, &[None, Some(0), Some(1), Some(2)]);
+                Step::AtOnce { magic, target, magnitude, release, blamed }
             }
             1 => Step::Worn { enchantment: magic, object, is_loaded: flag },
             2 => Step::Update(0.25),
@@ -413,7 +416,8 @@ fn random_step(scene: &Scene<'_>, source: usize, random: &mut Random) -> Step {
                 strength,
                 radius: pick(random, &[None, None, Some(0.0), Some(150.0)]),
                 hits_all: flag,
-                with_both_hands: other,
+                // An object never lets magic fly like this.
+                with_both_hands: other && source != casters::OF_OBJECTS,
             };
             Step::Land(landing, pick(random, &[None, Some(0), Some(1)]), target)
         }
@@ -470,6 +474,7 @@ impl Theatre {
     fn new(plugins: &'static World) -> Self {
         let everything = magic(plugins);
         let mut game = plugins.game();
+        original::let_forms_be_made(&game);
         original::prepare(&mut game);
         original::finish_effects(plugins, &game);
         original::set_names(plugins);
@@ -557,8 +562,13 @@ fn people_cast_the_same() {
             theatre.play(seed, |scene, random| {
                 let hands = [Hand::Left, Hand::Right, Hand::Voice, Hand::Instant];
                 let keys = scene.stage.keys.iter();
-                let mut channels: Vec<_> =
-                    keys.map(|&key| hands.map(|hand| Channel::new(Who::Person(key, hand)))).collect();
+                let mut channels: Vec<_> = keys
+                    .map(|&key| {
+                        let [left, right, voice, at_once] = hands.map(|hand| Who::Person(key, hand));
+                        let object = Who::Object { object: key.into(), blamed: None };
+                        [left, right, voice, at_once, object].map(Channel::new)
+                    })
+                    .collect();
                 casters::begin(scene.game, scene.people);
                 scene.needs_numbers = true;
                 for _ in 0..200 {
@@ -577,11 +587,11 @@ fn people_cast_the_same() {
 }
 
 /// Lets somebody cast, or something else happen.
-fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 4]], random: &mut Random) {
+fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 5]], random: &mut Random) {
     let who = below(random, scene.people.len());
     match below(random, 10) {
         0..7 => {
-            let source = below(random, 4);
+            let source = below(random, 5);
             let step = random_step(scene, source, random);
             let forms = &scene.plugins.forms;
             // The game stops working with these. What is made up can be a spell that claims to be a drug, and can have
@@ -594,8 +604,15 @@ fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 4]], random: &mut Rando
                     || item.effects.iter().any(|effect| has_no_value(effect, forms))
             };
             // Without magic the game stops working here as well.
-            let has_nothing = matches!(step, Step::Start) && channels[who][source].magic().is_none();
-            if !has_nothing && !step.magic().is_some_and(is_broken) {
+            let has_nothing = (matches!(step, Step::Start)
+                || source == casters::OF_OBJECTS && matches!(step, Step::Charge))
+                && channels[who][source].magic().is_none();
+            // Objects cast this with a caster of their own. Here it would be that of the person who stands for it.
+            let is_permanent = |id: FormId| scene.rules.item(id).unwrap().is_permanent();
+            let is_odd = source == casters::OF_OBJECTS
+                && (matches!(step, Step::SkipChecks)
+                    || matches!(step, Step::Cast { magic, .. } if is_permanent(magic)));
+            if !is_odd && !has_nothing && !step.magic().is_some_and(is_broken) {
                 scene.step(channels, (who, source), step);
             }
         }
@@ -663,7 +680,7 @@ fn question(scene: &Scene<'_>, who: usize, magic: FormId, random: &mut Random) -
             hand: pick(random, &[None, None, Some(Hand::Left), Some(Hand::Instant)]),
             magic,
         }),
-        3 if scene.effects[who].len() != 0 => {
+        3 if !scene.effects[who].is_empty() => {
             let like = below(random, scene.effects[who].len());
             let magic = scene.effects[who].iter().nth(like).unwrap().1.magic;
             Ask::EndFirst { magic, caster, like }

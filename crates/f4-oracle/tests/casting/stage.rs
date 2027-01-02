@@ -105,7 +105,7 @@ pub enum Did {
     /// The player reads why they cannot cast.
     Read,
     /// The player reads that somebody is immune.
-    DidNothing,
+    Immune,
     Launched {
         who: usize,
         projectile: FormId,
@@ -683,17 +683,24 @@ impl Scene for Stage {
     }
 
     fn sign(&mut self, who: Who, magic: FormId, sign: Sign) {
+        let person = who.person().map(|person| self.index(person.into()));
         let who = self.index(who.reference());
         let sign = match sign {
             Sign::Charges => "charges",
             Sign::IsReady => "is ready",
             Sign::IsReleased => "is released",
-            Sign::Begins if !self.people[who].is_fighting => "begins",
-            Sign::Begins | Sign::IsOver => return,
-            Sign::DoesNothing => return self.did.push(Did::DidNothing),
+            Sign::Begins => {
+                let begins = person.filter(|&who| !self.people[who].is_fighting);
+                return self.did.extend(begins.map(|who| Did::Signed { who, sign: "begins" }));
+            }
+            Sign::IsOver => return,
+            Sign::DoesNothing => return self.did.push(Did::Immune),
             Sign::Fails(_) => {
                 let item = self.rules.and_then(|rules| rules.item(magic)).expect("magic");
-                if self.player == Some(who) && (item.kind() != Some(SpellKind::Wortcraft) || item.is_food()) {
+                if self.player.is_some()
+                    && self.player == person
+                    && (item.kind() != Some(SpellKind::Wortcraft) || item.is_food())
+                {
                     self.did.push(Did::Read);
                 }
                 return;
