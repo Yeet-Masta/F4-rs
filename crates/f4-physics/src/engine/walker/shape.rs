@@ -147,13 +147,29 @@ pub struct Met {
     pub normal: Vec3,
 }
 
+/// What a [`ShapeWalker`] wants to know of the surfaces around it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Question {
+    /// Where it can go.
+    Way,
+    /// What it stands on. Its wish is a push down then.
+    Ground,
+}
+
 /// What the game adds to the rules by which a [`ShapeWalker`] walks.
 ///
 /// `()` adds nothing.
 pub trait Manners {
     /// Changes what is in the way before somebody glides along it. The first surfaces are those of `touches`, one for each.
     /// After them come the walls in front of steep slopes. More can be added.
-    fn arrange(&mut self, engine: &Engine, touches: &[Touch], wish: &Wish, surfaces: &mut Vec<Surface>);
+    fn arrange(
+        &mut self,
+        engine: &Engine,
+        question: Question,
+        touches: &[Touch],
+        wish: &Wish,
+        surfaces: &mut Vec<Surface>,
+    );
 
     /// Changes how hard something is pushed.
     fn shove(&mut self, engine: &Engine, shove: &mut Shove);
@@ -164,7 +180,7 @@ pub trait Manners {
 
 /// Everybody walks as the engine alone would let them, and nobody else does.
 impl Manners for () {
-    fn arrange(&mut self, _: &Engine, _: &[Touch], _: &Wish, _: &mut Vec<Surface>) {}
+    fn arrange(&mut self, _: &Engine, _: Question, _: &[Touch], _: &Wish, _: &mut Vec<Surface>) {}
 
     fn shove(&mut self, _: &Engine, _: &mut Shove) {}
 
@@ -250,7 +266,7 @@ impl ShapeWalker {
                 seconds: left,
                 least_seconds: if speed == 0.0 { 0.0 } else { self.gait.gap * 0.5 / speed },
             };
-            manners.arrange(engine, &self.touches, &wish, &mut surfaces);
+            manners.arrange(engine, Question::Way, &self.touches, &wish, &mut surfaces);
             let glide = glide(&surfaces, &wish);
             velocity = glide.velocity;
             self.push_others(engine, seconds, manners, notices);
@@ -290,7 +306,7 @@ impl ShapeWalker {
             seconds: STEP,
             least_seconds: STEP,
         };
-        manners.arrange(engine, &self.touches, &wish, &mut surfaces);
+        manners.arrange(engine, Question::Ground, &self.touches, &wish, &mut surfaces);
         // Whether something carries them does not depend on how it moves.
         let velocities: Vec<_> = surfaces.iter_mut().map(|surface| std::mem::take(&mut surface.velocity)).collect();
         let glide = glide(&surfaces, &wish);
@@ -315,6 +331,19 @@ impl ShapeWalker {
             velocity: under.iter().map(|(_, velocity)| **velocity).sum::<Vec3>() / under.len() as f32,
             ..Ground::default()
         }
+    }
+
+    /// Where its origin will be after some seconds if nothing changes, in meters. This is for drawing between two steps, and
+    /// only looks at what it touches already.
+    pub fn predicted(&self, engine: &Engine, seconds: f32) -> Vec3 {
+        let wish = Wish {
+            velocity: self.velocity,
+            up: self.gait.up,
+            top_speed: self.gait.top_speed,
+            seconds,
+            least_seconds: 0.0,
+        };
+        self.position + glide(&self.surfaces(engine, 0.0), &wish).way
     }
 
     /// Takes a shape for each part, so that touches can say which it was.

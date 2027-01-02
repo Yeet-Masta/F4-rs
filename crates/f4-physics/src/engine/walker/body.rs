@@ -20,6 +20,7 @@ use crate::{
         quality::Quality,
         solver::{
             self, Mover, Movers, Pace,
+            friction::{Friction, Patch, Slide},
             movers::End,
             rows::{Arms, arms_at, give, mass_of, push, speed_apart},
         },
@@ -47,7 +48,8 @@ pub struct BodyWalker {
     pub gap: f32,
     /// How fast surfaces can push it along any axis when it is looked what it stands on, in meters a second.
     pub top_speed: f32,
-    footfalls: Vec<Footfall>,
+    /// What it touches in this step, in the order in which it was found. The wall in front of a slope comes after it.
+    pub footfalls: Vec<Footfall>,
 }
 
 /// Where a [`BodyWalker`] touches something.
@@ -95,16 +97,6 @@ impl BodyWalker {
         }
     }
 
-    /// What it touches in this step, in the order in which it was found. The wall in front of a slope comes after it.
-    pub fn footfalls(&self) -> &[Footfall] {
-        &self.footfalls
-    }
-
-    /// Adds something to what it touches, such as a step that was taken out of the solver's hands but still carries it.
-    pub fn add(&mut self, footfall: Footfall) {
-        self.footfalls.push(footfall);
-    }
-
     /// Goes through the contacts of a step that has begun. `keep` decides what becomes of each, also of the walls in front
     /// of steep slopes. Those that it keeps go into `extra`.
     pub fn look(&mut self, engine: &mut Engine, extra: &mut Extra, mut keep: impl FnMut(&Engine, &Footfall) -> Kept) {
@@ -126,7 +118,7 @@ impl BodyWalker {
                 && keep(engine, &wall) == Kept::Yes
             {
                 self.footfalls.push(wall);
-                extra.add(engine, self.body, &wall);
+                extra.add(engine, self.body, &wall, 0.0);
             }
         }
         engine.contacts.found = kept;
@@ -267,7 +259,7 @@ impl Engine {
     }
 }
 
-/// Contacts that were not found but made up, for one step. They push, but have no friction.
+/// Contacts that were not found but made up, for one step.
 #[derive(Clone, Debug, Default)]
 pub struct Extra(Vec<Contact>);
 
@@ -276,11 +268,24 @@ pub struct Extra(Vec<Contact>);
 struct Contact {
     /// The cells of both motions and their places there. What never moves has none.
     places: [Option<(u8, usize)>; 2],
+    ends: [End; 2],
     normal: Vec3,
+    point: Point,
+    friction: f32,
+    /// How strong gravity is.
+    weight: f32,
+    /// What the rounds of the step need, from the first one on.
+    prepared: Option<Prepared>,
+}
+
+#[derive(Clone, Debug)]
+struct Prepared {
     arms: Arms,
     /// How hard to push to change the speed at the point by 1.
     mass: f32,
-    distance: f32,
+    /// How fast both have to go apart there.
+    wanted: f32,
+    friction: Option<Friction>,
     /// How hard it was pushed in all rounds so far.
     impulse: f32,
 }
@@ -289,23 +294,21 @@ impl Extra {
     /// Holds a walker back at a footfall. Without a body there, the world itself does it.
     ///
     /// The other body wakes if it rests, and is pushed from the next step on.
-    pub fn add(&mut self, engine: &mut Engine, walker: BodyKey, footfall: &Footfall) {
+    pub fn add(&mut self, engine: &mut Engine, walker: BodyKey, footfall: &Footfall, friction: f32) {
         if let Some(body) =
             footfall.body.filter(|body| engine.details(*body).is_some_and(engine::body::Body::is_resting))
         {
             engine.change(body, Change::Wake);
         }
-        let bodies = [Some(walker), footfall.body];
-        let motions = bodies.map(|body| engine.motion(body?));
-        let ends = motions.map(End::new);
-        let arms = arms_at(&ends, footfall.point, Vec3::ZERO, footfall.normal);
+        let motions = [Some(walker), footfall.body].map(|body| engine.motion(body?));
         self.0.push(Contact {
             places: motions.map(|motion| motion.and_then(|motion| Some((motion.cell, motion.place?)))),
+            ends: motions.map(End::new),
             normal: footfall.normal,
-            mass: mass_of(give(&ends, &arms, &arms, 1.0)),
-            arms,
-            distance: footfall.distance,
-            impulse: 0.0,
+            point: Point { position: footfall.point, distance: footfall.distance },
+            friction,
+            weight: engine.gravity.length(),
+            prepared: None,
         });
     }
 }
@@ -313,21 +316,47 @@ impl Extra {
 impl solver::Hold for Extra {
     /// The original solves these after the contacts between two bodies that move, and before those with what never moves.
     /// Here they come before both.
-    fn hold(&mut self, _: usize, pace: &Pace, movers: &mut Movers) {
+    fn hold(&mut self, round: usize, pace: &Pace, movers: &mut Movers) {
         for contact in &mut self.0 {
             let places = contact.places.map(|place| place.map_or(0, |(cell, place)| movers.place_in(cell, place)));
             let mut pair = movers.pair(places);
-            contact.solve(pace, &mut pair);
+            contact.solve(pace, round + 1 == pace.rounds, &mut pair);
             movers.set_pair(places, pair);
         }
     }
 }
 
 impl Contact {
-    fn solve(&mut self, pace: &Pace, movers: &mut [Mover; 2]) {
-        let missing = -pace.push_back * self.distance - speed_apart(movers, self.normal, &self.arms);
-        let more = (self.mass * missing).max(-self.impulse);
-        self.impulse += more;
-        push(movers, more, self.normal, &self.arms);
+    fn prepare(&self, pace: &Pace) -> Prepared {
+        let arms = arms_at(&self.ends, self.point.position, Vec3::ZERO, self.normal);
+        // Nothing is known of how hard it pushed before, so friction counts with the weight of both.
+        let [first, second] = &self.ends;
+        let impulse = self.weight * pace.round * mass_of(first.inverse_mass + second.inverse_mass);
+        let friction = (self.friction != 0.0).then(|| {
+            let patch = Patch { normal: self.normal, points: &[self.point], impulse, friction: self.friction };
+            Friction::new(&patch, &self.ends, &mut Slide::default(), pace)
+        });
+        Prepared {
+            mass: mass_of(give(&self.ends, &arms, &arms, 1.0)),
+            arms,
+            wanted: -pace.push_back * self.point.distance,
+            friction,
+            impulse: 0.0,
+        }
+    }
+
+    fn solve(&mut self, pace: &Pace, is_last: bool, movers: &mut [Mover; 2]) {
+        let normal = self.normal;
+        if self.prepared.is_none() {
+            self.prepared = Some(self.prepare(pace));
+        }
+        let Some(prepared) = &mut self.prepared else { return };
+        let missing = prepared.wanted - speed_apart(movers, normal, &prepared.arms);
+        let more = (prepared.mass * missing).max(-prepared.impulse);
+        prepared.impulse += more;
+        push(movers, more, normal, &prepared.arms);
+        if let Some(friction) = &prepared.friction {
+            friction.solve(movers, is_last, &mut 0.0);
+        }
     }
 }

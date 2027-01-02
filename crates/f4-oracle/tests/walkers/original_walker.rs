@@ -3,7 +3,7 @@
 use std::ffi::c_void;
 
 use f4_oracle::{game::Game, shading::Memory};
-use f4_physics::Shape;
+use f4_physics::{Shape, engine::walker};
 use glam::{Quat, Vec3, Vec4};
 
 use crate::{
@@ -52,6 +52,18 @@ pub struct Ground {
     pub gap: f32,
     pub normal: Vec4,
     pub velocity: Vec4,
+}
+
+impl From<Ground> for walker::Ground {
+    fn from(ground: Ground) -> Self {
+        Self {
+            hold: [walker::Hold::None, walker::Hold::Slides, walker::Hold::Stands][usize::from(ground.hold)],
+            normal: ground.normal.truncate(),
+            velocity: ground.velocity.truncate(),
+            gap: ground.gap,
+            is_loose: ground.is_loose != 0,
+        }
+    }
 }
 
 /// A `hknpCharacterProxy::Contact`.
@@ -203,5 +215,96 @@ impl Drop for ShapeWalker<'_> {
     fn drop(&mut self) {
         // SAFETY: the signature of its destructor, which leaves its own memory alone.
         unsafe { self.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41a6_c670)(&raw mut *self.memory) };
+    }
+}
+
+/// How a real body begins.
+#[derive(Clone, Copy, Debug)]
+pub struct BodySettings {
+    pub position: Vec3,
+    pub filter: u32,
+    pub friction: f32,
+    pub mass: f32,
+    pub steepest: f32,
+}
+
+/// A `hknpCharacterRigidBody::ContactPointInfo`.
+#[derive(Clone, Copy, Debug)]
+#[repr(C, align(16))]
+pub struct Footfall {
+    pub point: Vec4,
+    /// With the distance behind it.
+    pub normal: Vec4,
+    pub body: Number,
+    pub carries: f32,
+    pub own_piece: u32,
+    pub piece: u32,
+    /// 1 is the wall in front of a slope.
+    pub kind: u8,
+}
+
+const _: () = assert!(size_of::<Footfall>() == 64);
+
+/// A `hknpCharacterRigidBody`. It gets what it touches from its world by itself.
+pub struct BodyWalker<'a> {
+    game: &'a Game,
+    memory: Box<Memory>,
+}
+
+impl<'a> BodyWalker<'a> {
+    const BODY: usize = 0x10;
+    const FOOTFALLS: usize = 0x68;
+
+    /// Puts the body of somebody into a world.
+    pub fn new(world: &mut World<'a>, shape: *const c_void, settings: &BodySettings) -> Self {
+        const ADD_NOW: u8 = 1;
+        let game = world.game;
+        let [mut info, mut memory] = [(); 2].map(|()| Memory::new());
+        // SAFETY: the signatures of the constructors of `hknpCharacterRigidBodyCinfo`, whose fields are set at their places,
+        // and of `hknpCharacterRigidBody`. Both objects are smaller than their places.
+        unsafe {
+            game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41a7_12f0)(&raw mut *info);
+            info.set(0x10, settings.filter);
+            info.set(0x18, shape);
+            info.set(0x20, &raw mut *world.memory);
+            info.set(0x30, vector(settings.position));
+            info.set(0x50, settings.mass);
+            info.set(0x54, [settings.friction; 2]);
+            info.set(0x64, ADD_NOW);
+            info.set(0x70, vector(Vec3::Z));
+            info.set(0x80, settings.steepest);
+            info.set(0x8c, [0.05_f32, 1e-6]);
+            let create: unsafe extern "win64" fn(*mut Memory, *const Memory) = game.function(0x1_41a7_1380);
+            create(&raw mut *memory, &raw const *info);
+        }
+        Self { game, memory }
+    }
+
+    pub fn body(&self) -> Number {
+        self.memory.get(Self::BODY)
+    }
+
+    pub fn footfalls(&self) -> Vec<Footfall> {
+        // SAFETY: it has a list of them here.
+        unsafe { crate::original::list((&raw const *self.memory).cast(), Self::FOOTFALLS).to_vec() }
+    }
+
+    /// `checkSupport`, for what it touches since contacts were found.
+    pub fn ground(&self) -> Ground {
+        let mut ground = Ground::default();
+        // SAFETY: its signature.
+        unsafe {
+            let check: unsafe extern "win64" fn(*const Memory, *const StepInfo, *mut Ground) =
+                self.game.function(0x1_41a7_2020);
+            check(&raw const *self.memory, &raw const STEP, &raw mut ground);
+        }
+        ground
+    }
+}
+
+impl Drop for BodyWalker<'_> {
+    fn drop(&mut self) {
+        // SAFETY: the signature of its destructor, which leaves its own memory alone.
+        unsafe { self.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_41a7_1a40)(&raw mut *self.memory) };
     }
 }

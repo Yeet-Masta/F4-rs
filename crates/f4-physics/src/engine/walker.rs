@@ -25,7 +25,7 @@ use glam::Vec3;
 
 pub use self::{
     body::{BodyWalker, Extra, Footfall, Kept},
-    shape::{Gait, Manners, Met, Notice, ShapeWalker, Shove, Touch},
+    shape::{Gait, Manners, Met, Notice, Question, ShapeWalker, Shove, Touch},
     surfaces::{Firmness, Friction, Glide, Surface, Wish, glide},
 };
 
@@ -81,5 +81,15 @@ impl Engine {
     /// How fast a point of a body moves.
     fn velocity_at(&self, key: BodyKey, point: Vec3) -> Vec3 {
         self.motion(key).map_or(Vec3::ZERO, |motion| motion.velocity_at(point))
+    }
+
+    /// The mass of a body in kilograms, or 0 if only the game moves it.
+    fn mass_of(&self, key: BodyKey) -> f32 {
+        let inverse = self.motion(key).map_or(0.0, |motion| motion.inverse_mass);
+        if inverse == 0.0 { 0.0 } else { inverse.recip() }
+    }
+
+    fn layer(&self, key: BodyKey) -> Option<u8> {
+        self.world.filter(key).map(|filter| filter.layer)
     }
 }
