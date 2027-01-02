@@ -163,7 +163,7 @@ extern "win64" fn stole(count: u32) {
     note(Deed::Stole(count));
 }
 
-fn value_of(stack: u16, count: u32, is_taken: bool) -> u32 {
+pub fn value_of(stack: u16, count: u32, is_taken: bool) -> u32 {
     mixed(&[stack.into(), count, is_taken.into()]) % 30
 }
 
