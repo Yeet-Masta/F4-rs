@@ -42,11 +42,11 @@ impl Occupation {
 }
 
 /// A package to follow somebody, who may be so far away.
-fn follow(id: FormId, leader: Link<Any>, distance: i32, action: Action) -> Option<(MadePackage, Older)> {
+fn follow(leader: Link<Any>, distance: i32) -> Option<Older> {
     let mut older = Older::new(Kind::Follow)?;
     older.flags |= Flags::MUST_REACH_PLACE | Flags::MUST_COMPLETE;
     older.target = Some(PackageTarget { who: TargetChoice::Reference(Some(leader)), value: distance });
-    Some((MadePackage::older(id, older.clone(), action), older))
+    Some(older)
 }
 
 impl MadePackage {
@@ -57,13 +57,12 @@ impl MadePackage {
         const FAR: i32 = 3000;
         const NEAR: i32 = 200;
 
-        let (mut package, mut older) = follow(id, player, if stays { FAR } else { NEAR }, Action::Follow)?;
+        let mut older = follow(player, if stays { FAR } else { NEAR })?;
         if let Some(own) = own {
             older.flags |= Flags::from_bits_retain(own.package.flags) & Flags::WEAPON_DRAWN;
-            package.package.combat_style = own.package.combat_style;
         }
-        package.package.flags = older.flags.bits();
-        package.content = Content::Older(older);
+        let mut package = Self::older(id, older, Action::Follow);
+        package.package.combat_style = own.and_then(|own| own.package.combat_style);
         Some(package)
     }
 
@@ -71,7 +70,7 @@ impl MadePackage {
     pub fn follow_escort(id: FormId, leader: Link<Any>, escort: &Self) -> Option<Self> {
         let Content::Older(own) = &escort.content else { return None };
         let distance = own.target.map_or(0, |target| target.value);
-        let (_, mut older) = follow(id, leader, distance, Action::FollowWithEscort)?;
+        let mut older = follow(leader, distance)?;
         older.place = own.place.map(|mut place| {
             if let Some(Details::Escort { follow_radius, .. }) = own.details() {
                 place.radius = *follow_radius;
