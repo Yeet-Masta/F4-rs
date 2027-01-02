@@ -8,11 +8,12 @@ use f4_forms::{
     placed::{PlacedObject, PlacedPerson},
 };
 use f4_gameplay::Engine;
-use f4_scene::moving::{Moving, at_rest};
+use f4_scene::moving::{Change, Moving, Value, at_rest};
 use f4_world::{
     Reference, ReferenceKey,
     cells::{Place, PlacedThing},
 };
+use glam::{Mat3, Vec3};
 
 /// Something that is in a cell now.
 pub struct Thing<'a> {
@@ -51,6 +52,8 @@ fn made_up(reference: &Reference, is_actor: bool) -> Arc<PlacedThing> {
 
 /// A mesh as it looks while the thing stands in the world and nobody uses it. What opens is closed, or else as far open
 /// as it gets.
+///
+/// The place of the thing replaces that of the root of the mesh, which some files have.
 pub fn standing(mut mesh: Nif, is_open: bool) -> Nif {
     const OPEN: &str = "Open";
     let mut moving = Moving::new(&mesh);
@@ -63,6 +66,11 @@ pub fn standing(mut mesh: Nif, is_open: bool) -> Nif {
         }
     } else {
         mesh = at_rest(mesh);
+    }
+    for block in mesh.roots.clone().into_iter().filter_map(|root| root.0) {
+        for value in [Value::Translation(Vec3::ZERO), Value::Rotation(Mat3::IDENTITY), Value::Scale(1.0)] {
+            Change { block, value }.place(&mut mesh);
+        }
     }
     mesh
 }
@@ -80,14 +88,15 @@ mod tests {
         },
         object::{Node, Object, Placed, Text},
     };
-    use glam::{Mat3, Quat, Vec3, Vec4};
+    use glam::{Quat, Vec4};
 
     use super::*;
 
     const LEAF: usize = 1;
     const CAN_MOVE: u32 = 1 << 1;
 
-    /// A door whose leaf moves 10 to the right in two seconds when it opens. In the file, it stands 5 to the right.
+    /// A door whose leaf moves 10 to the right in two seconds when it opens. In the file, it stands 5 to the right, and
+    /// all of it somewhere else.
     fn door() -> Nif {
         let link = |block| Link(Some(block));
         let none = Name::new("");
@@ -164,6 +173,8 @@ mod tests {
         for (is_open, leaf) in [(false, 0.0), (true, 10.0)] {
             let door = standing(door(), is_open);
             assert_eq!(place(&door, LEAF).translation, Vec3::X * leaf);
+            // The place of the door in the world comes instead.
+            assert_eq!(place(&door, 0), Transform::IDENTITY);
         }
     }
 }
