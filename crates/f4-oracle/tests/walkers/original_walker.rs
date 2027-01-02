@@ -171,6 +171,13 @@ impl<'a> ShapeWalker<'a> {
         unsafe { crate::original::list((&raw const *self.memory).cast(), Self::TOUCHES).to_vec() }
     }
 
+    /// The triggers that it is in, each as a body, a piece and a mark.
+    pub fn triggers(&self) -> Vec<[u32; 3]> {
+        const TRIGGERS: usize = 0x110;
+        // SAFETY: it has a list of them here.
+        unsafe { crate::original::list((&raw const *self.memory).cast(), TRIGGERS).to_vec() }
+    }
+
     /// `integrateWithCollectors`, which pushes at once what is in the way.
     pub fn step(&mut self) {
         let gravity = vector(self.game.havok().gravity());

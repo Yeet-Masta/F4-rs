@@ -70,7 +70,6 @@ struct Apart {
     normals: Vec<f32>,
     velocities: Vec<f32>,
     gaps: Vec<f32>,
-    shown: usize,
     stuck: usize,
     /// How often both say the same about the same footfalls, and how often not.
     judged: [usize; 2],
@@ -156,26 +155,6 @@ fn walk(game: &Game, samples: &[Sample], shape: &Shape, random: &mut Random) -> 
             if is_same && !is_stuck {
                 apart.velocities.push(ours.velocity.distance(theirs.velocity));
             }
-            if is_stuck {
-                worlds::follow(&mut both);
-                continue;
-            }
-            if std::env::var_os("SHOW").is_some()
-                && apart.shown < 5
-                && (!is_same || ours.velocity.distance(theirs.velocity) > 0.01)
-            {
-                apart.shown += 1;
-                println!("-- {velocity} ours {} theirs {} ground {ground:?} {other:?}", ours.velocity, theirs.velocity);
-                for f in &pair.ours.footfalls {
-                    println!(
-                        "  ours {} p {} n {} d {} c {} {}",
-                        f.piece.piece, f.point, f.normal, f.distance, f.carries, f.is_wall
-                    );
-                }
-                for f in pair.theirs.footfalls() {
-                    println!("  theirs {:x} p {} n {} c {} {}", f.piece, f.point, f.normal, f.carries, f.kind);
-                }
-            }
             worlds::follow(&mut both);
         }
     }
@@ -189,22 +168,20 @@ fn bodies_walk_over_meshes_in_the_same_way() {
     let meshes = samples(&game, 87, Kind::Mesh);
     let mut random = Random::new(5);
     for (kind, shape) in [("ball", ball()), ("person", person())] {
-        let Apart {
-            footfalls,
-            holds,
-            mut normals,
-            mut velocities,
-            mut gaps,
-            stuck,
-            judged,
-            judged_by,
-            judged_apart,
-            ..
-        } = walk(&game, &meshes, &shape, &mut random);
-        let [normals, velocities, gaps] =
-            [&mut normals, &mut velocities, &mut gaps].map(|all| [0.5, 0.9, 0.98].map(|at| part(all, at)));
+        let mut apart = walk(&game, &meshes, &shape, &mut random);
+        let parts = [0.9, 0.98, 0.999];
+        let [normals, velocities, gaps, judged] =
+            [&mut apart.normals, &mut apart.velocities, &mut apart.gaps, &mut apart.judged_apart]
+                .map(|all| parts.map(|at| part(all, at)));
+        let Apart { footfalls, holds, stuck, judged: [same, others], judged_by, .. } = apart;
         println!(
-            "{kind}: footfalls {footfalls:?}, holds {holds:?}, normals {normals:?}, velocities {velocities:?}, gaps {gaps:?}, stuck {stuck}, judged {judged:?} {judged_by:?} {judged_apart:?}"
+            "{kind}: footfalls {footfalls:?}, holds {holds:?}, normals {normals:?}, velocities {velocities:?}, gaps {gaps:?}, stuck {stuck}"
         );
+        println!("    of the same footfalls: {same} and {others}, by {judged:?}, holds {judged_by:?}");
+        // With the same footfalls, both say the same but where two surfaces are in the same place.
+        assert!(others * 500 < same && judged[1] < 1e-3 && judged_by.iter().all(|&count| count > 100), "{kind}");
+        // Edges between triangles are not smoothed yet, so the footfalls themselves often differ on meshes.
+        assert!(footfalls[0] > footfalls[1] * 2 && holds[1] * 50 < holds[0], "{kind}");
+        assert!(velocities[0] < 1e-4 && normals[0] < 0.1 && gaps[0] < 0.05, "{kind}");
     }
 }

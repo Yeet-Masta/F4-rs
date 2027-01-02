@@ -89,17 +89,18 @@ impl Apart {
         }
     }
 
-    fn print(&mut self, name: &str) {
+    /// Tells how large the differences are, and checks that they are as small as the kind of shape lets them be.
+    fn check(&mut self, name: &str, [place, speed]: [f32; 2]) {
         let parts = [0.5, 0.9, 0.98, 0.999];
+        let [places, speeds, normals] =
+            [&mut self.places, &mut self.speeds, &mut self.normals].map(|all| parts.map(|at| part(all, at)));
+        let Self { touches, holds, stuck, .. } = self;
         println!(
-            "{name}: places {:?}, speeds {:?}, normals {:?}, touches {:?}, holds {:?}, stuck {}",
-            parts.map(|at| part(&mut self.places, at)),
-            parts.map(|at| part(&mut self.speeds, at)),
-            parts.map(|at| part(&mut self.normals, at)),
-            self.touches,
-            self.holds,
-            self.stuck
+            "{name}: places {places:?}, speeds {speeds:?}, normals {normals:?}, touches {touches:?}, holds {holds:?}, stuck {stuck}"
         );
+        assert!(places[1] < place && places[2] < place * 2.0 && places[3] < 0.03, "{name}");
+        assert!(speeds[1] < 1e-4 && speeds[2] < speed, "{name}");
+        assert!(touches[1] * 30 < touches[0] && holds[1] * 90 < holds[0] && *stuck * 3 < touches[0], "{name}");
     }
 }
 
@@ -110,7 +111,6 @@ fn walk(game: &Game, samples: &[Sample], shape: &Shape, random: &mut Random) -> 
     /// then often a matter of rounding.
     const DEEP: f32 = 0.02;
     let mut apart = Apart::default();
-    let mut shown = 0;
     for sample in samples {
         let mut both = Both::new(game);
         let rotation = if random.below(2) == 0 { Quat::IDENTITY } else { any_turn(random) };
@@ -124,34 +124,11 @@ fn walk(game: &Game, samples: &[Sample], shape: &Shape, random: &mut Random) -> 
             pair.ours.position = pair.theirs.position();
             pair.set_velocity(way + Vec3::Z * fall);
             let before = pair.theirs.touches();
-            let from = pair.theirs.position();
             pair.step(&mut both);
             let is_free = |touches: &[original_walker::Contact]| touches.iter().all(|touch| touch.distance > -DEEP);
             if !is_free(&before) || !is_free(&pair.theirs.touches()) {
                 apart.stuck += 1;
                 continue;
-            }
-            let off = pair.ours.position.distance(pair.theirs.position());
-            if off > 0.005 && shown < 6 && std::env::var_os("SHOW").is_some() {
-                shown += 1;
-                println!(
-                    "-- off {off} from {from} way {way} fall {fall} ours {} theirs {}",
-                    pair.ours.position,
-                    pair.theirs.position()
-                );
-                println!("   speeds {} {}", pair.ours.velocity, pair.theirs.velocity());
-                for t in &before {
-                    println!("  before {:x} p {} n {} d {}", t.piece, t.point, t.normal, t.distance);
-                }
-                for t in pair.theirs.touches() {
-                    println!("  theirs {:x} p {} n {} d {} f {}", t.piece, t.point, t.normal, t.distance, t.fraction);
-                }
-                for t in pair.ours.touches() {
-                    println!(
-                        "  ours {:?} p {} n {} d {} f {}",
-                        t.piece.piece, t.point, t.normal, t.distance, t.fraction
-                    );
-                }
             }
             apart.add(&both, &mut pair);
         }
@@ -168,9 +145,10 @@ fn people_walk_over_meshes_in_the_same_way() {
     println!("{} meshes, {} stairs", meshes.len(), stairs.len());
     let mut random = Random::new(5);
     for (name, samples) in [("meshes", &meshes), ("stairs", &stairs)] {
-        for (kind, shape) in [("ball", ball()), ("person", person())] {
+        // Havok puts eight points around the line of a capsule, which is some millimeters thicker by that.
+        for (kind, shape, most) in [("ball", ball(), [5e-4, 2e-3]), ("person", person(), [2e-3, 0.08])] {
             let mut apart = walk(&game, samples, &shape, &mut random);
-            apart.print(&format!("{name} {kind}"));
+            apart.check(&format!("{name} {kind}"), most);
         }
     }
 }

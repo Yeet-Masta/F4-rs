@@ -220,6 +220,11 @@ impl ShapeWalker {
         &self.touches
     }
 
+    /// The triggers that it is in, each as often as pieces of it are met.
+    pub fn triggers(&self) -> impl ExactSizeIterator<Item = BodyKey> {
+        self.triggers.iter().map(|(body, _)| *body)
+    }
+
     /// Forgets what it touched, as after it was put somewhere else.
     pub fn forget(&mut self) {
         self.touches.clear();

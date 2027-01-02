@@ -7,10 +7,17 @@ use glam::{Quat, Vec3};
 
 use crate::{
     bodies,
-    both::{Both, Kind, Sample, any_turn, any_vector, number, samples},
+    both::{Both, Kind, Sample, any_turn, any_vector, number, samples, triggers},
     measure::{ball, part},
     shapes, theirs, worlds,
 };
+
+const TRIGGERS: [&str; 4] = [
+    r"Meshes\Traps\GasTrap01.nif",
+    r"Meshes\Effects\FallingDustActivator01.nif",
+    r"Meshes\Markers\DummyMarkers\TriggerBoxWedge01.nif",
+    r"Meshes\Markers\ActivatorVolumeSphere01.nif",
+];
 
 /// What is done to what somebody walks on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,7 +115,10 @@ fn walks_go_the_same_way_for_hundreds_of_steps() {
             }
         }
         let parts = |all: &mut [f32]| [0.5, 0.9, 1.0].map(|at| part(all, at - 1e-6));
-        println!("{kind:?}: {:?} and {:?}, carried {carried:?}", parts(&mut shapes_apart), parts(&mut bodies_apart));
+        let [shapes, bodies] = [parts(&mut shapes_apart), parts(&mut bodies_apart)];
+        println!("{kind:?}: {shapes:?} and {bodies:?}, carried {carried:?}");
+        assert!(carried.iter().all(|&steps| steps > WALKS * STEPS / 20), "nobody was on the floor");
+        assert!(shapes[1] < 0.005 && shapes[2] < 0.05 && bodies[1] < 0.005 && bodies[2] < 0.1);
     }
 }
 
@@ -151,5 +161,41 @@ fn things_are_pushed_as_hard() {
         }
     }
     let parts = |all: &mut [f32]| [0.5, 0.9, 0.98].map(|at| part(all, at));
-    println!("{pushed} pushes, apart {:?}, places {:?}", parts(&mut apart), parts(&mut places));
+    let [apart, places] = [parts(&mut apart), parts(&mut places)];
+    println!("{pushed} pushes, apart {apart:?}, places {places:?}");
+    assert!(pushed > 200 && apart[1] < 1e-3 && apart[2] < 0.01 && places[2] < 1e-4);
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn triggers_notice_the_same_walkers() {
+    const WALKS: usize = 40;
+    const STEPS: usize = 80;
+    let game = game();
+    let samples = triggers(&game, &TRIGGERS);
+    let mut random = Random::new(21);
+    let (mut inside, mut others, mut changes) = (0, 0, 0);
+    for _ in 0..WALKS {
+        let mut both = worlds::both(&game);
+        let sample = &samples[random.below(samples.len() as u32) as usize];
+        both.add(sample, Pose { position: Vec3::ZERO, rotation: any_turn(&mut random) });
+        let bounds = both.ours.body(both.body(0)).unwrap().bounds;
+        let way = Quat::from_rotation_z(random.angle()) * Vec3::X;
+        let reach = bounds.half_size().length() / METER + 0.5;
+        let start = bounds.center() / METER - way * reach + any_vector(&mut random) * 0.2;
+        let mut pair = shapes::Pair::new(&mut both, &ball(), start, Friction::default());
+        let mut last = 0;
+        for _ in 0..STEPS {
+            pair.set_velocity(way * (reach * 2.0 / (STEPS as f32 * theirs::SECONDS)));
+            pair.step(&mut both);
+            let ours: Vec<_> = pair.ours.triggers().map(number).collect();
+            let theirs: Vec<_> = pair.theirs.triggers().iter().map(|trigger| trigger[0]).collect();
+            inside += usize::from(!theirs.is_empty());
+            others += usize::from(ours != theirs);
+            changes += usize::from(theirs.len() != last);
+            last = theirs.len();
+        }
+    }
+    println!("in triggers in {inside} steps, {changes} changes, {others} steps differ");
+    assert!(changes >= WALKS && others * 50 < inside);
 }
