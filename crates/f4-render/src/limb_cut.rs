@@ -6,6 +6,8 @@
 //! An end has all triangles that the plane divides, with both their halves. The corners on the other side of the plane
 //! move to the middle of the bone when it is drawn, which closes the hole.
 
+mod ends;
+
 use std::{iter, ops::Range, sync::mpsc};
 
 use f4_core::maths::Transform;
@@ -16,6 +18,7 @@ use f4_formats::{
 use glam::{Mat3, Vec3};
 use wgpu::*;
 
+pub use self::ends::{End, EndMesh, Ends, Flesh, Wound};
 use crate::{
     resources::buffer,
     shader::{self, Program, Stage, translate},
