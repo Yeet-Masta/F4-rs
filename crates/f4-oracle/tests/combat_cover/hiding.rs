@@ -67,7 +67,7 @@ pub struct Counts {
 }
 
 /// What is around somebody in the tests.
-fn around<'a>(
+pub fn around<'a>(
     ground: &'a Ground,
     walker: &'a Walker,
     place: Location,

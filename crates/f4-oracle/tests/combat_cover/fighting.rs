@@ -131,6 +131,11 @@ unsafe extern "win64" fn moved_at(time: *mut f32, mesh: usize, triangle: u16) ->
     time
 }
 
+/// Stands in for `TES::GetWaterHeight`. It only says how high somebody swims, and nobody asks for that here.
+extern "win64" fn water_height(_: usize, _: usize) -> f32 {
+    0.0
+}
+
 /// Lets the game ask here.
 pub unsafe fn prepare(game: &mut Game) {
     /// Where the game has the time.
@@ -138,6 +143,7 @@ pub unsafe fn prepare(game: &mut Game) {
     // SAFETY: the signatures are those of the original.
     unsafe {
         *game.global::<f32>(TIME) = NOW;
+        game.replace(0x1_400f_ae30, water_height as *const c_void);
         game.replace(0x1_408b_fc40, is_free as *const c_void);
         game.replace(0x1_410b_17b0, is_open as *const c_void);
         game.replace(0x1_4100_a0f0, can_hit as *const c_void);

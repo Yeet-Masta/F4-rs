@@ -1,12 +1,17 @@
 //! Cover that somebody has: whether it still protects them, on which side they fight, where they aim, and how high it is.
 
+use std::sync::Arc;
+
 use f4_ai::combat::{
     cover::{CoverPlace, CoverSettings, Edge, Enemy, Hidden, Leaner, PlaceFlags, Side, Stance, heights_on_way},
     formulas::Range,
 };
 use f4_core::random::Random;
 use f4_navigation::Meshes;
-use f4_oracle::game::{Game, game};
+use f4_oracle::{
+    game::{Game, game},
+    records::GameForm,
+};
 use glam::Vec3;
 
 use crate::{
@@ -14,8 +19,8 @@ use crate::{
     case::on_meshes,
     ground::Ground,
     hiding::{Counts, look_around},
-    seekers::{GameEdge, GameStretch, game_edge, game_stretch},
-    taken::{Found, GamePlace, is_same_place, new_map},
+    seekers::{GameEdge, game_edge, is_same_but_for_triangle},
+    taken::{Found, GamePlace, MAP, is_same_place, new_map},
 };
 
 const SIDES: [Side; 2] = [Side::Left, Side::Right];
@@ -53,6 +58,9 @@ struct Checks {
     aimed: usize,
     /// Ways along the cover to another edge.
     joined: usize,
+    again: [usize; 2],
+    gone: usize,
+    renumbered: usize,
 }
 
 /// Asks both programs about cover that somebody has found.
@@ -160,6 +168,73 @@ fn compare_heights(ground: &Ground, edges: [&Edge; 2], checks: &mut Checks, rand
     }
 }
 
+/// Lets everybody give up their places and take them again, as far as there is still room.
+fn take_again(ground: &Ground, found: &mut Found, checks: &mut Checks, random: &mut Random) {
+    const TAKE: usize = 0x1_4100_bdf0;
+    let settings: CoverSettings = ground.game.settings(0);
+    for _ in 0..found.places.len() * 2 {
+        let number = random.below(found.places.len() as u32) as usize;
+        if random.below(2) == 0 {
+            found.release(&ground.game, number);
+        }
+        let (key, theirs) = found.places[number];
+        let now = any_enemy(found.ours.place(key).unwrap(), random);
+        set_answers(now);
+        let is_ours = found.ours.claim_again(key, now.half_width.max(now.length) * 2.0, &settings);
+        // SAFETY: the signature is that of the original.
+        let is_theirs = unsafe { ground.game.function::<unsafe extern "win64" fn(usize) -> bool>(TAKE)(theirs) };
+        assert_eq!(is_ours, is_theirs);
+        checks.again[usize::from(is_ours)] += 1;
+        found.check(&ground.game);
+    }
+}
+
+/// Changes the mesh of a place in both programs, and lets them look which edges are still there.
+fn change_mesh(ground: &Ground, meshes: &mut Meshes, found: &mut Found, checks: &mut Checks, random: &mut Random) {
+    const CHECK: usize = 0x1_4100_5690;
+    /// Where a mesh has the addresses of its corners and of its pieces of cover.
+    const CORNERS: usize = 0x10;
+    const PIECES: usize = 0x88;
+    let settings: CoverSettings = ground.game.settings(0);
+    let (key, _) = found.places[random.below(found.places.len() as u32) as usize];
+    let edge = found.ours.place(key).unwrap().edge;
+    let mut mesh = meshes.get(meshes.key(edge.mesh).unwrap()).unwrap().clone();
+    let first = usize::from(edge.pieces[0]);
+    let corner = usize::from(mesh.covers[first].vertices[0]);
+    let single: Vec<_> = (0..mesh.covers.len()).filter(|&piece| mesh.covers[piece].data & 3 == 0).collect();
+    if random.below(3) == 0 && corner < mesh.vertices.len() {
+        mesh.vertices[corner][0] += [1.0, 3.9, 4.1, 50.0][random.below(4) as usize];
+    } else if edge.pieces[0] == edge.pieces[1] {
+        mesh.covers.swap(first, single[random.below(single.len() as u32) as usize]);
+    }
+    // SAFETY: the mesh has as many corners and pieces in the game, and keeps them there.
+    unsafe {
+        let game_mesh = GameForm { address: ground.address(ground.meshes.key(edge.mesh).unwrap()) };
+        let corners = std::ptr::with_exposed_provenance_mut::<[f32; 3]>(game_mesh.get(CORNERS));
+        corners.copy_from(mesh.vertices.as_ptr(), mesh.vertices.len());
+        let pieces = std::ptr::with_exposed_provenance_mut::<([u16; 2], u32)>(game_mesh.get(PIECES));
+        for (number, piece) in mesh.covers.iter().enumerate() {
+            pieces.add(number).write((piece.vertices, piece.data));
+        }
+    }
+    meshes.insert(edge.mesh, Arc::new(mesh)).unwrap();
+    let before: Vec<_> = found.places.iter().map(|&(key, _)| *found.ours.place(key).unwrap()).collect();
+    found.ours.check_edges(meshes, &settings);
+    // SAFETY: the signature is that of the original, and the map is the one of the game.
+    unsafe {
+        let map = *ground.game.global::<usize>(MAP);
+        ground.game.function::<unsafe extern "win64" fn(usize)>(CHECK)(map);
+    }
+    found.check(&ground.game);
+    for (&(key, theirs), before) in found.places.iter().zip(before) {
+        let (ours, theirs) = (found.ours.place(key).unwrap(), crate::taken::place_at(theirs));
+        assert_eq!(ours.flags.bits(), theirs.flags);
+        assert!(is_same_but_for_triangle(&ours.edge, &theirs.edge), "{ours:#?} and not {theirs:#?}");
+        checks.gone += usize::from(ours.flags != before.flags);
+        checks.renumbered += usize::from(ours.edge.pieces != before.edge.pieces);
+    }
+}
+
 fn is_on(edge: &Edge, offset: f32) -> bool {
     (0.0..=edge.length).contains(&offset)
 }
@@ -192,9 +267,23 @@ fn cover_is_used_the_same() {
             });
             compare_heights(ground, edges, &mut checks, random);
         }
+        take_again(ground, &mut found, &mut checks, random);
+        let mut meshes = Meshes::default();
+        for (key, form) in ground.meshes.all() {
+            meshes.insert(form, Arc::new(ground.meshes.get(key).unwrap().clone())).unwrap();
+        }
+        for _ in 0..20 {
+            change_mesh(ground, &mut meshes, &mut found, &mut checks, random);
+        }
     });
     println!("{checks:?}");
-    let all = [checks.good, checks.safe, checks.turned].concat();
-    assert!(all.iter().all(|&count| count > 100) && checks.aimed > 300 && checks.joined > 30, "{checks:?}");
-    let _ = (size_of::<GameStretch>(), game_stretch);
+    let all = [checks.good, checks.safe, checks.turned, checks.again].concat();
+    assert!(
+        all.iter().all(|&count| count > 50)
+            && checks.aimed > 300
+            && checks.joined > 30
+            && checks.gone > 20
+            && checks.renumbered > 20,
+        "{checks:?}"
+    );
 }

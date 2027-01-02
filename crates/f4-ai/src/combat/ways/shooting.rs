@@ -262,6 +262,11 @@ pub trait Covers: Debug {
     /// Whether the fighter can take cover at such a place. `number` counts all that [`Self::places`] gave for this
     /// search.
     fn is_good(&mut self, number: usize, spot: &Spot) -> bool;
+
+    /// Where somebody stands at the place that was good, if that is not where [`Self::places`] had it.
+    fn stands_at(&self) -> Option<Vec3> {
+        None
+    }
 }
 
 /// Looks for cover.
@@ -302,6 +307,10 @@ impl Purpose for TakeCover<'_> {
             }
             _ => 0.0,
         }
+    }
+
+    fn end(&self) -> Option<Vec3> {
+        self.covers.stands_at()
     }
 
     fn judge(&mut self, judged: &Judged<'_>, ends: &mut Vec<(Vec3, u16)>) -> Verdict {

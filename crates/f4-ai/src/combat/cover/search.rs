@@ -503,4 +503,8 @@ impl Covers for CoverSearch<'_> {
         }
         found.is_some()
     }
+
+    fn stands_at(&self) -> Option<Vec3> {
+        Some(self.reservations.place(self.found?)?.stands_at())
+    }
 }

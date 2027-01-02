@@ -3,7 +3,10 @@
 
 use std::{
     ffi::c_void,
-    sync::{Mutex, PoisonError},
+    sync::{
+        Mutex, PoisonError,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 use f4_ai::combat::cover::{Side, Stance};
@@ -124,10 +127,27 @@ extern "win64" fn set_angles(_: usize, left: f32, right: f32) {
     set_answers(Answers { angles: Some([left, right]), ..answers() });
 }
 
+/// The only actor, for who asks by a handle.
+static ACTOR: AtomicUsize = AtomicUsize::new(0);
+
+/// `BSPointerHandleManagerInterface::GetSmartPointer`.
+unsafe extern "win64" fn by_handle(_: usize, found: *mut usize) -> bool {
+    /// Where an actor counts its users. The game takes one away when it is through.
+    const USERS: usize = 0x28;
+    let actor = ACTOR.load(Ordering::Relaxed);
+    // SAFETY: the game gives room for an address, and the actor is there.
+    unsafe {
+        std::ptr::with_exposed_provenance_mut::<u32>(actor + USERS).write(9);
+        *found = actor;
+    }
+    true
+}
+
 /// Lets the game ask here.
 pub fn prepare(game: &mut Game) {
     // SAFETY: the signatures are those of the original.
     unsafe {
+        game.replace(0x1_4002_3740, by_handle as *const c_void);
         game.replace(0x1_410b_2710, anticipate as *const c_void);
         game.replace(0x1_4108_d7a0, enemy_place as *const c_void);
         game.replace(0x1_40da_b700, looks_here as *const c_void);
@@ -178,6 +198,7 @@ pub fn actor() -> usize {
         controller.add(TARGET).cast::<usize>().write(target.expose_provenance());
         actor.add(CONTROLLER).cast::<usize>().write(controller.expose_provenance());
     }
+    ACTOR.store(actor.expose_provenance(), Ordering::Relaxed);
     actor.expose_provenance()
 }
 

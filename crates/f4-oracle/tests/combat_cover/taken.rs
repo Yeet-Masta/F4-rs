@@ -34,10 +34,11 @@ pub struct GamePlace {
 const _: () =
     assert!(std::mem::offset_of!(GamePlace, flags) == 0xac && std::mem::offset_of!(GamePlace, heights) == 0xb8);
 
+/// Where the game has its only `CombatCoverMap`.
+pub const MAP: usize = 0x1_45ad_73f0;
+
 /// Gives the game an empty `CombatCoverMap`.
 pub fn new_map(game: &Game) {
-    /// Where the game has its only one.
-    const MAP: usize = 0x1_45ad_73f0;
     const CREATE: usize = 0x1_4100_4e60;
     let map = Box::leak(room(0x80)).as_mut_ptr();
     // SAFETY: the signature is that of the constructor, and the game has a pointer there.
@@ -101,7 +102,6 @@ impl Found {
 
     /// All claims in the game, by edge.
     fn claims_in_game(&self, game: &Game) -> BTreeMap<u32, Vec<Claim>> {
-        const MAP: usize = 0x1_45ad_73f0;
         const ENTRY: usize = 0x18;
         let holder = |address: usize| {
             let place = self.places.iter().rev().find(|(_, theirs)| *theirs == address);

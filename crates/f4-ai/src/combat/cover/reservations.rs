@@ -102,9 +102,6 @@ impl Reservations {
         let claimed = self.edges.entry(edge.key()).or_insert_with(|| Claimed::new(edge, settings));
         let is_taken = claimed.claim(key, place.offset.along(), width_with_room(width, settings));
         place.flags.set(PlaceFlags::IS_RESERVED, is_taken);
-        if claimed.is_free() {
-            self.edges.remove(&edge.key());
-        }
         is_taken
     }
 
