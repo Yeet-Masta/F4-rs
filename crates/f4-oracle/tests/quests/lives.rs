@@ -36,8 +36,6 @@ struct Both<'a> {
     /// Quests whose references are being loaded, and entries whose scripts run.
     loading: Vec<FormId>,
     entries: Vec<(FormId, u16, u8)>,
-    /// The number that the game gives the event that is the first here.
-    first_event: u32,
     counts: BTreeMap<&'static str, u32>,
     groups: Groups,
     waiting: Waiting,
@@ -51,6 +49,29 @@ enum Waiting {
     Any,
     /// The start of one of these. The update comes next.
     One,
+}
+
+/// Something that may happen to quests.
+#[derive(Clone, Copy)]
+enum Step {
+    /// The references of a quest are loaded.
+    Load,
+    /// The script of an entry is done.
+    EntryDone,
+    Event,
+    Start,
+    Stop,
+    Stage,
+    Objective,
+    AllObjectives,
+    /// A script changes what an alias stands for.
+    Alias,
+    /// The player follows a quest or no longer does, and looks where its markers lead.
+    Targets,
+    Time,
+    Variable,
+    Text,
+    Update,
 }
 
 /// Quests that the test needs more often than others, or has to treat with care.
@@ -194,11 +215,6 @@ impl Both<'_> {
             }
         }
         let mut theirs = take_log();
-        for log in &mut theirs {
-            if let Log::Request(Request::EventDone { event, .. }) = log {
-                *event -= self.first_event;
-            }
-        }
         if what == "loaded" {
             // To keep what was just made is part of loading.
             let is_compared =
@@ -299,7 +315,7 @@ impl Both<'_> {
     }
 
     /// Most often one that goes on, and that has what this is about.
-    fn choose_quest(&self, random: &mut Random, what: u32) -> FormId {
+    fn choose_quest(&self, random: &mut Random, what: Step) -> FormId {
         let running = self.ours.running().to_vec();
         let all: Vec<_> = self.forms.quests.iter().map(|quest| quest.id).collect();
         let among = |group: &BTreeSet<FormId>| running.iter().copied().filter(|quest| group.contains(quest)).collect();
@@ -309,11 +325,17 @@ impl Both<'_> {
         };
         let from_events: Vec<_> = running.iter().copied().filter(|&quest| self.record(quest).event.is_some()).collect();
         match what {
-            8 if !from_events.is_empty() && once_in(random, 2) => pick(random, &from_events),
-            7 if once_in(random, 3) => pick_from(random, &self.groups.rare),
-            7 if once_in(random, 2) => pick_from(random, &self.groups.rich),
-            12..=17 | 19..=20 if !rare.is_empty() && once_in(random, 2) => pick(random, &rare),
-            9..16 if !busy.is_empty() && !once_in(random, 4) => pick(random, &busy),
+            Step::Stop if !from_events.is_empty() && once_in(random, 2) => pick(random, &from_events),
+            Step::Start if once_in(random, 3) => pick_from(random, &self.groups.rare),
+            Step::Start if once_in(random, 2) => pick_from(random, &self.groups.rich),
+            Step::Objective | Step::AllObjectives | Step::Alias | Step::Targets | Step::Variable | Step::Text
+                if !rare.is_empty() && once_in(random, 2) =>
+            {
+                pick(random, &rare)
+            }
+            Step::Stage | Step::Objective | Step::AllObjectives if !busy.is_empty() && !once_in(random, 4) => {
+                pick(random, &busy)
+            }
             _ if running.is_empty() || once_in(random, 6) => pick(random, &all),
             _ => pick(random, &running),
         }
@@ -321,9 +343,45 @@ impl Both<'_> {
 
     /// Chooses what happens next. At times it is mostly events, and quests from them that end and may begin again.
     fn next_step(&mut self, random: &mut Random, is_about_story: bool) -> (&'static str, Option<FormId>) {
-        const STEPS: u32 = 22;
-        const UPDATE: u32 = 21;
-        const ABOUT_STORY: [u32; 12] = [0, 0, 3, 3, 6, 6, 6, 8, 8, 18, UPDATE, UPDATE];
+        /// Each as often as it is here.
+        const ANY: [Step; 22] = [
+            Step::Load,
+            Step::Load,
+            Step::Load,
+            Step::EntryDone,
+            Step::EntryDone,
+            Step::EntryDone,
+            Step::Event,
+            Step::Start,
+            Step::Stop,
+            Step::Stage,
+            Step::Stage,
+            Step::Stage,
+            Step::Objective,
+            Step::Objective,
+            Step::Objective,
+            Step::AllObjectives,
+            Step::Alias,
+            Step::Targets,
+            Step::Time,
+            Step::Variable,
+            Step::Text,
+            Step::Update,
+        ];
+        const ABOUT_STORY: [Step; 12] = [
+            Step::Load,
+            Step::Load,
+            Step::EntryDone,
+            Step::EntryDone,
+            Step::Event,
+            Step::Event,
+            Step::Event,
+            Step::Stop,
+            Step::Stop,
+            Step::Time,
+            Step::Update,
+            Step::Update,
+        ];
 
         if let Some(place) = self.loading.iter().position(|quest| self.groups.share_what_is_made.contains(quest)) {
             let quest = self.loading.swap_remove(place);
@@ -331,25 +389,25 @@ impl Both<'_> {
             return ("loaded", Some(quest));
         }
         if self.waiting == Waiting::One {
-            return self.step(random, UPDATE);
+            return self.step(random, Step::Update);
         }
-        let what = if is_about_story { pick(random, &ABOUT_STORY) } else { random.below(STEPS) };
+        let what = pick(random, if is_about_story { &ABOUT_STORY[..] } else { &ANY });
         self.step(random, what)
     }
 
     /// One thing that may happen to quests. Gives its name, and the quest if it is about one.
-    fn step(&mut self, random: &mut Random, what: u32) -> (&'static str, Option<FormId>) {
+    fn step(&mut self, random: &mut Random, what: Step) -> (&'static str, Option<FormId>) {
         let game = &self.originals.game;
         let quest = self.choose_quest(random, what);
         let theirs = object(quest);
         let record = self.forms.quests.get(quest).map(|quest| &quest.data).unwrap();
         match what {
-            0..3 if !self.loading.is_empty() => {
+            Step::Load if !self.loading.is_empty() => {
                 let quest = self.loading.swap_remove(random.below(self.loading.len() as u32) as usize);
                 self.load(quest);
                 ("loaded", Some(quest))
             }
-            3..6 if !self.entries.is_empty() => {
+            Step::EntryDone if !self.entries.is_empty() => {
                 let entry = self.entries.swap_remove(random.below(self.entries.len() as u32) as usize);
                 let (quest, stage, number) = entry;
                 self.ours.entry_done(quest, stage, number);
@@ -357,24 +415,24 @@ impl Both<'_> {
                 call!(game, 0x1_407f_afd0, fn(Object, u32, u32, u32), teller, quest.0, stage.into(), number.into());
                 ("entry done", Some(quest))
             }
-            6 => {
+            Step::Event => {
                 let kind = self.choose_event(random);
                 (self.tell(make_event(random, kind.letters)), None)
             }
-            7 => {
+            Step::Start => {
                 self.start(random, quest);
                 ("start", Some(quest))
             }
-            8 => {
+            Step::Stop => {
                 self.ours.stop(quest);
                 original::write(theirs, 0xf4, self.originals.flags(theirs) & !1);
                 ("stop", Some(quest))
             }
-            9..12 if !record.stages.is_empty() => {
+            Step::Stage if !record.stages.is_empty() => {
                 self.enter_stage(random, quest);
                 ("stage", Some(quest))
             }
-            12..15 if !record.objectives.is_empty() => {
+            Step::Objective if !record.objectives.is_empty() => {
                 let choices: Vec<_> =
                     (1..record.objectives.len()).filter(|&place| is_or(&record.objectives[place])).collect();
                 let place = match choices.is_empty() || once_in(random, 4) {
@@ -388,7 +446,7 @@ impl Both<'_> {
                 call!(game, 0x1_4057_7840, fn(Object, u32), theirs, state);
                 ("objective", Some(quest))
             }
-            15 => {
+            Step::AllObjectives => {
                 let is_done = once_in(random, 2);
                 if is_done {
                     self.ours.complete_objectives(quest, &with!(self));
@@ -399,11 +457,11 @@ impl Both<'_> {
                 }
                 ("all objectives", Some(quest))
             }
-            16 if !record.aliases.is_empty() => {
+            Step::Alias if !record.aliases.is_empty() => {
                 self.change_alias(random, quest);
                 ("alias", Some(quest))
             }
-            17 => {
+            Step::Targets => {
                 let is_active = once_in(random, 2);
                 self.ours.set_active(quest, is_active);
                 call!(game, 0x1_405d_6ac0, fn(Object, bool), theirs, is_active);
@@ -411,22 +469,23 @@ impl Both<'_> {
                 self.update_their_targets();
                 ("targets", Some(quest))
             }
-            18 => {
+            Step::Time => {
                 let mut world = facts();
                 world.days += random.between(0.0, 0.2);
                 let quests = self.ours.running().to_vec();
                 world.talked_about = quests.into_iter().filter(|_| once_in(random, 4)).collect();
                 ("time", None)
             }
-            19 => {
+            Step::Variable => {
                 self.change_variable(random, quest);
                 ("variable", Some(quest))
             }
-            20 => {
+            Step::Text => {
                 self.complete_texts(random, quest);
                 ("text", Some(quest))
             }
-            _ => {
+            // Where there is nothing to do, the next frame comes.
+            Step::Update | Step::Load | Step::EntryDone | Step::Stage | Step::Objective | Step::Alias => {
                 self.update();
                 ("update", None)
             }
@@ -447,7 +506,7 @@ impl Both<'_> {
             return "nothing";
         }
         let number = self.ours.tell(event.clone());
-        assert_eq!(number, self.originals.tell(&event) - self.first_event);
+        assert_eq!(number, self.originals.tell(&event));
         if has_care {
             self.update();
             return "update";
@@ -658,7 +717,6 @@ fn quests_live_the_same_lives() {
         dice: originals.game.random(1),
         loading: Vec::new(),
         entries: Vec::new(),
-        first_event: 0,
         counts: BTreeMap::new(),
         groups: Groups::new(forms),
         waiting: Waiting::Nothing,

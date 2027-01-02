@@ -26,7 +26,7 @@ Nothing calls it yet. Two boundaries are for whoever does:
 | Questions | Who can answer them |
 |---|---|
 | `holds` | conditions: `f4-ai` has the rules, and functions are still missing |
-| `days_passed`, `date` | the calendar (`2-cells`, `2-view-visibility`, weather and time) |
+| `days_passed`, `date` | the calendar, which comes with time and weather |
 | `global` | the values of variables in the running game |
 | `status`, `search`, `loaded_person`, `links`, `linked_to`, `distance_squared` | `f4-world`, and lists of what is loaded (`2-cells`) |
 | `place_of`, `places`, `has_keyword`, `place_around`, `is_cleared`, `marker`, `special_references`, `unloaded_people` | `2-places` |
@@ -86,9 +86,9 @@ These are as in the game, and may be worth a repair of their own:
 
 ## Ledger
 
-`cargo xtask mark -` with 180 `ported`, 456 `generated` and 100 `dropped` functions in `shared-tesforms`, `shared-radiant-story`, `shared-events` and one in `game-ai`. They can be read from the ledger: all rows that this pull request changes.
+`cargo xtask mark -` with 172 `ported`, 60 `generated` and 85 `dropped` functions in `shared-tesforms`, `shared-radiant-story`, `shared-events` and one in `game-ai`. They can be read from the ledger: all rows that this pull request changes. These are rows of slices 19 and 20 of `notes/2-map-forms.md`, and of the story.
 
-**Bulk rule** to go into DECISIONS.md: in the files of quests, aliases and the story, members of containers, start-up code, factories and destructors that only free memory are `generated`. 54 of them were read, chosen at random. That sample showed that helpers of lambdas with more than 25 bytes can have work of others in them, such as freeing topics, so these 40 stay `todo`.
+The `generated` ones are containers, start-up code and factories that the maps had left. Of all such rows in these files, 54 were read, chosen at random, before the maps came into `main`. That showed that helpers of lambdas with more than 25 bytes can have work of others in them, such as freeing topics. So those stay `todo`.
 
 Six functions are `ported` with `untested:` and the reason in the ledger.
 
