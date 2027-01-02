@@ -19,6 +19,7 @@ pub mod handle;
 mod heap;
 mod machine;
 pub mod native;
+pub mod profile;
 pub mod registrations;
 pub mod report;
 pub mod request;
@@ -31,7 +32,7 @@ pub use self::{
     class::LinkProblem,
     handle::Handle,
     heap::ObjectId,
-    machine::{Deaf, Given, Machine, PropertyError, add_scripts, happening},
+    machine::{Deaf, Given, Machine, ProfileError, PropertyError, add_scripts, happening},
     native::{Call, Native, Natives, Waiting},
     report::Report,
     request::{Event, Finished, Related, Request, Run, StackId, Ticket},

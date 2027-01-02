@@ -45,6 +45,7 @@ use f4_core::name::Name;
 
 use crate::{
     Request, StackId, Surroundings, Value,
+    profile::Order,
     value::{Answer, Argument, Class, Reading, Receiver, Scripted, ValueType},
 };
 
@@ -55,12 +56,13 @@ pub struct Call<'a> {
     complaints: &'a mut Vec<Complaint>,
     /// The result for a script that does not have to wait after all.
     answer: Option<Value>,
+    orders: Vec<Order>,
 }
 
 impl<'a> Call<'a> {
     /// A call by a script. Whatever is wrong is added to `complaints`.
     pub fn new(stack: StackId, complaints: &'a mut Vec<Complaint>) -> Self {
-        Self { stack, complaints, answer: None }
+        Self { stack, complaints, answer: None, orders: Vec::new() }
     }
 
     /// The script that called.
@@ -80,9 +82,15 @@ impl<'a> Call<'a> {
         self.waiting()
     }
 
-    /// What [`done`](Self::done) was given.
-    pub(crate) fn into_answer(self) -> Option<Value> {
-        self.answer
+    /// What [`done`](Self::done) was given, and what is to be measured.
+    pub(crate) fn into_answer(self) -> (Option<Value>, Vec<Order>) {
+        (self.answer, self.orders)
+    }
+
+    /// Begins or ends measuring how long scripts take, as soon as the function returns. If that is not possible, the log
+    /// says why.
+    pub fn profile(&mut self, order: Order) {
+        self.orders.push(order);
     }
 
     /// Writes into the log of scripts that something is wrong. The function goes on.

@@ -18,10 +18,13 @@
 //! What scripts work on is the [`Host`], which is lent to all of these. Each `now` is a clock that never goes back. Its
 //! start does not matter.
 
-use std::{mem, time::Duration};
+use std::{
+    mem,
+    time::{Duration, Instant},
+};
 
 use f4_core::{name::Name, settings::settings};
-use f4_script::{Finished, Limits, Machine, Natives, Request, StackId, Surroundings, Time};
+use f4_script::{Finished, Limits, Machine, Natives, Request, StackId, Surroundings, Time, profile::Profiler};
 
 use super::{
     debug::Logs,
@@ -33,6 +36,14 @@ settings! {
     pub struct Loading {
         /// Milliseconds behind a loading screen, after the player has travelled.
         budget: f32 = Ini("fPostLoadUpdateTimeMS:Papyrus", 500.0),
+    }
+}
+
+settings! {
+    /// Whether scripts can be [measured](f4_script::profile).
+    pub struct Profiling {
+        /// Lets scripts and the console ask for it. Until they do, nothing is written.
+        is_on: bool = Ini("bEnableProfiling:Papyrus", false),
     }
 }
 
@@ -137,6 +148,12 @@ impl<E: Host> Scripts<E> {
         for line in lines {
             engine.logs().write(&line);
         }
+    }
+
+    /// Lets scripts be [measured](f4_script::profile) from now on, if `bEnableProfiling` is on. This is for when the program starts.
+    pub fn allow_profiling(&mut self, profiling: &Profiling) {
+        let start = Instant::now();
+        self.machine.set_profiler(profiling.is_on.then(|| Profiler::new(move || start.elapsed())));
     }
 
     /// What time it is for scripts.
@@ -284,7 +301,10 @@ impl<E: Host> Scripts<E> {
     pub fn begin_anew(&mut self, engine: &mut E) {
         self.write_log(engine);
         engine.logs().write("Reverting game...");
+        let profiler = self.machine.end_profiling();
         self.machine = Machine::new(&self.limits);
+        self.machine.set_profiler(profiler);
+        self.write_log(engine);
         engine.requests().clear();
         engine.later().clear();
         engine.logs().close_users();
@@ -321,6 +341,11 @@ impl<E: Host> Scripts<E> {
         for report in self.machine.take_log() {
             let text = report.text(|handle| engine.describe(handle));
             engine.logs().write(&text);
+        }
+        if let Some(profiler) = self.machine.profiler() {
+            for entry in profiler.take_entries(|handle| engine.describe(handle)) {
+                engine.logs().write_profile(entry);
+            }
         }
     }
 }

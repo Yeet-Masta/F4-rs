@@ -114,6 +114,9 @@ impl Machine {
             self.attached.entry(to).or_default().push(object);
         }
         self.listeners.move_source(from, to);
+        if let Some(profiler) = &mut self.profiler {
+            profiler.follow(from, to);
+        }
     }
 
     fn attach_all(&mut self, surroundings: &mut impl Surroundings, handle: Handle, starts: Vec<Start>) {

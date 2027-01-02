@@ -15,6 +15,7 @@ mod convert;
 mod crowd;
 mod events;
 mod memory;
+mod profile;
 mod queue;
 mod schedule;
 mod stack;
@@ -43,11 +44,13 @@ use self::{
 pub use self::{
     binding::{BindProblem, Given, Place, Refusal, Skip, add_scripts},
     events::{Deaf, happening},
+    profile::ProfileError,
 };
 use crate::{
     Finished, Handle, Native, StackId, Value,
     class::{About, AboutStruct, ClassId, Classes, Property, Type},
     heap::{Heap, ObjectId, Variable},
+    profile::Profiler,
     report::Report,
     surroundings::Surroundings,
     time::Limits,
@@ -84,6 +87,8 @@ pub struct Machine {
     crowd: Crowd,
     nursery: Nursery,
     listeners: Listeners,
+    /// Who measures how long scripts take, if somebody does.
+    profiler: Option<Box<Profiler>>,
 }
 
 impl Default for Machine {
@@ -162,6 +167,7 @@ impl Machine {
             crowd: Crowd::default(),
             nursery: Nursery::default(),
             listeners: Listeners::default(),
+            profiler: None,
         }
     }
 

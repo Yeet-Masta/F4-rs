@@ -114,6 +114,12 @@ impl Kitchen {
     pub fn file(&self, file: &str) -> String {
         fs::read_to_string(self.folder.join("Logs/Script").join(file)).unwrap_or_default()
     }
+
+    /// The names of the files in a folder of the log.
+    pub fn files_in(&self, folder: &str) -> Vec<String> {
+        let files = fs::read_dir(self.folder.join("Logs/Script").join(folder));
+        files.into_iter().flatten().map(|file| file.unwrap().file_name().into_string().unwrap()).collect()
+    }
 }
 
 impl Drop for Kitchen {
