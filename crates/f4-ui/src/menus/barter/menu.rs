@@ -208,7 +208,7 @@ impl BarterMenu {
             reach.movie.set_member(new, "count", 0_u32.into());
             // The movie shows the one less the other.
             let count = self.basket.count(owner, entry).cast_signed();
-            reach.movie.set_member(new, "barterCount", (-count).into());
+            reach.movie.set_member(new, "barterCount", count.wrapping_neg().into());
         }
         reach.invoke(self, array, "splice", &[(place as i32).into(), 0_u32.into(), new]);
     }

@@ -53,6 +53,10 @@ pub struct Scene {
     pub last_speaker: Option<ReferenceKey>,
 }
 
+/// The menus at which the player makes or builds something. Nobody begins a talk there.
+pub const WORKBENCHES: [&str; 6] =
+    ["WorkshopMenu", "CookingMenu", "CraftingMenu", "ExamineMenu", "PowerArmorModMenu", "Workshop_CaravanMenu"];
+
 /// What else decides in a frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Surroundings {
@@ -62,7 +66,7 @@ pub struct Surroundings {
     pub aims_to_talk: bool,
     /// Whether the camera for talking shows those who talk.
     pub is_in_camera: bool,
-    /// Whether the player uses a workbench or builds, which has a menu of its own.
+    /// Whether one of [`WORKBENCHES`] is open.
     pub is_at_workbench: bool,
     /// Whether the player looks at the Pip-Boy, or raises or lowers it.
     pub is_at_pipboy: bool,

@@ -12,7 +12,7 @@ use std::{
 use f4_core::{name::Name, random::Random};
 use f4_forms::{FormId, Link, scene};
 use f4_oracle::game::{Game, game};
-use f4_ui::menus::dialogue::{Choice, Conversation, Cue, Patience, Person, Scene, Surroundings, Talk};
+use f4_ui::menus::dialogue::{Choice, Conversation, Cue, Patience, Person, Scene, Surroundings, Talk, WORKBENCHES};
 use f4_world::ReferenceKey;
 use slotmap::SlotMap;
 
@@ -570,10 +570,6 @@ fn one_in(chance: u32, random: &mut Random) -> bool {
     random.below(chance) == 0
 }
 
-/// The menus at which the player makes or builds something.
-const WORKBENCHES: [&str; 6] =
-    ["WorkshopMenu", "CookingMenu", "CraftingMenu", "ExamineMenu", "PowerArmorModMenu", "Workshop_CaravanMenu"];
-
 impl World {
     fn new(game: &Game, round: u32, random: &mut Random) -> Self {
         let mut map: SlotMap<ReferenceKey, ()> = SlotMap::with_key();
@@ -1020,8 +1016,13 @@ fn others_act(
         }
         3 => {
             let seconds = [-1.0, 0.0, 0.5][random.below(3) as usize];
-            write(topics, 0x2c, seconds);
+            call!(game, 0x1_40ca_30c0, fn(Address, f32), topics, seconds);
             ours.until_shown = seconds;
+            if one_in(2, random) {
+                call!(game, 0x1_40ca_30d0, fn(Address), topics);
+                // SAFETY: the game has a number there.
+                ours.until_shown -= unsafe { *game.global::<f32>(SECONDS) };
+            }
         }
         4 => {
             call!(game, 0x1_40ca_3e90, fn(Address, Address), topics, object);

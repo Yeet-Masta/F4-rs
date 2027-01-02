@@ -10,7 +10,7 @@ mod menu;
 #[cfg(test)]
 mod tests;
 
-pub use conversation::{Conversation, Cue, Kept, Patience, Person, Scene, Surroundings, Talk};
+pub use conversation::{Conversation, Cue, Kept, Patience, Person, Scene, Surroundings, Talk, WORKBENCHES};
 pub use host::{Answer, ChallengeTints, Host, Looking};
 pub use menu::{DialogueMenu, answer_changed, camera_changed, kind, look_at_speaker, show_answers};
 

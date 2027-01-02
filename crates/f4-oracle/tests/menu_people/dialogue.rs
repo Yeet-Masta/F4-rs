@@ -28,6 +28,7 @@ use f4_world::{Message, MessageKind, Payload};
 use super::{
     Address, THEIRS, call,
     flash::{Raw, Running},
+    functions::functions_of,
     locked, log,
     movies::{FRAME, compare, connect, open_pairs, shown},
     read, rounds,
@@ -690,6 +691,8 @@ fn talk_looks_the_same() {
     const AT_ONCE: u32 = 8;
     static MODEL_OF_MENUS: OnceLock<Address> = OnceLock::new();
 
+    let numbered = FUNCTIONS.iter().enumerate().map(|(number, name)| ((*name).to_owned(), number));
+    assert_eq!(functions_of(&mut game(), 0x1_4126_ba80), numbered.collect::<Vec<_>>());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
     let first = std::env::var("F4_FROM").map_or(0, |from| from.parse().unwrap());
     for start in (first..first + rounds(96)).step_by(AT_ONCE as usize) {

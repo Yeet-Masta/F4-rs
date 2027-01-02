@@ -3,12 +3,12 @@
 use std::{
     collections::BTreeMap,
     ffi::c_char,
-    sync::{Arc, Mutex, atomic::Ordering::Relaxed},
+    sync::{Arc, OnceLock, atomic::Ordering::Relaxed},
 };
 
 use f4_core::{formulas::trade::Deal, name::Name, random::Random};
 use f4_forms::{FormId, Forms};
-use f4_oracle::game::Game;
+use f4_oracle::game::{Game, game};
 use f4_ui::{
     Calls, Menu, Movie, Object, Value,
     cursor::Cursor,
@@ -29,6 +29,7 @@ use f4_world::{Message, MessageKind, Payload};
 use super::{
     Address, THEIRS, call,
     flash::{Raw, Running},
+    functions::functions_of,
     locked,
     movies::{FRAME, Seen, compare, connect, open_pairs, shown},
     player::{Both, Player, is_wanted, owner_allows},
@@ -40,31 +41,11 @@ use super::{
 const FILE: &str = r"Interface\BarterMenu.swf";
 const ROOT: &str = "root1.FilterHolder_mc.Menu_mc";
 
-/// The functions that the game gives the movie, with the numbers by which its menu knows them.
-static FUNCTIONS: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
+/// The functions of the movie, with their numbers.
+static FUNCTIONS: OnceLock<Vec<(String, usize)>> = OnceLock::new();
 
-/// `SWFToCodeFunctionHandler::MapCodeMethodToASFunction`
-unsafe extern "win64" fn note_function(_: Address, name: *const c_char, number: u64) {
-    // SAFETY: the game gives a name.
-    let name = unsafe { std::ffi::CStr::from_ptr(name) }.to_str().unwrap();
-    locked(&FUNCTIONS).push((name.to_owned(), number as usize));
-}
-
-/// Asks the game for its functions.
-fn note_functions(game: &Game) {
-    /// Where the game has `MapCodeMethodToASFunction`.
-    const OFFER: usize = 0x1_4211_0390;
-    let start = game.global::<[u8; 12]>(OFFER);
-    locked(&FUNCTIONS).clear();
-    // SAFETY: as `Game::with_replaced` does it, which needs the game for itself. The signature is that of the original.
-    unsafe {
-        let original = start.read();
-        let mut jump = [0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0];
-        jump[2..10].copy_from_slice(&(note_function as *const () as usize).to_le_bytes());
-        start.write(jump);
-        game.function::<unsafe extern "win64" fn(Address)>(0x1_40b0_a880)(zeros(0x440));
-        start.write(original);
-    }
+fn functions() -> &'static [(String, usize)] {
+    FUNCTIONS.get_or_init(|| functions_of(&mut game(), 0x1_40b0_a880))
 }
 
 /// The game's menu as the one that answers its movie.
@@ -76,7 +57,7 @@ struct Theirs<'g> {
 
 impl Calls for Theirs<'_> {
     fn call(&mut self, _: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
-        let number = locked(&FUNCTIONS).iter().find(|(name, _)| name == function).unwrap().1;
+        let number = functions().iter().find(|(name, _)| name == function).unwrap().1;
         // SAFETY: this is the movie that calls, which waits for the answer.
         let movie = unsafe { &mut *self.movie };
         let arguments: Vec<Raw> = arguments.iter().map(|argument| movie.raw(argument)).collect();
@@ -344,7 +325,7 @@ impl<'a, 'g> Pair<'a, 'g> {
         let kind = barter::kind::<Engine<'static>>();
         let ours = Ours { menu: BarterMenu::default(), engine, behavior: kind.behavior, cursor: Cursor::default() };
         let mut pair = Self { shop, ours, our_movie, menu, their_movie, roots, missing_caps: 0 };
-        let names: Vec<String> = locked(&FUNCTIONS).iter().map(|(name, _)| name.clone()).collect();
+        let names: Vec<String> = functions().iter().map(|(name, _)| name.clone()).collect();
         connect(&mut pair.our_movie, &pair.roots[0], &names, &mut pair.ours);
         let mut theirs = Theirs { game: shop.game, menu, movie: &raw mut pair.their_movie };
         connect(&mut pair.their_movie, &pair.roots[1], &names, &mut theirs);
@@ -658,11 +639,12 @@ fn trade_goes_the_same() {
     const AT_ONCE: u32 = 4;
 
     let mut seen = BTreeMap::new();
+    // Once a shop has the game, nobody can ask it.
+    functions();
     let first = std::env::var("F4_FROM").map_or(0, |from| from.parse().unwrap());
     for start in (first..first + rounds(32)).step_by(AT_ONCE as usize) {
         let mut movies = open_pairs(FILE, AT_ONCE);
         with_shop(|shop| {
-            note_functions(shop.game);
             for round in start..start + AT_ONCE {
                 one_visit(shop, round, movies.pop().unwrap(), &mut seen);
             }
