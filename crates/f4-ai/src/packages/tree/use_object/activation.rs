@@ -60,8 +60,8 @@ pub trait Handler: User {
     fn flight(&self) -> Flight;
     /// Whether they can fly.
     fn can_fly(&self) -> bool;
-    /// Whether they fly or land now.
-    fn is_flying(&self) -> bool;
+    /// Whether they are in a fight. Then they run.
+    fn is_in_combat(&self) -> bool;
     /// Whether they always run.
     fn is_forced_to_run(&self) -> bool;
     /// Whether they are a dog, or somebody else who fetches things with the mouth.

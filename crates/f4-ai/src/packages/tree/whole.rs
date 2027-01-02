@@ -79,6 +79,7 @@ use super::{
 };
 use crate::{
     conversation::steps::{SayStep, SeekTalk, TalkStep, orders::SayOrders},
+    life::Weapon,
     packages::{
         choose::Closeness,
         inputs::{Inputs, Value},
@@ -268,27 +269,27 @@ impl<'a, W: World, P: Somebody> Doer<'a, W, P> {
 
 impl<W: World, P: Somebody> Person for Doer<'_, W, P> {
     fn manner(&mut self) -> &mut Manner {
-        self.person.manner()
+        self.person.manner_mut()
     }
 
     fn reconsider_combat(&mut self) {
-        self.person.reconsider_combat();
+        self.limbs().reconsider_combat();
     }
 
     fn is_fighting(&mut self) -> bool {
-        self.person.is_fighting()
+        self.limbs().is_fighting()
     }
 
     fn has_weapon_drawn(&self) -> bool {
-        self.person.has_weapon_drawn()
+        self.person.facts().weapon == Weapon::Out
     }
 
     fn follows_player(&mut self) -> bool {
-        self.person.follows_player()
+        self.limbs().follows_player()
     }
 
     fn request(&mut self, request: Request) {
-        self.person.act(request.into());
+        self.limbs().request(request);
     }
 }
 
@@ -521,9 +522,10 @@ impl<W: World, P: Somebody> Doer<'_, W, P> {
     fn wait(&mut self, wait: &mut Wait, procedure: &Procedure) -> Outcome {
         let told = self.told(procedure);
         let (seconds, stands) = (told.float(0), told.switch(1));
-        let is_moving = !self.person.on_way().is_done;
-        let passed = self.seconds;
-        wait.go_on(seconds, stands, is_moving, passed, self)
+        let facts = self.person.facts();
+        // Others are not looked after in every frame.
+        let passed = if facts.closeness == Some(Closeness::High) { self.seconds } else { facts.seconds_since };
+        wait.go_on(seconds, stands, facts.is_moving, passed, self)
     }
 
     fn hold_position(&mut self, hold: &mut HoldPosition, procedure: &Procedure) -> Outcome {

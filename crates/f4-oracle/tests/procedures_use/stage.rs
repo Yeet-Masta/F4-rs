@@ -530,7 +530,7 @@ impl Objects {
             (0x638, heading as _),
             (0x668, super::activation::use_at_once as _),
             (0x7c8, super::activation::stand_up as _),
-            (0x7f0, super::activation::is_flying as _),
+            (0x7f0, super::activation::is_in_combat as _),
             (0x850, super::search::is_in_faction as _),
         ]);
         let keywords = class(&[(0x8, has_keyword as _)]);

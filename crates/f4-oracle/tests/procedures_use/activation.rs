@@ -93,7 +93,7 @@ pub struct Facts {
     used: BTreeMap<u32, Used>,
     flight: u8,
     can_fly: bool,
-    is_flying: bool,
+    is_in_combat: bool,
     runs: bool,
     fetches: bool,
     wears_armor: bool,
@@ -619,8 +619,8 @@ unsafe extern "win64" fn level(_: usize) -> u32 {
     theirs(|stage| stage.level.into())
 }
 
-pub unsafe extern "win64" fn is_flying(_: usize) -> bool {
-    theirs(|stage| stage.activation.is_flying)
+pub unsafe extern "win64" fn is_in_combat(_: usize) -> bool {
+    theirs(|stage| stage.activation.is_in_combat)
 }
 
 pub unsafe extern "win64" fn race(_: usize) -> usize {
@@ -1103,8 +1103,8 @@ impl Handler for Ours {
     fn can_fly(&self) -> bool {
         self.stage.activation.can_fly
     }
-    fn is_flying(&self) -> bool {
-        self.stage.activation.is_flying
+    fn is_in_combat(&self) -> bool {
+        self.stage.activation.is_in_combat
     }
     fn is_forced_to_run(&self) -> bool {
         self.stage.activation.runs
@@ -1300,7 +1300,7 @@ pub fn next_frame(random: &mut Random, stage: &mut Stage, own_way: Option<u32>) 
     let facts = &mut stage.activation;
     facts.flight = random.one_of(&[0, 0, 0, 0, 1, 2, 2, 2, 3, 4, 5, 6]);
     facts.can_fly = random.one_in(3);
-    facts.is_flying = random.one_in(5);
+    facts.is_in_combat = random.one_in(5);
     facts.runs = random.one_in(3);
     facts.wears_armor = random.one_in(6);
     facts.is_locked_in = random.one_in(3);

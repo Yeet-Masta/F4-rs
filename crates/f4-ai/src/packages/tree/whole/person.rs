@@ -23,10 +23,9 @@ use crate::{
     packages::{
         choose::Closeness,
         places::{Area, Kind, Nearness},
-        rules::{flags::Speed, objects::ObjectKind},
+        rules::{flags::Manner, objects::ObjectKind},
         tree::{
             Outcome,
-            behavior::Person,
             guard::{
                 flee::{Doorway, Panic},
                 stay_away::Margin,
@@ -216,6 +215,12 @@ pub struct Facts {
     pub is_locked_in_armor: bool,
 
     // What they do and have in mind.
+    /// Whether they are in a fight.
+    pub is_in_combat: bool,
+    /// Whether they take part in it, and not only because of a package.
+    pub is_fighting: bool,
+    /// Whether they follow the player.
+    pub follows_player: bool,
     /// Whether they speak, or want to greet somebody.
     pub is_talking: bool,
     /// Whether they look at anything special.
@@ -238,8 +243,6 @@ pub struct Facts {
     pub is_eating: bool,
     /// Where their weapon is, or their hands if they have none.
     pub weapon: Weapon,
-    /// The speed that their package wants, if it does.
-    pub package_speed: Option<Speed>,
 }
 
 /// Everything around the person.
@@ -252,6 +255,8 @@ pub trait World: Strangers {
     fn posture(&self, who: ReferenceKey) -> Posture;
     /// Whether somebody is on furniture, or on the way to it. Mounts do not count.
     fn is_resting(&self, who: ReferenceKey) -> bool;
+    /// Whether somebody is in a fight.
+    fn is_in_combat(&self, who: ReferenceKey) -> bool;
     /// Whether an animation is about to lead somebody into furniture.
     fn is_entering_furniture(&self, who: ReferenceKey) -> bool;
     /// How much room there is around somebody or something.
@@ -316,7 +321,11 @@ pub trait Somebody: Mind + Legs + Seats + Hands + Magic + Speech {}
 impl<P: Mind + Legs + Seats + Hands + Magic + Speech> Somebody for P {}
 
 /// What somebody knows, what they think of others, and what they do.
-pub trait Mind: Person {
+pub trait Mind {
+    /// How they behave now.
+    fn manner(&self) -> &Manner;
+    /// The same, as steps change it.
+    fn manner_mut(&mut self) -> &mut Manner;
     /// What is true of them now.
     fn facts(&self) -> Facts;
     /// The best food that they have.
@@ -524,8 +533,6 @@ pub enum Errand {
         /// The limits.
         limits: [f32; 2],
     },
-    /// What the package says.
-    Package,
 }
 
 /// What came of a search for a way.
@@ -587,8 +594,6 @@ pub trait Hands: Mind {
     fn aim_at(&mut self, target: ReferenceKey, part: Option<BodyPart>, tolerance: f32) -> bool;
     /// Lets them always sneak, or not any more.
     fn sneak(&mut self, sneaks: bool);
-    /// Whether they fight by themselves now, and not only because of a package.
-    fn is_in_active_combat(&self) -> bool;
     /// Where they have the weapon that they use first.
     fn first_slot(&self) -> Slot;
     /// The weapon in a slot.

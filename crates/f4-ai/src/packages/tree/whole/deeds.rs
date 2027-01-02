@@ -32,6 +32,8 @@ pub enum Deed {
     // What they have in mind.
     /// They have done what their package is about now.
     FinishAction,
+    /// They find out anew whether they ignore fights, as what steps say about it may have changed.
+    ReconsiderCombat,
     /// Their package is about this, or about nothing.
     Target(Option<ReferenceKey>),
     /// They remember where something is that they go to.

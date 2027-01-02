@@ -13,11 +13,11 @@ use super::{
 };
 use crate::{
     detection::Awareness,
-    life::{Flight, Movement},
+    life::{Flight, Movement, Weapon},
     packages::{
         choose::Closeness,
         places::{Area, Presence, Space, Spot, Surroundings},
-        rules::flags::{Flags, Manner},
+        rules::flags::{Flags, Manner, Speed},
         tree::{
             Outcome, Turn,
             behavior::{Person, Request},
@@ -126,6 +126,12 @@ impl<W: World, P: Somebody> Limbs<'_, W, P> {
         self.person.movement_for(Errand::Approach { distance, limits: [limit, limit * 4.0] })
     }
 
+    /// The speed that the package wants, if it does.
+    pub fn package_speed(&self) -> Option<Speed> {
+        let manner = self.person.manner();
+        manner.speed.filter(|_| manner.flags.contains(Flags::HAS_SPEED))
+    }
+
     /// Goes on with a way for a frame. `area` gives where it leads, if that is not known yet.
     pub fn travel_as(
         &mut self,
@@ -152,13 +158,28 @@ impl<W: World, P: Somebody> Limbs<'_, W, P> {
 }
 
 impl<W: World, P: Somebody> Person for Limbs<'_, W, P> {
-    pass! { person =>
-        fn manner(&mut self) -> &mut Manner;
-        fn reconsider_combat(&mut self);
-        fn is_fighting(&mut self) -> bool;
-        fn has_weapon_drawn(&self) -> bool;
-        fn follows_player(&mut self) -> bool;
-        fn request(&mut self, request: Request);
+    fn manner(&mut self) -> &mut Manner {
+        self.person.manner_mut()
+    }
+
+    fn reconsider_combat(&mut self) {
+        self.act(Deed::ReconsiderCombat);
+    }
+
+    fn is_fighting(&mut self) -> bool {
+        self.person.facts().is_fighting
+    }
+
+    fn has_weapon_drawn(&self) -> bool {
+        self.person.facts().weapon == Weapon::Out
+    }
+
+    fn follows_player(&mut self) -> bool {
+        self.person.facts().follows_player
+    }
+
+    fn request(&mut self, request: Request) {
+        self.act(request);
     }
 }
 
@@ -203,7 +224,7 @@ impl<W: World, P: Somebody> Traveler for Limbs<'_, W, P> {
             may_turn: facts.can_move && facts.posture == Posture::Up && !facts.is_turning && !facts.looks_at_something,
             haste: match facts {
                 _ if facts.has_command => Haste::Command,
-                _ if facts.package_speed.is_some() => Haste::Package,
+                _ if self.package_speed().is_some() => Haste::Package,
                 _ => Haste::Nothing,
             },
         }
@@ -238,7 +259,8 @@ impl<W: World, P: Somebody> Traveler for Limbs<'_, W, P> {
     }
 
     fn movement_of_package(&self) -> Movement {
-        self.person.movement_for(Errand::Package)
+        // Without a speed they walk, but nobody asks then.
+        Movement::default().with_speed(self.package_speed().unwrap_or(Speed::Walk))
     }
 
     fn movement_to_travel(&self) -> Movement {
@@ -338,6 +360,11 @@ impl<W: World, P: Somebody> Wanderer for Limbs<'_, W, P> {
 }
 
 impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
+    /// Nobody has to be protected who does not fight.
+    fn protect(&mut self, leader: ReferenceKey) -> bool {
+        self.world.is_in_combat(leader) && self.person.protect(leader)
+    }
+
     fn leader(&self, leader: ReferenceKey) -> Option<Leader> {
         let presence = self.world.presence(leader)?;
         let thing = self.world.thing(leader)?;
@@ -432,7 +459,6 @@ impl<W: World, P: Somebody> Companion for Limbs<'_, W, P> {
 
     pass! { person =>
         fn had_time(&self) -> bool;
-        fn protect(&mut self, leader: ReferenceKey) -> bool;
         fn detects(&mut self, target: ReferenceKey) -> Option<bool>;
         fn sees(&mut self, target: ReferenceKey) -> bool;
         fn closest_on_way(&self, position: Vec3) -> Option<(Mark, Vec3)>;
@@ -461,7 +487,7 @@ impl<W: World, P: Somebody> Escorter for Limbs<'_, W, P> {
             is_moving: facts.is_moving,
             usual_movement: self.person.movement_for(Errand::Approach { distance: 0.0, limits: [0.0; 2] }),
             movement: facts.movement,
-            package_speed: facts.package_speed,
+            package_speed: self.package_speed(),
             must_run: facts.must_run,
         }
     }

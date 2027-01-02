@@ -110,7 +110,7 @@ impl<W: Clone + PartialEq> Activation<W> {
             return Outcome::Continues;
         }
         let manner = person.manner().flags;
-        if person.is_flying() {
+        if person.is_in_combat() {
             person.act(Deed::Run);
         } else if manner.contains(Flags::HAS_SPEED) {
             person.act(Deed::TakeSpeed);

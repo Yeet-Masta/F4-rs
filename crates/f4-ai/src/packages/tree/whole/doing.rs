@@ -138,7 +138,7 @@ impl<'a, W: World, P: Somebody> Doing<'a, W, P> {
 }
 
 impl<W: World, P: Somebody> Person for Doing<'_, W, P> {
-    pass! { limbs.person =>
+    pass! { limbs =>
         fn manner(&mut self) -> &mut Manner;
         fn reconsider_combat(&mut self);
         fn is_fighting(&mut self) -> bool;
@@ -267,8 +267,8 @@ impl<W: World, P: Somebody> Handler for Doing<'_, W, P> {
         facts.has_wings
     }
 
-    fn is_flying(&self) -> bool {
-        !matches!(self.limbs.person.facts().flight, Flight::None | Flight::Perching)
+    fn is_in_combat(&self) -> bool {
+        self.limbs.person.facts().is_in_combat
     }
 
     fn is_forced_to_run(&self) -> bool {
@@ -602,12 +602,15 @@ impl<W: World, P: Somebody> Fighter for Doing<'_, W, P> {
         self.limbs.person.attack(action, target, slot)
     }
 
+    fn is_in_active_combat(&self) -> bool {
+        self.limbs.person.facts().is_fighting
+    }
+
     fn act_for_weapon(&mut self, deed: weapon::Deed) {
         self.limbs.act(deed);
     }
 
     pass! { limbs.person =>
-        fn is_in_active_combat(&self) -> bool;
         fn first_slot(&self) -> Slot;
         fn in_slot(&self, slot: Slot) -> Option<Held>;
         fn slots(&self) -> Vec<Slot>;
@@ -975,7 +978,7 @@ impl<W: World, P: Somebody> Loaded for Doing<'_, W, P> {
     }
 
     fn fights(&self) -> bool {
-        self.limbs.person.is_in_active_combat()
+        self.limbs.person.facts().is_in_combat
     }
 
     fn is_for_fights(&self, furniture: ReferenceKey) -> bool {
@@ -1055,7 +1058,7 @@ impl<W: World, P: Somebody> Patroller for Patrolling<'_, '_, W, P> {
             floats: facts.floats,
             looks_at_something: facts.looks_at_something,
             has_idles: facts.has_idles,
-            package_has_speed: facts.package_speed.is_some(),
+            package_has_speed: self.doing.limbs.package_speed().is_some(),
         }
     }
 
