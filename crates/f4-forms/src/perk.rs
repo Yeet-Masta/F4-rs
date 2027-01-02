@@ -1,5 +1,8 @@
 //! Perks, and what they do to whoever has them.
 
+pub mod answer;
+pub mod place;
+
 use std::cmp::{Ordering, Reverse};
 
 use f4_formats::plugin::Tag;
