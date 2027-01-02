@@ -124,7 +124,7 @@ pub enum GunState {
 
 /// The function with this number, if it is about these.
 pub(super) fn function<W: Equipment>(id: u16) -> Option<Function<W>> {
-    /// The flag of a weapon that shoots when its button is let go, after it was charged.
+    /// The flag of a weapon whose attack has to be charged.
     const CHARGES: u32 = 1 << 9;
 
     Some(match id {
@@ -137,7 +137,7 @@ pub(super) fn function<W: Equipment>(id: u16) -> Option<Function<W>> {
         }
         182 => Function::<W>::whether_asked("GetEquipped", has_equipped).with(one(Form)),
         263 => Function::<W>::how_much("IsWeaponOut", what_is_out),
-        // The original has no answer but this one. See `IsTorchOut`.
+        // The original has no answer but this one. What one may mean is `IsTorchOut`.
         306 => Function::<W>::whether("IsActorUsingATorch", |_, _| false),
         398 => Function::<W>::whether_asked("IsWeaponInList", has_weapon_of_list).with(one(Form)),
         479 => Function::<W>::whether_asked("GetIsUsedItemEquipType", fits_slot).with(one(Form)),

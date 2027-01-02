@@ -29,7 +29,7 @@ use f4_gameplay::conditions::people::{
     combat::{AttackStage, Combat, CombatGroup, CombatState},
     crime::{Bounty, Crime, CrimeKind, StolenWorth},
     detection::{BusyActors, Detection, Noticed},
-    dialogue::{Conversation, Dialogue},
+    dialogue::{Conversation, Dialogue, PlayersAnswer},
     equipment::{DrawState, Equipment, EquippedWeapon, GunState, WeaponNow},
     factions::{Factions, Grudges},
     function,
@@ -40,7 +40,7 @@ use f4_gameplay::conditions::people::{
     magic::{Hand, Magic, MagicInWorld},
     movement::{FlightState, InteractionState, Movement, MovementChange, Path, Stance},
     packages::{PackageNow, Packages},
-    player::{CameraAfterVats, PlayerState, TravelState},
+    player::{CameraAfterVats, PlayerState},
     relationships::{Bond, Relationships},
     things::{QuestState, Things},
     values::Values,
@@ -744,8 +744,10 @@ impl Dialogue for World {
         self.key(facts::reference(key::SPEAKS_TO, self.number(actor), 0))
     }
 
-    fn players_answer(&self) -> i32 {
-        stage::signed(key::ANSWER, PLAYER, 0)
+    fn players_answer(&self) -> Option<PlayersAnswer> {
+        use PlayersAnswer as P;
+        let answers = [P::Positive, P::Negative, P::Neutral, P::Question];
+        answers.get(below(key::ANSWER, PLAYER, 0, 5) as usize).copied()
     }
 
     fn distance(&self, one: ReferenceKey, other: ReferenceKey) -> f32 {
@@ -1155,8 +1157,8 @@ impl PlayerState for World {
         whether(key::FEEDS, PLAYER, 0)
     }
 
-    fn travel(&self) -> TravelState {
-        TravelState { changes_cell: players_bit(key::CHANGES_CELL, 4), is_moved: players_bit(key::IS_MOVED, 3) }
+    fn is_changing_place(&self) -> bool {
+        players_bit(key::IS_POSITIONED, 4) || players_bit(key::IS_TRANSPORTED, 3)
     }
 
     fn are_controls_enabled(&self, controls: u32) -> bool {

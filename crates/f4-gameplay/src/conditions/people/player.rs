@@ -11,14 +11,14 @@ use super::{Function, Player, form, number, one, reference, two};
 
 /// What these questions have to know.
 pub trait PlayerState: Player {
-    /// Whether the player sleeps or waits.
+    /// Whether the player sleeps.
     fn is_asleep(&self) -> bool;
 
     /// Whether the player feeds on somebody, as vampires do.
     fn feeds_as_vampire(&self) -> bool;
 
-    /// Whether the player is about to come to another place.
-    fn travel(&self) -> TravelState;
+    /// Whether the player is on the way to another place, such as through a door or by fast travel.
+    fn is_changing_place(&self) -> bool;
 
     /// Whether any of the controls with these bits works.
     fn are_controls_enabled(&self, controls: u32) -> bool;
@@ -54,21 +54,6 @@ pub trait PlayerState: Player {
     fn camera_after_vats(&self) -> Option<CameraAfterVats>;
 }
 
-/// Whether the player is about to come to another place.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TravelState {
-    /// Whether they go through a door that leads to another cell.
-    pub changes_cell: bool,
-    /// Whether they are put somewhere else.
-    pub is_moved: bool,
-}
-
-impl TravelState {
-    fn is_on_the_way(self) -> bool {
-        self.changes_cell || self.is_moved
-    }
-}
-
 /// What the camera goes back to after the shots of V.A.T.S.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CameraAfterVats {
@@ -92,7 +77,7 @@ pub(super) fn function<W: PlayerState>(id: u16) -> Option<Function<W>> {
         })
         .with(one(Number))
         .without_subject(),
-        358 => alone::<W>("IsPlayerMovingIntoNewSpace", |world, _| world.travel().is_on_the_way()),
+        358 => alone::<W>("IsPlayerMovingIntoNewSpace", |world, _| world.is_changing_place()),
         367 => Function::<W>::asked("GetLastPlayerAction", |world, _| world.last_action() as f32).without_subject(),
         368 => alone::<W>("IsPlayerActionActive", |world, question| world.is_action_recent(number(question, 0) as i32))
             .with(one(Number)),
@@ -124,7 +109,7 @@ fn are_controls_enabled(world: &impl PlayerState, question: &Question<'_>) -> bo
 
 /// Who is on the way to another place is in no region.
 fn is_in_region(world: &impl PlayerState, question: &Question<'_>) -> bool {
-    form(question, 0).is_some_and(|region| !world.travel().is_on_the_way() && world.regions().contains(&region))
+    form(question, 0).is_some_and(|region| !world.is_changing_place() && world.regions().contains(&region))
 }
 
 fn is_first_person(world: &impl PlayerState, _: &Question<'_>) -> bool {

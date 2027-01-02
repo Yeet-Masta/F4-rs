@@ -28,9 +28,9 @@ pub const SUGGESTED_CLASS: usize = 0xbd8;
 pub const COMPANIONS: usize = 0xcb0;
 pub const IS_MURDERER: usize = 0xcf0;
 pub const ANSWER: usize = 0xd3c;
-pub const IS_MOVED: usize = 0xdfc;
+pub const IS_TRANSPORTED: usize = 0xdfc;
 pub const IS_ASLEEP: usize = 0xdfd;
-pub const CHANGES_CELL: usize = 0xdff;
+pub const IS_POSITIONED: usize = 0xdff;
 
 // Fields of what somebody does now.
 pub const IDLE_FLAGS: usize = 0x3c;

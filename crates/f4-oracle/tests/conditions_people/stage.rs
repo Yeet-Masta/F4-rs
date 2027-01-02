@@ -1216,8 +1216,8 @@ fn fill_player() {
         write(address, key::SUGGESTED_CLASS, self::address(form(key::SUGGESTED_CLASS, player, 0, kind::CLASS)));
         write(address, key::COMPANIONS, below(key::COMPANIONS, player, 0, 9));
         write(address, key::IS_MURDERER, whether(key::IS_MURDERER, player, 0));
-        write(address, key::ANSWER, signed(key::ANSWER, player, 0));
-        for place in [key::IS_MOVED, key::IS_ASLEEP, key::CHANGES_CELL] {
+        write(address, key::ANSWER, below(key::ANSWER, player, 0, 5));
+        for place in [key::IS_TRANSPORTED, key::IS_ASLEEP, key::IS_POSITIONED] {
             write(address, place, bits(place, player, 0) as u8);
         }
     }

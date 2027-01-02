@@ -31,11 +31,21 @@ pub trait Dialogue: Player {
     /// To whom somebody speaks.
     fn speaks_to(&self, actor: ActorKey) -> Option<ReferenceKey>;
 
-    /// Which of the four answers the player chose last, as a number of the game.
-    fn players_answer(&self) -> i32;
+    /// Which of the four answers the player has chosen, if they have.
+    fn players_answer(&self) -> Option<PlayersAnswer>;
 
     /// How far two references are from each other, in game units.
     fn distance(&self, one: ReferenceKey, other: ReferenceKey) -> f32;
+}
+
+/// One of the four answers that the player can choose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[expect(missing_docs, reason = "the names say it")]
+pub enum PlayersAnswer {
+    Positive,
+    Negative,
+    Neutral,
+    Question,
 }
 
 /// What goes on in a scene.
@@ -59,9 +69,7 @@ pub(super) fn function<W: Dialogue>(id: u16) -> Option<Function<W>> {
         172 => Function::<W>::whether_asked("GetTalkedToPCParam", has_talked_to_player)
             .with(one(Reference))
             .without_subject(),
-        231 => {
-            Function::<W>::asked("GetPlayerDialogueInput", |world, _| world.players_answer() as f32).without_subject()
-        }
+        231 => Function::<W>::asked("GetPlayerDialogueInput", |world, _| players_answer(world)).without_subject(),
         249 => Function::<W>::whether_asked("IsInDialogueWithPlayer", is_in_dialogue_with_player),
         370 => Function::<W>::whether_asked("IsTalkingActivatorActor", is_voice_of_activator).with(one(Reference)),
         728 => Function::<W>::whether_asked("GetPlayerWalkAwayFromDialogueScene", |world, _| {
@@ -104,6 +112,11 @@ fn is_voice_of_activator(world: &impl Dialogue, question: &Question<'_>) -> bool
     question.subject.is_some_and(|activator| {
         world.is_talking_activator(activator) && world.voice_of_activator(activator) == reference(question, 0)
     })
+}
+
+/// The number of the answer that the player has chosen, or 4 if they have chosen none.
+fn players_answer(world: &impl Dialogue) -> f32 {
+    world.players_answer().map_or(4.0, |answer| f32::from(answer as u8))
 }
 
 /// To whom somebody spoke last in the scene that the question is about.
