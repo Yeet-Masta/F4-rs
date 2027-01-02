@@ -941,7 +941,7 @@ address,status,rust_path,note
 0x1424c28f0,todo,,
 0x1424c2930,todo,,
 0x1424c29d0,todo,,
-0x1424c2a60,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
+0x1424c2a60,todo,,
 0x1424c2a70,todo,,
 0x1424c2ad0,ported,f4_navigation::walker::Walker::is_large,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c2b00,todo,,
@@ -982,7 +982,7 @@ address,status,rust_path,note
 0x1424c3b60,dropped,,nothing in the executable refers to it
 0x1424c3c10,dropped,,nothing in the executable refers to it
 0x1424c3cf0,dropped,,nothing in the executable refers to it
-0x1424c3d40,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
+0x1424c3d40,todo,,
 0x1424c3e00,todo,,
 0x1424c3f20,dropped,,nothing in the executable refers to it
 0x1424c3f80,dropped,,nothing in the executable refers to it
@@ -2923,15 +2923,15 @@ address,status,rust_path,note
 0x142520350,todo,,
 0x1425203f0,ported,f4_navigation::line::straight::Search::can_cross_dry,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same
 0x142520440,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
-0x142520460,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520480,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425204b0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425204f0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520530,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520570,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x142520590,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425205a0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
-0x1425205b0,dropped,,messages for people who look for errors: the game has only the tracker that does nothing with them
+0x142520460,todo,,
+0x142520480,todo,,
+0x1425204b0,todo,,
+0x1425204f0,todo,,
+0x142520530,todo,,
+0x142520570,todo,,
+0x142520590,todo,,
+0x1425205a0,todo,,
+0x1425205b0,todo,,
 0x1425205c0,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
 0x1425206a0,dropped,,"a PathBuilder is a few references, which Rust makes and frees itself"
 0x142520750,ported,f4_navigation::path::Job::run,crates/f4-oracle/tests/paths/builder.rs::paths_are_the_same

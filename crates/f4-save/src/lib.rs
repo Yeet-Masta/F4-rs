@@ -29,6 +29,7 @@ pub mod change;
 pub mod extra;
 pub mod faction;
 mod fields;
+pub mod files;
 pub mod form;
 pub mod inventory;
 pub mod item;
