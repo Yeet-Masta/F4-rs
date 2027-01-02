@@ -1,7 +1,6 @@
 //! Sines and angles as graphs work them out.
 //!
-//! These are the approximations of the Cephes library, whose last digits differ from those of exact ones. Graphs add up what
-//! they get here over many frames, and compare it.
+//! These are the approximations of the Cephes library, whose last digits differ from those of exact ones.
 
 use std::f32::consts::FRAC_PI_2;
 

@@ -22,7 +22,7 @@ use f4_oracle::{
     havok::{Behaviors, Character},
 };
 
-use self::edited::{Edited, Holder, driven, first, linked, names, objects, only, place, text};
+use self::edited::{Edited, Holder, driven, first, linked, names, objects, only, place, text, walk};
 
 /// The modifiers that set variables or send events.
 const RULES: [&str; 16] = [
@@ -116,18 +116,6 @@ impl Inputs {
     fn seconds(&mut self) -> f32 {
         const STEPS: [f32; 6] = [1.0 / 30.0, 1.0 / 60.0, 1.0 / 144.0, 0.1, 0.7, 0.0];
         STEPS[self.random.below(STEPS.len() as u32) as usize]
-    }
-}
-
-/// What an object and its parts lead to, without the rest of the graph.
-fn walk<'a>(object: Object<'a>, see: &mut impl FnMut(Object<'a>)) {
-    see(object);
-    for (_, value) in object.members() {
-        match value {
-            Value::Link(Some(next)) | Value::Struct(next) => walk(next, see),
-            Value::List(list) => list.iter().filter_map(|item| item.as_object()).for_each(|next| walk(next, see)),
-            _ => {}
-        }
     }
 }
 
@@ -453,6 +441,9 @@ impl Author<'_> {
             2 | 3 => self.names[self.random.below(self.names.len() as u32) as usize].clone(),
             4 | 5 => {
                 let (name, count) = FUNCTIONS[self.random.below(FUNCTIONS.len() as u32) as usize];
+                if count == 0 && self.random.below(2) == 0 {
+                    return format!("{sign}{name}");
+                }
                 let arguments: Vec<_> = (0..count).map(|_| self.expression(depth - 1)).collect();
                 format!("{name}{}{})", self.pick(&["(", "( ", " ("]), arguments.join(self.pick(&[",", ", ", " , "])))
             }

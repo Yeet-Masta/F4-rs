@@ -82,7 +82,15 @@ impl Modifier {
         match self {
             Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::MovesBones { .. } => true,
             Self::Alarm { ends_when_off, .. } => *ends_when_off,
-            _ => false,
+            Self::EveryNth { .. }
+            | Self::AtEnd { .. }
+            | Self::OnTrue(_)
+            | Self::TimeStep { .. }
+            | Self::Approach { .. }
+            | Self::IsActive { .. }
+            | Self::RandomAlarm { .. }
+            | Self::SpeedSampler { .. }
+            | Self::Expressions(_) => false,
         }
     }
 

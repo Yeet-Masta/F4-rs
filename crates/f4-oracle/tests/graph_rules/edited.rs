@@ -107,6 +107,18 @@ pub fn text(object: Object, member: &str) -> String {
     if let Some(Value::Text(Some(text))) = object.get(member) { text.to_string() } else { String::new() }
 }
 
+/// What an object and its parts lead to, without the rest of the graph.
+pub fn walk<'a>(object: Object<'a>, see: &mut impl FnMut(Object<'a>)) {
+    see(object);
+    for (_, value) in object.members() {
+        match value {
+            Value::Link(Some(next)) | Value::Struct(next) => walk(next, see),
+            Value::List(list) => list.iter().filter_map(|item| item.as_object()).for_each(|next| walk(next, see)),
+            _ => {}
+        }
+    }
+}
+
 /// The names of the events or variables in a file with a graph.
 pub fn names(file: &Packfile, member: &str) -> Vec<String> {
     let strings = first(file, "hkbBehaviorGraphStringData").unwrap();
@@ -137,7 +149,13 @@ pub fn only(data: &[u8], file: &Packfile, modifier: Object, holder: Holder) -> O
     match holder {
         Holder::Graph => edited.link(place(modified, "modifier"), modifier.place()),
         Holder::Events => {
-            let driven = driven(file).filter(|driven| driven.place() != modifier.place())?;
+            // The game crashes if an event turns on one of these within another one.
+            let mut is_driven = false;
+            walk(modifier, &mut |part| is_driven |= part.class_name() == "hkbEventDrivenModifier");
+            if is_driven {
+                return None;
+            }
+            let driven = driven(file)?;
             edited.link(place(modified, "modifier"), driven.place());
             edited.link(place(driven, "modifier"), modifier.place());
         }
