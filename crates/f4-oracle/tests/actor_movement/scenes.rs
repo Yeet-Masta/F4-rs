@@ -26,14 +26,19 @@ fn half_size(sample: &Sample) -> Vec3 {
 
 /// Solid things that one can walk on for a while.
 fn floors(game: &Game) -> Vec<Sample> {
-    let mut all = samples(game, 7, Body::Solid);
-    all.extend(samples(game, 41, Body::FixedSolid));
+    let mut all = large(samples(game, 7, Body::Solid));
+    all.extend(large(samples(game, 41, Body::FixedSolid)));
+    println!("{} floors", all.len());
+    assert!(all.len() > 5);
+    all
+}
+
+/// What is large and flat enough to walk on.
+fn large(mut all: Vec<Sample>) -> Vec<Sample> {
     all.retain(|sample| {
         let size = half_size(sample);
         size.x.min(size.y) > 1.2 && size.z < 1.0
     });
-    println!("{} floors", all.len());
-    assert!(all.len() > 5);
     all
 }
 
@@ -210,7 +215,9 @@ fn people_push_things_in_the_same_way() {
 fn moving_ground_takes_people_along() {
     const STEPS: usize = 90;
     with_controllers(|game| {
-        let floors = floors(game);
+        // What never moves in the game would turn around another point if it did.
+        let floors: Vec<_> = [3, 5, 7].into_iter().flat_map(|every| large(samples(game, every, Body::Solid))).collect();
+        println!("{} floors", floors.len());
         let mut random = Random::new(8);
         for kind in KINDS {
             let mut apart = Apart::default();
@@ -218,8 +225,8 @@ fn moving_ground_takes_people_along() {
                 let mut both = worlds::both(game);
                 both.add(&floors[walk % floors.len()], Pose::default());
                 let body = both.body(0);
-                both.ours.change(body, Change::Motion(Motion::Keyframed));
-                both.theirs.let_move(number(body), 0.0);
+                both.ours.change(body, Change::Mass(0.0));
+                both.theirs.set_mass(number(body), 0.0);
                 let way = Vec3::new(random.signed_unit(), random.signed_unit(), random.signed_unit() * 0.3);
                 both.set_speed(0, way, Vec3::Z * random.signed_unit() * 0.5);
                 let start = top(&both) + Vec3::Z * 0.02;
