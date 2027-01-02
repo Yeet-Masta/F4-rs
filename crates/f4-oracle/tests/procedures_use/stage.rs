@@ -12,7 +12,7 @@ use f4_ai::packages::{
     inputs::{Inputs, Value},
     places::{Area, Fixed, Kind, Presence, Space, Spot, Surroundings},
     rules::flags::Manner,
-    targets::found::Access,
+    targets::found::{Access, FoundObjects},
     tree::{
         Outcome,
         behavior::{Person, Request},
@@ -116,6 +116,8 @@ pub struct Stage {
     pub possible: BTreeMap<u32, u32>,
     /// Flags of the room, as its record has them, and how far it is with loading.
     pub room: (u16, u8),
+    /// Only for searches.
+    pub search: super::search::Facts,
 }
 
 /// One thing that an input stands for.
@@ -197,9 +199,15 @@ pub fn area_number(area: &Area) -> u32 {
 pub struct Ours {
     pub stage: Stage,
     pub random: Random,
+    /// What they found.
+    pub found: Option<FoundObjects>,
 }
 
 impl Ours {
+    pub fn new(random: Random) -> Self {
+        Self { stage: Stage::default(), random, found: None }
+    }
+
     pub fn did(&mut self, what: Did) {
         self.stage.did.push(what);
     }
@@ -388,6 +396,7 @@ struct Objects {
     input: usize,
     /// The room that everybody is in, and another one.
     rooms: [usize; 2],
+    world: usize,
     process: usize,
 }
 
@@ -411,8 +420,16 @@ impl Objects {
                 reference
             })
             .collect();
-        let area_class =
-            class(&[(0xb8, no_name as _), (0x40, cell_of_area as _), (0x38, same as _), (0x98, is_area_valid as _)]);
+        let area_class = class(&[
+            (0xb8, no_name as _),
+            (0x28, yes as _),
+            (0x48, world_of_area as _),
+            (0x50, radius_of_area as _),
+            (0x88, yes as _),
+            (0x40, cell_of_area as _),
+            (0x38, same as _),
+            (0x98, is_area_valid as _),
+        ]);
         let areas = (0..HIGHEST_AREA)
             .map(|number| {
                 let area = room(0x40);
@@ -439,7 +456,7 @@ impl Objects {
             ]);
             write(input, 0, functions);
         }
-        Self { references, areas, input, rooms: [room(0x200), room(0x200)], process: room(0x100) }
+        Self { references, areas, input, rooms: [room(0x200), room(0x200)], world: room(0x200), process: room(0x100) }
     }
 }
 
@@ -485,6 +502,19 @@ unsafe extern "win64" fn is_area_valid(area: usize) -> bool {
 /// Areas whose number can be divided by 4 are outdoors.
 unsafe extern "win64" fn cell_of_area(area: usize) -> usize {
     OBJECTS.with(|objects| if is_outdoors(area_of(area) as u32) { 0 } else { objects.rooms[0] })
+}
+
+/// Something that is no room stands for a world.
+unsafe extern "win64" fn world_of_area(_: usize) -> usize {
+    OBJECTS.with(|objects| objects.world)
+}
+
+unsafe extern "win64" fn radius_of_area(_: usize) -> f32 {
+    64.0
+}
+
+unsafe extern "win64" fn yes() -> bool {
+    true
 }
 
 pub fn is_outdoors(area: u32) -> bool {
@@ -613,7 +643,9 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
         // SAFETY: the game has a pointer to the player there.
         unsafe { *game.global::<usize>(address) = object(2) };
     }
-    for function in [super::attention::replaced(), super::doors::replaced(), super::idles::replaced()] {
+    for function in
+        [super::attention::replaced(), super::doors::replaced(), super::idles::replaced(), super::search::replaced()]
+    {
         for (address, function) in function {
             // SAFETY: as above.
             unsafe { game.replace(address, function) };
@@ -626,7 +658,7 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
 pub struct Theirs {
     pub procedure: usize,
     pub context: usize,
-    shared: usize,
+    pub shared: usize,
 }
 
 impl Theirs {
@@ -651,7 +683,7 @@ impl Theirs {
         theirs
     }
 
-    fn set(&self, place: usize, input: usize) {
+    pub fn set(&self, place: usize, input: usize) {
         // SAFETY: the list has room for 32.
         unsafe { write(read(self.procedure, 8), place * 8, input) };
     }
@@ -679,6 +711,11 @@ impl Theirs {
         // SAFETY: there is so much room, and the input has its target there.
         unsafe { write(input, 0x10, target) };
         self.set(place, input);
+    }
+
+    /// The same for a target that was read from a package.
+    pub fn set_found_input(&self, place: usize, target: &PackageTarget) {
+        self.set_package_target(place, package_target(target));
     }
 
     /// Calls a function of the procedure for a frame, and gives how it went.
@@ -778,11 +815,11 @@ impl Choose for Random {
 pub fn package_target(target: &PackageTarget) -> usize {
     use f4_forms::package::TargetChoice;
     let (kind, value): (u8, u64) = match target.who {
-        TargetChoice::Object(link) => (1, link.map_or(0, |link| u64::from(link.id.0))),
+        TargetChoice::Object(link) => (1, link.map_or(0, |link| typed_form(link.id.0) as u64)),
         TargetChoice::Kind(kind) => (2, kind.into()),
         TargetChoice::Alias(alias) => (4, alias.into()),
         TargetChoice::Myself => (6, 0),
-        TargetChoice::Keyword(link) => (7, link.map_or(0, |link| u64::from(link.id.0))),
+        TargetChoice::Keyword(link) => (7, link.map_or(0, |link| form(link.id.0) as u64)),
         _ => unimplemented!(),
     };
     let object = room(0x20);
@@ -792,6 +829,17 @@ pub fn package_target(target: &PackageTarget) -> usize {
         write(object, 8, value);
     }
     object
+}
+
+/// The form of a target. Those with high numbers are factions.
+fn typed_form(number: u32) -> usize {
+    const FACTION: u8 = 0xe;
+    let form = form(number);
+    if number >= 0x300 {
+        // SAFETY: a form has its type there.
+        unsafe { write(form, part::TYPE, FACTION) };
+    }
+    form
 }
 
 /// A form with a number, which has nothing else.
@@ -852,7 +900,8 @@ pub fn same_bytes<T>(
         unsafe { game.replace(address, function) };
     }
     let things = (1..=LAST).map(|number| (number, Thing::default())).collect();
-    let world = Ours { stage: Stage { things, now, ..Stage::default() }, random: Random::new(1) };
+    let mut world = Ours::new(Random::new(1));
+    world.stage = Stage { things, now, ..Stage::default() };
     show(game, &world.stage);
     let mut numbers = FormNumbers::default();
     let mut writer = Writer::new(&mut numbers);

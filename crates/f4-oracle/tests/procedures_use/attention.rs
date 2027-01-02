@@ -14,8 +14,8 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 use super::stage::{
-    Choose, Did, LAST, ME, Ours, Stage, TestTarget, Theirs, Thing, game_with_stage, given, inputs, number, object,
-    part, position_at, read, room, same_bytes, take_theirs, theirs, write,
+    Choose, Did, LAST, ME, Ours, TestTarget, Theirs, Thing, game_with_stage, given, inputs, number, object, part,
+    position_at, read, room, same_bytes, take_theirs, theirs, write,
 };
 use f4_ai::packages::targets::found::Access;
 
@@ -68,7 +68,7 @@ fn people_look_at_the_same() {
     for seed in 1..3000 {
         let facing: Facing = game.settings(seed);
         let random = &mut Random::new(seed);
-        let mut ours = Ours { stage: Stage::default(), random: game.random(seed) };
+        let mut ours = Ours::new(game.random(seed));
         let stage = &mut ours.stage;
         for number in 1..=LAST {
             // Some are exactly where the person is.

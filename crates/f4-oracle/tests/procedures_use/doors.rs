@@ -14,8 +14,8 @@ use f4_core::random::Random;
 use f4_world::ReferenceKey;
 
 use super::stage::{
-    Choose, Did, LAST, ME, Ours, Stage, TestArea, Theirs, Thing, area_number, area_of, class, game_with_stage, given,
-    inputs, is_outdoors, key, number, number_of, our_area, read, room, same_bytes, take_theirs, theirs, write,
+    Choose, Did, LAST, ME, Ours, TestArea, Theirs, Thing, area_number, area_of, class, game_with_stage, given, inputs,
+    is_outdoors, key, number, number_of, our_area, read, room, same_bytes, take_theirs, theirs, write,
 };
 
 const LOCK: usize = 0x1_406e_8480;
@@ -36,7 +36,6 @@ pub fn replaced() -> Vec<(usize, *const c_void)> {
         (0x1_403a_f7b0, owns_room as _),
         (0x1_40e9_9520, does_player_sleep as _),
         (0x1_40d9_06e0, would_attack as _),
-        (0x1_403b_a850, for_each_in_room as _),
         (0x1_403b_55f0, warn_all as _),
         (0x1_40d8_1840, warn_to_leave as _),
     ]
@@ -92,16 +91,8 @@ unsafe extern "win64" fn would_attack(_: usize, who: usize, _: i8) -> bool {
     theirs(|stage| stage.things[&number_of(who)].is_enemy)
 }
 
-unsafe extern "win64" fn for_each_in_room(
-    _: usize,
-    middle: usize,
-    radius: f32,
-    _: usize,
-    other_radius: f32,
-    action: usize,
-    _: usize,
-) {
-    assert_eq!((radius, other_radius), (f32::MAX, f32::MAX));
+/// Notes what the game does with each door of a room, by the function that it calls for it.
+pub fn for_each_door(middle: usize, action: usize) {
     let did = Did::TurnLocks { area: area_of(middle) as u32, locks: action == LOCK_DOOR };
     theirs(|stage| stage.did.push(did));
 }
@@ -167,7 +158,7 @@ fn doors_are_locked_alike() {
     for seed in 1..4000 {
         let settings: LastLook = game.settings(seed);
         let random = &mut Random::new(seed);
-        let mut ours = Ours { stage: Stage::default(), random: game.random(seed) };
+        let mut ours = Ours::new(game.random(seed));
         let locks = !random.one_in(4);
         // The game makes its own state for the procedure, and we look at how it begins.
         let procedure_class = class(&[(0x48, if locks { INIT_LOCK } else { INIT_UNLOCK } as *const c_void)]);

@@ -7,4 +7,5 @@
 mod attention;
 mod doors;
 mod idles;
+mod search;
 mod stage;

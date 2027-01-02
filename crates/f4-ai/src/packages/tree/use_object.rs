@@ -8,6 +8,7 @@
 pub mod attention;
 pub mod doors;
 pub mod idles;
+pub mod search;
 
 use std::f32::consts::{PI, TAU};
 

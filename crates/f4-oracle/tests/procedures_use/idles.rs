@@ -138,7 +138,7 @@ fn idles_are_played_alike() {
     for seed in 1..3000 {
         let facing: Facing = game.settings(seed);
         let random = &mut Random::new(seed);
-        let mut ours = Ours { stage: Stage::default(), random: game.random(seed) };
+        let mut ours = Ours::new(game.random(seed));
         // The list has actions, other forms, and links to nothing.
         let actions: Vec<Option<Link<Action>>> =
             (0..random.below(6)).map(|place| random.maybe(|_| Link::new(f4_forms::FormId(0x100 + place)))).collect();
