@@ -425,6 +425,12 @@ impl Arm {
         self.was_turned = false;
     }
 
+    /// Ends the turning without anything else, as the menu closes while the player holds the key. Says whether that was so.
+    pub(super) fn cancel_turning(&mut self) -> bool {
+        self.was_turned = false;
+        mem::take(&mut self.is_turning)
+    }
+
     /// Lets the player wait, as nothing has been done with the menu for a while, or not any more.
     pub fn rest(&self, is_idle: bool, wearer: &mut impl Wearer) {
         wearer.play(if is_idle { Gesture::Idle } else { Gesture::StopIdle });

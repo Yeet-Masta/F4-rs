@@ -487,6 +487,9 @@ impl<E: Host> PipboyMenu<E> {
             reach.cursor.settings.gamepad_speed = speed;
             reach.engine.request(Request::Open(false));
         }
+        if reach.engine.pipboy().arm.cancel_turning() {
+            reach.engine.request(Request::KeepKeys(false));
+        }
         if mem::take(&mut self.has_cursor) {
             reach.engine.remove_keys(Context::LeftStickCursor);
         }

@@ -1103,7 +1103,10 @@ fn the_menu_does_the_same() {
                 let what = format!("{what}, series {seed}, step {count}");
                 if is_closed {
                     // The destructor of the game gives back keys, and comes later.
-                    log.borrow_mut().retain(|line| !line.starts_with("no keys"));
+                    // It does not end the turning of the arm, and the next time nothing could be done with the menu.
+                    let ends_turning = |line: &str| line == "keep keys false" && !ours.pipboy.arm.is_turning();
+                    log.borrow_mut().retain(|line| !line.starts_with("no keys") && !ends_turning(line));
+                    assert!(!ours.pipboy.arm.is_turning(), "{what}");
                 }
                 let theirs_log = outside(|outside| Rc::clone(&outside.world.log));
                 for line in theirs_log.borrow().iter() {

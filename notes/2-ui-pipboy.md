@@ -95,6 +95,7 @@ Changed:
 | The name of a quest's target that changes only in capital letters | The map shows the old one | Shows the new one | `tree.rs` leaves it out |
 | A movie that calls a function with another kind of number than the game's movie does | Nothing happens | It works | `a_function_needs_the_right_arguments` in `menu/functions.rs` |
 | A program on a holotape and the view of an item, open together | The menu shows itself behind the program when the other closes | Stays hidden | `the_menu_does_the_same` leaves it out |
+| The player closes the Pip-Boy while holding the key that turns the arm | The next time, the mouse and sticks still turn the arm and do nothing in the menu, until that key is pressed again | The turning ends with the menu | `the_menu_does_the_same`, at each closing |
 
 Found and not fixed:
 
