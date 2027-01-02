@@ -19,7 +19,7 @@ use crate::{
         choose::Closeness,
         places::{Area, Around, Kind, Nearness, Presence, Space},
         targets::found::Access,
-        tree::Outcome,
+        tree::{Outcome, live::Posture},
     },
 };
 
@@ -60,8 +60,8 @@ pub trait Handler: User {
     fn flight(&self) -> Flight;
     /// Whether they can fly.
     fn can_fly(&self) -> bool;
-    /// Whether they fly or land now.
-    fn is_flying(&self) -> bool;
+    /// Whether they are in a fight. Then they run.
+    fn is_in_combat(&self) -> bool;
     /// Whether they always run.
     fn is_forced_to_run(&self) -> bool;
     /// Whether they are a dog, or somebody else who fetches things with the mouth.
@@ -86,7 +86,7 @@ pub trait Handler: User {
     /// Whether somebody has a free place for the person on their back, if they are a mount.
     fn can_mount(&self, mount: ReferenceKey) -> bool;
     /// How far somebody else is in sitting or lying down.
-    fn rest_of(&self, other: ReferenceKey) -> Rest;
+    fn rest_of(&self, other: ReferenceKey) -> Posture;
     /// Whether somebody else is about to use furniture.
     fn is_entering_furniture(&self, other: ReferenceKey) -> bool;
     /// Whether the player can be greeted by the person now.
@@ -161,38 +161,6 @@ pub struct Thing {
     pub is_power_armor: bool,
     /// Whether nobody may fetch it with the mouth.
     pub resists_fetching: bool,
-}
-
-/// How far somebody is in sitting or lying down.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum Rest {
-    /// They do neither.
-    #[default]
-    Up = 0,
-    /// They want to sit.
-    WantsToSit = 1,
-    /// They wait for the animation.
-    WaitsToSit = 2,
-    /// They sit, or ride.
-    Sits = 3,
-    /// They want to get up from sitting.
-    WantsToStand = 4,
-    /// They want to sleep.
-    WantsToSleep = 5,
-    /// They wait for the animation.
-    WaitsToSleep = 6,
-    /// They sleep.
-    Sleeps = 7,
-    /// They want to get up from sleeping.
-    WantsToWake = 8,
-}
-
-impl Rest {
-    /// Whether they sit or lie, and have finished doing so.
-    pub const fn is_done(self) -> bool {
-        matches!(self, Self::Sits | Self::Sleeps)
-    }
 }
 
 /// The animation into a place of furniture.
@@ -330,7 +298,7 @@ impl Goal {
         }
     }
 
-    fn object(self, person: &impl User) -> Option<Link<Any>> {
+    pub(in super::super) fn object(self, person: &impl User) -> Option<Link<Any>> {
         match self {
             Self::Input(input) => person.target(input)?.object,
             Self::Only(only) => person.presence(only?)?.base,

@@ -4,7 +4,7 @@ use f4_forms::{Link, world::World};
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Others, Route, Stage, WayId, flight::Flyer, there};
+use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Others, Route, Stage, WayKey, flight::Flyer, there};
 use crate::{
     life::Flight,
     packages::{
@@ -19,7 +19,7 @@ pub struct Grab {
     /// Whom.
     pub target: Option<ReferenceKey>,
     /// The way that they asked for last.
-    pub way: Option<WayId>,
+    pub way: Option<WayKey>,
     /// Whether they have to begin to fly once their model is there.
     pub begins_in_air: bool,
     /// Whether they have begun to grab.
@@ -114,6 +114,7 @@ impl Grab {
         let Some(person) = given.person() else { return false };
         // The way leads to where they are: the maneuver has the target.
         let maneuver = Maneuver::Grab { target, ignores_collisions: given.is_on(input::IGNORES_COLLISIONS) };
+        doer.count_search();
         let asked = doer.set_out(fly_to(&person, ANY_RADIUS, maneuver));
         if asked.is_accepted {
             self.way = Some(asked.id);
@@ -136,6 +137,7 @@ impl Grab {
             Some(Stage::Queued | Stage::Going) => return false,
             Some(Stage::Failed) | None => {}
         }
+        doer.count_search();
         // They remember it also if they do not go it.
         self.way = Some(doer.set_out(fly_to(&presence, f32::MAX, Maneuver::Halt)).id);
         false

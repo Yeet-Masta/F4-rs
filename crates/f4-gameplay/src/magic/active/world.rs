@@ -1,13 +1,11 @@
 //! What magic has to know about whom it works on, and what it does to them.
 
 use f4_ai::{perks::Place, values::Layer};
-use f4_forms::{
-    Any, FormId, Link, actor_value::ActorValue, combat::DamageType, condition::Conditions, magic::Archetype, perk::Perk,
-};
+use f4_forms::{Any, FormId, Link, actor_value::ActorValue, combat::DamageType, condition::Conditions, perk::Perk};
 use f4_world::{ActorKey, ReferenceKey, events::Event};
 
 use super::{ActiveEffect, EffectKey, Hit};
-use crate::magic::Caster;
+use crate::magic::{Caster, effects::Deeds};
 
 /// Who counts as dead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,11 +63,11 @@ pub enum Notice {
     ComesDown,
 }
 
-/// Everything around the effects of somebody.
+/// Everything around the effects of somebody. What only some kinds of effects need is in [`Deeds`].
 ///
 /// Both people and objects can be under effects. The methods with an [`ActorKey`] or about values are only called for
 /// people.
-pub trait World {
+pub trait World: Deeds {
     /// Who it is, if it is a person. Objects are not.
     fn actor(&self, who: ReferenceKey) -> Option<ActorKey>;
 
@@ -180,20 +178,6 @@ pub trait World {
 
     /// Something about an effect changed that one sees or hears.
     fn notice(&mut self, _whose: ReferenceKey, _effect: (EffectKey, &ActiveEffect), _notice: Notice) {}
-
-    /// Whether an effect of this archetype can work on the target. Asked only for those that are not done here.
-    fn accepts(&mut self, _archetype: Archetype, _target: ReferenceKey, _hit: &Hit) -> bool {
-        true
-    }
-
-    /// An effect that is not done here starts. It can mark itself to end at once.
-    fn start(&mut self, _effect: &mut ActiveEffect) {}
-
-    /// Time goes by for an effect that is not done here.
-    fn go_on(&mut self, _effect: &mut ActiveEffect, _seconds: f32) {}
-
-    /// An effect that is not done here ends.
-    fn finish(&mut self, _effect: &mut ActiveEffect) {}
 }
 
 /// Who takes health, and with what.

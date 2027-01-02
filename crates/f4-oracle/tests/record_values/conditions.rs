@@ -13,7 +13,7 @@ use f4_forms::{
 };
 use f4_oracle::{game::game, records::GameForm};
 
-use crate::{Special, each_record, field, raw, read};
+use crate::{Special, each_record, field, linked, raw, read};
 
 pub const SPECIAL: Special = Special::NONE;
 
@@ -24,7 +24,15 @@ fn same_condition(ours: &Condition, theirs: &GameForm) {
         let [value, _, reference, subject_data, function, _]: [u32; 6] = theirs.get(0x8);
         let [flags, subject]: [u8; 2] = theirs.get(0x30);
         assert_eq!(ours.function, function as u16, "{ours:?}");
-        assert_eq!((raw(ours.reference), ours.subject_data), (reference.into(), subject_data));
+        if linked::is_linked() {
+            // The game keeps no reference that does not exist, and there are none here. The label is a form now, or still a
+            // number if there is none.
+            let label = |label| Some(linked::target(label)).filter(|&id| id != 0).unwrap_or(label.id.0);
+            let data = ours.link_keyword.map_or(ours.subject_data, label);
+            assert_eq!((reference, data), (0, subject_data));
+        } else {
+            assert_eq!((raw(ours.reference), ours.subject_data), (reference.into(), subject_data));
+        }
         match ours.value {
             Value::Number(number) => assert_eq!((number.to_bits(), 0), (value, flags & 4)),
             Value::Global(link) => assert_eq!((raw(link), 4), (value.into(), flags & 4)),
@@ -40,6 +48,12 @@ fn same_condition(ours: &Condition, theirs: &GameForm) {
             let theirs = theirs.get::<u64>(0x20 + 8 * index);
             match &ours.text {
                 Some(ours) => assert!(ours.eq_ignore_ascii_case(&game().text(theirs as usize)), "{ours}"),
+                // What is no form is something else that the game has found for the number, such as a part of a quest.
+                None if linked::is_linked() && theirs != 0 => {
+                    let is_there = theirs > u32::MAX.into();
+                    let numbers = [ours.number, ours.form.0].map(u64::from);
+                    assert!(is_there || numbers.contains(&theirs), "{ours:?} {theirs:x}");
+                }
                 // For functions that want text, a number means nothing.
                 None => assert!(theirs == u64::from(ours.number) || theirs == 0, "{ours:?} {theirs:x}"),
             }

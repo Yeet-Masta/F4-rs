@@ -3,7 +3,7 @@
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
-use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Route, Stage, Turning, Way, WayId, distance};
+use super::{Arrival, Deed, Doer, Fly, Given, Maneuver, Route, Stage, Turning, Way, WayKey, distance};
 use crate::{
     life::Flight,
     packages::{
@@ -39,14 +39,14 @@ pub enum Trip {
     #[default]
     None,
     /// The one with this number.
-    Asked(WayId),
+    Asked(WayKey),
     /// The one that they go, whichever that is. A save only says that there was one.
     FromSave,
 }
 
 impl Trip {
     /// Takes over the way that somebody goes after loading.
-    pub fn resume(&mut self, way: Option<WayId>) {
+    pub fn resume(&mut self, way: Option<WayKey>) {
         if *self == Self::FromSave {
             *self = way.map_or(Self::None, Self::Asked);
         }
@@ -128,11 +128,15 @@ impl Hover {
         if is_there {
             return Outcome::Succeeded;
         }
-        if !is_near {
+        if is_near {
+            // This counts also if they cannot set out yet.
+            doer.count_search();
+            if flyer.flight != Flight::Cruising {
+                doer.act(Deed::GetUp);
+                return Outcome::Continues;
+            }
+        } else {
             doer.act(Deed::SetFlight(Flight::Cruising));
-        } else if flyer.flight != Flight::Cruising {
-            doer.act(Deed::GetUp);
-            return Outcome::Continues;
         }
         let maneuver = Maneuver::Hover { heading: center.area.heading(world) };
         let asked = doer.set_out(center.fly(center.area.radius(world), maneuver, world));
@@ -252,6 +256,9 @@ impl Orbit {
 
     fn set_out<W: Surroundings>(&mut self, given: &Given<'_, W>, is_near: bool, doer: &mut impl Doer) {
         let world = given.finder.world;
+        if is_near {
+            doer.count_search();
+        }
         let radii = [Self::INNER_RADIUS, Self::OUTER_RADIUS].map(|place| given.float(place));
         let [inner, outer] = [0, 1].map(|end| radii[end].unwrap_or(Self::USUAL_RADII[end]));
         let (inner, outer) = if inner > outer { (outer, inner) } else { (inner, outer) };

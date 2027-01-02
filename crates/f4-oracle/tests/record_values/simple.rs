@@ -30,10 +30,10 @@ use f4_oracle::{game::game, records::GameForm};
 use crate::{
     Special,
     actor_values::{same_actor_value, same_properties},
-    compare,
+    compare, compare_records,
     conditions::{conditions, same_conditions},
     factions::same_faction,
-    field,
+    field, linked,
     models::same_swapped_model,
     raw, raw_all, read, shown, text,
 };
@@ -92,7 +92,9 @@ fn records_mean_the_same() {
 #[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
 fn more_records_mean_the_same() {
     // SAFETY, for all of these: the places and types are those of the original's classes.
-    compare::<ActorValue>(&[b"FULL", b"ANAM", b"DESC"], &[], true, |ours, theirs| same_actor_value(&ours.data, theirs));
+    compare_records::<ActorValue>(&[b"FULL", b"ANAM", b"DESC"], &[], true, |ours, theirs| {
+        same_actor_value(&ours.data, theirs);
+    });
     compare::<Association>(&[b"MPRT", b"FPRT", b"MCHT", b"FCHT"], &[], true, |ours, theirs| unsafe {
         let Association { parent_titles: [father, mother], child_titles: [son, daughter], is_family } = &ours.data;
         assert_eq!([father, mother, son, daughter], [0x20, 0x28, 0x30, 0x38].map(|at| text(theirs, at)).each_ref());
@@ -183,13 +185,14 @@ fn small_records_mean_the_same() {
     compare::<DialogueBranch>(&[], &[], true, |ours, theirs| unsafe {
         let DialogueBranch { quest, first_topic, flags, kind } = &ours.data;
         assert_eq!((*flags, *kind), (theirs.get(0x20), theirs.get(0x38)));
-        // The original looks for the quest at once, and there is none.
-        assert_eq!((0, raw(*first_topic)), (theirs.get::<u64>(0x28), theirs.get(0x30)), "{quest:?}");
+        // The original looks for the quest at once, and there is none until all plugins are read.
+        let quest = if linked::is_linked() { raw(*quest) } else { 0 };
+        assert_eq!((quest, raw(*first_topic)), (theirs.get::<u64>(0x28), theirs.get(0x30)));
     });
     let same_zone = |ours: &Form<EncounterZone>, theirs: &GameForm| unsafe {
         let EncounterZone { owner, location, owner_rank, least_level, flags, highest_level } = &ours.data;
         assert_eq!([raw(*owner), raw(*location)], theirs.get::<[u64; 2]>(0x20));
-        let bytes = [owner_rank.cast_unsigned(), *least_level, *flags, highest_level.cast_unsigned()];
+        let bytes = [owner_rank.cast_unsigned(), *least_level, *flags, *highest_level];
         assert_eq!(bytes, theirs.get::<[u8; 4]>(0x30));
     };
     compare::<EncounterZone>(&[], &[], true, same_zone);
@@ -213,7 +216,7 @@ fn small_records_mean_the_same() {
     let data = [field(Tag(*b"BNAM"), b"Unload\0"), field(Tag(*b"BNAM"), b"\0")].concat();
     let theirs = game().load_form(AnimationObject::TAG, 131, &data);
     same_object(&read(131, &data, None), &theirs);
-    compare::<DefaultObject>(&[], &[], true, |ours, theirs| unsafe {
+    compare_records::<DefaultObject>(&[], &[], true, |ours, theirs| unsafe {
         assert_eq!(raw(ours.data.form), theirs.get::<u64>(0x20));
     });
 }

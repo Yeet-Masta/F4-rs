@@ -6,13 +6,14 @@ use f4_world::ReferenceKey;
 
 use super::{
     super::{apart, is_in_space_of, space_of},
-    Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Rest, Thing, Walk,
+    Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Thing, Walk,
 };
 use crate::{
     life::Flight,
     packages::{
         choose::Closeness,
         places::{Area, Around, Fixed, Kind, Presence},
+        tree::live::Posture,
     },
 };
 
@@ -38,10 +39,10 @@ impl<W: Clone + PartialEq> Activation<W> {
             self.awaited = Some(Awaited { event: AwaitedEvent::Entered, person: person.me(), target });
         }
         let rest = person.rest();
-        if person.occupied_furniture() == Some(target) && rest != Rest::Up {
+        if person.occupied_furniture() == Some(target) && rest != Posture::Up {
             *is_at_target = true;
         }
-        if rest == Rest::Up && person.is_place_used(target, person.place_in_furniture()) && !person.has_arrived() {
+        if rest == Posture::Up && person.is_place_used(target, person.place_in_furniture()) && !person.has_arrived() {
             person.act(Deed::ForgetFurniture);
             person.set_target(None);
             return Step::Wait;

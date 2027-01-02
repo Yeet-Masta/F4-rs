@@ -7,6 +7,7 @@ use std::{
     sync::{MutexGuard, Once},
 };
 
+use f4_ai::packages::tree::live::Posture;
 use f4_ai::{
     detection::BodyPart,
     packages::{
@@ -20,7 +21,7 @@ use f4_ai::{
             behavior::{Person, Request},
             use_object::{
                 Given, Target, User,
-                activation::{Deed, Handler, Rest, Walk},
+                activation::{Deed, Handler, Walk},
                 aiming::Step,
             },
         },
@@ -388,11 +389,11 @@ impl User for Ours {
         let number = self.stage.target()?.number;
         self.stage.things.contains_key(&number).then(|| key(number))
     }
-    fn rest(&self) -> Rest {
+    fn rest(&self) -> Posture {
         self.rest_of(key(ME))
     }
     fn is_resting(&self) -> bool {
-        !self.stage.taking.rides && !matches!(self.stage.taking.step, 1 | 3) && self.rest() != Rest::Up
+        !self.stage.taking.rides && !matches!(self.stage.taking.step, 1 | 3) && self.rest() != Posture::Up
     }
     fn stand_up(&mut self) {
         self.did(Did::StandUp);
@@ -529,7 +530,7 @@ impl Objects {
             (0x638, heading as _),
             (0x668, super::activation::use_at_once as _),
             (0x7c8, super::activation::stand_up as _),
-            (0x7f0, super::activation::is_flying as _),
+            (0x7f0, super::activation::is_in_combat as _),
             (0x850, super::search::is_in_faction as _),
         ]);
         let keywords = class(&[(0x8, has_keyword as _)]);

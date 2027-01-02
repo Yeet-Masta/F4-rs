@@ -106,21 +106,21 @@ address,status,rust_path,note
 0x140837310,dropped,,nothing in the executable refers to it
 0x140837480,dropped,,nothing in the executable refers to it
 0x1408374d0,dropped,,nothing in the executable refers to it
-0x140837520,todo,,
-0x140837540,todo,,
+0x140837520,ported,f4_ai::packages::tree::walk::warp::Patience::default,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837540,ported,f4_ai::packages::tree::walk::warp::Patience::default,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
 0x140837570,dropped,,nothing in the executable refers to it
-0x140837590,todo,,
-0x1408375b0,todo,,
-0x140837680,todo,,
+0x140837590,ported,f4_ai::packages::tree::walk::warp::Patience::look,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x1408375b0,ported,f4_ai::packages::tree::walk::warp::Patience::fail,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837680,ported,f4_ai::packages::tree::walk::warp::Patience::look,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
 0x140837a00,dropped,,nothing in the executable refers to it
 0x140837a60,dropped,,nothing in the executable refers to it
-0x140837b90,todo,,
-0x140837c00,todo,,
-0x140837c90,todo,,
-0x140838330,todo,,
-0x140838980,todo,,
-0x1408389c0,todo,,
-0x140838ac0,todo,,
+0x140837b90,ported,f4_ai::packages::tree::walk::warp::Scene::is_in_air,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837c00,ported,f4_ai::packages::tree::walk::warp::Scene::is_forbidden,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837c90,ported,f4_ai::packages::tree::walk::warp::Patience::move_behind,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140838330,ported,f4_ai::packages::tree::walk::warp::Patience::move_ahead,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140838980,ported,f4_ai::packages::tree::walk::warp::is_seen,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x1408389c0,ported,f4_ai::packages::tree::walk::warp::is_seen,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140838ac0,ported,f4_ai::packages::tree::walk::warp::Leader::to_behind,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
 0x140838be0,dropped,,nothing in the executable refers to it
 0x140838c60,dropped,,nothing in the executable refers to it
 0x140838cf0,dropped,,nothing in the executable refers to it
@@ -7309,9 +7309,9 @@ address,status,rust_path,note
 0x140d709c0,todo,,
 0x140d70ab0,todo,,
 0x140d70af0,todo,,
-0x140d70ba0,todo,,
-0x140d71160,todo,,
-0x140d711e0,todo,,
+0x140d70ba0,ported,f4_ai::conversation::greeting::Talks::talk_with_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140d71160,ported,f4_ai::conversation::greeting::Talks::speak_as_sent,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140d711e0,ported,f4_ai::conversation::greeting::Talks::speak_as_sent,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d71320,todo,,
 0x140d714d0,todo,,
 0x140d714f0,dropped,,nothing in the executable refers to it
@@ -7366,8 +7366,8 @@ address,status,rust_path,note
 0x140d72a90,todo,,
 0x140d72ae0,todo,,
 0x140d72c90,todo,,
-0x140d72f00,todo,,
-0x140d72f20,todo,,
+0x140d72f00,dropped,,a field of f4_ai::conversation::Person
+0x140d72f20,ported,f4_ai::conversation::parts::Talks::join_scene,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d73430,todo,,
 0x140d73610,ported,f4_gameplay::crime::law::Law::does_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
 0x140d73660,ported,f4_gameplay::crime::law::Law::set_favor,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
@@ -7497,8 +7497,8 @@ address,status,rust_path,note
 0x140d7ddf0,todo,,
 0x140d7dfe0,todo,,
 0x140d7e080,todo,,
-0x140d7e0e0,todo,,
-0x140d7e5d0,todo,,
+0x140d7e0e0,ported,f4_ai::conversation::greeting::Talks::speak_to_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140d7e5d0,ported,f4_ai::conversation::greeting::Talks::rest_from_greeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d7e5f0,ported,f4_gameplay::crime::alarm::Law::say,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140d7e7a0,ported,f4_gameplay::crime::law::Law::is_forgiven_by_friend,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140d7e820,todo,,
@@ -7611,8 +7611,8 @@ address,status,rust_path,note
 0x140d88820,todo,,
 0x140d88870,todo,,
 0x140d888a0,todo,,
-0x140d888c0,todo,,
-0x140d889d0,todo,,
+0x140d888c0,ported,f4_ai::conversation::partners::Talks::can_chat,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140d889d0,ported,f4_ai::conversation::can_be_spoken_to,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d88a40,todo,,
 0x140d88a50,todo,,
 0x140d89200,todo,,
@@ -7696,7 +7696,7 @@ address,status,rust_path,note
 0x140d91080,todo,,
 0x140d911d0,todo,,
 0x140d91210,todo,,
-0x140d91410,todo,,
+0x140d91410,ported,f4_ai::conversation::with_player::Talks::go_on_with_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d92090,ported,f4_gameplay::talking::speaker::Speaker::speak,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d928f0,todo,,
 0x140d92c60,ported,f4_gameplay::talking::speaker::Speaker::take_step,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
@@ -7704,9 +7704,9 @@ address,status,rust_path,note
 0x140d93bf0,todo,,
 0x140d93cd0,ported,f4_gameplay::talking::speaker::Speaker::move_with,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140d94090,todo,,
-0x140d94180,todo,,
+0x140d94180,ported,f4_ai::conversation::meeting::Talks::arrange_meeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d94650,todo,,
-0x140d946a0,todo,,
+0x140d946a0,ported,f4_ai::conversation::meeting::Talks::end_meeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d94950,todo,,
 0x140d949c0,todo,,
 0x140d95240,todo,,
@@ -7748,8 +7748,8 @@ address,status,rust_path,note
 0x140d97b30,todo,,
 0x140d97b90,dropped,,nothing in the executable refers to it
 0x140d97c00,dropped,,nothing in the executable refers to it
-0x140d97c90,todo,,
-0x140d97f00,todo,,
+0x140d97c90,ported,f4_ai::packages::tree::walk::follow::pace::PaceSettings::keep_up,crates/f4-oracle/tests/procedures_walk/follow.rs::people_follow_in_the_same_way
+0x140d97f00,ported,f4_ai::packages::tree::walk::follow::pace::gait,crates/f4-oracle/tests/procedures_walk/follow.rs::people_follow_in_the_same_way
 0x140d97fe0,ported,f4_ai::looking::place::Parts::looked_at,crates/f4-oracle/tests/faces_move/judging.rs::the_same_point_is_looked_at
 0x140d981e0,todo,,
 0x140d98200,todo,,
@@ -8183,7 +8183,7 @@ address,status,rust_path,note
 0x140dba9e0,todo,,
 0x140dbb0d0,todo,,
 0x140dbb280,todo,,
-0x140dbb370,todo,,
+0x140dbb370,ported,f4_ai::conversation::can_speak,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140dbb400,todo,,
 0x140dbb4e0,todo,,
 0x140dbb570,todo,,
@@ -9611,7 +9611,7 @@ address,status,rust_path,note
 0x140df35a0,dropped,,nothing in the executable refers to it
 0x140df35c0,dropped,,nothing in the executable refers to it
 0x140df35e0,dropped,,nothing in the executable refers to it
-0x140df35f0,todo,,
+0x140df35f0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140df3610,dropped,,nothing in the executable refers to it
 0x140df3630,dropped,,nothing in the executable refers to it
 0x140df3650,dropped,,nothing in the executable refers to it
@@ -10910,7 +10910,7 @@ address,status,rust_path,note
 0x140e34a20,dropped,,nothing in the executable refers to it
 0x140e34a70,dropped,,nothing in the executable refers to it
 0x140e34ac0,todo,,
-0x140e34ad0,todo,,
+0x140e34ad0,ported,f4_ai::conversation::chatter::Tickets::renew,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e34b00,todo,,
 0x140e34d00,todo,,
 0x140e34e60,todo,,
@@ -10947,7 +10947,7 @@ address,status,rust_path,note
 0x140e36910,todo,,
 0x140e374c0,todo,,
 0x140e37560,todo,,
-0x140e37830,todo,,
+0x140e37830,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e37850,todo,,
 0x140e37870,todo,,
 0x140e37890,dropped,,nothing in the executable refers to it
@@ -11004,21 +11004,21 @@ address,status,rust_path,note
 0x140e39350,todo,,
 0x140e39370,todo,,
 0x140e39650,todo,,
-0x140e398c0,todo,,
-0x140e398e0,todo,,
-0x140e39910,todo,,
+0x140e398c0,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e398e0,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e39910,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e39930,dropped,,nothing in the executable refers to it
 0x140e39950,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e39980,dropped,,"a field of talking::Speaker, Performer or Body"
-0x140e399a0,todo,,
-0x140e39b30,todo,,
-0x140e39bb0,todo,,
-0x140e39c40,todo,,
-0x140e39cd0,todo,,
-0x140e39d10,todo,,
+0x140e399a0,ported,f4_ai::conversation::partners::Talks::can_chat,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140e39b30,ported,f4_ai::conversation::partners::Talks::can_chat,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140e39bb0,ported,f4_ai::conversation::Talks::end,crates/f4-ai/src/conversation/tests.rs::who_is_gone_is_forgotten
+0x140e39c40,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e39cd0,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e39d10,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e39da0,todo,,
-0x140e39e10,todo,,
-0x140e39f20,todo,,
+0x140e39e10,ported,f4_ai::conversation::partners::Talks::begin_chat,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140e39f20,ported,f4_ai::conversation::partners::Talks::let_one_search,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e39fa0,todo,,
 0x140e39fd0,ported,f4_ai::packages::choose::errands::Errands::reset,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3a0f0,todo,,
@@ -11033,12 +11033,12 @@ address,status,rust_path,note
 0x140e3a4b0,dropped,,nothing in the executable refers to it
 0x140e3a4d0,ported,f4_gameplay::talking::speaker::Speaker::say_waiting,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3a690,ported,f4_gameplay::talking::speaker::Speaker::finish_line,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
-0x140e3a750,todo,,
-0x140e3a7b0,todo,,
+0x140e3a750,ported,f4_ai::conversation::chatter::Talks::cry_out,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140e3a7b0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e3a7d0,ported,f4_gameplay::talking::speaker::Speaker::say_soon,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3a9c0,ported,f4_gameplay::talking::speaker::Speaker::say_what_waits,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3aaf0,todo,,
-0x140e3ab10,todo,,
+0x140e3ab10,dropped,,"a field of with_player::Voice or conversation::Person, which Speaker of f4_gameplay::talking has"
 0x140e3ab30,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3ab70,ported,f4_gameplay::talking::speaker::Speaker::skip_rest,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e3aba0,dropped,,"a field of talking::Speaker, Performer or Body"
@@ -11053,12 +11053,12 @@ address,status,rust_path,note
 0x140e3b0f0,ported,f4_ai::packages::choose::commands::CommandKind::ends_by_itself,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e3b150,todo,,
 0x140e3b170,todo,,
-0x140e3b250,todo,,
-0x140e3b270,todo,,
-0x140e3b290,todo,,
+0x140e3b250,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e3b270,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e3b290,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e3b2b0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e3b2d0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
-0x140e3b300,todo,,
+0x140e3b300,dropped,,"a field of with_player::Voice or conversation::Person, which Speaker of f4_gameplay::talking has"
 0x140e3b320,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3b340,todo,,
 0x140e3b360,todo,,
@@ -11106,7 +11106,7 @@ address,status,rust_path,note
 0x140e3c710,ported,f4_ai::looking::tracking::Tracking::needs_body,crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
 0x140e3c730,dropped,,nothing in the executable refers to it
 0x140e3c750,todo,,
-0x140e3c770,todo,,
+0x140e3c770,ported,f4_ai::conversation::greeting::can_approach_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e3c8f0,todo,,
 0x140e3c910,todo,,
 0x140e3c930,todo,,
@@ -11125,10 +11125,10 @@ address,status,rust_path,note
 0x140e3ce00,ported,f4_ai::detection::noise::Conspicuousness::of,crates/f4-oracle/tests/detection/others.rs::noises
 0x140e3ce30,dropped,,nothing in the executable refers to it
 0x140e3ce50,ported,f4_ai::detection::rounds::Rounds::is_due,untested: a stopped timer
-0x140e3ce70,todo,,
-0x140e3ce90,todo,,
-0x140e3ceb0,todo,,
-0x140e3ced0,todo,,
+0x140e3ce70,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e3ce90,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e3ceb0,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e3ced0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e3cef0,todo,,
 0x140e3cf10,dropped,,nothing in the executable refers to it
 0x140e3cf30,dropped,,nothing in the executable refers to it
@@ -11142,8 +11142,8 @@ address,status,rust_path,note
 0x140e3d120,ported,f4_ai::detection::light::Exposure,crates/f4-oracle/tests/detection/others.rs::light
 0x140e3d140,todo,,
 0x140e3d160,dropped,,nothing in the executable refers to it
-0x140e3d180,todo,,
-0x140e3d1a0,todo,,
+0x140e3d180,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e3d1a0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e3d1c0,todo,,
 0x140e3f8b0,todo,,
 0x140e42180,todo,,
@@ -11308,8 +11308,8 @@ address,status,rust_path,note
 0x140e48620,todo,,
 0x140e48640,dropped,,nothing in the executable refers to it
 0x140e48660,todo,,
-0x140e48680,todo,,
-0x140e486c0,todo,,
+0x140e48680,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e486c0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e486e0,todo,,
 0x140e48700,todo,,
 0x140e488b0,todo,,
@@ -11341,12 +11341,12 @@ address,status,rust_path,note
 0x140e495d0,ported,f4_gameplay::talking::speaker::Speaker::speak,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
 0x140e49790,todo,,
 0x140e49f10,todo,,
-0x140e49fc0,todo,,
-0x140e49fe0,todo,,
+0x140e49fc0,dropped,,"a field of conversation::Talk, Near or Talks"
+0x140e49fe0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e4a000,todo,,
 0x140e4a020,todo,,
 0x140e4a620,ported,f4_gameplay::crime::reaction::Law::react,crates/f4-oracle/tests/factions.rs::witnesses_react_alike
-0x140e4ac30,todo,,
+0x140e4ac30,ported,f4_ai::conversation::chatter::Talks::look_for_words,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e4b2b0,dropped,,nothing in the executable refers to it
 0x140e4b330,dropped,,nothing in the executable refers to it
 0x140e4b3a0,dropped,,nothing in the executable refers to it
@@ -11374,7 +11374,7 @@ address,status,rust_path,note
 0x140e590c0,todo,,
 0x140e59ac0,todo,,
 0x140e59b50,todo,,
-0x140e5a200,todo,,
+0x140e5a200,ported,f4_ai::conversation::meeting::Talks::go_to_meeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e5a7d0,todo,,
 0x140e5aa80,todo,,
 0x140e5aea0,todo,,
@@ -11382,7 +11382,7 @@ address,status,rust_path,note
 0x140e5b540,todo,,
 0x140e5b800,todo,,
 0x140e5bbe0,todo,,
-0x140e5c830,todo,,
+0x140e5c830,ported,f4_ai::conversation::chatter::Talks::mourn,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e5ca00,dropped,,nothing in the executable refers to it
 0x140e5ca40,todo,,
 0x140e5d180,todo,,
@@ -11418,14 +11418,14 @@ address,status,rust_path,note
 0x140e61930,todo,,
 0x140e619c0,todo,,
 0x140e61af0,dropped,,nothing in the executable refers to it
-0x140e61b60,todo,,
+0x140e61b60,ported,f4_ai::conversation::partners::Talks::begin_chat,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e61e40,ported,f4_ai::detection::reactions::react,crates/f4-oracle/tests/detection/others.rs::reactions
 0x140e62370,todo,,
 0x140e62400,dropped,,nothing in the executable refers to it
 0x140e62470,dropped,,nothing in the executable refers to it
 0x140e62550,todo,,
 0x140e62660,todo,,
-0x140e626f0,todo,,
+0x140e626f0,ported,f4_ai::conversation::chatter::Talks::look_for_words,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e627d0,todo,,
 0x140e62880,todo,,
 0x140e62960,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
@@ -11439,7 +11439,7 @@ address,status,rust_path,note
 0x140e63190,dropped,,nothing in the executable refers to it
 0x140e631c0,dropped,,"whoever has such a face keeps it, so there is no list of them"
 0x140e63220,ported,f4_gameplay::talking::speaker::Speaker::play_sound,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
-0x140e634a0,todo,,
+0x140e634a0,ported,f4_ai::conversation::chatter::Tickets::take,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e63520,todo,,
 0x140e63620,todo,,
 0x140e636c0,todo,,
@@ -11524,7 +11524,7 @@ address,status,rust_path,note
 0x140e67b40,dropped,,"a loop over the loaded things that attract people, which are given as a list"
 0x140e67c30,dropped,,nothing in the executable refers to it
 0x140e67dd0,dropped,,nothing in the executable refers to it
-0x140e67e10,todo,,
+0x140e67e10,ported,f4_ai::conversation::partners::Talks::finish_request,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e68130,generated,,
 0x140e681c0,dropped,,nothing in the executable refers to it
 0x140e681e0,todo,,
@@ -11554,7 +11554,7 @@ address,status,rust_path,note
 0x140e68f20,dropped,,nothing in the executable refers to it
 0x140e69030,dropped,,nothing in the executable refers to it
 0x140e69090,dropped,,nothing in the executable refers to it
-0x140e690c0,todo,,
+0x140e690c0,ported,f4_ai::conversation::Talks::come_near,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e69a10,dropped,,nothing in the executable refers to it
 0x140e69a70,dropped,,"everybody keeps the delay of their own head, so there is no list"
 0x140e69a80,dropped,,nothing in the executable refers to it
@@ -11658,8 +11658,8 @@ address,status,rust_path,note
 0x140e6c610,dropped,,nothing in the executable refers to it
 0x140e6c620,dropped,,nothing in the executable refers to it
 0x140e6c680,dropped,,nothing in the executable refers to it
-0x140e6c740,todo,,
-0x140e6c7d0,todo,,
+0x140e6c740,dropped,,a field of f4_ai::conversation::Person
+0x140e6c7d0,dropped,,a field of f4_ai::conversation::Person
 0x140e6c910,merged,,0x140011ca0
 0x140e6cb00,dropped,,nothing in the executable refers to it
 0x140e6cb40,generated,,
@@ -11673,7 +11673,7 @@ address,status,rust_path,note
 0x140e6ce10,dropped,,nothing in the executable refers to it
 0x140e6ce20,todo,,
 0x140e6d030,dropped,,"eyes get the place of their target in each frame, so that nothing has to be exchanged"
-0x140e6d270,todo,,
+0x140e6d270,ported,f4_ai::conversation::partners::Talks::finish_request,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e6d370,dropped,,nothing in the executable refers to it
 0x140e6d390,dropped,,nothing in the executable refers to it
 0x140e6d510,dropped,,nothing in the executable refers to it
@@ -12046,8 +12046,8 @@ address,status,rust_path,note
 0x140e82780,todo,,
 0x140e82b70,todo,,
 0x140e82bc0,todo,,
-0x140e83100,todo,,
-0x140e833e0,todo,,
+0x140e83100,ported,f4_ai::conversation::meeting::Talks::keep_meeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140e833e0,ported,f4_ai::conversation::meeting::Talks::go_to_meeting_unseen,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140e83600,todo,,
 0x140e83750,todo,,
 0x140e83950,todo,,
@@ -12634,7 +12634,7 @@ address,status,rust_path,note
 0x140e9a180,todo,,
 0x140e9a370,todo,,
 0x140e9a4c0,todo,,
-0x140e9a510,todo,,
+0x140e9a510,dropped,,"finds the talk that is the nearest to the player, which nothing ever asks for"
 0x140e9a720,ported,f4_world::world::extra::water_nearby,crates/f4-oracle/tests/plugin_world/cells.rs::water_is_found_in_the_same_square
 0x140e9a990,todo,,
 0x140e9ac60,todo,,
@@ -12744,10 +12744,10 @@ address,status,rust_path,note
 0x140ea65a0,todo,,
 0x140ea6650,todo,,
 0x140ea6940,dropped,,nothing in the executable refers to it
-0x140ea6970,todo,,
-0x140ea6990,todo,,
+0x140ea6970,ported,f4_ai::conversation::greeting::Talks::forget_greeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140ea6990,ported,f4_ai::conversation::greeting::Talks::pass_greeting_time,crates/f4-ai/src/conversation/tests.rs::others_keep_quiet_for_five_seconds
 0x140ea69d0,dropped,,nothing in the executable refers to it
-0x140ea6a00,todo,,
+0x140ea6a00,ported,f4_ai::conversation::greeting::is_player_free,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140ea6af0,todo,,
 0x140ea6b30,todo,,
 0x140ea6b50,todo,,
@@ -12831,7 +12831,7 @@ address,status,rust_path,note
 0x140eb2030,todo,,
 0x140eb2070,todo,,
 0x140eb2e10,todo,,
-0x140eb2e80,todo,,
+0x140eb2e80,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140eb2ea0,ported,f4_ai::detection::stealth::MeterScale::meter,crates/f4-oracle/tests/detection/others.rs::stealth_meter
 0x140eb3110,ported,f4_ai::detection::stealth::Lessons::for_hiding,crates/f4-oracle/tests/detection/others.rs::stealth_meter
 0x140eb3180,todo,,
@@ -14027,7 +14027,7 @@ address,status,rust_path,note
 0x140ee26e0,dropped,,nothing in the executable refers to it
 0x140ee26f0,generated,,
 0x140ee2760,dropped,,nothing in the executable refers to it
-0x140ee2860,todo,,
+0x140ee2860,dropped,,empty
 0x140ee2870,dropped,,nothing in the executable refers to it
 0x140ee28a0,dropped,,nothing in the executable refers to it
 0x140ee28d0,dropped,,nothing in the executable refers to it
@@ -14073,7 +14073,7 @@ address,status,rust_path,note
 0x140ee3a30,dropped,,nothing in the executable refers to it
 0x140ee3a70,dropped,,nothing in the executable refers to it
 0x140ee3ab0,dropped,,nothing in the executable refers to it
-0x140ee3bd0,todo,,
+0x140ee3bd0,dropped,,empty
 0x140ee3be0,todo,,
 0x140ee3bf0,dropped,,nothing in the executable refers to it
 0x140ee3c70,dropped,,nothing in the executable refers to it
@@ -14715,14 +14715,14 @@ address,status,rust_path,note
 0x140f06210,ported,f4_ai::life::dying::Living::add,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
 0x140f06310,ported,f4_ai::life::dying::Living::remove,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
 0x140f06330,ported,f4_ai::life::dying::Living::new,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
-0x140f064f0,todo,,
-0x140f066d0,todo,,
-0x140f06760,todo,,
-0x140f06780,todo,,
-0x140f067b0,todo,,
-0x140f068b0,todo,,
-0x140f069a0,todo,,
-0x140f069c0,todo,,
+0x140f064f0,ported,f4_ai::conversation::chatter::Talks::let_one_chatter,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f066d0,ported,f4_ai::conversation::chatter::Talks::chatterers,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f06760,ported,f4_ai::conversation::Talks::move_away,crates/f4-ai/src/conversation/tests.rs::who_is_gone_is_forgotten
+0x140f06780,ported,f4_ai::conversation::chatter::Talks::chatterers,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f067b0,ported,f4_ai::conversation::partners::Talks::let_one_search,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f068b0,ported,f4_ai::conversation::partners::Talks::want_partner,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f069a0,ported,f4_ai::conversation::Talks::move_away,crates/f4-ai/src/conversation/tests.rs::who_is_gone_is_forgotten
+0x140f069c0,ported,f4_ai::conversation::partners::Talks::seekers,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140f069f0,todo,,
 0x140f06c10,todo,,
 0x140f06e10,todo,,
@@ -14794,7 +14794,7 @@ address,status,rust_path,note
 0x140f0e2a0,dropped,,nothing in the executable refers to it
 0x140f0e380,ported,f4_ai::lists::effects::EffectLists::clear,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f0e5d0,todo,,
-0x140f0e650,todo,,
+0x140f0e650,dropped,,empty
 0x140f0e660,ported,f4_ai::extra::in_other_conversations,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0e7c0,todo,,
 0x140f0e900,todo,,
@@ -14839,7 +14839,7 @@ address,status,rust_path,note
 0x140f118b0,todo,,
 0x140f119e0,dropped,,nothing in the executable refers to it
 0x140f11a10,dropped,,nothing in the executable refers to it
-0x140f11a30,todo,,
+0x140f11a30,ported,f4_ai::conversation::remarks::Talks::react,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140f11ff0,todo,,
 0x140f12080,ported,f4_ai::lists::nearby::Nearby::new,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
 0x140f12200,dropped,,nothing in the executable refers to it
@@ -14867,7 +14867,7 @@ address,status,rust_path,note
 0x140f13ce0,dropped,,nothing in the executable refers to it
 0x140f13da0,dropped,,nothing in the executable refers to it
 0x140f13e00,todo,,
-0x140f13f20,todo,,
+0x140f13f20,ported,f4_ai::conversation::remarks::can_remark,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140f14060,dropped,,nothing in the executable refers to it
 0x140f140e0,dropped,,nothing in the executable refers to it
 0x140f14170,dropped,,nothing in the executable refers to it
@@ -15004,7 +15004,7 @@ address,status,rust_path,note
 0x140f19f90,dropped,,nothing in the executable refers to it
 0x140f1a030,dropped,,nothing in the executable refers to it
 0x140f1a0d0,dropped,,nothing in the executable refers to it
-0x140f1a1a0,todo,,
+0x140f1a1a0,dropped,,std's VecDeque and Vec have it
 0x140f1a280,dropped,,nothing in the executable refers to it
 0x140f1a2c0,dropped,,nothing in the executable refers to it
 0x140f1a300,dropped,,nothing in the executable refers to it
@@ -15053,12 +15053,12 @@ address,status,rust_path,note
 0x140f1b0e0,todo,,
 0x140f1b160,todo,,
 0x140f1b390,merged,,0x1400254e0
-0x140f1b4c0,todo,,
+0x140f1b4c0,dropped,,std's VecDeque and Vec have it
 0x140f1b5f0,generated,,
 0x140f1b680,generated,,
 0x140f1b770,merged,,0x140025760
 0x140f1b840,merged,,0x140025760
-0x140f1b910,todo,,
+0x140f1b910,dropped,,std's VecDeque and Vec have it
 0x140f1b9d0,generated,,
 0x140f1ba60,dropped,,nothing in the executable refers to it
 0x140f1bad0,dropped,,nothing in the executable refers to it
@@ -16355,17 +16355,17 @@ address,status,rust_path,note
 0x140f52880,dropped,,nothing in the executable refers to it
 0x140f52890,merged,,0x140008400
 0x140f528e0,dropped,,nothing in the executable refers to it
-0x140f52930,todo,,
-0x140f52aa0,todo,,
-0x140f52af0,todo,,
-0x140f52b00,todo,,
-0x140f52c80,todo,,
-0x140f52d10,todo,,
+0x140f52930,ported,f4_ai::conversation::meeting::Meeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f52aa0,dropped,,"a meeting is a plain value, so nothing has to be freed or copied"
+0x140f52af0,dropped,,"a meeting is a plain value, so nothing has to be freed or copied"
+0x140f52b00,ported,f4_ai::conversation::meeting::Meeting::save,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f52c80,ported,f4_ai::conversation::meeting::Meeting::load,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
+0x140f52d10,dropped,,empty
 0x140f52d20,todo,,
 0x140f52d80,dropped,,nothing in the executable refers to it
-0x140f52ef0,todo,,
-0x140f52fe0,todo,,
-0x140f53000,todo,,
+0x140f52ef0,dropped,,a field of meeting::Meeting
+0x140f52fe0,dropped,,a field of meeting::Meeting
+0x140f53000,dropped,,a field of meeting::Meeting
 0x140f53020,dropped,,nothing in the executable refers to it
 0x140f53030,dropped,,nothing in the executable refers to it
 0x140f530b0,dropped,,nothing in the executable refers to it
@@ -16464,21 +16464,21 @@ address,status,rust_path,note
 0x140f573e0,dropped,,nothing in the executable refers to it
 0x140f573f0,dropped,,nothing in the executable refers to it
 0x140f57440,dropped,,nothing in the executable refers to it
-0x140f57490,todo,,
-0x140f574f0,todo,,
-0x140f57590,todo,,
-0x140f57660,todo,,
-0x140f57860,todo,,
-0x140f57870,todo,,
-0x140f578b0,todo,,
-0x140f579c0,todo,,
-0x140f57b50,todo,,
-0x140f57c50,todo,,
+0x140f57490,ported,f4_ai::packages::tree::walk::route::Route::default,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f574f0,ported,f4_ai::packages::tree::walk::route::Route::give_back,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57590,ported,f4_ai::packages::tree::walk::route::Route::begin,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57660,ported,f4_ai::packages::tree::walk::route::Route::advance,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57860,ported,f4_ai::packages::tree::walk::route::Route::has_points,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57870,ported,f4_ai::packages::tree::walk::route::Route::current,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f578b0,ported,f4_ai::packages::tree::walk::route::Route::ahead,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f579c0,ported,f4_ai::packages::tree::walk::route::Route::save,crates/f4-oracle/tests/procedures_walk/saves.rs::saves_have_the_same_patrols
+0x140f57b50,ported,f4_ai::packages::tree::walk::route::Route::load,crates/f4-oracle/tests/procedures_walk/saves.rs::saves_have_the_same_patrols
+0x140f57c50,ported,f4_ai::packages::tree::walk::route::Route::after_loading,crates/f4-oracle/tests/procedures_walk/saves.rs::saves_have_the_same_patrols
 0x140f57e80,todo,,
-0x140f57f20,todo,,
-0x140f58110,todo,,
-0x140f58190,todo,,
-0x140f582a0,todo,,
+0x140f57f20,ported,f4_ai::packages::tree::walk::route::Route::find_points,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f58110,ported,f4_ai::packages::tree::walk::route::Route::give_back,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f58190,ported,f4_ai::packages::tree::walk::route::Route::set_current,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f582a0,ported,f4_ai::packages::tree::walk::route::Route::start_in,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
 0x140f58640,dropped,,nothing in the executable refers to it
 0x140f586c0,dropped,,nothing in the executable refers to it
 0x140f58750,dropped,,nothing in the executable refers to it

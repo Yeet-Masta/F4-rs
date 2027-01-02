@@ -6,7 +6,7 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 use super::{
-    Avoided, WayId,
+    Avoided, WayKey,
     flee::Flee,
     flight::{Hover, Orbit, Trip},
     grab::Grab,
@@ -21,14 +21,14 @@ use crate::packages::places::{
 /// Writes and reads ways, whose form in a save belongs to whoever finds them.
 pub trait WayArchive {
     /// Writes a way, or that there is none.
-    fn save_way(&self, way: Option<WayId>, writer: &mut Writer<'_>);
+    fn save_way(&self, way: Option<WayKey>, writer: &mut Writer<'_>);
 
     /// Reads what [`save_way`](Self::save_way) wrote.
     ///
     /// # Errors
     ///
     /// If the data is broken.
-    fn load_way(&self, reader: &mut Reader<'_>) -> Result<Option<WayId>>;
+    fn load_way(&self, reader: &mut Reader<'_>) -> Result<Option<WayKey>>;
 }
 
 /// Writes and reads what is remembered of travelling.

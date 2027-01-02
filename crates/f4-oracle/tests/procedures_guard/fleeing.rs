@@ -66,7 +66,7 @@ fn ours(flee: &Flee<Vec<u8>>, model: &Model) -> Remembered {
     Remembered {
         goal: area_bytes(flee.goal.as_ref(), model),
         travels: flee.travel.is_some(),
-        way: flee.way.map_or(0, |way| way.0),
+        way: flee.way.map_or(0, super::stage::way_number),
         numbers: [flee.distance, flee.goal_radius, flee.avoided_radius, flee.silence, flee.longest_distance],
         avoided: avoided(&flee.avoided, model),
         door: there(flee.door),

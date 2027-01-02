@@ -125,8 +125,8 @@ pub(super) enum Setting {
     Direct(direct::Setting),
     Twist(twist::Setting),
     Carry(travel::Setting),
-    /// The bones of a group that jiggles, by its number.
-    Jiggled(usize),
+    /// Something about a group of bones that jiggles, by the number of the group.
+    Jiggled(usize, jiggle::Setting),
     Limbs,
     Feet(Gain),
     /// Something about one of the hands.
@@ -203,6 +203,11 @@ impl Setting {
         }
     }
 
+    /// The same for a group of bones that jiggles, which has settings of its own.
+    pub fn find_jiggled(group: usize, path: &str) -> Option<Self> {
+        jiggle::Setting::find(path).map(|setting| Self::Jiggled(group, setting))
+    }
+
     /// Whether variables follow it, and not the other way round.
     pub fn is_output(self) -> bool {
         match self {
@@ -211,7 +216,7 @@ impl Setting {
             Self::Grip => true,
             Self::Twist(_)
             | Self::Carry(_)
-            | Self::Jiggled(_)
+            | Self::Jiggled(..)
             | Self::Limbs
             | Self::Feet(_)
             | Self::Hand(..)
@@ -261,7 +266,7 @@ impl BoneModifier {
             (Self::RootTwist(twist), Setting::Twist(twist::Setting::Angle)) => Some(Slot::Real(&mut twist.angle)),
             (Self::SpineTwist(twist), Setting::Twist(setting)) => twist.slot(setting),
             (Self::Carry(carry), Setting::Carry(setting)) => Some(carry.slot(setting)),
-            (Self::Jiggle(jiggle), Setting::Jiggled(group)) => jiggle.bones_mut(group).map(Slot::Bones),
+            (Self::Jiggle(jiggle), Setting::Jiggled(group, setting)) => jiggle.slot(group, setting),
             (Self::Feet(feet), Setting::Feet(gain)) => Some(feet.slot(gain)),
             (Self::Hands(hands), Setting::Hand(hand, setting)) => hands.get_mut(hand).map(|hand| hand.slot(setting)),
             (Self::Grip { bone, .. }, Setting::GripBone) => Some(Slot::Short(bone)),

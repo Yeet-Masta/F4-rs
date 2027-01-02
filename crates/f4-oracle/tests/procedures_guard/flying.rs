@@ -6,7 +6,7 @@ use f4_ai::packages::{
     tree::{
         Outcome,
         guard::{
-            Arrival, Given, WayId,
+            Arrival, Given,
             flight::{Flyer, Hover, Orbit, Trip},
             grab::Grab,
         },
@@ -54,7 +54,7 @@ trait Flying: Copy + Default + std::fmt::Debug {
 fn number(trip: Trip) -> u32 {
     match trip {
         Trip::None => 0,
-        Trip::Asked(WayId(number)) => number,
+        Trip::Asked(way) => super::stage::way_number(way),
         Trip::FromSave => unreachable!(),
     }
 }
@@ -177,7 +177,7 @@ impl Flying for Grab {
         let place = target.and_then(|target| things().place(target));
         (
             place.map(|place| place as u8).into_iter().collect(),
-            self.way.map_or(0, |way| way.0),
+            self.way.map_or(0, super::stage::way_number),
             [self.begins_in_air, self.is_grabbing],
         )
     }

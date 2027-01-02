@@ -42,6 +42,11 @@ pub struct SwappedModel {
 }
 
 impl Model {
+    /// Takes the file of another one. What must be loaded with it stays what it was, as in the original.
+    pub(crate) fn copy(&mut self, other: &Self) {
+        self.path.clone_from(&other.path);
+    }
+
     /// Takes what a field says if it is about the model.
     pub fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
@@ -50,6 +55,14 @@ impl Model {
             b"MODD" => self.flags = field.number().unwrap_or(0),
             _ => {}
         }
+    }
+}
+
+impl SwappedModel {
+    /// Takes the file and the color of another one, but not its materials, as the original does.
+    pub(crate) fn copy(&mut self, other: &Self) {
+        self.model.copy(&other.model);
+        self.color = other.color;
     }
 }
 

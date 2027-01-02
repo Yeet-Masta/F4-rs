@@ -16,6 +16,7 @@ use crate::{
     each_record, field,
     furnishings::same_contents,
     labels::{ATTACH_POINT, make_labels, same_keywords, same_places},
+    linked,
     models::{same_destructible, same_swapped_model},
     navigation::{register_cells_and_doors, same_mesh},
     parts::same_object,
@@ -70,8 +71,10 @@ pub fn same_activator(ours: &Activator, theirs: &GameForm) {
         let RadioReceiver { output, frequency, volume, is_on, is_clear } = ours.radio.unwrap_or_default();
         let flags = [is_on, is_clear].map(u8::from);
         let [on, clear, ..] = radio[4].to_le_bytes();
-        let numbers = [raw(output) as u32, 0, frequency.to_bits(), volume.to_bits()];
-        assert_eq!((numbers, flags), (*radio.first_chunk().unwrap(), [on != 0, clear != 0].map(u8::from)));
+        let their_output = linked::number_of(u64::from(radio[0]) | u64::from(radio[1]) << 32);
+        assert_eq!(raw(output), their_output);
+        let numbers = [frequency.to_bits(), volume.to_bits()];
+        assert_eq!((numbers, flags), ([radio[2], radio[3]], [on != 0, clear != 0].map(u8::from)));
     }
 }
 

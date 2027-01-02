@@ -6,7 +6,7 @@ use f4_world::ReferenceKey;
 use glam::{Vec2, Vec3};
 
 use super::{
-    Avoided, Deed, Doer, Given, Goal, Others, Route, Stage, Walk, Way, WayId, distance, distance_squared,
+    Avoided, Deed, Doer, Given, Goal, Others, Route, Stage, Walk, Way, WayKey, distance, distance_squared,
     is_in_same_space, there,
 };
 use crate::{
@@ -46,7 +46,7 @@ pub struct Flee<T> {
     /// How far they are with travelling there, once they have begun.
     pub travel: Option<T>,
     /// The way that they asked for last.
-    pub way: Option<WayId>,
+    pub way: Option<WayKey>,
     /// A position that only saves have. Nothing in the original reads or changes it.
     pub unused_position: Vec3,
     /// How far they flee, in game units.
