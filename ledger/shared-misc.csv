@@ -1440,8 +1440,8 @@ address,status,rust_path,note
 0x1401a5900,ported,f4_gameplay::inventory::stack::Stack::can_join,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x1401a5940,ported,f4_gameplay::inventory::stack::Stack::looks_like,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1401a5980,todo,,
-0x1401a5a00,todo,,
-0x1401a5aa0,todo,,
+0x1401a5a00,ported,f4_gameplay::saved::inventory::SavedInventory::saved,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
+0x1401a5aa0,ported,f4_gameplay::saved::inventory::SavedInventory::load,crates/f4-gameplay/src/saved/tests.rs::things_of_plugins_that_are_gone_are_gone
 0x1401a5bb0,todo,,
 0x1401a5ca0,dropped,,nothing in the executable refers to it
 0x1401a5db0,todo,,
@@ -1463,8 +1463,8 @@ address,status,rust_path,note
 0x1401a64c0,todo,,
 0x1401a6510,todo,,
 0x1401a6590,todo,,
-0x1401a65e0,todo,,
-0x1401a66e0,todo,,
+0x1401a65e0,ported,f4_gameplay::saved::inventory::SavedInventory::saved,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
+0x1401a66e0,ported,f4_gameplay::saved::inventory::SavedInventory::load,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
 0x1401a6990,todo,,
 0x1401a6b00,todo,,
 0x1401a6b10,todo,,
@@ -1618,7 +1618,7 @@ address,status,rust_path,note
 0x1401ac9e0,todo,,
 0x1401aca10,todo,,
 0x1401acaa0,todo,,
-0x1401acb20,todo,,
+0x1401acb20,ported,f4_gameplay::saved::inventory::SavedInventory::saved,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
 0x1401acc00,todo,,
 0x1401ad330,todo,,
 0x1401ad400,todo,,

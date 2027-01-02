@@ -321,7 +321,7 @@ address,status,rust_path,note
 0x140ce5940,todo,,
 0x140ce5d50,todo,,
 0x140ce5ee0,todo,,
-0x140ce6480,todo,,
+0x140ce6480,ported,f4_gameplay::saved::globals::Globals::saved,crates/f4-oracle/tests/save_load.rs::globals_go_into_the_game_and_back
 0x140ce64e0,todo,,
 0x140ce6800,todo,,
 0x140ce68d0,todo,,
@@ -343,7 +343,7 @@ address,status,rust_path,note
 0x140ce71c0,dropped,,nothing that the game calls leads to it
 0x140ce7290,dropped,,nothing in the executable refers to it
 0x140ce7300,dropped,,nothing in the executable refers to it
-0x140ce7370,todo,,
+0x140ce7370,ported,f4_gameplay::saved::globals::Globals::saved,crates/f4-oracle/tests/save_load.rs::globals_go_into_the_game_and_back
 0x140ce7430,dropped,,nothing in the executable refers to it
 0x140ce74d0,dropped,,nothing in the executable refers to it
 0x140ce7530,todo,,
