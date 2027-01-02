@@ -121,11 +121,13 @@ impl Look {
     }
 
     /// The look on the way to another one, from 0 to 1.
+    #[must_use]
     pub fn toward(&self, other: &Self, part: f32) -> Self {
         Self::from_numbers(self.with(other, |from, to| (1.0 - part) * from + part * to))
     }
 
     /// Adds a part of another look, as when several count together.
+    #[must_use]
     pub fn plus(&self, other: &Self, weight: f32) -> Self {
         /// Which bits of a mode are no amount.
         const SINGLE: u32 = !0x78;

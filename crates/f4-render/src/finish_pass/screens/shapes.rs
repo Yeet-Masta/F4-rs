@@ -68,6 +68,8 @@ impl<'a> Half<'a> {
 
 /// Draws shapes.
 pub struct ShapePass<'a> {
+    device: Device,
+    frame: FrameBuffer,
     pipeline: RenderPipeline,
     corners: Half<'a>,
     pixels: Half<'a>,
@@ -77,6 +79,7 @@ impl<'a> ShapePass<'a> {
     /// Takes the shaders of a group. `depth_slot` is the texture with the depth, if the shader for pixels reads it.
     pub fn new(
         device: &Device,
+        frame: &FrameBuffer,
         groups: &'a [ShaderGroup<'a>],
         group: usize,
         target: ColorTargetState,
@@ -117,20 +120,19 @@ impl<'a> ShapePass<'a> {
             multiview_mask: None,
             cache: None,
         });
-        Ok(Self { pipeline, corners, pixels })
+        Ok(Self { device: device.clone(), frame: frame.clone(), pipeline, corners, pixels })
     }
 
     /// Draws shapes. The constants are those for corners and those for pixels.
     pub fn draw(
         &self,
-        device: &Device,
-        frame: &FrameBuffer,
         pass: &mut RenderPass<'_>,
         shapes: &[Corner],
         [for_corners, for_pixels]: [Given<'_>; 2],
         sources: &[Source<'_>],
         sampler: &Sampler,
     ) -> Result<()> {
+        let Self { device, frame, .. } = self;
         let textures: Vec<_> = sources.iter().map(|&(slot, image, _)| (slot, image)).collect();
         let sampler = |slot| sources.iter().find(|&&(place, ..)| place == slot).map_or(sampler, |&(.., own)| own);
         let resources = || Resources { frame, constants: Vec::new(), textures: &textures, sampler: &sampler };

@@ -259,7 +259,7 @@ impl Expected {
         let here = point(pixel, distance);
         let normal = seen[(y * self.size + x) * 2].normal;
         let part = (distance / FARTHEST).min(1.0);
-        let start = ((3 * x ^ (x * y + y)) * 10) as f32 + if part <= 0.5 { angle } else { 0.0 };
+        let start = (((3 * x) ^ (x * y + y)) * 10) as f32 + if part <= 0.5 { angle } else { 0.0 };
         let aside = (pixel / small * 2.0 - 1.0).length_squared();
         let bias = look.bias + aside * 5.0 + (part - 0.3).max(0.0) * 10.0;
         let reach = look.radius * 100.0 / distance;

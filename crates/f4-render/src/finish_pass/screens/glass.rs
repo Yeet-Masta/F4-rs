@@ -69,7 +69,6 @@ pub fn small(size: [u32; 2]) -> [u32; 2] {
 /// Puts menus on glass.
 pub struct GlassPass<'a> {
     device: Device,
-    frame: FrameBuffer,
     shadow: ShapePass<'a>,
     shrink: ShapePass<'a>,
     up_and_down: ShapePass<'a>,
@@ -102,6 +101,7 @@ impl<'a> GlassPass<'a> {
         let pass = |group, format, blend| {
             ShapePass::new(
                 device,
+                frame,
                 groups,
                 group,
                 ColorTargetState { format, blend, write_mask: ColorWrites::ALL },
@@ -121,7 +121,6 @@ impl<'a> GlassPass<'a> {
                 ..SamplerDescriptor::default()
             }),
             device: device.clone(),
-            frame: frame.clone(),
         })
     }
 
@@ -206,6 +205,6 @@ impl<'a> GlassPass<'a> {
         });
         let sources: Vec<_> = (0..).zip(sources).map(|(slot, &image)| (slot, image, &self.smooth)).collect();
         let constants = [Given::Numbered(&[]), Given::Numbered(constants)];
-        step.draw(&self.device, &self.frame, &mut pass, shapes, constants, &sources, &self.smooth)
+        step.draw(&mut pass, shapes, constants, &sources, &self.smooth)
     }
 }

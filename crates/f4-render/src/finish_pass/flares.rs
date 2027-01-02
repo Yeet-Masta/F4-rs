@@ -287,8 +287,6 @@ impl Row {
 
 /// Draws flares.
 pub struct FlarePass<'a> {
-    device: Device,
-    frame: FrameBuffer,
     /// Finds out how much one sees of each light, for each part of the row.
     look_for: [ShapePass<'a>; PICTURES],
     sprites: ShapePass<'a>,
@@ -314,7 +312,7 @@ impl<'a> FlarePass<'a> {
         const DEPTH: u32 = 0;
         let look_for = |write_mask| {
             let target = ColorTargetState { format: SEEN_FORMAT, blend: None, write_mask };
-            ShapePass::new(device, groups, LOOK_FOR, target, Some(DEPTH))
+            ShapePass::new(device, frame, groups, LOOK_FOR, target, Some(DEPTH))
         };
         let add = BlendComponent { src_factor: BlendFactor::One, dst_factor: BlendFactor::One, ..Default::default() };
         let target = ColorTargetState {
@@ -340,7 +338,7 @@ impl<'a> FlarePass<'a> {
                 look_for(ColorWrites::BLUE)?,
                 look_for(ColorWrites::ALPHA)?,
             ],
-            sprites: ShapePass::new(device, groups, SPRITES, target, None)?,
+            sprites: ShapePass::new(device, frame, groups, SPRITES, target, None)?,
             row: Row::default(),
             seen: seen.create_view(&TextureViewDescriptor::default()),
             point: device.create_sampler(&SamplerDescriptor::default()),
@@ -350,8 +348,6 @@ impl<'a> FlarePass<'a> {
                 mipmap_filter: MipmapFilterMode::Linear,
                 ..SamplerDescriptor::default()
             }),
-            device: device.clone(),
-            frame: frame.clone(),
         })
     }
 
@@ -384,10 +380,7 @@ impl<'a> FlarePass<'a> {
         let depth = depth_view(depth);
         let mut pass = start(commands, &self.seen);
         let sources = [(0, &depth, &self.point)];
-        let (device, frame) = (&self.device, &self.frame);
         self.look_for[self.row.part].draw(
-            device,
-            frame,
             &mut pass,
             &SQUARE,
             [Given::Numbered(&[]), Given::InOrder(&places)],
@@ -407,7 +400,7 @@ impl<'a> FlarePass<'a> {
                 let constants = [&[(1, square), (2, place)][..], &[(0, color), (1, index), (2, counts)]];
                 let constants = constants.map(Given::Numbered);
                 let sources = [(0, &sprite.texture, &self.smooth), (1, &self.seen, &self.point)];
-                self.sprites.draw(device, frame, &mut pass, &SQUARE, constants, &sources, &self.point)?;
+                self.sprites.draw(&mut pass, &SQUARE, constants, &sources, &self.point)?;
             }
         }
         Ok(())
