@@ -333,6 +333,11 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Scripts and things** (`2-script-things`): the 52 functions with which scripts ask and change references: locks, doors, links, keywords, items, values.
 - **The console** (`2-console`): takes lines apart and runs them, with the table of all 1,339 commands from the owner's executable, macros, loops and batch files. What the commands do to the world is not there yet.
 - **From bones to cloth** (`2-cloth-skin`): all steps of hair and clothes but the falling itself, which is `2-cloth-solver`.
+- **Names, modes, markers and keys of menus** (`2-ui-names`): which parts of the HUD are shown when, the markers of the compass, who gets a key, and changing the keys. Nobody carries out yet what a key asks for.
+- **From a direction to a speed** (`2-walk-speeds`): how people, the player and what flies get faster, slow down and turn, when an animation takes over, and how it is corrected. Nobody is moved by it yet.
+- **The Pip-Boy's frame** (`2-ui-pipboy`): the tree of values that its movie shows, pages and tabs, raising and turning the arm, and the functions that the movie calls. Its pages (status, items, data, radio, map) come next.
+- **Hacking, terminals and locks** (`2-hacking`): both menus and the game of words, without the models that they show.
+- **The frame of combat** (`2-combat-frame`): what one fighter and all fights keep in mind, when a fight begins and ends, what is said and the music. Groups, aims, weapons and areas come next, and make fighters of actors.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
