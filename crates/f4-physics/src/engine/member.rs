@@ -16,7 +16,7 @@ use super::{
 };
 use crate::{
     BodyKey, METER, SystemKey,
-    body::{self as description, Joint, System},
+    body::{self as description, Joint, Mass, Pose, System},
     shape::Bounds,
 };
 
@@ -48,8 +48,11 @@ impl Engine {
         let keys = |joint: &Joint| {
             let (first, second) = joint.bodies;
             let second = second.map(|second| bodies.get(second).copied());
+            // How far a joint lets things slide stays the same in any size, as in the original.
+            let frames = joint.frames.map(|frame| Pose { position: frame.position * place.scale, ..frame });
+            let joint = Joint { frames, ..*joint };
             // A joint whose bodies do not exist holds nothing.
-            second.is_none_or(|second| second.is_some()).then_some((*bodies.get(first)?, second.flatten(), *joint))
+            second.is_none_or(|second| second.is_some()).then_some((*bodies.get(first)?, second.flatten(), joint))
         };
         self.groups.insert(key, Group { joints: system.joints.iter().filter_map(keys).collect(), drive: None });
         key
@@ -59,7 +62,8 @@ impl Engine {
     fn create(&mut self, key: BodyKey, description: &description::Body, scale: f32) {
         let weight = weight(description, scale);
         let properties = Properties::of(description.damping, description.top_speed);
-        self.bodies.insert(key, Body::new(Place::new(description.pose), weight, properties));
+        let body = Body::new(Place::new(description.pose), weight, properties);
+        self.bodies.insert(key, Body { shape_mass: description.shape_mass, ..body });
         if description.is_trigger {
             self.triggers.push(key);
         }
@@ -202,9 +206,10 @@ impl Engine {
                 }
             }
             // A trigger has to notice what is in it, so nothing rests there.
-            touches_awake |= self.awake.iter().chain(&self.triggers).any(|&other| {
-                self.bodies.get(other).is_some_and(|other| other.is_added && other.bounds.touches(&bounds))
-                    && self.can_touch(body, other)
+            self.surroundings.visit(&bounds, |key| {
+                let Some(other) = self.bodies.get(key).filter(|other| other.bounds.touches(&bounds)) else { return };
+                let notices = matches!(other.activity, Activity::Awake(_)) || self.triggers.contains(&key);
+                touches_awake |= notices && self.can_touch(body, key);
             });
         }
         if island.is_none() && touches_awake {
@@ -258,6 +263,31 @@ impl Engine {
         self.enter(&bodies, start);
     }
 
+    /// Takes some bodies out of the world, but keeps them, as [`hide`](Self::hide) does with a system.
+    pub fn hide_bodies(&mut self, bodies: &[BodyKey]) {
+        self.leave(bodies);
+    }
+
+    /// The bodies that joints hold to one, also by way of others, in the order of their system.
+    pub fn joined_with(&self, body: BodyKey) -> Vec<BodyKey> {
+        let Some((system, group)) = self.groups.iter().find(|(key, _)| self.world.bodies(*key).contains(&body)) else {
+            return Vec::new();
+        };
+        let mut found = vec![body];
+        let mut next = 0;
+        while let Some(&body) = found.get(next) {
+            for (first, second, _) in &group.joints {
+                let Some(second) = second else { continue };
+                let other = if *first == body { second } else { first };
+                if (*first == body || *second == body) && !found.contains(other) {
+                    found.push(*other);
+                }
+            }
+            next += 1;
+        }
+        self.world.bodies(system).iter().copied().filter(|other| *other != body && found.contains(other)).collect()
+    }
+
     fn leave(&mut self, bodies: &[BodyKey]) {
         for &key in bodies {
             let Some(body) = self.bodies.get(key).filter(|body| body.is_added) else { continue };
@@ -272,6 +302,7 @@ impl Engine {
             let Some(body) = self.bodies.get_mut(key) else { continue };
             body.is_added = false;
             body.needs_contacts = true;
+            self.surroundings.take(key);
             if let Some(motion) = body.motion {
                 self.still_if_alone(motion);
             }
@@ -333,7 +364,7 @@ impl Engine {
         };
         let properties = if others.is_keyframed() { Properties::MOVING } else { others.properties };
         self.let_go(key);
-        let Some(weight) = self.bodies.get(key).map(|body| body.weight.times(others.heaviness)) else { return };
+        let Some(weight) = self.weight_among(key, &others) else { return };
         let new_key = self.add_motion(key, &weight, properties);
         let bounds = self.own_bounds(key);
         if let (Some(body), Some(new)) = (self.bodies.get_mut(key), self.motions.get_mut(new_key)) {
@@ -394,28 +425,48 @@ impl Engine {
         }
     }
 
-    /// Works out the weight of the motion of a body anew.
-    pub(super) fn weigh(&mut self, key: BodyKey) {
+    /// Works out the weight of the motion of a body anew at once, without waiting for the next step.
+    pub fn weigh(&mut self, key: BodyKey) {
         if let Some((motion, _)) = self.motion_of(key) {
             self.weigh_motion(motion);
         }
     }
 
     fn weigh_motion(&mut self, key: MotionKey) {
-        let Some(motion) = self.motions.get_mut(key).filter(|motion| !motion.is_keyframed()) else { return };
+        let Some(motion) = self.motions.get(key).filter(|motion| !motion.is_keyframed()) else { return };
         let bodies = motion.bodies.clone();
-        let weights = bodies.iter().filter_map(|body| {
-            let body = self.bodies.get(*body)?;
-            Some(body.weight.at(&body.place).times(motion.heaviness))
+        let weights = bodies.iter().filter_map(|key| {
+            let weight = self.weight_among(*key, motion)?;
+            Some(weight.at(&self.bodies.get(*key)?.place))
         });
-        let weights: Vec<_> = weights.collect();
-        if weights.is_empty() {
-            return;
-        }
+        let Some(weight) = Weight::of_all(&weights.collect::<Vec<_>>()) else { return };
+        let Some(motion) = self.motions.get_mut(key) else { return };
         let (last_velocity, last_spin) = (motion.last_velocity, motion.last_spin);
-        motion.set_weight(&Weight::of_all(&weights));
+        motion.set_weight(&weight);
         (motion.last_velocity, motion.last_spin) = (last_velocity, last_spin);
         self.follow_weight(key);
+    }
+
+    /// What the shape of a body weighs in its size, in the body, if a cubic meter of it weighs 1 kg. The center and the
+    /// inertia of what is [held together](Self::attach) follow from this, and not from what the body has by itself.
+    pub(super) fn weight_of_shape(&self, key: BodyKey) -> Option<Weight> {
+        let (shape, scale) = self.world.shape(key)?;
+        let known = self.bodies.get(key)?.shape_mass.or_else(|| Mass::of(shape))?;
+        Some(Weight::from(known).scaled(scale))
+    }
+
+    /// What a cubic meter of a body weighs, if that is known.
+    fn density(&self, key: BodyKey) -> Option<f32> {
+        let weight = self.bodies.get(key)?.weight;
+        weight.is_known().then_some(weight.kilograms / self.weight_of_shape(key)?.kilograms)
+    }
+
+    /// What one of the bodies of a motion weighs, in the body. One of which no weight is known is as dense as the first of
+    /// which it is.
+    fn weight_among(&self, key: BodyKey, motion: &Motion) -> Option<Weight> {
+        let density = self.density(key).or_else(|| motion.bodies.iter().find_map(|other| self.density(*other)));
+        // Nothing at all is known of bodies that only the game ever moved.
+        Some(self.weight_of_shape(key)?.times(density.unwrap_or(1.0) * motion.heaviness))
     }
 
     /// The motion of a body, if it can move.
@@ -440,17 +491,23 @@ impl Engine {
 
     /// Whether contacts are looked for between a body that could move and one that does. There are none between two that
     /// only the game moves.
-    fn can_touch(&self, one: BodyKey, other: BodyKey) -> bool {
+    pub(super) fn can_touch(&self, one: BodyKey, other: BodyKey) -> bool {
         let is_held = |key| self.motion_of(key).is_none_or(|(_, motion)| motion.is_keyframed());
         !(is_held(one) && is_held(other)) && self.collide(one, other)
     }
 
-    /// The bodies that rest in some cells. They are in the order of their islands.
+    /// The bodies that rest in some cells, in the order of their islands and then of their keys.
     pub(super) fn resting_in(&self, bounds: &Box16) -> Vec<BodyKey> {
-        let is_there = |key: &BodyKey| {
-            self.bodies.get(*key).is_some_and(|body| body.is_added && body.is_resting() && body.bounds.touches(bounds))
-        };
-        self.islands.bodies().filter(is_there).collect()
+        let mut found = Vec::new();
+        self.surroundings.visit(bounds, |key| {
+            if let Some(body) = self.bodies.get(key).filter(|body| body.is_resting() && body.bounds.touches(bounds))
+                && let Activity::Resting(island) = body.activity
+            {
+                found.push((island, key));
+            }
+        });
+        found.sort_unstable();
+        found.into_iter().map(|(_, key)| key).collect()
     }
 
     /// The box around the shape of a body, seen from the body.
@@ -483,6 +540,7 @@ impl Engine {
         if let Some(body) = self.bodies.get_mut(key) {
             body.bounds = bounds;
         }
+        self.surround(key);
     }
 
     /// Lets a body be awake that is in the world, and its motion too.
@@ -632,23 +690,13 @@ fn number(key: impl Key) -> u32 {
 
 /// How heavy a body is by its description, in meters.
 fn weight(body: &description::Body, scale: f32) -> Weight {
-    let (mass, size) = (body.mass, scale / METER);
-    let weight = Weight { center: mass.center * size, axes: mass.axes, ..Weight::NONE };
-    if mass.kilograms <= 0.0 {
-        return weight;
+    let known = Weight::from(body.mass);
+    if body.mass.kilograms <= 0.0 {
+        return Weight { center: known.center * scale, ..known.held() };
     }
-    let inertia = mass.inertia.unwrap_or_else(|| inertia_of(&body.shape, mass.kilograms));
-    Weight { kilograms: mass.kilograms, inertia: inertia * (size * size), ..weight }
-}
-
-/// The inertia of a block that is as large as a shape. All files say what theirs is.
-fn inertia_of(shape: &crate::Shape, kilograms: f32) -> Vec3 {
-    let mut bounds = Bounds::EMPTY;
-    crate::form::Form::each_solid(shape, &Transform::IDENTITY, &mut |hull, place| {
-        let points = hull.points.iter().map(|&point| place.point(point));
-        bounds = bounds.with(Bounds::around(points).grown(hull.radius));
-    });
-    let sides = bounds.half_size() * 2.0;
-    let squares = sides * sides;
-    Vec3::new(squares.y + squares.z, squares.x + squares.z, squares.x + squares.y) * (kilograms / 12.0)
+    let weight = match body.mass.inertia {
+        Some(_) => known,
+        None => Mass::of(&body.shape).map_or(known, |mass| Weight::from(mass).weighing(known.kilograms)),
+    };
+    weight.scaled(scale)
 }

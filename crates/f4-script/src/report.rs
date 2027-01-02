@@ -1,5 +1,7 @@
 //! The log of scripts: what was wrong while they were linked and while they ran.
 
+pub mod extra;
+
 use std::sync::Arc;
 
 use f4_core::name::Name;
@@ -89,12 +91,7 @@ impl Report {
             Self::Stack(text) | Self::Said(text) => return text.clone(),
             Self::Run { severity, problem, calls } => (severity, problem, calls),
         };
-        let severity = match severity {
-            Severity::Info => "info",
-            Severity::Warning => "warning",
-            Severity::Error => "error",
-        };
-        let mut text = format!("{severity}: {problem}");
+        let mut text = format!("{}: {problem}", severity.text());
         if matches!(problem, Problem::Unbound(_)) {
             return text;
         }
@@ -107,6 +104,17 @@ impl Report {
             text += &call.text(&describe);
         }
         text
+    }
+}
+
+impl Severity {
+    /// What the log calls it.
+    fn text(self) -> &'static str {
+        match self {
+            Self::Info => "info",
+            Self::Warning => "warning",
+            Self::Error => "error",
+        }
     }
 }
 

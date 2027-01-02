@@ -83,10 +83,13 @@ fn body(heights: Heights, surfaces: &[u32], corner: Vec2) -> Body {
         pose: Pose { position: corner.extend(0.0), rotation: Quat::IDENTITY },
         motion: Motion::Fixed,
         mass: Mass::default(),
+        shape_mass: None,
         damping: Damping::default(),
         top_speed: TopSpeed::default(),
         filter: Filter { layer: Layers::GROUND, group: GROUP, ..Filter::default() },
         is_trigger: false,
+        reports_hits: false,
+        starts_held: false,
     }
 }
 

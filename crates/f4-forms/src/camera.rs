@@ -1,5 +1,7 @@
 //! What the camera does by itself, such as when somebody is killed.
 
+pub mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{FormType, Link, condition::Conditions, image::ImageModifier, model::Model, record::Field};

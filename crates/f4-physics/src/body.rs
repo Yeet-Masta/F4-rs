@@ -51,6 +51,9 @@ pub struct Body {
     pub motion: Motion,
     /// How hard it is to move.
     pub mass: Mass,
+    /// What its shape weighs if a cubic meter of it weighs 1 kg. This decides about the center and the inertia of bodies
+    /// that are held together. Without it, it follows from the shape.
+    pub shape_mass: Option<Mass>,
     /// Which part of its speed it loses each second by itself.
     pub damping: Damping,
     /// How fast it can be.
@@ -59,6 +62,10 @@ pub struct Body {
     pub filter: Filter,
     /// Whether it only notices what comes into it, and stops nothing. Whole layers can be like that, too.
     pub is_trigger: bool,
+    /// Whether it tells how hard it was hit, for sounds and for damage.
+    pub reports_hits: bool,
+    /// Whether only the game moves it at first, although it has a mass, until something lets go of it.
+    pub starts_held: bool,
 }
 
 /// What can move a body.
@@ -80,7 +87,7 @@ pub struct Mass {
     pub kilograms: f32,
     /// Its center, in the body.
     pub center: Vec3,
-    /// How hard it is to turn around the [axes](Self::axes). Without it, it follows from the shape.
+    /// How hard it is to turn around the [axes](Self::axes). Without it, all but the kilograms follows from the shape.
     pub inertia: Option<Vec3>,
     /// The axes that it is hardest and easiest to turn around.
     pub axes: Quat,

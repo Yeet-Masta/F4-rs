@@ -12,4 +12,5 @@ f4-core.workspace = true
 f4-formats.workspace = true
 bitflags.workspace = true
 glam.workspace = true
+half.workspace = true
 thiserror.workspace = true

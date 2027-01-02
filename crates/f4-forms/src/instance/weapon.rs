@@ -178,7 +178,7 @@ impl<'a> MadeWeapon<'a> {
     }
 
     /// The weapon as its form says.
-    fn without_parts(form: &'a Form<Weapon>, forms: &'a Forms) -> Self {
+    pub(super) fn without_parts(form: &'a Form<Weapon>, forms: &'a Forms) -> Self {
         let Weapon { equipment, stats, .. } = &form.data;
         // The game puts these right when it has read all plugins.
         let or_one = |number: f32| if number <= 0.0 { 1.0 } else { number };
@@ -210,7 +210,7 @@ impl<'a> MadeWeapon<'a> {
         }
     }
 
-    fn apply(&mut self, change: &Change, original: &Self, forms: &'a Forms) {
+    pub(super) fn apply(&mut self, change: &Change, original: &Self, forms: &'a Forms) {
         let property = change.property;
         if let Some(flag) = flag_of(property) {
             change.apply_to_flag(&mut self.stats.flags, flag);

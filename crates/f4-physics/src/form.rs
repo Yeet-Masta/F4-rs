@@ -1,6 +1,7 @@
 //! Shapes that have been prepared for questions.
 
 use std::{
+    cell::Cell,
     collections::HashMap,
     sync::{Arc, Weak},
 };
@@ -19,7 +20,7 @@ use crate::{
 /// A shape with what makes questions about it fast.
 #[derive(Debug)]
 pub struct Form {
-    shape: Arc<Shape>,
+    pub shape: Arc<Shape>,
     /// The box around it, in its own space.
     bounds: Bounds,
     /// The triangles of a mesh and then its solids, the squares of ground, or the parts of a compound, by their places.
@@ -163,6 +164,56 @@ impl Form {
         }
     }
 
+    /// Calls `visit` for the pieces whose boxes touch a box in the space of the shape, with their part of a compound and
+    /// their place in the shape: triangles come first, and then solids. What is one piece has none.
+    ///
+    /// Returns a box around the other one that touches no more pieces than that one.
+    pub fn pieces_in(&self, bounds: &Bounds, part: Option<u32>, visit: &mut dyn FnMut(Option<u32>, u32)) -> Bounds {
+        let free = Cell::new(Bounds { min: Vec3::NEG_INFINITY, max: Vec3::INFINITY });
+        if Solid::of(&self.shape).is_some() {
+            visit(part, 0);
+            return free.get();
+        }
+        let distance = |own: &Bounds| {
+            if own.touches(bounds) {
+                0.0
+            } else {
+                free.set(free_of(free.get(), bounds, own));
+                f32::INFINITY
+            }
+        };
+        self.tree.visit(0.0, distance, |index| {
+            match &*self.shape {
+                Shape::Compound(parts) => {
+                    let inside = parts.get(index as usize).zip(self.parts.get(index as usize));
+                    if let Some((place, form)) = inside {
+                        let place = place.place.inverse();
+                        let inner = Bounds::around(bounds.corners().map(|corner| place.point(corner)));
+                        form.pieces_in(&inner, Some(index), visit);
+                        if Solid::of(&form.shape).is_none() {
+                            // It is turned, so that its free box is none here.
+                            free.set(*bounds);
+                        }
+                    }
+                }
+                Shape::Mesh(_) => visit(part, index),
+                Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } | Shape::Heights(_) => {}
+            }
+            0.0
+        });
+        free.get()
+    }
+
+    /// The box around it, in its own space.
+    pub fn bounds(&self) -> &Bounds {
+        &self.bounds
+    }
+
+    /// Its shape.
+    pub fn shape(&self) -> &Arc<Shape> {
+        &self.shape
+    }
+
     /// Calls `each` for every solid piece of a shape, with its place in the world.
     pub fn each_solid(shape: &Shape, place: &Transform, each: &mut dyn FnMut(Hull, &Transform)) {
         if let Some(solid) = Solid::of(shape) {
@@ -203,6 +254,18 @@ fn solids(shape: &Shape) -> &[Part] {
         Shape::Compound(parts) => parts,
         Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } | Shape::Heights(_) => &[],
     }
+}
+
+/// Cuts a box where another one begins that is beside `bounds`, on the side where the gap is the widest.
+fn free_of(mut free: Bounds, bounds: &Bounds, other: &Bounds) -> Bounds {
+    let gaps = (other.min - bounds.max).max(bounds.min - other.max);
+    let axis = gaps.max_position();
+    if other.min[axis] > bounds.max[axis] {
+        free.max[axis] = free.max[axis].min(other.min[axis]);
+    } else {
+        free.min[axis] = free.min[axis].max(other.max[axis]);
+    }
+    free
 }
 
 /// The corners of a triangle. Those that the mesh does not have are at its origin.

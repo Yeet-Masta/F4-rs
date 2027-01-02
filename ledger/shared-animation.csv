@@ -3,32 +3,32 @@ address,status,rust_path,note
 0x14002ad00,dropped,,nothing in the executable refers to it
 0x14002ad40,dropped,,nothing in the executable refers to it
 0x14002ad80,dropped,,nothing in the executable refers to it
-0x14002ae50,todo,,
-0x14002ae60,todo,,
-0x14002ae90,todo,,
-0x14002aec0,todo,,
-0x14002aee0,todo,,
+0x14002ae50,generated,,
+0x14002ae60,dropped,,Whoever needs the files owns what was read of them; there is no store for everybody
+0x14002ae90,dropped,,Whoever needs the files owns what was read of them; there is no store for everybody
+0x14002aec0,ported,f4_animation::library::events::Events::first_clip,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
+0x14002aee0,ported,f4_animation::library::events::Events::of,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
 0x14002af00,dropped,,nothing in the executable refers to it
-0x14002af10,todo,,
+0x14002af10,ported,f4_animation::library::events::Events::idles_of,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
 0x14002b010,generated,,
-0x14002b030,todo,,
-0x14002b110,todo,,
-0x14002b290,todo,,
-0x14002b2f0,todo,,
-0x14002b3f0,todo,,
-0x14002b530,todo,,
-0x14002b5f0,todo,,
-0x14002b6c0,todo,,
-0x14002ba10,todo,,
+0x14002b030,dropped,,Whoever needs the files owns what was read of them; there is no store for everybody
+0x14002b110,generated,,
+0x14002b290,dropped,,Whoever has the archives reads the files and gives their contents
+0x14002b2f0,dropped,,Whoever has the archives reads the files and gives their contents
+0x14002b3f0,ported,f4_animation::library::events::Events::first_clip,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
+0x14002b530,ported,f4_animation::library::events::Events::of,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
+0x14002b5f0,ported,f4_animation::library::events::Events::idles_of,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
+0x14002b6c0,ported,f4_animation::library::events::Events::add,crates/f4-oracle/tests/anim_events/events.rs::all_versions_of_events_are_read_alike
+0x14002ba10,ported,f4_animation::library::events::Events::add,crates/f4-oracle/tests/anim_events/events.rs::all_versions_of_events_are_read_alike
 0x14002bc60,dropped,,nothing in the executable refers to it
 0x14002bcf0,dropped,,nothing in the executable refers to it
 0x14002bd40,dropped,,nothing that the game calls leads to it
-0x14002bda0,todo,,
+0x14002bda0,generated,,
 0x14002be40,dropped,,nothing in the executable refers to it
 0x14002bfc0,dropped,,nothing in the executable refers to it
 0x14002c030,generated,,
 0x14002c090,generated,,
-0x14002c110,todo,,
+0x14002c110,dropped,,Whoever has the archives reads the files and gives their contents
 0x14002c210,dropped,,nothing in the executable refers to it
 0x14002c260,dropped,,nothing in the executable refers to it
 0x14002c2b0,dropped,,nothing in the executable refers to it
@@ -37,7 +37,7 @@ address,status,rust_path,note
 0x14002c3a0,dropped,,nothing in the executable refers to it
 0x14002c3f0,dropped,,nothing in the executable refers to it
 0x14002c460,dropped,,nothing in the executable refers to it
-0x14002c4c0,todo,,
+0x14002c4c0,ported,f4_animation::library::events::Events::of,crates/f4-oracle/tests/anim_events/events.rs::graphs_have_the_same_events
 0x14002c540,dropped,,nothing in the executable refers to it
 0x14002c5c0,dropped,,nothing in the executable refers to it
 0x14002c5f0,dropped,,nothing in the executable refers to it
@@ -60,7 +60,7 @@ address,status,rust_path,note
 0x14002ce60,dropped,,nothing in the executable refers to it
 0x14002ce80,dropped,,nothing in the executable refers to it
 0x14002cea0,dropped,,nothing in the executable refers to it
-0x14002cec0,todo,,
+0x14002cec0,generated,,
 0x14002cfe0,dropped,,nothing in the executable refers to it
 0x14002d0b0,dropped,,nothing in the executable refers to it
 0x14002d120,dropped,,nothing in the executable refers to it
@@ -68,8 +68,8 @@ address,status,rust_path,note
 0x14002d240,dropped,,nothing in the executable refers to it
 0x14002d400,dropped,,nothing in the executable refers to it
 0x14002d420,dropped,,nothing in the executable refers to it
-0x14002d460,todo,,
-0x14002d510,todo,,
+0x14002d460,dropped,,Tells stores that the files can be read or are to be forgotten; their owner does that
+0x14002d510,dropped,,Tells stores that the files can be read or are to be forgotten; their owner does that
 0x14002d5c0,dropped,,nothing in the executable refers to it
 0x14002d630,dropped,,nothing in the executable refers to it
 0x14002d670,dropped,,nothing in the executable refers to it
@@ -108,12 +108,12 @@ address,status,rust_path,note
 0x14002e580,dropped,,nothing in the executable refers to it
 0x14002e5c0,generated,,
 0x14002e5d0,dropped,,nothing in the executable refers to it
-0x14002e650,todo,,
+0x14002e650,generated,,
 0x14002e660,dropped,,nothing in the executable refers to it
 0x14002e690,dropped,,nothing in the executable refers to it
 0x14002e6c0,dropped,,nothing in the executable refers to it
 0x14002e700,generated,,
-0x14002e780,todo,,
+0x14002e780,dropped,,Whoever has the archives reads the files and gives their contents
 0x14002e7b0,generated,,
 0x14002e810,generated,,
 0x14002e820,dropped,,nothing in the executable refers to it
@@ -135,11 +135,11 @@ address,status,rust_path,note
 0x14002ee10,dropped,,nothing in the executable refers to it
 0x14002ee40,dropped,,nothing in the executable refers to it
 0x14002ee70,generated,,
-0x14002ee80,todo,,
+0x14002ee80,dropped,,Tells stores that the files can be read or are to be forgotten; their owner does that
 0x14002eec0,merged,,0x14002ee80
 0x14002f100,generated,,
 0x14002f130,dropped,,nothing in the executable refers to it
-0x14002f160,todo,,
+0x14002f160,dropped,,Tells stores that the files can be read or are to be forgotten; their owner does that
 0x14002f310,merged,,0x14002f160
 0x14002f4c0,merged,,0x14002f160
 0x14002f670,generated,,
@@ -149,7 +149,7 @@ address,status,rust_path,note
 0x14002f8b0,dropped,,nothing in the executable refers to it
 0x14002f900,generated,,
 0x14002fa50,generated,,
-0x14002fb40,todo,,
+0x14002fb40,dropped,,Tells stores that the files can be read or are to be forgotten; their owner does that
 0x14002fce0,merged,,0x14002fb40
 0x14002fe80,merged,,0x14002fb40
 0x140030140,generated,,
@@ -525,7 +525,7 @@ address,status,rust_path,note
 0x1407ff8f0,todo,,
 0x1407ff980,todo,,
 0x1407ffb70,todo,,
-0x1407ffd20,todo,,
+0x1407ffd20,ported,f4_animation::idles::files::Known::has_clip,crates/f4-oracle/tests/anim_events/courses.rs::clips_after_events_lead_to_the_same_place
 0x1407ffe10,todo,,
 0x1407fff40,todo,,
 0x140800120,todo,,
@@ -537,7 +537,7 @@ address,status,rust_path,note
 0x140800fc0,todo,,
 0x1408011d0,todo,,
 0x140801450,todo,,
-0x140801950,todo,,
+0x140801950,ported,f4_animation::idles::files::Known::has_clip,crates/f4-oracle/tests/anim_events/ways.rs::ways_into_all_furniture_are_the_same
 0x1408019b0,todo,,
 0x140801a40,todo,,
 0x140801d30,todo,,
@@ -837,7 +837,7 @@ address,status,rust_path,note
 0x14080e450,todo,,
 0x14080e620,todo,,
 0x14080e860,todo,,
-0x14080ec30,todo,,
+0x14080ec30,ported,f4_animation::library::partners::draw_together,crates/f4-oracle/tests/anim_events/together.rs::people_come_together_in_the_same_way
 0x14080f830,todo,,
 0x14080f970,todo,,
 0x14080fc60,dropped,,nothing in the executable refers to it
@@ -872,10 +872,10 @@ address,status,rust_path,note
 0x140812330,todo,,
 0x1408123b0,dropped,,nothing in the executable refers to it
 0x140812400,dropped,,nothing in the executable refers to it
-0x140812460,todo,,
-0x140812790,todo,,
-0x1408128a0,todo,,
-0x140812910,todo,,
+0x140812460,ported,f4_animation::library::partners::Partners::add,crates/f4-oracle/tests/anim_events/partners.rs::all_versions_of_partners_are_read_alike
+0x140812790,dropped,,Whoever needs the files owns what was read of them; there is no store for everybody
+0x1408128a0,dropped,,Whoever has the archives reads the files and gives their contents
+0x140812910,dropped,,Whoever has the archives reads the files and gives their contents
 0x1408129a0,dropped,,nothing in the executable refers to it
 0x1408129e0,dropped,,nothing that the game calls leads to it
 0x1408129f0,dropped,,nothing in the executable refers to it
@@ -884,13 +884,13 @@ address,status,rust_path,note
 0x140812a50,todo,,
 0x140812c40,dropped,,nothing in the executable refers to it
 0x140812c70,dropped,,nothing in the executable refers to it
-0x140812ca0,todo,,
-0x140813450,todo,,
-0x140813560,todo,,
-0x140813800,todo,,
-0x140813a70,todo,,
-0x140813bf0,todo,,
-0x140813cc0,todo,,
+0x140812ca0,ported,f4_animation::library::partners::read_parts,crates/f4-oracle/tests/anim_events/partners.rs::all_versions_of_partners_are_read_alike
+0x140813450,ported,f4_animation::library::partners::Partners::add,crates/f4-oracle/tests/anim_events/partners.rs::all_versions_of_partners_are_read_alike
+0x140813560,ported,f4_animation::library::partners::Partners::farthest,crates/f4-oracle/tests/anim_events/partners.rs::animations_for_two_are_the_same
+0x140813800,ported,f4_animation::library::partners::Partners::reply,crates/f4-oracle/tests/anim_events/partners.rs::animations_for_two_are_the_same
+0x140813a70,ported,f4_animation::library::partners::Partners::reply,crates/f4-oracle/tests/anim_events/partners.rs::animations_for_two_are_the_same
+0x140813bf0,ported,f4_animation::library::partners::Partners::mark,crates/f4-oracle/tests/anim_events/partners.rs::animations_for_two_are_the_same
+0x140813cc0,ported,f4_animation::library::partners::Partners::mark,crates/f4-oracle/tests/anim_events/partners.rs::animations_for_two_are_the_same
 0x140813d80,dropped,,nothing in the executable refers to it
 0x140813fd0,dropped,,nothing that the game calls leads to it
 0x1408140c0,dropped,,nothing in the executable refers to it
@@ -911,15 +911,15 @@ address,status,rust_path,note
 0x140814750,dropped,,nothing in the executable refers to it
 0x140814920,todo,,
 0x140814b60,todo,,
-0x140814e10,todo,,
+0x140814e10,dropped,,Whoever has the archives reads the files and gives their contents
 0x140814f70,dropped,,nothing in the executable refers to it
 0x140814fc0,dropped,,nothing in the executable refers to it
 0x140815010,dropped,,nothing in the executable refers to it
 0x1408150e0,dropped,,nothing in the executable refers to it
 0x140815140,dropped,,nothing in the executable refers to it
-0x1408151a0,todo,,
-0x1408152b0,todo,,
-0x140815380,todo,,
+0x1408151a0,generated,,
+0x1408152b0,generated,,
+0x140815380,generated,,
 0x140815450,merged,,0x140804900
 0x140815570,dropped,,nothing in the executable refers to it
 0x1408155c0,dropped,,nothing in the executable refers to it
@@ -936,7 +936,7 @@ address,status,rust_path,note
 0x140815b40,generated,,
 0x140815c50,generated,,
 0x140815dc0,generated,,
-0x140815f30,todo,,
+0x140815f30,generated,,
 0x1408160a0,dropped,,nothing in the executable refers to it
 0x140816130,dropped,,nothing in the executable refers to it
 0x1408161c0,dropped,,nothing in the executable refers to it
@@ -959,13 +959,13 @@ address,status,rust_path,note
 0x140816cc0,dropped,,nothing in the executable refers to it
 0x140816d50,todo,,
 0x1408170b0,dropped,,nothing in the executable refers to it
-0x140817100,todo,,
+0x140817100,generated,,
 0x1408171b0,dropped,,nothing in the executable refers to it
 0x1408171f0,dropped,,nothing in the executable refers to it
 0x140817220,dropped,,nothing in the executable refers to it
 0x140817260,generated,,
-0x1408173d0,todo,,
-0x140817500,todo,,
+0x1408173d0,generated,,
+0x140817500,generated,,
 0x140817630,dropped,,nothing in the executable refers to it
 0x140817690,generated,,
 0x140817750,generated,,
@@ -975,7 +975,7 @@ address,status,rust_path,note
 0x140817a80,generated,,
 0x140817b20,dropped,,nothing in the executable refers to it
 0x140817b60,dropped,,nothing in the executable refers to it
-0x140817bd0,todo,,
+0x140817bd0,generated,,
 0x140817f70,dropped,,nothing in the executable refers to it
 0x140817fd0,dropped,,nothing in the executable refers to it
 0x140818030,dropped,,nothing in the executable refers to it
@@ -1032,7 +1032,7 @@ address,status,rust_path,note
 0x1408197f0,dropped,,nothing in the executable refers to it
 0x140819850,generated,,
 0x140819900,generated,,
-0x140819940,todo,,
+0x140819940,ported,f4_animation::library::partners::Partners::mark,crates/f4-oracle/tests/anim_events/partners.rs::animations_for_two_are_the_same
 0x140819a10,dropped,,nothing in the executable refers to it
 0x140819a60,dropped,,nothing in the executable refers to it
 0x140819aa0,dropped,,nothing in the executable refers to it
@@ -1044,7 +1044,7 @@ address,status,rust_path,note
 0x140819e20,dropped,,nothing in the executable refers to it
 0x140819e80,generated,,
 0x140819f10,generated,,
-0x140819fb0,todo,,
+0x140819fb0,generated,,
 0x14081a0a0,generated,,
 0x14081a100,generated,,
 0x14081a160,generated,,
