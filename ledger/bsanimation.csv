@@ -680,8 +680,8 @@ address,status,rust_path,note
 0x14161b080,todo,,
 0x14161b3b0,dropped,,nothing in the executable refers to it
 0x14161b4c0,dropped,,nothing in the executable refers to it
-0x14161b6b0,todo,,
-0x14161b710,todo,,
+0x14161b6b0,ported,f4_animation::graph::Graph::keep,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x14161b710,ported,f4_animation::graph::Graph::keep,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x14161b790,todo,,
 0x14161bb00,todo,,
 0x14161be00,todo,,
@@ -707,20 +707,20 @@ address,status,rust_path,note
 0x14161d710,todo,,
 0x14161d9a0,todo,,
 0x14161e410,todo,,
-0x14161e580,todo,,
+0x14161e580,ported,f4_animation::graph::Graph::pass_on_events,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x14161eb00,todo,,
 0x14161eb80,todo,,
 0x14161ede0,todo,,
-0x141620dc0,todo,,
+0x141620dc0,ported,f4_animation::graph::Graph::new,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141620eb0,todo,,
-0x141620ec0,todo,,
+0x141620ec0,ported,f4_animation::graph::Graph::update,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141621380,todo,,
-0x141621430,todo,,
+0x141621430,ported,f4_animation::graph::Graph::step,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x1416215a0,todo,,
-0x1416216e0,todo,,
+0x1416216e0,ported,f4_animation::graph::Graph::send,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x1416218d0,todo,,
 0x141621a50,todo,,
-0x141621b70,todo,,
+0x141621b70,ported,f4_animation::graph::look::Graph::clips,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141621bb0,todo,,
 0x141622180,todo,,
 0x141622190,todo,,
@@ -730,14 +730,14 @@ address,status,rust_path,note
 0x1416268c0,todo,,
 0x1416269a0,todo,,
 0x1416269b0,dropped,,nothing in the executable refers to it
-0x141626a00,todo,,
-0x141626a10,todo,,
-0x141626a20,todo,,
+0x141626a00,ported,f4_animation::graph::Graph::set_integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x141626a10,ported,f4_animation::graph::Graph::set_real,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x141626a20,ported,f4_animation::graph::Graph::set_integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141626a30,todo,,
 0x141626a80,todo,,
-0x141626af0,todo,,
-0x141626b00,todo,,
-0x141626b10,todo,,
+0x141626af0,ported,f4_animation::graph::Graph::integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x141626b00,ported,f4_animation::graph::Graph::real,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x141626b10,ported,f4_animation::graph::Graph::integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141626b20,todo,,
 0x141626bb0,dropped,,nothing in the executable refers to it
 0x141626c10,todo,,
@@ -817,9 +817,9 @@ address,status,rust_path,note
 0x14162b2c0,dropped,,nothing in the executable refers to it
 0x14162b330,todo,,
 0x14162b420,todo,,
-0x14162b520,todo,,
-0x14162b600,todo,,
-0x14162b6e0,todo,,
+0x14162b520,ported,f4_animation::graph::Graph::integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x14162b600,ported,f4_animation::graph::Graph::real,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x14162b6e0,ported,f4_animation::graph::Graph::integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x14162b7c0,todo,,
 0x14162b860,todo,,
 0x14162b900,todo,,
@@ -868,9 +868,9 @@ address,status,rust_path,note
 0x14162e580,dropped,,nothing in the executable refers to it
 0x14162e610,todo,,
 0x14162e6f0,todo,,
-0x14162e7e0,todo,,
-0x14162e8c0,todo,,
-0x14162e9b0,todo,,
+0x14162e7e0,ported,f4_animation::graph::Graph::set_integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x14162e8c0,ported,f4_animation::graph::Graph::set_real,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x14162e9b0,ported,f4_animation::graph::Graph::set_integer,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x14162ea90,dropped,,nothing in the executable refers to it
 0x14162eaf0,todo,,
 0x14162ebc0,todo,,
@@ -2316,16 +2316,16 @@ address,status,rust_path,note
 0x1416f4a50,todo,,
 0x1416f4bc0,todo,,
 0x1416f4c00,todo,,
-0x1416f4da0,todo,,
-0x1416f4eb0,todo,,
-0x1416f5010,todo,,
-0x1416f5120,todo,,
+0x1416f4da0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1416f4eb0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1416f5010,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1416f5120,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1416f5220,todo,,
 0x1416f5320,todo,,
 0x1416f5420,todo,,
 0x1416f5430,todo,,
 0x1416f5450,todo,,
-0x1416f56f0,todo,,
+0x1416f56f0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1416f59b0,todo,,
 0x1416f5a50,todo,,
 0x1416f5dd0,todo,,
@@ -2557,11 +2557,11 @@ address,status,rust_path,note
 0x141703050,todo,,
 0x141703590,todo,,
 0x1417036c0,todo,,
-0x1417036f0,todo,,
+0x1417036f0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1417039f0,todo,,
 0x141703b00,todo,,
 0x141703be0,todo,,
-0x141703c00,todo,,
+0x141703c00,ported,f4_animation::graph::Graph::new,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141703c80,todo,,
 0x141703ed0,todo,,
 0x1417040d0,todo,,
@@ -2576,7 +2576,7 @@ address,status,rust_path,note
 0x1417050c0,todo,,
 0x141705380,todo,,
 0x1417053e0,todo,,
-0x141705430,todo,,
+0x141705430,ported,f4_animation::graph::read::source,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141705910,todo,,
 0x141705bc0,todo,,
 0x141705c30,todo,,
@@ -2602,8 +2602,8 @@ address,status,rust_path,note
 0x1417074b0,todo,,
 0x141707610,todo,,
 0x141707930,dropped,,nothing in the executable refers to it
-0x1417079f0,todo,,
-0x141708280,todo,,
+0x1417079f0,ported,f4_animation::graph::project::Project::load,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
+0x141708280,ported,f4_animation::graph::read::source,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
 0x141708580,todo,,
 0x1417088a0,todo,,
 0x141708a50,todo,,
