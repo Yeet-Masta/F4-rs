@@ -87,7 +87,7 @@ pub fn go_on(both: &mut Both<'_, '_>, random: &mut Random, seed: u32) {
     set_bits(it.actor + MORE_FLAGS, KEEPS_PACKAGE, keeps_package);
     // No save is being loaded. Other functions that run here know that there is none at all.
     let saves: usize = read(SAVES);
-    write(SAVES, original::zeros(0x400));
+    write(SAVES, original::lend(0x400));
     both.compare(
         format_args!("{who}: {scene:?}, {case:#?}, {person:#?}"),
         seed,

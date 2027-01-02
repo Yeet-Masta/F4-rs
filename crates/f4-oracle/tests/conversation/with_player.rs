@@ -10,7 +10,7 @@ use f4_forms::{Link, answer::Answer, scene::Scene};
 use f4_world::ReferenceKey;
 
 use crate::{
-    original::{self, read, set_bits, write, zeros},
+    original::{self, lend, read, set_bits, write},
     passing::Both,
     street::{CROWD, Choices, Note, Street, once_in, pick},
 };
@@ -285,7 +285,7 @@ fn put(both: &mut Both<'_, '_>, moment: &Moment, menu: usize) -> usize {
     let (it, player) = (original::body(moment.who), original::body(0));
     let Response { left, length, percentage, is_last, could_skip, .. } = moment.response;
     let line = moment.line.map_or(0, |answer| {
-        let [line, responses, response] = [0x80, 0x10, 0x40].map(zeros);
+        let [line, responses, response] = [0x80, 0x10, 0x40].map(lend);
         write(response + 0x10, percentage);
         write(responses, [response; 2]);
         write(line, responses);

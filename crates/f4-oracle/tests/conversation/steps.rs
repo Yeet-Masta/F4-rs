@@ -16,7 +16,7 @@ use f4_forms::{FormId, Link, dialogue::Topic, package::TopicChoice};
 use f4_world::ReferenceKey;
 
 use crate::{
-    original::{self, read, write, zeros},
+    original::{self, lend, read, write},
     passing::Both,
     street::{CROWD, once_in, pick},
 };
@@ -176,7 +176,7 @@ impl Seek {
     }
 
     pub fn theirs(&self) -> usize {
-        let it = zeros(0x40);
+        let it = lend(0x40);
         for (at, place) in [0x8, 0x10].into_iter().zip(self.places) {
             write(it + at, place.map_or(0, |number| original::places()[number]));
         }
@@ -184,7 +184,7 @@ impl Seek {
         write(it + 0x24, self.until_scene.unwrap_or(-1.0));
         write(it + 0x28, numbers(self.wanted));
         if let Some(talk) = &self.talk {
-            let object = zeros(0x20);
+            let object = lend(0x20);
             talk.put(object);
             write(it + 0x30, object);
         }
@@ -226,7 +226,7 @@ struct Context {
 
 impl Context {
     fn new(who: usize, state: usize, seconds: f32) -> Self {
-        let [parameters, at] = [zeros(0x40), zeros(0x20)];
+        let [parameters, at] = [lend(0x40), lend(0x20)];
         write(parameters, original::body(who).actor);
         write(parameters + 0x28, seconds);
         write(at, parameters);
@@ -299,7 +299,7 @@ pub fn go_on(both: &mut Both<'_, '_>, who: usize, steps: Steps, seed: u32) {
                         (Outcome::Continues, After::Ended)
                     }
                     Steps::Talk(talk) => {
-                        let state = zeros(0x20);
+                        let state = lend(0x20);
                         talk.put(state);
                         let context = Context::new(who, state, seconds);
                         game.function::<WithContext>(0x1_406c_84b0)(state, context.at);
@@ -307,10 +307,10 @@ pub fn go_on(both: &mut Both<'_, '_>, who: usize, steps: Steps, seed: u32) {
                     }
                     Steps::Say { has_begun, wanted, listener, switches } => {
                         original::set_orders(wanted.map(numbers), listener, switches);
-                        let state = zeros(0x10);
+                        let state = lend(0x10);
                         write(state + 0x8, has_begun);
                         let context = Context::new(who, state, seconds);
-                        game.function::<WithContext>(0x1_406f_dd00)(zeros(0x40), context.at);
+                        game.function::<WithContext>(0x1_406f_dd00)(lend(0x40), context.at);
                         (context.outcome(), After::Say(SayStep { has_begun: read(state + 0x8) }))
                     }
                 }

@@ -104,6 +104,8 @@ thread_local! {
     static OWN_SPEECH: Cell<usize> = const { Cell::new(0) };
     /// How deep the player is in water, as a part of their height.
     static DEPTH: Cell<f32> = const { Cell::new(0.0) };
+    /// What is lent for a turn, and how much of it is in use.
+    static LENT: (usize, Cell<usize>) = (zeros((1 << 20) + 0x1000), Cell::new(0));
     static AUDIO: usize = zeros(0x300);
     /// What holds for somebody who joins or leaves a scene, the one that they join, and where the game put them.
     static CASE: Cell<Case> = Cell::new(Case::default());
@@ -181,9 +183,22 @@ pub fn set_bits<T: Copy + std::ops::Not<Output = T> + std::ops::BitAnd<Output = 
     write(at, if is_on { before | bits } else { before & !bits });
 }
 
-/// Memory with zeros that is never freed.
+/// Memory with zeros, which only the game can free.
 pub fn zeros(size: usize) -> usize {
     vec![0u128; size.div_ceil(16)].leak().as_mut_ptr().expose_provenance()
+}
+
+/// The same for one turn. Later turns use it again, so that a long run does not need more and more.
+pub fn lend(size: usize) -> usize {
+    const ALL: usize = 1 << 20;
+
+    LENT.with(|(all, used)| {
+        let begin = if used.get() + size > ALL { 0 } else { used.get() };
+        used.set(begin + size.next_multiple_of(16));
+        // SAFETY: this is within what `all` has, and nothing looks at it any more.
+        unsafe { ((all + begin) as *mut u8).write_bytes(0, size) };
+        all + begin
+    })
 }
 
 pub fn write<T>(address: usize, value: T) {
@@ -1346,7 +1361,7 @@ pub fn places() -> [usize; 2] {
 
 /// Says what the step `Say` is told: what to say, to whom, and three things that can be left open.
 pub fn set_orders(wanted: Option<[u32; 2]>, listener: Option<Option<usize>>, switches: [Option<bool>; 3]) {
-    let input = |is_there: bool| if is_there { zeros(0x40) } else { 0 };
+    let input = |is_there: bool| if is_there { lend(0x40) } else { 0 };
     let topic = input(wanted.is_some());
     if let Some(wanted) = wanted {
         write(topic + 0x10, wanted);
@@ -1384,7 +1399,7 @@ pub fn set_moment(moment: &Moment, wanted: Option<[u32; 2]>) {
     AIMED_AT.set(moment.aims_at);
     AUDIO.with(|audio| write(audio + 0x20c, u32::from(moment.listening.hears_nothing) << 5));
     let step = wanted.map_or(0, |wanted| {
-        let [step, table] = [zeros(0x20), zeros(0x20)];
+        let [step, table] = [lend(0x20), lend(0x20)];
         write(step, table);
         write(step + 0x10, wanted);
         write(table + 0x10, itself as Function);
@@ -1396,7 +1411,7 @@ pub fn set_moment(moment: &Moment, wanted: Option<[u32; 2]>) {
 }
 
 pub fn set_own_speech(speaks: Option<bool>) {
-    let data = zeros(0x20);
+    let data = lend(0x20);
     write(data + 0x18, speaks == Some(true));
     OWN_SPEECH.set(if speaks.is_some() { data } else { 0 });
 }

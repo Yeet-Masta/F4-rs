@@ -14,7 +14,7 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 use crate::{
-    original::{self, NUMBERS, read, write, zeros},
+    original::{self, NUMBERS, lend, read, write},
     passing::Both,
     steps::{self, Seek, Talk},
     street::{CROWD, once_in},
@@ -89,7 +89,7 @@ impl Surroundings for Names {
 fn written(action: impl FnOnce(usize)) -> Vec<u8> {
     const SIZE: usize = 0x100;
 
-    let [data, buffer] = [SIZE, 0x200].map(zeros);
+    let [data, buffer] = [SIZE, 0x200].map(lend);
     write(buffer + 0x8, data);
     write(buffer + 0x10, SIZE as u32);
     NUMBERS.take();
@@ -100,7 +100,7 @@ fn written(action: impl FnOnce(usize)) -> Vec<u8> {
 
 /// Lets the game read these bytes to their end.
 fn reading(bytes: &[u8], action: impl FnOnce(usize)) {
-    let buffer = zeros(0x200);
+    let buffer = lend(0x200);
     write(buffer + 0x8, bytes.as_ptr());
     write(buffer + 0x20, bytes.len() as u32);
     action(buffer);
@@ -121,7 +121,7 @@ pub fn same_in_saves(both: &mut Both<'_, '_>, random: &mut Random) {
 
     let before = OBJECTS.map(read::<usize>);
     for place in OBJECTS {
-        write(place, zeros(0x500));
+        write(place, lend(0x500));
     }
     compare(both, random);
     for (place, value) in OBJECTS.into_iter().zip(before) {
@@ -145,10 +145,10 @@ fn compare(both: &mut Both<'_, '_>, random: &mut Random) {
     // SAFETY: the signatures here are those of `SaveGame` and `LoadGame` of the states of the three steps, and of a
     // package for a meeting. What they get is as large as theirs.
     unsafe {
-        let theirs = zeros(0x20);
+        let theirs = lend(0x20);
         talk.put(theirs);
         assert_eq!(bytes, written(|buffer| game.function::<Save>(0x1_406c_8510)(theirs, buffer, 0)), "{talk:?}");
-        let again = zeros(0x20);
+        let again = lend(0x20);
         reading(&bytes, |buffer| game.function::<Save>(0x1_406c_8640)(again, buffer, 0));
         let numbers = NUMBERS.take();
         let loaded = TalkStep::load(&names, &mut Reader::new(&bytes, &numbers, VERSION)).unwrap();
@@ -161,7 +161,7 @@ fn compare(both: &mut Both<'_, '_>, random: &mut Random) {
         bytes.extend(NO_WAY);
         let theirs = seek.theirs();
         assert_eq!(bytes, written(|buffer| game.function::<Save>(0x1_406c_9e80)(theirs, buffer, 0)), "{seek:?}");
-        let again = zeros(0x40);
+        let again = lend(0x40);
         game.function::<unsafe extern "win64" fn(usize) -> usize>(0x1_406c_9b00)(again);
         reading(&bytes, |buffer| game.function::<Save>(0x1_406c_a0c0)(again, buffer, 0));
         let numbers = NUMBERS.take();
@@ -170,10 +170,10 @@ fn compare(both: &mut Both<'_, '_>, random: &mut Random) {
 
         let step = SayStep { has_begun: once_in(random, 2) };
         let bytes = write_ours(|writer| step.save(writer));
-        let theirs = zeros(0x10);
+        let theirs = lend(0x10);
         write(theirs + 0x8, step.has_begun);
         assert_eq!(bytes, written(|buffer| game.function::<Save>(0x1_406f_e260)(theirs, buffer, 0)));
-        let again = zeros(0x10);
+        let again = lend(0x10);
         reading(&bytes, |buffer| game.function::<Save>(0x1_406f_e2b0)(again, buffer, 0));
         let loaded = SayStep::load(&mut Reader::new(&bytes, &FormNumbers::default(), VERSION)).unwrap();
         assert_eq!((loaded, read::<bool>(again + 0x8)), (step, step.has_begun));
@@ -181,12 +181,12 @@ fn compare(both: &mut Both<'_, '_>, random: &mut Random) {
         let [first, second] = [(); 2].map(|()| random.below(CROWD as u32) as usize);
         let meeting = Meeting { first: keys[first], second: keys[second], has_scene: false };
         let bytes = write_ours(|writer| meeting.save(&names, writer));
-        let theirs = zeros(0x100);
+        let theirs = lend(0x100);
         write(theirs + 0xd0, [first as u32 + 1, second as u32 + 1, 0]);
         // All such packages have both.
         write(theirs + 0xd8, [1u8, 1]);
         assert_eq!(bytes, written(|buffer| game.function::<Save>(0x1_40f5_2b00)(theirs, buffer, 0)));
-        let again = zeros(0x100);
+        let again = lend(0x100);
         reading(&bytes, |buffer| game.function::<Save>(0x1_40f5_2c80)(again, buffer, 0));
         let numbers = NUMBERS.take();
         let loaded = Meeting::load(&names, &mut Reader::new(&bytes, &numbers, VERSION)).unwrap();

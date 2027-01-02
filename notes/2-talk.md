@@ -53,7 +53,7 @@ The questions of the brief:
 - **Made-up people, real lines** (C1). Seven people with random facts; the quests, topics, answers and conditions are the owner's. In each of 200 steps, everybody but the player has a turn of one of 12 kinds, the player does something, time passes, somebody joins or leaves a scene, and somebody talks with the player. Each turn calls the game's own function and ours.
 - **Compared after each turn**: all that was asked and done, in order; the lines; which conditions were asked; the random numbers; what is remembered of all seven; both queues; the menu; results.
 - **Saves**: the bytes of the steps and of a meeting, and both read them again.
-- 200 streets by default. `F4_STREETS=2500` was run before the last additions (500,000 steps), and STREETS_LAST at the end.
+- 200 streets by default. With `F4_STREETS=3000`, 600,000 steps were run with the final code, in release, in 47 seconds.
 - Another 12 tests in `f4-ai` are worked by hand.
 
 **Planted errors:** 96 by chance from all lines of the shipped files: conditions and steps left out, `!` and limits turned, flags inverted. Tests found 89. Six of the seven others showed what the test did not reach: nobody was ever sent to the player, no important talk went on, and `follow_intent` had no test. Now all six are found. The seventh takes out a `return` for somebody who is gone, which changes nothing, as such people cannot chat. Another 60 in the files that changed since then were all found.
