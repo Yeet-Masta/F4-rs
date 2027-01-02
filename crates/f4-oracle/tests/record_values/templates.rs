@@ -11,14 +11,19 @@ use f4_core::{name::Name, random::Random};
 use f4_formats::plugin::Tag;
 use f4_forms::{
     Any, Form, FormId, FormType, Link,
+    added::AddedEntries,
     class::Class,
-    draw::{Challenge, ChallengeSettings, Conditions, Draw, DrawSettings, Levels},
+    draw::{ChallengeSettings, Conditions, Draw, DrawSettings, Levels},
     global::Global,
-    inheritance::{Choice, Chosen, People, PersonPart},
-    keyword::Keyword,
+    inheritance::{Choice, Chosen, Encounters, People, PersonPart},
+    legendary::{Difficulty, LegendaryOdds, LegendarySettings},
+    levels::{LevelSettings, Place},
     person::{Attacks, Person, PersonStats},
     placed::PlacedPerson,
     race::Race,
+    vitals::VitalSettings,
+    zone::EncounterZone,
+    zone_state::ZoneState,
 };
 use f4_oracle::{
     game::{Game, game},
@@ -27,11 +32,12 @@ use f4_oracle::{
 
 use crate::{
     draws::{LEVELS, conditions_at, first_value, link_lists, next_of_game, seed_game, with_player},
-    labels::make_labels,
+    labels::{LABELS, PLACES, make_labels},
     number_field,
-    numbered::{GameForms, LISTS, forms, records},
+    numbered::{GameForms, LISTS, Numbered, forms, records},
     people::same_person,
     placed::prepare_for_placed,
+    races::watch_animations,
 };
 
 /// Where people have what `TESActorBaseData` has, and the places of links in a person.
@@ -41,8 +47,10 @@ const TEMPLATES: usize = 0xa0;
 const LEGENDARY_CHANCE: usize = 0xa8;
 const LEGENDARY: usize = 0xb0;
 const ATTACKS: usize = 0x180;
-const PROPERTIES: usize = 0x1a8;
 const RACE: usize = 0x1b8;
+const GIFTS: usize = 0x250;
+const COMBAT_STYLE: usize = 0x258;
+const SOUNDS: usize = 0x290;
 /// Where people have the bits for what is from templates.
 const FROM_TEMPLATES: usize = 0x7e;
 const CLASS: usize = 0x240;
@@ -58,47 +66,160 @@ fn set(form: &GameForm, offset: usize, value: usize) {
 
 /// The places in a person that link to the forms of [`GameForms`], instead of having a number as they are in the file.
 fn places(person: &GameForm) -> Vec<(GameForm, usize)> {
-    // SAFETY: the place has the address of 13 links, or nothing.
-    let parts = GameForm { address: unsafe { person.get(TEMPLATES) } };
-    let parts = (0..if parts.address == 0 { 0 } else { PersonPart::COUNT }).map(|place| (parts.address, place * 8));
-    let own = [BASE_TEMPLATE, LEGENDARY_CHANCE, LEGENDARY, RACE].map(|place| (person.address, place));
-    own.into_iter().chain(parts).map(|(address, place)| (GameForm { address }, place)).collect()
+    /// Those that have no list. The last ones are for clothes, power armor, packages and the faction for crimes.
+    const OWN: [usize; 13] = [
+        BASE_TEMPLATE,
+        LEGENDARY_CHANCE,
+        LEGENDARY,
+        RACE,
+        CLASS,
+        GIFTS,
+        COMBAT_STYLE,
+        0x2a0,
+        0x2a8,
+        0x2b0,
+        0x2b8,
+        0x2c0,
+        0x2c8,
+    ];
+
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        let list = |address: usize, count: usize, step: usize| {
+            (0..if address == 0 { 0 } else { count }).map(move |place| (address, place * step))
+        };
+        let parts = list(person.get(TEMPLATES), PersonPart::COUNT, 8);
+        let head_data = list(person.get(0x248), 3, 8);
+        let head_parts = list(person.get(0x2d0), person.get::<u8>(0x2e8).into(), 8);
+        let has_own_sounds = person.get::<u32>(0x70) & PersonStats::HAS_OWN_SOUNDS != 0;
+        let sounds: usize = person.get(SOUNDS);
+        let loops = if has_own_sounds && sounds & !1 != 0 {
+            let sounds = GameForm { address: sounds & !1 };
+            list(sounds.get(0), sounds.get::<u32>(0x10) as usize * 2, 8)
+        } else {
+            list(0, 0, 0)
+        };
+        let sounds_of = (!has_own_sounds).then_some((person.address, SOUNDS));
+        let own = OWN.map(|place| (person.address, place)).into_iter().chain(sounds_of);
+        let all = own.chain(parts).chain(head_data).chain(head_parts).chain(loops).chain(properties(person, 0x1a0));
+        all.map(|(address, place)| (GameForm { address }, place)).collect()
+    }
 }
 
-/// Links people with their templates and races, as the game does when it has read all plugins. The rest stays as it is
-/// in the file, since it is only copied.
-fn link_people(game: &Game, game_forms: &GameForms) {
+/// The places of the links in the actor values that a `BGSPropertySheet` has.
+///
+/// # Safety
+///
+/// There must be one at the offset.
+unsafe fn properties(form: &GameForm, offset: usize) -> impl Iterator<Item = (usize, usize)> {
+    // SAFETY: the caller vouches for it, and it has the address of an array, or nothing.
+    let (items, count) = unsafe {
+        let array = GameForm { address: form.get(offset + 8) };
+        if array.address == 0 { (0, 0) } else { (array.get(0), array.get::<u32>(0x10) as usize) }
+    };
+    (0..count).map(move |place| (items, place * 0x10))
+}
+
+/// Lets the game do what it does with all races and people when it has read all plugins, before it looks at templates.
+fn finish_forms(game: &mut Game, game_forms: &GameForms) {
     const ALLOCATE_ATTACKS: usize = 0x1_4013_8380;
     const SET_ATTACKS: usize = 0x1_4013_8410;
+    /// The place of `InitItemImpl` in the tables of virtual functions.
+    const FINISH: usize = 22;
+    const LINK_PROPERTIES: usize = 0x1_4005_4e70;
+    /// Finds the default object for those who do not say how they fight.
+    const DEFAULT_STYLE: usize = 0x1_4030_efa0;
+    const LABEL_OF_PLACE: usize = 0x1_4056_9070;
+    const SUBGRAPH: usize = 0x1_4003_07b0;
+    const READ_FACE_REGIONS: usize = 0x1_4060_5ad0;
 
+    /// Stands in for `BGSKeyword::GetTypedKeywordByIndex`.
+    extern "win64" fn label_of_place(kind: i32, place: u16) -> usize {
+        let label = PLACES.with_borrow(|places| places.get(usize::from(place)).copied());
+        let Some((_, id)) = label.filter(|(other, _)| *other == kind) else { return 0 };
+        // The list only has labels that exist.
+        if forms().keywords.get(FormId(id)).is_none() {
+            return 0;
+        }
+        LABELS.with_borrow(|labels| labels.as_ref().unwrap()[&id].as_ptr().expose_provenance())
+    }
+    extern "win64" fn no() -> bool {
+        false
+    }
+    extern "win64" fn default_style() -> usize {
+        DEFAULT_COMBAT_STYLE.get()
+    }
+
+    // SAFETY: the signatures are those of the originals, and nothing else needs these three: files with animations and
+    // with regions of faces, which the test does not have, and the list of labels, which is that of `make_labels`.
+    unsafe {
+        game.replace(SUBGRAPH, no as *const c_void);
+        game.replace(READ_FACE_REGIONS, no as *const c_void);
+        game.replace(LABEL_OF_PLACE, label_of_place as *const c_void);
+        game.replace(DEFAULT_STYLE, default_style as *const c_void);
+    }
+    DEFAULT_COMBAT_STYLE.set(game_forms.get(default_style_id().0).unwrap().address);
     let all = |tag| records().iter().filter(move |record| record.tag == tag);
-    for race in all(Race::TAG) {
-        let race = game_forms.get(race.id).unwrap();
-        // SAFETY: the signature is that of the original, which does nothing if there are some.
-        unsafe { game.function::<unsafe extern "win64" fn(usize)>(ALLOCATE_ATTACKS)(race.address + RACE_ATTACKS - 8) };
-    }
-    for person in all(Person::TAG) {
-        let person = game_forms.get(person.id).unwrap();
-        for (form, place) in places(&person) {
-            // SAFETY: a number is there instead of an address until this.
-            let id = FormId(unsafe { form.get(place) });
-            let is_right = match place {
-                LEGENDARY_CHANCE if form.address == person.address => forms().globals.get(id).is_some(),
-                RACE if form.address == person.address => forms().races.get(id).is_some(),
-                _ => is_template(Link::new(id)),
-            };
-            let form_there = game_forms.get(id.0).filter(|_| is_right);
-            set(&form, place, form_there.map_or(0, |form| form.address));
-        }
-        // SAFETY: the race is linked, and the signature is that of the original.
+    let form_of = |record: &Numbered| game_forms.get(record.id).unwrap();
+    game_forms.with_numbers(game, |game| {
+        // SAFETY: the signatures are those of the originals, and a place in a table has a function.
         unsafe {
-            if person.get::<usize>(ATTACKS) == 0 {
-                let attacks = GameForm { address: person.get(RACE) }.get(RACE_ATTACKS);
-                let set_attacks = game.function::<unsafe extern "win64" fn(usize, usize)>(SET_ATTACKS);
-                set_attacks(person.address + ATTACKS - 8, attacks);
+            let finish = |form: &GameForm| {
+                let function = GameForm { address: form.get(0) }.get(FINISH * 8);
+                game.function::<unsafe extern "win64" fn(usize)>(function)(form.address);
+            };
+            let link_properties = |form: &GameForm, offset| {
+                let link = game.function::<unsafe extern "win64" fn(usize, usize)>(LINK_PROPERTIES);
+                link(form.address + offset, form.address);
+            };
+            all(Class::TAG).for_each(|record| link_properties(&form_of(record), 0x58));
+            all(Tag(*b"HDPT")).for_each(|record| finish(&form_of(record)));
+            for race in all(Race::TAG) {
+                let race = form_of(race);
+                // It does nothing if there are some.
+                game.function::<unsafe extern "win64" fn(usize)>(ALLOCATE_ATTACKS)(race.address + RACE_ATTACKS - 8);
+                link_properties(&race, 0xa8);
+                finish(&race);
             }
+            for person in all(Person::TAG) {
+                let person = form_of(person);
+                link_person(&person, game_forms);
+                if person.get::<usize>(ATTACKS) == 0 {
+                    let attacks = GameForm { address: person.get(RACE) }.get(RACE_ATTACKS);
+                    let set_attacks = game.function::<unsafe extern "win64" fn(usize, usize)>(SET_ATTACKS);
+                    set_attacks(person.address + ATTACKS - 8, attacks);
+                }
+                link_properties(&person, 0x1a0);
+            }
+            all(Person::TAG).for_each(|record| finish(&form_of(record)));
         }
+    });
+}
+
+/// Links a person with templates, race and the global for legendary people, which the parts of a form do in the game.
+fn link_person(person: &GameForm, game_forms: &GameForms) {
+    // SAFETY: the place has the address of 13 links, or nothing.
+    let parts: usize = unsafe { person.get(TEMPLATES) };
+    let parts = (0..if parts == 0 { 0 } else { PersonPart::COUNT }).map(|place| (parts, place * 8));
+    let own = [BASE_TEMPLATE, LEGENDARY_CHANCE, LEGENDARY, RACE].map(|place| (person.address, place));
+    for (address, place) in own.into_iter().chain(parts) {
+        let form = GameForm { address };
+        // SAFETY: a number is there instead of an address until this.
+        let id = FormId(unsafe { form.get(place) });
+        let is_right = match place {
+            LEGENDARY_CHANCE if address == person.address => forms().globals.get(id).is_some(),
+            RACE if address == person.address => forms().races.get(id).is_some(),
+            _ => is_template(Link::new(id)),
+        };
+        let form_there = game_forms.get(id.0).filter(|_| is_right);
+        set(&form, place, form_there.map_or(0, |form| form.address));
     }
+}
+
+/// The style of those who do not say how they fight.
+fn default_style_id() -> FormId {
+    let objects = forms().default_object_lists.iter().next().unwrap();
+    objects.data.forms[b"CSTY"].unwrap().id
 }
 
 fn is_template(link: Link<Any>) -> bool {
@@ -111,10 +232,20 @@ fn same_complete_person(ours: &Form<Person>, theirs: &GameForm, game_forms: &Gam
     // The game notes here who is complete, which is undone below for the time of the comparison.
     ours.data.stats.from_templates &= !PersonStats::IS_COMPLETE;
     let templates = &mut ours.data.templates;
-    // The original forgets links to what does not exist.
+    // The original forgets links to what does not exist, but for some that are only copied in this test.
     for link in [&mut templates.base, &mut templates.legendary].into_iter().chain(templates.parts.iter_mut().flatten())
     {
         *link = link.filter(|link| is_template(*link));
+    }
+    let data = &mut ours.data;
+    let exists = |id: FormId, tags: &[&[u8; 4]]| forms().type_of(id).is_some_and(|tag| tags.contains(&&tag.0));
+    data.gifts = data.gifts.filter(|link| exists(link.id, &[b"FLST"]));
+    data.class = data.class.filter(|link| exists(link.id, &[b"CLAS"]));
+    data.far_skin = data.far_skin.filter(|link| exists(link.id, &[b"ARMO"]));
+    data.power_armor = data.power_armor.filter(|link| exists(link.id, &[b"FURN"]));
+    data.crime_faction = data.crime_faction.filter(|link| exists(link.id, &[b"FACT"]));
+    for outfit in [&mut data.outfit, &mut data.sleep_outfit] {
+        *outfit = outfit.filter(|link| exists(link.id, &[b"OTFT"]));
     }
 
     // SAFETY: the places and types are those of the original's classes.
@@ -124,7 +255,8 @@ fn same_complete_person(ours: &Form<Person>, theirs: &GameForm, game_forms: &Gam
         // Their order counts here.
         let items = GameForm { address: theirs.get(0xd8) };
         let items = (0..theirs.get::<u32>(0xe0) as usize).map(|place| GameForm { address: items.get(place * 8) });
-        let items = items.map(|item| item.get::<u32>(8));
+        // Records can say that there are more items than they have. Then places stay empty.
+        let items = items.filter(|item| item.address != 0).map(|item| item.get::<u32>(8));
         let our_items = ours.data.contents.items.iter().map(|item| item.item.map_or(0, |item| item.id.0));
         assert!(our_items.eq(items), "{:x?}", ours.data.contents);
     }
@@ -167,14 +299,11 @@ struct Appeared {
     conditions: Option<Conditions>,
 }
 
-/// What the chance of legendary people is multiplied by, instead of by what the difficulty says.
-const CHANCE_MULTIPLIER: f32 = 10.0;
-
 thread_local! {
     static APPEARED: RefCell<Appeared> = RefCell::default();
     static GAME_FORMS: Cell<Option<&'static GameForms>> = const { Cell::new(None) };
     static DEFAULT_PERSON: Cell<usize> = const { Cell::new(0) };
-    static PLACE_LEVEL: Cell<u16> = const { Cell::new(1) };
+    static DEFAULT_COMBAT_STYLE: Cell<usize> = const { Cell::new(0) };
 }
 
 /// Cuts off what the game does to somebody in the world with the templates that it chose, and takes them instead.
@@ -183,21 +312,14 @@ fn cut_off_world(game: &mut Game) {
     extern "win64" fn is_in_no_save(_: usize, _form: usize, _changes: u32) -> bool {
         false
     }
-    extern "win64" fn place_level(_: usize, _is_varied: bool) -> u16 {
-        PLACE_LEVEL.get()
-    }
-    extern "win64" fn multipliers(_difficulty: u32, chance: &mut f32, rarity: &mut f32) {
-        [*chance, *rarity] = [CHANCE_MULTIPLIER, 1.0];
-    }
     extern "win64" fn take_conditions(_: usize, conditions: usize, _are_none: bool) {
         // SAFETY: the game passes its `INSTANCE_FILTER`.
         let conditions = unsafe { conditions_at(conditions, GAME_FORMS.get().unwrap()) };
         APPEARED.with_borrow_mut(|appeared| appeared.conditions = Some(conditions));
     }
 
-    let replacements: [(usize, *const c_void); 10] = [
-        // `TESObjectREFR::GetCalcLevel`, `SetLeveledCreature`, `Actor::SetObjectReference`.
-        (0x1_4047_f570, place_level as *const c_void),
+    let replacements: [(usize, *const c_void); 7] = [
+        // `TESObjectREFR::SetLeveledCreature`, `Actor::SetObjectReference`.
         (0x1_4048_01f0, nothing as *const c_void),
         (0x1_40d8_8870, nothing as *const c_void),
         // `BGSMod::Template::Items::CreateInstanceDataForReference`.
@@ -206,10 +328,6 @@ fn cut_off_world(game: &mut Game) {
         (0x1_4015_2ef0, nothing as *const c_void),
         (0x1_40db_6ba0, nothing as *const c_void),
         (0x1_40df_7510, nothing as *const c_void),
-        // `TESNPC::AutoCalcSkillsAttributes`, which the port does not have yet.
-        (0x1_405b_adf0, nothing as *const c_void),
-        // `GamePlayFormulas::GetDifficultyLegendaryMultipliers`.
-        (0x1_4066_4d10, multipliers as *const c_void),
         // `BGSSaveLoadGame::GetChange`.
         (0x1_40cd_cf40, is_in_no_save as *const c_void),
     ];
@@ -219,35 +337,51 @@ fn cut_off_world(game: &mut Game) {
     }
 }
 
-/// Lets the game read all people and take what comes from their templates.
-fn complete_people() -> &'static GameForms {
+/// The level of the player while the game reads everybody.
+const PLAYER_LEVEL: u16 = 30;
+
+/// Lets the game read all people, and take what comes from race, class and templates.
+pub fn complete_people() -> &'static GameForms {
     const USES_MADE_HEADS: usize = 0x1_4373_3ce0;
     const COPY_FROM_TEMPLATES: usize = 0x1_405b_81b0;
+    const READ: [&[u8; 4]; 8] = [b"NPC_", b"RACE", b"CLAS", b"HDPT", b"CLFM", b"GLOB", b"KYWD", b"WEAP"];
 
     make_labels();
+    watch_animations();
     let mut game = game();
     // SAFETY: a byte, the value of a setting. With heads that were made before, the original leaves out most tints.
     unsafe { game.global::<u8>(USES_MADE_HEADS).write(0) };
     cut_off_world(&mut game);
-    // Races only need to have attacks.
-    let read = [Person::TAG, Global::TAG, Keyword::TAG, Tag(*b"WEAP")];
-    let mut game_forms = GameForms::load(&game, |tag| LISTS.contains(&tag) || read.contains(&tag));
-    link_lists(&mut game, &game_forms);
-    link_people(&game, &game_forms);
-    make_default_person(&game, &mut game_forms);
-    for person in all_people() {
-        let form = game_forms.get(person.id.0).unwrap();
-        // SAFETY: the signature is that of the original.
-        game.with_actor_values(|| unsafe {
-            game.function::<unsafe extern "win64" fn(usize, usize)>(COPY_FROM_TEMPLATES)(form.address + ACTOR_DATA, 0);
-        });
+    let mut game_forms = GameForms::load(&game, |tag| LISTS.contains(&tag) || READ.contains(&&tag.0));
+    for value in game.actor_values() {
+        // SAFETY: all forms have their number there.
+        game_forms.replace(unsafe { value.get(0x14) }, &value);
     }
+    link_lists(&mut game, &game_forms);
+    with_player(&mut game, |game, set_level| {
+        set_level(PLAYER_LEVEL);
+        finish_forms(game, &game_forms);
+        make_default_person(game, &mut game_forms);
+        for person in all_people() {
+            let form = game_forms.get(person.id.0).unwrap();
+            // SAFETY: the signature is that of the original.
+            game.with_actor_values(|| unsafe {
+                let copy = game.function::<unsafe extern "win64" fn(usize, usize)>(COPY_FROM_TEMPLATES);
+                copy(form.address + ACTOR_DATA, 0);
+            });
+        }
+    });
     let game_forms = Box::leak(Box::new(game_forms));
     GAME_FORMS.set(Some(game_forms));
     game_forms
 }
 
-fn all_people() -> impl Iterator<Item = &'static Form<Person>> {
+/// The same people in the port.
+pub fn our_people() -> People<'static> {
+    People::new(forms(), PLAYER_LEVEL, VitalSettings::default())
+}
+
+pub fn all_people() -> impl Iterator<Item = &'static Form<Person>> {
     forms().people.iter()
 }
 
@@ -255,7 +389,7 @@ fn all_people() -> impl Iterator<Item = &'static Form<Person>> {
 #[ignore = "needs the game's executable and files"]
 fn people_take_the_same_from_templates() {
     let game_forms = complete_people();
-    let people = People::new(forms());
+    let people = our_people();
     let mut with_faces = 0;
     for person in all_people() {
         let ours = people.get(person.id).unwrap();
@@ -292,6 +426,13 @@ fn the_same_templates_are_chosen() {
     /// Where references have what they are made from.
     const BASE: usize = 0xe0;
     const SEEDS: u32 = 10;
+    /// What goes on in the game from the level of one thing to that of the next.
+    const VARIATION: usize = 0x1_459d_9630;
+    const DIFFICULTY: usize = 0x1_4379_5c60;
+    const HAS_NEW_SURVIVAL: usize = 0x1_4379_5de0;
+    /// Where an area has its level, and where the extra data of a reference has the area.
+    const ZONE_LEVEL: usize = 0x44;
+    const ZONE: usize = 0x18;
     /// Where globals have their value.
     const VALUE: usize = 0x30;
     const CHANCE: f32 = 5.0;
@@ -306,9 +447,10 @@ fn the_same_templates_are_chosen() {
     let game_forms = complete_people();
     prepare_for_placed();
     let forms = forms();
-    let people = People::new(forms);
+    let people = our_people();
     let with_lists = people_with_lists(&people);
     let fallback = all_people().next().unwrap().id;
+    let nothing_added = AddedEntries::new();
     let mut counts = [0; 2];
     // A quest changes this one, which is 0 when a game starts.
     let changed = forms.named(Name::new("ChanceLegendary")).unwrap();
@@ -321,77 +463,113 @@ fn the_same_templates_are_chosen() {
         // The base is set for each choice.
         let base = number_field(b"NAME", &[7]);
         let difficulty = difficulty.map(|difficulty| number_field(b"XLCM", &[difficulty]));
-        let data = [base, difficulty.unwrap_or_default()].concat();
+        let data = [base, difficulty.unwrap_or_default(), number_field(b"XEZN", &[7])].concat();
         game.load_form(PlacedPerson::TAG, 131, &data)
     });
-    let mut compare = |game: &Game, set_level: &dyn Fn(u16), person: &Form<Person>, settings, level: u16, seed: u32| {
-        let (settings, challenges): (DrawSettings, ChallengeSettings) = settings;
-        let address = game_forms.get(person.id.0).unwrap().address;
-        let kind = seed as usize % difficulties.len();
-        let can_be_legendary = seed.is_multiple_of(4);
-        let fallback = (seed % 3 != 0).then_some(fallback);
-        let player_level = (seed % 50) as u16;
-        PLACE_LEVEL.set(level);
-        set_level(player_level);
-        set(&places[kind], BASE, address);
-        APPEARED.take();
-        seed_game(game, seed);
-        // SAFETY: the signature is that of the original, and the game has a pointer and a number there.
-        unsafe {
-            let fallback = fallback.map_or(0, |id| game_forms.get(id.0).unwrap().address);
-            *game.global::<usize>(FALLBACK) = fallback;
-            *game.global::<u32>(SINCE_LEGENDARY) = if can_be_legendary { 1 << 30 } else { 0 };
-            let choose = game.function::<unsafe extern "win64" fn(usize, usize, bool)>(CHOOSE);
-            choose(address + ACTOR_DATA, places[kind].address, true);
-        }
-        let theirs = APPEARED.take();
-
-        let mut random = Random::new(seed);
-        let templates = &person.data.templates;
-        let chance = templates.legendary_chance.and_then(value_of);
-        let is_legendary = can_be_legendary
-            && templates.legendary.is_some_and(is_template)
-            && chance.is_some_and(|chance| (random.index_between(0, 100) as f32) < chance * CHANCE_MULTIPLIER);
-        let challenge = Challenge::new(level, difficulties[kind].filter(|_| !is_legendary), &challenges);
-        let draw = Draw {
-            forms,
-            globals: &value_of,
-            settings,
-            special_keyword: None,
-            player_level,
-            is_limited_to_player: true,
-            levels: challenge.levels,
+    let zone = game.load_form(EncounterZone::TAG, 131, &[]);
+    let our_zone = EncounterZone::default();
+    for place in &places {
+        // SAFETY: the signature is that of the original, and references have their extra data there.
+        let extra = unsafe {
+            let find = game.function::<unsafe extern "win64" fn(usize, u8) -> usize>(0x1_4004_36a0);
+            GameForm { address: find(place.get(0x100), 0x70) }
         };
-        let choice = Choice { draw: &draw, level: challenge.level, is_legendary, fallback };
-        let ours = people.choose(&person.data, choice, &mut random);
-        let theirs = theirs.conditions.map(|conditions| {
-            let people = theirs.templates.map(|template| Some(game_forms.id(template)).filter(|id| *id != FormId(0)));
-            Chosen { people, conditions }
-        });
-        let context = || format!("{} level {level} seed {seed} legendary {is_legendary}", person.id);
-        assert_eq!(ours, theirs, "{}", context());
-        if ours.is_some() {
-            assert_eq!(random.number(), next_of_game(game), "{}", context());
-            counts[0] += 1;
-            counts[1] += u32::from(is_legendary);
-        }
-    };
+        set(&extra, ZONE, zone.address);
+    }
+    let mut encounters = Encounters::default();
+    // SAFETY: the game has a number there.
+    unsafe { *game.global::<u16>(VARIATION) = 0 };
+    type AllSettings = (DrawSettings, ChallengeSettings, LevelSettings, LegendarySettings);
+    let mut compare =
+        |game: &Game, set_level: &dyn Fn(u16), person: &Form<Person>, settings: &AllSettings, level: u16, seed: u32| {
+            let (draw_settings, challenge_settings, level_settings, legendary_settings) = settings;
+            let address = game_forms.get(person.id.0).unwrap().address;
+            let kind = seed as usize % difficulties.len();
+            let fallback = (seed % 3 != 0).then_some(fallback);
+            let player_level = (seed % 50) as u16;
+            let (number, has_new_survival) = (seed as i32 % 9 - 1, seed.is_multiple_of(2));
+            if seed.is_multiple_of(4) {
+                encounters.legendary = LegendaryOdds::after(1 << 30);
+            }
+            set_level(player_level);
+            set(&places[kind], BASE, address);
+            APPEARED.take();
+            seed_game(game, seed);
+            // SAFETY: the signature is that of the original, and the game has a pointer and numbers there.
+            unsafe {
+                let fallback = fallback.map_or(0, |id| game_forms.get(id.0).unwrap().address);
+                *game.global::<usize>(FALLBACK) = fallback;
+                *game.global::<u32>(SINCE_LEGENDARY) = encounters.legendary.since_last();
+                *game.global::<i32>(DIFFICULTY) = number;
+                *game.global::<bool>(HAS_NEW_SURVIVAL) = has_new_survival;
+                ((zone.address + ZONE_LEVEL) as *mut u16).write(level);
+                let choose = game.function::<unsafe extern "win64" fn(usize, usize, bool)>(CHOOSE);
+                choose(address + ACTOR_DATA, places[kind].address, true);
+            }
+            let theirs = APPEARED.take();
+
+            let mut random = Random::new(seed);
+            let draw = Draw {
+                forms,
+                added: &nothing_added,
+                globals: &value_of,
+                settings: *draw_settings,
+                special_keyword: None,
+                player_level,
+                is_limited_to_player: true,
+                levels: Levels::OfList,
+            };
+            let difficulty = Difficulty::from_setting(number, has_new_survival);
+            let choice = Choice {
+                draw: &draw,
+                place: Place::Zone(&our_zone, ZoneState { level, ..ZoneState::default() }),
+                level_settings,
+                difficulty: difficulties[kind],
+                challenge_settings,
+                legendary: Some((difficulty, legendary_settings)),
+                fallback,
+            };
+            let before = encounters.legendary.since_last();
+            let ours = people.choose(&person.data, &choice, &mut encounters, &mut random);
+            let theirs = theirs.conditions.map(|conditions| {
+                let people =
+                    theirs.templates.map(|template| Some(game_forms.id(template)).filter(|id| *id != FormId(0)));
+                Chosen { people, conditions }
+            });
+            let is_legendary = encounters.legendary.since_last() == 0;
+            let context = || format!("{} level {level} seed {seed} {difficulty:?} after {before}", person.id);
+            assert_eq!(ours, theirs, "{}", context());
+            if ours.is_some() {
+                assert_eq!(random.number(), next_of_game(game), "{}", context());
+                counts[0] += 1;
+                counts[1] += u32::from(is_legendary);
+            }
+            // SAFETY: as above.
+            let since_last = unsafe { *game.global::<u32>(SINCE_LEGENDARY) };
+            assert_eq!(encounters.legendary.since_last(), since_last, "{}", context());
+        };
     with_player(&mut game, |game, set_level| {
         // SAFETY: both have the same signature.
         unsafe {
             game.with_replaced(CREATE, take_templates as *const c_void, |game| {
                 for group in 0..10 {
-                    let settings = (game.settings(group), game.settings(group));
+                    let (draw, mut challenge) = (game.settings(group), game.settings::<ChallengeSettings>(group));
+                    let level: LevelSettings = game.settings(group);
+                    // Both have this setting, and the game only has one value for it.
+                    challenge.easy = level.share_elsewhere;
+                    let settings = (draw, challenge, level, game.settings(group));
                     for person in &with_lists {
                         for level in LEVELS {
                             for seed in group * SEEDS + 1..=(group + 1) * SEEDS {
-                                compare(game, set_level, person, settings, level, seed);
+                                compare(game, set_level, person, &settings, level, seed);
                             }
                         }
                     }
                 }
                 game.settings::<DrawSettings>(0);
                 game.settings::<ChallengeSettings>(0);
+                game.settings::<LevelSettings>(0);
+                game.settings::<LegendarySettings>(0);
             });
         }
     });
@@ -407,13 +585,15 @@ fn people_appear_the_same() {
     const HAS_NO_NUMBER: usize = 0x6fa;
 
     let game_forms = complete_people();
-    let people = People::new(forms());
+    let people = our_people();
+    let nothing_added = AddedEntries::new();
     let mut random = Random::new(1);
     let mut seen = HashSet::new();
     for person in people_with_lists(&people) {
         for level in LEVELS {
             let draw = Draw {
                 forms: forms(),
+                added: &nothing_added,
                 globals: &first_value,
                 settings: DrawSettings::default(),
                 special_keyword: None,
@@ -421,21 +601,33 @@ fn people_appear_the_same() {
                 is_limited_to_player: false,
                 levels: Levels::AllBelow,
             };
-            let is_legendary = random.below(4) == 0;
-            let choice = Choice { draw: &draw, level, is_legendary, fallback: None };
-            let Some(chosen) = people.choose(&person.data, choice, &mut random) else { continue };
+            let choice = Choice {
+                draw: &draw,
+                place: Place::Anywhere,
+                level_settings: &LevelSettings::default(),
+                // An easy one, so that all levels below can be taken.
+                difficulty: Some(0),
+                challenge_settings: &ChallengeSettings { easy: 1.0, ..ChallengeSettings::default() },
+                legendary: Some((Difficulty::Survival, &LegendarySettings::default())),
+                fallback: None,
+            };
+            let mut encounters =
+                Encounters { legendary: LegendaryOdds::after(random.below(2) * 1000), ..Encounters::default() };
+            let chosen = people.choose(&person.data, &choice, &mut encounters, &mut random);
+            let Some(chosen) = chosen else { continue };
             if !seen.insert((person.id, chosen.people)) {
                 continue;
             }
             let address = |id: Option<FormId>| id.map_or(0, |id| game_forms.get(id.0).unwrap().address);
             let templates = chosen.people.map(address);
             let theirs = {
-                let game = game();
+                let mut game = game();
                 use_default_person(&game);
                 let original = address(Some(person.id));
                 let has_no_number = game.thread_local::<u8>(HAS_NO_NUMBER);
                 // SAFETY: the signature is that of the original, and the byte is the thread's own.
-                unsafe {
+                with_player(&mut game, |game, set_level| unsafe {
+                    set_level(level);
                     let create = game
                         .function::<unsafe extern "win64" fn(usize, *const [usize; PersonPart::COUNT]) -> usize>(
                             CREATE,
@@ -444,9 +636,9 @@ fn people_appear_the_same() {
                     let address = game.with_actor_values(|| create(original, &raw const templates));
                     has_no_number.write(0);
                     GameForm { address }
-                }
+                })
             };
-            same_complete_person(&people.appear(person, &chosen), &theirs, game_forms);
+            same_complete_person(&people.appear(person, &chosen, level), &theirs, game_forms);
         }
     }
     println!("{} people appeared", seen.len());
@@ -457,19 +649,8 @@ fn people_appear_the_same() {
 fn make_default_person(game: &Game, game_forms: &mut GameForms) {
     let first = |tag| records().iter().find(|record| record.tag == tag).unwrap().id;
     let person = game.create_form(Person::TAG).unwrap();
-    // The class stays a number, as for others.
     set(&person, RACE, game_forms.get(first(Race::TAG)).unwrap().address);
-    set(&person, CLASS, first(Class::TAG) as usize);
-    // So do its actor values, which it got when it was made.
-    // SAFETY: there is an array of pairs of a form and a number, and all forms have their number there.
-    unsafe {
-        let values = GameForm { address: person.get(PROPERTIES) };
-        let items = GameForm { address: values.get(0) };
-        for place in 0..values.get::<u32>(0x10) as usize {
-            let value = GameForm { address: items.get(place * 0x10) };
-            set(&items, place * 0x10, value.get::<u32>(0x14) as usize);
-        }
-    }
+    set(&person, CLASS, game_forms.get(first(Class::TAG)).unwrap().address);
     game_forms.take_for_none(&person);
     DEFAULT_PERSON.set(person.address);
     use_default_person(game);

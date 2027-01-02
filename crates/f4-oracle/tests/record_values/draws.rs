@@ -6,6 +6,7 @@ use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
     FormId, FormType, Link,
+    added::AddedEntries,
     draw::{Conditions, Draw, DrawSettings, Levels, Taken},
     global::Global,
     keyword::Keyword,
@@ -151,6 +152,29 @@ fn same_taken(ours: &[Taken<'_>], theirs: &Objects, game_forms: &GameForms, cont
     }
 }
 
+/// Compares what the game and the port take once from a list, for dice with the same seed.
+pub fn same_draw(game: &Game, game_forms: &GameForms, draw: &Draw<'_>, list: FormId, level: u16, random: &mut Random) {
+    let address = game_forms.get(list.0).unwrap().address + 0x68;
+    let mut theirs = Objects { heap: 0, items: 0, capacity: 0, size: 0 };
+    // SAFETY: the signatures are those of the original. The list is linked, and the array is made as the callers in the
+    // game do it.
+    unsafe {
+        game.function::<unsafe extern "win64" fn(*mut u32)>(BEGIN_ARRAY)(&raw mut theirs.size);
+        let calculate = game.function::<Calculate>(CALCULATE);
+        let none = std::ptr::null();
+        calculate(address, level, 1, &raw mut theirs, 0, draw.is_limited_to_player, 0, none);
+    }
+    let ours = draw.take(list, level, 1, random);
+    same_taken(&ours, &theirs, game_forms, &|| format!("{list} level {level}: {ours:?}"));
+    // SAFETY: the array is not used any more.
+    unsafe { game.function::<unsafe extern "win64" fn(*mut Objects)>(END_OBJECTS)(&raw mut theirs) };
+}
+
+const CALCULATE: usize = 0x1_4015_bdb0;
+const BEGIN_ARRAY: usize = 0x1_41b1_0d00;
+const END_OBJECTS: usize = 0x1_4014_b430;
+type Calculate = unsafe extern "win64" fn(usize, u16, u16, *mut Objects, i32, bool, usize, *const c_char);
+
 /// Levels at which lists are compared.
 pub const LEVELS: [u16; 20] = [0, 1, 2, 3, 5, 7, 9, 12, 15, 18, 20, 24, 28, 33, 40, 48, 55, 70, 100, 65535];
 
@@ -159,14 +183,9 @@ pub const LEVELS: [u16; 20] = [0, 1, 2, 3, 5, 7, 9, 12, 15, 18, 20, 24, 28, 33, 
 fn leveled_lists_give_the_same() {
     /// The default object `EpicLootEpicKeyword`.
     const SPECIAL_KEYWORD: usize = 0x1_458d_41d0;
-    const CALCULATE: usize = 0x1_4015_bdb0;
-    const BEGIN_ARRAY: usize = 0x1_41b1_0d00;
-    const END_OBJECTS: usize = 0x1_4014_b430;
     const KEYWORD_CHANCE: usize = 0x1_4015_b3d0;
     /// How many seeds have the same settings.
     const SEEDS: u32 = 10;
-
-    type Calculate = unsafe extern "win64" fn(usize, u16, u16, *mut Objects, i32, bool, usize, *const c_char);
 
     make_labels();
     let (records, forms) = (records(), forms());
@@ -178,6 +197,7 @@ fn leveled_lists_give_the_same() {
         GameForms::load(&game, |tag| LISTS.contains(&tag) || [Global::TAG, Keyword::TAG, Tag(*b"WEAP")].contains(&tag));
     link_lists(&mut game, &game_forms);
     let lists: Vec<_> = records.iter().filter(|record| LISTS.contains(&record.tag)).collect();
+    let nothing_added = AddedEntries::new();
     let mut counts = [0_usize; 3];
     with_player(&mut game, |game, set_level| {
         // SAFETY: the signatures are those of the original, and the game has a pointer to the keyword.
@@ -213,6 +233,7 @@ fn leveled_lists_give_the_same() {
                         }
                         let draw = Draw {
                             forms,
+                            added: &nothing_added,
                             globals: &first_value,
                             settings,
                             special_keyword: Some(Link::new(FormId(keyword))),
