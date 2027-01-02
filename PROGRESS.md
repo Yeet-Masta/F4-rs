@@ -319,6 +319,9 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Meshes that move by themselves** (`2-node-animations`): doors, machines, lamps and signs. `f4 view` shows them as they are before anybody used them.
 - **Cloth** (`2-cloth`): what belongs to hair and clothes is read and hangs on the bones. The solver and the skin are the next slices.
 - **Whole paths** (`2-path-builder`): through doors, over several cells, around hazards, and as curves.
+- **Quests** (`2-quests`): beginning, stages, objectives, aliases, the journal, and the stories that start quests, compared with the game. Nobody does in the world yet what they ask for.
+- **Worlds** (`2-worlds`): what a world takes from its parent, its map, and which parts of the local map one has seen.
+- **Heads that follow somebody** (`2-head-tracking`): whom people look at, and how eyes, head and body turn.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
