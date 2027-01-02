@@ -53,7 +53,7 @@ The big test checks at its end that each rare thing was shown: both hands empty,
 
 **What reading alone had wrong**, and the tests corrected: the highest number that a description is asked with stands for the effect's own strength; whether the player gets health back is decided only when an effect begins or ends, and not in each frame; `PlayPerkSound` gets the number of the perk, not that of a sound.
 
-**54 errors were planted**, one at a time. PLANTRESULT
+**54 errors were planted**, one at a time. 52 were found at once, and two were missed: the number for a resistance without a picture, of which the owner has none, and a stimpak that works for ever. The tests are stricter now: the first has a test of its own on both sides, and the second is found.
 
 **Where the game is not itself:** numbers of the player, the calendar, names of actor values in effects, pictures, how strong `Judge` finds things in the big test, and what listens to events are replaced, with the same answers for both. Scaleform is a list of values, as in `item_cards`, from which `loaded.rs`, `player.rs` and `values.rs` are used by their path.
 
