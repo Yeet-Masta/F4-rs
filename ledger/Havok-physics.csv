@@ -2719,50 +2719,50 @@ address,status,rust_path,note
 0x1416a6180,dropped,,only functions that nothing reaches refer to it
 0x1416a6440,dropped,,nothing in the executable refers to it
 0x1416a64a0,todo,,
-0x1416b2a20,todo,,
-0x1416b2a50,todo,,
+0x1416b2a20,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1416b2a50,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b2a70,dropped,,nothing in the executable refers to it
-0x1416b2aa0,todo,,
-0x1416b2ae0,todo,,
-0x1416b2b50,todo,,
+0x1416b2aa0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1416b2ae0,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x1416b2b50,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b2b70,dropped,,nothing in the executable refers to it
-0x1416b2b80,todo,,
-0x1416b2ba0,todo,,
+0x1416b2b80,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1416b2ba0,ported,f4_physics::engine::solver::friction::Friction::let_go,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x1416b2c10,todo,,
 0x1416b2c20,dropped,,nothing in the executable refers to it
 0x1416b2c40,todo,,
 0x1416b2ce0,todo,,
 0x1416b2d90,dropped,,nothing in the executable refers to it
 0x1416b2e70,todo,,
-0x1416b3140,todo,,
-0x1416b3160,todo,,
+0x1416b3140,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x1416b3160,ported,f4_physics::engine::solver::contact::Prepared::points_now,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
 0x1416b34a0,todo,,
 0x1416b3510,todo,,
-0x1416b35e0,todo,,
-0x1416b3610,todo,,
+0x1416b35e0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1416b3610,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x1416b3640,dropped,,only functions that nothing reaches refer to it
 0x1416b36c0,todo,,
 0x1416b3aa0,dropped,,only functions that nothing reaches refer to it
-0x1416b6800,todo,,
-0x1416b6870,todo,,
-0x1416b68e0,todo,,
-0x1416b6920,todo,,
-0x1416b6cf0,todo,,
-0x1416b86b0,todo,,
-0x1416b8720,todo,,
-0x1416b8770,todo,,
+0x1416b6800,ported,f4_physics::engine::solver::contact::Memory::prepare,crates/f4-oracle/tests/solver/steps.rs::compounds_hit_meshes_as_in_the_game
+0x1416b6870,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b68e0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b6920,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b6cf0,ported,f4_physics::engine::solver::contact::Prepared::go_on,crates/f4-oracle/tests/solver/steps.rs::compounds_hit_meshes_as_in_the_game
+0x1416b86b0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b8720,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b8770,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1416b87a0,dropped,,does nothing
-0x1416b87b0,todo,,
+0x1416b87b0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1416b88e0,dropped,,does nothing
-0x1416b88f0,todo,,
-0x1416b8d60,todo,,
+0x1416b88f0,ported,f4_physics::engine::solver::contact::Memory::prepare,crates/f4-oracle/tests/solver/steps.rs::compounds_hit_meshes_as_in_the_game
+0x1416b8d60,dropped,,nobody calls it
 0x1416b8d80,dropped,,does nothing
 0x1416b8d90,dropped,,does nothing
-0x1416b8da0,todo,,
-0x1416b8fc0,todo,,
-0x1416b9290,todo,,
-0x1416b93c0,todo,,
-0x1416bc0b0,todo,,
+0x1416b8da0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b8fc0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b9290,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1416b93c0,ported,f4_physics::engine::solver::contact::Prepared::solve,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x1416bc0b0,ported,f4_physics::engine::solver::contact::Prepared::new,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x1416beee0,dropped,,only functions that nothing reaches refer to it
 0x1416bf3a0,dropped,,only functions that nothing reaches refer to it
 0x1416c0650,dropped,,only functions that nothing reaches refer to it
@@ -2836,7 +2836,7 @@ address,status,rust_path,note
 0x1416d1020,dropped,,only functions that nothing reaches refer to it
 0x1416d1310,dropped,,nothing in the executable refers to it
 0x1416d1470,dropped,,nothing in the executable refers to it
-0x1416d15c0,todo,,
+0x1416d15c0,dropped,,pushes are plain data in a list (engine/solver.rs)
 0x1416d1600,dropped,,only functions that nothing reaches refer to it
 0x1416d1620,dropped,,nothing in the executable refers to it
 0x1416d1640,dropped,,nothing in the executable refers to it
@@ -2850,7 +2850,7 @@ address,status,rust_path,note
 0x1416d16e0,dropped,,nothing in the executable refers to it
 0x1416d16f0,dropped,,nothing in the executable refers to it
 0x1416d1700,dropped,,nothing in the executable refers to it
-0x1416d1710,todo,,
+0x1416d1710,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1416d17a0,dropped,,nothing in the executable refers to it
 0x1416d17b0,dropped,,nothing in the executable refers to it
 0x1416d17c0,dropped,,nothing in the executable refers to it
@@ -2865,7 +2865,7 @@ address,status,rust_path,note
 0x1416d1850,dropped,,nothing in the executable refers to it
 0x1416d1860,dropped,,only functions that nothing reaches refer to it
 0x1416d1880,dropped,,nothing in the executable refers to it
-0x1416d18a0,todo,,
+0x1416d18a0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1416d1ae0,dropped,,nothing in the executable refers to it
 0x1416d1b20,dropped,,only functions that nothing reaches refer to it
 0x1416d4980,dropped,,only functions that nothing reaches refer to it
@@ -2880,14 +2880,14 @@ address,status,rust_path,note
 0x1416d6360,dropped,,nothing in the executable refers to it
 0x1416d6580,dropped,,nothing in the executable refers to it
 0x1416d90f0,dropped,,nothing in the executable refers to it
-0x1416dbd90,todo,,
+0x1416dbd90,ported,f4_physics::engine::solver::Engine::remember_contacts,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
 0x1416dbee0,todo,,
 0x1416dbfe0,todo,,
-0x1416dc100,todo,,
-0x1416dc2b0,todo,,
-0x1416dc3c0,todo,,
-0x1416dc3e0,todo,,
-0x1416dc400,todo,,
+0x1416dc100,dropped,,it writes text for developers
+0x1416dc2b0,dropped,,it writes text for developers
+0x1416dc3c0,dropped,,it writes text for developers
+0x1416dc3e0,dropped,,it writes text for developers
+0x1416dc400,dropped,,it writes text for developers
 0x1416dc480,dropped,,nothing in the executable refers to it
 0x1416df360,ported,f4_physics::size::Stretch::new,crates/f4-oracle/tests/scene_bodies/shapes.rs::shapes_in_another_size_are_met_at_the_same_places
 0x1416df480,generated,,
@@ -3136,17 +3136,17 @@ address,status,rust_path,note
 0x141750bf0,merged,,0x1414d4520
 0x141750c10,dropped,,nothing in the executable refers to it
 0x141750c20,dropped,,nothing in the executable refers to it
-0x141750d10,todo,,
-0x141750ea0,todo,,
-0x141751150,todo,,
-0x141751350,todo,,
-0x141751480,todo,,
-0x141751730,todo,,
-0x141751830,todo,,
-0x141751e70,todo,,
-0x141752740,todo,,
+0x141750d10,ported,f4_physics::engine::reach::of_motion,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_hit_meshes_as_in_the_game
+0x141750ea0,ported,f4_physics::engine::reach::of_motion,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_hit_meshes_as_in_the_game
+0x141751150,ported,f4_physics::engine::reach::of_motion,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_hit_meshes_as_in_the_game
+0x141751350,ported,f4_physics::engine::solver::movers::Movers::new,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
+0x141751480,ported,f4_physics::engine::solver::movers::Movers::new,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
+0x141751730,ported,f4_physics::engine::motion::Motion::after,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
+0x141751830,ported,f4_physics::engine::change::Engine::follow_step,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x141751e70,ported,f4_physics::engine::change::Engine::follow_step,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x141752740,ported,f4_physics::engine::member::Engine::update_cell,crates/f4-oracle/tests/bodies/commands.rs::solid_bodies_are_the_same_after_each_command
 0x141752840,dropped,,nothing in the executable refers to it
-0x141752d60,todo,,
+0x141752d60,ported,f4_physics::engine::solver::movers::Movers::new,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
 0x141752db0,dropped,,nothing in the executable refers to it
 0x141752eb0,dropped,,nothing in the executable refers to it
 0x141752fb0,dropped,,only functions that nothing reaches refer to it
@@ -3315,11 +3315,11 @@ address,status,rust_path,note
 0x141761d50,dropped,,nothing in the executable refers to it
 0x141761d70,dropped,,nothing in the executable refers to it
 0x141761db0,dropped,,nothing in the executable refers to it
-0x1417647c0,todo,,
-0x141764850,todo,,
-0x141764970,todo,,
-0x141764b90,todo,,
-0x141764bd0,todo,,
+0x1417647c0,ported,f4_physics::engine::solver::Pace::new,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x141764850,ported,f4_physics::engine::solver::Pace::new,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x141764970,ported,f4_physics::engine::solver::Pace::new,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x141764b90,ported,f4_physics::engine::body::Drift::steps,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x141764bd0,ported,f4_physics::engine::solver::Pace::new,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x141764c50,todo,,
 0x141764c70,dropped,,nothing that the game calls leads to it
 0x141764c90,dropped,,nothing in the executable refers to it
@@ -3683,7 +3683,7 @@ address,status,rust_path,note
 0x14177e490,todo,,
 0x14177e510,todo,,
 0x14177e5f0,todo,,
-0x14177e690,todo,,
+0x14177e690,ported,f4_physics::engine::solver::Engine::remember_contacts,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
 0x14177e840,todo,,
 0x14177e8e0,dropped,,nothing in the executable refers to it
 0x14177e900,todo,,
@@ -3691,9 +3691,9 @@ address,status,rust_path,note
 0x14177ec00,ported,f4_physics::engine::contact::pair::Both::tell,crates/f4-oracle/tests/contacts/triggers.rs::triggers_notice_the_same_bodies
 0x14177eca0,todo,,
 0x14177ed10,todo,,
-0x14177eec0,todo,,
-0x14177ef00,todo,,
-0x14177f3b0,todo,,
+0x14177eec0,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x14177ef00,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x14177f3b0,ported,f4_physics::engine::solver::bounce::Bounce::update,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x14177f4b0,todo,,
 0x14177f5d0,todo,,
 0x14177f6b0,todo,,
@@ -4009,22 +4009,22 @@ address,status,rust_path,note
 0x1417a9210,dropped,,nothing in the executable refers to it
 0x1417a9230,dropped,,nothing in the executable refers to it
 0x1417a9360,dropped,,only functions that nothing reaches refer to it
-0x1417aad20,todo,,
-0x1417aad90,todo,,
-0x1417aade0,todo,,
-0x1417aae20,todo,,
-0x1417aaed0,todo,,
-0x1417ab030,todo,,
-0x1417ab040,todo,,
-0x1417ac6d0,todo,,
-0x1417ac6f0,todo,,
-0x1417ac710,todo,,
-0x1417ac730,todo,,
-0x1417ac900,todo,,
-0x1417acc20,todo,,
-0x1417accd0,todo,,
-0x1417ae730,todo,,
-0x1417b0100,todo,,
+0x1417aad20,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417aad90,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417aade0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417aae20,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417aaed0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ab030,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ab040,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ac6d0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ac6f0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ac710,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ac730,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ac900,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417acc20,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417accd0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417ae730,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1417b0100,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
 0x1417b0170,dropped,,nothing in the executable refers to it
 0x1417b02f0,dropped,,nothing in the executable refers to it
 0x1417b03e0,dropped,,nothing in the executable refers to it
@@ -4212,35 +4212,35 @@ address,status,rust_path,note
 0x1418916b0,generated,,
 0x1418916d0,generated,,
 0x1418916e0,generated,,
-0x141894570,todo,,
-0x141894580,todo,,
-0x141894590,todo,,
-0x1418945c0,todo,,
-0x1418945f0,todo,,
-0x141894610,todo,,
-0x141894630,todo,,
-0x141894650,todo,,
+0x141894570,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x141894580,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x141894590,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1418945c0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1418945f0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x141894610,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x141894630,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x141894650,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
 0x141894670,dropped,,nothing in the executable refers to it
 0x141894690,todo,,
 0x1418946b0,dropped,,nothing in the executable refers to it
-0x1418946e0,todo,,
+0x1418946e0,ported,f4_physics::engine::solver::friction::Friction::let_go,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x141894770,todo,,
 0x1418947c0,todo,,
 0x141894810,dropped,,nothing in the executable refers to it
-0x141894870,todo,,
-0x1418948a0,todo,,
-0x1418948d0,todo,,
-0x1418948f0,todo,,
+0x141894870,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1418948a0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1418948d0,dropped,,"it only finds a field in a packed stream, or asks which solver runs"
+0x1418948f0,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
 0x141894920,todo,,
-0x141894970,todo,,
-0x1418949b0,todo,,
-0x141894b90,todo,,
-0x141894c10,todo,,
-0x1418951a0,todo,,
+0x141894970,ported,f4_physics::engine::solver::contact::Prepared::points_now,crates/f4-oracle/tests/solver/told.rs::the_game_hears_of_each_push_that_begins
+0x1418949b0,ported,f4_physics::engine::solver::contact::Prepared::bounce,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x141894b90,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x141894c10,ported,f4_physics::engine::solver::Engine::solve,crates/f4-oracle/tests/solver/steps.rs::solid_bodies_push_each_other_as_in_the_game
+0x1418951a0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x141895300,todo,,
 0x141895660,dropped,,nothing in the executable refers to it
 0x141895a80,dropped,,only functions that nothing reaches refer to it
-0x141895aa0,todo,,
+0x141895aa0,dropped,,crate std
 0x141895f20,dropped,,nothing in the executable refers to it
 0x1418976d0,todo,,
 0x141897710,generated,,
@@ -4347,15 +4347,15 @@ address,status,rust_path,note
 0x1418ed640,dropped,,only functions that nothing reaches refer to it
 0x1418ed7b0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x1418edab0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
-0x1418edc40,todo,,
+0x1418edc40,ported,f4_physics::engine::contact::Engine::find_contacts,crates/f4-oracle/tests/solver/steps.rs::compounds_hit_meshes_as_in_the_game
 0x1418eded0,ported,f4_physics::engine::contact::Engine::find_contacts,"untested: bodies rest only when a solver lets them, which comes later"
 0x1418ee160,dropped,,"pairs are a list of ours with all that is remembered of them in it, which frees itself"
 0x1418ee2c0,dropped,,nothing in the executable refers to it
 0x1418ee310,dropped,,nothing in the executable refers to it
 0x1418ee3a0,dropped,,nothing in the executable refers to it
 0x1418ee3c0,dropped,,nothing in the executable refers to it
-0x1418ee3e0,todo,,
-0x1418ee560,todo,,
+0x1418ee3e0,dropped,,crate std
+0x1418ee560,dropped,,crate std
 0x1418ee770,dropped,,nothing in the executable refers to it
 0x1418ee800,dropped,,nothing in the executable refers to it
 0x1418ee890,dropped,,nothing in the executable refers to it
@@ -4387,12 +4387,12 @@ address,status,rust_path,note
 0x1418f34c0,dropped,,nothing in the executable refers to it
 0x1418f3560,dropped,,only functions that nothing reaches refer to it
 0x1418f3d10,dropped,,nothing in the executable refers to it
-0x1418f3df0,todo,,
-0x1418f42f0,todo,,
+0x1418f3df0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
+0x1418f42f0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1418f43c0,todo,,
 0x1418f4990,todo,,
 0x1418f4f70,todo,,
-0x1418f5130,todo,,
+0x1418f5130,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1418f52b0,dropped,,nothing in the executable refers to it
 0x1418f54e0,dropped,,only functions that nothing reaches refer to it
 0x1418f5820,dropped,,only functions that nothing reaches refer to it
@@ -4401,11 +4401,11 @@ address,status,rust_path,note
 0x1418f59a0,dropped,,nothing in the executable refers to it
 0x1418f5a10,dropped,,nothing in the executable refers to it
 0x1418f5a70,dropped,,nothing in the executable refers to it
-0x1418f5ad0,todo,,
+0x1418f5ad0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1418f5c40,dropped,,nothing in the executable refers to it
 0x1418f5cb0,dropped,,nothing in the executable refers to it
 0x1418f5d10,dropped,,only functions that nothing reaches refer to it
-0x1418f5d90,todo,,
+0x1418f5d90,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1418f5f40,dropped,,nothing in the executable refers to it
 0x1418f5f80,dropped,,nothing in the executable refers to it
 0x1418f5fc0,dropped,,nothing in the executable refers to it
@@ -4702,10 +4702,10 @@ address,status,rust_path,note
 0x14191cb20,dropped,,nothing in the executable refers to it
 0x14191cb80,dropped,,nothing in the executable refers to it
 0x14191cca0,dropped,,nothing in the executable refers to it
-0x14191cdd0,todo,,
+0x14191cdd0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
 0x14191ce00,dropped,,nothing in the executable refers to it
-0x14191ce40,todo,,
-0x14191cf80,todo,,
+0x14191ce40,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x14191cf80,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
 0x14191e1c0,dropped,,only functions that nothing reaches refer to it
 0x14191f7e0,dropped,,only functions that nothing reaches refer to it
 0x14191f8f0,dropped,,nothing in the executable refers to it
@@ -5024,24 +5024,24 @@ address,status,rust_path,note
 0x141997c40,dropped,,nothing in the executable refers to it
 0x141997c70,dropped,,nothing in the executable refers to it
 0x141997c90,dropped,,nothing in the executable refers to it
-0x141997cb0,todo,,
+0x141997cb0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
 0x141997ce0,dropped,,nothing in the executable refers to it
 0x141997cf0,dropped,,nothing in the executable refers to it
-0x141997d10,todo,,
-0x141997d80,todo,,
+0x141997d10,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x141997d80,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
 0x141997e10,dropped,,nothing in the executable refers to it
-0x141998050,todo,,
-0x1419982e0,todo,,
+0x141998050,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
+0x1419982e0,dropped,,"no world of the game has this solver: bhkWorld::Init takes the default, which is the other one"
 0x141998a40,dropped,,nothing in the executable refers to it
 0x141998ac0,dropped,,nothing in the executable refers to it
 0x141998bb0,dropped,,nothing in the executable refers to it
 0x141998d10,dropped,,nothing in the executable refers to it
 0x141998ed0,dropped,,only functions that nothing reaches refer to it
-0x1419996e0,todo,,
-0x1419996f0,todo,,
-0x141999ae0,todo,,
+0x1419996e0,ported,f4_physics::engine::solver::movers::Movers::go_on,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
+0x1419996f0,ported,f4_physics::engine::solver::movers::Movers::go_on,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
+0x141999ae0,ported,f4_physics::engine::solver::movers::Movers::finish,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
 0x141999b70,dropped,,nothing in the executable refers to it
-0x14199bb80,todo,,
+0x14199bb80,ported,f4_physics::engine::solver::movers::Movers::finish,crates/f4-oracle/tests/solver/steps.rs::what_flies_has_the_same_speed_to_the_last_bit
 0x14199ca10,dropped,,nothing in the executable refers to it
 0x14199caf0,dropped,,nothing in the executable refers to it
 0x14199cfc0,dropped,,nothing in the executable refers to it
@@ -5216,17 +5216,17 @@ address,status,rust_path,note
 0x1419dee60,dropped,,nothing in the executable refers to it
 0x1419df1e0,dropped,,nothing in the executable refers to it
 0x1419e0750,todo,,
-0x1419e08a0,todo,,
-0x1419e0980,todo,,
+0x1419e08a0,dropped,,it writes text for developers
+0x1419e0980,ported,f4_physics::engine::solver::order,untested: the worlds of the tests have one cell; cells_are_solved_in_the_same_order compares the order of links
 0x1419e1720,todo,,
-0x1419e1820,todo,,
-0x1419e19b0,todo,,
+0x1419e1820,ported,f4_physics::engine::solver::Engine::solve,untested: the original runs it only with several threads
+0x1419e19b0,dropped,,"prepared contacts stay with the memory of their pair, so nothing copies or gathers them (engine/solver/contact.rs)"
 0x1419e19c0,dropped,,nothing in the executable refers to it
 0x1419e1bf0,dropped,,nothing in the executable refers to it
 0x1419e1c40,dropped,,nothing in the executable refers to it
 0x1419e1cb0,dropped,,nothing in the executable refers to it
-0x1419e1cf0,todo,,
-0x1419e1dd0,todo,,
+0x1419e1cf0,dropped,,crate std
+0x1419e1dd0,dropped,,crate std
 0x1419e1f90,dropped,,nothing in the executable refers to it
 0x1419e2080,dropped,,nothing in the executable refers to it
 0x1419e2140,dropped,,nothing in the executable refers to it
@@ -5439,8 +5439,8 @@ address,status,rust_path,note
 0x141a7b070,dropped,,nothing in the executable refers to it
 0x141a7b080,dropped,,nothing in the executable refers to it
 0x141a7b0a0,dropped,,nothing in the executable refers to it
-0x141a7b0d0,todo,,
-0x141a7b480,todo,,
+0x141a7b0d0,ported,f4_physics::engine::solver::Engine::solve,untested: the original runs it only with several threads
+0x141a7b480,ported,f4_physics::engine::solver::Engine::solve,untested: the original runs it only with several threads
 0x141a7b7f0,dropped,,only functions that nothing reaches refer to it
 0x141a7c2b0,todo,,
 0x141a7c3c0,todo,,

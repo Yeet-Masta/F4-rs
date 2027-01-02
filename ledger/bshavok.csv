@@ -218,7 +218,7 @@ address,status,rust_path,note
 0x141d72860,todo,,
 0x141d728a0,todo,,
 0x141d729e0,todo,,
-0x141d72a30,todo,,
+0x141d72a30,ported,f4_physics::engine::solver::Pace::new,"untested: it needs a world of the game's own, and the numbers were checked by hand"
 0x141d72b30,todo,,
 0x141d72be0,todo,,
 0x141d72c70,todo,,
