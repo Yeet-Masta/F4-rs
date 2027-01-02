@@ -78,7 +78,7 @@ impl Flash {
     ///
     /// If this is not a movie, or its path cannot be one.
     pub fn open(path: &str, contents: &[u8]) -> Result<Self, OpenError> {
-        Self::open_with(path, contents, None)
+        Self::begin(path, contents, None)
     }
 
     /// The same for a movie that one sees. Its [picture](Self::look) has this size in pixels.
@@ -88,10 +88,10 @@ impl Flash {
     /// As [`Self::open`], or if it cannot be drawn.
     pub fn open_on(canvas: &Canvas, size: [u32; 2], path: &str, contents: &[u8]) -> Result<Self, OpenError> {
         let sheet = Sheet::new(canvas, size).map_err(OpenError::Canvas)?;
-        Self::open_with(path, contents, Some((sheet, size)))
+        Self::begin(path, contents, Some((sheet, size)))
     }
 
-    fn open_with(path: &str, contents: &[u8], sheet: Option<(Sheet, [u32; 2])>) -> Result<Self, OpenError> {
+    fn begin(path: &str, contents: &[u8], sheet: Option<(Sheet, [u32; 2])>) -> Result<Self, OpenError> {
         let contents = with_scaleform(contents)?;
         let address = address(path)?;
         let movie = SwfMovieData::from_data(&contents, address.to_string(), None, None)?;
