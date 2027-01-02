@@ -16,6 +16,11 @@ exceptions = [
     { allow = ["ISC"], crate = "simple_asn1" },
 ]
 
+[advisories]
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is not maintained any more, but Ruffle's interface for the clock has its types" },
+]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
