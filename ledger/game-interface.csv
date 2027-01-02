@@ -685,10 +685,10 @@ address,status,rust_path,note
 0x140a010f0,todo,,
 0x140a011b0,generated,,
 0x140a01280,todo,,
-0x140a013e0,todo,,
-0x140a01430,todo,,
-0x140a01510,todo,,
-0x140a01540,todo,,
+0x140a013e0,generated,f4_ui::objects::color::Colored,
+0x140a01430,ported,f4_ui::buttons::MenuBar::new,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140a01510,ported,f4_ui::buttons::MenuBar::set_on_top,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140a01540,ported,f4_ui::buttons::MenuBar::call,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
 0x140a01590,dropped,,nothing in the executable refers to it
 0x140a01610,dropped,,nothing in the executable refers to it
 0x140a016a0,dropped,,nothing in the executable refers to it
@@ -696,18 +696,18 @@ address,status,rust_path,note
 0x140a01770,dropped,,nothing in the executable refers to it
 0x140a01790,merged,,0x1409edf00
 0x140a017c0,dropped,,nothing in the executable refers to it
-0x140a01820,todo,,
+0x140a01820,generated,f4_ui::objects::hook::Hook,
 0x140a01950,dropped,,nothing in the executable refers to it
 0x140a01a10,dropped,,nothing in the executable refers to it
 0x140a01a60,dropped,,nothing in the executable refers to it
-0x140a01aa0,todo,,
+0x140a01aa0,generated,f4_ui::movie::Value,
 0x140a01b30,generated,,
 0x140a01b90,generated,,
 0x140a01c50,dropped,,nothing in the executable refers to it
-0x140a01ca0,todo,,
+0x140a01ca0,generated,f4_ui::objects::hook::Hook,
 0x140a01cb0,dropped,,nothing in the executable refers to it
 0x140a01cc0,dropped,,nothing in the executable refers to it
-0x140a01cd0,todo,,
+0x140a01cd0,generated,f4_ui::movie::Value,
 0x140a01d00,todo,,
 0x140a01e60,todo,,
 0x140a01f30,todo,,
@@ -7526,34 +7526,34 @@ address,status,rust_path,note
 0x140b04800,generated,,
 0x140b04990,generated,,
 0x140b04a20,generated,,
-0x140b04c70,todo,,
+0x140b04c70,ported,f4_ui::buttons::bar::opening,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
 0x140b04ca0,dropped,,nothing in the executable refers to it
-0x140b04cd0,todo,,
-0x140b04d30,todo,,
-0x140b04d90,todo,,
-0x140b04e20,todo,,
-0x140b04fb0,todo,,
-0x140b05080,todo,,
-0x140b050d0,todo,,
+0x140b04cd0,ported,f4_ui::buttons::MenuBar::set_on_top,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b04d30,ported,f4_ui::buttons::MenuBar::set_on_top,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b04d90,ported,f4_ui::buttons::State::read,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b04e20,ported,f4_ui::buttons::Button::read,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b04fb0,ported,f4_ui::buttons::State::write,crates/f4-oracle/tests/scaleform/objects/buttons.rs::one_button_is_changed_the_same
+0x140b05080,ported,f4_ui::buttons::State::write,crates/f4-oracle/tests/scaleform/objects/buttons.rs::one_button_is_changed_the_same
+0x140b050d0,ported,f4_ui::buttons::State::write,crates/f4-oracle/tests/scaleform/objects/buttons.rs::one_button_is_changed_the_same
 0x140b050f0,dropped,,nothing in the executable refers to it
-0x140b05110,todo,,
+0x140b05110,ported,f4_ui::buttons::State::write,crates/f4-oracle/tests/scaleform/objects/buttons.rs::one_button_is_changed_the_same
 0x140b05130,dropped,,nothing in the executable refers to it
-0x140b05150,todo,,
-0x140b05270,todo,,
-0x140b05390,todo,,
-0x140b053c0,todo,,
-0x140b053e0,todo,,
-0x140b056d0,todo,,
-0x140b05740,todo,,
+0x140b05150,ported,f4_ui::buttons::Icons::write,crates/f4-oracle/tests/scaleform/objects/buttons.rs::one_button_is_changed_the_same
+0x140b05270,ported,f4_ui::buttons::MenuBar::request,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b05390,ported,f4_ui::buttons::MenuBar::call,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b053c0,ported,f4_ui::buttons::MenuBar::click,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b053e0,ported,f4_ui::buttons::Button::create,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b056d0,ported,f4_ui::buttons::bar::Parts::find,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b05740,ported,f4_ui::buttons::bar::ButtonBar::take,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
 0x140b05a20,dropped,,nothing in the executable refers to it
-0x140b05a80,todo,,
-0x140b05c90,todo,,
-0x140b05de0,todo,,
-0x140b05ed0,todo,,
-0x140b05ff0,todo,,
-0x140b06030,todo,,
-0x140b06080,todo,,
-0x140b062c0,todo,,
+0x140b05a80,ported,f4_ui::buttons::bar::Parts::find,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b05c90,generated,f4_ui::buttons::bar::ButtonBar,
+0x140b05de0,ported,f4_ui::buttons::bar::ButtonBar::take,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b05ed0,ported,f4_ui::buttons::bar::ButtonBar::take,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b05ff0,ported,f4_ui::buttons::bar::ButtonBar::is_used,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b06030,ported,f4_ui::buttons::bar::ButtonBar::receive,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_takes_the_same_messages
+0x140b06080,ported,f4_ui::buttons::bar::ButtonBar::update,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
+0x140b062c0,ported,f4_ui::buttons::bar::ButtonBar::take,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_shows_the_same_buttons
 0x140b06320,dropped,,nothing in the executable refers to it
 0x140b063a0,dropped,,nothing in the executable refers to it
 0x140b06430,merged,,0x1409f8b90
@@ -7562,8 +7562,8 @@ address,status,rust_path,note
 0x140b06520,merged,,0x1409edf00
 0x140b06550,dropped,,nothing in the executable refers to it
 0x140b065b0,dropped,,nothing in the executable refers to it
-0x140b06610,todo,,
-0x140b06710,todo,,
+0x140b06610,generated,f4_ui::objects::hook::Hook,
+0x140b06710,generated,f4_ui::objects::hook::Hook,
 0x140b068b0,merged,,0x140a1d8c0
 0x140b06900,dropped,,nothing in the executable refers to it
 0x140b06950,dropped,,nothing in the executable refers to it
@@ -7577,7 +7577,7 @@ address,status,rust_path,note
 0x140b06c00,generated,,
 0x140b06cd0,generated,,
 0x140b06da0,generated,,
-0x140b06e50,todo,,
+0x140b06e50,generated,f4_ui::buttons::bar::ButtonBar,
 0x140b06f10,dropped,,nothing in the executable refers to it
 0x140b06f30,dropped,,nothing in the executable refers to it
 0x140b06fb0,dropped,,nothing in the executable refers to it
@@ -7586,7 +7586,7 @@ address,status,rust_path,note
 0x140b07140,merged,,0x140a85920
 0x140b07200,merged,,0x140a00870
 0x140b072b0,dropped,,nothing in the executable refers to it
-0x140b07380,todo,,
+0x140b07380,generated,f4_ui::buttons::bar::SaveMessage,
 0x140b07400,generated,,
 0x140b07440,dropped,,nothing in the executable refers to it
 0x140b074c0,generated,,
@@ -7596,11 +7596,11 @@ address,status,rust_path,note
 0x140b07640,dropped,,nothing in the executable refers to it
 0x140b07690,dropped,,nothing in the executable refers to it
 0x140b076f0,dropped,,nothing in the executable refers to it
-0x140b07720,todo,,
+0x140b07720,generated,f4_ui::buttons::bar::ButtonBar,
 0x140b077b0,dropped,,nothing in the executable refers to it
 0x140b077e0,generated,,
 0x140b07870,dropped,,nothing in the executable refers to it
-0x140b078a0,todo,,
+0x140b078a0,generated,f4_ui::movie::Object,
 0x140b07ad0,dropped,,nothing in the executable refers to it
 0x140b07b20,dropped,,nothing in the executable refers to it
 0x140b07b90,generated,,
@@ -7627,20 +7627,20 @@ address,status,rust_path,note
 0x140b08420,dropped,,nothing in the executable refers to it
 0x140b08450,merged,,0x1409e6910
 0x140b08750,merged,,0x1409e6910
-0x140b08a50,todo,,
+0x140b08a50,generated,f4_ui::buttons::bar::ButtonBar,
 0x140b08a60,merged,,0x140a88600
-0x140b08ad0,todo,,
+0x140b08ad0,generated,f4_ui::buttons::bar::ButtonBar,
 0x140b08ae0,merged,,0x140a05fc0
 0x140b08af0,merged,,0x140a010f0
 0x140b08c20,merged,,0x140a02a40
 0x140b08dd0,merged,,0x140a02a40
 0x140b08f80,generated,,
-0x140b09010,todo,,
+0x140b09010,generated,f4_ui::movie::Value,
 0x140b09050,merged,,0x140a02c50
 0x140b091f0,merged,,0x140a02c50
 0x140b09390,dropped,,nothing in the executable refers to it
 0x140b093e0,dropped,,nothing in the executable refers to it
-0x140b09510,todo,,
+0x140b09510,generated,f4_ui::buttons::bar::ButtonBar,
 0x140b095f0,dropped,,nothing in the executable refers to it
 0x140b09640,dropped,,nothing in the executable refers to it
 0x140b096b0,dropped,,nothing in the executable refers to it
@@ -16452,7 +16452,7 @@ address,status,rust_path,note
 0x142a82bd0,dropped,,nothing in the executable refers to it
 0x142a82be0,dropped,,nothing in the executable refers to it
 0x142a82bf0,generated,,
-0x142a82c00,todo,,
+0x142a82c00,ported,f4_ui::buttons::bar::kind,crates/f4-oracle/tests/scaleform/objects/buttons.rs::the_bar_is_the_same_kind_of_menu
 0x142a82d30,generated,,
 0x142a82d50,generated,,
 0x142a82d70,generated,,
