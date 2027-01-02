@@ -183,8 +183,10 @@ impl Engine {
         for (place, group) in pair.groups.iter_mut().enumerate() {
             self.update_group(group, place, both, &seekers, output);
         }
-        if let ([group], true) = (&pair.groups[..], is_solid(first.0.shape())) {
-            pair.slack = if group.touches.is_empty() { group.slack } else { 0 };
+        if let ([group], true) = (&mut pair.groups[..], is_solid(first.0.shape())) {
+            // The piece gives its slack away. If it kept it, it would begin anew once that of the pair is used up, and a body
+            // would fall through a floor.
+            pair.slack = if group.touches.is_empty() { mem::take(&mut group.slack) } else { 0 };
         }
     }
 
