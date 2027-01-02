@@ -67,6 +67,12 @@ impl Course<'_> {
         self.0.event(name)
     }
 
+    /// When the left and the right foot touch the ground for the first time, as far as the animation says it (`SyncLeft`,
+    /// `SyncRight`). Times count as for [`event`](Self::event).
+    pub fn steps(&self) -> [Option<f32>; 2] {
+        ["SyncLeft", "SyncRight"].map(|name| self.event(Name::new(name)))
+    }
+
     /// Place and turn in the animation itself, with left and right changed if the clip does that.
     fn sample(&self, time: f32) -> (Vec3, Quat) {
         let Found { clip, track, .. } = self.0;

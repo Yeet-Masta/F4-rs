@@ -11,7 +11,17 @@ mod original;
 #[expect(dead_code, reason = "the tests of clips use more of it")]
 mod streams;
 
+#[path = "../idles/plugins.rs"]
+#[expect(dead_code, reason = "the tests of idles use more of it")]
+mod plugins;
+#[path = "../clips/world.rs"]
+#[expect(dead_code, reason = "the tests of clips use more of it")]
+mod world;
+
+mod courses;
 mod events;
 mod files;
 mod partners;
+mod stage;
 mod together;
+mod ways;
