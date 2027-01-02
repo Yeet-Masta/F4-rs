@@ -48,10 +48,17 @@ impl Lists {
         }
     }
 
-    /// Takes everybody out of the four lists who is not there any more.
+    /// Takes everybody out of the four lists who is not there any more. The last one in a list takes the place of each.
     pub fn forget_missing(&mut self, mut exists: impl FnMut(ActorKey) -> bool) {
         for members in &mut self.members {
-            members.retain(|member| exists(*member));
+            let mut place = 0;
+            while let Some(&member) = members.get(place) {
+                if exists(member) {
+                    place += 1;
+                } else {
+                    members.swap_remove(place);
+                }
+            }
         }
     }
 

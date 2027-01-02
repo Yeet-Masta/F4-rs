@@ -27,7 +27,7 @@ impl Levels {
     /// Finds out anew how closely the game looks at those for whom somebody [asked](Self::ask_for_change) for it.
     ///
     /// Dead ones who can come back do so here, and who is disabled or deleted does not think any more. Who is still
-    /// being read from a file waits. Nothing happens while the player sleeps or waits.
+    /// being read from a file waits. The game leaves this out while the player sleeps or waits.
     ///
     /// Those to be [deleted](Deed::Delete) come last. Whoever does it calls [`end`](Self::end).
     pub fn change_waiting(&mut self, now: &Now, people: &mut impl People) {
@@ -99,8 +99,27 @@ impl Levels {
                 }
                 false
             }
+            Some(mind) if mind.attention == person.place.attention() => {
+                self.stay(actor);
+                false
+            }
             _ => self.change(actor, person.place.attention(), false, now, people) == Change::Gone,
         }
+    }
+
+    /// Makes sure that somebody is in the list for the attention that they have, and if they were found in a wrong one,
+    /// in no other.
+    fn stay(&mut self, actor: ActorKey) {
+        let Some(mind) = self.minds.get_mut(actor) else { return };
+        let attention = mind.attention;
+        if std::mem::take(&mut mind.is_misplaced) {
+            for other in [Attention::High, Attention::MiddleHigh, Attention::MiddleLow, Attention::Low] {
+                if other != attention {
+                    self.lists.remove(actor, other);
+                }
+            }
+        }
+        self.lists.add(actor, attention);
     }
 
     fn stop_thinking(&mut self, actor: ActorKey, people: &mut impl People) {
@@ -110,8 +129,8 @@ impl Levels {
         }
     }
 
-    /// Changes how closely the game looks at somebody to what it [should](super::Whereabouts::attention) be, and makes
-    /// sure that they are in the list for it. Somebody who does not think stays like that.
+    /// Changes how closely the game looks at somebody to what it [should](super::Whereabouts::attention) be. Somebody
+    /// who does not think stays like that.
     ///
     /// Whoever is about to [vanish](Fading) for good does so now. `at_once` says whether they are disabled now and not
     /// in the next frame.
@@ -123,19 +142,7 @@ impl Levels {
         now: &Now,
         people: &mut impl People,
     ) -> Change {
-        let Some(mind) = self.minds.get_mut(actor) else { return Change::Settled };
-        let from = mind.attention;
-        if from == to {
-            if std::mem::take(&mut mind.is_misplaced) {
-                for other in [Attention::High, Attention::MiddleHigh, Attention::MiddleLow, Attention::Low] {
-                    if other != to {
-                        self.lists.remove(actor, other);
-                    }
-                }
-            }
-            self.lists.add(actor, to);
-            return Change::Settled;
-        }
+        let Some(from) = self.attention(actor).filter(|from| *from != to) else { return Change::Settled };
         let who = people.mover(actor);
         if from == Attention::High {
             if who.fetches {
@@ -441,7 +448,7 @@ impl Levels {
             self.go_on(actor, from, &who, who.keeps_up_with_player, now, people);
         }
         people.act(actor, Deed::UpdateKnown);
-        people.act(actor, Deed::SaveAnimations(false));
+        people.act(actor, Deed::ForgetTemporaryValues);
         end_moving(actor, was_near, &who, people);
         people.act(actor, Deed::ForgetMoves);
         people.act(actor, Deed::ForgetCasters);
@@ -566,7 +573,7 @@ fn begin_moving(actor: ActorKey, from: Attention, who: &Mover, people: &mut impl
         people.act(actor, Deed::FindPathAnew);
     }
     if who.body.has_graph {
-        people.act(actor, Deed::SaveAnimations(true));
+        people.act(actor, Deed::SaveAnimations);
     }
     if who.flight != Flight::None && who.crashes {
         people.act(actor, Deed::HoldDeath);
@@ -669,7 +676,7 @@ fn ends_interruption_for_good(who: &Mover) -> bool {
 /// Ends the talk of somebody with others than the player, and an alarm.
 fn end_talk_and_alarm(actor: ActorKey, people: &mut impl People) {
     let who = people.mover(actor);
-    if who.errand.kind() == Some(Kind::InGameDialogue) && !who.talks_to_player {
+    if who.errand.kind() == Some(Kind::InGameDialogue) && !who.targets_player {
         people.act(actor, Deed::EndInterruption);
     }
     let who = people.mover(actor);

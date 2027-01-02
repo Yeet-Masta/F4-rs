@@ -147,6 +147,11 @@ impl Levels {
         self.lists.stop_waiting(actor);
     }
 
+    /// Takes everybody out of the four lists who is not there any more.
+    pub fn forget_missing(&mut self, exists: impl FnMut(ActorKey) -> bool) {
+        self.lists.forget_missing(exists);
+    }
+
     /// Asks for finding out anew how closely the game looks at somebody, if they think. They do not think until
     /// [that](Self::change_waiting) has happened.
     pub fn ask_for_change(&mut self, actor: ActorKey) {

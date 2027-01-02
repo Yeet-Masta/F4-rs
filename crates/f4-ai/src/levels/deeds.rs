@@ -241,6 +241,8 @@ pub struct Mover {
     pub fetches: bool,
     /// Whether they escort the player.
     pub escorts_player: bool,
+    /// Whether the target of their package is the player.
+    pub targets_player: bool,
 }
 
 impl Mover {
@@ -379,8 +381,10 @@ pub enum Deed {
     EndMoving,
     /// Look for a new path to where they go.
     FindPathAnew,
-    /// Have the state of their animations in the next save, or not any more.
-    SaveAnimations(bool),
+    /// Have the state of their animations in the next save.
+    SaveAnimations,
+    /// Have no changes of their values for a time in the next save.
+    ForgetTemporaryValues,
     /// Let their death wait until they have come down from the sky.
     HoldDeath,
     /// Let their animations go on.

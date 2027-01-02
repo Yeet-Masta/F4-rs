@@ -113,6 +113,7 @@ impl Levels {
     /// after each of them, and once it is, nobody else gets a turn.
     pub fn take_turns(&mut self, now: &Now, people: &mut impl People, mut is_time_over: impl FnMut() -> bool) {
         let round = Round { seconds: 0.0, starts_over: false };
+        self.find_place_in_low();
         let mut is_over = false;
         self.middle_high_round(round, now, people, &mut is_over, &mut is_time_over);
         // These only look whether the others took too long. So one of them always gets a turn.
@@ -123,6 +124,7 @@ impl Levels {
     /// Lets everybody think about `seconds` that pass at once, while the player sleeps, waits or travels.
     pub fn rest(&mut self, who: Resting, seconds: f32, is_asleep: bool, now: &Now, people: &mut impl People) {
         let round = Round { seconds, starts_over: is_asleep };
+        self.find_place_in_low();
         let (mut is_over, mut never) = (false, || false);
         if who.contains(Resting::MIDDLE_HIGH) {
             self.middle_high_round(round, now, people, &mut is_over, &mut never);
@@ -132,6 +134,17 @@ impl Levels {
         }
         if who.contains(Resting::LOW) {
             self.low_round(round, now, people, &mut is_over, &mut never);
+        }
+    }
+
+    /// Finds who is next of those with [`Attention::Low`]: behind those who had their turn in the last round, or the
+    /// same one as then if all had it.
+    fn find_place_in_low(&mut self) {
+        if let Some((done, count)) = self.places.unfinished.take() {
+            self.places.low = (self.places.low + done).checked_rem(count).unwrap_or(0);
+        }
+        if self.places.low >= self.lists.members(Attention::Low).len() {
+            self.places.low = 0;
         }
     }
 
@@ -185,13 +198,7 @@ impl Levels {
         is_over: &mut bool,
         is_time_over: &mut impl FnMut() -> bool,
     ) {
-        if let Some((done, count)) = self.places.unfinished.take() {
-            self.places.low = (self.places.low + done).checked_rem(count).unwrap_or(0);
-        }
         let count = self.lists.members(Attention::Low).len();
-        if self.places.low >= count {
-            self.places.low = 0;
-        }
         let mut done = 0;
         while !*is_over && done < count {
             let actor = self.lists.members(Attention::Low)[(self.places.low + done) % count];
@@ -233,6 +240,22 @@ impl Levels {
             && let Some(mind) = self.minds.get_mut(actor)
         {
             mind.note_thought(now);
+        }
+    }
+
+    /// Lets everybody close look at their target anew, and then, if any time has passed, [do](Self::take_close_turn)
+    /// all that they do in a frame.
+    pub fn take_close_turns(&mut self, turn: Turn, now: &Now, people: &mut impl People) {
+        let close = self.lists.members(Attention::High).to_vec();
+        for &actor in &close {
+            if people.person(actor).is_some_and(|person| self.can_think(actor, &person)) {
+                people.act(actor, Deed::FindTargetAnew);
+            }
+        }
+        if turn.seconds > 0.0 {
+            for actor in close {
+                self.take_close_turn(actor, turn, now, people);
+            }
         }
     }
 
