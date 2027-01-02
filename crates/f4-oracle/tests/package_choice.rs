@@ -36,7 +36,7 @@ use f4_forms::{
     keyword::Keyword,
     list::FormList,
     load_order::{Plugin, Slot},
-    package::{Package, PackagePlace, PackageTarget, PlaceChoice, TargetChoice},
+    package::{Package, PackagePlace, PackageTarget, PlaceChoice, Schedule, TargetChoice},
     person::Person,
     placed::{PlacedObject, PlacedPerson},
     quest::Quest,
@@ -402,6 +402,7 @@ fn made_up_game() -> MutexGuard<'static, Game> {
         (0x1_40e6_11a0, it::nothing as *const c_void),
         (0x1_40e6_fbc0, it::nothing as *const c_void),
         (0x1_4058_d890, it::nothing as *const c_void),
+        (0x1_4089_e260, it::nothing as *const c_void),
     ];
     let mut game = game();
     static ONCE: Once = Once::new();
@@ -1146,10 +1147,12 @@ fn any_facts(random: &mut Random, now: schedule::Moment, closeness: Closeness, h
 }
 
 /// Packages that the game makes for people, by their kinds.
-const MADE: [Kind; 16] = [
+const MADE: [Kind; 18] = [
     Kind::Travel,
     Kind::Wander,
     Kind::Sleep,
+    Kind::Eat,
+    Kind::Sandbox,
     Kind::Alarm,
     Kind::Flee,
     Kind::Trespass,
@@ -1174,6 +1177,8 @@ impl Both<'_> {
         const PLACE: usize = 0x38;
         const TARGET: usize = 0x40;
         const USERS: usize = 0xc4;
+        /// Where it has the hour and the minute when it begins, and how long it takes.
+        const SCHEDULE: usize = 0x50;
 
         let kind = MADE[random.below(MADE.len() as u32) as usize];
         let id = FormId(0xff00_0800 + self.next);
@@ -1182,8 +1187,8 @@ impl Both<'_> {
         self.theirs.know(theirs, id);
         // So that the game does not free it, which it only does with its own list of all forms.
         write(theirs, USERS, 1_u32);
-        let flags = [0, 4, 2, 0x40, 0x80, 0x400, 0x4000, 0x10_0000][random.below(8) as usize];
-        let made = if kind == Kind::Custom {
+        let flags = [0, 4, 4, 4, 2, 0x404, 0x40, 0x80, 0x400, 0x4000, 0x10_0000][random.below(11) as usize];
+        let mut made = if kind == Kind::Custom {
             // The steps have tests of their own, and do not matter here.
             let mut made = wait_for_dialogue();
             made.inputs = Inputs::default();
@@ -1211,6 +1216,14 @@ impl Both<'_> {
             let action = kind.action(&Parts::default()).unwrap_or(Action::Travel);
             MadePackage::older(id, older, action)
         };
+        if random.below(2) == 0 {
+            let hour = random.integer_between(-1, 23) as i8;
+            let minute = if random.below(3) == 0 { 30 } else { 0 };
+            let minutes = [0, 30, 120, 600][random.below(4) as usize];
+            made.package.schedule = Schedule { hour, minute, minutes, ..made.package.schedule };
+            write(theirs, SCHEDULE + 3, [hour, minute]);
+            write(theirs, SCHEDULE + 8, minutes);
+        }
         write(theirs, FLAGS, made.package.flags);
         write(theirs, ACTION, made.action.number());
         (made, theirs)

@@ -464,7 +464,7 @@ impl<S> Errands<S> {
         if !is_interruption && continues && world.is_with_player() {
             self.goes_on_for_player |= self.running().is_some_and(|errand| errand.step != 0);
             if old_is_gone {
-                self.clear_current(world);
+                self.drop_current(world);
             } else {
                 self.set_current(old, world);
             }
