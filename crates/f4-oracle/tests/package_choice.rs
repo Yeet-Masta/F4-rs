@@ -20,7 +20,7 @@ use f4_ai::packages::{
     places::{self, Presence, Space, Spot},
     rules::{
         self, Circumstances,
-        flags::Flags,
+        flags::{Flags, Interruption},
         kind::{Action, Kind, Parts},
         schedule::{self, Weekday},
     },
@@ -472,14 +472,20 @@ enum Rarity {
 
 /// Gives a package one of these, for most of them.
 fn vary(package: u32, data: &mut Vec<u8>) {
-    /// Where the fields have the hour, and how long it takes.
+    /// Where the fields have why a package interrupts others, the hour, and how long it takes.
+    const INTERRUPT: usize = 5;
     const HOUR: usize = 3;
     const MINUTES: usize = 8;
     /// The kinds of a place and of a target that have to do with an interruption.
     const PLACE: u32 = 10;
     const TARGET: u32 = 5;
 
+    let is_for_fights = Fields::new(data).map(Result::unwrap).any(|field| {
+        field.tag == Tag(*b"PKDT")
+            && Interruption::from_number(field.data[INTERRUPT] as i8) == Some(Interruption::Combat)
+    });
     let rarity = match package % 9 {
+        _ if is_for_fights => Rarity::About(Subject::Opponent),
         0 => Rarity::FlagsAtAnyHour(Flags::MUST_COMPLETE),
         1 => Rarity::FlagsAtAnyHour(Flags::MUST_COMPLETE | Flags::IS_FROM_SCRIPT),
         2 => Rarity::Flags(Flags::MUST_REACH_PLACE | Flags::ONCE_PER_DAY),
@@ -591,7 +597,7 @@ impl Theirs<'_> {
         if let Some(package) = KNOWN.with_borrow(|known| known.get(&id.0).copied()) {
             return package;
         }
-        const END_ANIMATION: usize = 0x70;
+        const END_ANIMATION: usize = 0x90;
 
         let Some((version, data)) = self.records.packages.get(&id) else { return 0 };
         let package = alone(|| self.game.load_form(Package::TAG, *version, data).address);
