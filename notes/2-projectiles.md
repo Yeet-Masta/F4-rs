@@ -1,6 +1,6 @@
 # 2-projectiles: everything that flies (slices 52 and 53)
 
-No new dependency from outside. `f4-gameplay` now uses `glam` and `slotmap`, and `f4-oracle` has `f4-physics` and `slotmap` for tests. That changes both `Cargo.toml` and `Cargo.lock`, which were not in the brief. Shared types are not changed.
+No new dependency from outside. `f4-gameplay` now uses `slotmap`. That changes its `Cargo.toml` and `Cargo.lock`, which were not in the brief. Shared types are not changed.
 
 The test is `crates/f4-oracle/tests/projectiles.rs`, with its parts in the folder `projectiles/` beside it. It runs with `--test projectiles`.
 
@@ -183,11 +183,11 @@ dropped	the kinds are told apart by an enum	0x140fa3fb0 0x140fa4ee0 0x140fb70b0 
 dropped	only reads or writes a field	0x140fce280 0x140fce8e0 0x140fd0a70 0x140fd0d10
 ```
 
-205 rows of the two slices are still `todo`:
+192 rows of the two slices are still `todo`:
 
 | What | Functions | Needs |
 |---|---|---|
-| Saving and loading, with the empty ones that are made for it | 54, such as 0x140fcd580, 0x140fcdaa0, 0x140fc8380 | Saved games with references |
+| Saving and loading, with the empty ones that are made for it. `f4_save::projectile` has the format of most, but nothing makes a `Projectile` of it yet | 41, such as 0x140fcd580, 0x140fcdaa0, 0x140fc8380 | Saved games with references |
 | The flash of a weapon | 11, such as 0x140fc7460, 0x140fc6ef0, 0x140fc7320 | Models and light |
 | Aim, and where the weapon is | 12, such as 0x140fcada0, 0x140fd55f0, 0x140fd2b20 | The weapon (slices 18 and 40), V.A.T.S. |
 | Bodies, shapes, layers and materials of physics | 39, such as 0x140fda430, 0x140fcba30, 0x140fcf230 | Physics |
@@ -212,4 +212,4 @@ dropped	only reads or writes a field	0x140fce280 0x140fce8e0 0x140fd0a70 0x140fd
 2. **`Surroundings` with the real physics**, and the references that bodies belong to. Then a whole flight in a real room.
 3. **Hits and explosions** (slice 54), which take `Event::Hit` and `Event::Exploded`.
 4. **Models**: loading, what sticks in people, the limb on an arrow, wobbling, trails, beams of the right length, the flash of a weapon.
-5. **Saving and loading** of what flies.
+5. **Saving and loading** of what flies: between `Projectile` and `f4_save::projectile::ChangedProjectile`.

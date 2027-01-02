@@ -86,7 +86,7 @@ impl Mul for Placement {
 }
 
 /// Turns a vector by a rotation that need not be quite as long as 1, in the same way as the original.
-fn turned(rotation: Quat, vector: Vec3) -> Vec3 {
+pub(crate) fn turned(rotation: Quat, vector: Vec3) -> Vec3 {
     let (axis, real) = (rotation.xyz(), rotation.w);
     2.0 * (vector * (real * real - 0.5) + axis * axis.dot(vector) + axis.cross(vector) * real)
 }
