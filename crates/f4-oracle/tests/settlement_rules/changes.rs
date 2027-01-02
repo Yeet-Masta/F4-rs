@@ -24,7 +24,7 @@ use crate::{
     },
     stage::{
         ACTOR, IS_DESTROYED, THING, TYPE, UPDATE_POWER, WORKSHOP, add_settlement, alone, link, named, note, noting,
-        pick, rarely, replace_method, set_flag, take_deeds, with_all,
+        pick, rarely, set_flag, take_deeds, with_all,
     },
 };
 
@@ -194,7 +194,7 @@ fn repairs_have_the_same_steps() {
         let thing = make_thing(&game, THING, 0);
         give_life(&game, thing, repaired.life);
         set_flag(thing, 1 << 24, repaired.has_unknown_flag);
-        replace_method(thing, REVIVE, noting!(RepairStep::Revive));
+        change_functions(thing, 0, &[(REVIVE, noting!(RepairStep::Revive))]);
         change_functions(thing, ANIMATIONS, &[(NOTIFY, animate as _)]);
         if repaired.is_in_settlement {
             link(&game, thing, workbench, known_form(known::ITEM));
@@ -310,7 +310,7 @@ fn settlements_follow_the_same() {
         /// Where the data of a workbench has its grids.
         const GRIDS: usize = 0x20;
         write_array(add_settlement(&game, workbench) + GRIDS, vec![room(0x80)]);
-        replace_method(workbench, ADD_CHANGE, noting!(FollowUp::KeepInSaves));
+        change_functions(workbench, 0, &[(ADD_CHANGE, noting!(FollowUp::KeepInSaves))]);
         let thing = make_thing(&game, THING, 0);
         let life = some_life(&mut random);
         give_life(&game, thing, life);

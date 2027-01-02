@@ -161,11 +161,3 @@ pub fn set_flag(form: Object, flag: u32, is_set: bool) {
     let flags: u32 = read(form, FLAGS);
     write(form, FLAGS, if is_set { flags | flag } else { flags & !flag });
 }
-
-/// Gives an object another function in place of a virtual one. Actors have more of those than other references.
-pub fn replace_method(object: Object, slot: usize, function: *const c_void) {
-    const MOST: usize = 400;
-    let mut table: Vec<usize> = (0..MOST).map(|slot| read(read(object, 0), slot * 8)).collect();
-    table[slot] = function as usize;
-    write(object, 0, table.leak().as_ptr().expose_provenance());
-}
