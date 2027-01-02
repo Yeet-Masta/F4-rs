@@ -287,6 +287,11 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | How much armor stops in menus, if somebody has several of a kind | Each card and comparison uses the condition of the first stack of the kind | Each has its own condition | Who has a worn piece and a good one of the same kind | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
 | A weapon that is held only in another place than the first, such as a grenade, in menus | Is compared as if it had no parts, weight and price | Is compared as it is | Who looks at a second kind of grenade | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
 | Sorting items by weight | What the player carries without effort counts for the second of two things only if the first kind has a stack with the same number | Always counts | Who sorts by weight with such things: the order was not the same both ways around | `the_game_looks_at_the_wrong_stack` in `crates/f4-oracle/tests/item_cards/lists.rs` |
+| `FormList.RemoveAddedForm` | If a list has something from the world in it, it can take out what the record of the list names, or not find what a script added; after the first, `Revert` uses memory of others | What a script added is taken out, and the record stays | Mods with such lists | `lists_keep_what_their_record_says` in `crates/f4-oracle/tests/script_classes/main.rs` |
+| `Topic.Add` with a topic in no branch | Crashes | Nothing happens | Nobody, as the game ends | None |
+| `Message.Show` with ten numbers in its text | Shows what happens to be in memory for the tenth | Shows 0 | Mods with such a message | None |
+| `InstanceNamingRules.MergeWith` with itself | Adds to a list while going through it | Each rule is there twice | Nobody, as far as known | None |
+| Leveled lists to which scripts add more than 255 entries | The count begins at 0 again | They stay | Several mods that add to the same list | None: the test keeps lists shorter, as the game only counts up to 255 |
 
 ## Found, and not changed yet
 

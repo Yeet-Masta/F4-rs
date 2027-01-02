@@ -13,6 +13,15 @@ mod example;
 #[expect(dead_code, reason = "the test of the machine uses more of it")]
 #[path = "../script_machine/original.rs"]
 mod original;
+#[expect(dead_code, reason = "the test of the small classes uses more of it")]
+#[path = "../script_classes/records.rs"]
+mod records;
+#[expect(dead_code, reason = "the test of the small classes uses more of it")]
+#[path = "../script_classes/side.rs"]
+mod side;
+#[expect(dead_code, reason = "the test of the small classes uses more of it")]
+#[path = "../script_classes/world.rs"]
+mod small_classes;
 mod table;
 mod trap;
 mod world;

@@ -6,8 +6,8 @@ use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_oracle::game::Game;
 use f4_script::{
-    Handle, Machine, Natives, ObjectId, PropertyError, Report, Run, StackId, Surroundings, Ticket, Time, Value,
-    native::Severity,
+    Handle, Machine, Natives, NoScript, ObjectId, PropertyError, Report, Run, StackId, Surroundings, Ticket, Time,
+    Value, native::Severity,
 };
 
 use super::{
@@ -24,8 +24,9 @@ pub struct World {
 }
 
 impl Surroundings for World {
-    fn script(&mut self, class: Name) -> Option<Script> {
-        Some(Script::read(self.files.get(&class.to_lowercase())?).unwrap())
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
+        let data = self.files.get(&class.to_lowercase()).ok_or(NoScript::Missing)?;
+        Ok(Script::read(data).unwrap())
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

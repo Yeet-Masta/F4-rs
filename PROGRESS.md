@@ -343,6 +343,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Lips** (`2-lips`): the movement of a face that says a line, from its file and the place in its sound. Talking itself joins them later.
 - **Poses out of behavior graphs** (`2-graph-clips`): what 214 graphs make of bones and movement in each step. Looking, aiming and feet on the ground are not there yet.
 - **Items in menus** (`2-ui-items`): cards, lists, sorting, and the menu of containers.
+- **Small classes that scripts call** (`2-script-classes`): 87 functions of 20 classes, such as `Math`, `Utility`, `FormList` and the leveled lists. The running game does not answer their traits yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

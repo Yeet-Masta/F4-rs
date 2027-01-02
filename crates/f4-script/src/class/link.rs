@@ -14,6 +14,7 @@ use super::{
     BASE, Body, ClassId, Classes, Code, Element, Field, Flags, Function, LinkProblem, LinkWarning, Operand, Place,
     Progress, Property, Type, class_of_struct, code, element_name, layout::Layout, plain_type, problem::Variable,
 };
+use crate::NoScript;
 
 impl Classes {
     /// Links a class and everything that it names, and whatever that names. Returns whether it can be used.
@@ -22,7 +23,7 @@ impl Classes {
     pub fn link(
         &mut self,
         name: Name,
-        load: &mut dyn FnMut(Name) -> Option<Script>,
+        load: &mut dyn FnMut(Name) -> Result<Script, NoScript>,
         problems: &mut Vec<LinkProblem>,
     ) -> Option<ClassId> {
         let (id, _) = self.name_class(name);
@@ -42,7 +43,7 @@ impl Classes {
 /// What linking a class and all that it names needs.
 struct Linker<'a> {
     classes: &'a mut Classes,
-    load: &'a mut dyn FnMut(Name) -> Option<Script>,
+    load: &'a mut dyn FnMut(Name) -> Result<Script, NoScript>,
     problems: &'a mut Vec<LinkProblem>,
     /// Classes that something named and that are not linked yet.
     queue: Vec<ClassId>,
@@ -67,11 +68,15 @@ impl Linker<'_> {
         }
         class.progress = Progress::Linking;
         let name = class.name;
-        let progress = if let Some(script) = (self.load)(name) {
-            self.link_script(id, name, &script)
-        } else {
-            self.problem(LinkProblem::Missing(name));
-            Progress::Broken
+        let progress = match (self.load)(name) {
+            Ok(script) => self.link_script(id, name, &script),
+            Err(problem) => {
+                self.problem(match problem {
+                    NoScript::Missing => LinkProblem::Missing(name),
+                    NoScript::Broken(problem) => LinkProblem::Broken { class: name, reason: problem.to_string() },
+                });
+                Progress::Broken
+            }
         };
         self.classes.classes[id.0].progress = progress;
         self.classes.bind_natives(id, self.problems);
